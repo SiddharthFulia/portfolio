@@ -7,6 +7,7 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Download, Play, Plus, RotateCcw, Square, Trash2, Undo2 } from 'lucide-react'
 import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
+import { still } from '../../components/redesign/motion'
 import { useMedia } from '../../components/swarm/lib/hooks'
 import { LANGUAGES, languageOf } from '../code/languages.js'
 import { helpers, program, spoken, starter } from '../code/programs.js'
@@ -23,6 +24,7 @@ import { draftOf, keepDraft, markSolved } from './progress'
 export const RUNS = LANGUAGES.filter((l) => l.runs)
 const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0])
 const SENT = names(LANGUAGES.filter((l) => l.runs === 'server').map((l) => l.name))
+const RANK = { right: 1, unknown: 1, skipped: 2 } // what failed comes first in the list
 const SAYS = { right: 'Right', wrong: 'Wrong', slow: 'Too slow', error: 'Error', loud: 'Too much output', skipped: 'Not run', unknown: 'Ran' }
 const cut = (text, n = 600) => (text.length > n ? `${text.slice(0, n)} … (${text.length.toLocaleString('en-US')} letters)` : text)
 const time = (ms) => (ms < 1 ? 'under 1 ms' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`)
@@ -113,11 +115,22 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
     } catch { out = { tests: [], fault: { fault: 'error', text: 'Something went wrong on this page. Try again.' } } }
     if (stop.current !== mine) return
     stop.current = null
+    out.tests.sort((a, b) => (RANK[a.status] ?? 0) - (RANK[b.status] ?? 0))
     setRun({ ...out, all, code })
     if (all && out.passed) markSolved(slug)
-    const bad = out.tests.findIndex((t) => !/^(right|unknown)$/.test(t.status))
-    setShown(out.tests.length ? Math.max(0, bad) : null)
+    setShown(out.tests.length ? 0 : null)
   }
+
+  // What came out is brought into sight, as little as needed: the test that failed,
+  // or the sentence when all is well. Later the test that is chosen.
+  const panel = useRef(null), told = useRef(null)
+  useEffect(() => {
+    if (!run || run.busy || run.stopped) return
+    const fresh = told.current !== run, find = (of) => panel.current.querySelector(of)
+    told.current = run
+    const to = fresh && run.passed ? find('.alg-status') : find('.alg-one') ?? find('.alg-out') ?? find('.alg-status')
+    to.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' })
+  }, [run, shown])
 
   const add = () => {
     const { input, ...no } = readAll(call, texts, false)
@@ -130,15 +143,15 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
   const detail = run?.tests?.[shown] && <div id={`${id}test`} className="alg-one"><Detail test={run.tests[shown]} printed={run.tests[shown].printed ?? run.printed} problem={problem} lang={lang} /></div>
   const errorLine = run && !run.busy && run.code === code ? run.fault?.line ?? run.tests?.[shown]?.line : undefined
   return (
-    <div className="alg-panel">
+    <div ref={panel} className="alg-panel">
       <div className="alg-bar">
         <CategoryRail label="Language" options={RUNS.map((l) => ({ key: l.id, label: l.name }))} value={lang} onChange={onLang} small />
         <div className="alg-tools">
-          <CopyButton text={() => code} />
+          <CopyButton text={() => code} title="Copy the code" />
           <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={() => saveFile(`${lang === 'java' ? 'Main' : slug}.${languageOf(lang).ext}`, program(lang, problem, code, problem.examples.map((e) => e.in), { wants: problem.examples.map((e) => e.out) }))} title="A file that runs the samples">Download</Button>
           {before !== null
             ? <Button className="!min-h-[44px]" icon={<Undo2 size={17} />} onClick={() => write(before)}>Bring mine back</Button>
-            : <Button className="!min-h-[44px]" icon={<RotateCcw size={17} />} disabled={code === empty} onClick={() => write(empty, code)}>Reset</Button>}
+            : <Button className="!min-h-[44px]" icon={<RotateCcw size={17} />} disabled={code === empty} onClick={() => write(empty, code)} title="Back to the empty solution">Reset</Button>}
         </div>
       </div>
 
@@ -154,42 +167,44 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
               <Button className="!min-h-[48px] !px-6" icon={<Check size={17} />} onClick={() => start(true)}>Submit</Button>
             </>
           )}
-        <p className="alg-hint">
+        <p className="alg-hint alg-where">
           {here
             ? `Run does the samples, Submit all ${total} tests. It runs in your browser, nothing is sent.${lang === 'python' ? ' The first run loads Python, about 5 MB.' : ''}`
             : `${SENT} are sent to an outside service that compiles and runs them. Leave out anything private.`}
         </p>
       </div>
 
-      <div role="status" className="alg-status" data-kind={run && !run.busy ? (run.passed ? 'right' : run.stopped ? 'none' : 'wrong') : undefined}>
-        {note || (run?.busy ? (run.load !== undefined ? `Loading Python, ${Math.round(run.load * 100)} %` : run.done ? `Test ${Math.min(run.done + 1, run.count)} of ${run.count}` : here ? 'Starting' : 'Compiling and running, this takes a moment') : run ? sum(run, lang) : solved ? 'You have solved this one.' : '')}
-        {run?.busy && <i className="alg-load" style={{ '--part': run.load ?? (run.done / Math.max(1, run.count)) }} />}
-      </div>
-      {run?.fault?.fault === 'compile' && <pre className="alg-out" tabIndex={0}>{run.fault.text}</pre>}
-
-      {run?.tests?.length > 0 && (
-        <div className="alg-results">
-          <ul>
-            {run.tests.map((t, i) => (
-              <li key={t.name}>
-                <Button variant="bare" className="alg-test" data-status={t.status} data-on={i === shown || undefined} aria-pressed={i === shown} aria-controls={`${id}test`} onClick={() => setShown(i)}>
-                  <i aria-hidden /><span>{t.name}</span><small>{SAYS[t.status]}{t.ms !== undefined && t.status === 'right' ? `, ${time(t.ms)}` : ''}</small>
-                </Button>
-                {!beside && i === shown && detail}
-              </li>
-            ))}
-          </ul>
-          {beside && detail}
+      <div className="alg-outcome">
+        <div role="status" className="alg-status" data-kind={run && !run.busy ? (run.passed ? 'right' : run.stopped ? 'none' : 'wrong') : undefined}>
+          {note || (run?.busy ? (run.load !== undefined ? `Loading Python, ${Math.round(run.load * 100)} %` : run.done ? `Test ${Math.min(run.done + 1, run.count)} of ${run.count}` : here ? 'Starting' : 'Compiling and running, this takes a moment') : run ? sum(run, lang) : solved ? 'You have solved this one.' : '')}
+          {run?.busy && <i className="alg-load" style={{ '--part': run.load ?? (run.done / Math.max(1, run.count)) }} />}
         </div>
-      )}
-      {run?.all && !run.busy && largest && (
-        <p className="alg-hint">{here ? `The largest test has size ${largest.toLocaleString('en-US')}.` : `The compiler service takes 20 KB with all tests in it, so the large tests are smaller here than in JavaScript and Python, where they go up to ${largest.toLocaleString('en-US')}.`}</p>
-      )}
+        {run?.fault?.fault === 'compile' && <pre className="alg-out" tabIndex={0}>{run.fault.text}</pre>}
 
-      <div className="alg-own">
-        <Button variant="subtle" className="!min-h-[44px] !px-2" icon={<Plus size={17} />} aria-expanded={adding} onClick={() => setAdding(!adding)}>Add a test of your own</Button>
-        {own.length > 0 && <ul>{own.map((t) => <li key={t.n}><span><b>{t.name}</b> {cut(spoken(problem, t.input), 90)}</span><Button variant="subtle" className="!h-11 !w-11 !p-0" icon={<Trash2 size={16} />} aria-label={`Remove ${t.name}`} onClick={() => setOwn(own.filter((x) => x !== t))} /></li>)}</ul>}
-        {adding && <Fields problem={problem} texts={texts} onChange={(t) => { setTexts(t); setWrong(null) }} wrong={wrong} onEnter={add}><Button htmlType="submit" className="!min-h-[48px]">Add</Button></Fields>}
+        {run?.tests?.length > 0 && (
+          <div className="alg-results">
+            <ul>
+              {run.tests.map((t, i) => (
+                <li key={t.name}>
+                  <Button variant="bare" className="alg-test" data-status={t.status} data-on={i === shown || undefined} aria-pressed={i === shown} aria-controls={`${id}test`} onClick={() => setShown(i)}>
+                    <i aria-hidden /><span>{t.name}</span><small>{SAYS[t.status]}{t.ms !== undefined && t.status === 'right' ? `, ${time(t.ms)}` : ''}</small>
+                  </Button>
+                  {!beside && i === shown && detail}
+                </li>
+              ))}
+            </ul>
+            {beside && detail}
+          </div>
+        )}
+        {run?.all && !run.busy && largest && (
+          <p className="alg-hint">{here ? `The largest test has size ${largest.toLocaleString('en-US')}.` : `The compiler service takes 20 KB with all tests in it, so the large tests are smaller here than in JavaScript and Python, where they go up to ${largest.toLocaleString('en-US')}.`}</p>
+        )}
+
+        <div className="alg-own">
+          <Button variant="subtle" className="!min-h-[44px] !px-2" icon={<Plus size={17} />} aria-expanded={adding} onClick={() => setAdding(!adding)}>Add a test of your own</Button>
+          {own.length > 0 && <ul>{own.map((t) => <li key={t.n}><span><b>{t.name}</b> {cut(spoken(problem, t.input), 90)}</span><Button variant="subtle" className="!h-11 !w-11 !p-0" icon={<Trash2 size={16} />} aria-label={`Remove ${t.name}`} onClick={() => setOwn(own.filter((x) => x !== t))} /></li>)}</ul>}
+          {adding && <Fields problem={problem} texts={texts} onChange={(t) => { setTexts(t); setWrong(null) }} wrong={wrong} onEnter={add}><Button htmlType="submit" className="!min-h-[48px]">Add</Button></Fields>}
+        </div>
       </div>
     </div>
   )

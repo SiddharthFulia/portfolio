@@ -25,7 +25,7 @@ function Workbench({ problem, way, lang, onLang, onOpen }) {
   const player = usePlayer(frames, { auto: true })
   const shown = way.code[lang] ? lang : Object.keys(way.code)[0]
   const { text, lines } = useMemo(() => withoutMarks(way.code[shown]), [way, shown])
-  const lit = useMemo(() => [player.frame.at].flat().flatMap((n) => lines[n] ?? []).sort((a, b) => a - b), [player.frame, lines])
+  const sets = useMemo(() => frames.map((f) => [f.at].flat().flatMap((n) => lines[n] ?? []).sort((a, b) => a - b)), [frames, lines]), lit = sets[player.i]
   const drawable = useMemo(() => examples.map((e, i) => [e, i]).filter(([e]) => !problemWith(call, e.in)), [examples, call])
 
   const take = (key, input) => { setChosen({ key, input }); setTexts(typedAll(call, input)); setWrong(null) }
@@ -42,7 +42,7 @@ function Workbench({ problem, way, lang, onLang, onOpen }) {
     <div className="alg-bench">
       <div className="alg-both">
         <div className="alg-left">
-          <Stage player={player} views={way.views} sticky strip={<CodeStrip code={text} lang={shown} lit={lit} />} />
+          <Stage player={player} views={way.views} sticky strip={<CodeStrip code={text} lang={shown} lit={lit} sets={sets} />} />
           <p className="alg-answer" data-on={player.i === player.last || undefined}>Answer <b>{spell(answer)}</b></p>
         </div>
         <div className="alg-right">

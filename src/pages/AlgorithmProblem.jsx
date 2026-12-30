@@ -2,12 +2,17 @@
 // what is asked, the samples, the limits, an editor with tests, hints, and then the
 // solutions step by step. Everything on it comes from one file in
 // src/algorithms/problems.
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+//
+// From 1200 px there is a second view, to work in: question on the left, editor on
+// the right, both on one screen. The same elements in another order (`data-work`),
+// so that the editor keeps what is in it.
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowRight, Lightbulb } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Columns2, Lightbulb } from 'lucide-react'
 import { Button } from '../components/ui'
 import { PageBoot } from '../components/loaders'
 import { still } from '../components/redesign/motion'
+import { useMedia } from '../components/swarm/lib/hooks'
 import { TOPICS_BY_SLUG } from '../components/algorithms/topics'
 import { loadProblem } from '../algorithms/data.js'
 import { pathOf, problemPlace, sectionPath } from '../algorithms/entry.js'
@@ -21,7 +26,7 @@ import Rich, { Paragraphs } from '../algorithms/ui/Rich'
 import Solutions from '../algorithms/ui/Solutions'
 import Stage from '../algorithms/ui/Stage'
 import { usePlayer } from '../algorithms/ui/usePlayer'
-import { chooseLang, langNow, markOpened, useProgress } from '../algorithms/ui/progress'
+import { chooseLang, chooseWork, langNow, markOpened, useProgress, workNow } from '../algorithms/ui/progress'
 import { itemHead } from '../data/heads'
 import { putHead } from '../lib/pageHead'
 import '../styles/bench.css'
@@ -35,23 +40,25 @@ function Asked({ problem }) {
   return <Stage player={usePlayer(frames, { auto: true })} views={problem.asks.views} />
 }
 
-function Hints({ hints }) {
-  const [open, setOpen] = useState(0)
+function Hints({ hints, open, onOpen }) {
   return (
-    <ol className="alg-hints">
-      {hints.map((h, i) => (
-        <li key={i} data-open={i < open || undefined}>
-          {i < open
-            ? <><b>Hint {i + 1}</b><p><Rich>{h}</Rich></p></>
-            : <Button className="!min-h-[48px]" disabled={i > open} icon={<Lightbulb size={17} />} onClick={() => setOpen(i + 1)}>{`Hint ${i + 1}`}</Button>}
-        </li>
-      ))}
-    </ol>
+    <>
+      <h3 className="alg-sub">Stuck?</h3>
+      <ol className="alg-hints">
+        {hints.map((h, i) => (
+          <li key={i} data-open={i < open || undefined}>
+            {i < open
+              ? <><b>Hint {i + 1}</b><p><Rich>{h}</Rich></p></>
+              : <Button variant="bare" disabled={i > open} onClick={() => onOpen(i + 1)}><Lightbulb size={19} aria-hidden /><span><b>Hint {i + 1}</b><small>{i > open ? `After hint ${i}` : 'Show it'}</small></span></Button>}
+          </li>
+        ))}
+      </ol>
+    </>
   )
 }
 
 const toPart = (id) => (e) => {
-  e.preventDefault()
+  e?.preventDefault()
   const el = document.getElementById(id)
   el.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
   el.focus({ preventScroll: true })
@@ -69,8 +76,24 @@ function Page({ problem, related, before, after }) {
   const onLang = useCallback((id) => { chooseLang(id); put('lang', id) }, [put])
   const onWay = useCallback((id) => put('way', id), [put])
 
-  const [given, setGiven] = useState(null)
+  const [given, setGiven] = useState(null), [hints, setHints] = useState(0)
   const editor = useRef(null)
+
+  // A link that names an approach leads to it, so it opens the page to read.
+  const [chosen, setChosen] = useState(() => !search.has('way') && workNow())
+  const roomy = useMedia('(min-width: 1200px)'), work = roomy && chosen, goal = useRef(null)
+  const show = (on, to) => { goal.current = to; setChosen(on); chooseWork(on) }
+  useLayoutEffect(() => {
+    const to = goal.current
+    if (!to) return
+    goal.current = null
+    if (to === 'solutions') toPart(to)()
+    else {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      if (to === 'editor') editor.current.querySelector('textarea').focus({ preventScroll: true })
+    }
+  }, [work])
+  const side = <Button className="!min-h-[44px]" icon={work ? <BookOpen size={17} /> : <Columns2 size={17} />} onClick={() => show(!work, 'top')}>{work ? 'Reading view' : 'Work side by side'}</Button>
   const onOpen = (code, id) => {
     if (id !== lang) onLang(id)
     setGiven({ code, lang: id })
@@ -84,78 +107,96 @@ function Page({ problem, related, before, after }) {
 
   const cut = title.lastIndexOf(' ') + 1
   return (
-    <div className="bench alg-page page-top min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1">
-      <div className="mx-auto max-w-[88rem] px-4 sm:px-6">
-        <nav aria-label="Breadcrumb" className="alg-trail">
-          <Link to="/algorithms"><ArrowLeft size={17} aria-hidden /> All algorithms</Link>
-          <Link to={sectionPath(section.id)}>{section.title}</Link>
-        </nav>
-        <header className="alg-head">
-          <h1 className="text-title xl:text-h1">{title.slice(0, cut)}<span className="serif-accent text-grad">{title.slice(cut)}</span></h1>
-          <p className="mt-5 max-w-[60ch] text-body text-ink-2">{problem.about}</p>
-          {problem.known?.length > 0 && <p className="mt-2 text-ink-2">Also known as <b className="font-semibold text-ink-1">{problem.known.join(', ')}</b></p>}
-          <div className="alg-facts">
-            <Level id={problem.level} />
-            {solved[slug] && <span className="alg-solved">Solved</span>}
-            <span>{problem.tags.join(', ')}</span>
-            <a href="#solutions" onClick={toPart('solutions')} className="alg-jump">To the solutions <ArrowDown size={17} aria-hidden /></a>
-          </div>
-        </header>
-
-        <section aria-labelledby="question" className="alg-part alg-question">
-          <div>
-            <h2 id="question" className="text-h2 font-semibold">The question</h2>
-            <div className="topic-prose mt-5"><Paragraphs of={problem.task} /></div>
-            <h3 className="alg-sub">Limits</h3>
-            <ul className="alg-limits">{problem.limits.map((l) => <li key={l.is}><b><Rich>{l.is}</Rich></b>{l.so && <span><Rich>{l.so}</Rich></span>}</li>)}</ul>
-          </div>
-          <Asked problem={problem} />
-        </section>
-
-        <section aria-label="Samples" className="alg-samples">
-          {problem.examples.map((e, i) => (
-            <figure key={i}>
-              <figcaption>Sample {i + 1}</figcaption>
-              <dl><div><dt>Input</dt><dd>{spoken(problem, e.in)}</dd></div><div><dt>Output</dt><dd>{spell(e.out)}</dd></div></dl>
-              <p><Rich>{e.why}</Rich></p>
-            </figure>
-          ))}
-        </section>
-
-        <section ref={editor} aria-labelledby="try" className="alg-part">
-          <h2 id="try" className="text-h2 font-semibold">Try it <span className="serif-accent text-grad">yourself</span></h2>
-          <Panel problem={problem} lang={lang} onLang={onLang} solved={!!solved[slug]} given={given} />
-          <h3 className="alg-sub">Stuck?</h3>
-          <Hints hints={problem.hints} />
-        </section>
-
-        <section id="solutions" tabIndex={-1} aria-labelledby="solutions-title" className="alg-part">
-          <h2 id="solutions-title" className="mb-7 text-h2 font-semibold">{['', 'One solution', 'Two solutions', 'Three solutions', 'Four solutions'][problem.approaches.length]}</h2>
-          <Solutions problem={problem} at={at} onWay={onWay} lang={lang} onLang={onLang} onOpen={onOpen} />
-        </section>
-
-        <section aria-labelledby="mistakes" className="alg-part alg-two">
-          <h2 id="mistakes" className="text-h2 font-semibold">Common mistakes</h2>
-          <div className="alg-list">{problem.mistakes.map((m) => <div key={m.title}><h3><Rich>{m.title}</Rich></h3><p><Rich>{m.text}</Rich></p>{m.shows && <p>An input that shows it: <code>{spoken(problem, m.shows)}</code></p>}</div>)}</div>
-        </section>
-        <section aria-labelledby="questions" className="alg-part alg-two">
-          <h2 id="questions" className="text-h2 font-semibold">Questions and answers</h2>
-          <div className="alg-list">{problem.questions.map((q) => <div key={q.q}><h3><Rich>{q.q}</Rich></h3><p><Rich>{q.a}</Rich></p></div>)}</div>
-        </section>
-        <section aria-labelledby="related" className="alg-part alg-two">
-          <h2 id="related" className="text-h2 font-semibold">Go on with</h2>
-          <div>
-            <ul className="alg-related">{related.map((p) => <li key={p.slug}><Row p={p} done={!!solved[p.slug]} note={p.about} /></li>)}</ul>
-            {problem.topics?.length > 0 && <p className="alg-lessons">Lessons on what it is built on: {problem.topics.map((t, i) => <span key={t}>{i > 0 && ', '}<Link to={pathOf(t)}>{TOPICS_BY_SLUG[t].title}</Link></span>)}</p>}
-          </div>
-        </section>
-
-        {(before || after) && (
-          <nav className="alg-next" aria-label={`More in ${section.title}`}>
-            {before ? <Link to={pathOf(before.slug)}><ArrowLeft size={20} aria-hidden /><span><small>Before this</small>{before.title}</span></Link> : <span />}
-            {after && <Link to={pathOf(after.slug)}><span><small>Next</small>{after.title}</span><ArrowRight size={20} aria-hidden /></Link>}
+    <div className="bench alg-page page-top min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1" data-work={work || undefined}>
+      <div className="alg-wrap mx-auto max-w-[88rem] px-4 sm:px-6">
+        <div className="alg-top">
+          <nav aria-label="Breadcrumb" className="alg-trail">
+            <Link to="/algorithms"><ArrowLeft size={17} aria-hidden /> All algorithms</Link>
+            <Link to={sectionPath(section.id)}>{work && <ArrowLeft size={17} aria-hidden />}{section.title}</Link>
           </nav>
-        )}
+          <header className="alg-head">
+            <h1 className="text-title xl:text-h1">{title.slice(0, cut)}<span className="serif-accent text-grad">{title.slice(cut)}</span></h1>
+            <p className="mt-5 max-w-[60ch] text-body text-ink-2">{problem.about}</p>
+            {problem.known?.length > 0 && <p className="mt-2 text-ink-2">Also known as <b className="font-semibold text-ink-1">{problem.known.join(', ')}</b></p>}
+            <div className="alg-facts">
+              <Level id={problem.level} />
+              {solved[slug] && <span className="alg-solved">Solved</span>}
+              <span className="alg-tags">{problem.tags.join(', ')}</span>
+              <a href="#solutions" onClick={(e) => { if (!work) { toPart('solutions')(e); return } e.preventDefault(); show(false, 'solutions') }} className="alg-jump">To the solutions <ArrowDown size={17} aria-hidden /></a>
+              {roomy && side}
+              {work && (
+                <nav className="alg-near" aria-label={`More in ${section.title}`}>
+                  {before && <Link to={pathOf(before.slug)} title={`Before this: ${before.title}`} aria-label={`Before this: ${before.title}`}><ArrowLeft size={19} aria-hidden /></Link>}
+                  {after && <Link to={pathOf(after.slug)} title={`Next: ${after.title}`} aria-label={`Next: ${after.title}`}><ArrowRight size={19} aria-hidden /></Link>}
+                </nav>
+              )}
+            </div>
+          </header>
+        </div>
+
+        <div className="alg-desk">
+          <div className="alg-pane alg-asks" data-lenis-prevent={work || undefined}>
+            <section aria-labelledby="question" className="alg-part alg-question">
+              <div>
+                <h2 id="question" className="text-h2 font-semibold">The question</h2>
+                <div className="topic-prose mt-5"><Paragraphs of={problem.task} /></div>
+                <h3 className="alg-sub">Limits</h3>
+                <ul className="alg-limits">{problem.limits.map((l) => <li key={l.is}><b><Rich>{l.is}</Rich></b>{l.so && <span><Rich>{l.so}</Rich></span>}</li>)}</ul>
+              </div>
+              <Asked problem={problem} />
+            </section>
+
+            <section aria-label="Samples" className="alg-samples">
+              {problem.examples.map((e, i) => (
+                <figure key={i}>
+                  <figcaption>Sample {i + 1}</figcaption>
+                  <dl><div><dt>Input</dt><dd>{spoken(problem, e.in)}</dd></div><div><dt>Output</dt><dd>{spell(e.out)}</dd></div></dl>
+                  <p><Rich>{e.why}</Rich></p>
+                </figure>
+              ))}
+            </section>
+            {work && <section aria-label="Hints"><Hints hints={problem.hints} open={hints} onOpen={setHints} /></section>}
+          </div>
+
+          <section ref={editor} aria-labelledby="try" className="alg-part alg-pane alg-try">
+            <div className="alg-bar">
+              <h2 id="try" className="text-h2 font-semibold">Try it <span className="serif-accent text-grad">yourself</span></h2>
+              {roomy && !work && <Button className="!min-h-[44px]" icon={<Columns2 size={17} />} onClick={() => show(true, 'editor')}>Work side by side</Button>}
+            </div>
+            <Panel problem={problem} lang={lang} onLang={onLang} solved={!!solved[slug]} given={given} />
+            {!work && <Hints hints={problem.hints} open={hints} onOpen={setHints} />}
+          </section>
+        </div>
+
+        <div className="alg-rest" hidden={work}>
+          <section id="solutions" tabIndex={-1} aria-labelledby="solutions-title" className="alg-part">
+            <h2 id="solutions-title" className="mb-7 text-h2 font-semibold">{['', 'One solution', 'Two solutions', 'Three solutions', 'Four solutions'][problem.approaches.length]}</h2>
+            <Solutions problem={problem} at={at} onWay={onWay} lang={lang} onLang={onLang} onOpen={onOpen} />
+          </section>
+
+          <section aria-labelledby="mistakes" className="alg-part alg-two">
+            <h2 id="mistakes" className="text-h2 font-semibold">Common mistakes</h2>
+            <div className="alg-list">{problem.mistakes.map((m) => <div key={m.title}><h3><Rich>{m.title}</Rich></h3><p><Rich>{m.text}</Rich></p>{m.shows && <p>An input that shows it: <code>{spoken(problem, m.shows)}</code></p>}</div>)}</div>
+          </section>
+          <section aria-labelledby="questions" className="alg-part alg-two">
+            <h2 id="questions" className="text-h2 font-semibold">Questions and answers</h2>
+            <div className="alg-list">{problem.questions.map((q) => <div key={q.q}><h3><Rich>{q.q}</Rich></h3><p><Rich>{q.a}</Rich></p></div>)}</div>
+          </section>
+          <section aria-labelledby="related" className="alg-part alg-two">
+            <h2 id="related" className="text-h2 font-semibold">Go on with</h2>
+            <div>
+              <ul className="alg-related">{related.map((p) => <li key={p.slug}><Row p={p} done={!!solved[p.slug]} note={p.about} /></li>)}</ul>
+              {problem.topics?.length > 0 && <p className="alg-lessons">Lessons on what it is built on: {problem.topics.map((t, i) => <span key={t}>{i > 0 && ', '}<Link to={pathOf(t)}>{TOPICS_BY_SLUG[t].title}</Link></span>)}</p>}
+            </div>
+          </section>
+
+          {(before || after) && (
+            <nav className="alg-next" aria-label={`More in ${section.title}`}>
+              {before ? <Link to={pathOf(before.slug)}><ArrowLeft size={20} aria-hidden /><span><small>Before this</small>{before.title}</span></Link> : <span />}
+              {after && <Link to={pathOf(after.slug)}><span><small>Next</small>{after.title}</span><ArrowRight size={20} aria-hidden /></Link>}
+            </nav>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -2,11 +2,11 @@
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'algo-progress', DRAFT = 'algo-draft:', MOST_DRAFTS = 40
-const EMPTY = { solved: {}, last: null, lang: null }
+const EMPTY = { solved: {}, last: null, lang: null, work: false }
 const read = () => {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return x && typeof x === 'object' ? { solved: x.solved && typeof x.solved === 'object' ? x.solved : {}, last: typeof x.last?.slug === 'string' ? x.last : null, lang: typeof x.lang === 'string' ? x.lang : null } : EMPTY
+    return x && typeof x === 'object' ? { solved: x.solved && typeof x.solved === 'object' ? x.solved : {}, last: typeof x.last?.slug === 'string' ? x.last : null, lang: typeof x.lang === 'string' ? x.lang : null, work: x.work === true } : EMPTY
   } catch { return EMPTY }
 }
 let now = typeof localStorage === 'undefined' ? EMPTY : read()
@@ -25,6 +25,9 @@ export const markSolved = (slug) => write({ solved: { ...read().solved, [slug]: 
 export const markOpened = ({ slug, title }) => write({ last: { slug, title } })
 export const chooseLang = (lang) => write({ lang })
 export const langNow = () => now.lang
+/** Question and editor side by side, or the page to read. */
+export const chooseWork = (work) => write({ work })
+export const workNow = () => now.work
 
 /* What was typed into the editor, for each problem and language */
 export const draftOf = (slug, lang) => { try { return JSON.parse(localStorage.getItem(`${DRAFT}${slug}:${lang}`) ?? 'null')?.code ?? null } catch { return null } }

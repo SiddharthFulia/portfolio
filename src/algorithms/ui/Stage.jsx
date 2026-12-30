@@ -8,20 +8,29 @@ import { useId, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, ListOrdered, Pause, Play, RotateCcw } from 'lucide-react'
 import { Button, Slider } from '../../components/ui'
 import { still } from '../../components/redesign/motion'
+import { useMedia } from '../../components/swarm/lib/hooks'
 import Canvas, { useWidth } from '../scene/Canvas'
-import { NARROW } from '../scene/layouts'
+import { LAYOUTS, NARROW } from '../scene/layouts'
 import { word } from '../scene/words'
 import Rich from './Rich'
 
 const TONES = { now: 'in focus', pair: 'belongs together', good: 'fits, or part of the answer', kept: 'done or kept', bad: 'does not fit', gone: 'left out' }
 const SPEEDS = [1, 1.5, 2, 0.5]
 
-function View({ view, states, state, ms }) {
+// How much of the height a phone has left for the drawing: the bar, the values and
+// three lines of text have to stay in sight with it. Letters get no smaller than this.
+const REST = 292, SMALLEST = 0.82
+const fitting = (parts, width) => {
+  const tall = parts.reduce((sum, p) => sum + LAYOUTS[p.view.type].plan(p.states, width, p.view).h + 46, 0)
+  return Math.max(SMALLEST, Math.min(1, (window.innerHeight - REST) / tall))
+}
+
+function View({ view, states, state, scale, ms }) {
   const [box, width] = useWidth()
   return (
     <div className="alg-view" data-narrow={NARROW.has(view.type) || undefined} style={state ? undefined : { visibility: 'hidden' }}>
       <p className="alg-label">{view.label}</p>
-      <div ref={box}><Canvas view={view} states={states} state={state ?? states[0]} width={width} ms={ms} /></div>
+      <div ref={box}><Canvas view={view} states={states} state={state ?? states[0]} width={width} scale={scale} ms={ms} /></div>
     </div>
   )
 }
@@ -36,19 +45,30 @@ export default function Stage({ player, views, strip, sticky = false }) {
   const { frames, i, frame, last, playing, touched, speed } = player
   const [listed, setListed] = useState(false)
   const id = useId()
+  // On a phone the bar at the bottom has one row, and what is needed least stands below it.
+  const small = useMedia('(max-width: 559px)')
   const parts = useMemo(() => Object.entries(views).map(([name, view]) => ({ name, view, states: frames.map((f) => f.views[name]).filter(Boolean) })).filter((p) => p.states.length), [views, frames])
   const tones = useMemo(() => usedTones(frames), [frames])
   const names = useMemo(() => [...new Set(frames.flatMap((f) => Object.keys(f.vars)))], [frames])
   // Room for the longest sentence, so that nothing below it jumps.
   const longest = useMemo(() => frames.reduce((a, f) => (f.say.length > a.length ? f.say : a), ''), [frames])
+  const [space, width] = useWidth()
+  const scale = useMemo(() => (small && width ? fitting(parts, width) : 1), [small, width, parts])
   const ms = still() ? 0 : Math.min(420, 420 / speed)
   const square = '!h-12 !w-12 !min-w-0 !p-0'
+  const legend = tones.length > 0 && <ul className="alg-legend" aria-hidden>{tones.map((t) => <li key={t}><i data-tone={t} />{TONES[t]}</li>)}</ul>
+  const more = (
+    <>
+      <Button className={square} onClick={player.restart} icon={<RotateCcw size={17} />} aria-label="Start over" title="Start over (R)" />
+      <Button className="!h-12 !min-w-[56px] !px-2 font-mono" onClick={() => player.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
+    </>
+  )
 
   return (
     <div className="alg-stage topic-stage" ref={player.place}>
       <div className="alg-ground topic-viz">
-        <div className="alg-views">{parts.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} ms={ms} />)}</div>
-        {tones.length > 0 && <ul className="alg-legend" aria-hidden>{tones.map((t) => <li key={t}><i data-tone={t} />{TONES[t]}</li>)}</ul>}
+        <div ref={space} className="alg-views">{parts.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} scale={scale} ms={ms} />)}</div>
+        {!small && legend}
       </div>
       <div className="alg-below">
         <div className="alg-say">
@@ -59,18 +79,21 @@ export default function Stage({ player, views, strip, sticky = false }) {
           <dl className="alg-vars">{names.map((n) => <div key={n} data-off={n in frame.vars ? undefined : ''}><dt>{n}</dt><dd>{n in frame.vars ? word(frame.vars[n]) || '–' : '–'}</dd></div>)}</dl>
         )}
         {strip}
-        <div className={`alg-controls ${sticky ? 'alg-sticky' : ''}`} role="group" aria-label="Steps">
+        <div className={`alg-controls ${sticky ? 'alg-sticky' : ''}`} data-own-corner role="group" aria-label="Steps">
           <Button className={square} disabled={i === 0} onClick={() => player.go(-1)} icon={<ChevronLeft size={20} />} aria-label="Step back" title="Step back (left arrow)" />
-          <Button variant="primary" className="!h-12 !min-w-[104px] !px-4" onClick={player.toggle} icon={playing ? <Pause size={18} /> : <Play size={18} />} title="Play and pause (space bar)">{playing ? 'Pause' : 'Play'}</Button>
+          <Button variant="primary" className={small ? square : '!h-12 !min-w-[104px] !px-4'} onClick={player.toggle} icon={playing ? <Pause size={18} /> : <Play size={18} />} aria-label={playing ? 'Pause' : 'Play'} title="Play and pause (space bar)">{small ? null : playing ? 'Pause' : 'Play'}</Button>
           <Button className={square} disabled={i === last} onClick={() => player.go(1)} icon={<ChevronRight size={20} />} aria-label="Step forward" title="Step forward (right arrow)" />
           <div className="alg-track">
             <Slider accent="amber" min={0} max={Math.max(1, last)} step={1} value={i} onChange={player.seek} tooltip={{ open: false }} ariaLabelForHandle="Step" />
+            <span className="alg-count">{i + 1} / {last + 1}</span>
           </div>
-          <span className="alg-count">{i + 1} / {last + 1}</span>
-          <Button className={square} onClick={player.restart} icon={<RotateCcw size={17} />} aria-label="Start over" title="Start over (R)" />
-          <Button className="!h-12 !min-w-[56px] !px-2 font-mono" onClick={() => player.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
+          {!small && more}
         </div>
-        <Button variant="subtle" className="alg-read !min-h-[44px] !px-2" icon={<ListOrdered size={17} />} aria-expanded={listed} aria-controls={id} onClick={() => setListed(!listed)}>{listed ? 'Hide the text' : 'Read all steps as text'}</Button>
+        <div className="alg-more">
+          {small && more}
+          <Button variant="subtle" className="!min-h-[44px] !px-2" icon={small ? undefined : <ListOrdered size={17} />} aria-expanded={listed} aria-controls={id} onClick={() => setListed(!listed)}>{listed ? 'Hide the text' : 'Read all steps as text'}</Button>
+        </div>
+        {small && legend}
         <ol id={id} hidden={!listed} className="alg-steps">
           {listed && frames.map((f, n) => <li key={n}><Button variant="bare" data-on={n === i || undefined} aria-current={n === i ? 'step' : undefined} onClick={() => player.seek(n)}><b>{n + 1}</b><span><Rich>{f.say}</Rich></span></Button></li>)}
         </ol>

@@ -7,7 +7,9 @@ const alike = (a, b) => a.length === b.length && a.every(([k, t], i) => k === b[
 const Tokens = ({ of }) => of.map(([kind, text], i) => <span key={i} data-k={kind}>{text}</span>)
 /** One line of code. Drawn again only when its own text or mark changes. */
 export const Line = memo(function Line({ n, of, lit, err }) {
-  return <span className="alg-row" data-n={n} data-lit={lit || undefined} data-err={err || undefined}><i aria-hidden>{n}</i><span><Tokens of={of} />{'\n'}</span></span>
+  // How far it is indented: where the rest of a line that is too long goes on.
+  const lead = of[0]?.[1].match(/^ */)[0].length ?? 0
+  return <span className="alg-row" style={{ '--lead': lead }} data-n={n} data-lit={lit || undefined} data-err={err || undefined}><i aria-hidden>{n}</i><span><Tokens of={of} />{'\n'}</span></span>
 }, (a, b) => a.n === b.n && a.lit === b.lit && a.err === b.err && alike(a.of, b.of))
 
 export default function CodeView({ code, lang, lit = [], label }) {
@@ -27,12 +29,19 @@ export default function CodeView({ code, lang, lit = [], label }) {
   )
 }
 
-/** The lines of the current step alone, for small screens where the code is far below. */
-export function CodeStrip({ code, lang, lit }) {
-  const lines = useMemo(() => highlight(code, lang), [code, lang])
+/** The lines of the current step alone, for small screens where the code is far below.
+    `sets` has the lines of every step: all are there, so that the tallest keeps the room. */
+export function CodeStrip({ code, lang, lit, sets }) {
+  const parts = useMemo(() => {
+    const lines = highlight(code, lang), rows = code.split('\n')
+    return [...new Map(sets.map((s) => [s.join(), s.slice(0, 3)]))].map(([key, s]) => {
+      const lead = Math.min(...s.map((n) => rows[n - 1].match(/^ */)[0].length))
+      return [key, s.map((n) => [n, lines[n - 1].map(([kind, text], i) => [kind, i ? text : text.slice(lead)])])]
+    })
+  }, [code, lang, sets])
   return (
     <div className="alg-strip" aria-hidden>
-      {lit.slice(0, 3).map((n) => <Line key={n} n={n} of={lines[n - 1] ?? []} />)}
+      {parts.map(([key, rows]) => <div key={key} data-on={key === lit.join() || undefined}>{rows.map(([n, of]) => <Line key={n} n={n} of={of} />)}</div>)}
     </div>
   )
 }
