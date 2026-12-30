@@ -16,7 +16,8 @@ export const characterInspector = {
   kind: "text", input: { demo: true, label: "Your text", sample: "Zoë’s café 👩‍🚀 costs\u00a05 €" },
   run(text) {
     const all = [...text];
-    const seen = [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text.slice(0, 200_000))].length;
+    let seen = 0;
+    for (const _ of new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text)) seen += 1; // eslint-disable-line no-unused-vars
     const hidden = all.filter((c) => isHidden.has(c) || (/\p{Cc}/u.test(c) && !/[\n\r\t]/.test(c)));
     const list = all.slice(0, MOST);
     return {

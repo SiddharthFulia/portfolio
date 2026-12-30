@@ -1,7 +1,7 @@
 // HTML and SVG as JSX. The words and the look stay the same; what React writes
 // in another way is renamed, and what it can't take is said.
 import { problem } from "../../problem.js";
-import { count } from "./common.js";
+import { count, show } from "./common.js";
 import { decodeEntities } from "./encode.js";
 import { blank, isText, parseMarkup, squeeze, standsAlone } from "./markup.js";
 
@@ -187,6 +187,16 @@ export const htmlToJsx = {
   },
 };
 
+/** The cleaned drawing as a file again, for an <img>. */
+const xmlText = (s) => decodeEntities(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const fileOf = (n, more = "") => {
+  if (isText(n)) return n.raw ? n.text : xmlText(n.text);
+  if (n.tag.startsWith("#")) return "";
+  const seen = new Set(), name = SVG_TAGS[n.tag] ?? n.name;
+  return `<${name}${more}${n.attrs.filter(([k]) => !/^xmlns/i.test(k) && !seen.has(k) && seen.add(k)).map(([k, v]) => ` ${k}="${xmlText(v ?? "")}"`).join("")}>${n.children.map((c) => fileOf(c)).join("")}</${name}>`;
+};
+const pictureOf = (svg) => { const s = fileOf(svg, "\0"); return s.length > 400_000 ? undefined : show("Icon", { svg: (color) => s.replace("\0", ` xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" color="${color}"`) }); };
+
 export const svgToJsx = {
   kind: "text",
   input: { demo: true, label: "SVG", mono: true, accept: ".svg,image/svg+xml", sample: '<?xml version="1.0" encoding="UTF-8"?>\n<!-- Made with a drawing program -->\n<svg width="24px" height="24px" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">\n  <g fill="none" stroke="#1c1b22" stroke-width="2" stroke-linecap="round">\n    <path d="M4 8h12v6a6 6 0 0 1-12 0z"/>\n    <path d="M16 9h2a2.5 2.5 0 0 1 0 5h-2"/>\n  </g>\n</svg>' },
@@ -213,11 +223,11 @@ export const svgToJsx = {
     if (!svg.attrs.some((a) => a[0].toLowerCase() === "viewbox")) { if (w > 0 && h > 0) svg.attrs.push(["viewBox", `0 0 ${w} ${h}`, ""]); else notes.push("The drawing has no viewBox, so it can't be scaled. Add one, for example viewBox=\"0 0 24 24\"."); }
     if (size === "em") svg.attrs = [...svg.attrs.filter((a) => !["width", "height"].includes(a[0].toLowerCase()))];
     if (colors) { const were = oneColour(svg); if (were > 1) notes.push(`It had ${were} colours, now everything has the colour of the text. Switch that off for a picture in several colours.`); }
-    const write = converter(notes, { size });
+    const picture = pictureOf(svg), write = converter(notes, { size });
     let out = write.block(svg, root, "");
     const more = size === "em" ? ' width="1em" height="1em" {...props}' : " {...props}";
     out = out.replace(/^<svg((?:[^>"{]|"[^"]*"|\{(?:[^{}"]|"(?:\\.|[^"\\])*"|\{[^{}]*\})*\})*?)(\s*\/?)>/, (_, list, end) => (list.includes("\n") ? `<svg${list.trimEnd()}\n ${more}\n>`.replace(/\n>$/, end.trim() ? "\n/>" : "\n>") : `<svg${list}${more}${end.trim() ? " />" : ">"}`));
     if (bad.length) notes.push(`Left out, since only drawing programs need it: ${[...new Set(bad)].slice(0, 3).join(", ")}.`);
-    return { text: wrap([out], false, { component: true, name: name.trim(), props: true }), note: notes.slice(0, 3).join(" ") || undefined, file: `${named(name) || "Icon"}.jsx` };
+    return { picture, text: wrap([out], false, { component: true, name: name.trim(), props: true }), note: notes.slice(0, 3).join(" ") || undefined, file: `${named(name) || "Icon"}.jsx` };
   },
 };

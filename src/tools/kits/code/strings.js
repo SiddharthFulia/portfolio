@@ -1,6 +1,6 @@
 // A text as a string in source code, back again, and small things made of code.
 import { problem } from "../../problem.js";
-import { count, lines, utf8 } from "./common.js";
+import { count, lines, show, utf8 } from "./common.js";
 
 const hx = (n, w) => n.toString(16).padStart(w, "0");
 /** Escapes with \n and so on. `other` writes the control characters without a name of their own. */
@@ -107,14 +107,15 @@ export const snippetMaker = {
 
 export const bookmarkletMaker = {
   kind: "text", input: { demo: true, label: "JavaScript to run on a page", sample: "// Make every page editable\nconst on = document.designMode === 'on';\ndocument.designMode = on ? 'off' : 'on';", mono: true },
-  fields: [{ id: "wrap", label: "Keep its variables away from the page", type: "switch", default: true }],
+  fields: [{ id: "name", label: "Name in the bookmarks bar", type: "text", default: "Edit this page" }, { id: "wrap", label: "Keep its variables away from the page", type: "switch", default: true }],
   output: { label: "Address of the bookmark", file: "bookmarklet.txt", mono: true },
-  run(text, { wrap }) {
-    const code = text.trim().replace(/^javascript:/i, "");
+  run(text, { wrap, name }) {
+    // a finished bookmarklet comes back as code first
+    const code = text.trim().replace(/^javascript:([\s\S]*)$/i, (_, s) => { try { return decodeURIComponent(s); } catch { return s; } }).trim();
     if (!code) problem("Paste the JavaScript first.");
     if (/^\s*(import|export)\s/m.test(code)) problem("A bookmark can't hold import or export. Use import(\"…\") inside the code instead.");
-    const out = `javascript:${encodeURIComponent((wrap ? `(() => {\n${code}\n})();` : `${code}\n;void 0;`).toWellFormed()).replace(/%(?:2C|3B|3D|3A|2F|40|2B|24)/g, (c) => decodeURIComponent(c)).replace(/'/g, "%27")}`;
+    const out = `javascript:${encodeURIComponent((wrap ? `void (${/\bawait\b/.test(code) ? "async " : ""}() => {\n${code}\n})();` : `${code}\n;void 0;`).toWellFormed()).replace(/%(?:2C|3B|3D|3A|2F|40|2B|24)/g, (c) => decodeURIComponent(c)).replace(/'/g, "%27")}`;
     const size = utf8(out).length;
-    return { text: out, stats: [["Length", count(size)]], note: size > 65_000 ? "Some browsers cut bookmarks off after about 65,000 characters. Better load a file from it." : `Make a new bookmark and put this in as its address. Your code is not changed, only packed. ${/\bawait\b/.test(code) && wrap ? "For await, write async in front of () yourself." : ""}`.trim() };
+    return { text: out, picture: show("Drag", { href: out, name: name.trim() || "Bookmark" }), stats: [["Length", count(size)]], note: size > 65_000 ? "Some browsers cut bookmarks off after about 65,000 characters. Better load a file from it." : "Your code is not changed, only packed. Some sites forbid scripts from outside, and there a bookmark like this does nothing." };
   },
 };

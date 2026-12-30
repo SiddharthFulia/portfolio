@@ -195,7 +195,9 @@ export default {
     { with: { prefix: "two words" }, error: /one word/ },
   ],
   "bookmarklet-maker": [
-    { in: "alert('100% ü') // hi", want: (r) => /^javascript:\S+$/.test(r.text) && !r.text.includes("'") && decodeURIComponent(r.text.slice(11)) === "(() => {\nalert('100% ü') // hi\n})();" },
+    { in: "alert('100% ü') // hi", want: (r) => /^javascript:\S+$/.test(r.text) && !r.text.includes("'") && decodeURIComponent(r.text.slice(11)) === "void (() => {\nalert('100% ü') // hi\n})();" },
+    { in: "javascript:alert(%22a%20b%22)", with: { wrap: false }, want: (r) => decodeURIComponent(r.text.slice(11)) === "alert(\"a b\")\n;void 0;" }, // a finished one is not packed twice
+    { in: "await fetch('/x')", want: (r) => /void%20\(async%20\(\)/.test(r.text) },
     { in: "import x from 'y'", error: /import/ },
   ],
   // ── Format, shrink, convert ──

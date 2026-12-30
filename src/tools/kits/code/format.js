@@ -1,12 +1,18 @@
 // HTML, CSS, XML and SQL with clean lines, or as small as spaces allow. None of
 // it renames, reorders or shortens anything: only what is never shown changes.
 import { problem } from "../../problem.js";
-import { count, lineAt, utf8 } from "./common.js";
+import { count, lineAt, show, utf8 } from "./common.js";
 import { parseCss, slashes, writeCss } from "./css-text.js";
 import { SILENT, blank, isText, parseMarkup, squeeze, standsAlone, unseen } from "./markup.js";
 import { tidySql } from "./sql-text.js";
 
-const smaller = (a, b) => { const x = utf8(a).length, y = utf8(b).length; return [["Before", `${count(x)} bytes`], ["After", `${count(y)} bytes`], ["Saved", x ? `${Math.max(0, Math.round(100 - (100 * y) / x))}%` : "0%"]]; };
+// Servers send text compressed, so that is what a visitor saves
+const zipped = async (s) => (await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()).byteLength;
+async function smaller(a, b) {
+  const list = [["The file", utf8(a).length, utf8(b).length]];
+  if (typeof CompressionStream === "function") list.push(["Sent with gzip", await zipped(a), await zipped(b)]);
+  return show("Shrink", { list });
+}
 const INDENT = { id: "indent", label: "Indent with", type: "choice", options: [["2", "2 spaces"], ["4", "4 spaces"], ["tab", "Tab"]] };
 const pad = (v) => (v === "tab" ? "\t" : " ".repeat(Number(v)));
 const WIDTH = 100;
@@ -129,11 +135,11 @@ export const formatHtml = {
 export const minifyHtml = {
   kind: "text", input: htmlInput, fields: [{ id: "css", label: "Styles inside the page too", type: "switch", default: true }],
   output: { label: "Smaller", file: "page.min.html", lang: "html", type: "text/html" },
-  run(text, { css }) {
+  async run(text, { css }) {
     const { root, notes } = parseMarkup(text);
     const shrink = (s) => { try { return writeCss(parseCss(s), { small: true }); } catch { return s; } };
     const out = plain(writer(text, { small: true, css: css ? shrink : null }).content(root).replace(/^\0+|\0+$/g, ""));
-    return { text: out, stats: smaller(text, out), note: notes[0] ?? "Spaces and comments go, nothing else. If your CSS sets white-space: pre on an element, check that place." };
+    return { text: out, picture: await smaller(text, out), note: notes[0] ?? "Spaces and comments go, nothing else. If your CSS sets white-space: pre on an element, check that place." };
   },
 };
 
@@ -147,7 +153,7 @@ export const formatCss = {
 export const minifyCss = {
   kind: "text", input: cssInput, fields: [{ id: "stay", label: "Keep comments that start with /*!", type: "switch", default: true }],
   output: { label: "Smaller", file: "style.min.css", lang: "css", type: "text/css" },
-  run(text, { stay }) { const out = writeCss(parseCss(text), { small: true, stay }); return { text: out, stats: smaller(text, out), note: slashes(text) || "Only spaces, comments and the last semicolons go. Colours, numbers and the order stay as you wrote them." }; },
+  async run(text, { stay }) { const out = writeCss(parseCss(text), { small: true, stay }); return { text: out, picture: await smaller(text, out), note: slashes(text) || "Only spaces, comments and the last semicolons go. Colours, numbers and the order stay as you wrote them." }; },
 };
 
 // ── XML ────────────────────────────────────────────────────────
@@ -201,7 +207,7 @@ export const formatXml = {
   input: { demo: true, label: "XML", sample: '<?xml version="1.0"?><menu day="Monday"><dish price="8.50"><name>Soup</name><with>bread &amp; butter</with></dish><dish price="12"><name>Pie</name><note>with <b>lots</b> of cream</note><empty/></dish></menu>', mono: true, accept: ".xml,.svg,.rss,.xsd,.xsl,.xhtml,.plist,text/xml" },
   fields: [{ id: "how", label: "Make it", type: "choice", options: [["tidy", "Easy to read"], ["small", "Small"]] }, { ...INDENT, when: (v) => v.how === "tidy" }],
   output: { label: "XML", file: "data.xml", lang: "xml", type: "application/xml" },
-  run(text, { how, indent }) {
+  async run(text, { how, indent }) {
     const root = parseXml(text), step = pad(indent), small = how === "small";
     let elements = 0, deepest = 0;
     const mixed = (n) => n.keep || n.inside.some((c) => (c.text != null && !blank(c.text)) || c.data) || !n.inside.some((c) => c.name);
@@ -215,7 +221,7 @@ export const formatXml = {
       return `${before}${n.tag}${end}${n.inside.filter((c) => c.text == null).map((c) => go(c, deep + 1)).join("")}${before}</${n.name}>${end}`;
     };
     const out = root.inside.filter((c) => c.text == null).map((c) => go(c, 0)).join("");
-    return { text: out, stats: [["Elements", count(elements)], ["Levels", count(deepest)], ...(small ? smaller(text, out).slice(2) : [])], note: "It is well formed. Text that is mixed with tags was not touched, since spaces count there." };
+    return { text: out, stats: [["Elements", count(elements)], ["Levels", count(deepest)]], picture: small ? await smaller(text, out) : undefined, note: "It is well formed. Text that is mixed with tags was not touched, since spaces count there." };
   },
 };
 

@@ -1,6 +1,7 @@
 // The pictures of this shelf, shown by show("Name", { … }) in common.js. Every
 // text in them is plain text to React, whatever the visitor typed.
-import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bookmark, Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import { TextOut } from "../../parts/Answer";
 import { CopyButton } from "../../parts/actions";
 import "./code.css";
@@ -55,11 +56,12 @@ function Letters({ list }) {
 }
 
 /** What fits a pattern and what does not: ["yes" or "no", text, why?]. */
-function Fits({ list, title, words = ["Fits", "Does not fit"] }) {
+function Fits({ list, title, all = 0, words = ["Fits", "Does not fit"] }) {
   return (
     <div>
       {title && <h2 className="cd-lead">{title}</h2>}
       <ul className="cd-list" tabIndex={0} aria-label={title}>{list.map(([yes, text, why], i) => <li key={i} data-no={yes === "no" || undefined}>{yes === "yes" ? <Check size={17} aria-label={words[0]} /> : <X size={17} aria-label={words[1]} />}<span><code>{text}</code>{why && <small>{why}</small>}</span></li>)}</ul>
+      {all > list.length && <p className="tl-hint mt-2">The list shows the first {list.length} of {all.toLocaleString("en-US")}.</p>}
     </div>
   );
 }
@@ -167,7 +169,51 @@ function Commands({ list, box }) {
   );
 }
 
-const VIEWS = { Commands, Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
+/** The bookmark itself, to drag into the bar. Pressing it does nothing: the code of a visitor never runs on this page. */
+function Drag({ name, href }) {
+  const link = useRef(null), [asked, setAsked] = useState(false);
+  useEffect(() => { link.current.setAttribute("href", href); }, [href]); // React does not write such addresses
+  const stay = (e) => { e.preventDefault(); setAsked(true); };
+  return (
+    <div className="cd-drag">
+      <a ref={link} draggable onClick={stay} onAuxClick={stay}><Bookmark size={17} aria-hidden /><span>{name}</span></a>
+      <p className="tl-hint" data-for="mouse" role="status">{asked ? "It does not run here. Drag it up into the bookmarks bar, then press it on another page." : "Drag this into the bookmarks bar. Ctrl+Shift+B shows the bar, on a Mac ⌘+Shift+B."}</p>
+      <p className="tl-hint" data-for="touch">Copy the address below. Then save any page as a bookmark, edit it, and put this in as its address.</p>
+    </div>
+  );
+}
+
+const SIZES = [16, 24, 48, 96];
+/** An SVG in four sizes on a light and a dark ground. Only ever an <img>, so nothing in it runs. `svg(colour)` gives its text. */
+function Icon({ svg }) {
+  const box = useRef(null), [colors, setColors] = useState(null), [lost, setLost] = useState(false);
+  useEffect(() => { setColors([...box.current.children].map((e) => getComputedStyle(e).color)); }, []);
+  useEffect(() => { setLost(false); }, [svg]);
+  return (
+    <figure className="cd-icon" hidden={lost}>
+      <div ref={box}>{["light", "dark"].map((t, i) => <div key={t} data-theme={t}>{colors && SIZES.map((n) => <img key={n} src={`data:image/svg+xml,${encodeURIComponent(svg(colors[i]))}`} width={n} height={n} alt={n === 96 ? `The drawing on a ${t} ground` : ""} onError={() => setLost(true)} />)}</div>)}</div>
+      <figcaption className="tl-hint">{SIZES.join(", ")} pixels, on a light and a dark page.</figcaption>
+    </figure>
+  );
+}
+
+/** Before and after as bars: [name, before, after], in bytes. */
+function Shrink({ list }) {
+  const n = (x) => x.toLocaleString("en-US");
+  return (
+    <ul className="cd-shrink">
+      {list.map(([name, a, b]) => { const saved = a ? Math.round(100 - (100 * b) / a) : 0; return (
+        <li key={name}>
+          <p><span>{name}</span><b>{saved > 0 ? `${saved}% smaller` : b > a ? `${n(b - a)} bytes more` : "the same size"}</b></p>
+          <i aria-hidden style={{ "--part": a ? Math.min(1, b / a) : 0 }} />
+          <small>{n(a)} bytes before, {n(b)} after</small>
+        </li>
+      ); })}
+    </ul>
+  );
+}
+
+const VIEWS = { Drag, Icon, Shrink, Commands, Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;

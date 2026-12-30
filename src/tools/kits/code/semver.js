@@ -1,6 +1,6 @@
 // Version numbers after semver.org 2.0.0, and the ranges of npm's package.json.
 import { problem } from "../../problem.js";
-import { count, plural, quoted, show } from "./common.js";
+import { count, onlyFirst, plural, quoted, show } from "./common.js";
 
 const FULL = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 export function readVersion(text) {
@@ -80,13 +80,14 @@ export const semverChecker = {
   compute({ range, list, early }) {
     if (range.length > 500) problem("This range is longer than 500 characters. Try a shorter one.");
     const r = readRange(range), taken = readRange(range, early);
-    const all = [...new Set(list.split(/[\s,"]+/).filter(Boolean))].slice(0, 2000).map((t) => ({ t, v: readVersion(t) }));
+    const every = [...new Set(list.split(/[\s,"]+/).filter(Boolean))], all = every.slice(0, 2000).map((t) => ({ t, v: readVersion(t) }));
     if (!all.length) problem("Write some versions, one in a line.");
     const good = all.filter((x) => x.v && inRange(x.v, taken, early)), known = all.filter((x) => x.v).sort((a, b) => compareVersions(b.v, a.v)), best = known.find((x) => good.includes(x));
     return {
       big: best ? { label: "npm would take", value: say(best.v) } : { label: "npm would take", value: "None", note: "No version of the list is in this range." },
       rows: [["The range", sayRange(r)], ["As comparisons", r.map((c) => c.map(([op, w]) => `${op === "=" ? "" : op}${say(w)}`).join(" ") || "*").join(" || ")]],
-      node: show("Fits", { title: `${count(good.length)} of ${plural(all.length, "version")} fit, newest first`, list: [...known.map((x) => [good.includes(x) ? "yes" : "no", x.t, x === best ? "the newest that fits" : !good.includes(x) && x.v.pre.length && inRange(x.v, r, true) ? "an early version" : null]), ...all.filter((x) => !x.v).map((x) => ["no", x.t, "not a whole version number"])].slice(0, 300) }),
+      node: show("Fits", { title: `${count(good.length)} of ${plural(all.length, "version")} fit, newest first`, all: all.length, list: [...known.map((x) => [good.includes(x) ? "yes" : "no", x.t, x === best ? "the newest that fits" : !good.includes(x) && x.v.pre.length && inRange(x.v, r, true) ? "an early version" : null]), ...all.filter((x) => !x.v).map((x) => ["no", x.t, "not a whole version number"])].slice(0, 300) }),
+      note: onlyFirst(every.length, 2000, "versions") || undefined,
     };
   },
 };

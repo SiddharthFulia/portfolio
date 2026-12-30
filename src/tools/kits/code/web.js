@@ -1,7 +1,7 @@
 // What travels between a browser and a server, read aloud: addresses, the name
 // a browser gives itself, headers, cookies and how long a copy may be kept.
 import { problem } from "../../problem.js";
-import { count, lines, plural, quoted, show, utf8 } from "./common.js";
+import { count, lines, onlyFirst, plural, quoted, show, utf8 } from "./common.js";
 import { HEADERS } from "./headers.js";
 import { decodeLabel } from "./punycode.js";
 import { lifeOf } from "./when.js";
@@ -136,7 +136,7 @@ export const httpHeaders = {
       const tells = [h.get("server"), h.get("x-powered-by")].filter((v) => v && /\d/.test(v)); if (tells.length || h.get("x-powered-by")) checks.push(["info", "The server says what it runs on", `${(tells[0] ?? h.get("x-powered-by")).slice(0, 80)}. Attackers read this too, so leave the version out.`]);
       if (h.get("access-control-allow-origin") === "*" && /true/i.test(h.get("access-control-allow-credentials") ?? "")) checks.push(["bad", "* and credentials do not go together", "Browsers refuse this answer. Name the one site instead of *."]);
     }
-    return { lead: checks.length ? show("Checks", { list: checks, title: h.first ?? undefined }) : undefined, table: { head: ["Header", "Value", "What it says"], rows: h.all.slice(0, 500).map(([k, v]) => [k, v, HEADERS[k.toLowerCase().replace(/^:/, "")] ?? (/^x-/i.test(k) ? "One of the site's own" : "")]), file: "headers.csv" }, note: h.odd.length ? `Left out, since a header has a name, a colon and a value: ${quoted(h.odd[0])}.` : h.get("authorization") || h.get("cookie") ? "Authorization and Cookie can hold a login. Take them out before you show this to anybody." : undefined };
+    return { lead: checks.length ? show("Checks", { list: checks, title: h.first ?? undefined }) : undefined, table: { head: ["Header", "Value", "What it says"], rows: h.all.slice(0, 500).map(([k, v]) => [k, v, HEADERS[k.toLowerCase().replace(/^:/, "")] ?? (/^x-/i.test(k) ? "One of the site's own" : "")]), file: "headers.csv" }, note: onlyFirst(h.all.length, 500, "headers") ? `The table shows the first 500 of ${count(h.all.length)} headers.` : h.odd.length ? `Left out, since a header has a name, a colon and a value: ${quoted(h.odd[0])}.` : h.get("authorization") || h.get("cookie") ? "Authorization and Cookie can hold a login. Take them out before you show this to anybody." : undefined };
   },
 };
 
@@ -180,7 +180,7 @@ export const cookieReader = {
       if (c.odd.length) say("info", `“${c.odd[0].slice(0, 40)}” means nothing in a cookie`);
       if (checks.length === before) say("ok", "nothing to complain about");
     }
-    return { lead: show("Checks", { list: checks.slice(0, 100) }), table: { head: ["Cookie", "Value", "Lives", "Sent to", "SameSite", "Secure", "HttpOnly"], rows: list.map((c) => [c.name, c.value, c.seconds == null ? "until the browser closes" : c.seconds <= 0 ? "deletes the cookie" : lifeOf(Math.min(c.seconds, 400 * 86400)), `${c.domain ? `${c.domain} and below` : "this host"}, ${c.path ?? "the folder that set it"}`, c.sameSite ?? "not said", c.secure ? "yes" : "no", c.httponly ? "yes" : "no"]), file: "cookies.csv" } };
+    return { note: [onlyFirst(all.length, 200, "cookies"), checks.length > 100 ? `Of ${count(checks.length)} findings the first 100 are shown.` : ""].filter(Boolean).join(" ") || undefined, lead: show("Checks", { list: checks.slice(0, 100) }), table: { head: ["Cookie", "Value", "Lives", "Sent to", "SameSite", "Secure", "HttpOnly"], rows: list.map((c) => [c.name, c.value, c.seconds == null ? "until the browser closes" : c.seconds <= 0 ? "deletes the cookie" : lifeOf(Math.min(c.seconds, 400 * 86400)), `${c.domain ? `${c.domain} and below` : "this host"}, ${c.path ?? "the folder that set it"}`, c.sameSite ?? "not said", c.secure ? "yes" : "no", c.httponly ? "yes" : "no"]), file: "cookies.csv" } };
   },
 };
 

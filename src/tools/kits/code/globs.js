@@ -1,7 +1,7 @@
 // Patterns for file names: the ones of build tools and shells, and those of a
 // .gitignore. Both are matched folder by folder, as the originals do.
 import { problem } from "../../problem.js";
-import { count, lines, plural, show } from "./common.js";
+import { count, lines, onlyFirst, plural, show } from "./common.js";
 
 const quote = (c) => c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 const NAMED = { alpha: "a-zA-Z", digit: "0-9", alnum: "a-zA-Z0-9", upper: "A-Z", lower: "a-z", space: "\\s", xdigit: "0-9a-fA-F", punct: "!-\\/:-@\\[-`{-~", blank: " \\t" };
@@ -106,7 +106,7 @@ export const globTester = {
     if (pattern.length > 1000) problem("This pattern is longer than 1,000 characters. Try a shorter one.");
     const w = { dot, nocase, ext: true, flags: nocase ? "i" : "" };
     const ready = all.map((p) => { const not = p.startsWith("!") && !p.startsWith("!("); return { p, not, list: braces(not ? p.slice(1) : p).map((x) => compile(x.replace(/^\.\//, ""), w)) }; });
-    const files = lines(text).map((l) => l.trim()).filter(Boolean).slice(0, 5000);
+    const every = lines(text).map((l) => l.trim()).filter(Boolean), files = every.slice(0, 20_000);
     const good = [], list = [];
     for (const f of files) {
       const names = f.replace(/\\/g, "/").replace(/^\.\//, "").split("/");
@@ -118,7 +118,7 @@ export const globTester = {
     }
     if (!files.length) problem("Write some file names, one in a line.");
     const slash = all.every((p) => !p.includes("/")) && files.some((f) => f.includes("/"));
-    return { lead: show("Fits", { list: list.slice(0, 400), title: `${count(good.length)} of ${count(files.length)} fit` }), text: good.join("\n"), label: "What fits", file: "files.txt", mono: true, note: slash ? "A pattern without a slash only fits names in the top folder here. Put **/ in front for every folder. Some tools do that on their own." : ready.length === 1 && ready[0].list.length > 1 ? `The braces stand for ${plural(ready[0].list.length, "pattern")}.` : undefined };
+    return { lead: show("Fits", { list: list.slice(0, 400), all: list.length, title: `${count(good.length)} of ${count(files.length)} fit` }), text: good.join("\n"), label: "What fits", file: "files.txt", mono: true, note: onlyFirst(every.length, 20_000) || (slash ? "A pattern without a slash only fits names in the top folder here. Put **/ in front for every folder. Some tools do that on their own." : ready.length === 1 && ready[0].list.length > 1 ? `The braces stand for ${plural(ready[0].list.length, "pattern")}.` : undefined) };
   },
 };
 
@@ -158,11 +158,11 @@ export const gitignoreTester = {
   input: { label: "Your .gitignore", demo: true, mono: true, accept: "*", sample: "# what we build\nnode_modules/\n/dist\n*.log\n!keep.log\n.env*\n!.env.example\ndocs/**/*.pdf" },
   second: { label: "Files and folders, one in a line", mono: true, sample: "src/index.js\nnode_modules/react/index.js\ndist/app.js\nsrc/dist/app.js\nerror.log\nlogs/keep.log\n.env.local\n.env.example\ndocs/guide/tea.pdf\nREADME.md" },
   run(text, _, second) {
-    const rules = readIgnore(text), paths = lines(second).map((l) => l.trim()).filter(Boolean).slice(0, 5000);
+    const rules = readIgnore(text), every = lines(second).map((l) => l.trim()).filter(Boolean), paths = every.slice(0, 5000);
     if (!paths.length) problem("Write some files on the other side, one in a line. A folder ends with a slash.");
     const list = paths.map((p) => { const { ignored, rule } = ignoredBy(rules, p.replace(/\\/g, "/")); return [ignored ? "no" : "yes", p, rule ? `${ignored ? "ignored" : "kept"} by line ${rule.line}: ${rule.raw}${rule.above ? ` (the folder ${rule.at})` : ""}` : null]; });
     const out = list.filter((l) => l[0] === "no"), unused = rules.filter((r) => !paths.some((p) => { const x = ignoredBy([r], p); return x.rule; }));
     const lost = list.find(([s, p]) => { if (s !== "no") return false; const { rule } = ignoredBy(rules, p); return rule.above && rules.some((r) => r.not && ignoredBy([{ ...r, not: false }], p).ignored); });
-    return { lead: show("Fits", { list: list.slice(0, 400), title: `${count(out.length)} of ${count(paths.length)} ignored`, words: ["In git", "Ignored"] }), note: lost ? `${lost[1]} can't be taken back with !, because the folder above it is ignored. Ignore what is in the folder instead, for example ${"folder/*"}.` : unused.length && rules.length > 1 ? `${unused.length === 1 ? `Line ${unused[0].line} does` : `The lines ${unused.slice(0, 5).map((r) => r.line).join(", ")} do`} not touch any of these files.` : "What git already tracks stays tracked, whatever this file says. Take it out with git rm --cached." };
+    return { lead: show("Fits", { list: list.slice(0, 400), all: list.length, title: `${count(out.length)} of ${count(paths.length)} ignored`, words: ["In git", "Ignored"] }), note: onlyFirst(every.length, 5000, "paths") || (lost ? `${lost[1]} can't be taken back with !, because the folder above it is ignored. Ignore what is in the folder instead, for example ${"folder/*"}.` : unused.length && rules.length > 1 ? `${unused.length === 1 ? `Line ${unused[0].line} does` : `The lines ${unused.slice(0, 5).map((r) => r.line).join(", ")} do`} not touch any of these files.` : "What git already tracks stays tracked, whatever this file says. Take it out with git rm --cached.") };
   },
 };

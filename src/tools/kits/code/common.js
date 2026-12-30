@@ -15,6 +15,8 @@ export const lines = (t) => t.replace(/\r\n?/g, "\n").split("\n");
 export const raised = (n) => String(n).replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
 export const count = (n) => n.toLocaleString("en-US");
 export const plural = (n, one, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+/** What to say when only a part was looked at. */
+export const onlyFirst = (all, most, what = "lines") => (all > most ? `Only the first ${count(most)} of ${count(all)} ${what} were looked at.` : "");
 export const utf8 = (s) => new TextEncoder().encode(s);
 /** The text in some bytes, or null when they are not UTF-8. */
 export const asText = (bytes) => { try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { return null; } };
