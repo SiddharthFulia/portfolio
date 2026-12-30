@@ -38,6 +38,7 @@ export const LAB_KITS = {
   gradient: UI,
   shadow: UI,
   'liquid-glass': UI,
+  'scroll-reveal': UI,
   flashlight: UI,
   sorting: ALGO,
   pathfinding: ALGO,

@@ -54,6 +54,7 @@ const AuroraEffect           = lazy(() => import('../components/lab/AuroraEffect
 const MorphingBlob           = lazy(() => import('../components/lab/MorphingBlob'))
 const Cube3D                 = lazy(() => import('../components/lab/Cube3D'))
 const LiquidGlass            = lazy(() => import('../components/lab/LiquidGlass'))
+const ScrollReveal           = lazy(() => import('../components/lab/ScrollReveal'))
 const Flashlight             = lazy(() => import('../components/lab/Flashlight'))
 const InfiniteMarquee        = lazy(() => import('../components/lab/InfiniteMarquee'))
 const NeonText               = lazy(() => import('../components/lab/NeonText'))
@@ -86,6 +87,7 @@ const COMPONENTS = {
   fractal:         FractalExplorer,
   holographic:     HolographicCard,
   'liquid-glass':  LiquidGlass,
+  'scroll-reveal': ScrollReveal,
   flashlight:      Flashlight,
   'thinking-orbs': ThinkingOrbsGallery,
   magnetic:        MagneticButton,

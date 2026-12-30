@@ -75,6 +75,7 @@ export const SHOTS = Object.fromEntries([
   lab('fractal', { stage: 'canvas', css: COVER, clip: { secs: 5, still: 4, step: async (s, i) => { if (i % 16 === 12 && i < 80) await s.press(...(i === 12 ? [0.5018, 0.5527] : [0.5, 0.5])) } } }),
   lab('holographic', { view: [960, 540], css: '[data-shot] { padding: 0 !important }', prep: async (s) => { await s.move(0.61, 0.3); await s.wait(600) }, clip: { secs: 3, step: (s, i) => s.move(...ring(i, 60, 0.12, 0.3)) } }),
   lab('liquid-glass', { view: [720, 405], cursor: true, stage: '.lab-glass', css: '[data-shot] p { display: none } [data-shot] { border-radius: 0 !important }', prep: async (s) => { await s.move(0.5, 0.4); await s.page.mouse.down(); await s.wait(300) }, clip: { secs: 5, step: (s, i) => s.move(...ring(i, 100, 0.18, 0.12)) } }),
+  lab('scroll-reveal', { view: [640, 360], stage: '.lab-reveal', css: '[data-shot] { border-radius: 0 !important; scrollbar-width: none }', prep: (s) => s.wait(1500), clip: { secs: 6, fade: 0.4, still: 2.2, step: (s, i) => s.page.evaluate((far) => { const box = document.querySelector('.lab-reveal'); box.scrollTop = far * (box.scrollHeight - box.clientHeight) }, Math.min(1, i / 90)) } }),
   lab('flashlight', { view: [640, 360], stage: '.lab-dark', css: '[data-shot] > button { display: none }', prep: async (s) => { await s.move(...eight(0, 80)); await s.wait(700) }, clip: { secs: 4, fade: 0.4, step: (s, i) => s.move(...eight(i, 80)) } }),
 
   // Interactions
