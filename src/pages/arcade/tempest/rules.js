@@ -67,7 +67,7 @@ function shots(s, tell) {
   s.shots = s.shots.filter((b) => b.z > 0)
   for (const spike of s.spikes.values()) spike.z = Math.min(spike.z + 0.002, 0.9)
   for (const b of s.shots) {
-    const e = s.enemies.find((o) => o.lane === b.lane && Math.abs(o.z - b.z) < 0.025 * s.cfg.beamWidth + 0.01)
+    const e = s.enemies.find((o) => o.lane === b.lane && Math.abs(o.z - b.z) < 0.025 * s.cfg.beamWidth + 0.01 && !o.dead)
     if (!e) continue
     e.dead = b.dead = true
     s.score += PAYS[e.kind]
@@ -133,6 +133,7 @@ export function step(s, hands, tell) {
   }
 
   shots(s, tell)
+  if (!s.extra && s.score >= EXTRA_AT) { s.extra = true; s.lives++; tell('extra') }
   climb(s, tell)
   if (!s.over && s.spikes.get(laneOf(s))?.z > 0.85) lose(s, tell, 'spike')
 
@@ -152,6 +153,5 @@ export function step(s, hands, tell) {
     s.wait = 60
     tell('level')
   }
-  if (!s.extra && s.score >= EXTRA_AT) { s.extra = true; s.lives++; tell('extra') }
   if (s.over) tell('over')
 }
