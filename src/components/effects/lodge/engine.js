@@ -13,13 +13,14 @@ const AIR = [7, 5, 9];  // the block of snowy air around the camera
 const roomOf = (id) => ROOMS.find((r) => r.id === id);
 const ease = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / tau));
 
-// els: { canvas, stage, track, title, spots(): Map of id → element }
+// els: { canvas, stage, track, title, spots(): Map of label → element, card() }
 // say: { ready, arrived(inside), at(room), failed }
 export function createWalk(els, say, { room: startRoom, lite }) {
   const { canvas, stage, track, title } = els;
   const quit = new AbortController(), { signal } = quit;
   let gl = null, raf = 0, dead = false, seen = true, last = 0, time = 20;
   let W = 1, H = 1, top = 0, run = 1, quality = 1;
+  let card = null;                    // where the card lies: no labels there
   let p = startRoom ? 1 : 0, speed = 0, inside = !!startRoom;
   let here = startRoom ?? 'lounge';   // the room behind the glass, or the one you are in
   let walk = null;                    // { to, out, way, u, ms, from }
@@ -47,6 +48,8 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     W = stage.clientWidth; H = stage.clientHeight;
     top = track.getBoundingClientRect().top + window.scrollY;
     run = els.run();
+    const c = els.card();
+    card = c && [c.offsetLeft - 14, c.offsetTop - 30, c.offsetLeft + c.offsetWidth + 14, c.offsetTop + c.offsetHeight + 30].map((v, i) => v / (i % 2 ? H : W));
     const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.75 : 2) * quality;
     const fine = Math.min(1, Math.sqrt((lite ? 1.5e6 : 3.4e6) / (W * H * dpr * dpr)));
     gl?.resize(Math.round(W * dpr * fine), Math.round(H * dpr * fine));
@@ -123,9 +126,10 @@ export function createWalk(els, say, { room: startRoom, lite }) {
 
   // ── Labels and title move with the picture ──
   const labels = (cam, id, on) => {
-    for (const [key, el] of els.spots()) {
-      const spot = el.spot, at = on && spot.room === id && onScreen(cam.view, cam, spot.at);
-      const ok = at && at[0] > 0.02 && at[0] < 0.98 && at[1] > 0.1 && at[1] < 0.94;
+    for (const el of els.spots().values()) {
+      const at = on && cam.view.id === id && onScreen(cam.view, cam, el.spot.at);
+      const under = at && card && at[0] > card[0] && at[0] < card[2] && at[1] > card[1] && at[1] < card[3];
+      const ok = at && !under && at[0] > 0.02 && at[0] < 0.98 && at[1] > 0.1 && at[1] < 0.94;
       if (el.shown !== !!ok) { el.shown = !!ok; el.style.visibility = ok ? 'visible' : 'hidden'; }
       if (ok) el.style.transform = `translate3d(${(at[0] * W).toFixed(1)}px, ${(at[1] * H).toFixed(1)}px, 0)`;
     }
@@ -236,9 +240,9 @@ export function createWalk(els, say, { room: startRoom, lite }) {
       inside = false; here = 'lounge';
     },
     glide(on) { gliding = on; },
+    measure,
     get inside() { return inside; },
     get walking() { return !!walk; },
-    place: () => ({ top, run }),
     destroy() {
       dead = true;
       quit.abort();

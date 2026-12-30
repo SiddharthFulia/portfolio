@@ -26,7 +26,7 @@ const Card = forwardRef(function Card({ room, busy, onWalk }, heading) {
       </div>
       <nav aria-label="Walk to another room" className="lodge-card__ways">
         {ROOMS.filter((r) => r.id !== room.id).map((r) => (
-          <Button key={r.id} variant="ghost" className="lodge-card__way" loading={busy === r.id} onClick={() => onWalk(r.id)} title={room.ways[r.id].says}>
+          <Button key={r.id} variant="ghost" className="lodge-card__way" loading={busy === r.id} onClick={() => onWalk(r.id)}>
             {r.short}
           </Button>
         ))}

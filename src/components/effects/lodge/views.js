@@ -1,7 +1,7 @@
 // The files of a place, fetched and handed to the graphics card.
 // Names in pictures/: <id>-wide and <id>-tall are two cuts of the same square
 // master, <id>-map is its distances (left half) and its cut-out (right half),
-// <id>-plate the land behind the windows, <id>-front the close house front.
+// <id>-plate the land behind the windows, <id>-near the close house front.
 const FILES = import.meta.glob('./pictures/*.{avif,webp}', { eager: true, as: 'url' });
 const file = (name) => FILES[`./pictures/${name}`];
 
@@ -29,7 +29,7 @@ export async function loadView(place, shape, upload, gone) {
     picture(filesFor(place.id, shape)[kind]),
     picture(file(`${place.id}-map.webp`)),
     file(`${place.id}-plate.webp`) && picture(file(`${place.id}-plate.webp`)),
-    place.frontCut && picture(filesFor(place.id, 'front')[kind]),
+    place.frontCut && picture(filesFor(place.id, 'near')[kind]),
   ]);
   if (gone()) return null;
   return { ...place, pic: upload(pic), map: upload(map), plate: plate && upload(plate), front: front && upload(front), shown: shownOf(place, shape), cut: (shape === 'wide' && place.sheet) || shownOf(place, shape) };

@@ -9,7 +9,7 @@ import { useLenis } from '../../redesign/motion/SmoothScroll';
 import { afterPaint } from '../afterPaint';
 import { getTier } from '../../../lib/perfTier';
 import { createWalk } from './engine';
-import { HOUSE, ROOMS, SPOTS } from './rooms';
+import { HOUSE, ROOMS } from './rooms';
 import { moveTitle } from './title';
 import Card from './Card';
 import Picture from './Picture';
@@ -41,7 +41,7 @@ export default function Walk({ room, onFail }) {
     const quit = new AbortController(), { signal } = quit;
     const start = afterPaint(() => {
       walk.current = createWalk(
-        { canvas: canvas.current, stage: stage.current, track: track.current, spots: () => spots.current, run: () => way.current.offsetHeight, title: (...a) => moveTitle(sky.current, name.current, intro.current, ...a) },
+        { canvas: canvas.current, stage: stage.current, track: track.current, spots: () => spots.current, run: () => way.current.offsetHeight, card: () => stage.current.querySelector('.lodge-card'), title: (...a) => moveTitle(sky.current, name.current, intro.current, ...a) },
         {
           ready: () => setReady(true),
           failed: () => live.current.onFail(),
@@ -91,6 +91,7 @@ export default function Walk({ room, onFail }) {
   const moved = useRef(false);
   const go = (id) => { moved.current = true; to(id); };
   useLayoutEffect(() => {
+    walk.current?.measure();
     if (shown && moved.current) { moved.current = false; heading.current?.focus({ preventScroll: true }); }
   }, [shown]);
 
@@ -127,12 +128,12 @@ export default function Walk({ room, onFail }) {
             <p>A cabin in the snow. Every room in it opens a part of this site.</p>
             <Button variant="primary" className="lodge-enter" onClick={() => go('lounge')}>Go inside</Button>
           </div>
-          {SPOTS.map((s) => {
-            const ref = (el) => { if (el) { el.spot = s; spots.current.set(s.key, el); } else spots.current.delete(s.key); };
+          {here && here.spots.map((s) => {
+            const ref = (el) => { if (el) { el.spot = s; spots.current.set(s.says, el); } else spots.current.delete(s.says); };
             const inner = <><i aria-hidden /><b>{s.says}</b></>;
             return s.to
-              ? <Link key={s.key} ref={ref} to={s.to} className="lodge-spot">{inner}</Link>
-              : <Button key={s.key} ref={ref} variant="bare" className="lodge-spot" onClick={() => go(s.walk)}>{inner}</Button>;
+              ? <Link key={s.says} ref={ref} to={s.to} className="lodge-spot">{inner}</Link>
+              : <Button key={s.says} ref={ref} variant="bare" className="lodge-spot" onClick={() => go(s.walk)}>{inner}</Button>;
           })}
           {here && <Card ref={heading} room={here} busy={busy} onWalk={go} />}
           {room && <Button className="lodge-leave" onClick={() => go(null)}>Leave the house <kbd aria-hidden>Esc</kbd></Button>}
