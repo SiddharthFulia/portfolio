@@ -488,8 +488,8 @@ html { overscroll-behavior-x: none; }
 @font-face {
   font-family: "Instrument Serif Fallback";
   src: local("Georgia");
-  size-adjust: 97%;
-  ascent-override: 92%;
-  descent-override: 22%;
+  size-adjust: 81.5%; /* as wide as the italic accents, or they change their line */
+  ascent-override: 121.5%;
+  descent-override: 38%;
   line-gap-override: 0%;
 }
