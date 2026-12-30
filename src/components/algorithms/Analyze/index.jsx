@@ -1,20 +1,16 @@
 // Analyze — step-through debugger for the algorithms pages.
 //
-// Given a chunk of source (Python or ES5 JavaScript), this component:
-//   1) Lazy-loads Pyodide (CDN, ~6 MB) or js-interpreter (CDN, ~200 KB)
-//      on first Trace click.
-//   2) Runs the code with a per-line tracer to build a list of frames.
-//      Each frame captures the current line, event type ('line' | 'call'
-//      | 'return' | 'exception'), and a shallow repr'd snapshot of local
-//      variables.
-//   3) Renders a three-pane UI:
+// Given a chunk of Python, this component:
+//   1) Has it run line by line (runPython.js), apart from this page, and gets
+//      a list of frames: the current line, the event ('line' | 'call' |
+//      'return' | 'exception') and every variable as a short text.
+//   2) Renders a three-pane UI:
 //        left  = code with current-line highlight + hover-a-var-for-value
 //        right = variables panel (delta-highlighted, expandable)
 //        bottom = transport bar (play, pause, step, scrub, speed)
-//   4) Caps traces at 5000 frames so infinite loops can't OOM the tab.
 //
-// C / C++ / Java / Rust: not supported yet — show "coming soon" panel.
-//   Real step-through for those would need GDB output parsing on the BE.
+// A recording ends after 5000 steps, or when the code runs for 10 seconds.
+// Other languages have no recorder; the panel says so.
 //
 // Reduced motion: autoplay disabled when the user prefers less motion.
 //   Users can still Step + Scrub manually.
@@ -26,12 +22,7 @@ import VariablesPanel from './VariablesPanel'
 import TransportBar from './TransportBar'
 import HoverTooltip from './HoverTooltip'
 
-// Lang keys the runners actually support.
-const SUPPORTED = new Set(['python', 'javascript', 'js'])
-function normalizeLang(lang) {
-  if (lang === 'js') return 'javascript'
-  return lang
-}
+const PLACEHOLDER = '# Optional: add a call to see it execute, e.g.:\n# print(fn(args))\n'
 
 function prefersReducedMotion() {
   try {
@@ -86,7 +77,7 @@ function CodePane({ code, activeLine, locals, onHoverVar, onLeaveVar }) {
               <span className="flex-1 whitespace-pre">
                 {parts.map((p, j) => {
                   if (p.kind === 'txt') return <span key={j}>{p.text}</span>
-                  const hasValue = locals && p.text in locals
+                  const hasValue = Object.hasOwn(locals, p.text)
                   return (
                     <span
                       key={j}
@@ -108,8 +99,7 @@ function CodePane({ code, activeLine, locals, onHoverVar, onLeaveVar }) {
 }
 
 export default function Analyze({ code, lang, topicSlug }) {
-  const normalized = normalizeLang(lang)
-  const supported = SUPPORTED.has(normalized)
+  const supported = lang === 'python'
 
   // Runtime state
   const [frames, setFrames] = useState([])
@@ -121,21 +111,15 @@ export default function Analyze({ code, lang, topicSlug }) {
 
   // The reference implementations in code snippets are usually just
   // `def foo(...)` — no call site. Users can append a demo invocation
-  // here that gets concatenated to the source before tracing. Pre-fill
-  // with a language-aware placeholder so first-time users see what to
-  // type.
-  const defaultDemo = useMemo(() => {
-    if (normalized === 'python') return '# Optional: add a call to see it execute, e.g.:\n# print(fn(args))\n'
-    return '// Optional: add a call to see it execute, e.g.:\n// console.log(fn(args));\n'
-  }, [normalized])
-  const [demoCall, setDemoCall] = useState(defaultDemo)
-  useEffect(() => { setDemoCall(defaultDemo) }, [defaultDemo])
+  // here that gets concatenated to the source before tracing. Pre-filled
+  // with a placeholder so first-time users see what to type.
+  const [demoCall, setDemoCall] = useState(PLACEHOLDER)
 
   // Combined source: user code + demo call, only if the demo call
   // has real content (not just the placeholder comment).
   const effectiveCode = useMemo(() => {
     const trimmed = (demoCall || '').split('\n')
-      .filter(l => !/^\s*(#|\/\/)/.test(l))
+      .filter(l => !/^\s*#/.test(l))
       .join('\n').trim()
     if (!trimmed) return code
     return `${code}\n\n${demoCall}`
@@ -150,7 +134,8 @@ export default function Analyze({ code, lang, topicSlug }) {
   // Hover tooltip
   const [hover, setHover] = useState({ name: null, x: 0, y: 0 })
 
-  // Reset the trace when the code or language changes.
+  // Reset the trace when the code or language changes, and end one that still runs.
+  const runRef = useRef(null)
   useEffect(() => {
     setFrames([])
     setStep(0)
@@ -159,8 +144,8 @@ export default function Analyze({ code, lang, topicSlug }) {
     setOutput('')
     setCapped(false)
     setPlaying(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, normalized, topicSlug])
+    return () => runRef.current?.abort()
+  }, [code, lang, topicSlug])
 
   // Stop autoplay when unmounted or trace resets.
   useEffect(() => () => {
@@ -169,44 +154,36 @@ export default function Analyze({ code, lang, topicSlug }) {
 
   const runTrace = useCallback(async () => {
     if (!supported) return
+    runRef.current?.abort()
+    const { signal } = runRef.current = new AbortController()
     setStatus('loading')
-    setStatusMsg(normalized === 'python'
-      ? 'Loading Pyodide runtime (first run downloads ~6 MB — cached after)…'
-      : 'Loading JS interpreter (small, cached after first run)…')
+    setStatusMsg('Python is on its way, about 6 MB the first time.')
+    let result
     try {
-      let result
-      if (normalized === 'python') {
-        const { ensurePyodide, tracePython } = await import('./runPython.js')
-        await ensurePyodide()
-        setStatus('tracing')
-        setStatusMsg('Executing your code with the line tracer attached…')
-        result = await tracePython(effectiveCode, { maxSteps: 5000 })
-      } else {
-        const { traceJs } = await import('./runJs.js')
-        setStatus('tracing')
-        setStatusMsg('Stepping through the code node-by-node…')
-        result = await traceJs(effectiveCode, { maxSteps: 5000 })
-      }
-      if (result.error) {
-        setStatus('error')
-        setStatusMsg(result.error)
-        setFrames([])
-        setOutput(result.output || '')
-        setCapped(false)
-        return
-      }
-      setFrames(result.frames)
-      setOutput(result.output || '')
-      setCapped(!!result.capped)
-      setStep(0)
-      setStatus('ready')
-      setStatusMsg('')
-    } catch (err) {
+      const { tracePython, MOST_CODE } = await import('./runPython.js')
+      if (effectiveCode.length > MOST_CODE) throw new Error('This code is too long to step through. The limit is 20 KB.')
+      result = await tracePython(effectiveCode, {
+        signal,
+        onReady: () => { setStatus('tracing'); setStatusMsg('Every line is written down with its variables.') },
+      })
+    } catch (err) { result = { error: err?.message || String(err) } }
+    if (signal.aborted) return
+    if (!result.error && !result.frames.length) result = { error: 'No line of this code ran, so there is nothing to step through.' }
+    if (result.error) {
       setStatus('error')
-      setStatusMsg(err?.message || String(err))
+      setStatusMsg(result.error)
       setFrames([])
+      setOutput('')
+      setCapped(false)
+      return
     }
-  }, [effectiveCode, normalized, supported])
+    setFrames(result.frames)
+    setOutput(result.output)
+    setCapped(result.capped)
+    setStep(0)
+    setStatus('ready')
+    setStatusMsg('')
+  }, [effectiveCode, supported])
 
   // Playback tick — 1× = 250 ms/step. speed scales inversely.
   useEffect(() => {
@@ -240,7 +217,7 @@ export default function Analyze({ code, lang, topicSlug }) {
   // Not-supported branch first (C, C++, Java, Rust, pseudo).
   if (!supported) {
     return (
-      <p className="py-10 text-center text-body text-ink-2">Only Python and JavaScript can be stepped through. Pick the Python tab.</p>
+      <p className="py-10 text-center text-body text-ink-2">Only Python can be stepped through. Pick the Python tab.</p>
     )
   }
 
@@ -257,7 +234,7 @@ export default function Analyze({ code, lang, topicSlug }) {
             Trace this code
           </Button>
           <p className="mt-3 text-sm text-ink-2">
-            {normalized === 'python' ? 'Python is fetched once, which takes 5 to 10 seconds.' : 'Older JavaScript only: no arrow functions, let or async.'}
+            Python is fetched once, which takes 5 to 10 seconds.
           </p>
         </div>
         <div>
@@ -268,7 +245,7 @@ export default function Analyze({ code, lang, topicSlug }) {
             onChange={e => setDemoCall(e.target.value.slice(0, 2048))}
             rows={5}
             spellCheck={false}
-            placeholder={normalized === 'python' ? 'print(my_function(1, 2, 3))' : 'console.log(myFn(1, 2, 3));'}
+            placeholder="print(my_function(1, 2, 3))"
             className="w-full resize-y rounded-xl border border-line-strong bg-ink-1/[0.03] px-3.5 py-2.5 font-mono text-base text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
           />
         </div>
@@ -308,7 +285,10 @@ export default function Analyze({ code, lang, topicSlug }) {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <p className="text-h3 font-semibold">{frames.length} steps recorded</p>
         {capped && (
-          <p className="flex items-center gap-2 text-sm text-ink-1"><WarningFilled className="text-accent" /> Stopped at 5000. The code may loop forever.</p>
+          <p className="flex items-center gap-2 text-sm text-ink-1"><WarningFilled className="text-accent" /> Stopped at {frames.length}. The code may loop forever.</p>
+        )}
+        {frames.at(-1).event === 'exception' && (
+          <p className="flex min-w-0 items-center gap-2 break-all text-sm text-ink-1"><WarningFilled className="text-accent" /> It ended with an error: {frames.at(-1).exception}</p>
         )}
         <Button className="ml-auto !min-h-[44px]" onClick={runTrace} icon={<ReloadOutlined />}>Trace again</Button>
       </div>
@@ -362,7 +342,7 @@ export default function Analyze({ code, lang, topicSlug }) {
         x={hover.x}
         y={hover.y}
         name={hover.name}
-        value={hover.name ? locals[hover.name] : null}
+        value={hover.name && Object.hasOwn(locals, hover.name) ? locals[hover.name] : null}
       />
     </div>
   )

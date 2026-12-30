@@ -1,189 +1,78 @@
-// runPython — lazy-loads Pyodide (CPython in WASM) from a CDN, then runs
-// the user's Python with sys.settrace() attached so we can capture every
-// executed line + its local variable snapshot. The tracer emits a
-// JSON-serialisable list of frames which the Analyze tab plays through.
+// Runs a visitor's Python line by line, for the Step through panel.
 //
-// Why CDN and not `npm install pyodide`?
-//   Pyodide is ~6MB compressed. Bundling it into the main graph balloons
-//   the app's initial download. CDN + `<script>` injection keeps it
-//   entirely out of the vite build — the module only downloads the first
-//   time the user hits the Analyze tab on a Python topic.
+//   tracePython(code, { onReady, signal })
+//     → { frames, output, capped, error }
+//   frame: { line, event: 'line' | 'call' | 'return' | 'exception',
+//            locals: { name: text }, return?: text, exception?: text }
 //
-// Public API:
-//   ensurePyodide()              — resolves once the runtime is ready
-//   tracePython(code, { maxSteps }) — returns { frames, error, output }
-//
-// Trace step shape (mirrors src/components/algorithms/Analyze/index.jsx):
-//   { line: number, event: 'line'|'call'|'return'|'exception',
-//     locals: Record<string,string>, return?: string, exception?: string }
+// Python is Pyodide, about 6 MB from a public address, fetched when somebody traces
+// for the first time. The code runs in a cage (src/lib/cage.js), a new one each time.
 
-const PYODIDE_VERSION = 'v0.24.1'
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full/pyodide.js`
-const INDEX_URL = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full/`
+import { openCage } from '../../../lib/cage'
+import worker from './trace.worker.js?raw'
+import tracer from './tracer.py?raw'
 
-// Single-flight loader promise — every caller awaits the same runtime.
-let pyodidePromise = null
+const FROM = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/'
+const FILES = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
+export const MOST_CODE = 22 * 1024 // the 20 KB of the Run button and a call at the end
+const SECONDS = 10
+const MEMORY = 384 * 1024 * 1024
+const MOST_STEPS = 6000
 
-function injectScript(src) {
-  return new Promise((resolve, reject) => {
-    // If it's already on the page, reuse it.
-    const existing = document.querySelector(`script[data-pyodide="${PYODIDE_VERSION}"]`)
-    if (existing) {
-      if (window.loadPyodide) return resolve()
-      existing.addEventListener('load', () => resolve())
-      existing.addEventListener('error', () => reject(new Error('Pyodide script failed to load')))
-      return
-    }
-    const s = document.createElement('script')
-    s.src = src
-    s.async = true
-    s.dataset.pyodide = PYODIDE_VERSION
-    s.onload = () => resolve()
-    // Drop the failed tag so Retry can fetch the script again.
-    s.onerror = () => { s.remove(); reject(new Error('Could not download the Python runtime. Check your connection and retry.')) }
-    document.head.appendChild(s)
+let kept = null
+function runtime() {
+  kept ??= Promise.all(FILES.map(async (name) => {
+    const res = await fetch(FROM + name)
+    if (!res.ok) throw new Error(`${name}: ${res.status}`)
+    return [name, await res.arrayBuffer()]
+  })).then(Object.fromEntries).catch((err) => {
+    kept = null // so that the next try asks again
+    console.warn('[python]', err)
+    throw new Error('Python could not be fetched. Check your connection and try again.')
   })
+  return kept
 }
 
-async function loadRuntime() {
-  // Monaco leaves an AMD `define` on the page. Pyodide's scripts would
-  // register with it and send it looking for a missing `stackframe` module.
-  const amd = window.define?.amd
-  if (amd) window.define.amd = undefined
-  try {
-    await injectScript(PYODIDE_URL)
-    if (!window.loadPyodide) {
-      throw new Error('Pyodide loader not available after script injection')
-    }
-    return await window.loadPyodide({ indexURL: INDEX_URL })
-  } finally {
-    if (amd) window.define.amd = amd
-  }
+const EVENTS = ['line', 'call', 'return', 'exception']
+const text = (v, most) => (typeof v === 'string' ? v.slice(0, most) : '')
+
+/** The program could have written the result itself, so only what fits is taken from it. */
+function read(result) {
+  let said
+  try { said = JSON.parse(result) } catch { said = null }
+  if (!Array.isArray(said?.frames)) return { error: 'The result could not be read. The program may have changed parts of Python that the recording needs.' }
+  const frames = said.frames.slice(0, MOST_STEPS).filter((f) => f && EVENTS.includes(f.event)).map((f) => ({
+    line: Number.isInteger(f.line) ? f.line : 0,
+    event: f.event,
+    locals: Object.fromEntries(Object.entries(f.locals ?? {}).slice(0, 64).map(([name, v]) => [name.slice(0, 100), text(v, 100)])),
+    return: text(f.return, 100),
+    exception: text(f.exception, 100),
+  }))
+  const output = text(said.output, 20_000)
+  return { frames, output: output.length < 20_000 ? output : `${output}\n[Shortened here]`, capped: !!said.capped, error: null }
 }
 
-export async function ensurePyodide() {
-  if (typeof window === 'undefined') {
-    throw new Error('Pyodide requires a browser environment')
-  }
-  // Forget a failed load so Retry starts again.
-  if (!pyodidePromise) pyodidePromise = loadRuntime().catch((err) => { pyodidePromise = null; throw err })
-  return pyodidePromise
-}
-
-// The tracer script we prepend to the user's code. It records every 'line'
-// event with a shallow repr'd snapshot of the current frame's locals, plus
-// call/return/exception events so the transport bar can label them
-// meaningfully. Frames are capped to prevent infinite-loop OOM.
-function buildTracerScript(userCode, maxSteps) {
-  return `import sys, json, io, traceback
-
-__frames = []
-__step_cap = ${maxSteps}
-__stdout_capture = io.StringIO()
-__real_stdout = sys.stdout
-
-def __safe_repr(v):
-    try:
-        r = repr(v)
-    except Exception:
-        try:
-            r = f"<unrepr-able {type(v).__name__}>"
-        except Exception:
-            r = "<?>"
-    if len(r) > 100:
-        r = r[:97] + "..."
-    return r
-
-def __snapshot(frame):
-    out = {}
-    for k, v in list(frame.f_locals.items())[:64]:  # cap keys
-        if k.startswith("__") and k.endswith("__"):
-            continue  # skip dunder internals
-        out[k] = __safe_repr(v)
-    return out
-
-# Raised at the cap to stop the user's program. Without it an infinite
-# loop would keep running untraced and freeze the tab.
-class __StepCap(BaseException):
-    pass
-
-def __tracer(frame, event, arg):
-    # Only trace inside the __user_script module (skip stdlib / __main__).
-    fname = frame.f_code.co_filename
-    if fname != "<user>":
-        return __tracer if event == "call" else None
-    if len(__frames) >= __step_cap:
-        raise __StepCap()
-    if event in ("line", "call", "return", "exception"):
-        step = {
-            "line": frame.f_lineno,
-            "event": event,
-            "locals": __snapshot(frame),
-        }
-        if event == "return":
-            step["return"] = __safe_repr(arg)
-        elif event == "exception":
-            step["exception"] = __safe_repr(arg[1]) if isinstance(arg, tuple) and len(arg) >= 2 else "?"
-        __frames.append(step)
-    return __tracer
-
-# Compile the user script under a fixed filename so we can filter events.
-__source = ${JSON.stringify(userCode)}
-__code_obj = compile(__source, "<user>", "exec")
-
-sys.stdout = __stdout_capture
-try:
-    sys.settrace(__tracer)
-    exec(__code_obj, {"__name__": "__main__"})
-except __StepCap:
-    pass
-except Exception as _e:
-    __line = 0
-    __tb = _e.__traceback__
-    while __tb:
-        if __tb.tb_frame.f_code.co_filename == "<user>":
-            __line = __tb.tb_lineno
-        __tb = __tb.tb_next
-    __frames.append({
-        "line": __line,
-        "event": "exception",
-        "locals": {},
-        "exception": __safe_repr(_e),
+export async function tracePython(program, { onReady, signal } = {}) {
+  const files = await runtime()
+  signal?.throwIfAborted()
+  return new Promise((done, fail) => {
+    let late
+    const finish = (settle, value) => { clearTimeout(late); signal?.removeEventListener('abort', stop); end(); settle(value) }
+    const stop = () => finish(fail, signal.reason)
+    const end = openCage(worker, { files, tracer, program, memory: MEMORY }, (said) => {
+      if (said?.ready) {
+        onReady?.()
+        late = setTimeout(() => finish(done, { error: `The code ran for ${SECONDS} seconds and did not come to an end, so it was stopped.` }), SECONDS * 1000)
+      } else if (said?.broken) {
+        console.warn('[python]', said.broken)
+        finish(done, { error: 'Python could not start in this browser. Reload the page and try again.' })
+      } else if (typeof said?.failed === 'string') {
+        // A mistake in the spelling comes with the traceback of Pyodide: start at the visitor's code.
+        const at = said.failed.indexOf('  File "<user>"')
+        const lost = at < 0 && /memory|fatal|stack|recursion/i.test(said.failed)
+        finish(done, { error: lost ? 'The code used up the memory it may have here, so it was stopped.' : said.failed.slice(Math.max(0, at)).trim() })
+      } else if (typeof said?.traced === 'string') finish(done, read(said.traced))
     })
-finally:
-    sys.settrace(None)
-    sys.stdout = __real_stdout
-
-__result = {
-    "frames": __frames,
-    "output": __stdout_capture.getvalue(),
-    "capped": len(__frames) >= __step_cap,
-}
-json.dumps(__result)
-`
-}
-
-export async function tracePython(userCode, { maxSteps = 5000 } = {}) {
-  const py = await ensurePyodide()
-  const src = buildTracerScript(userCode, maxSteps)
-  try {
-    const jsonStr = await py.runPythonAsync(src)
-    const parsed = JSON.parse(jsonStr)
-    return {
-      frames: parsed.frames || [],
-      output: parsed.output || '',
-      capped: !!parsed.capped,
-      error: null,
-    }
-  } catch (err) {
-    // Syntax errors arrive wrapped in Pyodide's own traceback: start at the
-    // user's code.
-    const msg = err?.message || String(err)
-    return {
-      frames: [],
-      output: '',
-      capped: false,
-      error: msg.slice(Math.max(0, msg.indexOf('  File "<user>"'))).trim(),
-    }
-  }
+    signal?.addEventListener('abort', stop)
+  })
 }

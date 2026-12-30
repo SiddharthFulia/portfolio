@@ -70,7 +70,7 @@ export default function VariablesPanel({
         key: k,
         repr: locals[k],
         changed: prevLocals[k] !== locals[k],
-        isNew: !(k in prevLocals),
+        isNew: !Object.hasOwn(prevLocals, k),
       }))
       .sort((a, b) => {
         if (a.changed !== b.changed) return a.changed ? -1 : 1
