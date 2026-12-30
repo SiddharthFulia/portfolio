@@ -66,6 +66,10 @@ const PAIRS = `50 2.6772 -79.7751 50 0 -82.7485 2.0425|50 3.1571 -77.2803 50 0 -
 export default {
   // ── Colours ────────────────────────────────────────────────
   'color-picker': [
+    { do: async (page) => { // nothing lies over the colours: the film grain of the site is off here, and all notations are to be seen
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body, '::after').display), 'none'); assert.equal(Object.keys(await rows(page)).length, 11)
+      await field(page, 'Any notation').fill('blurple'); await says(page, /not a colour I know/); assert.equal(Object.keys(await rows(page)).length, 0)
+    } },
     // green in the CSS Color 4 text: oklch(51.975% 0.17686 142.495), lab(46.277% -47.552 48.586)
     { do: async (page) => {
       await field(page, 'Any notation').fill('green')

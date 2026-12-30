@@ -254,6 +254,23 @@ export const compareColors = studio({
       </>
     );
   },
+  Under: ({ s }) => {
+    const a = read(s.a, "#808080"), b = read(s.b, "#808080"), h = [hex(a), hex(b)];
+    return (
+      <div className="ds-group">
+        <Group title="In small pieces">
+          <div className="ds-pieces" aria-hidden>
+            <span style={{ background: `repeating-conic-gradient(${h[0]} 0 25%, ${h[1]} 0 50%) 0 0 / 28px 28px` }} />
+            <span style={{ background: `repeating-linear-gradient(90deg, ${h[0]} 0 6px, ${h[1]} 0 12px)` }} />
+            <span style={{ color: h[1], background: h[0] }}><b>Second on first</b></span><span style={{ color: h[0], background: h[1] }}><b>First on second</b></span>
+          </div>
+        </Group>
+        <Group title="For other eyes">
+          <ul className="ds-eyepairs">{VIEWS.map(([eye, label]) => { const [p, q] = eye ? [seenBy(a, eye), seenBy(b, eye)] : [a, b]; return <li key={label}><i aria-hidden style={{ background: `linear-gradient(90deg, ${hex(p)} 50%, ${hex(q)} 50%)` }} /><span>{label}</span><b>{delta2000(toLab(p), toLab(q)).toFixed(2)}</b></li>; })}</ul>
+        </Group>
+      </div>
+    );
+  },
   note: "Measured in CIE Lab with the white of D50. Below 1 is the usual limit for print and paint.",
   titleOf: (s) => `${s.a} and ${s.b}`,
 });

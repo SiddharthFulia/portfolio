@@ -49,6 +49,7 @@ const HSV_HUES = ofHues((h) => hex(fromHsv([h, 100, 100])), 12);
 const OK_HUES = ofHues((h) => hex(oklch(0.72, Math.min(0.19, mostChroma(0.72, h)), h)));
 export const CHECKS = "repeating-conic-gradient(#d9d9de 0 25%, #ffffff 0 50%) 0 0 / 12px 12px";
 
+const NOTATIONS = ["hex", "rgb", "hsl", "oklch", "oklab", "lab", "lch", "hwb", "hsv", "cmyk", "p3"];
 export const colorPicker = studio({
   allow: { mode: ["ok", "hsv"] },
   start: { color: "#ff7a45", mode: "ok", hue: null, kept: [] },
@@ -78,9 +79,10 @@ export const colorPicker = studio({
     );
   },
   Under: ({ s, set }) => {
-    const c = readColor(s.color) ?? GREY, h = hex(c);
+    const known = readColor(s.color), c = known ?? GREY, h = hex(c);
     return (
       <div className="ds-group">
+        {known && <div className="ds-notations"><Rows list={NOTATIONS.map((k) => [k.toUpperCase(), write(c, k)])} /></div>}
         <div className="ds-swatches" role="group" aria-label="Kept colours">
           <Button variant="tonal" className="!min-h-[44px]" onClick={() => set({ kept: [h, ...s.kept.filter((k) => k !== h)].slice(0, 24) })} icon={<Plus size={16} aria-hidden />}>Keep {h}</Button>
           {s.kept.map((k) => <Button key={k} variant="bare" style={{ background: k }} title={`${k}, double click to drop it`} aria-label={`Use ${k}`} onClick={() => set({ color: k, hue: null })} onDoubleClick={() => set({ kept: s.kept.filter((x) => x !== k) })} />)}
@@ -102,7 +104,6 @@ export const colorPicker = studio({
         ]} />
         {!c && <Note kind="error">That is not a colour I know. Write it like #ff8800, rgb(255 136 0), oklch(75% 0.17 60) or orange.</Note>}
         {typeof window !== "undefined" && "EyeDropper" in window && <Button className="!min-h-[44px]" onClick={drop} icon={<Pipette size={16} aria-hidden />}>Pick from the screen</Button>}
-        {c && <Rows list={[["HEX", write(c, "hex")], ["RGB", write(c, "rgb")], ["HSL", write(c, "hsl")], ["OKLCH", write(c, "oklch")], ["OKLAB", write(c, "oklab")], ["LAB", write(c, "lab")], ["LCH", write(c, "lch")], ["HWB", write(c, "hwb")], ["HSV", write(c, "hsv")], ["CMYK", write(c, "cmyk")], ["P3", write(c, "p3")]]} />}
       </>
     );
   },
