@@ -77,7 +77,7 @@ export default function makeBoard(canvas, area, host) {
     zap(list) {
       const [x, y] = tube.at(s.at, 1.02)
       for (const e of list) { const f = burst(e, 1.5); shatter.bolt(x, y, f.x, f.y, '#7fd4ff'); worth(f, e.z, PAYS.zap, '#bfe9ff') }
-      look.wave = 1.25; look.lit = look.lit.map((v) => Math.max(v, 0.5)); look.zapped = 1
+      look.wave = calm.matches ? undefined : 1.25; look.lit = look.lit.map((v) => Math.max(v, 0.5)); look.zapped = 1
       arena.feel.knock(3); arena.feel.hold(70)
       sfx.beep({ freq: 2200, type: 'sawtooth', dur: 0.55, gain: 0.07, sweep: -2120 }); sfx.noise({ dur: 0.5, gain: 0.1, filterFreq: 5200, sweep: -4800 }); for (let i = 0; i < 6; i++) sfx.noise({ dur: 0.03, gain: 0.08, filterFreq: 3000 + Math.random() * 3000, delay: 0.05 + i * 0.05 }); sfx.buzz(50)
       if (list.length > 1) arena.feel.say(tube.vx, tube.vy + 12, `${list.length} with one zap`, { color: '#e2f6ff', size: 30, life: 80 })
@@ -93,6 +93,7 @@ export default function makeBoard(canvas, area, host) {
       if (s.lives > 0) words(why === 'spike' ? 'Hit by a spike' : 'Claw lost', s.lives === 1 ? 'This is the last one' : `${s.lives} left`, '#ffb8a0', 84)
     },
     level() {
+      arena.feel.clear() // what floated over the old tube
       before = tube; tube = makeTube(s.level, view); look.flight = 0; look.lit.fill(0); look.gain = 1
       words(`Level ${s.level}`, 'One more zap for you', tube.colors[1], 110)
       sfx.beep({ freq: 110, type: 'sawtooth', dur: 0.8, gain: 0.05, sweep: 1300 }); sfx.noise({ dur: 0.8, gain: 0.05, filterFreq: 300, sweep: 5200, filter: 'bandpass' }); sfx.win()
