@@ -39,6 +39,7 @@ import { Stage } from '../components/redesign/nav/workbench/pictures'
 import { useSiteTheme } from '../components/redesign/theme'
 import '../styles/bench.css'
 import { followText } from '../components/effects/follow-text'
+import Library from '../algorithms/ui/Library'
 
 /* ── Category hue — marks and dots only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -59,7 +60,7 @@ const FILTER_HUES = {
   geometry: '#d97bf0',
   math:     '#5ed6c1',
 }
-const TOPIC_UNIT = ['topic', 'topics']
+const TOPIC_UNIT = ['lesson', 'lessons']
 
 const pictureOf = (topic) => ({ media: `algorithms-${topic.slug}`, kind: 'Algorithm', hue: CATEGORY_HUES[topic.category] })
 
@@ -206,17 +207,20 @@ export default function Algorithms() {
                 allowClear
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search topics, e.g. dijkstra"
+                placeholder="Search lessons and problems"
                 prefix={<SearchOutlined className="text-ink-3" />}
                 className="!min-h-[52px] !max-w-md !rounded-2xl !border-line-strong !bg-surface-1 !text-ink-1"
-                aria-label="Search topics"
+                aria-label="Search lessons and problems"
               />
               <CountLine count={shown} total={total} unit={TOPIC_UNIT} className="shrink-0" />
             </div>
             {/* below the swarm, so it can use the full width */}
-            <CategoryRail label="Filter topics" unit={TOPIC_UNIT} options={options} value={activeFilter} onChange={setActiveFilter} className="mt-5 min-[1160px]:mt-20" />
+            <CategoryRail label="Filter lessons" unit={TOPIC_UNIT} options={options} value={activeFilter} onChange={setActiveFilter} className="mt-5 min-[1160px]:mt-20" />
           </Reveal>
         </div>
+
+        {/* ── Problems to solve (src/algorithms), the same search ── */}
+        {activeFilter === 'all' && <Library query={query} />}
 
         {/* ── Where to start (hidden while searching) ── */}
         {!query && activeFilter === 'all' && featured.length > 0 && (
@@ -261,9 +265,9 @@ export default function Algorithms() {
         {shown === 0 && (
           <div className="mo-rise grid min-h-[320px] place-items-center content-center gap-6 text-center">
             <p className="text-h3 font-semibold">
-              {query ? <>Nothing here is called “{query}”.</> : 'Nothing under this filter.'}
+              {query ? <>No lesson is called “{query}”.</> : 'Nothing under this filter.'}
             </p>
-            <Button className="!min-h-[48px] !px-6" onClick={() => { setQuery(''); setActiveFilter('all') }}>Show all topics</Button>
+            <Button className="!min-h-[48px] !px-6" onClick={() => { setQuery(''); setActiveFilter('all') }}>Show all lessons</Button>
           </div>
         )}
       </div>
