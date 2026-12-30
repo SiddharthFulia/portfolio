@@ -5,7 +5,7 @@
 // scene in temple-runner/show.js (three.js, loaded when the page is there).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Circle } from 'lucide-react'
+import { Check } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import CastPicker from '../../components/arcade/runner/CastPicker'
@@ -31,18 +31,6 @@ function almost(run, best) {
   const short = best - run.end.score
   return short > 0 && short < best * 0.25 ? `${short.toLocaleString()} m short of your best.` : undefined
 }
-
-const Missions = ({ list }) => (
-  <ul className="w-full max-w-xs space-y-1.5 text-left text-sm [@media(max-height:560px)]:hidden">
-    {list.map((m) => (
-      <li key={m.id} className="flex items-center gap-2 text-ink-2">
-        {m.done ? <Check size={16} className="shrink-0 text-emerald-300" aria-label="Done" /> : <Circle size={16} className="shrink-0 text-ink-3" aria-hidden="true" />}
-        <span className={m.done ? 'text-emerald-300' : ''}>{m.label}</span>
-        <span className="ml-auto tabular-nums">{Math.min(m.target, Math.floor(m.progress)).toLocaleString()}/{m.target.toLocaleString()}</span>
-      </li>
-    ))}
-  </ul>
-)
 
 export default function TempleRunner() {
   const canvasRef = useRef(null), boxRef = useRef(null), hud = useRef(null), live = useRef({ due: 0, told: 0, cheer: 0, goal: 0, lit: false, passed: false })
@@ -103,9 +91,8 @@ export default function TempleRunner() {
     const l = live.current, { run } = l
     if (!run?.end || l.status !== 'playing') return
     const { score, cause } = run.end
-    setEnd({ score, cause, coins: run.coinCount, gems: run.gemCount, corners: run.turnCount, text: almost(run, l.goal) })
+    setEnd({ score, cause, coins: run.coinCount, gems: run.gemCount, text: almost(run, l.goal), done: run.missions.filter((m) => m.done).map((m) => m.label), faster: readEarned().speedBonus || 0 })
     setSeen({ score, level: levelAt(score), monkey: howNear(run.monkey) })
-    setMissions([...run.missions])
     if (score > l.goal) { writeBest(score); setBest(score) }
     setStatus('over')
   }, [])
@@ -235,20 +222,19 @@ export default function TempleRunner() {
   }, [act])
 
   const pick = useCallback((id, dir) => { chooseFigure(id); live.current.show?.cast.choose(id, dir) }, [chooseFigure])
-  const earned = status === 'over' ? readEarned() : null
   const numbers = useMemo(() => [{ label: 'Monkey', value: seen.monkey, low: seen.monkey === 'Close' }], [seen.monkey])
 
   const overlay = status === 'over' && end ? (
     <GameOverlay
       title={TITLES[end.cause]}
       text={end.text}
-      stats={[['Distance', `${end.score.toLocaleString()} m`], ['Corners', end.corners], ['Coins', end.coins], ['Gems', end.gems]]}
+      stats={[['Distance', `${end.score.toLocaleString()} m`], ['Coins', end.coins], ['Gems', end.gems]]}
       action="Run again" onAction={again} other="Change runner" onOther={choose}
     >
-      <Missions list={missions} />
-      {earned?.gems > 0 && (
-        <p className="text-sm text-ink-2 [@media(max-height:560px)]:hidden">
-          {earned.gems} {earned.gems === 1 ? 'mission' : 'missions'} done so far: you run {Math.round((earned.speedBonus || 0) * 100)}% faster for good.
+      {end.done.length > 0 && (
+        <p className="text-sm leading-relaxed text-ink-2 [@media(max-height:560px)]:hidden">
+          <Check size={16} className="mr-1 inline text-emerald-300" aria-hidden="true" />
+          {end.done.join(', ')}. From now on you run {Math.round(end.faster * 100)}% faster.
         </p>
       )}
     </GameOverlay>
@@ -282,13 +268,13 @@ export default function TempleRunner() {
         { key: '↑', label: 'Jump' },
         { key: '↓', label: 'Slide' },
         { key: 'Shift', label: 'Sprint' },
-        { key: 'Swipe', label: 'Turn, change lane, jump or slide' },
+        { key: 'Swipe', label: 'Turn, change lane, jump or slide', only: 'touch' },
         { key: 'Hold', label: 'Sprint', only: 'touch' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
       ]}
     >
-      <div ref={boxRef} className="tr-stage">
+      <div ref={boxRef} className="tr-stage" data-ready={status === 'ready' && !no3d ? '' : undefined}>
         <canvas ref={canvasRef} aria-label="The runner on the bridges of a ruined city" role="img" />
         {!no3d && status !== 'ready' && <Hud ref={hud} />}
         {!no3d && status === 'ready' && (
