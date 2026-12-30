@@ -56,8 +56,8 @@ function Group({ g, used, size, on }) {
           {g.parts.length > 0 ? (
             <ul className="mt-1.5 space-y-0.5 text-ink-3">
               {g.parts.map((p) => (
-                <li key={p.path} className="flex items-baseline justify-between gap-3">
-                  <Path>{p.path}</Path><span className="shrink-0 whitespace-nowrap text-[11px]">{size(p.sizeBytes)}</span>
+                <li key={p.path || 'others'} className="flex items-baseline justify-between gap-3">
+                  {p.path ? <Path>{p.path}</Path> : <span className="text-[11px]">{p.count === 1 ? 'One large item, its name is not shown' : `${p.count} large items, their names are not shown`}</span>}<span className="shrink-0 whitespace-nowrap text-[11px]">{size(p.sizeBytes)}</span>
                 </li>
               ))}
             </ul>
@@ -160,7 +160,7 @@ export default function DiskUsage({ disk, usage, size, onAsk }) {
           {result.unreadableCount > 0 && (
             <details className="group border-t border-line text-[13px] text-ink-2">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"><ChevronDown aria-hidden size={16} className="shrink-0 group-open:rotate-180" /><span>{result.unreadableCount === 1 ? 'One folder' : `${result.unreadableCount} folders`} the site may not read, counted as not assigned</span></summary>
-              <ul className="space-y-0.5 pb-1 pl-6 text-ink-3">{result.unreadable.map((p) => <li key={p}><Path>{p}</Path></li>)}</ul>
+              <ul className="space-y-0.5 pb-1 pl-6 text-ink-3">{result.unreadable.map((p) => <li key={p.path}>{p.inside > 0 && <span className="text-[11px]">{p.inside} inside </span>}<Path>{p.path}</Path></li>)}</ul>
             </details>
           )}
         </div>
