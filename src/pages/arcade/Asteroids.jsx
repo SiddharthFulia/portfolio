@@ -13,7 +13,7 @@
 // arcade days.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Crosshair, Rocket, Sparkles } from 'lucide-react'
+import { Crosshair, Heart, Rocket, Sparkles } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import TouchPad from '../../components/arcade/TouchPad'
 import { fitBoard } from '../../components/arcade/fitBoard'
@@ -21,6 +21,7 @@ import { backdrop, glow, say, stars } from '../../components/arcade/canvasArt'
 import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Destroy every asteroid on screen without letting one collide with your ship. Clearing all rocks spawns the next wave with one more rock than the last.' },
@@ -163,7 +164,7 @@ export default function Asteroids() {
   const [lives, setLives] = useState(3)
   const [level, setLevel] = useState(1)
   const [status, setStatus] = useState('playing')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('asteroids'))
   const [customValues, setCustomValues] = useState(() => savedCustom('asteroids', CUSTOM_SCHEMA))
   const cfg = useMemo(
@@ -189,7 +190,6 @@ export default function Asteroids() {
     reduced: false,
   })
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const spawnWave = useCallback((n) => {
     const rocks = []
@@ -541,10 +541,11 @@ export default function Asteroids() {
     <GameShell
       slug="asteroids"
       title="Asteroids"
+      goal="Blast every rock, and keep your ship clear of them."
       category="Arcade"
       score={score} level={level} status={status}
-      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
-      soundOn={soundOn} onSoundToggle={() => setSoundOn((v) => !v)}
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
+      soundOn={soundOn} onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
       controls={[
@@ -555,7 +556,6 @@ export default function Asteroids() {
         { key: 'Space', label: 'Pause' },
       ]}
       mobile={mobilePad}
-      subtitle="True inertia in a wraparound universe. Beware the pink saucer and think twice before hitting hyperspace."
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}

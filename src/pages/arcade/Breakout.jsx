@@ -17,6 +17,7 @@
 //   • Chromatic flash on level clear.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Heart } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import { backdrop, boardFont, glow, say, stamps, textSize } from '../../components/arcade/canvasArt'
@@ -24,6 +25,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Clear every brick on all 20 levels without letting the ball fall off the bottom. Beating level 20 wins the game.' },
@@ -226,7 +228,7 @@ export default function Breakout() {
   const [status, setStatus] = useState('ready') // ready | playing | paused | over | won
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('breakout'))
   const [customValues, setCustomValues] = useState(() => savedCustom('breakout', CUSTOM_SCHEMA))
   const cfg = useMemo(
@@ -253,7 +255,6 @@ export default function Breakout() {
     reduced: false,
   })
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const buildLevel = useCallback((lvIdx) => {
     const layout = LEVELS[lvIdx % LEVELS.length]
@@ -698,13 +699,14 @@ export default function Breakout() {
     <GameShell
       slug="breakout"
       title="Breakout"
+      goal="Clear every brick, and keep the ball off the floor."
       category="Arcade"
       score={score}
-      level={`${level}/${LEVELS.length}`}
+      level={`${level} of ${LEVELS.length}`}
       status={status}
-      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
       rules={RULES}
@@ -720,7 +722,6 @@ export default function Breakout() {
         { key: 'Drag', label: 'Touch to move' },
         { key: 'Space', label: 'Pause' },
       ]}
-      subtitle="Twenty layouts, six power-ups. Catch capsules to unlock lasers, split the ball, or widen the paddle."
     >
       <div ref={areaRef} className="stage-board touch-none">
         <canvas ref={canvasRef} style={fitBoard(W, H)} />

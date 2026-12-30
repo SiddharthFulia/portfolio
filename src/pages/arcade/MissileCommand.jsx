@@ -18,6 +18,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Keep at least one of your six cities alive. Every wave rains more ICBMs from the sky — clear them with counter-missiles before they land.' },
@@ -156,7 +157,7 @@ export default function MissileCommand() {
   const [score, setScore] = useState(0)
   const [level, setLevel] = useState(1)
   const [status, setStatus] = useState('playing')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('missile-command'))
   const [customValues, setCustomValues] = useState(() => savedCustom('missile-command', CUSTOM_SCHEMA))
   const cfg = useMemo(
@@ -183,7 +184,6 @@ export default function MissileCommand() {
     reduced: false,
   })
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const startWave = useCallback((lv) => {
     const s = stateRef.current
@@ -618,9 +618,10 @@ export default function MissileCommand() {
     <GameShell
       slug="missile-command"
       title="Missile Command"
+      goal="Shoot down the missiles. One city has to stand."
       category="Arcade"
       score={score} level={level} status={status}
-      soundOn={soundOn} onSoundToggle={() => setSoundOn((v) => !v)}
+      soundOn={soundOn} onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
       controls={[
@@ -629,7 +630,6 @@ export default function MissileCommand() {
         { key: 'Q A E', label: 'Force left / mid / right silo' },
         { key: 'Space', label: 'Pause' },
       ]}
-      subtitle="Six cities, three silos. MIRVs split, smart bombs dodge. Save who you can."
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}

@@ -11,7 +11,7 @@
 // light, middle and dark tones; the aliens have a two-frame waddle.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Crosshair } from 'lucide-react'
+import { Crosshair, Heart } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import TouchPad from '../../components/arcade/TouchPad'
 import { backdrop, glow, pixelArt, putPixels, say, stars } from '../../components/arcade/canvasArt'
@@ -19,6 +19,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Wipe out every alien in the 5×11 grid before they either reach your line or blast you with bombs. Clearing all 55 aliens rolls the next wave.' },
@@ -160,7 +161,7 @@ export default function SpaceInvaders() {
   const [score, setScore] = useState(0)
   const [level, setLevel] = useState(1)
   const [status, setStatus] = useState('playing')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('space-invaders'))
   const [customValues, setCustomValues] = useState(() => savedCustom('space-invaders', CUSTOM_SCHEMA))
   const cfg = useMemo(
@@ -191,7 +192,6 @@ export default function SpaceInvaders() {
     reduced: false,
   })
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const buildWave = useCallback((lvl) => {
     const aliens = []
@@ -510,10 +510,11 @@ export default function SpaceInvaders() {
     <GameShell
       slug="space-invaders"
       title="Space Invaders"
+      goal="Shoot every alien before they reach the ground."
       category="Arcade"
       score={score} level={level} status={status}
-      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
-      soundOn={soundOn} onSoundToggle={() => setSoundOn((v) => !v)}
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
+      soundOn={soundOn} onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setStatus((s) => s === 'paused' ? 'playing' : (s === 'playing' ? 'paused' : s))}
       controls={[
@@ -522,7 +523,6 @@ export default function SpaceInvaders() {
         { key: 'Space', label: 'Pause' },
       ]}
       mobile={mobilePad}
-      subtitle="Waddling squids, marching crabs, one lonely cannon. Duck the smart bombs, cover under bunkers, chase the pink UFO."
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}

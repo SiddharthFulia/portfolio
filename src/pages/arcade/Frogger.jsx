@@ -13,6 +13,7 @@
 // paddle and fade before they dive.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Heart } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import TouchPad from '../../components/arcade/TouchPad'
 import { backdrop, boardFont, glow, say, seeded, stamps } from '../../components/arcade/canvasArt'
@@ -20,6 +21,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Hop the frog from the bottom safe strip up to one of five home slots at the top of the screen. Fill all five slots to clear the level and roll over to a faster one.' },
@@ -249,7 +251,7 @@ export default function Frogger() {
   const [score, setScore] = useState(0)
   const [level, setLevel] = useState(1)
   const [status, setStatus] = useState('playing')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('frogger'))
   const [customValues, setCustomValues] = useState(() => savedCustom('frogger', CUSTOM_SCHEMA))
   const cfg = useMemo(
@@ -274,7 +276,6 @@ export default function Frogger() {
     keys: {},
   })
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const buildLanes = useCallback((lv) => {
     const lanes = []
@@ -669,10 +670,11 @@ export default function Frogger() {
     <GameShell
       slug="frogger"
       title="Frogger"
+      goal="Bring five frogs home, across the road and the river."
       category="Arcade"
       score={score} level={level} status={status}
-      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
-      soundOn={soundOn} onSoundToggle={() => setSoundOn((v) => !v)}
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
+      soundOn={soundOn} onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
       controls={[
@@ -681,7 +683,6 @@ export default function Frogger() {
         { key: 'Space', label: 'Pause' },
       ]}
       mobile={<TouchPad dirs={['left', 'right', 'up', 'down']} onDir={(dir, down) => { if (down) hop(...HOPS[dir]) }} />}
-      subtitle="Five road lanes, five river lanes, five homes. Turtles sink. Timer bar drains. Bonus for a full row of homes."
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
