@@ -7,6 +7,10 @@ export default [
   { slug: "word-list", name: "List of all words", about: "Every word of a text once, in order, with how often it comes.", kit: "text/count", words: "unique words vocabulary index extract", takes: ["text"] },
   { slug: "readability", name: "Readability checker", about: "How hard a text is to read, with the sentences that make it so.", kit: "text/measure", words: "flesch kincaid gunning fog score grade level plain language", takes: ["text"] },
   { slug: "syllable-counter", name: "Syllable counter", about: "Syllables in every line, for poems, songs and haiku.", kit: "text/measure", words: "count syllables haiku poem lyrics meter" },
+  // ── Comparing ──
+  { slug: "compare-texts", name: "Compare two texts", about: "Shows line by line and word by word what was added, removed or changed.", kit: "text/compare", words: "diff difference checker changes versions", takes: ["text"], star: true, short: "Compare" },
+  { slug: "compare-lists", name: "Compare two lists", about: "What is in both lists, and what is only in one of them.", kit: "text/compare", words: "common missing intersection difference venn", takes: ["text"] },
+  { slug: "merge-lists", name: "Merge two lists", about: "Put lists below each other, in turns, or side by side with a sign between.", kit: "text/compare", words: "combine join zip interleave lines columns" },
   { slug: "sort-lines", name: "Sort lines", about: "Put a list in order: by letter, by number or by length, or shuffle it.", kit: "text/lines", words: "alphabetical order list shuffle randomize", takes: ["text", "csv"], star: true },
   { slug: "remove-duplicate-lines", name: "Remove duplicate lines", about: "Keep each line of a list once, or find out which ones are there twice.", kit: "text/lines", words: "dedupe unique doubles", takes: ["text", "csv"] },
 ];

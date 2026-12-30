@@ -45,6 +45,23 @@ export default {
     { in: "An old silent pond\nA frog jumps into the pond\nSplash! Silence again.", want: "17" },
     { in: "beautiful table asked wanted", want: "8" },
   ],
+  // ── Comparing ──
+  "compare-texts": [
+    { in: "a\nb\nc", second: "a\nc", want: (r) => of(r.stats, "Removed") === "1" && of(r.stats, "The same") === "2" },
+    { in: "same", second: "same", want: "The same" },
+    { in: "Hello  World", second: "hello world", with: { caps: true, space: true }, want: "The same" },
+  ],
+  "compare-lists": [
+    { in: "a\nb\nc", second: "C\nb\nd", want: "b\nc" },
+    { in: "a\nb\nc", second: "C\nb\nd", with: { want: "first" }, want: "a" },
+    { in: "a\nb\nc", second: "C\nb\nd", with: { want: "apart", caps: true }, want: (r) => sorted(r.text.split("\n")) === "C,a,c,d" },
+    { in: "x\nx\ny", second: "y\nz", with: { want: "all" }, want: "x\ny\nz" },
+  ],
+  "merge-lists": [
+    { in: "a\nb", second: "1\n2\n3", want: "a\nb\n1\n2\n3" },
+    { in: "a\nb", second: "1\n2\n3", with: { how: "turns" }, want: "a\n1\nb\n2\n3" },
+    { in: "a\nb", second: "1\n2", with: { how: "beside", glue: ";" }, want: "a;1\nb;2" },
+  ],
   "sort-lines": [
     { in: "pear\napple\n\nBanana", want: "apple\nBanana\npear" },
     { in: "file10\nfile9\nfile1", want: "file1\nfile9\nfile10" },
