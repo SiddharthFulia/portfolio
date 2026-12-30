@@ -10,7 +10,7 @@ import BarList from './apis/charts/BarChart'
 
 const WINDOWS = [4, 12, 26].map((n) => ({ key: n, label: `${n} weeks` }))
 const FILL = 'rgb(var(--accent-c))'
-const demoName = (id) => LAB_DEMOS.find((d) => d.id === id)?.label ?? id
+const demoName = (id) => LAB_DEMOS.find((d) => d.id === id)?.title ?? id
 const kitName = (id) => KITS.find((k) => k.id === id)?.name ?? id
 const dayName = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const copies = (n) => `${n.toLocaleString()} ${n === 1 ? 'copy' : 'copies'}`
