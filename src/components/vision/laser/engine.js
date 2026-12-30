@@ -56,15 +56,16 @@ export function makeEngine({ box, video, painting, onSay }) {
   }
 
   // The painting covers the stage, moved so that the light has the upper half and
-  // the words the lower one. Upright it ends above the words, in the dark, and
-  // grows over the whole stage once they are gone.
+  // the words the lower one. Upright it ends above the words, in the dark; on a low
+  // and wide stage it starts further right, so that no light runs through the words.
+  // Once they are gone it takes the whole stage.
   function paintingAt() {
-    const place = (tall) => {
+    const place = (tall, low) => {
       const k = tall ? Math.max(W / PAINT.w, (0.72 * H) / PAINT.h) : Math.max(W / PAINT.w, H / PAINT.h) * 1.16
       const w = PAINT.w * k, h = PAINT.h * k, put = (at, eye, size, room) => Math.min(0, Math.max(room - size, at * room - eye * size))
-      return { x: put(H > W * 1.05 ? 0.5 : 0.56, PAINT.eye.x, w, W), y: tall ? Math.min(0, 0.27 * H - PAINT.eye.y * h) : put(0.35, PAINT.eye.y, h, H), w, h }
+      return { x: low ? 0.1 * W : put(H > W * 1.05 ? 0.5 : 0.56, PAINT.eye.x, w, W), y: tall ? Math.min(0, 0.27 * H - PAINT.eye.y * h) : put(0.35, PAINT.eye.y, h, H), w, h }
     }
-    const a = place(H > W * 1.05), b = place(false), rect = Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + (b[k] - a[k]) * grown]))
+    const a = place(H > W * 1.05, H < W * 0.6), b = place(false, false), rect = Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + (b[k] - a[k]) * grown]))
     return { rect, at: (p) => ({ x: rect.x + p.x * rect.w, y: rect.y + p.y * rect.h }) }
   }
   function cameraAt() {

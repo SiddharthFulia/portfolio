@@ -9,11 +9,12 @@
 .laser-light { pointer-events: none; z-index: 1; }
 
 /* The words on the painting, over a shade that ends before the hands. */
+@media (min-width: 641px) { .laser-words::before { content: ''; position: absolute; z-index: -1; inset: -100vh 40% 0 0; background: linear-gradient(90deg, #07070c 8%, rgb(7 7 12 / 0.55) 40%, transparent); } }
 .laser-words { position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; padding: clamp(20px, 3vw, 40px); color: #f4f4f6; background: linear-gradient(transparent, rgb(7 7 12 / 0.66) 60%); pointer-events: none; }
 .laser-words > * { max-width: 60ch; }
 .laser-words button { pointer-events: auto; }
 .laser-words h2 { font-size: clamp(28px, 2.8vw, 42px); font-weight: 750; line-height: 1.04; letter-spacing: -0.03em; }
-.laser-words p { margin: 10px 0 18px; font-size: clamp(15px, 1.25vw, 17px); line-height: 1.45; color: #d9d9e2; }
+.laser-words p { max-width: 46ch; margin: 10px 0 18px; font-size: clamp(15px, 1.25vw, 17px); line-height: 1.45; color: #d9d9e2; }
 .laser-words small { display: block; max-width: 80ch; margin-top: 14px; text-wrap: balance; font-size: 13px; color: #b9b9c6; }
 .laser-second.sid-btn { background: rgb(10 10 14 / 0.5) !important; color: #f4f4f6 !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .laser-wait p { margin: 0 0 12px; color: #f4f4f6; }
