@@ -101,7 +101,11 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     cast.figure.dust.copy(ground.dust)
     cast.figure.rim.lerp(ground.rim, 1 - Math.exp(-4 * dt))
     cast.root.position.set(x, ended ? toward(cast.root.position.y, 0, 9, dt) : high, 0)
+    // At a new best the runner turns round to us in the first hop, and has light on the face.
+    const round = ended && best.beaten ? smooth(clamp((over - 1.3) / 0.5)) : 0
+    cast.root.rotation.y = round * Math.atan2(x - cam.x, -cam.z)
     if (status !== 'paused') cast.update(dt, pose)
+    if (round) cast.figure.lamp = 0.85 * round
 
     // ── the camera: behind and above, a little late, wider when it is fast ──
     const tall = stage.size.tall, fast = clamp((speed - 7) / 11)
@@ -114,7 +118,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     const side = tall ? 0.72 : 0.6
     cam.x = toward(cam.x, x * side + near * 1.3, 7, dt) + Math.sin(now * 0.071) * sway * 0.28
     cam.y = (tall ? 3.55 : 2.7) + (still ? 0 : dip) + high * 0.22 - near * 1.35 + Math.sin(now * 0.093) * sway * 0.22 - boost * (still ? 0 : 0.3)
-    cam.z = (tall ? 6.5 : 4.85) - near * (tall ? 1.9 : 0.9)
+    cam.z = (tall ? 6.5 : 4.85) - near * ((tall ? 1.9 : 0.9) + round * 0.9)
     cam.tx = x * (side + 0.16) + near * 0.1
     cam.ty = (tall ? 1.0 : 1.25) + high * 0.3 - near * 0.65
     cam.tz = -7 + near * 6
