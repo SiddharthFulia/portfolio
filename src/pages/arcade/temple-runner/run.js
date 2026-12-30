@@ -18,6 +18,11 @@ export const TURN_ROLL = 30   // the shortest way to the next corner, at a turn 
 export const JUMP_S = 0.8
 export const SLIDE_S = 0.6
 
+// How near the monkey is, in three steps for eye and ear; the rules know none.
+// In play it spends about two thirds of the time below 0.25 and rarely passes 0.6.
+export const NEAR = 0.25, CLOSE = 0.45
+export const howNear = (monkey) => (monkey > CLOSE ? 'Close' : monkey > NEAR ? 'Near' : 'Far')
+
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0
   let t = Math.imul(a ^ (a >>> 15), 1 | a)
@@ -97,18 +102,18 @@ function spawn(run) {
   if (r < 0.75) {
     const thing = { lane, z, type: r < 0.3 ? 'gap' : r < 0.55 ? 'vine' : 'rock' }
     run.obstacles.push(thing)
-    run.events.push({ type: 'spawn', kind: thing.type, thing })
+    run.events.push({ type: 'spawn', kind: thing.type, thing, at: run.gone + z })
   } else if (r < 0.88) {
     const arc = run.rand() < 0.4
     for (let i = 0; i < 6; i++) {
       const coin = { lane, z: z - i * 2, taken: false, h: arc ? Math.sin((i / 5) * Math.PI) * 1.4 : 0 }
       run.coins.push(coin)
-      run.events.push({ type: 'spawn', kind: 'coin', thing: coin })
+      run.events.push({ type: 'spawn', kind: 'coin', thing: coin, at: run.gone + coin.z })
     }
   } else {
     const gem = { lane, z, taken: false }
     run.gems.push(gem)
-    run.events.push({ type: 'spawn', kind: 'gem', thing: gem })
+    run.events.push({ type: 'spawn', kind: 'gem', thing: gem, at: run.gone + z })
   }
 }
 
@@ -151,7 +156,7 @@ export function step(run, dt, cfg) {
     if (run.turnDir !== 0) { end(run, 'corner'); return }
     run.turnDir = run.rand() < 0.5 ? -1 : 1
     run.turnIn = (TURN_ROLL + run.rand() * 25) / Math.max(0.2, cfg.turnRate)
-    run.events.push({ type: 'corner', dir: run.turnDir, z: run.turnIn })
+    run.events.push({ type: 'corner', dir: run.turnDir, at: run.gone + run.turnIn })
   }
 
   run.obstacles = run.obstacles.filter((o) => o.z > -3)
