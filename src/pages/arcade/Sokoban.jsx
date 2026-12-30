@@ -165,7 +165,7 @@ export default function Sokoban() {
     name, hue,
     levels: Array.from({ length: HALL }, (_, k) => { const i = h * HALL + k; return { name: LEVELS[i][0], art: <Mini level={MAPS[i]} hall={h} />, done: !!stars[i], stars: stars[i] || 0 } }),
   })), [open, stars])
-  const numbers = useMemo(() => (par === null ? [] : [{ label: 'Par', value: par }, ...(cfg.showCounter ? [{ label: 'Stars in reach', value: starsFor(won ? moves : moves + 1, PAR[index] * cfg.parLenience), of: 3, Icon: Star, gold: true }] : [])]), [par, cfg, moves, won, index])
+  const numbers = useMemo(() => (index < 0 || !cfg.showCounter ? [] : [{ label: 'Stars in reach', value: starsFor(won ? moves : moves + 1, PAR[index] * cfg.parLenience), of: 3, Icon: Star, gold: true }]), [cfg, moves, won, index])
 
   const tools = (
     <div className="game-tools" style={{ '--cols': wide ? 2 : 3 }}>
@@ -181,7 +181,7 @@ export default function Sokoban() {
       title="Sokoban" goal="Push every crate onto a marked place." category="Strategy" hue={HALLS[run.hall].hue}
       heading={index < 0 ? 'Own level' : `Level ${index + 1} of ${LEVELS.length}`} name={index < 0 ? undefined : `${LEVELS[index][0]}, ${HALLS[hall].name.toLowerCase()}`}
       way={way} numbers={numbers}
-      score={cfg.showCounter ? moves : null} scoreLabel="Moves" best={0} trackBest={false}
+      score={cfg.showCounter ? moves : null} scoreLabel="Moves" best={par ?? '—'} bestLabel="Par" trackBest={false}
       status={won ? 'won' : 'playing'} soundOn={soundOn} onSoundToggle={toggleSound} onRestart={restart}
       rules={RULES} controls={CONTROLS}
       difficulty={difficulty} onDifficultyChange={setDifficulty} customSchema={CUSTOM_SCHEMA} customValues={customValues} onCustomChange={setCustomValues}
