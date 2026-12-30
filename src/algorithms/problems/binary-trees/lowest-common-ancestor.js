@@ -469,5 +469,5 @@ function commonAncestor(root, a, b) {
     { q: 'How far apart are the two nodes?', a: 'Add the depth of both and take away twice the depth of their lowest common ancestor. That is the number of steps up from one and down to the other.' },
     { q: 'What if nodes know their parent?', a: 'Then the tree is not needed at all. Walk up from both and look for the first node in common, just as with two linked lists that run together.' },
   ],
-  related: ['depth-of-a-binary-tree'],
+  related: ['depth-of-a-binary-tree', 'longest-way-between-two-nodes'],
 }
