@@ -235,15 +235,15 @@ int smallestFree(const vector<int>& tags) {
             const other = tags[v - 1]
             tags[i] = other
             tags[v - 1] = v
-            yield { at: 'swap', say: `Place ${i} holds ${v}, which belongs to place ${v - 1}. Swap it with the ${other} there.`, vars: { i, v }, home, tags: { cells: tags, at: { i, home: v - 1 }, tone: { good: right(), now: tags[i] === i + 1 ? [] : [i] } } }
+            yield { at: 'swap', say: `Place ${i} holds ${v}, which belongs to place ${v - 1}. Swap it with the ${other} there.`, vars: { n, i, v: other }, home, tags: { cells: tags, at: { i, home: v - 1 }, tone: { good: right(), now: tags[i] === i + 1 ? [] : [i] } } }
             v = tags[i]
           }
           const why = v < 1 || v > n ? `${v} has no home in this list, it stays where it is` : v === i + 1 ? `${v} is at home` : `${v} belongs to place ${v - 1}, but a ${v} is there already, so it stays`
-          yield { at: 'stay', say: `Place ${i}: ${why}. ${i + 1 < n ? `On to place ${i + 1}.` : 'All places are done.'}`, vars: { i, v }, home, tags: { cells: tags, at: { i }, tone: { good: right(), now: v === i + 1 ? [] : [i] } } }
+          yield { at: 'stay', say: `Place ${i}: ${why}. ${i + 1 < n ? `On to place ${i + 1}.` : 'All places are done.'}`, vars: { n, i, v }, home, tags: { cells: tags, at: { i }, tone: { good: right(), now: v === i + 1 ? [] : [i] } } }
         }
         for (let i = 0; i < n; i++) {
           if (tags[i] !== i + 1) {
-            yield { at: 'gap', say: `${i ? `The numbers up to ${i} are at home. ` : ''}Place ${i} should hold ${i + 1}, but there is ${tags[i]}. So ${i + 1} is missing.`, vars: { i }, home: { ...home, tone: { bad: [i] } }, tags: { cells: tags, at: { i }, tone: { good: range(0, i), bad: [i] } } }
+            yield { at: 'gap', say: `${i ? `The numbers up to ${i} are at home. ` : ''}Place ${i} should hold ${i + 1}, but there is ${tags[i]}. So ${i + 1} is missing.`, vars: { n, i }, home: { ...home, tone: { bad: [i] } }, tags: { cells: tags, at: { i }, tone: { good: range(0, i), bad: [i] } } }
             return i + 1
           }
         }
