@@ -199,7 +199,7 @@ function tag(v, [name = "", price = "", old = "", small = ""]) {
 export const priceTags = maker({
   fields: [
     { id: "list", label: "Goods, one on each line", hint: "Name ; price ; old price ; small line. Leave out what you don't need.", type: "area", rows: 8, default: "Oak chopping board ; £24.50 ; ; Made in the workshop\nBeeswax polish, 250 ml ; £8.90 ; £11.00 ; Until Saturday\nLinen tea towel ; £6 ; ; Washes at 60 degrees\nWall clock, walnut ; £79.00 ; £95.00\nEnamel mug ; £12.75\nBread knife ; £34.00" },
-    { id: "size", label: "Size", type: "choice", options: [["s", "Small"], ["m", "Shelf"], ["l", "Half a page"]], wide: true },
+    { id: "size", label: "Size", type: "choice", options: [["m", "Shelf"], ["s", "Small"], ["l", "Half a page"]], wide: true },
     { id: "color", label: "Colour", type: "color", default: "#b91c1c" }, { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["letter", "Letter"]] },
   ],
   name: () => "Price tags", png: 3,
