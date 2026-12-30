@@ -1,41 +1,34 @@
-// Reversi (Othello) — 8×8 with a strong minimax AI.
+// Reversi (Othello): eight by eight squares, against the computer.
 //
-// Design notes:
-//   - Board: emerald felt in a wooden frame. A disc has a black and a white
-//     side and really turns over, one after the other away from the new disc.
-//     Legal moves show a mark.
-//   - AI: alpha-beta minimax up to depth 8 with:
-//       * Rosenbloom / Iago positional weights (corners +120, X-squares
-//         -40, C-squares -20). Corner ownership is doubled on top of
-//         the table because losing a corner is nearly always fatal.
-//       * Mobility differential — normalised to ±100.
-//       * Frontier disc count — fewer discs adjacent to empties is
-//         better (opponent has fewer flips to hunt for).
-//     Difficulty slider bumps depth 2 / 4 / 6 / 8.
-//     Endgame switch: with ≤10 empties left, we search to the leaf and
-//     just count final discs (perfect play).
-//   - Auto-pass when a side has no moves. Auto-end when both pass.
+// reversi/engine.js is the game without a picture; the computer's search runs
+// beside the page (think.worker.js). reversi/scene.js draws the pond, the slab
+// and the stones, paint.js works out their material, creatures.js is what lives
+// in the water and above it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import BoardTable, { BoardTools, DISCS } from '../../components/arcade/BoardTable'
-import GameOverlay from '../../components/arcade/GameOverlay'
+import { RotateCcw } from 'lucide-react'
+import BoardTable, { BoardText, BoardTool, BoardTools } from '../../components/arcade/BoardTable'
 import GameShell from '../../components/arcade/GameShell'
-import { fitBoard } from '../../components/arcade/fitBoard'
+import StartHint from '../../components/arcade/StartHint'
+import Desk from '../../components/arcade/tabletop/Desk'
+import makeThinker from '../../components/arcade/thinker'
 import useLater from '../../components/arcade/useLater'
+import useSound from '../../components/arcade/useSound'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
-import { getSfx } from '../../components/arcade/sfx'
-import useSound from '../../components/arcade/useSound'
+import { BLACK, EMPTY, N, WHITE, applyMove, countDiscs, legalMoves, makeBoard, nameOf, pickAiMove, wordsFor } from './reversi/engine'
+import makeScene, { BOX, DROP_MS, calm } from './reversi/scene'
+import * as sounds from './reversi/sounds'
 import './reversi.css'
 
 const RULES = [
-  { heading: 'Goal', body: 'End the game with more discs of your colour on the board than your opponent. Reversi always fills up (unless both sides run out of legal moves early) — you win by out-flipping.' },
-  { heading: 'Starting position', body: 'The board begins with 4 discs in a 2×2 diamond at the centre — two white on the a1→h8 diagonal, two black on the h1→a8 diagonal. Black (you) moves first.' },
-  { heading: 'Legal moves', body: 'On your turn, you must place a disc so that it sandwiches at least one straight line (horizontal, vertical or diagonal) of your opponent\'s discs between the new disc and one of your existing discs. Any and all sandwiched discs flip to your colour. If you cannot make a legal move, your turn passes automatically.' },
-  { heading: 'Corner strategy', body: 'Corner squares (a1, a8, h1, h8) can never be flipped once taken — they are the most valuable squares on the board (+120 weight). Their neighbours (X-squares and C-squares) are usually bad plays because they give your opponent access to the corner (-40 / -20 weight).' },
-  { heading: 'AI evaluation', body: 'The AI runs alpha-beta minimax up to depth 8, for at most about 0.3 s per move. Position score = Rosenbloom / Iago weight table + mobility differential + frontier disc count. In the endgame (≤ 6, 10 or 12 empty squares on Easy, Medium and Hard) the AI searches to the last disc, as far as that time allows.' },
-  { heading: 'Game end', body: 'The game ends when neither side has a legal move — usually when the board is full. Count discs. Ties are possible.' },
-  { heading: 'Difficulty', body: 'Easy uses AI depth 2 and low positional weights. Hard looks up to 8 moves ahead, with an aggressive mobility bonus and an endgame search from 12 empties. Custom exposes AI depth, endgame threshold, positional weights and mobility bonus.' },
+  { heading: 'Goal', body: 'Have more stones with your side up than the computer when nobody can move any more. You are slate, the computer is mother-of-pearl.' },
+  { heading: 'Starting position', body: 'Four stones lie crosswise in the middle: pearl on d4 and e5, slate on e4 and d5. You move first.' },
+  { heading: 'Your move', body: 'Lay a stone so that one or more stones of the computer lie in a straight line between it and another stone of yours, along a row, a column or a diagonal. All of them turn over and are yours. The squares where that is possible have a grain of gold. Point at one, or keep your finger on it, and the stones that would turn lift a little.' },
+  { heading: 'Passing', body: 'Without a possible move you pass, and so does the computer. When neither of you can move, the game is over, usually with a full board. As many stones on both sides is a draw.' },
+  { heading: 'Corners', body: 'A stone in a corner can never be turned again, so the four corners are the best squares. The squares next to a free corner are the most dangerous: from there the other side gets into it.' },
+  { heading: 'How the computer plays', body: 'It tries every move, every answer to it, and so on, for at most 0.3 seconds. It counts corners and edges, how many moves each side has, and how many stones stand open. With few empty squares left it plays the game through to the last stone, as far as that time allows. While it thinks, the dragonfly hovers over the square it likes best so far.' },
+  { heading: 'Difficulty', body: 'Easy looks 2 moves ahead, Medium 6 and Hard 8. The last 6, 10 or 12 empty squares are played through to the end. Custom lets you set how far it looks, from how many empty squares it counts to the end, and what squares and free moves are worth to it.' },
 ]
 
 const DIFFICULTIES = {
@@ -45,370 +38,174 @@ const DIFFICULTIES = {
 }
 
 const CUSTOM_SCHEMA = {
-  aiDepth:        { label: 'AI depth',              min: 2, max: 9,  step: 1,   default: 6 },
-  endgameEmpties: { label: 'Endgame perfect (≤ N)', min: 4, max: 12, step: 1,   default: 10 },
-  posWeightMul:   { label: 'Position weight ×',     min: 0, max: 3,  step: 0.1, default: 1.0 },
-  mobilityMul:    { label: 'Mobility bonus ×',      min: 0, max: 3,  step: 0.1, default: 1.0 },
+  aiDepth:        { label: 'Looks ahead',              min: 2, max: 9,  step: 1,   default: 6 },
+  endgameEmpties: { label: 'Counts to the end from',   min: 4, max: 12, step: 1,   default: 10 },
+  posWeightMul:   { label: 'Worth of good squares',    min: 0, max: 3,  step: 0.1, default: 1.0 },
+  mobilityMul:    { label: 'Worth of free moves',      min: 0, max: 3,  step: 0.1, default: 1.0 },
 }
 
-const N = 8
-const EMPTY = 0
-const BLACK = 1        // human
-const WHITE = 2        // AI
-
-const DIRS = [
-  [-1, -1], [-1, 0], [-1, 1],
-  [ 0, -1],          [ 0, 1],
-  [ 1, -1], [ 1, 0], [ 1, 1],
+const CONTROLS = [
+  { key: 'Click', label: 'Lay a stone on a grain of gold' },
+  { key: '← ↑ → ↓', label: 'Choose a square', touch: false },
+  { key: 'Space', label: 'Lay the stone', touch: false },
+  { key: 'R', label: 'New game' },
 ]
 
-const POS_TABLE = [
-  120,-20, 20,  5,  5, 20,-20,120,
-  -20,-40, -5, -5, -5, -5,-40,-20,
-   20, -5, 15,  3,  3, 15, -5, 20,
-    5, -5,  3,  3,  3,  3, -5,  5,
-    5, -5,  3,  3,  3,  3, -5,  5,
-   20, -5, 15,  3,  3, 15, -5, 20,
-  -20,-40, -5, -5, -5, -5,-40,-20,
-  120,-20, 20,  5,  5, 20,-20,120,
-]
+const ANSWER_MS = 480 // no stone of the computer lies sooner
+const SPOTS = Array.from({ length: N * N }, (_, i) => [(i % N) + 0.5, Math.floor(i / N) + 0.5])
+const SLATE = { '--hi': '#8693a2', '--mid': '#39434f', '--low': '#151a20', '--edge': '#07090c' }
+const PEARL = { '--hi': '#ffffff', '--mid': '#f3e9da', '--low': '#c6b59d', '--edge': '#8b7a63' }
+const WORDS = { [EMPTY]: 'empty', [BLACK]: 'yours', [WHITE]: 'computer' }
 
-function makeBoard() {
-  const b = new Uint8Array(N * N)
-  b[3 * N + 3] = WHITE
-  b[3 * N + 4] = BLACK
-  b[4 * N + 3] = BLACK
-  b[4 * N + 4] = WHITE
-  return b
-}
-
-const idx = (r, c) => r * N + c
-const opp = (p) => p === BLACK ? WHITE : BLACK
-
-function flipsAt(board, r, c, player) {
-  if (board[idx(r, c)] !== EMPTY) return []
-  const flips = []
-  const other = opp(player)
-  for (const [dr, dc] of DIRS) {
-    const line = []
-    let rr = r + dr, cc = c + dc
-    while (rr >= 0 && rr < N && cc >= 0 && cc < N && board[idx(rr, cc)] === other) {
-      line.push(idx(rr, cc))
-      rr += dr; cc += dc
-    }
-    if (line.length > 0 && rr >= 0 && rr < N && cc >= 0 && cc < N && board[idx(rr, cc)] === player) {
-      flips.push(...line)
-    }
-  }
-  return flips
-}
-
-function legalMoves(board, player) {
-  const out = []
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      if (board[idx(r, c)] !== EMPTY) continue
-      const f = flipsAt(board, r, c, player)
-      if (f.length > 0) out.push({ r, c, i: idx(r, c), flips: f })
-    }
-  }
-  return out
-}
-
-function applyMove(board, move, player) {
-  const next = new Uint8Array(board)
-  next[move.i] = player
-  for (const f of move.flips) next[f] = player
-  return next
-}
-
-function countDiscs(board) {
-  let b = 0, w = 0, e = 0
-  for (let i = 0; i < board.length; i++) {
-    if (board[i] === BLACK) b++
-    else if (board[i] === WHITE) w++
-    else e++
-  }
-  return { black: b, white: w, empty: e }
-}
-
-// Evaluation from WHITE (AI) perspective.
-function evaluate(board, weights) {
-  let pos = 0
-  let whiteFrontier = 0, blackFrontier = 0
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      const i = idx(r, c)
-      const v = board[i]
-      if (v === EMPTY) continue
-      const w = POS_TABLE[i]
-      if (v === WHITE) pos += w
-      else pos -= w
-      let isFrontier = false
-      for (const [dr, dc] of DIRS) {
-        const nr = r + dr, nc = c + dc
-        if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue
-        if (board[idx(nr, nc)] === EMPTY) { isFrontier = true; break }
-      }
-      if (isFrontier) {
-        if (v === WHITE) whiteFrontier++
-        else blackFrontier++
-      }
-    }
-  }
-
-  const corners = [0, 7, 56, 63]
-  let cornerScore = 0
-  for (const cIdx of corners) {
-    if (board[cIdx] === WHITE) cornerScore += 25
-    else if (board[cIdx] === BLACK) cornerScore -= 25
-  }
-
-  const wMoves = legalMoves(board, WHITE).length
-  const bMoves = legalMoves(board, BLACK).length
-  let mobility = 0
-  if (wMoves + bMoves > 0) mobility = 100 * (wMoves - bMoves) / (wMoves + bMoves)
-
-  const frontier = -10 * (whiteFrontier - blackFrontier)
-
-  return Math.round((pos + cornerScore) * weights.posWeightMul + mobility * 0.6 * weights.mobilityMul) + frontier
-}
-
-function endgameScore(board) {
-  const { black, white } = countDiscs(board)
-  if (white > black) return 100000 + (white - black)
-  if (black > white) return -100000 - (black - white)
-  return 0
-}
-
-// The search runs on the page's own thread, so a move gets this long at most.
-const THINK_MS = 300
-const OUT_OF_TIME = new Error('out of time')
-let deadline = Infinity
-
-// Classic minimax (not negamax — the eval is asymmetric).
-function search(board, depth, alpha, beta, player, weights) {
-  if (performance.now() > deadline) throw OUT_OF_TIME
-  const moves = legalMoves(board, player)
-  if (moves.length === 0 && legalMoves(board, opp(player)).length === 0) {
-    return { score: endgameScore(board), move: null }
-  }
-  if (depth === 0) return { score: evaluate(board, weights), move: null }
-  // Forced pass.
-  if (moves.length === 0) {
-    const child = search(board, depth - 1, alpha, beta, opp(player), weights)
-    return { score: child.score, move: null }
-  }
-
-  // Move ordering: corners → edges → centre.
-  moves.sort((a, b) => (POS_TABLE[b.i] - POS_TABLE[a.i]))
-
-  let best = { score: player === WHITE ? -Infinity : Infinity, move: moves[0] }
-  for (const m of moves) {
-    const next = applyMove(board, m, player)
-    const child = search(next, depth - 1, alpha, beta, opp(player), weights)
-    if (player === WHITE) {
-      if (child.score > best.score) best = { score: child.score, move: m }
-      if (best.score > alpha) alpha = best.score
-    } else {
-      if (child.score < best.score) best = { score: child.score, move: m }
-      if (best.score < beta) beta = best.score
-    }
-    if (alpha >= beta) break
-  }
-  return best
-}
-
-function pickAiMove(board, targetDepth, weights) {
-  const { empty } = countDiscs(board)
-  const useEndgame = empty <= weights.endgameEmpties
-  const searchDepth = Math.max(2, useEndgame ? empty : targetDepth) // the loop below starts at 2
-  let best = legalMoves(board, WHITE)[0] || null
-  deadline = performance.now() + THINK_MS
-  try {
-    // Deeper each round; when time runs out, the last finished round decides.
-    for (let d = 2; d <= searchDepth; d++) {
-      const r = search(board, d, -Infinity, Infinity, WHITE, weights)
-      if (r.move) best = r.move
-    }
-  } catch (e) {
-    if (e !== OUT_OF_TIME) throw e
-  }
-  return best
-}
-
-const TURN_MS = 480 // until the last disc of a move has turned, see reversi.css
-
-function Disc({ player, i, lastMove }) {
-  const r = Math.floor(i / N), c = i % N
-  const far = lastMove < 0 ? 0 : Math.max(Math.abs(Math.floor(lastMove / N) - r), Math.abs(lastMove % N - c))
-  return (
-    <div className="rv-disc" style={{ left: `${c * 12.5}%`, top: `${r * 12.5}%` }} data-new={i === lastMove || undefined}>
-      <div className="rv-turn" data-white={player === WHITE || undefined} style={{ transitionDelay: `${far * 45}ms` }}>
-        <i className="disc" style={DISCS.dark} />
-        <i className="disc" style={DISCS.light} />
-      </div>
-    </div>
-  )
-}
+const newGame = (id) => ({ id, board: makeBoard(), turn: BLACK, moves: [], over: false })
 
 export default function Reversi() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('reversi'))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('reversi'))
   const [customValues, setCustomValues] = useState(() => savedCustom('reversi', CUSTOM_SCHEMA))
-  const shellCfg = useMemo(
-    () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
-    [shellDifficulty, customValues],
-  )
-  const [board, setBoard] = useState(() => makeBoard())
-  const [turn, setTurn] = useState(BLACK)
-  const [lastMove, setLastMove] = useState(-1)
-  const [depth, setDepth] = useState(6)
-  useEffect(() => {
-    if (shellCfg.aiDepth) setDepth(Math.max(2, Math.min(9, Math.round(shellCfg.aiDepth))))
-  }, [shellCfg.aiDepth])
-  const [aiThinking, setAiThinking] = useState(false)
-  const [passInfo, setPassInfo] = useState('')
-  const [gameOver, setGameOver] = useState(false)
+  const cfg = useMemo(() => (difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium), [difficulty, customValues])
+  const depth = Math.max(2, Math.min(9, Math.round(cfg.aiDepth || 6)))
+
+  const [game, setGame] = useState(() => newGame(1))
+  const [passes, setPasses] = useState(null) // who has no move just now
+  const [begun, setBegun] = useState(false)
   const [soundOn, toggleSound] = useSound()
-  const sfxRef = useRef(getSfx())
-
+  const scene = useRef(null), thinker = useRef(null)
+  const { board, turn, moves, over } = game
   const { black, white, empty } = useMemo(() => countDiscs(board), [board])
+  const last = moves.at(-1)
+  const mine = turn === BLACK && !over
+  const legal = useMemo(() => (mine ? legalMoves(board, BLACK) : []), [board, mine])
+  const ended = useLater(over, 1500)
 
-  const humanMoves = useMemo(
-    () => turn === BLACK ? legalMoves(board, BLACK) : [],
-    [board, turn]
-  )
-
-  const ended = useLater(gameOver, 1100)
-  const status = gameOver ? (black > white ? 'won' : 'over') : 'playing'
-
-  const resetGame = useCallback(() => {
-    setBoard(makeBoard()); setTurn(BLACK)
-    setLastMove(-1)
-    setGameOver(false); setPassInfo(''); setAiThinking(false)
+  useEffect(() => {
+    const t = makeThinker(() => new Worker(new URL('./reversi/think.worker.js', import.meta.url), { type: 'module' }), pickAiMove)
+    thinker.current = t
+    t.wake()
+    return () => t.close()
   }, [])
 
-  const handleCellClick = useCallback((r, c) => {
-    if (gameOver || aiThinking || turn !== BLACK) return
-    const move = humanMoves.find((m) => m.r === r && m.c === c)
-    if (!move) return
-    const next = applyMove(board, move, BLACK)
-    if (soundOn) sfxRef.current.pop()
-    setBoard(next); setLastMove(move.i)
-    setTurn(WHITE)
-  }, [gameOver, aiThinking, turn, humanMoves, board, soundOn])
+  const lay = useCallback((who, move) => setGame((g) => {
+    const next = applyMove(g.board, move, who)
+    return { ...g, board: next, turn: who === BLACK ? WHITE : BLACK, moves: [...g.moves, { who, i: move.i, flips: move.flips }], over: countDiscs(next).empty === 0 }
+  }), [])
 
+  const start = useCallback(() => { setPasses(null); setGame((g) => newGame(g.id + 1)) }, [])
+
+  // Whose turn it is, and what happens when that side has no move.
   useEffect(() => {
-    if (gameOver || turn !== WHITE) return
-    const wMoves = legalMoves(board, WHITE)
-    const bMoves = legalMoves(board, BLACK)
-    if (wMoves.length === 0 && bMoves.length === 0) {
-      setGameOver(true)
-      if (soundOn) setTimeout(() => sfxRef.current.win(), 60)
-      return
-    }
-    if (wMoves.length === 0) {
-      setPassInfo('AI passes'); setTurn(BLACK)
-      return
-    }
-    setAiThinking(true)
-    // The discs of your move turn first: the search holds the page up.
-    const t = setTimeout(() => {
-      const move = pickAiMove(board, depth, shellCfg)
-      if (!move) { setAiThinking(false); return }
-      const next = applyMove(board, move, WHITE)
-      if (soundOn) sfxRef.current.hit()
-      setBoard(next); setLastMove(move.i)
-      setTurn(BLACK); setAiThinking(false)
-    }, TURN_MS)
+    if (over) return undefined
+    const other = turn === BLACK ? WHITE : BLACK
+    if (legalMoves(board, turn).length) return undefined
+    if (!legalMoves(board, other).length) { setGame((g) => ({ ...g, over: true })); return undefined }
+    setPasses(turn)
+    sounds.pass()
+    if (turn === WHITE) { setGame((g) => ({ ...g, turn: BLACK })); return undefined }
+    const t = setTimeout(() => { setPasses(null); setGame((g) => ({ ...g, turn: WHITE })) }, 900)
     return () => clearTimeout(t)
-  }, [turn, board, depth, gameOver, soundOn, shellCfg])
-
+  }, [board, turn, over])
   useEffect(() => {
-    if (gameOver || turn !== BLACK || aiThinking) return
-    const bMoves = legalMoves(board, BLACK)
-    const wMoves = legalMoves(board, WHITE)
-    if (bMoves.length === 0 && wMoves.length === 0) { setGameOver(true); return }
-    if (bMoves.length === 0) {
-      setPassInfo('No legal move, you pass')
-      const t = setTimeout(() => { setPassInfo(''); setTurn(WHITE) }, 900)
-      return () => clearTimeout(t)
-    }
-  }, [turn, board, gameOver, aiThinking])
-
-  // On its own: passing changes the turn, which would cancel a timer set there.
-  useEffect(() => {
-    if (passInfo !== 'AI passes') return
-    const t = setTimeout(() => setPassInfo(''), 1800)
+    if (passes !== WHITE) return undefined
+    const t = setTimeout(() => setPasses(null), 1800)
     return () => clearTimeout(t)
-  }, [passInfo])
+  }, [passes])
 
-  useEffect(() => { if (empty === 0) setGameOver(true) }, [empty])
+  // The computer thinks while your stones are still turning. The dragonfly shows
+  // where its search has got to, and the stone falls from there.
+  useEffect(() => {
+    if (over || turn !== WHITE || !legalMoves(board, WHITE).length) return undefined
+    const began = performance.now()
+    let off = false, timer = 0
+    thinker.current.ask([board, depth, cfg], (i) => scene.current?.think(i)).then((move) => {
+      if (off || !move) return
+      scene.current?.think(move.i)
+      timer = setTimeout(() => lay(WHITE, move), Math.max(0, ANSWER_MS - (calm.matches ? 0 : DROP_MS) - (performance.now() - began)))
+    })
+    return () => { off = true; clearTimeout(timer); thinker.current?.drop(); scene.current?.think(null) }
+  }, [board, turn, over, depth, cfg, lay])
 
+  const winner = black > white ? BLACK : white > black ? WHITE : EMPTY
+  useEffect(() => {
+    if (!over) return undefined
+    const t = setTimeout(winner === BLACK ? sounds.won : winner === WHITE ? sounds.lost : sounds.drawn, 1100)
+    return () => clearTimeout(t)
+  }, [over, winner])
 
-  const legalSet = useMemo(() => {
-    if (aiThinking || gameOver || turn !== BLACK) return new Set()
-    return new Set(humanMoves.map((m) => m.i))
-  }, [humanMoves, aiThinking, gameOver, turn])
+  const press = (i) => {
+    if (ended) { start(); return }
+    if (!mine) return
+    const move = legal.find((m) => m.i === i)
+    if (!move) { if (i >= 0 && board[i] === EMPTY && legal.length) sounds.cannot(); return }
+    setBegun(true)
+    setPasses(null)
+    lay(BLACK, move)
+  }
 
-  const overlay = ended ? (
-    <GameOverlay won={black > white} title={black > white ? 'You win' : black < white ? 'The AI wins' : 'A draw'} stats={[['You (black)', black], ['AI (white)', white]]} action="New game" onAction={resetGame} />
-  ) : null
+  const shown = useMemo(() => ({
+    game: game.id, board, legal, mine, thinking: turn === WHITE && !over,
+    move: last && { ...last, id: `${game.id}-${moves.length}` },
+    thrown: { [BLACK]: moves.filter((m) => m.who === BLACK).length, [WHITE]: moves.filter((m) => m.who === WHITE).length },
+    over: over ? { winner } : null,
+  }), [game.id, board, legal, mine, turn, last, moves, over, winner])
 
-  const mine = turn === BLACK && !gameOver
+  const title = winner === BLACK ? 'You win' : winner === WHITE ? 'The computer wins' : 'A draw'
+  const text = over ? wordsFor(board, moves) : ''
+  const told = last ? `${last.who === BLACK ? 'You' : 'Computer'}: ${nameOf(last.i)}, ${last.flips.length} turned.` : 'New game.'
+  const says = over ? `${told} ${title}, ${black} to ${white}. ${text}` : passes === WHITE ? `${told} The computer has no move. Yours again.` : passes === BLACK ? `${told} You have no move.` : mine ? `${told} Your move.` : told
+
+  const act = useRef(start)
+  act.current = start
+  const rail = useMemo(() => <BoardTools at="rail" cols={1}><Button onClick={() => act.current()}>New game</Button></BoardTools>, [])
+  const thumb = useMemo(() => (
+    <BoardTools at="board" cols={1} end={ended}>{ended ? <Button variant="primary" onClick={() => act.current()}>Play again</Button> : <BoardTool Icon={RotateCcw} onClick={() => act.current()}>New game</BoardTool>}</BoardTools>
+  ), [ended])
+  const numbers = useMemo(() => [
+    { label: 'You', value: black },
+    { label: 'Computer', value: white },
+    { label: 'Free squares', value: empty },
+  ], [black, white, empty])
 
   return (
     <GameShell
       title="Reversi"
-      goal="Have more discs than the computer when the board is full."
+      goal="Have more stones than the computer when the board is full."
       category="Board"
-      score={black}
-      best={white}
-      scoreLabel="You (black)"
-      bestLabel="AI (white)"
+      hue="#6fe0b0"
+      score={null}
       trackBest={false}
-      levelLabel="Look-ahead"
-      level={depth}
-      status={status}
+      status={ended ? (winner === BLACK ? 'won' : 'over') : 'playing'}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={resetGame}
-      overlay={overlay}
+      onRestart={start}
       ownEndScreen
-      numbers={[{ label: 'Empty', value: empty }]}
-      controls={[
-        { key: 'Click', label: 'Play on a highlighted cell' },
-        { key: 'R',     label: 'Restart' },
-      ]}
+      numbers={numbers}
+      controls={CONTROLS}
       rules={RULES}
-      difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
-      difficultyModes={['Easy', 'Medium', 'Hard', 'Custom']}
+      difficulty={difficulty}
+      onDifficultyChange={setDifficulty}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      mobile={<BoardTools at="board" cols={1}><Button onClick={resetGame}>New game</Button></BoardTools>}
+      mobile={thumb}
+      footer={rail}
     >
       <BoardTable
-        look="radial-gradient(75% 60% at 50% 0%, rgb(120 255 190 / 0.14), transparent 75%), linear-gradient(#0b2a1e, #04110c)"
-        theirs={{ name: 'AI', disc: DISCS.light, count: white, active: !mine && !gameOver, note: passInfo === 'AI passes' ? 'No legal move, it passes' : aiThinking ? 'Thinking…' : 'White' }}
-        mine={{ name: 'You', disc: DISCS.dark, count: black, active: mine, note: mine ? (passInfo && passInfo !== 'AI passes' ? passInfo : 'Your move') : 'Black' }}
+        look="linear-gradient(160deg, #2f8f95, #0b4a58)"
+        says={says}
+        theirs={{ name: 'Computer', disc: PEARL, count: white, active: !mine && !over, note: passes === WHITE ? 'No move, it passes' : !mine && !over && passes !== BLACK ? 'Thinking' : 'Pearl' }}
+        mine={{ name: 'You', disc: SLATE, count: black, active: mine, note: passes === BLACK ? 'No move, you pass' : mine ? 'Your move' : 'Slate' }}
+        end={ended ? { won: winner === BLACK, title: winner ? `${title}, ${Math.max(black, white)} to ${Math.min(black, white)}` : title, text, action: 'Play again', onAction: start } : null}
       >
-        <div data-board className="rv-board" style={fitBoard(1, 1)}>
-          <div className="rv-felt">
-            {Array.from({ length: N * N }).map((_, i) => (
-              <div
-                key={i}
-                onClick={() => handleCellClick(Math.floor(i / N), i % N)}
-                className="rv-cell"
-                data-legal={legalSet.has(i) || undefined}
-              />
-            ))}
-            {[[2, 2], [2, 6], [6, 2], [6, 6]].map(([r, c]) => <i key={`${r}${c}`} className="rv-star" style={{ left: `${c * 12.5}%`, top: `${r * 12.5}%` }} />)}
-            {Array.from(board).map((v, i) => (v === EMPTY ? null : <Disc key={i} player={v} i={i} lastMove={lastMove} />))}
-          </div>
-        </div>
+        <Desk
+          box={BOX} spots={SPOTS} reach={0.72} start={3 * N + 2} scene={scene} make={makeScene} state={shown}
+          can={(i) => mine && legal.some((m) => m.i === i)}
+          onUp={press}
+          label="Board of Reversi, eight by eight squares"
+          name={(i) => { const m = legal.find((x) => x.i === i); return `${nameOf(i)}, ${WORDS[board[i]]}${m ? `, turns ${m.flips.length}` : ''}` }}
+        >
+          <BoardText label="The board, from the top row down" rows={N} cols={N} cell={(r, c) => WORDS[board[r * N + c]]} />
+        </Desk>
       </BoardTable>
+      {!begun && mine && !last && <StartHint low tap="Tap a grain of gold to lay your stone" keys="Click a grain of gold to lay your stone" />}
     </GameShell>
   )
 }
