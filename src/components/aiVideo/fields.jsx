@@ -2,6 +2,7 @@
 import { Switch } from 'antd'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import '../../styles/video-studio.css'
+import '../../styles/picked.css'
 
 /** A named control. `group` for a set of buttons, otherwise the label belongs to the field in it. */
 export function Field({ label, note, group = false, className = '', children }) {
@@ -25,21 +26,16 @@ export function Choice({ label, options, value, onChange }) {
   )
 }
 
-/** The shape of the picture, each drawn as what it is. */
+/** The shape of the picture, each drawn as what it is. On a phone it fills the line. */
 export function ShapePick({ label = 'Shape', options, value, onChange }) {
   return (
-    <div role="group" aria-label={label} className={options.length > 3 ? 'grid grid-cols-2 gap-2 sm:flex' : 'flex gap-2'}>
-      {options.map(({ key, label: name }) => {
+    <CategoryRail small marks={false} cell={92} label={label} value={value} onChange={onChange}
+      className={options.length > 3 ? 'sm:max-w-[432px]' : 'sm:w-[324px]'}
+      options={options.map(({ key, label: name }) => {
         const [w, h] = key.split(':').map(Number)
-        const k = 26 / Math.max(w, h)
-        return (
-          <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)} className="vs-shape" title={`${name}, ${key}`}>
-            <span aria-hidden className="vs-shape-box"><i style={{ width: Math.round(w * k), height: Math.round(h * k) }} /></span>
-            {name}
-          </button>
-        )
-      })}
-    </div>
+        const k = 18 / Math.max(w, h)
+        return { key, label: <span className="vs-shape" title={`${name}, ${key}`}><i aria-hidden style={{ width: Math.round(w * k), height: Math.round(h * k) }} />{name}</span> }
+      })} />
   )
 }
 

@@ -302,7 +302,7 @@ function BuildTab({
       <section aria-label="The film" className="vs-panel mt-4">
         <div className="vs-part flex flex-wrap items-end gap-x-8 gap-y-5">
           <Field label="Title" className="min-w-0 flex-1 basis-64">
-            <Input size="large" placeholder="Optional" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input size="large" className="vs-beside" placeholder="Optional" value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
           {estimate && (
             <dl className="mo-rise flex gap-8 tabular-nums" title={estimate.unknownClips > 0 ? `${estimate.unknownClips} of ${picked.length} clips do not say how large they are, so this can be off.` : undefined}>
@@ -333,7 +333,7 @@ function BuildTab({
       <section aria-label="Clips to choose from" className="mt-12">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <CategoryRail kind="tabs" small marks={false} label="Where the clip comes from" value={source} onChange={setSource} options={SOURCES} panelId="combine-source" />
-          {source === 'videos' && <Button size="large" variant="subtle" onClick={() => lib.refresh()} icon={<ReloadOutlined />}>Refresh</Button>}
+          {source === 'videos' && <Button size="large" variant="subtle" className="max-sm:-ml-4" onClick={() => lib.refresh()} icon={<ReloadOutlined />}>Refresh</Button>}
         </div>
 
         <div id="combine-source" role="tabpanel" aria-label={SOURCES.find((s) => s.key === source).label}>
@@ -452,7 +452,7 @@ function LibraryTab({ onDelete, refreshKey }) {
           options={[{ key: 'all', label: 'All' }, { key: 'completed', label: 'Ready' }, { key: 'processing', label: 'Joining' }, { key: 'queued', label: 'In line' }, { key: 'failed', label: 'Failed' }]} />
         <CategoryRail small marks={false} label="Where it is kept" value={visibility} onChange={setVisibility}
           options={[{ key: 'public', label: 'Public' }, { key: 'vault', label: 'Vault' }]} />
-        <Button size="large" variant="subtle" className="sm:ml-auto" onClick={() => feed.refresh()} icon={<ReloadOutlined />}>Refresh</Button>
+        <Button size="large" variant="subtle" className="max-sm:-ml-4 sm:ml-auto" onClick={() => feed.refresh()} icon={<ReloadOutlined />}>Refresh</Button>
       </div>
 
       <AutoLoad

@@ -227,8 +227,8 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
               className="vs-prompt" variant="borderless"
               placeholder="A samurai walks through a misty bamboo forest at dawn and finds an abandoned shrine" />
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button size="large" variant="tonal" className="flex-1 sm:flex-none" icon={<BulbOutlined />} onClick={() => setHelperOpen(true)}>Help me write</Button>
-              {masterPrompt && <Button size="large" variant="subtle" onClick={requestClearPrompt}>Clear</Button>}
+              <Button size="large" variant="tonal" className="vs-beside flex-1 sm:flex-none" icon={<BulbOutlined />} onClick={() => setHelperOpen(true)}>Help me write</Button>
+              {masterPrompt && <Button size="large" variant="subtle" className="vs-beside" onClick={requestClearPrompt}>Clear</Button>}
               <Button variant="primary" className="vs-go w-full sm:ml-auto sm:w-auto" onClick={start} loading={working} icon={<ThunderboltOutlined />}>
                 {working ? 'Planning' : `Plan ${shotCount} shots`}
               </Button>

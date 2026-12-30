@@ -613,14 +613,14 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 className="vs-prompt" variant="borderless"
                 autoSize={{ minRows: 3, maxRows: 7 }} maxLength={400} />
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button size="large" variant="tonal" className="flex-1 sm:flex-none" icon={<BulbOutlined />} onClick={() => setHelperOpen(true)}>
+                <Button size="large" variant="tonal" className="vs-beside flex-1 sm:flex-none" icon={<BulbOutlined />} onClick={() => setHelperOpen(true)}>
                   Help me write
                 </Button>
                 <Select
                   size="large" showSearch allowClear
                   aria-label="Saved prompts"
                   placeholder="Saved prompts"
-                  className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+                  className="vs-beside min-w-0 flex-1 sm:w-44 sm:flex-none"
                   value={PROMPT_PRESETS.includes(prompt) ? prompt : undefined}
                   onChange={(value) => { setPrompt(value || ''); setMissing('') }}
                   options={PROMPT_PRESETS.map(presetText => ({ value: presetText, label: presetText }))}
@@ -645,11 +645,11 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           )}
 
           <div className="vs-part space-y-5">
-            <div data-mo-tabs="frame" role="group" aria-label="Where it is made" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div data-mo-tabs role="group" aria-label="Where it is made" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {PROVIDERS.filter(p => !p.disabled).map(p => {
                 const gpu = workerForProvider(p.id)
                 return (
-                  <button key={p.id} type="button" onClick={() => setProvider(p.id)} aria-pressed={provider === p.id} className="vs-pick">
+                  <button key={p.id} type="button" onClick={() => setProvider(p.id)} aria-pressed={provider === p.id} className="vs-pick picked-glass">
                     <span className="block text-base font-semibold text-ink-1">{p.label}</span>
                     <span className="mt-0.5 block text-sm leading-snug text-ink-2">{p.desc}</span>
                     {gpu && <WorkerPulse source={gpu} className="mt-2.5" />}
@@ -686,9 +686,9 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
 
             {provider === 'optimized' && (
               <Field group label="Speed" note="Sets the model and the steps" className="mo-unfold">
-                <div data-mo-tabs="frame" role="group" aria-label="Speed" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div data-mo-tabs role="group" aria-label="Speed" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   {OPTIMIZED_MODES.map(m => (
-                    <button key={m.id} type="button" onClick={() => setOptimizedMode(m.id)} aria-pressed={optimizedMode === m.id} className="vs-pick">
+                    <button key={m.id} type="button" onClick={() => setOptimizedMode(m.id)} aria-pressed={optimizedMode === m.id} className="vs-pick picked-glass">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="text-[15px] font-semibold text-ink-1">{m.label}</span>
                         <span className="text-sm tabular-nums text-ink-1">{m.target}</span>
@@ -765,7 +765,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
             </Field>
             {caps.style && (
               <Field label="Style" className="w-full sm:w-44">
-                <Select size="large" value={style} onChange={setStyle} className="w-full"
+                <Select size="large" value={style} onChange={setStyle} className="w-full !min-h-[56px] !rounded-[19px]"
                   aria-label="Style"
                   popupMatchSelectWidth={false}
                   options={[
