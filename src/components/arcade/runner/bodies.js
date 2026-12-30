@@ -1,17 +1,17 @@
 // The modelled bodies: made beside the page, once each, and kept until the page
-// is left. body(id) → a promise of { geometry, bind, strings, round }.
+// is left. body(id) → a promise of { geometry, bind, strings, loose, round }.
 import { BufferAttribute, BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three'
 
 const made = new Map(), waiting = new Map()
 let worker = null, broken = false
 
 const Z = new Vector3(0, 0, 1), one = new Vector3(1, 1, 1)
-function unpack({ bind, strings, round, index, ...parts }) {
+function unpack({ bind, strings, loose, round, index, ...parts }) {
   const geometry = new BufferGeometry()
   for (const [name, list] of Object.entries(parts)) geometry.setAttribute(name, new BufferAttribute(list, { rest: 4, skinIndex: 4, skinWeight: 4 }[name] ?? 3))
   geometry.setIndex(new BufferAttribute(index, 1))
   return {
-    geometry, strings, round,
+    geometry, strings, loose, round,
     bind: bind.map(([x, y, z, turn, size]) => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromAxisAngle(Z, turn), size ? new Vector3(...size) : one)),
   }
 }
