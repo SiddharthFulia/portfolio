@@ -24,6 +24,8 @@
 //          never under that many px, for narrow panels; wide: true gives an
 //          option a line of its own
 // marks    false: numbers only
+// tiles    options as tiles with an icon ({ icon: <Image /> }), in even rows; on a
+//          phone the icon stands above the name. Goes with cell.
 // small    keeps the type at 14 px on wide screens too
 // tight    for a panel full of controls, such as the video editor's: low options
 //          in small type; a finger still gets 44 px
@@ -106,7 +108,7 @@ function Marks({ option, parts, most }) {
 }
 
 export default function CategoryRail({
-  label, options, value, onChange, kind = "filter", unit = ["item", "items"], cell, marks = true, small = false, tight = false, upright = false, panelId, className = "",
+  label, options, value, onChange, kind = "filter", unit = ["item", "items"], cell, marks = true, tiles = false, small = false, tight = false, upright = false, panelId, className = "",
 }) {
   const box = useRef(null);
   const strip = useRef(null);
@@ -116,7 +118,7 @@ export default function CategoryRail({
   const counted = options.some((o) => o.count != null);
   const parts = options.filter((o) => !o.whole);
   const most = Math.max(1, ...parts.map((o) => o.total ?? o.count ?? 0));
-  const withMarks = counted && marks;
+  const withMarks = counted && marks && !tiles;
 
   const items = () => [...strip.current.querySelectorAll(".rail-option")];
 
@@ -135,16 +137,22 @@ export default function CategoryRail({
   // Before the marker is placed: it needs the final cells.
   const fit = useCallback(() => {
     if (!cell) return;
+    const s = strip.current;
+    if (tiles) {
+      s.style.gridTemplateColumns = `repeat(${items().length}, max-content)`;
+      const natural = items().map((el) => Math.ceil(el.getBoundingClientRect().width));
+      s.style.gridTemplateColumns = columns(natural, cell, s.clientWidth - 2 * EDGE, 0);
+      return;
+    }
     const range = document.createRange();
     const widths = items().filter((el) => !el.dataset.wide).map((el) => {
       range.selectNodeContents(el.querySelector(".rail-line"));
       return Math.ceil(range.getBoundingClientRect().width);
     });
-    const s = strip.current;
     s.style.gridTemplateColumns = tight ? columns(widths, cell, s.clientWidth - 6, 5) : columns(widths, cell, s.clientWidth - 2 * EDGE, ROOM);
     const across = +/^repeat\((\d+)/.exec(s.style.gridTemplateColumns)?.[1];
     s.toggleAttribute("data-alone", across > 1 && widths.length % across === 1);
-  }, [cell, tight]);
+  }, [cell, tight, tiles]);
 
   const labels = options.map((o) => (typeof o.label === "string" ? o.label : o.key)).join("|");
   const first = useRef(true);
@@ -193,7 +201,8 @@ export default function CategoryRail({
     const now = list.indexOf(document.activeElement);
     if (now < 0 || (links && !/Left|Right/.test(e.key))) return;
     let next = null;
-    if (STEP[e.key]) next = (now + STEP[e.key] + list.length) % list.length;
+    const row = tiles && /Up|Down/.test(e.key) ? list.filter((el) => el.offsetTop === list[0].offsetTop).length : 1;
+    if (STEP[e.key]) next = (now + row * STEP[e.key] + list.length) % list.length;
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = list.length - 1;
     if (next === null) return;
@@ -218,6 +227,7 @@ export default function CategoryRail({
       data-small={small || tight || undefined}
       data-tight={tight || undefined}
       data-upright={upright || undefined}
+      data-tiles={tiles || undefined}
       data-grid={cell ? "" : undefined}
       data-whole={(at >= 0 && options[at].whole) || undefined}
       style={{ "--n": options.length, "--cell": cell && `${cell}px`, "--pad": options.length > 10 ? "12px" : "14px", "--pitch": most <= 8 ? "8px" : most <= 12 ? "7px" : "6px" }}
@@ -254,6 +264,7 @@ export default function CategoryRail({
               className="rail-option"
               style={{ "--hue": o.hue || "var(--accent)" }}
             >
+              {tiles && <span aria-hidden className="rail-icon">{o.icon}</span>}
               <span className="rail-line">
                 <span>{o.label}</span>
                 {o.count != null && <CountRoll value={o.count} digits={(o.total ?? o.count).toLocaleString("en-US").length} className="rail-count" />}
