@@ -90,6 +90,7 @@ export default {
       views: { plain: { type: 'row', label: 'plain' }, secret: { type: 'row', label: 'secret' } },
       *steps({ plain, secret }) {
         const n = plain.length
+        yield { at: 'pair', say: 'Letters that are equal above need equal signs below, and different ones need different signs. Test this for every two places.', vars: {}, plain: { cells: plain }, secret: { cells: secret } }
         for (let i = 0; i < n; i++) {
           for (let j = i + 1; j < n; j++) {
             const up = plain[i] === plain[j], down = secret[i] === secret[j], fits = up === down
@@ -181,7 +182,7 @@ bool sameScript(const string& plain, const string& secret) {
       views: { plain: { type: 'row', label: 'plain' }, first: { type: 'row', label: 'first place of each letter', index: false }, secret: { type: 'row', label: 'secret' }, second: { type: 'row', label: 'first place of each sign', index: false } },
       *steps({ plain, secret }) {
         const n = plain.length, rows = { first: [], second: [] }
-        yield { at: 'pattern', say: 'Replace each letter by the place where it stood for the first time.', vars: {}, plain: { cells: plain }, first: { cells: Array(n).fill('') }, secret: { cells: secret }, second: { cells: Array(n).fill('') } }
+        yield { at: 'pattern', say: 'Which letters are used does not matter, only where one comes back. So replace each letter by the place where it stood for the first time.', vars: {}, plain: { cells: plain }, first: { cells: Array(n).fill('') }, secret: { cells: secret }, second: { cells: Array(n).fill('') } }
         for (const [word, name, text] of [['plain', 'first', plain], ['secret', 'second', secret]]) {
           for (let i = 0; i < n; i++) {
             const at = text.indexOf(text[i])

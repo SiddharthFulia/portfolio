@@ -304,7 +304,7 @@ int pairsApart(vector<int> boards, int gap) {
         for (let i = 0; i < boards.length; i++) {
           const x = boards[i]
           amount.set(x, (amount.get(x) ?? 0) + 1)
-          yield { at: 'tally', say: `${i ? '' : 'First count the lengths. '}${x} is there ${amount.get(x) === 1 ? 'for the first time' : `${amount.get(x)} times now`}.`, vars: { gap }, boards: { cells: boards, tone: { kept: range(0, i), now: [i] } }, amount: { pairs: amount, tone: { now: [x] } } }
+          yield { at: 'tally', say: `${i ? '' : 'First note which lengths there are, and how often. '}${x} is there ${amount.get(x) === 1 ? 'for the first time' : `${amount.get(x)} times now`}.`, vars: { gap }, boards: { cells: boards, tone: { kept: range(0, i), now: [i] } }, amount: { pairs: amount, tone: { now: [x] } } }
         }
         let count = 0
         const hits = []

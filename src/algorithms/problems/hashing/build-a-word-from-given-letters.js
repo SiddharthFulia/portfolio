@@ -180,7 +180,7 @@ bool canLay(const string& box, const string& sign) {
         for (let k = 0; k < box.length; k++) {
           const c = box[k], now = (stock.get(c) ?? 0) + 1
           stock.set(c, now)
-          yield { at: 'count', say: `${k ? '' : 'First the box. '}${now === 1 ? `A new letter, ${c}. Put it on the list with 1.` : `Another ${c}, that makes ${now}.`}`, vars: { c }, box: { cells: box, tone: { gone: range(0, k), now: [k] } }, stock: { pairs: stock, tone: { now: [c] } }, sign: { cells: sign } }
+          yield { at: 'count', say: `${k ? '' : 'Only the number of each letter matters, so count the box first. '}${now === 1 ? `A new letter, ${c}. Put it on the list with 1.` : `Another ${c}, that makes ${now}.`}`, vars: { c }, box: { cells: box, tone: { gone: range(0, k), now: [k] } }, stock: { pairs: stock, tone: { now: [c] } }, sign: { cells: sign } }
         }
         for (let i = 0; i < sign.length; i++) {
           const c = sign[i], left = stock.get(c) ?? 0, row = (tone) => ({ cells: sign, at: { i }, tone: { kept: range(0, i), [tone]: [i] } })

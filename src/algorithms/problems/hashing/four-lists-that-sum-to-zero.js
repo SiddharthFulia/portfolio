@@ -286,11 +286,12 @@ long long waysToOpen(const vector<int>& a, const vector<int>& b,
       *steps({ a, b, c, d }) {
         const sums = new Map()
         let count = 0
-        const one = (cells, i, tone) => ({ cells, tone: i < 0 ? {} : { [tone]: [i] } })
+        const one = (cells, i, tone) => ({ cells, tone: { [tone]: [i] } })
+        yield { at: 'left', say: 'Cut the safe in the middle: two rings on the left, two on the right. It opens when the two sums are opposites, such as 2 and −2.', vars: { count }, a: { cells: a }, b: { cells: b }, sums: { pairs: [] }, c: { cells: c }, d: { cells: d } }
         for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) {
           const sum = a[i] + b[j], often = (sums.get(sum) ?? 0) + 1
           sums.set(sum, often)
-          yield { at: 'left', say: `${i + j ? '' : 'Left half first. '}${signed([a[i], b[j]])} = ${num(sum)}. ${often === 1 ? 'A new sum, write down 1 way.' : `This sum is known, now there are ${often} ways.`}`, vars: { count }, a: one(a, i, 'now'), b: one(b, j, 'now'), sums: { pairs: sums, tone: { now: [sum] } }, c: { cells: c }, d: { cells: d } }
+          yield { at: 'left', say: `${i + j ? '' : 'Write down each sum of the left half. '}${signed([a[i], b[j]])} = ${num(sum)}. ${often === 1 ? 'A new sum, write down 1 way.' : `This sum is known, now there are ${often} ways.`}`, vars: { count }, a: one(a, i, 'now'), b: one(b, j, 'now'), sums: { pairs: sums, tone: { now: [sum] } }, c: { cells: c }, d: { cells: d } }
         }
         for (let k = 0; k < c.length; k++) for (let l = 0; l < d.length; l++) {
           const sum = c[k] + d[l], need = -sum + 0, often = sums.get(need) ?? 0
