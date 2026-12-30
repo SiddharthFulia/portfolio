@@ -22,7 +22,7 @@ export function SayBar({ look, className = '' }) {
     <div className={className}>
       <div role="group" aria-label="Reactions" className="grid grid-cols-4 gap-1.5 min-[420px]:grid-cols-8">
         {REACTIONS.map((r) => (
-          <Button key={r} variant="bare" disabled={wait} onClick={() => say(r)} aria-label={NAMES[r]} title={NAMES[r]} className="say-face"><Mood look={look} name={r} size={46} /></Button>
+          <Button key={r} variant="bare" disabled={wait} onClick={() => say(r)} aria-label={NAMES[r]} title={NAMES[r]} className="say-face"><Mood look={look} name={r} size={58} /></Button>
         ))}
       </div>
       <div role="group" aria-label="Sentences" className="mt-2 flex flex-wrap gap-1.5">

@@ -21,7 +21,7 @@
 .seat[data-away] { border-style: dashed; }
 .seat-free { border-style: dashed; border-color: var(--line-strong); background: none; padding-right: 12px; }
 .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line)); background: rgb(var(--surface-2-c)); box-shadow: 0 16px 40px -24px var(--accent); }
-.say-face { display: grid; place-items: center; min-width: 44px; min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgb(var(--surface-2-c) / .7); overflow: hidden; transition: transform .16s cubic-bezier(.2, 1.4, .4, 1), border-color .2s; }
+.say-face { display: grid; place-items: center; min-width: 44px; min-height: 60px; border-radius: 14px; border: 1px solid var(--line); background: rgb(var(--surface-2-c) / .7); overflow: hidden; transition: transform .16s cubic-bezier(.2, 1.4, .4, 1), border-color .2s; }
 .say-face:hover:not(:disabled) { transform: translateY(-2px) scale(1.05); border-color: var(--accent); }
 .say-words { min-height: 44px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); color: rgb(var(--ink-1-c)); font-size: 14px; }
 .say-words:hover:not(:disabled) { border-color: var(--accent); }
