@@ -116,7 +116,7 @@ export default {
         const look = map(next, first, second), done = []
         const draw = (at, say, a, b, tone = {}) => ({ at, say, vars: { a, b }, hill: { ...look, at: { a: on(a), b: on(b) }, tone: { kept: done, ...tone } } })
         for (let a = first; a !== -1; a = next[a]) {
-          yield draw('take', `Is place ${a} of the first brook on the second way too? Begin at place ${second} and look.`, a, second, { now: [a] })
+          yield draw('take', a === first ? `Wanted is the first place that is on both ways. Is it ${a}, where the first brook begins? Follow the second brook from ${second} on and look.` : `Is place ${a} of the first brook on the second way too? Begin at place ${second} again and look.`, a, second, { now: [a] })
           for (let b = second; b !== -1; b = next[b]) {
             if (a === b) { yield draw('found', `Both are at place ${a}. All places before it on the first way were checked, so this is the first shared one.`, a, b, { good: [a] }); return a }
             yield draw('compare', `${b} is another place than ${a}. ${next[b] === -1 ? `Then comes the lake, so the second brook never gets to ${a}.` : `Follow the second brook to ${next[b]}.`}`, a, b, { now: [a], bad: [b] })
@@ -193,7 +193,7 @@ int firstShared(const vector<int>& next, int first, int second) {
         const draw = (at, say, places, tone = {}, mark = {}) => ({ at, say, hill: { ...look, at: places, tone: { kept: [...marked], ...tone } }, marked: { cells: marked, tone: mark } })
         for (let a = first; a !== -1; a = next[a]) {
           marked.add(a)
-          yield draw('mark', `The first brook comes to place ${a}. Mark it${next[a] === -1 ? '. Then comes the lake' : ` and go on to ${next[a]}`}.`, { a }, { now: [a] }, { now: [a] })
+          yield draw('mark', `${a === first ? `Mark the whole first way. Then one look will tell whether a place is on it. Begin at ${a}` : `The first brook comes to place ${a}. Mark it`}${next[a] === -1 ? '. Then comes the lake' : ` and go on to ${next[a]}`}.`, { a }, { now: [a] }, { now: [a] })
         }
         for (let b = second; b !== -1; b = next[b]) {
           if (marked.has(b)) { yield draw('found', `Place ${b} is marked. It is the first place of the second brook where the first one comes by as well.`, { b }, { good: [b] }, { good: [b] }); return b }
@@ -276,17 +276,18 @@ int firstShared(const vector<int>& next, int first, int second) {
       views: { hill: { type: 'graph', directed: true, label: 'where the water runs' } },
       *steps({ next, first, second }) {
         const look = map(next, first, second)
-        let a = first, b = second
+        let a = first, b = second, steps = 0
         const draw = (at, say, tone) => ({ at, say, vars: { a, b }, hill: { ...look, at: { a: on(a), b: on(b) }, tone: tone ?? { now: [a].filter((x) => x !== -1), pair: [b].filter((x) => x !== -1) } } })
-        yield draw('start', first === second ? `Both brooks begin at place ${a}, so a and b stand together from the start.` : `a starts at place ${a}, b at place ${b}. Both take one step at a time.`)
+        yield draw('start', first === second ? `Both brooks begin at place ${a}, so a and b stand together from the start.` : `Wanted is the first shared place. a starts at ${a}, b at ${b}. If one way there is longer, they miss each other at first.`)
         const move = (name, at, other, start) => (at === -1 ? `${name} was in the lake and begins again at ${start}, where the ${other} brook starts` : next[at] === -1 ? `${name} runs into the lake` : `${name} goes on to ${next[at]}`)
         while (a !== b) {
           const say = `${move('a', a, 'second', second)}, ${move('b', b, 'first', first)}.`
           a = a === -1 ? second : next[a]
           b = b === -1 ? first : next[b]
+          steps++
           yield draw('walk', say)
         }
-        yield draw('end', a === -1 ? 'Both are in the lake after the same number of steps. They shared no place: -1.' : `Both stand at place ${a}. Here the two brooks run together.`, a === -1 ? {} : { good: [a] })
+        yield draw('end', a === -1 ? 'Both are in the lake after the same number of steps. They shared no place: -1.' : `Both stand at place ${a} after ${steps} steps. ${steps && a !== first && a !== second ? 'By now both have gone over the first part of both brooks, only in a different order. That makes the ways equally long.' : 'Here the two brooks run together.'}`, a === -1 ? {} : { good: [a] })
         return a
       },
       code: {
