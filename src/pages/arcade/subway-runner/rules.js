@@ -1,12 +1,10 @@
 // SubwayRunner — rules copy + difficulty presets + custom-mode schema.
-//
-// Extracted so sibling agents can adjust difficulty without touching
-// the pseudo-3D projection code in SubwayRunner.jsx.
+// What the numbers do is in engine.js.
 
 export const RULES = [
   { heading: 'Goal', body: 'Run as far as you can down the 3-lane track. Score is the distance travelled in metres. Any collision with an obstacle ends the run — no lives.' },
   { heading: 'Controls', body: '← → / A D / swipe — switch lanes.\n↑ / W / Space / swipe up — jump.\n↓ / S / swipe down — slide under high barriers.\nP pauses; R restarts.' },
-  { heading: 'Obstacles', body: 'Low striped barriers can be jumped, hanging SLIDE signs can be slid under, and both can be dodged by switching lane. When two lanes are blocked, the third is always free.' },
+  { heading: 'Obstacles', body: 'Low striped barriers can be jumped, hanging signs with yellow arrows can be slid under, and both can be dodged by switching lane. When two lanes are blocked, the third is always free.' },
   { heading: 'Coins & pickups', body: 'Coins have their own counter and appear in lines and jumping arcs. Pickups fall in one of three types:\n• Magnet (~6 s) — draws coins toward you across lanes.\n• Shield (~6 s) — absorbs one crash without dying.\n• Boost (~6 s) — you run 25% faster, and so does your score.' },
   { heading: 'Levels', body: 'Every 5,000 m you reach the next level and enter another world: Subway, then Bridge, then Tunnel, then back to Subway. The level shows how many worlds you have run through.' },
   { heading: 'Speed ramp', body: 'You start at a jog and reach top speed within the first level. Obstacles move closer together at the same time.' },
@@ -16,6 +14,7 @@ export const RULES = [
 // One level per world.
 export const LEVEL_M = 5000
 export const levelAt = (metres) => 1 + Math.floor(metres / LEVEL_M)
+export const PLACE_NAMES = ['Subway', 'Bridge', 'Tunnel']
 
 export const DIFFICULTIES = {
   Easy:   { baseSpeed: 170, spawnInterval: 32, coinDensity: 1.4, powerupChance: 0.30 },
