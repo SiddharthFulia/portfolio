@@ -47,6 +47,14 @@ export default function tunnel(b, glows, panes, out, shafts) {
   sea(out, r)
 }
 
+/** What stands behind the glass as long as one looks in from the bridge: deep water, not the sky up there. */
+export function deep(b) {
+  const round = [[-WIDE * 1.04, -0.4], ...line.map(([x, y]) => [x * 1.04, y * 1.02]), [WIDE * 1.04, -0.4]]
+  b.look('#0f3a55')
+  along(GLASS[0], GLASS[1], 8, (z, d) => b.band(round.map(([x, y]) => [x, y, z + d / 2]), round.map(([x, y]) => [x, y, z - d / 2]), true))
+  b.face([-6, -1, 1 - LONG], [6, -1, 1 - LONG], [6, 8, 1 - LONG], [-6, 8, 1 - LONG])
+}
+
 function wall(b, s, low, high, a, c) {
   const x = s * WIDE
   if (s < 0) b.face([x, low, a], [x, low, c], [x, high, c], [x, high, a]); else b.face([x, low, c], [x, low, a], [x, high, a], [x, high, c])

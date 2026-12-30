@@ -13,7 +13,7 @@ import { gulls, pigeons, sealife } from './life'
 import paint, { clock } from './paint'
 import bridge, { SEA } from './places/bridge'
 import city, { LAMPS } from './places/city'
-import tunnel, { RINGS } from './places/tunnel'
+import tunnel, { deep, RINGS } from './places/tunnel'
 import { LONG } from './places/parts'
 import makeSky, { SKIES } from './sky'
 
@@ -158,6 +158,12 @@ export default function makeWorld(stage) {
       const glass = paint(stage, grain, { ...p.paint, transparent: true, opacity: p.glass, depthWrite: false, side: 2 })
       add(panes.geometry(), glass, { renderOrder: 3 })
     }
+    let veil = null
+    if (i === 2) {
+      const dark = brush()
+      deep(dark)
+      veil = add(dark.geometry(), paint(stage, grain, { ...p.paint, water: null, air: '#072a42', power: 0, transparent: true, side: 2 }), { renderOrder: 1 })
+    }
     if (glows.length) group.add(glowMesh(stage, glows))
     if (shades.length) group.add(shadeMesh(stage, shades))
     if (shafts.length) group.add(shaftMesh(stage, shafts))
@@ -166,7 +172,7 @@ export default function makeWorld(stage) {
     if (i === 2) live.push(sealife(stage, grain, p.paint))
     for (const l of live) group.add(...l.parts)
     scene.add(group)
-    built[i] = { group, long, fine, outside, live }
+    built[i] = { group, long, fine, outside, veil, live }
     return built[i]
   }
 
@@ -199,6 +205,7 @@ export default function makeWorld(stage) {
         for (const m of p.long) within(m.geometry, here - 1, here + PLACES[i].paint.far + 6)
         if (p.fine) within(p.fine.geometry, here - 1, here + 58)
         if (p.outside) p.outside.visible = here > -17
+        if (p.veil) { p.veil.material.opacity = Math.max(0, Math.min(1, (-12.5 - here) / 4)); p.veil.visible = p.veil.material.opacity > 0 }
         for (const l of p.live) l.update(now, gone - k * LONG, speed)
       }
       const [a, b, k] = between(gone, LIGHT), A = PLACES[a], B = PLACES[b], ta = tints[a], tb = tints[b]
