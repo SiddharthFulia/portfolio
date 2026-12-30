@@ -2,6 +2,8 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const signed = (list) => list.map((x, i) => (i ? `${x < 0 ? '−' : '+'} ${Math.abs(x)}` : num(x))).join(' ')
 const num = (x) => (x < 0 ? `−${-x}` : `${x}`)
 const NUMBERS = { type: 'int[]', min: -10000, max: 10000, least: 1, upTo: 300, most: 4 }
+// One row per ring. `set` says which place each ring shows
+const rings = (names, lists, set = [], tone = 'now') => ({ rows: lists, left: [...names], tone: { [tone]: set.map((i, row) => [row, i]) } })
 const ways = (n) => `${n} ${n === 1 ? 'way' : 'ways'}`
 
 export default {
@@ -39,9 +41,9 @@ export default {
     'Take two rings on each side. The first pair makes some sum, the second pair has to make its opposite. What do you have to know about the sums of the first pair?',
   ],
   asks: {
-    views: { a: { type: 'row', label: 'a', index: false }, b: { type: 'row', label: 'b', index: false }, c: { type: 'row', label: 'c', index: false }, d: { type: 'row', label: 'd', index: false } },
+    views: { safe: { type: 'grid', label: 'the four rings, each with its numbers' } },
     *steps({ a, b, c, d }) {
-      const draw = (say, set, tone) => ({ say, ...Object.fromEntries(Object.entries({ a, b, c, d }).map(([name, cells], k) => [name, { cells, tone: set ? { [tone]: [set[k]] } : {} }])) })
+      const draw = (say, set, tone) => ({ say, safe: rings('abcd', [a, b, c, d], set, tone) })
       yield draw('Four rings with two numbers each. Every ring has to show one of its numbers.')
       yield draw('3 − 1 + 1 + 2 = 5. That is not 0, so the safe stays closed.', [0, 0, 0, 0], 'bad')
       yield draw('Set the last ring to −3: 3 − 1 + 1 − 3 = 0. The safe opens. That is one way.', [0, 0, 0, 1], 'good')
@@ -75,10 +77,10 @@ export default {
       idea: ['Turn the rings like a thief with a lot of time: four loops, one inside the other, one for each ring. Add up the four numbers and count whenever the sum is 0.'],
       right: 'Every setting is a choice of one place on each ring, and the four loops go through all of these choices once. Equal numbers at different places are separate choices, just as the task wants it.',
       use: 'For rings with up to about 50 numbers, and to check the other ways.',
-      views: { a: { type: 'row', label: 'a', index: false }, b: { type: 'row', label: 'b', index: false }, c: { type: 'row', label: 'c', index: false }, d: { type: 'row', label: 'd', index: false } },
+      views: { safe: { type: 'grid', label: 'the four rings, each with its numbers' } },
       *steps({ a, b, c, d }) {
         let count = 0
-        const draw = (set, tone) => Object.fromEntries(Object.entries({ a, b, c, d }).map(([name, cells], k) => [name, { cells, tone: set ? { [tone]: [set[k]] } : {} }]))
+        const draw = (set, tone) => ({ safe: rings('abcd', [a, b, c, d], set, tone) })
         // With many settings only the hits are drawn
         const all = a.flatMap((_, i) => b.flatMap((_, j) => c.flatMap((_, k) => d.map((_, l) => [i, j, k, l]))))
         const shown = all.length <= 60
@@ -176,12 +178,12 @@ long long waysToOpen(const vector<int>& a, const vector<int>& b,
       ],
       right: 'Each setting of the first three rings needs exactly one number on the last. Every place where this number is engraved gives one way, and no other place does. So adding the amount from the map counts the same settings as turning the fourth ring would.',
       use: 'When only three lists are large, or as a step on the way to the next idea.',
-      views: { a: { type: 'row', label: 'a', index: false }, b: { type: 'row', label: 'b', index: false }, c: { type: 'row', label: 'c', index: false }, amount: { type: 'map', label: 'amount: number on d → how often' } },
+      views: { three: { type: 'grid', label: 'the three rings that are turned' }, amount: { type: 'map', label: 'amount: number on d → how often' } },
       *steps({ a, b, c, d }) {
         const amount = new Map()
         for (const z of d) amount.set(z, (amount.get(z) ?? 0) + 1)
         let count = 0
-        const rows = (set, tone) => Object.fromEntries(Object.entries({ a, b, c }).map(([name, cells], k) => [name, { cells, tone: set ? { [tone]: [set[k]] } : {} }]))
+        const rows = (set, tone) => ({ three: rings('abc', [a, b, c], set, tone) })
         yield { at: 'tally', say: `Write down how often each number is on the last ring: ${[...amount].map(([z, n]) => `${num(z)} ${n === 1 ? 'once' : `${n} times`}`).join(', ')}.`, vars: { count }, ...rows(), amount: { pairs: amount } }
         for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) for (let k = 0; k < c.length; k++) {
           const sum = a[i] + b[j] + c[k], need = -sum + 0, often = amount.get(need) ?? 0
@@ -282,24 +284,24 @@ long long waysToOpen(const vector<int>& a, const vector<int>& b,
       ],
       right: 'Every setting consists of one pair from the left half and one from the right, in exactly one way. For a pair on the right the matching pairs on the left are those with the opposite sum, and the map knows how many there are. Adding these amounts over all pairs on the right counts each opening setting once.',
       use: 'The usual choice. The same cut helps whenever a question about many choices falls apart into two halves that only have to agree on one number.',
-      views: { a: { type: 'row', label: 'a', index: false }, b: { type: 'row', label: 'b', index: false }, sums: { type: 'map', label: 'sums: a + b → in how many ways' }, c: { type: 'row', label: 'c', index: false }, d: { type: 'row', label: 'd', index: false } },
+      views: { left: { type: 'grid', label: 'left half: a and b' }, sums: { type: 'map', label: 'sums: a + b → in how many ways' }, right: { type: 'grid', label: 'right half: c and d' } },
       *steps({ a, b, c, d }) {
         const sums = new Map()
         let count = 0
-        const one = (cells, i, tone) => ({ cells, tone: { [tone]: [i] } })
-        yield { at: 'left', say: 'Cut the safe in the middle: two rings on the left, two on the right. It opens when the two sums are opposites, such as 2 and −2.', vars: { count }, a: { cells: a }, b: { cells: b }, sums: { pairs: [] }, c: { cells: c }, d: { cells: d } }
+        const left = (set, tone) => rings('ab', [a, b], set, tone), right = (set, tone) => rings('cd', [c, d], set, tone)
+        yield { at: 'left', say: 'Cut the safe in the middle: two rings on the left, two on the right. It opens when the two sums are opposites, such as 2 and −2.', vars: { count }, left: left(), sums: { pairs: [] }, right: right() }
         for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) {
           const sum = a[i] + b[j], often = (sums.get(sum) ?? 0) + 1
           sums.set(sum, often)
-          yield { at: 'left', say: `${i + j ? '' : 'Write down each sum of the left half. '}${signed([a[i], b[j]])} = ${num(sum)}. ${often === 1 ? 'A new sum, write down 1 way.' : `This sum is known, now there are ${often} ways.`}`, vars: { count }, a: one(a, i, 'now'), b: one(b, j, 'now'), sums: { pairs: sums, tone: { now: [sum] } }, c: { cells: c }, d: { cells: d } }
+          yield { at: 'left', say: `${i + j ? '' : 'Write down each sum of the left half. '}${signed([a[i], b[j]])} = ${num(sum)}. ${often === 1 ? 'A new sum, write down 1 way.' : `This sum is known, now there are ${often} ways.`}`, vars: { count }, left: left([i, j]), sums: { pairs: sums, tone: { now: [sum] } }, right: right() }
         }
         for (let k = 0; k < c.length; k++) for (let l = 0; l < d.length; l++) {
           const sum = c[k] + d[l], need = -sum + 0, often = sums.get(need) ?? 0
           count += often
           const tone = often ? 'good' : 'now'
-          yield { at: ['need', 'look'], say: `${k + l ? '' : 'Now the right half. '}${signed([c[k], d[l]])} = ${num(sum)}, so the left half has to make ${num(need)}. ${often ? `That works in ${ways(often)}, ${count} so far.` : 'It never does.'}`, vars: { need, count }, a: { cells: a }, b: { cells: b }, sums: { pairs: sums, tone: often ? { good: [need] } : {} }, c: one(c, k, tone), d: one(d, l, tone) }
+          yield { at: ['need', 'look'], say: `${k + l ? '' : 'Now the right half. '}${signed([c[k], d[l]])} = ${num(sum)}, so the left half has to make ${num(need)}. ${often ? `That works in ${ways(often)}, ${count} so far.` : 'It never does.'}`, vars: { need, count }, left: left(), sums: { pairs: sums, tone: often ? { good: [need] } : {} }, right: right([k, l], tone) }
         }
-        yield { at: 'end', say: `${a.length * b.length} pairs on the left and ${c.length * d.length} on the right were enough. The safe opens in ${ways(count)}.`, vars: { count }, a: { cells: a }, b: { cells: b }, sums: { pairs: sums }, c: { cells: c }, d: { cells: d } }
+        yield { at: 'end', say: `${a.length * b.length} pairs on the left and ${c.length * d.length} on the right were enough. The safe opens in ${ways(count)}.`, vars: { count }, left: left(), sums: { pairs: sums }, right: right() }
         return count
       },
       code: {
