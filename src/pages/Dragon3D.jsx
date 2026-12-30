@@ -9,6 +9,7 @@ import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { Bench, Panel, Stage } from '../components/vision/Stage'
+import StageBoundary from '../components/luxe/StageBoundary'
 import '../styles/scene3d.css'
 
 const PromptToThree = lazy(() => import('../components/luxe/PromptToThree'))
@@ -48,7 +49,9 @@ function Showcase() {
   return (
     <div className="sight-card overflow-hidden">
       <div ref={stage} className="sight-stage relative h-[min(72vh,640px)]" data-theme="dark">
-        <SplineScene scene={SHOWCASE_SCENE_URL} className="!w-full !h-full" onLoad={() => setUp(true)} />
+        <StageBoundary>
+          <SplineScene scene={SHOWCASE_SCENE_URL} className="!w-full !h-full" onLoad={() => setUp(true)} />
+        </StageBoundary>
         <GestureHint
           id="showcase-3d" of={stage} steps={['drag', 'zoom', 'tap']} over className="model-hint"
           say="Drag to turn the scene, scroll to zoom, click its parts."

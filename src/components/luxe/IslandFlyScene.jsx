@@ -4,11 +4,17 @@
 // behaviour (stop on stage 2/3/4 → 3s timer → /about, /projects,
 // /contact) is preserved here so the scene still works as a navigator.
 import { Canvas } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
 import { Suspense, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { HomeInfo, Loader } from "../index.js";
 import { Bird, Island, Plane, Sky } from "../../models/index.js";
 import GestureHint from "../ui/GestureHint";
+import StageBoundary from "./StageBoundary";
+import birdFile from "../../assets/3d/bird.glb";
+import islandFile from "../../assets/3d/island.glb";
+import planeFile from "../../assets/3d/plane.glb";
+import skyFile from "../../assets/3d/sky.glb";
 
 const STAGE_ROUTES = { 2: "/about", 3: "/projects", 4: "/contact" };
 const AUTO_NAV_DELAY = 3000;
@@ -16,7 +22,17 @@ const AUTO_NAV_DELAY = 3000;
 // Inside the Suspense: runs once the models are there.
 const Loaded = ({ onLoad }) => { useEffect(() => onLoad(true), [onLoad]); return null; };
 
+const forget = () => [birdFile, islandFile, planeFile, skyFile].forEach((file) => useGLTF.clear(file));
+
 export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
+  return (
+    <div className={`relative ${heightClass}`}>
+      <StageBoundary onAgain={forget}><Flight heightClass={heightClass} /></StageBoundary>
+    </div>
+  );
+}
+
+function Flight({ heightClass }) {
   const [currentStage, setCurrentStage] = useState(1);
   const [isRotating, setIsRotating] = useState(false);
   const [loaded, setLoaded] = useState(false);
