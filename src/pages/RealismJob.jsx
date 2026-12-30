@@ -4,12 +4,12 @@
 // history table the main Realism page uses.
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { ArrowLeftOutlined, CopyOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import { notice } from "../lib/notice";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
-import { Button } from "../components/ui";
+import { Button, ButtonLink } from "../components/ui";
 import { workerForProvider } from "../lib/workerStatus";
 import { Facts, Film, JobLog, JobStage } from "../components/aiVideo/JobParts";
 import { plain, readAnswer } from '../lib/plainError';
@@ -33,7 +33,6 @@ function readEntry(jobId) {
 
 export default function RealismJob() {
   const { jobId } = useParams();
-  const navigate  = useNavigate();
   const [row, setRow]   = useState(null);
   const [logs, setLogs] = useState([]);
   const [err, setErr]   = useState(null);
@@ -103,8 +102,8 @@ export default function RealismJob() {
       <div className="relative z-10 max-w-5xl mx-auto">
         <header className="mb-8">
           <div className="-ml-3 flex flex-wrap items-center justify-between gap-2">
-            <Button size="large" variant="subtle" icon={<ArrowLeftOutlined />} onClick={() => navigate("/ai/video/realism/library")}>My renders</Button>
-            <Button size="large" icon={<PlusOutlined />} onClick={() => navigate("/ai/video/realism")}>New render</Button>
+            <ButtonLink to="/ai/video/realism/library" size="large" variant="subtle" icon={<ArrowLeftOutlined />}>My renders</ButtonLink>
+            <ButtonLink to="/ai/video/realism" size="large" icon={<PlusOutlined />}>New render</ButtonLink>
           </div>
           <h1 className="mt-3 text-h1 text-ink-1">
             {head} <span className="serif-accent text-grad">{accent}</span>

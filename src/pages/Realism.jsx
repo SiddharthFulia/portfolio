@@ -37,7 +37,7 @@ import {
 import { useVault } from "../contexts/VaultContext";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
-import { Bone, Button, Slider, WorkerPulse, WorkerWait } from "../components/ui";
+import { Bone, Button, ButtonLink, Slider, WorkerPulse, WorkerWait } from "../components/ui";
 import saveVideo from "../components/aiVideo/saveVideo";
 import Monitor from "../components/aiVideo/Monitor";
 import LookPreview from "../components/aiVideo/LookPreview";
@@ -439,7 +439,7 @@ export default function Realism() {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <WorkerPulse />
-            <Button size="large" icon={<AppstoreOutlined />} onClick={() => navigate("/ai/video/realism/library")}>My renders</Button>
+            <ButtonLink to="/ai/video/realism/library" size="large" icon={<AppstoreOutlined />}>My renders</ButtonLink>
           </div>
         </header>
 

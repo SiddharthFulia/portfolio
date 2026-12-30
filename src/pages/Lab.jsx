@@ -1,9 +1,9 @@
 import { useState, useLayoutEffect, useMemo, useRef, lazy, Suspense } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { ArrowLeftOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
-import { Button } from '../components/ui'
+import { Button, ButtonLink } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
@@ -185,7 +185,6 @@ const DEMO_IDS = DEMOS.map((d) => d.id)
 const asIs = (s) => s
 
 const Lab = () => {
-  const navigate = useNavigate()
   const lenis = useLenis()
   // Category filter + which demo is open both survive reload via ?cat=&exp=.
   // `query` is transient search-box text and stays local — no URL noise.
@@ -309,7 +308,7 @@ const Lab = () => {
               <h2 className='text-h2 font-semibold'>Every <span className='serif-accent text-grad'>algorithm</span>, step by step</h2>
               <p className='mt-3 max-w-[54ch] text-body text-ink-2'>{COUNTS.algorithms} topics you can scrub back and forth, each with its code and its proof.</p>
             </div>
-            <Button href='/algorithms' onClick={(e) => { if (e.defaultPrevented || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/algorithms') }} className='!min-h-[48px] shrink-0 !px-6'>Open Algorithms</Button>
+            <ButtonLink to='/algorithms' className='!min-h-[48px] shrink-0 !px-6'>Open Algorithms</ButtonLink>
           </div>
         </Reveal>
       </div>

@@ -8,6 +8,7 @@
 // and the project's dark-theme palette. New shared primitives go here.
 
 export { default as Button } from './Button'
+export { default as ButtonLink } from './ButtonLink'
 export { default as Slider } from './Slider'
 export { default as WorkerPulse, WorkerPanel, WorkerWait } from './WorkerPulse'
 export { default as AutoLoad, Bone } from './AutoLoad'

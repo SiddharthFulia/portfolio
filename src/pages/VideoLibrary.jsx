@@ -11,7 +11,7 @@
 //   /api/edit/bulk-delete.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Modal } from "antd";
 import { notice } from "../lib/notice";
 import {
@@ -66,7 +66,6 @@ function vaultHeaders() {
 }
 
 export default function VideoLibrary() {
-  const navigate = useNavigate();
   const { isUnlocked, requireUnlock } = useVault();
 
   const [items, setItems]       = useState([]);
@@ -221,12 +220,12 @@ export default function VideoLibrary() {
               Finished <span className="serif-accent text-grad">videos</span>
             </h1>
           </div>
-          <button
-            onClick={() => navigate("/ai/video/edit")}
+          <Link
+            to="/ai/video/edit"
             className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl bg-accent text-accent-ink hover:opacity-90 text-sm font-semibold transition-opacity"
           >
             <ScissorOutlined /> Projects
-          </button>
+          </Link>
         </header>
 
         <FinishedList />

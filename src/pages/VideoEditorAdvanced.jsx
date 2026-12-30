@@ -17,7 +17,7 @@
 //   EditorInterface, react, three, zustand and the worker point at /assets
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   FullscreenOutlined,
   FullscreenExitOutlined,
@@ -27,7 +27,7 @@ import {
   PicCenterOutlined,
   ExportOutlined,
 } from "@ant-design/icons";
-import { Button } from "../components/ui";
+import { ButtonLink } from "../components/ui";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 
 // OpenReel refuses phones, tablets and anything narrower than 768px. Asked
@@ -36,7 +36,6 @@ const editorFits = () =>
   !/android|iphone|ipad|ipod|mobile|tablet/i.test(navigator.userAgent) && window.innerWidth >= 820;
 
 export default function VideoEditorAdvanced() {
-  const navigate = useNavigate();
   const frameWrapRef = useRef(null);
   const [isFullscreen,   setIsFullscreen]   = useState(false);
   const [fits] = useState(editorFits);
@@ -98,18 +97,18 @@ export default function VideoEditorAdvanced() {
                   <FullscreenOutlined /> Fullscreen
                 </button>
               )}
-              <button
-                onClick={() => navigate("/ai/video/edit")}
+              <Link
+                to="/ai/video/edit"
                 className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg border border-line-strong bg-surface-1/60 hover:bg-surface-2 text-ink-1 transition-colors"
               >
                 Back to Splice
-              </button>
-              <button
-                onClick={() => navigate("/ai/video/edit/library")}
+              </Link>
+              <Link
+                to="/ai/video/edit/library"
                 className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-lg bg-accent text-accent-ink hover:opacity-90 font-semibold transition-[opacity]"
               >
                 <AppstoreOutlined /> My Library
-              </button>
+              </Link>
             </div>
           </header>
         )}
@@ -147,9 +146,9 @@ export default function VideoEditorAdvanced() {
               It runs in a wide browser window on a laptop or desktop. Splice, our
               own editor, works on this device too.
             </p>
-            <Button variant="primary" size="large" className="mt-5 !min-h-[44px]" onClick={() => navigate("/ai/video/edit")}>
+            <ButtonLink to="/ai/video/edit" variant="primary" size="large" className="mt-5 !min-h-[44px]">
               Open Splice
-            </Button>
+            </ButtonLink>
           </div>
         )}
 

@@ -14,7 +14,7 @@ import { useVault } from "../contexts/VaultContext";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { del } from "../api/request";
 import { pollBeside, watchJobEvents } from "../lib/jobWatcher";
-import { Bone, Button } from "../components/ui";
+import { Bone, Button, ButtonLink } from "../components/ui";
 import { Modal } from "antd";
 import { plainLog } from "../components/aiVideo/logText";
 import VideoLightbox from "../components/aiVideo/VideoLightbox";
@@ -148,7 +148,7 @@ export default function RealismLibrary() {
           <div className="flex flex-wrap items-center gap-2">
             {!isUnlocked && <Button size="large" variant="subtle" className="max-sm:-ml-4" icon={<LockOutlined />} onClick={() => requireUnlock()}>Show private ones</Button>}
             <Button size="large" onClick={fetchList} loading={refreshing} icon={<ReloadOutlined />}>Refresh</Button>
-            <Button size="large" variant="primary" className="max-sm:order-first max-sm:w-full" icon={<PlusOutlined />} onClick={() => navigate("/ai/video/realism")}>New render</Button>
+            <ButtonLink to="/ai/video/realism" size="large" variant="primary" className="max-sm:order-first max-sm:w-full" icon={<PlusOutlined />}>New render</ButtonLink>
           </div>
         </header>
 
@@ -163,7 +163,7 @@ export default function RealismLibrary() {
         ) : (items.length === 0 && inFlight.length === 0) ? (
           <div className="vs-panel flex flex-col items-start gap-5 p-6 sm:p-10">
             <p className="max-w-[30ch] text-2xl font-semibold leading-snug text-ink-1">Your first film will show up here by itself.</p>
-            <Button size="large" variant="primary" onClick={() => navigate("/ai/video/realism")}>Make one</Button>
+            <ButtonLink to="/ai/video/realism" size="large" variant="primary">Make one</ButtonLink>
           </div>
         ) : (
           <Arrive how="photo" watch={[...inFlight.map((h) => h.jobId), ...items.map((i) => i.id)]}>

@@ -18,7 +18,7 @@ import { Chess } from 'chess.js'
 import 'chessground/assets/chessground.base.css'
 import 'chessground/assets/chessground.brown.css'
 
-import { Button } from '../components/ui'
+import { Button, ButtonLink } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import ChessBoard from '../components/chess/ChessBoard'
 import MoveList, { walks } from '../components/chess/MoveList'
@@ -270,7 +270,7 @@ export default function ChessLive() {
           <p className="mt-2 text-[14px] text-ink-2">There is no game at this link. It may have been closed, or the link is not complete.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button variant="primary" icon={<RotateCcw size={15} />} onClick={() => { setNotFoundAttempts(0); setGivenUp(false); fetchState() }} className="!min-h-[44px] !rounded-xl">Try again</Button>
-            <Button variant="ghost" icon={<ArrowLeft size={15} />} onClick={() => navigate('/chess')} className="!min-h-[44px] !rounded-xl">Back to chess</Button>
+            <ButtonLink to='/chess' variant="ghost" icon={<ArrowLeft size={15} />} className="!min-h-[44px] !rounded-xl">Back to chess</ButtonLink>
           </div>
         </Notice>
       )
@@ -279,7 +279,7 @@ export default function ChessLive() {
       return (
         <Notice title="This match can't be opened">
           <p className="mt-2 break-words text-[14px] text-ink-2">{error}</p>
-          <Button variant="ghost" icon={<ArrowLeft size={15} />} onClick={() => navigate('/chess')} className="mt-5 !min-h-[44px] !rounded-xl">Back to chess</Button>
+          <ButtonLink to='/chess' variant="ghost" icon={<ArrowLeft size={15} />} className="mt-5 !min-h-[44px] !rounded-xl">Back to chess</ButtonLink>
         </Notice>
       )
     }

@@ -5,10 +5,10 @@
 // phones). A clip gets its file when it comes near and only plays on screen.
 
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowRightOutlined, CaretRightOutlined, PauseOutlined } from "@ant-design/icons";
 import GestureHint from "../components/ui/GestureHint";
-import { Button, WorkerPulse } from "../components/ui";
+import { ButtonLink, WorkerPulse } from "../components/ui";
 import { onScreen, play, still } from "../components/redesign/motion";
 import "../styles/showreel.css";
 import { followText } from "../components/effects/follow-text";
@@ -130,7 +130,6 @@ function Scene({ picture, clip, eager, running, onRunning, className = "", child
 }
 
 export default function Showreel() {
-  const navigate = useNavigate();
   const root = useRef(null);
   const [running, setRunning] = useState(true);
   const [world, setWorld] = useState(WORLDS[0]);
@@ -156,12 +155,12 @@ export default function Showreel() {
           Every clip on this page began as a written sentence and was made by the models in this studio.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button variant="primary" size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>
+          <ButtonLink to="/ai/video" variant="primary" size="large" className="!min-h-[48px] !px-6 !font-semibold">
             Make a clip <ArrowRightOutlined />
-          </Button>
-          <Button size="large" className="glass !min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>
+          </ButtonLink>
+          <ButtonLink to="/ai/video?tab=cinema" size="large" className="glass !min-h-[48px] !px-6 !font-semibold">
             Plan a longer film
-          </Button>
+          </ButtonLink>
         </div>
         <div className="mt-7 flex min-h-[64px] flex-wrap items-center gap-6">
           <WorkerPulse pill />
@@ -229,10 +228,10 @@ export default function Showreel() {
       <section className="mx-auto w-full max-w-container px-5 py-24 text-center sm:px-8 sm:py-32">
         <h2 className="reel-title">Now make <span className="serif-accent text-grad">yours.</span></h2>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Button variant="primary" size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>Make a clip</Button>
-          <Button size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>Plan a film</Button>
-          <Button size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/3d/splat")}>Walk through a splat</Button>
-          <Button size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/3d/room")}>Design a room</Button>
+          <ButtonLink to="/ai/video" variant="primary" size="large" className="!min-h-[48px] !px-6 !font-semibold">Make a clip</ButtonLink>
+          <ButtonLink to="/ai/video?tab=cinema" size="large" className="!min-h-[48px] !px-6 !font-semibold">Plan a film</ButtonLink>
+          <ButtonLink to="/ai/3d/splat" size="large" className="!min-h-[48px] !px-6 !font-semibold">Walk through a splat</ButtonLink>
+          <ButtonLink to="/ai/3d/room" size="large" className="!min-h-[48px] !px-6 !font-semibold">Design a room</ButtonLink>
         </div>
       </section>
     </div>
