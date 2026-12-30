@@ -326,7 +326,16 @@ export default function makeBoard(canvas, host) {
   // Notes nobody could see or hear are played again.
   const back = () => { if (!document.hidden && mode === 'playing' && phase === 'watch') { glasses.forEach((g) => { g.hold = -1 }); showNotes(900) } }
   document.addEventListener('visibilitychange', back)
-  raf = requestAnimationFrame((now) => { last = now; refit(); toReady(); frame(now) })
+  // The very first picture can fail, as when there is no graphics memory for a moment: then the next frame tries again.
+  const first = (now) => {
+    raf = requestAnimationFrame(first)
+    last = now
+    refit()
+    toReady()
+    cancelAnimationFrame(raf)
+    frame(now)
+  }
+  raf = requestAnimationFrame(first)
   document.fonts?.ready.then(() => { if (lay && bar) { signs = Object.fromEntries(Object.entries(SIGNS).map(([name, [text, rgb]]) => [name, neon(text, lay.sign.size, rgb, k)])) } })
 
   return {
