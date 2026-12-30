@@ -7,6 +7,10 @@ defineProps({
   seconds: { type: Number, default: 15 }, // one round through the six shapes
 })
 
+// Takes a colour apart and turns its hue. A filter with hue-rotate() would be shorter, but it
+// makes green and yellow dark. For browsers from 2024 on.
+const turning = (color) => `hsl(from ${color} calc(h + var(--hue)) s l)`
+
 // The pointer only leaves a note where it is. The transition in the CSS does the leaning.
 function lean({ currentTarget: stage, clientX, clientY }) {
   const { left, top, width, height } = stage.getBoundingClientRect()
@@ -18,7 +22,13 @@ function lean({ currentTarget: stage, clientX, clientY }) {
 <template>
   <div
     class="stage"
-    :style="{ '--colors': colors.join(', '), '--hues': `${hues}s`, '--size': `${size}px`, '--seconds': `${seconds}s` }"
+    :style="{
+      '--colors': colors.join(', '),
+      '--turning': colors.map(turning).join(', '),
+      '--hues': `${hues}s`,
+      '--size': `${size}px`,
+      '--seconds': `${seconds}s`,
+    }"
     aria-hidden="true"
     @pointermove="lean"
     @pointerdown="lean"

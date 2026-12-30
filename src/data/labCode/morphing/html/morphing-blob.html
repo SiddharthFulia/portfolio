@@ -20,8 +20,17 @@
 </div>
 
 <script>
-  // The pointer only leaves a note where it is. The transition in the CSS does the leaning.
+  const colors = ['#25e2f4', '#8c2bee', '#e830ab', '#0d7ff2']
+
+  // Takes a colour apart and turns its hue. A filter with hue-rotate() would be shorter, but it
+  // makes green and yellow dark. For browsers from 2024 on.
+  const turning = (color) => `hsl(from ${color} calc(h + var(--hue)) s l)`
+
   const stage = document.querySelector('.stage')
+  stage.style.setProperty('--colors', colors.join(', '))
+  stage.style.setProperty('--turning', colors.map(turning).join(', '))
+
+  // The pointer only leaves a note where it is. The transition in the CSS does the leaning.
   function lean(event) {
     const box = stage.getBoundingClientRect()
     stage.style.setProperty('--x', (event.clientX - box.left) / box.width - 0.5)

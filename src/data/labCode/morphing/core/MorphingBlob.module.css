@@ -1,5 +1,12 @@
+/* Only a property that is known to be a number can be animated from 0 to 360. */
+@property --hue {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* --colors and --turning, the same colours with their hue turned by --hue, come from the script. */
 .stage {
-  --colors: #25e2f4, #8c2bee, #e830ab, #0d7ff2;
   --hues: 36s;    /* one walk through all hues, 0s keeps the colours */
   --size: 300px;
   --seconds: 15s; /* one round through the six shapes */
@@ -9,6 +16,7 @@
   overflow: hidden;
   background: radial-gradient(#0a0a1a, #030308);
   touch-action: pan-y; /* a finger moves the blob sideways and still scrolls the page */
+  animation: hues var(--hues) linear infinite;
 }
 .stage::before, .blob, .glass { grid-area: 1 / 1; } /* all in one place */
 
@@ -39,8 +47,8 @@
   content: '';
   position: absolute;
   inset: -21%; /* so its corners never show while it turns */
-  background: linear-gradient(var(--colors));
-  animation: turn 18s linear infinite, hues var(--hues) linear infinite;
+  background: linear-gradient(var(--turning));
+  animation: turn 18s linear infinite;
 }
 
 .glass {
@@ -69,10 +77,10 @@
   to { rotate: 360deg; }
 }
 @keyframes hues {
-  to { filter: hue-rotate(360deg); }
+  to { --hue: 360; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .blob { translate: none; }
-  .blob, .blob::before { animation: none; }
+  .stage, .blob, .blob::before { animation: none; }
 }

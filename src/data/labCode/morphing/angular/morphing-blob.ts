@@ -1,5 +1,5 @@
 // A soft blob behind frosted glass that leans towards the pointer. Angular 17.1 or newer, no packages needed.
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core'
 
 @Component({
   selector: 'app-morphing-blob',
@@ -9,6 +9,7 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
     <div
       class="stage"
       [style.--colors]="colors().join(', ')"
+      [style.--turning]="turning()"
       [style.--hues]="hues() + 's'"
       [style.--size]="size() + 'px'"
       [style.--seconds]="seconds() + 's'"
@@ -31,6 +32,10 @@ export class MorphingBlob {
   readonly hues = input(36)    // seconds for a walk through all hues, 0 keeps the colours
   readonly size = input(300)   // px
   readonly seconds = input(15) // one round through the six shapes
+
+  // Takes a colour apart and turns its hue. A filter with hue-rotate() would be shorter, but it
+  // makes green and yellow dark. For browsers from 2024 on.
+  protected readonly turning = computed(() => this.colors().map((c) => `hsl(from ${c} calc(h + var(--hue)) s l)`).join(', '))
 
   // Where the pointer is, -0.5 to 0.5. The transition in the CSS does the leaning.
   protected readonly at = signal({ x: 0, y: 0 })

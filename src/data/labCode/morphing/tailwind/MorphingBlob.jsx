@@ -2,7 +2,7 @@
 
 // Eight radii make the shape: four across, four down. Moving from one set to the
 // next is all the morphing there is.
-const KEYFRAMES = `
+const STYLE = `
   @keyframes blob-morph {
     0%, 100% { border-radius: 30% 70% 70% 30% / 30% 30% 70% 70% }
     17% { border-radius: 50% 50% 30% 70% / 60% 40% 60% 40% }
@@ -13,8 +13,13 @@ const KEYFRAMES = `
   }
   @keyframes blob-breathe { 0%, 100% { scale: 0.96 } 50% { scale: 1.05 } }
   @keyframes blob-turn { to { rotate: 360deg } }
-  @keyframes blob-hues { to { filter: hue-rotate(360deg) } }
+  @keyframes blob-hues { to { --hue: 360 } }
+  @property --hue { syntax: '<number>'; inherits: true; initial-value: 0 } /* or it would jump */
 `
+
+// Takes a colour apart and turns its hue. A filter with hue-rotate() would be shorter, but it
+// makes green and yellow dark. For browsers from 2024 on.
+const turning = (color) => `hsl(from ${color} calc(h + var(--hue)) s l)`
 
 // A finger moves the blob sideways and still scrolls the page (touch-pan-y).
 const STAGE = [
@@ -59,10 +64,10 @@ export default function MorphingBlob({
   const look = { '--hues': `${hues}s`, '--size': `${size}px`, '--seconds': `${seconds}s` }
   return (
     <div className={STAGE} style={look} onPointerMove={lean} onPointerDown={lean} aria-hidden="true">
-      <style>{KEYFRAMES}</style>
+      <style>{STYLE}</style>
       <div className={LIGHT} style={{ background: `conic-gradient(${colors.join(', ')})` }} />
       <div className={BLOB}>
-        <div className={PAINT} style={{ background: `linear-gradient(${colors.join(', ')})` }} />
+        <div className={PAINT} style={{ background: `linear-gradient(${colors.map(turning).join(', ')})` }} />
       </div>
       <div className={GLASS} />
     </div>

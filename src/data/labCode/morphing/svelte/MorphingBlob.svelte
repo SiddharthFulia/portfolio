@@ -7,6 +7,10 @@
     seconds = 15, // one round through the six shapes
   } = $props()
 
+  // Takes a colour apart and turns its hue. A filter with hue-rotate() would be shorter, but it
+  // makes green and yellow dark. For browsers from 2024 on.
+  const turning = (color) => `hsl(from ${color} calc(h + var(--hue)) s l)`
+
   // Where the pointer is, -0.5 to 0.5. The transition in the CSS does the leaning.
   let x = $state(0)
   let y = $state(0)
@@ -21,6 +25,7 @@
 <div
   class="stage"
   style:--colors={colors.join(', ')}
+  style:--turning={colors.map(turning).join(', ')}
   style:--hues="{hues}s"
   style:--size="{size}px"
   style:--seconds="{seconds}s"
