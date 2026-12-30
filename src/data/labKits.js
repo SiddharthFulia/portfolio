@@ -29,6 +29,7 @@ export const LAB_KITS = {
   marquee: UI,
   warp: UI,
   neon: UI,
+  morphing: UI,
   sorting: ALGO,
   pathfinding: ALGO,
   bst: ALGO,

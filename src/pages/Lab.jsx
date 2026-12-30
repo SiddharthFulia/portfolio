@@ -64,15 +64,6 @@ const TextAnimator           = lazy(() => import('../components/lab/TextAnimator
 const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenerator'))
 const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
 
-/* ── Customize & Export panels — live params → ready-to-paste code in
- *    multiple languages (React / HTML / CSS-only / Python), with the
- *    fancy CopyButton. Lazy like the demos; keyed by demo id. ── */
-const BlobCustomizer         = lazy(() => import('../components/lab/BlobCustomizer'))
-
-const CUSTOMIZERS = {
-  morphing: BlobCustomizer,
-}
-
 const CodePanel = lazy(() => import('../components/lab/code/CodePanel'))
 
 /* ── Demos and categories: data/labDemos.js. Here, the component behind each id.
@@ -135,7 +126,6 @@ const kitNames = (demo) => {
  * demo itself on a stage, and its code beside it. ── */
 function OpenDemo({ demo, onOpen, onClose, kit, onKit }) {
   const Comp = demo.Comp
-  const Customizer = CUSTOMIZERS[demo.id]
   const settings = useNewSettings()
   const at = DEMOS.indexOf(demo)
   const before = DEMOS[(at + DEMOS.length - 1) % DEMOS.length]
@@ -196,7 +186,6 @@ function OpenDemo({ demo, onOpen, onClose, kit, onKit }) {
           <SettingsContext.Provider value={settings}>
             <Suspense fallback={<div role='status' aria-label='Loading' className='grid min-h-[60vh] place-items-center'><CardPicture id={`lab/${demo.id}`} hue={hueOf(demo)} className='max-w-3xl rounded-2xl opacity-40' /></div>}>
               <Comp />
-              {Customizer && <Customizer />}
             </Suspense>
           </SettingsContext.Provider>
         </div>
