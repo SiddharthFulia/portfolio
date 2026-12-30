@@ -5,7 +5,8 @@ const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`)
 export default {
   rank: 20,
   title: 'Same letters in another order',
-  also: ['anagram', 'valid anagram', 'anagram check', 'permutation of a string'],
+  known: ['anagram'],
+  also: ['valid anagram', 'anagram check', 'permutation of a string'],
   level: 'easy',
   tags: ['counting', 'sorting'],
   topics: ['hash-tables', 'sorting'],

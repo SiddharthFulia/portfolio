@@ -3,6 +3,7 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 export default {
   rank: 19,
   title: 'Does any value occur twice',
+  known: ['element distinctness problem'],
   also: ['find a duplicate', 'contains duplicate', 'are all values different', 'check for duplicates in an array'],
   level: 'easy',
   tags: ['hash set', 'sorting'],
