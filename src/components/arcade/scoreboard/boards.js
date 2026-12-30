@@ -34,6 +34,7 @@ const time = { ...base, kind: 'time', ends: ['won'], read: ({ score }) => { cons
 const own = { read: () => null }
 const pencil = { ...time, ...own, note: 'What counts is a new puzzle, solved in one go and without hints.' }
 const overFewest = { ...pencil, kind: 'moves', column: 'Moves over the fewest', say: (v) => (v ? `+${v}` : 'Fewest'), note: 'What counts is how many moves more than the fewest a new board took, in one go and without hints. Of two the same the quicker one stands higher.' }
+const numbered = (n) => Array.from({ length: n }, (_, i) => ({ key: String(i + 1), label: String(i + 1), name: `Level ${i + 1}` }))
 const names = (list) => list.map((name, i) => ({ key: String(i + 1), label: name }))
 const TESTS = [{ key: 'single', label: 'Single' }, { key: 'sequence', label: 'Average' }, { key: 'stroop', label: 'Stroop' }]
 
@@ -73,9 +74,9 @@ export const BOARDS = {
   'rope-cutter': points,
 
   golf: { ...base, kind: 'strokes', ends: ['won'], note: 'Nine holes. Of two with as many strokes the quicker one stands higher.' },
-  sokoban: { ...base, ...own, kind: 'moves', ends: ['won'], modes: [''], levels: Array.from({ length: 20 }, (_, i) => ({ key: String(i + 1), label: String(i + 1), name: `Level ${i + 1}` })), note: 'Solved without hints. Of two with as many moves the quicker one stands higher.' },
+  sokoban: { ...base, ...own, kind: 'moves', ends: ['won'], modes: [''], levels: numbered(20), note: 'Solved without hints. Of two with as many moves the quicker one stands higher.' },
   'lights-out': overFewest,
-  'rush-hour': overFewest,
+  'rush-hour': { ...base, ...own, kind: 'moves', ends: ['won'], levels: numbered(60), note: 'Solved in one go and without hints. Of two with as many moves the quicker one stands higher.' },
 
   minesweeper: { ...time, read: ({ score }) => ({ value: Math.max(1000, msOf(score)) }) },
   sudoku: { ...time, ...own, modes: ['Easy', 'Medium'], note: 'Solved without hints. Hard shows no clock, so it has no list.' },

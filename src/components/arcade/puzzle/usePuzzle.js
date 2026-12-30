@@ -12,6 +12,8 @@ import stopwatch from './stopwatch'
 //   start(puzzle)         -> marks   what the player has entered, plain JSON
 //   solved(puzzle, marks) -> true when the player's marks finish the puzzle
 //   rank                  -> 'time' (default) or 'moves': what "best" means
+//   again                 -> its puzzles can be picked and played as often as one
+//                            likes, so a second go counts on the scoreboard too
 //   sounds                -> what undo, redo, clear and fresh (a new puzzle) sound
 //                            like: names of sfx.js, silent without
 //
@@ -23,12 +25,12 @@ const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) }
 
 export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES, sounds = {} }) {
+export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES, again = false, sounds = {} }) {
   const saveKey = `codex.${slug}.game`
   const bestKey = (mode) => `codex.${slug}.best.${mode}`
 
   // `known`: the same puzzle once more, so its result says nothing on a scoreboard.
-  const fresh = (mode, old) => { const puzzle = old ?? deal(mode); return { mode, puzzle, past: [], marks: start(puzzle), next: [], seconds: 0, hints: 0, revealed: false, known: Boolean(old) } }
+  const fresh = (mode, old) => { const puzzle = old ?? deal(mode); return { mode, puzzle, past: [], marks: start(puzzle), next: [], seconds: 0, hints: 0, revealed: false, known: Boolean(old) && !again } }
   const [game, setGame] = useState(() => {
     const mode = savedDifficulty(slug, 'Easy', modes)
     const old = read(saveKey)
@@ -113,7 +115,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     play, undo, redo, hint, reveal, say: setMessage,
     newPuzzle: () => open(mode),
     clear: () => open(mode, puzzle),
-    result: show(result), bestResult: show(best), rank,
+    result: show(result), bestResult: show(best), rank, counts,
     // Spread into <GameShell>.
     shell: {
       slug, category: 'Puzzle', trackBest: false, newBest: record, ownEndScreen: true,
