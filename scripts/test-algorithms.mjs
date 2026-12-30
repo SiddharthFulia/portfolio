@@ -112,9 +112,16 @@ async function checkLarge(p, tests) {
 }
 
 const jobs = { python: [], java: [], cpp: [] }
+// A loop without end in steps, random or worst would hang this script without a
+// word. A second thread watches, and names the place when nothing moves for 30 s.
+const watch = new Worker(`const { parentPort } = require('node:worker_threads'), fs = require('node:fs'); let t
+parentPort.on('message', (at) => { clearTimeout(t); if (at) t = setTimeout(() => { fs.writeSync(1, at + ': does not come to an end. Is there a loop that never ends?\\n'); process.kill(process.pid) }, 30000) })`, { eval: true })
+watch.unref()
+const now = (at) => watch.postMessage(at)
 const counts = { answers: 0, steps: 0, unproved: [] }
 const wantOf = new Map(), large = []
 for (const p of sound) {
+  now(`${p.slug}, random`)
   const bad = (t) => fail(p.slug, t), { call } = p
   const examples = p.examples.map((e) => e.in), cases = p.cases.map((c) => c.in), named = [...examples, ...cases]
   const random = []
@@ -130,6 +137,7 @@ for (const p of sound) {
 
   // The question as a drawing
   {
+    now(`${p.slug}, asks`)
     const { frames, error } = runSteps(p.asks, examples[0]), say = (t) => bad(`asks: ${t}`)
     if (error) say(error.message)
     else if (frames.length < 3 || frames.length > 8) say(`${frames.length} steps, 3 to 8 are asked for`)
@@ -146,6 +154,7 @@ for (const p of sound) {
   }
 
   // The tests a visitor's solution has to pass
+  now(`${p.slug}, worst or random with a size`)
   const tests = testsOf(p)
   checkLimits(p, tests, bad)
   for (const t of tests) { const no = problemWith(call, t.input, false); if (no) bad(`the test “${t.name}” is not allowed by call: ${no}`) }
@@ -171,6 +180,7 @@ for (const p of sound) {
     let told = 0
     for (let i = 0; i < Math.min(inputs.length, named.length + 40) && told < 4; i++) {
       if (problemWith(call, inputs[i])) continue // a case that is too large to draw
+      now(`${p.slug}, steps of ${a.id} for ${spell(Object.values(inputs[i])).slice(0, 80)}`)
       const { frames, answer, error, tooLong } = runSteps(a, inputs[i]), of = `for ${spell(Object.values(inputs[i]))}`
       counts.steps += frames.length
       if (error) { say(`steps fail ${of}: ${error.message}`); told++; continue }
@@ -200,6 +210,7 @@ for (const p of sound) {
 
     // The stated time
     const power = powerOf(a.time)
+    if (a.growth === false && power !== null && !/[a-mo-zA-Z]/.test(a.time.slice(1).replace(/log|min|α/g, ''))) say(`growth: false is not for ${a.time}. It is for times with other letters than n`)
     if (p.worst && power !== null && a.growth !== false) {
       try {
         const sizes = power > 2.4 ? [24, 48] : power > 1.4 ? [120, 480] : [500, 4000]
@@ -209,6 +220,7 @@ for (const p of sound) {
     }
     for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, named.length + 24) })
   }
+  now('')
   if (!p.worst && p.approaches.some((a) => powerOf(a.time ?? 'O(1)') !== null && a.growth !== false)) bad('worst(n) is missing: an input of size n that makes the most work')
 
   // The empty solutions and the programs to save have to run too.

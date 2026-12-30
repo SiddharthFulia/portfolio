@@ -162,7 +162,6 @@ int longestStretch(const string& text) {
       ],
       right: 'A piece that contains the repeat can never become good again by growing, so every start before the earlier copy is finished for good. After each move the window is the longest good piece that ends at `right`, and the best of all ends is the answer.',
       use: 'The general form: it also works when the rule is “at most two repeats” or “at most three different letters”.',
-      growth: false,
       views: { text: { type: 'row', label: 'text' }, inside: { type: 'set', label: 'letters in the window' } },
       *steps({ text }) {
         const inside = new Set()
@@ -266,7 +265,6 @@ int longestStretch(const string& text) {
       ],
       right: 'Everything up to the earlier copy has to leave, and nothing after it is repeated, because the window was good before. A copy that lies left of the window does not matter any more, which is why `left` must never move backwards.',
       use: 'When speed counts and the rule is exactly “no repeats”.',
-      growth: false,
       views: { text: { type: 'row', label: 'text' }, last: { type: 'map', label: 'last place of each letter' } },
       *steps({ text }) {
         const last = new Map()

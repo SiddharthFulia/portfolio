@@ -1,18 +1,26 @@
 // What a time such as O((V + E) · log V) means as a power of n. Null when it grows
-// faster than any power.
-const POWER = { '²': 2, '³': 3, '⁴': 4 }
+// faster than any power, or when that cannot be read from it: 2ⁿ, n!, C(n, k), nᵏ.
+const UP = { '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6 }
+const LOG = 0.12
 
 export function powerOf(time) {
-  const t = time.slice(2, -1)
-  if (/!|ⁿ|\^[a-z(]|[ᵏᵐⁿ]/.test(t)) return null
-  const term = (x) => {
-    let sum = 0
-    x = x.replace(/α\([^)]*\)/g, '').replace(/log(²|³)? ?(\([^)]*\)|[a-zA-Z]+)?/g, () => { sum += 0.12; return '' }).replace(/√\(?([a-zA-Z])\)?/g, () => { sum += 0.5; return '' })
-    for (const [, letter, up] of x.matchAll(/([a-zA-Z])\w*(²|³|⁴)?/g)) if (letter) sum += POWER[up] ?? 1
-    return sum
+  const t = time.slice(2, -1).replace(/\^(\d+\.\d+)/g, '§$1 ').replace(/\^\((\d+)\/(\d+)\)/g, (_, a, b) => `§${(a / b).toFixed(3)} `)
+  if (/!|\^|C\(|[ʰ-ʸᴬ-ᶿⁱⁿ]/.test(t)) return null
+  // A bracket becomes the number of its largest part, from the inside out.
+  const sum = (x) => Math.max(...x.split('+').map(product))
+  const product = (x) => {
+    let power = 0
+    const take = (what, f) => { x = x.replace(what, (...m) => { power += f(...m); return ' ' }) }
+    take(/α ?#[\d.]+#|α/g, () => 0)
+    take(/log log ?(#[\d.]+#|[a-zA-Z]+)|(?<=^|\W)log[²³]? ?(#[\d.]+#|[a-zA-Z]+)/g, (all) => (all.startsWith('log log') ? 0 : LOG))
+    take(/min ?#([\d.]+)#/g, (_, n) => +n)
+    take(/√ ?(?:#([\d.]+)#|[a-zA-Z])/g, (_, n) => (n === undefined ? 0.5 : n / 2))
+    take(/(?:#([\d.]+)#|[a-zA-Z])([²³⁴⁵⁶]|§([\d.]+))?/g, (_, n, up, part) => (n === undefined ? 1 : +n) * (part ? +part : UP[up] ?? 1))
+    return power
   }
-  const value = (x) => { x = x.replace(/\(([^()]*)\)/g, (_, y) => ` #${value(y).toFixed(3)}# `); return Math.max(...x.split('+').map((q) => { let s = 0; q = q.replace(/#([\d.]+)#(²|³)?/g, (_, n, up) => { s += +n * (POWER[up] ?? 1); return '' }); return s + term(q) })) }
-  return value(t.replace(/log ?\(([^()]*)\)/g, 'log n').replace(/√ ?\(?([a-zA-Z])\)?/g, '√$1').replace(/α\([^)]*\)/g, ''))
+  let x = t.replace(/, */g, '+')
+  while (x.includes('(')) x = x.replace(/\(([^()]*)\)/g, (_, y) => `#${sum(y)}#`)
+  return sum(x)
 }
 
 /** The time of the fastest approach, for the lists. Of two alike, the later one. */
