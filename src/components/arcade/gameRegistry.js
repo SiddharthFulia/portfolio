@@ -113,7 +113,7 @@ export const GAMES = [
   { slug: 'simon',           title: 'Simon',               category: 'Reflex',   difficulty: 3, estMinutes: 3, desc: 'Repeat the growing colour sequence.' },
   { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for the balloon to burst, then press as fast as you can.' },
   { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Hit the drums on the beat and play the tune of the band.' },
-  { slug: 'bullet-hell',     title: 'Bullet Hell',         category: 'Reflex',   difficulty: 5, estMinutes: 2, desc: 'A paper plane between hundreds of drops of ink. Bring the folded figures down.' },
+  { slug: 'bullet-hell',     title: 'Bullet Hell',         category: 'Reflex',   difficulty: 4, estMinutes: 4, desc: 'A paper plane among drops of ink. Bring down five folded figures, one in each landscape.' },
 
   // Simulation Pack (5)
   { slug: 'game-of-life',    title: 'Game of Life',        category: 'Sim',      difficulty: 2, estMinutes: 5, desc: 'Conway\'s classic as lichen on a stone. Paint cells and watch them live.' },
