@@ -7,7 +7,7 @@ import CountUp from "../components/redesign/ui/CountUp";
 import FlyThrough from "../components/effects/flythrough/FlyThrough";
 import FlagshipTile from "../components/projects/FlagshipTile";
 import OssGroup from "../components/projects/OpenSource";
-import ProjectFilter from "../components/projects/ProjectFilter";
+import CategoryRail from "../components/redesign/ui/CategoryRail";
 import { useTravel } from "../components/projects/useTravel";
 import { inWords } from "../lib/inWords";
 import "../components/projects/projects.css";
@@ -45,15 +45,11 @@ const ossGroups = (() => {
   });
 })();
 
-const FLAGSHIP_HUE = "var(--cat-eng)";
-const marks = (key, hue, n) => Array.from({ length: n }, () => ({ key, hue }));
-const FILTERS = (() => {
-  const kinds = [
-    { key: "flagship", label: "Flagship", hue: FLAGSHIP_HUE, marks: marks("flagship", FLAGSHIP_HUE, flagships.length) },
-    ...ossGroups.map((g) => ({ key: g.key, label: g.label, hue: g.hue, marks: marks(g.key, g.hue, g.items.length) })),
-  ];
-  return [{ key: "all", label: "All", hue: "var(--pj-all)", marks: kinds.flatMap((k) => k.marks) }, ...kinds];
-})();
+const FILTERS = [
+  { key: "all", label: "All", count: TOTAL, whole: true },
+  { key: "flagship", label: "Flagship", hue: "var(--cat-eng)", count: flagships.length },
+  ...ossGroups.map((g) => ({ key: g.key, label: g.label, hue: g.hue, count: g.items.length })),
+];
 
 /* The first flagship is the full-width feature. The rest stand three to a
    row, and the last rows take halves, so the grid always closes. */
@@ -109,8 +105,8 @@ const Projects = () => {
           <p className="mt-3 text-[15px] tabular-nums text-ink-2">
             <CountUp to={TOTAL} /> projects · <CountUp to={publications.length} /> research papers
           </p>
-          <ProjectFilter options={FILTERS} value={filter} onChange={choose} />
-          <p role="status" className="sr-only">{filter === "all" ? "Showing all projects" : `Showing ${shown.marks.length} projects: ${shown.label}`}</p>
+          <CategoryRail label="Show projects" unit={["project", "projects"]} options={FILTERS} value={filter} onChange={choose} className="mt-8" />
+          <p role="status" className="sr-only">{filter === "all" ? "Showing all projects" : `Showing ${shown.count} projects: ${shown.label}`}</p>
         </div>
 
         {/* ── Flagship work ── */}

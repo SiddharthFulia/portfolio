@@ -1,10 +1,4 @@
-/* /projects: the filter, the open source cards and the chess picture. */
-
-@property --pj-pick {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
+/* /projects: the open source cards and the chess picture. */
 
 /* ── Marks: one bar per project ─────────────────────────────────── */
 .pj-marks { display: flex; align-items: flex-end; gap: 4px; height: 16px; }
@@ -18,124 +12,6 @@
 }
 [data-theme="light"] .pj-marks > i { background: color-mix(in srgb, var(--hue) 78%, #000); }
 .pj-marks-on > i { width: 5px; }
-
-/* ── Filter ─────────────────────────────────────────────────────── */
-.pj-filter {
-  --cols: 3;
-  --pj-all: rgb(255 255 255 / 0.42);
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  margin-top: 32px;
-  padding: 5px;
-  border: 1px solid var(--line-strong);
-  border-radius: 22px;
-  background: rgb(var(--surface-1-c) / 0.72);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 44px -28px rgb(0 0 0 / 0.6);
-  isolation: isolate;
-}
-[data-theme="light"] .pj-filter { --pj-all: transparent; }
-.pj-marker {
-  --pj-pick: var(--pick);
-  position: absolute;
-  z-index: -1;
-  left: 5px;
-  top: 5px;
-  width: calc((100% - 10px) / var(--cols));
-  height: calc((100% - 10px) / var(--rows));
-  border-radius: 17px;
-  /* the glass of the header and of CategoryRail */
-  background:
-    radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--pj-pick) 40%, transparent), transparent 72%),
-    var(--glass-fill);
-  box-shadow: var(--glass-in), 0 8px 16px -9px rgb(0 0 0 / 0.8);
-  transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
-  transition: transform 520ms cubic-bezier(0.3, 1.22, 0.4, 1), --pj-pick 420ms ease-out;
-}
-.pj-marker::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid transparent;
-  border-radius: inherit;
-  background: var(--glass-rim) border-box;
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
-  opacity: 0.8;
-}
-[data-theme="light"] .pj-marker {
-  background:
-    radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--pj-pick) 32%, transparent), transparent 72%),
-    #fff;
-  box-shadow: inset 0 0 8px 1px rgb(20 18 24 / 0.06), 0 8px 16px -9px rgb(20 18 24 / 0.38);
-}
-.pj-filter .pj-option.pj-option.pj-option {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 10px;
-  min-width: 0 !important;
-  height: auto !important;
-  min-height: 68px !important;
-  padding: 0 12px !important;
-  border: 0;
-  border-radius: 17px;
-  background: transparent !important;
-  color: rgb(var(--ink-2-c)) !important;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  transition: color 200ms;
-}
-.pj-filter .pj-option[aria-checked="true"].pj-option.pj-option { color: rgb(var(--ink-1-c)) !important; }
-.pj-label { display: flex; align-items: baseline; gap: 0.5em; line-height: 1.2; }
-/* The figure belongs to the chosen one only. Phones have no room for it next
-   to the longest label; there the bars say it. */
-.pj-count {
-  display: none;
-  font-variant-numeric: tabular-nums lining-nums;
-  opacity: 0;
-  transform: translateX(-6px);
-  transition: opacity 140ms, transform 360ms var(--ease-out);
-}
-.pj-option[aria-checked="true"] .pj-count { opacity: 0.78; transform: none; transition-delay: 90ms; }
-
-/* Resting bars are short; the chosen ones stand up one after the other. */
-.pj-option .pj-marks { min-width: 0; }
-.pj-option .pj-marks > i {
-  opacity: 0.42;
-  transform: scaleY(0.42);
-  transition: transform 360ms var(--ease-out), opacity 260ms;
-}
-.pj-option .pj-marks-fine { gap: 1px; }
-.pj-option .pj-marks-fine > i { width: 2px; border-radius: 1px; }
-.pj-filter[data-value="all"] .pj-marks > i { opacity: 1; transform: scaleY(0.6); }
-.pj-option[aria-checked="true"] .pj-marks > i {
-  opacity: 1 !important;
-  transform: scaleY(1) !important;
-  transition: transform 520ms cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i) * 24ms), opacity 180ms calc(var(--i) * 24ms);
-}
-.pj-option[aria-checked="true"] .pj-marks-fine > i { transition-delay: calc(var(--i) * 9ms); }
-@media (hover: hover) {
-  .pj-filter .pj-option:hover.pj-option.pj-option { color: rgb(var(--ink-1-c)) !important; }
-  .pj-option:hover .pj-marks > i { opacity: 1; transform: scaleY(0.78); }
-}
-/* "All" keeps lit only what is on the page right now. */
-.pj-filter[data-value="flagship"] .pj-marks-fine > i[data-of="flagship"],
-.pj-filter[data-value="ai"] .pj-marks-fine > i[data-of="ai"],
-.pj-filter[data-value="video"] .pj-marks-fine > i[data-of="video"],
-.pj-filter[data-value="3d"] .pj-marks-fine > i[data-of="3d"],
-.pj-filter[data-value="frontend"] .pj-marks-fine > i[data-of="frontend"] { opacity: 1; transform: scaleY(0.78); }
-
-@media (min-width: 860px) {
-  .pj-filter { --cols: var(--n); }
-  .pj-marker { height: calc(100% - 10px); transform: translateX(calc(var(--at) * 100%)); }
-  .pj-filter .pj-option.pj-option.pj-option { min-height: 74px !important; padding: 0 16px !important; font-size: 15px; }
-  .pj-count { display: inline-block; }
-}
 
 /* ── Stack: words with a dot between them. Each word brings its dot along on
       the left, and the first one on a line is cut off. ───────────── */
@@ -240,5 +116,4 @@ html[data-fly] .oss-link::after { display: none; }
 .pj-sheet-note { margin-top: 0.8em; font-size: 0.86em; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pj-marker, .pj-option .pj-marks > i, .pj-count { transition: none !important; }
 }
