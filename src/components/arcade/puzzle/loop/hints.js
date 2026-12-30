@@ -3,7 +3,7 @@
 import { LINE } from './grid.js'
 
 export function why({ moves, rule, broken, look }, marks, words) {
-  const line = moves[0][1] === LINE, { one = 'a line', the = 'the line', edge = 'edge' } = words, big = (s) => s[0].toUpperCase() + s.slice(1)
+  const line = moves[0][1] === LINE, { one, the, edge } = words, big = (s) => s[0].toUpperCase() + s.slice(1)
   if (broken) {
     const start = `${line ? `If this ${edge} stayed empty` : `With ${one} here`}${look > 3 ? ', a few moves on' : ','}`
     if (broken.ring) return `${start} the loop would close too early.`
