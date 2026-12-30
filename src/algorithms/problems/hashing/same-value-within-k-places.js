@@ -12,7 +12,7 @@ export default {
 
   task: [
     'A radio station keeps a list `songs` of the song numbers in the order in which they will be played. Listeners complain when a song comes back too soon.',
-    'Return `true` if some song stands at two different places that are at most `k` apart, otherwise `false`. The places i and j are `j - i` apart, so neighbours are 1 apart. With `k` = 0 the answer is always `false`.',
+    'Return `true` if some song stands at two different places that are at most `k` apart, otherwise `false`. Neighbours are 1 apart, the places 2 and 5 are 3 apart. With `k` = 0 the answer is always `false`.',
   ],
   call: {
     name: 'backTooSoon',
