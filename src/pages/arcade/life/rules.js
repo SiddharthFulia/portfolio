@@ -23,14 +23,15 @@ export const LIFE_RULES = [
 export const FADE = 8 // generations until the trace of a dead cell is gone
 
 // alive 0 or 1; age in generations (a dead cell with an age rests); trace counts
-// down from FADE; before is `alive` one generation ago.
-export const newLife = (cols, rows) => ({ cols, rows, gen: 0, count: 0, born: 0, died: 0, alive: new Uint8Array(cols * rows), before: new Uint8Array(cols * rows), age: new Uint16Array(cols * rows), trace: new Uint8Array(cols * rows) })
+// down from FADE; before is `alive` one generation ago; odd counts the cells that
+// are not as they were two generations ago.
+export const newLife = (cols, rows) => ({ cols, rows, gen: 0, count: 0, born: 0, died: 0, odd: 0, alive: new Uint8Array(cols * rows), before: new Uint8Array(cols * rows), age: new Uint16Array(cols * rows), trace: new Uint8Array(cols * rows) })
 
 export function advance(life, rule, joined) {
   const { cols, rows, age, trace } = life, now = life.alive, next = life.before
   const born = [], stays = []
   for (let n = 0; n <= 8; n++) { born[n] = rule.birth.includes(n) ? 1 : 0; stays[n] = rule.survive.includes(n) ? 1 : 0 }
-  life.count = life.born = life.died = 0
+  life.count = life.born = life.died = life.odd = 0
   for (let y = 0; y < rows; y++) {
     const up = y ? y - 1 : joined ? rows - 1 : -1, down = y < rows - 1 ? y + 1 : joined ? 0 : -1
     for (let x = 0; x < cols; x++) {
@@ -44,6 +45,7 @@ export function advance(life, rule, joined) {
         if (right >= 0) n += now[at + right]
       }
       const i = y * cols + x, live = now[i], is = live ? stays[n] : age[i] ? 0 : born[n]
+      if (next[i] !== is) life.odd++
       next[i] = is
       if (is) {
         age[i] = live ? Math.min(age[i] + 1, 65535) : 1
@@ -59,6 +61,19 @@ export function advance(life, rule, joined) {
   life.before = now
   life.gen++
 }
+
+// Small first tasks, for cells laid by hand on an empty stone. `own` says how many
+// were laid, how many generations ago, and whether anything has changed since.
+export const TASKS = [
+  { id: 'still', text: 'clear the stone, then paint a shape that never changes.' },
+  { id: 'blink', text: 'paint a shape that blinks for ever.' },
+  { id: 'grow', text: 'let ten cells or fewer grow to 100.' },
+]
+export const solved = ({ count, born, odd }, own) => [
+  own.steps > 1 && !own.changed && count > 0 && 'still',
+  own.steps > 2 && born > 0 && !odd && 'blink',
+  own.laid <= 10 && count >= 100 && 'grow',
+].filter(Boolean)
 
 export function put(life, x, y, on) {
   const i = y * life.cols + x

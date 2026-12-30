@@ -10,16 +10,18 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { useUpright } from '../../components/arcade/turnBoard'
 import useBeside from '../../components/arcade/useBeside'
 import useSound from '../../components/arcade/useSound'
+import useTasks from '../../components/arcade/useTasks'
 import useWide from '../../components/arcade/useWide'
 import { Button, Slider } from '../../components/ui'
 import '../../components/arcade/tools.css'
 import makeBoard from './life/board'
-import { DIFFICULTIES, PATTERNS, sizeOf } from './life/rules'
+import { DIFFICULTIES, PATTERNS, TASKS, sizeOf } from './life/rules'
 import { link } from './life/sound'
 import './powder/powder.css'
 
 const RULES = [
   { heading: 'What this is', body: 'John Conway thought of it in 1970. You lay out some cells, and from then on they live by themselves: every generation decides for each cell whether it lives. Here the cells are lichen on a stone. Nobody wins or loses.' },
+  { heading: 'Three small tasks', body: 'They count for cells you lay yourself after Clear.\nA shape that never changes: try four cells as a square.\nA shape that blinks for ever: three in a row are enough.\nTen cells or fewer that grow to 100: look among the patterns for one with five cells or with seven.' },
   { heading: 'Controls', body: 'Mouse or finger: press and drag to paint cells. The right mouse button erases.\nKeys: Tab to the stone, arrow keys to move, Enter to set or remove a cell, Shift and an arrow to paint a line.\nPlay and Pause with the button or Space.\nStep goes on by one generation. Clear empties the stone.\nRandom fills it as densely as the preset says, and so does Restart.' },
   { heading: 'Conway\'s rules', body: 'A living cell with 2 or 3 living neighbours stays alive.\nAn empty place with exactly 3 living neighbours comes to life.\nAll others die, alone or crowded out. Experts write it as B3/S23.' },
   { heading: 'Colours', body: 'Yellow: up to 8 generations old.\nOrange: up to about 30.\nPale green: older still, these hardly move any more.\nA stain on the stone: a cell died here not long ago.\nBlue: resting, in the rule called Brian\'s Brain.' },
@@ -73,9 +75,10 @@ export default function GameOfLife() {
   const [soundOn, toggleSound] = useSound()
   const [armed, setArmed] = useState(null)
   const [copied, setCopied] = useState('')
+  const tasks = useTasks('game-of-life', TASKS, 'Paint cells and watch what they grow into.')
 
   const canvas = useRef(null), board = useRef(null), host = useRef({}), preset = useRef(cfg)
-  host.current = { rule, joined, speed, running, armed, upright, touch: fingers.matches, onCount: setNow, onLaid: () => setArmed(null) }
+  host.current = { rule, joined, speed, running, armed, upright, touch: fingers.matches, onCount: setNow, onLaid: () => setArmed(null), onTask: tasks.solve }
   preset.current = cfg
   useEffect(() => {
     const b = board.current = makeBoard(canvas.current, host, scale)
@@ -136,7 +139,8 @@ export default function GameOfLife() {
   return (
     <GameShell
       title="Game of Life"
-      goal="Paint cells and watch what they grow into."
+      goal={tasks.goal}
+      numbers={[tasks.row]}
       category="Sim"
       score={now.gen}
       best={now.count}
@@ -179,6 +183,7 @@ export default function GameOfLife() {
               <Button variant="subtle" className="!ml-2" onClick={() => setArmed(null)}>Cancel</Button>
             </p>
           )}
+          {!armed && tasks.note && <p className="board-note" role="status">{tasks.note}</p>}
         </div>
         {(!wide || beside) && <div className="tool-dock">{run}{beside && more}</div>}
       </div>

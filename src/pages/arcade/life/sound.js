@@ -25,4 +25,5 @@ export function touch(on, height) {
   if (on) { strike('stone', 0.16, { size: 0.25, gain: 0.5 }); pluck(note(Math.round((1 - height) * 10)), 0.03) } else sfx.noise({ dur: 0.07, gain: 0.05, filterFreq: 1900, sweep: 900 })
 }
 export const lay = () => { [0, 2, 4, 6].forEach((n, i) => pluck(note(n + 1), 0.045, i * 0.055)); strike('stone', 0.4, { size: 0.5 }) }
+export const task = () => { [3, 5, 7, 10].forEach((n, i) => pluck(note(n), 0.06, i * 0.1)); pluck(note(0), 0.06, 0.4); sfx.buzz(30) }
 export const link = () => [4, 7].forEach((n, i) => pluck(note(n), 0.05, i * 0.09))

@@ -2,7 +2,7 @@
 // patterns, and one generation after the other.
 import fillCanvas from '../../../components/arcade/fillCanvas'
 import { strokeCells } from '../../../components/arcade/strokeCells'
-import { LIFE_RULES, advance, cellsOf, clear, decodeGrid, encodeGrid, newLife, put, scatter, sizeOf } from './rules'
+import { LIFE_RULES, advance, cellsOf, clear, decodeGrid, encodeGrid, newLife, put, scatter, sizeOf, solved } from './rules'
 import * as sound from './sound'
 import makeSlab, { paintPlain } from './stone'
 
@@ -12,7 +12,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 export default function makeBoard(canvas, host, scale) {
   const ctx = canvas.getContext('2d'), slab = makeSlab()
   let life = newLife(...sizeOf(scale)), raf = 0, last = 0, stepAt = 0, fresh = true, drawn = 0, before = 0, moved = true, used = 0 // moved: other cells than in the last picture
-  let brush = null, over = null, keyed = false, ghost = new Set(), ghostFor = ''
+  let brush = null, over = null, keyed = false, ghost = new Set(), ghostFor = '', own = null
   const stop = fillCanvas(canvas, () => { fresh = true; if (raf) draw(performance.now()) })
   // The grid lies in the middle of the slab, as large as the stage lets it be.
   const place = () => {
@@ -31,18 +31,30 @@ export default function makeBoard(canvas, host, scale) {
     ghost = new Set(armed ? cellsOf(life, armed, spot.x, spot.y, joined).map(([x, y]) => y * life.cols + x) : [])
     fresh = moved = true
   }
+  // What was laid by hand since the stone was empty; null when something else grows there.
+  const mine = () => { if (own || !life.count) own = { laid: life.count, steps: 0, changed: false } }
   const paint = (cells, on) => {
     let changed = 0
     for (const c of cells) { if (life.alive[c.y * life.cols + c.x] !== on) changed++; put(life, c.x, c.y, on) }
-    if (changed) { sound.touch(on, cells.at(-1).y / life.rows); tell() }
+    if (changed) { mine(); sound.touch(on, cells.at(-1).y / life.rows); tell() }
   }
   function lay(spot) {
     for (const [x, y] of cellsOf(life, host.current.armed, spot.x, spot.y, host.current.joined)) put(life, x, y, 1)
+    mine()
     sound.lay()
     host.current.onLaid()
     tell()
   }
-  const step = () => { advance(life, rule(), host.current.joined); stepAt = performance.now(); tell() }
+  const step = () => {
+    advance(life, rule(), host.current.joined)
+    stepAt = performance.now()
+    if (own) {
+      own.steps++
+      own.changed ||= life.born + life.died > 0
+      for (const id of solved(life, own)) if (host.current.onTask(id)) sound.task()
+    }
+    tell()
+  }
 
   // ── Pointer ──
   const cellAt = (e) => {
@@ -132,13 +144,14 @@ export default function makeBoard(canvas, host, scale) {
 
   return {
     step,
-    clear() { clear(life); tell() },
-    scatter(density) { scatter(life, density); stepAt = performance.now(); tell() },
+    clear() { clear(life); own = null; mine(); tell() },
+    scatter(density) { scatter(life, density); own = null; stepAt = performance.now(); tell() },
     resize(to) { life = newLife(...sizeOf(to)); over = null },
     load(text) {
       const bits = decodeGrid(text, life.alive.length)
       if (!bits) return
       clear(life)
+      own = null
       bits.forEach((on, i) => { if (on) { life.alive[i] = life.before[i] = 1; life.age[i] = 20; life.count++ } })
       tell()
     },
