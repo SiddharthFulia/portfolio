@@ -2,6 +2,7 @@
 // the podium. What happens is said by the server (components/play/net/link.js).
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { prepareSfx } from '../components/arcade/sfx'
 import Avatar from '../components/play/characters/AvatarPicture'
 import { useMeInRooms, useMine } from '../components/play/characters/mine'
 import LineNote from '../components/play/lobby/LineNote'
@@ -56,6 +57,7 @@ export default function PlayRoom() {
   const { code } = useParams(), [search] = useSearchParams(), { state: intent } = useLocation(), navigate = useNavigate(), watch = search.has('watch')
   useRoomsLine()
   useMeInRooms()
+  useEffect(prepareSfx, [])
   const { line, room: given, code: here, wait, no, left, live, table, result, said } = useRooms(), { me } = useMine()
   const [named, dressing] = useName(), [asked, setAsked] = useState(false)
   const { room, isHidden, toggle } = useHidden(given), away = useAway(room?.seats ?? []), bubbles = useSaid(said, room, isHidden)
