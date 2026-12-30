@@ -69,14 +69,10 @@ const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbs
  *    fancy CopyButton. Lazy like the demos; keyed by demo id. ── */
 const NeonSignCustomizer     = lazy(() => import('../components/lab/NeonSignCustomizer'))
 const BlobCustomizer         = lazy(() => import('../components/lab/BlobCustomizer'))
-const WaveCustomizer         = lazy(() => import('../components/lab/WaveCustomizer'))
-const MatrixRainCustomizer   = lazy(() => import('../components/lab/MatrixRainCustomizer'))
 
 const CUSTOMIZERS = {
   neon:     NeonSignCustomizer,
   morphing: BlobCustomizer,
-  wave:     WaveCustomizer,
-  matrix:   MatrixRainCustomizer,
 }
 
 const CodePanel = lazy(() => import('../components/lab/code/CodePanel'))

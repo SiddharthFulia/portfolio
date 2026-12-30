@@ -64,7 +64,8 @@ const literal = (v) => (typeof v === 'string' ? `(['"])${v.replace(/[^\w ]/g, '\
 function stale(text, name, was) {
   const snake = name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
   const names = [...new Set([name, snake, snake.toUpperCase(), snake.replaceAll('_', '-')])].join('|')
-  const find = new RegExp(`(?<![\\w$])(?:${names})(?![\\w$-])(?:type: \\w+,|[^\\n,;]){0,60}?${literal(was)}`)
+  // 'sine' | 'square' is a type and no value
+  const find = new RegExp(`(?<![\\w$])(?:${names})(?![\\w$-])(?:type: \\w+,|[^\\n,;]){0,60}?(?<!\\| )${literal(was)}(?! \\|)`)
   return text.split('\n').find((line) => find.test(line))?.trim()
 }
 

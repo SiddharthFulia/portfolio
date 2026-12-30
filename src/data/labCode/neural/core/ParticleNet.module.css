@@ -1,0 +1,8 @@
+.net {
+  display: block;
+  width: 100%;
+  height: min(70vh, 560px);
+  border-radius: 16px;
+  background: #030712;
+  touch-action: pan-y; /* a finger pushes sideways and still scrolls the page */
+}

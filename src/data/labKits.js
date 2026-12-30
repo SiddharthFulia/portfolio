@@ -35,6 +35,10 @@ export const LAB_KITS = {
   heap: ALGO,
   graph: ALGO,
   dp: ALGO,
+  matrix: [...UI, 'python'],
+  wave: [...UI, 'python'],
+  neural: UI,
+  particles: UI,
 }
 
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []
