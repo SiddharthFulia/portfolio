@@ -111,9 +111,9 @@ export default function Laser() {
           <>
             <CategoryRail small marks={false} label="Kind of light" options={RAIL} value={look} onChange={setLook} className="laser-looks" />
             <span className="laser-tools">
-              {running && <Button variant="secondary" icon={<CameraOff size={18} />} onClick={stop} className={`${icon} laser-wordy`}>Stop camera</Button>}
-              {(free || error) && <Button variant="secondary" icon={<ArrowLeft size={18} />} onClick={back} className={`${icon} laser-wordy`}>To the painting</Button>}
-              {free && <Button variant="primary" icon={<Camera size={18} />} onClick={start} className={`${icon} laser-wordy font-semibold`}>Start camera</Button>}
+              {running && <Button variant="secondary" icon={<CameraOff size={18} />} onClick={stop} aria-label="Stop camera" className={`${icon} laser-wordy`}>Stop<span className="laser-more">&nbsp;camera</span></Button>}
+              {(free || error) && <Button variant="secondary" icon={<ArrowLeft size={18} />} onClick={back} aria-label="To the painting" className={`${icon} laser-wordy laser-back`}><span className="laser-more">To the painting</span></Button>}
+              {free && <Button variant="primary" icon={<Camera size={18} />} onClick={start} aria-label="Start camera" className={`${icon} laser-wordy font-semibold`}>Start<span className="laser-more">&nbsp;camera</span></Button>}
               {error && <Button variant="secondary" icon={touch ? <Hand size={18} /> : <MousePointer2 size={18} />} onClick={playFree} className={`${icon} laser-wordy`}>Play without it</Button>}
               {running && touch && <Button variant="ghost" icon={<SwitchCamera size={20} />} onClick={() => engine.current.flip()} aria-label="Switch camera" title="Switch camera" className={icon} />}
               {(running || free) && <Button variant="ghost" icon={<Aperture size={20} />} onClick={photo} aria-label="Take a picture" title="Take a picture" className={icon} />}
