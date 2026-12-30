@@ -395,7 +395,11 @@ body:has(> * .game-shell) { overflow-x: clip; }
 @container (max-height: 579px) { .nb ~ .kofi-spot { display: none; } }
 .game-foot-rest { flex: 1; min-width: 0; container-type: inline-size; }
 .game-foot-rest .kofi-spot { justify-content: center; margin-block: -8px; }
-@container (max-width: 379px) { .game-foot-rest .kofi-spot { display: none; } }
+@container (max-width: 299px) { .game-foot-rest .kofi-spot { display: none; } }
+@media (max-width: 767px) { /* a row of its own, below keys and Restart */
+  .game-foot > div:has(.kofi-spot) { flex-wrap: wrap; justify-content: space-between; }
+  .game-foot-rest:has(.kofi-spot) { order: 1; flex-basis: 100%; }
+}
 .game-foot { margin-top: auto; background: rgb(var(--bg-c) / 0.7); }
 
 @media (min-width: 1024px) {

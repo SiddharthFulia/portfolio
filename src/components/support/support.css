@@ -21,7 +21,7 @@
 .kofi-large { display: grid; gap: 1.5rem; align-items: center; padding: 1.75rem; scroll-margin-top: 6.5rem; }
 .kofi-large .cup { width: 132px; height: 132px; }
 .kofi-scan { display: none; text-align: center; }
-.kofi-code { border-radius: 18px; }
+.kofi-code { margin-inline: auto; border-radius: 18px; }
 .kofi-scan figcaption { margin-top: 0.6rem; font-size: 0.875rem; color: var(--text-2); }
 @media (max-width: 639px) { .kofi-band > div { display: contents; } .kofi-band .kofi-text { grid-column: 1 / -1; margin-top: 0; } }
 @media (min-width: 640px) {

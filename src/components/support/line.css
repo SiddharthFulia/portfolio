@@ -2,7 +2,8 @@
 .kofi-spot { display: flex; align-items: center; min-height: 44px; outline: none; }
 .kofi-line { display: flex; align-items: center; max-width: 100%; animation: kofi-comes 0.5s var(--ease-out) backwards; }
 .kofi-line[data-gone] { visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0s 0.2s; }
-.kofi-line a { display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 44px; border-radius: 12px; font-size: 0.9375rem; line-height: 1.35; text-align: left; text-wrap: balance; color: rgb(var(--ink-2-c)); }
+.kofi-line a { display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 44px; border-radius: 12px; font-size: 0.9375rem; line-height: 1.35; text-align: left; color: rgb(var(--ink-2-c)); }
+.kofi-line a > span > * { display: inline-block; } /* the question, and what to press: in two lines on a phone */
 .kofi-line b { font-weight: 600; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.6); text-underline-offset: 0.28em; }
 .kofi-line button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: rgb(var(--ink-3-c)); transition: color 0.16s; }
 .kofi-line .kofi-cup { color: color-mix(in srgb, var(--accent) 82%, var(--text-1)); }

@@ -55,7 +55,7 @@ export default function Line({ kind, ready = false, className = "" }) {
     <div ref={room} tabIndex={-1} className={`kofi-spot ${className}`} onKeyDown={own}>
       {on && (
         <p className="kofi-line" data-gone={gone || undefined}>
-          <a {...toKofi} onClick={settled(leave)}><Cup size={28} /><span>{ASKS[kind]} <b>Buy me a coffee</b></span></a>
+          <a {...toKofi} onClick={settled(leave)}><Cup size={28} /><span><span>{ASKS[kind]}</span> <b>Buy me a coffee</b></span></a>
           <Button variant="bare" aria-label="Close" onClick={settled(close)}><X size={16} aria-hidden /></Button>
         </p>
       )}
