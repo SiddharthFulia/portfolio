@@ -109,7 +109,7 @@ export const GAMES = [
   { slug: 'sokoban',         title: 'Sokoban',             category: 'Strategy', difficulty: 4, estMinutes: 15, desc: 'Push boxes onto targets. No pulls.' },
 
   // Reflex Pack (5)
-  { slug: 'whack',           title: 'Whack-a-Mole',        category: 'Reflex',   difficulty: 2, estMinutes: 2, desc: 'Tap the moles as they pop up.' },
+  { slug: 'whack',           title: 'Whack-a-Mole',        category: 'Reflex',   difficulty: 2, estMinutes: 2, desc: 'Hit the octopuses before they duck.' },
   { slug: 'simon',           title: 'Simon',               category: 'Reflex',   difficulty: 3, estMinutes: 3, desc: 'Repeat the growing colour sequence.' },
   { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for green. Tap as fast as possible.' },
   { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Tap on the beat. Four lanes, cascading notes.' },
