@@ -13,6 +13,7 @@ import { HOUSE, ROOMS } from './rooms';
 import { moveTitle } from './title';
 import Card from './Card';
 import Picture from './Picture';
+import useRoomKeys from './useRoomKeys';
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -31,9 +32,9 @@ export default function Walk({ room, onFail }) {
   // ── Scroll ──
   const scrollTo = useCallback((y, seconds) => {
     const { lenis: l } = live.current;
+    l?.resize(); // it may still know the length of the page before
     if (!seconds) { l?.scrollTo(y, { immediate: true, force: true }); window.scrollTo({ top: y, behavior: 'instant' }); return; }
-    walk.current.glide(true);
-    if (l) l.scrollTo(y, { duration: seconds, easing: easeInOut, onComplete: () => walk.current?.glide(false) });
+    if (l) l.scrollTo(y, { duration: seconds, easing: easeInOut });
     else window.scrollTo({ top: y, behavior: 'smooth' });
   }, []);
 
@@ -46,6 +47,7 @@ export default function Walk({ room, onFail }) {
           ready: () => setReady(true),
           failed: () => live.current.onFail(),
           at: (id) => { setShown(id); setBusy(null); },
+          moved: () => scrollTo(track.current.offsetTop + way.current.offsetHeight + 2),
           arrived: (inside) => {
             setShown(inside ? 'lounge' : null);
             setBusy(null);
@@ -55,10 +57,22 @@ export default function Walk({ room, onFail }) {
         { room: live.current.room, lite: window.matchMedia('(hover: none)').matches || getTier() !== 'high' },
       );
     });
-    // A hand on the wheel, the screen or the keys ends a glide.
-    for (const type of ['wheel', 'touchstart', 'keydown']) window.addEventListener(type, () => walk.current?.glide(false), { passive: true, signal });
+    // A hand on the wheel or the screen stops you on the way in or out: then
+    // you are outside, whatever the address was going to say.
+    const stop = () => {
+      const w = walk.current, asked = !!live.current.room;
+      if (!w || w.walking || w.inside === asked) return;
+      if (asked) to(null, { replace: true }); else w.leave();
+    };
+    for (const type of ['wheel', 'touchstart']) window.addEventListener(type, stop, { passive: true, signal });
     return () => { start(); quit.abort(); walk.current?.destroy(); walk.current = null; };
-  }, [to]);
+  }, [to, scrollTo]);
+
+  // The room decides where the page stands, not the place the browser remembers.
+  useEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    return () => { window.history.scrollRestoration = 'auto'; };
+  }, []);
 
   // ── The address says where you are ──
   const first = useRef(true);
@@ -95,23 +109,7 @@ export default function Walk({ room, onFail }) {
     if (shown && moved.current) { moved.current = false; heading.current?.focus({ preventScroll: true }); }
   }, [shown]);
 
-  // ── Keys ──
-  useEffect(() => {
-    const onKey = (e) => {
-      const at = document.activeElement;
-      if (!shown || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (at && at !== document.body && !stage.current.contains(at)) return;
-      if (stage.current.getBoundingClientRect().bottom < window.innerHeight * 0.5) return;
-      const i = ROOMS.findIndex((r) => r.id === shown);
-      if (e.key === 'Escape') go(null);
-      else if (e.key === 'ArrowRight' && ROOMS[i + 1]) go(ROOMS[i + 1].id);
-      else if (e.key === 'ArrowLeft' && i > 0) go(ROOMS[i - 1].id);
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useRoomKeys(stage, shown, go);
 
   const here = ROOMS.find((r) => r.id === shown);
   return (

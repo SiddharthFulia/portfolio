@@ -7,12 +7,14 @@ import { HOUSE, ROOMS } from './rooms';
 import { cutRoof } from './title';
 import Card from './Card';
 import Picture from './Picture';
+import useRoomKeys from './useRoomKeys';
 
 export default function Calm({ room }) {
   const navigate = useNavigate();
-  const heading = useRef(null), moved = useRef(false), sky = useRef(null);
+  const heading = useRef(null), moved = useRef(false), sky = useRef(null), stage = useRef(null);
   const here = ROOMS.find((r) => r.id === room);
   const go = (id) => { moved.current = true; navigate({ search: id ? `?room=${id}` : '' }); };
+  useRoomKeys(stage, room, go);
   useEffect(() => {
     if (moved.current && room) heading.current?.focus({ preventScroll: true });
     moved.current = false;
@@ -24,8 +26,7 @@ export default function Calm({ room }) {
   }, []);
 
   return (
-    <section className="lodge-stage lodge-stage--calm" data-own-corner data-theme="dark" data-in={!!room} aria-label="The lodge"
-      onKeyDown={(e) => { if (e.key === 'Escape' && room) go(null); }}>
+    <section ref={stage} className="lodge-stage lodge-stage--calm" data-own-corner data-theme="dark" data-in={!!room} aria-label="The lodge">
       <Picture key={room} place={here ?? HOUSE} eager className="lodge-first" />
       <div aria-hidden className="lodge-shade" />
       <div ref={sky} className="lodge-sky">

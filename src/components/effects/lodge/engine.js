@@ -14,7 +14,7 @@ const roomOf = (id) => ROOMS.find((r) => r.id === id);
 const ease = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / tau));
 
 // els: { canvas, stage, track, shade, title, spots(): Map of label → element, card() }
-// say: { ready, arrived(inside), at(room), failed }
+// say: { ready, arrived(inside), at(room), moved, failed }
 export function createWalk(els, say, { room: startRoom, lite }) {
   const { canvas, stage, track, title, shade } = els;
   const quit = new AbortController(), { signal } = quit;
@@ -25,6 +25,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
   let here = startRoom ?? 'lounge';   // the room behind the glass, or the one you are in
   let walk = null;                    // { to, out, way, u, ms, from }
   let look = [0, 0], aim = [0, 0], touched = -1e9;
+  let past = false;                   // scrolled on, to the text below
   let slow = 0, counted = 0;
   const views = new Map();            // room id or 'house' → what the renderer draws
 
@@ -83,6 +84,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
 
   const drawHouse = (slot, at, pose = still()) => {
     const out = view('house'), room = view('lounge'), far = HOUSE.far;
+    if (!out) return drawRoom(slot, 'lounge', pose); // you came straight to the lounge
     const left = distance(at, far); // how far away the glass still is
     const fOut = frame(out, W, H, false), fIn = room && frame(room, W, H, true), turnIn = ramp(at, 0.5, 1);
     const f = fIn ? { ...mix(fOut, fIn, turnIn), size: fOut.size } : fOut;
@@ -144,9 +146,13 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     const real = (now - (last || now - 16)) / 1000, dt = Math.min(real, 0.05);
     last = now;
     time += dt;
-    if (!view('lounge') && !view('house')) return;
+    // A turned phone needs the other cut of each picture: until it is there, the
+    // last frame stays.
+    const shown = walk ? [walk.from, walk.to] : [inside ? here : 'house'];
+    if (!shown.every(view)) return;
 
-    const goal = clamp((window.scrollY - top) / run), before = p;
+    const at = (window.scrollY - top) / run, goal = clamp(at), before = p;
+    past = at > 1 + (H * 0.7) / run;
     p = Math.abs(goal - p) < 0.0004 ? goal : ease(p, goal, dt, FOLLOW);
     speed = (p - before) / dt;
 
@@ -164,8 +170,8 @@ export function createWalk(els, say, { room: startRoom, lite }) {
         a = from === 'house' ? drawHouse(0, walk.p, pose) : drawRoom(0, from, pose);
       }
       if (open > 0) b = to === 'house' ? drawHouse(1, p, entering(u, way)) : drawRoom(1, to, entering(u, way));
-      const at = a && !way.turn && onScreen(a.view, a, way.at);
-      door = [at ? clamp(at[0], 0, 1) : 0.5 + (way.turn ?? 0) * 0.5, at ? 1 - clamp(at[1], 0, 1) : 0.5, open];
+      const goes = a && !way.turn && onScreen(a.view, a, way.at);
+      door = [goes ? clamp(goes[0], 0, 1) : 0.5 + (way.turn ?? 0) * 0.5, goes ? 1 - clamp(goes[1], 0, 1) : 0.5, open];
       if (walk.u >= 1) finish();
     } else if (inside && here !== 'lounge') a = drawRoom(0, here, still());
     else a = drawHouse(0, p);
@@ -179,15 +185,13 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     // On a tall screen the floor ends above the card: it fades into the dark.
     const dim = isTall(W, H) ? ramp(p, 0.5, 0.8) : ramp(p, 0.9, 1);
     if (shade.at !== dim) { shade.at = dim; shade.style.opacity = dim; }
-    title(p, !inside || p < 0.5, a?.view === view('house') ? a : null, { W, H });
+    title(p, !inside || p < 0.5, a && a.view === view('house') ? a : null, { W, H });
     if (!walk) border();
     watch(real);
   };
 
   // The scroll takes you in, and out again.
-  let gliding = false;
   const border = () => {
-    if (gliding) return;
     if (!inside && p > 0.985) { inside = true; here = 'lounge'; say.arrived(true); }
     else if (inside && p < 0.93) {
       inside = false;
@@ -245,7 +249,6 @@ export function createWalk(els, say, { room: startRoom, lite }) {
       if (inside && here !== 'lounge') go(here, 'house', { turn: -1 });
       inside = false; here = 'lounge';
     },
-    glide(on) { gliding = on; },
     measure,
     get inside() { return inside; },
     get walking() { return !!walk; },
@@ -265,11 +268,13 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     if (seen && !document.hidden && gl && !dead) raf = requestAnimationFrame(step);
   };
   const ro = new ResizeObserver(() => {
-    const was = shape();
+    const was = shape(), way = run;
     measure();
+    // A turned phone has a longer or shorter way: you still stand in your room.
+    if (inside && !past && run !== way) { say.moved(); p = 1; }
     if (gl && shape() !== was) Promise.all([need('house'), need('lounge'), need(here)]).catch(() => {});
   });
-  const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); });
+  const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; past ||= !seen; wake(); });
   document.addEventListener('visibilitychange', wake, { signal });
   window.addEventListener('pointermove', (e) => {
     if (!seen) return;
