@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { planOf } from "../../src/tools/kits/business/plan.js";
+import { decide, hoursOf, timeOf } from "../../src/tools/kits/business/tallies.js";
 
 const day = (d) => new Date(d).toISOString().slice(0, 10);
 const stat = (r, name) => r.stats.find(([k]) => k === name)?.[1];
@@ -84,6 +86,86 @@ export default {
     assert.match(await page.evaluate(async () => (await (await navigator.clipboard.read())[0].getType("text/html")).text()), /ann@site/);
   } }],
   "simple-agreement": [{ with: { kind: "secret", a: "Firm A, Road 1", b: "Firm B, Road 2" }, do: async (page, help) => { const { pages } = await pdfWords(page, help); says(pages[0], "Agreement on confidentiality", "Firm A, Road 1", "Firm A and Firm B want to talk"); } }],
+  "swot-analysis": [
+    { do: async (page, help) => { await fill(page, { Strengths: "One <b>saw</b>\nTwo hands" }); says((await pdfWords(page, help)).pages[0], "Strengths", "One <b>saw</b>", "Two hands", "Threats"); } },
+    { with: { s: " ", w: " ", o: " ", t: " " }, do: async (page) => { await page.getByText("at least one point").waitFor(); } },
+  ],
+  "business-model-canvas": [{ do: async (page, help) => { await fill(page, { Channels: "By bicycle" }); says((await pdfWords(page, help)).pages[0], "Key partners", "Value propositions", "By bicycle", "Revenue streams"); } }],
+  "sales-funnel": [
+    { with: { text: "Seen: 1,000\nClicked: 250\nPaid: 10" }, do: async (page, help) => says((await pdfWords(page, help)).pages[0], "1% from top to bottom", "25% go on", "750 lost", "4% go on", "240 lost, the weakest step") },
+    { with: { text: "Seen: 10\nPaid: 20" }, do: async (page) => { await page.getByText("same or fewer").waitFor(); } },
+  ],
+  "org-chart": [
+    { with: { text: "Ada, Head\n  Ben\n    Cid, Saw\n  Dee" }, do: async (page, help) => {
+      const { pages } = await pdfWords(page, help); says(pages[0], "Ada", "Head", "Ben", "Cid", "Saw", "Dee");
+      // Ben stands above Cid, Dee as high as Ben, Ada above both
+      const at = await page.locator(".bz-sheet text").evaluateAll((l) => Object.fromEntries(l.map((e) => [e.textContent, [+e.getAttribute("x") + +(e.getAttribute("textLength") ?? 0) / 2, +e.getAttribute("y")]])));
+      assert.ok(Math.abs(at.Ben[0] - at.Cid[0]) < 0.1 && at.Ben[1] < at.Cid[1] && Math.abs(at.Ben[1] - at.Dee[1]) < 0.1 && at.Ada[1] < at.Ben[1] && at.Ben[0] < at.Ada[0] && at.Ada[0] < at.Dee[0], JSON.stringify(at));
+    } },
+    { with: { text: " " }, do: async (page) => { await page.getByText("Write one name").waitFor(); } },
+  ],
+  "mind-map": [{ do: async (page, help) => { await page.getByLabel("Your thoughts", { exact: true }).fill("Trip\n\tTrain\n\t\tNight train\n\tBoat"); says((await pdfWords(page, help)).pages[0], "Trip", "Train", "Night train", "Boat"); const svg = await help.save(page.getByRole("button", { name: "SVG" })); assert.match(svg.name, /Mind map Trip\.svg/); assert.match(svg.bytes.toString("utf8"), /^<svg[\s\S]*Night train[\s\S]*<\/svg>$/); } }],
+  "gantt-chart": [
+    { do: async (page) => {
+      // worked out on a calendar: 2 January 2026 is a Friday, so three weekdays end on Tuesday the 6th
+      const { tasks } = planOf("Part one\nA ; 2026-01-02 ; 3 ; 50\nB ; after A ; 5\nC ; after A, B ; 0\nD ; 31.12.2025 ; 2026-01-01", true), d = (t) => new Date(t).toISOString().slice(0, 10);
+      assert.deepEqual(tasks.map((t) => [t.name, d(t.start), d(t.end)]), [["A", "2026-01-02", "2026-01-06"], ["B", "2026-01-07", "2026-01-13"], ["C", "2026-01-14", "2026-01-14"], ["D", "2025-12-31", "2026-01-01"]]);
+      assert.equal(d(planOf("A ; 2028-02-28 ; 3", false).tasks[0].end), "2028-03-01");
+      await page.getByLabel("Tasks", { exact: true }).fill("A ; 2026-01-02 ; 3\nB ; after X ; 2"); await page.getByText('no task above it has this name').waitFor();
+      await page.getByLabel("Tasks", { exact: true }).fill("A ; 01/02/2026 ; 3"); await page.getByText("Write a date like 2026-01-31").waitFor();
+    } },
+    { with: { title: "Plan X", text: "A ; 2026-01-02 ; 3" }, do: async (page, help) => says((await pdfWords(page, help)).pages[0], "Plan X", "2 Jan to 6 Jan 2026", "January 2026", "2 Jan - 6 Jan") },
+  ],
+  "task-board": [
+    { do: async (page, help) => {
+      const cards = (col) => page.locator(`[data-col=${col}] .bz-card-text`).evaluateAll((l) => l.map((e) => e.value));
+      await page.getByLabel("New card in To do").fill("Buy glue"); await page.keyboard.press("Enter");
+      assert.equal((await cards("todo")).at(-1), "Buy glue");
+      // with the mouse to the top of the last column
+      const from = await page.locator("[data-col=todo] .bz-card").last().locator(".bz-grip").boundingBox(), to = await page.locator("[data-col=done] .bz-card").first().boundingBox();
+      await page.mouse.move(from.x + 10, from.y + 20); await page.mouse.down(); await page.mouse.move(from.x + 40, from.y + 10, { steps: 3 }); await page.mouse.move(to.x + 30, to.y + 6, { steps: 8 }); await page.waitForTimeout(80); await page.mouse.up();
+      assert.deepEqual(await cards("done"), ["Buy glue", "Invoice for the kitchen"]);
+      // and with the keyboard one column back, then up
+      await page.getByRole("button", { name: /^Move: Buy glue/ }).focus(); await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(60); await page.keyboard.press("ArrowUp"); await page.waitForTimeout(60);
+      assert.deepEqual(await cards("wait"), ["Buy glue", "Permit for the sign"]);
+      says((await pdfWords(page, help)).pages[0], "Task board", "In progress", "Buy glue");
+      const text = await help.save(page.getByRole("button", { name: "Text" })); assert.match(text.bytes.toString("utf8"), /## Waiting\n- \[ \] Buy glue/);
+      await page.waitForTimeout(1200); await page.reload(); await page.getByRole("button", { name: /^Move: Buy glue/ }).waitFor();
+    } },
+  ],
+  "priority-board": [{ phone: true, do: async (page, help) => {
+    // with a finger on the grip
+    const grip = page.getByRole("button", { name: /^Move: Leak/ }), a = await grip.boundingBox(), b = await page.locator("[data-col=b] header").boundingBox(), cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    await touch("touchStart", a.x + 12, a.y + 20); for (let i = 1; i <= 8; i++) await touch("touchMove", a.x + 12 + i * 4, a.y + 20 + ((b.y - a.y) * i) / 8); await page.waitForTimeout(80); await touch("touchEnd");
+    assert.equal(await page.locator("[data-col=b] .bz-card-text").evaluateAll((l) => l.map((e) => e.value).includes("Leak in the workshop roof")), true);
+    await page.getByLabel("Done: Plan the summer course").click(); says((await pdfWords(page, help)).pages[0], "Do it now", "Leak in the workshop roof");
+  } }],
+  "decision-matrix": [{ do: async (page, help) => {
+    // by hand: (8 x 9 + 9 x 3 + 5 x 7 + 6 x 5) / 280 = 58.6, (48 + 81 + 20 + 24) / 280 = 61.8, (16 + 63 + 45 + 60) / 280 = 65.7
+    const d = decide(["A", "B", "C"], [{ weight: 8 }, { weight: 9 }, { weight: 5 }, { name: "City", weight: 6 }], [[9, 6, 2], [3, 9, 7], [7, 4, 9], [5, 4, 10]]);
+    assert.deepEqual(d.points.map((x) => x.toFixed(1)), ["58.6", "61.8", "65.7"]); assert.deepEqual(d.turns.at(-1), ["City", "B"]);
+    await page.getByText("65.7 of 100").waitFor(); await page.getByRole("button", { name: "Remove Costs to run" }).click(); await page.getByText("60.4 of 100").waitFor(); // C: 139 / 230
+    says((await pdfWords(page, help)).pages[0], "Which van do we buy?", "Electric, new", "60.4");
+  } }],
+  "time-sheet": [{ do: async (page, help) => {
+    const row = (from, to, pause = "") => ({ from, to, pause }), min = (...r) => hoursOf(r).total;
+    assert.equal(min(row("9:00", "17:30", "45")), 465); assert.equal(min(row("22:00", "6:15", "30")), 465); assert.equal(min(row("0:00", "24:00")), 1440);
+    assert.equal(hoursOf([row("9:00", "10:07")], { rate: "19.99" }).pay, 22.32); // 67 / 60 x 19.99 = 22.3222
+    assert.equal(hoursOf([row("9:00", "10:08")], { step: 15 }).total, 75); assert.equal(timeOf("5pm"), 1020); assert.equal(timeOf("12am"), 0); assert.equal(timeOf("25:00"), null); assert.equal(timeOf("9:75"), null);
+    await fill(page, { "From, line 1": "8.00", "To, line 1": "16:00", "Break in minutes, line 1": "30", "Pay for an hour": "20" }); // 7.5 + 8 + 7 + 8 + 5.5 = 36 hours
+    says((await pdfWords(page, help)).pages[0], "Time sheet", "36:00 (36.00 hours)", "720.00", "Cut and glue");
+    await fill(page, { "To, line 2": "late" }); await page.getByText("Line 2: write times like").waitFor();
+  } }],
+  "meeting-cost": [
+    { with: { people: 10, by: "hour", hour: "36", plan: 60, often: 10 }, do: async (page) => {
+      await page.getByText("3,600.00").waitFor(); // 10 people x 36 x 1 hour x 10 times
+      await page.getByRole("button", { name: "Start" }).click(); await page.waitForTimeout(2300); await page.getByRole("button", { name: "Pause" }).click();
+      const n = Number(await page.locator(".bz-meter-sum").innerText()); assert.ok(n >= 0.2 && n <= 0.4, `${n} after about 2.3 seconds at 0.10 each`);
+      await page.waitForTimeout(500); assert.equal(Number(await page.locator(".bz-meter-sum").innerText()), n, "stands still while it is paused");
+    } },
+    { with: { pay: "a lot" }, do: async (page) => { await page.getByText("Write the average pay").waitFor(); } },
+  ],
   "margin-and-markup": [
     { with: { know: "price", cost: "80", price: "100" }, want: (r) => has(r, "Margin", "20%") && has(r, "Markup", "25%") && r.big.value === "20%" },
     { with: { know: "margin", cost: "60", margin: "40" }, want: "100.00" }, // 60 / 0.6
