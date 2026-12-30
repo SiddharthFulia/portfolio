@@ -83,6 +83,12 @@
 .tx-rules th, .tx-rules td { padding: 0.65rem 0.9rem; text-align: left; vertical-align: top; } .tx-rules thead th { font-weight: 700; overflow-wrap: anywhere; min-width: 8.5rem; background: rgb(var(--ink-1-c) / 0.05); } .tx-rules thead th:first-child { min-width: 7rem; }
 .tx-rules tbody tr + tr > * { border-top: 1px solid var(--line); } .tx-rules tbody th { font-weight: 600; } .tx-rules td { color: var(--text-2); } .tx-rules td svg { display: inline; margin-right: 0.45rem; vertical-align: -0.2em; color: var(--rose); } .tx-rules td[data-ok] svg { color: var(--cat-game); }
 
+.tx-funnel { display: grid; justify-items: center; gap: 0.3rem; }
+.tx-funnel li { display: grid; justify-items: center; gap: 0.3rem; width: 100%; --c: var(--cat-eng); } .tx-funnel li:nth-child(2) { --c: var(--cat-ai); } .tx-funnel li:nth-child(3) { --c: var(--cat-game); } .tx-funnel li:nth-child(4) { --c: var(--fuchsia); }
+.tx-funnel div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 0.6rem; width: calc(100% - var(--i) * 13%); min-width: 11rem; padding: 0.75rem 1.6rem; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, transparent), color-mix(in srgb, var(--c) 17%, transparent)); clip-path: polygon(0 0, 100% 0, calc(100% - 1.1rem) 100%, 1.1rem 100%); }
+.tx-funnel li:nth-child(4) div { clip-path: none; border-radius: 14px; }
+.tx-funnel b { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; } .tx-funnel div span { color: var(--text-1); } .tx-funnel small { font-size: 0.875rem; color: var(--text-2); }
+.tx-share { border: 1px solid var(--line-strong); border-radius: 99px; padding: 0.15rem 0.8rem; font-size: 0.875rem; font-weight: 600; margin-top: 0.35rem; }
 .tx-line { display: flex; gap: 3px; height: 14px; } .tx-line i { flex-basis: 0; min-width: 3px; border-radius: 4px; background: var(--c); }
 .tx-chapters li { display: grid; grid-template-columns: 10px auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-height: 44px; border-bottom: 1px solid var(--line); } .tx-chapters li:last-child { border: 0; }
 .tx-chapters i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); } .tx-chapters b { font-variant-numeric: tabular-nums; } .tx-chapters span { overflow-wrap: anywhere; } .tx-chapters small { font-size: 0.875rem; color: var(--text-2); }

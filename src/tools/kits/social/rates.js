@@ -1,6 +1,7 @@
 // What a post achieved, and what an advert costs.
 import { num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
+import { Funnel, h } from "./view.js";
 
 const show = (n, d = 2) => n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 }), pct = (n) => `${show(n, n < 1 ? 3 : 2)}%`;
 const count = (v, what, empty = 0) => { if (!String(v).trim()) return empty; const n = num(v); if (!(n >= 0)) problem(`Write ${what} as a number, 0 or more.`); return n; };
@@ -43,18 +44,25 @@ export const adCost = {
   compute(v) {
     const sign = v.sign.trim(), cash = (n) => { const s = n.toLocaleString(/^(₹|rs\.?|inr)$/i.test(sign) ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 0.1 && n > 0 ? 4 : 2 }); return !sign ? s : /^\p{L}{2,}$/u.test(sign) ? `${s} ${sign}` : `${sign}${s}`; };
     const line = (label, value, hint) => [label, value, hint];
+    // shown, clicked, bought: what is left after each step, and what each costs
+    const funnel = (money, seen, clicks, buys, back) => h(Funnel, { steps: [
+      [show(seen, 0), "times shown", `${cash((money / seen) * 1000)} for 1,000`],
+      [show(clicks, clicks < 10 ? 1 : 0), clicks === 1 ? "click" : "clicks", clicks ? `${cash(money / clicks)} each` : "", `${pct((100 * clicks) / seen)} click`],
+      [show(buys, buys < 10 ? 1 : 0), "sales or sign-ups", buys ? `${cash(money / buys)} each` : "", clicks ? `${pct((100 * buys) / clicks)} buy` : ""],
+      ...(back >= 0 && money > 0 ? [[cash(back), "brought in", back < money ? `${cash(money - back)} less than spent` : `${cash(back - money)} more than spent`]] : []),
+    ] });
     if (v.way === "plan") {
       const b = count(v.budget, "the budget"), cpm = count(v.cpm, "the price for 1,000 views"), ctr = count(v.ctr, "the clicks"), rate = count(v.rate, "the sales");
       if (!(b > 0)) problem("Write the budget first."); if (!(cpm > 0)) problem("Write what 1,000 views cost. The advert manager of the network shows an estimate.");
       if (ctr > 100 || rate > 100) problem("Out of 100 there can't be more than 100.");
       const seen = (b / cpm) * 1000, clicks = (seen * ctr) / 100, buys = (clicks * rate) / 100;
-      return { big: { label: "Sales or sign-ups to expect", value: show(buys, buys < 10 ? 1 : 0), note: `for ${cash(b)}, if the numbers hold` }, chart: { kind: "bars", data: [["Views", Math.round(seen)], ["Clicks", Math.round(clicks)], ["Sales", Math.round(buys * 10) / 10]] }, rows: [line("One click costs", clicks ? cash(b / clicks) : "no clicks", "CPC"), line("One sale costs", buys ? cash(b / buys) : "no sales", "CPA"), line("For one sale it is shown", buys ? show(seen / buys, 0) : "no sales", "times")], note: "An estimate from your own numbers. Try it with worse ones as well before you spend anything." };
+      return { big: { label: "Sales or sign-ups to expect", value: show(buys, buys < 10 ? 1 : 0), note: `for ${cash(b)}, if the numbers hold` }, picture: funnel(b, seen, clicks, buys), rows: [line("One click costs", clicks ? cash(b / clicks) : "no clicks", "CPC"), line("One sale costs", buys ? cash(b / buys) : "no sales", "CPA"), line("For one sale it is shown", buys ? show(seen / buys, 0) : "no sales", "times")], note: "An estimate from your own numbers. Try it with worse ones as well before you spend anything." };
     }
     const m = count(v.money, "the money spent"), seen = count(v.seen, "how often it was shown"), clicks = count(v.clicks, "the clicks"), buys = count(v.buys, "the sales"), back = count(v.back, "the money it brought in", NaN);
     if (!seen) problem("Write how often the advert was shown.");
     if (clicks > seen) problem("There are more clicks than views. One of the two numbers is wrong.");
     const rows = [line("One click costs", clicks ? cash(m / clicks) : "no clicks", "CPC"), line("Of 100 viewers clicked", pct((100 * clicks) / seen), "click rate, CTR"), line("One sale costs", buys ? cash(m / buys) : "no sales", "CPA"), line("Of 100 clicks became a sale", clicks ? pct((100 * buys) / clicks) : "no clicks", "conversion rate")];
     if (back >= 0 && m > 0) rows.push(line("Each 1 spent brought", show(back / m), "return on ad spend, ROAS"), line("Left after the advert", back < m ? `-${cash(m - back)}` : cash(back - m), "before the cost of the goods"));
-    return { big: { label: "1,000 views cost", value: cash((m / seen) * 1000), note: "CPM, the price for a thousand views" }, rows, note: buys > clicks ? "There are more sales than clicks. Some people came back later, or a number is wrong." : null };
+    return { big: { label: "1,000 views cost", value: cash((m / seen) * 1000), note: "CPM, the price for a thousand views" }, picture: funnel(m, seen, clicks, buys, back), rows, note: buys > clicks ? "There are more sales than clicks. Some people came back later, or a number is wrong." : null };
   },
 };

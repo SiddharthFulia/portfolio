@@ -93,6 +93,16 @@ export const Timeline = ({ list, end }) => (
   </div>
 );
 
+/** How many are left after each step. The steps get narrower to be read, not to measure them. */
+export const Funnel = ({ steps }) => (
+  <figure className="tx-stack">
+    <ol className="tx-funnel">{steps.map(([n, what, cost, share], i) => (
+      <li key={what} style={{ "--i": i }}>{share && <span className="tx-share">{share}</span>}<div><b>{n}</b><span>{what}</span></div><small>{cost}</small></li>
+    ))}</ol>
+    <figcaption className="tl-hint">The widths show the order, not the amounts.</figcaption>
+  </figure>
+);
+
 export function Winners({ win, rest = [], waiting, turn }) {
   if (!win) return <div className="tx-winners" data-waiting><Gift size={34} strokeWidth={1.6} aria-hidden /><p>{many(waiting)} {waiting === 1 ? "entry is" : "entries are"} in the drum</p></div>;
   return (

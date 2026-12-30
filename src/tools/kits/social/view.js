@@ -17,4 +17,5 @@ export const Rules = make("Rules");
 export const Shares = make("Shares");
 export const Timeline = make("Timeline");
 export const Winners = make("Winners");
+export const Funnel = make("Funnel");
 export { h };

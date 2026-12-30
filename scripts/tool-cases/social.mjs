@@ -133,6 +133,7 @@ export default {
     { in: "summer night, old town", with: { case: "each", line: true }, want: "#SummerNight\n#OldTown" },
     { in: "b, a, c", with: { sort: true, most: "2" }, want: "#a #b" },
     { in: "#a #b", with: { most: "none" }, error: /whole number/ },
+    { in: "#२०२७ #हिन्दी #a #b #c #d #e", want: (r) => /#२०२७ can't be/.test(r.note) && /may have five/.test(r.note) },
   ],
   "bio-maker": [
     { in: "Ada\nBread\nBoats", with: { front: "\u2192 " }, want: "\u2192 Bread\n\u2192 Boats" },
@@ -160,6 +161,8 @@ export default {
     { in: "Ada", want: (r) => { const t = r.picture.props, at = (n) => t.table[0][t.nets.indexOf(n)]; return at("X") === "too short, 5 at least" && at("Discord") === "no capitals" && at("GitHub") === null } },
     { in: "ada bakes bread", want: (r) => r.chips.some(([c]) => c === "adabakesbread") && r.chips.every(([c]) => /^[a-z][a-z0-9]{4,14}$/.test(c)) },
     { in: "\n", error: /name first/ },
+    { in: "राम कुमार", want: (r) => r.chips.some(([c]) => c === "ramkumar") },
+    { in: "你好", want: (r) => !r.chips.length && !/above/.test(r.note) },
   ],
   "link-in-bio": [
     { do: async (page, help) => {
@@ -180,6 +183,7 @@ export default {
     { with: { app: "sms", phone: "0044 20 7946 0958", text: "Hi" }, want: (r) => r.picture.props.link === "sms:+442079460958?&body=Hi" },
     { with: { phone: "0151 23456789" }, error: /code of its country/ },
     { with: { app: "tg", user: "@ab" }, error: /5 to 32/ },
+    { with: { phone: "98765 43210" }, want: (r) => /for \+9876543210/.test(r.note) }, { with: { phone: "+91 98765 43210" }, want: (r) => r.text.includes("wa.me/919876543210") && !r.note },
   ],
   "share-links": [
     { with: { url: "example.com/a?b=1&c=2", text: "Tea & cake", nets: "X, email" }, want: (r) => { const l = r.picture.props.list; return l.length === 8 && of(l, "Facebook") === "https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1%26c%3D2" && of(l, "Telegram").endsWith("&text=Tea%20%26%20cake") && !r.text.includes("mailto") } },
