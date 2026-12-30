@@ -1,5 +1,6 @@
 // Shadows: of boxes, smooth ones from a light, of words, and soft raised shapes.
 import { Pause, Play, Sun } from "lucide-react";
+import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import { readColor, safe, toHsl, fromHsl, toOklch, oklch, hex, write } from "./color.js";
 import { Handle, between, round } from "./drag";
@@ -165,8 +166,8 @@ export const neumorphic = studio({
     const c = readColor(s.color) ?? readColor("#e0e5ec"), Icon = s.on ? Pause : Play;
     return (
       <div className="ds-ease" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: hex(c) }}>
-        <button type="button" data-out aria-pressed={s.on} aria-label={s.on ? "Pause" : "Play"} onClick={() => set({ on: !s.on })} style={{ display: "grid", placeItems: "center", color: toOklch(c)[0] > 0.6 ? "rgb(20 20 40 / 0.62)" : "rgb(255 255 255 / 0.75)", transition: "box-shadow 0.25s, background 0.25s", ...styled(neumorphCss({ ...s, shape: s.on ? "pressed" : s.shape })) }}><Icon size={s.size * 0.26} aria-hidden /></button>
-        {["nw", "ne", "sw", "se"].map((k) => <button key={k} type="button" aria-pressed={s.light === k} aria-label={`Light from the ${{ nw: "top left", ne: "top right", sw: "bottom left", se: "bottom right" }[k]}`} className="ds-corner" data-at={k} onClick={() => set({ light: k })}><Sun size={20} aria-hidden /></button>)}
+        <Button variant="bare" data-out aria-pressed={s.on} aria-label={s.on ? "Pause" : "Play"} onClick={() => set({ on: !s.on })} style={{ display: "grid", placeItems: "center", color: toOklch(c)[0] > 0.6 ? "rgb(20 20 40 / 0.62)" : "rgb(255 255 255 / 0.75)", transition: "box-shadow 0.25s, background 0.25s", ...styled(neumorphCss({ ...s, shape: s.on ? "pressed" : s.shape })) }}><Icon size={s.size * 0.26} aria-hidden /></Button>
+        {["nw", "ne", "sw", "se"].map((k) => <Button variant="bare" key={k} aria-pressed={s.light === k} aria-label={`Light from the ${{ nw: "top left", ne: "top right", sw: "bottom left", se: "bottom right" }[k]}`} className="ds-corner" data-at={k} onClick={() => set({ light: k })}><Sun size={20} aria-hidden /></Button>)}
       </div>
     );
   },

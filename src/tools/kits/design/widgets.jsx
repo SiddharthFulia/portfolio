@@ -101,7 +101,7 @@ export const cssButton = studio({
       <div className="ds-btns" style={{ background: safe(s.back), color: inkOn(read(s.back)) }}>
         <style>{seen(buttonCss(s))}</style>
         {/* A plain button on purpose: only the CSS under it paints it. */}
-        <div data-out><button type="button" className="ds-btn">{word}</button></div>
+        <div data-out><Button variant="bare" className="ds-btn">{word}</Button></div>
         <ul>{[["", "At rest"], ["hover", "Under the mouse"], ["focus", "From the keyboard"], ["press", "Pressed"], ["off", "Switched off"]].map(([k, name]) => <li key={name}><span aria-hidden className="ds-btn" data-see={k} style={k === "off" ? { opacity: 0.45, filter: "grayscale(0.6)" } : undefined}>{word}</span><small>{name}</small></li>)}</ul>
       </div>
     );
