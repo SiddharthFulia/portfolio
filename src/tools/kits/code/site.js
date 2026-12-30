@@ -143,7 +143,7 @@ export const sitemapMaker = {
       if (!rows.length) problem("There is no <loc> in this sitemap.");
       return { text: rows.map((r) => r[0]).join("\n"), label: /<sitemapindex/i.test(text) ? "The sitemaps in it" : "The addresses in it", file: "addresses.txt", mono: true, stats: [["Addresses", count(rows.length)], ["With a date", count(rows.filter((r) => r[1]).length)]] };
     }
-    const seen = new Set(), out = [], hosts = new Set();
+    const seen = new Set(), out = [], hosts = new Set(), bare = [], own = site.trim().replace(/^https?:\/\//i, "").split("/")[0].toLowerCase();
     let twice = 0;
     lines(text).forEach((raw, i) => {
       const l = raw.trim();
@@ -152,6 +152,9 @@ export const sitemapMaker = {
       if (!m) problem(`Line ${i + 1} is not one address, with a date like 2026-12-30 after it if you like. A space in an address is written %20.`);
       let u;
       try { u = new URL(m[1], /^https?:\/\//i.test(site.trim()) ? site.trim() : `https://${site.trim()}`); } catch { problem(`${quoted(m[1])} in line ${i + 1} is no address.`); }
+      // www.example.com/teas without https is meant as an address, not as a page of that name
+      const host = /^((?:www\.)[\w-]+(?:\.[\w-]+)+|[\w-]+(?:\.[\w-]+)+)(?::\d+)?(?=\/|$)/.exec(m[1])?.[1].toLowerCase();
+      if (host && (host.startsWith("www.") || host === own || host.endsWith(`.${own.replace(/^www\./, "")}`) || host === own.replace(/^www\./, ""))) { u = new URL(`https://${m[1]}`); bare.push(i + 1); }
       if (!/^https?:$/.test(u.protocol)) problem(`Line ${i + 1}: a sitemap only takes http and https.`);
       u.hash = "";
       if (seen.has(u.href)) { twice += 1; return; }
@@ -161,7 +164,7 @@ export const sitemapMaker = {
     });
     if (!out.length) problem("Write the addresses of your pages, one in a line.");
     if (out.length > 50000) problem(`A sitemap takes at most 50,000 addresses. You have ${count(out.length)}, so make several and list them in an index.`);
-    return { text: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${out.map(([u, d]) => `  <url>\n    <loc>${xml(u)}</loc>${d ? `\n    <lastmod>${d}</lastmod>` : ""}\n  </url>`).join("\n")}\n</urlset>\n`, label: "sitemap.xml", file: "sitemap.xml", type: "application/xml", lang: "xml", stats: [["Pages", count(out.length)], ...(twice ? [["Left out, there twice", count(twice)]] : [])], note: hosts.size > 1 ? `These are ${hosts.size} different hosts. A sitemap should only list pages of its own site.` : "Priority and change frequency are left out: Google does not read them. Only give a date when the page really changed." };
+    return { text: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${out.map(([u, d]) => `  <url>\n    <loc>${xml(u)}</loc>${d ? `\n    <lastmod>${d}</lastmod>` : ""}\n  </url>`).join("\n")}\n</urlset>\n`, label: "sitemap.xml", file: "sitemap.xml", type: "application/xml", lang: "xml", stats: [["Pages", count(out.length)], ...(twice ? [["Left out, there twice", count(twice)]] : [])], note: [hosts.size > 1 && `These are ${hosts.size} different hosts. A sitemap should only list pages of its own site.`, bare.length > 0 && `${bare.length === 1 ? `Line ${bare[0]} had no https:// in front, so it was added.` : `${count(bare.length)} lines had no https:// in front, so it was added.`}`].filter(Boolean).join(" ") || "Priority and change frequency are left out: Google does not read them. Only give a date when the page really changed." };
   },
 };
 

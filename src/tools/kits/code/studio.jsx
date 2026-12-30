@@ -1,12 +1,12 @@
 // A small page to write and see at once, and code as a picture.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Play } from "lucide-react";
+import { CircleStop, Play } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { CopyButton, SaveButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import { paintLines } from "../../parts/paint";
 import { canvas, toBlob } from "../../parts/pictures";
-import { START, frameOf, pageOf } from "./playground.js";
+import { START, frameOf, hasScript, pageOf } from "./playground.js";
 import "./code.css";
 
 const PARTS = [["html", "HTML"], ["css", "CSS"], ["js", "JavaScript"]];
@@ -16,29 +16,44 @@ const indent = (e, set) => { // Tab writes two spaces while Escape was not press
   e.preventDefault(); const t = e.currentTarget, at = t.selectionStart; t.setRangeText("  ", at, t.selectionEnd, "end"); set(t.value);
 };
 
+const GONE = {
+  loop: (line) => ["A loop did not come to an end", `The one in line ${line} ran for three seconds without a pause, so the page was stopped.`],
+  stuck: () => ["The page did not answer any more", "A script kept it busy for more than five seconds, so it was stopped."],
+  left: () => ["The page left for another address", "Pages stay at their place here, so it was taken away. That address may have been asked once."],
+  stopped: () => ["Stopped", "Run starts it again from the beginning."],
+};
 function Playground({ work }) {
-  const { part, net, ...text } = work.state, sample = text.js === START.js;
-  // The script runs only when it is the sample or somebody asked for it: a loop
+  const { part, net, ...text } = work.state, script = text.js + (hasScript(text.html) ? text.html : ""), sample = script === START.js;
+  // Scripts run only when they are the sample or somebody asked for them: a loop
   // without an end must not come back with every letter or with a reload.
-  const [ran, setRan] = useState(null), [turn, setTurn] = useState(0), [log, setLog] = useState([]), [doc, setDoc] = useState(""), frame = useRef(null);
-  const asked = ran === text.js, run = sample || asked;
-  useEffect(() => { const t = setTimeout(() => { setLog([]); setDoc(frameOf(text, { run, net })); }, doc ? 500 : 0); return () => clearTimeout(t); }, [text.html, text.css, text.js, run, net, turn]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const hear = (e) => { if (!frame.current || e.source !== frame.current.contentWindow || typeof e.data?.playground !== "string") return; setLog((l) => [...l, [e.data.playground, String(e.data.text)]].slice(-100)); }; window.addEventListener("message", hear); return () => window.removeEventListener("message", hear); }, []);
-  const start = () => { setRan(text.js); setTurn((n) => n + 1); };
+  const [ran, setRan] = useState(null), [turn, setTurn] = useState(0), [log, setLog] = useState([]), [doc, setDoc] = useState(null), [gone, setGone] = useState(null), frame = useRef(null), beat = useRef(0), loads = useRef(0), no = useRef(0);
+  const run = sample || ran === script, waits = !run && !!script.trim();
+  const end = (why, line) => { setGone(GONE[why](line)); setRan(null); }, edit = (v) => { work.set(v); if (!("part" in v)) { setGone(null); setLog([]); } };
+  useEffect(() => { const t = setTimeout(() => { loads.current = 0; beat.current = Date.now(); no.current += 1; setDoc({ n: no.current, run, text: frameOf(text, { run, net, no: no.current }) }); }, doc ? 500 : 0); return () => clearTimeout(t); }, [text.html, text.css, text.js, run, net, turn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const hear = (e) => { const { playground: kind, text: said } = e.data ?? {}; if (!frame.current || typeof kind !== "string") return;
+      // The goodbye of a page has no sender any more in Chrome, so it carries its number
+      if (kind === "left" ? (e.source !== null && e.source !== frame.current.contentWindow) || said !== String(no.current) : e.source !== frame.current.contentWindow) return; beat.current = Date.now(); if (kind === "left" || kind === "loop") end(kind, /^\d+( of the HTML)?$/.test(said) ? said : "?"); else if (kind !== "beat") setLog((l) => [...l, [kind, String(said)]].slice(-300)); };
+    window.addEventListener("message", hear); return () => window.removeEventListener("message", hear);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!doc?.run || gone) return undefined; let missed = 0; const t = setInterval(() => { missed = document.hidden || Date.now() - beat.current < 4000 ? 0 : missed + 1; if (missed > 1) end("stuck"); }, 1000); return () => clearInterval(t); }, [doc, gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A second page in the frame: the first one no longer answers then
+  const moved = () => { loads.current += 1; if (loads.current < 2) return; if (!doc.run) { end("left"); return; } const at = Date.now(), from = frame.current; setTimeout(() => { if (frame.current === from && beat.current < at) end("left"); }, 900); };
+  const start = () => { setGone(null); setLog([]); setRan(script); setTurn((n) => n + 1); };
   return (
     <div className="tl-bench cd-play">
       <div className="tl-panel">
         <Fields fields={[{ id: "part", label: "Write", type: "choice", options: PARTS }]} values={work.state} onChange={(v) => work.set(v)} />
-        <textarea key={part} className="tl-input tl-area cd-editor" aria-label={PARTS.find((p) => p[0] === part)[1]} value={text[part]} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={(e) => work.set({ [part]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); start(); return; } indent(e, (v) => work.set({ [part]: v })); }} />
-        <div className="tl-actions mt-4"><Button variant="primary" icon={<Play size={16} aria-hidden />} onClick={start}>Run</Button><SaveButton blob={() => new Blob([pageOf(text)], { type: "text/html" })} name="page.html" label="Save as a page" variant="secondary" /><CopyButton text={() => pageOf(text)} label="Copy all" variant="ghost" /></div>
+        <textarea key={part} className="tl-input tl-area cd-editor" aria-label={PARTS.find((p) => p[0] === part)[1]} value={text[part]} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={(e) => edit({ [part]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); start(); return; } indent(e, (v) => edit({ [part]: v })); }} />
+        <div className="tl-actions mt-4"><Button variant="primary" icon={<Play size={16} aria-hidden />} onClick={start}>Run</Button>{run && !gone && <Button variant="secondary" icon={<CircleStop size={16} aria-hidden />} onClick={() => end("stopped")}>Stop</Button>}<SaveButton blob={() => new Blob([pageOf(text)], { type: "text/html" })} name="page.html" label="Save as a page" variant="secondary" /><CopyButton text={() => pageOf(text)} label="Copy all" variant="ghost" /></div>
         <p className="tl-hint mt-3">HTML and CSS show at once. A script you changed starts with Run or Ctrl+Enter.</p>
-        <Fields className="mt-4" fields={[{ id: "net", label: "Let it load from the internet", type: "switch", hint: "For pictures, fonts and scripts from other addresses. Those servers then see your visit." }]} values={work.state} onChange={(v) => work.set(v)} />
+        <Fields className="mt-4" fields={[{ id: "net", label: "Let it load from the internet", type: "switch", hint: "For pictures, fonts and scripts from other addresses. Those servers then see your visit." }]} values={work.state} onChange={edit} />
       </div>
-      <div className="tl-panel">
+      <div className="tl-panel cd-stage">
         <h2 className="tl-label mb-3">Your page</h2>
-        {doc && <iframe key={turn} ref={frame} className="cd-frame" title="Your page" sandbox="allow-scripts" srcDoc={doc} />}
+        {gone ? <div className="cd-frame cd-gone" role="status"><b>{gone[0]}</b><span>{gone[1]}</span></div> : doc && <iframe key={doc.n} ref={frame} className="cd-frame" title="Your page" sandbox={doc.run ? "allow-scripts allow-forms" : ""} srcDoc={doc.text} onLoad={moved} />}
         <h2 className="tl-label mt-5 mb-2">Console</h2>
-        <ul className="cd-console" tabIndex={0} aria-label="Console" aria-live="polite">{log.length ? log.map(([kind, t], i) => <li key={i} data-kind={kind}>{t}</li>) : <li className="tl-hint">{run ? "Nothing said yet." : "The script waits for Run."}</li>}</ul>
+        <ul className="cd-console" tabIndex={0} aria-label="Console" aria-live="polite">{log.map(([kind, t], i) => <li key={i} data-kind={kind}>{t}</li>)}{(waits || !log.length) && !gone && <li className="tl-hint">{waits ? "The script waits for Run." : "Nothing said yet."}</li>}</ul>
       </div>
     </div>
   );

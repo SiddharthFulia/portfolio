@@ -548,6 +548,7 @@ export default {
     { in: "https://example.com/a?x=1&y=2 2026-11-02", want: '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://example.com/a?x=1&amp;y=2</loc>\n    <lastmod>2026-11-02</lastmod>\n  </url>\n</urlset>\n' },
     { in: "/ü\n/%C3%BC\n/b", want: (r) => r.stats[0][1] === "2" && r.stats[1][1] === "1" && r.text.includes("<loc>https://example.com/%C3%BC</loc>") },
     { in: "<urlset><url><loc>https://a.example/?a=1&amp;b=2</loc></url><url><loc> https://a.example/b </loc></url></urlset>", want: "https://a.example/?a=1&b=2\nhttps://a.example/b" },
+    { in: "www.example.com/teas\nexample.com\nshop.html", want: (r) => has("<loc>https://www.example.com/teas<", "<loc>https://example.com/<", "<loc>https://example.com/shop.html<")(r) && /https:\/\/ in front/.test(r.note) },
     { in: "https://a.example/x,2026-11-02\nhttps://a.example/y 2026-11-03T10:00:00+01:00", want: has("<loc>https://a.example/x</loc>\n    <lastmod>2026-11-02<", "<loc>https://a.example/y</loc>\n    <lastmod>2026-11-03<") },
     { in: "/a 2026-02-30", error: /no day of the calendar/ },
     { in: "my page", error: /written %20/ },
@@ -865,16 +866,36 @@ export default {
   "keyboard-codes": [{ do: async (page, { assert }) => {
     const box = page.getByLabel("Press keys here"); await box.press("Control+k"); const all = await page.locator("main").innerText();
     assert.match(all, /KeyK/); assert.match(all, /75/); await page.getByText('event.ctrlKey && event.key === "k"').waitFor(); assert.equal(await page.getByRole("dialog").count(), 0); await box.press("Space"); assert.match(await page.locator(".cd-keyboard").innerText(), /Space/); await box.press("ArrowLeft"); assert.match(await page.locator("main").innerText(), /37/);
+    // the drawn keys say what the real ones say: every key pressed here, in the layout of Playwright
+    const { ALL, keyOf, modifierOf } = await import("../../src/tools/kits/code/keys.js"), key = (name) => page.locator(".cd-board").getByRole("button", { name, exact: true }).first();
+    await page.evaluate(() => { window.__seen = []; window.addEventListener("keydown", (e) => window.__seen.push([e.key, e.code, e.keyCode, e.location]), true); });
+    for (const [code] of ALL) { await box.focus(); await page.keyboard.press(code); } await box.focus(); await page.keyboard.down("ShiftLeft"); for (const [code] of ALL) if (!modifierOf(code) && !/^F\d|Tab|Escape/.test(code)) await page.keyboard.press(code); await page.keyboard.up("ShiftLeft");
+    const seen = await page.evaluate(() => window.__seen), mine = [...ALL.map(([c]) => keyOf(c)), keyOf("ShiftLeft", ["shiftKey"]), ...ALL.filter(([c]) => !modifierOf(c) && !/^F\d|Tab|Escape/.test(c)).map(([c]) => keyOf(c, ["shiftKey"]))].map((k) => [k.key, k.code, k.which, k.place]);
+    assert.deepEqual(seen, mine); await page.getByText(`${ALL.length} of ${ALL.length} keys tried.`).waitFor();
+    await key("Ctrl").click(); await key("S").click(); await page.getByText('event.ctrlKey && event.key === "s"').waitFor(); await key("Shift").click(); await key("7").click(); assert.match(await page.locator(".cd-keyboard label").innerText(), /&/);
   } }],
-  "html-playground": [{ expect: /tea is not defined|example\.com|Content Security Policy/, do: async (page, { assert }) => {
+  "html-playground": [{ expect: /tea is not defined|A loop without an end|example\.com|Content Security Policy/, do: async (page, { assert }) => {
     const { pageOf, frameOf } = await import("../../src/tools/kits/code/playground.js");
     assert.match(pageOf({ html: "<p>x</p>", css: "", js: "a('</script>')" }), /a\('<\\\/script>'\)/); assert.match(frameOf({ html: "", css: "", js: "" }), /default-src 'none'/); assert.ok(!frameOf({ html: "", css: "", js: "" }, { net: true }).includes("default-src"));
-    const box = page.locator("iframe.cd-frame"), inside = page.frameLocator("iframe.cd-frame"); assert.equal(await box.getAttribute("sandbox"), "allow-scripts");
+    const box = page.locator("iframe.cd-frame"), inside = page.frameLocator("iframe.cd-frame"); assert.equal(await box.getAttribute("sandbox"), "allow-scripts allow-forms");
     await inside.getByRole("button", { name: "Start" }).click(); await page.getByText("Started with 180 seconds").waitFor();
     await page.getByRole("radio", { name: "JavaScript" }).click(); const code = page.getByLabel("JavaScript", { exact: true }).last();
     await code.fill("console.log({ a: [1, 'b'] });\ntry { parent.document.title; } catch (e) { console.warn('shut', e.name); }\nfetch('https://example.com').catch(() => console.warn('no net'));\ntea();");
     await page.getByText("The script waits for Run.").waitFor(); await press(page, "Run");
-    for (const t of ['{ "a": [ 1, "b" ] }', "shut SecurityError", "no net", "tea is not defined (line 4)"]) await page.locator(".cd-console").getByText(t).waitFor();
+    const say = page.locator(".cd-console"), gone = page.locator(".cd-gone"); for (const t of ['{ "a": [ 1, "b" ] }', "shut SecurityError", "no net", /tea.*\(line 4\)/]) await say.getByText(t).waitFor();
+    // no windows and no storage of the site, but nothing breaks for want of them
+    await code.fill("alert('hi'); console.log(prompt('name', 'Ada')); localStorage.a = 1; console.log('kept', localStorage.getItem('a'))"); await press(page, "Run"); for (const t of ["alert: hi", "Ada", "kept 1"]) await say.getByText(t, { exact: true }).waitFor();
+    // it stays where it is, and a loop without an end is stopped
+    await code.fill("document.body.innerHTML = '<a href=\"https://example.com/\">out</a>'"); await press(page, "Run"); await inside.getByText("out").click(); await say.getByText(/This link leads to/).waitFor();
+    await code.fill("document.body.innerHTML = '<form><button>send</button></form>'; document.forms[0].addEventListener('submit', (e) => { e.preventDefault(); console.log('heard'); })"); await press(page, "Run"); await inside.getByText("send").click(); await say.getByText("heard").waitFor(); // needs allow-forms
+    await code.fill("location = 'data:text/plain,elsewhere'"); await press(page, "Run"); await page.waitForTimeout(2500); assert.ok(await gone.count() || await inside.locator("body").innerText() !== "elsewhere");
+    await code.fill("let n = 0;\nwhile (true) { n += 1; }"); await press(page, "Run"); await gone.getByText(/line 2 ran for three seconds/).waitFor({ timeout: 15000 });
+    await code.fill("setInterval(() => console.log('tick'), 50)"); assert.equal(await gone.count(), 0); await say.getByText("The script waits for Run.").waitFor(); await press(page, "Run"); await say.getByText("tick").first().waitFor(); await press(page, "Stop"); await gone.getByText("Stopped").waitFor();
+    // scripts in the HTML wait as well
+    await page.getByRole("radio", { name: "HTML" }).click(); await page.getByLabel("HTML", { exact: true }).last().fill("<b>calm</b><script>document.body.append('ran')</script>"); await inside.getByText("calm").waitFor(); assert.equal(await page.locator("iframe.cd-frame").getAttribute("sandbox"), ""); assert.equal(await inside.locator("body").innerText(), "calm");
+    await press(page, "Run"); await inside.getByText("ran").waitFor();
+    const { guardLoops } = await import("../../src/tools/kits/code/loops.js");
+    for (const [a, b] of [["for (let i = 0; i < 3; i++) x()", "for (let i = 0;__round(1)&&( i < 3); i++) x()"], ["do x(); while (y)", "do x(); while (__round(1)&&(y))"], ["for (;;) x()", "for (;__round(1);) x()"], ["// while (a)\n'for (;;)'; /while (/.test(s)", "// while (a)\n'for (;;)'; /while (/.test(s)"], ["for (const a of b) c()", "for (const a of b) c()"]]) assert.equal(guardLoops(a), b);
   } }],
   "code-picture": [{ do: async (page, { assert }) => {
     const size = () => page.locator(".cd-shot canvas").evaluate((c) => [c.width, c.height]); const [w, h] = await size(); assert.ok(w > 900 && h > 600, `${w} ${h}`);
@@ -886,11 +907,13 @@ export default {
   "css-specificity": [ // Selectors 4, 17: the examples there
     { in: "UL OL LI.red\n#s12:not(FOO)\n.foo :is(.bar, #baz)\nH1 + *[REL=up]\n:nth-child(even of li.a, .b)\n:where(#a) b\n*", want: (r) => r.table.rows.map((x) => x.slice(1).join("")).join(" ") === "013 101 110 011 021 001 000" },
     { in: "a, .b { color: red }\np::first-line, a:before", want: (r) => r.table.rows.map((x) => x.slice(1).join("")).join(" ") === "001 010 002 002" },
+    { in: "::view-transition-group(*)\n::view-transition-group(card)\n::part(x)", want: (r) => r.table.rows.map((x) => x.slice(1).join("")).join(" ") === "000 001 001" }, // css-view-transitions 1
     { in: ".a > { }", want: (r) => r.table.rows.length === 1 }, { in: "a:not(.b", error: /not closed/ }, { in: "a..b", error: /can't be read/ },
   ],
   "env-check": [ // read like parseEnv of node: 20,000 random files
     { in: "A=1\nexport B=\"x y\" # note\nA=2\nC=\nD=#ff0000", with: { out: "json" }, want: (r) => r.text === "{\n  \"A\": \"2\",\n  \"B\": \"x y\",\n  \"C\": \"\",\n  \"D\": \"\"\n}\n" && finds("warn", /A is there twice/)(r) && finds("bad", /cuts the value off.*D/)(r) && finds("info", /1 value is empty|2 values are empty/)(r) },
     { in: "A=1\nB=2", second: "A=\nC=", want: (r) => r.text === "A=\nB=\n" && finds("bad", /missing.*C/)(r) && finds("warn", /not in the example.*B/)(r) },
+    { in: "A=1", second: "A=github" + "_pat_" + "a1B2".repeat(8) + "\nB=postgres://app:h4rdToGuess@db.example.com/app" + "\nC=postgres://user:password@db/app\nD=postgres://app:whatever1@localhost/app", want: finds("bad", /real key.*A, B\./) },
     { in: "Z=it's\nA=a b", with: { out: "tidy" }, want: "A='a b'\nZ=\"it's\"\n" },
     { in: "tea", error: /no line like NAME=value/ },
   ],

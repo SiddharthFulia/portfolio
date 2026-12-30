@@ -28,7 +28,8 @@ export function weigh(selector) {
       const two = s[1] === ":"; s = s.slice(two ? 2 : 1); const name = word(), low = name.toLowerCase(), colon = two ? "::" : ":"; let arg = null;
       if (s[0] === "(") { let deep = 0, i = 0, quote = ""; for (; i < s.length; i++) { const k = s[i]; if (k === "\\") { i += 1; continue; } if (quote) { if (k === quote) quote = ""; continue; } if (/["']/.test(k)) quote = k; else if (k === "(") deep += 1; else if (k === ")") { deep -= 1; if (!deep) break; } } arg = s.slice(1, i); s = s.slice(i + 1); }
       const text = `${colon}${name}${arg == null ? "" : `(${arg})`}`;
-      if (two || OLD.has(low)) put(text, "pseudo-element", low === "slotted" && arg ? add([0, 0, 1], most(arg)) : [0, 0, 1]);
+      if (two && low.startsWith("view-transition-") && /^\s*\*\s*$/.test(arg ?? "")) put(text, "counts nothing", [0, 0, 0]);
+      else if (two || OLD.has(low)) put(text, "pseudo-element", low === "slotted" && arg ? add([0, 0, 1], most(arg)) : [0, 0, 1]);
       else if (low === "where") put(text, "counts nothing", [0, 0, 0]);
       else if (["is", "not", "has", "matches", "-webkit-any", "-moz-any"].includes(low) && arg != null) put(text, "its strongest part", most(arg.replace(/^\s*[>+~]\s*/, "").replace(/,\s*[>+~]\s*/g, ",")));
       else if (["nth-child", "nth-last-child"].includes(low) && /\sof\s/i.test(arg ?? "")) put(text, "pseudo-class and its part", add([0, 1, 0], most(arg.replace(/^[\s\S]*?\sof\s+/i, ""))));
@@ -71,7 +72,7 @@ export function readEnv(text) {
   }
   return { list: out, odd };
 }
-const LOOKS = [[/^sk-ant-|^sk-[\w-]{20}|^gsk_\w{20}|^AIza[\w-]{30}|^gh[pousr]_\w{30}|^xox[abprs]-|^AKIA[A-Z\d]{16}$|^sk_live_|^rk_live_|^-----BEGIN [A-Z ]*PRIVATE KEY/, "looks like a real key"], [/^(changeme|change-me|secret|password|123456|admin|test|todo|xxx+|your[-_ ].*)$/i, "is still a filler"]];
+const LOOKS = [[/^sk-ant-|^sk-[\w-]{20}|^gsk_\w{20}|^AIza[\w-]{30}|^gh[pousr]_\w{30}|^github_pat_\w{20}|^glpat-[\w-]{16}|^npm_\w{30}|^hf_\w{30}|^SG\.[\w-]{16}|^whsec_\w{20}|^eyJ[\w-]{10,}\.[\w-]{10,}\.|^https:\/\/hooks\.slack\.com\/services\/T|^[a-z][\w+.-]*:\/\/[^\s:/@]*:(?!(?:pass(?:word)?|secret|changeme|change-me|user|root|admin|test|example|postgres|x+|\*+|\.+|<[^>]*>|\$\{?\w+\}?|your[\w-]*)@)[^\s/@]{6,}@(?!localhost\b|127\.0\.0\.1\b)|^xox[abprs]-|^AKIA[A-Z\d]{16}$|^sk_live_|^rk_live_|^-----BEGIN [A-Z ]*PRIVATE KEY/, "looks like a real key"], [/^(changeme|change-me|secret|password|123456|admin|test|todo|xxx+|your[-_ ].*)$/i, "is still a filler"]];
 export const envCheck = {
   kind: "text",
   input: { label: ".env", demo: true, mono: true, sample: "PORT=3000\nDATABASE_URL=postgres://app:tea@localhost:5432/app\nMAIL_FROM=\nPORT=4000\nSESSION_SECRET=changeme\nCOLOR=#ff0000" },

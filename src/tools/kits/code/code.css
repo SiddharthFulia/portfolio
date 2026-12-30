@@ -343,12 +343,23 @@
 .cd-well small { display: block; font-size: 0.8125rem; color: var(--text-2); }
 
 /* Keys */
-.cd-keyboard { display: grid; justify-items: center; gap: 0.5rem; padding-block: 2.4rem; text-align: center; cursor: pointer; }
-.cd-keyboard > svg { color: var(--text-2); }
-.cd-keyboard > b { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: clamp(2.25rem, 9vw, 4.5rem); font-weight: 700; line-height: 1.15; transition: transform 0.08s; }
-.cd-keyboard[data-down] > b { transform: translateY(3px) scale(0.985); color: color-mix(in srgb, var(--accent) 80%, var(--text-1)); }
-.cd-keyboard > span { max-width: 34rem; color: var(--text-2); text-wrap: balance; }
-.cd-keyboard > .tl-input { width: min(100%, 15rem); margin-top: 0.8rem; text-align: center; }
+.cd-keyboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; text-align: center; }
+.cd-keyboard label { display: grid; justify-items: center; gap: 0.4rem; cursor: pointer; }
+.cd-keyboard label > b { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: clamp(2rem, 7vw, 3.5rem); font-weight: 700; line-height: 1.15; transition: transform 0.08s; }
+.cd-keyboard[data-down] label > b { transform: translateY(3px) scale(0.985); color: color-mix(in srgb, var(--accent) 80%, var(--text-1)); }
+.cd-keyboard label > span { max-width: 34rem; color: var(--text-2); text-wrap: balance; }
+.cd-keyboard label > .tl-input { width: min(100%, 15rem); margin-top: 0.6rem; text-align: center; }
+/* Drawn keys: wide enough for a finger, so on a phone the board moves sideways */
+.cd-board { overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -0.4rem; padding: 0.4rem 0.4rem 0.7rem; }
+.cd-board > div { display: grid; gap: 5px; width: 100%; min-width: 46.5rem; max-width: 62rem; margin-inline: auto; border-radius: 18px; padding: 0.7rem; background: rgb(var(--ink-1-c) / 0.05); }
+.cd-board p { display: flex; gap: 5px; }
+.cd-board button { position: relative; flex: var(--w) 1 0; display: grid; place-items: center; min-width: 0; height: 46px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 9px; font-family: var(--font-mono); font-size: 1rem; font-weight: 600; color: var(--text-1); background: var(--surface-1); transition: background-color 180ms ease, color 180ms ease, transform 90ms ease; }
+.cd-board button[data-small] { font-size: 0.75rem; font-weight: 550; }
+.cd-board button small { position: absolute; top: 3px; right: 6px; font-size: 0.75rem; font-weight: 500; line-height: 1.2; color: var(--text-2); }
+.cd-board button[data-tried] { background: color-mix(in srgb, var(--accent) 20%, var(--surface-1)); }
+@media (hover: hover) { .cd-board button:hover { background: color-mix(in srgb, var(--accent) 32%, var(--surface-1)); } }
+.cd-board button[data-down], .cd-board button:active { color: var(--accent-ink); background: var(--accent); transform: translateY(2px); }
+.cd-board button[data-down] small, .cd-board button:active small { color: inherit; }
 .cd-keys { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
 .cd-keys kbd { display: inline-grid; place-items: center; min-width: 2.4rem; height: 2.4rem; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 9px; padding-inline: 0.6rem; font-family: var(--font-mono); font-size: 0.9375rem; background: var(--surface-1); }
 
@@ -361,10 +372,15 @@
 .cd-modes-big { font-size: clamp(2.5rem, 8vw, 3.5rem); line-height: 1; }
 .tl-area.cd-editor { min-height: 22rem; margin-top: 1rem; font-family: var(--font-mono); font-size: 1rem; line-height: 1.6; white-space: pre; overflow: auto; tab-size: 2; }
 .cd-frame { width: 100%; height: clamp(20rem, 52vh, 34rem); border: 1px solid var(--line); border-radius: 14px; background: #fff; color-scheme: light; }
+.cd-gone { display: grid; place-content: center; gap: 0.5rem; padding: 1.5rem; text-align: center; color: var(--text-2); background: rgb(var(--ink-1-c) / 0.035); }
+.cd-gone b { font-size: 1.125rem; color: var(--text-1); }
+.cd-gone span { max-width: 26rem; text-wrap: balance; }
+/* On a phone the page comes first and the code below it */
+@media (max-width: 999px) { .cd-stage { order: -1; } .cd-stage .cd-frame { height: 15rem; } .cd-stage .cd-console { min-height: 2.8rem; max-height: 8rem; } }
 .cd-console { display: grid; grid-auto-rows: max-content; min-height: 5rem; max-height: 14rem; overflow: auto; border-radius: 12px; padding: 0.5rem 0.8rem; background: rgb(var(--ink-1-c) / 0.055); }
 .cd-console li { overflow-wrap: anywhere; white-space: pre-wrap; padding-block: 0.25rem; font-family: var(--font-mono); font-size: 0.875rem; }
 .cd-console [data-kind="error"] { color: color-mix(in srgb, var(--rose) 76%, var(--text-1)); }
 .cd-console [data-kind="warn"] { color: color-mix(in srgb, var(--cat-ai) 74%, var(--text-1)); }
 .cd-shot { display: grid; place-items: center; border-radius: 14px; padding: 0.8rem; background: repeating-conic-gradient(rgb(var(--ink-1-c) / 0.09) 0 25%, transparent 0 50%) 0 0 / 20px 20px; }
 .cd-shot canvas { max-width: 100%; height: auto; border-radius: 8px; }
-@media (prefers-reduced-motion: reduce) { .cd-keyboard > b, .cd-mode { transition: none; } .cd-keyboard[data-down] > b { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cd-keyboard label > b, .cd-mode, .cd-board button { transition: none; } .cd-keyboard[data-down] label > b, .cd-board button[data-down] { transform: none; } }

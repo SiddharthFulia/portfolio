@@ -1,11 +1,12 @@
 // Rights of a file to switch on and off, and what a key says when it is pressed.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Keyboard, Minus } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import { TextOut } from "../../parts/Answer";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
+import { ALL, ROWS, keyOf, modifierOf } from "./keys.js";
 import { shellQuote } from "./shell.js";
 import { EXTRA, WELL, WHAT, WHO, letters, octal, readMode, sayMode, symbolic, umaskFor, warnMode } from "./modes.js";
 import "./code.css";
@@ -56,36 +57,66 @@ export const chmodCalculator = { kind: "page", start: { mode: "755", typed: "", 
 // ── Keys ───────────────────────────────────────────────────────
 const PLACE = ["only one", "left", "right", "number pad"], MODS = [["ctrlKey", "Ctrl"], ["altKey", "Alt"], ["shiftKey", "Shift"], ["metaKey", "Cmd or Windows"]];
 const nameOf = (k) => (k === " " ? "Space" : k);
+/** The drawn keyboard. The real one does the same, so the drawn keys are no stops for Tab. */
+function Board({ down, tried, faces, held, onTap }) {
+  return (
+    <div className="cd-board" role="group" aria-label="A keyboard to touch" tabIndex={-1}>
+      <div>
+        {ROWS.map((row, i) => (
+          <p key={i}>
+            {row.map(([code, face, wide, , shifted]) => { const own = modifierOf(code), name = faces[code] ?? face; return (
+              <button key={code} type="button" tabIndex={-1} style={{ "--w": wide }} data-down={down.has(code) || held.includes(own) || undefined} data-tried={tried.has(code) || undefined} data-small={name.length > 1 || undefined} aria-label={`${name}${code.endsWith("Right") && own ? ", right" : ""}`} aria-pressed={own ? held.includes(own) : undefined} onClick={() => onTap(code)}>
+                {shifted && !faces[code] && <small aria-hidden>{shifted}</small>}<span>{name}</span>
+              </button>
+            ); })}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
 function Keys() {
-  const [now, setNow] = useState(null), [list, setList] = useState([]), [down, setDown] = useState(false), area = useRef(null);
+  const [now, setNow] = useState(null), [list, setList] = useState([]), [down, setDown] = useState(() => new Set()), [tried, setTried] = useState(() => new Set()), [faces, setFaces] = useState({}), [held, setHeld] = useState([]), area = useRef(null);
+  const show = (one) => { setNow(one); setTried((s) => new Set(s).add(one.code)); setList((l) => [one, ...l].slice(0, 12)); };
   const take = (e, prevent) => {
     if (prevent && !["Tab", "Escape"].includes(e.key)) e.preventDefault();
     if (e.repeat) return;
-    const one = { key: e.key, code: e.code, which: e.keyCode, place: e.location, mods: MODS.filter(([m]) => e[m]).map(([, w]) => w), raw: MODS.filter(([m]) => e[m]).map(([m]) => m) };
-    setNow(one); setDown(true); setList((l) => [one, ...l].slice(0, 12));
+    setDown((s) => new Set(s).add(e.code)); setHeld([]);
+    // Another layout shows itself: the key that a US keyboard calls Y may write a z
+    if (/^[^\s]$/u.test(e.key) && !e.shiftKey && !e.altKey && !e.getModifierState?.("CapsLock") && ALL.some((k) => k[0] === e.code) && keyOf(e.code).key !== e.key) setFaces((f) => ({ ...f, [e.code]: e.key.toUpperCase().length === 1 ? e.key.toUpperCase() : e.key }));
+    show({ key: e.key, code: e.code, which: e.keyCode, place: e.location, raw: MODS.filter(([m]) => e[m]).map(([m]) => m) });
+  };
+  const tap = (code) => {
+    const own = modifierOf(code), raw = own ? (held.includes(own) ? held.filter((m) => m !== own) : [...held, own]) : held;
+    if (own) { setHeld(raw); if (!raw.includes(own)) return; } else setHeld([]);
+    const one = keyOf(code, raw); show({ ...one, key: faces[code] && one.key.length === 1 && code.startsWith("Key") ? (raw.includes("shiftKey") ? faces[code] : faces[code].toLowerCase()) : one.key, raw, drawn: true });
   };
   useEffect(() => {
     // Ctrl+K and the like stay in the field: the site itself has shortcuts too.
     // Keys count wherever the focus is, but only on the field itself are they kept from the browser
-    const key = (e) => { if (area.current?.contains(e.target)) return; if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName ?? "") || e.target.isContentEditable) return; take(e, false); }, up = () => setDown(false);
-    window.addEventListener("keydown", key); window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", key); window.removeEventListener("keyup", up); };
+    const key = (e) => { if (area.current?.contains(e.target)) return; if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName ?? "") || e.target.isContentEditable) return; take(e, false); };
+    const up = (e) => setDown((s) => { const n = new Set(s); n.delete(e.code); if (e.key === "Meta") n.clear(); return n; }), away = () => setDown(new Set()); // macOS keeps the end of Cmd+K to itself
+    window.addEventListener("keydown", key); window.addEventListener("keyup", up); window.addEventListener("blur", away);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("keyup", up); window.removeEventListener("blur", away); };
   }, []);
-  const mods = now?.raw.filter((m) => !now.key.startsWith({ ctrlKey: "Control", altKey: "Alt", shiftKey: "Shift", metaKey: "Meta" }[m])) ?? [];
+  const mods = now?.raw.filter((m) => !now.key.startsWith({ ctrlKey: "Control", altKey: "Alt", shiftKey: "Shift", metaKey: "Meta" }[m])) ?? [], blind = now?.which === 229 || now?.key === "Unidentified", count = ALL.filter((k) => tried.has(k[0])).length;
   const code = now && `window.addEventListener("keydown", (event) => {\n  if (${[...mods.filter((m) => m !== "shiftKey" || now.key.length > 1).map((m) => `event.${m}`), `event.key === ${JSON.stringify(now.key)}`].join(" && ")}) {\n    event.preventDefault();\n    // your code\n  }\n});\n`;
   return (
     <div className="grid gap-4">
-      <label ref={area} className="tl-panel cd-keyboard" data-down={down || undefined}>
-        <Keyboard size={30} aria-hidden />
-        <b aria-live="polite">{now ? nameOf(now.key) : "Press any key"}</b>
-        <span>{now ? [...now.mods.filter((m) => !now.key.startsWith(m.split(" ")[0])), nameOf(now.key)].join(" + ") : "Click here first, then the browser keeps its hands off most shortcuts. On a phone this opens the keyboard."}</span>
-        <input className="tl-input" aria-label="Press keys here" value="" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Press keys here" onChange={() => {}} onKeyDown={(e) => { if (!["Tab", "Escape"].includes(e.key)) e.nativeEvent.stopPropagation(); take(e.nativeEvent, true); }} />
-      </label>
+      <div className="tl-panel cd-keyboard" data-down={down.size > 0 || undefined}>
+        <label ref={area}>
+          <b aria-live="polite">{now ? nameOf(now.key) : "Press any key"}</b>
+          <span>{now ? [...mods.map((m) => MODS.find(([x]) => x === m)[1]), nameOf(now.key)].join(" + ") : "Or touch one below. After a click here the browser keeps its hands off most shortcuts."}</span>
+          <input className="tl-input" aria-label="Press keys here" value="" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Press keys here" onChange={() => {}} onKeyDown={(e) => { if (!["Tab", "Escape"].includes(e.key)) e.nativeEvent.stopPropagation(); take(e.nativeEvent, true); }} />
+        </label>
+        <Board down={down} tried={tried} faces={faces} held={held} onTap={tap} />
+        <p className="tl-hint" aria-live="off">{count ? `${count} of ${ALL.length} keys tried.` : "Keys you have tried stay marked, so you find one that does not work."}</p>
+      </div>
       {now && (
         <div className="tl-bench" data-form>
           <div className="tl-panel">
             <ul className="tl-rows">{[["event.key, what it writes", now.key === "Unidentified" ? "Unidentified" : now.key === " " ? '" "' : now.key], ["event.code, where it lies", now.code || "Not told by this keyboard"], ["event.keyCode, the old way", String(now.which)], ["event.location", `${now.place}, ${PLACE[now.place] ?? ""}`]].map(([k, v]) => <li key={k}><span>{k}</span><CopyButton text={v} label={v} variant="subtle" className="cd-row-copy" /></li>)}</ul>
-            <p className="tl-hint mt-3">Use key for what somebody writes, and code for games: W A S D stay at their place on every keyboard.</p>
+            <p className="tl-hint mt-3">{blind ? "The keyboard of a phone does not tell which key it was. For what somebody writes, listen to the event input instead." : now.drawn ? "This is what a US keyboard sends. Your own may differ in key, never in code." : "Use key for what somebody writes, and code for games: W A S D stay at their place on every keyboard."}</p>
           </div>
           <div className="tl-panel">
             <TextOut label="Listen for it" lang="js" file="keys.js" text={code} />
