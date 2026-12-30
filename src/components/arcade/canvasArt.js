@@ -27,13 +27,14 @@ export const seeded = (seed) => () => {
 export const textSize = (ctx, size) => Math.max(size, 12 * Math.min(window.devicePixelRatio || 1, 2) / scaleOf(ctx))
 export const boardFont = (ctx, size, weight = 700) => `${weight} ${textSize(ctx, size)}px Poppins, sans-serif`
 
-// Words on the board: dark edge, centred on x, and never over the side.
+// Words on the board: dark edge, centred on x, and never over the side. A board
+// that begins left of 0 says so in canvas.dataset.left.
 export const say = (ctx, text, x, y, color, size = 15, weight = 700) => {
   ctx.font = boardFont(ctx, size, weight)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  const half = ctx.measureText(text).width / 2 + 6, wide = ctx.canvas.width / scaleOf(ctx)
-  const at = Math.max(half, Math.min(wide - half, x))
+  const half = ctx.measureText(text).width / 2 + 6, from = Number(ctx.canvas.dataset.left) || 0, to = from + ctx.canvas.width / scaleOf(ctx)
+  const at = Math.max(from + half, Math.min(to - half, x))
   ctx.lineJoin = 'round'
   ctx.lineWidth = Math.max(3, size / 5)
   ctx.strokeStyle = 'rgba(4,5,14,0.75)'
