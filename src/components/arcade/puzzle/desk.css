@@ -10,6 +10,8 @@
   height: 100%; padding: var(--edge); overflow: clip; background: #1d120c;
 }
 .desk-top { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.desk-place, .desk-place > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.desk-place { z-index: -1; }
 .desk-pile { position: relative; align-self: stretch; min-width: 0; flex: 0 1 calc((100cqw - 2 * var(--edge)) / var(--shape)); min-height: min(100cqw - 2 * var(--edge), 210px); }
 
 /* Out of the flow: a flex item is measured before it gets its size, and with
@@ -62,6 +64,9 @@
 .desk-tools .rail { display: grid; height: 100%; padding: 4px; border-radius: 16px; background: rgb(14 9 8 / 0.78); border-color: rgb(255 226 190 / 0.2); }
 .desk-tools .rail-grid { height: 100%; }
 .desk-tools .rail-option.rail-option { height: 100%; font-size: 15px; font-weight: 600; }
+.desk-tool { display: inline-flex; align-items: center; gap: 9px; }
+.desk-tool svg { width: 24px; height: 24px; }
+@container stage (max-width: 389px) { .desk-tool { gap: 4px; font-size: 14px; } .desk-tool svg { width: 17px; height: 17px; } }
 .desk-side > .desk-key { display: flex; flex-direction: column; gap: 2px; height: 100%; min-width: 0; padding: 0 2px; border-radius: 14px; border-color: rgb(255 226 190 / 0.2) !important; background: rgb(18 12 11 / 0.74) !important; font-size: 13px; font-weight: 600; line-height: 1.15; }
 .desk-side > .desk-key:hover:not(:disabled) { background: rgb(52 36 28 / 0.86) !important; }
 .desk-side > .desk-key:active:not(:disabled) { transform: translateY(1px); }
