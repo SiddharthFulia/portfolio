@@ -15,8 +15,8 @@
     repeating-linear-gradient(#fff3 0 2px, transparent 2px 28px),
     repeating-linear-gradient(90deg, #fff3 0 2px, transparent 2px 28px),
     radial-gradient(circle at 88% 18%, #ff5d5d 130px, transparent 131px),
-    radial-gradient(circle at 6% 96%, #f59e0b 150px, transparent 151px),
-    radial-gradient(circle at 66% 108%, #0d9488 140px, transparent 141px),
+    radial-gradient(circle at 6% calc(100% + 70px), #f59e0b 150px, transparent 151px),
+    radial-gradient(circle at 66% calc(100% + 40px), #0d9488 140px, transparent 141px),
     #1b1464;
   color: #fff;
   font: 500 18px/1.5 system-ui, sans-serif;
@@ -45,7 +45,7 @@
     inset 0 -3px 5px -2px #ffffff8c,
     inset 7px 0 9px -7px #ff9a6b,
     inset -7px 0 9px -7px #6bd0ff,
-    0 20px 40px -14px #000c;
+    0 20px 40px -14px #0009;
   cursor: grab;
   touch-action: none; /* a finger on the glass moves it, and not the page */
 }

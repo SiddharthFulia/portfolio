@@ -10,9 +10,9 @@ const ROOM = [
 
 // Wallpaper, so that the light has something to fall on.
 const PAPER = `
-  radial-gradient(circle, #e3b04b 2px, transparent 3px) 0 0 / 56px 56px,
-  radial-gradient(circle, transparent 13px, #2f8f8a 14px, transparent 16px) 28px 28px / 56px 56px,
-  #14555a
+  radial-gradient(circle, #c08a45 2px, transparent 3px) 0 0 / 56px 56px,
+  radial-gradient(circle, transparent 13px, #853243 14px, transparent 16px) 28px 28px / 56px 56px,
+  #6b2233
 `
 
 // The dark is twice as wide and as high as the room, with the light in its middle. So it covers
@@ -24,8 +24,8 @@ const DARK = [
 ].join(' ')
 
 const light = (color, radius) => `radial-gradient(circle ${radius}px,
-  color-mix(in srgb, ${color} 20%, transparent),
-  color-mix(in srgb, ${color} 9%, transparent) 38%,
+  color-mix(in srgb, ${color} 26%, transparent),
+  color-mix(in srgb, ${color} 10%, transparent) 36%,
   rgb(0 0 0 / 0.45) 66%, rgb(0 0 0 / 0.88) 86%, #000)`
 
 // In front of the dark: the way out has to be seen.

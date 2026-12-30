@@ -14,9 +14,9 @@
   border-radius: 16px;
   /* wallpaper, so that the light has something to fall on */
   background:
-    radial-gradient(circle, #e3b04b 2px, transparent 3px) 0 0 / 56px 56px,
-    radial-gradient(circle, transparent 13px, #2f8f8a 14px, transparent 16px) 28px 28px / 56px 56px,
-    #14555a;
+    radial-gradient(circle, #c08a45 2px, transparent 3px) 0 0 / 56px 56px,
+    radial-gradient(circle, transparent 13px, #853243 14px, transparent 16px) 28px 28px / 56px 56px,
+    #6b2233;
   color: #fff6df;
   font: 500 17px/1.5 system-ui, sans-serif;
   text-align: center;
@@ -39,8 +39,8 @@
   will-change: translate;
   pointer-events: none;
   background: radial-gradient(circle var(--radius),
-    color-mix(in srgb, var(--color) 20%, transparent),
-    color-mix(in srgb, var(--color) 9%, transparent) 38%,
+    color-mix(in srgb, var(--color) 26%, transparent),
+    color-mix(in srgb, var(--color) 10%, transparent) 36%,
     rgb(0 0 0 / 0.45) 66%,
     rgb(0 0 0 / 0.88) 86%,
     #000);

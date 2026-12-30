@@ -13,8 +13,8 @@ const PAPER = `
   repeating-linear-gradient(#fff3 0 2px, transparent 2px 28px),
   repeating-linear-gradient(90deg, #fff3 0 2px, transparent 2px 28px),
   radial-gradient(circle at 88% 18%, #ff5d5d 130px, transparent 131px),
-  radial-gradient(circle at 6% 96%, #f59e0b 150px, transparent 151px),
-  radial-gradient(circle at 66% 108%, #0d9488 140px, transparent 141px),
+  radial-gradient(circle at 6% calc(100% + 70px), #f59e0b 150px, transparent 151px),
+  radial-gradient(circle at 66% calc(100% + 40px), #0d9488 140px, transparent 141px),
   #1b1464
 `
 
@@ -29,7 +29,7 @@ const LENS = [
 const SHINE = {
   background: 'linear-gradient(165deg, #ffffff40, #ffffff0a 40%, #ffffff1f)',
   boxShadow: `inset 0 0 0 1px #ffffff4d, inset 0 2px 3px -1px #ffffffe6, inset 0 -3px 5px -2px #ffffff8c,
-    inset 7px 0 9px -7px #ff9a6b, inset -7px 0 9px -7px #6bd0ff, 0 20px 40px -14px #000c`,
+    inset 7px 0 9px -7px #ff9a6b, inset -7px 0 9px -7px #6bd0ff, 0 20px 40px -14px #0009`,
 }
 
 export default function LiquidGlass({
