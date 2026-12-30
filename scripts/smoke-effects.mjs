@@ -491,6 +491,27 @@ const EFFECTS = [
       await page.getByRole('button', { name: 'Lights on' }).last().click()
       ok('Lights on ends it at once', await page.locator('.lamp').count() === 0)
     } },
+  // Where a page starts: components/redesign/motion/usePlace.js
+  { name: 'place', path: '/codex',
+    async live(page, ok) {
+      const y = () => page.evaluate(() => Math.round(scrollY)), near = (a, b) => Math.abs(a - b) < 40
+      const link = page.locator('main a[href^="/codex/"]').nth(20)
+      await link.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await page.waitForTimeout(600)
+      const left = await y()
+      await link.evaluate((el) => el.click())
+      await page.waitForURL(/codex\/./)
+      ok('a new page starts at the top', left > 400 && await until(page, () => scrollY === 0))
+      await page.reload()
+      await page.waitForTimeout(800)
+      await page.goBack()
+      await page.waitForTimeout(1500)
+      ok('Back returns to the place, also after a reload', near(await y(), left))
+      await page.reload()
+      await page.waitForTimeout(1500)
+      ok('a reload stays there too', near(await y(), left))
+    },
+    async calm(page, ok) { await this.live(page, ok) } },
   { name: 'workbench', path: '/lab',
     async live(page, ok) {
       const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
