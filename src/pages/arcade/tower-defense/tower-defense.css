@@ -68,6 +68,13 @@
   .td-dock button.td-call { flex: 1; min-width: 0; padding-inline: 4px; font-size: 0.8125rem; }
   .td-dock button.td-fast { width: 40px; min-width: 40px; }
 }
+/* A low board: the bars stand side by side, so that the card does not cover its tower. */
+@media (max-height: 720px) and (orientation: portrait) {
+  .td-card { top: min(var(--y), calc(100% - 136px)); padding: 10px 12px; }
+  .td-card[data-up] { top: auto; bottom: min(var(--y), calc(100% - 136px)); }
+  .td-card dl { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 6px 0 9px; }
+  .td-card dl > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
 @media (max-height: 430px) {
   .td-card { top: min(var(--y), calc(100% - 106px)); }
   .td-card dl { display: none; } .td-card .td-do { margin-top: 9px; }
