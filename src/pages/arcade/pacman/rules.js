@@ -77,6 +77,7 @@ export const GONE = 1.4            // seconds from being caught to the next try
 
 const wallAt = (s, x, y) => y < 0 || y >= ROWS || (x >= 0 && x < COLS && s.grid[y][x] === '#')
 const doorAt = (s, x, y) => s.grid[y]?.[x] === '-'
+const shutFor = (s, x, y) => wallAt(s, x, y) || doorAt(s, x, y) // the eater does not fit through the door
 
 function placeAll(s) {
   s.pac = { x: 13.5, y: 23, dir: 'left', next: 'left', alive: true, gone: 0 }
@@ -176,10 +177,10 @@ function run(s, pac) {
   const pace = (8 + s.level * 0.15) * STEP, cx = Math.round(pac.x), cy = Math.round(pac.y)
   if (pac.next !== pac.dir && Math.abs(pac.x - cx) < 0.15 && Math.abs(pac.y - cy) < 0.15) {
     const [dx, dy] = DIRS[pac.next]
-    if (!wallAt(s, cx + dx, cy + dy)) { pac.dir = pac.next; pac.x = cx; pac.y = cy }
+    if (!shutFor(s, cx + dx, cy + dy)) { pac.dir = pac.next; pac.x = cx; pac.y = cy }
   }
   const [dx, dy] = DIRS[pac.dir], x = pac.x + dx * pace, y = pac.y + dy * pace
-  pac.stands = wallAt(s, Math.round(x + dx * 0.4), Math.round(y + dy * 0.4))
+  pac.stands = shutFor(s, Math.round(x + dx * 0.4), Math.round(y + dy * 0.4))
   if (pac.stands) { pac.x = Math.round(pac.x); pac.y = Math.round(pac.y) } else { pac.x = x; pac.y = y }
   through(pac)
 }
