@@ -30,7 +30,7 @@
 //   • Slider changes are debounced only visually; caller receives every
 //     update so games can live-tune where sensible.
 
-import { useId, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { Switch } from 'antd'
 import { ChevronDown } from 'lucide-react'
 import CategoryRail from '../redesign/ui/CategoryRail'
@@ -38,7 +38,8 @@ import Button from '../ui/Button'
 import Slider from '../ui/Slider'
 import useWide from './useWide'
 
-export default function DifficultySelect({
+// Its sliders are dear to draw: not again with every point somebody scores.
+export default memo(function DifficultySelect({
   modes = ['Easy', 'Medium', 'Hard', 'Custom'],
   value,
   onChange,
@@ -113,4 +114,4 @@ export default function DifficultySelect({
       )}
     </div>
   )
-}
+})

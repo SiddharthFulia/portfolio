@@ -290,7 +290,7 @@ export default function GameShell({
   onDifficultyChange,        // (mode) => void
   onModeRestart,             // optional — run after a mode change instead of
                              // onRestart (e.g. when that starts play at once)
-  difficultyModes = ['Easy', 'Medium', 'Hard', 'Custom'],
+  difficultyModes,           // Easy, Medium, Hard, Custom unless a game names its own
   customSchema = null,       // { key: { label, min, max, step, default } }
   customValues = {},         // { key: value }
   onCustomChange,            // (values) => void
@@ -376,7 +376,7 @@ export default function GameShell({
   // re-rendered on the same keypress used to swallow the shell's shortcut.
   const keysRef = useRef({})
   const keyNames = status === 'playing' || status === 'ready' ? controls.map((c) => c.key).join(' ') : ''
-  keysRef.current = { keyNames, onPause: showGameOverOverlay ? undefined : onPause, onRestart, pauseKey, restartKey, rulesOpen, onModeRestart: onModeRestart || onRestart }
+  keysRef.current = { keyNames, onPause: showGameOverOverlay ? undefined : onPause, onRestart, pauseKey, restartKey, rulesOpen, onDifficultyChange, onModeRestart: onModeRestart || onRestart }
   useEffect(() => {
     const onKey = (e) => {
       const { keyNames, onPause, onRestart, pauseKey, restartKey, rulesOpen } = keysRef.current
@@ -429,10 +429,10 @@ export default function GameShell({
   // onRestart straight away used the previous render's closure, so every
   // pick started a game with the difficulty chosen before it.
   const [modeRestart, setModeRestart] = useState(0)
-  const changeDifficulty = (m) => {
-    onDifficultyChange(m)
+  const changeDifficulty = useCallback((m) => {
+    keysRef.current.onDifficultyChange(m)
     setModeRestart((n) => n + 1)
-  }
+  }, [])
   useEffect(() => {
     if (!modeRestart) return
     const id = setTimeout(() => keysRef.current.onModeRestart?.(), 0)
