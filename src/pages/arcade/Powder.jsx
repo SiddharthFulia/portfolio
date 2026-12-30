@@ -72,7 +72,7 @@ export default function Powder() {
   }, [note])
 
   const save = (n) => {
-    try { localStorage.setItem(slotKey(n), board.current.text()); setNote(`Saved in ${n}`); sound.save() } catch { setNote('This browser did not let me save') }
+    try { localStorage.setItem(slotKey(n), board.current.text()); setNote(`Saved in ${n}`); sound.save() } catch { setNote('This browser does not allow saving') }
   }
   const load = (n) => {
     let text = null
