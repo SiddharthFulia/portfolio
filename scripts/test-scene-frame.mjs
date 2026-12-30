@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { FORMS, LENS, frame, reach, withoutGround } from '../src/components/luxe/sceneFrame.js';
+import { sanitiseScene } from '../src/components/luxe/sceneSpec.js';
 
 const put = (geometry, args, position = [0, 0, 0], more = {}) => ({ geometry, args, position, rotation: [0, 0, 0], scale: [1, 1, 1], animation: 'none', ...more });
 const flatGround = put('plane', [10, 10], [0, -0.01, 0], { rotation: [-1.57, 0, 0] });
@@ -66,4 +67,14 @@ test('what is ground and what is not', () => {
   assert.deepEqual(kinds([put('plane', [1.6, 1.6], [0, 0, 0], { rotation: [-1.57, 0, 0] }), house]).length, 2, 'a small base belongs to it');
   const dragon = [put('capsule', [0.5, 1.6, 8, 16], [0, 1, 0]), put('box', [3.4, 0.08, 1], [0, 1.6, 0])];
   assert.equal(kinds(dragon).length, 2, 'wings are no ground');
+});
+
+test('a shape named like something every object has is no shape', () => {
+  for (const name of ['toString', 'constructor', '__proto__', 'hasOwnProperty', undefined, null, 7, {}, ['nothing']]) {
+    const { meshes } = sanitiseScene({ meshes: [{ geometry: name, position: [0, 1, 0] }, { geometry: 'box' }] });
+    assert.deepEqual(meshes.map((m) => m.geometry), ['icosahedron', 'box'], String(name?.toString));
+    assert.ok(frame(meshes).far(1.6) > 0);
+  }
+  assert.equal(sanitiseScene('a scene'), null);
+  assert.deepEqual(sanitiseScene({ meshes: 'none' }).meshes, []);
 });
