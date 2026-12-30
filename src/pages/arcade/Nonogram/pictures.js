@@ -14,6 +14,12 @@ export const PAPER = {
   mint: '#b5e8d5', blush: '#fbd0d4', lilac: '#d6c6f5', butter: '#fbeab0', slate: '#3d465f', snow: '#c8dff0',
 }
 
+// In these a small k is an eye: it can blink.
+export const ALIVE = [
+  'Ginger cat', 'Ghost', 'Goldfish', 'Rubber duck', 'Crab', 'Frog', 'Owl', 'Fox', 'Panda', 'Octopus', 'Whale', 'Tortoise', 'Snowman', 'Rabbit', 'Bumblebee',
+  'T. rex', 'Puppy', 'Piglet', 'Swan', 'Giraffe', 'Flamingo', 'Parrot', 'Jellyfish', 'Teddy bear', 'Wizard', 'Stag', 'Snake', 'Garden gnome',
+]
+
 export const PICTURES = {
   Easy: [
     'Heart|blush|.RR..RR. RPPRRRRR RPRRRRRR RRRRRRRR RRRRRRRR .RRRRRR. ..RRRR.. ...RR...',

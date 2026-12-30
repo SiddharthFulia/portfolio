@@ -19,3 +19,12 @@ export function paint(base, cells, tool) {
 }
 
 export const toolOf = (event, tool) => (event.button === 2 || (event.button === 0 && event.ctrlKey) ? CROSS : tool === CROSS ? CROSS : FILL)
+
+// How long the filled run through cell `i` is, along a row or a column.
+export function runAt(marks, w, h, i, axis) {
+  const [step, at, most] = axis === 'column' ? [w, Math.floor(i / w), h] : [1, i % w, w]
+  let n = 1
+  for (let k = 1; k <= at && marks[i - k * step] === FILL; k++) n++
+  for (let k = 1; k < most - at && marks[i + k * step] === FILL; k++) n++
+  return n
+}

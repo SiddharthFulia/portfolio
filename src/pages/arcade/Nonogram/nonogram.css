@@ -1,68 +1,92 @@
-/* Filled cells are pale ink on dark paper. When the last one is right, the
-   print develops: paper, then pixel by pixel in colour from the top left. */
+/* The sheet of a Nonogram: printed numbers and rules, cells shaded in pencil.
+   Paper, pencil and table are in components/arcade/puzzle/desk.css. */
 .ng-frame {
   --cell: min(100cqw / var(--across), 100cqh / var(--deep)); --f: calc(var(--cell) * var(--type));
-  position: relative; display: grid; padding: 0 calc(var(--rim) * var(--cell)) calc(var(--rim) * var(--cell)) 0; border-radius: calc(var(--cell) * 0.3);
-  background: radial-gradient(110% 95% at 60% 0%, #2a2834, #1a1922 58%, #131219); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 26px 50px -30px #000;
-  grid-template: calc(var(--gy) * var(--f)) calc(var(--h) * var(--cell)) / calc(var(--gx) * var(--f)) calc(var(--w) * var(--cell));
+  --left: calc(var(--gx) * var(--f)); --top: calc(var(--gy) * var(--f)); --edge-w: calc(var(--rim) * var(--cell));
+  display: grid; padding: 0 var(--edge-w) var(--edge-w) 0;
+  grid-template: var(--top) calc(var(--h) * var(--cell)) / var(--left) calc(var(--w) * var(--cell));
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .ng-corner { grid-area: 1 / 1; display: grid; place-items: center; padding: 3px; min-width: 0; min-height: 0; }
 .ng-corner svg { width: 100%; height: 100%; max-width: calc(var(--cell) * 1.6); max-height: calc(var(--cell) * 1.8); }
-.ng-corner path { fill: #e9e2d2; opacity: 0.8; }
+.ng-corner path { fill: var(--lead); opacity: 0.85; }
 
-.ng-rows, .ng-columns { display: grid; transition: opacity 500ms ease; }
+.ng-rows, .ng-columns { position: relative; display: grid; }
 .ng-rows { grid-area: 2 / 1; grid-template-rows: repeat(var(--h), 1fr); }
 .ng-columns { grid-area: 1 / 2; grid-template-columns: repeat(var(--w), 1fr); }
-.ng-clue { display: flex; align-items: center; justify-content: flex-end; gap: 0.38em; padding-right: 0.45em; min-width: 0; font: 600 var(--f) / 1.15 var(--font-sans); font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c) / 0.86); }
+.ng-clue { display: flex; align-items: center; justify-content: flex-end; gap: 0.38em; padding-right: 0.45em; min-width: 0; font: 600 var(--f) / 1.15 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--print); }
 .ng-columns .ng-clue { flex-direction: column; gap: 0; padding: 0 0 0.25em; }
-.ng-clue span { transition: opacity 200ms ease; }
-.ng-clue span[data-done] { opacity: 0.32; }
-.ng-clue[data-lit] { color: rgb(var(--accent-c)); }
-.ng-clue[data-lit] span[data-done] { opacity: 0.55; }
-.ng-clue[data-broken] { color: #fb7185; }
+.ng-clue span { position: relative; transition: color 240ms ease; }
+/* Ticked off with the pencil. */
+.ng-clue span::after { content: ''; position: absolute; left: -0.14em; right: -0.14em; top: 50%; height: max(1.5px, 0.085em); border-radius: 1em; background: var(--lead); transform: rotate(-16deg) scaleX(0); transform-origin: 0 50%; transition: transform 220ms var(--ease-out); }
+.ng-clue span[data-done] { color: var(--print-soft); }
+.ng-clue span[data-done]::after { transform: rotate(-16deg); }
+.ng-clue[data-lit] { color: var(--blue); }
+.ng-clue[data-broken] { color: var(--red); }
+.ng-clue[data-broken] span { text-decoration: underline wavy max(1px, 0.06em); text-underline-offset: 0.14em; }
 
-.ng-field { grid-area: 2 / 2; position: relative; display: grid; grid-template: repeat(var(--h), minmax(0, 1fr)) / repeat(var(--w), minmax(0, 1fr)); border-radius: 6px; background: rgb(8 8 12 / 0.55); cursor: crosshair; touch-action: none; }
-.ng-field:focus { outline: none; }
-/* Heavier rules every four or five cells, to count by. */
-.ng-field::after {
-  --rule: rgb(var(--ink-1-c) / 0.38); --g: calc(var(--cell) * var(--group, 5));
-  content: ''; position: absolute; inset: 0; pointer-events: none; border: 1px solid var(--rule); border-radius: 5px;
-  background: linear-gradient(90deg, var(--rule) 1px, transparent 0) -1.5px 0 / var(--g) 100%, linear-gradient(var(--rule) 1px, transparent 0) 0 -1.5px / 100% var(--g);
-}
-.ng-cell { position: relative; margin: 0.5px; background: rgb(255 255 255 / 0.085); cursor: inherit; touch-action: none; }
+.ng-field { grid-area: 2 / 2; position: relative; display: grid; grid-template: repeat(var(--h), minmax(0, 1fr)) / repeat(var(--w), minmax(0, 1fr)); touch-action: none; box-shadow: 0 0 0 1.5px var(--rule-strong); -webkit-tap-highlight-color: transparent; }
+.ng-field:focus { outline: none; border-radius: 0; }
+.ng-field:focus-visible:not([aria-activedescendant]) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.ng-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ng-rule { fill: none; stroke: var(--rule); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.ng-rule-strong { stroke: var(--rule-strong); stroke-width: 1.6px; }
+.ng-soft { stroke: #6b6774; stroke-width: 0.2; }
+.ng-hard { stroke: var(--lead); stroke-width: 0.085; }
+.ng-cross { stroke: #837a6c; stroke-width: 0.065; }
+
+.ng-cell { position: relative; background: none; cursor: inherit; touch-action: none; }
 .ng-cell, .ng-cell:focus-visible { outline: none; }
-.ng-cell::before, .ng-cell::after { content: ''; position: absolute; opacity: 0; transition: opacity 110ms ease, transform 160ms var(--ease-out); }
-.ng-cell::before { inset: 1px; border-radius: 9%; background: linear-gradient(150deg, #f6f0e2, #d9d1be); transform: scale(0.35); }
-.ng-cell::after {
-  --x: rgb(var(--ink-1-c) / 0.5); inset: 31%; transform: scale(0.5);
-  background: linear-gradient(45deg, transparent 43%, var(--x) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--x) 43% 57%, transparent 57%);
-}
-.ng-cell[data-mark='1']::before, .ng-cell[data-mark='2']::after { opacity: 1; transform: none; }
-.ng-cell[data-glow] { animation: ng-glow 1.5s ease-out; }
-@keyframes ng-glow { 0%, 60% { box-shadow: 0 0 0 2px rgb(var(--accent-c)), 0 0 14px rgb(var(--accent-c) / 0.7); z-index: 2; } }
-.ng-cell[data-wrong] { box-shadow: 0 0 0 2px #fb7185; z-index: 2; }
-.ng-cell[data-cursor] { box-shadow: 0 0 0 2.5px rgb(var(--accent-c)); z-index: 3; }
+.ng-cell[data-cursor] { z-index: 4; border-radius: 2px; box-shadow: 0 0 0 max(2.5px, calc(var(--cell) * 0.05)) var(--red), 0 0 0 max(4px, calc(var(--cell) * 0.08)) var(--paper-lit); }
 
-/* The row and column in play, lit from their numbers to the far edge. */
-.ng-band { position: absolute; pointer-events: none; background: rgb(var(--accent-c) / 0.13); border-radius: 5px; }
-.ng-band-row { left: 0; right: calc(var(--rim) * var(--cell)); top: calc(var(--gy) * var(--f)); height: var(--cell); transform: translateY(calc(var(--n) * var(--cell))); }
-.ng-band-column { top: 0; bottom: calc(var(--rim) * var(--cell)); left: calc(var(--gx) * var(--f)); width: var(--cell); transform: translateX(calc(var(--n) * var(--cell))); }
+/* The row and column in play, gone over with a marker. */
+.ng-band { position: absolute; pointer-events: none; background: var(--marker); border-radius: 2px; }
+.ng-band-row { left: 0; right: var(--edge-w); top: var(--top); height: var(--cell); transform: translateY(calc(var(--n) * var(--cell))); }
+.ng-band-column { top: 0; bottom: var(--edge-w); left: var(--left); width: var(--cell); transform: translateX(calc(var(--n) * var(--cell))); }
 
-.ng-icon { display: inline-block; width: 15px; height: 15px; border-radius: 3px; background: linear-gradient(150deg, #f6f0e2, #d9d1be); }
-.ng-icon[data-tool='2'] { background: linear-gradient(45deg, transparent 44%, currentcolor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentcolor 44% 56%, transparent 56%); }
+/* A line that has come right: light runs along it once. */
+.ng-settle { position: absolute; overflow: hidden; pointer-events: none; }
+.ng-settle[data-way='row'] { left: 0; right: 0; height: var(--cell); top: calc(var(--n) * var(--cell)); }
+.ng-settle[data-way='column'] { top: 0; bottom: 0; width: var(--cell); left: calc(var(--n) * var(--cell)); }
+.ng-settle::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgb(255 214 120 / 0.85) 50%, transparent 80%); transform: translateX(-100%); animation: ng-along 620ms 120ms ease-out backwards; }
+.ng-settle[data-way='column']::before { background: linear-gradient(170deg, transparent 20%, rgb(255 214 120 / 0.85) 50%, transparent 80%); transform: translateY(-100%); animation-name: ng-down; }
+@keyframes ng-along { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes ng-down { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
 
-.ng-frame[data-won] :is(.ng-rows, .ng-columns) { opacity: 0.16; }
-.ng-frame[data-won] .ng-field { cursor: default; }
-.ng-picture { grid-area: 2 / 2; position: relative; z-index: 4; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 18px 50px -18px rgb(0 0 0 / 0.9); animation: ng-in 420ms ease-out both; }
-/* No seams between pixels. */
-.ng-picture rect { shape-rendering: crispEdges; }
-.ng-pixel { transform-box: fill-box; transform-origin: center; animation: ng-pixel 420ms calc(260ms + var(--o) * 38ms) var(--ease-out) backwards; }
-.ng-name { display: grid; place-items: center; min-height: 50px; margin: 0; text-align: center; font: 400 32px / 1.15 var(--font-serif); color: rgb(var(--ink-1-c)); animation: ng-in 700ms 900ms var(--ease-out) both; }
-@keyframes ng-in { from { opacity: 0; } }
-@keyframes ng-pixel { from { opacity: 0; transform: scale(0.2); } }
+/* Why a step is right (Reason.jsx). */
+.ng-reason { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ng-reason path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ng-halo { stroke: var(--paper-lit); stroke-width: 0.15; opacity: 0.9; }
+.ng-span { stroke: var(--blue); stroke-width: 0.07; }
+.ng-wrong { stroke: var(--red); stroke-width: 0.085; }
+@container stage (max-width: 460px) and (max-height: 520px) { .ng-span, .ng-wrong { stroke-width: 0.12; } .ng-halo { stroke-width: 0.24; } }
+.ng-open { fill: rgb(31 95 191 / 0.12); stroke: var(--blue); stroke-width: 0.045; stroke-dasharray: 0.14 0.1; }
+
+/* How long the run under the finger is. */
+.ng-count { position: absolute; z-index: 7; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px; border-radius: 17px; background: #ffd768; color: #2b2118; font: 700 19px / 1 var(--font-sans); font-variant-numeric: tabular-nums; box-shadow: 0 5px 12px -2px rgb(0 0 0 / 0.5); translate: -50% calc(-100% - 8px); pointer-events: none; }
+.ng-count[data-touch] { min-width: 44px; height: 44px; border-radius: 22px; font-size: 24px; translate: -50% calc(-100% - 26px); }
+
+.ng-tool { display: inline-flex; align-items: center; gap: 9px; }
+.ng-tool i { width: 22px; height: 22px; border-radius: 3px; background: repeating-linear-gradient(-45deg, #3b3844 0 2.5px, #6b6774 2.5px 4px), var(--paper); box-shadow: 0 0 0 2px var(--paper-lit); }
+.ng-tool i[data-tool='2'] { background: linear-gradient(45deg, transparent 43%, #4d463c 43% 57%, transparent 57%) center / 72% 72% no-repeat, linear-gradient(-45deg, transparent 43%, #4d463c 43% 57%, transparent 57%) center / 72% 72% no-repeat, var(--paper-lit); }
+
+.loupe-rules { fill: none; stroke: var(--rule); stroke-width: 0.03; }
+.loupe-fill { fill: none; stroke: var(--lead); stroke-width: 0.13; stroke-linecap: round; stroke-linejoin: round; }
+.loupe-cross { fill: none; stroke: #837a6c; stroke-width: 0.08; stroke-linecap: round; }
+
+/* The end: numbers and rules go, colour comes, and the picture moves to the
+   middle of its sheet with its name under it. */
+.ng-frame[data-won] :is(.ng-rows, .ng-columns, .ng-field) { opacity: 0; transition: opacity 500ms 250ms ease; }
+.ng-frame[data-won] .ng-field { transition-delay: 1500ms; pointer-events: none; }
+.ng-picture { grid-area: 2 / 2; position: relative; z-index: 4; width: 100%; height: 100%; animation: ng-middle 620ms 1720ms cubic-bezier(0.3, 1.2, 0.4, 1) both; --spare: calc(var(--top) + var(--edge-w)); }
+.ng-picture canvas { display: block; width: 100%; height: 100%; }
+.ng-picture .sheet-tooth { opacity: 0.45; }
+@keyframes ng-middle { from { transform: none; box-shadow: 0 0 0 1px rgb(60 40 30 / 0.3); } to { transform: translate(calc((var(--edge-w) - var(--left)) / 2), calc(var(--spare) * 0.27 - var(--top))); box-shadow: 0 0 0 1px rgb(60 40 30 / 0.3), 3px 5px 12px -2px rgb(60 40 20 / 0.5); } }
+.ng-caption { position: absolute; inset: auto 0 0; display: grid; place-items: center; height: calc((var(--gy) * var(--f) + var(--rim) * var(--cell)) * 0.7); margin: 0; font: 400 clamp(17px, calc((var(--gy) * var(--f) + var(--rim) * var(--cell)) * 0.5), 44px) / 1 var(--font-serif); color: var(--print); animation: ng-name 620ms 2000ms ease-out both; }
+@keyframes ng-name { from { opacity: 0; clip-path: inset(-20% 60% -20% 40%); } to { clip-path: inset(-20% 0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ng-cell::before, .ng-cell::after, .ng-clue span, .ng-rows, .ng-columns { transition: none; }
-  .ng-picture, .ng-pixel, .ng-name { animation: none; }
+  .ng-clue span, .ng-clue span::after, .ng-frame[data-won] :is(.ng-rows, .ng-columns, .ng-field) { transition: none; }
+  .ng-settle { display: none; }
+  .ng-picture, .ng-caption { animation-duration: 1ms; animation-delay: 0ms; }
 }
