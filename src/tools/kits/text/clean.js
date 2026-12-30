@@ -78,6 +78,9 @@ export const cleanText = {
   },
 };
 
+// Chinese and Japanese have no spaces between words, so a line that goes on needs none (Korean does)
+const NO_GAP = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff00-\uff65]/u;
+const touching = (a, b) => NO_GAP.test([...a.slice(-2)].at(-1) ?? "") && NO_GAP.test(String.fromCodePoint(b.codePointAt(0) ?? 32));
 export const removeLineBreaks = {
   kind: "text",
   input: { label: "Your text", demo: true, sample: "This text was copied from\na PDF, so every line ends\nwhere the page did. Some words are bro-\nken in two.\n\nA new paragraph should\nstay a paragraph." },
@@ -95,7 +98,7 @@ export const removeLineBreaks = {
       for (const l of list) {
         if (!out) out = l;
         else if (hyphen && /\p{L}[-\u00ad\u2010]$/u.test(out) && /^\p{Ll}/u.test(l)) out = out.slice(0, -1) + l;
-        else out += glue + l;
+        else out += (glue === " " && touching(out, l) ? "" : glue) + l;
       }
       return out;
     };

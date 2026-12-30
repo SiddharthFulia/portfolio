@@ -97,6 +97,7 @@ export default {
     { in: "one\ntwo\n\nthree\nfour", want: "one two\n\nthree four" },
     { in: "inter-\nnational", want: "international" },
     { in: "a\nb\n\nc", with: { keep: false }, want: "a b c" },
+    { in: "今天天气很好，\n我们去公园。\n\n오늘은\n좋아요", want: "今天天气很好，我们去公园。\n\n오늘은 좋아요" },
   ],
   "remove-extra-spaces": [
     { in: "  a   b\t c  \n d", want: "a b c\nd" },
@@ -121,6 +122,7 @@ export default {
     { in: "Room 12b costs 1,499.50 a night", want: "Room 12b costs a night" },
     { in: "a1b22", with: { what: "digits" }, want: "ab" },
     { in: "1. Buy 2 eggs\n2) Eat", with: { what: "list" }, want: "Buy 2 eggs\nEat" },
+    { in: "Due 30/12/2026 or 2026-12-30, pages 3-5, A4 paper", want: "Due or, pages, A4 paper" },
   ],
   "remove-emojis": [
     { in: "Hi 👋🏽 there 👨‍👩‍👧", want: "Hi there" },
@@ -207,6 +209,8 @@ export default {
   "commas-to-list": [
     { in: "a, \"b, c\", d", want: "a\nb, c\nd" },
     { in: "a;b;c", want: "a\nb\nc" },
+    { in: "苹果，梨、桃；杏", want: "苹果\n梨\n桃\n杏" },
+    { in: "تفاح، موز؛ تمر", want: "تفاح\nموز\nتمر" },
   ],
   "text-to-columns": [
     { in: "a,b,c\n1,2,3", with: { at: "comma", pick: "3,1" }, want: (r) => JSON.stringify(r.table.rows) === '[["c","a"],["3","1"]]' },
@@ -232,10 +236,12 @@ export default {
     { in: "Write to Ada.L@Example.com, ada.l@example.com or <x+y@mail.co.uk>.", want: "ada.l@example.com\nx+y@mail.co.uk" },
     { in: "info [at] example [dot] org", want: "info@example.org" },
     { in: "a@b, @name, 10@ night", want: (r) => !r.text },
+    { in: "लिखें राम@उदाहरण.भारत पर।", want: "राम@उदाहरण.भारत" },
   ],
   "extract-links": [
     { in: "See https://example.com/a_(b), http://x.org. and www.test.de!", want: "https://example.com/a_(b)\nhttp://x.org\nhttps://www.test.de" },
     { in: "https://www.example.com/a?b=1 https://example.org/c", with: { site: true }, want: /example\.com\n.*example\.org/ },
+    { in: "Form: forms.gle/abc, देखें https://example.com/क। और उदाहरण.भारत", want: "https://forms.gle/abc\nhttps://example.com/क\nhttps://उदाहरण.भारत" },
   ],
   "extract-phone-numbers": [
     { in: "Call +44 20 7946 0958 or (555) 010-9999, not 2027-01-05.", want: (r) => /\+44/.test(r.text) && !/2027/.test(r.text) },

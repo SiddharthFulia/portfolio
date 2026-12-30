@@ -41,7 +41,7 @@ export const commasToList = {
   output: { label: "One item per line", file: "list.txt" },
   run(text, { at, own, quotes, once }) {
     if (at === "own" && !own) problem("Write the sign to split at, for example /.");
-    const sign = { auto: /[,;]/y, space: /[^\S\n]+/y, tab: /\t/y }[at], s = at === "own" ? own : at;
+    const sign = { auto: /[,;\uff0c\u3001\uff1b\u060c\u061b]/y, space: /[^\S\n]+/y, tab: /\t/y }[at], s = at === "own" ? own : at;
     let out = [], now = "", quote = "";
     const push = () => { out.push(now.trim()); now = ""; };
     const src = text.replace(/\r\n?/g, "\n");

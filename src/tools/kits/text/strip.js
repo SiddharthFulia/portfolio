@@ -5,10 +5,12 @@ import { Marked, h } from "./view.js";
 
 const tidy = (t) => t.replace(/[^\S\n]{2,}/g, " ").replace(/^ | $/gm, "");
 /** The text without what fits, with what was taken out marked in the old one. */
-function takeOut(text, re, { put = "", close = true, name, each = false }) {
+function takeOut(text, re, { put = "", close = true, name, each = false, shut = false }) {
   const n = new Map(), marks = [];
   let gone = 0;
-  let out = text.replace(re, (...a) => { const at = a.findLast((x) => typeof x === "number"), s = a[0]; gone += each ? 1 : letters(s).length; n.set(s, (n.get(s) ?? 0) + 1); if (at < 30_000 && marks.length < 2000) marks.push([at, at + s.length, "gone"]); return put; });
+  let out = text.replace(re, (...a) => { const at = a.findLast((x) => typeof x === "number"), s = a[0]; gone += each ? 1 : letters(s).length; n.set(s, (n.get(s) ?? 0) + 1); if (at < 30_000 && marks.length < 2000) marks.push([at, at + s.length, "gone"]); return shut ? "\ue000" : put; });
+  // "pages 3, 4 and" leaves no space in front of the comma
+  if (shut) out = out.replace(/[^\S\n]*\ue000+(?=[,.;!?)])/g, "").replace(/\ue000/g, "");
   if (close && gone) out = tidy(out);
   const kinds = [...n].sort((a, b) => b[1] - a[1]).slice(0, 24);
   return { text: out, stats: [[`${name} taken out`, many(gone)], ["Characters now", many(letters(out).length)]], node: gone ? h(Marked, { text: text.slice(0, 30_000), marks, title: "What was taken out" }) : null, chips: kinds.map(([s, k]) => [`${s}${k > 1 ? ` × ${many(k)}` : ""}`, s]), note: gone ? null : `There ${name === "Punctuation" ? "is" : "are"} no ${name.toLowerCase()} in this text.` };
@@ -55,10 +57,10 @@ export const removeNumbers = {
   kind: "text",
   input: { label: "Your text", demo: true, sample: "1. Call Ada at 9:30\n2. Order 12 chairs for 1,499.50\n3. Read chapter 7b" },
   fields: [
-    { id: "what", label: "Take out", type: "choice", options: [["numbers", "Whole numbers"], ["digits", "Every digit"], ["list", "Only list numbers"]], hint: "Whole numbers include their commas and dots, and leave 7b alone." },
+    { id: "what", label: "Take out", type: "choice", options: [["numbers", "Whole numbers"], ["digits", "Every digit"], ["list", "Only list numbers"]], hint: "Whole numbers include times and dates like 30/12/2026, and leave 7b alone." },
   ],
   output: { label: "Without numbers", file: "text.txt" },
-  run: (text, { what }) => takeOut(text, { digits: /\p{Nd}+/gu, numbers: /^[^\S\n]*\(?\p{Nd}+[.)][^\S\n]+|(?<![\p{L}\p{N}_])[-+\u2212]?\p{Nd}+(?:[.,:'\u2019]\p{Nd}+)*(?![\p{L}\p{N}_])/gmu, list: /^[^\S\n]*\(?\p{Nd}+(?:\.\p{Nd}+)*[.):]?[^\S\n]+/gmu }[what], { name: what === "digits" ? "Digits" : "Numbers", each: what !== "digits" }),
+  run: (text, { what }) => takeOut(text, { digits: /\p{Nd}+/gu, numbers: /^[^\S\n]*\(?\p{Nd}+[.)][^\S\n]+|(?<![\p{L}\p{N}_])[-+\u2212]?\p{Nd}+(?:[.,:'\u2019/\u2013-]\p{Nd}+)*(?![\p{L}\p{N}_])/gmu, list: /^[^\S\n]*\(?\p{Nd}+(?:\.\p{Nd}+)*[.):]?[^\S\n]+/gmu }[what], { name: what === "digits" ? "Digits" : "Numbers", each: what !== "digits", shut: what === "numbers" }),
 };
 
 export const EMOJI = /(?:\p{RI}\p{RI}|[#*0-9]\ufe0f?\u20e3|\p{Emoji}(?:\p{EMod}|\ufe0f)?(?:[\u{e0020}-\u{e007e}]+\u{e007f})?(?:\u200d\p{Emoji}(?:\p{EMod}|\ufe0f)?)*)/gu;

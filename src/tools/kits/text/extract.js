@@ -20,7 +20,7 @@ function answer(text, found, { once, sort, line }, none, more = {}) {
   };
 }
 const input = (sample) => ({ label: "Your text", demo: true, sample });
-const tldLike = /\.(?:\p{L}{2,24}|xn--[a-z0-9-]{2,59})$/iu;
+const tldLike = /\.(?:[\p{L}\p{M}]{2,24}|xn--[a-z0-9-]{2,59})$/iu;
 
 export const extractEmails = {
   kind: "text",
@@ -29,7 +29,7 @@ export const extractEmails = {
   output: { label: "Email addresses", file: "emails.txt" },
   run(text, v) {
     const found = [];
-    const re = /(?<![\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-])[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]{1,80}(@|\s?[([{]\s?(?:at|@)\s?[)\]}]\s?)((?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?(?:\.|\s?[([{]\s?(?:dot|\.)\s?[)\]}]\s?))+[\p{L}][\p{L}\p{N}-]*[\p{L}\p{N}])/giu;
+    const re = /(?<![\p{L}\p{M}\p{N}.!#$%&'*+/=?^_`{|}~-])[\p{L}\p{M}\p{N}.!#$%&'*+/=?^_`{|}~-]{1,80}(@|\s?[([{]\s?(?:at|@)\s?[)\]}]\s?)((?:[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]*[\p{L}\p{M}\p{N}])?(?:\.|\s?[([{]\s?(?:dot|\.)\s?[)\]}]\s?))+[\p{L}][\p{L}\p{M}\p{N}-]*[\p{L}\p{M}\p{N}])/giu;
     for (const m of text.matchAll(re)) {
       if (m[1] !== "@" && !v.hidden) continue;
       const host = m[2].replace(/\s?[([{]\s?(?:dot|\.)\s?[)\]}]\s?/gi, "."), whole = m[0].slice(0, m[0].indexOf(m[1]));
@@ -49,13 +49,13 @@ export const extractLinks = {
   output: { label: "Links", file: "links.txt" },
   run(text, v) {
     const found = [];
-    const re = /\b(?:https?|ftp):\/\/[^\s<>"\u201c\u201d]+|(?<![@\p{L}\p{N}./-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+(\p{L}{2,24})(?::\d{2,5})?(?:[/?#][^\s<>"\u201c\u201d]*)?/giu;
+    const re = /\b(?:https?|ftp):\/\/[^\s<>"\u201c\u201d]+|(?<![@\p{L}\p{M}\p{N}./-])(?:[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{M}\p{N}])?\.)+([\p{L}\p{M}]{2,24})(?::\d{2,5})?(?:[/?#][^\s<>"\u201c\u201d]*)?/giu;
     for (const m of text.matchAll(re)) {
       let s = m[0].replace(/&amp;/g, "&");
       const full = /^(https?|ftp):/i.test(s);
-      if (!full && (!v.bare || !/^(?:com|org|net|edu|gov|io|co|app|dev|ai|info|biz|me|tv|in|de|uk|fr|es|it|nl|pt|br|ca|au|jp|cn|ru|pl|se|no|fi|dk|ch|at|be|ie|nz|za|us|eu|mx|ar|cl|kr|sg|hk|tw|gr|cz|tr|ua|il|ae|xyz|online|shop|site|store|blog|tech|cloud|page|link|news|media|design|studio|agency|club|live|world|gg|ly|to|fm|sh|cc)$/i.test(m[1]))) continue;
+      if (!full && (!v.bare || !/^(?:com|org|net|edu|gov|io|co|app|dev|ai|info|biz|me|tv|in|de|uk|fr|es|it|nl|pt|br|ca|au|jp|cn|ru|pl|se|no|fi|dk|ch|at|be|ie|nz|za|us|eu|mx|ar|cl|kr|sg|hk|tw|gr|cz|tr|ua|il|ae|xyz|online|shop|site|store|blog|tech|cloud|page|link|news|media|design|studio|agency|club|live|world|gg|gl|gle|ly|to|fm|sh|cc|one|life|today|guru|army|bharat|भारत|рф|中国|网址|بھارت|ভারত|இந்தியா)$/i.test(m[1]))) continue;
       // a sign at the end belongs to the sentence; so does a bracket that was never opened
-      for (;;) { const c = s.at(-1); if (/[.,;:!?'*_\]}\u2019\u2026]/.test(c) || (c === ")" && (s.match(/\)/g).length > (s.match(/\(/g) ?? []).length))) s = s.slice(0, -1); else break; }
+      for (;;) { const c = s.at(-1); if (/[.,;:!?'*_\]}\u2019\u2026\u0964\u0965\u3002\uff0c\uff01\uff1f\uff09\u060c\u061f]/.test(c) || (c === ")" && (s.match(/\)/g).length > (s.match(/\(/g) ?? []).length))) s = s.slice(0, -1); else break; }
       let clean = full ? s : `https://${s}`;
       try { const u = new URL(clean); if (v.site) clean = u.hostname.replace(/^www\./, ""); } catch { continue; }
       found.push([m.index, s.length, clean]);
