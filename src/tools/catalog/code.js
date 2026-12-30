@@ -76,4 +76,7 @@ export default [
   { slug: "nginx-config", name: "nginx config maker", about: "A site for nginx: files, an app or a program on a port, with https and the address it should have.", kit: "code/server", words: "nginx server block reverse proxy ssl lets encrypt websocket php generator" },
   { slug: "systemd-unit", name: "systemd service maker", about: "Keeps a program running on Linux, or runs it at times, with the commands to switch it on.", kit: "code/server", words: "systemd unit service timer daemon linux cron generator" },
   { slug: "ssh-config", name: "SSH config maker", about: "A short name for a server, with its key, its port and the tunnels you need.", kit: "code/server", words: "ssh config host tunnel port forward jump proxyjump key generator" },
+  // Requests
+  { slug: "curl-converter", name: "curl to code", short: "curl", about: "A curl command as fetch, axios, Python, Go, PHP, or as the request that is really sent.", kit: "code/requests", words: "curl convert javascript python requests php go http request copy as curl", secret: true },
+  { slug: "fetch-to-curl", name: "fetch to curl", about: "A fetch call from your code or from the developer tools as a curl command.", kit: "code/requests", words: "javascript convert curl command copy as fetch terminal", secret: true },
 ];

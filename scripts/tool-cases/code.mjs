@@ -556,4 +556,25 @@ export default {
     { with: { tunnel: "5433" }, error: /like 5433 localhost:5432/ },
     { with: { host: "" }, error: /address of the server/ },
   ],
+  // ── Requests ──
+  // Compared with what curl 8 sends to a server on this machine: 24 commands, and the code from them run in node and python
+  "curl-converter": [
+    { in: "curl https://api.example.com/v1/orders \\\n -H 'Authorization: Bearer tk_test_123' --json '{\"tea\": \"Assam\", \"bags\": 2}'", want: has("await fetch(\"https://api.example.com/v1/orders\"", "method: \"POST\"", "Authorization: \"Bearer tk_test_123\"", "\"Content-Type\": \"application/json\"", "Accept: \"application/json\"", "tea: \"Assam\"") },
+    { in: "curl example.com/f -d a=1 -d 'b=x y' --data-urlencode 'c=& (1)'", with: { to: "http" }, want: "POST /f HTTP/1.1\nHost: example.com\nAccept: */*\nContent-Type: application/x-www-form-urlencoded\nContent-Length: 23\n\na=1&b=x y&c=%26+%281%29" },
+    { in: "curl -G 'https://example.com/s?x=1#top' -d q=tea -u ada:se:cret", with: { to: "http" }, want: "GET /s?x=1&q=tea HTTP/1.1\nHost: example.com\nAuthorization: Basic YWRhOnNlOmNyZXQ=\nAccept: */*\n\n" },
+    { in: "curl -XPUT -d '{\"ok\":true,\"no\":null}' -H 'Content-Type: application/json' https://example.com", with: { to: "python" }, want: has("requests.put(", "\"ok\": True,", "\"no\": None,") },
+    { in: "curl https://example.com -d $'it\\'s\\n$5'", with: { to: "php" }, want: has('CURLOPT_POSTFIELDS => "it\'s\\n\\$5"') },
+    { in: "curl ^\"https://example.com/?a=1^&b=2^\" ^\n  --data-raw ^\"^{^\\^\"a^\\^\":1^}^\"", with: { to: "http" }, want: has("POST /?a=1&b=2 HTTP/1.1", "\n\n{\"a\":1}") }, // as the browser copies it for cmd
+    { in: "wget https://example.com", error: /starts with curl/ },
+    { in: "curl -d a=1 -F b=2 https://example.com", error: /can't be used together/ },
+    { in: "curl -H 'A: b", error: /never closed/ },
+  ],
+  "fetch-to-curl": [
+    { in: "const res = await fetch(\"https://api.example.com/v1/orders\", { method: \"POST\", headers: { \"Content-Type\": \"application/json\", Authorization: `Bearer ${token}` }, body: JSON.stringify({ tea: \"Assam\", bags: 2 }), });", want: "curl https://api.example.com/v1/orders \\\n  -L \\\n  -H 'Content-Type: application/json' \\\n  -H \"Authorization: Bearer ${TOKEN}\" \\\n  --data-raw '{\"tea\":\"Assam\",\"bags\":2}'\n" },
+    { in: "fetch('https://example.com/a b', { method: 'delete', redirect: 'manual' })", with: { one: true }, want: "curl 'https://example.com/a b' -X DELETE\n" },
+    { in: "fetch(\"https://example.com\", { method: \"POST\", body: new URLSearchParams({ q: \"it's 5 & more\" }) })", want: has("--data-raw q=it%27s+5+%26+more", "application/x-www-form-urlencoded") },
+    { in: "axios.get('x')", error: /no fetch\( in it/ },
+    { in: "fetch(\"https://example.com\", options)", error: /settings.*name/ },
+    { in: "fetch(\"https://example.com\", { headers: { \"a\": \"b }", error: /not closed.*line 1/ },
+  ],
 };

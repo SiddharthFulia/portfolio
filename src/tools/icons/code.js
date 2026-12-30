@@ -1,6 +1,6 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  Ampersand, AppWindow, ArrowDown01, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Blocks, BookOpenText, Bookmark, Bot, BotOff, Boxes, Braces, CalendarClock, CodeXml, Component, Container, Cookie, DatabaseZap, Dices, EyeOff, FileCode2, FileDigit, FileX2, Fingerprint, FoldVertical, FolderSearch, GitBranch, GitCommitHorizontal, GitCompareArrows, Globe, KeyRound, Languages, LetterText, LibraryBig, Link, Link2, MailOpen, MonitorSmartphone, Network, Omega, PackageOpen, Power, Quote, Radar, Regex, Scale, ScanSearch, ScanText, ScrollText, ServerCog, ShieldPlus, ShieldQuestion, Ship, Shrink, Signpost, SquareAsterisk, SquareDashedBottomCode, SquareTerminal, Stamp, Table, Timer, Waypoints, Webhook,
+  Ampersand, AppWindow, ArrowDown01, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Blocks, BookOpenText, Bookmark, Bot, BotOff, Boxes, Braces, CalendarClock, CodeXml, Component, Container, Cookie, DatabaseZap, Dices, EyeOff, FileCode2, FileDigit, FileX2, Fingerprint, FoldVertical, FolderSearch, GitBranch, GitCommitHorizontal, GitCompareArrows, Globe, KeyRound, Languages, LetterText, LibraryBig, Link, Link2, MailOpen, MonitorSmartphone, Network, Omega, PackageOpen, Power, Quote, Radar, Regex, Scale, ScanSearch, ScanText, ScrollText, Send, ServerCog, ShieldPlus, ShieldQuestion, Ship, Shrink, Signpost, SquareAsterisk, SquareDashedBottomCode, SquareTerminal, Stamp, Table, Terminal, Timer, Waypoints, Webhook,
 } from "lucide-react";
 
 export default {
@@ -70,4 +70,6 @@ export default {
   "nginx-config": ServerCog,
   "systemd-unit": Power,
   "ssh-config": SquareTerminal,
+  "curl-converter": Terminal,
+  "fetch-to-curl": Send,
 };
