@@ -1,7 +1,7 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  ArrowDownAZ, Asterisk, Blend, BookA, ChartColumnBig, ChartNoAxesColumn, CodeXml, Combine, EyeOff, Filter, FoldVertical, Gauge, GitCompareArrows,
-  Hash, Languages, ListX, Music2, PilcrowRight, Quote, ReplaceAll, Smile, Space, Sparkles, Tally5, WholeWord,
+  ArrowDownAZ, Asterisk, Blend, BookA, Braces, CaseSensitive, ChartColumnBig, ChartNoAxesColumn, CodeXml, Combine, EyeOff, Filter, FoldVertical,
+  Gauge, GitCompareArrows, Hash, Heading, Languages, Link, ListX, Music2, PilcrowRight, Quote, ReplaceAll, Smile, Space, Sparkles, Tally5, WholeWord,
 } from "lucide-react";
 
 export default {
@@ -29,5 +29,9 @@ export default {
   "remove-accents": Languages,
   "remove-html-tags": CodeXml,
   "smart-quotes": Quote,
+  "change-case": CaseSensitive,
+  "title-case": Heading,
+  "name-styles": Braces,
+  "slug-maker": Link,
   "sort-lines": ArrowDownAZ,
 };

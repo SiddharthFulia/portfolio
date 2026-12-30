@@ -136,6 +136,30 @@ export default {
     { in: "\"Ja\"", with: { lang: "de" }, want: "„Ja“" },
     { in: "“It’s”", with: { to: "straight" }, want: "\"It's\"" },
   ],
+  // ── Letters and names ──
+  "change-case": [
+    { in: "straße", want: "STRASSE" },
+    { in: "HELLO WORLD. how ARE you?", with: { to: "sentence", keep: false }, want: "Hello world. How are you?" },
+    { in: "ask mr. LEE, e.g. ON monday. ok? yes", with: { to: "sentence", keep: false }, want: "Ask mr. lee, e.g. on monday. Ok? Yes" },
+    { in: "istanbul", with: { lang: "tr" }, want: "İSTANBUL" },
+    { in: "the quick fox", with: { to: "words" }, want: "The Quick Fox" },
+  ],
+  "title-case": [
+    { in: "the lord of the rings", want: "The Lord of the Rings" },
+    { in: "a walk through the park", want: "A Walk Through the Park" },
+    { in: "a walk through the park", with: { style: "chicago" }, want: /^A Walk (through|Through) the Park$/ },
+  ],
+  "name-styles": [
+    { in: "XMLHttpRequest id2", want: (r) => of(r.rows, "snake_case") === "xml_http_request_id2" || of(r.rows, "snake_case") === "xml_http_request_id_2" },
+    { in: "first-name", want: (r) => of(r.rows, "camelCase") === "firstName" && of(r.rows, "CONSTANT_\u200bCASE") === "FIRST_NAME" },
+  ],
+  "slug-maker": [
+    { in: "Crème Brûlée: 10 Tips & Tricks!", want: /^creme-brulee-10-tips-(and-)?tricks$/ },
+    { in: "Öl für Müller", with: { german: true }, want: "oel-fuer-mueller" },
+    { in: "Привет мир", want: "privet-mir" },
+    { in: "Καλημέρα Ελλάδα", want: "kalimera-ellada" },
+    { in: "漢字 book", want: (r) => r.text === "book" && /left out/.test(r.note) },
+  ],
   "sort-lines": [
     { in: "pear\napple\n\nBanana", want: "apple\nBanana\npear" },
     { in: "file10\nfile9\nfile1", want: "file1\nfile9\nfile10" },

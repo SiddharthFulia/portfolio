@@ -27,5 +27,10 @@ export default [
   { slug: "remove-accents", name: "Remove accents", about: "Turns é into e and ł into l, for file names, forms and old systems.", kit: "text/strip", words: "diacritics ascii umlaut transliterate special letters" },
   { slug: "remove-html-tags", name: "Remove HTML tags", about: "Only the text of a web page, with its paragraphs, lists and tables.", kit: "text/strip", words: "strip html to text plain convert", takes: ["text"] },
   { slug: "smart-quotes", name: "Smart quotes", about: "Straight quotes become curly ones the way your language sets them, or back.", kit: "text/clean", words: "curly straight typographic quotation marks apostrophe dash" },
+  // ── Letters and names ──
+  { slug: "change-case", name: "Change case", about: "Capital letters, small letters, or a capital at the start of each sentence.", kit: "text/cases", words: "uppercase lowercase capitalize sentence case convert caps lock", takes: ["text"], star: true, short: "Change case" },
+  { slug: "title-case", name: "Title case", about: "Capitals for a headline, by the rules of AP or Chicago.", kit: "text/cases", words: "capitalize headline heading title converter apa" },
+  { slug: "name-styles", name: "camelCase and snake_case", about: "One name in every way that programs write it.", kit: "text/cases", words: "camel snake kebab pascal constant case converter variable", also: ["code"] },
+  { slug: "slug-maker", name: "Slug for a web address", about: "Turns a title into the end of a link, also from Russian or Greek.", kit: "text/cases", words: "url slug permalink generator seo friendly", also: ["code"] },
   { slug: "sort-lines", name: "Sort lines", about: "Put a list in order: by letter, by number or by length, or shuffle it.", kit: "text/lines", words: "alphabetical order list shuffle randomize", takes: ["text", "csv"], star: true },
 ];
