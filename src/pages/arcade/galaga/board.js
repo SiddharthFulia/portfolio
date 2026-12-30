@@ -21,6 +21,7 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const spring = (t) => { const u = Math.max(0, Math.min(1, t)) - 1; return 1 + 2.4 * u ** 3 + 1.4 * u ** 2 } // out, a little too far, back
 const soft = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u) }
 const regionOf = (stage) => Math.floor((stage - 1) / 2) % REGIONS.length
+const lowPhone = window.matchMedia('(max-width: 1023px) and (max-height: 779px), (max-height: 540px)') // here the goal stands on the board first (game-shell.css)
 const PARADE = Array.from({ length: 50 }, (_, i) => ({ row: Math.floor(i / 10), col: i % 10 })).filter(({ row, col }) => row || col === 4 || col === 5)
 
 export default function makeBoard(canvas, area, host) {
@@ -309,9 +310,10 @@ export default function makeBoard(canvas, area, host) {
     if (taken) cone(X(taken.boss.x), taken.boss.y + 16 * size, -1, Math.max(0, 1 - Math.max(0, taken.t - 40) / 24))
 
     // Before the first move the whole hive shows itself, then it is off.
+    const under = lowPhone.matches ? Math.max(0, view.top + 50 * view.dot - 66) * (1 - look.parade) : 0
     if (look.parade < 1) for (const p of PARADE) {
       const at = slot(p.row, p.col, still ? 0 : t * 0.01), go = still ? 0 : soft(look.parade * 1.5 - (p.row + Math.abs(p.col - 4.5)) * 0.055), kind = p.row === 0 ? 'boss' : p.row < 3 ? 'moth' : 'bee'
-      drawInsect(kind, X(at.x) + (p.col - 4.5) * go * 60, at.y - go * go * 330, { a: 0, white: 0, kick: 0, beat: t * (0.2 + go) + p.col * 1.7 + p.row }, size, still ? 1 - look.parade : 1 - Math.max(0, go - 0.6) * 2.5)
+      drawInsect(kind, X(at.x) + (p.col - 4.5) * go * 60, at.y + under - go * go * 330, { a: 0, white: 0, kick: 0, beat: t * (0.2 + go) + p.col * 1.7 + p.row }, size, still ? 1 - look.parade : 1 - Math.max(0, go - 0.6) * 2.5)
     }
     for (const e of s.enemies) if (e.state === 'formation') drawEnemy(e, rest)
     for (const e of s.enemies) if (e.state !== 'formation') drawEnemy(e, rest)
