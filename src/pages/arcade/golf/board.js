@@ -37,7 +37,7 @@ export default function makeBoard(canvas, area, host) {
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const hole = () => HOLES[s.i], day = () => DAY[s.i]
   const arrive = () => {
-    Object.assign(look, { trail: [], groove: [], sign: { t: 0, title: hole().name, text: `Hole ${s.i + 1}, par ${hole().par}`, life: 150 }, swing: null, drop: { t: 0, high: 1 }, sink: null, flag: 0, ripples: [], cup: null, wait: 0 })
+    Object.assign(look, { trail: [], groove: [], sign: { t: 0, title: hole().name, text: `Hole ${s.i + 1}, par ${hole().par}`, life: 150, lifts: true, up: 0 }, swing: null, drop: { t: 0, high: 1 }, sink: null, flag: 0, ripples: [], cup: null, wait: 0 })
     aim = null
   }
   const begin = () => {
@@ -133,7 +133,9 @@ export default function makeBoard(canvas, area, host) {
     look.t += n
     const { ball } = s
     if (look.slide < 1) look.slide = Math.min(1, look.slide + n / 46)
-    look.sign.t += n; if (look.drop.high) { look.drop.t += n; if (look.drop.t > 20) look.drop.high = 0 }
+    look.sign.t += n
+    if (look.sign.lifts && (aim || look.sign.up)) look.sign.up = Math.min(1, look.sign.up + n / 15) // out of the way of who aims
+    if (look.drop.high) { look.drop.t += n; if (look.drop.t > 20) look.drop.high = 0 }
     if (look.swing && (look.swing.t += n) > 34) look.swing = null
     if (look.sink && (look.sink.t += n) > 40) look.sink = null
     if (look.cup) look.cup.t += n
@@ -380,15 +382,15 @@ export default function makeBoard(canvas, area, host) {
     for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x + r, y + (h * i) / 5); ctx.quadraticCurveTo(x + w / 2, y + (h * i) / 5 + (i % 2 ? 2 : -2), x + w - r, y + (h * i) / 5); ctx.stroke() }
   }
   const drawSign = () => {
-    const { t, title, text, life, good } = look.sign
-    if (t > life) return
+    const { t, title, text, life, good, up = 0 } = look.sign
+    if (t > life || up === 1 || (up && calm.matches)) return
     const big = Math.min(33 * view.dot, view.w * 0.085), x = view.left + view.w / 2, h = big * 2.75
     ctx.font = `800 ${big}px Poppins, sans-serif`
     const w = Math.max(ctx.measureText(title).width + big * 1.9, big * 7)
-    const came = calm.matches ? 1 : over(t / 26), goes = calm.matches ? 0 : Math.max(0, (t - life + 18) / 18), rest = view.top + view.h * 0.2
+    const came = calm.matches ? 1 : over(t / 26), goes = calm.matches ? 0 : Math.max(up, (t - life + 18) / 18), rest = view.top + view.h * 0.2
     const y = rest - (1 - came) * (rest - view.top + h) - goes ** 2 * (rest - view.top + h * 1.4)
     ctx.save()
-    if (!calm.matches) { ctx.translate(x, view.top - 40); ctx.rotate(Math.sin(t * 0.13) * 0.028 * Math.exp(-t / 40)); ctx.translate(-x, -view.top + 40) }
+    if (!calm.matches) { ctx.translate(x, view.top - 40); ctx.rotate(Math.sin(t * 0.13) * 0.028 * Math.exp(-t / 40) + up * 0.09); ctx.translate(-x, -view.top + 40) }
     for (const side of [-1, 1]) { ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(x + side * w * 0.36, view.top - 60); ctx.lineTo(x + side * w * 0.36, y + 6); ctx.stroke(); ctx.strokeStyle = '#ead9b0'; ctx.lineWidth = 2; ctx.stroke() }
     plate(x - w / 2, y, w, h, big * 0.32)
     for (const side of [-1, 1]) { ctx.fillStyle = '#6d451c'; ctx.beginPath(); ctx.arc(x + side * w * 0.36, y + 7, 3.2, 0, TAU); ctx.fill() }
