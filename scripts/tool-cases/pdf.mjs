@@ -248,4 +248,37 @@ export default {
     { files: ["one.pdf"], with: { look: "sepia" }, check: async (out, { page }) => alike(await seen(page, 0, 0.9, 0.5), [246, 234, 210], 3) },
     { files: ["locked.pdf"], error: /locked/ },
   ],
+  "pdf-to-text": [
+    { files: [REPORT], check: async (out, { assert }) => { assert.match(out.text, /anybody can remember, and the first wall was built by people who sold salt and rope to those who came by\. It was repaired many times\.\n\nA second paragraph starts here\.\n\n\u2022 Salt\n\u2022 Rope/); assert.doesNotMatch(out.text, /Harbour report|Page 2 of 4/); assert.match(out.text, /Text of page 4/); } },
+    { files: [REPORT], with: { how: "lines", edges: false, pages: "2" }, check: async (out, { assert }) => assert.match(out.text, /Harbour report 2027\nPage 2 of 4\nText of page 2, one line only\./) },
+    { files: [REPORT], with: { how: "page", pages: "1" }, check: async (out, { assert }) => { const l = out.text.split("\n"), a = l.find((x) => /Tonnes/.test(x)), b = l.find((x) => /1,200/.test(x)); assert.equal(a.indexOf("Year"), b.indexOf("1899")); assert.ok(a.indexOf("Year") > 15); } },
+    { files: [GAPS], with: { pages: "2" }, error: /no text/ },
+  ],
+  "pdf-to-markdown": [
+    { files: [REPORT], check: async (out, { assert }) => { assert.match(out.text, /\n# The old harbour\n\n## How it began\n\nShips have/); assert.match(out.text, /\n- Salt\n- Rope\n\n1\. Come in/); assert.match(out.text, /\n1\. Come in\n2\. Tie up\n/); assert.match(out.text, /A word in \*\*bold\*\* and one \*slanted\.\*/); } },
+    { files: ["locked.pdf"], error: /locked/ },
+  ],
+  "pdf-to-word": [
+    { files: [REPORT], check: async ([r], { zip, assert }) => { const z = zip(r.bytes), x = Buffer.from(z["word/document.xml"]).toString(); assert.equal(r.name, "report.docx"); assert.match(x, /<w:pStyle w:val="Heading1"\/><\/w:pPr><w:r><w:t xml:space="preserve">The old harbour/); assert.match(x, /<w:b\/><\/w:rPr><w:t xml:space="preserve">bold/); assert.match(x, /numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Salt/); assert.equal((x.match(/<w:p>/g)).length, (x.match(/<\/w:p>/g)).length); assert.ok(z["[Content_Types].xml"]); } },
+    { files: [GAPS], with: { pages: "2" }, error: /no text/ },
+  ],
+  "pdf-word-count": [
+    // "Page 1", "Page 2" and "Page 3" are six words
+    { files: ["three.pdf"], with: { edges: false }, check: async (out, { assert }) => { assert.match(out.text, /Words\s+6\b/); assert.match(out.text, /less than a minute/); } },
+    { files: [BOOK, "one.pdf"], /* 5 in the titles, 18 lines of 11, 3 of 4, and "Page 1" */ with: { edges: false }, check: async (out, { assert }) => assert.match(out.text, /Words in 2 files\s+217\b/) },
+    { files: ["broken.pdf"], error: /not a PDF/ },
+  ],
+  "search-pdfs": [
+    { files: [BOOK, REPORT, "one.pdf"], with: { q: "chapter 2" }, check: async (out, { assert }) => { assert.match(out.text, /7 times/); assert.match(out.text, /in 1 of 3 files/); } },
+    // over the end of a line, and in both ways of writing
+    { files: [REPORT], with: { q: "The FIRST wall" }, check: async (out, { assert }) => { assert.match(out.text, /1 time\b/); assert.match(out.text, /remember, and the first wall was built/); } },
+    { files: [REPORT], with: { q: "and", whole: true, exact: true }, check: async (out, { assert }) => assert.match(out.text, /3 times/) },
+    { files: [REPORT], with: { q: "submarine" }, check: async (out, { assert }) => assert.match(out.text, /Not found/) },
+    { files: [REPORT], error: /what to look for/ },
+  ],
+  "pdf-links": [
+    { files: [BOOK], check: async (out, { assert }) => { assert.match(out.text, /https:\/\/example\.com\/a\?b=1/); assert.match(out.text, /1 more link leads/); } },
+    { files: ["one.pdf"], check: async (out, { assert }) => assert.match(out.text, /None/) },
+    { files: ["broken.pdf"], error: /not a PDF/ },
+  ],
 };
