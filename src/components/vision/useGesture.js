@@ -16,8 +16,8 @@ export default function useGesture(read, also) {
     const settle = steady(), remember = lastFace()
     let told = 0
     return listen(({ t, hands, pose, face }) => {
-      const known = remember(face, t)
-      setGesture(settle(read({ hands, pose, ...known }, video.current.videoWidth / video.current.videoHeight), t))
+      const wide = video.current.videoWidth / video.current.videoHeight, known = remember(face, t, hands, wide)
+      setGesture(settle(read({ hands, pose, ...known }, wide), t))
       if (t - told > 200) { told = t; setFace(known.face) }
     })
   }, [running, listen, read, video])

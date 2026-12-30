@@ -64,12 +64,13 @@ export function hamGesture({ hands, face, pose }, wide) {
   const [a, b] = hands.map(middle), apart = b && face ? near(a, b) : 0, y = b && (a.y + b.y) / 2
   // Two hands that touch belong together, whatever each of them does with its thumb.
   if (b && face && apart <= 0.9 && !hands.some(pointing)) {
+    const below = (y - face.mouth.y) / face.width
+    if (below > 0.7) return 'hug'
     if (near({ x: (a.x + b.x) / 2, y }, face.mouth) < 1) return 'thinking'
-    if ((y - face.center.y) / face.width > 0.9) return 'hug'
   }
   for (const h of hands) {
     if (h.pinching && !folded(h)) {
-      if (face && near(middle(h), face.center) < 1.3) return 'glasses'
+      if (face && near(middle(h), face.center) < 1.5) return 'glasses'
       continue
     }
     if (folded(h)) {
@@ -106,11 +107,12 @@ export function steady(ms = 160, rest = 500, calm = 'default') {
   }
 }
 
-/** Keeps a face for a while after it was last seen. */
+/** Keeps a face for a while after it was last seen, and as long as a hand is in front of its place. */
 export function lastFace(ms = 1200) {
-  let face = null, seen = -Infinity
-  return (now, t) => {
-    if (now) { face = now; seen = t }
-    return t - seen < ms ? { face, faceAt: t - seen } : { face: null, faceAt: Infinity }
+  let face = null, seen = -Infinity, held = -Infinity
+  return (now, t, hands = [], wide = 1) => {
+    if (now) { face = now; seen = held = t }
+    else if (t - held < ms && hands.some((h) => gap(middle(h), face.mouth, wide) < 1.7 * face.width)) held = t
+    return t - held < ms ? { face, faceAt: t - seen } : { face: null, faceAt: Infinity }
   }
 }
