@@ -44,7 +44,8 @@ const STEPS = [0, 1.7, 3, 2.7, 6, 3.7, 10, 4.6, 16, 5.6, 24, 6.4] // speed → s
 export const stride = (speed, st) => 2 / (key(max(0.5, speed), STEPS) * st.pace) // seconds for two steps
 const AIR = new Float32Array(28)
 
-export function run(p, { phase, speed, st, J }) {
+export function run(p, { phase, speed: v, st, J }) {
+  const speed = max(0.05, v) // on the spot the feet still take turns
   const long = (J.thigh + J.shin) / 0.56, fast = clamp((speed - 2) / 9), T = stride(speed, st)
   const reach = min(0.6 * long, speed * T * 0.5), a = reach * 0.44, b = reach * 0.56
   const stand = clamp(reach / (speed * T), 0.1, 0.62)
