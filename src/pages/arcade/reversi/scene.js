@@ -228,12 +228,13 @@ export default function makeScene(canvas, box, { bare = false, you = BLACK, plat
       leaving = old.map((s) => ({ ...s, at: t + chance(s.i + 3) * 170, x: mid(s.i)[0], y: mid(s.i)[1] }))
       sounds.sweep(old.length)
     }
-    const late = first ? 120 : leaving.length ? 330 : 0
+    // Into a match that is going on in a room: the stones lie there already.
+    const late = first ? 120 : leaving.length ? 330 : 0, there = bare && first && !!next.move
     for (let i = 0, n = 0; i < stones.length; i++) {
-      stones[i] = next.board[i] === EMPTY ? null : newStone(next.board[i], i, calm.matches ? null : t + late + n * 90)
+      stones[i] = next.board[i] === EMPTY ? null : newStone(next.board[i], i, there || calm.matches ? null : t + late + n * 90)
       if (stones[i]) { if (!first) sounds.put(next.board[i] === WHITE, (late + n * 90 + DROP_MS) / 1000); n++ }
     }
-    quiet = t + late + 420
+    quiet = there ? t : t + late + 420
     bloom = 0; flower = null
   }
   // A move: the stone falls, a wave runs out from it and turns the rows.
