@@ -89,7 +89,7 @@ export default {
       ],
       right: 'The walk visits exactly the patch to which the cell belongs. So it comes to the edge if and only if the patch has a cell there, and that is how the task decides about freezing.',
       use: 'Good to understand the question and to check faster ways on small maps.',
-      views: { sea: { type: 'grid', label: 'grey = stays open, red = will freeze', look: 'map' } },
+      views: { sea: { type: 'grid', label: 'violet = stays open, red = will freeze', look: 'map' } },
       *steps({ sea }) {
         const next = sea.map((row) => [...row]), open = [], shut = []
         const draw = (at, say, tone) => ({ at, say, vars: {}, sea: { ...named(sea.map((row) => [...row])), tone } })
