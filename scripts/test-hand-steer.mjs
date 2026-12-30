@@ -284,11 +284,19 @@ if (isMain) {
   expect('lost for 1.2 s, back with a new number', play((t) => (t > 2 && t < 3.2 ? [] : [still(t < 3 ? 1 : 2, 'right', 0, 0)]), 5), '')
   expect('lost for 2 s', play((t) => (t > 2 && t < 4 ? [] : [still(1, 'right', 0, 0)]), 6), 'lost, back')
   expect('a second hand while the first is away', play((t) => (t > 2 && t < 4 ? [still(2, 'left', -1.4, 0)] : [still(1, 'right', 0, 0), still(2, 'left', -1.4, 0)]), 6), 'lost, back')
+  // The tracker has two numbers for one hand after a jump: the old one stays up there, the new one comes down.
+  const up = (t) => 1.4 * (glide((t - 2) / 0.15) - glide((t - 2.4) / 0.25)), left = {}
+  expect('one hand with two numbers for a moment', play((t) => {
+    if (t < 2.15) return [still(1, 'right', 0, up(t))]
+    left.behind ??= still(1, 'right', 0, 1.4)
+    return [...(t < 2.6 ? [left.behind] : []), still(2, 'right', 0, up(t), 1 - 0.95 * (glide((t - 4) / 0.15) - glide((t - 4.6) / 0.2)))]
+  }, 6), 'jump, slide')
   expect('slowly to the side', play((t) => [still(1, 'right', clamp((t - 2) / 1.6, 0, 1) * 1.3, 0)], 5), 'lane 2')
   expect('slowly up', play((t) => [still(1, 'right', 0, clamp((t - 2) / 1.5, 0, 1) * 1.2)], 6), '')
   expect('from left to right in one go', play((t) => [still(1, 'right', t < 2 ? 0 : -1.2 * glide((t - 2) / 0.3) + 2.4 * glide((t - 3) / 0.4), 0)], 5), 'lane 0, lane 1, lane 2')
   expect('up, held for two seconds, and down again', play((t) => [still(1, 'right', 0, 1.2 * (glide((t - 2) / 0.2) - glide((t - 4) / 0.4)))], 6), 'jump')
   expect('a fist', play((t) => [still(1, 'right', 0, 0, 1 - 0.95 * (glide((t - 2) / 0.15) - glide((t - 2.6) / 0.2)))], 5), 'slide')
+  expect('a fist with six readings a second', play((t) => [still(1, 'right', 0, 0, 1 - 0.95 * (glide((t - 2) / 0.15) - glide((t - 2.3) / 0.2)))], 5, 1 / 6), 'slide')
   expect('a hand that was closed all the time', play((t) => [still(1, 'right', 0, 0, 0.1)], 4), '')
   expect('gone downwards out of the picture', play((t) => (t > 2.12 && t < 2.6 ? [] : [still(1, 'right', 0, -1.4 * (glide((t - 2) / 0.2) - glide((t - 2.6) / 0.3)))]), 5), 'slide')
 

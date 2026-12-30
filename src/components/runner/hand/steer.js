@@ -24,6 +24,7 @@ const COAST = 0.12           // s a fast hand that blurs away is thought on
 const BACK = 0.35            // s a hand has to be there again before it counts
 
 const BRISK = 2.2            // hands per second of an arm that means it; a person who leans over is slower
+const APART = 5              // readings
 const UPRIGHT = 0.25         // so much further out the border is while the hand goes up or down
 
 const KNUCKLES = [5, 9, 13, 17]
@@ -94,7 +95,7 @@ export function makeSteer(own) {
   let openAt = -9, closed = 0  // when the hand was last clearly open, and for how many readings it has been closed
   let fired = { jump: -9, slide: -9 }
   let events = []
-  const others = new Set()     // hands that were seen beside this one
+  const others = new Map()     // hands beside this one: for how many readings they were clearly somewhere else
 
   const say = (type, more) => events.push({ type, t: now, ...more })
 
@@ -108,18 +109,22 @@ export function makeSteer(own) {
       if (best.id !== s.id) { track = []; s.size = 0; others.clear() }
       return best
     }
-    const mine = hands.find((h) => h.id === s.id)
-    if (mine) {
-      for (const h of hands) if (h !== mine) others.add(h.id)
+    const mine = hands.find((h) => h.id === s.id), last = track[track.length - 1]
+    const at = mine && place(mine, aspect)
+    // After a quick movement one hand can have two numbers for a moment, the old
+    // one where it was and a new one where it is. So only a hand that was clearly
+    // somewhere else for a while, with this one in sight, is another hand.
+    if (mine && !(last && at.x === last.x && at.y === last.y)) {
+      for (const h of hands) {
+        const p = place(h, aspect)
+        if (h !== mine && Math.hypot(p.x - at.x, p.y - at.y) > mine.size) others.set(h.id, (others.get(h.id) || 0) + 1)
+      }
       return mine
     }
-    // The tracker gave the hand a new number: take the one that fits, never one
-    // that was there beside it.
-    const free = hands.filter((h) => !others.has(h.id))
-    const last = track[track.length - 1]
+    const free = hands.filter((h) => h !== mine && !(others.get(h.id) >= APART))
     if (!last || s.lost) {
       const same = free.filter((h) => h.side === s.side)
-      return same.length ? biggest(same) : free.length ? biggest(free) : now - seenAt > 3 ? biggest(hands) : null
+      return same.length ? biggest(same) : free.length ? biggest(free) : now - seenAt > 3 ? biggest(hands) : mine || null
     }
     const reach = 1.2 + 5 * (now - last.t)
     let best = null, near = reach
@@ -129,7 +134,7 @@ export function makeSteer(own) {
       const d = Math.hypot(p.x - last.x, p.y - last.y) / s.size + (h.side === s.side ? 0 : 0.8)
       if (d < near) { near = d; best = h }
     }
-    return best
+    return best || mine || null
   }
 
   function speeds() {
@@ -292,10 +297,11 @@ export function makeSteer(own) {
       judge(s.x, s.y)
 
       // Closing the hand is a slide too. A hand that rushes past another one looks
-      // closed for a moment, and so does a single bad reading.
-      closed = hand.open < 0.2 && Math.hypot(v.x, v.y) < 3 ? closed + 1 : 0
+      // closed for a moment, and so does a single bad reading; where readings are
+      // rare one has to be enough.
+      closed = hand.open < 0.2 ? closed + 1 : 0
       if (hand.open > 0.6) openAt = t
-      else if (closed === 2 && t - openAt < 0.5) { openAt = -9; act('slide') }
+      else if ((closed > 1 || (closed && dt > 0.09)) && Math.abs(v.x) < 3 && t - openAt < 0.6) { openAt = -9; act('slide') }
 
       drift(dt)
       return events
