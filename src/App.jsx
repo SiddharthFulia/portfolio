@@ -163,6 +163,7 @@ const Pathfinding         = lazyWithReload(() => import("./pages/Pathfinding"));
 const Chernobyl           = lazyWithReload(() => import("./pages/Chernobyl"));
 const Machine             = lazyWithReload(() => import("./pages/Machine"));
 const Atoms               = lazyWithReload(() => import("./pages/Atoms"));
+const Lodge               = lazyWithReload(() => import("./pages/Lodge"));
 const GestureMemes        = lazyWithReload(() => import("./pages/GestureMemes"));
 const GestureHammy        = lazyWithReload(() => import("./pages/GestureHammy"));
 const Osint               = lazyWithReload(() => import("./pages/OsintHub"));
@@ -641,6 +642,7 @@ const App = () => {
           <Route path='/routes'          element={<Suspense fallback={<PageBoot />}><Pathfinding /></Suspense>} />
           <Route path='/chernobyl'       element={<Suspense fallback={<PageBoot />}><Chernobyl /></Suspense>} />
           <Route path='/machine'         element={<Suspense fallback={<PageBoot />}><Machine /></Suspense>} />
+          <Route path='/lodge'           element={<Suspense fallback={<PageBoot />}><Lodge /></Suspense>} />
           <Route path='/atoms'           element={<Suspense fallback={<PageBoot />}><Atoms /></Suspense>} />
           <Route path='/gesture-memes'   element={<Suspense fallback={<PageBoot />}><GestureMemes /></Suspense>} />
           <Route path='/gesture-hammy'   element={<Suspense fallback={<PageBoot />}><GestureHammy /></Suspense>} />

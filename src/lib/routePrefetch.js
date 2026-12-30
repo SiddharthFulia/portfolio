@@ -27,6 +27,7 @@ const ROUTES = {
   '/chernobyl': () => import('../pages/Chernobyl'),
   '/atoms': () => import('../pages/Atoms'),
   '/machine': () => import('../pages/Machine'),
+  '/lodge': () => import('../pages/Lodge'),
   '/gesture-memes': () => import('../pages/GestureMemes'),
   '/gesture-hammy': () => import('../pages/GestureHammy'),
   '/osint': () => import('../pages/OsintHub'),

@@ -28,6 +28,7 @@ const PAGES = [
   { path: "/qr", title: "QR Compiler", blurb: "Reed–Solomon QR studio, artistic and scan-tested", cat: "eng" },
   { path: "/pathfinding", title: "City Pathfinding", blurb: "A* and Dijkstra on real OpenStreetMap cities", cat: "eng" },
   { path: "/machine", title: "The Machine", blurb: "The graphics card behind this site, taken apart in 3D", cat: "eng", added: "2026-12-30", keywords: "gpu rtx 5090 graphics card hardware worker 3d exploded view blueprint" },
+  { path: "/lodge", title: "The Lodge", blurb: "A walk through a snowbound cabin where every room opens a part of the site", cat: "eng", added: "2026-12-30", keywords: "cabin house rooms walk cinematic webgl film snow" },
 
   // Science & simulations
   { path: "/science", title: "Cosmos", tab: "Cosmos · NASA hub", blurb: `Space, live from NASA: ${COUNTS.science} feeds`, cat: "sim", featured: true, drawer: "science" },
@@ -62,7 +63,7 @@ export const VAULT_PAGES = [
 // What it is, in two to four plain words: the line under the name in the menu.
 const WHAT = {
   "/about": "Work and research", "/projects": "Things I shipped", "/contact": "Say hello",
-  "/chess": "Play, solve, analyze", "/qr": "QR codes that scan", "/pathfinding": "Routes on real maps", "/machine": "The card, taken apart",
+  "/chess": "Play, solve, analyze", "/qr": "QR codes that scan", "/pathfinding": "Routes on real maps", "/machine": "The card, taken apart", "/lodge": "Walk through a cabin",
   "/science": "Live from NASA", "/explore": "Memes, dogs, cards",
   "/physics": "Chaos you can drag", "/chernobyl": "Run the reactor", "/atoms": "Nuclear physics",
   "/runner": "Steer with your hand", "/hand": "Draw in the air", "/gesture-memes": "Faces into memes", "/gesture-hammy": "He copies you",
