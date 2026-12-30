@@ -1,7 +1,7 @@
 // /osint: one field that reads what somebody has in hand, a board with the 31
 // lookups that light up when they can answer it, and their reports.
 //
-//   /osint                          the desk
+//   /osint                          the desk; /osint#finance shows one kind of lookup
 //   /osint?view=live|directory      what happens right now, and 1,000 more sources
 //   /osint?q=1.1.1.1                one clue, asked at every source that fits
 //   /osint?tool=ipwho               one lookup with an example (the Workbench search leads here)
@@ -13,6 +13,7 @@ import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffe
 import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
+import KindRail from '../components/redesign/ui/KindRail'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import PondRipple from '../components/effects/pond'
@@ -24,6 +25,7 @@ import { findTools, readClue } from '../components/osint/clue'
 import { TOOLS, cleaned, hrefFor, toolOf, unknownTools } from '../components/osint/tools'
 import { TOOL_DEFAULTS } from '../components/osint/defaults'
 import { OSINT_CATEGORIES } from '../data/osintTools'
+import { useKindAndSearch } from '../hooks/useKind'
 import '../components/osint/osint.css'
 
 const Lookup = lazy(() => import('../components/osint/Lookup'))
@@ -33,6 +35,7 @@ const Directory = lazy(() => import('../components/osint/Directory'))
 const Samples = lazy(() => import('../components/osint/Samples'))
 
 const LOOKUP_UNIT = ['lookup', 'lookups']
+const KINDS = ['all', ...OSINT_CATEGORIES.map((c) => c.slug), 'new']
 const VIEWS = [{ key: 'desk', label: 'Lookups', count: TOOLS.length }, { key: 'live', label: 'Live' }, { key: 'directory', label: 'Directory' }]
 const HEADS = {
   desk: ['Start with a *clue*', 'Paste an address, a domain, a phone number or a name. The keys that can answer it light up.'],
@@ -87,12 +90,13 @@ function read(text, tools) {
 
 function Desk({ tools }) {
   const go = useNavigate()
-  const [text, setText] = useState('')
+  // Another clue is asked of all lookups.
+  const { kind, setKind: setCat, query: text, search: setText } = useKindAndSearch(KINDS)
   const [example, setExample] = useState(null)
-  const [cat, setCat] = useState('all')
   const [hint, setHint] = useState(null)
   const slow = useDeferredValue(text)
   const { clue, named, lit } = useMemo(() => read(example ?? slow, tools), [example, slow, tools])
+  const cat = kind === 'new' && tools.length === TOOLS.length ? 'all' : kind
   const shown = useMemo(() => (cat === 'all' ? tools : tools.filter((t) => t.cat.slug === cat)), [cat, tools])
   const options = useMemo(() => {
     const of = (list) => ({ total: list.length, count: lit && !example ? list.filter((t) => lit.has(t.id)).length : list.length })
@@ -100,8 +104,7 @@ function Desk({ tools }) {
     return [{ key: 'all', label: 'All', whole: true, ...of(tools) }, ...cats.map((c) => ({ key: c.slug, label: c.short, hue: c.hue, ...of(tools.filter((t) => t.cat.slug === c.slug)) }))]
   }, [tools, lit, example])
   const more = useMemo(() => ({ title: '1,040 more sources', to: `/osint?view=directory${clue?.shelf ? `&shelf=${encodeURIComponent(clue.shelf)}` : ''}`, lit: !!clue?.shelf }), [clue])
-  // Another clue is asked of all lookups.
-  const change = (v) => { setText(v); setExample(null); if (v && !text) setCat('all') }
+  const change = (v) => { setText(v); setExample(null) }
 
   const submit = () => {
     const now = read(text, tools)
@@ -118,12 +121,14 @@ function Desk({ tools }) {
         : 'Or choose a lookup yourself. Each one opens with an example.'
   return (
     <>
-      <div className="mt-8 sm:mt-9">
+      <div className="osint-ask">
         <ClueField value={text} onChange={change} onGo={submit} onExample={setExample} wrong={!!text && !!clue && !n} />
-        <p id="osint-reading" aria-live={example ? 'off' : 'polite'} className="mt-4 min-h-[3.25rem] max-w-3xl text-pretty text-body leading-relaxed text-ink-2 sm:min-h-[1.75rem] sm:px-1">{line}</p>
+        <p id="osint-reading" aria-live={example ? 'off' : 'polite'} className="osint-line max-w-3xl text-pretty text-body leading-relaxed text-ink-2 sm:px-1">{line}</p>
       </div>
-      <CategoryRail className="mt-3 [--rail-solid:0.95] sm:mt-4" label="Kind of lookup" unit={LOOKUP_UNIT} options={options} value={cat} onChange={setCat} />
-      <div className="mt-6"><Board tools={shown} lit={lit} typed={!example} more={more} onHint={setHint} /></div>
+      <div>
+        <KindRail kind="filter" label="Kind of lookup" unit={LOOKUP_UNIT} options={options} value={cat} onChange={setCat} />
+        <div className="pt-6"><Board tools={shown} lit={lit} typed={!example} more={more} onHint={setHint} /></div>
+      </div>
       <div className="mt-20 space-y-20 sm:mt-28 sm:space-y-28">
         <Recent />
         <Suspense fallback={<div className="min-h-[34rem]" />}><Samples /></Suspense>
@@ -180,10 +185,10 @@ export default function OsintHub() {
             <Lookup tool={tool} inputs={inputs} asked={asked} missing={!!manifest && !manifest.some((t) => t.name === tool.id)} onDone={remember} />
           ) : q ? <CaseFile key={q} q={q} /> : (
             <>
-              <header className="flex flex-col gap-x-12 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
+              <header className="osint-head">
                 <div className="min-w-0">
                   <SplitHeading as="h1" quiet text={HEADS[view][0]} className="pond-over text-h1 text-ink-1" />
-                  <p className="mt-4 max-w-xl text-pretty text-[17px] leading-relaxed text-ink-2">{id ? `There is no lookup called “${id}”. These are the ones there are.` : HEADS[view][1]}</p>
+                  <p data-needed={id ? '' : undefined} className="osint-intro">{id ? `There is no lookup called “${id}”. These are the ones there are.` : HEADS[view][1]}</p>
                 </div>
                 <CategoryRail kind="tabs" marks={false} panelId="osint-panel" label="Parts of this page" unit={['entry', 'entries']} value={view} onChange={setView} options={VIEWS} className="shrink-0" />
               </header>
