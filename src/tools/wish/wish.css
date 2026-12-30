@@ -1,0 +1,126 @@
+/* The wish at the end of /tools: a plan of the tool, and the form beside it.
+   --hue is the colour of the shelf, --ink how far the card is drawn (0 to 1). */
+@property --ws-line { syntax: "<color>"; inherits: true; initial-value: #808080; }
+
+.ws { --sheet: 45%; position: relative; display: grid; grid-template-rows: auto 1fr; min-height: var(--room); overflow: clip; border: 1px solid var(--line-strong); border-radius: 28px; background: color-mix(in srgb, var(--surface-1) 90%, transparent); }
+.ws-side { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; padding: 1.25rem; }
+.ws-side .tl-label { margin-bottom: 0.5rem; }
+
+/* ── The sheet ──────────────────────────────────────────────── */
+.ws-sheet {
+  --ws-line: color-mix(in srgb, var(--hue) 45%, rgb(var(--ink-3-c)));
+  --fine: rgb(var(--ink-1-c) / 0.035);
+  --bold: rgb(var(--ink-1-c) / 0.07);
+  position: relative; display: grid; place-items: center; overflow: hidden; height: 15.5rem; border-bottom: 1px solid var(--line-strong); color: var(--text-1); transition: --ws-line 0.7s ease-out;
+  background: linear-gradient(var(--bold) 1px, transparent 1px) 0 -1px / 70px 70px, linear-gradient(90deg, var(--bold) 1px, transparent 1px) -1px 0 / 70px 70px, linear-gradient(var(--fine) 1px, transparent 1px) 0 -1px / 14px 14px, linear-gradient(90deg, var(--fine) 1px, transparent 1px) -1px 0 / 14px 14px, var(--surface-2);
+}
+[data-theme="light"] .ws-sheet { --fine: rgb(var(--ink-1-c) / 0.045); --bold: rgb(var(--ink-1-c) / 0.085); }
+.ws-plan { position: relative; width: min(100% - 2.75rem, 24rem); margin-top: -1.5rem; }
+.ws-guide { position: absolute; background: var(--ws-line); opacity: 0.42; }
+.ws-guide[data-way="x"] { left: -60rem; right: -60rem; top: 0; height: 1px; }
+.ws-guide[data-way="y"] { top: -60rem; bottom: -60rem; left: 0; width: 1px; }
+.ws-guide[data-way="x"][data-far] { top: 100%; }
+.ws-guide[data-way="y"][data-far] { left: 100%; }
+
+.ws-card { position: relative; display: flex; gap: 0.95rem; height: 8.25rem; padding: 18px; }
+.ws-fill { position: absolute; inset: 0; overflow: hidden; border-radius: 20px; opacity: var(--ink, 1); transition: opacity 0.6s ease-out; }
+.ws-fill i { position: absolute; inset: 0; }
+.ws-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--ws-line); }
+.ws-dash { stroke-width: 1.25; stroke-dasharray: 7 5; }
+.ws-ink { stroke-width: 2; stroke: color-mix(in srgb, var(--hue) 70%, var(--text-1)); stroke-dasharray: 100 101; stroke-dashoffset: calc(100 * (1 - var(--ink, 1))); opacity: min(1, var(--ink, 1) * 40); transition: stroke-dashoffset 0.6s var(--ease-out), stroke 0.6s; }
+.ws-icon { position: relative; flex: none; width: 52px; height: 52px; border-radius: 15px; border: 1px solid var(--ws-line); color: color-mix(in srgb, var(--hue) 72%, var(--text-1)); transition: background-color 0.5s, color 0.5s, border-color 0.5s; overflow: hidden; }
+.ws-icon[data-on] { border-color: transparent; background: color-mix(in srgb, var(--hue) 22%, transparent); }
+.ws-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ws-icon > svg > path { stroke: var(--ws-line); opacity: 0.7; }
+.ws-lines { position: relative; display: grid; flex: 1; min-width: 0; align-content: start; gap: 4px; }
+.ws-name { position: relative; overflow: hidden; height: 25px; font-size: 1.0625rem; font-weight: 600; line-height: 25px; white-space: nowrap; text-overflow: ellipsis; }
+.ws-name::before { content: ""; position: absolute; left: 0; top: 5px; width: 68%; height: 13px; border: 1px solid var(--ws-line); border-radius: 4px; transform-origin: 0 50%; transition: scale 0.45s var(--ease-out), opacity 0.45s; }
+.ws-name[data-on]::before { scale: 0 1; opacity: 0; }
+.ws-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; height: 66px; font-size: 0.9375rem; line-height: 22px; color: var(--text-2); overflow-wrap: anywhere; }
+/* the lines it is written on */
+.ws-lines::after { content: ""; position: absolute; inset: 29px 0 auto; height: 66px; background: repeating-linear-gradient(transparent 0 20px, var(--ws-line) 20px 21px, transparent 21px 22px); opacity: calc(0.6 - 0.45 * var(--ink, 1)); transition: opacity 0.6s; }
+
+.ws-size { position: absolute; display: grid; place-items: center; font-size: 0.8125rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.ws-size b { padding: 3px 7px; font-weight: 500; background: var(--surface-2); }
+.ws-size::before { content: ""; position: absolute; z-index: -1; border: 0 solid var(--ws-line); }
+.ws-size[data-way="x"] { left: 0; right: 0; top: calc(100% + 13px); height: 18px; }
+.ws-size[data-way="x"]::before { inset: 5px 0; border-inline-width: 1px; background: linear-gradient(var(--ws-line), var(--ws-line)) 0 50% / 100% 1px no-repeat; }
+.ws-size[data-way="y"] { display: none; }
+.ws-size { isolation: isolate; }
+.ws-detail { display: none; position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--ws-line); }
+.ws-detail > circle { fill: color-mix(in srgb, var(--surface-2) 72%, transparent); }
+.ws-detail > circle:first-child { fill: none; }
+.ws-axis { stroke-dasharray: 14 4 2 4; opacity: 0.6; }
+.ws-detail g { stroke: color-mix(in srgb, var(--hue) 72%, var(--text-1)); transition: stroke 0.6s; }
+.ws-detail g > svg { stroke: inherit; }
+.ws-detail text { fill: var(--text-2); stroke: none; font-size: 13px; }
+.ws-title { position: absolute; right: 0; bottom: 0; display: flex; border: solid var(--line-strong); border-width: 1px 0 0 1px; font-size: 0.8125rem; line-height: 1; color: var(--text-2); background: var(--surface-2); }
+.ws-title span { padding: 0.55rem 0.8rem; }
+.ws-title span:last-child { padding-right: 1.1rem; }
+.ws-title span + span { border-left: 1px solid var(--line-strong); color: var(--text-1); }
+
+/* ── Sent: the copy that stays, with its stamp ──────────────── */
+.ws-sheet[data-sent] :is(.ws-name, .ws-about, .ws-icon, .ws-detail) { opacity: 0.5; }
+.ws-sheet[data-sent] .ws-lines::after { opacity: 0.2; }
+.ws-stamp { position: absolute; right: -0.4rem; bottom: -1.5rem; display: grid; justify-items: center; gap: 1px; rotate: -8deg; border: 2.5px solid currentColor; border-radius: 10px; outline: 1px solid currentColor; outline-offset: -7px; padding: 0.6rem 1.15rem 0.65rem; font-size: 1.3125rem; font-weight: 700; line-height: 1.15; color: color-mix(in srgb, var(--rose) 82%, var(--text-1)); background: color-mix(in srgb, var(--rose) 13%, var(--surface-2)); }
+.ws-stamp small { font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ws-letter * { animation: none !important; transition: none !important; }
+
+/* ── The form ───────────────────────────────────────────────── */
+.ws-text { display: block; min-height: 6.4rem; max-height: 16rem; resize: vertical; field-sizing: content; }
+.ws-left { color: var(--text-2); font-weight: 500 !important; }
+.ws .tl-input[aria-invalid] { border-color: var(--rose); }
+.ws-wrong { margin-top: 0.45rem; font-size: 0.9375rem; line-height: 1.4; color: color-mix(in srgb, var(--rose) 72%, var(--text-1)); }
+.ws-near { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.42s var(--ease-out), visibility 0s 0.42s; }
+.ws-near[data-open] { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.ws-near > div { min-height: 0; overflow: hidden; }
+.ws-near p { padding-top: 0.9rem; }
+.ws-near ul { display: grid; margin: 0.25rem -0.4rem 0; }
+.ws-near a { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; border-radius: 14px; padding: 0.3rem 0.8rem 0.3rem 0.4rem; font-weight: 600; line-height: 1.3; }
+.ws-near a:hover { background: rgb(var(--ink-1-c) / 0.055); }
+.ws-near a:focus-visible { outline-offset: -2px; }
+.ws-near a > svg { flex: none; margin-left: auto; color: var(--text-2); transition: translate 0.25s var(--ease-out); }
+.ws-near a:hover > svg { translate: 4px 0; }
+.ws-near .tl-icon { width: 36px; height: 36px; border-radius: 11px; }
+.ws-trap { position: absolute; left: -200vw; width: 1px; height: 1px; overflow: hidden; }
+.ws .ws-send { width: 100%; min-height: 52px; border-radius: 14px; font-size: 1.0625rem; font-weight: 600; }
+.ws-private { margin-top: 0.8rem; }
+.ws .tl-note { margin-bottom: 0.9rem; }
+.ws .tl-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+.ws-done { justify-content: center; align-items: flex-start; gap: 0.9rem; }
+.ws-done h3 { outline: none; }
+.ws-done p { max-width: 42ch; color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
+.ws-done .ant-btn { margin-top: 0.6rem; }
+
+@media (max-width: 399px) { .ws-card { gap: 0.7rem; padding: 16px; } .ws-name { font-size: 1rem; } }
+@media (min-width: 640px) { .ws-side { padding: 1.75rem; } .ws .ws-send { width: auto; padding-inline: 1.6rem; } }
+@media (min-width: 900px) {
+  .ws { grid-template: 1fr / minmax(0, 1fr) var(--sheet); }
+  .ws-side { order: -1; padding: 2.25rem; }
+  .ws-sheet { height: auto; border-bottom: 0; border-left: 1px solid var(--line-strong); place-items: start center; }
+  .ws-plan { width: min(100% - 7.5rem, 24rem); margin-top: 14.25rem; }
+  /* the finished tools lie on the sheet, under the plan, where there is room for them */
+  .ws-near { position: absolute; top: 25.5rem; right: calc(var(--sheet) / 2); width: min(var(--sheet) - 7.5rem, 24rem); translate: 50% 0; }
+  .ws-near p { width: fit-content; margin-bottom: 0.4rem; padding: 0 0.4rem 0 0; background: var(--surface-2); }
+  .ws-near ul { gap: 6px; margin: 0; }
+  .ws-near a { min-height: 44px; border: 1px solid var(--line-strong); font-size: 0.9375rem; background: var(--surface-1); }
+  .ws-near a:hover { background: color-mix(in srgb, var(--text-1) 6%, var(--surface-1)); }
+  .ws-near .tl-icon { width: 34px; height: 34px; }
+  .ws-size[data-way="y"] { display: grid; top: 0; bottom: 0; left: calc(100% + 11px); width: 22px; }
+  .ws-size[data-way="y"] b { writing-mode: vertical-rl; rotate: 180deg; padding: 7px 3px; }
+  .ws-size[data-way="y"]::before { inset: 0 6px; border-block-width: 1px; background: linear-gradient(var(--ws-line), var(--ws-line)) 50% 0 / 1px 100% no-repeat; }
+  .ws-detail { display: block; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-tier="low"]) :is(.ws-word) { animation: ws-word 0.34s var(--ease-out); }
+  html:not([data-tier="low"]) .ws-pour { animation: ws-pour 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
+  html:not([data-tier="low"]) .ws-stamp { animation: ws-stamp 0.34s 1.15s cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+  html:not([data-tier="low"]) .ws-done { animation: mo-rise 0.5s 0.25s var(--ease-out) backwards; }
+}
+@keyframes ws-word { from { opacity: 0; } }
+@keyframes ws-pour { from { clip-path: circle(0 at 44px 44px); } to { clip-path: circle(140% at 44px 44px); } }
+@keyframes ws-stamp { 0% { opacity: 0; scale: 2.1; rotate: -2deg; } 70% { opacity: 1; scale: 0.96; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .ws *, .ws ::before, .ws ::after { transition: none !important; } }
+html[data-tier="low"] .ws *, html[data-tier="low"] .ws ::before, html[data-tier="low"] .ws ::after { transition: none !important; }
+@media (forced-colors: active) { .ws-guide { background: CanvasText; } .ws-edge, .ws-detail { stroke: CanvasText; } .ws-detail > circle, .ws-stamp { fill: Canvas; background: Canvas; } }
