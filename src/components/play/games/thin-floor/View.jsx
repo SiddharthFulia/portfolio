@@ -13,10 +13,13 @@ export default function View({ live, room, me }) {
   const area = useRef(null), canvas = useRef(null), labels = useRef([]), stick = useRef(null), knob = useRef(null), steer = useRef(null), scene = useRef(null)
   const [hud, setHud] = useState(null), [lost, setLost] = useState(false)
   useSound()
-  const names = room.seats.map((s, i) => s?.name || `Seat ${i + 1}`)
-  // Clothes are put on once: a new object with the same look must not start the game again.
-  const worn = JSON.stringify(room.seats.map((s) => s?.look || null))
-  const looks = useMemo(() => JSON.parse(worn).map((look, i) => { let n = 7 + i * 31; return look || anyLook(() => (n = (n * 16807) % 2147483647) / 2147483647) }), [worn])
+  // Who plays stays as it was at the start: a room may have free chairs, and somebody may leave on the way.
+  const { names, looks } = useMemo(() => {
+    const seats = Array.from({ length: live.seats }, (_, i) => room.seats[i])
+    let n = 7
+    const dice = () => (n = (n * 16807) % 2147483647) / 2147483647
+    return { names: seats.map((s, i) => s?.name || `Seat ${i + 1}`), looks: seats.map((s) => s?.look || anyLook(dice)) }
+  }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const made = makeScene(canvas.current, { live, looks, me, labels: labels.current, onHud: setHud, onLost: () => setLost(true) })
@@ -44,7 +47,7 @@ export default function View({ live, room, me }) {
     onPointerCancel: () => steer.current?.hold(bit, false), onPointerLeave: () => steer.current?.hold(bit, false), onContextMenu: (e) => e.preventDefault(),
   })
   const plays = me >= 0 && hud && !hud.out && hud.phase !== 'end'
-  const says = !hud ? '' : hud.won === me && me >= 0 ? 'You are the last one standing' : hud.won >= 0 ? `${names[hud.won]} is the last one standing` : ''
+  const says = !hud ? '' : hud.phase === 'ready' && hud.round > 1 ? `Round ${hud.round}` : hud.won === me && me >= 0 ? 'You are the last one standing' : hud.won >= 0 ? `${names[hud.won]} is the last one standing` : ''
   return (
     <div className="thin-floor" ref={area}>
       <canvas ref={canvas} role="img" aria-label="The floor and everybody on it" />
