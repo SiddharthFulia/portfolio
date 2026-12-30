@@ -60,6 +60,7 @@ ok('60 new boards are 60 different ones', new Set(sixty).size === 60)
 const boards = every.flatMap((l) => [0, 5, 13].map((shade) => ({ cars: l.cars, shade })))
 ok('no two vehicles on a board have the same name', boards.every((p) => new Set(p.cars.map((_, i) => nameOf(p, i).split(' ')[0])).size === p.cars.length))
 ok('each has a build, a colour and a way it points', boards.every((p) => looksOf(p).every((k, i) => k.kind && /^#[0-9a-f]{6}$/.test(k.colour) && k.long === p.cars[i][1] && (Math.abs(Math.sin(k.turn)) < 0.5) === Boolean(p.cars[i][0]) && (!i || k.colour === paint(p, i)[1]))))
+ok('a saved board without its colour number still has colours', every[0].cars.every((_, i) => paint({ cars: every[0].cars }, i)))
 ok('only the red car is red and points to the way out', boards.every((p) => looksOf(p).every((k, i) => (k.kind === 'red') === !i) && looksOf(p)[0].turn === 0))
 
 let done = markDone(readDone(), 'Easy', 4, 9)

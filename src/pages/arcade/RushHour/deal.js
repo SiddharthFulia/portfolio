@@ -6,7 +6,7 @@ import { LEVELS } from './levels.js'
 // What the cars look like, and what the hints call them. The red one is car 0.
 export const RED = '#dc1430'
 export const PAINT = [['white', '#dde3ea'], ['blue', '#3f79e8'], ['yellow', '#f1c445'], ['green', '#42a564'], ['purple', '#8c68de'], ['orange', '#ef8a3a'], ['teal', '#2bb0aa'], ['pink', '#e583b4'], ['grey', '#8a94a3'], ['brown', '#93653f'], ['lime', '#a9cd49'], ['sky', '#8accf1'], ['navy', '#294391'], ['black', '#3c424f']]
-export const paint = (puzzle, i) => PAINT[(i + puzzle.shade) % PAINT.length]
+export const paint = (puzzle, i) => PAINT[(i + (puzzle.shade ?? 0)) % PAINT.length]
 export const nameOf = (puzzle, i) => (i ? `${paint(puzzle, i)[0]} ${puzzle.cars[i][1] === 3 ? 'truck' : 'car'}` : 'red car')
 // How each one is built and which way it points: `turn` in radians, 0 to the right.
 export const looksOf = (puzzle) => puzzle.cars.map(([across, long, line], i) => {
