@@ -2,7 +2,7 @@
 // wrapper (or a Modal's className) and every control inside grows to 44px.
 // Tiles and switches keep their shape.
 export const TOUCH = [
-  'max-md:[&_button:not([role=switch]):not(.ant-modal-close)]:!min-h-[44px]',
+  'max-md:[&_button:not([role=switch]):not(.ant-modal-close):not(.vs-beside)]:!min-h-[44px]',
   'max-md:[&_button:not([role=switch]):not(.ant-modal-close)]:min-w-[44px]',
   'max-md:[&_.ant-select]:min-h-[44px]',
   'max-md:[&_.ant-input-affix-wrapper]:min-h-[44px]',
