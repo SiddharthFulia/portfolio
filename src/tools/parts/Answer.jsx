@@ -16,11 +16,11 @@ import { CopyButton, SaveButton, copyText } from "./actions";
 import Chart from "./Charts";
 import Note from "./Note";
 
-function Value({ children, copy = children }) {
+function Value({ children, copy = children, of }) {
   const [done, setDone] = useState(false);
   const run = async () => { if (await copyText(String(copy))) { setDone(true); setTimeout(() => setDone(false), 1200); } };
   return (
-    <button type="button" className="tl-value" onClick={run} title="Copy">
+    <button type="button" className="tl-value" onClick={run} title="Copy" aria-label={of ? `${of}: ${children}. ${done ? "Copied" : "Copy"}` : undefined}>
       <span>{children}</span>
       {done ? <Check size={15} aria-label="Copied" /> : <Copy size={15} aria-label="Copy" />}
     </button>
@@ -84,7 +84,7 @@ export default function Answer({ lead, big, picture, text, stats, rows, table, c
       {text != null && <TextOut text={text} label={label} file={file} mono={mono} nowrap={nowrap} lang={lang} type={type} actions={actions} />}
       {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {chart && <Chart {...chart} />}
-      {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`} data-long={String(v).length > 44 || undefined}><span>{k}{extra && <small>{extra}</small>}</span><Value>{v}</Value></li>)}</ul>}
+      {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`} data-long={String(v).length > 44 || undefined}><span>{k}{extra && <small>{extra}</small>}</span><Value of={typeof k === "string" ? k : undefined}>{v}</Value></li>)}</ul>}
       {colors?.length > 0 && <ul className="tl-swatches">{colors.map((c, i) => <li key={`${c}${i}`}><button type="button" onClick={() => copyText(c)} title={`Copy ${c}`}><i style={{ background: c }} /><span>{c}</span></button></li>)}</ul>}
       {chips?.length > 0 && <div className="tl-chips">{chips.map(([t, c], i) => <Value key={`${t}${i}`} copy={c ?? t}>{t}</Value>)}</div>}
       {table && <Table {...table} />}
