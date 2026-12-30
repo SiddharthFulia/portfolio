@@ -22,10 +22,6 @@
 @keyframes puzzle-won { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
 @media (prefers-reduced-motion: reduce) { .puzzle-won { animation: none; } }
 
-/* A pair of tools to choose from, like Line and Cross. */
-.puzzle-pick { display: flex; gap: 4px; padding: 3px; border-radius: 13px; background: rgb(var(--bg-c) / 0.5); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.puzzle-pick .ant-btn { flex: 1; min-height: 44px; border-radius: 10px; font-weight: 600; }
-
 /* Digits, notes and erase (NumberPad.jsx). */
 .number-pad { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)) minmax(0, 1.35fr); gap: 6px; }
 .number-pad .ant-btn { position: relative; min-width: 0; min-height: 44px; padding-inline: 0; border-radius: 12px; font-weight: 600; }
@@ -41,6 +37,10 @@
   .puzzle-buttons .ant-btn { flex: none; flex-direction: row; gap: 8px; min-height: 44px; padding-inline: 14px; font-size: 14px; }
   .puzzle-full { display: inline; }
   .puzzle-short { display: none; }
+}
+/* Six buttons in two full lines, not five and one. */
+@container stage (min-width: 560px) and (max-aspect-ratio: 1199 / 1000) {
+  .puzzle-buttons:has(> :nth-child(6)) .ant-btn { flex: 1 1 28%; }
 }
 
 /* A wide stage. */

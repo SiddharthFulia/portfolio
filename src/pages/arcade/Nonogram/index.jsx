@@ -6,7 +6,7 @@ import PuzzleBar from '../../../components/arcade/puzzle/PuzzleBar'
 import PuzzleStage from '../../../components/arcade/puzzle/PuzzleStage'
 import useCursor from '../../../components/arcade/puzzle/useCursor'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
-import { Button } from '../../../components/ui'
+import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import Board, { measure } from './Board'
 import { answer, cellsOf, CROSS, FILL, runsOf, solved, start, unpack } from './engine'
 import { mistakes, nextStep } from './hints'
@@ -64,11 +64,10 @@ export default function Nonogram() {
   })
 
   const tools = won ? <p className="ng-name" key={puzzle.name}>{puzzle.name}</p> : (
-    <div role="group" aria-label="Tool" className="puzzle-pick">
-      {[[FILL, 'Fill'], [CROSS, 'Cross']].map(([t, name]) => (
-        <Button key={t} variant={tool === t ? 'tonal' : 'subtle'} aria-pressed={tool === t} aria-label={name} onClick={() => setTool(t)}><i className="ng-icon" data-tool={t} />{name}</Button>
-      ))}
-    </div>
+    <CategoryRail
+      small label="Tool" cell={64} value={tool} onChange={setTool}
+      options={[[FILL, 'Fill'], [CROSS, 'Cross']].map(([key, name]) => ({ key, label: <span className="flex items-center gap-2"><i className="ng-icon" data-tool={key} />{name}</span> }))}
+    />
   )
   const board = <Board puzzle={puzzle} marks={marks} won={won} tool={tool} wrong={wrong} glow={glow} line={line} cursor={cursor} onPaint={lay} onStart={() => cursor.point(cursor.r, cursor.c)} />
   const { across, down } = measure(puzzle)

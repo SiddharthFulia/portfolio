@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import GameShell from '../../GameShell'
-import { Button } from '../../../ui'
+import CategoryRail from '../../../redesign/ui/CategoryRail'
 import PuzzleBar from '../PuzzleBar'
 import PuzzleStage from '../PuzzleStage'
 import useCursor from '../useCursor'
@@ -88,10 +88,8 @@ export default function LoopGame({ title, slug, rules, engine, Cells, Clues, pad
     <GameShell title={title} rules={rules} controls={KEYS} {...game.shell}>
       <PuzzleStage board={drawing}>
         <PuzzleBar game={game} status={status} onHint={hint} onCheck={check} onSolution={() => game.reveal(puzzle.answer)}>
-          <div role="group" aria-label="What to draw" className="puzzle-pick">
-            {[[LINE, 'Line'], [CROSS, 'Cross']].map(([mark, name]) => (
-              <Button key={mark} variant={tool === mark ? 'tonal' : 'subtle'} aria-pressed={tool === mark} disabled={won} onClick={() => setTool(mark)}>{name}</Button>
-            ))}
+          <div className={won ? 'opacity-40' : undefined} inert={won ? '' : undefined}>
+            <CategoryRail small label="What to draw" cell={64} value={tool} onChange={setTool} options={[{ key: LINE, label: 'Line' }, { key: CROSS, label: 'Cross' }]} />
           </div>
           <div aria-live="polite" className="sr-only">{around && `Row ${cursor.r + 1}, column ${cursor.c + 1}. ${around.join(', ') || 'Nothing drawn'}.`}</div>
         </PuzzleBar>

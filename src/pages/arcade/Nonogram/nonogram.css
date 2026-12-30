@@ -49,7 +49,7 @@
 .ng-band-row { left: 0; right: calc(var(--rim) * var(--cell)); top: calc(var(--gy) * var(--f)); height: var(--cell); transform: translateY(calc(var(--n) * var(--cell))); }
 .ng-band-column { top: 0; bottom: calc(var(--rim) * var(--cell)); left: calc(var(--gx) * var(--f)); width: var(--cell); transform: translateX(calc(var(--n) * var(--cell))); }
 
-.ng-icon { display: inline-block; width: 15px; height: 15px; margin-right: 8px; vertical-align: -2px; border-radius: 3px; background: linear-gradient(150deg, #f6f0e2, #d9d1be); }
+.ng-icon { display: inline-block; width: 15px; height: 15px; border-radius: 3px; background: linear-gradient(150deg, #f6f0e2, #d9d1be); }
 .ng-icon[data-tool='2'] { background: linear-gradient(45deg, transparent 44%, currentcolor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentcolor 44% 56%, transparent 56%); }
 
 .ng-frame[data-won] :is(.ng-rows, .ng-columns) { opacity: 0.16; }
