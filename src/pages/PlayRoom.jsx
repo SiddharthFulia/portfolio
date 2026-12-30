@@ -70,13 +70,19 @@ export default function PlayRoom() {
   useEffect(() => () => rooms.leave(), [])
 
   // Against the computer: it takes the free seats, and off we go. When it can't, the free seat says why.
+  // They asked for it once. After a reload, or with somebody else on the seat, they press ready themselves.
   const coming = useRef(null), noBot = no?.to === 'bot' && ['MANY', 'FULL'].includes(no.code) ? no : null
   useEffect(() => {
-    if (!intent?.bots || !given || given.status !== 'gather' || given.host !== given.you) return
-    if (!coming.current) coming.current = given.seats.map((s, i) => !s && setTimeout(() => rooms.addBot(intent.bots), 150 * i))
-    else if (coming.current.length && given.seats.every(Boolean)) { coming.current = []; rooms.ready(true) }
-  }, [given, intent])
-  useEffect(() => { if (noBot && coming.current) { coming.current.forEach(clearTimeout); coming.current = [] } }, [noBot])
+    if (!given || given.status !== 'gather' || given.host !== given.you) return
+    if (intent?.bots) {
+      coming.current = given.seats.map((s, i) => !s && setTimeout(() => rooms.addBot(intent.bots), 150 * i))
+      navigate(`/play/${here}`, { replace: true })
+    } else if (coming.current && given.seats.every(Boolean)) {
+      if (given.seats.every((s) => s.bot || s.pid === given.you)) rooms.ready(true)
+      coming.current = null
+    }
+  }, [given, intent]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (noBot) { coming.current?.forEach(clearTimeout); coming.current = null } }, [noBot])
 
   useEffect(() => { if (inside && no && no.to !== 'join' && !noBot) notice.info(no.say, { duration: 5 }) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
