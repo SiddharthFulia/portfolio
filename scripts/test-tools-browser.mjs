@@ -44,7 +44,7 @@ const context = async (phone) => {
   const c = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1366, height: 850 }, isMobile: phone, hasTouch: phone, colorScheme: phone ? 'light' : 'dark', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], reducedMotion: 'reduce' })
   await c.addInitScript((t) => { try { if (!localStorage.getItem('sid-theme')) localStorage.setItem('sid-theme', t) } catch { /* a sandboxed preview has no storage */ } }, phone ? 'light' : 'dark')
   // The server is not part of these tests; a tool that needs it gets no answer.
-  await c.route((u) => !['localhost', '127.0.0.1'].includes(u.hostname), (r) => r.abort())
+  await c.route((u) => /^(http|ws)/.test(u.protocol) && !['localhost', '127.0.0.1'].includes(u.hostname), (r) => r.abort())
   return c
 }
 const first = await (await context(false)).newPage()
