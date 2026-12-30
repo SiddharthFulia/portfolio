@@ -1,5 +1,5 @@
 // One page out of HTML, CSS and JavaScript: for the frame, and to save.
-import { guardLoops } from "./loops.js";
+import { guardLoops, withScripts } from "./loops.js";
 
 export const START = {
   html: "<h1>Tea timer</h1>\n<button id=\"start\">Start</button>\n<p id=\"out\">Three minutes are best.</p>",
@@ -33,10 +33,9 @@ const js = (s) => s.replace(/<\/(script)/gi, "<\\/$1"), css = (s) => s.replace(/
 export const hasScript = (html) => /<script\b|\son[a-z]+\s*=|javascript:/i.test(html);
 const quoted = (s) => JSON.stringify(s).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
 const runs = (code, line = 0, of = "") => `__run(${quoted(guardLoops(code, line + 1, of))}, ${quoted(code)}, ${line}, ${quoted(of)})`;
-const inside = (html) => html.replace(/(<script\b(?![^>]*\bsrc\s*=)[^>]*>)([\s\S]*?)(<\/script>)/gi, (all, a, code, z, i) => {
-  if (/\btype\s*=\s*["']?(?!module|(?:text|application)\/javascript)/i.test(a)) return all;
+const inside = (html) => withScripts(html, (code, a, i) => {
   const line = (html.slice(0, i) + a).split("\n").length - 1, of = " of the HTML";
-  return a + (/\btype\s*=\s*["']?module/i.test(a) ? guardLoops(code, line + 1, of) : runs(code, line, of) + "\n".repeat(code.split("\n").length - 1)) + z;
+  return /\btype\s*=\s*["']?module/i.test(a) ? guardLoops(code, line + 1, of) : runs(code, line, of) + "\n".repeat(code.split("\n").length - 1);
 });
 /** What the frame gets. Without `net` nothing in it is loaded from another server. */
 export function frameOf({ html, css: style, js: code }, { run = true, net = false, no = 0 } = {}) {

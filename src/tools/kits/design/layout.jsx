@@ -7,6 +7,7 @@ import DropZone from "../../parts/DropZone";
 import Fields from "../../parts/Fields";
 import Pick from "../../parts/Pick";
 import { problem } from "../../problem.js";
+import { calmPage } from "../code/loops.js";
 import { Handle, between, follow, round, useSize } from "./drag";
 import { patch } from "./layers";
 import { Group, Rows, rule, studio } from "./studio";
@@ -216,7 +217,7 @@ const SAMPLE = `<!doctype html>
 const WIDTHS = [["Small phone", 360, 740], ["Phone", 393, 852], ["Tablet", 820, 1180], ["Laptop", 1366, 768], ["Desktop", 1920, 1080]];
 const LOCK = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; font-src data:; media-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">`;
 /** The visitor's page with a lock: nothing from outside is loaded. */
-export const locked = (html) => { const m = /^\s*(<!doctype[^>]*>)?\s*(<html[^>]*>)?\s*(<head[^>]*>)?/i.exec(html); return `${m[0]}${LOCK}${html.slice(m[0].length)}`; };
+export const locked = (html, scripts) => { const m = /^\s*(<!doctype[^>]*>)?\s*(<html[^>]*>)?\s*(<head[^>]*>)?/i.exec(html), rest = html.slice(m[0].length); return m[0] + LOCK + (scripts ? calmPage(rest) : rest); };
 function Frame({ html, w, h, room, scripts, name }) {
   const k = Math.min(1, room / w);
   return <div className="ds-frame-box" style={{ width: w * k, height: h * k }}><iframe key={String(scripts)} title={`The page, ${name}`} sandbox={scripts ? "allow-scripts" : ""} srcDoc={html} loading="lazy" style={{ width: w, height: h, scale: String(k) }} /></div>;
@@ -227,16 +228,16 @@ export const responsivePreview = studio({
   start: { html: SAMPLE, width: 820, show: "one", scripts: false },
   bare: true, flow: true, wide: true,
   Stage: ({ s, set }) => {
-    const [ref, W] = useSize(), [html, setHtml] = useState(() => locked(s.html)), w = s.width, k = W ? Math.min(1, W / w) : 1;
-    useEffect(() => { const id = setTimeout(() => setHtml(locked(s.html)), 350); return () => clearTimeout(id); }, [s.html]);
+    const [ref, W] = useSize(), [page, setPage] = useState(() => ({ html: locked(s.html, s.scripts), scripts: s.scripts })), w = s.width, k = W ? Math.min(1, W / w) : 1;
+    useEffect(() => { const id = setTimeout(() => setPage({ html: locked(s.html, s.scripts), scripts: s.scripts }), 350); return () => clearTimeout(id); }, [s.html, s.scripts]);
     return (
       <div ref={ref} className="ds-sizes">
         {W > 0 && (s.show === "all"
-          ? <div className="ds-allsizes">{WIDTHS.map(([name, a, b]) => <figure key={name}><Frame html={html} w={a} h={b} room={W < 600 ? Math.min(W, a > 800 ? W : W * 0.62) : a > 1000 ? W / 2 - 12 : a > 700 ? W * 0.32 : W * 0.21} scripts={s.scripts} name={name.toLowerCase()} /><figcaption>{name} <small>{a} × {b}</small></figcaption></figure>)}</div>
+          ? <div className="ds-allsizes">{WIDTHS.map(([name, a, b]) => <figure key={name}><Frame {...page} w={a} h={b} room={W < 600 ? Math.min(W, a > 800 ? W : W * 0.62) : a > 1000 ? W / 2 - 12 : a > 700 ? W * 0.32 : W * 0.21} name={name.toLowerCase()} /><figcaption>{name} <small>{a} × {b}</small></figcaption></figure>)}</div>
           : <>
               <Pick row className="ds-widths" label="Width" options={WIDTHS.map(([name, a]) => [a, <span key={a}>{name} <small>{a}</small></span>])} value={w} onChange={(width) => set({ width })} />
               <div className="ds-onesize" style={{ width: w * k }}>
-                <Frame html={html} w={w} h={Math.round(Math.min(Math.max(460, 620 / k), w * 1.7))} room={W} scripts={s.scripts} name={`${w} pixels wide`} />
+                <Frame {...page} w={w} h={Math.round(Math.min(Math.max(460, 620 / k), w * 1.7))} room={W} name={`${w} pixels wide`} />
                 <Handle className="ds-edge" role="slider" aria-valuemin={240} aria-valuemax={2560} aria-valuenow={w} label="Width of the page" x={100} y={50} step={(8 / w) * 100} onMove={(x, y, e) => set({ width: between(Math.round(e.type === "keydown" ? w + (x - 100) / 100 * w : (W / 2 - (w * k) / 2 + (x / 100) * w * k - W / 2) * 2 / (w > W ? k : 1)), 240, 2560) })} />
               </div>
               <p className="ds-width-now"><b>{w} px</b>{k < 1 ? `, shown at ${Math.round(k * 100)}%` : ""}</p>

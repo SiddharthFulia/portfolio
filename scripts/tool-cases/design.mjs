@@ -541,11 +541,15 @@ export default {
       await page.getByRole('radio', { name: /^Phone\s*393/ }).click(); await page.waitForTimeout(200); assert.deepEqual(await wide(), [393, 'none']); await page.getByRole('radio', { name: /^Tablet/ }).click(); await page.waitForTimeout(200); assert.deepEqual(await wide(), [820, 'flex'])
       await option(page, 'All at once'); assert.equal(await page.locator('.ds-frame-box iframe').count(), 5)
     } },
-    { do: async (page) => { // a page cannot reach out, nor the site around it: Chrome says so in its log, which is right here
+    { expect: /^A loop without an end/, do: async (page) => { // a page cannot reach out, nor the site around it: Chrome says so in its log, which is right here
       page.removeAllListeners('console')
       await field(page, 'HTML of your page').fill('<h1 id=x>Mine</h1><img src="https://example.com/a.png"><script>try { top.document.title = "taken"; document.getElementById("x").textContent = "out" } catch { document.getElementById("x").textContent = "locked" }</script>'); await page.waitForTimeout(700)
       const h1 = page.frameLocator('.ds-frame-box iframe').first().locator('h1'); assert.equal(await h1.innerText(), 'Mine', 'scripts are off'); await page.getByLabel('Let its scripts run').click(); await page.waitForTimeout(500); assert.equal(await h1.innerText(), 'locked'); assert.doesNotMatch(await page.title(), /taken/)
       assert.doesNotMatch(await page.locator('.ds-frame-box iframe').first().getAttribute('sandbox'), /same-origin/)
+      // a loop without an end is ended and no other starts after it; data stays as it is
+      await field(page, 'HTML of your page').fill('<h1 id=x>Mine</h1><script>for (;;) ;</script><script>let n = 0; while (n < 9) n += 1; document.getElementById("x").textContent = "after"</script><script type="application/json">{"for (;;)": 1}</script>'); await page.waitForTimeout(2500)
+      assert.equal(await h1.innerText(), 'Mine', 'no loop runs after that'); assert.match(await page.locator('.ds-frame-box iframe').first().getAttribute('srcdoc'), /json">{"for \(;;\)": 1}/)
+      await field(page, 'HTML of your page').fill('<h1 id=x>Mine</h1><script>let n = 0; while (n < 1e6) n += 1; document.getElementById("x").textContent = n</script>'); await page.waitForTimeout(1200); assert.equal(await h1.innerText(), '1000000')
     } },
   ],
 

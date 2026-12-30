@@ -43,3 +43,14 @@ export function guardLoops(code, first = 1, of = "") {
   for (const [i, s] of put.sort((a, b) => a[0] - b[0])) { out += code.slice(at, i) + s; at = i; }
   return out + code.slice(at);
 }
+
+/** A page with each script in it changed: change(code, tag, place of the tag). Data and scripts from an address stay. */
+export const withScripts = (html, change) => html.replace(/(<script\b(?![^>]*\bsrc\s*=)[^>]*>)([\s\S]*?)(<\/script>)/gi, (all, tag, code, end, i) =>
+  (/\btype\s*=\s*["']?(?!module|(?:text|application)\/javascript)/i.test(tag) ? all : tag + change(code, tag, i) + end));
+
+const ROUND = `<script>(() => {
+  let on = false, over = false, t0 = 0, k = 0;
+  window.__round = () => { if (!on) { on = true; t0 = performance.now(); setTimeout(() => { on = false; }, 0); } if (over || ((k = k + 1 & 15) === 0 && performance.now() - t0 > 1000)) { over = true; throw new Error("A loop without an end"); } return true; };
+})()</script>`;
+/** For a frame nobody listens to: after a second without a pause all loops of the page end. */
+export const calmPage = (html) => ROUND + withScripts(html, (code) => guardLoops(code));
