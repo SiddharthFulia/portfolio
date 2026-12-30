@@ -55,7 +55,7 @@ export default function makeBoard(canvas, area, host) {
     show()
   }
   const begin = (level = 0) => { base = 0; if (look) look.free = []; feel.clear(); load(level) }
-  const retry = () => { base += s.score; feel.clear(); load(s.i) }
+  const retry = () => { feel.clear(); load(s.i) } // what the failed try earned is gone
 
   const knock = (power) => { feel.knock(power); look.shook = 30 }
 
