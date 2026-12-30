@@ -1,6 +1,6 @@
 // What stands here while there is no connection to the rooms, and why.
 import { useEffect, useState } from 'react'
-import { DoorClosed, PlugZap, RefreshCw, SquareStack } from 'lucide-react'
+import { DoorClosed, PlugZap, RefreshCw } from 'lucide-react'
 import { Button, ButtonLink } from '../../ui'
 import { rooms } from '../net/link'
 
@@ -9,7 +9,6 @@ const NOTES = {
   lost: { title: 'The line is gone', text: 'We keep trying. If you had a seat, it stays yours for 30 seconds.', Icon: PlugZap, action: 'Try now' },
   off: { title: 'The rooms are closed at the moment', text: 'They open again soon. The games against the computer are open all the time.', Icon: DoorClosed, to: '/codex', action: 'To the games' },
   old: { title: 'There is a newer version of this page', text: 'Load it again and you can come in.', Icon: RefreshCw, action: 'Load again' },
-  elsewhere: { title: 'You sit in another tab', text: 'One browser has one seat. Go on there, or take the seat over here.', Icon: SquareStack, action: 'Go on here' },
 }
 
 export default function LineNote({ line, className = '' }) {

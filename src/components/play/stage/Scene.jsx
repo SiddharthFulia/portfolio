@@ -6,7 +6,7 @@
 //   <Podium people onSpots />                       the end of a match (podium.js)
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../../../hooks/useTheme'
-import { useCalm } from '../characters/Avatar'
+import { useCalm } from '../characters/AvatarPicture'
 import { makeMini } from './minis'
 import makePodium from './podium'
 import { show, works } from './studio'

@@ -2,7 +2,7 @@
 // the podium. What happens is said by the server (components/play/net/link.js).
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import Avatar from '../components/play/characters/Avatar'
+import Avatar from '../components/play/characters/AvatarPicture'
 import { useMeInRooms, useMine } from '../components/play/characters/mine'
 import LineNote from '../components/play/lobby/LineNote'
 import useName from '../components/play/lobby/useName'
@@ -23,7 +23,7 @@ const LEFT = {
   refused: ['Not this time', 'The host did not let you in.'],
   closed: ['This table is cleared away', 'Everybody has left.'],
   idle: ['Your seat went to somebody else', 'You were quiet for a while. The door may still be open.'],
-  elsewhere: ['You sit in another tab', 'One seat, one tab. Go on over there.'],
+  elsewhere: ['You sit in another tab', 'Go on over there, or take the seat back.'],
   owner: ['This table was closed', 'The site ended this room.'],
 }
 const NO = {
@@ -96,7 +96,7 @@ export default function PlayRoom() {
   let view
   if (room && (running || ending)) view = <Frame room={room} me={seat} live={live} table={table} look={me.look} away={away} bubbles={bubbles} onLeave={leave} />
   else if (room) view = <Around room={room} code={here} me={seat} look={me.look} result={result ?? room.result} looks={looks.current} away={away} said={bubbles} hidden={{ isHidden, toggle }} onLeave={leave} />
-  else if (left && left.why !== 'you') { const [title, text] = LEFT[left.why] ?? LEFT.closed; view = <Door title={title} text={text} look={me.look}>{left.why === 'idle' && again}{lobby}</Door> }
+  else if (left && left.why !== 'you') { const [title, text] = LEFT[left.why] ?? LEFT.closed; view = <Door title={title} text={text} look={me.look}>{left.why === 'idle' && again}{left.why === 'elsewhere' && <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Go on here</Button>}{lobby}</Door> }
   else if (no?.to === 'join') view = <Door title={NO[no.code] ?? 'The door stays shut'} text={no.say} look={me.look}>{no.code === 'SEATS' || no.code === 'BUSY' ? <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come(true)}>Look on</Button> : (no.code === 'RATE' || no.code === 'MANY' || no.code === 'NAME') && again}{lobby}</Door>
   else if (wait) view = <Door title={`${wait.host} has to let you in`} text={`They see your name at their table. ${GAMES[wait.game]?.name ?? 'The game'} begins when you are there.`} look={me.look} wave={{ name: 'wave', n: 1 }}><Button size="large" className="!min-h-[44px]" onClick={leave}>Go back</Button></Door>
   else view = <Door title={asked ? 'Walking over' : 'You are invited to a table'} text={line === 'on' ? (asked ? 'One moment.' : 'Say who you are and come in.') : ''} look={me.look}>{line !== 'on' ? <LineNote line={line} className="w-full text-left" /> : asked ? null : <Button variant="primary" size="large" className="!min-h-[48px]" onClick={() => come()}>Come in</Button>}</Door>

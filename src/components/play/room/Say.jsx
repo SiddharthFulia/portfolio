@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Popover } from 'antd'
 import { MessageCircle } from 'lucide-react'
 import { Button } from '../../ui'
-import Avatar from '../characters/Avatar'
+import Avatar from '../characters/AvatarPicture'
 import { rooms } from '../net/link'
 import { REACTIONS, SAYINGS, SENTENCES } from '../shared/protocol.js'
 
