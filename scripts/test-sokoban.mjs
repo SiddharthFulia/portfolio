@@ -1,13 +1,15 @@
-// node scripts/test-sokoban.mjs: the rules of Sokoban without a picture.
+// node scripts/test-sokoban.mjs [positions]: the rules of Sokoban without a picture,
+// and that every level can be solved: by the hint alone, from its start and from
+// `positions` places reached by random steps in each level (10 if not said).
 import { TURN, WAYS, boxAt, decode, encode, fault, isPlace, isWall, move, parse, solved, starsFor, turned, walkTo } from '../src/pages/arcade/sokoban/engine.js'
 import { LEVELS, PAR } from '../src/pages/arcade/sokoban/levels.js'
-import nextStep, { MOST } from '../src/pages/arcade/sokoban/solver.js'
+import help, { makeGuide } from '../src/pages/arcade/sokoban/hint.js'
+import findWay from '../src/pages/arcade/sokoban/solver.js'
 import makeThinker from '../src/components/arcade/thinker.js'
 
 let good = 0, bad = 0
 const ok = (what, yes, more = '') => { if (yes) good++; else { bad++; console.log('WRONG', what, more) } }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const wayTo = (level, to) => Object.keys(WAYS).find((w) => level.player[0] + WAYS[w][0] === to[0] && level.player[1] + WAYS[w][1] === to[1])
 const walk = (level, ways) => ways.reduce((l, w) => move(l, w)?.level ?? l, level)
 
 ok('twenty levels with a par each', LEVELS.length === 20 && PAR.length === 20)
@@ -59,20 +61,56 @@ ok('stars', starsFor(30, 40) === 3 && starsFor(31, 40) === 2 && starsFor(44, 40)
 ok('what is wrong with a level', /worker/.test(fault(parse('#$.#'))) && /crate/.test(fault(parse('#@ #'))) && /1 place, 2 crates/.test(fault(parse('#@$$.#'))) && fault(parse('#@$.#')) === null)
 ok('a broken link is no level', decode('%%%') === null)
 
-// The hint: a shortest way, step by step, on the levels that can be searched to the end.
-for (const i of [0, 1, 2, 6, 16]) {
-  let level = parse(LEVELS[i][1]), n = 0
-  while (!solved(level) && n < 200) { const to = nextStep(level); if (!to) break; level = move(level, wayTo(level, to)).level; n++ }
-  ok(`the hints solve level ${i + 1}`, solved(level))
-  ok(`three stars are within reach in level ${i + 1}`, starsFor(n, PAR[i]) === 3, `${n} moves, par ${PAR[i]}`)
+// Played as the page plays it: one hint after the other, each step taken.
+const follow = (level, past = []) => {
+  const guide = makeGuide(move)
+  let n = 0
+  for (; !solved(level) && n < 400; n++) {
+    let way = guide.next(level)
+    if (!way) {
+      const got = help(level, past)
+      if (!got.steps) return { ...got, n }
+      guide.learn(level, got.steps); way = got.steps[0]
+    }
+    past = [...past, level]; level = move(level, way).level
+  }
+  return { done: solved(level), n }
 }
+const steps = LEVELS.map(([name, text], i) => {
+  const { done, n } = follow(parse(text))
+  ok(`the hints alone solve level ${i + 1}`, done, name)
+  ok(`three stars are within reach in level ${i + 1}`, done && starsFor(n, PAR[i]) === 3, `${n} moves, par ${PAR[i]}`)
+  return n
+})
+console.log('moves with the hints alone, level 1 to 20:', steps.join(' '))
+
+// From anywhere: the hints finish it, or it is lost, and then it says how many steps back it was not.
+const many = Number(process.argv[2] ?? 10), sum = { solved: 0, lost: 0, open: 0 }
+for (const [i, [, text]] of LEVELS.entries()) for (let k = 0; k < many; k++) {
+  const past = []
+  let level = parse(text)
+  for (let n = [6, 15, 40, 120][k % 4]; n; n--) { const got = move(level, Object.keys(WAYS)[Math.floor(any() * 4)]); if (got && !solved(got.level)) { past.push(level); level = got.level } }
+  const { done, lost, back } = follow(level, past)
+  if (done) sum.solved++
+  else if (lost) {
+    sum.lost++
+    ok(`level ${i + 1}: so many steps back it can be solved`, back && walk(past.at(-back), findWay(past.at(-back)).steps ?? []).boxes.every(([x, y]) => isPlace(level, x, y)), back)
+    ok(`level ${i + 1}: and one step less is not enough`, back === 1 || !findWay(past.at(1 - back), 1).steps, back)
+    // Small rooms can be searched to the end, step by step, without any clever rule.
+    if (i < 3) ok(`level ${i + 1}: lost is lost`, findWay(level, 1e7).lost)
+  } else { sum.open++; console.log(`     level ${i + 1}: no answer in time from ${JSON.stringify(level.boxes)}, worker ${level.player}`) }
+}
+console.log(`${many * LEVELS.length} positions after random steps: ${sum.solved} finished by the hints alone, ${sum.lost} lost and told so, ${sum.open} without an answer`)
+ok('hardly ever without an answer', sum.open <= many * LEVELS.length / 100, sum.open)
+
 const corner = parse('#####\n#$ .#\n# @ #\n#####')
-ok('no hint where there is no way', nextStep(corner) === null)
+ok('no way out of a corner', same(help(corner, []), { steps: null, lost: true }))
+ok('more crates than places', findWay(parse('#######\n#@$ $.#\n#     #\n#######')).lost)
+ok('a crate on its place may be stuck there', findWay(parse('#######\n#*  $.#\n#  @  #\n#######')).steps)
 // Asked as the page asks: the thinker hands over one argument more than the question has.
-const asked = await makeThinker(() => { throw new Error('no worker here') }, nextStep).ask([parse(LEVELS[2][1]), MOST])
-ok('the hint comes through the thinker', same(asked, nextStep(parse(LEVELS[2][1]))) && asked)
-ok('no hint on a solved level', nextStep(parse('#####\n#@* #\n#####')) === null)
-ok('the search gives up in time', nextStep(parse(LEVELS[19][1]), 500) === null)
+const asked = await makeThinker(() => { throw new Error('no worker here') }, help).ask([parse(LEVELS[2][1]), []])
+ok('the hint comes through the thinker', asked.steps && same(asked, help(parse(LEVELS[2][1]), [])))
+ok('no steps on a solved level', same(findWay(parse('#####\n#@* #\n#####')).steps, []))
 ok('crates count one by one', boxAt(room, 3, 2) === 1 && boxAt(room, 1, 1) === -1)
 
 console.log(`${good} checks good, ${bad} wrong`)
