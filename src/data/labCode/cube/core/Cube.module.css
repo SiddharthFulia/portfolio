@@ -1,0 +1,43 @@
+.scene {
+  --size: min(300px, 56vw);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) * 0.45) auto; /* a corner reaches further out than a side */
+  perspective: calc(var(--size) * 4);
+  cursor: grab;
+  touch-action: none; /* a finger on the cube turns it and doesn't scroll */
+  user-select: none;
+}
+.scene:active { cursor: grabbing; }
+
+.cube {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-25deg) rotateY(45deg);
+}
+
+/* All six faces lie in the same place. Each is turned to its side first and then moved
+   out by half an edge, and "out" is where it looks by then. */
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 8%;
+  background: linear-gradient(135deg, var(--from), var(--to));
+  box-shadow: inset 0 0 30px rgb(0 0 0 / 0.25);
+  color: #fff;
+  font: 700 calc(var(--size) * 0.11) system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
+  backface-visibility: hidden;
+  transform: var(--side) translateZ(calc(var(--size) / 2));
+}
+.face:nth-child(1) { --side: rotateY(0deg); }
+.face:nth-child(2) { --side: rotateY(180deg); }
+.face:nth-child(3) { --side: rotateY(90deg); }
+.face:nth-child(4) { --side: rotateY(-90deg); }
+.face:nth-child(5) { --side: rotateX(90deg); }
+.face:nth-child(6) { --side: rotateX(-90deg); }

@@ -34,6 +34,7 @@ export const LAB_KITS = {
   aurora: UI,
   holographic: UI,
   magnetic: UI,
+  cube: UI,
   sorting: ALGO,
   pathfinding: ALGO,
   bst: ALGO,
