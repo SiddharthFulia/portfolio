@@ -1,15 +1,20 @@
-// From layers to one mesh per figure: everything a figure wears lies in one
+// From layers to one mesh per figure, without three.js, so that it can be done
+// beside the page (bodies.worker.js): everything a figure wears lies in one
 // geometry with colours at its corners, so it costs one draw call. Here are
 // also the parts all people have: head, face, hands, shoes, plain clothes.
-import { BufferAttribute, BufferGeometry, Color } from 'three'
-import { APART, B, BONES, bindRig, joints, S } from './rig'
+import { APART, B, bindings, BONES, joints, S } from './joints'
 import { ball, block, chain, egg, limb, melt, onto, ring, side, skinOf, tin } from './solid'
 
 const { abs, cos, exp, hypot, max, min, PI, sin } = Math
 const tones = new Map()
-export const rgb = (hex) => { if (!tones.has(hex)) { const c = new Color(hex); tones.set(hex, [c.r, c.g, c.b]) } return tones.get(hex) }
+// '#rrggbb' as the light it stands for
+const light = (v) => (v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+export const rgb = (hex) => {
+  if (!tones.has(hex)) tones.set(hex, [1, 3, 5].map((i) => light(parseInt(hex.slice(i, i + 2), 16) / 255)))
+  return tones.get(hex)
+}
 export const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-export const shade = (hex, by) => rgb(`#${new Color(hex).multiplyScalar(by).getHexString()}`)
+export const shade = (hex, by) => rgb(hex).map((v) => v * by)
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 // Turns the faces of a net to the side its normals point to.
@@ -26,7 +31,7 @@ const outwards = ({ pos, nor, idx }) => {
 export default function makeBuilder(body) {
   const J = joints(body)
   J.round = 0.15
-  const bind = bindRig(J)
+  const bind = bindings(J)
   const pos = [], nor = [], col = [], surf = [], rest = [], bone = [], weight = [], idx = []
   const fields = [], strings = []
   let count = BONES.length
@@ -94,11 +99,14 @@ export default function makeBuilder(body) {
     tube(points, by, { sides = 7, flat = 1, ...look } = {}) {
       const n = points.length
       const dirs = points.map((p, i) => { const a = points[max(0, i - 1)], b = points[min(n - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l] })
+      // the frame is handed on from point to point, so the tube never twists
+      let last = abs(dirs[0][1]) > 0.9 ? [1, 0, 0] : [dirs[0][2], 0, -dirs[0][0]]
+      const frames = dirs.map((d) => {
+        const k = last[0] * d[0] + last[1] * d[1] + last[2] * d[2], w = last.map((x, i) => x - d[i] * k), l = hypot(...w) || 1
+        return (last = w.map((x) => x / l))
+      })
       h.net(n + 1, sides, (u, v, r) => {
-        const i = max(0, min(n - 1, r - 1)), p = points[i], d = dirs[i], end = r === 0 ? -1 : r === n + 1 ? 1 : 0
-        const help = abs(d[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0]
-        let ax = [d[1] * help[2] - d[2] * help[1], d[2] * help[0] - d[0] * help[2], d[0] * help[1] - d[1] * help[0]]
-        const l = hypot(...ax); ax = ax.map((x) => x / l)
+        const i = max(0, min(n - 1, r - 1)), p = points[i], d = dirs[i], ax = frames[i], end = r === 0 ? -1 : r === n + 1 ? 1 : 0
         const ay = [ax[1] * d[2] - ax[2] * d[1], ax[2] * d[0] - ax[0] * d[2], ax[0] * d[1] - ax[1] * d[0]]
         const c = cos(u * PI * 2), s = sin(u * PI * 2), k = end ? 0.02 : 1
         const nx = ax[0] * c + ay[0] * s, ny = ax[1] * c + ay[1] * s, nz = ax[2] * c + ay[2] * s
@@ -133,11 +141,11 @@ export default function makeBuilder(body) {
       }, by, look)
     },
     // Something that hangs: gives the numbers of its bones.
-    string(anchor, points, { stiff = 0.02, wind = 0.85, weight: heavy = 1, thick = 0.02, lively = 1, legs = false } = {}) {
+    string(anchor, points, { stiff = 0.02, wind = 0.85, weight: heavy = 1, thick = 0.02, lively = 1, legs = 0 } = {}) {
       const first = count
       count += points.length - 1
       strings.push({ anchor: B[anchor], first, points, stiff, wind, weight: heavy, thick, lively, legs })
-      for (let i = 0; i < points.length - 1; i++) bind[first + i] = bind[0].clone().makeTranslation(...points[i])
+      for (let i = 0; i < points.length - 1; i++) bind[first + i] = [...points[i], 0, null]
       return points.slice(1).map((_, i) => first + i)
     },
     // A spot at an arm: out from the body, down along the arm, to the front.
@@ -166,19 +174,19 @@ export default function makeBuilder(body) {
       for (let i = 0; i < pos.length; i += 3) {
         let dark = 0
         for (const [r, k] of [[0.018, 7], [0.045, 3.4], [0.1, 1.5]]) dark += max(0, r - near(pos[i] + nor[i] * r, pos[i + 1] + nor[i + 1] * r, pos[i + 2] + nor[i + 2] * r)) * k
-        const light = 1 - min(0.58, dark)
+        if (surf[i + 2] > 0) for (const e of J.eye) dark *= 0.4 + 0.6 * smooth(0.045, 0.085, hypot(pos[i] - e[0], pos[i + 1] - e[1], pos[i + 2] - e[2])) // rested eyes
+        const lit = 1 - min(0.58, dark)
         // skin stays warm in its own shadow
         const warm = surf[i + 2] > 0 ? 0.3 : 0.06
-        col[i] *= light + (1 - light) * warm
-        col[i + 1] *= light
-        col[i + 2] *= light + (1 - light) * (surf[i + 2] > 0 ? 0 : 0.06)
+        col[i] *= lit + (1 - lit) * warm
+        col[i + 1] *= lit
+        col[i + 2] *= lit + (1 - lit) * (surf[i + 2] > 0 ? 0 : 0.06)
       }
-      const g = new BufferGeometry()
-      const set = (name, list, size, Type = Float32Array) => g.setAttribute(name, new BufferAttribute(new Type(list), size))
-      set('position', pos, 3); set('normal', nor, 3); set('color', col, 3); set('surf', surf, 3); set('rest', rest, 4)
-      set('skinIndex', bone, 4, Uint8Array); set('skinWeight', weight, 4)
-      g.setIndex(new BufferAttribute(new (pos.length / 3 > 65535 ? Uint32Array : Uint16Array)(idx), 1))
-      return { geometry: g, bind, strings, J, count }
+      const F = (list) => new Float32Array(list), I = pos.length / 3 > 65535 ? Uint32Array : Uint16Array
+      return {
+        position: F(pos), normal: F(nor), color: F(col), surf: F(surf), rest: F(rest),
+        skinIndex: new Uint8Array(bone), skinWeight: F(weight), index: new I(idx), bind, strings, round: J.round,
+      }
     },
   }
 
@@ -226,12 +234,12 @@ export default function makeBuilder(body) {
   h.face = ({ skin, iris = '#5b3a22', brow = '#2a1d16', thick = 1, lash = '#1c1210', lips = '#a34a3f', lashes = 0, arch = 0.4, wide = 1 }) => {
     const [rx, ry, rz] = J.eyeSize
     const lid = mix(rgb(skin), shade(skin, 0.7), 0.3)
-    const colours = { white: rgb('#f4f0ea'), ring_: shade(iris, 0.42), iris: rgb(iris), light: mix(rgb(iris), rgb('#ffffff'), 0.22), black: rgb('#0c0a0c') }
+    const colours = { white: rgb('#f4f0ea'), ring_: shade(iris, 0.42), iris: rgb(iris), glint: mix(rgb(iris), rgb('#ffffff'), 0.22), black: rgb('#0c0a0c') }
     for (let i = 0; i < 2; i++) {
       const s = S[i], e = J.eye[i], o = i ? 1 : -1
       const dome = (a, b, r) => (e_) => [e[0] + sin(a) * cos(b) * rx * r * e_, e[1] + sin(a) * sin(b) * ry * r * e_, e[2] - cos(a) * rz * r * e_]
       // from the pupil outwards; doubled rings keep the colours apart
-      const rings = [[0, 'black'], [0.2, 'black'], [0.27, 'black'], [0.27, 'light'], [0.42, 'iris'], [0.53, 'iris'], [0.53, 'ring_'], [0.6, 'ring_'], [0.6, 'white'], [0.9, 'white'], [1.25, 'white'], [1.7, 'white']]
+      const rings = [[0, 'black'], [0.2, 'black'], [0.27, 'black'], [0.27, 'glint'], [0.42, 'iris'], [0.53, 'iris'], [0.53, 'ring_'], [0.6, 'ring_'], [0.6, 'white'], [0.9, 'white'], [1.25, 'white'], [1.7, 'white']]
       h.net(rings.length - 1, 20, (u, v, r) => {
         const a = rings[r][0], b = u * PI * 2, lift = a < 0.61 ? 1.035 - a * 0.045 : 1
         return [...dome(a, b, lift)(1), sin(a) * cos(b), sin(a) * sin(b), -cos(a)]
@@ -434,7 +442,7 @@ export default function makeBuilder(body) {
       const bow = v ** 0.8, rx = top[0] + (low[0] - top[0]) * bow + lift, rz = top[1] + (low[1] - top[1]) * bow + lift
       return [sin(a) * rx, top[2] + (low[2] - top[2]) * v, center + cos(a) * rz]
     }
-    const rows = Array.from({ length: n }, (_, i) => h.string(anchor, Array.from({ length: parts + 1 }, (__, k) => spot(n > 1 ? i / (n - 1) : 0.5, k / parts)), { thick: 0.018, legs: true, stiff: 0.03, ...cloth }))
+    const rows = Array.from({ length: n }, (_, i) => h.string(anchor, Array.from({ length: parts + 1 }, (__, k) => spot(n > 1 ? i / (n - 1) : 0.5, k / parts)), { thick: 0.018, legs: 1, stiff: 0.03, ...cloth }))
     const R = parts * 3, C = (n - 1) * 4
     const by = (u, v) => {
       const s = u * (n - 1), i = min(n - 2, Math.floor(s)), f = s - i
@@ -503,6 +511,16 @@ export default function makeBuilder(body) {
     h.coat_ = f
     if (lapel) for (const o of [-1, 1]) {
       h.band(Array.from({ length: 9 }, (_, i) => { const v = i / 8, y = y0 - 0.02 + v * (J.neck[1] + 0.005 - y0), x = o * (open + 0.022 + max(0, y - y0) * 0.12 + 0.016 * sin(v * PI)); return onto(f, x, y, -0.4, 0, 0, 1) }), 0.021, { color: lapel, rough: 0.8 }, h.belt, 0.007)
+    }
+    return f
+  }
+  /** A waistcoat over the top. `hole`: [x, size] of the armholes, open: [half the gap, growing by] */
+  h.vest = ({ hole: [hx, hr], open: [gap, grows], trim, ...top }) => {
+    const y1 = J.chest[1], at = [-1, 1].map((o) => [o * hx, J.sh[0][1] - 0.02, 0.01]), half = (y) => gap + max(0, y - y1) * grows
+    const f = h.top({ ...top, sleeve: 0, cuts: [at.map((p) => ball(0, p, hr, 0.008)), { k: 0.008, d: (x, y, z) => (z < 0 ? abs(x) - half(y) : 1) }] })
+    const look = { color: trim, rough: 0.85, sides: 6 }
+    for (const o of [-1, 1]) {
+      h.tube(Array.from({ length: 15 }, (_, i) => { const y = J.hips[1] + (top.hem ?? 0) + 0.002 + (i / 14) * (J.neck[1] - 0.012 - J.hips[1] - (top.hem ?? 0)), p = onto(f, o * (half(y) + 0.009), y, -0.4, 0, 0, 1); return [p[0], p[1], p[2], 0.0085] }), (i, x, y) => h.belt(x, y), look)
     }
     return f
   }
