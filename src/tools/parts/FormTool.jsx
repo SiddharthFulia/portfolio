@@ -78,7 +78,7 @@ export default function FormTool({ def, tool, work }) {
       {def.fields?.length > 0 && (
         <div className="tl-panel">
           <Fields fields={above} values={values} onChange={change} />
-          {moved && <Button variant="subtle" className="mt-4" onClick={() => work.set(start)} icon={<RotateCcw size={15} aria-hidden />}>Reset</Button>}
+          {moved && <Button variant="subtle" className="mt-4 !min-h-[44px]" onClick={() => work.set(start)} icon={<RotateCcw size={15} aria-hidden />}>Reset</Button>}
         </div>
       )}
       <div className="tl-panel" ref={panel}>
