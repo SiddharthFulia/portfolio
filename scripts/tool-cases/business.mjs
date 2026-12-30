@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { num } from "../../src/tools/parts/numbers.js";
+import { barcode } from "../../src/tools/kits/business/barcode.js";
 import { later } from "../../src/tools/kits/business/growth.js";
 import { drawDocument, unread } from "../../src/tools/kits/business/paperwork.js";
 import { planOf } from "../../src/tools/kits/business/plan.js";
@@ -99,6 +100,15 @@ export default {
   "price-tags": [{ with: { list: "Mug ; £12.75 ; £15.00 ; Blue" }, do: async (page, help) => says((await pdfWords(page, help)).pages[0], "Mug", "£12", "75", "£15.00", "Blue") }],
   "door-sign": [{ do: async (page, help) => says((await pdfWords(page, help)).pages[0], "We are", "open", "10 to 16", "closed") }],
   "barcode-generator": [
+    // every kind as a reader sees it: enough white on both sides, inside of a frame too, and the bars of its code
+    ...Object.entries({ ean13: "590123412345", ean8: "9638507", upc: "03600029145", code128: "BOX-0042", code39: "SHELF 3", itf14: "1540014128876" }).map(([kind, text]) => ({ with: { kind, text }, do: async (page, { save, image }) => {
+      const p = await image((await save(page.getByRole("button", { name: "Picture", exact: true }))).bytes), want = barcode(kind, text), y = Math.round(p.height * 0.4), all = [];
+      for (let x = 0; x < p.width; x++) { const on = p.at(x, y)[0] < 128; if (all.at(-1)?.on === on) all.at(-1).n++; else all.push({ on, n: 1 }); }
+      const out = kind === "itf14" ? 2 : 0, [left, ...bars] = all.slice(out, all.length - out), right = bars.pop(), k = bars.reduce((sum, r) => sum + r.n, 0) / want.bits.length;
+      assert.equal(bars.map((r) => (r.on ? "1" : "0").repeat(Math.round(r.n / k))).join(""), want.bits);
+      for (const r of [left, right]) assert.ok(!r.on && r.n / k > want.quiet - 0.2, `${r.n / k} of white beside the bars, ${want.quiet} are needed`);
+      if (out) for (const r of [all[1], all.at(-2)]) assert.equal(Math.round(r.n / k), 4);
+    } })),
     // read back from the picture: bars and gaps of an EAN-13 whose modules are printed in the standard's own example
     { with: { kind: "ean13", text: "590123412345" }, do: async (page, { save, image }) => {
       const f = await save(page.getByRole("button", { name: "Picture", exact: true })), p = await image(f.bytes), y = Math.round(p.height * 0.4), row = Array.from({ length: p.width }, (_, x) => p.at(x, y)[0] < 128);

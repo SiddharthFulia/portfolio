@@ -7,13 +7,14 @@ import { maker } from "./parts";
 
 function draw(kind, line, { module, high, words }) {
   const [value, ...name] = line.split(/[;\t]/).map((s) => s.trim()), c = barcode(kind, value), k = mm(module), h = mm(high), n = c.bits.length, ends = c.groups && words, text = Math.max(8, 11 * k), title = name.join(" ");
-  const top = 8 + (title ? 15 : 0), W = (n + 2 * c.quiet) * k, H = top + h + (words ? text + 6 : 6) + 6, p = new Page(W, H), x = c.quiet * k;
+  // the frame around ITF-14 is a line as thick as 4 bars. It touches the bars above and below, and at the sides the white edge lies inside of it
+  const edge = c.frame ? 4 * k : 0, white = c.quiet * k, top = 8 + (title ? 15 : 0) + edge, W = n * k + 2 * (white + edge) + (edge && 2 * k), H = top + h + edge + (words ? text + 6 : 6) + 6, p = new Page(W, H), x = (W - n * k) / 2;
   if (title) p.fit(title, W / 2, 17, W - 8, { size: 10, bold: true, align: "center" });
-  if (c.frame) p.rect(x - k * 8, top - k * 4, n * k + k * 16, h + k * 8, { stroke: "#000000", lw: k * 4 });
+  if (edge) p.rect(x - white - edge / 2, top - edge / 2, n * k + 2 * white + edge, h + edge, { stroke: "#000000", lw: edge });
   let d = "";
   for (let i = 0; i < n; i++) if (c.bits[i] === "1") { let w = 1; while (c.bits[i + w] === "1") w++; const long = ends && c.guards.some(([a, b]) => i >= a && i < b); d += `M${i} 0h${w}v${((h + (long ? text * 0.55 : 0)) / k).toFixed(2)}h${-w}z`; i += w - 1; }
   p.path(d, { x, y: top, k, fill: "#000000" });
-  const y = top + h + text + (c.frame ? k * 5 : 1);
+  const y = top + h + text + edge + 1;
   if (ends) for (const [s, a, b] of c.groups) {
     if (b === undefined) { p.text(s, x + a * k, y, { size: text }); continue; }
     // the digits stand under their bars, evenly
