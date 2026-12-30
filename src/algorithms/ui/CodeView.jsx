@@ -1,5 +1,5 @@
 // Code to read, with numbers, colours and the lines of the current step lit.
-import { memo, useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { still } from '../../components/redesign/motion'
 import { highlight } from './highlight'
 
@@ -30,24 +30,25 @@ export default function CodeView({ code, lang, lit = [], label }) {
 }
 
 /** The lines of the current step alone, for small screens where the code is far below.
-    `sets` has the lines of every step: all are there, so that the tallest keeps the room.
-    Four rows are the most: of more lines three are shown, and how many are missing. */
+    `sets` has the lines of every step: all are there, so that the tallest keeps the room,
+    up to four rows. What does not fit is hidden, and a note in the corner says so. */
 export function CodeStrip({ code, lang, lit, sets }) {
+  const box = useRef(null)
   const parts = useMemo(() => {
     const lines = highlight(code, lang), rows = code.split('\n')
     return [...new Map(sets.map((s) => [s.join(), s]))].map(([key, s]) => {
       const lead = Math.min(...s.map((n) => rows[n - 1].match(/^ */)[0].length))
-      return [key, s.length, (s.length > 4 ? s.slice(0, 3) : s).map((n) => [n, lines[n - 1].map(([kind, text], i) => [kind, i ? text : text.slice(lead)])])]
+      return [key, s.map((n) => [n, lines[n - 1].map(([kind, text], i) => [kind, i ? text : text.slice(lead)])])]
     })
   }, [code, lang, sets])
+  const now = lit.join()
+  useLayoutEffect(() => {
+    const el = box.current, on = el.querySelector('[data-on]')
+    el.toggleAttribute('data-more', !!on && on.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom)
+  }, [now, parts])
   return (
-    <div className="alg-strip" aria-hidden>
-      {parts.map(([key, count, rows]) => (
-        <div key={key} data-on={key === lit.join() || undefined}>
-          {rows.map(([n, of]) => <Line key={n} n={n} of={of} />)}
-          {count > rows.length && <span className="alg-row"><i /><span data-k="note">and {count - rows.length} more lines</span></span>}
-        </div>
-      ))}
+    <div ref={box} className="alg-strip" aria-hidden>
+      {parts.map(([key, rows]) => <div key={key} data-on={key === now || undefined}>{rows.map(([n, of]) => <Line key={n} n={n} of={of} />)}</div>)}
     </div>
   )
 }

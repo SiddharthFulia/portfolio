@@ -106,7 +106,8 @@ const LOOK = () => {
     for (const el of ground.querySelectorAll('.alg-name')) { const r = el.getBoundingClientRect(); if (r.width && !el.closest('.alg-wide') && (r.left < g.left || r.right > g.right)) out.push(`a name in the drawing is cut off: ${el.textContent}`) }
     for (const el of ground.querySelectorAll('.alg-split')) { const r = el.getBoundingClientRect(), box = el.previousElementSibling.getBoundingClientRect(); if (box.width && (r.left < box.left || r.right > box.right || r.bottom > box.bottom + 1)) out.push('the line of a pair stands outside its box') }
   }
-  for (const strip of main.querySelectorAll('.alg-strip > [data-on]')) { const n = [...strip.querySelectorAll('[data-n]')].map((x) => x.dataset.n); if (new Set(n).size < n.length) out.push(`the lines under the sentence are there twice: ${n}`) }
+  for (const strip of main.querySelectorAll('.alg-strip > [data-on]')) { const n = [...strip.querySelectorAll('[data-n]')].map((x) => x.dataset.n); if (new Set(n).size < n.length) out.push(`the lines under the sentence are there twice: ${n}`)
+    const box = strip.parentElement, less = box.clientHeight > 0 && strip.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom; if (less !== box.hasAttribute('data-more') && box.clientHeight) out.push(`lines under the sentence are hidden without a word: ${n}`) }
   for (const svg of main.querySelectorAll('svg.alg-svg')) if (svg.checkVisibility() && svg.getBoundingClientRect().width < 40) out.push('an empty drawing')
   return [...new Set(out)]
 }
