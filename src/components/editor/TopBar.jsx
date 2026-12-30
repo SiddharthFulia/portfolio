@@ -11,7 +11,7 @@ const SAVE = {
   saved: { icon: Check, text: 'Saved' },
   dirty: { icon: PencilLine, text: 'Saving soon' },
   saving: { icon: LoaderCircle, text: 'Saving', spin: true },
-  offline: { icon: CloudOff, text: 'Offline, kept in this browser' },
+  offline: { icon: CloudOff, text: 'Offline, your changes are safe' },
   error: { icon: AlertTriangle, text: "Couldn't save" },
   conflict: { icon: AlertTriangle, text: 'Changed in another tab' },
 };

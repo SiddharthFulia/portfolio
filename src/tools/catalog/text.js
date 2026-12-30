@@ -58,7 +58,7 @@ export default [
   { slug: "markdown-contents", name: "Markdown table of contents", about: "A list of the headings with links to them, for a long README.", kit: "text/mdtools", words: "toc headings index anchors readme github", takes: ["text"], also: ["code"] },
   // ── Writing ──
   { slug: "placeholder-text", name: "Lorem ipsum generator", about: "Text to fill a layout with: Latin, or plain English that reads like a story.", kit: "text/placeholder", words: "placeholder dummy filler text sample paragraphs", also: ["design"] },
-  { slug: "notepad", name: "Notepad", about: "Notes that are saved while you type and stay in this browser.", kit: "text/notes", words: "notes online editor write scratchpad memo" },
+  { slug: "notepad", name: "Notepad", about: "Write as many notes as you like, and find each one again with the search.", kit: "text/notes", words: "notes online editor write scratchpad memo" },
   { slug: "word-cloud", name: "Word cloud", about: "A picture of the words in a text; the more often, the larger.", kit: "text/cloud", words: "tag cloud wordcloud generator picture words", takes: ["text"], star: true, short: "Word cloud" },
   { slug: "typing-test", name: "Typing speed test", about: "How many words a minute you type, and which letters you miss.", kit: "text/typing", words: "wpm typing practice keyboard speed" },
   // ── Reading and listening ──

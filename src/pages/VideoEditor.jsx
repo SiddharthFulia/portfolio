@@ -143,7 +143,7 @@ export default function VideoEditor() {
           ) : projects === null ? (
             <div className="ed-project-grid" aria-label="Loading">{[1, 2, 3].map((i) => <div key={i} className="aspect-[4/3] rounded-2xl bg-surface-1/70 motion-safe:animate-pulse" />)}</div>
           ) : projects.length === 0 ? (
-            <div className="ed-none"><Clapperboard size={24} strokeWidth={1.5} aria-hidden="true" /><p>Nothing here yet. Everything you start is saved by itself and waits here for you.</p></div>
+            <div className="ed-none"><Clapperboard size={24} strokeWidth={1.5} aria-hidden="true" /><p>Nothing here yet. Everything you start waits here for you.</p></div>
           ) : (
             <ul className="ed-project-grid">
               {projects.map((p) => (
