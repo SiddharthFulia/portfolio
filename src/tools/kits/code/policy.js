@@ -15,24 +15,37 @@ const source = (s) => {
   if (l.startsWith("'nonce-")) return "blocks with the right nonce"; if (/^'sha(256|384|512)-/.test(l)) return "one block, known by its hash"; if (l === "data:") return "data: addresses"; if (l === "blob:") return "files made in the browser"; if (/^[a-z][a-z0-9+.-]*:$/.test(l)) return `everything over ${l.slice(0, -1)}`; if (l.startsWith("*.")) return `everything below ${l.slice(2)}`; return s;
 };
 export function readPolicy(text) {
-  const body = text.replace(/^\s*content-security-policy(-report-only)?\s*:\s*/i, "").replace(/^\s*<meta[^>]*content="([^"]*)"[^>]*>\s*$/is, "$1").replace(/\s+/g, " ").trim(), rules = new Map(), twice = [];
+  const NAME = /content-security-policy(-report-only)?/gi, names = text.match(NAME) ?? [], first = text.search(NAME), meta = /^\s*<meta\b/i.test(text), rules = new Map(), twice = [];
+  // out of a header, a <meta>, a line of a server's settings or a JSON file
+  const last = names.length > 1 ? text.indexOf(names[1], first + names[0].length) : text.length, one = first < 0 || meta ? text : text.slice(first + names[0].length, names.length > 1 ? last : undefined);
+  const inside = meta ? /content\s*=\s*(["'])([\s\S]*?)\1/i.exec(text)?.[2] : first < 0 ? null : /^\s*["']?[\s:,]*(?:"value"\s*:\s*)?"([^"]*)"/.exec(one)?.[1];
+  const body = (inside ?? one.replace(/^\s*:\s*/, "")).replace(/&#39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
   for (const part of body.split(";")) { const [name, ...list] = part.trim().split(/\s+/); if (!name) continue; const k = name.toLowerCase(); if (rules.has(k)) twice.push(k); else rules.set(k, list); }
-  return { rules, twice, reportOnly: /^\s*content-security-policy-report-only\s*:/i.test(text) };
+  return { rules, twice, meta, more: names.length > 1 && !meta, reportOnly: /report-only/i.test(names[0] ?? "") };
 }
-export function judgePolicy({ rules, twice }) {
-  const out = [], of = (k) => rules.get(k) ?? rules.get(k.startsWith("script-src-") ? "script-src" : k) ?? rules.get("default-src"), low = (l) => l?.map((s) => s.toLowerCase());
-  const s = low(of("script-src")), strict = s?.includes("'strict-dynamic'"), named = s?.some((x) => /^'(nonce-|sha\d{3}-)/.test(x));
-  if (!s) out.push(["bad", "Scripts may come from anywhere", "There is neither script-src nor default-src."]);
+// Everybody can put files there, so naming the whole host allows an attacker's file too
+const SHARED = /^(?:https?:\/\/)?(?:cdn\.jsdelivr\.net|(?:www\.)?unpkg\.com|cdnjs\.cloudflare\.com|ajax\.googleapis\.com|esm\.sh|cdn\.skypack\.dev|raw\.githubusercontent\.com|\*\.(?:github\.io|netlify\.app|vercel\.app|pages\.dev|cloudfront\.net|amazonaws\.com|herokuapp\.com|workers\.dev))(?::\d+|:\*)?\/?$/i;
+export function judgePolicy({ rules, twice, meta }) {
+  const out = [], of = (k) => rules.get(k) ?? rules.get(/^(script|style)-src-/.test(k) ? k.slice(0, k.lastIndexOf("-")) : k) ?? rules.get("default-src"), low = (l) => l?.map((s) => s.toLowerCase());
+  // Blocks and files go by script-src-elem, onclick and its like by script-src-attr, eval by script-src
+  const s = low(of("script-src")), blocks = low(of("script-src-elem")), attrs = low(of("script-src-attr")), locked = (l) => l.some((x) => /^'(nonce-|sha\d{3}-)/.test(x) || x === "'strict-dynamic'");
+  if (!blocks) out.push(["bad", "Scripts may come from anywhere", "There is neither script-src nor default-src."]);
   else {
-    if (s.includes("'unsafe-inline'") && !named && !strict) out.push(["bad", "Injected scripts run", "'unsafe-inline' in script-src allows every script written into the page. Use a nonce or a hash instead."]);
-    else if (s.includes("'unsafe-inline'")) out.push(["ok", "'unsafe-inline' is only for old browsers", "New ones ignore it, because there is a nonce, a hash or 'strict-dynamic'."]);
-    if (s.includes("'unsafe-eval'")) out.push(["warn", "Text can become code", "'unsafe-eval' allows eval() and new Function()."]);
-    const wide = s.filter((x) => ["*", "https:", "http:", "data:", "blob:"].includes(x));
+    const strict = blocks.includes("'strict-dynamic'"), free = [blocks, attrs].filter((l) => l?.includes("'unsafe-inline'"));
+    if (!attrs) out.push(["bad", "Injected scripts run", "script-src-elem does not cover onclick and its like. Add script-src, which covers both."]);
+    else if (free.some((l) => !locked(l))) out.push(["bad", "Injected scripts run", "'unsafe-inline' in script-src allows every script written into the page. Use a nonce or a hash instead."]);
+    else if (free.length) out.push(["ok", "'unsafe-inline' is only for old browsers", "New ones ignore it, because there is a nonce, a hash or 'strict-dynamic'."]);
+    if (!s || s.includes("'unsafe-eval'")) out.push(["warn", "Text can become code", s ? "'unsafe-eval' allows eval() and new Function()." : "Without script-src nothing stops eval() and new Function()."]);
+    const wide = blocks.filter((x) => ["*", "https:", "http:", "data:", "blob:"].includes(x));
     if (wide.length && !strict) out.push(["bad", `Scripts from ${wide.map(source).join(" and ")}`, "That is as good as no rule for scripts. Name the hosts you need."]);
-    if (!out.length && s.length) out.push(["ok", s.includes("'none'") && s.length === 1 ? "No scripts at all" : "Scripts only from places you named"]);
+    const shared = blocks.filter((x) => SHARED.test(x));
+    if (shared.length && !strict) out.push(["warn", `Everybody can put files on ${shared[0].replace(/^https?:\/\//, "")}`, "Whoever can write a script tag into the page can load an own file from there. Name the exact path of your file, or use a nonce."]);
+    if (!out.some((x) => x[0] === "bad")) { const none = (l) => !l?.length || (l.length === 1 && l[0] === "'none'"); out.push(["ok", none(blocks) && none(attrs) ? "No scripts at all" : strict ? "Scripts only with a nonce or a hash, and what those load" : "Scripts only from places you named"]); }
   }
   const o = low(of("object-src")); if (!o || !(o.length === 0 || (o.length === 1 && ["'none'", "'self'"].includes(o[0])))) out.push(["warn", "Old plugins are open", "Add object-src 'none'."]);
   if (!rules.has("base-uri")) out.push(["warn", "<base> can be changed", "An injected <base> sends your relative scripts elsewhere. Add base-uri 'self' or 'none'. default-src does not cover it."]);
+  const dead = meta ? ["frame-ancestors", "sandbox", "report-uri", "report-to"].filter((k) => rules.has(k)) : [];
+  if (dead.length) out.push(["bad", `${dead.join(" and ")} ${dead.length > 1 ? "do" : "does"} nothing in HTML`, "Browsers only follow it in a header."]);
   if (!rules.has("frame-ancestors")) out.push(["warn", "Any site can show the page in a frame", "Add frame-ancestors 'self'. default-src does not cover it."]);
   if (!rules.has("form-action")) out.push(["info", "Forms may send anywhere", "form-action 'self' stops that. default-src does not cover it."]);
   if (low(of("style-src"))?.includes("'unsafe-inline'") && !low(of("style-src")).some((x) => /^'(nonce-|sha\d{3}-)/.test(x))) out.push(["info", "Styles in the page are allowed", "Common, and much less of a danger than scripts."]);
@@ -52,7 +65,7 @@ export const cspReader = {
     if (![...p.rules.keys()].some((k) => DIRECTIVES[k])) problem("This is no Content-Security-Policy. It is a list like default-src 'self'; img-src *.");
     const rows = [...p.rules].slice(0, 60).map(([k, l]) => [k, DIRECTIVES[k] ?? "Not known", k === "frame-ancestors" && l.join() === "'none'" ? "nobody" : l.length ? l.slice(0, 40).map(source).join(", ") : ["upgrade-insecure-requests", "block-all-mixed-content", "sandbox"].includes(k) ? "switched on" : "nothing"]);
     const missing = p.rules.has("default-src") ? [...FETCH].filter((k) => !p.rules.has(k)) : [];
-    return { lead: show("Checks", { list: judgePolicy(p) }), table: { head: ["Rule", "For", "Allowed"], rows, file: "policy.csv" }, note: [p.reportOnly ? "This one only reports. Nothing is blocked." : "", missing.length ? `default-src also decides for: ${missing.join(", ")}.` : ""].filter(Boolean).join(" ") || undefined };
+    return { lead: show("Checks", { list: judgePolicy(p) }), table: { head: ["Rule", "For", "Allowed"], rows, file: "policy.csv" }, note: [p.reportOnly ? "This one only reports. Nothing is blocked." : "", p.more ? "There are more policies in this text. A browser follows all of them, and only the first is read here." : "", missing.length ? `default-src also decides for: ${missing.join(", ")}.` : ""].filter(Boolean).join(" ") || undefined };
   },
 };
 
@@ -113,6 +126,7 @@ export const corsChecker = {
     const special = own.filter(([k, x]) => !FORBIDDEN.test(k) && !(["accept", "accept-language", "content-language"].includes(k) || (k === "content-type" && SIMPLE_TYPES.includes(x.split(";")[0].trim().toLowerCase())) || (k === "range" && /^bytes=\d+-\d*$/.test(x)))).map((h) => h[0]);
     const simple = ["GET", "HEAD", "POST"].includes(v.method), ask = !simple || special.length > 0;
     list.push(ask ? ["info", "The browser asks first", `It sends OPTIONS before, because of ${[!simple ? `the method ${v.method}` : "", special.length ? special.join(", ") : ""].filter(Boolean).join(" and ")}.`] : ["info", "Sent at once", "This request is of the simple kind, so there is no question before. It arrives at the server even when the answer is blocked."]);
+    if (page.protocol === "https:" && api.protocol === "http:" && !/^(localhost|.*\.localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(api.hostname)) list.push(["bad", "A page on https can't ask an address on http", "Browsers call that mixed content and never send it, whatever the headers say. The address needs https too."]);
     if (blocked.length) list.push(["warn", `${blocked.join(", ")} can't be set by a script`, "The browser sets it or leaves it out."]);
     const origin = a.get("access-control-allow-origin"), cred = a.get("access-control-allow-credentials"), split = (s) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
     const need = [["Access-Control-Allow-Origin", page.origin]];
@@ -120,11 +134,11 @@ export const corsChecker = {
     else if (origin === "*") list.push(v.cookies ? ["bad", "* does not work with cookies", `The answer has to name ${page.origin}.`] : ["ok", "Every site may read it"]);
     else if (origin === page.origin) list.push(["ok", `${page.origin} may read it`]);
     else list.push(["bad", `The answer allows ${quoted(origin, 60)}, not ${page.origin}`, origin.includes(",") ? "Only one site can stand there. Let the server look at Origin and name that one." : origin.replace(/\/$/, "") === page.origin ? "There is a slash too many at the end." : "Protocol, host and port have to be the same, letter for letter."]);
-    if (v.cookies) { need.push(["Access-Control-Allow-Credentials", "true"]); list.push(cred === "true" ? ["ok", "Cookies are allowed"] : ["bad", "Access-Control-Allow-Credentials: true is missing", "It is needed as soon as cookies go along."]); }
+    if (v.cookies) { need.push(["Access-Control-Allow-Credentials", "true"]); list.push(cred === "true" ? ["ok", "Cookies are allowed", "To go along to another site, the cookie itself needs SameSite=None and Secure."] : ["bad", "Access-Control-Allow-Credentials: true is missing", "It is needed as soon as cookies go along."]); }
     if (ask) {
       const methods = split(a.get("access-control-allow-methods")), heads = split(a.get("access-control-allow-headers")).map((x) => x.toLowerCase()), any = (l) => l.includes("*") && !v.cookies;
       if (!simple) { need.push(["Access-Control-Allow-Methods", v.method]); list.push(methods.includes(v.method) || any(methods) ? ["ok", `${v.method} is allowed`] : ["bad", `${v.method} is not allowed`, `Access-Control-Allow-Methods has to name it${methods.includes("*") ? ". With cookies the * does not count" : methods.some((m) => m.toUpperCase() === v.method) ? ", in capital letters" : ""}.`]); }
-      if (special.length) { need.push(["Access-Control-Allow-Headers", special.join(", ")]); for (const h of special) list.push(heads.includes(h) || (any(heads) && h !== "authorization") ? ["ok", `${h} is allowed`] : ["bad", `${h} is not allowed`, `Access-Control-Allow-Headers has to name it${heads.includes("*") ? ". The * does not cover it here" : ""}.`]); }
+      if (special.length) { need.push(["Access-Control-Allow-Headers", special.join(", ")]); for (const h of special) list.push(heads.includes(h) || (any(heads) && h !== "authorization") ? ["ok", `${h} is allowed`] : any(heads) ? ["warn", "authorization is let through, but not by the standard", "The * is not meant to cover it. The browsers of today still allow it, so name it before they stop."] : ["bad", `${h} is not allowed`, `Access-Control-Allow-Headers has to name it${heads.includes("*") ? ". The * does not cover it here" : ""}.`]); }
     }
     if (origin && origin !== "*" && !split(a.get("vary")).some((x) => x.toLowerCase() === "origin")) list.push(["info", "Vary: Origin is missing", "Needed when the server names different sites, or a cache gives one site the answer for another."]);
     const bad = list.filter((l) => l[0] === "bad").length, seen = split(a.get("access-control-expose-headers"));
