@@ -7,13 +7,16 @@
 //   <Words label value onChange />   one line of text        <Ink label value onChange />   a colour
 //   <Facts items={[['Swaps', 12]]} />                        <Legend items={[['#fbbf24', 'Comparing']]} />
 //   <Say tone="good">Found 25</Say>   what just happened, in one line
+//   useSettings({ speed })            puts the settings into the code of the demo
 import { useId } from 'react'
 import { Button, Slider } from '../ui'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import '../../styles/lab.css'
 
+export { useSettings } from './code/settings'
+
 export const Deck = ({ children, side, className = '' }) => (
-  <div className={`grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 ${className}`}>
+  <div className={`lab-deck grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 ${className}`}>
     <div className='min-w-0'>{children}</div>
     <div className='flex min-w-0 flex-col gap-6'>{side}</div>
   </div>
@@ -100,7 +103,7 @@ export const Say = ({ children, tone = 'plain', className = '' }) => (
 // The dark screen a canvas fills: as tall as the controls beside it, or most of
 // a phone. `fit` gives the canvas the pixels of that screen.
 export const Screen = ({ children, className = '', ...rest }) => (
-  <div className={`relative h-[56svh] min-h-[320px] w-full overflow-hidden rounded-2xl bg-bg lg:h-full lg:min-h-[560px] ${className}`} {...rest}>{children}</div>
+  <div className={`lab-screen relative h-[56svh] min-h-[320px] w-full overflow-hidden rounded-2xl bg-bg lg:h-full lg:min-h-[560px] ${className}`} {...rest}>{children}</div>
 )
 export const fit = (canvas) => {
   const { width, height } = canvas.parentElement.getBoundingClientRect()
