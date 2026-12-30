@@ -57,7 +57,7 @@
   .fj-say, .fj-reel { bottom: 8px; }
   .fj-say > p { padding: 7px 14px; font-size: 0.875rem; }
   .fj-reel .fj-turn { height: 78px; }
-  .fj-line { gap: 3px; padding-block: 5px 7px; }
+  .fj-line { row-gap: 3px; padding-block: 5px 7px; }
   .fj-line b { font-size: 1.0625rem; }
   .stage-board .fj-strike { bottom: 8px; min-height: 60px; }
   .fj-cards { grid-auto-rows: minmax(116px, 1fr); }
