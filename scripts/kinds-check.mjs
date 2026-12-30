@@ -85,8 +85,9 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
     const now = () => p.evaluate(([l, c]) => window.seenNow(l, c), [label, cards])
     const come = (test, arg) => p.waitForFunction(test, arg, { timeout: 9000 }).then(() => true, () => false)
     // Row and first card have arrived. On a busy computer hardly a picture is drawn in the time that is waited;
-    // the film of the row runs on meanwhile, so whatever moves is still seen.
-    const rest = () => come(([l, c]) => { const r = window.row(l), card = c && [...document.querySelectorAll(c)].find((x) => x.getClientRects().length); return ![r?.closest('.rail-dock')?.firstElementChild, card].some((el) => el?.getAnimations().some((a) => a.playState === 'running')) }, [label, cards])
+    // the film of the row runs on meanwhile, so whatever moves is still seen. Cards that leave fade out as copies
+    // (Arrive.jsx): they get the time to go, and one that stays is counted with the others.
+    const rest = () => come(([l, c]) => { const r = window.row(l), card = c && [...document.querySelectorAll(c)].find((x) => x.getClientRects().length); return !(c && document.querySelector(`[data-mo-ghost] :is(${c.split(' ').pop()})`)) && ![r?.closest('.rail-dock')?.firstElementChild, card].some((el) => el?.getAnimations().some((a) => a.playState === 'running')) }, [label, cards])
     const open = async (url) => { await p.goto(BASE + url); await p.locator('h1').first().waitFor({ timeout: 25_000 }); await come((l) => !!window.row(l), label); await wait(1400) }
     // a row further down the page: a quarter of the window from the top
     const bring = async () => { if (deep) { await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label); await wait(700) } }
