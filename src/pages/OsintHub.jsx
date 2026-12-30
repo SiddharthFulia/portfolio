@@ -122,7 +122,7 @@ function Desk({ tools }) {
         <ClueField value={text} onChange={change} onGo={submit} onExample={setExample} wrong={!!text && !!clue && !n} />
         <p id="osint-reading" aria-live={example ? 'off' : 'polite'} className="mt-4 min-h-[3.25rem] max-w-3xl text-pretty text-body leading-relaxed text-ink-2 sm:min-h-[1.75rem] sm:px-1">{line}</p>
       </div>
-      <CategoryRail className="mt-3 sm:mt-4" label="Kind of lookup" unit={LOOKUP_UNIT} options={options} value={cat} onChange={setCat} />
+      <CategoryRail className="mt-3 [--rail-solid:0.95] sm:mt-4" label="Kind of lookup" unit={LOOKUP_UNIT} options={options} value={cat} onChange={setCat} />
       <div className="mt-6"><Board tools={shown} lit={lit} typed={!example} more={more} onHint={setHint} /></div>
       <div className="mt-20 space-y-20 sm:mt-28 sm:space-y-28">
         <Recent />
