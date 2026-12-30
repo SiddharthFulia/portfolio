@@ -625,5 +625,5 @@ function shortestTrip(minutes) {
     { q: 'How do large companies plan rounds with a hundred stops?', a: 'They do not go through all sets, 2¹⁰⁰ is far too many. They begin with some good round and improve it by swapping roads until nothing gets better. The result is very often within a few percent of the best one, but nobody promises that it is the best.' },
     { q: 'Is there a fast method that is always exact?', a: 'None is known. The question belongs to the hard ones called NP-complete, when it is asked as “is there a round of at most so many minutes”. If somebody found a fast method for it, all others of this kind would become fast too.' },
   ],
-  related: ['all-arrangements-of-a-list', 'cheapest-way-through-a-grid', 'items-you-may-take-again'],
+  related: ['cheapest-way-to-share-jobs', 'all-arrangements-of-a-list', 'cheapest-way-through-a-grid'],
 }
