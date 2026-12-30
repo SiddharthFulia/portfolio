@@ -150,6 +150,13 @@
   .tb-plate { padding-inline: 10px; gap: 4px 9px; }
   .tb-clock svg { width: 28px; height: 28px; }
   .tb-clock b { font-size: 1.375rem; }
+  /* The pieces taken lie under the name, where else only the colour stands. */
+  .tb-plate:has(.tb-taken) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 9px; align-content: center; }
+  .tb-plate:has(.tb-taken) .tb-clock { grid-area: 1 / 2 / 3; }
+  .tb-plate:has(.tb-taken) .tb-note[data-plain], .tb-plate:has(.tb-note:not([data-plain])) .tb-taken { display: none; }
+  .tb-taken { grid-area: 2 / 1; flex-wrap: nowrap; justify-content: flex-start; }
+  .tb-taken i { flex: none; width: 17px; height: 17px; }
+  .tb-taken i:first-child { margin-left: 0; }
 }
 
 @container tb (min-aspect-ratio: 23 / 20) {

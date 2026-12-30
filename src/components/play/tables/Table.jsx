@@ -72,14 +72,14 @@ const Chair = () => (
   </svg>
 )
 
-function Place({ at, side, look, seat, name, away, out, first, on, won, note, view, figure, children }) {
+function Place({ at, side, look, seat, name, away, out, first, on, won, note, plain, view, figure, children }) {
   return (
     <section className="tb-place" data-at={at} data-out={out || undefined} data-on={on || undefined} data-away={away || undefined} data-won={won || undefined} aria-label={at === 'mine' ? `Your side, ${look.names[side - 1]}` : name}>
       {figure ? <div className="tb-niche"><Chair />{figure(seat)}</div> : null}
       <div className="tb-plate">
         <div className="tb-who">
           <p className="tb-name"><i className="disc" style={look.discs[side - 1]} aria-hidden="true" /><span>{name}</span></p>
-          <p className="tb-note" data-first={first || undefined}>{note}</p>
+          <p className="tb-note" data-first={first || undefined} data-plain={plain || undefined}>{note}</p>
         </div>
         {look.Got && view ? <look.Got view={view} side={side} /> : null}
         {children}
@@ -121,7 +121,7 @@ export default function Table({ room, table, me, figure, children }) {
     const note = end ? (end.winner === seat ? 'Has won' : many ? PLACES[end.places.find((p) => p.seat === seat)?.place] ?? '' : end.winner < 0 ? 'A draw' : look.names[side - 1])
       : out ? 'Plays no more' : away ? 'Has no connection right now' : own ? own : shown.n < 1 && seat === first ? `${look.names[side - 1]}, begins` : m?.bot && turn === seat ? 'Thinking' : look.names[side - 1]
     return (
-      <Place key={seat} at={at} side={side} look={look} seat={seat} name={name} away={away} out={out} on={turn === seat} won={end?.winner === seat} first={!end && shown.n < 1 && seat === first} note={note} view={shown.view} figure={figure}>
+      <Place key={seat} at={at} side={side} look={look} seat={seat} name={name} away={away} out={out} on={turn === seat} won={end?.winner === seat} first={!end && shown.n < 1 && seat === first} note={note} plain={!end && !out && !away && !own} view={shown.view} figure={figure}>
         <Timer left={shown.left?.[seat] ?? whole} since={shown.since} running={turn === seat && !end} of={whole} name={name} ticks={seat === me} />
       </Place>
     )
