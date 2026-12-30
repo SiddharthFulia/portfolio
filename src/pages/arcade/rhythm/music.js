@@ -1,5 +1,6 @@
 // Three small pieces of music, made on the spot. The band plays drums, bass and
 // chords; the tune is what the player hits. A note that is missed is not heard.
+// The quick notes that are not asked for the band plays too, softly.
 //   const band = compose(track)
 //   band.play(from, to, now)    starts what lies between two moments of the track
 //   band.tune(note, judge)      the player's own note
@@ -22,7 +23,7 @@ const STYLES = {
 const CHORDS = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]] // over one root in minor
 const up = (f, n) => f * 2 ** (n / 12)
 
-export function compose({ id, bpm, root, duration }) {
+export function compose({ id, bpm, root, duration, quiet = [] }) {
   const s = STYLES[id], step = 15000 / bpm, low = root / (root > 300 ? 8 : 4)
   const last = Math.floor((duration - 900) / step / 16) * 16
   function beat(i, d) {
@@ -37,7 +38,10 @@ export function compose({ id, bpm, root, duration }) {
   }
   return {
     step,
-    play(from, to, now) { for (let i = Math.ceil(from / step - 1e-6); i * step < to - 1e-6; i++) beat(i, Math.max(0, (i * step - now) / 1000)) },
+    play(from, to, now) {
+      for (let i = Math.ceil(from / step - 1e-6); i * step < to - 1e-6; i++) beat(i, Math.max(0, (i * step - now) / 1000))
+      for (const n of quiet) if (n.t >= from && n.t < to) sfx.beep({ freq: n.melody * 2, type: s.tone, dur: 0.2, gain: s.tone === 'sawtooth' ? 0.014 : 0.036, delay: Math.max(0, (n.t - now) / 1000) })
+    },
     // How strongly the kick drum is moving the air right now, for the loudspeakers.
     push(t) { const i = Math.floor(t / step); for (let k = 0; k < 4; k++) if (i - k >= 0 && i - k <= last && 'xo'.includes(s.kick[(i - k) % 16])) return Math.exp(-(t - (i - k) * step) / 90); return 0 },
     tune(note, judge) {
@@ -52,4 +56,5 @@ export function compose({ id, bpm, root, duration }) {
 }
 export const empty = () => strike('felt', 0.35)
 export const lost = () => sfx.beep({ freq: 150, type: 'triangle', dur: 0.12, gain: 0.05, sweep: -50 })
+export const bravo = (root) => [0, 4, 7, 12, 16].forEach((n, i) => sfx.beep({ freq: up(root * 2, n), type: 'triangle', dur: 0.5, gain: 0.06, delay: i * 0.09 }))
 export const cheer = () => { sfx.noise({ dur: 1.8, gain: 0.06, filterFreq: 1200, sweep: 500, filter: 'bandpass', filterQ: 0.5 }); for (let i = 0; i < 16; i++) sfx.noise({ dur: 0.03, gain: 0.03, filterFreq: 1500 + Math.random() * 900, filter: 'bandpass', filterQ: 1, delay: 0.1 + Math.random() * 1.3 }) }

@@ -1,7 +1,8 @@
 // /codex/rhythm-tap: Rhythm Tap on a concert stage. Discs of light fall through
 // the beams onto the drums, and who hits them plays the tune of the band.
 // Rules in rhythm/rules.js, music in rhythm/music.js, picture in rhythm/board.js.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import Stars from '../../components/arcade/Stars'
@@ -10,21 +11,22 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './rhythm/board'
-import { DIFFICULTIES, KEYS, TRACKS } from './rhythm/rules'
+import { DIFFICULTIES, KEYS, TRACKS, fitTrack, goalOf } from './rhythm/rules'
 import './rhythm-tap.css'
 
 const BEST_KEY = 'sid-arcade-rhythm-best'
+const WON_KEY = 'codex.rhythm-tap.won' // ['neon/Easy', …]: which songs are won on which level
 const fill = { display: 'block', flexShrink: 0, width: '100cqw', height: '100cqh', touchAction: 'none' }
 const keyboard = window.matchMedia('(hover: hover) and (pointer: fine)')
 
 const RULES = [
-  { heading: 'Goal', body: 'A disc of light falls through every beam. Hit the drum at the moment the disc lands on its skin. The band plays on by itself, but the tune is yours: a note you miss is not heard.' },
+  { heading: 'Goal', body: 'A disc of light falls through every beam. Hit the drum at the moment the disc lands on its skin. The band plays on by itself, but the tune is yours: a note you miss is not heard.\nThe song is won when enough notes are hit: 70 of 100 on Easy, 87 on Medium, 80 on Hard. Three songs make a concert.' },
   { heading: 'Controls', body: 'Keys: D F J K L for the drums from left to right (3, 4 or 5 of them).\nTouch: press a drum or anywhere above it. Two discs at the same height want two fingers.' },
   { heading: 'Points', body: 'Perfect pays 300 points, Great 200, Good 100. Each makes your run of hits longer. A miss pays nothing and ends the run.' },
   { heading: 'How exact', body: 'Easy, Medium and Hard:\nPerfect within 46, 40 or 23 thousandths of a second.\nGreat within 91, 80 or 46.\nGood within 160, 140 or 80.' },
   { heading: 'Runs', body: 'Every 10 hits in a row on Easy, 20 on Medium and 30 on Hard raise the points for each hit, up to four times as much.' },
   { heading: 'Tracks', body: 'Neon Pulse: 100 beats a minute, calm.\nRush Hour: 132 beats, off the beat now and then, and two discs at once.\nStorm Front: 156 beats, dense and fast.\nEasy plays them at 80% of that tempo, Hard at 130%.' },
-  { heading: 'Difficulty', body: 'Easy: 3 drums, slow, a wide window. Medium: 4 drums. Hard: 5 drums, fast, a narrow window. Custom sets the tempo, the drums, the window and the runs.' },
+  { heading: 'Difficulty', body: 'Easy: 3 drums, slow, a wide window. Medium: 4 drums. Hard: 5 drums, fast, a narrow window.\nThe quickest notes the band plays for you: on Easy no more than three a second are left, on Medium five, on Hard six. Custom sets the tempo, the drums, the window and the runs, and leaves out nothing.' },
 ]
 
 const CUSTOM_SCHEMA = {
@@ -33,22 +35,27 @@ const CUSTOM_SCHEMA = {
   hitTolerance: { label: 'Window for a hit (ms)', min: 40, max: 200, step: 10, default: 140 },
   comboBonus:   { label: 'Hits for more points', min: 5, max: 50, step: 5, default: 20 },
 }
+const CUSTOM_SHARE = 0.6 // of the notes, which are all there
 
 const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0 } catch { return 0 } }
 const saveBest = (n) => { try { localStorage.setItem(BEST_KEY, String(n)) } catch { /* private window */ } }
-const FRESH = { score: 0, combo: 0, times: 1, accuracy: 100, done: 0 }
+const readWon = () => { try { const list = JSON.parse(localStorage.getItem(WON_KEY)); return Array.isArray(list) ? list : [] } catch { return [] } }
+const saveWon = (list) => { try { localStorage.setItem(WON_KEY, JSON.stringify(list)) } catch { /* private window */ } }
+const FRESH = { score: 0, combo: 0, times: 1, hits: 0 }
 
 export default function RhythmTap() {
   const [soundOn, toggleSound] = useSound()
   const [pick, setPick] = useState(0)
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('rhythm-tap'))
   const [customValues, setCustomValues] = useState(() => savedCustom('rhythm-tap', CUSTOM_SCHEMA))
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfg = useMemo(() => (difficulty === 'Custom' ? { ...customValues, share: CUSTOM_SHARE } : DIFFICULTIES[difficulty]), [difficulty, customValues])
   const track = TRACKS[pick]
+  const [aim, all] = useMemo(() => { const t = fitTrack(track, cfg); return [goalOf(t, cfg), t.notes.length] }, [track, cfg])
   const [mode, setMode] = useState('ready') // ready | playing | paused | over
   const [now, setNow] = useState(FRESH)
   const [sum, setSum] = useState(null)
   const [best, setBest] = useState(readBest)
+  const [won, setWon] = useState(readWon)
 
   const canvas = useRef(null), board = useRef(null), host = useRef({})
   host.current = {
@@ -59,6 +66,8 @@ export default function RhythmTap() {
     onEnd: (s) => {
       const top = Math.max(readBest(), s.score)
       setSum(s)
+      const mark = `${track.id}/${difficulty}`
+      if (s.hits >= s.goal && !won.includes(mark)) { const list = [...won, mark]; saveWon(list); setWon(list) }
       saveBest(top)
       setBest(top)
     },
@@ -71,8 +80,11 @@ export default function RhythmTap() {
   useHeldKeys((key) => board.current?.press(key))
 
   const keys = KEYS.slice(0, cfg.laneCount).map((k) => k.toUpperCase()).join(' ')
+  const isWon = (t) => won.includes(`${t.id}/${difficulty}`), last = pick === TRACKS.length - 1
+  const got = sum && sum.hits >= sum.goal
+  const playNext = () => { setPick(pick + 1); host.current.track = TRACKS[pick + 1]; board.current.begin() }
   const overlay = mode === 'ready' ? (
-    <GameOverlay won title="Play in the band" text={keyboard.matches ? `Hit a drum when its disc of light lands. Keys: ${keys}.` : 'Tap a drum when its disc of light lands.'} action={`Play ${track.name}`} onAction={() => board.current.begin()}>
+    <GameOverlay won title="Play in the band" text={keyboard.matches ? `Hit a drum when its disc of light lands. Keys: ${keys}. ${aim} of ${all} notes win the song.` : `Tap a drum when its disc of light lands. ${aim} of ${all} notes win the song.`} action={`Play ${track.name}`} onAction={() => board.current.begin()}>
       <CategoryRail
         small label="Track" cell={180} className="rt-tracks"
         value={pick} onChange={setPick}
@@ -81,7 +93,7 @@ export default function RhythmTap() {
           wide: i === TRACKS.length - 1,
           label: (
             <span className="block py-2">
-              <span className="block font-bold text-ink-1">{t.name}</span>
+              <span className="flex items-center justify-center gap-1.5 font-bold text-ink-1">{t.name}{isWon(t) && <Check size={16} strokeWidth={3} className="text-accent-emerald" role="img" aria-label="won" />}</span>
               <span className="flex items-center justify-center gap-x-2 text-ink-2">{Math.round(t.bpm * cfg.bpmMult)} beats a minute <Stars value={t.difficulty} /></span>
             </span>
           ),
@@ -90,25 +102,24 @@ export default function RhythmTap() {
     </GameOverlay>
   ) : mode === 'over' && sum ? (
     <GameOverlay
-      won title={sum.counts.miss ? 'The band bows' : 'Not one note missed'}
-      text={`${sum.counts.perfect} perfect, ${sum.counts.great} great, ${sum.counts.good} good, ${sum.counts.miss} missed`}
+      won={got}
+      title={!got ? 'Almost' : !sum.counts.miss ? 'Not one note missed' : TRACKS.every(isWon) ? 'The whole concert is yours' : 'The song is yours'}
+      text={got ? `${sum.hits} of ${sum.all} notes: ${sum.counts.perfect} perfect, ${sum.counts.great} great, ${sum.counts.good} good.` : `${sum.hits} of ${sum.all} notes. ${sum.goal - sum.hits} more and the song is yours.`}
       stats={[['Score', sum.score.toLocaleString()], ['Best', best.toLocaleString()], ['Longest run', sum.most], ['Accuracy', `${sum.accuracy}%`]]}
-      action="Play it again" onAction={() => board.current.begin()}
-      other="Another track" onOther={toReady}
+      action={got && !last ? `Next: ${TRACKS[pick + 1].name}` : 'Play it again'} onAction={got && !last ? playNext : () => board.current.begin()}
+      other={got && !last ? 'Play it again' : 'Another track'} onOther={got && !last ? () => board.current.begin() : toReady}
     />
   ) : null
 
   return (
     <GameShell
       title="Rhythm Tap"
-      goal="Hit each drum as its light lands on it."
+      goal={`Hit ${aim} of ${all} notes as their lights land.`}
       category="Reflex"
       score={now.score}
       best={best}
-      levelLabel="Song level"
-      level={`${track.difficulty} of ${TRACKS.length}`}
-      status={mode === 'over' ? 'won' : mode}
-      numbers={[{ label: 'In a row', value: now.combo }, { label: 'Points', value: `×${now.times}` }, { label: 'Accuracy', value: `${now.accuracy}%` }]}
+      status={mode === 'over' && got ? 'won' : mode}
+      numbers={[{ label: 'Hit', value: `${now.hits} of ${aim}`, bar: now.hits / aim }, { label: 'In a row', value: now.combo }, { label: 'Points', value: `×${now.times}` }]}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
       onPause={mode === 'playing' || mode === 'paused' ? () => board.current.pause() : undefined}

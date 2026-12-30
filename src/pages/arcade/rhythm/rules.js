@@ -1,13 +1,14 @@
 // Tracks and points of Rhythm Tap, without picture, sound or clock.
 //   const track = fitTrack(TRACKS[0], cfg)     for so many drums, at this tempo
-//   const run = newRun(track, cfg)
+//                         track.quiet are the notes the band plays itself
+//   const run = newRun(track, cfg)      run.goal notes have to be hit
 //   pass(run, t)          the notes that are lost at t (ms since the start)
 //   tap(run, lane, t)     { note, judge, pts }, or null for a beat into nothing
 
 export const DIFFICULTIES = {
-  Easy:   { bpmMult: 0.8, laneCount: 3, hitTolerance: 160, comboBonus: 10 },
-  Medium: { bpmMult: 1.0, laneCount: 4, hitTolerance: 140, comboBonus: 20 },
-  Hard:   { bpmMult: 1.3, laneCount: 5, hitTolerance: 80,  comboBonus: 30 },
+  Easy:   { bpmMult: 0.8, laneCount: 3, hitTolerance: 160, comboBonus: 10, share: 0.7,  apart: 340, pairs: false },
+  Medium: { bpmMult: 1.0, laneCount: 4, hitTolerance: 140, comboBonus: 20, share: 0.87, apart: 200, pairs: true },
+  Hard:   { bpmMult: 1.3, laneCount: 5, hitTolerance: 80,  comboBonus: 30, share: 0.8,  apart: 160, pairs: true },
 }
 export const KEYS = ['d', 'f', 'j', 'k', 'l']
 export const TRAVEL = 1400 // ms from the lamp down to the drum
@@ -49,22 +50,34 @@ export const TRACKS = [
 
 // The tracks are written for four lanes at their own tempo. The first note waits
 // for a whole number of half bars, so every note lies on the beat of the drums.
-export function fitTrack(track, { bpmMult, laneCount }) {
+// Nobody has to hit more than one drum every `apart` ms, or two at once without
+// `pairs`: what is too much for that, the band plays. Custom leaves out nothing.
+export function fitTrack(track, { bpmMult, laneCount, apart = 0, pairs = true }) {
   const bpm = Math.round(track.bpm * bpmMult), bar = 120000 / bpm, intro = bar * Math.ceil(1700 / bar)
-  const at = (t) => intro + ((t - INTRO) * track.bpm) / bpm, taken = new Set()
+  const at = (t) => intro + ((t - INTRO) * track.bpm) / bpm, taken = new Set(), quiet = []
+  let free = 0, before = -1
   const notes = track.notes.map((n, i) => {
     let lane = laneCount === 5 && i % 5 === 4 ? 4 : n.lane % laneCount
     if (taken.has(`${n.t}:${lane}`)) lane = (lane + 1) % laneCount // two at once stay on two lanes
     taken.add(`${n.t}:${lane}`)
     return { ...n, lane, t: at(n.t) }
   })
-  return { ...track, bpm, intro, notes, duration: at(track.duration) }
+  const yours = notes.filter((n) => {
+    const pair = n.t === before
+    if (pair ? !pairs : n.t < free - 1) { quiet.push(n); return false }
+    free = pair ? free + apart : n.t + apart
+    before = n.t
+    return true
+  })
+  return { ...track, bpm, intro, notes: yours, quiet, duration: at(track.duration) }
 }
 
+export const goalOf = (track, { share }) => Math.ceil(track.notes.length * share)
 export const newRun = (track, cfg) => ({
   cfg, track, score: 0, combo: 0, most: 0, counts: { perfect: 0, great: 0, good: 0, miss: 0 },
-  notes: track.notes.map((n, id) => ({ ...n, id, judge: null })),
+  notes: track.notes.map((n, id) => ({ ...n, id, judge: null })), goal: goalOf(track, cfg),
 })
+export const hitsOf = ({ counts }) => counts.perfect + counts.great + counts.good
 export const times = (run) => Math.min(4, 1 + Math.floor(run.combo / run.cfg.comboBonus))
 
 function mark(run, note, judge) {

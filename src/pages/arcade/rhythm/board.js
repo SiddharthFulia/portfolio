@@ -4,7 +4,7 @@
 import fillCanvas from '../../../components/arcade/fillCanvas'
 import { pick } from '../../../components/arcade/scenery'
 import * as music from './music'
-import { KEYS, TRAVEL, accuracy, fitTrack, newRun, pass, tap, times } from './rules'
+import { KEYS, TRAVEL, accuracy, fitTrack, hitsOf, newRun, pass, tap, times } from './rules'
 import {
   HEAD, LANES, drawFilm, laneAt, layStage, paintBeam, paintCrowd, paintDrum, paintBoxes, paintGrid, paintNote, paintPool, paintSign, paintStage, paintText, speakers,
 } from './stage'
@@ -16,7 +16,7 @@ const AHEAD = 140 // ms of music that is already on its way
 export default function makeBoard(canvas, host) {
   const ctx = canvas.getContext('2d')
   let lay = null, k = 1, raf = 0, art = null, look = '', mode = 'ready'
-  let track = null, run = null, band = null, startAt = 0, stoppedAt = 0, heard = 0, idle = 0
+  let track = null, run = null, band = null, startAt = 0, stoppedAt = 0, heard = 0, idle = 0, wonAt = 0
   let hits = [], down = [], flying = [], said = null, told = ''
 
   // ── Pictures that stay ──
@@ -36,8 +36,8 @@ export default function makeBoard(canvas, host) {
   const at = () => (mode === 'playing' ? performance.now() - startAt : stoppedAt)
   const set = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const tell = () => {
-    const n = run ? { score: run.score, combo: run.combo, times: times(run), accuracy: accuracy(run), done: Math.min(1, at() / track.duration) } : { score: 0, combo: 0, times: 1, accuracy: 100, done: 0 }
-    const key = `${n.score}/${n.combo}/${n.accuracy}`
+    const n = run ? { score: run.score, combo: run.combo, times: times(run), hits: hitsOf(run) } : { score: 0, combo: 0, times: 1, hits: 0 }
+    const key = `${n.score}/${n.combo}`
     if (key !== told) { told = key; host.current.onCount(n) }
   }
   function begin() {
@@ -46,7 +46,7 @@ export default function makeBoard(canvas, host) {
     band = music.compose(track)
     startAt = performance.now()
     heard = 0
-    hits = []; down = []; flying = []; said = null
+    hits = []; down = []; flying = []; said = null; wonAt = 0
     set('playing')
     tell()
   }
@@ -64,13 +64,14 @@ export default function makeBoard(canvas, host) {
     if (!got) { music.empty(); return }
     if (got.judge !== 'miss') band.tune(got.note, got.judge)
     judge(got)
+    if (!wonAt && hitsOf(run) >= run.goal) { wonAt = performance.now(); music.cheer() }
     tell()
   }
   function toReady() {
     run = null
     track = null
     stoppedAt = 0
-    flying = []; hits = []; said = null
+    flying = []; hits = []; said = null; wonAt = 0
     set('ready')
     tell()
   }
@@ -109,6 +110,7 @@ export default function makeBoard(canvas, host) {
     if (run) notes(t)
     sparks(now)
     word(now, still)
+    if (wonAt && !still) paper((now - wonAt) / 1000)
     crowd(beat, still)
     title(t)
   }
@@ -167,6 +169,19 @@ export default function makeBoard(canvas, host) {
       const cap = ctx.createRadialGradient(x - R * 0.1, y - R * 0.12, 0, x, y, R * (0.34 + push * 0.06)); cap.addColorStop(0, '#8d909d'); cap.addColorStop(1, '#1b1b22'); ctx.fillStyle = cap; ctx.beginPath(); ctx.arc(x, y, R * (0.32 + push * 0.06), 0, 7); ctx.fill()
     }
   }
+  // The song is won: paper in the colours of the drums comes down once.
+  const paper = (s) => {
+    if (s > 6) return
+    const size = Math.max(6, lay.r * 0.13)
+    for (let i = 0; i < 60; i++) {
+      const y = lay.top + (s - pick(i) * 1.6) * lay.h * (0.2 + pick(i + 60) * 0.16)
+      if (y < lay.top || y > lay.h) continue
+      ctx.save(); ctx.translate(pick(i + 120) * lay.w + Math.sin(s * 2 + i) * size * 1.6, y); ctx.rotate(s * (1 + pick(i) * 2) + i); ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.sin(s * 3 + i)))
+      ctx.globalAlpha = Math.min(1, 6 - s); ctx.fillStyle = `rgb(${LANES[i % LANES.length].join(',')})`; ctx.fillRect(-size / 2, -size * 0.32, size, size * 0.64)
+      ctx.restore()
+    }
+    ctx.globalAlpha = 1
+  }
   const crowd = (beat, still) => art.rows.forEach((c, i) => {
     const v = (beat + i * 0.5) % 1, up = still || mode === 'ready' ? 0 : Math.abs(Math.sin(v * Math.PI)) * c.s * 0.34
     ctx.drawImage(c.pic, -c.s * (1.2 + pick(i) * 1.4), lay.h - c.h * (i ? 0.56 : 0.72) - up, c.w, c.h)
@@ -192,8 +207,8 @@ export default function makeBoard(canvas, host) {
       if (lost.length) { lost.forEach(judge); tell() }
       if (now > track.duration) {
         stoppedAt = track.duration
-        host.current.onEnd({ score: run.score, counts: { ...run.counts }, most: run.most, accuracy: accuracy(run) })
-        if (run.most) music.cheer()
+        host.current.onEnd({ score: run.score, counts: { ...run.counts }, most: run.most, accuracy: accuracy(run), hits: hitsOf(run), goal: run.goal, all: run.notes.length })
+        if (wonAt) { music.cheer(); music.bravo(track.root) }
         set('over')
       }
     } else if (!calm.matches) idle += gone * 0.5

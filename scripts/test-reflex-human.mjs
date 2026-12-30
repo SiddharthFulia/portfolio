@@ -80,6 +80,26 @@ const GAMES = {
       return { won: result(run) < limitOf(mode, cfg), got: result(run), of: limitOf(mode, cfg) }
     }]))
   },
+  // Knows the beat, so nothing is late, but every hit is off by some hundredths of a
+  // second. What comes quicker than five drums a second is let go.
+  async 'rhythm-tap'() {
+    const { DIFFICULTIES, TRACKS, fitTrack, hitsOf, newRun, pass, tap } = await import('../src/pages/arcade/rhythm/rules.js')
+    return Object.entries(DIFFICULTIES).flatMap(([level, cfg]) => TRACKS.map((song) => [`${level} ${song.name}`, (seed) => {
+      const me = chance(seed + 777), track = fitTrack(song, cfg), run = newRun(track, cfg), presses = []
+      let free = 0, was = -99
+      for (const n of run.notes) {
+        const want = n.t + 8 + 42 * (me() + me() + me() + me() - 2) * 1.73
+        if (me() < FORGETS || free - n.t > cfg.hitTolerance * 0.8) continue
+        const at = Math.max(want, free)
+        presses.push([at, me() < 0.02 ? (n.lane + 1) % cfg.laneCount : n.lane])
+        free = (at - was < 40 ? free : at) + BETWEEN
+        was = at
+      }
+      for (const [at, lane] of presses.sort((a, b) => a[0] - b[0])) { pass(run, at); tap(run, lane, at) }
+      pass(run, Infinity)
+      return { won: hitsOf(run) >= run.goal, got: hitsOf(run), of: `${run.goal} of ${run.notes.length}` }
+    }]))
+  },
 }
 
 let bad = 0
