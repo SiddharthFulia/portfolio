@@ -248,13 +248,13 @@ const Lab = () => {
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
                 focusHue={CATEGORIES.find(c => c.id === activeCat)?.hue}
-                className='relative -mx-4 h-[240px] min-w-0 max-lg:[@media(max-height:720px)]:h-[150px] max-lg:[@media(max-height:480px)]:hidden sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[18px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
+                className='relative -mx-4 h-[240px] min-w-0 max-lg:[@media(max-height:720px)]:h-[120px] max-lg:[@media(max-height:480px)]:hidden sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[18px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
               />
             </div>
           )}
 
           <Reveal delay={0.05} className={activeDemo ? 'mt-7' : 'mt-6'}>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
+            <div className='flex items-center gap-3 sm:gap-4'>
               <Input
                 size='large'
                 allowClear
