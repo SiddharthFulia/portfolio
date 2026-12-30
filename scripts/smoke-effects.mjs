@@ -1326,19 +1326,41 @@ const EFFECTS = [
       await page.waitForTimeout(600)
       ok('and it does not come back on the next visit', await line.count() === 0)
       await page.evaluate(() => { localStorage.setItem('kofi-rest', Date.now() - 31 * 864e5); history.scrollRestoration = 'manual' })
+      // Every start of the coffee is written down, with how much of it was seen: a page that is still loading may show the cup for a moment.
+      await page.addInitScript(() => {
+        const animate = Element.prototype.animate
+        window.pours = []
+        Element.prototype.animate = function (...how) {
+          const run = animate.apply(this, how)
+          if (this.matches('.cup-coffee')) {
+            const pour = { inView: (({ top, bottom }) => top < innerHeight && bottom > 0)(this.ownerSVGElement.getBoundingClientRect()), end: '' }
+            window.pours.push(pour)
+            run.finished.then(() => { pour.end = 'full' }, () => { pour.end = 'stopped' })
+          }
+          return run
+        }
+      })
       await page.reload()
       await result()
       ok('a month later it may', await line.waitFor().then(() => true, () => false))
       await page.evaluate(() => scrollTo(0, 0))
       await until(page, () => !document.querySelector('.kofi') && document.querySelector('.kofi-room').offsetHeight > 200)
       const room = await page.locator('.kofi-room').evaluate((el) => el.offsetHeight)
+      const slow = () => page.evaluate(() => document.documentElement.dataset.tier === 'low'), pours = () => page.evaluate(() => JSON.stringify(window.pours))
+      const fills = async () => await slow() || await until(page, () => window.pours.at(-1)?.inView && window.pours.at(-1).end === 'full' && !document.querySelector('.cup[data-empty]'))
+      ok('until one comes to it the glass is empty', await slow() || await until(page, () => !!document.querySelector('.cup[data-empty]')) && !(await pours()).includes('full'), await pours())
       await show(page.locator('.kofi-room'))
-      ok('one panel below the page, and the coffee runs in', await until(page, () => document.querySelectorAll('.kofi').length === 1 && document.querySelector('.cup-coffee')?.getAnimations().length === (document.documentElement.dataset.tier === 'low' ? 0 : 1)), `tier ${await page.evaluate(() => document.documentElement.dataset.tier)}`)
+      await page.waitForTimeout(900)
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      ok('who rushes past it finds it empty again', await slow() || await until(page, () => !!document.querySelector('.cup[data-empty]')) && !(await pours()).includes('full'), await pours())
+      await show(page.locator('.kofi-room'))
+      ok('one panel below the page, and the coffee runs in while one looks', await fills() && await page.locator('.kofi').count() === 1, await pours())
       ok('its room was there before', Math.abs(await page.locator('.kofi-room').evaluate((el) => el.offsetHeight) - room) < 1, `${room}px`)
       await page.evaluate(() => scrollTo(0, 0))
       ok('off screen the steam rests', await until(page, () => document.querySelector('.cup[data-still]') && [...document.querySelectorAll('.cup-steam path')].every((el) => el.getAnimations().every((a) => a.playState === 'paused'))))
       await page.goto(`${BASE}/coffee`)
       ok('/coffee leads to the large one, and the small one gives way', await until(page, () => location.pathname + location.hash === '/contact#coffee' && document.querySelectorAll('.kofi').length === 1 && document.querySelector('#coffee .kofi-code')))
+      ok('there the coffee runs in as well', await fills(), await pours())
     },
     async calm(page, ok) {
       await page.locator('.tl-in textarea').first().fill('the quick brown fox')
@@ -1347,7 +1369,7 @@ const EFFECTS = [
       await show(page.locator('.kofi-room'))
       await page.locator('.kofi').waitFor()
       await page.waitForTimeout(300)
-      ok('the cups are full and still', await page.evaluate(() => [...document.querySelectorAll('.kofi, .kofi-line, .kofi-btn')].flatMap((el) => el.getAnimations({ subtree: true })).filter((a) => a.playState === 'running').length) === 0)
+      ok('the cups are full and still', await page.evaluate(() => !document.querySelector('.cup[data-empty]') && [...document.querySelectorAll('.kofi, .kofi-line, .kofi-btn')].flatMap((el) => el.getAnimations({ subtree: true })).filter((a) => a.playState === 'running').length) === 0)
     } },
   { name: 'the lodge', path: '/lodge', watch: '.lodge-canvas',
     async live(page, ok) {
