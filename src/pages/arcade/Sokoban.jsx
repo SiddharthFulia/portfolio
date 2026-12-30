@@ -205,7 +205,7 @@ export default function Sokoban() {
     >
       <div className="stage-col tool-stage">
         <div className="stage-board sk" data-hall={run.hall}>
-          <canvas ref={canvas} style={fillStage} data-scenery tabIndex={0} role="img" aria-label={`The room: ${count(level.boxes.length, 'crate')}, ${level.boxes.filter(([x, y]) => level.grid[y][x] === '.').length} in place`} />
+          <canvas ref={canvas} style={fillStage} data-scenery role="img" aria-label={`The room: ${count(level.boxes.length, 'crate')}, ${level.boxes.filter(([x, y]) => level.grid[y][x] === '.').length} in place`} />
           <div className="sk-air" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
           {hint && !won && <p className="board-note" role="status">{hint.text}</p>}
         </div>

@@ -60,9 +60,10 @@ export default function makeBoard(canvas, host) {
     known = play.level
     if (!was || was.grid !== known.grid) { feel.clear(); man.way = 'down'; build(); if (was) look.dip = 1 } else if (known !== was) {
       const now = seen(), far = Math.abs(now.player[0] - Math.round(man.x)) + Math.abs(now.player[1] - Math.round(man.y))
-      if (far > 1) { settle(); look.dip = 1 } else {
+      const off = now.boxes.map(([x, y], k) => Math.abs(crates[k].x - x) + Math.abs(crates[k].y - y)), moved = off.filter((d) => d > 0.02).length
+      if (far > 1 || moved > 1 || Math.max(...off) > 1.02) { settle(); if (far > 2 || moved > 1) look.dip = 1 } else {
         // One step back: both slide to where they came from.
-        const i = now.boxes.findIndex(([x, y], k) => Math.abs(crates[k].x - x) + Math.abs(crates[k].y - y) > 0.02)
+        const i = off.findIndex((d) => d > 0.02)
         queue = []; path = []; man.push = 0
         step = { back: true, t: 0, ms: BACK, from: [man.x, man.y], to: now.player, box: i, start: i < 0 ? null : [crates[i].x, crates[i].y], end: i < 0 ? null : now.boxes[i] }
         crates.forEach((c, k) => { c.home = k !== i && isPlace(now, ...now.boxes[k]) })

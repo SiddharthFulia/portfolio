@@ -1,7 +1,5 @@
 /* What floats in the four halls: dust in the light, cold breath, sparks on the water. */
 .sk { overflow: hidden; }
-.sk canvas:focus { outline: none; }
-.sk canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .sk-air { position: absolute; inset: 0; pointer-events: none; }
 .sk-air i { position: absolute; left: calc(8% + var(--i) * 10.4%); top: calc(18% + mod(var(--i) * 37%, 61%)); width: 5px; height: 5px; border-radius: 50%; background: #ffe6b0; opacity: 0; animation: sk-dust calc(9s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -2.7s) infinite; }
 .sk[data-hall='1'] .sk-air i { background: #e9f3c4; }
