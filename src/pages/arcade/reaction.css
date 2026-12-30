@@ -13,6 +13,8 @@
   .rx-result strong { font-size: clamp(1.75rem, 8cqh, 4rem); }
 }
 @container rx (max-height: 360px) { .rx-result p { display: none; } }
+/* On a small upright stage the photos themselves say every time. */
+@container rx (max-height: 460px) and (max-aspect-ratio: 13 / 10) { .rx-result p[data-times] { display: none; } }
 @keyframes rx-in { from { opacity: 0; } }
 
 .rx-scale { position: relative; width: 100%; height: 44px; font-size: 0.8125rem; color: rgb(255 255 255 / 0.9); }
@@ -33,5 +35,6 @@
 .rx-colours button:disabled { opacity: 0.42; }
 .rx-colours kbd { min-width: 24px; padding: 2px 6px; border-radius: 7px; background: rgb(10 10 16 / 0.82); font: 700 0.8125rem / 1.35 Poppins, sans-serif; color: #fff; }
 @media (pointer: coarse) { .rx-colours kbd { display: none; } }
-@media (max-width: 639px) and (orientation: portrait) { .rx-colours { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; } }
+/* At the end nobody chooses a colour, and the photos need the room. */
+@media (max-width: 639px) and (orientation: portrait) { .rx-colours { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; } .rx-colours[data-over] { display: none; } }
 @media (prefers-reduced-motion: reduce) { .rx-colours button { transition: none; } .rx-result { animation: none; } }

@@ -101,8 +101,10 @@ export default function makeBoard(canvas, host) {
   }
 
   // ── Where the photos lie ──
-  // A print: the photo and below it a strip for the time, which stays readable on a small one.
-  const strip = (w) => Math.max(15, w * 0.19), card = (w) => ({ w, h: w * 0.7024 + strip(w) }), across = (h) => Math.min(h / 0.8924, (h - 15) / 0.7024)
+  // A print: the photo and below it a strip for the time, which stays readable on a
+  // small one. A tiny one has only an edge there. `across` is the width for a height.
+  const NAMED = 48, strip = (w) => (w < NAMED ? w * 0.04 : Math.max(15, w * 0.19)), card = (w) => ({ w, h: w * 0.7024 + strip(w) })
+  const across = (h) => { const w = Math.min(h / 0.8924, (h - 15) / 0.7024); return w < NAMED ? Math.min(NAMED - 0.1, h / 0.7424) : w }
   function slot(i) {
     const n = Math.max(1, run?.goal ?? 1), low = lay.h - lay.table, rows = lay.tall && n > 5 ? 2 : 1, each = Math.ceil(n / rows)
     const w = Math.min((lay.w * 0.94) / each - 6, across((low * (lay.tall ? 0.66 : 0.58)) / rows - 6), 150), h = card(w).h
@@ -220,7 +222,7 @@ export default function makeBoard(canvas, host) {
     ctx.shadowColor = 'transparent'
     ctx.drawImage(p.pic, -inner / 2, -h / 2 + m, inner, inner * 0.72)
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = Math.max(0.5, w * 0.002); ctx.strokeRect(-inner / 2, -h / 2 + m, inner, inner * 0.72)
-    if (w >= 48) { const size = Math.max(12, w * (w > 200 ? 0.082 : 0.13)); ctx.fillStyle = '#23262e'; ctx.font = `700 ${size}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.text, 0, h / 2 - strip(w) / 2 + size * 0.08) }
+    if (w >= NAMED) { const size = Math.max(12, w * (w > 200 ? 0.082 : 0.13)); ctx.fillStyle = '#23262e'; ctx.font = `700 ${size}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.text, 0, h / 2 - strip(w) / 2 + size * 0.08) }
     ctx.restore()
   }
 

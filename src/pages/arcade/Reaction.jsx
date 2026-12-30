@@ -145,14 +145,14 @@ export default function Reaction() {
               <NewBest row />
               <strong>{said}</strong>
               {state === 'done' && <Scale ms={ms} best={best[mode]} />}
-              {state === 'done' && times.length > 1 && <p>Fastest {fmt(Math.min(...times))}, slowest {fmt(Math.max(...times))}, median {fmt(median(times))}</p>}
+              {state === 'done' && times.length > 1 && <p data-times>Fastest {fmt(Math.min(...times))}, slowest {fmt(Math.max(...times))}, median {fmt(median(times))}</p>}
               {state === 'failed' && <p>{mode === 'stroop' ? `The balloon was ${ink?.toLowerCase()}. The word does not count.` : 'The balloon was still whole.'}</p>}
               <Button variant="primary" size="large" onClick={() => board.current.start()}>{state === 'done' ? 'Again' : 'Try again'}</Button>
             </div>
           )}
         </div>
         {mode === 'stroop' && (
-          <div className="rx-colours">
+          <div className="rx-colours" data-over={over || undefined}>
             {COLOURS.map((c, i) => (
               <Button
                 key={c.name} variant="bare" disabled={state !== 'ready'}
