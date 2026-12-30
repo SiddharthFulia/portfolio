@@ -87,6 +87,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     water.show(way, place, into)
     path.show(way, Math.min(104, Math.max(46, speed * 2.3)))
     motes.show(way, place)
+    air.horizon(stage.camera.position.y, bend.by)
     return place
   }
 

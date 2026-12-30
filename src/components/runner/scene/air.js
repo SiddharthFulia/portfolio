@@ -3,11 +3,13 @@
 // the same sky. Between two places all of it changes together.
 //
 //   const air = makeAir(stage)
-//   air.mix(a, b, k, dt)     a, b: places; k: 0 is all of a, 1 all of b
+//   air.mix(a, b, k)         a, b: places; k: 0 is all of a, 1 all of b
+//   air.horizon(eye, sink)   where the sea ends for an eye that high above the path; what is behind it is not seen
 //   air.solid({ … })         the stuff of the world: a colour, a glow and a gloss
 //                            in every corner of the mesh (kit.js), bent and hazy
 //   air.shader({ … })        a material of its own that knows the sky: sky(dir), hazy(color, view)
-import { AdditiveBlending, BackSide, Color, DirectionalLight, Mesh, MeshLambertMaterial, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three'
+import { AdditiveBlending, BackSide, Color, DirectionalLight, Mesh, MeshLambertMaterial, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3 } from 'three'
+import { STRAIGHT } from '../../arcade/runner/stage'
 import { PLACES } from './places'
 
 // as it is on the screen, for what is mixed after the tone mapping
@@ -53,7 +55,7 @@ export default function makeAir(stage) {
     uTop: { value: now.top }, uMid: { value: now.mid }, uLow: { value: now.low }, uGlow: { value: now.glow }, uAt: { value: now.at },
     uShine: { value: 0 }, uNear: { value: 1 }, uFar: { value: 2 }, uTime: { value: 0 },
     uEdgeA: { value: now.edgeA }, uEdgeB: { value: now.edgeB }, uDeep: { value: now.deep }, uLight: { value: now.light },
-    uDisc: { value: 0 }, uSeas: { value: 0 }, uMist: { value: 0 }, uStars: { value: 0 }, uVeil: { value: 0 }, uVeilTint: { value: now.veilTint }, uNorth: { value: 0 },
+    uDisc: { value: 0 }, uSeas: { value: 0 }, uMist: { value: 0 }, uStars: { value: 0 }, uVeil: { value: 0 }, uVeilTint: { value: now.veilTint }, uNorth: { value: 0 }, uHorizon: { value: new Vector2(60, -0.1) },
   }
 
   const { sun, sky: fill } = stage.light({ from: [-4.5, 11, 6.5], reach: 8 })
@@ -146,9 +148,12 @@ export default function makeAir(stage) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           ${SKY}
-          varying vec3 vLook, vOut, vSpot; varying float vHigh; uniform float uMirror; uniform vec3 uLampAt, uLamp, uDeep, uLight; uniform float uMist, uFoot;`)
+          varying vec3 vLook, vOut, vSpot; varying float vHigh; uniform float uMirror; uniform vec3 uLampAt, uLamp, uDeep, uLight; uniform float uMist, uFoot; uniform vec2 uHorizon;`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          if (uMirror > 0.5 && (vHigh < 0.0 || vLook.x > 1.55)) discard; // lights lie on the water as light only (glow.js)`)
+          if (uMirror > 0.5 && (vHigh < 0.0 || vLook.x > 1.55)) discard; // lights lie on the water as light only (glow.js)
+          // the water lets things through: what has sunk behind the horizon must not show in it
+          { vec3 from = -vViewPosition * mat3(viewMatrix); float far = -from.z;
+            if (uMirror > 0.5 ? grit(gl_FragCoord.xy) < smoothstep(uHorizon.x * 0.75, uHorizon.x * 1.2, far) : far > uHorizon.x && from.y < uHorizon.y * far) discard; }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           { vec3 q = vSpot; float patch_ = sin(q.x * 19.0 + 1.4 * sin(q.z * 11.0)) * sin(q.y * 21.0 + 1.4 * sin(q.x * 13.0)) * sin(q.z * 18.0 + 1.4 * sin(q.y * 12.0));
             // leaves and flowers: small light and dark spots
@@ -205,6 +210,7 @@ export default function makeAir(stage) {
       rim.position.set(now.at.x * 12, 4.2, -10)
     },
     tick(t) { u.uTime.value = t % 1000 },
+    horizon(eye, sink) { const far = Math.sqrt(STRAIGHT * STRAIGHT + (eye - WATER) / sink); u.uHorizon.value.set(far, -2 * sink * (far - STRAIGHT)) },
   }
 }
 

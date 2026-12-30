@@ -12,8 +12,8 @@ export default function makeWater(stage, air) {
   const g = new PlaneGeometry(460, 236, 46, 40).rotateX(-Math.PI / 2).translate(0, WATER, -106)
   const mesh = new Mesh(g, air.shader({
     transparent: true,
-    uniforms: { ...u, uDeep: air.u.uDeep, uLight: air.u.uLight },
-    head: `uniform float uWay, uBorder, uFrom, uTo; uniform vec3 uDeep, uLight; varying vec2 vSpot; varying float vCloud;
+    uniforms: { ...u, uDeep: air.u.uDeep, uLight: air.u.uLight, uEdgeA: air.u.uEdgeA, uEdgeB: air.u.uEdgeB },
+    head: `uniform float uWay, uBorder, uFrom, uTo; uniform vec3 uDeep, uLight, uEdgeA, uEdgeB; varying vec2 vSpot; varying float vCloud;
       float lump(vec2 p) { return sin(p.x * 0.31 + 1.7 * sin(p.y * 0.17)) * sin(p.y * 0.27 + 1.3 * sin(p.x * 0.21 + 0.8)); }`,
     vertex: `vSpot = vec2(position.x, position.z - uWay); vCloud = mix(uFrom, uTo, smoothstep(uBorder + 26.0, uBorder - 30.0, position.z));
       transformed.y += vCloud * (0.75 * lump(vSpot * 0.8 + uTime * 0.05) * smoothstep(3.0, 9.0, abs(position.x)) - 0.55 + 2.2 * smoothstep(18.0, 60.0, abs(position.x)) * (0.4 + 0.6 * lump(vSpot * 0.24)));`,
@@ -26,8 +26,15 @@ export default function makeWater(stage, air) {
       vec3 sea = mix(uDeep, sky(normalize(back)), 0.16 + 0.80 * graze);
       // the light in the sky lies on the water as a broken road
       vec2 side = vec2(uAt.x, -uAt.z); float off = vSpot.x - (-(vSpot.y + uWay)) * side.x / side.y;
-      float road = exp(-pow(off / (2.2 + 0.075 * far), 2.0)), spark = smoothstep(0.55, 1.45, w.x * 0.5 + w.y * 0.62 + 0.35);
+      float road = exp(-pow(off / (2.2 + 0.075 * far), 2.0)), rise = w.x * 0.5 + w.y * 0.62, spark = smoothstep(0.55, 1.45, rise + 0.35);
       sea += uGlow * road * spark * (0.10 + 0.34 * smoothstep(8.0, 60.0, far)) * uShine * 1.5;
+      // further out only the steepest waves still turn it to the eye
+      float wide = exp(-pow(off / (9.0 + 0.42 * far), 2.0)), tip = sin(p.x * 5.3 + 2.1 * sin(p.y * 1.9 + t * 1.3) + t * 1.7) * sin(p.y * 4.1 + 1.8 * sin(p.x * 1.6 - t * 0.9) - t * 2.3);
+      sea += uGlow * wide * uShine * (0.55 * smoothstep(0.86, 1.0, tip) * calm * smoothstep(0.1, 1.2, rise) + 0.16 * smoothstep(0.9, 1.9, rise));
+      // and the path shines on the water beside it
+      float beside = exp(-max(0.0, abs(vSpot.x) - 2.7) * 0.62);
+      vec3 shine = mix(uEdgeA, uEdgeB, 0.5 + 0.5 * sin(vSpot.y * -0.084 + sign(vSpot.x) * 0.7));
+      sea += shine * beside * (0.07 + 0.26 * smoothstep(-0.7, 1.3, rise)) * (1.0 - smoothstep(20.0, 90.0, far) * 0.6);
       float a = mix(0.62, 0.74, graze);
       if (vCloud > 0.004) {
         float drift = t * 0.35; vec2 q = vSpot * 0.16;
