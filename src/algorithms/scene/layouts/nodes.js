@@ -1,0 +1,265 @@
+// Things that hang together.
+//   list   { cells, next: [1, 2, null], row: [line of each], at: { cur: 0 }, tone }
+//   tree   { cells, kids: [[1, 2], [3, null]], root, notes: { 3: "h 2" }, at, tone }
+//          without kids, cells is the usual list level by level: [8, 3, 10, null, 6]
+//   heap   { cells, at, tone }            children of i at 2i + 1 and 2i + 2
+//   sets   { parent: [0, 0, 2], names, notes, at, tone }     disjoint sets as a forest
+//   graph  { nodes: ["A", "B"], edges: [[0, 1, weight]], pos, notes, at, tone, paths: { good: [[0, 1]] } }
+import { word } from '../words.js'
+import { TAG, between, clamp, laneCount, lanes, longest, most, tones } from './parts.js'
+import { place } from './graph.js'
+
+const H = 40
+export const list = {
+  plan(states, W) {
+    const rowOf = (s, i) => s.row?.[i] ?? 0
+    const longestRow = Math.max(1, most(states, (s) => { const n = {}; s.cells.forEach((_, i) => { n[rowOf(s, i)] = (n[rowOf(s, i)] ?? 0) + 1 }); return Math.max(0, ...Object.values(n)) }))
+    const lines = 1 + most(states, (s) => Math.max(0, ...(s.row ?? [0])))
+    const least = longest(states.flatMap((s) => s.cells)) * 8.4 + 14
+    const pitch = clamp((W - 22) / longestRow, Math.max(34, least) + 20, 92)
+    const gap = clamp(pitch * 0.38, 20, 34)
+    const far = (s, i) => { const j = s.next?.[i]; return j === null || j === undefined ? 0 : j - i }
+    const up = most(states, (s) => most(s.cells, (_, i) => (s.next && rowOf(s, i) === rowOf(s, s.next[i]) && far(s, i) > 1 ? 14 + far(s, i) * 5 : 0)))
+    const down = most(states, (s) => most(s.cells, (_, i) => (s.next && rowOf(s, i) === rowOf(s, s.next[i]) && far(s, i) < -1 ? 14 - far(s, i) * 5 : 0)))
+    const total = longestRow * pitch
+    const w = Math.max(W, total + 4), step = H + up + Math.max(down, laneCount(states) * TAG + 6) + 10
+    return { w, pitch, node: pitch - gap, gap, up, left: Math.max(2, (w - total) / 2), step, rowOf, h: lines * step }
+  },
+  draw(s, p) {
+    const tone = tones(s.tone), out = [], seen = {}
+    const spot = s.cells.map((_, i) => { const r = p.rowOf(s, i); seen[r] = (seen[r] ?? -1) + 1; return { x: p.left + seen[r] * p.pitch, y: p.up + r * p.step + 1, r, c: seen[r] } })
+    const next = s.next ?? s.cells.map((_, i) => (i + 1 < s.cells.length ? i + 1 : null))
+    next.forEach((j, i) => {
+      const a = spot[i], my = a.y + H / 2
+      if (j === null || j === undefined) { out.push({ k: `e${i}`, t: 'edge', faint: true, stop: true, v: [a.x + p.node, my, a.x + p.node + 13, my, 0] }); return }
+      const b = spot[j], both = next[j] === i ? 7 : 0, hot = tone(i) && tone(i) === tone(j) ? tone(i) : undefined
+      let v
+      if (a.r !== b.r) v = [...between({ x: a.x + p.node / 2, y: my }, { x: b.x + p.node / 2, y: b.y + H / 2 }, H / 2 + 5), 0]
+      else if (b.c === a.c + 1) v = [a.x + p.node, my - both, b.x - 1, my - both, 0]
+      else if (b.c === a.c - 1) v = [a.x, my + both, b.x + p.node + 1, my + both, 0]
+      else if (b.c > a.c) v = [a.x + p.node / 2, a.y, b.x + p.node / 2, b.y - 1, -(14 + (b.c - a.c) * 5) * 1.6]
+      else if (b.c < a.c) v = [a.x + p.node / 2, a.y + H, b.x + p.node / 2, b.y + H + 1, -(14 + (a.c - b.c) * 5) * 1.6]
+      else v = [a.x + p.node * 0.7, a.y + H, a.x + p.node * 0.3, a.y + H + 1, -22]
+      out.push({ k: `e${i}`, t: 'edge', arrow: true, tone: hot, v })
+    })
+    s.cells.forEach((c, i) => out.push({ k: `c${i}`, t: 'cell', round: true, text: word(c), size: 15, tone: tone(i), v: [spot[i].x, spot[i].y, p.node, H] }))
+    for (const [name, i, lane] of lanes(s.at)) if (spot[i]) out.push({ k: `at-${name}`, t: 'tag', text: name, lane, v: [spot[i].x + p.node / 2, spot[i].y + H + 3 + lane * TAG] })
+    return out
+  },
+}
+
+// The usual list of a tree, level by level, as the children of each place.
+export function kidsOf(cells) {
+  const kids = cells.map(() => [])
+  let at = 1
+  for (let i = 0; i < cells.length && at < cells.length; i++) {
+    if (cells[i] === null) continue
+    for (let side = 0; side < 2; side++, at++) kids[i].push(at < cells.length && cells[at] !== null ? at : null)
+  }
+  return kids
+}
+
+// Where the nodes of trees stand, in columns and levels. A binary tree (null
+// marks the empty side) takes one column per node in reading order, so left is
+// always left of its parent; otherwise the leaves share the width.
+function columns(kids, roots) {
+  const spot = new Map(), binary = kids.every((k) => !k || k.length <= 2)
+  const split = binary && kids.some((k) => k?.length === 2)
+  let col = 0
+  const walk = (i, depth) => {
+    if (spot.has(i)) return
+    spot.set(i, { depth, col: 0 })
+    const k = kids[i] ?? []
+    if (split) {
+      if (k[0] !== null && k[0] !== undefined) walk(k[0], depth + 1)
+      spot.get(i).col = col++
+      if (k[1] !== null && k[1] !== undefined) walk(k[1], depth + 1)
+      return
+    }
+    const real = k.filter((j) => j !== null && j !== undefined && !spot.has(j))
+    if (!real.length) { spot.get(i).col = col; col += 2; return }
+    real.forEach((j) => walk(j, depth + 1))
+    spot.get(i).col = (spot.get(real[0]).col + spot.get(real[real.length - 1]).col) / 2
+  }
+  for (const r of roots) { walk(r, 0); if (!split) col += 0.4; else col += 1 }
+  return { spot, cols: Math.max(1, ...[...spot.values()].map((q) => q.col + 1)), depth: Math.max(0, ...[...spot.values()].map((q) => q.depth)) }
+}
+
+const LEVEL = 58
+const treeState = (s) => {
+  const kids = s.kids ?? kidsOf(s.cells)
+  const roots = s.root === undefined ? (s.cells.length ? [0] : []) : [s.root].flat().filter((r) => r !== null)
+  return { kids, ...columns(kids, roots) }
+}
+export const tree = {
+  plan(states, W) {
+    const shape = new Map(states.map((s) => [s, treeState(s)]))
+    const cols = most(states, (s) => shape.get(s).cols), depth = most(states, (s) => shape.get(s).depth)
+    const letters = longest(states.flatMap((s) => s.cells))
+    const r = clamp(((W - 8) / cols) * 0.94, letters > 2 ? 16 : 14, letters > 2 ? 22 : 20)
+    const col = clamp((W - 2 * r - 4) / Math.max(1, cols - 1), Math.max(r + 3, letters * 4.4 + 5), 46)
+    const w = Math.max(W, (cols - 1) * col + 2 * r + 4)
+    const notes = states.some((s) => s.notes)
+    return { w, r, col, shape, size: letters > 2 ? 12.5 : 14, top: r + 3 + (states.some((s) => s.at) ? 20 : 0), h: depth * LEVEL + 2 * r + 8 + (notes ? 16 : 0) + (states.some((s) => s.at) ? 20 : 0) }
+  },
+  draw(s, p) {
+    const { kids, spot, cols } = p.shape.get(s) ?? treeState(s)
+    const tone = tones(s.tone), out = []
+    const left = (p.w - (cols - 1) * p.col) / 2
+    const xy = (i) => ({ x: left + spot.get(i).col * p.col, y: p.top + spot.get(i).depth * LEVEL })
+    for (const [i] of spot) for (const j of kids[i] ?? []) if (j !== null && j !== undefined && spot.has(j) && spot.get(j).depth > spot.get(i).depth) out.push({ k: `e${j}`, t: 'edge', tone: tone(i) && tone(i) === tone(j) ? tone(j) : undefined, v: [...between(xy(i), xy(j), p.r), 0] })
+    for (const [i] of spot) {
+      const { x, y } = xy(i)
+      out.push({ k: `n${i}`, t: 'node', text: word(s.cells[i]), size: p.size, tone: tone(i), v: [x, y, p.r] })
+      if (s.notes?.[i] !== undefined) out.push({ k: `o${i}`, t: 'text', text: word(s.notes[i]), size: 11.5, strong: true, halo: true, v: [x, y + p.r + 13] })
+    }
+    for (const [name, i, lane] of lanes(s.at)) if (spot.has(i)) out.push({ k: `at-${name}`, t: 'tag', text: name, down: true, lane, v: [xy(i).x, xy(i).y - p.r - 3 - lane * TAG] })
+    return out
+  },
+}
+
+export const heap = {
+  plan(states, W) {
+    const n = Math.max(1, most(states, (s) => s.cells.length)), levels = Math.floor(Math.log2(n)) + 1, last = 2 ** (levels - 1)
+    const letters = longest(states.flatMap((s) => s.cells))
+    const slot = clamp(W / last, letters * 8 + 10, 74), r = clamp(slot / 2 - 2, Math.max(13, letters * 4 + 4), 20)
+    const w = Math.max(W, last * slot)
+    return { w, r, size: letters > 2 ? 12.5 : 14, tree: last * slot, left: (w - last * slot) / 2, ids: new Map(followHeap(states).map((x, i) => [states[i], x])), h: (levels - 1) * 54 + 2 * r + 22 + laneCount(states) * TAG }
+  },
+  draw(s, p) {
+    const tone = tones(s.tone), out = [], ids = p.ids.get(s) ?? s.cells.map((_, i) => i)
+    const xy = (i) => { const level = Math.floor(Math.log2(i + 1)), at = i + 1 - 2 ** level; return { x: p.left + ((at + 0.5) / 2 ** level) * p.tree, y: p.r + 3 + level * 54 } }
+    s.cells.forEach((_, i) => { if (i) { const q = (i - 1) >> 1; out.push({ k: `e${i}`, t: 'edge', tone: tone(i) && tone(i) === tone(q) ? tone(i) : undefined, v: [...between(xy(q), xy(i), p.r), 0] }) } })
+    s.cells.forEach((c, i) => {
+      out.push({ k: `n${ids[i]}`, t: 'node', text: word(c), size: p.size, tone: tone(i), v: [xy(i).x, xy(i).y, p.r] })
+      out.push({ k: `x${i}`, t: 'text', text: i, size: 11, v: [xy(i).x, xy(i).y + p.r + 13] })
+    })
+    if (!s.cells.length) out.push({ k: 'none', t: 'text', text: 'empty', size: 13, v: [p.w / 2, p.r + 8] })
+    for (const [name, i, lane] of lanes(s.at)) if (i < s.cells.length) out.push({ k: `at-${name}`, t: 'tag', text: name, lane, v: [xy(i).x, xy(i).y + p.r + 16 + lane * TAG] })
+    return out
+  },
+}
+// Two values that changed places are followed, as in a row.
+function followHeap(states) {
+  let ids = [], cells = [], next = 0
+  return states.map((s) => {
+    const now = s.cells
+    const grown = now.map((_, i) => ids[i] ?? `h${next++}`)
+    const moved = now.map((_, i) => i).filter((i) => i < cells.length && now[i] !== cells[i])
+    if (moved.length === 2 && now[moved[0]] === cells[moved[1]] && now[moved[1]] === cells[moved[0]]) [grown[moved[0]], grown[moved[1]]] = [grown[moved[1]], grown[moved[0]]]
+    ids = grown; cells = now
+    return ids
+  })
+}
+
+const R = 17, SLOT = 2 * R + 10, DEEP = 56
+export const sets = {
+  plan(states, W) {
+    const notes = states.some((s) => s.notes)
+    const p = { W, note: notes ? 16 : 0, tag: laneCount(states) ? TAG : 0 }
+    const sizes = states.map((s) => forest(s, p))
+    return { ...p, w: Math.max(W, ...sizes.map((q) => q.w)), h: Math.max(...sizes.map((q) => q.h)) }
+  },
+  draw(s, p) {
+    const tone = tones(s.tone), { groups, xy, depth } = forest(s, p), out = []
+    for (const g of groups) {
+      out.push({ k: `g${g.root}`, t: 'band', soft: true, hue: g.root % 8, v: [g.x, g.y, g.w, g.h] })
+      if (s.notes?.[g.root] !== undefined) out.push({ k: `o${g.root}`, t: 'text', text: word(s.notes[g.root]), size: 12, strong: true, v: [g.x + g.w / 2, g.y + 16] })
+    }
+    s.parent.forEach((q, i) => {
+      if (q === i) return
+      out.push({ k: `e${i}`, t: 'edge', arrow: true, tone: tone(i) && tone(i) === tone(q) ? tone(i) : undefined, v: [...between(xy[i], xy[q], R, R + 2), depth[i] <= depth[q] ? 20 : 0] })
+    })
+    const rootOf = (i) => { let n = 0; while (s.parent[i] !== i && n++ < 99) i = s.parent[i]; return i }
+    s.parent.forEach((_, i) => out.push({ k: `n${i}`, t: 'node', text: word(s.names?.[i] ?? i), size: 14, tone: tone(i), hue: rootOf(i) % 8, v: [xy[i].x, xy[i].y, R] }))
+    for (const [name, i, lane] of lanes(s.at)) out.push({ k: `at-${name}`, t: 'tag', text: name, down: true, lane, v: [xy[i].x, xy[i].y - R - 2 - lane * TAG] })
+    return out
+  },
+}
+function forest(s, p) {
+  const n = s.parent.length, kids = Array.from({ length: n }, () => []), roots = []
+  s.parent.forEach((q, i) => (q === i ? roots.push(i) : kids[q].push(i)))
+  const xy = [], depth = [], groups = []
+  let x = 0, y = 0, line = 0, w = 0
+  for (const root of roots) {
+    let col = 0, deep = 0
+    const members = []
+    const walk = (i, d) => {
+      depth[i] = d; deep = Math.max(deep, d); members.push(i)
+      if (!kids[i].length) { xy[i] = { x: col++ * SLOT, y: d * DEEP }; return }
+      kids[i].forEach((j) => walk(j, d + 1))
+      xy[i] = { x: (xy[kids[i][0]].x + xy[kids[i][kids[i].length - 1]].x) / 2, y: d * DEEP }
+    }
+    walk(root, 0)
+    const g = { root, w: Math.max(col * SLOT + 8, p.note ? String(s.notes?.[root] ?? '').length * 7.6 + 20 : 0), h: deep * DEEP + 2 * R + 18 + p.note + p.tag }
+    if (x && x + g.w > p.W) { x = 0; y += line + 10; line = 0 }
+    g.x = x + 1; g.y = y + 1
+    const inset = (g.w - col * SLOT) / 2 + SLOT / 2
+    for (const i of members) xy[i] = { x: g.x + inset + xy[i].x, y: g.y + 9 + R + p.note + p.tag + xy[i].y }
+    groups.push(g)
+    x += g.w + 10; line = Math.max(line, g.h); w = Math.max(w, x - 8)
+  }
+  return { groups, xy, depth, w, h: y + line + 3 }
+}
+
+export const graph = {
+  plan(states, W, { directed = false } = {}) {
+    const big = states.reduce((a, s) => (s.nodes.length > a.nodes.length || s.edges.length > a.edges.length ? s : a), states[0])
+    const letters = longest(states.flatMap((s) => s.nodes)), r = clamp(letters * 4.4 + 9, 17, 24)
+    const notes = states.some((s) => s.notes), above = states.some((s) => s.at || s.edges.some(([a, b]) => a === b)) ? 20 : 0, H = clamp(W * 0.52, 210, 320), side = r + 8 + (notes ? 14 : 0)
+    const spots = big.pos ?? place(big.nodes.length, big.edges, W / H)
+    const xs = spots.map((q) => q[0]), ys = spots.map((q) => q[1])
+    const [x, y] = [Math.min(...xs), Math.min(...ys)], dx = Math.max(...xs) - x || 1, dy = Math.max(...ys) - y || 1
+    // Near its own proportions: a graph stretched to the width of the page looks torn.
+    const kx = (W - 2 * side) / dx, ky = (H - r - side - 6) / dy, k = Math.min(kx, ky, 170 / Math.max(0.01, nearest(spots)))
+    const [ax, ay] = [Math.min(kx, k * 1.35), Math.min(ky, k * 1.35)]
+    const at = spots.map((q) => ({ x: W / 2 + (q[0] - x - dx / 2) * ax, y: r + 4 + above + (q[1] - y) * ay }))
+    apart(at, 2 * r + 8 + (notes ? 12 : 0), r + 3, W - r - 3)
+    const up = r + 4 + above - Math.min(...at.map((q) => q.y))
+    for (const q of at) q.y += up
+    return { w: W, r, at, directed, h: Math.max(...at.map((q) => q.y)) + side }
+  },
+  draw(s, p) {
+    const tone = tones(s.tone), edgeTone = tones(s.paths), out = []
+    const has = new Set(s.edges.map(([a, b]) => `${a},${b}`))
+    const labels = [], drawn = new Map()
+    for (const [a, b, w] of s.edges) {
+      const look = edgeTone(`${a},${b}`) ?? (p.directed ? undefined : edgeTone(`${b},${a}`))
+      const pair = p.directed || a < b ? `${a}-${b}` : `${b}-${a}`, copy = drawn.get(pair) ?? 0
+      drawn.set(pair, copy + 1)
+      const { x, y } = p.at[a], loop = a === b
+      const bend = loop ? -30 : (p.directed && has.has(`${b},${a}`) ? 18 : 0) + copy * 16
+      const v = loop ? [x - p.r * 0.5, y - p.r * 0.86, x + p.r * 0.5, y - p.r * 0.86] : between(p.at[a], p.at[b], p.r, p.r + (p.directed ? 2 : 0))
+      const k = `${a}-${b}${copy ? `-${copy}` : ''}`
+      out.push({ k: `e${k}`, t: 'edge', arrow: p.directed, tone: look, v: [...v, bend] })
+      if (w !== undefined) {
+        const dx = v[2] - v[0], dy = v[3] - v[1], d = Math.hypot(dx, dy) || 1
+        labels.push({ k: `w${k}`, t: 'text', text: word(w), size: 13, strong: true, halo: true, tone: look, v: [(v[0] + v[2]) / 2 + (dy / d) * bend * 0.75, (v[1] + v[3]) / 2 - (dx / d) * bend * 0.75 + 4.5] })
+      }
+    }
+    out.push(...labels)
+    s.nodes.forEach((name, i) => {
+      const { x, y } = p.at[i]
+      out.push({ k: `n${i}`, t: 'node', text: word(name), size: 14, tone: tone(i), v: [x, y, p.r] })
+      if (s.notes?.[i] !== undefined) out.push({ k: `o${i}`, t: 'text', text: word(s.notes[i]), size: 12.5, strong: true, halo: true, v: [x, y + p.r + 14] })
+    })
+    for (const [name, i, lane] of lanes(s.at)) out.push({ k: `at-${name}`, t: 'tag', text: name, down: true, lane, v: [p.at[i].x, p.at[i].y - p.r - 2 - lane * TAG] })
+    return out
+  },
+}
+// On a narrow page nodes can come too near to each other: push those apart.
+function apart(at, least, left, right) {
+  for (let round = 0; round < 60; round++) {
+    let calm = true
+    at.forEach((a, i) => at.slice(i + 1).forEach((b) => {
+      const dx = b.x - a.x || 0.01, dy = b.y - a.y || 0.01, d = Math.hypot(dx, dy)
+      if (d >= least) return
+      const push = (least - d) / 2 / d
+      a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push
+      calm = false
+    }))
+    for (const q of at) q.x = clamp(q.x, left, right)
+    if (calm) return
+  }
+}
+const nearest = (spots) => { let d = Infinity; spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => { d = Math.min(d, Math.hypot(a[0] - b[0], a[1] - b[1])) })); return d }

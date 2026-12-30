@@ -1,0 +1,81 @@
+// An array or a string: { cells, at: { i: 3 }, tone, span: { window: [2, 5] }, shift, ids }
+import { word } from '../words.js'
+import { TAG, clamp, laneCount, lanes, longest, most, tones } from './parts.js'
+
+const GAP = 4
+const list = (cells) => (typeof cells === 'string' ? [...cells] : cells ?? [])
+
+// Which cell is which from step to step: when the same values only changed places,
+// each one is followed to its new place, so a swap is seen as a swap.
+export function follow(states) {
+  let ids = [], cells = [], next = 0
+  return states.map((s) => {
+    const now = list(s.cells)
+    if (s.ids) { ids = s.ids; cells = now; return ids }
+    if (now.length !== ids.length) {
+      ids = now.map((_, i) => ids[i] ?? `n${next++}`)
+    } else {
+      const moved = now.map((_, i) => i).filter((i) => now[i] !== cells[i])
+      const free = new Set(moved)
+      const from = moved.map((i) => {
+        const j = [...free].filter((q) => cells[q] === now[i]).sort((a, b) => Math.abs(a - i) - Math.abs(b - i))[0]
+        free.delete(j)
+        return j
+      })
+      if (moved.length && from.every((j) => j !== undefined)) {
+        const old = ids
+        ids = [...ids]
+        moved.forEach((i, n) => { ids[i] = old[from[n]] })
+      }
+    }
+    cells = now
+    return ids
+  })
+}
+
+export const row = {
+  plan(states, W, { bars = false, index = true } = {}) {
+    const all = states.map((s) => list(s.cells))
+    const ends = states.flatMap((s) => Object.values(s.at ?? {}).filter((i) => i !== null && i !== undefined))
+    const before = ends.includes(-1) ? 1 : 0
+    const slots = before + Math.max(1, most(states, (s) => list(s.cells).length + (s.shift ?? 0)), ...ends.map((i) => i + 1))
+    const letters = longest(all.flat())
+    const least = Math.max(28, letters * 8 + 10)
+    const w = clamp((W - (slots - 1) * GAP) / slots, least, Math.max(least, 50))
+    const h = bars ? 128 : clamp(w, 36, 48)
+    const total = slots * w + (slots - 1) * GAP
+    const spans = [...new Set(states.flatMap((s) => Object.keys(s.span ?? {})))]
+    const top = spans.length * 20 + (index && !bars ? 17 : 0) + (bars ? 18 : 0)
+    const ids = new Map(follow(states).map((x, i) => [states[i], x]))
+    const w0 = Math.max(W, total)
+    return {
+      w: w0, cell: w, tall: h, top, spans, ids, bars, index, before,
+      left: (w0 - total) / 2 + before * (w + GAP),
+      high: bars ? Math.max(1, ...all.flat().filter((x) => typeof x === 'number')) : 0,
+      size: clamp(w * 0.4, 13, 16),
+      h: top + h + (bars && index ? 18 : 0) + laneCount(states) * TAG + 8,
+    }
+  },
+  draw(s, p) {
+    const cells = list(s.cells), tone = tones(s.tone), ids = p.ids.get(s) ?? cells.map((_, i) => `n${i}`)
+    const shift = s.shift ?? 0
+    const x = (i) => p.left + (i + shift) * (p.cell + GAP)
+    const out = []
+    p.spans.forEach((name, n) => {
+      const [a, b, look] = s.span?.[name] ?? []
+      if (a === undefined || b < a) return
+      out.push({ k: `s-${name}`, t: 'band', text: name, tone: look ?? ['now', 'pair', 'kept'][n % 3], v: [x(a) - 4, n * 20, x(b) - x(a) + p.cell + 8, p.top + p.tall + 4 - n * 20] })
+    })
+    cells.forEach((value, i) => {
+      if (p.bars) {
+        const h = Math.max(3, (value / p.high) * (p.tall - 4))
+        out.push({ k: ids[i], t: 'cell', tone: tone(i), v: [x(i), p.top + p.tall - h, p.cell, h] })
+        out.push({ k: `v${ids[i]}`, t: 'text', text: word(value), size: 13, strong: true, v: [x(i) + p.cell / 2, p.top + p.tall - h - 7] })
+      } else out.push({ k: ids[i], t: 'cell', text: word(value), size: p.size, tone: tone(i), v: [x(i), p.top, p.cell, p.tall] })
+    })
+    if (p.index) cells.forEach((_, i) => out.push({ k: `x${i}`, t: 'text', text: i, size: 11, v: [x(i) + p.cell / 2, p.bars ? p.top + p.tall + 14 : p.top - 5] }))
+    const foot = p.top + p.tall + (p.bars && p.index ? 18 : 0) + 3
+    for (const [name, i, lane] of lanes(s.at)) out.push({ k: `at-${name}`, t: 'tag', text: name, lane, v: [x(i) + p.cell / 2, foot + lane * TAG] })
+    return out
+  },
+}

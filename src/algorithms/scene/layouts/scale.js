@@ -1,0 +1,85 @@
+// Things that lie on a scale.
+//   intervals  { bars: [[from, to, name?]], row: [line of each], tone, at: { now: 5 } }
+//   line       { from, to, points: [5, 9], at: { x: 4 }, span: { left: [0, 4] }, tone: { good: [5] } }
+//   plane      { points: [[x, y]], lines: [[i, j]], shape: [i, j, k], tone }
+import { word } from '../words.js'
+import { TAG, clamp, laneCount, lanes, most, tones } from './parts.js'
+
+const STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 100000, 1000000]
+function scale(from, to, x0, x1) {
+  const room = Math.max(1, to - from)
+  const each = STEPS.find((s) => ((x1 - x0) / room) * s >= Math.max(24, String(to).length * 8 + 10)) ?? room
+  const ticks = []
+  for (let t = Math.ceil(from / each) * each; t <= to; t += each) ticks.push(t)
+  return { at: (v) => x0 + ((v - from) / room) * (x1 - x0), ticks, each: (x1 - x0) / room }
+}
+const axis = (p, y) => [
+  { k: 'axis', t: 'edge', faint: true, v: [p.x0 - 8, y, p.x1 + 8, y, 0] },
+  ...p.on.ticks.flatMap((n) => [
+    { k: `m${n}`, t: 'edge', faint: true, v: [p.on.at(n), y - 4, p.on.at(n), y + 4, 0] },
+    { k: `n${n}`, t: 'text', text: n, size: 11.5, v: [p.on.at(n), y + 18] },
+  ]),
+]
+const names = (s, p, y) => lanes(s.at).map(([name, i, lane]) => ({ k: `at-${name}`, t: 'tag', text: name, lane, v: [p.on.at(i), y + lane * TAG] }))
+
+const BAR = 26, STEP = 32
+const lineOf = (s, i) => s.row?.[i] ?? i
+export const intervals = {
+  plan(states, W) {
+    const all = states.flatMap((s) => [...s.bars.flatMap(([a, b]) => [a, b]), ...Object.values(s.at ?? {}).filter((x) => x !== null)])
+    const from = Math.min(...all, Infinity), to = Math.max(...all, -Infinity)
+    const x0 = 14, x1 = W - 14
+    const rows = Math.max(1, most(states, (s) => most(s.bars.map((_, i) => lineOf(s, i) + 1), (x) => x)))
+    const tags = laneCount(states)
+    const foot = rows * STEP + 8
+    return { w: W, x0, x1, foot, on: scale(Number.isFinite(from) ? from : 0, Number.isFinite(to) ? to : 1, x0, x1), h: foot + 24 + tags * TAG + (tags ? 6 : 0) }
+  },
+  draw(s, p) {
+    const tone = tones(s.tone), out = axis(p, p.foot)
+    for (const [name, x] of Object.entries(s.at ?? {})) if (x !== null) out.push({ k: `up-${name}`, t: 'edge', tone: 'now', dash: true, v: [p.on.at(x), 0, p.on.at(x), p.foot, 0] })
+    s.bars.forEach(([a, b, name], i) => {
+      const w = Math.max(6, p.on.at(b) - p.on.at(a)), text = name ?? `${word(a)} – ${word(b)}`
+      const fits = text.length * 7.6 + 10 < w, x = p.on.at(a), y = lineOf(s, i) * STEP + 2
+      const after = x + w + 6 + text.length * 7.6 < p.w
+      out.push({ k: `b${i}`, t: 'cell', text: fits ? text : '', size: 12.5, tone: tone(i), v: [x, y, w, BAR] })
+      if (!fits) out.push({ k: `bt${i}`, t: 'text', text, size: 12.5, start: after, end: !after, strong: true, v: [after ? x + w + 6 : x - 6, y + BAR / 2 + 4.5] })
+    })
+    return [...out, ...names(s, p, p.foot + 24)]
+  },
+}
+
+export const line = {
+  plan(states, W) {
+    const from = Math.min(...states.map((s) => s.from)), to = Math.max(...states.map((s) => s.to))
+    const x0 = 16, x1 = W - 16, tops = states.some((s) => s.span) ? 26 : 14
+    return { w: W, x0, x1, y: tops, on: scale(from, to, x0, x1), h: tops + 26 + laneCount(states) * TAG }
+  },
+  draw(s, p) {
+    const tone = tones(s.tone), out = []
+    Object.entries(s.span ?? {}).forEach(([name, [a, b, look]], n) => { if (b >= a) out.push({ k: `s-${name}`, t: 'band', text: name, tone: look ?? ['now', 'pair', 'kept'][n % 3], v: [p.on.at(a) - 7, p.y - 24, p.on.at(b) - p.on.at(a) + 14, 34] }) })
+    out.push(...axis(p, p.y))
+    for (const x of s.points ?? []) out.push({ k: `p${x}`, t: 'node', tone: tone(x) ?? 'kept', v: [p.on.at(x), p.y, 7] })
+    return [...out, ...names(s, p, p.y + 24)]
+  },
+}
+
+export const plane = {
+  plan(states, W) {
+    const all = states.flatMap((s) => s.points)
+    const xs = all.map((q) => q[0]), ys = all.map((q) => q[1])
+    const x = Math.min(...xs), y = Math.min(...ys), dx = Math.max(1, Math.max(...xs) - x), dy = Math.max(1, Math.max(...ys) - y)
+    const H = clamp(W * 0.62, 220, 340), k = Math.min((W - 60) / dx, (H - 52) / dy)
+    return { w: W, h: H, x: (v) => W / 2 + (v - x - dx / 2) * k, y: (v) => H / 2 - (v - y - dy / 2) * k }
+  },
+  draw(s, p) {
+    const tone = tones(s.tone), at = (i) => [p.x(s.points[i][0]), p.y(s.points[i][1])]
+    const out = []
+    if (s.shape?.length > 2) out.push({ k: `shape${s.shape.join()}`, t: 'poly', tone: 'good', v: s.shape.flatMap(at) })
+    for (const [a, b, look] of s.lines ?? []) out.push({ k: `l${a}-${b}`, t: 'edge', tone: look, v: [...at(a), ...at(b), 0] })
+    s.points.forEach((q, i) => {
+      out.push({ k: `p${i}`, t: 'node', tone: tone(i), v: [...at(i), 7] })
+      out.push({ k: `n${i}`, t: 'text', text: `${q[0]}, ${q[1]}`, size: 11, v: [at(i)[0], at(i)[1] - 12] })
+    })
+    return out
+  },
+}
