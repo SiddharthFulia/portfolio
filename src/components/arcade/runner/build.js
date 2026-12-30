@@ -203,9 +203,9 @@ export default function makeBuilder(body) {
         if (skin) for (const e of J.eye) dark *= 0.4 + 0.6 * smooth(0.045, 0.085, hypot(x - e[0], y - e[1], z - e[2])) // rested eyes
         const lit = 1 - min(0.58, dark)
         // skin stays warm in its own shadow
-        color[i] *= lit + (1 - lit) * (skin ? 0.3 : 0.06)
-        color[i + 1] *= lit
-        color[i + 2] *= lit + (1 - lit) * (skin ? 0 : 0.06)
+        color[i] *= lit + (1 - lit) * (skin ? 0.2 : 0.06)
+        color[i + 1] *= lit + (1 - lit) * (skin ? 0.03 : 0)
+        color[i + 2] *= lit + (1 - lit) * (skin ? 0.02 : 0.06)
       }
       return {
         position, normal, color, surf: stuff, rest: only(rest, 4), skinIndex: only(bone, 4, Uint8Array), skinWeight: only(weight, 4),
@@ -219,7 +219,7 @@ export default function makeBuilder(body) {
   h.head = ({ skin, blush = 0.5, warm = '#d9553f', wide = 1, jaw = 1, long = 1, chin = 1, nose = [1, 1], ears = 1, cheeks = 1, open = 0, beard, extra = [], cell = 0.0135 }) => {
     const K = h.skullAt
     const [nl, nt] = nose
-    const base = rgb(skin), red = mix(base, rgb(warm), 0.5), deep = shade(skin, 0.72), stubble = beard && rgb(beard)
+    const base = rgb(skin), red = mix(base, rgb(warm), 0.42), deep = shade(skin, 0.72), stubble = beard && rgb(beard)
     const face = h.add({
       cell, soft: 0.028, rough: 0.62, skin: 1,
       shapes: [
