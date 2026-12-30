@@ -16,6 +16,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import './twenty48.css'
 
 const RULES = [
@@ -379,10 +380,9 @@ export default function Twenty48() {
             <div className="t48-bar"><span style={{ width: `${Math.min(100, Math.log2(most) / Math.log2(target) * 100)}%` }} /></div>
             <span>{most < target ? `The target is ${target}` : 'Target reached'}</span>
           </div>
-          <div className="game-tools" style={{ '--cols': 3 }}>
-            <Button variant={size === 4 ? 'tonal' : 'secondary'} aria-pressed={size === 4} onClick={() => newGame(4)}>4×4 Classic</Button>
-            <Button variant={size === 5 ? 'tonal' : 'secondary'} aria-pressed={size === 5} onClick={() => newGame(5)}>5×5 Endless</Button>
-            <Button onClick={undo} disabled={!history.length}>Undo</Button>
+          <div className="t48-tools">
+            <CategoryRail small label="Size of the board" cell={52} value={size} onChange={newGame} options={[{ key: 4, label: '4×4 Classic' }, { key: 5, label: '5×5 Endless' }]} />
+            <Button className="!min-h-[48px]" onClick={undo} disabled={!history.length}>Undo</Button>
           </div>
         </div>
       </div>

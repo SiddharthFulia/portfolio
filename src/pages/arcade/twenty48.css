@@ -29,9 +29,11 @@
 @keyframes t48-merged { 40% { transform: scale(1.13); } to { transform: none; } }
 @keyframes t48-gain { from { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-26px); } }
 .t48-most { display: none; }
+.t48-tools { display: flex; align-items: center; gap: 8px; }
+.t48-tools > .rail { flex: 1; }
 @media (min-width: 1024px) {
   .t48 .stage-side { display: flex; flex-direction: column; justify-content: center; gap: 14px; width: 15rem; padding: 16px; }
-  .t48 .game-tools { grid-template-columns: minmax(0, 1fr); }
+  .t48-tools { flex-direction: column; align-items: stretch; }
   .t48-most { display: grid; justify-items: center; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: rgb(var(--surface-1-c) / 0.7); font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
   .t48-most > .t48-tile { position: relative; width: 104px; height: 104px; border-radius: 16px; font-size: 38px; }
   .t48-bar { width: 100%; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 0.1); }
@@ -40,7 +42,7 @@
 @media (max-width: 1023px) and (orientation: landscape) {
   .t48 { flex-direction: row; }
   .t48 .stage-side { width: 8.5rem; align-self: center; }
-  .t48 .game-tools { grid-template-columns: minmax(0, 1fr); }
+  .t48-tools { flex-direction: column; align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) {
   .t48-tile { transition: none; }
