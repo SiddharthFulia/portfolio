@@ -52,7 +52,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   stage.scene.add(chase.root)
   const bits = makeBits(look)
   // Where somebody will stand as soon as their body is made: a soft light.
-  const light = makeSpots(look, 3)
+  const light = makeSpots(look, 6)
   stage.scene.add(light.mesh)
   let glows = 0, breathes = 0
   const shine = (dt) => {
@@ -60,10 +60,10 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
     light.mesh.visible = glows > 0.01
     if (!light.mesh.visible) return
     breathes += calm() ? 0 : dt
-    const a = glows * (0.5 + 0.1 * Math.sin(breathes * 3))
-    light.set(0, { x: 0, y: 1.2, z: 0, size: 1.3, color: '#fff1cf', a, add: 1 })
-    light.set(1, { x: 0, y: 0.72, z: 0, size: 2.1, color: '#ffdf9a', a: a * 0.8, add: 1 })
-    light.set(2, { x: 0, y: 0.03, z: 0, size: 2.6, color: '#ffcf7a', a: a * 0.7, add: 1, flat: true })
+    const a = glows * (0.88 + 0.12 * Math.sin(breathes * 3))
+    light.set(0, { x: 0, y: 0.03, z: 0, size: 2.2, color: '#ffb52e', a: a * 0.9, flat: true })
+    for (let i = 0; i < 4; i++) light.set(i + 1, { x: 0, y: 0.3 + i * 0.32, z: 0, size: 1.05 + i * 0.08, color: '#ffb83d', a: a * 0.62 })
+    light.set(5, { x: 0, y: 0.86, z: 0.02, size: 0.8, color: '#fff3cf', a: a * 0.8 })
   }
   world.group.add(bits.mesh)
 
