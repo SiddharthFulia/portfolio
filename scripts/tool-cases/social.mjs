@@ -158,7 +158,7 @@ export default {
       assert.equal(await page.getByLabel("Yours").inputValue(), "\ud83d\udc4d\ud83c\udffd")
       await page.getByLabel("Find an emoji").fill("qqqqq"); await page.getByText("Nothing fits").waitFor()
     } },
-    { do: async (page) => { await page.locator(".tx-signs button").first().focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); assert((await page.getByLabel("Yours").inputValue()).length > 0); await press(page, "Recent").waitFor() } },
+    { do: async (page) => { await page.locator(".tx-signs button").first().focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); assert((await page.getByLabel("Yours").inputValue()).length > 0); await page.getByRole("radio", { name: "Recent", exact: true }).waitFor() } },
     { do: async (page) => { // the words of India, in both alphabets, and nothing that only looks alike
     const { findEmoji, readEmoji } = await kit("emojiFind"), all = readEmoji((await kit("emojiData")).default).all, find = (q) => findEmoji(all, q).map((e) => e.name)
     for (const [q, name] of [["namaste", "folded hands"], ["\u0928\u092e\u0938\u094d\u0924\u0947", "folded hands"], ["\u091a\u093e\u092f", "hot beverage"], ["\u0926\u093f\u0932", "red heart"], ["\u0926\u093f\u0935\u093e\u0932\u0940", "diya lamp"], ["cricket", "cricket game"], ["\u0917\u093e\u092f", "cow"]]) assert.equal(find(q)[0], name, q)

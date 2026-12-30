@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Delete, Search, X } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
+import Pick from "../../parts/Pick";
 import { letters } from "../text/units";
 import { findEmoji, readEmoji, toned } from "./emojiFind";
 import "./social.css";
@@ -34,7 +35,7 @@ function Page({ work }) {
       <div className="tl-panel tx-emoji">
         <div className="tx-find"><Search size={18} aria-hidden /><input className="tl-input" aria-label="Find an emoji" type="search" value={q} placeholder="Find one: party, rain, thank you" onChange={(e) => { setQ(e.target.value); setOn(null); }} />{q && <Button variant="subtle" aria-label="Clear the search" onClick={() => setQ("")} icon={<X size={18} aria-hidden />} />}</div>
         <div className="tx-tones" role="radiogroup" aria-label="Skin tone">{TONES.map(([t, e, name]) => <Button variant="bare" key={name} role="radio" aria-checked={t === tone} aria-label={name} title={name} onClick={() => work.set({ tone: t })}>{e}</Button>)}</div>
-        {!late.trim() && <div className="tx-nets" role="group" aria-label="Kind">{groups.map((g) => <Button variant="bare" key={g} aria-pressed={g === group} aria-checked={g === group} onClick={() => { work.set({ group: g }); setOn(null); }}>{g}</Button>)}</div>}
+        {!late.trim() && <Pick label="Kind" options={groups.map((g) => [g, g])} value={group} onChange={(g) => { work.set({ group: g }); setOn(null); }} />}
         <div ref={grid} className="tx-signs" role="group" aria-label={late.trim() ? "What fits" : group} onKeyDown={move}>
           {shown.map((e) => <Button variant="bare" key={e.sign} tabIndex={e === at ? 0 : -1} aria-label={e.name} title={e.name} onClick={() => take(e)} onFocus={() => setOn(e)} onMouseEnter={() => setOn(e)}>{face(e)}</Button>)}
         </div>

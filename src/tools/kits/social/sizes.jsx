@@ -6,6 +6,7 @@ import { notice } from "../../../lib/notice";
 import DropZone from "../../parts/DropZone";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { saveBlob } from "../../parts/actions";
 import { canvas, encode } from "../../parts/pictures";
 import { SavePicture, Shown, useDrag, useDrawing, usePicture } from "./board";
@@ -51,20 +52,19 @@ function SizesPage({ work }) {
   const setPlace = (p) => work.set((st) => ({ ...st, places: { ...st.places, [s.id]: p } }));
   const look = { fit: values.fit, back: values.behind === "color" ? hex(values.color, "#ffffff") : "blur" };
   const { canvas: made } = useDrawing(async () => (src ? cut(src, s, { ...look, place }) : null), [src, s, place, values]);
-  const drag = useDrag(place, setPlace, values.fit === "fill"), nets = Object.keys(SIZES), at = nets.indexOf(net);
+  const drag = useDrag(place, setPlace, values.fit === "fill"), nets = Object.keys(SIZES);
   const small = pic && values.fit === "fill" && Math.max(s.w / pic.width, s.h / pic.height) * place.zoom > 1.15;
   const zip = async () => {
     setBusy(true);
     try { const { zipSync } = await import("fflate"), out = {}; for (const one of list) out[`${fileName(one)}.jpg`] = [new Uint8Array(await (await encode(cut(src, one, { ...look, place: places[one.id] ?? MID }), { type: "image/jpeg", quality: 0.92 })).arrayBuffer()), { level: 0 }]; saveBlob(new Blob([zipSync(out)], { type: "application/zip" }), `${net.toLowerCase()}-pictures.zip`); } catch (e) { notice.error(saying(e)); }
     setBusy(false);
   };
-  const go = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = (at + d + nets.length) % nets.length; work.set({ net: nets[n], id: SIZES[nets[n]][0][0] }); e.currentTarget.children[n].focus(); };
   return (
     <div className="tl-bench tx-maker" data-form data-first>
       <div className="tl-panel">
         <DropZone small accept="image/*" title={files[0] ? files[0].name : "Your picture"} note={files[0] ? "Choose another one" : "Until then you see an example."} open={(f) => { work.setFiles(f.slice(0, 1)); work.set({ places: {} }); }} />
         {error && <Note kind="error">{saying(error)}</Note>}
-        <div className="tx-nets" role="radiogroup" aria-label="Network" onKeyDown={go}>{nets.map((n) => <Button variant="bare" key={n} role="radio" aria-checked={n === net} tabIndex={n === net ? 0 : -1} onClick={() => work.set({ net: n, id: SIZES[n][0][0] })}>{n}</Button>)}</div>
+        <Pick label="Network" options={nets.map((n) => [n, n])} value={net} onChange={(n) => work.set({ net: n, id: SIZES[n][0][0] })} />
         <ul className="tx-sizes">{list.map((o) => <li key={o.id}><Button variant="bare" aria-pressed={o.id === s.id} onClick={() => work.set({ id: o.id })}><span aria-hidden className="tx-shape"><i data-round={o.kind === "round" || undefined} style={{ aspectRatio: `${o.w} / ${o.h}`, [o.w > o.h ? "width" : "height"]: "100%" }} /></span><span><b>{o.name}</b><small>{o.w} × {o.h}</small></span></Button></li>)}</ul>
       </div>
       <div className="tl-panel tx-stage">
