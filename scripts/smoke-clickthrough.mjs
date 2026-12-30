@@ -95,6 +95,7 @@ const ROUTES = [
   { path: '/creative',      name: 'Creative' },
   { path: '/chess',         name: 'Chess' },
   { path: '/chess-classic', name: 'ChessViz' },
+  { path: '/codex',         name: 'Codex' },
   { path: '/science',       name: 'Science' },
   { path: '/science/apod',  name: 'Science/APOD' },
   { path: '/ai/vision',      name: 'Vision' },
@@ -567,8 +568,7 @@ async function main() {
   const results = []
   const where = (e) => (e.on ? ` on ${e.on}` : '')
 
-  const routes = ROUTES.filter((r) => !ONLY || ONLY.includes(r.path))
-  if (!routes.length) throw new Error(`ONLY=${process.env.ONLY} names no page of the list`)
+  const routes = ONLY ? ONLY.map((path) => ROUTES.find((r) => r.path === path) ?? { path, name: path }) : ROUTES
 
   for (const route of routes) {
     const page = await context.newPage()

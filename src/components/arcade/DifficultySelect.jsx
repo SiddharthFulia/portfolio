@@ -59,11 +59,9 @@ export default memo(function DifficultySelect({
 
   return (
     <div className="w-full">
-      {/* Held sideways a phone leaves it 160 px: with less edge there are still two in a row. */}
       <CategoryRail
         small
         cell={52}
-        className="[@media(max-height:540px)_and_(orientation:landscape)]:!p-[3px]"
         label="Difficulty"
         value={value}
         onChange={(m) => { setOpen(m === 'Custom'); onChange?.(m) }}

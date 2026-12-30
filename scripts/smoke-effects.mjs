@@ -807,22 +807,23 @@ const EFFECTS = [
   // Where a page starts: components/redesign/motion/usePlace.js
   { name: 'place', path: '/codex',
     async live(page, ok) {
-      const y = () => page.evaluate(() => Math.round(scrollY)), near = (a, b) => Math.abs(a - b) < 40
-      const link = page.locator('main a[href^="/codex/"]').nth(20)
+      // The visit adds a row on top of /codex, so it is the card that has to stand where it stood.
+      const card = page.locator('[data-stay]').nth(20), link = card.locator('a').first()
+      const y = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().top)), near = (a, b) => Math.abs(a - b) < 6
       await link.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await page.waitForTimeout(600)
-      const left = await y()
+      const left = await y(), deep = await page.evaluate(() => scrollY)
       await link.evaluate((el) => el.click())
       await page.waitForURL(/codex\/./)
-      ok('a new page starts at the top', left > 400 && await until(page, () => scrollY === 0))
+      ok('a new page starts at the top', deep > 400 && await until(page, () => scrollY === 0))
       await page.reload()
       await page.waitForTimeout(800)
       await page.goBack()
       await page.waitForTimeout(1500)
-      ok('Back returns to the place, also after a reload', near(await y(), left))
+      ok('Back returns to the card, also after a reload', near(await y(), left) && await page.getByText('Continue playing').count() === 1, `${await y() - left} px off`)
       await page.reload()
       await page.waitForTimeout(1500)
-      ok('a reload stays there too', near(await y(), left))
+      ok('a reload stays there too', near(await y(), left), `${await y() - left} px off`)
     },
     async calm(page, ok) { await this.live(page, ok) } },
   { name: 'one-heading', path: '/ai',
