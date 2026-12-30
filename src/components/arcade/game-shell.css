@@ -31,7 +31,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
 .gp-row dd { display: inline-flex; align-items: center; gap: 5px; font-size: 0.9375rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .gp-row[data-low] dd { color: color-mix(in srgb, var(--rose) 72%, white); }
 .gp-drawn { display: inline-flex; gap: 2px; color: var(--rose); }
-.gp-drawn[data-stars] { color: var(--accent); }
+.gp-drawn[data-gold] { color: var(--accent); }
 .gp-drawn svg { transition: color 0.3s, transform 0.3s; }
 .gp-drawn [data-off] { color: rgb(var(--ink-1-c) / 0.16); transform: scale(0.8); }
 @media (max-width: 389px) {

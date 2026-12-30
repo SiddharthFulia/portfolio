@@ -2,7 +2,7 @@
 // the board on a phone: what to do, how far they are, what they have left.
 // GameShell hands it everything; `numbers` and `way` come from the game:
 //   numbers: [{ label: 'Lives', value: 2, Icon: Heart }            drawn: two full, and those that are gone empty
-//             { label: 'Stars', value: 1, of: 3, Icon: Star }     the same with a number to reach
+//             { label: 'Stars', value: 1, of: 3, Icon: Star }     the same with a number to reach, `gold: true` for amber
 //             { label: 'Combo', value: '×4' }                      a plain line
 //             { label: 'Fuel', value: '62%', bar: 0.62 }]          with a bar
 //   way:     { dots: [{ done, open, here }], text: '4 of 20 done', onOpen }   the button to the level map,
@@ -13,9 +13,9 @@ import { Button } from '../ui'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-function Drawn({ value, of, Icon }) {
+function Drawn({ value, of, Icon, gold }) {
   return (
-    <span role="img" aria-label={`${value} of ${of}`} className="gp-drawn" data-stars={Icon === Star || undefined}>
+    <span role="img" aria-label={`${value} of ${of}`} className="gp-drawn" data-gold={gold || undefined}>
       {Array.from({ length: of }, (_, i) => <Icon key={i} size={18} aria-hidden="true" fill="currentColor" fillOpacity={Icon === Heart || Icon === Star ? 1 : 0.3} data-off={i >= value || undefined} />)}
     </span>
   )
@@ -23,7 +23,7 @@ function Drawn({ value, of, Icon }) {
 
 const Bar = ({ at }) => <span className="gp-bar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, at))})` }} /></span>
 
-function Row({ label, value, of, Icon, bar, low }) {
+function Row({ label, value, of, Icon, bar, low, gold }) {
   // Without `of` it is the most there has been: three lives, then one more won.
   const most = useRef(0)
   most.current = Math.max(most.current, value) || 0
@@ -32,7 +32,7 @@ function Row({ label, value, of, Icon, bar, low }) {
   return (
     <div className="gp-row" data-low={low || undefined}>
       <dt>{label}</dt>
-      <dd>{drawn ? <Drawn value={value} of={all} Icon={Icon} /> : <>{Icon && <Icon size={17} aria-hidden="true" />}{value}</>}</dd>
+      <dd>{drawn ? <Drawn value={value} of={all} Icon={Icon} gold={gold} /> : <>{Icon && <Icon size={17} aria-hidden="true" />}{value}</>}</dd>
       {bar !== undefined && <Bar at={bar} />}
     </div>
   )
