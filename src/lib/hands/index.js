@@ -8,7 +8,10 @@
 //       reason with an error: 'denied' | 'none' | 'busy' | 'model' | 'insecure'
 //       part while loading: 0 to 1, how much of the model is there
 //   onFrame({ t, fps, latency, hands, light, mirrored })   once per new camera picture
-//       t is the time requestVideoFrameCallback gave for exactly that picture
+//       t is the time requestVideoFrameCallback gave for exactly that picture; with
+//       keep: true there is also picture, an ImageBitmap of it that you close(),
+//       with also: ['face', 'pose'] also face and pose, or null while there is none:
+//       face { center, mouth, width, yaw, pitch }, pose 33 of { x, y, seen }
 //
 //   hand = { id, side, points, palm, size, pinch, pinching, open, fingers, gesture, speed, sure, age }
 //     points    21 of { x, y, z }, 0 to 1 of the picture as the visitor sees it
@@ -28,7 +31,7 @@ export { gestureOf } from './reading.js'
 
 const AWAY = 15000      // ms in a hidden tab after which the camera goes off
 
-export function openHands({ video, hands = 2, facing = 'user', onFrame, onState }) {
+export function openHands({ video, hands = 2, facing = 'user', keep = false, also = [], onFrame, onState }) {
   let state = 'asking', over = false, model, finder, stream, shown, mirrored = true, turn = 0
   let track = makeTracker(), busy = false, missed = false, seen = -1, watch = 0, slow = 0, before = 0, fps = 0, broken = 0
 
@@ -40,18 +43,21 @@ export function openHands({ video, hands = 2, facing = 'user', onFrame, onState 
     if (busy) { missed = [t, taken]; return }
     busy = true; missed = false; seen = performance.now()
     const mine = turn, wide = video.videoWidth / video.videoHeight
-    const got = await finder.look(video, t).catch(() => null)
+    const [got, picture] = await Promise.all([finder.look(video, t).catch(() => null), keep ? createImageBitmap(video).catch(() => null) : null])
     busy = false
-    if (over) return
-    if (missed) look(...missed)
-    if (mine !== turn) return
+    if (!over && missed) look(...missed)
     broken = got ? 0 : broken + 1
     if (broken > 30) fail(why('model'))      // the graphics card let go of it
-    if (!got) return
-    if (mirrored) for (const h of got.found) for (const p of h.points) p.x = 1 - p.x
+    if (over || !got || mine !== turn) { picture?.close(); return }
+    if (mirrored) {
+      const turned = (p) => { p.x = 1 - p.x }
+      for (const h of got.found) h.points.forEach(turned)
+      got.pose?.forEach(turned)
+      if (got.face) [got.face.center, got.face.mouth].forEach(turned)
+    }
     if (before) fps += (1000 / Math.max(1, t - before) - fps) * 0.12
     before = t
-    onFrame?.({ t, fps, latency: performance.now() - taken, hands: track(got.found, t, wide), light: got.light, mirrored })
+    onFrame?.({ t, fps, latency: performance.now() - taken, hands: track(got.found, t, wide), light: got.light, mirrored, ...(picture && { picture }), ...(also.length && { face: got.face, pose: got.pose }) })
   }
 
   // Once per new picture. Where the browser does not tell, the clock of the
@@ -98,7 +104,7 @@ export function openHands({ video, hands = 2, facing = 'user', onFrame, onState 
   (async () => {
     say('asking')
     let part = 0
-    model = openFinder(hands, (p) => { part = p; if (state === 'loading' && !over) say('loading', undefined, p) })
+    model = openFinder({ hands, also }, (p) => { part = p; if (state === 'loading' && !over) say('loading', undefined, p) })
     model.ready.then((f) => { finder = f }, () => {})
     await camera()
     if (over) return
