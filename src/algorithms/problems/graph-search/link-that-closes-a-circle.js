@@ -67,7 +67,7 @@ export default {
     { name: 'A small ring beside loose boxes', in: { n: 8, cables: [[5, 6], [6, 7], [7, 5]] } },
     { name: 'All cables lead to one box', in: { n: 8, cables: [[7, 0], [7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6]] } },
     { name: 'Rows joined at their ends', in: { n: 8, cables: [[0, 1], [2, 3], [4, 5], [6, 7], [1, 3], [5, 7], [0, 2], [4, 6]] } },
-    { name: 'Groups made of groups', in: { n: 8, cables: [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [4, 6], [3, 7], [1, 5]] } },
+    { name: 'Groups made of groups', in: { n: 8, cables: [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [4, 6], [0, 4], [7, 1]] } },
     { name: 'Two groups that meet late', in: { n: 8, cables: [[1, 0], [2, 1], [3, 2], [5, 4], [6, 5], [7, 6], [0, 7], [3, 4]] } },
   ],
   large: [1000, 100000],
