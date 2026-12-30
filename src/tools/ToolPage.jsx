@@ -14,17 +14,13 @@ import FormTool from "./parts/FormTool";
 import ServerTool from "./parts/ServerTool";
 import TextTool from "./parts/TextTool";
 import { startState, valuesIn } from "./parts/values";
-import { relatedTo } from "./registry";
+import { placeOf, relatedTo, whereOf } from "./registry";
 import ToolCard, { StarButton, ToolIcon, useFavourites } from "./ToolCard";
 import useWork from "./work/useWork";
 
 const LAYOUTS = { text: TextTool, form: FormTool, files: FilesTool, server: ServerTool };
 
-const WHERE = {
-  secret: [Lock, "Never saved and never sent"],
-  server: [Cloud, "Our server does the work and deletes it after a day"],
-  here: [Laptop, "Works on your device, nothing is uploaded"],
-};
+const PLACES = { secret: Lock, server: Cloud, here: Laptop };
 
 function Bench({ tool, def }) {
   const [start, given, known] = useMemo(() => {
@@ -41,11 +37,11 @@ function Bench({ tool, def }) {
   useEffect(() => { if (ready && ["files", "server", "page"].includes(def.kind)) { const f = takeOver(); if (f) setFiles(def.many ? f : f.slice(0, 1)); } }, [ready, def, setFiles]);
 
   const Layout = def.kind === "page" ? def.Page : LAYOUTS[def.kind];
-  const [Icon, words] = tool.where ? [Cloud, tool.where] : WHERE[tool.secret ? "secret" : tool.server ? "server" : "here"];
+  const Icon = tool.where ? Cloud : PLACES[placeOf(tool)];
   return (
     <>
       <div className="tl-bar">
-        <p className="tl-where"><Icon size={16} aria-hidden />{words}</p>
+        <p className="tl-where"><Icon size={16} aria-hidden />{whereOf(tool)}</p>
         {!tool.secret && (
           <div className="tl-tools">
             {work.savedAt > 0 && <span className="tl-hint" role="status">Saved</span>}
