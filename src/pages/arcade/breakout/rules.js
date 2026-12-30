@@ -118,8 +118,12 @@ function fly(s, b, dt, speed, tell) {
 
   for (const br of s.bricks) {
     if (!br.alive || b.x + BALL_R <= br.x || b.x - BALL_R >= br.x + br.w || b.y + BALL_R <= br.y || b.y - BALL_R >= br.y + br.h) continue
+    // Only a side the ball flies towards turns it round. One that is on its way out
+    // again was hit a second time before, and drilled through.
+    const inX = (b.x < br.x + br.w / 2) === (b.vx > 0), inY = (b.y < br.y + br.h / 2) === (b.vy > 0)
+    if (!inX && !inY) continue
     const dx = Math.min(b.x - br.x, br.x + br.w - b.x), dy = Math.min(b.y - br.y, br.y + br.h - b.y)
-    if (dx < dy) b.vx *= -1
+    if (inX && (!inY || dx < dy)) b.vx *= -1
     else b.vy *= -1
     b.run += 1
     s.longest = Math.max(s.longest, b.run)
