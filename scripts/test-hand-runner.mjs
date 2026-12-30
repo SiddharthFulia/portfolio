@@ -4,9 +4,11 @@
 //      who needs 0.15 s between two moves and never comes closer than 0.05 s
 //   3. what is low can be jumped and what hangs can be slid under, at every speed
 //   4. a careful player whose moves arrive a quarter of a second late never has to crash
-//   5. the small things: a jump asked for early, a slide in the air, the shield, going on once
+//   5. the small things: a jump asked for early, a slide in the air, the shield, lives, the goal,
+//      going on once
+// Whether people can win it: test-hand-runner-people.mjs
 import assert from 'node:assert/strict'
-import { change, clear, gapAt, goTo, jump, KINDS, LANE, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../src/components/runner/rules.js'
+import { change, clear, gapAt, goalOf, goTo, HURT_S, jump, KINDS, LANE, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../src/components/runner/rules.js'
 
 const near = (a, b, share, what) => assert.ok(Math.abs(a - b) <= Math.abs(b) * share, `${what}: ${a} instead of ${b}`)
 const speeds = (level) => { const { speed, most } = LEVELS[level], end = Math.min(most, 80); return Array.from({ length: 9 }, (_, i) => speed + ((end - speed) * i) / 8) }
@@ -34,7 +36,7 @@ const copy = (run) => ({ ...run, things: run.things.map((o) => ({ ...o })), gold
 const WAIT = Math.round(0.15 / STEP)
 function passes(level, speed, a, b, lane) {
   const first = newRun(level, { seed: 1 }), gap = gapAt(level, speed), spare = 0.05 * speed
-  Object.assign(first, { speed, next: Infinity, lane, x: (lane - 1) * LANE, way: 0 })
+  Object.assign(first, { speed, lives: 1, next: Infinity, lane, x: (lane - 1) * LANE, way: 0 })
   const put = (row, at) => row.map(([l, kind]) => ({ at, lane: l, kind, reach: KINDS[kind].reach + spare, gone: false, met: false }))
   const start = KINDS.wall.reach + spare + 0.01
   first.things = [...put(a, start), ...put(b, start + gap)]
@@ -70,7 +72,7 @@ for (const [kind, move] of [['low', jump], ['high', slide]]) {
     let good = 0
     for (let early = 0; early < 90; early++) {
       const run = newRun(level, { seed: 1 })
-      Object.assign(run, { speed, next: Infinity })
+      Object.assign(run, { speed, lives: 1, next: Infinity })
       run.things = [{ at: speed * 1.5, lane: 1, kind, reach: KINDS[kind].reach, gone: false, met: false }]
       for (let i = 0; i < 150 && run.alive; i++) { if (i === early) move(run); step(run) }
       if (run.alive) good++
@@ -100,7 +102,7 @@ for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
       if (to !== wish && !beside) { wish = to; last = i; due.push([i + LATE, to]) }
     }
     while (due.length && due[0][0] === i) goTo(run, due.shift()[1])
-    for (const e of step(run)) assert.notEqual(e.type, 'crash', `${level}, seed ${seed}: crash after ${Math.round(metres(run))} m`)
+    for (const e of step(run)) assert.ok(e.type !== 'crash' && e.type !== 'hurt', `${level}, seed ${seed}: hit after ${Math.round(metres(run))} m`)
   }
   if (seed === 1) console.log(`4  ${level}: ten minutes, ${Math.round(metres(run)).toLocaleString('en')} m, ${run.coins} coins, ${run.speed.toFixed(1)} m/s at the end`)
 }
@@ -134,6 +136,15 @@ for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
   for (let n = 0; n < 60 * 4; n++) { step(run); assert.ok(run.alive) }
   while (run.alive) step(run)
   assert.equal(revive(run), false)
+  run = newRun('medium', { seed: 8 })
+  const told = [], { lives } = LEVELS.medium
+  while (run.alive) for (const e of step(run)) if (e.type === 'hurt' || e.type === 'crash') told.push([e.type, run.lives, run.way])
+  assert.deepEqual(told.map(([type, left]) => `${type} ${left}`), [...Array.from({ length: lives - 1 }, (_, n) => `hurt ${lives - 1 - n}`), 'crash 0'], 'every hit takes a life, the last one ends the run')
+  assert.ok(told[1][2] - told[0][2] > LEVELS.medium.speed * HURT_S, 'nothing is hit right after a hit')
+  run = newRun('easy', { seed: 8 })
+  const wins = []
+  while (metres(run) < goalOf('easy') + 900) { run.shield = 1; for (const e of step(run)) if (e.type === 'won') wins.push(metres(run)) }
+  assert.ok(wins.length === 1 && wins[0] >= goalOf('easy') && wins[0] < goalOf('easy') + 1 && run.alive, 'the goal is reached once, and the run goes on')
   run = newRun('easy', { seed: 5, practice: true })
   for (let n = 0; n < 600; n++) step(run)
   assert.ok(run.things.length === 0 && run.score === 0 && run.speed === LEVELS.easy.speed)
@@ -151,6 +162,7 @@ for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
     const run = newRun(level, { seed })
     for (let n = 0; n < seed * 37; n++) { run.shield = 1; step(run) }
     run.shield = 0
+    run.lives = 1
     let pace = 1
     for (let n = 0; n < 60; n++) { pace = Math.max(0, pace - STEP / 0.45); step(run, pace) }
     const { way, score } = run, to = run.lane === 2 ? 1 : run.lane + 1

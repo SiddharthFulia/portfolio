@@ -6,7 +6,9 @@
 //   goTo(run, 2)  change(run, -1)  jump(run)  slide(run)
 //   for (const e of step(run)) …      what happened in this step
 //   release(run)                      the practice ends, the run begins
-//   revive(run)                       once per run: on from where it ended
+//   revive(run)                       once per run: on from where it ended, with one life
+//   run.lives                         a hit takes one ('hurt'), the last one ends the run ('crash')
+//   goalOf(level)                     metres after which the run is won ('won'); it goes on all the same
 //   step(run, pace)                   pace below 1: the world stands or gathers way. The runner
 //                                     still moves, and nothing can be hit
 //   clear(run, seconds)               takes away what lies so near ahead
@@ -20,6 +22,7 @@ export const GRAVITY = 22
 export const JUMP_S = (2 * JUMP_V) / GRAVITY
 export const SLIDE_S = 0.6
 export const SHIELD_S = 5
+export const HURT_S = 1.8        // after a hit nothing can be hit for so long
 export const COIN = 50          // points
 export const FIRST_S = 2.8      // seconds of free way at the start
 const DIVE_V = 20               // a slide asked for in the air pulls down
@@ -30,11 +33,15 @@ const CLOSE = 0.5               // so near past an obstacle is noticed
 // speed, accel and most as they always were. `calm`: seconds between the end of
 // one obstacle and the beginning of the next, at every speed.
 export const LEVELS = {
-  easy:    { label: 'Easy',    speed: 5,  accel: 0.05, most: 18,       calm: 0.78 },
-  medium:  { label: 'Medium',  speed: 8,  accel: 0.10, most: 24,       calm: 0.64 },
-  hard:    { label: 'Hard',    speed: 12, accel: 0.18, most: 32,       calm: 0.52 },
-  classic: { label: 'Classic', speed: 6,  accel: 0.04, most: Infinity, calm: 0.64 },
+  easy:    { label: 'Easy',    speed: 5,  accel: 0.05, most: 18,       calm: 1.2,  trips: 1, lives: 3 },
+  medium:  { label: 'Medium',  speed: 8,  accel: 0.10, most: 24,       calm: 0.64, trips: 2, lives: 3 },
+  hard:    { label: 'Hard',    speed: 12, accel: 0.18, most: 32,       calm: 0.52, trips: 3, lives: 2 },
+  classic: { label: 'Classic', speed: 6,  accel: 0.04, most: Infinity, calm: 0.64, trips: 2, lives: 3 },
 }
+export const ROOM_BY_HAND = 0.8  // so many seconds more between the rows: an arm is slower than a finger
+export const PLACE_M = 400        // metres of each of the three places
+/** The run is won after so many metres: `trips` times through all places, back at the first. */
+export const goalOf = (level) => LEVELS[level].trips * 3 * PLACE_M
 
 // `reach`: half the length of the thing and half of the runner.
 export const KINDS = {
@@ -52,16 +59,18 @@ const mulberry32 = (a) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-export function newRun(level = 'medium', { seed = (Math.random() * 0xffffffff) >>> 0, practice = false } = {}) {
+export function newRun(level = 'medium', { seed = (Math.random() * 0xffffffff) >>> 0, practice = false, byHand = practice } = {}) {
   const { speed } = LEVELS[level]
   return {
-    level, seed, rand: mulberry32(seed), practice,
+    level, seed, rand: mulberry32(seed), practice, byHand,
     alive: true, revived: false,
     lane: 1, x: 0, vx: 0,       // the lane it wants, and where it is
     y: 0, vy: 0,                // the height of the feet
     slide: 0, dive: false, early: 0,
     speed, way: 0, from: 0,     // metres run, and those of them that were practice
     coins: 0, score: 0, close: 0, shield: 0,
+    lives: LEVELS[level].lives, hurt: 0,
+    won: false,                 // has been through all places often enough: the run goes on
     next: speed * FIRST_S, id: 0,
     things: [], gold: [], gifts: [],
     events: [],
@@ -104,6 +113,7 @@ export function release(run) {
 export function revive(run) {
   if (run.alive || run.revived) return false
   run.alive = run.revived = true
+  run.lives = 1
   run.shield = SHIELD_S
   run.y = run.vy = run.slide = run.early = 0
   run.dive = false
@@ -113,7 +123,7 @@ export function revive(run) {
 /** How fast the run will be at a place ahead. */
 export const speedAt = (run, at) => Math.min(LEVELS[run.level].most, Math.sqrt(run.speed ** 2 + 2 * LEVELS[run.level].accel * Math.max(0, at - run.way)))
 /** Metres from one row to the next, for a speed: by time, so that it can be passed at every one. */
-export const gapAt = (level, speed) => LONGEST + LEVELS[level].calm * speed
+export const gapAt = (level, speed, byHand = false) => LONGEST + (LEVELS[level].calm + (byHand ? ROOM_BY_HAND : 0)) * speed
 /** So far ahead there are things. */
 export const sight = (run) => Math.max(95, run.speed * 3)
 
@@ -146,6 +156,7 @@ export function step(run, pace = 1) {
     }
   }
   if (run.slide > 0) run.slide = Math.max(0, run.slide - STEP)
+  if (run.hurt > 0) run.hurt = Math.max(0, run.hurt - STEP * pace)
   if (run.shield > 0) { run.shield -= STEP * pace; if (run.shield <= 0) { run.shield = 0; events.push({ type: 'spent' }) } }
 
   run.way += run.speed * STEP * pace
@@ -167,8 +178,11 @@ export function step(run, pace = 1) {
       if (side >= WIDE ? side < WIDE + CLOSE : o.kind === 'low' && run.y > LOW && run.y < LOW + 0.28) { run.close += 1; events.push({ type: 'close', by: o }) }
     }
     if (side >= WIDE || (o.kind === 'low' && run.y > LOW) || (o.kind === 'high' && run.slide > 0)) continue
+    if (run.hurt > 0) continue
     o.gone = true
     if (run.shield > 0) { events.push({ type: 'saved', from: o }); continue }
+    run.lives -= 1
+    if (run.lives > 0) { run.hurt = HURT_S; events.push({ type: 'hurt', by: o }); continue }
     run.alive = false
     events.push({ type: 'crash', into: o })
     return events
@@ -188,6 +202,7 @@ export function step(run, pace = 1) {
     events.push({ type: 'gift' })
   }
   run.score = Math.floor(metres(run)) + run.coins * COIN
+  if (!run.won && metres(run) >= goalOf(run.level)) { run.won = true; events.push({ type: 'won' }) }
   return events
 }
 
@@ -196,7 +211,7 @@ const kind = (r) => { for (const k in KINDS) { r -= KINDS[k].odds; if (r <= 0) r
 // One row: one lane is blocked, or two. A free lane is always left, and what is
 // worth taking lies in it, or in an arc over something low.
 function lay(run) {
-  const { rand } = run, at = run.next, gap = gapAt(run.level, speedAt(run, at))
+  const { rand } = run, at = run.next, gap = gapAt(run.level, speedAt(run, at), run.byHand)
   const order = [0, 1, 2]
   for (let i = 2; i > 0; i--) { const j = (rand() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]] }
   const blocked = rand() < 0.3 ? 2 : 1, row = order.slice(0, blocked).map((lane) => ({ id: ++run.id, at, lane, kind: kind(rand()), gone: false, met: false }))
