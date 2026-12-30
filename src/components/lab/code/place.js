@@ -15,7 +15,7 @@ export function placeOf(kit, demo, files) {
   const [{ name }] = files
   const base = name.replace(/\.\w+$/, '')
   const use = demo.use?.[kit]
-  if (kit === 'html') return { say: `Save it as ${name} and open it in a browser. For a page of your own, take what is inside style, body and script.`, lines: [] }
+  if (kit === 'html') return { say: `Save it as ${name} and open it in a browser. For a page of your own, take ${files[0].text.includes('importmap') ? 'the import map and ' : ''}what is inside style, body and script.`, lines: [] }
   if (kit in FOLDERS) {
     const Name = pascal(base)
     const what = files.length === 1 ? 'the file' : files.length === 2 ? 'both files' : `all ${files.length} files`
