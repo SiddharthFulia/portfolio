@@ -106,6 +106,9 @@ export function nextLevel(s) {
   fill(s)
 }
 
+// Whether the eater could go that way from the tile it is on.
+export const canGo = (s, way) => !shutFor(s, Math.round(s.pac.x) + DIRS[way][0], Math.round(s.pac.y) + DIRS[way][1])
+
 const turnBack = (g) => { g.dir = BACK[g.dir]; g.tile = null }
 const leaveHouse = (g) => { g.home = false; g.mode = 'normal'; g.x = DOOR.x; g.y = DOOR.y; g.dir = 'left'; g.tile = null }
 
