@@ -100,7 +100,7 @@ export default function TempleRunner() {
   const frame = useCallback((dt) => {
     const l = live.current, { run, show, cfg } = l
     if (!run || !show) return
-    if (l.status === 'playing' && run.alive) {
+    if (l.status === 'playing' && run.alive && show.cast.here) {
       l.due = Math.min(l.due + dt, STEP * 5)
       while (l.due >= STEP && run.alive) {
         l.due -= STEP
@@ -113,7 +113,7 @@ export default function TempleRunner() {
       if (!l.passed && l.goal > 300 && run.distance > l.goal) { l.passed = true; hud.current?.say('Farther than ever', `Your best was ${l.goal.toLocaleString()} m`); sounds.best(); show.petals() }
       sounds.pass(dt, { speed: run.pace * 1.1, ground: run.height <= 0 && run.slide <= 0, hour: show.look.hour, monkey: run.monkey })
       l.told += dt
-      if (l.told > 0.12) {
+      if (l.told > 0.2) {
         l.told = 0
         const monkey = howNear(run.monkey)
         setSeen((was) => (was.score === run.score && was.level === run.level && was.monkey === monkey ? was : { score: run.score, level: run.level, monkey }))
@@ -214,11 +214,14 @@ export default function TempleRunner() {
       if (live.current.run) live.current.run.sprint = false
     }
     const lost = () => { clearTimeout(rest); from = null; if (live.current.run) live.current.run.sprint = false }
+    // Without this Chrome drops the tap that follows a quick flick, on Pause for example.
+    const own = (e) => e.preventDefault()
+    c.addEventListener('touchmove', own, { passive: false })
     c.addEventListener('pointerdown', down)
     c.addEventListener('pointermove', move)
     c.addEventListener('pointerup', up)
     c.addEventListener('pointercancel', lost)
-    return () => { clearTimeout(rest); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', lost) }
+    return () => { clearTimeout(rest); c.removeEventListener('touchmove', own); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', lost) }
   }, [act])
 
   const pick = useCallback((id, dir) => { chooseFigure(id); live.current.show?.cast.choose(id, dir) }, [chooseFigure])
