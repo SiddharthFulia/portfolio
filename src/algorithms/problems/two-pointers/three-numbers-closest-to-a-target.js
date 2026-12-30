@@ -64,7 +64,7 @@ export default {
     { name: 'Goal above everything', in: { cards: [1, 2, 3, 4], goal: 50 } },
     { name: 'Goal below everything', in: { cards: [-1, -2, 5, 3], goal: -20 } },
     { name: 'Only minus points', in: { cards: [-9, -4, -6, -1], goal: -12 } },
-    { name: 'Equally close from both sides', in: { cards: [0, 2, 4, 10], goal: 9 } },
+    { name: 'The larger of two is met first', in: { cards: [10, 4, 2, 7, 5], goal: 15 } },
     { name: 'One card twice would be closer', in: { cards: [1, 10, 20, 40], goal: 41 } },
     { name: 'Best sum comes early', in: { cards: [-10, 1, 2, 30, 31], goal: -6 } },
     { name: 'Largest values', in: { cards: [100000, 100000, -100000, 100000], goal: 300000 } },
