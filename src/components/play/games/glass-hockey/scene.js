@@ -1,7 +1,7 @@
 // The picture of a match. It asks the live game for the moment in every frame and
 // shows it; nothing in here decides anything.
 //
-//   const scene = makeScene(canvas, { live, seat, onScore, onLost })     null without WebGL
+//   const scene = makeScene(canvas, { live, seat, onBegin, onScore, onLost })     null without WebGL
 //   scene.dispose()
 import { Color, Group, Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
@@ -19,7 +19,7 @@ const toward = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
 const mix = (a, b, k) => a + (b - a) * k
 const WHITE = new Color('#fff4e2')
 
-export default function makeScene(canvas, { live, seat, onScore, onLost }) {
+export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost }) {
   const stage = makeStage(canvas, { fov: 24, near: 0.5, far: 40, onFrame: frame, onSize: fit, onLost })
   if (!stage) return null
   const { scene, camera, renderer } = stage
@@ -124,7 +124,9 @@ export default function makeScene(canvas, { live, seat, onScore, onLost }) {
     camera.lookAt(aim)
   }
 
+  let begun = false
   function show(f, dt) {
+    if (!begun && f.step > 0) { begun = true; onBegin?.() }
     let own = null
     const others = []
     mallets.forEach((m, i) => {
