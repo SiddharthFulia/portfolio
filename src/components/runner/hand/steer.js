@@ -91,7 +91,7 @@ export function makeSteer(own) {
   let person = makePerson(r)
   let calmAt = null, restAt = null, restX = 0, fastest = 0      // since when the hand is calm; when and where it last rested, its speed since
   let heldAt = null            // when the hand went up or down and has not come back yet
-  let openAt = -9              // when the hand was last clearly open
+  let openAt = -9, closed = 0  // when the hand was last clearly open, and for how many readings it has been closed
   let fired = { jump: -9, slide: -9 }
   let events = []
   const others = new Set()     // hands that were seen beside this one
@@ -284,8 +284,11 @@ export function makeSteer(own) {
 
       judge(s.x, s.y)
 
+      // Closing the hand is a slide too. A hand that rushes past another one looks
+      // closed for a moment, and so does a single bad reading.
+      closed = hand.open < 0.2 && Math.hypot(v.x, v.y) < 3 ? closed + 1 : 0
       if (hand.open > 0.6) openAt = t
-      else if (hand.open < 0.3 && t - openAt < 0.45) { openAt = -9; act('slide') }
+      else if (closed === 2 && t - openAt < 0.5) { openAt = -9; act('slide') }
 
       drift(dt)
       return events
