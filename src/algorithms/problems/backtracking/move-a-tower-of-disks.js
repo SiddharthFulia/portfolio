@@ -332,6 +332,10 @@ vector<vector<int>> moveTower(int n) {
         python: `
 def move_tower(n):
     pegs = [list(range(n, 0, -1)), [], []]
+
+    def top(peg):
+        return pegs[peg][-1] if pegs[peg] else n + 1
+
     step = 2 if n % 2 == 1 else 1                    #@ way
     small = 0
     moves = []
@@ -341,7 +345,7 @@ def move_tower(n):
             small = goal                             #@ small
         else:
             start, goal = (small + 1) % 3, (small + 2) % 3
-            if not pegs[start] or (pegs[goal] and pegs[goal][-1] < pegs[start][-1]):   #@ other
+            if top(goal) < top(start):               #@ other
                 start, goal = goal, start
         pegs[goal].append(pegs[start].pop())         #@ small other
         moves.append([start, goal])
