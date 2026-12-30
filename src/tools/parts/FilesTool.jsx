@@ -14,8 +14,8 @@
 //     saving: false,                        // no "20% smaller" beside a result: that is not what this tool is for
 //     example: () => [file, …],            // offers "Try it with an example" while nothing is open
 //     Stage: ({ files, values, set, results, answer, busy, start }) => …,   // a view of the files beside the settings; set({ id: value }) changes them
-//     run: async (file | files, values, { progress, signal }) => ({ blob, name, note, node }) | [ … ] | Answer
-//                                           node: something to look at instead of the picture itself
+//     run: async (file | files, values, { progress, signal }) => ({ blob, name, note, node, view }) | [ … ] | Answer
+//                                           // node: to look at in place of the picture itself; view: under the result, before its pages
 //   }
 //
 // progress(0…1) moves the bar; signal is aborted when the visitor stops it or
@@ -66,6 +66,7 @@ function Result({ result, before, many, large }) {
         <SaveButton blob={result.blob} name={result.name} variant={many ? "secondary" : "primary"} />
       </div>
       {type.startsWith("audio/") && <audio src={url} controls className="w-full" />}
+      {!many && result.view}
       {!many && !result.locked && type === "application/pdf" && <PdfPages blob={result.blob} large={large} />}
     </li>
   );

@@ -147,7 +147,9 @@
 .tl-pdf-big .tl-pdf-page { width: min(100%, calc(74vh * var(--ratio))); margin-inline: auto; }
 .tl-pdf-big .tl-actions { margin-top: 0.4rem; color: var(--text-2); }
 .tl-pdf-big .ant-btn { width: 44px; padding: 0; }
-.tl-pdf-grid { display: grid; gap: 0.9rem 0.8rem; align-items: end; grid-template-columns: repeat(auto-fill, minmax(min(28%, 8.5rem), 1fr)); max-height: min(72vh, 46rem); overflow-y: auto; margin: -0.4rem; padding: 0.4rem; }
+.tl-pdf-grid:not(:has(> li:nth-child(10))) { --cell: min(44%, 12rem); }
+.tl-pdf-big ~ .tl-pdf-grid { --cell: min(28%, 7rem); }
+.tl-pdf-grid { display: grid; gap: 0.9rem 0.8rem; align-items: end; grid-template-columns: repeat(auto-fill, minmax(var(--cell, min(28%, 8.5rem)), 1fr)); max-height: min(72vh, 46rem); overflow-y: auto; margin: -0.4rem; padding: 0.4rem; }
 .tl-pdf-grid button { display: block; width: 100%; min-height: 44px; color: var(--text-2); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .tl-pdf-grid button > span:last-child { display: block; padding-top: 0.35rem; text-align: center; }
 .tl-pdf-grid .tl-pdf-page { transition: box-shadow 0.15s; }

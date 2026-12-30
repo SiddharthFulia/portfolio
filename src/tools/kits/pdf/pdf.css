@@ -3,8 +3,12 @@
 .pf-head .tl-hint { flex: 1 1 14rem; }
 .pf-head .ant-btn { min-height: 44px; min-width: 44px; padding-inline: 0.7rem; }
 
-.pf-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(28%, 8.5rem), 1fr)); max-height: min(76vh, 52rem); overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.5rem; padding: 0.35rem 0.5rem 0.6rem; }
+/* few pages are shown larger */
+.pf-grid:not(:has(> li:nth-child(10))) { --cell: min(44%, 12.5rem); }
+.pf-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(var(--cell, min(28%, 8.5rem)), 1fr)); max-height: min(76vh, 52rem); overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.5rem; padding: 0.35rem 0.5rem 0.6rem; }
 @media (max-width: 899px) { .pf-grid { max-height: 58vh; } }
+/* a stroke to the side over the pages must not take the browser back and lose the work */
+.pf-grid, .pf-view:not([data-zoom]) { touch-action: pan-y pinch-zoom; }
 .pf-grid li { position: relative; min-width: 0; }
 .pf-grid li > button { position: relative; display: block; width: 100%; border-radius: 14px; padding: 0.55rem 0.55rem 0.35rem; transition: background 0.16s; }
 .pf-grid li > button:hover { background: rgb(var(--ink-1-c) / 0.06); }
@@ -91,7 +95,7 @@
 /* The table with all pages */
 .pf-bar { display: flex; flex-wrap: wrap; gap: 0.15rem; margin-bottom: 0.75rem; padding: 0.3rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); }
 .pf-bar .ant-btn { min-width: 44px; height: 44px; padding-inline: 0.6rem; }
-@media (max-width: 767px) { .pf-bar { justify-content: space-between; gap: 0; padding: 0.15rem; } .pf-bar .ant-btn { min-width: 40px; padding-inline: 0; } .pf-long { display: none; } }
+@media (max-width: 767px) { .pf-bar { justify-content: space-between; gap: 0; padding: 0.15rem; } .pf-bar .ant-btn { min-width: 44px; padding-inline: 0; } .pf-long { display: none; } }
 .pf-sheet { cursor: grab; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pf-grid[data-drag] .pf-sheet { cursor: grabbing; }
 .pf-sheet[data-lifted] { opacity: 0.35; }
@@ -120,3 +124,70 @@ button.pf-field[data-kind="mark"] { padding: 0; text-align: center; }
 .pf-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--text-2); }
 .pf-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); margin-left: 0.5rem; }
 .pf-words-list { margin-top: 0.3rem; border-left: 3px solid var(--c); padding-left: 0.75rem; overflow-wrap: anywhere; }
+
+/* Words that were found: the page with them, and all places as a list */
+.pf-found { display: grid; gap: 1rem; min-width: 0; }
+.pf-found { container-type: inline-size; }
+.pf-found-in { display: grid; gap: 1rem; min-width: 0; }
+@container (min-width: 38rem) { .pf-found-in { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: start; } .pf-found-in > .pf-found-page { order: 2; } }
+.pf-found-page { display: grid; justify-items: center; gap: 0.6rem; scroll-margin-top: 6rem; }
+.pf-found-sheet { position: relative; display: block; width: min(100%, 30rem); }
+.pf-found-sheet > i { position: absolute; border-radius: 2px; background: #ffd60a; mix-blend-mode: multiply; box-shadow: 0 0 0 2px #ffd60a; }
+.pf-found-list { display: grid; align-content: start; gap: 0.9rem; max-height: min(60vh, 34rem); overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.4rem; padding: 0.2rem 0.4rem; }
+.pf-found-list .tl-label { flex-wrap: wrap; font-size: 0.875rem; }
+.pf-found-list .tl-label .min-w-0 { overflow-wrap: anywhere; }
+.pf-found-list .tl-label b { margin-left: auto; color: var(--text-2); }
+.pf-found-list section > button { display: block; width: 100%; min-height: 44px; margin-top: 0.3rem; border-radius: 12px; padding: 0.6rem 0.8rem; text-align: left; font-size: 0.9375rem; line-height: 1.5; color: var(--text-2); background: rgb(var(--ink-1-c) / 0.05); overflow-wrap: anywhere; transition: background 0.16s; }
+.pf-found-list section > button:hover { background: rgb(var(--ink-1-c) / 0.09); }
+.pf-found-list section > button[aria-pressed="true"] { color: var(--text-1); background: rgb(var(--accent-c) / 0.16); box-shadow: inset 0 0 0 1px rgb(var(--accent-c) / 0.5); }
+.pf-found-list mark { border-radius: 3px; padding: 0 0.1em; background: rgb(var(--accent-c) / 0.34); color: var(--text-1); font-weight: 600; }
+
+/* A Word document on its white paper */
+.pf-doc { max-height: min(68vh, 44rem); overflow: auto; overscroll-behavior: contain; border-radius: 6px; padding: clamp(1.1rem, 6cqw, 3rem); background: #fff; color: #1b1b1f; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 6px 18px -8px rgb(0 0 0 / 0.5); font: 400 0.9375rem/1.5 Calibri, Carlito, "Segoe UI", system-ui, sans-serif; }
+.pf-doc p { display: flex; gap: 0.7em; margin: 0 0 0.75em; overflow-wrap: anywhere; }
+.pf-doc p > span { min-width: 0; }
+.pf-doc p > i { flex: none; min-width: 1.1em; font-style: normal; text-align: right; }
+.pf-doc p:is([data-kind="li"], [data-kind="ol"]) { margin: 0 0 0.3em 0.6em; }
+.pf-doc p[data-kind="h"] { margin: 1.1em 0 0.35em; font-weight: 700; line-height: 1.25; }
+.pf-doc p[data-level="1"] { font-size: 1.6em; } .pf-doc p[data-level="2"] { font-size: 1.27em; } .pf-doc p[data-level="3"] { font-size: 1.1em; }
+.pf-doc > p:first-child:first-child { margin-top: 0; }
+.pf-doc table { width: 100%; margin: 0.4em 0 1.1em; border-collapse: collapse; font-size: 0.9375em; }
+.pf-doc td { border: 1px solid #bfbfbf; padding: 0.3em 0.55em; vertical-align: top; }
+.pf-doc td[data-right] { text-align: right; font-variant-numeric: tabular-nums; }
+.pf-doc .ant-btn { min-height: 44px; color: #1b1b1f !important; border-color: #8a8a93 !important; background: #fff !important; }
+
+/* A locked file */
+.pf-locked { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); align-items: center; gap: 1.25rem; }
+.pf-locked-page { position: relative; display: block; overflow: hidden; border-radius: 6px; }
+.pf-locked-page canvas { filter: blur(7px); scale: 1.08; }
+.pf-locked-page b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+.pf-locked-page b svg { box-sizing: content-box; padding: 0.95rem; border-radius: 50%; background: #17171c; }
+.pf-locked ul { display: grid; gap: 0.7rem; }
+.pf-locked li { display: flex; gap: 0.6rem; line-height: 1.45; color: var(--text-1); }
+.pf-locked li svg { flex: none; margin-top: 0.15em; color: var(--accent); }
+.pf-locked li[data-no] { color: var(--text-2); }
+.pf-locked li[data-no] svg { color: var(--text-2); }
+@container (max-width: 26rem) { .pf-locked { grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.9rem; } }
+
+/* What was taken out of a file */
+.pf-gone { display: grid; }
+.pf-gone > div { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 0.25rem 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--line); }
+.pf-gone > div:last-child { border: 0; }
+.pf-gone dt { color: var(--text-2); }
+.pf-gone dd { min-width: 0; }
+.pf-gone del { min-width: 0; max-width: 100%; overflow-wrap: anywhere; color: var(--text-2); text-decoration-color: var(--rose); }
+.pf-gone dd span { color: var(--text-1); }
+
+/* A poster with its sheets */
+.pf-poster { display: grid; justify-items: center; gap: 0.7rem; }
+.pf-poster > div { position: relative; width: min(100%, 34rem, calc(64vh * var(--ratio))); background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 14px 34px -14px rgb(0 0 0 / 0.6); }
+.pf-poster > div > span { position: absolute; left: 0; top: 0; }
+.pf-poster .tl-pdf-page { height: 100%; border-radius: 0; box-shadow: none; }
+.pf-poster i { position: absolute; border: 1.5px solid rgb(180 83 9 / 0.75); }
+.pf-poster i b { position: absolute; left: 0.45rem; top: 0.45rem; min-width: 1.5rem; padding: 0 0.35rem; border-radius: 0.75rem; background: #b45309; color: #fff; font-size: 0.8125rem; font-style: normal; font-weight: 600; line-height: 1.5rem; text-align: center; }
+
+/* The tab of a browser */
+.pf-tab { max-width: 100%; border-radius: 14px; padding: 0.5rem 0.6rem 0; background: rgb(var(--ink-1-c) / 0.08); }
+.pf-tab > span { display: flex; align-items: center; gap: 0.55rem; width: min(100%, 17rem); border-radius: 10px 10px 0 0; padding: 0.6rem 0.8rem; background: var(--surface-1); font-size: 0.875rem; color: var(--text-1); }
+.pf-tab > span svg { flex: none; }
+.pf-tab > span b { overflow: hidden; white-space: nowrap; font-weight: 500; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
