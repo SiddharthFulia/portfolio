@@ -2,7 +2,7 @@
 // called. Run with: node src/pages/__tests__/codex.subwayPowers.mjs
 
 import assert from 'node:assert/strict'
-import { changeLane, hitOf, jump, LAYERS, MOST_S, newRun, pace, POWERS, POWER_S, slide, step } from '../arcade/subway-runner/engine.js'
+import { changeLane, comes, hitOf, jump, LAYERS, MOST_S, newRun, pace, POWERS, POWER_S, slide, step } from '../arcade/subway-runner/engine.js'
 import { DIFFICULTIES } from '../arcade/subway-runner/rules.js'
 
 const cfg = DIFFICULTIES.Medium, STEP = 1 / 60
@@ -129,3 +129,31 @@ for (const by of [-1, 1]) for (const type of ['low', 'high']) {
   assert.deepEqual(hitOf(s, { lane: 2, z: 0.6, type: 'low' }), { hit: 'trip', side: 1 }, 'the change is over')
 }
 console.log('PASS each way to crash has its own name, and knows the side')
+
+// ── the look ahead: what it says a moment before is what happens ──
+{
+  let right = 0, wrong = 0
+  for (let seed = 1; seed <= 300; seed++) {
+    const s = newRun(seed), will = []
+    let r = seed
+    const chance = () => { r = (r * 16807) % 2147483647; return r / 2147483647 }
+    for (let i = 0; i < 3600 && s.alive; i++) {
+      const pressed = chance() < 0.04 && [() => jump(s), () => slide(s), () => changeLane(s, -1), () => changeLane(s, 1)][Math.floor(chance() * 4)]()
+      if (pressed) will.length = 0
+      const next = comes(s, 0.25)
+      if (next) will.push(next)
+      step(s, STEP, DIFFICULTIES.Hard)
+    }
+    if (s.alive) continue
+    const { into } = s.events.find((e) => e.type === 'crash')
+    if (will.length && will[will.length - 1].o === into && will[will.length - 1].left < 0.05) right += 1; else wrong += 1
+  }
+  assert.ok(right > 250 && wrong < right * 0.02, `${right} seen, ${wrong} not`)
+  const s = bare()
+  s.obstacles.push({ lane: 1, z: 2, type: 'low' }, { lane: 0, z: 1, type: 'low' })
+  assert.equal(comes(s, 0.4)?.o.lane, 1)
+  assert.equal(comes(s, 0.1), null)
+  s.powers.shield = 3; s.layers = 1
+  assert.equal(comes(s, 0.4), null, 'nothing to fear behind a shield')
+  console.log(`PASS the runner sees it coming: ${right} of ${right + wrong} crashes`)
+}

@@ -17,6 +17,8 @@ export const GRAVITY = 17.5
 const TOP_SPEED = 520
 const TIGHT = 5                     // two patterns nearer than this can be a trap
 const FAR = 40                      // so far ahead things appear
+const REACH = 0.6                   // so far before and behind its middle an obstacle can be hit
+const OVER = 0.7                    // so high one is over a low one
 const AIR = 0.25                    // lower than this somebody has only just left the ground
 const CHANGING_S = 0.1              // so long after a press they are still between two lanes
 export const POWERS = ['magnet', 'shield', 'boost']
@@ -86,6 +88,20 @@ export function hitOf(s, o) {
   return { hit: o.type === 'high' && !high ? 'flip' : 'splat', side }
 }
 
+/** What the runner will hit within so many seconds if nobody does anything more: { o, left } or null. */
+export function comes(s, within) {
+  const v = pace(s) * AHEAD
+  let o = null
+  for (const it of s.obstacles) if (it.lane === s.lane && it.z >= -REACH && (!o || it.z < o.z)) o = it
+  const from = o ? Math.max(0, (o.z - REACH) / v) : Infinity
+  if (from > within || s.powers.shield > from) return null
+  for (let t = from; t <= (o.z + REACH) / v; t += 1 / 60) {
+    const high = s.jumpH > 0 ? s.jumpH - s.jumpVy * t - (GRAVITY * t * t) / 2 : 0
+    if (!(o.type === 'low' ? high > OVER : o.type === 'high' && s.slide > t)) return { o, left: t }
+  }
+  return null
+}
+
 // One of three, rather one that will not be on when the runner gets there.
 function offer(s, r) {
   const there = (FAR / AHEAD) / pace(s)
@@ -122,9 +138,9 @@ export function step(s, dt, cfg) {
   s.pickups = s.pickups.filter((p) => p.z > -3 && !p.taken)
 
   for (const o of s.obstacles) {
-    if (o.z > 0.6 || o.z < -0.6) continue
+    if (o.z > REACH || o.z < -REACH) continue
     if (o.lane !== s.lane) { o.beside = true; continue }
-    if (o.type === 'low' && s.jumpH > 0.7) continue
+    if (o.type === 'low' && s.jumpH > OVER) continue
     if (o.type === 'high' && s.slide > 0) continue
     if (s.powers.shield > 0) {
       s.layers -= 1
