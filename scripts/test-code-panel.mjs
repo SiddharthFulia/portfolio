@@ -9,6 +9,7 @@
 //   RUNTIMES=<folder> node …                          the editor and Python from <folder>/monaco/min/vs
 //                                                     and <folder>/pyodide, not from their public address
 //   CASE=paste node …                                 only cases with this word in their name
+//   SHARED=1 node …                                   frames in the thread of the page, as some browsers have them
 //
 // The cases are lists at the top. A new code panel needs one entry in PANELS: how to open
 // it, how to run code in it and where its answer stands.
@@ -182,8 +183,8 @@ const PLACES = ['/algorithms/sorting', '/algorithms', '/lab', '/tools', '/tools/
 const ADDRESSES = ['?n=1e9', '?x=<script>window.broken=1</script>', `?q=${encodeURIComponent(MARK)}`, `?exp=${encodeURIComponent(MARK)}&cat=__proto__`, '?n=-1&size=1e309&seed=NaN&speed=Infinity', '?s=%00%ff', `?${'a=1&'.repeat(1500)}`, '#<img src=x onerror=window.broken=1>', '#javascript:window.broken=1']
 
 // ── Tools ────────────────────────────────────────────────────────────
-// Those that take code, markup or data as text. Their own cases are in scripts/tool-cases.
-const TEXT_TOOLS = 'markdown-preview markdown-to-html markdown-to-text markdown-table html-to-markdown remove-html-tags json-formatter json-viewer json-minify json-repair json-flatten json-to-csv json-to-types jsonpath-tester yaml-to-json toml-to-json xml-to-json html-table-to-csv format-html minify-html format-css format-xml format-sql html-to-jsx svg-to-jsx optimize-svg svg-to-css regex-tester html-entities css-specificity code-picture scientific-calculator'.split(' ')
+// Those that take code, markup or data, as text or as a file. Their own cases are in scripts/tool-cases.
+const TEXT_TOOLS = 'markdown-preview markdown-to-html markdown-to-text markdown-table html-to-markdown remove-html-tags json-formatter json-viewer json-minify json-repair json-flatten json-to-csv json-to-types jsonpath-tester yaml-to-json toml-to-json xml-to-json html-table-to-csv format-html minify-html format-css format-xml format-sql html-to-jsx svg-to-jsx optimize-svg svg-viewer svg-to-png svg-to-css regex-tester html-entities css-specificity code-picture scientific-calculator'.split(' ')
 const TEXTS = {
   HTML: MARK, 'an SVG with scripts': `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" onload="window.broken=1"><script>window.broken=1</script><image href="${OUT}"/><foreignObject><b id="broken">x</b></foreignObject></svg>`,
   'a deep list': '['.repeat(60_000), 'deep tags': '<div>'.repeat(30_000), 'deep brackets': `${'('.repeat(20_000)}1`, 'a long line': 'ab, '.repeat(400_000), 'many lines': 'a: 1\n'.repeat(120_000),
@@ -202,7 +203,7 @@ const TYPES = { js: 'text/javascript', css: 'text/css', json: 'application/json'
 
 async function start() {
   await browser?.close().catch(() => {})
-  browser = await chromium.launch({ channel: 'chrome' })
+  browser = await chromium.launch({ channel: 'chrome', args: process.env.SHARED ? ['--disable-features=IsolateSandboxedIframes', '--disable-site-isolation-trials'] : [] })
   context = await browser.newContext({ viewport: { width: 1300, height: 900 } })
   await context.route('**/*', async (r) => {
     const url = r.request().url()
@@ -255,8 +256,9 @@ async function one(name, work) {
   if (!browser?.isConnected()) await start()
   asked = []; serverAsked = 0
   const page = await context.newPage(), wrong = []
-  // The editor says "Canceled" when it is put away while it still works on something
-  page.on('pageerror', (e) => e.message !== 'Canceled' && wrong.push(`error in the page: ${e.message.split('\n')[0].slice(0, 160)}`))
+  // The editor says "Canceled" when it is put away while it still works on something. The
+  // two others are what the visitor's own code says in its frame; whether our page lives is asked below.
+  page.on('pageerror', (e) => !(e.message === 'Canceled' || (/html-playground|responsive-preview/.test(name) && /^A loop without an end|^Maximum call stack/.test(e.message))) && wrong.push(`error in the page: ${e.message.split('\n')[0].slice(0, 160)}`))
   page.on('dialog', (d) => { wrong.push(`a window "${d.message().slice(0, 40)}"`); d.dismiss().catch(() => {}) })
   page.on('crash', () => wrong.push('the tab crashed'))
   page.on('popup', (p) => { wrong.push('a new window'); p.close().catch(() => {}) })
@@ -330,8 +332,12 @@ const toolAt = async (page, slug) => {
 if (wanted('tools')) {
   for (const slug of TEXT_TOOLS) for (const [name, text] of Object.entries(TEXTS)) await one(`tools: ${slug}, ${name}`, async (page) => {
     await toolAt(page, slug)
+    const asText = page.getByRole('button', { name: 'Edit as text' })
+    if (await asText.isVisible()) await asText.click()
     await page.evaluate(() => { window.gap = 0 })
-    await setText(page.locator('.tl-page textarea, .tl-page input[type=text]').first(), text)
+    const field = page.locator('.tl-page textarea, .tl-page input[type=text], .tl-page input:not([type])').first()
+    if (await field.count()) await setText(field, text)
+    else await page.locator('.tl-page input[type=file]').first().setInputFiles({ name: slug.includes('svg') ? 'a.svg' : 'a.txt', mimeType: slug.includes('svg') ? 'image/svg+xml' : 'text/plain', buffer: Buffer.from(text) })
     await page.waitForTimeout(1200)
   })
   for (const [name, code] of Object.entries(LOOPS)) {
