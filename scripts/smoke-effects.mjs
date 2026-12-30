@@ -244,12 +244,21 @@ const EFFECTS = [
         const slab = document.querySelector('header .slab-body'), bar = document.querySelector('.rail[aria-label="Language"] .rail-glass')
         return slab && bar && getComputedStyle(slab, '::after').boxShadow === getComputedStyle(bar).boxShadow
       }))
-      // Every place the marker has been at since the press.
-      await page.evaluate(() => { const m = document.querySelector('.rail[aria-label="Language"]'), seen = window.__way = new Set(); const look = () => { seen.add(Math.round(window.pillOf(m).left)); requestAnimationFrame(look) }; look() })
       const from = await at()
-      await row.getByRole('tab').last().click()
-      const there = await rests(), way = await page.evaluate(() => window.__way.size), to = await at()
-      ok('the marker travels to the chosen word', there && to.left > from.left + 100 && way >= 5, `${way} places on its way to ${to.word}`)
+      // The browser plays the glide, so it is wound through by hand: counting the
+      // frames of a busy PC says little about it.
+      const way = await row.evaluate(async (r) => {
+        const frame = () => new Promise(requestAnimationFrame), films = () => r.querySelector('.rail-marker').getAnimations({ subtree: true })
+        ;[...r.querySelectorAll('[role="tab"]')].at(-1).click()
+        for (let i = 0; i < 20 && !films().length; i++) await frame()
+        const reels = films(), end = reels[0]?.effect.getTiming().duration ?? 0
+        reels.forEach((f) => f.pause())
+        const lefts = [...Array(11).keys()].map((i) => { reels.forEach((f) => { f.currentTime = end * i / 10 }); return Math.round(window.pillOf(r).left) })
+        reels.forEach((f) => f.play())
+        return end ? [...new Set(lefts)] : []
+      })
+      const there = await rests(), to = await at()
+      ok('the marker travels to the chosen word', there && to.left > from.left + 100 && way.length >= 5, `places on its way to ${to.word}: ${way.join(' ')}`)
       await row.getByRole('tab').nth(1).hover()
       ok('the lens comes up under the pointer', await until(page, () => document.querySelector('.rail[aria-label="Language"] .rail-hover').hasAttribute('data-on')))
       await row.locator('[data-chosen]').focus()
