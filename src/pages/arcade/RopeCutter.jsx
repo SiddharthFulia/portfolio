@@ -12,12 +12,14 @@
 //   - Bubbles rise, capturing the candy and floating it up until popped.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Star } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
 import { drawBubble, drawCandy, drawCut, drawMonster, drawPeg, drawRopes, drawStar, paintCave } from './rope-cutter/art'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Get the candy into the monster\'s mouth by cutting ropes at the right moment. Collect stars on the way for bonus points.' },
@@ -135,7 +137,7 @@ export default function RopeCutter() {
   const [best, setBest] = useState(0)
   const [status, setStatus] = useState('playing')
   const [paused, setPaused] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [stars, setStars] = useState(0)
 
   const audioRef = useRef(null)
@@ -470,21 +472,17 @@ export default function RopeCutter() {
   return (
     <GameShell
       title="Rope Cutter"
+      goal="Cut the ropes so that the sweet falls into the monster's mouth."
       category="Physics"
       score={score}
       best={best}
-      level={`${level + 1}/${LEVELS.length}`}
+      level={`${level + 1} of ${LEVELS.length}`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onPause={() => setPaused(p => !p)}
       onRestart={reset}
-      extraStats={
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Stars</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{stars}/3</span>
-        </div>
-      }
+      numbers={[{ label: 'Stars', value: stars, of: 3, Icon: Star }]}
       controls={[
         { key: 'Swipe', label: 'Cut a rope' },
         { key: 'Swipe bubble', label: 'Pop it' },

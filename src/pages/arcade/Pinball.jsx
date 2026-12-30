@@ -31,6 +31,7 @@ import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { drawGlow, pick } from '../../components/arcade/scenery'
 import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The score is shown in classic seven-segment digits: the table tells you when you beat your best.' },
@@ -267,7 +268,7 @@ export default function Pinball() {
   const [balls, setBalls] = useState(cfg.ballCount || 3)
   const [status, setStatus] = useState('ready')
   const [paused, setPaused] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
 
   useEffect(() => {
     try { const b = +(localStorage.getItem('pinball-best') || 0); if (b > 0) { setBest(b); stateRef.current.oldBest = b } } catch {}
@@ -684,23 +685,19 @@ export default function Pinball() {
   return (
     <GameShell
       title="Pinball"
+      goal="Keep the ball in play and light up the table."
       category="Physics"
       score={score}
       best={best}
       levelLabel="Multiball"
-      level={`${stateRef.current.multiballLevel}/3`}
+      level={`${stateRef.current.multiballLevel} of 3`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setPaused(p => !p)}
       onRestart={reset}
-      extraStats={
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Balls</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{balls}</span>
-        </div>
-      }
+      numbers={[{ label: 'Balls', value: balls }]}
       controls={[
         { key: '← / A', label: 'Left flipper' },
         { key: '→ / D', label: 'Right flipper' },

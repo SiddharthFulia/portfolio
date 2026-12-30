@@ -22,6 +22,7 @@ import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { drawGlow, pick } from '../../components/arcade/scenery'
 import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Sink your ball in each of the 9 holes using as few strokes as possible. Your score is the stroke total over the round, and the lowest round is kept as your best.' },
@@ -262,7 +263,7 @@ export default function Golf() {
   const [totalStrokes, setTotalStrokes] = useState(0)
   const [status, setStatus] = useState('playing')
   const [paused, setPaused] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [best, setBest] = useState(999)
   const [record, setRecord] = useState(null)
 
@@ -612,6 +613,7 @@ export default function Golf() {
   return (
     <GameShell
       title="Mini Golf"
+      goal="Nine holes in as few strokes as you can."
       category="Physics"
       score={totalStrokes + (stateRef.current.holed ? 0 : strokes)}
       best={best === 999 ? '—' : best}
@@ -620,24 +622,13 @@ export default function Golf() {
       trackBest={false}
       newBest={record}
       levelLabel="Hole"
-      level={`${holeIdx + 1}/${HOLES.length}`}
+      level={`${holeIdx + 1} of ${HOLES.length}`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onPause={() => setPaused(p => !p)}
       onRestart={reset}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Par</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{HOLES[holeIdx].par}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">This hole</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{strokes}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Par', value: HOLES[holeIdx].par }, { label: 'This hole', value: strokes }]}
       controls={[
         { key: 'Drag', label: 'Pull back to aim + power' },
         { key: 'Release', label: 'Strike ball' },

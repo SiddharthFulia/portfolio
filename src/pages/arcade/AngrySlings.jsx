@@ -22,6 +22,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 import { drawBird, drawBlock, drawPig, drawSling, paintLand } from './angry-slings/art'
 
 const RULES = [
@@ -246,7 +247,7 @@ export default function AngrySlings() {
   const [best, setBest] = useState(0)
   const [status, setStatus] = useState('playing')
   const [paused, setPaused] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [birdsLeft, setBirdsLeft] = useState(0)
   const [pigsLeft, setPigsLeft] = useState(0)
 
@@ -666,27 +667,17 @@ export default function AngrySlings() {
   return (
     <GameShell
       title="Angry Slings"
+      goal="Fling the birds and knock out every pig."
       category="Physics"
       score={score}
       best={best}
-      level={`${level + 1}/${LEVELS.length}`}
+      level={`${level + 1} of ${LEVELS.length}`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onPause={() => setPaused(p => !p)}
       onRestart={reset}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Pigs</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{pigsLeft}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Birds</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{birdsLeft}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Pigs left', value: pigsLeft }, { label: 'Birds left', value: birdsLeft }]}
       controls={[
         { key: 'Drag from sling', touch: 'Drag', label: 'Aim + set power' },
         { key: 'Release', label: 'Launch bird' },
