@@ -28,12 +28,14 @@ function Stage({ label, height, draw, className = "", max }) {
 }
 export const picture = (label, height, draw, more) => h(Stage, { label, height, draw, ...more });
 
+// The classes set the width and the dashes of a line; what a drawing asks for goes before them.
+const own = ({ strokeWidth, strokeDasharray, style, ...more } = {}) => ({ ...more, style: { ...(strokeWidth != null && { strokeWidth }), ...(strokeDasharray != null && { strokeDasharray }), ...style } });
 // ── Marks. `cls` is a word of look.css: ink, thin, soft, dash, fill, grid
-export const line = (x1, y1, x2, y2, cls = "ink", more) => h("line", { x1: r1(x1), y1: r1(y1), x2: r1(x2), y2: r1(y2), className: `ma-${cls}`, ...more });
+export const line = (x1, y1, x2, y2, cls = "ink", more) => h("line", { x1: r1(x1), y1: r1(y1), x2: r1(x2), y2: r1(y2), className: `ma-${cls}`, ...own(more) });
 export const text = (x, y, words, { anchor = "middle", cls = "t", ...more } = {}) => h("text", { x: r1(x), y: r1(y), textAnchor: anchor, dominantBaseline: "central", className: `ma-${cls}`, ...more }, words);
-export const circle = (cx, cy, r, cls = "ink", more) => h("circle", { cx: r1(cx), cy: r1(cy), r: r1(Math.max(0, r)), className: `ma-${cls}`, ...more });
-export const rect = (x, y, w, tall, cls = "fill", more) => h("rect", { x: r1(x), y: r1(y), width: r1(Math.max(0, w)), height: r1(Math.max(0, tall)), className: `ma-${cls}`, ...more });
-export const path = (d, cls = "ink", more) => h("path", { d, className: `ma-${cls}`, ...more });
+export const circle = (cx, cy, r, cls = "ink", more) => h("circle", { cx: r1(cx), cy: r1(cy), r: r1(Math.max(0, r)), className: `ma-${cls}`, ...own(more) });
+export const rect = (x, y, w, tall, cls = "fill", more) => h("rect", { x: r1(x), y: r1(y), width: r1(Math.max(0, w)), height: r1(Math.max(0, tall)), className: `ma-${cls}`, ...own(more) });
+export const path = (d, cls = "ink", more) => h("path", { d, className: `ma-${cls}`, ...own(more) });
 export const poly = (points, cls = "shape", more) => h("polygon", { points: points.map((p) => p.map(r1).join(",")).join(" "), className: `ma-${cls}`, ...more });
 export const group = (key, ...rest) => h("g", { key }, ...rest);
 export const arc = (cx, cy, r, from, to) => { const p = (a) => `${r1(cx + r * Math.cos(a))} ${r1(cy - r * Math.sin(a))}`; return `M${p(from)}A${r1(r)} ${r1(r)} 0 ${Math.abs(to - from) > Math.PI ? 1 : 0} ${to > from ? 0 : 1} ${p(to)}`; };
@@ -101,7 +103,7 @@ function Graph({ label, x, y, height = 280, series, marks = [], shades = [], lin
         shades.map((s, i) => { const f = series[s.of ?? 0].f, a = Math.max(x0, s.from), b = Math.min(x1, s.to); if (!(b > a)) return null; const p = Array.from({ length: 101 }, (_, k) => { const v = a + ((b - a) * k) / 100; return `L${r1(X(v))} ${r1(Y(f(v)))}`; }).join(""); return h("path", { key: `h${i}`, d: `M${r1(X(a))} ${r1(Y(0))}${p}L${r1(X(b))} ${r1(Y(0))}Z`, fill: s.hue ?? HUES[0], opacity: 0.3 }); }),
         lines.map((l, i) => (l.x != null ? line(X(l.x), T, X(l.x), tall - B, "dash", { key: `l${i}`, style: { stroke: l.hue } }) : line(L, Y(l.y), w - R, Y(l.y), "dash", { key: `l${i}`, style: { stroke: l.hue } }))),
         series.map((s, i) => { const d = s.f ? trace(s.f, x, X, Y, [y0, y1], Math.min(900, Math.max(300, w))) : s.data.map((p, k) => `${k ? (s.step ? `H${r1(X(p[0]))}V${r1(Y(p[1]))}` : `L${r1(X(p[0]))} ${r1(Y(p[1]))}`) : `M${r1(X(p[0]))} ${r1(Y(p[1]))}`}`).join(""); return h("g", { key: `s${i}` }, s.area && s.data && h("path", { d: `${d}L${r1(X(s.data.at(-1)[0]))} ${r1(Y(base))}L${r1(X(s.data[0][0]))} ${r1(Y(base))}Z`, fill: `url(#${id}g${i})` }), h("path", { d, className: s.dash ? "ma-curve ma-dashed" : "ma-curve", style: { stroke: s.hue ?? HUES[i] } })); })),
-      lines.map((l, i) => l.label && (l.x != null ? text(Math.max(L + 4, Math.min(w - R - 4, X(l.x))), T + 8 + (l.row ?? 0) * 18, l.label, { key: `t${i}`, anchor: X(l.x) > w * 0.6 ? "end" : "start", dx: X(l.x) > w * 0.6 ? -6 : 6 }) : text(w - R - 4, Y(l.y) - 11, l.label, { key: `t${i}`, anchor: "end" }))),
+      lines.map((l, i) => l.label && (l.left ? text(L + 4, Y(l.y) - 11, l.label, { key: `t${i}`, anchor: "start" }) : l.x != null ? text(Math.max(L + 4, Math.min(w - R - 4, X(l.x))), T + 8 + (l.row ?? 0) * 18, l.label, { key: `t${i}`, anchor: X(l.x) > w * 0.6 ? "end" : "start", dx: X(l.x) > w * 0.6 ? -6 : 6 }) : text(w - R - 4, Y(l.y) - 11, l.label, { key: `t${i}`, anchor: "end" }))),
       marks.map((m, i) => { const mx = X(m.x), my = Y(m.y); if (mx < L - 1 || mx > w - R + 1 || my < T - 4 || my > tall - B + 4) return null; const right = m.side ? m.side === "left" : mx > w * 0.72, low = m.below ?? my < T + 26; return h("g", { key: `m${i}` }, circle(mx, my, 5, "dot", { style: { fill: m.hue ?? HUES[0] } }), m.label && text(mx + (right ? -10 : 10), my + (low ? 16 : -14), m.label, { anchor: right ? "end" : "start" })); }),
       read && at != null && h("g", { key: "at", pointerEvents: "none" }, line(X(at), T, X(at), tall - B, "thin"), series.map((s, i) => { const v = value(s, at), py = Y(v); return Number.isFinite(v) && py >= T - 2 && py <= tall - B + 2 ? circle(X(at), py, 5, "dot", { key: i, style: { fill: s.hue ?? HUES[i] } }) : null; })),
       read && h("rect", { key: "hit", x: 0, y: 0, width: w, height: tall, fill: "transparent", onPointerMove: move, onPointerDown: move, onPointerLeave: () => setAt(null) }),

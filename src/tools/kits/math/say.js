@@ -4,9 +4,26 @@ import { problem } from "../../problem.js";
 
 export { num, problem };
 
-/** A field as a number, or the sentence that says what to write there. */
+/** The digits of other scripts as 0 to 9, a real minus sign as "-". A copy until parts/numbers.js gives it. */
+export const latin = (v) => String(v ?? "").replace(/[\u0660-\u0669\u06f0-\u06f9\uff10-\uff19]/g, (c) => c.charCodeAt(0) & 15)
+  .replace(/[\u0966-\u096f\u09e6-\u09ef\u0a66-\u0a6f\u0ae6-\u0aef\u0be6-\u0bef\u0c66-\u0c6f\u0ce6-\u0cef\u0d66-\u0d6f]/g, (c) => (c.charCodeAt(0) & 127) - 102).replace(/[\u2212\u2013]/g, "-");
+
+export const FRACTIONS = { "½": 1 / 2, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 1 / 4, "¾": 3 / 4, "⅕": 1 / 5, "⅖": 2 / 5, "⅗": 3 / 5, "⅘": 4 / 5, "⅙": 1 / 6, "⅚": 5 / 6, "⅛": 1 / 8, "⅜": 3 / 8, "⅝": 5 / 8, "⅞": 7 / 8 };
+/** "1 1/2", "3/4", "5½" as a number, NaN for everything else. */
+export function mixed(v) {
+  const m = latin(v).trim().match(/^(-?)(?:(\d+)(?:\s+|(?=[^\d\s/])))?(?:(\d+)\s*\/\s*(\d+)|([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]))$/);
+  if (!m || m[4] === "0") return NaN;
+  return (m[1] ? -1 : 1) * (Number(m[2] ?? 0) + (m[5] ? FRACTIONS[m[5]] : Number(m[3]) / Number(m[4])));
+}
+/** A height as inches, from a field for feet and one for inches. Who writes 5'9 or 5 ft 9 1/2 in into the first one has said it all. */
+export function inches(ft, inch, limits) {
+  const m = latin(ft).trim().match(/^(\d+)\s*(?:['’′]|ft\.?|feet|foot)\s*(?:([\d.,\s/½¼¾⅛⅜⅝⅞]+?)\s*(?:["”″]|''|in\.?|inch(?:es)?)?)?$/i), one = (v, words) => need(String(v ?? "").trim() || "0", words, { min: 0, ...limits });
+  return m ? Number(m[1]) * 12 + one(m[2], "Write the height as 5'9 or 5 ft 9 in.") : one(ft, "Write the feet, for example 5.") * 12 + one(inch, "Write the inches, for example 9.");
+}
+
+/** A field as a number, or the sentence that says what to write there. 1 1/2 is a number too. */
 export function need(v, sentence, { min = -Infinity, max = Infinity, above, below } = {}) {
-  const n = num(v);
+  let n = num(v); if (Number.isNaN(n)) n = num(latin(v)); if (Number.isNaN(n)) n = mixed(v);
   if (Number.isNaN(n) || n < min || n > max || (above != null && !(n > above)) || (below != null && !(n < below))) problem(sentence);
   return n;
 }

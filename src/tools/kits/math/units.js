@@ -4,7 +4,8 @@
 //   UNITS[kind] = { label, units: { id: [name, sign, factor to the base] } }
 //   convert(kind, value, from, to)
 import { circle, line, path, picture, rect, text, ticks } from "./draw.js";
-import { fixed, maybe, need, show } from "./say.js";
+import { fixed, inches, need, show } from "./say.js";
+import { balance, bottles, closeRuler, floor, fuelCurve, machines, road, speedometer, thermometers } from "./unitpics.js";
 
 const IN = 0.0254, FT = 0.3048, MI = 1609.344, LB = 0.45359237, G = 9.80665, GAL = 3.785411784, UKGAL = 4.54609, PSI = (LB * G) / (IN * IN);
 export const UNITS = {
@@ -45,13 +46,13 @@ export function rulers(kind, v, from, to, spots = []) {
   const size = Math.abs(v) || 10, wide = temp ? [v - 34 * (go(1) - go(0) > 1 ? 1 : 1.8), v + 34 * (go(1) - go(0) > 1 ? 1 : 1.8)] : v < 0 ? [v * 1.35, 0] : [0, size * 1.35];
   const near = spots.filter(([x]) => x > wide[0] && x < wide[1]);
   return picture(`${show(v, 6)} ${sa} on one scale, ${show(go(v), 6)} ${sb} on the other`, near.length ? 168 : 138, (w) => {
-    const L = 14, R = w - 14, X = (x) => L + ((x - wide[0]) / (wide[1] - wide[0])) * (R - L), at = X(v), n = Math.max(3, Math.round(w / 95)), few = (list) => list.filter((x) => X(x) > L + 14 && X(x) < R - 14), top = 52, low = 76;
+    const L = 14, R = w - 14, X = (x) => L + ((x - wide[0]) / (wide[1] - wide[0])) * (R - L), at = X(v), n = Math.max(4, Math.round(w / 85)), few = (list) => list.filter((x) => X(x) > L + 14 && X(x) < R - 14), top = 52, low = 76;
     const big = few(ticks(...wide, n)), other = ticks(go(wide[0]), go(wide[1]), n).map((y) => [y, back(y)]).filter(([, x]) => X(x) > L + 14 && X(x) < R - 14), step = (l) => (l.length > 1 ? (l[1] - l[0]) / 5 : 0), f1 = step(big), f2 = other.length > 1 ? (other[1][1] - other[0][1]) / 5 : 0;
     const fine = (s, from0) => (s > 0 ? Array.from({ length: 60 }, (_, i) => from0 + (i - 20) * s).filter((x) => x >= wide[0] && x <= wide[1]) : []);
     return [
       rect(L, top, R - L, 24, "soft", { rx: 5 }), line(L, 64, R, 64, "grid"),
-      fine(f1, big[0]).map((x) => line(X(x), top, X(x), top + 5, "thin")), big.map((x) => [line(X(x), top - 2, X(x), top + 9, "ink", { style: { stroke: "var(--text-2)" } }), Math.abs(X(x) - at) > 44 && text(X(x), top - 13, show(x, 6), { cls: "t2" })]),
-      fine(f2, other[0]?.[1]).map((x) => line(X(x), low, X(x), low - 5, "thin")), other.map(([y, x]) => [line(X(x), low + 2, X(x), low - 9, "ink", { style: { stroke: "var(--text-2)" } }), Math.abs(X(x) - at) > 44 && text(X(x), low + 14, show(y, 6), { cls: "t2" })]),
+      fine(f1, big[0]).map((x) => line(X(x), top, X(x), top + 5, "thin")), big.map((x) => [line(X(x), top - 2, X(x), top + 9, "ink", { style: { stroke: "var(--text-2)" } }), Math.abs(X(x) - at) > 36 && text(X(x), top - 13, show(x, 6), { cls: "t2" })]),
+      fine(f2, other[0]?.[1]).map((x) => line(X(x), low, X(x), low - 5, "thin")), other.map(([y, x]) => [line(X(x), low + 2, X(x), low - 9, "ink", { style: { stroke: "var(--text-2)" } }), Math.abs(X(x) - at) > 36 && text(X(x), low + 14, show(y, 6), { cls: "t2" })]),
       line(at, 34, at, 94, "ink", { strokeWidth: 3 }), circle(at, 64, 6, "dot"),
       text(Math.max(48, Math.min(w - 48, at)), 16, `${show(v, 6)} ${sa}`), text(Math.max(48, Math.min(w - 48, at)), 112, `${show(go(v), 6)} ${sb}`, { style: { fill: "var(--accent)" } }),
       near.map(([x, words]) => [path(`M${X(x)} 128l-5 9h10z`, "fill", { style: { fill: "var(--cat-eng)" } }), text(Math.max(50, Math.min(w - 50, X(x))), 150, words, { cls: "t2" })]),
@@ -59,9 +60,12 @@ export function rulers(kind, v, from, to, spots = []) {
   });
 }
 
+const ONE = { feet: "foot", inches: "inch", centuries: "century" };
+/** "1 kilogram is", "2 kilograms are" */
+export const counted = (v, name) => `${show(v)} ${v === 1 ? name.replace(/\b(?:feet|inches|centuries|[a-z]{3,}s)\b/, (w) => ONE[w] ?? w.slice(0, -1)) : name} ${v === 1 ? "is" : "are"}`;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-/** One pair people look for by name, both ways. */
-function pair(kind, a, b, start, list, formula, { spots, more, sure } = {}) {
+/** One pair people look for by name, both ways. `draw` gets the amount in the first and in the second unit. */
+function pair(kind, a, b, start, list, formula, draw, { more, sure, note } = {}) {
   const u = UNITS[kind].units;
   return {
     kind: "form",
@@ -70,11 +74,11 @@ function pair(kind, a, b, start, list, formula, { spots, more, sure } = {}) {
       { id: "x", label: "Amount", type: "number", default: String(start), wide: true, min: kind === "temperature" ? -1 : 0, unit: (v) => (v.way === "back" ? u[b][1] : u[a][1]) },
     ],
     compute({ way, x }) {
-      const [from, to] = way === "back" ? [b, a] : [a, b], v = need(x, `Write the number of ${u[from][0]}, for example ${show(way === "back" ? Math.round(convert(kind, start, a, b)) : start)}.`, sure?.(from) ?? (kind === "fuel" ? { above: 0 } : { min: 0 })), r = convert(kind, v, from, to);
+      const back = way === "back", [from, to] = back ? [b, a] : [a, b], v = need(x, `Write the number of ${u[from][0]}, for example ${show(back ? Math.round(convert(kind, start, a, b)) : start)}.`, sure?.(from) ?? (kind === "fuel" ? { above: 0 } : { min: 0 })), r = convert(kind, v, from, to), one = back ? r : v, two = back ? v : r;
       return {
-        big: { label: `${show(v)} ${u[from][0]} are`, value: `${show(r, 7)} ${u[to][1]}`, copy: show(r, 12).replaceAll(",", ""), note: formula[way === "back" ? 1 : 0] },
-        picture: rulers(kind, v, from, to, spots?.(from)),
-        rows: more?.(convert(kind, v, from, a), convert(kind, v, from, b), way),
+        big: { label: counted(v, u[from][0]), value: `${show(r, 7)} ${u[to][1]}`, copy: show(r, 12).replaceAll(",", ""), note: formula[back ? 1 : 0] },
+        picture: draw(one, two, way),
+        rows: more?.(one, two, way), note,
         table: { head: ["temperature", "fuel"].includes(kind) ? [u[from][1], u[to][1]] : [cap(u[from][0]), cap(u[to][0])], rows: list.map((n) => [n, Number(convert(kind, n, from, to).toPrecision(5))]), file: `${a}-${b}.csv` },
       };
     },
@@ -83,21 +87,24 @@ function pair(kind, a, b, start, list, formula, { spots, more, sure } = {}) {
 export const poundsAndOunces = (lb) => { const oz = Math.round(lb * 160) / 10; return `${Math.floor(oz / 16).toLocaleString("en-US")} lb ${fixed(oz % 16, 1)} oz`; };
 const HUNDREDS = [1, 2, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 500, 1000];
 
-export const kgToLb = pair("weight", "kg", "lb", 70, HUNDREDS, ["kilograms / 0.45359237", "pounds × 0.45359237"], { more: (kg, lb) => [["Stones and pounds", `${Math.floor(Math.round(lb * 10) / 140)} st ${fixed((Math.round(lb * 10) % 140) / 10, 1)} lb`], ["Pounds and ounces", poundsAndOunces(lb)]] });
-export const celsiusToFahrenheit = pair("temperature", "c", "f", 20, [-40, -20, -10, 0, 10, 15, 20, 25, 30, 35, 37, 40, 60, 100, 150, 180, 200, 220, 250], ["Celsius × 1.8 + 32", "(Fahrenheit - 32) / 1.8"], {
+export const kgToLb = pair("weight", "kg", "lb", 70, HUNDREDS, ["kilograms / 0.45359237", "pounds × 0.45359237"], (kg, lb, way) => (way === "back" ? balance(lb, "lb", kg, "kg") : balance(kg, "kg", lb, "lb")), { more: (kg, lb) => [["Stones and pounds", `${Math.floor(Math.round(lb * 10) / 140)} st ${fixed((Math.round(lb * 10) % 140) / 10, 1)} lb`], ["Pounds and ounces", poundsAndOunces(lb)]] });
+export const celsiusToFahrenheit = pair("temperature", "c", "f", 20, [-40, -20, -10, 0, 10, 15, 20, 25, 30, 35, 37, 40, 60, 100, 150, 180, 200, 220, 250], ["Celsius × 1.8 + 32", "(Fahrenheit - 32) / 1.8"], thermometers, {
   sure: (from) => ({ min: from === "c" ? -273.15 : -459.67 }),
-  spots: (from) => [[0, "water freezes"], [37, "body"], [100, "water boils"], [-273.15, "absolute zero"]].map(([c, w]) => [from === "c" ? c : convert("temperature", c, "c", "f"), w]),
   more: (c) => [["Kelvin", `${show(c + 273.15, 8)} K`]],
 });
-export const kmToMiles = pair("length", "km", "mi", 10, [1, 2, 3, 5, 8, 10, 15, 21.0975, 25, 42.195, 50, 80, 100, 200, 500, 1000], ["kilometres / 1.609344", "miles × 1.609344"], { more: (km) => [["Nautical miles", `${show(km / 1.852, 7)} nmi`]] });
-export const inchesToCm = pair("length", "in", "cm", 27, [0.25, 0.5, 1, 2, 3, 5, 6, 8, 10, 12, 15, 24, 27, 32, 43, 55, 65, 75], ["inches × 2.54", "centimetres / 2.54"], {
-  more: (inch) => { const s = Math.round(inch * 16), w = Math.floor(s / 16), r = s % 16; let a = r, b = 16; while (a && a % 2 === 0) { a /= 2; b /= 2; } return [["On a ruler, to a sixteenth", inch > 1e6 ? "too long for a ruler" : `${w || !a ? w : ""}${a ? `${w ? " " : ""}${a}/${b}` : ""} in`], ["Millimetres", `${show(inch * 25.4, 8)} mm`]]; },
+export const kmToMiles = pair("length", "km", "mi", 10, [1, 2, 3, 5, 8, 10, 15, 21.0975, 25, 42.195, 50, 80, 100, 200, 500, 1000], ["kilometres / 1.609344", "miles × 1.609344"], road, { more: (km) => [...[["On foot", 5], ["By bike", 18], ["By car", 80]].map(([how, kmh]) => [how, clockTime(km / kmh), `at ${kmh} km/h, ${fixed(kmh / 1.609344, 0)} mph`]), ["Nautical miles", `${show(km / 1.852, 7)} nmi`]] });
+export const inchesToCm = pair("length", "in", "cm", 27, [0.25, 0.5, 1, 2, 3, 5, 6, 8, 10, 12, 15, 24, 27, 32, 43, 55, 65, 75], ["inches × 2.54", "centimetres / 2.54"], (inch) => (inch > 1e5 ? rulers("length", inch, "in", "cm") : closeRuler(inch, `${sixteenths(inch)} in`)), {
+  more: (inch) => [["On a ruler, to a sixteenth", inch > 1e5 ? "too long for a ruler" : `${sixteenths(inch)} in`, inch <= 1e5 && Math.abs(inch * 16 - Math.round(inch * 16)) > 1e-6 ? "rounded" : undefined], ["Feet and inches", feetWords(inch * 2.54)], ["Millimetres", `${show(inch * 25.4, 8)} mm`]],
 });
-export const litresToGallons = pair("volume", "l", "gal", 50, [1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 200], ["litres / 3.785411784", "gallons × 3.785411784"], { more: (l) => [["UK gallons", `${show(l / UKGAL, 7)} gal`, "a UK gallon is a fifth larger"], ["US pints", `${show((l / GAL) * 8, 7)} pt`]] });
-export const kmhToMph = pair("speed", "kmh", "mph", 100, [10, 20, 30, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150, 200, 300], ["km/h / 1.609344", "mph × 1.609344"], { more: (k) => [["Metres per second", `${show(k / 3.6, 7)} m/s`], ["Knots", `${show(k / 1.852, 7)} kn`], ["One kilometre takes", k > 0 ? `${show(3600 / k, 4)} s` : "for ever"]] });
-export const squareMetresToSquareFeet = pair("area", "m2", "ft2", 75, [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 120, 150, 200, 500, 1000], ["square metres / 0.09290304", "square feet × 0.09290304"], { more: (m) => [["Square yards", `${show(m / 0.83612736, 7)} yd²`], ["As a square room", `${show(Math.sqrt(m), 4)} m by ${show(Math.sqrt(m), 4)} m`]] });
-export const kwToHp = pair("power", "kw", "hp", 100, [1, 5, 10, 25, 50, 55, 75, 85, 100, 110, 125, 150, 200, 250, 300, 500], ["kilowatts / 0.7457 (mechanical horsepower)", "horsepower × 0.7457"], { more: (kw) => [["Metric horsepower (PS, CV)", `${show((kw * 1000) / (75 * G), 7)} PS`, "the one in European car papers"]] });
-export const mpgToLitresPer100Km = pair("fuel", "mpg", "l100", 30, [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 80, 100], ["235.2146 / mpg", "235.2146 / litres per 100 km"], { more: (mpg, l) => [["UK gallons", `${show(convert("fuel", mpg, "mpg", "ukmpg"), 6)} mpg`], ["Kilometres per litre", `${show(100 / l, 6)} km/l`]] });
+export const litresToGallons = pair("volume", "l", "gal", 50, [1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 200], ["litres / 3.785411784", "gallons × 3.785411784"], (l, us) => (l > 0 && l < 1e9 ? bottles(l, us, l / UKGAL) : undefined), { more: (l) => [["UK gallons", `${show(l / UKGAL, 7)} gal`, "a UK gallon is a fifth larger"], ["US pints", `${show((l / GAL) * 8, 7)} pt`]] });
+export const kmhToMph = pair("speed", "kmh", "mph", 100, [10, 20, 30, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150, 200, 300], ["km/h / 1.609344", "mph × 1.609344"], speedometer, { more: (k) => [["Metres per second", `${show(k / 3.6, 7)} m/s`], ["Knots", `${show(k / 1.852, 7)} kn`], ["One kilometre takes", k > 0 ? `${show(3600 / k, 4)} s` : "for ever"]] });
+export const squareMetresToSquareFeet = pair("area", "m2", "ft2", 75, [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 120, 150, 200, 500, 1000], ["square metres / 0.09290304", "square feet × 0.09290304"], floor, { more: (m) => [["Square yards", `${show(m / 0.83612736, 7)} yd²`], ["As a square room", `${show(Math.sqrt(m), 4)} m by ${show(Math.sqrt(m), 4)} m`]] });
+export const kwToHp = pair("power", "kw", "hp", 100, [1, 5, 10, 25, 50, 55, 75, 85, 100, 110, 125, 150, 200, 250, 300, 500], ["kilowatts / 0.7457 (mechanical horsepower)", "horsepower × 0.7457"], machines, { more: (kw) => [["Metric horsepower (PS, CV)", `${show((kw * 1000) / (75 * G), 7)} PS`, "the one in European car papers"]] });
+export const mpgToLitresPer100Km = pair("fuel", "mpg", "l100", 30, [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 80, 100], ["235.2146 / mpg", "235.2146 / litres per 100 km"], fuelCurve, { more: (mpg, l) => [["UK gallons", `${show(convert("fuel", mpg, "mpg", "ukmpg"), 6)} mpg`], ["Kilometres per litre", `${show(100 / l, 6)} km/l`]] });
+
+/** 12.35 -> "12 3/8": what a ruler with sixteenths shows. */
+export function sixteenths(inch) { const s = Math.round(inch * 16), w = Math.floor(s / 16); let a = s % 16, b = 16; while (a && a % 2 === 0) { a /= 2; b /= 2; } return `${w || !a ? w : ""}${a ? `${w ? " " : ""}${a}/${b}` : ""}`; }
+const clockTime = (h) => { const m = Math.round(h * 60); return m < 1 ? "less than a minute" : m < 60 ? `${m} min` : m < 6000 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${fixed(h / 24, 1)} days without a stop`; };
 
 /** Feet and inches as people say them, to a tenth of an inch: 5 ft 10.9 in */
 export function feetWords(cm) { const t = Math.round((cm / 2.54) * 10); return `${Math.floor(t / 120).toLocaleString("en-US")} ft ${fixed((t % 120) / 10, 1)} in`; }
@@ -106,12 +113,12 @@ export const cmToFeet = {
   fields: [
     { id: "way", label: "Which way", type: "choice", wide: true, options: [["there", "cm to ft and in"], ["back", "ft and in to cm"]] },
     { id: "cm", label: "Centimetres", type: "number", default: "175", unit: "cm", wide: true, when: (v) => v.way !== "back" },
-    { id: "ft", label: "Feet", type: "number", default: "5", unit: "ft", when: (v) => v.way === "back" }, { id: "inch", label: "Inches", type: "number", default: "9", unit: "in", when: (v) => v.way === "back" },
+    { id: "ft", label: "Feet", type: "number", default: "5", unit: "ft", hint: "Or all of it here: 5'9", when: (v) => v.way === "back" }, { id: "inch", label: "Inches", type: "number", default: "9", unit: "in", when: (v) => v.way === "back" },
   ],
   compute({ way, cm: tc, ft, inch }) {
-    const back = way === "back", cm = back ? need(String(ft).trim() ? ft : "0", "Write the feet, for example 5.", { min: 0 }) * 30.48 + maybe(inch, "Write the inches, for example 9.", { min: 0 }) * 2.54 : need(tc, "Write the centimetres, for example 175.", { min: 0 });
+    const back = way === "back", cm = back ? inches(ft, inch) * 2.54 : need(tc, "Write the centimetres, for example 175.", { min: 0 });
     return {
-      big: back ? { label: "In centimetres", value: `${show(cm, 8)} cm`, copy: show(cm, 10).replaceAll(",", ""), note: "feet × 30.48 + inches × 2.54" } : { label: `${show(cm)} centimetres are`, value: feetWords(cm), note: "centimetres / 2.54 are inches, and 12 inches are a foot" },
+      big: back ? { label: `${feetWords(cm)} are`, value: `${show(cm, 8)} cm`, copy: show(cm, 10).replaceAll(",", ""), note: "feet × 30.48 + inches × 2.54" } : { label: counted(cm, "centimetres"), value: feetWords(cm), note: "centimetres / 2.54 are inches, and 12 inches are a foot" },
       picture: cm >= 30 && cm <= 260 ? person(cm) : rulers("length", cm, "cm", "in"),
       rows: [["Only feet", `${show(cm / 30.48, 7)} ft`], ["Only inches", `${show(cm / 2.54, 7)} in`], ["Metres", `${show(cm / 100, 8)} m`]],
       table: { head: ["Centimetres", "Feet and inches"], rows: Array.from({ length: 13 }, (_, i) => [140 + i * 5, feetWords(140 + i * 5)]), file: "height.csv" },
