@@ -222,6 +222,14 @@ const CASES = {
     } },
   ],
   "split-csv": [
+    // four files are four, also of nine rows; a/b and a-b, and an empty cell and the word empty, stay apart
+    { do: async (page, { assert, save, zip }) => {
+      await drop(page, "t.csv", "k,id\na/b,1\na-b,2\n,3\nempty,4\n5,5\n6,6\n7,7\n8,8\n9,9"); await page.getByText("All 9 rows fit into one file").waitFor();
+      await page.getByRole("radio", { name: "Number of files" }).click(); await page.getByText("t-4.csv").waitFor();
+      let all = Object.values(zip((await save(page.getByRole("button", { name: "Download all as ZIP" }))).bytes)); assert.equal(all.length, 4); assert.equal(all.reduce((n, b) => n + String(Buffer.from(b)).split("\n").length - 1, 0), 9);
+      await page.getByRole("radio", { name: "A column" }).click(); await page.getByText("t-a-b-2.csv").waitFor();
+      all = zip((await save(page.getByRole("button", { name: "Download all as ZIP" }))).bytes); assert.deepEqual(Object.keys(all).filter((n) => /b|empty/.test(n.slice(2, -4))).sort(), ["t-a-b-2.csv", "t-a-b.csv", "t-empty-2.csv", "t-empty.csv"]);
+    } },
     { do: async (page) => {
       await drop(page, "t.csv", "a\n1\n2\n3"); await page.getByLabel("Rows in each file").fill("1.5");
       await page.locator(".tl-note[data-kind=error]", { hasText: "for example 1000" }).waitFor();

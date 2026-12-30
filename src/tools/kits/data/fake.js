@@ -87,7 +87,7 @@ export function makeRows(cols, seed, from, to, empty = 0) {
   }
   return rows;
 }
-export const headOf = (cols) => { const seen = new Map(); return cols.map(({ kind, name }) => { const base = name.trim() || kind, n = (seen.get(base) ?? 0) + 1; seen.set(base, n); return n > 1 ? `${base}_${n}` : base; }); };
+export const headOf = (cols) => { const seen = new Set(); return cols.map(({ kind, name }) => { const base = name.trim() || kind; let free = base; for (let n = 2; seen.has(free); n++) free = `${base}_${n}`; seen.add(free); return free; }); };
 /** The whole table as text, or as a workbook. */
 export function makeFile({ cols, seed, count, empty, to, table }) {
   const n = rowsOf(count);

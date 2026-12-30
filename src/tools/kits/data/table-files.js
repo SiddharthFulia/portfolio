@@ -60,17 +60,21 @@ export const splitCsv = {
       const i = column.trim() ? t.head.findIndex((h) => h.toLowerCase() === column.trim().toLowerCase()) : 0;
       if (i < 0) problem(`There is no column ${column.trim()}. The columns are: ${t.head.slice(0, 20).join(", ")}.`);
       const groups = new Map();
-      for (const r of t.rows) { const k = r[i].trim() || "empty"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+      for (const r of t.rows) { const k = r[i].trim(); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
       if (groups.size > 500) problem(`${t.head[i]} has ${count(groups.size)} different values. That would be too many files; 500 are the most.`);
-      groups.forEach((r, k) => parts.push([k.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "part", r]));
+      // a/b and a-b would be the same file name, and so would an empty cell and the word empty
+      const used = new Set();
+      groups.forEach((r, k) => { const name = k ? k.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "part" : "empty"; let free = name; for (let n = 2; used.has(free.toLowerCase()); n++) free = `${name}-${n}`; used.add(free.toLowerCase()); parts.push([free, r]); });
     } else {
-      const n = rowsOf(rows), size = by === "files" ? Math.ceil(t.rows.length / files) : n;
+      const size = by === "files" ? Math.ceil(t.rows.length / files) : rowsOf(rows), many = by === "files" ? Math.min(files, t.rows.length) : Math.ceil(t.rows.length / size);
       if (!(size >= 1) || !Number.isInteger(size)) problem("Write how many rows each file should have, for example 1000.");
-      if (t.rows.length / size > 500) problem(`That would make ${count(Math.ceil(t.rows.length / size))} files; 500 are the most. Put more rows into each.`);
-      for (let i = 0; i < t.rows.length; i += size) parts.push([String(parts.length + 1).padStart(String(Math.ceil(t.rows.length / size)).length, "0"), t.rows.slice(i, i + size)]);
+      if (many > 500) problem(`That would make ${count(many)} files; 500 are the most. Put more rows into each.`);
+      const at = (k) => (by === "files" ? Math.floor((k * t.rows.length) / many) : k * size); // as many files as asked, and as even as it goes
+      for (let k = 0; k < many; k++) parts.push([String(k + 1).padStart(String(many).length, "0"), t.rows.slice(at(k), at(k + 1))]);
     }
     const out = parts.map(([k, r]) => ({ blob: csvBlob(writeCsv(t.head, r, { sep })), name: `${base}-${k}.csv`, note: count(r.length, "row") }));
-    return t.only ? [...out, { note: t.only }] : out;
+    const few = by === "files" && t.rows.length < files ? `This table has only ${count(t.rows.length, "row")}, so there can't be ${files} files.` : by !== "column" && parts.length === 1 ? `All ${count(t.rows.length, "row")} fit into one file. Take fewer rows for each to cut it.` : "";
+    return [...out, ...[few, t.only].filter(Boolean).map((note) => ({ note }))];
   }),
 };
 
