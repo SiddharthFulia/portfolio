@@ -89,7 +89,7 @@ export const cssGridMaker = studio({
   start: { ...PAGES[0][1], at: 2 },
   tall: true, hint: "Pull a corner, or draw over empty cells", hintAt: "under",
   presets: PAGES.map(([n, p]) => [n, { at: 0, ...p }]),
-  Thumb: ({ s }) => <span style={{ position: "absolute", inset: 6, display: "grid", gap: 2, gridTemplateColumns: s.cols.map((t) => t.replace(/(\d+)px/, (_, v) => `${v / 6}px`)).join(" "), gridTemplateRows: s.rows.map((t) => t.replace(/(\d+)px/, (_, v) => `${v / 8}px`)).join(" ") }}>{s.areas.length ? s.areas.map((a, i) => <i key={i} style={{ gridArea: `${a.r + 1} / ${a.c + 1} / span ${a.h} / span ${a.w}`, borderRadius: 2, background: TINTS[i % 12] }} />) : s.rows.flatMap((_, r) => s.cols.map((__, c) => <i key={`${r}${c}`} style={{ border: "1px dashed var(--line-strong)" }} />))}</span>,
+  Thumb: ({ s }) => <span style={{ position: "absolute", inset: 6, display: "grid", gap: 2, gridTemplateColumns: s.cols.map((t) => (t === "auto" ? "10px" : t.replace(/(\d+)px/, (_, v) => `${v / 6}px`))).join(" "), gridTemplateRows: s.rows.map((t) => (t === "auto" ? "6px" : t.replace(/(\d+)px/, (_, v) => `${v / 8}px`))).join(" ") }}>{s.areas.length ? s.areas.map((a, i) => <i key={i} style={{ gridArea: `${a.r + 1} / ${a.c + 1} / span ${a.h} / span ${a.w}`, borderRadius: 2, background: TINTS[i % 12] }} />) : s.rows.flatMap((_, r) => s.cols.map((__, c) => <i key={`${r}${c}`} style={{ border: "1px dashed var(--line-strong)" }} />))}</span>,
   Stage: ({ s, set, tell }) => {
     const box = useRef(null), [draft, setDraft] = useState(null), at = Math.min(s.at, s.areas.length - 1), [ref, wide] = useSize(), k = wide ? Math.min(1, wide / 640) : 1;
     // on a narrow stage the fixed sizes are shown smaller, as on a small photo of the page, and the settings say so
@@ -129,7 +129,7 @@ export const cssGridMaker = studio({
         {a && <Group title="This area" end={<Button variant="subtle" onClick={() => set({ areas: s.areas.filter((_, i) => i !== at), at: 0 })} icon={<X size={16} aria-hidden />}>Remove</Button>}><Fields values={a} onChange={(v) => set({ areas: patch(s.areas, at, { name: v.name.slice(0, 30) }) })} fields={[{ id: "name", label: "Name", type: "text" }]} /></Group>}
         {Tracks("cols", "Columns", "Column")}
         {Tracks("rows", "Rows", "Row")}
-        <p className="tl-hint">1fr shares what is left. Also 200px, 20%, auto and minmax(120px, 1fr).{live.k < 0.995 && s.cols.some((c) => /\d(px|rem|em|ch)/.test(c)) && ` The stage is narrow here: fixed widths are drawn at ${Math.round(live.k * 100)}%.`}</p>
+        <p className="tl-hint">1fr shares what is left, auto is as large as what is in it. Also 200px, 20% and minmax(120px, 1fr).{live.k < 0.995 && s.cols.some((c) => /\d(px|rem|em|ch)/.test(c)) && ` The stage is narrow here: fixed widths are drawn at ${Math.round(live.k * 100)}%.`}</p>
       </>
     );
   },

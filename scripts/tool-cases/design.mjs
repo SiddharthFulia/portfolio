@@ -508,6 +508,9 @@ export default {
     { do: async (page) => { const n = () => page.locator('.ds-flexitem').count(), was = await n(); await press(page, 'Add'); assert.equal(await n(), was + 1); for (let i = 0; i < was; i++) await page.getByRole('button', { name: /^Remove box/ }).click(); assert.equal(await n(), 1); assert.ok(await page.getByRole('button', { name: /^Remove box/ }).isDisabled(), 'the last box stays') } },
   ],
   'css-grid-maker': [
+    { do: async (page) => { // a row set to auto can be seen and pressed on the stage, with an area in it and without
+      await preset(page, 'Magazine'); const strip = page.getByRole('button', { name: /^Area strip/ }); assert.ok((await strip.boundingBox()).height >= 40); await strip.click(); await page.getByRole('button', { name: 'Remove', exact: true }).click(); assert.ok((await page.getByRole('button', { name: 'New area in column 1, row 3' }).boundingBox()).height >= 40)
+    } },
     { do: async (page) => { // a narrow stage draws fixed widths smaller, and says so
       assert.equal(await page.getByText('fixed widths are drawn at').count(), 0); await page.setViewportSize({ width: 390, height: 844 }); await page.getByText('fixed widths are drawn at').waitFor()
     } },
