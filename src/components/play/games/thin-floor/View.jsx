@@ -44,7 +44,7 @@ export default function View({ live, room, me }) {
     onPointerCancel: () => steer.current?.hold(bit, false), onPointerLeave: () => steer.current?.hold(bit, false), onContextMenu: (e) => e.preventDefault(),
   })
   const plays = me >= 0 && hud && !hud.out && hud.phase !== 'end'
-  const says = !hud ? '' : hud.won === me && me >= 0 ? 'You are the last one standing' : hud.won >= 0 ? `${names[hud.won]} is the last one standing` : ''
+  const says = !hud ? '' : hud.phase === 'ready' && hud.round > 1 ? `Round ${hud.round}` : hud.won === me && me >= 0 ? 'You are the last one standing' : hud.won >= 0 ? `${names[hud.won]} is the last one standing` : ''
   return (
     <div className="thin-floor" ref={area}>
       <canvas ref={canvas} role="img" aria-label="The floor and everybody on it" />
