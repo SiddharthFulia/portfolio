@@ -30,4 +30,8 @@ export default [
   { slug: "css-loaders", name: "CSS loaders", about: "Twelve spinners and placeholders in your size, colour and speed, without a picture.", kit: "design/widgets", words: "spinner loading animation skeleton dots ring" },
   { slug: "css-button", name: "Button maker", about: "A button with all its states: at rest, under the mouse, from the keyboard, pressed and off.", kit: "design/widgets", words: "css hover focus active disabled gradient generator" },
   { slug: "scrollbar-style", name: "Scrollbar style", about: "Give the scrollbar your width, colour and corners and try it in a real box.", kit: "design/widgets", words: "css webkit scrollbar-color custom thumb track" },
+  { slug: "cubic-bezier", name: "Easing curve editor", about: "Pull a cubic-bezier into shape and watch a ball run along it, beside an even one.", kit: "design/motion", words: "css transition animation timing function ease in out cubic bezier", star: true, short: "Easing curve" },
+  { slug: "spring-easing", name: "Spring animation", about: "A real spring as plain CSS: pull the box, let go and copy the linear() for it.", kit: "design/motion", words: "bounce stiffness damping mass framer motion easing physics" },
+  { slug: "keyframes-maker", name: "Keyframes maker", about: "Build a CSS animation step by step on a line of time and see it run.", kit: "design/motion", words: "css animation timeline bounce shake fade generator" },
+  { slug: "transform-3d", name: "3D transform", about: "Turn a card or a cube in space with the mouse and copy the transform.", kit: "design/motion", words: "css rotate perspective isometric skew tilt" },
 ];

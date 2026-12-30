@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { GlassWater, Grip, LoaderCircle, MessageSquare, MoveVertical, Scissors, SlidersHorizontal, Sparkle, SquareMousePointer, Squircle, Triangle, Baseline, Blend, BringToFront, ChartPie, CloudSun, Contrast, Diff, Disc2, Eye, Grid3x3, Layers2, MessageSquareQuote, Moon, Paintbrush, Palette, Pipette, Rainbow, Tag, Type } from "lucide-react";
+import { Activity, Film, Rotate3d, Spline, GlassWater, Grip, LoaderCircle, MessageSquare, MoveVertical, Scissors, SlidersHorizontal, Sparkle, SquareMousePointer, Squircle, Triangle, Baseline, Blend, BringToFront, ChartPie, CloudSun, Contrast, Diff, Disc2, Eye, Grid3x3, Layers2, MessageSquareQuote, Moon, Paintbrush, Palette, Pipette, Rainbow, Tag, Type } from "lucide-react";
 
 export default {
   "color-picker": Pipette,
@@ -32,4 +32,8 @@ export default {
   "css-loaders": LoaderCircle,
   "css-button": SquareMousePointer,
   "scrollbar-style": MoveVertical,
+  "cubic-bezier": Spline,
+  "spring-easing": Activity,
+  "keyframes-maker": Film,
+  "transform-3d": Rotate3d,
 };
