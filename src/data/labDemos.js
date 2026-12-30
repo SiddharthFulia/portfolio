@@ -22,7 +22,7 @@ export const LAB_DEMOS = [
   { id: 'neon',        cat: 'motion',       title: 'Neon Sign Text',        desc: 'A neon sign that flickers on letter by letter.', tags: ['CSS Glow', 'Flicker'] },
   { id: 'wave',        cat: 'motion',       title: 'Wave Visualizer',       desc: 'Sine, triangle and square waves in layers you can tune.', tags: ['Canvas', 'Sine/Tri/Sq', 'Layers'] },
 
-  // Effects (7)
+  // Effects (8)
   { id: 'warp',        cat: 'effects',      title: 'Warp Drive',            desc: 'Press once and the stars stretch into light.', tags: ['Canvas', 'Starfield', 'Blue-shift'] },
   { id: 'neural',      cat: 'effects',      title: 'Neural Particles',      desc: 'A net of particles that opens up around your pointer.', tags: ['Canvas', 'Mouse repel'] },
   { id: 'particles',   cat: 'effects',      title: 'Particle Playground',   desc: 'Pull, push or trail hundreds of particles across a field.', tags: ['Canvas', 'Gravity wells', 'Palettes'] },
@@ -30,6 +30,7 @@ export const LAB_DEMOS = [
   { id: 'matrix',      cat: 'effects',      title: 'Matrix Rain',           desc: 'Green katakana rain. You know the film.', tags: ['Katakana', 'Canvas'] },
   { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Click into the Mandelbrot set and keep falling.', tags: ['Deep zoom', 'Complex plane'] },
   { id: 'holographic', cat: 'effects',      title: 'Holographic Card',      desc: 'A foil trading card that tilts and shines as you move.', tags: ['3D Tilt', 'Rainbow', 'Mouse'] },
+  { id: 'silk',        cat: 'effects',      title: 'Silk',                  desc: 'A sheet of silk that falls into place and gives way to your hand.', tags: ['WebGL', 'Cloth', 'Verlet'] },
 
   // Interactions (5)
   { id: 'thinking-orbs', cat: 'interactions', title: 'Thinking Orbs',        desc: 'Nine small orbs that show what an AI is busy with.', tags: ['AI UX', '9 states', 'MIT'] },

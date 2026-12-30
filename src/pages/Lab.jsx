@@ -63,6 +63,8 @@ const ParticlePlayground     = lazy(() => import('../components/lab/ParticlePlay
 const TextAnimator           = lazy(() => import('../components/lab/TextAnimator'))
 const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenerator'))
 const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
+// Effects of this site, small enough to take home
+const Silk                   = lazy(() => import('../components/lab/Silk'))
 
 const CodePanel = lazy(() => import('../components/lab/code/CodePanel'))
 
@@ -83,6 +85,7 @@ const COMPONENTS = {
   matrix:          MatrixRain,
   fractal:         FractalExplorer,
   holographic:     HolographicCard,
+  silk:            Silk,
   'thinking-orbs': ThinkingOrbsGallery,
   magnetic:        MagneticButton,
   cube:            Cube3D,
