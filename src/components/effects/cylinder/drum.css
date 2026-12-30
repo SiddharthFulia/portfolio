@@ -309,8 +309,14 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgb(var(--ink-1-c));
+  /* the header's glass, as on every other switch */
+  background: radial-gradient(120% 95% at 50% 122%, rgb(var(--accent-c) / 0.4), transparent 72%), var(--glass-fill);
+  box-shadow: var(--glass-in), 0 0 0 1px rgb(var(--ink-1-c) / 0.34), 0 8px 16px -9px rgb(0 0 0 / 0.8);
   transition: transform 420ms var(--ease-out);
+}
+[data-theme="light"] .view-switch::before {
+  background: radial-gradient(120% 95% at 50% 122%, rgb(var(--accent-c) / 0.32), transparent 72%), #fff;
+  box-shadow: inset 0 0 8px 1px rgb(20 18 24 / 0.06), 0 0 0 1px rgb(var(--ink-1-c) / 0.2), 0 8px 16px -9px rgb(20 18 24 / 0.38);
 }
 .view-switch[data-view="grid"]::before { transform: translateX(44px); }
 .view-switch .view-switch-btn.view-switch-btn {
@@ -327,7 +333,7 @@
   background: transparent !important;
 }
 .view-switch-btn svg { width: 22px; height: 22px; }
-.view-switch .view-switch-btn[aria-pressed="true"] { color: rgb(var(--bg-c)) !important; }
+.view-switch .view-switch-btn[aria-pressed="true"] { color: rgb(var(--ink-1-c)) !important; }
 
 /* ── The grid ── */
 .mg { position: relative; max-width: 1248px; margin: 0 auto; padding: calc(var(--nav-bottom) + clamp(18px, 4svh, 44px)) 24px 96px; }
