@@ -4,36 +4,42 @@
 // is opened or a score is sent.
 import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sendScore } from '../../../api/scoreboard'
-import { BOARDS, MODES } from './boards'
+import { BOARDS, KINDS, MODES } from './boards'
 import { figureFor, remember, useMine, wouldCount } from './mine'
 
 export const EndContext = createContext(null) // the board once a round has ended
 
 /** `result`: what a page says about a round if the board can't read it from the
-    rest: { value, seconds }, or null when this round does not count. */
-export default function useScoreboard({ slug, title, status, score, difficulty, level, numbers, result }) {
+    rest: { value, seconds }, or null when this round does not count.
+    `rests`: the player reads the rules, and no time passes. */
+export default function useScoreboard({ slug, title, status, score, difficulty, level, numbers, result, rests }) {
   const board = BOARDS[slug]
   const { on, figure: chosen } = useMine()
   const [open, setOpen] = useState(false)
   const [round, setRound] = useState(null) // { difficulty, level, value, seconds } of the round that has just ended
   const [answer, setAnswer] = useState(null) // { busy } | { place, number } | { error }
 
-  // How long this round has been played. A new round begins with its score at 0;
-  // a game may pass through 'ready' in the middle of one.
+  // How long this round has been played, for the games that have no clock of their
+  // own. A new round begins with its score at 0; a game may pass through 'ready' in
+  // the middle of one. Where moves are counted it begins with the first.
   const clock = useRef({ ms: 0, since: null, score: 0 }).current
   useEffect(() => {
-    if (status !== 'playing') return undefined
-    clock.since = performance.now()
-    return () => { clock.ms += performance.now() - clock.since; clock.since = null }
-  }, [status, clock])
+    if (status !== 'playing' || rests || open) return undefined
+    const stop = () => { if (clock.since !== null) clock.ms += performance.now() - clock.since; clock.since = null }
+    const seen = () => { if (document.hidden) stop(); else clock.since ??= performance.now() }
+    seen()
+    document.addEventListener('visibilitychange', seen)
+    return () => { document.removeEventListener('visibilitychange', seen); stop() }
+  }, [status, rests, open, clock])
   useEffect(() => {
     const at = Number(score) || 0
-    if (at === 0 && (status === 'ready' || clock.score > 0)) {
+    const begins = at === 0 ? status === 'ready' || clock.score > 0 : clock.score === 0 && KINDS[board?.kind]?.then
+    if (begins) {
       clock.ms = 0
       if (clock.since !== null) clock.since = performance.now()
     }
     clock.score = at
-  }, [score, status, clock])
+  }, [score, status, clock, board])
   // What has been played up to now, also while the clock still runs.
   const played = useCallback(() => clock.ms + (clock.since === null ? 0 : performance.now() - clock.since), [clock])
 

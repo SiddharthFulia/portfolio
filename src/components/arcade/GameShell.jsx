@@ -376,7 +376,7 @@ export default function GameShell({
 
   const [rulesOpen, setRulesOpen] = useState(false)
   // The scoreboard, for a game that has one (scoreboard/boards.js), else null.
-  const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, level, numbers, result })
+  const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, level, numbers, result, rests: rulesOpen })
   const boardOpen = Boolean(scoreboard?.open)
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
