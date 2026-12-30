@@ -6,8 +6,8 @@ import { CUSTOM_SCHEMA } from './rules.js'
 
 const KEY = 'codex.breakout.levels'
 
-// Up to 2026 only the best score was kept. Whoever has it got through at least
-// as many walls as it takes to earn it, so those levels are open from the start.
+// Up to 2026 only the best score was kept, and every run began at level 1. The
+// walls it takes to earn that score are open from the start, counted generously.
 const openFor = (best) => {
   const rows = Math.min(5, rowsOf(savedCustom('breakout', CUSTOM_SCHEMA)))
   let open = 1, sum = 0
