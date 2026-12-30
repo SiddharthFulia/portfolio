@@ -16,7 +16,7 @@ export default {
   ],
   call: {
     name: 'countPalindromes',
-    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 3000, most: 8 } },
+    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 2000, most: 8 } },
     gives: 'int',
   },
   examples: [
@@ -25,8 +25,8 @@ export default {
     { in: { text: 'garden' }, out: 6, why: 'No letter comes twice, so only the single letters count.' },
   ],
   limits: [
-    { is: '1 to 3,000 letters', so: 'That makes 4.5 million pieces. Reading each of them letter by letter takes billions of steps.' },
-    { is: 'Letters, digits, signs and spaces', so: 'A sign counts like a letter. The answer stays below 5 million, so 32 bits are enough.', met: ({ text }) => /[a-z]/.test(text) && /\d/.test(text) && / /.test(text) && /[-+.,]/.test(text) },
+    { is: '1 to 2,000 letters', so: 'That makes 2 million pieces. Reading each of them letter by letter can take more than 600 million steps.' },
+    { is: 'Letters, digits, signs and spaces', so: 'A sign counts like a letter. The answer stays below 3 million, so 32 bits are enough.', met: ({ text }) => /[a-z]/.test(text) && /\d/.test(text) && / /.test(text) && /[-+.,]/.test(text) },
   ],
   hints: [
     'Take the first and the last letter off a palindrome. What do you know about the piece that is left?',
@@ -57,7 +57,7 @@ export default {
     { name: 'Digits, a sign and a space', in: { text: 'on 1.1 no' } },
     { name: 'Capital and small letters differ', in: { text: 'Anna' } },
   ],
-  large: [100, 3000],
+  large: [100, 2000],
   random(r, n = r.int(1, 8)) {
     return { text: r.word(n, r.pick(['ab', 'aab', 'abc', 'abcd'])) }
   },
@@ -427,7 +427,7 @@ function countPalindromes(text) {
     { title: 'Writing the row in the wrong direction', text: 'In the second way the entry of the next start has to be the old one, from the end before. If you go through the starts from right to left, it has been written over already. Then you need a second row.' },
   ],
   questions: [
-    { q: 'What is the largest possible answer?', a: 'All letters equal: then each of the n · (n + 1) / 2 pieces counts. For 3,000 letters that is 4,501,500. The smallest answer is n, for a text in which no letter meets its like.' },
+    { q: 'What is the largest possible answer?', a: 'All letters equal: then each of the n · (n + 1) / 2 pieces counts. For 2,000 letters that is 2,001,000. The smallest answer is n, for a text in which no letter meets its like.' },
     { q: 'Can it be done in linear time?', a: 'Yes. Manacher\'s algorithm gives the length of the longest palindrome around each middle in O(n). Around a letter with length k there are (k + 1) / 2 palindromes, around a gap k / 2. Add these up.' },
     { q: 'How many different palindromes can a text have?', a: 'At most n, one new one for each letter that is added at the end. A palindromic tree, also called eertree, holds them all and counts them in linear time.' },
     { q: 'Why is growing from the middle quicker than the row of entries?', a: 'Both take n² steps at worst. But the row fills all its places in any case, while the walk around a middle ends at the first pair that differs. In normal text that is mostly at once.' },
