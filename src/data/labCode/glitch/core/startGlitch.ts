@@ -50,8 +50,8 @@ export function startGlitch(canvas: HTMLCanvasElement, {
 
   function draw(now: number) {
     if (!calm) frame = requestAnimationFrame(draw)
-    // Damage lasts for one picture. On a screen with more than 60 a second it would be too short to see.
-    if (now - before < 15) return
+    // Damage lasts for one picture. On a very fast screen that would be too short to see.
+    if (now - before < 10) return
     before = now
 
     ctx.fillStyle = background
@@ -89,6 +89,7 @@ export function startGlitch(canvas: HTMLCanvasElement, {
     // Too wide for the canvas? Then it shrinks until 16 px are left on each side.
     const fits = Math.min(1, (width - 32) / ctx.measureText(text).width)
     ctx.font = `bold ${Math.floor(size * fits)}px ${font}`
+    before = 0 // a new size empties the canvas, so the next picture must not be left out
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(draw)
   })
