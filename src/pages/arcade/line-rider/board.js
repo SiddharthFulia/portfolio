@@ -20,7 +20,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 export default function makeBoard(canvas, now) {
   const ctx = canvas.getContext('2d')
-  const view = stageCanvas(canvas, W, H, { box: [8, -10, W - 16, H + 6], up: 0.56, redraw: () => frame(0, 0) })
+  const view = stageCanvas(canvas, W, H, { box: [8, -14, W - 16, H + 10], up: 0.56, redraw: () => frame(0, 0) })
   const backdrop = makeBackdrop(), rider = makeRider(), bits = makeBits()
   const mid = () => [(view.left + view.right) / 2, (view.top + view.bottom) / 2]
   const s = {

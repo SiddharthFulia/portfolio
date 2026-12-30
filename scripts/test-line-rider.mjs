@@ -25,6 +25,8 @@ const shaky = (by) => (raw) => {
     return [0, 1].map((n) => p[n] + move[n] + wave[n * 2][2] * Math.sin(wave[n * 2][0] + along * wave[n * 2][1]) + wave[n * 2 + 1][2] * Math.sin(wave[n * 2 + 1][0] + along * wave[n * 2 + 1][1]))
   })
 }
+// Nor does it hold still: every point trembles by itself.
+const trembling = (by) => (raw) => raw.map(([x, y]) => [x + (rnd() - 0.5) * by, y + (rnd() - 0.5) * by])
 
 const only = Number(process.argv[2]) || 0
 ok('24 levels in four parts', LEVELS.length === 24 && PARTS.length === 4)
@@ -46,10 +48,10 @@ LEVELS.forEach((level, i) => {
   const straight = { ...level, show: [['snow', [level.start, level.flag]]] }, direct = rideOut(level, solve(straight))
   if (i > 1 && direct.state === 'done' && direct.stars === 3) wrong.push('a straight line is enough')
   if (level.lines && rideOut(level, solve({ ...level, show: level.show.filter(([k]) => k === 'snow') })).state === 'done') wrong.push('it goes without the special line')
-  let arrived = 0
-  for (let k = 0; k < 100; k++) if (rideOut(level, solve(level, shaky(9))).state === 'done') arrived++
-  if (arrived < (i < 6 ? 70 : 25)) wrong.push('too fussy about the line')
-  ok(`${i + 1} ${level.name}`, !wrong.length, [...wrong, `${(ride.way.length / 60).toFixed(1)} s, a shaky hand arrives ${arrived} times in 100`].join(', '))
+  const of100 = (hand) => { let n = 0; for (let k = 0; k < 100; k++) if (rideOut(level, solve(level, hand)).state === 'done') n++; return n }
+  const arrived = of100(shaky(9)), trembled = of100(trembling(3))
+  if (arrived < (i < 6 ? 90 : 40) || trembled < (i < 6 ? 95 : 70)) wrong.push('too fussy about the line')
+  ok(`${i + 1} ${level.name}`, !wrong.length, [...wrong, `${(ride.way.length / 60).toFixed(1)} s, of 100 a shaky hand arrives ${arrived} times, a trembling one ${trembled}`].join(', '))
   if (only) console.log(ride.way.filter((_, n) => n % 10 === 0).map((p) => p.map(Math.round).join(',')).join('  '))
 })
 
