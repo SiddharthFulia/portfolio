@@ -34,7 +34,7 @@ function Table({ head, rows, file = "table.csv" }) {
     <div className="tl-table-box">
       <div className="tl-table" tabIndex={0} role="region" aria-label="Table">
         <table>
-          <thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+          <thead><tr>{head.map((h, i) => <th key={i} scope="col" data-num={typeof rows[0]?.[i] === "number" || undefined}>{h}</th>)}</tr></thead>
           <tbody>{shown.map((r, i) => <tr key={i}>{r.map((c, k) => <td key={k} data-num={typeof c === "number" || undefined}>{typeof c === "number" ? c.toLocaleString("en-US", { maximumFractionDigits: 6 }) : c}</td>)}</tr>)}</tbody>
         </table>
       </div>
