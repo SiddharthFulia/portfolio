@@ -116,4 +116,6 @@ export default [
   { slug: "pace-calculator", name: "Running pace calculator", about: "Pace, speed and splits for a run, and what they mean for other distances.", kit: "math/training", words: "pace running marathon half 10k 5k splits speed min per km mile time race" },
   { slug: "one-rep-max", name: "One rep max", about: "The most you could lift once, from a set you did, with weights for training.", kit: "math/training", words: "1rm one repetition maximum bench squat deadlift strength gym lifting epley brzycki" },
   { slug: "sleep-calculator", name: "Sleep calculator", about: "When to go to bed or get up, counted in sleep cycles.", kit: "math/training", words: "sleep cycles bedtime wake up time 90 minutes rem alarm rest" },
+  { slug: "due-date-calculator", name: "Due date calculator", about: "The expected birth and the week you are in, from the last period, conception or a transfer.", kit: "math/pregnancy", words: "pregnancy due date weeks pregnant baby birth trimester ivf conception naegele", secret: true },
+  { slug: "ovulation-calculator", name: "Ovulation calculator", about: "Fertile days and the next period for six cycles, as an estimate.", kit: "math/pregnancy", words: "ovulation fertile window period cycle calendar conceive next period", secret: true },
 ];

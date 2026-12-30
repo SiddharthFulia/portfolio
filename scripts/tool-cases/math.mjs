@@ -627,4 +627,15 @@ export default {
     { with: { ask: "wake", at: "07:00", half: false }, want: both("21:45", { "5 cycles": "23:15", "4 cycles": "00:45" }) },
     { with: { ask: "bed", at: "23:00", half: false }, want: both("08:15", { "5 cycles": "06:45" }) }, { with: { at: "" }, error: /time/ },
   ],
+  "due-date-calculator": [
+    { with: { from: "period", date: "2026-10-01", cycle: 28 }, want: "Thursday, 8 July 2027" },
+    { with: { from: "ivf5", date: "2026-10-01" }, want: "Saturday, 19 June 2027" },
+    { with: { from: "ivf3", date: "2026-10-01" }, want: /21 June 2027/ }, { with: { from: "made", date: "2026-10-01" }, want: /24 June 2027/ },
+    { with: { from: "period", date: "2026-10-01", cycle: 32 }, want: /12 July 2027/ }, { with: { date: "" }, error: /date/ },
+  ],
+  "ovulation-calculator": [
+    { with: { date: "2126-12-20", cycle: 28 }, error: /not long ago/ },
+    { with: { date: "2027-06-01", cycle: 30, days: 5 }, want: (r) => /17 June 2027/.test(r.big.value) || /not long/.test(r.big.value) },
+    { with: { date: "" }, error: /first day/ },
+  ],
 };
