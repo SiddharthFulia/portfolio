@@ -194,9 +194,9 @@ int countShapes(int n) {
             yield draw('root', `${size === 1 ? '1 number' : `${size} numbers`}, root ${root}: ${left || 'none'} on the left, ${right || 'none'} on the right. Both answers are in the list: ${shapes[left]} · ${shapes[right]} = ${add}.${size > 1 ? ` Together ${total}.` : ''}`, split(root, size, { 0: shapes[left], 1: shapes[right] }), { now: [left, right] }, { size, left, total })
           }
           shapes.push(total)
-          yield draw('store', `${size === 1 ? 'The only root was tried' : `All ${size} roots were tried`}. ${count(size, 'number')} ${size === 1 ? 'has' : 'have'} ${count(total, 'shape')}. Write ${total} at place ${size}.`, split(size, size, {}, {}), { good: [size] }, { size, total })
+          yield draw('store', `${size === 1 ? 'The only root was tried' : size === 2 ? 'Both roots were tried' : `All ${size} roots were tried`}. ${count(size, 'number')} ${size === 1 ? 'has' : 'have'} ${count(total, 'shape')}. Write ${total} at place ${size}.`, split(size, size, {}, {}), { good: [size] }, { size, total })
         }
-        yield draw('end', `The answer stands at place ${n}: ${shapes[n]}.`, { cells: [], kids: [] }, { good: [n] })
+        yield draw('end', `The answer stands at place ${n}: ${shapes[n]}. No question was worked out twice.`, n ? split(n, n, {}, {}) : { cells: [], kids: [] }, { good: [n] })
         return shapes[n]
       },
       code: {

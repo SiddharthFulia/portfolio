@@ -368,7 +368,7 @@ vector<bool> findFits(vector<string>& words, vector<string>& patterns) {
           yield draw('add', `${n ? '' : 'Which words fit a pattern? Store them so that all with the same beginning are tried together. '}${word}: ${old ? `${list(had)} ${old === 1 ? 'is' : 'are'} there already${fresh ? `, ${list(news)} ${fresh === 1 ? 'is' : 'are'} new` : ''}` : `${fresh === 1 ? `hang ${word} below the root` : `hang ${list(word)} below each other`}`}. The last letter gets a mark.`, { now: path.slice(1), good: [path.at(-1)] })
         }
         for (const pattern of patterns) {
-          const dead = []
+          const dead = [], lose = (i) => { if (!dead.includes(i)) dead.push(i); kids[i].forEach(lose) }
           let begun = false
           const intro = () => { const x = begun ? '' : `${pattern}: begin at the root. `; begun = true; return x }
           const text = (path) => path.slice(1).map((j) => cells[j]).join('')
@@ -377,7 +377,7 @@ vector<bool> findFits(vector<string>& words, vector<string>& patterns) {
             if (i === pattern.length) {
               const whole = ends.has(node)
               yield draw('end', `${from}The pattern is over. ${whole ? `${cells[node]} has a mark, so ${text(path)} is a whole word: true.` : `${cells[node]} has no mark, so ${text(path)} is only the beginning of a word. This way fails.`}`, { gone: dead, ...(whole ? { now: way, good: [node] } : { now: way, bad: [node] }) }, pattern, undefined, whole ? good : { bad: range(0, i) })
-              if (!whole) dead.push(node)
+              if (!whole) lose(node)
               return whole
             }
             const c = pattern[i], here = i ? cells[node] : 'the root'
@@ -385,7 +385,7 @@ vector<bool> findFits(vector<string>& words, vector<string>& patterns) {
               const next = find(node, c)
               if (next === undefined) {
                 yield draw('letter', `${from}${intro()}Next comes ${c}, but ${here} has no child ${c}. No word goes on like this, so this way fails.`, { gone: dead, now: way, ...(i ? { bad: [node] } : {}) }, pattern, i, { ...good, bad: [i] })
-                if (i) dead.push(node)
+                if (i) lose(node)
                 return false
               }
               if (i + 1 < pattern.length && pattern[i + 1] !== '.' && find(next, pattern[i + 1]) !== undefined) {
@@ -399,7 +399,7 @@ vector<bool> findFits(vector<string>& words, vector<string>& patterns) {
               const last = n === all.length - 1
               yield draw('point', `${n ? '' : `${from}${intro()}`}${n ? `Back to the point below ${here}, and on to the next way, ${cells[next]}.` : `A point is any letter. ${all.length === 1 ? `Below ${here} there is only ${cells[next]}, try it.` : `Below ${here} there are ${list(all.map((j) => cells[j]))}. Try ${cells[next]} first.`}`}`, { gone: dead, now: [...way, next], ...(last ? {} : { pair: all.slice(n + 1) }) }, pattern, i, { good: range(0, i), now: [i] })
               if (yield* go([...path, next], i + 1, '')) return true
-              if (!dead.includes(next)) dead.push(next)
+              lose(next)
             }
             if (!all.length) yield draw('none', `${from}${intro()}A point needs one more letter, but nothing hangs below ${here}. This way fails.`, { gone: dead, now: way, bad: [node] }, pattern, i, { ...good, bad: [i] })
             return false

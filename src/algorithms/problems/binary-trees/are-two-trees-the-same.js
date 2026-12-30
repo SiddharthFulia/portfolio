@@ -250,7 +250,10 @@ bool isRightCopy(TreeNode* original, TreeNode* copy) {
         const kids = [kidsOf(original), kidsOf(copy)], same = [[], []]
         let pairs = 0
         const list = (i) => (i === null || i === undefined ? [] : [i])
-        const draw = (at, say, a, b, tone) => ({ at, say, original: { cells: original, tone: { good: same[0], [tone]: list(a) } }, copy: { cells: copy, tone: { good: same[1], [tone]: list(b) } } })
+        let clash = null
+        // At the end the places that differ stay marked, and what was never compared is left out
+        const tones = (cells, side, i, tone) => (clash && i === null ? { gone: cells.flatMap((x, j) => (x === null || same[side].includes(j) ? [] : [j])), good: same[side], bad: list(clash[side]) } : { good: same[side], [tone]: list(i) })
+        const draw = (at, say, a, b, tone) => { if (tone === 'bad') clash = [a, b]; return { at, say, original: { cells: original, tone: tones(original, 0, a, tone) }, copy: { cells: copy, tone: tones(copy, 1, b, tone) } } }
         function* compare(a, b, up, side) {
           const where = up === undefined ? '' : `On the ${side ? 'right' : 'left'} of ${original[up[0]]}`
           if (a === null || b === null) {

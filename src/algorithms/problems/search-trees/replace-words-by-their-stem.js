@@ -322,9 +322,11 @@ string shorten(vector<string>& stems, string text) {
         const cells = [''], kids = [[]], ends = new Set(), sent = []
         const find = (node, letter) => kids[node].find((j) => cells[j] === letter)
         const below = (i) => kids[i].flatMap((j) => [j, ...below(j)])
+        // What hangs below a mark is never reached
+        const lost = () => [...ends].flatMap(below)
         const draw = (at, say, tone, word = '', read, letters = {}) => ({
           at, say,
-          tree: { cells, kids: kids.map((k) => [...k, null, null]), notes: Object.fromEntries([...ends].map((i) => [i, 'end'])), tone: { kept: [...ends], ...tone } },
+          tree: { cells, kids: kids.map((k) => [...k, null, null]), notes: Object.fromEntries([...ends].filter((i) => !lost().includes(i)).map((i) => [i, 'end'])), tone: { kept: [...ends], ...tone, gone: lost() } },
           word: { cells: word, at: read === undefined ? {} : { read }, tone: letters }, sent: { cells: [...sent] },
         })
         for (const [n, stem] of stems.entries()) {
@@ -340,7 +342,7 @@ string shorten(vector<string>& stems, string text) {
           if (stopped) { yield draw('stop', `${intro}${stem}: on the way there is a mark already, after ${stem.slice(0, way.length)}. Every word that begins with ${stem} stops there, so ${stem} is not needed.`, { pair: way }, stem, undefined, { good: range(0, way.length), gone: range(way.length, stem.length) }); continue }
           ends.add(node)
           const under = below(node), had = stem.slice(0, old), news = stem.slice(old)
-          yield draw('add', `${intro}${stem}: ${old ? `${list(had)} ${old === 1 ? 'is' : 'are'} there already${fresh ? `, ${list(news)} ${fresh === 1 ? 'is' : 'are'} new` : ''}` : `${fresh === 1 ? `hang ${stem} below the root` : `hang ${list(stem)} below each other`}`}. The last one gets a mark, for an end.${under.length ? ' What hangs below it will never be reached.' : ''}`, { now: way, good: [node], gone: under }, stem)
+          yield draw('add', `${intro}${stem}: ${old ? `${list(had)} ${old === 1 ? 'is' : 'are'} there already${fresh ? `, ${list(news)} ${fresh === 1 ? 'is' : 'are'} new` : ''}` : `${fresh === 1 ? `hang ${stem} below the root` : `hang ${list(stem)} below each other`}`}. The last one gets a mark, for an end.${under.length ? ' What hangs below it will never be reached.' : ''}`, { now: way, good: [node] }, stem)
         }
         for (const word of text.split(' ')) {
           const path = []

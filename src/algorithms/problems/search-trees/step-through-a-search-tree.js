@@ -269,7 +269,8 @@ class TreeWalker {
         for (const [verb] of calls) {
           const { way, best } = after(), list = way.map((i) => cells[i]).join(', ')
           if (verb === 'next') {
-            yield draw('walk', `next: begin at the root again and look for the smallest value above ${last}. The way is ${list}.`, {}, { now: way })
+            const skip = cells.flatMap((x, i) => (x === null || way.includes(i) || done.includes(i) ? [] : [i]))
+            yield draw('walk', `next: from the root ${last < 0 ? 'down' : 'again'}, look for the smallest value above ${last}. The way is ${list}.${skip.length ? ' On the right of a larger value all is larger still.' : ''}`, {}, { now: way, gone: skip })
             const old = last
             last = cells[best]
             out.push(last); said.push(last)

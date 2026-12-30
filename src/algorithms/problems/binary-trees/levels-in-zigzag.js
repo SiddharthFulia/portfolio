@@ -215,7 +215,7 @@ vector<vector<int>> zigzag(TreeNode* root) {
         const kids = kidsOf(cells), answer = [], done = []
         if (!cells.length) { yield { at: 'empty', say: 'There is no pot, so both piles stay empty.', tree: { cells }, current: { cells: [] }, below: { cells: [] } }; return [] }
         let current = [0], below = []
-        const draw = (at, say, now = [], fresh = [], values = []) => ({ at, say, vars: { row: answer.length, values }, tree: { cells, tone: { kept: done, pair: [...current, ...below], now } }, current: { cells: current.map((i) => cells[i]) }, below: { cells: below.map((i) => cells[i]), tone: { now: fresh } } })
+        const draw = (at, say, now = [], fresh = [], values = []) => ({ at, say, vars: { row: answer.length, ...(values.length ? { values } : {}) }, tree: { cells, tone: { kept: done, pair: [...current, ...below], now } }, current: { cells: current.map((i) => cells[i]) }, below: { cells: below.map((i) => cells[i]), tone: { now: fresh } } })
         yield draw('begin', `Each row has to be read against the direction of the one above. A pile does that: what goes on last comes off first. Start with ${cells[0]} alone.`)
         while (current.length) {
           const values = [], right = answer.length % 2 === 0

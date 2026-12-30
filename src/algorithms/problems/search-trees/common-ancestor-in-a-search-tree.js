@@ -81,7 +81,7 @@ export default {
       const draw = (say, tone, vars = { a: 44, b: 28 }) => ({ say, vars, tree: { cells, tone } })
       yield draw('Two hikers start at hut 50. One goes to hut 44, the other to hut 28.', { now: [0], pair: [9, 10] })
       yield draw('Both come past 50, 20 and 36.', { good: [0, 1, 4], pair: [9, 10] })
-      yield draw('The 50 is on both ways, but they are still together after it. So it does not count.', { bad: [0], good: [1, 4], pair: [9, 10] })
+      yield draw('After 50 and after 20 they are still together. So these are shared huts, but not the last one.', { bad: [0, 1], good: [4], pair: [9, 10] })
       yield draw('At 36 their ways part. It is the last hut they share, so return 36.', { kept: [0, 1], good: [4], pair: [9, 10] })
       yield draw('With 20 and 44 as goals the answer would be 20: one has arrived there, the other passes by.', { good: [1], kept: [0], pair: [10] }, { a: 20, b: 44 })
     },
@@ -262,7 +262,7 @@ int lastSharedHut(TreeNode* root, int a, int b) {
       *steps({ root: cells, a, b }) {
         const kids = kidsOf(cells), goals = [cells.indexOf(a), cells.indexOf(b)], way = [], out = []
         const part = (i) => (i === null ? [] : [i, ...part(kids[i][0]), ...part(kids[i][1])])
-        const draw = (at, say, tone) => ({ at, say, vars: { a, b, ...(at === 'begin' ? {} : { 'node.value': cells[node] }) }, tree: { cells, tone: { pair: goals, gone: out, kept: way, ...tone } } })
+        const draw = (at, say, tone) => ({ at, say, vars: { a, b, 'node.value': cells[node] }, tree: { cells, tone: { pair: goals, gone: out, kept: way, ...tone } } })
         let node = 0
         yield draw('begin', `Where do the ways to ${a} and ${b} part? Both hikers start at hut ${cells[0]} and stay together as long as they take the same path.`, { now: [0] })
         for (;;) {
@@ -278,8 +278,8 @@ int lastSharedHut(TreeNode* root, int a, int b) {
           const s = high < x ? 0 : 1, other = kids[node][1 - s], next = kids[node][s]
           out.push(...part(other))
           way.push(node)
-          yield draw(s ? 'right' : 'left', `${a} and ${b} are both ${s ? 'larger' : 'smaller'} than ${x}: both go ${s ? 'right' : 'left'}, to ${cells[next]}. ${other === null ? `So ${x} is not the last one they share.` : `Neither can be on the ${s ? 'left' : 'right'}, so leave that side out.`}`, { now: [next] })
           node = next
+          yield draw(s ? 'right' : 'left', `${a} and ${b} are both ${s ? 'larger' : 'smaller'} than ${x}: both go ${s ? 'right' : 'left'}, to ${cells[next]}. ${other === null ? `So ${x} is not the last one they share.` : `Neither can be on the ${s ? 'left' : 'right'}, so leave that side out.`}`, { now: [next] })
         }
       },
       code: {
