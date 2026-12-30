@@ -312,9 +312,9 @@ export const isEditorPath = (pathname) => under(pathname, "/ai/video/edit/p");
 /** Browser-tab title for any /ai URL. */
 export function aiTitle(pathname, search) {
   const { page, studio } = matchAI(pathname, search);
-  if (!page) return "AI · Sid";
-  if (page.name === studio.name) return `${page.name} AI · Sid`;
-  return `${page.name} · AI ${studio.name} · Sid`;
+  if (!page) return "AI";
+  if (page.name === studio.name) return `${page.name} AI`;
+  return `${page.name} · AI ${studio.name}`;
 }
 
 /**

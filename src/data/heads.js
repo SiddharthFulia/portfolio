@@ -13,8 +13,78 @@ export const HOME_HEAD = {
   about: "AI engineer in Mumbai. AI tools, a chess platform, browser games, simulations and experiments, all built by hand and free to use.",
 };
 
-// Pages whose name says too little without its page around it.
-const TITLES = { "/about": "About Siddharth Fulia", "/projects": "Projects by Siddharth Fulia", "/contact": "Contact Siddharth Fulia", "/yt-dl": "YouTube Downloader · Sid" };
+// The browser tab and the blue line of a search result: what one can do on the
+// page, in the words people search for. The name of the page is its heading.
+// Up to 42 characters, so that the name of the site still fits behind it.
+const TITLES = {
+  "/about": "About Siddharth Fulia, AI engineer in Mumbai",
+  "/projects": "Projects by Siddharth Fulia: AI, chess, open source",
+  "/contact": "Contact Siddharth Fulia, AI engineer in Mumbai",
+  "/tools": `${COUNTS.tools} free online tools: PDF, images, text`,
+  "/ai": "Free AI tools: chat, video, images, audio",
+  "/ai/chat": "AI chat with a team of agents, free",
+  "/ai/summarize": "Free AI text summarizer",
+  "/ai/video": "AI video generator: text or photo to video",
+  "/ai/video/realism": "Realistic AI video generator",
+  "/ai/video/realism/library": "Realistic AI video clips to download",
+  "/ai/video/lipsync": "AI lip sync: make a photo talk",
+  "/ai/video/edit": "Free online video editor, no watermark",
+  "/ai/video/edit/advanced": "Video editor with keyframes, in the browser",
+  "/ai/video/edit/library": "Finished videos from the online editor",
+  "/ai/video/showreel": "AI video examples, from sentence to film",
+  "/ai/image": "AI image generator and photo upscaler",
+  "/ai/audio": "AI music, text to speech, transcription",
+  "/ai/3d": "Text to 3D: AI models in the browser",
+  "/ai/3d/splat": "Gaussian splat viewer: PLY, SPLAT, SPZ",
+  "/ai/3d/room": "AI room redesign from a video",
+  "/ai/vision": "Face detection, object detection and OCR",
+  "/ai/vision/sentinel": "Live video detection with AI: crowds, fire",
+  "/chess": "Play chess online free, engine or friend",
+  "/chess-classic": "How a chess engine thinks, visualized",
+  "/qr": "QR code generator with your own picture",
+  "/pathfinding": "Pathfinding visualizer on real city maps",
+  "/machine": "Inside a graphics card, in 3D",
+  "/lodge": "Walk through a snowbound cabin",
+  "/physics": "Double pendulum simulator: chaos theory",
+  "/chernobyl": "Chernobyl reactor 4 simulator (RBMK)",
+  "/atoms": "Atom simulator: electrons, decay, fission",
+  "/runner": "Endless runner game with hand tracking",
+  "/hand": "Hand tracking demo: draw in the air",
+  "/gesture-memes": "Cat memes from your hand gestures",
+  "/gesture-hammy": "Webcam hamster that reacts to your face",
+  "/codex": `${COUNTS.codex} free browser games, no download`,
+  "/simple-game": "Snake game code, explained line by line",
+  "/osint": "Free OSINT tools: domain, phone, name",
+  "/lab": `${COUNTS.lab} interactive web demos to play with`,
+  "/algorithms": "Algorithm visualizer with code",
+  "/yt-dl": "YouTube downloader: MP4 up to 4K or MP3",
+  "/science": "NASA photos, asteroids and the ISS live",
+  "/science/apod": "NASA Picture of the Day",
+  "/science/epic": "Photos of the whole Earth, NASA EPIC",
+  "/science/imagery": "Satellite photo of any place, Landsat",
+  "/science/media": "NASA image and video library search",
+  "/science/weather": "Space weather now: solar flares, storms",
+  "/science/earth": "Map of wildfires, volcanoes and storms",
+  "/science/asteroids": "Asteroids near Earth this week",
+  "/science/fireballs": "Fireball map: meteors since 1988",
+  "/science/satellites": "ISS live tracker and satellite orbits",
+  "/science/tech": "NASA inventions open to companies",
+  "/science/mars": "Newest Mars photos from the rovers",
+  "/explore": "Pokedex, meme generator, rocket launches",
+  "/explore/pokedex": "Pokedex with stats, types and abilities",
+  "/explore/rickmorty": "Rick and Morty characters, all of them",
+  "/explore/launches": "Next rocket launches with countdown",
+  "/explore/mtg": "Magic: The Gathering card search",
+  "/explore/memes": "Meme generator: add text, download PNG",
+  "/explore/food": "Recipes with ingredients and videos",
+  "/explore/dogs": "Dog breeds with photos",
+  "/explore/countries": "Countries: flags, population, languages",
+  "/explore/quotes": "Quotes to read, copy and keep",
+};
+
+/** The first that fits into a search result: with the name, without it, only the thing itself. */
+const fit = (...titles) => titles.find((t) => t.length <= 60) ?? titles.at(-1);
+const named = (title) => (title.includes("Siddharth") ? title : fit(`${title} · Siddharth Fulia`, title));
 
 // What a search result says about a page whose sentence in the menu is too short
 // for that. 50 to 160 characters, and only what the page really has.
@@ -75,11 +145,11 @@ export function headFor(pathname, search = "") {
   const path = LISTED.has(here) ? here : null;
   if (isAIPath(here)) {
     const { page } = matchAI(here, search);
-    return { title: aiTitle(here, search), about: (!page?.tabs && ABOUT[path]) || (page?.blurb ?? routeAt("/ai").blurb), path };
+    return { title: named((!page?.tabs && TITLES[path]) || aiTitle(here, search)), about: (!page?.tabs && ABOUT[path]) || (page?.blurb ?? routeAt("/ai").blurb), path };
   }
   const page = here === "/" ? null : owner(here);
   if (!page) return { ...HOME_HEAD, path };
-  return { title: TITLES[here] ?? `${page.tab ?? page.title} · Sid`, about: ABOUT[here] ?? sentence(page.blurb), path, drawer: page.drawer, name: page.title };
+  return { title: named(TITLES[here] ?? page.title), about: ABOUT[here] ?? sentence(page.blurb), path, drawer: page.drawer, name: page.title };
 }
 
 // What is true of everything of a kind. It fills up a sentence that is short.
@@ -90,17 +160,24 @@ const MORE = {
   NASA: () => "Free to browse, with public data about space.",
   "Web toy": () => "Free to play with in the browser.",
 };
-const SHELF = { Game: "Browser game", Problem: "Algorithm problem", NASA: "Live space data" };
+// What people add to the name when they search for one.
+const SEARCHED = {
+  Tool: (i) => `${i.title} · Free${i.where.startsWith("Our server") ? " online" : ", in your browser"}`,
+  Game: (i) => `Play ${i.title} free in your browser`,
+  Problem: (i) => `${i.title} · Algorithm problem`,
+};
 
 /** One thing inside a drawer: an entry of collections.js. `head` and `about` of an entry win. */
 export function itemHead(item, page) {
   const more = MORE[item.kind]?.(item);
   const short = sentence(item.blurb);
   const full = more ? `${short} ${more}` : short;
-  const shelf = `${item.title} · ${SHELF[item.kind] ?? page.name}`;
+  const path = address(item.path);
+  // A lab demo is /lab?exp=…: its address without the question is that of the whole page.
+  const title = (item.path === path ? TITLES[path] : null) ?? SEARCHED[item.kind]?.(item) ?? `${item.title} · ${page.name}`;
   return {
-    title: item.head ?? [`${shelf} · Sid`, shelf].find((t) => t.length <= 60) ?? item.title,
+    title: item.head ?? fit(named(title), item.title),
     about: item.about ?? (full.length > 160 ? short : full),
-    path: address(item.path),
+    path,
   };
 }
