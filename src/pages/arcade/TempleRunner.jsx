@@ -13,7 +13,7 @@ import { useFigure } from '../../components/arcade/runner/casts'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useSound from '../../components/arcade/useSound'
 import Hud from './temple-runner/Hud'
-import { CUSTOM_SCHEMA, DIFFICULTIES, RULES, levelAt } from './temple-runner/rules'
+import { CUSTOM_SCHEMA, DIFFICULTIES, RULES, goalOf, levelAt } from './temple-runner/rules'
 import { PACE, TURN_Z, jump, newRun, slide, steer, step } from './temple-runner/run'
 import { earn, readBest, readEarned, writeBest } from './temple-runner/saved'
 import makeSounds from './temple-runner/sounds'
@@ -21,6 +21,8 @@ import makeSounds from './temple-runner/sounds'
 const STEP = 1 / 60
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'slide', KeyS: 'slide' }
 const TITLES = { gap: 'You fell through a hole', corner: 'You missed the corner', monkey: 'Caught by the monkey' }
+const THEN = { gap: 'Then you fell through a hole', corner: 'Then you missed a corner', monkey: 'Then the monkey caught you' }
+const morningOf = (cfg) => ['', 'second ', 'third '][(cfg.mornings ?? 2) - 1]
 const COUNTS = { coinCount: ['coin', 'coins'], gemCount: ['gem', 'gems'], turnCount: ['corner', 'corners'], slideCount: ['slide', 'slides'], jumpCount: ['jump', 'jumps'] }
 const howNear = (monkey) => (monkey > 0 ? 'Close' : 'Far')
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -83,6 +85,7 @@ export default function TempleRunner() {
     else if (e.type === 'turned') { sounds.turned(); l.lit = false }
     else if (e.type === 'mission') { const { speedBonus } = earn(); hud.current?.say(e.mission.label, `Mission done. From the next run you are ${Math.round(speedBonus * 100)}% faster.`); sounds.mission() }
     else if (e.type === 'level') sounds.level()
+    else if (e.type === 'won') { hud.current?.won(`You made it to the ${morningOf(l.cfg)}morning`, 'Run on for as long as you like.'); sounds.won(); show.petals() }
     else if (e.type === 'stumble') { sounds.stumble(); if (!l.warned) { l.warned = true; hud.current?.warn('The monkey is close', 'Do not stumble again until it gives up.') } }
     else if (e.type === 'end') sounds.end(e.cause)
     else sounds[e.type]?.()
@@ -93,7 +96,8 @@ export default function TempleRunner() {
     const l = live.current, { run } = l
     if (!run?.end || l.status !== 'playing') return
     const { score, cause } = run.end
-    setEnd({ score, cause, coins: run.coinCount, gems: run.gemCount, text: cause === 'monkey' ? 'You stumbled again while it was close.' : almost(run, l.goal), done: run.missions.filter((m) => m.done).map((m) => m.label), faster: readEarned().speedBonus || 0 })
+    const past = score - goalOf(l.cfg)
+    setEnd({ score, cause, won: run.won && `You made it to the ${morningOf(l.cfg)}morning`, coins: run.coinCount, gems: run.gemCount, text: run.won ? `${THEN[cause]}${past > 0 ? `, ${past.toLocaleString()} m farther on` : ''}.` : cause === 'monkey' ? 'You stumbled again while it was close.' : almost(run, l.goal), done: run.missions.filter((m) => m.done).map((m) => m.label), faster: readEarned().speedBonus || 0 })
     setSeen({ score, level: levelAt(score), monkey: howNear(run.monkey) })
     if (score > l.goal) { writeBest(score); setBest(score) }
     setStatus('over')
@@ -228,11 +232,16 @@ export default function TempleRunner() {
   }, [act])
 
   const pick = useCallback((id, dir) => { chooseFigure(id); live.current.show?.cast.choose(id, dir) }, [chooseFigure])
-  const numbers = useMemo(() => [{ label: 'Monkey', value: seen.monkey, low: seen.monkey === 'Close' }], [seen.monkey])
+  const goal = goalOf(cfg), part = Math.min(1, Math.floor((seen.score / goal) * 50) / 50)
+  const numbers = useMemo(() => [
+    { label: 'Goal', value: part < 1 ? `${goal.toLocaleString()} m` : 'Reached', bar: part },
+    { label: 'Monkey', value: seen.monkey, low: seen.monkey === 'Close' },
+  ], [goal, part, seen.monkey])
 
   const overlay = status === 'over' && end ? (
     <GameOverlay
-      title={TITLES[end.cause]}
+      title={end.won || TITLES[end.cause]}
+      won={Boolean(end.won)}
       text={end.text}
       stats={[['Distance', `${end.score.toLocaleString()} m`], ['Coins', end.coins], ['Gems', end.gems]]}
       action="Run again" onAction={again} other="Change runner" onOther={choose}
@@ -249,7 +258,7 @@ export default function TempleRunner() {
   return (
     <GameShell
       title="Temple Runner"
-      goal="Run as far as you can, and turn where the path turns."
+      goal={`Run until the ${morningOf(cfg) || 'next '}morning, and turn where the path turns.`}
       category="Runner"
       score={seen.score}
       best={best}

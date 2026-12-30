@@ -28,6 +28,7 @@ export default function makeSounds() {
     stumble() { s.noise({ dur: 0.22, gain: 0.09, filterFreq: 700, sweep: -350 }); s.beep({ freq: 150, type: 'triangle', dur: 0.18, gain: 0.1, sweep: -80 }); s.buzz(30) },
     mission() { s.win() },
     level() { s.level() },
+    won() { s.win(); [1319, 1568].forEach((freq, i) => s.beep({ freq, type: 'triangle', dur: 0.7, gain: 0.05, delay: 0.38 + i * 0.12 })) },
     best() { [523, 659, 784, 1047, 1319].forEach((freq, i) => s.beep({ freq, type: 'triangle', dur: 0.5, gain: 0.05, delay: i * 0.08 })) },
     end(cause) {
       if (cause === 'gap' || cause === 'corner') { const d = cause === 'corner' ? 0.45 : 0.1; s.noise({ dur: 1.1, gain: 0.07, filterFreq: 1800, sweep: -1500, filter: 'bandpass', delay: d }); s.beep({ freq: 520, type: 'sine', dur: 1, gain: 0.06, sweep: -430, delay: d }) } else s.boom()
