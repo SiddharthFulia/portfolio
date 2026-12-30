@@ -18,7 +18,9 @@ const BackToTop = () => {
     })
     const onScroll = () => setShow(window.scrollY > 400 && !/^\/codex\/./.test(window.location.pathname) && !taken())
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const grown = new ResizeObserver(onScroll) // what comes in late moves the rest without a scroll
+    grown.observe(document.body)
+    return () => { window.removeEventListener('scroll', onScroll); grown.disconnect() }
   }, [])
 
   return (

@@ -283,7 +283,7 @@
 [data-work] .alg-panel > .alg-code:not(.alg-editor) { flex: none; max-height: 24%; }
 [data-work] .alg-panel > .alg-editor { flex: 1 1 0; min-height: 120px; max-height: none; }
 [data-work] .alg-sheet { min-height: 100%; }
-[data-work] .alg-outcome { align-content: start; gap: 10px; max-height: 44%; overflow-y: auto; overscroll-behavior: contain; }
+[data-work] .alg-outcome { align-content: start; gap: 10px; max-height: 41%; overflow-y: auto; overscroll-behavior: contain; }
 [data-work] :is(.alg-one, .alg-out, .alg-status) { top: 0; scroll-margin: 48px 0 0; }
 [data-work] .alg-detail { max-height: none; padding: 14px 18px; }
 @container (max-width: 780px) {
@@ -410,5 +410,7 @@
 @media (prefers-reduced-motion: reduce) {
   .alg-new, .alg-gone, .alg-hints li[data-open] { animation: none; }
   .alg-gone { display: none; }
-  .alg-fill, .alg-line, .alg-answer { transition: none; }
+  /* The rule for the whole site shortens transitions to next to nothing. One after the
+     other, from box to box, they would still show when the page changes its view. */
+  .alg-page, .alg-page * { transition-property: none !important; }
 }
