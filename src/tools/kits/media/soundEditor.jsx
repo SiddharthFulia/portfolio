@@ -10,9 +10,9 @@ import { baseName } from "../../parts/files.js";
 import Note, { saying } from "../../parts/Note";
 import { clockOf, lasting, secondsIn } from "./clock.js";
 import { SAVE_AS, SOUND, bufferOf, canSaveSmall, openSound, saveSound } from "./sound.js";
-import { STEPS, doStep, pyramid, sampleSound } from "./soundEdit.js";
+import { STEPS, doStep, pyramid, sampleFile } from "./soundEdit.js";
 import Waves from "./Waves";
-import { peakOf, toDb, wavOf } from "./wave.js";
+import { peakOf, toDb } from "./wave.js";
 import "./md.css";
 
 const START = { steps: [], undone: [], db: 3, loop: false, values: { as: "wav" }, file: "" };
@@ -159,7 +159,7 @@ export const soundEditor = {
     // the steps belong to one file: another one starts without them
     const own = !file || state.file === idOf(file);
     useEffect(() => { if (!own) set((x) => ({ ...START, values: x.values, file: idOf(file) })); }, [own, file, set]);
-    const example = () => { const s = sampleSound(); work.setFiles([new File([wavOf(s.chs, s.rate)], "example.wav", { type: "audio/wav" })]); };
+    const example = () => work.setFiles([sampleFile()]);
     if (!file) return (
       <div className="tl-panel mt-4">
         <DropZone accept={SOUND} open={(l) => work.setFiles(l)} title="Drop a sound here" note="MP3, WAV, M4A, OGG, FLAC, or a film with sound" />

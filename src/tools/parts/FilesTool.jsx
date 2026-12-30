@@ -12,6 +12,7 @@
 //     least: 2,                             // files needed before it can run
 //     large: true,                          // a PDF is shown with its first page large, for things that are small on it
 //     saving: false,                        // no "20% smaller" beside a result: that is not what this tool is for
+//     example: () => [file, …],            // offers "Try it with an example" while nothing is open
 //     Stage: ({ files, values, set, results, answer, busy, start }) => …,   // a view of the files beside the settings; set({ id: value }) changes them
 //     run: async (file | files, values, { progress, signal }) => ({ blob, name, note, node }) | [ … ] | Answer
 //                                           node: something to look at instead of the picture itself
@@ -133,6 +134,7 @@ export default function FilesTool({ def, tool, work }) {
         <DropZone accept={def.accept} many={def.many} open={add} title={def.title} note={def.note} />
         {work.lostFiles && <Note className="mt-4">Your settings are still here. The files are not, so open them once more.</Note>}
         {def.Before && <def.Before open={add} />}
+        {def.example && <div className="tl-actions mt-4 justify-center"><Button variant="secondary" onClick={() => add(def.example())}>Try it with an example</Button></div>}
       </div>
     );
   return (

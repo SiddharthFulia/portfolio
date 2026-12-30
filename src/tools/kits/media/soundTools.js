@@ -2,14 +2,17 @@
 import { baseName } from "../../parts/files.js";
 import { problem } from "../../problem.js";
 import { lasting } from "./clock.js";
+import { sampleFile } from "./soundEdit.js";
 import { SAVE_AS, SOUND, named, openSound, saveSound } from "./sound.js";
+import { effect } from "./synth.js";
 import { resample, speedAndPitch } from "./stretch.js";
-import { blend, channels, db, fade, gain, join, peakOf, quietParts, reverse, slice, toDb } from "./wave.js";
+import { blend, channels, db, fade, gain, join, peakOf, quietParts, reverse, slice, toDb, wavOf } from "./wave.js";
 
-const tool = (o) => ({ kind: "files", accept: SOUND, title: o.many ? "Drop sounds here" : "Drop a sound here", note: "MP3, WAV, M4A, OGG, FLAC, or a film with sound", ...o });
+const tool = (o) => ({ kind: "files", accept: SOUND, example: () => [sampleFile()], title: o.many ? "Drop sounds here" : "Drop a sound here", note: "MP3, WAV, M4A, OGG, FLAC, or a film with sound", ...o });
 const lengthIn = (s) => s.chs[0].length / s.rate;
 
 export const joinSounds = tool({
+  example: () => [sampleFile(), new File([wavOf([effect("tada")], 44100)], "ta-da.wav", { type: "audio/wav" })],
   many: true, order: true, least: 2, verb: "Join", short: "Add a second sound, then put them in order with the arrows.",
   fields: [
     { id: "how", label: "Between two", type: "choice", options: [["cut", "Nothing"], ["gap", "A pause"], ["fade", "Fade over"]], wide: true },

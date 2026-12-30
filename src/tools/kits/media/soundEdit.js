@@ -1,6 +1,6 @@
 // The steps of the sound editor. Every step is plain data, so that a piece of
 // work can be opened again: { do: "cut", a, b } with a and b in seconds.
-import { db, fadePart, gain, join, map, peakOf, reverse, slice } from "./wave.js";
+import { db, fadePart, gain, join, map, peakOf, reverse, slice, wavOf } from "./wave.js";
 
 export const STEPS = { cut: "Cut out", keep: "Kept only the part", quiet: "Silence", in: "Faded in", out: "Faded out", gain: "Volume", full: "As loud as it goes", back: "Reversed", twice: "Repeated", mono: "Made mono" };
 /** One step done to a sound. It gives back a new one and leaves the old one as it is. */
@@ -34,7 +34,10 @@ export function columns(c, pyr, a, b, n) {
   return out;
 }
 
-/** Six seconds of a small tune with two pauses, to try things out. */
+/** The same as a file, for the tools that open one. */
+export const sampleFile = () => { const s = sampleSound(); return new File([wavOf(s.chs, s.rate)], "example.wav", { type: "audio/wav" }); };
+
+/** Seven seconds of a small tune with two pauses, to try things out. */
 export function sampleSound(rate = 44100) {
   const n = rate * 7, l = new Float32Array(n), r = new Float32Array(n);
   const notes = [[0.2, 60], [0.55, 64], [0.9, 67], [1.25, 72], [2.9, 69], [3.25, 65], [3.6, 60], [3.95, 65], [4.3, 67], [5.6, 72], [5.6, 64], [5.6, 67]];

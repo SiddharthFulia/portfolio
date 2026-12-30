@@ -1,4 +1,5 @@
 // A sound as a picture: its waves, and its frequencies over time.
+import { sampleFile } from "./soundEdit.js";
 import { canvas, toBlob } from "../../parts/pictures.js";
 import { clockOf, lasting } from "./clock.js";
 import { fft, hann, loudness, noteOf } from "./hear.js";
@@ -6,7 +7,7 @@ import { SOUND, named, openSound } from "./sound.js";
 import { rest } from "./stretch.js";
 import { peakOf, peaks, toDb } from "./wave.js";
 
-const tool = (o) => ({ kind: "files", accept: SOUND, auto: true, title: "Drop a sound here", note: "MP3, WAV, M4A, OGG, FLAC, or a film with sound", ...o });
+const tool = (o) => ({ kind: "files", accept: SOUND, example: () => [sampleFile()], auto: true, title: "Drop a sound here", note: "MP3, WAV, M4A, OGG, FLAC, or a film with sound", ...o });
 const hex = (c, back) => (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c) ? c : back), whole = (v, least, most, back) => { const n = Math.round(Number(v)); return n >= least && n <= most ? n : back; };
 
 export const waveformPicture = tool({

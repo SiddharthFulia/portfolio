@@ -54,6 +54,13 @@ const server = (file, button, want, { set, out = "clip-1.mp4", ...rest } = {}) =
   assert.ok(rules, asked[0].kind);
   for (const k of new Set([...Object.keys(rules), ...Object.keys(want)])) assert.ok(rules[k]?.(want[k]), `${k}: ${want[k]}`);
 } });
+/** The example of a sound tool goes through it from the button to the file. */
+const tried = (button) => ({ do: async (page, help) => {
+  await page.getByRole("button", { name: "Try it with an example" }).click();
+  if (button) await page.getByRole("button", { name: button, exact: true }).click();
+  const f = await help.save(page.locator(".tl-result").first().getByRole("button", { name: /Download/ })); assert.ok(f.bytes.length > 2000, `${f.name}: ${f.bytes.length}`);
+  assert.equal(await page.locator(".tl-note[data-kind=error]").count(), 0);
+} });
 const refused = (file, button, words, set) => ({ do: async (page, help) => { const asked = await fakeServer(page, "x.mp4"); await page.locator("input[type=file]").first().setInputFiles(help.file(file)); await page.waitForTimeout(400); await set?.(page); await page.getByRole("button", { name: button, exact: true }).click(); await page.getByText(words).waitFor(); assert.equal(asked.length, 0); } });
 const pick = (name) => (page) => page.getByRole("radio", { name, exact: true }).click();
 const write = (label, v) => (page) => page.getByLabel(label, { exact: true }).fill(v);
@@ -190,41 +197,41 @@ export default {
     } },
     { do: async (page, help) => { await page.locator("input[type=file]").first().setInputFiles(help.file("broken.mp3")); await page.getByText("can't find a sound").waitFor(); } },
   ],
-  "join-sounds": [
+  "join-sounds": [tried("Join"), 
     { files: ["tone.wav", "tone.mp3"], with: { how: "gap", gap: 1 }, check: async (out, help) => { const h = await heard(out, help); near(h.seconds, 4, 0.1, "1 + 1 + 2 seconds"); assert.equal(h.rate, 44100); } },
     { files: ["tone.wav", "tone.wav", "tone.wav"], with: { how: "fade", gap: 0.5 }, check: async (out, help) => near((await heard(out, help)).seconds, 2, 0.001, "3 seconds less two half ones") },
     { files: ["tone.wav", "broken.wav"], error: /can't find a sound/ },
   ],
-  "change-volume": [
+  "change-volume": [tried("Change"), 
     { files: ["tone.wav"], with: { how: "by", by: -6 }, check: async (out, help) => near((await heard(out, help)).loudest, (12000 / 32768) * 0.5012, 0.001) },
     { files: ["tone.wav"], with: { how: "by", by: 30 }, check: async (out, help) => { near((await heard(out, help)).loudest, 0.966, 0.002); assert.match(out[0].note, /not more/); } },
     { files: ["tone.wav"], with: { how: "keep", in: 0.5, out: 0.5 }, check: async (out, help) => { const { x } = await heard(out, help), top = (a, b) => Math.max(...x.slice(a, b).map(Math.abs)); assert.ok(top(0, 80) < 0.01 && top(7920, 8000) < 0.01); near(top(1950, 2050), 0.366 / 2, 0.02, "half way up"); near(top(3950, 4050), 0.366, 0.01); } },
   ],
-  "speed-and-pitch": [
+  "speed-and-pitch": [tried("Change"), 
     { files: ["tone.wav"], with: { tempo: 0.5, semi: 12 }, check: async (out, help) => { const h = await heard(out, help); near(h.seconds, 2, 0.001); near(waves(h.x, 8000), 880, 1, "one octave up"); } },
     { files: ["tone.wav"], with: { tempo: 1, semi: 0 }, error: /would change nothing/ },
     { do: async () => { for (const [t, s] of [[2, 0], [0.5, 0], [1, 7], [1.5, -5], [1.1, 0.5]]) { const y = (await speedAndPitch([sine(440, 2)], 44100, t, s))[0]; near(y.length / 44100, 2 / t, 0.001, "length"); near(1200 * Math.log2(waves(y, 44100) / 440), s * 100, 3, "cents"); } const r = (await resample([sine(1000, 1)], 48000 / 44100))[0]; assert.equal(r.length, 48000); near(pitch(r, 48000), 1000, 0.5); } },
   ],
-  "remove-silence": [
+  "remove-silence": [tried("Cut the pauses"), 
     { do: async (page, help) => { // one second of tone, two of silence, one of tone; 0.3 of the pause stays
       const x = new Float32Array(32000); x.set(sine(440, 1, 8000), 0); x.set(sine(440, 1, 8000), 24000); assert.deepEqual(quietParts([x], 8000, 0.01, 4000), [[8000, 24000]]);
       await page.locator("input[type=file]").first().setInputFiles({ name: "talk.wav", mimeType: "audio/wav", buffer: Buffer.from(wavOf([x], 8000)) }); await page.getByRole("button", { name: "Cut the pauses" }).click(); const f = await help.save(page.getByRole("button", { name: "Download" }).first()); near((await help.sound(f.bytes)).seconds, 2.3, 0.02); await page.getByText(/1 pause cut, 1\.7 seconds shorter/).waitFor();
     } },
     { files: ["tone.wav"], check: (out) => /no pause longer/.test(out.text) },
   ],
-  "reverse-sound": [{ files: ["tone.wav"], check: async (out, help) => { const a = samples(help.file("tone.wav").buffer), { x } = await heard(out, help); assert.equal(x.length, a.length); for (const i of [0, 5, 4000, 7999]) near(x[i], a[7999 - i], 0.0001); } }],
-  "loop-maker": [
+  "reverse-sound": [tried(), { files: ["tone.wav"], check: async (out, help) => { const a = samples(help.file("tone.wav").buffer), { x } = await heard(out, help); assert.equal(x.length, a.length); for (const i of [0, 5, 4000, 7999]) near(x[i], a[7999 - i], 0.0001); } }],
+  "loop-maker": [tried("Make the loop"), 
     { files: ["tone.wav"], with: { over: 0.2, times: 3 }, check: async (out, help) => near((await heard(out, help)).seconds, 2.4, 0.001, "three times 0.8") },
     { files: ["tone.wav"], with: { over: 0.7 }, error: /Fade over less/ },
   ],
-  "sound-to-wav": [
+  "sound-to-wav": [tried("Make WAV"), 
     { files: ["tone.mp3"], with: { bits: 24, rate: 8000, side: "stereo" }, check: async (out, help) => { const b = out[0].bytes, v = new DataView(b.buffer, b.byteOffset); assert.deepEqual([v.getUint16(22, true), v.getUint32(24, true), v.getUint16(34, true)], [2, 8000, 24]); near((await help.sound(b)).seconds, 2, 0.08); } },
     { files: ["clip.mp4"], check: async (out, help) => near((await heard(out, help)).seconds, 3, 0.1) },
   ],
-  "waveform-picture": [{ files: ["tone.wav"], with: { w: 800, h: 200, style: "bars", bar: 40, color: "#ff0000", second: "#ff0000" }, check: async (out, help) => {
+  "waveform-picture": [tried(), { files: ["tone.wav"], with: { w: 800, h: 200, style: "bars", bar: 40, color: "#ff0000", second: "#ff0000" }, check: async (out, help) => {
     const p = await help.image(out[0].bytes); assert.deepEqual([p.width, p.height], [800, 200]); assert.deepEqual(p.at(6, 100), [255, 0, 0, 255], "a bar"); assert.equal(p.at(18, 100)[3], 0, "the gap"); assert.match(out[1].bytes.toString("utf8"), /^<svg/); assert.equal(out[1].bytes.toString("utf8").match(/M/g).length, 40);
   } }],
-  "sound-spectrum": [
+  "sound-spectrum": [tried(), 
     { files: ["tone.wav"], check: async (out, help) => { assert.match(out.text, /440 Hz/); assert.match(out.text, /A4/); assert.match(out.text, /-8\.7 dB/); const p = await help.image(out[0].bytes); assert.ok(p.width > 1200); } }, // 20 log(12000 / 32768) = -8.73
     { do: async () => { near(loudness([sine(997, 5, 48000, 1)], 48000), -3.01, 0.02, "ITU-R BS.1770: 0 dB at 997 Hz in one channel"); const x = sine(997, 5, 44100, 10 ** (-23 / 20)); near(loudness([x, x], 44100), -23, 0.03); const c4 = noteOf(261.6256); assert.equal(c4.name + c4.octave, "C4"); near(hzOf(33), 55, 1e-9); } },
   ],
@@ -264,6 +271,10 @@ export default {
       await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByRole("button", { name: "Stop" }).waitFor(); await page.waitForTimeout(3600); await page.getByRole("button", { name: "Stop" }).click();
       const f = await help.save(page.getByRole("button", { name: /^(MP4|WEBM)$/ })), end = await page.evaluate(async (b64) => { const v = document.createElement("video"); v.muted = true; v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); return new Promise((ok) => { v.onended = () => ok([v.currentTime, v.videoWidth]); v.onerror = () => ok(v.error.message); v.play(); }); }, f.bytes.toString("base64"));
       assert.equal(end[1], 900, String(end)); assert.ok(end[0] > 2.5);
+    } },
+    { do: async (page) => { // without a voice no sound is asked for: Firefox would wait for it for ever and save nothing
+      await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement("canvas"); c.getContext("2d").fillRect(0, 0, 9, 9); return c.captureStream(5); }; const M = window.MediaRecorder; window.MediaRecorder = class extends M { constructor(s, o) { super(s, o); window.asked = o.mimeType; } static isTypeSupported(t) { return t.startsWith("video/webm"); } }; });
+      await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByRole("button", { name: "Stop" }).waitFor(); assert.match(await page.evaluate(() => window.asked), /^video\/webm;codecs=vp\d$/);
     } },
     { do: async (page) => { await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { throw new DOMException("", "NotAllowedError"); }; }); await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByText("Nothing was chosen to record").waitFor(); } },
   ],
