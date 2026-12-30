@@ -110,14 +110,28 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       if (stuck === true || w >= stuck) {
         for (const [turn, i] of [...new Set([keys - 1, 1, Math.floor(keys / 2)])].slice(0, full ? 3 : 2).entries()) {
           // Sections that were never on the screen only have an estimated height: again, until it holds.
+          // The box is looked up while the row is there: on a phone /tools has only a button that far down.
           let deepest = 0
-          for (let n = 0; n < 4; n++) { deepest = await p.evaluate((l) => { const r = window.row(l), box = r.closest('.rail-dock, aside')?.parentElement ?? r.closest('.tl-kinds'); scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight * 0.9, behavior: 'instant' }); return scrollY }, label); await wait(400) }
+          const area = await p.evaluateHandle((l) => { const r = window.row(l); return r.closest('.tl-kinds') ?? r.closest('.rail-dock, aside').parentElement }, label)
+          for (let n = 0; n < 4; n++) { deepest = await p.evaluate((box) => { scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight * 0.9, behavior: 'instant' }); return scrollY }, area); await wait(400) }
           await wait(400)
           if (deepest < h * 0.8) continue
           if (turn % 2) { await p.evaluate(() => scrollBy({ top: -80, behavior: 'instant' })); await wait(800) } // a little up: the header is back, the row below it
           const slim = await p.evaluate((l) => !!window.row(l), label)
-          if (!slim) { if (path !== '/tools') faults.far.push(`${at}: no row there`); break } // a phone has one button there, see "shelves"
           did.far++
+          if (!slim) { // a phone has one button there, which opens all kinds
+            const button = p.locator('.shelf-now'), what = `${at}, ${names[i]} from the button`
+            if (!await button.isVisible().catch(() => false)) { faults.far.push(`${at}: no row and no button there`); break }
+            const top = () => button.evaluate((b) => b.getBoundingClientRect().top), before = await top()
+            await button.tap(); await p.locator('.shelf-sheet .rail-option').nth(i).waitFor(); await wait(450)
+            const b = await p.locator('.shelf-sheet .rail-option').nth(i).boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await wait(1100)
+            const after = await top(), s = await p.evaluate((c) => { const all = [...document.querySelectorAll(c)].filter((x) => x.getClientRects().length); return { y: scrollY, cards: all.length, gap: Math.min(...all.map((x) => x.getBoundingClientRect().top)) - document.querySelector('.shelf-now').getBoundingClientRect().bottom, sheet: !!document.querySelector('.shelf-sheet'), name: document.querySelector('.shelf-now').getAttribute('aria-label') } }, cards)
+            if (Math.abs(after - before) > 0.5) faults.far.push(`${what}: the button moved ${(after - before).toFixed(1)} px`)
+            if (s.gap < 0 || s.gap > 240) faults.far.push(`${what}: first card ${Math.round(s.gap)} px below`)
+            if (s.sheet || s.y >= deepest || +/, (\d+)/.exec(s.name)?.[1] !== s.cards) faults.far.push(`${what}: ${s.name}, ${s.cards} cards at ${Math.round(s.y)} px${s.sheet ? ', still open' : ''}`)
+            await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await wait(400); await by(0)(); await wait(500)
+            continue
+          }
           const s = await pressed(i, way, by(i), true)
           if (s.y >= deepest) faults.far.push(`${at}, ${names[i]}: still at ${s.y} px`)
           await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await wait(300)
