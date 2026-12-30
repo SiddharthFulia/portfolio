@@ -16,8 +16,11 @@ const glide = (u) => { u = clamp(u, 0, 1); return u * u * u * (10 - 15 * u + 6 *
 
 // ── The person ───────────────────────────────────────────────────────────────
 // style 'place': the hand goes to a lane and stays there. 'flick': it goes out and comes back.
-export function person({ seed, size, aspect, fps, style = 'place', second = false, gaps = false, borders = false, small = false }) {
+// restless: they swing back before a jump, go too far and correct it, move on a bow,
+// fidget between the actions and lean over now and then. pace: slow or fast arms.
+export function person({ seed, size, aspect, fps, style = 'place', second = false, gaps = false, borders = false, small = false, restless = false, idle = false, pace = 1 }) {
   const rnd = dice(seed), between = (a, b) => a + rnd() * (b - a)
+  const more = dice(seed + 7), some = (a, b) => a + more() * (b - a), either = () => (more() < 0.5 ? -1 : 1)
   const bell = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())
   const room = Math.min(0.5 * aspect / size - 0.6, 1.7)          // how far the picture lets a hand go
   const who = {
@@ -25,6 +28,7 @@ export function person({ seed, size, aspect, fps, style = 'place', second = fals
     up: between(0.85, 1.5), down: between(0.75, 1.3), fist: rnd() < 0.35, tremble: between(0.012, 0.035),
     x: 0.5 + between(-0.05, 0.05), y: between(0.52, 0.62), pace: between(0.85, 1.25),
   }
+  who.pace *= pace
   if (small) Object.assign(who, { side: between(0.62, 0.85), up: between(0.6, 0.85), down: between(0.55, 0.8) })
   // Somebody who has learned the old borders moves by shares of the picture.
   if (borders) Object.assign(who, { side: 0.25 * aspect / size, up: 0.27 / size, down: 0.27 / size, fist: false, y: 0.52 - 0.92 * size })
@@ -32,15 +36,28 @@ export function person({ seed, size, aspect, fps, style = 'place', second = fals
   const moves = [], plan = []       // moves: { axis, t0, t1, by }, plan: { kind, lane, t0, t1 }
   let t = 2, lane = 1
   const go = (axis, t0, T, by) => { moves.push({ axis, t0, t1: t0 + T, by }); return t0 + T }
-  let atX = 0
+  let atX = 0, leant = [0, 0]
+  // What the hand does beside the actions: it fidgets, or the whole person leans over.
+  const fidget = () => { for (const axis of ['x', 'y']) { const by = either() * some(0.05, 0.28), T = some(0.12, 0.3); go(axis, t + 0.1, T, by); go(axis, t + 0.1 + T, T, -by) } }
+  const leans = () => { const T = some(0.6, 1.4), to = [some(-0.4, 0.4), some(-0.3, 0.3)]; go('leanX', t, T, to[0] - leant[0]); go('leanY', t, T, to[1] - leant[1]); leant = to }
   for (let i = 0; i < ACTIONS; i++) {
     const dieFor = rnd(), t0 = t
+    if (idle) {
+      if (idle === 'calm' || more() < 0.6) fidget(); else leans()
+      t += some(1, 2.2)
+      continue
+    }
     if (dieFor < 0.55) {
       const to = style === 'place' ? [0, 1, 2].filter((l) => l !== lane)[rnd() < 0.7 && lane !== 1 ? 0 + (lane === 0 ? 0 : 1) : rnd() < 0.5 ? 0 : 1] : clamp(lane + (lane === 0 ? 1 : lane === 2 ? -1 : rnd() < 0.5 ? -1 : 1), 0, 2)
       let end
       if (style === 'place') {
         const x = (to - 1) * who.side * (1 + 0.1 * bell()) + (to === 1 ? 0.08 * bell() : 0)
         end = go('x', t0, between(0.2, 0.42) * who.pace * (Math.abs(to - lane) > 1 ? 1.3 : 1), x - atX)
+        if (restless) {
+          const over = (x - atX) * some(0, 0.16), bow = either() * some(0, 0.22), half = (end - t0) / 2
+          moves.at(-1).by += over; go('x', end + some(0, 0.1), some(0.15, 0.3), -over)
+          go('y', t0, half, bow); go('y', t0 + half, half, -bow)
+        }
         atX = x
       } else {
         const by = Math.sign(to - lane) * who.side * (1 + 0.12 * bell())
@@ -59,6 +76,7 @@ export function person({ seed, size, aspect, fps, style = 'place', second = fals
         t = t0 + 0.7
       } else {
         const by = (jump ? who.up : -who.down) * (1 + 0.12 * bell()), out = go('y', t0, between(0.14, 0.27) * who.pace, by)
+        if (restless && more() < 0.6) { const dip = -Math.sign(by) * some(0.08, 0.3), T = some(0.1, 0.2); go('y', t0 - T, T, dip); go('y', t0, out - t0, -dip) }
         const slip = 0.18 * by * bell()
         go('x', t0, 0.25, slip)
         const hold = rnd() < 0.06 ? 1.2 : between(0.02, 0.3)
@@ -70,20 +88,26 @@ export function person({ seed, size, aspect, fps, style = 'place', second = fals
         t = out + hold + T
       }
     }
-    t += rnd() < 0.2 ? between(0.12, 0.3) : between(0.35, 1.3)
+    const rest = rnd() < 0.2 ? between(0.12, 0.3) : between(0.35, 1.3)
+    if (restless && rest > 0.7) {
+      if (more() < 0.4) fidget(); else if (more() < 0.15) leans()
+    }
+    t += rest
   }
 
   const sway = [0, 1, 2, 3].map(() => ({ f: between(0.02, 0.09), p: rnd() * 6.3, a: between(0.06, 0.2) }))
   const shift = between(-0.012, 0.012)        // hands a second: slowly sliding off the chair
   const at = (time) => {
-    let x = 0, y = 0, fist = 0
+    let x = 0, y = 0, fist = 0, leanX = 0, leanY = 0
     for (const m of moves) {
+      if (m.axis === 'leanX') { leanX += m.by * glide((time - m.t0) / (m.t1 - m.t0)); continue }
+      if (m.axis === 'leanY') { leanY += m.by * glide((time - m.t0) / (m.t1 - m.t0)); continue }
       if (m.axis === 'fist') { fist = Math.max(fist, Math.min(glide((time - m.t0) / (m.t1 - m.t0)), 1 - glide((time - m.t1 - m.hold) / 0.2))) }
       else if (time > m.t0) { if (m.axis === 'x') x += m.by * glide((time - m.t0) / (m.t1 - m.t0)); else y += m.by * glide((time - m.t0) / (m.t1 - m.t0)) }
     }
     y -= 3.8 - Math.sqrt(3.8 * 3.8 - x * x)     // the elbow stands on the table
-    x += clamp(shift * time, -1, 1) + sway[0].a * Math.sin(sway[0].f * 6.3 * time + sway[0].p)
-    y += sway[1].a * Math.sin(sway[1].f * 6.3 * time + sway[1].p)
+    x += leanX + clamp(shift * time, -1, 1) + sway[0].a * Math.sin(sway[0].f * 6.3 * time + sway[0].p)
+    y += leanY + sway[1].a * Math.sin(sway[1].f * 6.3 * time + sway[1].p)
     return { x, y, fist, size: size * (1 + 0.06 * Math.sin(sway[2].f * 6.3 * time + sway[2].p)) }
   }
 
@@ -207,6 +231,10 @@ const CASES = [
   ['small movements, 24', { size: 0.19, aspect: 16 / 9, fps: 24, small: true }],
   ['a second hand, 24', { size: 0.19, aspect: 16 / 9, fps: 24, second: true }],
   ['hand often lost, 24', { size: 0.19, aspect: 16 / 9, fps: 24, gaps: true }],
+  ['slow arms, 24', { size: 0.19, aspect: 16 / 9, fps: 24, pace: 1.9 }],
+  ['fast arms, 24', { size: 0.19, aspect: 16 / 9, fps: 24, pace: 0.55 }],
+  ['restless, 24', { size: 0.19, aspect: 16 / 9, fps: 24, restless: true }],
+  ['restless, 15', { size: 0.19, aspect: 16 / 9, fps: 15, restless: true }],
 ]
 
 export function run(rule, options, people = PEOPLE, salt = 0) {
@@ -237,7 +265,7 @@ if (isMain) {
     rows.forEach(([label, rule, options], i) => {
       const r = run(rule, options)
       console.log(`  ${label.padEnd(44)}${n(r.wrong)}${n(r.missed)}   ${r.wait}`)
-      if (i === 4 && r.wrong + r.missed > (o.gaps || o.small ? 8 : 4)) { bad++; console.log('  too many') }
+      if (i === 4 && r.wrong + r.missed > (o.gaps || o.small ? 8 : o.restless ? 6 : 1.5)) { bad++; console.log('  too many') }
     })
   }
   // What must never happen, and what always has to.
@@ -264,20 +292,33 @@ if (isMain) {
   expect('a hand that was closed all the time', play((t) => [still(1, 'right', 0, 0, 0.1)], 4), '')
   expect('gone downwards out of the picture', play((t) => (t > 2.12 && t < 2.6 ? [] : [still(1, 'right', 0, -1.4 * (glide((t - 2) / 0.2) - glide((t - 2.6) / 0.3)))]), 5), 'slide')
 
+  // Somebody who means nothing: the runner must do nothing. Leaning over by up to
+  // eight tenths of a hand every few seconds may be taken for a lane now and then.
+  for (const idle of ['calm', 'leans']) {
+    let moved = 0, minutes = 0
+    for (let i = 0; i < 2 * PEOPLE; i++) {
+      const one = person({ seed: 31 * i + 2, size: 0.19, aspect: 16 / 9, fps: 30, idle, second: i % 2 === 1 }), rule = placeRule()
+      for (const f of one.frames) for (const e of rule.read(f)) if (e.type !== 'lost' && e.type !== 'back') moved++
+      minutes += one.seconds / 60
+    }
+    console.log(`\n${idle === 'calm' ? 'a hand that is held up, trembles and fidgets' : 'the same by somebody who leans over every few seconds'}, ${minutes.toFixed(0)} minutes: ${moved} actions`)
+    if (moved > (idle === 'calm' ? 0 : minutes)) bad++
+  }
+
   // A hand that rests exactly on a border and trembles must not throw the runner about.
   let most = 0
-  for (const x of [-0.75, -0.7, -0.6, -0.5, -0.42, -0.38, 0.4, 0.55, 0.7, 0.75]) {
+  for (let x = -0.8; x < 0.81; x += 0.05) {
     const steer = makeSteer(), rnd = dice(Math.round(1000 * x) + 9), bell = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())
     let turns = 0
     for (let t = 0; t < 30; t += 1 / 30) {
-      const p = { x: 0.89 + (t < 1.2 ? 0 : x + 0.03 * bell()) * 0.19, y: 0.57 + 0.03 * bell() * 0.19 }
+      const p = { x: 0.89 + (t < 1.2 ? 0 : x + 0.07 * Math.sin(1.9 * t) + 0.03 * bell()) * 0.19, y: 0.57 + 0.03 * bell() * 0.19 }
       const out = steer.read({ t, aspect: 16 / 9, hands: [handAt(1, 'right', p, 0.19, 16 / 9, 1)] })
       if (t > 1 && !steer.state.ready) steer.settle()
       turns += out.filter((e) => e.type === 'lane').length
     }
     most = Math.max(most, turns)
   }
-  console.log(`\na hand resting on a border for 30 s: ${most} changes of lane at most`)
+  console.log(`\na hand that rests and wanders near a border for 30 s: ${most} changes of lane at most`)
   if (most > 2) bad++
 
   if (bad) { console.log(`\n${bad} cases are not good enough`); process.exit(1) }

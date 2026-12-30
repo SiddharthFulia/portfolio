@@ -3,16 +3,18 @@
 // hand near the camera and one far away play alike.
 
 export const RULES = {
-  out: 0.6,        // so far from the rest position the outer lane begins ...
-  home: 0.35,      // ... and only here it ends again: the overlap keeps the lane calm
+  side: 1,         // how far out the hand of this person usually goes, learned while playing
+  sure: 0.35,      // ... and how far that guess may be wrong
+  out: 0.6,        // at this share of that way the outer lane begins ...
+  home: 0.55,      // ... and at this share of the way to the border it ends: the overlap keeps the lane calm
   up: 0.58,
   down: 0.5,
   quick: 1.5,      // hands per second; slower is an arm that moves, not a jump
+  steep: 0.9,      // a jump goes up at least about as fast as sideways
   swing: 0.45,     // a jump or slide has to come at least this far from where it began
   lead: 0.045,     // s by which a movement is thought ahead
-  again: 0.3,      // s between two jumps or two slides
-  side: 1.2,       // how far out the hand of this person usually goes
-  settle: 1.4,     // s in which the middle goes along with the person ...
+  again: 0.25,     // s between two jumps or two slides
+  settle: 1.2,     // s in which the middle goes along with the person ...
   sink: 0.7,       // ... and the height
 }
 
@@ -20,6 +22,9 @@ export const GAP = 0.3       // s without a hand that change nothing
 export const LOST = 1.5      // s without a hand until the game waits
 const COAST = 0.12           // s a fast hand that blurs away is thought on
 const BACK = 0.35            // s a hand has to be there again before it counts
+
+const BRISK = 2.2            // hands per second of an arm that means it; a person who leans over is slower
+const UPRIGHT = 0.25         // so much further out the border is while the hand goes up or down
 
 const KNUCKLES = [5, 9, 13, 17]
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -37,10 +42,36 @@ export function place(hand, aspect) {
 // What a person's own movements in the first seconds say about the borders.
 export function reachToRules({ side, up, down } = {}) {
   const own = {}
-  if (side) { own.side = side; own.out = clamp(side * 0.6, 0.42, 0.95); own.home = own.out * 0.55 }
+  if (side) { own.side = side; own.sure = 0.12 }
   if (up) own.up = clamp(up * 0.5, 0.4, 0.8)
   if (down) own.down = clamp(down * 0.5, 0.38, 0.75)
   return own
+}
+
+// Where the middle is and how far this person goes to the left and to the right,
+// told from the places where the hand comes to rest: a small Kalman filter. Whoever
+// moves on their chair while the hand is outside is noticed there and not only
+// back in the middle.
+function makePerson({ side, sure }) {
+  const reach = [side, 0, side], v = sure * sure
+  let p = [[0.01, 0, 0], [0, v, 0.7 * v], [0, 0.7 * v, v]]      // of the middle, the left and the right
+  return {
+    reach,
+    // The hand rests at x in a lane, `gone` seconds after the last time. → how far the middle has moved
+    rests(lane, x, gone) {
+      p[0][0] += 0.01 * Math.min(gone, 20)
+      p[1][1] += 2e-4; p[2][2] += 2e-4
+      const h = [1, lane === 0 ? -1 : 0, lane === 2 ? 1 : 0]
+      const off = clamp(x - (lane - 1) * reach[lane], -0.8, 0.8)
+      const ph = p.map((row) => row[0] * h[0] + row[1] * h[1] + row[2] * h[2])
+      const all = ph[0] * h[0] + ph[1] * h[1] + ph[2] * h[2] + (lane === 1 ? 0.012 : 0.03)
+      const k = ph.map((q) => q / all)
+      p = p.map((row, i) => row.map((q, j) => q - k[i] * ph[j]))
+      reach[0] = clamp(reach[0] + k[1] * off, 0.7, 2)
+      reach[2] = clamp(reach[2] + k[2] * off, 0.7, 2)
+      return k[0] * off
+    },
+  }
 }
 
 export function makeSteer(own) {
@@ -56,7 +87,9 @@ export function makeSteer(own) {
   let track = []               // the last readings: { t, x, y } in picture heights
   let seenAt = null, backAt = null, now = 0
   let trough = { x: 0, y: 0 }, peak = trough     // where the present upward and downward movement began
-  let outerAt = null           // since when the hand has been in an outer lane
+  let used = null              // the movement that has had its jump or slide
+  let person = makePerson(r)
+  let calmAt = null, restAt = null, restX = 0, fastest = 0      // since when the hand is calm; when and where it last rested, its speed since
   let heldAt = null            // when the hand went up or down and has not come back yet
   let openAt = -9              // when the hand was last clearly open
   let fired = { jump: -9, slide: -9 }
@@ -112,14 +145,26 @@ export function makeSteer(own) {
     say(kind)
   }
 
-  function judge(x, y) {
-    // Sideways: the lane is where the hand is, thought a little ahead.
-    const ax = x + clamp(s.vx * r.lead, -0.4, 0.4)
+  // From the middle to the border of an outer lane.
+  const near = (lane) => clamp(person.reach[lane] * r.out, 0.4, 0.95)
+
+  // How much further it will go. A hand that slows down is about to stop.
+  const ahead = (v, just, before) => clamp(Math.abs(just) < 0.9 * Math.max(Math.abs(v), Math.abs(before)) ? just * 0.02 : v * r.lead, -0.4, 0.4)
+
+  // guessed: the hand was not found in this picture, x and y are thought ahead already.
+  function judge(x, y, guessed) {
+    // Sideways: the lane is where the hand is, thought a little ahead. A jump that
+    // leans to one side is still a jump, and whoever leans over takes the hand
+    // along slowly: both have to go further.
+    const upright = heldAt != null || (Math.abs(s.vy) > r.quick && Math.abs(s.vy) > 1.4 * Math.abs(s.vx)) ? UPRIGHT : 0
+    const slow = clamp((2.5 - Math.abs(s.vx)) / 1.5, 0, 1), home = r.home - 0.3 * slow
+    const far = (lane) => clamp(person.reach[lane] * (r.out + 0.25 * slow), 0.4, 0.95 + 0.2 * slow) + upright
+    const ax = guessed ? x : x + ahead(s.vx, s.jx, s.wx)
     let lane = s.lane
-    if (lane === 1) { if (ax < -r.out) lane = 0; else if (ax > r.out) lane = 2 }
-    else if (lane === 0) { if (ax > r.out) lane = 2; else if (ax > -r.home) lane = 1 }
-    else if (ax < -r.out) lane = 0
-    else if (ax < r.home) lane = 1
+    if (lane !== 2 && ax > far(2)) lane = 2
+    else if (lane !== 0 && ax < -far(0)) lane = 0
+    else if (lane === 0 && ax > upright - near(0) * home) lane = 1
+    else if (lane === 2 && ax < near(2) * home - upright) lane = 1
     if (lane !== s.lane) { s.lane = lane; say('lane', { lane }) }
 
     // Up and down: only a quick movement counts, and the way back never does.
@@ -127,28 +172,44 @@ export function makeSteer(own) {
     else { trough = { x, y }; if (y > peak.y) peak = { x, y } }
     const from = s.vy > 0 ? trough : peak
     const back = s.vy > 0 ? from.y < -0.45 : from.y > 0.45
-    const ay = back ? y : y + clamp(s.vy * r.lead, -0.4, 0.4)
+    // Never more than a third of what was seen: half a movement is a fidget.
+    const most = 0.35 * Math.abs(y - from.y)
+    const ay = back || guessed ? y : y + clamp(ahead(s.vy, s.jy, s.wy), -most, most)
     const swing = Math.abs(ay - from.y)
     // An elbow on the table lets the hand sink when it goes sideways: that is no slide.
-    if (Math.abs(s.vy) < r.quick || swing < r.swing || swing < 0.6 * Math.abs(x - from.x)) return
+    if (Math.abs(s.vy) < r.quick || Math.abs(s.vy) < r.steep * Math.abs(s.vx) || swing < r.swing || swing < 0.6 * Math.abs(x - from.x)) return
     const more = back ? 0.12 : 0
-    if (s.vy > 0 ? ay > r.up + more : ay < -r.down - more) { heldAt = now; act(s.vy > 0 ? 'jump' : 'slide') }
+    if (from !== used && (s.vy > 0 ? ay > r.up + more : ay < -r.down - more)) { used = from; heldAt = now; act(s.vy > 0 ? 'jump' : 'slide') }
   }
 
   // The rest position goes along with the person, never with a movement.
   function drift(dt) {
     const calm = Math.hypot(s.vx, s.vy) < 0.8
     const h = s.size
-    if (s.lane === 1) { outerAt = null; if (calm) s.rest.x += s.x * h * ease(dt, r.settle) }
+    fastest = Math.max(fastest, Math.abs(s.vx))
+    if (!calm) calmAt = null
     else {
-      // Only the middle tells where the middle is. Who stays outside for long has moved.
-      outerAt ??= now
-      const over = s.x - (s.lane - 1) * r.side
-      if (calm && now - outerAt > 5) s.rest.x += over * h * ease(dt, 6)
+      calmAt ??= now
+      // Every place where the hand comes to rest says something about the middle.
+      if (now - calmAt > 0.08 && (restAt == null || restAt < calmAt || Math.abs(s.x - restX) > 0.12)) {
+        // A movement that has ended counts for the lane it ended nearest to, also
+        // when it stopped a little short of the border.
+        if (restAt != null && heldAt == null && Math.abs(s.x - restX) > 0.35 && fastest >= BRISK) {
+          const lane = s.x < -0.45 * person.reach[0] ? 0 : s.x > 0.45 * person.reach[2] ? 2 : 1
+          if (lane !== s.lane) { s.lane = lane; say('lane', { lane }) }
+        }
+        const by = person.rests(s.lane, s.x, now - (restAt ?? now))
+        s.rest.x += by * h
+        s.x -= by
+        restX = s.x
+        fastest = 0
+        restAt = now
+      }
+      if (s.lane === 1) { const by = s.x * ease(dt, r.settle); s.rest.x += by * h; restX -= by }
     }
     // After a jump the height waits for the hand to come back. Otherwise it follows
     // soon: out at the side an arm on the table is lower than in the middle.
-    if (heldAt != null && (Math.abs(s.y) < 0.4 || now - heldAt > 2.2)) heldAt = null
+    if (heldAt != null && ((Math.abs(s.y) < 0.4 && now - heldAt > 0.35) || now - heldAt > 2.2)) heldAt = null
     if (heldAt == null && calm) s.rest.y -= s.y * h * ease(dt, r.sink)
   }
 
@@ -157,7 +218,7 @@ export function makeSteer(own) {
     const gap = now - seenAt
     if (s.ready && !s.lost && gap > 0.02 && gap <= COAST) {
       const far = 0.09 * (1 - Math.exp(-gap / 0.09))
-      judge(s.x + s.vx * far, s.y + s.vy * far)
+      judge(s.x + s.vx * far, s.y + s.vy * far, true)
     }
     if (gap > GAP) { s.seen = false; backAt = null }
     if (gap > LOST && !s.lost && s.ready) { s.lost = true; say('lost') }
@@ -166,7 +227,11 @@ export function makeSteer(own) {
   return {
     get state() { return s },
     get rules() { return r },
-    tune(more) { r = { ...r, ...more } },
+    /** How far this person goes to the left and to the right, in hands. */
+    get reach() { return { left: person.reach[0], right: person.reach[2] } },
+    /** Where the lane under the hand changes now, in hands from the middle. */
+    get borders() { return { left: near(0) * (s.lane === 0 ? r.home : 1), right: near(2) * (s.lane === 2 ? r.home : 1) } },
+    tune(more) { r = { ...r, ...more }; if (more.side) person = makePerson(r) },
 
     // t in seconds. hands as the core gives them, aspect = width / height of the picture.
     read({ t, hands, aspect = 16 / 9 }) {
@@ -180,7 +245,8 @@ export function makeSteer(own) {
       // The core shows a hand it has just lost where it was: nothing new to learn from that.
       const before = track[track.length - 1]
       if (before && s.seen && p.x === before.x && p.y === before.y) { missing(); return events }
-      if (seenAt == null || t - seenAt > GAP) track = []
+      // Where it went while nobody saw it, it went on purpose.
+      if (seenAt == null || t - seenAt > GAP) { track = []; fastest = BRISK }
       if (!s.size || s.lost) s.size = hand.size
       // A hand that tips towards the camera looks shorter; it has not gone away.
       else s.size += (hand.size - s.size) * ease(dt, hand.size > s.size ? 0.5 : 2)
@@ -193,7 +259,11 @@ export function makeSteer(own) {
       track.push({ t, x: p.x, y: p.y })
       if (track.length > 12) track.shift()
       const v = speeds()
+      s.wx = s.vx; s.wy = s.vy
       s.vx = v.x; s.vy = v.y
+      const b = track[track.length - 2]
+      s.jx = b ? (p.x - b.x) / (t - b.t) / s.size : 0
+      s.jy = b ? (b.y - p.y) / (t - b.t) / s.size : 0
       s.open = hand.open
       if (!s.rest) return events
 
@@ -233,7 +303,7 @@ export function makeSteer(own) {
       s.lane = 1
       s.ready = true
       trough = peak = { x: 0, y: 0 }
-      heldAt = null
+      heldAt = calmAt = restAt = null
       return true
     },
 
@@ -243,7 +313,7 @@ export function makeSteer(own) {
     forget() {
       Object.assign(s, { seen: false, lost: false, ready: false, lane: 1, x: 0, y: 0, vx: 0, vy: 0, at: null, size: 0, rest: null, id: null, side: null, act: null, actAt: -9 })
       others.clear()
-      track = []; seenAt = backAt = heldAt = outerAt = null; trough = peak = { x: 0, y: 0 }; openAt = -9; fired = { jump: -9, slide: -9 }
+      track = []; seenAt = backAt = heldAt = calmAt = restAt = null; person = makePerson(r); trough = peak = { x: 0, y: 0 }; openAt = -9; fired = { jump: -9, slide: -9 }
     },
   }
 }

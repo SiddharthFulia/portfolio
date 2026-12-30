@@ -51,7 +51,7 @@ export function makeLessons(steer) {
         // Somebody with small movements: bring the border to the hand.
         else if (t - since > 2.6 && most > 0.3) {
           const near = Math.max(0.36, most * 0.72)
-          if (step < 2) steer.tune({ out: Math.min(steer.rules.out, near), home: Math.min(steer.rules.home, near * 0.55) })
+          if (step < 2) steer.tune({ side: near / steer.rules.out, sure: 0.2 })
           else steer.tune({ [STEPS[step]]: Math.min(steer.rules[STEPS[step]], near), swing: 0.35 })
           since = t
           most = 0

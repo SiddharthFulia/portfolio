@@ -70,7 +70,7 @@ function arrow(c, x, y, r, up) {
 }
 
 /** soft: an object that lives as long as the canvas; it keeps what glides. */
-export function paintHand(c, { W, H, to, aspect, s, rules, points, ring = 0, ghost = null, act = null, sinceAct = 9e9, veil = 0.3, lanes = true, goal = null, soft }) {
+export function paintHand(c, { W, H, to, aspect, s, rules, borders, points, ring = 0, ghost = null, act = null, sinceAct = 9e9, veil = 0.3, lanes = true, goal = null, soft }) {
   c.clearRect(0, 0, W, H)
   c.fillStyle = `rgba(8, 8, 12, ${veil})`
   c.fillRect(0, 0, W, H)
@@ -79,7 +79,7 @@ export function paintHand(c, { W, H, to, aspect, s, rules, points, ring = 0, gho
 
   if (lanes && s.rest) {
     const { rest, size, lane } = s
-    const left = rest.x - (lane === 0 ? rules.home : rules.out) * size, right = rest.x + (lane === 2 ? rules.home : rules.out) * size
+    const left = rest.x - borders.left * size, right = rest.x + borders.right * size
     soft.left = soft.left == null ? left : soft.left + (left - soft.left) * 0.4
     soft.right = soft.right == null ? right : soft.right + (right - soft.right) * 0.4
     const a = at(soft.left, 0).x, b = at(soft.right, 0).x

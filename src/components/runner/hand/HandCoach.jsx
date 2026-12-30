@@ -115,7 +115,7 @@ export default function HandCoach({ hand, status, run, onReady, onKeys, onAgain 
         }
         paintHand(c, {
           W, H, to: (p) => ({ x: p.x * W, y: p.y * H }), aspect, veil: 0, soft, lanes: !dim,
-          s: { rest, size: k, lane: d.lane }, rules: { out: 0.55, home: 0.55, up: 0.5, down: 0.45 }, act: d.act, sinceAct: 0,
+          s: { rest, size: k, lane: d.lane }, rules: { up: 0.5, down: 0.45 }, borders: { left: 0.55, right: 0.55 }, act: d.act, sinceAct: 0,
           ghost: { points: drawnHand(rest.x + d.x * k, rest.y - d.y * k * 0.75, k, aspect), alpha: dim ? 0.3 : 1, own: true },
         })
         return
@@ -136,7 +136,7 @@ export default function HandCoach({ hand, status, run, onReady, onKeys, onAgain 
         ghost = { points: drawnHand(aspect / 2, 0.58, Math.min(0.17, aspect * 0.2), aspect), alpha: quiet ? 0.6 : 0.45 + 0.2 * Math.sin(t * 2.6) }
       }
       paintHand(c, {
-        W, H, to: onto(glass.current, film.current), aspect, s, rules: steer.rules, soft, ghost,
+        W, H, to: onto(glass.current, film.current), aspect, s, rules: steer.rules, borders: steer.borders, soft, ghost,
         points: picture.hand?.points, ring: phase === 'find' || phase === 'steer' ? picture.fill : 0,
         lanes: phase !== 'find' && phase !== 'lost', goal: phase === 'try' && step < 2 && !done ? step * 2 : null,
         act: live.act, sinceAct, veil: phase === 'steer' ? 0.24 : 0.34,

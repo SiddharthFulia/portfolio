@@ -97,7 +97,7 @@ export function makeHandHost(say) {
     if (s.seen) handAt = now
     live.seen = s.seen && s.ready
     live.lane = s.lane
-    live.x = Math.max(-1, Math.min(1, s.x / steer.rules.side))
+    live.x = Math.max(-1, Math.min(1, s.x / steer.reach[s.x < 0 ? 'left' : 'right']))
     set({ sees: s.seen, dark: !s.seen && light < DARK })
 
     const moves = view.phase === 'try' || view.phase === 'steer' || view.phase === 'count'
