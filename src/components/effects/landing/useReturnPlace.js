@@ -5,6 +5,7 @@
 // sections that have not been on screen yet only have an estimated height.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
+import { returning } from '../../redesign/motion/usePlace'
 import { deferred, layOut } from './earlyLayout'
 
 const STORE = 'sid-home-place'
@@ -24,11 +25,6 @@ const placeNow = () => {
   })
   return [at, Math.round(down)]
 }
-
-// Opening the page by hand is no return, even in a tab that has seen it before.
-let went = false
-if (typeof window !== 'undefined') window.addEventListener('popstate', () => { went = true }, true)
-const returning = () => went || performance.getEntriesByType('navigation')[0]?.type !== 'navigate'
 
 export default function useReturnPlace(lenis) {
   const { key, hash } = useLocation()

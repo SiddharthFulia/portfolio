@@ -11,11 +11,12 @@
 // complete version. `layoutKey` re-measures when the tiles change.
 // Import it directly, not lazily: the landing starts with the first paint.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useNavigationType } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { Button } from "../../ui";
 import GestureHint from "../../ui/GestureHint";
 import { pageNudge } from "../../ui/hintMoves";
 import { useLenis } from "../../redesign/motion/SmoothScroll";
+import { backTo } from "../../redesign/motion/usePlace";
 import { onThemeChange } from "../../redesign/theme";
 import { ambientFallbackStore } from "../../../lib/ambientCanvas";
 import { arrive } from "./arrive";
@@ -80,7 +81,8 @@ export default function FlyThrough({ stageRef, layoutKey }) {
   const flightRef = useRef(null);
   const landingRef = useRef(null);
   // Someone coming Back has seen the landing and wants their place, not a show.
-  const isBack = useNavigationType() === "POP" && visited;
+  const { key } = useLocation();
+  const isBack = useNavigationType() === "POP" && (visited || backTo(key) > 40);
   const landed = useRef(isBack);
   const born = useRef(0);
   const lenis = useLenis();

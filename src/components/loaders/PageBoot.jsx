@@ -11,7 +11,7 @@
 
 export default function PageBoot() {
   return (
-    <div className='min-h-screen w-full bg-bg' aria-hidden>
+    <div className='min-h-screen w-full bg-bg' data-page-boot aria-hidden>
       {/* .boot-in keeps this invisible for 300ms (tokens.css) — warm-cache
           loads resolve inside that window and never flash the skeleton */}
       <div className='mx-auto w-full max-w-container px-4 page-top pb-16 boot-in'>

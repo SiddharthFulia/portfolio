@@ -1,5 +1,5 @@
 // Buttery inertial scrolling for the whole site (Lenis), wired to React Router
-// so every route change starts at the top.
+// so every new page starts at the top and Back returns to where it was (usePlace.js).
 //
 // Usage in App.jsx (wrap everything inside <BrowserRouter>):
 //   <SmoothScroll>
@@ -15,13 +15,11 @@
 // in /codex/*, the chat's own message list). Lenis intercepting the wheel there breaks the tool. Those
 // routes also get  html[data-route-kind="app"]  so tokens.css can drop the
 // film grain overlay (it sits over canvases and muddies them).
-//
-// "/" (homepage) puts itself in place after Back and at "/#section"; every
-// other page starts at the top (see effects/landing/useReturnPlace.js).
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation, useNavigationType } from "react-router-dom";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
+import usePlace from "./usePlace";
 
 const LenisContext = createContext(null);
 export const useLenis = () => useContext(LenisContext);
@@ -39,8 +37,7 @@ const isAppRoute = (pathname) =>
 export default function SmoothScroll({ children }) {
   const [lenis, setLenis] = useState(null);
   const rafRef = useRef(0);
-  const { pathname, hash } = useLocation();
-  const kind = useNavigationType();
+  const { pathname } = useLocation();
 
   const appRoute = isAppRoute(pathname);
 
@@ -77,15 +74,7 @@ export default function SmoothScroll({ children }) {
     };
   }, [appRoute]);
 
-  // Reset to top on every navigation — useLayoutEffect so the jump
-  // happens BEFORE the new page paints (useEffect runs post-paint and
-  // let one frame of the new page flash at the old scroll offset).
-  useLayoutEffect(() => {
-    if (pathname === "/" && (kind === "POP" || hash)) return;
-    if (lenis) lenis.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, lenis]);
+  usePlace(lenis);
 
   return <LenisContext.Provider value={lenis}>{children}</LenisContext.Provider>;
 }

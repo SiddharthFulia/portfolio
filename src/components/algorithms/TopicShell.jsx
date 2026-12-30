@@ -81,9 +81,6 @@ export default function TopicShell({ slug, title, intro, complexityChip, childre
   const opener = useRef(null) // gets the focus back when the list closes
   const reduce = useReducedMotion()
 
-  // Start at the top of each new topic.
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [slug])
-
   useEffect(() => {
     if (!drawerOpen) return undefined
     const onKey = (e) => { if (e.key === 'Escape') setDrawerOpen(false) }
