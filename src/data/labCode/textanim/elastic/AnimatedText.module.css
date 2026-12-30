@@ -1,0 +1,26 @@
+/* Elastic: every letter springs open and swings until it has its size. */
+.text {
+  --first: #22d3ee;
+  --second: #a855f7;
+  --pace: 80ms; /* half the time between two letters */
+  container-type: inline-size;
+  margin: 0;
+}
+
+/* --i is the number of the letter. "backwards" holds it in the first keyframe, unseen,
+   until its delay is over. */
+.letter {
+  display: inline-block;
+  color: color-mix(in srgb, var(--second) calc(100% * var(--i) / var(--count)), var(--first));
+  animation: spring calc(var(--pace) * 10) calc(var(--pace) * 2 * var(--i)) ease-in-out backwards;
+}
+
+/* Too large, too small, a bit too large: each time it misses by less. */
+@keyframes spring {
+  0% { opacity: 0; scale: 0; rotate: 90deg; }
+  20% { opacity: 1; scale: 1.33; rotate: 0deg; }
+  50% { scale: 0.8; }
+  80% { scale: 1.07; }
+}
+
+/* @include core/letters.css */

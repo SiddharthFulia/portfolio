@@ -1,0 +1,34 @@
+/* Rainbow: every hue runs through the letters without end. */
+.text {
+  --pace: 80ms; /* longer is slower */
+  container-type: inline-size;
+  margin: 0;
+}
+
+/* --i is the number of the letter. The delay is negative, so every letter is a little
+   further along than the one before it. */
+.letter {
+  display: inline-block;
+  color: hsl(calc(var(--i) * 30) 80% 60%);
+  text-shadow: 0 0 15px currentColor, 0 0 30px color-mix(in srgb, currentColor 65%, black);
+  animation:
+    hues calc(var(--pace) * 120) linear infinite,
+    breathe calc(var(--pace) * 63) ease-in-out infinite;
+  animation-delay: calc(var(--pace) * var(--i) * -10);
+}
+
+/* Six stops are enough: from one to the next the straight way is the way around the wheel. */
+@keyframes hues {
+  0%, 100% { color: hsl(0 80% 60%); }
+  16.7% { color: hsl(60 80% 60%); }
+  33.3% { color: hsl(120 80% 60%); }
+  50% { color: hsl(180 80% 60%); }
+  66.7% { color: hsl(240 80% 60%); }
+  83.3% { color: hsl(300 80% 60%); }
+}
+@keyframes breathe {
+  0%, 100% { scale: 0.9; }
+  50% { scale: 1.1; }
+}
+
+/* @include core/letters.css */

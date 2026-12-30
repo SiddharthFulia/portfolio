@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import TreeStage, { useNarrow } from './TreeStage'
-import { Act, Choice, Deck, Facts, Say, Words } from './kit'
+import { Act, Choice, Deck, Facts, Say, Words, useSettings } from './kit'
 
 function computeTreeLayout(arr, svgW) {
   const positions = {}
@@ -28,6 +28,7 @@ export default function HeapVisualizer() {
   const [swapPair, setSwapPair] = useState([])
   const [status, setStatus] = useState('The smallest number sits on top')
   const [animating, setAnimating] = useState(false)
+  useSettings({ largestFirst: mode === 'max' })
   const timersRef = useRef([])
   useEffect(() => () => timersRef.current.forEach(clearTimeout), [])
 

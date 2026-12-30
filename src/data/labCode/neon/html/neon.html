@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon sign</title>
+<style>
+  /* @include core/Neon.module.css */
+
+  body { margin: 0; }
+  .wall { box-sizing: border-box; min-height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- A neon sign that lights up letter by letter and flickers now and then. -->
+<div class="wall">
+  <p class="line">Full-Stack AI</p>
+  <p class="line sub">Engineer</p>
+</div>
+
+<script>
+  // Cuts each line into its letters and numbers them. The CSS does the rest.
+  let i = 0
+  for (const line of document.querySelectorAll('.wall .line')) {
+    const spoken = document.createElement('span')
+    const letters = document.createElement('span')
+    spoken.className = 'spoken'
+    spoken.textContent = line.textContent
+    letters.setAttribute('aria-hidden', 'true')
+    for (const char of line.textContent) {
+      const letter = document.createElement('span')
+      letter.className = 'letter'
+      letter.textContent = char
+      letter.style.setProperty('--i', i++)
+      letters.append(letter)
+    }
+    line.replaceChildren(spoken, letters)
+  }
+</script>
+</body>
+</html>

@@ -75,7 +75,14 @@ async function main(args) {
 
   const proof = await get(`/${KEY}.txt`)
   if (!proof.ok || (await proof.text()).trim() !== KEY) throw new Error(`${SITE}/${KEY}.txt does not show the key (status ${proof.status}), so the message would be refused. Nothing was sent.`)
-  const answer = await fetch(TO, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ ...rest, urlList }), signal: AbortSignal.timeout(30_000) })
+  const send = () => fetch(TO, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ ...rest, urlList }), signal: AbortSignal.timeout(30_000) })
+  let answer = await send()
+  // IndexNow can refuse a key that it has not looked at yet, and take it a moment later.
+  if (answer.status === 403) {
+    console.log('403: the key was not accepted. Once more in 30 seconds, and only this once.')
+    await new Promise((go) => setTimeout(go, 30_000))
+    answer = await send()
+  }
   const said = `${answer.status}: ${SAYS[answer.status] ?? 'Not an answer that IndexNow describes.'}`
   if (![200, 202].includes(answer.status)) throw new Error(said)
   console.log(`Sent ${urlList.length} addresses. ${said}`)

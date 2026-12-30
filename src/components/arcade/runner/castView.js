@@ -4,7 +4,7 @@
 //   cast.choose(id, dir)      another one steps in, from the side of the arrow
 //   cast.start({ swing })     it turns and runs, the camera swings behind it;
 //                             swing: false for the next run after a crash
-//   cast.wait()               back to the choosing
+//   cast.wait({ sore })       back to the choosing; sore: they have just been hit
 //   each frame:
 //     cast.root               the game moves it: position.x and position.y
 //     cast.update(dt, pose)   while it is being chosen, the figure does what it likes
@@ -24,7 +24,7 @@ const SWING = 1.15 // seconds
 const FOV = 38, TALL = 1.86 // metres that everybody needs, with a hat and a hop
 const LAMP = 0.85
 const HOP = 0.52 // seconds of the hop with which somebody comes in
-const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle' }
+const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle', sore: false }
 
 // A soft light where the body will be. It comes only when the wait is felt.
 function makeGlow() {
@@ -119,6 +119,7 @@ export default function makeCast(stage, { id }) {
     get here() { return figure.here },
     choose(next, dir = 1) {
       const other = get(next)
+      WAITING.sore = false
       if (other === figure) return
       root.remove(figure.root)
       figure = other
@@ -130,7 +131,7 @@ export default function makeCast(stage, { id }) {
       choosing = false
       swinging = swing && !calm.matches ? SWING : 0.001
     },
-    wait() { choosing = true; k = 0; root.position.set(0, 0, 0) },
+    wait({ sore = false } = {}) { choosing = true; k = 0; WAITING.sore = sore; root.position.set(0, 0, 0) },
     update(dt, pose) {
       if (!choosing && k < 1 && figure.here) k = Math.min(1, k + dt / swinging)
       if (figure.here) came = Math.min(1, came + dt / HOP)

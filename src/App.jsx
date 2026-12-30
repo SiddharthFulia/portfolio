@@ -575,6 +575,7 @@ const App = () => {
           </Route>
           {/* /creative merged into /lab. Old links redirect to the unified Lab. */}
           <Route path='/creative' element={<Navigate to='/lab' replace />} />
+          <Route path='/coffee'   element={<Navigate to='/contact#coffee' replace />} />
           {/* /chess — new engine-backed page. Old custom-engine version
               still reachable at /chess-classic in case the new one needs
               triage during deploy. */}

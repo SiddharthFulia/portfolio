@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marquee</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; align-content: center; gap: 28px; background: #030712; }
+
+  /* @include core/Marquee.module.css */
+</style>
+</head>
+<body>
+
+<!-- A row of badges that never stops. Hovering holds it. -->
+<div class="marquee">
+  <div class="track">
+    <ul class="list">
+      <li class="badge" style="--color: #61dafb">React</li>
+      <li class="badge" style="--color: #ffffff">Next.js</li>
+      <li class="badge" style="--color: #68a063">Node.js</li>
+      <li class="badge" style="--color: #3776ab">Python</li>
+      <li class="badge" style="--color: #3178c6">TypeScript</li>
+      <li class="badge" style="--color: #47a248">MongoDB</li>
+      <li class="badge" style="--color: #4169e1">PostgreSQL</li>
+    </ul>
+  </div>
+</div>
+
+<!-- The same thing the other way round: add "reverse" to the track. -->
+<div class="marquee">
+  <div class="track reverse">
+    <ul class="list">
+      <li class="badge" style="--color: #dc382d">Redis</li>
+      <li class="badge" style="--color: #2496ed">Docker</li>
+      <li class="badge" style="--color: #06b6d4">Tailwind CSS</li>
+      <li class="badge" style="--color: #ffffff">Three.js</li>
+      <li class="badge" style="--color: #ff3e00">Svelte</li>
+      <li class="badge" style="--color: #42b883">Vue</li>
+      <li class="badge" style="--color: #10a37f">OpenAI</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  // The second copy of each list, hidden from screen readers.
+  for (const list of document.querySelectorAll('.marquee .list')) {
+    const copy = list.cloneNode(true)
+    copy.setAttribute('aria-hidden', 'true')
+    list.after(copy)
+  }
+</script>
+</body>
+</html>

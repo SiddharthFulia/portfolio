@@ -6,7 +6,7 @@ import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
 import { EMAIL, sendMail } from "../lib/mail";
 import { notice } from "../lib/notice";
 import { Button } from "../components/ui";
-import Kofi from "../components/Kofi";
+import Coffee from "../components/support/Coffee";
 import Reveal from "../components/redesign/motion/Reveal";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import HyperspaceHero from "../components/effects/hyperspace/HyperspaceHero";
@@ -542,7 +542,7 @@ const Contact = () => {
             </div>
           </div>
 
-          <Kofi className='mt-20' />
+          <Coffee className='mt-20' />
 
           <div className='mt-20'>
             <h2 className='text-h2 font-semibold'>Or reach me <span className='serif-accent text-grad'>directly</span></h2>

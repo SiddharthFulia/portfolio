@@ -337,6 +337,9 @@
   .gb-glyph { animation: none; }
   .gb-live-icon, .gb-live-layer { transition: none; }
 }
+/* The line after a game stands in the card only where the board is high enough for both. */
+.gb-over { container-type: size; }
+@container (max-height: 429px) { .gb-over .kofi-spot { display: none; } }
 .gb-result { animation: gb-card 420ms cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
 @keyframes gb-card { from { transform: translateY(26px) scale(0.94); opacity: 0; } }
 /* The result card is dark in both themes, so are its quiet buttons. */

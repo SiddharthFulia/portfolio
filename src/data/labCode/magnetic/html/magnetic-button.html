@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnetic button</title>
+<style>
+  body { margin: 0; }
+
+  /* @include core/MagneticButton.module.css */
+  .stage { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- A button that leans towards the pointer, in a field of needles that point at it. -->
+<div class="stage">
+  <canvas aria-hidden="true"></canvas>
+  <div class="frame">
+    <button type="button" class="button">Come closer</button>
+  </div>
+</div>
+
+<script>
+  /* @include core/startMagnet.js */
+
+  const stage = document.querySelector('.stage')
+  const frame = stage.querySelector('.frame')
+  const magnet = startMagnet(stage, {
+    reach: 190, // px around the button where it starts to lean
+    pull: 0.35, // 0 to 1, how far it goes along
+    gap: 34,    // px between two needles
+    onNear: (near) => frame.classList.toggle('near', near),
+  })
+  stage.querySelector('.button').addEventListener('click', magnet.ripple)
+</script>
+</body>
+</html>

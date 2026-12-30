@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warp drive</title>
+<style>
+  body { margin: 0; background: #000010; }
+
+  /* @include core/Warp.module.css */
+  .warp { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<div class="warp">
+  <canvas id="stars"></canvas>
+  <button type="button" class="button" id="engage">Engage warp drive</button>
+</div>
+
+<script>
+  /* @include core/startWarp.js */
+
+  const flight = startWarp(document.getElementById('stars'), { stars: 1000, cruise: 4, warp: 50 })
+  const button = document.getElementById('engage')
+  let engaged = false
+  button.addEventListener('click', () => {
+    engaged = !engaged
+    flight.engage(engaged)
+    button.textContent = engaged ? 'Drop out of warp' : 'Engage warp drive'
+  })
+</script>
+</body>
+</html>

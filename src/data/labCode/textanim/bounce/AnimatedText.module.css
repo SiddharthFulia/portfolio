@@ -1,0 +1,26 @@
+/* Bounce: every letter jumps in and bounces twice. */
+.text {
+  --first: #22d3ee;
+  --second: #a855f7;
+  --pace: 80ms; /* half the time between two letters */
+  container-type: inline-size;
+  margin: 0;
+}
+
+/* --i is the number of the letter. "backwards" holds it in the first keyframe, unseen,
+   until its delay is over. */
+.letter {
+  display: inline-block;
+  color: color-mix(in srgb, var(--second) calc(100% * var(--i) / var(--count)), var(--first));
+  animation: bounce calc(var(--pace) * 20) calc(var(--pace) * 2 * var(--i)) ease-out backwards;
+}
+
+/* Up it gets slower, down it gets faster. That makes it a bounce and not a swing. */
+@keyframes bounce {
+  0% { opacity: 0; translate: 0 30px; scale: 0.5; }
+  25% { opacity: 1; translate: 0 -15px; scale: 1; animation-timing-function: ease-in; }
+  52% { translate: 0 0; }
+  78% { translate: 0 -5px; animation-timing-function: ease-in; }
+}
+
+/* @include core/letters.css */

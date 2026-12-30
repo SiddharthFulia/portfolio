@@ -1,0 +1,19 @@
+/* Scramble: the letters are drawn at random until one after the other is right. */
+.text {
+  --first: #22d3ee;  /* a letter that is right */
+  --second: #a855f7; /* one that still changes */
+  container-type: inline-size;
+  margin: 0;
+}
+
+.letter {
+  color: var(--second);
+  opacity: 0.8;
+}
+.right {
+  color: var(--first);
+  opacity: 1;
+  transition: color 0.3s, opacity 0.3s;
+}
+
+/* @include core/letters.css */

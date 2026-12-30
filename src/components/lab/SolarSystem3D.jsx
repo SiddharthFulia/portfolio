@@ -196,7 +196,7 @@ const SolarSystem3D = () => {
           say='Drag to turn the solar system. The buttons zoom.'
           act={(_, x, y) => { nudgeRef.current = [x, y] }}
         />
-        <div className='absolute bottom-4 right-4 flex gap-2'>
+        <div className='absolute right-4 flex gap-2 max-sm:top-4 sm:bottom-4'>
           <Act className='!w-12 !px-0' icon={<MinusOutlined />} aria-label='Zoom out' onClick={() => zoomBy(1 / 1.3)} />
           <Act className='!w-12 !px-0' icon={<PlusOutlined />} aria-label='Zoom in' onClick={() => zoomBy(1.3)} />
         </div>

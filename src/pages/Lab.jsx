@@ -1,7 +1,7 @@
-import { useState, useLayoutEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from 'antd'
-import { ArrowLeftOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, ArrowRightOutlined, CodeOutlined, SearchOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
 import { Button, ButtonLink } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
@@ -16,6 +16,8 @@ import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import LabCluster from '../components/effects/momentum/LabCluster'
 import { COUNTS } from '../data/counts'
 import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
+import { KITS, NO_CODE, kitNames, kitsOf } from '../data/labKits'
+import { SettingsContext, useNewSettings } from '../components/lab/code/settings'
 import '../styles/bench.css'
 import '../styles/lab.css'
 import { followText } from '../components/effects/follow-text'
@@ -62,20 +64,7 @@ const TextAnimator           = lazy(() => import('../components/lab/TextAnimator
 const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenerator'))
 const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
 
-/* ── Customize & Export panels — live params → ready-to-paste code in
- *    multiple languages (React / HTML / CSS-only / Python), with the
- *    fancy CopyButton. Lazy like the demos; keyed by demo id. ── */
-const NeonSignCustomizer     = lazy(() => import('../components/lab/NeonSignCustomizer'))
-const BlobCustomizer         = lazy(() => import('../components/lab/BlobCustomizer'))
-const WaveCustomizer         = lazy(() => import('../components/lab/WaveCustomizer'))
-const MatrixRainCustomizer   = lazy(() => import('../components/lab/MatrixRainCustomizer'))
-
-const CUSTOMIZERS = {
-  neon:     NeonSignCustomizer,
-  morphing: BlobCustomizer,
-  wave:     WaveCustomizer,
-  matrix:   MatrixRainCustomizer,
-}
+const CodePanel = lazy(() => import('../components/lab/code/CodePanel'))
 
 /* ── Demos and categories: data/labDemos.js. Here, the component behind each id.
  * Each card shows a picture of the running demo (CardPicture), looked up
@@ -118,16 +107,43 @@ const DEMOS = LAB_DEMOS.map((d) => ({ ...d, Comp: COMPONENTS[d.id] }))
 const DEMO_UNIT = ['demo', 'demos']
 const hueOf = (demo) => CATEGORIES.find((c) => c.id === demo.cat)?.hue
 
-/* ── The open demo: its name, the way back, the ones before and after it,
- * and the demo itself on a stage. ── */
-function OpenDemo({ demo, onOpen, onClose }) {
+/* ── The framework somebody took last, one for pages and one for algorithms ── */
+const KIT_KEY = 'sid-lab-kit'
+const familyOf = (kit) => KITS.find((k) => k.id === kit)?.family
+const savedKits = () => { try { return JSON.parse(localStorage.getItem(KIT_KEY)) ?? {} } catch { return {} } }
+const saveKit = (kit) => { try { localStorage.setItem(KIT_KEY, JSON.stringify({ ...savedKits(), [familyOf(kit)]: kit })) } catch { /* private mode */ } }
+const firstKit = (demo) => {
+  const own = kitsOf(demo.id)
+  const saved = savedKits()[familyOf(own[0])]
+  return own.includes(saved) ? saved : own[0]
+}
+
+/* ── The open demo: its name, the way back, the ones before and after it, the
+ * demo itself on a stage, and its code beside it. ── */
+function OpenDemo({ demo, onOpen, onClose, kit, onKit }) {
   const Comp = demo.Comp
-  const Customizer = CUSTOMIZERS[demo.id]
+  const settings = useNewSettings()
   const at = DEMOS.indexOf(demo)
   const before = DEMOS[(at + DEMOS.length - 1) % DEMOS.length]
   const after = DEMOS[(at + 1) % DEMOS.length]
   const words = demo.title.split(' ')
   const last = words.pop()
+
+  // The address may name a framework this demo doesn't have.
+  const has = kitsOf(demo.id).length > 0
+  const none = NO_CODE[demo.id]
+  const shown = !kit || !has ? null : kitsOf(demo.id).includes(kit) ? kit : firstKit(demo)
+  useEffect(() => { if (kit && kit !== shown) onKit(shown) }, [kit, shown, onKit])
+  const choose = (k) => { saveKit(k); onKit(k) }
+
+  // The stage has another width now. The drawings look at their size when the window's changes.
+  const open = !!shown
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    window.dispatchEvent(new Event('resize'))
+  }, [open])
+
   return (
     <section aria-label={demo.title}>
       <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -139,17 +155,42 @@ function OpenDemo({ demo, onOpen, onClose }) {
           </Button>
         </div>
       </div>
-      <h1 ref={followText} className='mt-4 text-h1'>
-        {words.join(' ')} <span className='serif-accent text-grad'>{last}</span>
-      </h1>
-      <p className='mb-7 mt-3 max-w-[60ch] text-body text-ink-2'>{demo.desc}</p>
-      {/* Demos are drawn for a dark stage, so it stays dark in both themes.
-          scripts/card-shots.mjs finds the demo by data-theme and p-4. */}
-      <div className='lab-demo rounded-3xl bg-surface-1 p-4 text-ink-1 sm:p-6' data-theme='dark'>
-        <Suspense fallback={<div role='status' aria-label='Loading' className='grid min-h-[60vh] place-items-center'><CardPicture id={`lab/${demo.id}`} hue={hueOf(demo)} className='max-w-3xl rounded-2xl opacity-40' /></div>}>
-          <Comp />
-          {Customizer && <Customizer />}
-        </Suspense>
+      <div className='mb-7 mt-4 flex flex-wrap items-end justify-between gap-x-10 gap-y-5'>
+        <div className='min-w-0'>
+          <h1 ref={followText} className='text-h1'>
+            {words.join(' ')} <span className='serif-accent text-grad'>{last}</span>
+          </h1>
+          <p className='mt-3 max-w-[60ch] text-body text-ink-2'>{demo.desc}</p>
+        </div>
+        {has && (
+          <div className='max-sm:w-full'>
+            <Button variant={open ? 'secondary' : 'primary'} className='!min-h-[52px] !px-7 !text-base max-sm:w-full' icon={<CodeOutlined />} aria-expanded={open} onClick={() => onKit(open ? null : firstKit(demo))}>
+              {open ? 'Hide the code' : 'Get the code'}
+            </Button>
+            {!open && <p className='mt-2 text-sm text-ink-2 sm:max-w-[34ch]'>{kitNames(demo.id)}</p>}
+          </div>
+        )}
+        {none && (
+          <p className='text-[15px] text-ink-2'>
+            {none.say} {none.href && <a href={none.href} target='_blank' rel='noreferrer' className='inline-block py-2.5 font-medium text-accent underline underline-offset-4'>{none.name}</a>}
+          </p>
+        )}
+      </div>
+      <div className={open ? 'lab-beside max-xl:space-y-5' : ''}>
+        {open && (
+          <Suspense fallback={<div className='lc min-h-[60vh] rounded-3xl bg-surface-1' role='status' aria-label='Loading the code' />}>
+            <CodePanel demo={demo} kit={shown} onKit={choose} settings={settings} />
+          </Suspense>
+        )}
+        {/* Demos are drawn for a dark stage, so it stays dark in both themes.
+            scripts/card-shots.mjs finds the demo by data-theme and p-4. */}
+        <div className='lab-demo min-w-0 rounded-3xl bg-surface-1 p-4 text-ink-1 sm:p-6' data-theme='dark'>
+          <SettingsContext.Provider value={settings}>
+            <Suspense fallback={<div role='status' aria-label='Loading' className='grid min-h-[60vh] place-items-center'><CardPicture id={`lab/${demo.id}`} hue={hueOf(demo)} className='max-w-3xl rounded-2xl opacity-40' /></div>}>
+              <Comp />
+            </Suspense>
+          </SettingsContext.Provider>
+        </div>
       </div>
     </section>
   )
@@ -157,11 +198,11 @@ function OpenDemo({ demo, onOpen, onClose }) {
 
 /* ── One card. On wide screens `wide` takes two columns, below that the first
  * of an odd number does, so that no row ends in a gap. ── */
-function DemoCard({ demo, wide, on, cat }) {
+function DemoCard({ demo, wide, on, cat, kit }) {
   return (
     <GlassCard
       as={Link}
-      to={`/lab?${cat === 'all' ? '' : `cat=${cat}&`}exp=${demo.id}`}
+      to={`/lab?${cat === 'all' ? '' : `cat=${cat}&`}exp=${demo.id}${kit ? `&code=${kit}` : ''}`}
       hue={hueOf(demo)}
       data-card={demo.id}
       aria-current={on || undefined}
@@ -182,6 +223,7 @@ const isWide = (i, n) => (n % 3 === 2 ? i === 0 : n % 3 === 1 && n > 1 ? i === 0
  * ─────────────────────────────────────────────────────────────── */
 const CAT_IDS = ['all', ...CATEGORIES.map((c) => c.id)]
 const DEMO_IDS = DEMOS.map((d) => d.id)
+const KIT_IDS = KITS.map((k) => k.id)
 const asIs = (s) => s
 
 const Lab = () => {
@@ -193,6 +235,8 @@ const Lab = () => {
   // Opening a demo is a step in the history: Back closes it again.
   const [openId, setOpenId] = useQueryState('exp', null, { allowed: DEMO_IDS, parse: asIs, serialize: (v) => v ?? '', replace: false })
   const activeDemo = openId ? DEMOS.find((d) => d.id === openId) : null
+  // ?code=react shows the code of the open demo. It stays open from demo to demo.
+  const [kit, setKit] = useQueryState('code', null, { allowed: KIT_IDS, parse: asIs, serialize: (v) => v ?? '' })
 
   // What the search leaves, over all categories: the row counts these.
   const matching = useMemo(() => {
@@ -234,7 +278,7 @@ const Lab = () => {
         <div className='mx-auto max-w-container px-4 pb-6 pt-28 sm:px-6 lg:px-8'>
           {activeDemo ? (
             <>
-              <OpenDemo key={activeDemo.id} demo={activeDemo} onOpen={setOpenId} onClose={() => setOpenId(null)} />
+              <OpenDemo key={activeDemo.id} demo={activeDemo} onOpen={setOpenId} onClose={() => { setOpenId(null); setKit(null) }} kit={kit} onKit={setKit} />
               <h2 className='mt-24 text-h2 font-semibold'>More to <span className='serif-accent text-grad'>play with</span></h2>
             </>
           ) : (
@@ -243,7 +287,7 @@ const Lab = () => {
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
               <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
-                {DEMOS.length} free demos to play with, from northern lights to a SQL prompt. Everything runs in your browser, without an account.
+                {DEMOS.length} free demos to play with, no account needed. Most give you their code, for React, Next.js, Vue, Svelte and more.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
@@ -285,7 +329,7 @@ const Lab = () => {
                   const wide = isWide(i, g.items.length)
                   return (
                     <div key={d.id} className={`h-full min-w-0 ${wide ? 'lg:col-span-2' : ''} ${i === 0 && g.items.length % 2 ? 'max-lg:col-span-2' : ''}`}>
-                      <DemoCard demo={d} wide={wide} on={openId === d.id} cat={activeCat} />
+                      <DemoCard demo={d} wide={wide} on={openId === d.id} cat={activeCat} kit={activeDemo && kit} />
                     </div>
                   )
                 })}

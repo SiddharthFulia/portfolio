@@ -1,0 +1,22 @@
+/* Each layer says: sideways, down, blur, spread, colour. The first one lies on top. The last
+   two digits of a colour are how strong it is: 00 is nothing, ff is solid. */
+.card {
+  --shadows: 0px 8px 24px 0px #22d3ee60;
+  box-shadow: var(--shadows);
+
+  --card: #1f2937;
+  --corners: 16px;
+  --size: 180px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: var(--size); /* longer content makes the card larger and is not cut off */
+  min-height: var(--size);
+  margin: 48px auto; /* a shadow needs room, and "overflow: hidden" around the card would cut it */
+  padding: 16px;
+  border-radius: var(--corners);
+  background: var(--card);
+  color: #e5e7eb;
+  font: 500 16px/1.5 system-ui, sans-serif;
+}

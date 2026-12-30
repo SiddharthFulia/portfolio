@@ -1,0 +1,81 @@
+/* Pacifico from Google Fonts, an open font (SIL OFL). */
+@import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
+
+.wall {
+  --color: #00ffff;
+  --subcolor: #ff32a0;
+  --glow: 1;     /* 0.5 is faint, 2 floods the wall */
+  --flicker: 4s; /* from one flicker to the next */
+  --joint: #1e140f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 340px;
+  padding: 16px;
+  border-radius: 12px;
+  /* Light on the wall, then the bricks: joints that run through every 25px, and
+     two sets of short upright ones, the second half a brick to the side. */
+  background:
+    radial-gradient(60% 60% at 50% 45%, color-mix(in srgb, var(--color) 9%, transparent), transparent),
+    conic-gradient(at 2px 25px, transparent 75%, var(--joint) 0) 0 0 / 50px 50px,
+    conic-gradient(at 2px 25px, transparent 75%, var(--joint) 0) 25px 25px / 50px 50px,
+    linear-gradient(var(--joint) 2px, #1a1210 0) 0 0 / 100% 25px;
+  color: #f4f4f6;
+  font-family: Pacifico, 'Segoe Script', cursive;
+  text-align: center;
+}
+
+.line {
+  --tube: var(--color);
+  --haze: color-mix(in srgb, var(--tube) 75%, black);
+  margin: 0;
+  font-size: clamp(1.5rem, 8vw, 3.8rem);
+  letter-spacing: 2px;
+  /* The first three are the light of the tube, the others the haze around it. */
+  text-shadow:
+    0 0 calc(7px * var(--glow)) var(--tube),
+    0 0 calc(10px * var(--glow)) var(--tube),
+    0 0 calc(21px * var(--glow)) var(--tube),
+    0 0 calc(42px * var(--glow)) var(--haze),
+    0 0 calc(82px * var(--glow)) var(--haze),
+    0 0 calc(92px * var(--glow)) var(--haze);
+}
+.sub {
+  --tube: var(--subcolor);
+  color: var(--subcolor);
+  font-size: clamp(1rem, 4vw, 1.6rem);
+  letter-spacing: 4px;
+}
+
+/* --i is the number of the letter. It decides when the letter lights up, and which
+   turn it has in a round of eight flickers. The factor 3 keeps neighbours apart. */
+.letter {
+  animation:
+    switch-on 0.3s calc(var(--i) * 0.11s) both,
+    flicker calc(var(--flicker) * 8) calc(3s + var(--flicker) * mod(var(--i) * 3, 8) + var(--i) * 0.1s) infinite;
+}
+.sub .letter { animation: switch-on 0.3s calc(var(--i) * 0.11s) both; }
+
+@keyframes switch-on {
+  from { opacity: 0; }
+}
+@keyframes flicker {
+  0%, 0.9% { opacity: 0.2; }
+  0.4%, 0.6% { opacity: 0.9; }
+  1.3% { opacity: 1; }
+}
+
+/* The whole line for screen readers, which would spell out the single letters. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter, .sub .letter { animation: none; }
+}

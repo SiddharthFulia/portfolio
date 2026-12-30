@@ -143,12 +143,13 @@ const aboutPage = (r) => [aboutOf(r.path), NEEDS[r.path]]
 const aiLines = (studio, about = (t) => aboutOf(t.path)) => studio.tools.map((t) => line(t.name, t.path, about(t), AI_RUNS[t.id]))
 /** The problems of the algorithm library, section by section, with the names people know them by. */
 const LIBRARY = EXTRAS['/algorithms'].filter((i) => i.kind === 'Problems').map((s) => ({ ...s, items: EXTRAS['/algorithms'].filter((i) => i.within === s.path) }))
+const aboutItem = (i) => [i.blurb, i.kits && `Its code to copy: ${i.kits}`]
 const ALL_PROBLEMS = new Map((await allProblems()).map((p) => [`/algorithms/${p.slug}`, p]))
 const aboutProblem = (i) => { const { known, level } = ALL_PROBLEMS.get(i.path); return [i.blurb, known && `Also known as ${list(known)}`, `Level: ${levelOf(level).name.toLowerCase()}`] }
 const problemLines = (mark) => LIBRARY.flatMap((s) => [`${mark} ${s.title}`, '', line('The whole section', s.path, s.blurb), s.items.map((i) => line(i.title, i.path, ...aboutProblem(i))), ''])
 const PROBLEMS = ALL_PROBLEMS.size
 const [FEWEST, MOST] = [Math.min, Math.max].map((of) => inWords(of(...[...ALL_PROBLEMS.values()].map((p) => p.approaches.length))).toLowerCase())
-const groupLines = (groups, notes = (i) => [i.blurb]) => groups.flatMap((g) => [`### ${g.label}`, '', ...g.items.map((i) => line(i.title, i.path, ...notes(i))), ''])
+const groupLines = (groups, notes = aboutItem) => groups.flatMap((g) => [`### ${g.label}`, '', ...g.items.map((i) => line(i.title, i.path, ...notes(i))), ''])
 
 /** file name → text. Whatever is wrong with the texts above is checked by check-workbench.mjs, not here: a build never stops for it. */
 export async function llmsFiles(fields) {
@@ -231,7 +232,7 @@ export async function llmsFiles(fields) {
     PAGE_GROUPS.flatMap((g) => [`## ${g.label}`, '', ...g.items.map((r) => line(r.title, r.path, ...aboutPage(r))), '']),
     '## AI Studios', '', line('AI Studios', '/ai', aboutOf('/ai')), AI_STUDIOS.map((s) => aiLines(s)), '',
     '## Chess', '', line('Chess', '/chess', aboutOf('/chess')), EXTRAS['/chess'].map((i) => line(i.title, i.path, i.blurb)), '',
-    Object.keys(COLLECTIONS).filter((k) => k !== 'tools').flatMap((id) => [`## ${drawer(id).title}`, '', line(drawer(id).title, drawer(id).path, aboutOf(drawer(id).path)), ...COLLECTIONS[id].flatMap((g) => g.items.map((i) => line(i.title, i.path, i.blurb))), '']),
+    Object.keys(COLLECTIONS).filter((k) => k !== 'tools').flatMap((id) => [`## ${drawer(id).title}`, '', line(drawer(id).title, drawer(id).path, aboutOf(drawer(id).path)), ...COLLECTIONS[id].flatMap((g) => g.items.map((i) => line(i.title, i.path, ...aboutItem(i)))), '']),
     problemLines('##'),
     '## Lookups of the OSINT Hub', '', EXTRAS['/osint'].map((i) => line(i.title, i.path, i.blurb)), '',
     shelves.flatMap((c, n) => [`## Tools: ${c.label}`, '', ...(n ? [] : [line('Tools', '/tools', aboutOf('/tools'))]), ...c.own.map((t) => line(t.name, t.path, ...aboutTool(t))), '']))
