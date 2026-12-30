@@ -33,6 +33,8 @@
   .farm-side > .tools:first-child .tool { grid-column: span 2; min-height: 50px; }
   .farm-side > .tools:first-child .tool:nth-child(n + 4) { grid-column: span 3; }
 }
+/* A narrow panel: the note under a seed takes two lines instead of being cut. */
+@media (min-width: 1024px) and (max-width: 1279px) { .farm-words span { white-space: normal; } }
 @media (min-width: 1024px) and (min-height: 880px) { .farm-pick { min-height: 52px; } .farm-side { gap: 12px; } }
 @media (max-width: 1023px) {
   .farm-side { gap: 6px; padding: 8px; }
