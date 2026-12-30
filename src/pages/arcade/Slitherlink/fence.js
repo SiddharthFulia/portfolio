@@ -37,8 +37,10 @@ export default function makeFence(sfx) {
       if (!s.calm) changed.forEach((e, k) => { turns[e] = { from: known[e], at: now + k * gap, first: s.degree[s.g.ends[e][0]] >= s.degree[s.g.ends[e][1]] } })
       known = s.marks
     }
-    if (!s.won) won = 0
-    else if (!won) {
+    if (!s.won) {
+      if (won) flock.graze()
+      won = 0
+    } else if (!won) {
       won = now + 260
       seeds = s.inside.flatMap((on, i) => (on ? [i] : []))
       flock.gather(s, won + 500)
@@ -197,7 +199,7 @@ export default function makeFence(sfx) {
         g.fillStyle = glow; g.fillRect(x - c * 0.3, y - c * 0.3, c * 0.6, c * 0.6)
       }
     }
-    const next = flock.draw(g, v, now, s, { c, x0, y0, n })
+    const next = flock.draw(g, v, now, { c, x0, y0, n })
     return v.calm ? 0 : busy ? 1 : next
   }
 }
