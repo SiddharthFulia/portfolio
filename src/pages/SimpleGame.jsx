@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { Collapse, Segmented } from 'antd'
+import { Collapse } from 'antd'
 import {
   PlayCircleFilled, PauseCircleFilled, StepForwardOutlined, ReloadOutlined,
   UpOutlined, DownOutlined, LeftOutlined, RightOutlined,
@@ -84,13 +83,7 @@ function stepOnce(state) {
   }
 }
 
-const GAMES = [{ label: 'Snake', value: 'snake' }]
-
 export default function SimpleGame() {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const gameId = GAMES.some(g => g.value === id) ? id : 'snake'
-
   return (
     <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6 overflow-hidden' style={{ fontVariantNumeric: 'tabular-nums' }}>
       <AmbientBackdrop hues={['var(--cat-eng)', 'var(--cat-game)']} />
@@ -107,14 +100,7 @@ export default function SimpleGame() {
           </div>
         </header>
 
-        <Segmented
-          value={gameId}
-          onChange={(v) => navigate(`/simple-game${v === 'snake' ? '' : `/${v}`}`)}
-          options={GAMES}
-          className='mb-4'
-        />
-
-        {gameId === 'snake' && <SnakeGame />}
+        <SnakeGame />
       </div>
     </div>
   )
@@ -262,7 +248,7 @@ function Board({ state, score, onReplay }) {
             <Button
               variant='primary'
               onClick={onReplay}
-              className='mt-4 w-full min-h-[44px] rounded-full font-bold'>
+              className='mt-4 w-full !min-h-[48px] !font-semibold'>
               <ReloadOutlined /> Replay
             </Button>
           </div>
@@ -275,15 +261,9 @@ function Board({ state, score, onReplay }) {
 function Controls({ running, onPlayPause, onStep, onReset, tickMs, onTick, score, dead }) {
   return (
     <div className='glass-surface rounded-card p-3 flex flex-wrap items-center gap-3'>
-      <Button variant='primary' onClick={onPlayPause} disabled={dead} className='min-h-[44px] rounded-full px-4 text-xs font-semibold'>
-        {running ? <><PauseCircleFilled /> Pause</> : <><PlayCircleFilled /> Play</>}
-      </Button>
-      <Button onClick={onStep} disabled={dead || running} className='min-h-[44px] rounded-full px-4 text-xs'>
-        <StepForwardOutlined /> Step
-      </Button>
-      <Button variant='ghost' onClick={onReset} className='min-h-[44px] rounded-full px-4 text-xs'>
-        <ReloadOutlined /> Reset
-      </Button>
+      <Button variant='primary' onClick={onPlayPause} disabled={dead} icon={running ? <PauseCircleFilled /> : <PlayCircleFilled />} className='!min-h-[44px]'>{running ? 'Pause' : 'Play'}</Button>
+      <Button onClick={onStep} disabled={dead || running} icon={<StepForwardOutlined />} className='!min-h-[44px]'>Step</Button>
+      <Button variant='ghost' onClick={onReset} icon={<ReloadOutlined />} className='!min-h-[44px]'>Reset</Button>
       <div className='flex items-center gap-2 flex-1 min-w-[180px]'>
         <span className='text-[10px] uppercase tracking-widest text-ink-3'>Speed</span>
         <Slider
