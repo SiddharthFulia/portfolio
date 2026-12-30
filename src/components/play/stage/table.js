@@ -225,7 +225,7 @@ export default function makeTable({ game, seats: n, day = false, cheap = n > 4 }
         if (!g) return
         const { gaze } = poses[i], t = now * 0.33 + i * 2.1
         gaze[0] = (abs(sin(t)) > 0.6 ? 0.45 * sin(i * 2.4 + Math.floor(t / PI)) : 0) * (1 - eager)
-        gaze[1] = eager ? 0.08 : -0.12
+        gaze[1] = eager ? 0.14 : abs(sin(t * 0.61 + 1)) > 0.84 ? -0.14 : 0.09 // now and then down to the game
         g.avatar.update(dt || 1 / 60, poses[i])
       })
     },
