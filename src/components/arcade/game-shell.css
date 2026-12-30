@@ -24,7 +24,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
 .gp-best { margin-left: auto; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
 .gp-best .gp-bar { display: none; }
 .gp-score[data-beaten] :is(b, .gp-best > :last-child) { color: color-mix(in srgb, var(--hue) 78%, white); }
-.gp-rows { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.gp-rows { display: flex; flex-wrap: wrap; gap: 0 11px; }
 .gp-count > .gp-rows:only-child, .gp:not([data-count='1'], [data-count='2']) .gp-rows { flex: 1 1 100%; justify-content: space-between; }
 .gp-row { display: flex; align-items: center; gap: 6px; min-height: 24px; }
 .gp-row dd { display: inline-flex; align-items: center; gap: 5px; font-size: 0.9375rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }

@@ -43,7 +43,9 @@ await Promise.all([0, 1, 2].map(async () => {
         await pause.first().click()
         await page.waitForTimeout(450)
         const cards = await page.locator('.game-overlay').count()
-        if (cards !== 1) out.push(`${cards} cards after Pause`)
+        // Powder pours on being painted while it stands still: no card there.
+        if (game === 'powder' && !cards) await pause.first().click().catch(() => {})
+        else if (cards !== 1) out.push(`${cards} cards after Pause`)
         else {
           const box = await page.locator('.game-overlay-in').boundingBox(), stage = await page.locator('.game-stage').boundingBox()
           if (box.y < stage.y - 1 || box.y + box.height > stage.y + stage.height + 1) out.push('the pause card is taller than the board')
