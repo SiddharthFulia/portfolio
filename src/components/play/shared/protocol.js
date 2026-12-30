@@ -11,8 +11,10 @@ export const DT = 1 / TPS;              // seconds of one step
 export const ticks = (seconds) => Math.round(seconds * TPS);
 
 export const COUNTDOWN = ticks(3);
-export const REWIND = Math.floor(150 / STEP_MS);   // steps a hit may look back at most: 19
-export const EARLY = 40;                // steps an input may be ahead of the server
+// Steps a hit may look back at most: 27. They are 150 ms of the line and the 60 ms by
+// which a page shows the others later, so that they move smoothly.
+export const REWIND = Math.floor(210 / STEP_MS);
+export const EARLY = 40;               // steps an input may be ahead of the server
 export const BACK_WITHIN = ticks(30);   // a seat is kept this long for somebody whose line is gone
 
 export const LIMITS = {

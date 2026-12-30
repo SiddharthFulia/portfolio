@@ -5,7 +5,8 @@
 // picture costs a few bytes for each player however long the ribbons are.
 //
 // Slow lines are no disadvantage: what a player could not see yet (`seen`, at most
-// REWIND steps) they can't run into.
+// REWIND steps) they can't run into, and a light that somebody else took a moment ago
+// still counts for whoever still saw it lie there.
 
 import { approach, atan2, clamp, cos, length, random, sin, wrap } from '../math.js';
 import { DT, REWIND, ticks } from '../protocol.js';
@@ -96,15 +97,25 @@ function move(s, r, wish, rush) {
   }
 }
 
-function eat(s, r) {
-  const l = s.lights, reach = PULL * PULL;
+function gets(r, kind) {
+  const worth = kind === 3 ? 12 : kind;
+  r.points = Math.min(9999, r.points + worth);
+  r.len = Math.min(LONGEST, r.len + worth * 0.42);
+}
+
+function eat(s, seat, seen) {
+  const r = s.ribbons[seat], l = s.lights, reach = PULL * PULL;
+  for (const t of s.taken) {
+    if (t.n < s.n - seen || t.by & (1 << seat) || (t.x - r.x) ** 2 + (t.y - r.y) ** 2 > reach) continue;
+    t.by |= 1 << seat;
+    gets(r, t.kind);
+  }
   for (let i = 0; i < l.length; i += 3) {
     if (!l[i]) continue;
     const dx = l[i + 1] - r.x, dy = l[i + 2] - r.y;
     if (dx * dx + dy * dy > reach) continue;
-    const worth = l[i] === 3 ? 12 : l[i];
-    r.points = Math.min(9999, r.points + worth);
-    r.len = Math.min(LONGEST, r.len + worth * 0.42);
+    gets(r, l[i]);
+    s.taken.push({ n: s.n, by: 1 << seat, kind: l[i], x: l[i + 1], y: l[i + 2] });
     l[i] = 0;
   }
 }
@@ -134,7 +145,7 @@ export default {
 
   create({ options, seats, seed }) {
     const many = lightsOf(seats);
-    const s = { n: 0, end: ticks(options.minutes * 60), r: radius(seats), rand: seed | 0, many, nextDrop: 0, ribbons: Array.from({ length: seats }, newRibbon), lights: Array((many + DROPS) * 3).fill(0) };
+    const s = { n: 0, end: ticks(options.minutes * 60), r: radius(seats), rand: seed | 0, many, nextDrop: 0, taken: [], ribbons: Array.from({ length: seats }, newRibbon), lights: Array((many + DROPS) * 3).fill(0) };
     for (let i = 0; i < many; i++) newLight(s, i);
     for (let i = 0; i < seats; i++) appear(s, i);
     return s;
@@ -157,7 +168,7 @@ export default {
       if (input) r.wish = input.a;
       move(s, r, r.wish, input ? input.b & RUSH : r.rush);
       if (guess) continue;
-      eat(s, r);
+      eat(s, i, Math.min(REWIND, input.seen));
       if (r.rush) {
         r.len -= RUSH_COST * DT;
         r.shed += RUSH_COST * DT;
@@ -169,6 +180,7 @@ export default {
       }
     }
     if (guess) return;
+    while (s.taken.length && s.taken[0].n < s.n - REWIND) s.taken.shift();
     for (let i = 0; i < s.ribbons.length; i++) {
       // Half of the ribbons in one step, the other half in the next.
       if (!s.ribbons[i].on || s.ribbons[i].calm || (i + s.n) & 1) continue;
