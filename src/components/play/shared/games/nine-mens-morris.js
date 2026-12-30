@@ -50,7 +50,8 @@ export default {
     return null;
   },
   over: (s) => (s.end ? ending(s.won ? seatOf(s, s.won) : -1, NOTES[s.end], stones(s)) : null),
-  view: (s) => s,
+  // Not the number the computer player takes its chance from: with it somebody could work out its next moves.
+  view({ lot, ...seen }) { return seen; },
   flag: (s, seat) => ending(1 - seat, 'Time ran out.', stones(s)),
   bot(s, seat, level) {
     if (!s.last) return [CROSSINGS[s.lot]];

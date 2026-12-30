@@ -67,11 +67,13 @@ export const Room = memo(function Room() {
       <rect x="-20" y="700" width="740" height="150" fill="url(#cf-mirror)" filter="url(#cf-softer)" />
       <g fill="#0e0401" opacity="0.75" filter="url(#cf-softer)"><ellipse cx="8" cy="697" rx="74" ry="9" /><ellipse cx="712" cy="697" rx="82" ry="9" /></g>
 
-      <path d="M-150-1300V-34" stroke="#0c1a1f" strokeWidth="5" />
-      <ellipse cx="-150" cy="66" rx="150" ry="70" fill="#ffd28c" opacity="0.4" filter="url(#cf-soft)" />
-      <path d="M-166-52h32l6 22c44 12 66 44 70 88h-184c4-44 26-76 70-88z" fill="url(#cf-shade)" />
-      <ellipse cx="-150" cy="58" rx="92" ry="13" fill="#fff0c4" />
-      <ellipse cx="-150" cy="55" rx="92" ry="11" fill="none" stroke="#6b430f" strokeWidth="3" />
+      <g className="cf-lamp">
+        <path d="M-150-1300V-34" stroke="#0c1a1f" strokeWidth="5" />
+        <ellipse cx="-150" cy="66" rx="150" ry="70" fill="#ffd28c" opacity="0.4" filter="url(#cf-soft)" />
+        <path d="M-166-52h32l6 22c44 12 66 44 70 88h-184c4-44 26-76 70-88z" fill="url(#cf-shade)" />
+        <ellipse cx="-150" cy="58" rx="92" ry="13" fill="#fff0c4" />
+        <ellipse cx="-150" cy="55" rx="92" ry="11" fill="none" stroke="#6b430f" strokeWidth="3" />
+      </g>
     </svg>
   )
 })

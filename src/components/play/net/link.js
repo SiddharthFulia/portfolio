@@ -104,7 +104,7 @@ function heardBytes(bytes) {
   const r = new Reader(bytes), kind = r.u8()
   if (kind === BIN.PONG) {
     // The low 32 bits of our clock came back; the page is not open for 49 days.
-    clock.pong(r.u32(), r.u32() + r.u8() / 256)
+    if (clock.pong(r.u32(), r.u32() + r.u8() / 256)) ping()
     state.live?.margin(r.i8())
   } else if (state.live && clock.ready) state.live.message(kind, r, bytes.length)
 }

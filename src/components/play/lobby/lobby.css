@@ -22,5 +22,8 @@ a.spot:hover, .spot-press:hover { transform: translateY(-4px); border-color: col
 
 @media (prefers-reduced-motion: reduce) { .spot { transition: none; } a.spot:hover, .spot-press:hover { transform: none; } }
 
-.ant-modal-root .open-table.ant-modal .ant-modal-container { padding: 0; overflow: hidden; }
+/* clip and not hidden: the button at the end stays in sight on a low screen */
+.ant-modal-root .open-table.ant-modal .ant-modal-container { --panel: rgb(var(--surface-1-c)); padding: 0; overflow: clip; background: var(--panel); }
+.open-table-go { position: sticky; bottom: 0; z-index: 1; margin: auto -20px -20px; padding: 14px 20px 20px; background: linear-gradient(transparent, var(--panel) 14px); }
+@media (min-width: 768px) { .open-table-go { margin: auto -24px -24px; padding: 14px 24px 24px; } }
 .ant-modal-root .open-table .ant-modal-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; }

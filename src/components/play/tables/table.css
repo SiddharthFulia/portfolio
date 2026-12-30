@@ -49,7 +49,7 @@
 .tb-lamp { position: absolute; z-index: 1; inset: 0; opacity: 0; background: radial-gradient(120cqw 34cqh at 50% 0%, rgb(255 206 132 / 0.42), rgb(255 190 110 / 0.12) 55%, transparent 78%); mix-blend-mode: screen; transition: opacity 0.7s ease; pointer-events: none; }
 .tb-lamp[data-at='mine'] { background: radial-gradient(120cqw 34cqh at 50% 84%, rgb(255 206 132 / 0.42), rgb(255 190 110 / 0.12) 55%, transparent 78%); }
 .tb-in[data-turn='theirs'] .tb-lamp[data-at='theirs'], .tb-in[data-turn='mine'] .tb-lamp[data-at='mine'] { opacity: 1; }
-[data-standing] .tb-lamp { display: none; }
+[data-standing] :is(.tb-lamp, .cf-lamp) { display: none; } /* the seat stands where the lamp hangs */
 
 /* A player: where they sit, and their plate on the table. */
 .tb-niche {
@@ -99,7 +99,7 @@
 /* With more than two the others share the place of one: small plates side by side, or
    under each other where the screen is wide. */
 .tb-others { grid-area: theirs; z-index: 3; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; align-items: center; width: 100%; padding-inline: 8px; }
-.tb-others .tb-place { padding: 0; }
+.tb-others .tb-place { grid-area: auto; padding: 0; }
 .tb-others .tb-niche, .tb-others .tb-note, .tb-others .tb-clock svg { display: none; }
 .tb-others .tb-plate { flex-wrap: wrap; align-content: center; justify-content: space-between; gap: 2px 6px; padding: 5px 9px; border-radius: 12px; }
 .tb-others .tb-who { flex: 1 1 100%; }
@@ -131,7 +131,7 @@
 
 /* What one can do. */
 .tb-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 30rem; }
-.tb-acts .ant-btn { flex: 1 1 8rem; height: 44px; border-radius: 12px; font-weight: 600; }
+.tb-acts .ant-btn { flex: 1 1 8rem; height: 44px; min-height: 44px; border-radius: 12px; font-weight: 600; }
 .tb .tb-acts .ant-btn:not(.ant-btn-primary) { border-color: var(--tb-hair) !important; background: var(--tb-plate) !important; color: var(--tb-ink) !important; }
 .tb .tb-acts .ant-btn:not(.ant-btn-primary, :disabled):hover { border-color: var(--tb-brass) !important; }
 .tb .tb-acts .ant-btn:disabled { opacity: 0.75; }
@@ -141,24 +141,36 @@
 .tb-acts[data-ask] .ant-btn { flex: none; padding-inline: 14px; }
 @keyframes tb-rise { from { opacity: 0; transform: translateY(8px); } }
 
+/* Upright and high enough: four or five of them in two rows. */
+@container tb (max-aspect-ratio: 53 / 100) {
+  .tb-others:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+  .tb-others:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @container tb (max-width: 430px) {
   .tb-plate { padding-inline: 10px; gap: 4px 9px; }
   .tb-clock svg { width: 28px; height: 28px; }
   .tb-clock b { font-size: 1.375rem; }
+  /* The pieces taken lie under the name, where else only the colour stands. */
+  .tb-plate:has(.tb-taken) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 9px; align-content: center; }
+  .tb-plate:has(.tb-taken) .tb-clock { grid-area: 1 / 2 / 3; }
+  .tb-plate:has(.tb-taken) .tb-note[data-plain], .tb-plate:has(.tb-note:not([data-plain])) .tb-taken { display: none; }
+  .tb-taken { grid-area: 2 / 1; flex-wrap: nowrap; justify-content: flex-start; }
+  .tb-taken i { flex: none; width: 17px; height: 17px; }
+  .tb-taken i:first-child { margin-left: 0; }
 }
 
 @container tb (min-aspect-ratio: 23 / 20) {
   .tb-in {
     --gap: clamp(6px, 1.6cqh, 14px); --line: 0px; --col: max(176px, 17cqw);
     --side: min(100cqh - var(--gap) * 2, 100cqw - var(--col) * 2 - var(--gap) * 4);
-    grid-template: 'theirs board aside' auto '. board aside' minmax(0, 1fr) '. board mine' auto '. board foot' auto / minmax(0, 1fr) var(--side) minmax(0, 1fr);
+    grid-template: 'theirs board aside' minmax(0, 1fr) 'theirs board mine' auto 'theirs board foot' auto / minmax(0, 1fr) var(--side) minmax(0, 1fr);
     gap: var(--gap) calc(var(--gap) + 6px);
     align-content: stretch;
     padding: var(--gap);
   }
   .tb[data-game='chess'] .tb-in { --line: 0px; }
   .tb-board { align-self: center; }
-  .tb-place { flex-direction: column; gap: 0; width: 100%; max-width: 292px; padding: 0; }
+  .tb-place { flex-direction: column; gap: 0; align-self: start; width: 100%; max-width: 292px; padding: 0; }
   .tb-aside { height: 100%; max-width: 292px; padding: 0; }
   .tb-foot { max-width: 292px; padding: 0; }
   .tb-niche { width: min(86%, 26cqh, 50cqh - 200px); height: auto; margin-bottom: -10px; }
@@ -171,7 +183,7 @@
   .tb-taken { flex: 1 1 100%; justify-content: flex-start; min-height: 22px; }
   .tb-taken i:first-child { margin-left: 0; }
   .tb-count { font-size: 2rem; }
-  .tb-others { display: flex; flex-direction: column; gap: 8px; max-width: 292px; padding: 0; }
+  .tb-others { display: flex; flex-direction: column; gap: 8px; align-self: start; max-width: 292px; padding: 0; }
   .tb-others .tb-place { flex-direction: row; max-width: none; }
   .tb-others .tb-niche { display: block; width: 58px; margin: 0 -8px 0 0; border-radius: 50%; }
   .tb-others .tb-chair { display: none; }

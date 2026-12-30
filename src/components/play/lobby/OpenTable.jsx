@@ -41,7 +41,7 @@ export default function OpenTable({ game: first, computer = false, busy, onOpen,
           <Row label="Who plays with you" value={door} onChange={setDoor} options={[{ key: 'open', label: 'Anybody' }, { key: 'link', label: 'Who has the link' }, { key: 'computer', label: 'The computer' }]} cell={128} />
           {door === 'computer' ? <Row label="How well it plays" value={level} onChange={setLevel} options={LEVELS} cell={84} />
             : <CategoryRail kind="toggle" label="Watching" value={watch ? 'watch' : null} onChange={() => setWatch(!watch)} options={[{ key: 'watch', label: watch ? 'Others may watch' : 'Nobody may watch' }]} small marks={false} />}
-          <Button variant="primary" size="large" block loading={busy} className="!min-h-[48px] mt-auto" onClick={open}>{door === 'computer' ? 'Sit down and play' : 'Open the table'}</Button>
+          <div className="open-table-go"><Button variant="primary" size="large" block loading={busy} className="!min-h-[48px]" onClick={open}>{door === 'computer' ? 'Sit down and play' : 'Open the table'}</Button></div>
         </div>
       </div>
     </Modal>

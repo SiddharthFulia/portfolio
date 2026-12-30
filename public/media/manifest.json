@@ -1275,5 +1275,13 @@
       "light": "/media/tools.light.webp"
     },
     "video": "/media/tools.webm"
+  },
+  "play": {
+    "title": "Play together",
+    "poster": {
+      "dark": "/media/play.dark.webp",
+      "light": "/media/play.light.webp"
+    },
+    "video": "/media/play.webm"
   }
 }

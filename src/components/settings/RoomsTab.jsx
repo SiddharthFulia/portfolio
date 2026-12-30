@@ -1,6 +1,7 @@
 // Settings → Rooms tab: the games people play with each other.
 //
 //   • What runs now: every room with who sits there. A room can be ended.
+//   • May more rooms run at once: the answer, and the hour it rests on.
 //   • When people play: matches for each hour of the day.
 //   • The matches so far, by game, day and name.
 //   • A name can be taken away everywhere: it becomes "Player".
@@ -14,10 +15,12 @@ import { inARow, optionsLine, place } from '../play/lobby/say'
 import { GAMES } from '../play/shared/games/list.js'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
+import { moreRooms } from './moreRooms'
 
 const BOX = 'rounded-lg border border-line bg-bg/60'
 const RED = 'text-sm text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] [overflow-wrap:anywhere]'
 const nameOf = (game) => GAMES[game]?.name ?? game
+const called = (p) => (p.bot && p.name !== 'Computer' ? `${p.name} (computer)` : p.name)
 const when = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 const long = (s) => (s < 90 ? `${s} s` : `${Math.round(s / 60)} min`)
@@ -31,14 +34,14 @@ function Now({ now, onEnd }) {
   return (
     <ul className="divide-y divide-line">
       {now.rooms.map((r) => {
-        const names = r.seats.filter(Boolean).map((s) => (s.bot ? `${s.name} (computer)` : s.name)).join(', ')
+        const names = r.seats.filter(Boolean).map(called).join(', ')
         return (
           <li key={r.id} className="flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-2 py-2">
             <div className="min-w-[180px] flex-1">
               <p className="text-sm font-semibold text-ink-1">{nameOf(r.game)} <span className="font-normal text-ink-2">{STATUS[r.status] ?? r.status}, {r.isOpen ? 'open' : 'closed'}</span></p>
               <p className="text-xs text-ink-2 [overflow-wrap:anywhere]">{names || 'Nobody on a seat'}. {count(r.people ?? 0, 'person', 'people')} here, {optionsLine(r.options)}</p>
             </div>
-            <Button variant="danger" className="!min-h-[44px]" onClick={() => onEnd(r, names)}>End</Button>
+            <Button variant="danger" className="!min-h-[44px]" onClick={() => onEnd(r)}>End</Button>
           </li>
         )
       })}
@@ -70,6 +73,36 @@ function Hours({ hours }) {
   )
 }
 
+const percent = (load) => `${Math.round(load * 100)} %`
+const ms = (n) => `${n.toFixed(1)} ms`
+
+/** May ROOMS_LIVE be raised? The answer first, then the ten seconds it rests on, then the hardest hours. */
+function More({ days, limits }) {
+  if (!days) return <Bone className="mt-3 h-32" />
+  const hard = days.hard ?? [], { answer, why, hour } = moreRooms(hard, limits)
+  const facts = hour && [['Live rooms', hour.live], ['People in them', hour.people], ['Of one processor core', percent(hour.load)], ['99 of 100 steps late by less than', ms(hour.late99)], ['Longest delay', ms(hour.longest)], ['Pictures a second', hour.rate], ['Memory', `${Math.round(hour.memory / 1048576)} MB`]]
+  return (
+    <>
+      <p className="mt-3 text-xl font-semibold text-ink-1">{answer}</p>
+      <p className="mt-1 text-sm text-ink-2">{why}</p>
+      {hour && (
+        <>
+          <p className="mt-4 text-sm text-ink-1">The hardest ten seconds, {when(hour.hour)}</p>
+          <dl className="mt-1 text-sm">{facts.map(([k, v]) => <div key={k} className="flex min-h-[30px] items-center justify-between gap-4"><dt className="text-ink-2">{k}</dt><dd className="whitespace-nowrap tabular-nums text-ink-1">{v}</dd></div>)}</dl>
+        </>
+      )}
+      {hard.length > 1 && (
+        <details className="group mt-2">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg text-sm text-ink-1 [&::-webkit-details-marker]:hidden"><DownOutlined aria-hidden className="text-xs text-ink-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />The busiest hours</summary>
+          <ul className="divide-y divide-line text-xs tabular-nums text-ink-2">
+            {[...hard].sort((a, b) => b.load - a.load).slice(0, 8).map((h) => <li key={h.hour} className="flex min-h-[36px] flex-wrap items-center justify-between gap-x-4"><time dateTime={h.hour} className="text-ink-1">{when(h.hour)}</time><span>{count(h.live, 'room', 'rooms')}, {percent(h.load)}, {ms(h.late99)}, {h.rate} pictures</span></li>)}
+          </ul>
+        </details>
+      )}
+    </>
+  )
+}
+
 /** One match. Opened, it shows the places, the points and how the table was set. */
 function Match({ m }) {
   const players = [...(m.players ?? [])].sort((a, b) => a.place - b.place || b.score - a.score), points = players.some((p) => p.score), rules = optionsLine(m.options)
@@ -79,14 +112,14 @@ function Match({ m }) {
         <summary className="flex min-h-[56px] cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
           <DownOutlined aria-hidden className="text-xs text-ink-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           <span className="min-w-[180px] flex-1">
-            <span className="block text-sm text-ink-1"><b className="font-semibold">{nameOf(m.game)}</b> {players.map((p) => (p.bot ? `${p.name} (computer)` : p.name)).join(', ')}</span>
+            <span className="block text-sm text-ink-1"><b className="font-semibold">{nameOf(m.game)}</b> {players.map(called).join(', ')}</span>
             <span className="block text-xs text-ink-2">{won(m)}{m.note ? `. ${m.note}` : ''}</span>
           </span>
           <span className="text-right text-xs tabular-nums text-ink-2"><time dateTime={new Date(m.startedAt).toISOString()}>{when(m.startedAt)}</time><br />{long(m.seconds)}</span>
         </summary>
         <div className="pb-4 pl-7 text-sm">
           <ol className="max-w-[420px]" aria-label="Places">
-            {players.map((p) => <li key={p.seat} className="flex min-h-[32px] items-center gap-4"><span className="w-14 text-ink-2">{place(p.place)}</span><span className="min-w-0 flex-1 truncate text-ink-1">{p.name}{p.bot ? ' (computer)' : ''}</span>{points && <span className="tabular-nums text-ink-1">{p.score}</span>}</li>)}
+            {players.map((p) => <li key={p.seat} className="flex min-h-[32px] items-center gap-4"><span className="w-14 text-ink-2">{place(p.place)}</span><span className="min-w-0 flex-1 truncate text-ink-1">{called(p)}</span>{points && <span className="tabular-nums text-ink-1">{p.score}</span>}</li>)}
           </ol>
           <p className="mt-1 text-xs text-ink-2">{m.isOpen ? 'An open table' : 'Only with the link'}{rules && `, ${rules}`}</p>
         </div>
@@ -110,8 +143,8 @@ export default function RoomsTab() {
       return error ? { error } : { items: data.matches, done: !data.more }
     },
   })
-  const end = (r, names) => Modal.confirm({
-    title: `End this room of ${nameOf(r.game)}?`, content: names ? `${names} are sent back to the lobby. A match that runs is not counted.` : 'The room is empty.', okText: 'End it', okButtonProps: { danger: true }, cancelText: 'Keep it', focusable: { autoFocusButton: 'cancel' }, centered: true,
+  const end = (r) => Modal.confirm({
+    title: `End this room of ${nameOf(r.game)}?`, content: r.people ? `This sends ${count(r.people, 'person', 'people')} back to the lobby. A match that runs is not counted.` : 'Nobody is there at the moment.', okText: 'End it', okButtonProps: { danger: true }, cancelText: 'Keep it', focusable: { autoFocusButton: 'cancel' }, centered: true,
     onOk: async () => { const { error } = await adminRoomEnd(r.id); if (error) notice.error(error); else { notice.success('The room is closed'); loadNow() } },
   })
   const remove = () => Modal.confirm({
@@ -126,7 +159,7 @@ export default function RoomsTab() {
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink-1"><TeamOutlined aria-hidden />Rooms</h2>
           <p className="mt-1 text-sm text-ink-2">
-            {!now ? 'Asking the server.' : now.on === false ? 'The rooms are switched off.' : `${count(now.connections ?? 0, 'browser', 'browsers')} connected, ${count(now.rooms.length, 'room', 'rooms')} open.${now.tick?.late99 != null ? ` 99 of 100 steps are less than ${now.tick.late99.toFixed(1)} ms late.` : ''}`}
+            {!now ? 'Asking the server.' : now.on === false ? 'The rooms are switched off.' : `${count(now.connections ?? 0, 'browser', 'browsers')} connected, ${count(now.rooms.length, 'room', 'rooms')} open.${!now.tick ? '' : now.tick.late99 == null ? ' No live match has run since the server started.' : now.tick.late99 < 0.1 ? ' 99 of 100 steps are on time.' : ` 99 of 100 steps are less than ${now.tick.late99.toFixed(1)} ms late.`}`}
           </p>
           {now?.addresses === false && <p className="mt-1 text-sm text-ink-2">Addresses unknown: nginx sends no X-Real-IP for /ws/, so the limits for one address are off.</p>}
         </div>
@@ -135,7 +168,10 @@ export default function RoomsTab() {
       {err && <p role="alert" className={RED}>{err}</p>}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section aria-label="Rooms now" className={`${BOX} p-4`}><h3 className="text-sm font-semibold text-ink-1">Now</h3><Now now={now} onEnd={end} /></section>
+        <div className="space-y-4">
+          <section aria-label="Rooms now" className={`${BOX} p-4`}><h3 className="text-sm font-semibold text-ink-1">Now</h3><Now now={now} onEnd={end} /></section>
+          <section aria-label="May more live rooms run at once?" className={`${BOX} p-4`}><h3 className="text-sm font-semibold text-ink-1">May more live rooms run at once?</h3><More days={days} limits={now?.limits} /></section>
+        </div>
         <section aria-label="When people play" className={`${BOX} space-y-4 p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink-1">When people play</h3><CategoryRail label="Days" value={span} onChange={setSpan} options={SPANS} small marks={false} /></div>
           {!days ? <Bone className="h-32" /> : matches ? (

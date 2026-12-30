@@ -71,7 +71,8 @@ export default {
     return null;
   },
   over: (s) => (s.end ? ending(s.end === 'mate' ? seatOf(s, 3 - side(s)) : -1, NOTES[s.end]) : null),
-  view: (s) => s,
+  // Not the number the computer player takes its chance from: with it somebody could work out its next moves.
+  view({ seed, ...seen }) { return seen; },
   flag(s, seat) {
     const other = 1 - seat;
     return canMate(s.fen, other === s.first ? 'w' : 'b') ? ending(other, 'Time ran out.') : ending(-1, 'Time ran out, but the other side has too few pieces to checkmate.');

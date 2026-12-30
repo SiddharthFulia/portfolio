@@ -44,7 +44,7 @@ export default function Around({ room, code, me, look, result, looks, away, said
               {ended ? <Podium people={people} onSpots={setSpots} />
                 : <Table game={room.game} seats={room.seats.map((s) => s && { name: `${s.pid}`, look: s.look, ready: s.ready, here: s.here || s.bot > 0 })} live said={last && { seat: last.seat, name: last.move, i: last.i }} onSpots={setSpots} />}
               {spots?.length === tags.length && tags.map((s, i) => {
-                const at = { left: `${spots[i].x * 100}%`, top: `${spots[i].y * 100}%` }, words = s && last?.seat === (ended ? s.seat : i) ? last : null
+                const at = { left: `${spots[i].x * 100}%`, top: `max(34px, ${spots[i].y * 100}%)` }, words = s && last?.seat === (ended ? s.seat : i) ? last : null
                 if (s) return <span key={i} aria-hidden className="room-tag" data-ready={s.ready || undefined} data-said={words && !words.move ? '' : undefined} style={at}>{words && !words.move ? words.what : s.name}</span>
                 return <Button key={i} variant="bare" className="room-free" aria-label={me < 0 ? 'Sit down here' : 'Move to this seat'} style={{ left: at.left, top: `${(spots[i].foot - 0.06) * 100}%` }} onClick={() => rooms.sit(i)}><Plus size={22} aria-hidden /></Button>
               })}

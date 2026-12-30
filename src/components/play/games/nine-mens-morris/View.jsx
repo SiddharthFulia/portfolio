@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BoardText } from '../../../arcade/BoardTable'
 import Desk from '../../../arcade/tabletop/Desk'
 import useLater from '../../../arcade/useLater'
+import plateOf from '../../tables/plateOf'
 import makeScene, { BOX } from '../../../../pages/arcade/nine-mens-morris/scene'
 import * as sounds from '../../../../pages/arcade/nine-mens-morris/sounds'
 import { EMPTY, MILLS, NODE_POS, isMillFormed, nameOf } from '../../shared/engines/nine-mens-morris.js'
 import { movesOf } from '../../shared/games/nine-mens-morris.js'
 
-const PLATE = 96, NONE = []
+const NONE = []
 const ROWS = Array.from({ length: 7 }, (_, y) => Array.from({ length: 7 }, (_, x) => NODE_POS.findIndex(([a, b]) => a === x && b === y)))
 
 export default function View({ table, room, me, send, end, round }) {
@@ -20,7 +21,7 @@ export default function View({ table, room, me, send, end, round }) {
   const legal = useMemo(() => (mine ? movesOf(v) : NONE), [mine, v])
   const free = useMemo(() => legal.filter((m) => m.length === 1 || m[0] === pick).map((m) => m.at(-1)), [legal, pick])
   const movable = useMemo(() => [...new Set(legal.filter((m) => m.length === 2).map((m) => m[0]))], [legal])
-  const make = useMemo(() => (canvas, box) => makeScene(canvas, box, { bare: true, you, plate: PLATE }), [you])
+  const make = useMemo(() => (canvas, box) => makeScene(canvas, box, { bare: true, you, plate: () => plateOf(canvas) }), [you])
   const winner = end ? (end.winner < 0 ? 0 : end.winner === v.first ? 1 : 2) : null
 
   useEffect(() => { setPick(-1) }, [n, round])

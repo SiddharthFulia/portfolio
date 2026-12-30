@@ -35,14 +35,37 @@ const [SHORTEST, LONGEST] = [2, 14];
 const RESERVED = /^(admin|moderator|administra)|^(mods?|support|system|server|staff|official|owner|webmaster|root|sysadmin|helpdesk|computer|bot|fulia|админ|модератор|администратор|поддержка|管理员|管理員|客服|系统|系統|運営|관리자|운영자)$/u;
 const THE_OWNER = /s[iy]d+(h?art?h?a?)?.{0,3}ful+[iy]a/;
 
+// Greek, Cyrillic, small capitals, Cherokee, Lisu.
 const LOOK_ALIKES = Object.fromEntries(Object.entries({
-  a: 'аαɑᴀ', b: 'вβʙ', c: 'сϲᴄ', d: 'ԁđᴅ', e: 'еεєᴇ', g: 'ɡɢ', h: 'нһʜ', i: 'іιıɪ', j: 'јᴊ', k: 'кκᴋ', l: 'ӏłʟ', m: 'мᴍ',
-  n: 'ηпɴ', o: 'оοσøᴏ', p: 'рρᴘ', q: 'ԛ', r: 'гʀ', s: 'ѕꜱ', t: 'тτᴛ', u: 'υцᴜ', v: 'νѵᴠ', w: 'ѡԝωᴡ', x: 'хχ', y: 'уγүʏ', z: 'ᴢ',
-}).flatMap(([letter, others]) => [...others].map((o) => [o, letter])));
+  a: 'аαɑᴀᎪꓮ', b: 'вβʙᏴᏏꓐ', c: 'сϲᴄᏟꓚ', d: 'ԁđᴅᎠᏧꓓ', e: 'еεєᴇᎬꓰ', f: 'ꓝ', g: 'ɡɢᏀᏳꓖ', h: 'нһʜᎻᏂꓧ',
+  i: 'іιıɪᎥꓲ', j: 'јᴊᎫꓙ', k: 'кκᴋᏦꓗ', l: 'ӏłʟᏞꓡ', m: 'мᴍᎷꓟ', n: 'ηпɴꓠ', o: 'оοσøᴏꓳ', p: 'рρᴘᏢꓑ',
+  q: 'ԛ', r: 'гʀᎡᏒꓣ', s: 'ѕꜱᏕᏚꓢ', t: 'тτᴛᎢꓔ', u: 'υцᴜꓴ', v: 'νѵᴠᏙꓦ', w: 'ѡԝωᴡᎳᏔꓪ', x: 'хχꓫ',
+  y: 'уγүʏᎩᎽꓬ', z: 'ᴢᏃꓜ',
+}).flatMap(([letter, others]) => [...others.toLowerCase()].map((o) => [o, letter])));
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g' };
 
+// Persian and the scripts of India and Sri Lanka need joiners: without them some names are
+// spelled wrong. They stay where they change what one sees, and nowhere else.
+const JOINERS = /[\u200c\u200d]/g;
+const INDIC = /[\u0900-\u0dff]/, HALF = /[\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bcd\u0c4d\u0ccd\u0d4d\u0dca]/;     // HALF: takes the vowel from the letter before it
+const ARABIC = /\p{Script=Arabic}/u, OPEN = /[ءآأؤإاةدذرزوٱڈڑژۀۆۇۈۋےۓە]/;                // OPEN: never joined to the next letter
+const CHILLU = { ണ: 'ൺ', ന: 'ൻ', ര: 'ർ', ല: 'ൽ', ള: 'ൾ' };                                  // Malayalam, once written with a joiner
+const isSeen = (joiner, before, after) => (HALF.test(before) && INDIC.test(after))
+  || (joiner === '\u200d' ? INDIC.test(before) && HALF.test(after) : ARABIC.test(before) && ARABIC.test(after) && !OPEN.test(before));
+
+/** One way to write a name, without anything nobody can see. */
+const tidy = (raw) => (typeof raw === 'string' ? raw.slice(0, 200) : '').normalize('NFKC')
+  .replace(/(?![\u200c\u200d])[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '')
+  .replace(/([ണനരലള])\u0d4d\u200d/g, (_, letter) => CHILLU[letter])
+  .replace(/(^|.)([\u200c\u200d]+)(?=(.|$))/gsu, (_, before, [joiner], after) => (isSeen(joiner, before, after) ? before + joiner : before))
+  .replace(/\s+/g, ' ').trim().normalize('NFC');
+/** Two names are the same when this is: for the owner, who has only what they read. */
+export const bare = (raw) => tidy(raw).replace(JOINERS, '').toLowerCase();
+
+// Marks that belong to no script, over, under and around a letter; and joiners.
+const MARKS = /[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f\u200c\u200d]/g;
 /** Small letters without accents. Only for the checks. */
-export const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/ß/g, 'ss');
+export const fold = (text) => text.toLowerCase().normalize('NFD').replace(MARKS, '').normalize('NFC').replace(/ß/g, 'ss');
 const alike = (text) => text.replace(/./gu, (c) => LOOK_ALIKES[c] || c);
 const leet = (word) => (/\p{L}/u.test(word) ? word.replace(/[0-9]/g, (c) => LEET[c] || c) : word);
 
@@ -72,11 +95,10 @@ function readings(name) {
 
 /** { name } or { why: a sentence for the player }. */
 export function cleanName(raw) {
-  const name = typeof raw === 'string' ? raw.slice(0, 200).normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim() : '';
-  const n = [...name].length;
+  const name = tidy(raw), n = [...name.replace(JOINERS, '')].length;
   if (n < LEAST || n > MOST) return { why: `A name has ${LEAST} to ${MOST} letters.` };
-  // The second part: letters nobody can see, and towers of accents.
-  if (!/^[\p{L}\p{Nd}][\p{L}\p{M}\p{Nd} ]*$/u.test(name) || /[\u115f\u1160\u3164\uffa0]|\p{M}{4}/u.test(name)) return { why: 'Letters, digits and spaces only, please.' };
+  // The second part: towers of accents.
+  if (!/^[\p{L}\p{Nd}][\p{L}\p{M}\p{Nd}\u200c\u200d ]*$/u.test(name) || /\p{M}{4}/u.test(name)) return { why: 'Letters, digits and spaces only, please.' };
   if (!/\p{L}/u.test(name)) return { why: 'A name needs a letter.' };
   if (name.match(/\p{Nd}/gu)?.length > DIGITS) return { why: 'Fewer digits, please.' };
   if (/^(www|https?)|(^| )(www|https?)( |$)| (com|net|org)$/i.test(name)) return { why: 'No addresses, please.' };
