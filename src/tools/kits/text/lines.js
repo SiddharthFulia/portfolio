@@ -125,7 +125,7 @@ export const wrapText = {
     { id: "cut", label: "Cut words that are too long", type: "switch" },
     { id: "lead", label: "In front of each line", type: "text", placeholder: "for example >" },
   ],
-  output: { label: "Wrapped", file: "wrapped.txt", mono: true, whole: true },
+  output: { label: "Wrapped", file: "wrapped.txt", mono: true, nowrap: true },
   run(text, { at, join, cut, lead }) {
     const front = lead ? (/\s$/.test(lead) ? lead : `${lead} `) : "", room = Math.max(8, at - widthOf(front));
     const src = join ? text.replace(/\r\n?/g, "\n").replace(/([^\n])\n(?=[^\n\s])(?![-*+\u2022] |\d+[.)] )/g, "$1 ") : text;

@@ -4,7 +4,7 @@ import { AlignCenter, AlignLeft, AlignRight, Bold, Code, FileUp, Heading2, Itali
 import { Button } from "../../../components/ui";
 import { notice } from "../../../lib/notice";
 import { TextOut } from "../../parts/Answer";
-import { NO_TEXT, readText } from "../../parts/files";
+import { NO_TEXT, textFrom } from "../../parts/files";
 import { CopyButton, SaveButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import { many, words } from "./units";
@@ -102,7 +102,7 @@ function Preview({ def, tool, work }) {
           </div>
           <div className="tx-marks" role="toolbar" aria-label="Marks">{BUTTONS.map(([k, name, Icon]) => <button key={k} type="button" title={name} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={() => mark(box.current, k)}><Icon size={18} aria-hidden /></button>)}</div>
           <textarea ref={box} id={`${tool.slug}-in`} className="tl-input tl-area tx-write" data-mono value={text} placeholder={SAMPLE} spellCheck onKeyDown={keys} onChange={(e) => type(e.target.value, e.target.selectionStart)} />
-          <input ref={file} type="file" hidden accept=".md,.markdown,.txt,text/*" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const t = await readText(f); if (t === null) notice.warning(NO_TEXT(f.name)); else type(t.slice(0, 2_000_000), 0); }} />
+          <input ref={file} type="file" hidden accept=".md,.markdown,.txt,text/*" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const t = await textFrom(f); if (!t) notice.warning(NO_TEXT(f.name)); else type(t.text.slice(0, 2_000_000), 0); }} />
         </div>
         <p className="tl-hint">{text ? `${many(words(text).length)} words` : "The page on the other side is an example, until you write."}</p>
       </div>
