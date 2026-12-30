@@ -251,7 +251,7 @@ if (!names.length) {
   say((await step(calm)).startsWith('1 /'), `with less motion the question stands still: ${await step(calm)}`)
   say(!(await step(lively)).startsWith('1 /'), `otherwise it plays: ${await step(lively)}`)
   await lively.goto(`${BASE}/algorithms/constructor`); await lively.waitForTimeout(1200)
-  say(await lively.locator('.alg-page').count() === 0 && lively.errors.length === 0, `an unknown address: ${await lively.locator('h1').textContent()}`)
+  say(await lively.locator('.alg-page').count() === 0 && lively.errors.every((e) => /status of 404/.test(e)), `an unknown address: ${await lively.locator('h1').textContent()}`)
 }
 await browser.close()
 console.log(bad ? `\n${bad} thing(s) to mend.` : 'All right.')
