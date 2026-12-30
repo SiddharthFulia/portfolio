@@ -1,7 +1,8 @@
 // "Everything on this site": every tool by its own name, set large, on the same
 // shelves as the Workbench menu (data/workbench.js).
 //
-// • sticky category rail with live counts + filter input
+// • sticky category rail with live counts + filter input. A press shows that
+//   category from its start, the rail stays put; /?cat=ai#workbench names it
 // • point at a name and the others step back, while a card with that page's own
 //   picture (and its clip) follows the cursor
 // • on phones there is nothing to point with, so each name brings its picture
@@ -9,7 +10,7 @@
 //
 // <WorkbenchIndex />
 import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { countOf } from "../../../data/collections";
 import { CATEGORIES, search, toolRoutes } from "../../../data/routes";
@@ -17,6 +18,7 @@ import { DRAWERS, SHELVES, hueFor } from "../../../data/workbench";
 import { Crop, Stage } from "../nav/workbench/pictures";
 import Reveal from "../motion/Reveal";
 import CategoryRail from "../ui/CategoryRail";
+import { useListUnderRow } from "../ui/KindRail";
 import NewTag from "../ui/NewTag";
 
 const DRAWER_SHELF = {
@@ -72,7 +74,13 @@ function Peek({ item, x, y }) {
 }
 
 export default function WorkbenchIndex() {
-  const [cat, setCat] = useState("all");
+  const [params] = useSearchParams();
+  const go = useNavigate();
+  const wanted = params.get("cat");
+  const cat = CATEGORIES.some((c) => c.id === wanted) ? wanted : "all";
+  const setCat = (id) => go(id === "all" ? "/" : `/?cat=${id}#workbench`, { replace: true, preventScrollReset: true });
+  const home = useRef(null), dock = useRef(null);
+  useListUnderRow({ home, dock, shown: cat });
   const [q, setQ] = useState("");
   const [hovered, setHovered] = useState(null);
   const [fine, setFine] = useState(false);
@@ -123,9 +131,9 @@ export default function WorkbenchIndex() {
         </div>
       </Reveal>
 
-      <div className="grid grid-cols-1 items-start gap-7 md:grid-cols-[210px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14">
+      <div ref={home} className="grid grid-cols-1 items-start gap-7 md:min-h-[calc(100vh-7rem)] md:grid-cols-[210px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14">
         {/* rail */}
-        <aside className="min-w-0 md:sticky md:top-28">
+        <aside ref={dock} className="min-w-0 md:sticky md:top-28">
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
