@@ -38,7 +38,7 @@ export default function makeScene(canvas, box) {
   const pics = {}
   let at = new Array(SPOTS.length).fill(null) // the marbles
   let state = null, shown = {}, point = null, quiet = 0, thought = null, ghost = 0, shake = null
-  let back = null, rings = [], rest = null, lain = null, spots = { [HUMAN]: null, [AI]: null }, flying = [], lit = { [HUMAN]: 0, [AI]: 0 }, meteors = [], nextMeteor = 5000, twinkles = []
+  let back = null, far = null, farAt = -1e9, rings = [], bare = null, rest = null, lain = null, spots = { [HUMAN]: null, [AI]: null }, flying = [], lit = { [HUMAN]: 0, [AI]: 0 }, moving = false, meteors = [], nextMeteor = 5000, twinkles = []
   const comet = { x: 0, y: 0, a: 2.4, tail: [] }
 
   const glowOf = (rgb) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, `rgb(${rgb} / 1)`); f.addColorStop(0.25, `rgb(${rgb} / 0.5)`); f.addColorStop(0.6, `rgb(${rgb} / 0.12)`); f.addColorStop(1, `rgb(${rgb} / 0)`); g.fillStyle = f; g.fillRect(0, 0, 64, 64); return c }
@@ -103,17 +103,30 @@ export default function makeScene(canvas, box) {
   }
   const marble = (side, i) => ({ side, x: SPOTS[i][0], y: SPOTS[i][1], roll: Math.floor(chance(i) * FRAMES), dir: chance(i + 5) * TAU, way: null, up: 0, jig: -9999 })
 
-  // The star with everything that lies still on it.
-  const paintRest = (view, still) => {
-    if (!rest || rest.width !== view.px || rest.height !== view.py) { rest = document.createElement('canvas'); rest.width = view.px; rest.height = view.py }
-    const g = rest.getContext('2d')
-    g.setTransform(1, 0, 0, 1, 0, 0)
-    g.clearRect(0, 0, rest.width, rest.height)
-    g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
+  // The empty star with its shadow, once for every size. It starts on a whole
+  // pixel of the canvas (`corner`), so it is copied and never scaled.
+  const EDGE = { x: -7.6, y: -8.5, w: 15.6, h: 17.2 }
+  const paintBare = () => {
+    const [c, g] = stage.layer(EDGE.w, EDGE.h), view = stage.view, corner = [Math.floor((EDGE.x - view.left) * view.k), Math.floor((EDGE.y - view.top) * view.k)]
+    g.setTransform(view.k, 0, 0, view.k, -view.left * view.k - corner[0], -view.top * view.k - corner[1])
     g.imageSmoothingQuality = 'high'
     g.save(); g.shadowColor = 'rgb(0 0 12 / 0.8)'; g.shadowBlur = 0.7 * view.k; g.shadowOffsetX = 0.2 * view.k; g.shadowOffsetY = 0.3 * view.k; g.fillStyle = '#14307c'; starPath(g); g.fill(); g.restore()
     if (pics.star) { const w = pics.star.width / pics.star.unit, h = pics.star.height / pics.star.unit; g.drawImage(pics.star, -w / 2, -h / 2, w, h) } else for (const [x, y] of SPOTS) { g.fillStyle = '#7a5520'; g.beginPath(); g.arc(x, y, CUP, 0, TAU); g.fill() }
     if (state.tints) { g.lineWidth = 0.075; SPOTS.forEach(([x, y], i) => { const n = BOARD.nodes[i]; g.strokeStyle = TONES[((n.x & 1) << 1) | (n.y & 1)]; g.beginPath(); g.arc(x, y, CUP + 0.045, 0, TAU); g.stroke() }) }
+    bare = c
+    Object.assign(bare, { tints: state.tints, corner })
+  }
+
+  // The star with everything that lies still on it.
+  const paintRest = (still) => {
+    if (!bare || bare.tints !== state.tints) paintBare()
+    if (!rest || rest.width !== bare.width || rest.height !== bare.height) { rest = document.createElement('canvas'); rest.width = bare.width; rest.height = bare.height }
+    const g = rest.getContext('2d'), { k, left, top } = stage.view, [x0, y0] = bare.corner
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalCompositeOperation = 'copy'
+    g.drawImage(bare, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    g.setTransform(k, 0, 0, k, -left * k - x0, -top * k - y0)
     // Cups with a marble that is home shine in its colour.
     for (const side of [HUMAN, AI]) for (const i of goalOf(side)) if (state.board[i] === side && at[i] && !at[i].way) { const [x, y] = SPOTS[i]; g.globalCompositeOperation = 'lighter'; glow(g, side, x, y, 0.95, 0.8); g.globalCompositeOperation = 'source-over'; g.strokeStyle = `rgb(${GLOW[side]})`; g.lineWidth = 0.05; g.beginPath(); g.arc(x, y, 0.49, 0, TAU); g.stroke() }
     if (state.move && shown.settled) {
@@ -146,7 +159,8 @@ export default function makeScene(canvas, box) {
       if (!as) return
       if (as === 'star') c.unit = unit
       pics[as] = c
-      if (as === 'sky') paintBack(stage.view); else lain = null
+      if (as === 'sky') paintBack(stage.view); else if (as === 'star') bare = null
+      lain = null; farAt = -1e9
       stage.wake()
     })
   }
@@ -155,7 +169,7 @@ export default function makeScene(canvas, box) {
     queueMicrotask(() => { // stage exists by then
       if (!state) return
       arrange(view); paintBack(view); paintRings(view)
-      lain = null
+      bare = null; lain = null; farAt = -1e9
       clearTimeout(waiting)
       if (!Object.keys(pics).length) order(view); else waiting = setTimeout(() => order(stage.view), 160)
       stage.wake()
@@ -176,7 +190,7 @@ export default function makeScene(canvas, box) {
     })
     if (moved) sounds.sweep(moved)
     quiet = t + (calm.matches ? 0 : 700)
-    lit = { [HUMAN]: 0, [AI]: 0 }; flying = []; meteors = []
+    lit = { [HUMAN]: 0, [AI]: 0 }; flying = []; meteors = []; farAt = -1e9
   }
   const play = ({ side, path, pulled }, before) => {
     const t = stage.clock, from = path[0], to = path.at(-1), m = at[from], red = side === AI
@@ -247,17 +261,31 @@ export default function makeScene(canvas, box) {
     }
   }
 
+  // Everything behind the star turns so slowly that a few pictures a second do.
+  const paintFar = (view, t, alive) => {
+    if (!far || far.width !== view.px || far.height !== view.py) { far = document.createElement('canvas'); far.width = view.px; far.height = view.py }
+    const g = far.getContext('2d')
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.drawImage(back, 0, 0)
+    g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
+    if (alive) { g.globalCompositeOperation = 'lighter'; for (const s of twinkles) glow(g, 'white', s.x, s.y, s.r, 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.0014 * s.v + s.p)) ** 2); g.globalCompositeOperation = 'source-over' }
+    RINGS.forEach(({ turn }, n) => {
+      if (!rings[n]) return
+      const { c, half } = rings[n]
+      g.save(); g.rotate(t * turn + n); g.globalAlpha = 0.92; g.drawImage(c, -half, -half, half * 2, half * 2); g.restore(); g.globalAlpha = 1
+    })
+    figures(g, t, alive)
+    farAt = t
+  }
+
   const draw = (g, view, t, dt) => {
     if (!state || !back) return null
     const alive = lively(), open = Boolean(state.mine) && t >= quiet
     let busy = false
-    g.drawImage(back, view.left, view.top, view.w, view.h)
-    if (alive) { g.globalCompositeOperation = 'lighter'; for (const s of twinkles) glow(g, 'white', s.x, s.y, s.r, 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.0014 * s.v + s.p)) ** 2); g.globalCompositeOperation = 'source-over' }
-    RINGS.forEach(({ r, turn }, n) => {
-      if (!rings[n]) return
-      const a = t * turn + n, { c, half } = rings[n]
-      g.save(); g.rotate(a); g.globalAlpha = 0.92; g.drawImage(c, -half, -half, half * 2, half * 2); g.restore(); g.globalAlpha = 1
-    })
+    if (t - farAt > (moving ? 240 : 60) || t < farAt) paintFar(view, t, alive)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.drawImage(far, 0, 0)
+    g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
     PLANETS.forEach(([n, a, s], i) => {
       const pic = pics[`planet${i}`], { r, turn } = RINGS[n], b = t * turn * 5 + a, x = Math.cos(b) * r, y = Math.sin(b) * r
       if (!pic || !rings[n]) return
@@ -268,7 +296,6 @@ export default function makeScene(canvas, box) {
       if (i === 1) band(0, 'rgb(250 226 176 / 0.9)')
       if (i === 0 && pics.planet3) { const q = t * 0.0007, mx = x + Math.cos(q) * 0.95, my = y + Math.sin(q) * 0.95; g.drawImage(pics.planet3, mx - 0.17, my - 0.17, 0.34, 0.34) }
     })
-    figures(g, t, alive)
     if (alive && t > nextMeteor) { meteors.push({ at: t, x: Math.random(), y: Math.random() * 0.6 }); nextMeteor = t + 6000 + Math.random() * 9000 }
     meteors = meteors.filter((m) => t - m.at < 900)
     for (const m of meteors) {
@@ -301,9 +328,9 @@ export default function makeScene(canvas, box) {
     })
     shown.settled = t >= quiet
     lies += shown.settled
-    if (lies !== lain) { paintRest(view, still); lain = lies }
+    if (lies !== lain) { paintRest(still); lain = lies }
     g.setTransform(1, 0, 0, 1, 0, 0)
-    g.drawImage(rest, 0, 0)
+    g.drawImage(rest, ...bare.corner)
     g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
 
     // Where the marbles have to go: the point across shines while you hold one.
@@ -345,7 +372,7 @@ export default function makeScene(canvas, box) {
     // A marble has come home: a light flies to its star.
     flying = flying.filter((f) => {
       const p = (t - f.at) / 620, to = starOf(f.side, f.n - 1)
-      if (p >= 1 || !to || calm.matches) { lit[f.side] = Math.max(lit[f.side], f.n); return false }
+      if (p >= 1 || !to || calm.matches) { lit[f.side] = Math.max(lit[f.side], f.n); farAt = -1e9; return false }
       busy = true
       if (p <= 0) return true
       g.globalCompositeOperation = 'lighter'
@@ -372,7 +399,8 @@ export default function makeScene(canvas, box) {
       glow(g, AI, comet.x, comet.y, 0.85); glow(g, 'white', comet.x, comet.y, 0.42)
       g.globalCompositeOperation = 'source-over'
     }
-    return busy ? 'all' : alive ? 'some' : null
+    moving = busy
+    return busy || farAt < 0 ? 'all' : alive ? 'some' : null
   }
 
   const stage = makeStage(canvas, box, { sized, draw })
