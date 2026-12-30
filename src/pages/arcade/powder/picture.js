@@ -45,7 +45,8 @@ vec3 around(vec2 p, vec3 far) {
   float at_glass = o.x > 0.0 && foot < thick && p.y > -0.4 ? 1.0 - smoothstep(thick - 0.15, thick + 0.05, o.x) : foot > 0.0 && o.x <= 0.0 ? 1.0 - smoothstep(thick - 0.15, thick + 0.05, foot) : 0.0;
   if (at_glass > 0.0) {
     float t = clamp(o.x > 0.0 ? o.x / thick : foot / thick, 0.0, 1.0);
-    vec3 glass = far * vec3(0.55, 0.78, 0.7) + vec3(0.02, 0.06, 0.05) + vec3(0.62, 0.85, 0.78) * (exp(-t * t * 40.0) * 0.55 + exp(-(t - 0.86) * (t - 0.86) * 90.0) * 0.75 * (0.55 + 0.45 * noise(vec2(p.y * 0.06, 4.0))));
+    float sky = foot > 0.0 ? 0.5 : mix(1.0, 0.4, smoothstep(0.0, 1.0, p.y / cells.y)) * (0.7 + 0.3 * noise(vec2(p.y * 0.05, p.x > 0.0 ? 4.0 : 9.0)));
+    vec3 glass = far * vec3(0.72, 0.84, 0.8) + vec3(0.05, 0.08, 0.075) + vec3(0.8, 0.9, 0.85) * sky * (exp(-t * t * 26.0) * 0.3 + exp(-(t - 0.8) * (t - 0.8) * 60.0) * 0.55);
     col = mix(col, glass, at_glass);
   }
   return col;
@@ -116,7 +117,7 @@ void main() {
   if (tongue > 0.05) { vec3 f = mix(vec3(0.85, 0.13, 0.02), vec3(1.0, 0.56, 0.08), smoothstep(0.15, 0.55, tongue)); f = mix(f, vec3(1.0, 0.93, 0.62), smoothstep(0.6, 1.25, tongue)); float o = smoothstep(0.06, 0.42, tongue); col = mix(col, f, o * 0.94) + f * o * 0.16; }
   // The pane in front.
   vec2 z = p / cells; float pane = smoothstep(0.02, 0.0, abs(z.x + z.y * 0.36 - 0.93)) * 0.05 + smoothstep(0.045, 0.02, abs(z.x + z.y * 0.36 - 1.02)) * 0.035, rim = 1.0 - smoothstep(0.0, 0.5, p.y); vec2 v = z * (1.0 - z) * 4.0;
-  gl_FragColor = vec4(col * (0.82 + 0.18 * pow(v.x * v.y, 0.3)) + pane + vec3(0.5, 0.68, 0.62) * rim * 0.4, 1.0);
+  gl_FragColor = vec4(col * (0.82 + 0.18 * pow(v.x * v.y, 0.3)) + pane + vec3(0.62, 0.7, 0.66) * rim * 0.34, 1.0);
 }`
 
 const SOLID = [0, 60, 14, 0, 7, 34, 60, 90, 60, 22, 80] // how much light each material keeps back

@@ -108,8 +108,8 @@ export default function GameOfLife() {
 
   const run = (
     <div className="game-tools" data-list style={{ '--cols': wide ? 2 : 5 }}>
-      <Button variant="primary" icon={running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} onClick={() => setRunning((r) => !r)}>{running ? 'Pause' : 'Play'}</Button>
-      <Button icon={<StepForward size={16} aria-hidden="true" />} onClick={() => board.current.step()} disabled={running}>Step</Button>
+      <Button variant="primary" icon={wide && (running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />)} onClick={() => setRunning((r) => !r)}>{running ? 'Pause' : 'Play'}</Button>
+      <Button icon={wide && <StepForward size={16} aria-hidden="true" />} onClick={() => board.current.step()} disabled={running}>Step</Button>
       <Button icon={wide && <Shuffle size={16} aria-hidden="true" />} onClick={() => board.current.scatter(cfg.initialDensity)}>{wide ? 'Random' : 'Mix'}</Button>
       <Button icon={wide && <Trash2 size={16} aria-hidden="true" />} onClick={() => board.current.clear()}>Clear</Button>
       {!wide && (
