@@ -19,7 +19,7 @@ import useSound from '../components/arcade/useSound'
 import HandCoach from '../components/runner/hand/HandCoach'
 import useHandSteer from '../components/runner/hand/useHandSteer'
 import Ranks, { NameField, readName, saveName } from '../components/runner/Ranks'
-import { change, clear, goalOf, goTo, jump, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../components/runner/rules'
+import { change, clear, goalOf, goTo, jump, LEVELS, metres, newRun, POWER_S, release, revive, slide, step, STEP } from '../components/runner/rules'
 import { LONG, PLACES } from '../components/runner/scene/places'
 import makeSounds from '../components/runner/sounds'
 import { submitGameScore } from '../api/ai'
@@ -37,6 +37,9 @@ const write = (key, v) => { try { localStorage.setItem(key, String(v)) } catch {
 const readBest = () => parseInt(read(BEST_KEY) || '0', 10) || 0
 const readLevel = () => { const l = (read(LEVEL_KEY) || '').toLowerCase(); return Object.hasOwn(LEVELS, l) ? l : 'medium' }
 
+// A little less every time: the ring of a power taken again starts from the beginning.
+const powerOf = (run, kind) => ({ kind, left: run[kind] - (run.id % 9) * 1e-4, of: POWER_S[kind] })
+
 const CONTROLS = [
   { key: '← / →', label: 'Change lane' },
   { key: '↑ / Space', label: 'Jump' },
@@ -48,10 +51,11 @@ const CONTROLS = [
 
 const RULES = [
   { heading: 'Goal', body: 'Run through sea, gardens and northern light: once on Easy (1,200 m), twice on Medium and Classic (2,400 m), three times on Hard (3,600 m). After that the run goes on for as long as you like.' },
-  { heading: 'Lives', body: 'Three, on Hard two. A hit takes one and clears the way for a moment.' },
+  { heading: 'Lives', body: 'Four on Easy, three on Medium and Classic, two on Hard. A hit takes one and clears the way for a moment.' },
   { heading: 'With your hand', body: 'The camera watches one hand. Hold it left, in the middle or right: the runner takes that lane. Lift it quickly to jump, lower it quickly to slide. The picture is looked at in your browser and goes nowhere else.' },
   { heading: 'What stands in the way', body: 'Amber with arrows up: jump over it. Blue with arrows down: slide under it. Rose with arrows to the sides: go round it. There is always a free lane.' },
-  { heading: 'Points', body: 'One for every metre, 50 for a coin. A shield takes one hit for you, for five seconds.' },
+  { heading: 'Points', body: 'One for every metre, 50 for a coin.' },
+  { heading: 'What helps', body: 'A shield keeps every hit away for five seconds. A magnet draws in the coins of all three lanes for eight. Both work at the same time.' },
   { heading: 'Go on', body: 'Once in every run you can go on from where you fell, with a shield and one life. The list marks such runs.' },
   { heading: 'Four speeds', body: 'Easy, Medium and Hard get faster up to a limit of their own: 18, 24 and 32 metres a second. Classic starts slowly and has none.' },
 ]
@@ -68,7 +72,7 @@ export default function Runner() {
   const [best, setBest] = useState(readBest)
   const [way, setWay] = useState(0)
   const [lives, setLives] = useState(LEVELS[level].lives)
-  const [shield, setShield] = useState(null)
+  const [powers, setPowers] = useState([])     // [{ kind, left, of }], in the order they came
   const [place, setPlace] = useState(null)     // the place just reached
   const [off, setOff] = useState(false)        // the run has really begun: scene and runner are there
   const [end, setEnd] = useState(null)
@@ -144,7 +148,7 @@ export default function Runner() {
     L.run = newRun(L.level, { practice, byHand: how ? practice : L.run.byHand })
     Object.assign(L, { due: 0, told: 0, pace: 1, hold: false, from: readBest(), near: -1, status: practice ? 'practice' : 'playing' })
     count(L.run)
-    setShield(null)
+    setPowers([])
     setEnd(null)
     setSent(null)
     setPlace(null)
@@ -165,7 +169,7 @@ export default function Runner() {
     L.pace = 1
     setHandOn(false)
     count(L.run)
-    setShield(null)
+    setPowers([])
     setEnd(null)
     setPlace(null)
     setStatus('ready')
@@ -192,9 +196,9 @@ export default function Runner() {
     setLives(run.lives)
     L.scene?.happened({ type: 'revive' }, run)
     setEnd(null)
-    setShield({ kind: 'shield', left: SHIELD_S })
+    setPowers([powerOf(run, 'shield')])
     setStatus('playing')
-    sounds.gift()
+    sounds.gift('shield')
   }, [sounds])
 
   const pause = useCallback(() => {
@@ -202,7 +206,7 @@ export default function Runner() {
     if (L.status === 'paused') { setStatus(L.before); return }
     if (L.status !== 'playing' && L.status !== 'practice') return
     L.before = L.status
-    setShield((s) => s && { ...s, left: L.run.shield })
+    setPowers((list) => list.map(({ kind }) => powerOf(L.run, kind)))
     setStatus('paused')
   }, [])
 
@@ -213,8 +217,8 @@ export default function Runner() {
     const answer = (e) => {
       const { run } = L
       if (e.type === 'coin') { L.coins?.(run.coins); sounds.coin(performance.now()) }
-      else if (e.type === 'gift') { setShield({ kind: 'shield', left: SHIELD_S - (run.id % 9) * 1e-4 }); sounds.gift() }
-      else if (e.type === 'spent') { setShield(null); sounds.spent() }
+      else if (e.type === 'gift') { setPowers((list) => [...list.filter((p) => p.kind !== e.kind), powerOf(run, e.kind)]); sounds.gift(e.kind) }
+      else if (e.type === 'spent') { setPowers((list) => list.filter((p) => p.kind !== e.kind)); sounds.spent() }
       else if (e.type === 'saved') sounds.saved()
       else if (e.type === 'hurt') { setLives(run.lives); sounds.hurt() }
       else if (e.type === 'won') { L.near = Math.floor(run.way / LONG); setPlace({ n: 'won', name: 'You made it' }); sounds.won() }
@@ -229,7 +233,7 @@ export default function Runner() {
         if (run.revived) send()
         sounds.crash()
         count(run)
-        setShield(null)
+        setPowers([])
         setPlace(null)
         setStatus('over')
         if (beaten) { write(BEST_KEY, run.score); setBest(run.score) }
@@ -359,7 +363,7 @@ export default function Runner() {
 
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, [])
   const going = status === 'playing' || status === 'practice'
-  const teaching = learnt && off && !handOn && status === 'playing' && !shield && score < 900 && !(learnt.side && learnt.jump && learnt.slide)
+  const teaching = learnt && off && !handOn && status === 'playing' && !powers.length && score < 900 && !(learnt.side && learnt.jump && learnt.slide)
 
   const goal = goalOf(level), part = Math.min(1, way / goal)
 
@@ -433,7 +437,7 @@ export default function Runner() {
       )}
       <Coins at={coinRef} follow={followCoins} off={status === 'ready' || Boolean(trouble)} />
       {status !== 'ready' && !trouble && <Lives left={lives} of={LEVELS[level].lives} />}
-      {status !== 'ready' && <PowerUps items={shield ? [{ ...shield, of: SHIELD_S }] : []} still={!going} />}
+      {status !== 'ready' && <PowerUps items={powers} still={!going} />}
       {place && status === 'playing' && (
         <p className="hr-place" key={place.n} data-won={place.n === 'won' || undefined} role="status">
           {place.name}{place.n === 'won' && <span>Run on for as long as you like</span>}

@@ -15,7 +15,7 @@ export default function makeSounds() {
     /** Coins in a row climb a scale; a pause begins it again. */
     coin(now) { row = now - last < 900 ? row + 1 : 0; last = now; s.climb(row % 13); s.beep({ freq: 2349, type: 'sine', dur: 0.06, gain: 0.016 }) },
     close() { s.noise({ dur: 0.26, gain: 0.06, filterFreq: 700, sweep: 2400, filter: 'bandpass', filterQ: 1.4 }) },
-    gift() { [523, 659, 988].forEach((f, i) => bell(f, 0.055, 0.5, i * 0.07)); s.buzz(14) },
+    gift(kind) { (kind === 'magnet' ? [440, 660, 880] : [523, 659, 988]).forEach((f, i) => bell(f, 0.055, 0.5, i * 0.07)); s.buzz(14) },
     spent() { s.beep({ freq: 520, type: 'triangle', dur: 0.2, gain: 0.04, sweep: -220 }) },
     saved() { [2400, 3100, 3700, 2900].forEach((f, i) => s.beep({ freq: f, type: 'sine', dur: 0.24, gain: 0.032, delay: i * 0.035 })); s.noise({ dur: 0.34, gain: 0.1, filterFreq: 5200, sweep: -3400, filter: 'bandpass', filterQ: 0.6 }); s.buzz(35) },
     hurt() { s.beep({ freq: 210, type: 'triangle', dur: 0.2, gain: 0.12, sweep: -110 }); s.noise({ dur: 0.24, gain: 0.07, filterFreq: 3200, sweep: -2200, filter: 'bandpass', filterQ: 0.6 }); bell(1175, 0.03, 0.3, 0.06); bell(880, 0.03, 0.4, 0.16); s.buzz(45) },

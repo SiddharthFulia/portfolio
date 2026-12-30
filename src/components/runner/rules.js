@@ -21,7 +21,7 @@ export const JUMP_V = 9.5
 export const GRAVITY = 22
 export const JUMP_S = (2 * JUMP_V) / GRAVITY
 export const SLIDE_S = 0.6
-export const SHIELD_S = 5
+export const POWER_S = { shield: 5, magnet: 8 }
 export const HURT_S = 1.5        // after a hit the way is free for so long
 export const COIN = 50          // points
 export const FIRST_S = 2.8      // seconds of free way at the start
@@ -29,11 +29,12 @@ const DIVE_V = 20               // a slide asked for in the air pulls down
 const EARLY_S = 0.12            // so long a jump is remembered before the ground is there
 const WIDE = 0.85               // half the runner and half an obstacle
 const CLOSE = 0.5               // so near past an obstacle is noticed
+const PULL = 9                  // the magnet takes coins of every lane from so far ahead
 
 // speed, accel and most as they always were. `calm`: seconds between the end of
 // one obstacle and the beginning of the next, at every speed.
 export const LEVELS = {
-  easy:    { label: 'Easy',    speed: 5,  accel: 0.05, most: 18,       calm: 1.2,  trips: 1, lives: 3 },
+  easy:    { label: 'Easy',    speed: 5,  accel: 0.05, most: 18,       calm: 1.0,  trips: 1, lives: 4 },
   medium:  { label: 'Medium',  speed: 8,  accel: 0.10, most: 24,       calm: 0.64, trips: 2, lives: 3 },
   hard:    { label: 'Hard',    speed: 12, accel: 0.18, most: 32,       calm: 0.52, trips: 3, lives: 2 },
   classic: { label: 'Classic', speed: 6,  accel: 0.04, most: Infinity, calm: 0.64, trips: 2, lives: 3 },
@@ -68,7 +69,8 @@ export function newRun(level = 'medium', { seed = (Math.random() * 0xffffffff) >
     y: 0, vy: 0,                // the height of the feet
     slide: 0, dive: false, early: 0,
     speed, way: 0, from: 0,     // metres run, and those of them that were practice
-    coins: 0, score: 0, close: 0, shield: 0,
+    coins: 0, score: 0, close: 0,
+    shield: 0, magnet: 0,       // seconds left, both at once if they come together
     lives: LEVELS[level].lives, hurt: 0,
     won: false,                 // has been through all places often enough: the run goes on
     next: speed * FIRST_S, id: 0,
@@ -114,7 +116,7 @@ export function revive(run) {
   if (run.alive || run.revived) return false
   run.alive = run.revived = true
   run.lives = 1
-  run.shield = SHIELD_S
+  run.shield = POWER_S.shield
   run.y = run.vy = run.slide = run.early = 0
   run.dive = false
   return true
@@ -157,7 +159,7 @@ export function step(run, pace = 1) {
   }
   if (run.slide > 0) run.slide = Math.max(0, run.slide - STEP)
   if (run.hurt > 0) run.hurt = Math.max(0, run.hurt - STEP * pace)
-  if (run.shield > 0) { run.shield -= STEP * pace; if (run.shield <= 0) { run.shield = 0; events.push({ type: 'spent' }) } }
+  for (const kind in POWER_S) if (run[kind] > 0) { run[kind] -= STEP * pace; if (run[kind] <= 0) { run[kind] = 0; events.push({ type: 'spent', kind }) } }
 
   run.way += run.speed * STEP * pace
   if (run.practice) return events
@@ -188,8 +190,13 @@ export function step(run, pace = 1) {
   }
   for (const c of run.gold) {
     const far = c.at - run.way
-    if (far > 1) break
-    if (c.gone || Math.abs(far) > 0.7 || Math.abs(run.x - (c.lane - 1) * LANE) > 0.75 || Math.abs(run.y - c.y) > 0.9) continue
+    if (far > PULL) break
+    if (c.gone) continue
+    if (run.magnet > 0 && far > -0.7) c.pull = c.pull || STEP
+    if (c.pull) { // on its way to the runner, whatever they do meanwhile
+      c.pull += STEP / 0.28
+      if (c.pull < 1) continue
+    } else if (Math.abs(far) > 0.7 || Math.abs(run.x - (c.lane - 1) * LANE) > 0.75 || Math.abs(run.y - c.y) > 0.9) continue
     c.gone = true
     run.coins += 1
     events.push({ type: 'coin', coin: c })
@@ -197,8 +204,8 @@ export function step(run, pace = 1) {
   for (const g of run.gifts) {
     if (g.gone || Math.abs(g.at - run.way) > 0.9 || Math.abs(run.x - (g.lane - 1) * LANE) > 0.9 || run.y > 1.5) continue
     g.gone = true
-    run.shield = SHIELD_S
-    events.push({ type: 'gift' })
+    run[g.kind] = POWER_S[g.kind]
+    events.push({ type: 'gift', kind: g.kind })
   }
   run.score = Math.floor(metres(run)) + run.coins * COIN
   if (!run.won && metres(run) >= goalOf(run.level)) { run.won = true; events.push({ type: 'won' }) }
@@ -218,7 +225,12 @@ function lay(run) {
   run.things.push(...row)
   run.next = at + gap
 
-  if (rand() < gap / 200) { run.gifts.push({ id: ++run.id, at, lane: order[blocked], gone: false }); return }
+  if (rand() < gap / 170) {
+    const lane = order[blocked], first = rand() < 0.7 ? 'shield' : 'magnet'
+    run.gifts.push({ id: ++run.id, at, lane, kind: first, gone: false })
+    if (rand() < 0.35) run.gifts.push({ id: ++run.id, at: at + 2.4, lane, kind: first === 'shield' ? 'magnet' : 'shield', gone: false })
+    return
+  }
   const hurdle = row.find((o) => o.kind === 'low'), arc = hurdle && rand() < 0.4
   const lane = arc ? hurdle.lane : order[blocked + ((rand() * (3 - blocked)) | 0)]
   const n = Math.max(5, Math.min(11, Math.round(gap * 0.6))), long = arc ? run.speed * JUMP_S * 0.86 : Math.min(gap - 4.4, n * 1.6)

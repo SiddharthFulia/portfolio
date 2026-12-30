@@ -58,7 +58,7 @@
 .game-play > .hr-place { position: absolute; z-index: 4; left: 0; right: 0; top: 8%; text-align: center; font-family: Poppins, sans-serif; font-size: clamp(1.75rem, 8cqmin, 3.75rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; color: #fff; text-shadow: 0 1px 2px rgb(10 8 40 / 0.85), 0 0 14px rgb(10 8 40 / 0.9), 0 2px 34px rgb(10 8 40 / 0.8); pointer-events: none; animation: hr-place 2.6s ease-out both; }
 .game-play > .hr-place[data-won] { animation-duration: 5s; }
 .hr-place span { display: block; margin-top: 8px; font-size: max(1rem, 0.4em); font-weight: 600; letter-spacing: 0; }
-.game-play > .hr-place:has(~ .hr-teach) { top: max(24%, 112px); }
+.game-play > :is(.hr-place:has(~ .hr-teach), .powers:not(:empty) ~ .hr-place) { top: max(24%, 156px); }
 @keyframes hr-place { 0% { opacity: 0; transform: translateY(18px) scale(0.96); } 16%, 68% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.03); } }
 
 .hr-teach { position: absolute; z-index: 4; left: 0; right: 0; top: 14px; display: flex; justify-content: center; gap: clamp(8px, 2.5cqw, 20px); pointer-events: none; animation: hr-in 0.4s 1.2s ease-out both; }
@@ -67,8 +67,13 @@
 .hr-teach li[data-done] { opacity: 0; }
 .hr-teach li[data-done] > span { background: #ffc65a; color: #1d1426; }
 .game-play > .hr-wait { position: absolute; z-index: 4; bottom: 24px; left: 0; right: 0; text-align: center; font-size: 1rem; font-weight: 600; color: #fff; pointer-events: none; animation: hr-in 0.3s 0.4s ease-out both; }
-/* On a tall stage under the coins. */
-@container stage (max-width: 560px) { .hr-teach { top: 64px; } }
+/* On a narrow stage the coins and the lives fill the first line. */
+@container stage (max-width: 560px) {
+  .hr-teach { top: 64px; }
+  .hr-lives ~ .powers { top: 58px; }
+  .hr-lives { gap: 3px; }
+  .hr-lives svg { width: 19px; }
+}
 @keyframes hr-in { from { opacity: 0; } }
 
 .hr-veil { position: absolute; inset: 0; z-index: 3; background: #06071a; pointer-events: none; opacity: 0; animation: hr-veil 0.5s ease-out; }

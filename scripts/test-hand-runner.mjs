@@ -4,11 +4,11 @@
 //      who needs 0.15 s between two moves and never comes closer than 0.05 s
 //   3. what is low can be jumped and what hangs can be slid under, at every speed
 //   4. a careful player whose moves arrive a quarter of a second late never has to crash
-//   5. the small things: a jump asked for early, a slide in the air, the shield, lives, the goal,
+//   5. the small things: a jump asked for early, a slide in the air, the shield, the magnet, lives, the goal,
 //      going on once
 // Whether people can win it: test-hand-runner-people.mjs
 import assert from 'node:assert/strict'
-import { change, clear, gapAt, goalOf, goTo, HURT_S, jump, KINDS, LANE, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../src/components/runner/rules.js'
+import { change, clear, gapAt, goalOf, goTo, HURT_S, jump, KINDS, LANE, LEVELS, metres, newRun, POWER_S, release, revive, slide, step, STEP } from '../src/components/runner/rules.js'
 
 const near = (a, b, share, what) => assert.ok(Math.abs(a - b) <= Math.abs(b) * share, `${what}: ${a} instead of ${b}`)
 const speeds = (level) => { const { speed, most } = LEVELS[level], end = Math.min(most, 80); return Array.from({ length: 9 }, (_, i) => speed + ((end - speed) * i) / 8) }
@@ -132,7 +132,7 @@ for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
   run = newRun('medium', { seed: 5 })
   while (run.alive) step(run)
   const { score } = run
-  assert.ok(revive(run) && run.shield === SHIELD_S && run.score === score)
+  assert.ok(revive(run) && run.shield === POWER_S.shield && run.score === score)
   for (let n = 0; n < 60 * 4; n++) { step(run); assert.ok(run.alive) }
   while (run.alive) step(run)
   assert.equal(revive(run), false)
@@ -151,9 +151,18 @@ for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
   release(run)
   step(run)
   assert.ok(run.things[0].at - run.way > run.speed * 2.6, 'free way after the practice')
-  let gifts = 0, m = 0
-  for (let seed = 0; seed < 40; seed++) { run = newRun('medium', { seed }); for (let n = 0; n < 60 * 120; n++) { run.shield = Math.max(run.shield, 0.1); for (const e of step(run)) if (e.type === 'gift') gifts++ } m += metres(run) }
-  console.log(`5  early jumps, dives, the shield, going on once, the practice; ${gifts} shields on ${Math.round(m / 1000)} km in the middle lane`)
+  run = newRun('medium', { seed: 5 })
+  run.things = []; run.gifts = []; run.next = Infinity
+  run.gold = [0, 1, 2].flatMap((lane) => [30, 34].map((at) => ({ id: at * 3 + lane, lane, at, y: lane === 2 ? 1.7 : 0, gone: false })))
+  run.magnet = POWER_S.magnet; run.shield = 1
+  const over = []
+  for (let n = 0; n < 60 * 11; n++) for (const e of step(run)) if (e.type === 'spent') over.push(e.kind)
+  assert.equal(run.coins, 6, 'the magnet takes the coins of all lanes, and those in the air')
+  assert.deepEqual(over, ['shield', 'magnet'], 'both powers run at the same time, each to its own end')
+  const gifts = { shield: 0, magnet: 0, both: 0 }
+  let m = 0
+  for (let seed = 0; seed < 40; seed++) { run = newRun('medium', { seed }); for (let n = 0; n < 60 * 120; n++) { run.shield = Math.max(run.shield, 0.1); for (const e of step(run)) if (e.type === 'gift') { gifts[e.kind]++; if (run.magnet > 0 && run.shield > 0.2) gifts.both++ } } m += metres(run) }
+  console.log(`5  early jumps, dives, the shield, going on once, the practice; ${gifts.shield} shields and ${gifts.magnet} magnets, ${gifts.both} times both at once, on ${Math.round(m / 1000)} km in the middle lane`)
 }
 // 6 ── a hand goes missing in the middle of a run: the world glides to a stop, waits, and starts again
 {

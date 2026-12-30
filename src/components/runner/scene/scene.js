@@ -26,11 +26,13 @@ import makeWorld from './world'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const toward = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
+const mix = (a, b, k) => a + (b - a) * k
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const smooth = (t) => t * t * (3 - 2 * t)
 const laneX = (lane) => (lane - 1) * LANE
-const HUES = Object.fromEntries(Object.entries({ ...TINTS, gold: '#ffc65a', shield: '#6fe3ff' }).map(([k, v]) => [k, seen(v)]))
+const HUES = Object.fromEntries(Object.entries({ ...TINTS, gold: '#ffc65a', shield: '#6fe3ff', magnet: '#ff8a5c' }).map(([k, v]) => [k, seen(v)]))
 const SIGN = Object.fromEntries(Object.entries(HUES).map(([k, v]) => [k, { r: v.x, g: v.y, b: v.z }]))
+const GLOWS = { shield: '#7fe6ff', magnet: '#ff9a70' }
 const COIN_Y = 0.72, SORE = new Color('#ff3d6e'), STUMBLE_S = 0.7
 
 export default function makeScene(canvas, { id, tick, sounds, onLost }) {
@@ -40,9 +42,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const cast = makeCast(stage, { id, game: 'hand', words: 258 }) // first: its body is modelled beside the page meanwhile
   const air = makeAir(stage), world = makeWorld(stage, air), water = makeWater(stage, air), path = makePath(stage, air)
   const things = makeThings(stage, air), motes = makeMotes(stage, air), bits = sparks(stage, air)
-  const gift = makePickup('shield')
-  gift.root.visible = false
-  scene.add(gift.root)
+  const gives = { shield: makePickup('shield'), magnet: makePickup('magnet') }
+  for (const { root } of Object.values(gives)) { root.visible = false; scene.add(root) }
   let dead = false
 
   // Everything is made and drawn once before the canvas is shown, piece by piece:
@@ -56,7 +57,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     cast.figure.update(0.05, { power: 'shield' })
     for (const kind in things.all) things.put(kind, 0, 0, -6)
     things.done()
-    gift.root.visible = true
+    for (const { root } of Object.values(gives)) root.visible = true
     path.sign('low', 0, -6, 4, SIGN.low, 1)
     bits.burst(1, { x: 0, y: 1, z: -4 })
     bits.update(0, 0)
@@ -116,8 +117,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     pose.t = run.slide > 0 ? 1 - run.slide / SLIDE_S : inAir ? clamp((run.vy + JUMP_V) / (-2 * JUMP_V) + 1) : 0
     pose.lean = toward(pose.lean, clamp(run.vx / 8, -1, 1) + (hand?.seen ? clamp(hand.x, -1, 1) * 0.12 : 0), 18, dt)
     pose.turn = pose.lean
-    pose.power = run.shield > 0 ? 'shield' : null
-    pose.left = run.shield
+    pose.power = run.shield > 0 ? 'shield' : run.magnet > 0 ? 'magnet' : null
+    pose.left = run.shield || run.magnet
     cast.figure.dust.copy(air.now.dust)
     cast.figure.rim.lerp(run.hurt > 0 ? SORE : air.now.rim, 1 - Math.exp((run.hurt > 0 ? -14 : -4) * dt))
     cast.root.position.set(x, y, 0)
@@ -208,9 +209,10 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
       if (c.z > 4) continue
       const k = born(c, dt)
       if (k < 0.02) continue
-      const high = COIN_Y + c.y + (k - 1) * 0.8
-      things.put('coin', laneX(c.lane), high, c.z, calm.matches ? 0.5 : now * 0.0032 + c.at * 0.3, Math.max(0.01, k))
-      if (c.z > -45) { const low = bend.at(c.z); bits.halo(laneX(c.lane) + low.x, high + low.y, c.z, 0.62 * k, HUES.gold, 0.15) }
+      const pull = Math.min(1, c.pull ?? 0) ** 2, high = mix(COIN_Y + c.y + (k - 1) * 0.8, y + 0.95, pull), at = mix(laneX(c.lane), x, pull)
+      c.z = mix(c.z, -0.2, pull)
+      things.put('coin', at, high, c.z, calm.matches ? 0.5 : now * 0.0032 + c.at * 0.3, Math.max(0.01, k))
+      if (c.z > -45) { const low = bend.at(c.z); bits.halo(at + low.x, high + low.y, c.z, 0.62 * k, HUES.gold, 0.15 + pull * 0.4) }
     }
     // taken ones fly up to the counter
     if (!fly.length) return
@@ -226,18 +228,20 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   }
 
   function gifts(run, way, now, dt) {
-    const g = run.gifts.find((o) => !o.gone && way - o.at < 5)
-    gift.root.visible = false
-    if (!g) return
-    g.z = way - g.at
-    const k = born(g, dt)
-    if (k < 0.02) return
-    const low = bend.at(g.z)
-    gift.root.visible = true
-    gift.root.position.set(laneX(g.lane) + low.x, low.y, g.z)
-    gift.root.scale.setScalar(1.6 * k)
-    gift.update(dt, now)
-    bits.halo(laneX(g.lane) + low.x, 0.9 + low.y, g.z, 1.9 * k, HUES.shield, 0.5)
+    for (const kind in gives) {
+      const give = gives[kind], g = run.gifts.find((o) => o.kind === kind && !o.gone && way - o.at < 5)
+      give.root.visible = false
+      if (!g) continue
+      g.z = way - g.at
+      const k = born(g, dt)
+      if (k < 0.02) continue
+      const low = bend.at(g.z)
+      give.root.visible = true
+      give.root.position.set(laneX(g.lane) + low.x, low.y, g.z)
+      give.root.scale.setScalar(1.6 * k)
+      give.update(dt, now)
+      bits.halo(laneX(g.lane) + low.x, 0.9 + low.y, g.z, 1.9 * k, HUES[kind], 0.5)
+    }
   }
 
   return {
@@ -251,9 +255,9 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
       const foot = { x, y: 0.12, z: 0 }
       if (e.type === 'land') { landed = 0; vdip = e.hard ? -2.2 : -1.5; path.step(x, 1.8); bits.dust(7, { ...foot, hue: air.now.dust, wide: 0.7 }) }
       else if (e.type === 'jump') path.step(x, 1.4)
-      else if (e.type === 'coin') { if (!calm.matches && fly.length < 14) fly.push({ x: laneX(e.coin.lane), y: COIN_Y + e.coin.y, z: 0, t: 0 }); bits.burst(5, { x: laneX(e.coin.lane), y: COIN_Y + e.coin.y, z: -0.2, speed: 1.8, up: 1.4, size: 0.06, life: 0.35, hue: '#ffd98a', ride: 0.5 }) }
+      else if (e.type === 'coin') { const from = e.coin.pull ? { x, y: y + 0.95 } : { x: laneX(e.coin.lane), y: COIN_Y + e.coin.y }; if (!calm.matches && fly.length < 14) fly.push({ ...from, z: 0, t: 0 }); bits.burst(5, { ...from, z: -0.2, speed: 1.8, up: 1.4, size: 0.06, life: 0.35, hue: '#ffd98a', ride: 0.5 }) }
       else if (e.type === 'close') { const s = Math.sign(laneX(e.by.lane) - x) || 1; nudge = -s * 0.16; bits.burst(12, { x: x + s * 0.7, y: e.by.kind === 'low' ? 0.5 : 1, z: -0.2, wide: 0.2, tall: 1, speed: 1.6, up: 1, life: 0.4, size: 0.07, hue: TINTS[e.by.kind], ride: 0.8 }) }
-      else if (e.type === 'gift') { bits.burst(26, { x, y: 1, z: -0.3, speed: 4, up: 2, hue: ['#6fe3ff', '#ffffff'], ride: 0.3 }); bits.ring({ x, y: 1, z: -0.2, size: 0.6, hue: '#8fe9ff', ride: 0 }) }
+      else if (e.type === 'gift') { bits.burst(26, { x, y: 1, z: -0.3, speed: 4, up: 2, hue: [GLOWS[e.kind], '#ffffff'], ride: 0.3 }); bits.ring({ x, y: 1, z: -0.2, size: 0.6, hue: GLOWS[e.kind], ride: 0 }) }
       else if (e.type === 'saved') {
         shake = 0.7
         cast.figure.saved()
@@ -280,6 +284,6 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
         bits.ring({ ...at, size: 0.5, hue: TINTS[e.into.kind], ride: 0 })
       } else if (e.type === 'revive') { over = 0; bits.burst(30, { x, y: 0.9, z: 0, speed: 3.4, up: 2.4, hue: ['#8fe9ff', '#ffffff'], ride: 0 }) }
     },
-    dispose() { dead = true; gift.dispose(); cast.dispose(); stage.dispose() },
+    dispose() { dead = true; for (const it of Object.values(gives)) it.dispose(); cast.dispose(); stage.dispose() },
   }
 }
