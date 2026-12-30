@@ -95,7 +95,8 @@ export function step(s, dt, tell) {
       it.x += lane.dir * lane.speed * dt
       it.phase += 0.06 * dt
       if (lane.dir > 0 && it.x > W + it.w) it.x -= round
-      if (lane.dir < 0 && it.x + it.w < 0) it.x += round
+      // Of three carps the last one too has to be out of the picture first.
+      if (lane.dir < 0 && it.x + (lane.kind === 'carp' ? 3 * CELL : it.w) < 0) it.x += round
     }
   }
   if (s.air > 0) s.air -= dt
