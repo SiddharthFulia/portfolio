@@ -54,7 +54,7 @@ function Modes({ work }) {
 export const chmodCalculator = { kind: "page", start: { mode: "755", typed: "", kind: "file", path: "", deep: false }, titleOf: (s) => `${s.mode} ${s.path}`, Page: Modes };
 
 // ── Keys ───────────────────────────────────────────────────────
-const PLACE = ["Only one of them", "Left", "Right", "Number pad"], MODS = [["ctrlKey", "Ctrl"], ["altKey", "Alt"], ["shiftKey", "Shift"], ["metaKey", "Cmd or Windows"]];
+const PLACE = ["only one", "left", "right", "number pad"], MODS = [["ctrlKey", "Ctrl"], ["altKey", "Alt"], ["shiftKey", "Shift"], ["metaKey", "Cmd or Windows"]];
 const nameOf = (k) => (k === " " ? "Space" : k);
 function Keys() {
   const [now, setNow] = useState(null), [list, setList] = useState([]), [down, setDown] = useState(false), area = useRef(null);

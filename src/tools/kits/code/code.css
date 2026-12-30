@@ -237,7 +237,8 @@
 .cd-ref li { --c: 4.5rem; display: grid; grid-template-columns: var(--c) minmax(0, 1fr) auto; align-items: start; align-content: start; gap: 0.2rem 1rem; border-radius: 16px; padding: 0.9rem 0.5rem 0.9rem 1.1rem; background: color-mix(in srgb, var(--h) 8%, var(--surface-1)); }
 .cd-ref-code { overflow-wrap: anywhere; font-family: var(--font-mono); font-weight: 600; color: color-mix(in srgb, var(--h) 62%, var(--text-1)); }
 .cd-ref[data-kind="number"] .cd-ref-code { font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.cd-ref[data-kind="wide"] li { --c: 7.4rem; }
+.cd-ref[data-kind="wide"] li { --c: 7.6rem; }
+.cd-ref[data-kind="wide"] .cd-ref-code { font-size: 0.9375rem; }
 .cd-ref[data-kind="wide"] h3 { font-family: var(--font-mono); font-size: 0.9375rem; }
 .cd-ref[data-kind="keys"] li { --c: 8.5rem; }
 .cd-ref[data-kind="code"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 31rem), 1fr)); }

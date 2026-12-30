@@ -31,7 +31,7 @@ export const epochTime = {
     const d = new Date(Math.round(sec * 1000)); if (Number.isNaN(d.getTime())) problem("That is more than 270,000 years away. No calendar goes that far.");
     const whole = Math.floor(sec), [wy, w] = isoWeek(d);
     return {
-      big: { label: "Unix time", value: String(whole), note: `${read ? `Read as ${read}. ` : ""}${fromNow(sec).replace(/^./, (c) => c.toUpperCase())}.` },
+      big: { label: "Unix time", value: String(whole), note: what === "now" ? "Seconds since 1 January 1970, at this moment." : `${read ? `Read as ${read}. ` : ""}${fromNow(sec).replace(/^./, (c) => c.toUpperCase())}.` },
       rows: [["Your time", `${dayOf(sec, here())}`], ["UTC", dayOf(sec)], ["ISO 8601", iso(sec)], ["In an HTTP header", d.toUTCString()], ["Milliseconds", String(Math.round(sec * 1000))], ["Day and week", `Day ${dayOfYear(d)}, week ${w}${wy === d.getUTCFullYear() ? "" : ` of ${wy}`}`]],
       table: { head: ["In", "Now", "This moment"], rows: CODE(whole), file: "unix-time.csv" },
       note: whole > 2147483647 ? "It does not fit into 32 bits. They end on 19 January 2038 at 03:14:07 UTC." : what === "number" && read === "seconds" && Math.abs(sec) < 1e8 ? "Such a small number is a moment in the seventies. Is it perhaps a span?" : undefined,

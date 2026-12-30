@@ -55,7 +55,7 @@ export const commitMessage = {
     if (/^(added|fixed|removed|changed|updated|moved|renamed|improved|created|deleted|adds|fixes|removes|changes|updates|adding|fixing|removing|updating)$/i.test(first)) checks.push(["warn", `Write it as an order, not “${first}”`, "Git itself writes Merge and Revert that way."]);
     if (/^(update|fix|change|stuff|wip|misc|changes)$/i.test(said)) checks.push(["warn", "In a year nobody knows what this was", "Say what was updated or fixed."]);
     if (type && /^[A-Z][a-z]/.test(said)) checks.push(["info", "Small letter after the colon", "Most projects write it small there."]);
-    return { text: `${text}\n`, label: "Commit message", file: "commit.txt", mono: true, node: show("Checks", { list: checks }), note: "Save it as a file and use git commit -F commit.txt, or paste it into the editor that git commit opens." };
+    return { text: `${text}\n`, label: "Commit message", file: "commit.txt", mono: true, nowrap: true, node: show("Checks", { list: checks }), note: "Save it as a file and use git commit -F commit.txt, or paste it into the editor that git commit opens." };
   },
 };
 
