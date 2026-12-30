@@ -86,7 +86,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
 
   const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, powers: {}, hit: undefined }
   const cam = { x: 0, y: 3, z: 6, tx: 0, ty: 1.2, tz: -7, fov: 55 }
-  const counter = [-0.9, 0.86], corner = new Vector3(), fly = [], down = [false, false]
+  const counter = [-0.9, 0.86], corner = new Vector3(), middle = new Vector3(), found = [0, 0, 0], fly = [], down = [false, false]
   let shown = null, was = 0, x = 0, y = 0, dip = 0, vdip = 0, landed = 9, fall = null, sore = null, camX = 0, shake = 0, wide = 0, leadX = 0, lead = 0, here = -1, clock = 0, nudge = 0
 
   const reset = (run) => { dip = vdip = shake = wide = nudge = 0; fall = sore = null; pose.hit = undefined; landed = 9; was = run.way; x = run.x; fly.length = 0; here = Math.floor(run.way / LONG); bits.clear() }
@@ -148,7 +148,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     cam.ty = (tall ? 1.15 : 1.35) + y * 0.3
     cam.tz = -7
     cam.fov = (tall ? 62 : 54) + wide
-    if (down) fall.look(cam, tall, still)
+    if (down) fall.look(cam, tall, still, body())
     cast.aim(dt, cam)
     bend.side = still ? 0 : (Math.sin(way * 0.019) * 0.6 + Math.sin(way * 0.0079 + 1) * 0.7) * 0.0005 * clamp(way / 60)
 
@@ -194,11 +194,17 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     path.step(run.x, 1.6)
   }
   // The body comes down: the path answers with a ring of light.
+  // where the head is, a little towards the hips: the eye follows it
+  function body() {
+    const { root, spots } = cast.figure, rig = root.children[0]
+    rig.updateWorldMatrix(true, false)
+    return middle.copy(spots.head).lerp(spots.hips, 0.3).applyMatrix4(rig.matrixWorld).toArray(found)
+  }
   function settle() {
     const [fx, , fz] = fall.focus
     sounds.falls()
     path.step(fx, 2.4, fz)
-    bits.dust(12, { x: fx, y: 0.12, z: fz, hue: air.now.dust, wide: 1.4 })
+    bits.dust(12, { x: fx, y: 0.06, z: fz, hue: air.now.dust, wide: 6, speed: 3, up: 0.3, size: 0.2, life: 0.5 }) // flat and away from them: the face stays free
   }
 
   // a ring of light where a foot comes down
