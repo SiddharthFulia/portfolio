@@ -446,7 +446,7 @@ int longestValid(string text) {
           let opened = 0, closed = 0, from = right ? 0 : n - 1
           const side = right ? 'left' : 'right', reads = range(0, n)
           if (!right) reads.reverse()
-          yield draw('begin', right ? 'Count opened and closed brackets from the left. Whenever both numbers are equal, everything since the start is in order.' : 'Second walk, from the right. Both counters begin at 0 again.', 0, 0)
+          yield draw('begin', right ? 'Count opened and closed brackets from the left. Whenever both numbers are equal, everything since the start is in order.' : 'Seen from the left, one bracket that never closes hides all stretches behind it. So count a second time, from the right.', 0, 0)
           for (const i of reads) {
             if (text[i] === '(') opened++
             else closed++
