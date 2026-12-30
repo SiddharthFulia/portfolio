@@ -18,6 +18,7 @@ import makeCast from '../../../components/arcade/runner/castView'
 import makeLook, { HOLES } from './look'
 import makeBits from './bits'
 import makeChase from './chase'
+import makeSpots from './glow'
 import makeSky from './sky'
 import makeWorld, { HOLE } from './world'
 import { JUMP_S, SLIDE_S, TURN_ROLL, TURN_Z } from './run'
@@ -50,6 +51,20 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   const chase = makeChase(look, { onCall })
   stage.scene.add(chase.root)
   const bits = makeBits(look)
+  // Where somebody will stand as soon as their body is made: a soft light.
+  const light = makeSpots(look, 3)
+  stage.scene.add(light.mesh)
+  let glows = 0, breathes = 0
+  const shine = (dt) => {
+    glows = near(glows, cast.here ? 0 : 1, cast.here ? 7 : 3, dt)
+    light.mesh.visible = glows > 0.01
+    if (!light.mesh.visible) return
+    breathes += calm() ? 0 : dt
+    const a = glows * (0.5 + 0.1 * Math.sin(breathes * 3))
+    light.set(0, { x: 0, y: 1.2, z: 0, size: 1.3, color: '#fff1cf', a, add: 1 })
+    light.set(1, { x: 0, y: 0.72, z: 0, size: 2.1, color: '#ffdf9a', a: a * 0.8, add: 1 })
+    light.set(2, { x: 0, y: 0.03, z: 0, size: 2.6, color: '#ffcf7a', a: a * 0.7, add: 1, flat: true })
+  }
   world.group.add(bits.mesh)
 
   const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, power: null }
@@ -214,6 +229,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       cast.figure.dust.set('#d8c59a')
       cast.update(dt, pose)
       bits.update(dt)
+      shine(dt)
       if (!cheering) chase.update(dt, { run, s, x, speed, live, put, end, calm: still })
 
       const { tall } = stage.size, fast = Math.min(1, speed / 14)

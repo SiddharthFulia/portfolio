@@ -166,6 +166,7 @@ export default function TempleRunner() {
     const { run, status } = live.current
     if (status !== 'playing') return
     if (!run.alive) { finish(); return }
+    if (!live.current.show?.cast.here) return
     if (what === 'left') steer(run, -1)
     else if (what === 'right') steer(run, 1)
     else if (what === 'jump') jump(run)
@@ -295,7 +296,7 @@ export default function TempleRunner() {
         )}
         {no3d && (
           <div className="absolute inset-0 grid place-items-center p-6 text-center">
-            <p className="max-w-sm rounded-2xl bg-black/70 p-6 leading-relaxed text-white">This game is drawn in 3D, and this browser does not offer that here. <Link to="/codex" className="font-semibold underline underline-offset-4">All other games</Link></p>
+            <p className="max-w-sm rounded-2xl bg-black/70 p-6 leading-relaxed text-white">This browser cannot draw 3D, and Temple Runner needs it. <Link to="/codex" className="font-semibold underline underline-offset-4">All other games</Link></p>
           </div>
         )}
       </div>
