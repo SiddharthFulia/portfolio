@@ -6,14 +6,17 @@
 //                         ms the next picture may wait; 0 lets it rest
 //
 // `view`, in pixels of the page: { w, h } the stage, { x, y, size, tall } the
-// board on it, `side` what stands beside or under it: { x, y, w, h }, `k` the
-// scale of the canvas, and `calm` for people who asked for less motion.
+// board on it, `side` what stands beside or under it: { x, y, w, h }, `tools` the
+// part of that where the tools are (or were, once a puzzle is solved), `k` the
+// scale of the canvas, `calm` for people who asked for less motion, and `faces`,
+// another number each time a font has come: whoever keeps pictures with words in
+// them paints those again.
 const MOST = 2.4e6 // pixels: a 4K window must not cost more than it shows
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 export default function makePlace({ ground, top, board, side, still, live }) {
   const host = ground.parentElement
-  let view = null, frame = 0, timer = 0, shown = true
+  let view = null, frame = 0, timer = 0, shown = true, faces = 0
   const boxOf = (el, from) => { const b = el.getBoundingClientRect(); return { x: b.left - from.left, y: b.top - from.top, w: b.width, h: b.height } }
 
   const draw = (now) => {
@@ -36,7 +39,8 @@ export default function makePlace({ ground, top, board, side, still, live }) {
   const measure = () => {
     const w = host.clientWidth, h = host.clientHeight, from = host.getBoundingClientRect(), at = boxOf(board, from)
     if (!w || !h || !at.w) return
-    const next = { w, h, k: Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h))), x: at.x, y: at.y, size: at.w, tall: at.h, side: side && boxOf(side, from), calm: calm.matches }
+    const tools = side?.querySelector('.desk-tools')
+    const next = { tools: tools ? boxOf(tools, from) : view?.tools, w, h, k: Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h))), x: at.x, y: at.y, size: at.w, tall: at.h, side: side && boxOf(side, from), calm: calm.matches, faces }
     if (view && ['w', 'h', 'k', 'x', 'y', 'size', 'tall', 'calm'].every((name) => Math.abs(view[name] - next[name]) < 0.5)) return
     view = next
     for (const c of [ground, top]) { c.width = Math.round(w * view.k); c.height = Math.round(h * view.k); c.dataset.k = view.k }
@@ -49,8 +53,8 @@ export default function makePlace({ ground, top, board, side, still, live }) {
   sight.observe(host)
   calm.addEventListener('change', measure)
   // Numbers painted before their font has come would keep the wrong one.
-  let gone = false
-  document.fonts.ready.then(() => { if (!gone) { paint(); wake() } })
+  const typed = () => { faces++; if (view) { view.faces = faces; paint(); wake() } }
+  document.fonts.addEventListener('loadingdone', typed)
   measure()
-  return { wake, paint, stop: () => { gone = true; cancelAnimationFrame(frame); clearTimeout(timer); sizes.disconnect(); sight.disconnect(); calm.removeEventListener('change', measure) } }
+  return { wake, paint, stop: () => { document.fonts.removeEventListener('loadingdone', typed); cancelAnimationFrame(frame); clearTimeout(timer); sizes.disconnect(); sight.disconnect(); calm.removeEventListener('change', measure) } }
 }
