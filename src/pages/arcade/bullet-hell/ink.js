@@ -1,5 +1,5 @@
 // The ink: drops, the broad brush stroke, blots that dry on the paper. The
-// solid part of a drop is exactly as large as what hits. Each kind has a shape
+// solid part of a drop is a little larger than what hits. Each kind has a shape
 // of its own as well as a colour: 0 tears, 1 round drops, 2 rings, 3 splatter.
 import { seeded } from '../../../components/arcade/canvasArt'
 import { sprite } from '../../../components/arcade/sprite'
@@ -28,18 +28,19 @@ const blot = (seed, c) => (g) => { // spread out in the paper, darker at its rim
   for (let i = 0; i < 5; i++) { const a = next() * TAU, d = 17 + next() * 6; disc(g, Math.cos(a) * d, Math.sin(a) * d, 0.7 + next() * 1.5, c) }
 }
 
-// All small pictures on one sheet, so that a thousand of them are drawn in one go.
+// Small pictures on one sheet, so that a thousand of them are drawn in one go.
 const BOX = 36, ROW = 8
-const sheetOf = (k, list) => {
+const sheetOf = (dots, list, size = 1) => {
+  const k = dots * size
   const px = Math.ceil(BOX * k), c = document.createElement('canvas')
   c.width = px * ROW; c.height = px * Math.ceil(list.length / ROW)
   const g = c.getContext('2d')
   list.forEach((paint, i) => { g.setTransform(k, 0, 0, k, (i % ROW + 0.5) * px, (Math.floor(i / ROW) + 0.5) * px); paint(g) })
-  return (ctx, i, half, x, y) => { const h = half * k; ctx.drawImage(c, (i % ROW + 0.5) * px - h, (Math.floor(i / ROW) + 0.5) * px - h, h * 2, h * 2, x - half, y - half, half * 2, half * 2) }
+  return (ctx, i, half, x, y) => { const h = half * k; ctx.drawImage(c, (i % ROW + 0.5) * px - h, (Math.floor(i / ROW) + 0.5) * px - h, h * 2, h * 2, x - half * size, y - half * size, half * size * 2, half * size * 2) }
 }
 
 export const STROKE = 300 // the brush stroke repeats after that many units
-export function makeInk(k) {
+export function makeInk(k, size) { // size: how much larger the drops of a mode are
   const blots = INKS.map((c, i) => [0, 1, 2].map((n) => sprite(Math.min(k, 1.5), 50, 50, blot(5 + i * 7 + n, c))))
   // A broad dry brush: bristles in rows, some without ink.
   const stroke = sprite(Math.min(k, 1.5), 64, STROKE, (g) => {
@@ -52,14 +53,14 @@ export function makeInk(k) {
     }
     for (const x of [-30.4, 28.6]) for (let y = -STROKE / 2; y < STROKE / 2; y += 6) if (next() < 0.72) { g.fillStyle = 'rgba(21, 20, 28, 0.9)'; g.fillRect(x + next() * 0.8, y, 1.4, 3 + next() * 5) }
   })
-  const small = sheetOf(k, [...Array.from({ length: TURNS }, (_, i) => (g) => tear(g, 4, (i / TURNS) * TAU)), (g) => round(g, 5), (g) => hoop(g, 4), (g) => splat(g, 3), dart])
+  const small = sheetOf(k, [...Array.from({ length: TURNS }, (_, i) => (g) => tear(g, 4, (i / TURNS) * TAU)), (g) => round(g, 5), (g) => hoop(g, 4), (g) => splat(g, 3)], size), darts = sheetOf(k, [dart])
   return {
-    k, blots,
+    k, size, blots,
     drop(g, kind, x, y, vx, vy) {
       if (kind) small(g, TURNS + kind - 1, 7.5, x, y)
       else small(g, (Math.round((Math.atan2(vy, vx) / TAU) * TURNS) + TURNS) % TURNS, 15, x, y)
     },
-    dart: (g, x, y) => small(g, TURNS + 3, 11, x, y),
+    dart: (g, x, y) => darts(g, 0, 11, x, y),
     stroke(g, x, y0, y1, slide) {
       g.save(); g.beginPath(); g.rect(x - 32, y0, 64, y1 - y0); g.clip()
       g.fillStyle = '#2b2931'; g.fillRect(x - 28.5, y0, 57, y1 - y0)
@@ -67,6 +68,25 @@ export function makeInk(k) {
       g.restore()
     },
   }
+}
+
+// Clear water, to be caught: large, bright, with a light of its own.
+export const clearDrop = (g) => { // about 0, 0
+  g.fillStyle = 'rgba(255, 255, 255, 0.5)'; g.beginPath(); g.arc(0, 0, 27, 0, TAU); g.fill()
+  for (const [q, c] of [[19, '#ffffff'], [16, '#2f9fd0'], [13.4, '#a9e4f7']]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, -q * 1.45); g.bezierCurveTo(q * 0.5, -q * 0.7, q, -q * 0.3, q, q * 0.2); g.arc(0, q * 0.2, q, 0, Math.PI); g.bezierCurveTo(-q, -q * 0.3, -q * 0.5, -q * 0.7, 0, -q * 1.45); g.fill() }
+  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(-5, 1, 2.6, 5, 0.5, 0, TAU); g.fill()
+  g.strokeStyle = 'rgba(255, 255, 255, 0.8)'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 3, 9.4, 0.3, 1.4); g.stroke()
+}
+
+// The painter's seal, set on the paper when the last figure is down.
+export const paintSeal = (g) => { // 120 x 120
+  const next = seeded(61), rim = (q, rough) => { g.beginPath(); for (let i = 0; i < 48; i++) { const side = Math.floor(i / 12), u = (i % 12) / 6 - 1, n = q + (next() - 0.5) * rough, [x, y] = [[u * q, -n], [n, u * q], [-u * q, n], [-n, -u * q]][side]; g[i ? 'lineTo' : 'moveTo'](60 + x, 60 + y) } g.closePath() }
+  g.fillStyle = '#c4202f'; rim(54, 4); g.fill()
+  g.strokeStyle = '#fdf3e2'; g.lineWidth = 2.6; rim(45, 1.6); g.stroke()
+  g.fillStyle = '#fdf3e2'
+  for (const side of [-1, 1]) for (const wing of [[[1.4, -31], [28, 23], [8, 13]], [[1.4, -26], [6.4, 14.6], [1.4, 25]]]) { g.beginPath(); wing.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](60 + side * x, 60 + y)); g.fill() }
+  g.globalCompositeOperation = 'destination-out' // the ink did not take everywhere
+  for (let i = 0; i < 90; i++) { g.globalAlpha = 0.2 + next() * 0.6; disc(g, 6 + next() * 108, 6 + next() * 108, 0.4 + next() * 1.3, '#000') }
 }
 
 // What the figure has left: one stroke of the brush along the top edge.

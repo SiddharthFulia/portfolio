@@ -5,8 +5,9 @@
 //   host.current = { cfg, onMode, onShow, onAgain }
 //   board.begin()     a new run · board.toggle()   pause, go on
 //   board.focus(on)   the button for fingers · board.splash()
+//   board.onward()    after the win: on without an end
 //
-// modes: ready (waits for the first press), playing, paused, over
+// modes: ready (waits for the first press), playing, paused, won, over
 import { glow, textSize } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { fixedSteps } from '../../../components/arcade/fixedSteps'
@@ -14,12 +15,12 @@ import strike from '../../../components/arcade/matter'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { drawFigure, drawPlane, figureOf, papersOf, shadowFigure, shadowPlane } from './figures.js'
-import { makeInk, paintLife } from './ink.js'
-import { BEAM_W, DT, GRAZE_R, H, LASTS, MOST, PATTERNS, SHOTS, W, bossAt, newRun, splash, step } from './rules.js'
+import { INKS, clearDrop, makeInk, paintLife, paintSeal } from './ink.js'
+import { BEAM_W, GOAL, GRAZE_R, H, LASTS, MOST, SHOTS, W, bossAt, flyOn, inkOf, newRun, splash, step } from './rules.js'
 import { BAND, LONG, PLACES, makeSheets, paintDesk, paintRollers, paintSilk } from './scroll.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
-const TAU = Math.PI * 2, SOON = 900 // ms before it falls, the brush shows where
+const TAU = Math.PI * 2, STAMPED = 52 // frames after the last figure, the seal comes down
 const near = (v, to, by) => v + (to - v) * Math.min(1, by)
 const placeOf = (wave) => (wave - 1) % PLACES.length
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5]
@@ -34,21 +35,27 @@ export default function makeBoard(canvas, area, host) {
 
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const show = () => {
-    const ui = { score: Math.round(s.score), wave: s.wave, lives: s.lives, bombs: s.bombs, graze: s.graze }
+    const ui = { score: Math.round(s.score), wave: s.wave, lives: s.lives, bombs: s.bombs, graze: s.graze, far: s.far }
     const text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const knock = (power) => { feel.knock(power); look.shook = 30 }
-  const sign = (wave) => ({ t: 0, title: figureOf(wave).name, text: `Wave ${wave}`, life: 110 })
+  const sign = (wave) => ({ t: 0, title: figureOf(wave).name, text: s.far ? `Wave ${wave}` : `Wave ${wave} of ${GOAL}`, life: 110 })
 
   const begin = () => {
-    tools()
     s = newRun(host.current.cfg)
-    look = { t: 0, bank: 0, flash: 0, plane: 0, shook: 0, sheet: 0, was: null, at: 300, joint: 0, rush: 0, ghosts: [], blots: [], scraps: [], open: 1, chain: 0, chained: 0, sign: { ...sign(1), life: 0 }, water: null, stroke: 0, felled: null }
+    tools()
+    look = { t: 0, bank: 0, flash: 0, plane: 0, shook: 0, sheet: 0, was: null, at: 300, joint: 0, rush: 0, ghosts: [], blots: [], scraps: [], open: 1, chain: 0, chained: 0, sign: { ...sign(1), life: 0 }, water: null, stroke: 0, felled: null, home: null, caught: false }
     feel.clear(); down.clear(); aim(); finger = null; hands.to = hands.drag = null
     setMode('ready'); show()
   }
   const start = () => { look.sign = sign(1); setMode('playing'); sfx.paper() }
+
+  const rollOn = () => { // the scroll runs on to the next sheet
+    look.was = calm.matches ? null : { sheet: look.sheet, at: look.at }
+    look.sheet = placeOf(s.wave + 1); look.joint = 0; look.at = 0; look.rush = 1
+  }
+  const onward = () => { if (mode !== 'won') return; flyOn(s); rollOn(); down.clear(); aim(); hands.to = hands.drag = null; setMode('playing'); sfx.paper(); show() }
 
   /* ── What the rules tell ─────────────────────────── */
   const washed = (x, y, slow) => { // the ink that was in the air runs out on the paper
@@ -68,6 +75,16 @@ export default function makeBoard(canvas, area, host) {
       feel.sparks(x, y, { color: papersOf(s.wave), n: 2, speed: 1.8, size: 2.2, life: 20, fall: 0.03, dir: Math.PI / 2, wide: 2.4 })
     },
     turns(pattern) { strike('paper', 0.6, { size: 1.8 }); if (pattern === 'beam') { sfx.noise({ dur: 0.5, gain: 0.16, filterFreq: 500, sweep: -260 }); knock(1.4); look.stroke = look.t } },
+    aims() { strike('wood', 0.18, { size: 0.7 }) },
+    warns() { [0, 1, 2].forEach((i) => strike('wood', 0.4, { size: 1.2 - i * 0.2, delay: i * 0.26 })) },
+    rains() { [0, 1].forEach((n) => sfx.beep({ freq: 880 + n * 440, type: 'sine', dur: 0.12, gain: 0.04, sweep: 220, delay: n * 0.1 })) },
+    caught(x, y) {
+      washed(x, y, 15); look.water = { x, y, t: 0 }; look.caught = true
+      sfx.noise({ dur: 0.5, gain: 0.14, filterFreq: 420, sweep: 2600, filter: 'bandpass' }); [0, 1, 2, 3].forEach((n) => sfx.beep({ freq: 900 + n * 260, type: 'sine', dur: 0.09, gain: 0.04, sweep: 340, delay: n * 0.07 })); sfx.buzz(20)
+    },
+    mended() { feel.say(s.px, s.py - 34, '+1 plane', { color: '#ffe27a', size: Math.max(20, 15 * view.dot), life: 70 }) },
+    home() { look.home = { t: 0, y: H * 0.66 }; look.rush = 0; look.sign = { t: -14, title: 'All five down', text: `Planes home: ${s.lives}`, life: 230 } },
+    won() { ended = last; setMode('won') },
     grazed(n) {
       look.chain = look.t - look.chained < 45 ? look.chain + n : n
       if (look.t - look.chained > 3) sfx.beep({ freq: NOTES[Math.min(7, Math.floor(look.chain / 6))] * 2, type: 'sine', dur: 0.05, gain: 0.022 })
@@ -95,9 +112,7 @@ export default function makeBoard(canvas, area, host) {
       strike('paper', 1, { size: 2.2 }); sfx.noise({ dur: 0.6, gain: 0.2, filterFreq: 1900, sweep: -1500, filter: 'bandpass' }); sfx.boom()
       ;[392, 523.25, 659.25, 784].forEach((at, i) => strike('bell', 0.55, { at, delay: 0.1 + i * 0.1 }))
       sfx.buzz([30, 30, 60]); knock(3); feel.hold(90)
-      // The scroll runs on to the next sheet.
-      look.was = { sheet: look.sheet, at: look.at }; look.sheet = placeOf(s.wave + 1); look.joint = 0; look.at = 0; look.rush = 1
-      if (calm.matches) look.was = null
+      if (s.wave !== GOAL || s.far) rollOn()
     },
     arrives(wave) { look.open = calm.matches ? 1 : 0; look.sign = sign(wave); look.felled = null; sfx.paper(); strike('bell', 0.4, { at: 294 }) },
     over() {
@@ -128,6 +143,14 @@ export default function makeBoard(canvas, area, host) {
     look.scraps = look.scraps.filter((p) => { p.t += n; p.vx = p.vx * 0.955 ** n + Math.sin(p.k + p.t * 0.09) * 0.07 * n; p.vy = p.vy * 0.955 ** n + 0.045 * n; p.x += p.vx * n; p.y += p.vy * n + by * 0.5; p.a += p.w * n; return p.t < p.life })
     if (look.water && (look.water.t += n) > 40) look.water = null
     if (look.felled) look.felled.t += n
+    if (look.home) {
+      const h = look.home, was = h.t
+      h.t += n; h.y += by
+      if (was < STAMPED && h.t >= STAMPED) { strike('wood', 1, { size: 2.4 }); strike('paper', 0.8, { size: 1.6 }); sfx.buzz(50); knock(2.4); [523.25, 659.25, 784, 1046.5].forEach((at, i) => strike('bell', 0.55, { at, delay: 0.2 + i * 0.13 })) }
+      // Scraps of all five figures rain on the paper.
+      if (h.t < 170 && Math.floor(was / 3) < Math.floor(h.t / 3)) scraps(Math.random() * W, -8, papersOf(1 + Math.floor(Math.random() * GOAL)), 1, 2.4)
+      if (h.y > H + 80) look.home = null
+    }
     // The next landscape is painted now, a little at a time.
     if (mode === 'ready') { sheets.bit(0, 5); if (look.t > 30) sheets.bit(placeOf(2), 3) } else sheets.bit(placeOf(s.wave + 1), 0.8)
   }
@@ -142,7 +165,7 @@ export default function makeBoard(canvas, area, host) {
   const tools = () => { // sheets and drops, as sharp as the screen shows them
     const k = canvas.width / view.w, sharp = Math.min(2, Math.max(1, Math.ceil(k * 2) / 2))
     if (sheets?.k !== sharp) { sheets = makeSheets(sharp); for (const i in silks) delete silks[i] }
-    if (ink?.k !== k) ink = makeInk(k)
+    if (ink?.k !== k || ink.size !== inkOf(s).size) ink = makeInk(k, inkOf(s).size)
   }
   const frame = (now) => {
     raf = requestAnimationFrame(frame)
@@ -154,9 +177,10 @@ export default function makeBoard(canvas, area, host) {
     const free = feel.steps(gone), x = s.px
     if (mode === 'playing' && free) for (let i = 0; i < steps; i++) step(s, hands, tell)
     look.bank = near(look.bank, Math.max(-1, Math.min(1, (s.px - x) / (4 * gone))), 0.24 * gone)
-    if (mode === 'over') { quiet(); if (last - ended > 1500 && !feel.busy) return }
+    const done = mode === 'over' || mode === 'won'
+    if (done) { quiet(); if (last - ended > 1500 && !feel.busy) return }
     move(gone)
-    if (mode !== 'over') sound()
+    if (!done) sound()
     draw(mode === 'playing' && free ? due.part : 1)
     show()
   }
@@ -190,14 +214,35 @@ export default function makeBoard(canvas, area, host) {
       ink.stroke(ctx, s.beam.x, b.y + 12, to, calm.matches ? 0 : look.t * 17)
       return
     }
-    const known = PATTERNS.slice(0, Math.max(1, Math.min(4, s.cfg.patternsUnlocked))), next = known[(known.indexOf(b.pattern) + 1) % known.length], left = LASTS - b.patternT
-    if (next !== 'beam' || !b.alive || left > SOON || mode === 'ready') return
-    const q = 1 - left / SOON, x = bossAt(s.t + left / DT + 2)[0] + Math.sin(s.beam.phase + DT * 0.0006) * 120, y = b.y + 30
-    ctx.globalAlpha = 0.16 + q * 0.3; ctx.fillStyle = '#5d5a78'; ctx.fillRect(x - BEAM_W / 2, y, BEAM_W, H - y)
-    ctx.globalAlpha = 0.5 + q * 0.5; ctx.strokeStyle = '#15141c'; ctx.lineWidth = 2; ctx.setLineDash([11, 9])
+    if (!s.beam.soon) return
+    const q = 1 - (LASTS - b.patternT) / inkOf(s).warn, x = s.beam.x, y = b.y + 30
+    ctx.globalAlpha = 0.2 + q * 0.28; ctx.fillStyle = '#5d5a78'; ctx.fillRect(x - BEAM_W / 2, y, BEAM_W, H - y)
+    ctx.globalAlpha = 0.6 + q * 0.4; ctx.strokeStyle = '#15141c'; ctx.lineWidth = 2; ctx.setLineDash([11, 9])
     for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + side * BEAM_W / 2, y); ctx.lineTo(x + side * BEAM_W / 2, H); ctx.stroke() }
     ctx.setLineDash([]); ctx.globalAlpha = 1
-    if (!look.warned || look.t - look.warned > 100) { look.warned = look.t; [0, 1, 2].forEach((i) => strike('wood', 0.4, { size: 1.2 - i * 0.2, delay: i * 0.26 })) }
+  }
+  // Where the red tears will go, as long as the figure takes aim.
+  const drawAim = () => {
+    const b = s.boss, { fan, gap, warn, every } = inkOf(s).aimed
+    if (!b.alive || b.aim === null) return
+    const q = Math.min(1, 1 - (every - b.last) / warn)
+    ctx.save(); ctx.translate(b.x, b.y + 10); ctx.strokeStyle = INKS[0]; ctx.lineCap = 'round'; ctx.setLineDash([2, 13]); ctx.lineDashOffset = calm.matches ? 0 : -look.t * 1.4
+    for (let k = -fan; k <= fan; k++) { const a = b.aim + k * gap; ctx.globalAlpha = (0.3 + q * 0.5) * (k ? 0.75 : 1); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 46, Math.sin(a) * 46); ctx.lineTo(Math.cos(a) * 900, Math.sin(a) * 900); ctx.stroke() }
+    ctx.restore()
+  }
+  const drawRain = () => {
+    const { x, y, t } = s.rain, beat = calm.matches ? 0 : (t % 60) / 60
+    ctx.save(); ctx.translate(x, y); clearDrop(ctx)
+    ctx.globalAlpha = 0.8 * (1 - beat); ctx.strokeStyle = '#1f86b4'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 26 + beat * 14, 0, TAU); ctx.stroke()
+    if (!look.caught) { const size = Math.max(17, 13 * view.dot); ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.font = `700 ${textSize(ctx, size)}px Poppins, sans-serif`; ctx.lineWidth = size * 0.3; ctx.strokeStyle = 'rgba(255, 252, 242, 0.95)'; ctx.strokeText('Catch it', 0, 30 + size); ctx.fillStyle = '#17506b'; ctx.fillText('Catch it', 0, 30 + size) }
+    ctx.restore()
+  }
+  const drawSeal = () => {
+    const { t, y } = look.home
+    if (t < STAMPED - 10 || (calm.matches && t < STAMPED)) return
+    const q = Math.min(1, (t - STAMPED + 10) / 10), size = 116 * (calm.matches ? 1 : 1 + (1 - q) ** 2 * 1.6)
+    if (look.seal?.k !== ink.k) { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(120 * ink.k); const g = c.getContext('2d'); g.scale(ink.k, ink.k); paintSeal(g); look.seal = { k: ink.k, c } }
+    ctx.save(); ctx.globalAlpha = 0.25 + 0.7 * q; ctx.translate(W / 2, y); ctx.rotate(-0.07); ctx.drawImage(look.seal.c, -size / 2, -size / 2, size, size); ctx.restore()
   }
   const drawBoss = () => {
     const b = s.boss
@@ -235,9 +280,9 @@ export default function makeBoard(canvas, area, host) {
     ctx.globalAlpha = 1
   }
   const drawTrophies = () => { // those one has brought down stand on the desk
-    const n = Math.min(5, s.wave - 1), room = view.right - W - 52
+    const down = s.wave - (s.boss.alive ? 1 : 0), n = Math.min(5, down), room = view.right - W - 52
     if (!n || room < 90) return
-    view.stamp(ctx, 'trophies', s.wave, (g) => { for (let i = 0; i < n; i++) { const wave = s.wave - n + i, x = W + 52 + Math.min(room, 300) / 2 + (i % 2 ? 46 : -46), y = 92 + i * 66; g.save(); g.translate(x + 6, y + 9); g.scale(0.5, 0.5); shadowFigure(g, wave, 0, { still: true }); g.restore(); g.save(); g.translate(x, y); g.scale(0.5, 0.5); drawFigure(g, wave, 0, { still: true }); g.restore() } })
+    view.stamp(ctx, 'trophies', down, (g) => { for (let i = 0; i < n; i++) { const wave = down - n + 1 + i, x = W + 52 + Math.min(room, 300) / 2 + (i % 2 ? 46 : -46), y = 92 + i * 66; g.save(); g.translate(x + 6, y + 9); g.scale(0.5, 0.5); shadowFigure(g, wave, 0, { still: true }); g.restore(); g.save(); g.translate(x, y); g.scale(0.5, 0.5); drawFigure(g, wave, 0, { still: true }); g.restore() } })
   }
 
   function draw(part) {
@@ -249,8 +294,10 @@ export default function makeBoard(canvas, area, host) {
     if (look.shook > 0) desk() // the picture moves a little: what is behind its edge
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip()
     drawPaper()
+    if (look.home) drawSeal()
     drawSign()
     drawBeam()
+    drawAim()
     const b = s.boss, back = 1 - part, far = Math.hypot(s.px - b.x, s.py - b.y) > 130
     // Ink comes out from under the figure, unless the plane is close to it.
     const drops = (under) => { for (let i = 0; i < MOST; i++) if (s.live[i] && under === (far && b.alive && Math.abs(s.x[i] - b.x) < 30 && Math.abs(s.y[i] - b.y) < 34)) ink.drop(ctx, s.kind[i], s.x[i] - s.vx[i] * back, s.y[i] - s.vy[i] * back, s.vx[i], s.vy[i]) }
@@ -258,11 +305,12 @@ export default function makeBoard(canvas, area, host) {
     drawBoss()
     for (let i = 0; i < SHOTS; i++) if (s.shot[i]) ink.dart(ctx, s.sx[i], s.sy[i] + 8 * back)
 
+    if (s.rain) drawRain()
     const px = s.px, py = s.py
     if (mode !== 'over') {
       const big = Math.min(1.25, Math.max(1, view.dot * 0.85)) // a little larger on a phone; what hits stays as it is
       ctx.save(); ctx.translate(px + 7, py + 13); ctx.scale(big, big); shadowPlane(ctx, look.bank); ctx.restore()
-      if (s.invuln > 0 && mode === 'playing') { ctx.strokeStyle = 'rgba(217, 83, 31, 0.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 27, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, s.invuln / 2000)); ctx.stroke() } // nothing hits as long as it lasts
+      if (s.invuln > 0 && mode === 'playing') { ctx.strokeStyle = 'rgba(217, 83, 31, 0.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 27, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, s.invuln / inkOf(s).safe)); ctx.stroke() } // nothing hits as long as it lasts
       ctx.save(); ctx.translate(px, py); ctx.scale(big, big); if (look.plane && !calm.matches) ctx.rotate(Math.sin(look.plane * 9) * look.plane * 0.7)
       if (s.invuln > 0 && mode === 'playing') ctx.globalAlpha = calm.matches || Math.floor(look.t / 4) % 2 ? 0.62 : 1
       drawPlane(ctx, look.bank, look.plane); ctx.restore()
@@ -303,6 +351,7 @@ export default function makeBoard(canvas, area, host) {
     down.add(e.code); aim()
     if (e.repeat) return
     if (mode === 'over') { if (what === 'go' && last - ended > 700) host.current.onAgain(); return }
+    if (mode === 'won') { if (e.code === 'Enter' && last - ended > 700) onward(); return }
     if (mode === 'ready' && what !== 'focus') { start(); return }
     if (what === 'splash') wash()
   }
@@ -334,6 +383,7 @@ export default function makeBoard(canvas, area, host) {
   raf = requestAnimationFrame((now) => { last = now; if (look) frame(now) })
   return {
     begin,
+    onward,
     pause,
     toggle: () => { if (mode === 'playing') pause(); else if (mode === 'paused') setMode('playing') },
     focus: (on) => { padFocus = on; if (on && mode === 'ready') start() },

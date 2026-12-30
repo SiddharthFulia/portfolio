@@ -1,6 +1,7 @@
 // Bullet Hell: a paper plane over a painted scroll, on a desk by lamplight.
 // Large folded figures throw ink at it, each wave another one over another
-// landscape. The plane shoots by itself, all the time.
+// landscape. The plane shoots by itself, all the time. Five figures down is the
+// win; after it the flight may go on without an end.
 //
 //   bullet-hell/rules.js     what flies, hits and grazes; scripts/test-bullets.mjs plays it
 //   bullet-hell/board.js     hands, loop, picture and sound around the rules
@@ -19,18 +20,19 @@ import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './bullet-hell/board'
 import { figureOf } from './bullet-hell/figures'
-import { CUSTOM_SCHEMA, DIFFICULTIES, LIVES } from './bullet-hell/rules'
+import { CUSTOM_SCHEMA, DIFFICULTIES, GOAL, HOME, planesOf } from './bullet-hell/rules'
 import { PLACES } from './bullet-hell/scroll'
 
 const RULES = [
-  { heading: 'Goal', body: 'Fly between the ink and bring the paper figure down. Then the scroll runs on to the next one, which holds out longer. You have three planes.' },
-  { heading: 'Your plane', body: 'It shoots all the time, you only steer. Only the red dot in its middle can be hit: 4 units wide from its centre on Easy, 3 on Medium, 2 on Hard. Ink may cross the wings.' },
+  { heading: 'Goal', body: 'Stay out of the ink and bring the paper figure down, then the scroll runs on to the next landscape. With the fifth figure down you have won, and each plane that comes home pays 1,000. After that you may fly on without an end: the ink comes faster with every figure.' },
+  { heading: 'Your plane', body: 'It shoots all the time, you only steer. Only the red dot in its middle can be hit, ink may cross the wings. After a hit the air is clear and nothing can touch you for two to three seconds, as long as the ring round the plane lasts.' },
   { heading: 'Steering', body: 'Arrow keys or WASD. With the mouse the plane flies to the pointer. On a phone drag anywhere: the plane moves the way your finger moves, so the finger never covers it.' },
   { heading: 'Focus', body: 'Hold Shift or C, the right mouse button, or the Focus button. The plane flies at less than half its speed, for narrow gaps, and goes on shooting.' },
-  { heading: 'Splash', body: 'X, a click, or the Splash button. Clear water washes all ink out of the air, hurts the figure, and nothing can hit you for a second and a half.' },
-  { heading: 'Grazing', body: 'Ink that passes close by without a hit pays 2 points, once for each drop. Easy doubles that, Hard halves it. A hit on the figure pays 5, bringing it down 3,000.' },
-  { heading: 'Four kinds of ink', body: '• Round violet drops turn out of the figure in six arms.\n• Green rings swing from side to side.\n• Red tears fly to where you are, five at a time.\n• The broad brush paints a black lane down the paper. Dashed lines show where, just before it falls.' },
-  { heading: 'Difficulty', body: 'Easy has rounds and rings, five splashes and double points for grazing. Medium adds the tears and has two splashes. Hard adds the brush, has one splash and half the points for grazing. Custom sets all of it.' },
+  { heading: 'Clear water', body: 'Now and then a large clear drop falls. Fly into it: it washes all ink out of the air, and nothing can hit you for a second and a half.' },
+  { heading: 'Splash', body: 'X, a click, or the Splash button. The same water whenever you need it, and it hurts the figure too. You have only a few.' },
+  { heading: 'Four kinds of ink', body: '• Round violet drops turn out of the figure in arms.\n• Green rings swing from side to side.\n• Red tears fly to where you are. Dotted red lines show their way before they are thrown.\n• The broad brush paints a black lane down the paper. Dashed lines show where, more than a second before it falls.' },
+  { heading: 'Points', body: 'A hit on the figure pays 5, bringing it down 3,000. Ink that passes close by without a hit pays 2, once for each drop. Easy doubles that, Hard halves it.' },
+  { heading: 'Difficulty', body: 'Easy is slow with wide gaps, has no brush, five planes and five splashes. Medium is faster, with the brush, four planes and three splashes. Hard throws the most and leaves you three planes and two splashes. Each figure you bring down gives one lost plane back. Custom sets all of it.' },
 ]
 const CONTROLS = [
   { key: '← ↑ → ↓', label: 'Fly', touch: 'Drag' },
@@ -47,8 +49,8 @@ export default function BulletHell() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('bullet-hell'))
   const [custom, setCustom] = useState(() => savedCustom('bullet-hell', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
-  const [status, setStatus] = useState('ready') // ready | playing | paused | over
-  const [ui, setUi] = useState({ score: 0, wave: 1, lives: LIVES, bombs: cfg.bombCount, graze: 0 })
+  const [status, setStatus] = useState('ready') // ready | playing | paused | won | over
+  const [ui, setUi] = useState({ score: 0, wave: 1, lives: planesOf(cfg), bombs: cfg.bombCount, graze: 0, far: false })
   const [best, setBest] = useState(readBest)
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
@@ -66,16 +68,23 @@ export default function BulletHell() {
     try { localStorage.setItem(OLD_BEST, String(ui.score)) } catch { /* private window */ }
   }, [ui.score, best])
 
-  const name = figureOf(ui.wave).name, place = PLACES[(ui.wave - 1) % PLACES.length]
+  const planes = planesOf(cfg), name = figureOf(ui.wave).name, place = PLACES[(ui.wave - 1) % PLACES.length]
   const numbers = useMemo(() => [
-    { label: 'Planes', value: ui.lives, of: LIVES, Icon: Send, low: ui.lives === 1 },
+    { label: 'Planes', value: planes > 5 ? String(ui.lives) : ui.lives, of: planes, Icon: Send, low: ui.lives === 1 },
     { label: 'Splashes', value: cfg.bombCount > 3 ? String(ui.bombs) : ui.bombs, of: cfg.bombCount || undefined, Icon: Droplets, gold: true },
     { label: 'Grazed', value: ui.graze },
-  ], [ui.lives, ui.bombs, ui.graze, cfg.bombCount])
+  ], [ui.lives, ui.bombs, ui.graze, cfg.bombCount, planes])
 
   const down = ui.wave - 1
-  const end = {
-    title: 'Soaked through',
+  const end = status === 'won' ? {
+    title: 'All five down',
+    text: `${ui.lives === planes ? 'Every plane' : `${ui.lives} of ${planes} planes`} came home, that pays ${(ui.lives * HOME).toLocaleString()} points. Fly on if you like: the scroll has no end, and the ink comes faster.`,
+    action: 'Fly on',
+    onAction: () => board.current.onward(),
+    other: 'Start again',
+    onOther: again,
+  } : {
+    title: ui.far ? 'A long flight' : 'Soaked through',
     text: down
       ? `${down === 1 ? 'One figure' : `${down} figures`} down, then ${name.toLowerCase()} got your last plane. ${drops(ui.graze)}`
       : `The crane got your last plane. ${ui.graze ? drops(ui.graze) : 'Stay low and keep the red dot out of the ink.'}`,
@@ -85,8 +94,8 @@ export default function BulletHell() {
     <GameShell
       slug="bullet-hell"
       title="Bullet Hell"
-      goal="Fly between the ink, bring the paper figure down."
-      heading={`Wave ${ui.wave}`}
+      goal="Dodge the ink, bring down five paper figures."
+      heading={ui.far ? `Wave ${ui.wave}` : `Wave ${ui.wave} of ${GOAL}`}
       name={name}
       hue={place.hue}
       category="Reflex"
