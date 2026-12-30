@@ -89,10 +89,11 @@ export function legalCols(board) {
 }
 
 // Negamax + alpha-beta + transposition table. Score is from side-to-move
-// perspective (negamax convention). sign = +1 when AI is to move.
-function search(board, depth, alpha, beta, sign, tt) {
+// perspective (negamax convention). sign = +1 when AI is to move. `skip` is a
+// column it does not think of.
+function search(board, depth, alpha, beta, sign, tt, skip) {
   const key = board.join('') + sign
-  const cached = tt.get(key)
+  const cached = skip === undefined && tt.get(key)
   if (cached && cached.depth >= depth) {
     if (cached.flag === 0) return cached
     if (cached.flag === 1 && cached.score <= alpha) return cached
@@ -101,7 +102,7 @@ function search(board, depth, alpha, beta, sign, tt) {
   if (depth === 0) return { score: evaluate(board) * sign, move: -1, flag: 0 }
 
   const player = sign === 1 ? AI : HUMAN
-  const moves = legalCols(board)
+  const moves = legalCols(board).filter((c) => c !== skip)
   if (moves.length === 0) return { score: 0, move: -1, flag: 0 }
 
   let bestScore = -Infinity
@@ -127,21 +128,37 @@ function search(board, depth, alpha, beta, sign, tt) {
   let flag = 0
   if (bestScore <= alphaOrig) flag = 1
   else if (bestScore >= beta) flag = 2
-  tt.set(key, { score: bestScore, move: bestMove, depth, flag })
+  if (skip === undefined) tt.set(key, { score: bestScore, move: bestMove, depth, flag })
   return { score: bestScore, move: bestMove, flag }
 }
 
-export // `seen` hears the column it would play after each depth.
-function pickAiMove(board, maxDepth, seen) {
+// A beginner: takes its four, closes yours, and drops the other discs anywhere
+// without making three of them on purpose.
+function simply(board, slips, roll, seen) {
+  const calm = legalCols(board).filter((c) => { const next = new Uint8Array(board); next[idx(nextRow(board, c), c)] = AI; return !winsIn(next, AI).length })
+  const free = calm.length ? calm : legalCols(board), own = winsIn(board, AI), yours = roll * 10 >= slips ? winsIn(board, HUMAN) : []
+  const move = own[0] ?? yours[0] ?? free[Math.floor(((roll * 1000) % 1) * free.length)]
+  seen?.(move)
+  return { move, score: own.length ? 1_000_000 : 0 }
+}
+
+// In `slips` of ten turns it overlooks its best column and plays the next best,
+// but never when that column makes its four. `roll` (0 to 1) says which turn this
+// is. `seen` hears the column it would play after each depth.
+export function pickAiMove(board, maxDepth, slips, roll, seen) {
+  if (maxDepth < 2) return simply(board, slips, roll, seen)
   const tt = new Map()
-  let best = { move: 3, score: 0 }
-  for (let d = 1; d <= maxDepth; d++) {
-    const res = search(new Uint8Array(board), d, -Infinity, Infinity, 1, tt)
-    best = res
-    seen?.(res.move)
-    if (Math.abs(res.score) > 500_000) break
+  const think = (skip) => {
+    let best = { move: 3, score: 0 }
+    for (let d = 1; d <= maxDepth; d++) {
+      best = search(new Uint8Array(board), d, -Infinity, Infinity, 1, tt, skip)
+      seen?.(best.move)
+      if (Math.abs(best.score) > 500_000) break
+    }
+    return best
   }
-  return best
+  const best = think()
+  return roll * 10 >= slips || legalCols(board).length < 2 || winsIn(board, AI).length ? best : think(best.move)
 }
 
 // The columns in which `player` has four with the next disc.

@@ -19,32 +19,9 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { AI, DRAW_AFTER, EMPTY, HUMAN, MILLS, MILLS_AT_NODE, NODE_POS, applyAction, applyRemoval, checkTerminal, initialState, isMillFormed, legalActions, nameOf, pickAiMove, removableNodes, wordsFor } from './nine-mens-morris/engine'
 import makeScene, { BOX } from './nine-mens-morris/scene'
+import { CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './nine-mens-morris/rules'
 import * as sounds from './nine-mens-morris/sounds'
 import './nine-mens-morris/board.css'
-
-const RULES = [
-  { heading: 'Goal', body: 'Leave the computer with two stones, or with no stone that can move. You play the orange stones, the computer the blue ones. You begin.' },
-  { heading: 'First: lay your stones', body: 'You and the computer take turns to lay a stone on a free point, until all nine of each side are on the board. The points where you can lay one shine.' },
-  { heading: 'Mills', body: 'Three of your stones in a row along a line are a mill. Every time you close one, you take a stone of the computer. A stone that is in a mill is safe, as long as there is another one to take. The line of a closed mill keeps shining.' },
-  { heading: 'Then: move', body: 'When all stones are laid, you push one of yours along a line to the next free point. Click the stone and then the point, or pull the stone there. You can open a mill and close it again.' },
-  { heading: 'With three stones left', body: 'A side with only three stones may put one on any free point of the board.' },
-  { heading: 'A draw', body: 'When both sides have made 50 moves in a row without a mill, the game is a draw.' },
-  { heading: 'How the computer plays', body: 'It tries every move, every answer to it, and so on. It counts the stones, the mills, the lines where one more stone would close a mill, and how many moves each side has. While it thinks, the point it likes best so far shines blue, and the lizard runs there.' },
-  { heading: 'Difficulty', body: 'Easy looks 3 moves ahead, Medium 4 and Hard 6, and the harder it is, the more a mill is worth to the computer. Custom lets you set both, and two rules: whether a side with three stones may go anywhere, and whether a mill you have just opened counts when you close it with your next move.' },
-]
-
-const DIFFICULTIES = {
-  Easy:   { aiDepth: 3, phaseEval: 0.6, millRepeat: true,  flyingEnabled: true  },
-  Medium: { aiDepth: 4, phaseEval: 1.0, millRepeat: true,  flyingEnabled: true  },
-  Hard:   { aiDepth: 6, phaseEval: 1.6, millRepeat: true,  flyingEnabled: true  },
-}
-
-const CUSTOM_SCHEMA = {
-  aiDepth:       { label: 'Looks ahead',              min: 2, max: 7, step: 1,   default: 4 },
-  phaseEval:     { label: 'Worth of a mill',          min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
-  millRepeat:    { label: 'A mill may close again',   min: 0, max: 1, step: 1,   default: 1 },
-  flyingEnabled: { label: 'Go anywhere with three',   min: 0, max: 1, step: 1,   default: 1 },
-}
 
 const CONTROLS = [
   { key: 'Click', label: 'Lay a stone, or take one and choose a point' },
@@ -66,7 +43,7 @@ export default function NineMensMorris() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('nine-mens-morris'))
   const [customValues, setCustomValues] = useState(() => savedCustom('nine-mens-morris', CUSTOM_SCHEMA))
   const cfg = useMemo(() => (difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium), [difficulty, customValues])
-  const depth = Math.max(2, Math.min(7, Math.round(cfg.aiDepth || 4)))
+  const depth = Math.max(1, Math.min(7, Math.round(cfg.aiDepth || 4))), slips = cfg.slips ?? 0
 
   const [game, setGame] = useState(() => newGame(1, cfg))
   const [pick, setPick] = useState(-1)
@@ -116,14 +93,14 @@ export default function NineMensMorris() {
     if (winner || turn !== AI || idle >= DRAW_AFTER || checkTerminal(state)) return undefined
     const began = performance.now()
     let off = false, timer = 0
-    thinker.current.ask([state, depth], (i) => scene.current?.think(i)).then((act) => {
+    thinker.current.ask([state, depth, slips, Math.random()], (i) => scene.current?.think(i)).then((act) => {
       if (off) return
       if (!act) { setGame((g) => ({ ...g, state: { ...g.state, winner: 'human' } })); return }
       scene.current?.think(act.to ?? act.node)
       timer = setTimeout(() => go(AI, act), Math.max(calm.matches ? 0 : scene.current?.left ?? 0, ANSWER_MS - (performance.now() - began), 0))
     })
     return () => { off = true; clearTimeout(timer); thinker.current?.drop(); scene.current?.think(null) }
-  }, [state, turn, winner, idle, depth, go])
+  }, [state, turn, winner, idle, depth, slips, go])
 
   useEffect(() => {
     if (!winner) return undefined

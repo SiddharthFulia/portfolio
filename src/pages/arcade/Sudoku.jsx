@@ -8,7 +8,7 @@
 // Every wall has exactly one solution. It is dealt in a worker: Expert looks for
 // half a second for a wall with as few tiles as it can.
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Eraser, Lightbulb, PencilLine, Plus, Redo2, Undo2 } from 'lucide-react'
+import { Eraser, Infinity as NoLimit, Lightbulb, PencilLine, Plus, Redo2, Undo2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import NewBest from '../../components/arcade/NewBest'
 import { EndChip } from '../../components/arcade/scoreboard/EndLine'
@@ -16,7 +16,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
 import { Button } from '../../components/ui'
-import { CELLS, boxOf, clashes, colOf, rowOf } from './sudoku/engine'
+import { CELLS, boxOf, clashes, colOf, forBest, rowOf } from './sudoku/engine'
 import makePainter from './sudoku/painter'
 import { CONTROLS, CUSTOM_SCHEMA, DIFFICULTIES, MODES, RULES } from './sudoku/rules'
 import useSudoku, { clock } from './sudoku/useSudoku'
@@ -27,7 +27,7 @@ const px = ({ x, y, w, h, size }) => ({ left: x, top: y, width: w ?? size, heigh
 const TOOLS = [
   { name: 'Notes', Icon: PencilLine, act: 'notes', full: 'Notes (P)' },
   { name: 'Erase', Icon: Eraser, act: 'erase', quick: true, full: 'Erase (0)' },
-  { name: 'Hint', Icon: Lightbulb, act: 'hint', full: 'Hint (H)', can: (g) => g.hints > 0 },
+  { name: 'Hint', Icon: Lightbulb, act: 'hint', full: 'Hint (H)', can: (g, cfg) => cfg.endless || g.hints > 0 },
   { name: 'Undo', Icon: Undo2, act: 'undo', quick: true, full: 'Undo (Z)', can: (g) => g.past.length > 0 },
   { name: 'Redo', Icon: Redo2, act: 'redo', quick: true, full: 'Redo (Y)', can: (g) => g.future.length > 0 },
   { name: 'New', Icon: Plus, act: 'begin', full: 'New puzzle' },
@@ -129,7 +129,7 @@ export default function Sudoku() {
               <div className="sdk-end" style={px(plan.end)} role="status">
                 <NewBest row={!plan.wide} />
                 <h2>Solved in {clock(Math.max(1, seconds))}</h2>
-                {!record && <p>Your best time is {clock(best)}.</p>}
+                {!record && <p>{forBest(game) ? `Your best time is ${clock(best)}.` : `A best time needs ${cfg.hintBudget} hints or fewer.`}</p>}
                 <div className="sdk-on">
                   <Button variant="primary" size="large" onClick={hands.begin}>New puzzle</Button>
                   <EndChip />
@@ -148,10 +148,10 @@ export default function Sudoku() {
                   })}
                 </div>
                 {TOOLS.map(({ name, Icon, act, quick, can, full }) => plan.toolsAt[name] && (
-                  <Button key={name} variant="bare" className="sdk-tool" style={px(plan.toolsAt[name])} disabled={name === 'New' ? !game : off || !(can?.(game) ?? true)} title={full}
-                    aria-label={name === 'Hint' ? `Hint, ${game?.hints ?? 0} left` : full} aria-pressed={name === 'Notes' ? notes : undefined}
+                  <Button key={name} variant="bare" className="sdk-tool" style={px(plan.toolsAt[name])} disabled={name === 'New' ? !game : off || !(can?.(game, cfg) ?? true)} title={name === 'Hint' && cfg.endless ? 'As many hints as you like (H)' : full}
+                    aria-label={name === 'Hint' ? (cfg.endless ? 'Hint, as many as you like' : `Hint, ${game?.hints ?? 0} left`) : full} aria-pressed={name === 'Notes' ? notes : undefined}
                     {...(quick ? press(hands[act]) : { onClick: hands[act] })}>
-                    <Icon size="1.3em" aria-hidden="true" /><span>{name}{name === 'Hint' && game?.hints > 0 && <b>{game.hints}</b>}</span>
+                    <Icon size="1.3em" aria-hidden="true" /><span>{name}{name === 'Hint' && game && <b>{cfg.endless ? <NoLimit aria-hidden="true" /> : game.hints}</b>}</span>
                   </Button>
                 ))}
               </>

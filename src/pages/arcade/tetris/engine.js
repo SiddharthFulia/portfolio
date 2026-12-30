@@ -6,7 +6,7 @@
 //   shift(s, ±1, tell)  turn(s, ±1, tell)  soft(s, tell)  hard(s, tell)  hold(s, tell)
 //
 // `tell(what, …)` says what happened: move, turn, soft, drop, rest, lock,
-// clear, gone, level, piece, hold, over.
+// clear, gone, level, piece, hold, melt, goal, over.
 //
 // The rotation is the Super Rotation System: four states and, between any two
 // of them, five places to try. A T-spin is judged by the four corners around
@@ -65,7 +65,7 @@ export function newGame(cfg, any = Math.random) {
   const s = {
     cfg, any, count: 0, board: Array.from({ length: ALL }, row), queue: shuffle(any), piece: null, held: null, heldUsed: false,
     score: 0, lines: 0, level, start: level, combo: -1, b2b: false, over: false, clearing: null, last: null,
-    fell: 0, rested: 0, fours: 0, longest: 0,
+    fell: 0, rested: 0, fours: 0, longest: 0, melts: cfg.melts ?? 0, won: false,
   }
   s.piece = fresh(s, s.queue.shift())
   return s
@@ -83,8 +83,18 @@ function spawn(s, tell) {
   tell('piece')
   room(s, tell)
 }
-// Without room for the new piece the game is over.
-const room = (s, tell) => { if (hits(s.board, s.piece)) { s.over = true; tell('over') } }
+// Without room for the new piece the game is over, unless the furnace still helps:
+// then the lowest ten rows melt away. They do not count as filled.
+const MELT = 10
+function room(s, tell) {
+  if (!hits(s.board, s.piece)) return
+  if (!s.melts) { s.over = true; tell('over'); return }
+  s.melts -= 1
+  const rows = Array.from({ length: MELT }, (_, i) => ALL - MELT + i)
+  tell('melt', rows, s.melts)
+  drop(s, rows)
+  tell('gone', rows)
+}
 
 export function shift(s, dx, tell) {
   if (busy(s) || hits(s.board, s.piece, dx, 0)) return false
@@ -176,20 +186,26 @@ function lock(s, tell) {
   if (!n) spawn(s, tell)
 }
 
-function clear(s, tell) {
-  const { rows } = s.clearing
-  s.clearing = null
+// Rows leave, what stood on them comes down.
+function drop(s, rows) {
   for (const y of rows) {
     // What stood on a row or hung under it is cut there.
     s.board[y - 1]?.forEach((c) => { if (c) c.links &= ~4 })
     s.board[y + 1]?.forEach((c) => { if (c) c.links &= ~1 })
   }
   for (const y of rows) { s.board.splice(y, 1); s.board.unshift(row()) }
+}
+
+function clear(s, tell) {
+  const { rows } = s.clearing
+  s.clearing = null
+  drop(s, rows)
   s.lines += rows.length
   tell('gone', rows)
   const level = s.start + Math.floor(s.lines / 10)
   if (level > s.level) { s.level = level; tell('level', level) }
   spawn(s, tell)
+  if (!s.won && !s.over && s.lines >= (s.cfg.goal ?? Infinity)) { s.won = true; tell('goal') }
 }
 
 export function step(s, dt, tell) {

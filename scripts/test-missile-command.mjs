@@ -1,14 +1,14 @@
-// Plays Missile Command (src/pages/arcade/missile) with the rules of the game
-// and a player who aims ahead of the lowest missile, not always well. No browser
-// and no build.
+// Plays Missile Command (src/pages/arcade/missile) with the rules of the game:
+// a player who aims ahead of the lowest missile, not always well, and the three
+// of human-player.mjs, who want to win. No browser and no build.
 //
 //   node scripts/test-missile-command.mjs
-import { AGAIN, CITIES, DIFFICULTIES, GROUND, PAYS, REACH, SILOS, W, newRun, standing, step, toCome } from '../src/pages/arcade/missile/rules.js'
+import { AGAIN, CITIES, DIFFICULTIES, GOAL, GROUND, PAYS, REACH, SILOS, W, newRun, standing, step, toCome } from '../src/pages/arcade/missile/rules.js'
+import { dice, fair, middle, player } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
-const none = () => {}, middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
+const none = () => {}
 const quiet = { x: W / 2, y: 300, fire: false, silo: null }
 
 function play(cfg, seed, { most = 200000, each = none } = {}) {
@@ -30,6 +30,48 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   const runs = Array.from({ length: 30 }, (_, k) => play(cfg, k + 1))
   ok(`${mode}: every run ends when the last city is gone`, runs.every(({ s }) => s.over && !standing(s)))
   ok(`${mode}: a wave can be survived`, runs.some(({ s }) => s.level > 1), `middle: wave ${middle(runs.map(({ s }) => s.level))}, ${middle(runs.map(({ s }) => s.score))} points, ${Math.round(middle(runs.map((r) => r.seconds)))} s`)
+}
+
+/* ── Can it be won? ──────────────────────────────── */
+// Moves the mouse to where the lowest missile is going to be when the fire has
+// opened there, and clicks once. Then it takes the next one.
+function person(s, me) {
+  const look = () => ({ missiles: s.missiles.map((m) => ({ of: m, x: m.x, y: m.y, vx: m.vx, vy: m.vy })) })
+  const hand = { x: W / 2, y: 300 }, sent = new Map()
+  let aim = null
+  return (i, hands) => {
+    const seen = me.see(look), full = s.silos.filter((o) => o.ammo)
+    if (seen && i % 6 === 0 && !me.slips() && !aim && full.length) {
+      const [next] = me.next(seen.missiles.filter((m) => m.y > 60 && !(sent.get(m.of) > i)), (m) => (GROUND - m.y) / m.vy)
+      if (next) aim = { of: next.of, dx: me.off(9), dy: me.off(9) }
+    }
+    hands.fire = hands.fresh = false
+    const m = aim && seen.missiles.find((o) => o.of === aim.of)
+    if (!m || !full.length) aim = null
+    else {
+      const from = full.sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))[0]
+      let t = 60
+      for (let k = 0; k < 3; k++) t = 23 + Math.hypot(from.x - m.x - m.vx * t, GROUND - m.y - m.vy * t) / 6.4
+      const x = m.x + m.vx * t + aim.dx, y = Math.min(GROUND - 20, m.y + m.vy * t + aim.dy), d = Math.hypot(x - hand.x, y - hand.y), go = d && Math.min(1, 22 / d)
+      hand.x += (x - hand.x) * go; hand.y += (y - hand.y) * go
+      if (d < 24 && me.tap('fire')) { hands.fire = hands.fresh = true; sent.set(aim.of, i + 100); aim = null }
+    }
+    hands.x = hand.x; hands.y = hand.y
+  }
+}
+// Clicks somewhere on the field, five times a second.
+const clicks = (any) => { let i = 0; return (hands) => { hands.fire = hands.fresh = i++ % 12 === 0; if (hands.fire) { hands.x = any() * W; hands.y = any() * GROUND } } }
+fair(ok, DIFFICULTIES, (cfg, seed, who) => {
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet }, plays = who ? person(s, player(any, who)) : clicks(any)
+  let i = 0
+  for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
+  return { won: s.won, seconds: i / 60 }
+})
+{
+  const s = newRun(DIFFICULTIES.Easy, dice(4)); Object.assign(s, { level: GOAL, waiting: 0, score: 700 }); s.cities[0].alive = false; step(s, quiet, none)
+  ok(`the end of wave ${GOAL} is the win`, s.won && !s.over && s.level === GOAL)
+  const { score } = s; for (let i = 0; i < 100; i++) step(s, quiet, none)
+  ok('it goes on with the score and the cities there are', s.level === GOAL + 1 && s.score === score && standing(s) === 5 && toCome(s) > 0)
 }
 
 /* ── Scenes ──────────────────────────────────────── */

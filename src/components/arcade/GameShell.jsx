@@ -54,6 +54,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation } from 'react-router-dom'
 import { CATEGORY_ACCENTS, PLAYABLE_GAMES } from './gameRegistry'
 import GameRules from './GameRules'
+import { hasFilm } from './how/HowItPlays'
 import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
@@ -296,6 +297,7 @@ export default function GameShell({
   tall = false,              // a page of panels rather than one board: on a phone
                              // the stage then grows with them and the page scrolls
   rules = null,              // [{ heading, body }] — surfaces a "?" button
+  onRulesOpen,               // (open) => …, the scoreboard too, for a clock that waits without a pause card
   difficulty,                // current mode string; if omitted, picker is hidden
   onDifficultyChange,        // (mode) => void
   onModeRestart,             // optional — run after a mode change instead of
@@ -395,7 +397,9 @@ export default function GameShell({
   const running = useRef(false)
   running.current = status === 'playing'
   useEffect(prepareSfx, [])
-  useEffect(() => { if ((rulesOpen || boardOpen) && running.current) keysRef.current.onPause?.() }, [rulesOpen, boardOpen])
+  const reading = rulesOpen || boardOpen
+  useEffect(() => { if (reading && running.current) keysRef.current.onPause?.() }, [reading])
+  useEffect(() => { onRulesOpen?.(reading) }, [reading, onRulesOpen])
   useEffect(() => {
     const onKey = (e) => {
       const { keyNames, onPause, onRestart, pauseKey, restartKey, rulesOpen } = keysRef.current
@@ -580,6 +584,7 @@ export default function GameShell({
           open={rulesOpen}
           onClose={() => setRulesOpen(false)}
           title={`${title} — How to play`}
+          film={resolvedSlug}
           sections={rules}
         />
       )}
@@ -596,7 +601,7 @@ export default function GameShell({
           <div className="game-numbers" data-chrome>
             {panel ?? (
               <GamePanel
-                heading={heading} name={name} goal={goal} onRules={hasRules ? openRules : undefined}
+                heading={heading} name={name} goal={goal} onRules={hasRules ? openRules : undefined} film={hasFilm(resolvedSlug)}
                 score={score} scoreLabel={scoreLabel} best={toBeat} bestLabel={bestLabel} numbers={rows} way={way}
               />
             )}

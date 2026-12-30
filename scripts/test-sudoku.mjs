@@ -23,10 +23,10 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   else console.log(`     ${mode}: looking alone is enough for ${plain} of ${deals.length}`)
   // Somebody writes up to 30 digits, a third of them wrong; from there on only the hint.
   all('hints alone finish it, whatever stands on the wall', (d) => {
-    let g = E.newGame(d, { hintBudget: 200 })
+    let g = E.newGame(d, { hintBudget: cfg.endless ? cfg.hintBudget : 200 })
     for (let n = Math.floor(any() * 30); n > 0; n--) { const i = Math.floor(any() * 81); g = E.put(g, i, any() < 0.67 ? d.solution[i] : 1 + Math.floor(any() * 9)) ?? g }
-    for (let h = E.hint(g, -1); h; h = E.hint(g, -1)) g = h.game
-    return E.solved(g) && g.hints > 100
+    for (let h; (h = E.hint(g, -1, cfg.endless));) g = h.game
+    return E.solved(g)
   })
 }
 
@@ -53,6 +53,13 @@ ok('a clue cannot be changed', E.put(g, given, 1) === null && E.put(g, given, 0)
   ok('on a clue it takes the next empty cell', E.hint(h, given).at === first)
   for (let n = 0; n < 3; n++) h = E.hint(h, -1).game
   ok('and there are only as many as the difficulty gives', E.hint(h, -1) === null && h.hints === 0)
+  const { hintBudget, endless } = DIFFICULTIES.Easy, way = [E.newGame(deal, { hintBudget })]
+  for (let n; (n = E.hint(way.at(-1), -1, endless));) way.push(n.game)
+  const end = way.at(-1)
+  ok('Easy gives hints until the wall is done', E.solved(end) && way.length - 1 > hintBudget, `${way.length - 1} hints`)
+  ok('a best time needs no more of them than before', way.every((g, n) => E.forBest(g) === n <= hintBudget))
+  ok('and a game with more comes back too', E.unpack(JSON.parse(JSON.stringify(E.pack(way.at(-2))))).hints === end.hints + 1)
+  ok('no other difficulty is without a limit', Object.entries(DIFFICULTIES).every(([name, d]) => Boolean(d.endless) === (name === 'Easy')))
   let full = E.newGame(deal, { hintBudget: 99 })
   for (let i = 0; i < E.CELLS; i++) if (!full.board[i] && i !== first) full = E.put(full, i, full.solution[i])
   full = E.put(full, first, (full.solution[first] % 9) + 1)
@@ -65,7 +72,7 @@ ok('a clue cannot be changed', E.put(g, given, 1) === null && E.put(g, given, 0)
   p.seconds = 77
   const kept = JSON.stringify(E.pack(p)), again = E.unpack(JSON.parse(kept)), k = JSON.parse(kept)
   ok('a game that was put away comes back the same', JSON.stringify(E.pack(again)) === kept && again.seconds === 77, `${Math.round(kept.length / 1024)} kB`)
-  const broken = [null, {}, { ...k, board: '12' }, { ...k, board: '0'.repeat(81) }, { ...k, solution: '1'.repeat(81) }, { ...k, notes: [1] }, { ...k, past: [['x', []]] }, { ...k, hints: -1 }, { ...k, seconds: 'a' }]
+  const broken = [null, {}, { ...k, board: '12' }, { ...k, board: '0'.repeat(81) }, { ...k, solution: '1'.repeat(81) }, { ...k, notes: [1] }, { ...k, past: [['x', []]] }, { ...k, hints: 1.5 }, { ...k, hints: null }, { ...k, seconds: 'a' }]
   ok('what does not fit is not taken', broken.every((b) => E.unpack(b) === null))
 }
 console.log(failed ? `${failed} failed` : 'all good')

@@ -20,13 +20,13 @@ const fill = { display: 'block', flexShrink: 0, width: '100cqw', height: '100cqh
 const keyboard = window.matchMedia('(hover: hover) and (pointer: fine)')
 
 const RULES = [
-  { heading: 'Goal', body: 'A disc of light falls through every beam. Hit the drum at the moment the disc lands on its skin. The band plays on by itself, but the tune is yours: a note you miss is not heard.\nThe song is won when enough notes are hit: 70 of 100 on Easy, 87 on Medium, 80 on Hard, 60 on Custom. Three songs make a concert.' },
+  { heading: 'Goal', body: 'A disc of light falls through every beam. Hit the drum at the moment the disc lands on its skin. The band plays on by itself, but the tune is yours: a note you miss is not heard.\nThe song is won when enough notes are hit: 70 of 100 on Easy, 87 on Medium, 88 on Hard, 60 on Custom. Three songs make a concert.' },
   { heading: 'Controls', body: 'Keys: D F J K L for the drums from left to right (3, 4 or 5 of them).\nTouch: press a drum or anywhere above it. Two discs at the same height want two fingers.' },
   { heading: 'Points', body: 'Perfect pays 300 points, Great 200, Good 100. Each makes your run of hits longer. A miss pays nothing and ends the run.' },
   { heading: 'How exact', body: 'Easy, Medium and Hard:\nPerfect within 46, 40 or 23 thousandths of a second.\nGreat within 91, 80 or 46.\nGood within 160, 140 or 80.' },
   { heading: 'Runs', body: 'Every 10 hits in a row on Easy, 20 on Medium and 30 on Hard raise the points for each hit, up to four times as much.' },
   { heading: 'Tracks', body: 'Neon Pulse: 100 beats a minute, calm.\nRush Hour: 132 beats, off the beat now and then, and two discs at once.\nStorm Front: 156 beats, dense and fast.\nEasy plays them at 80% of that tempo, Hard at 130%.' },
-  { heading: 'Difficulty', body: 'Easy: 3 drums, slow, a wide window. Medium: 4 drums. Hard: 5 drums, fast, a narrow window.\nThe quickest notes the band plays for you: on Easy no more than three a second are left, on Medium five, on Hard six. Custom sets the tempo, the drums, the window and the runs, and leaves out nothing.' },
+  { heading: 'Difficulty', body: 'Easy: 3 drums, slow, a wide window. Medium: 4 drums. Hard: 5 drums, faster, a narrow window.\nThe quickest notes the band plays for you: on Easy no more than three a second are left, on Medium and Hard five. Custom sets the tempo, the drums, the window and the runs, and leaves out nothing.' },
 ]
 
 const CUSTOM_SCHEMA = {
@@ -104,7 +104,7 @@ export default function RhythmTap() {
     <GameOverlay
       won={got}
       title={!got ? (sum.goal - sum.hits < 5 ? 'Almost' : 'Not yet yours') : !sum.counts.miss ? 'Every note hit' : TRACKS.every(isWon) ? 'All songs won' : 'The song is yours'}
-      text={got ? `${sum.hits} of ${sum.all} notes: ${sum.counts.perfect} perfect, ${sum.counts.great} great, ${sum.counts.good} good.` : `${sum.hits} of ${sum.all} notes. ${sum.goal - sum.hits} more and the song is yours.`}
+      text={got ? `${sum.hits} of ${sum.all} notes: ${sum.counts.perfect}\u00a0perfect, ${sum.counts.great}\u00a0great, ${sum.counts.good}\u00a0good.` : `${sum.hits} of ${sum.all} notes. ${sum.goal - sum.hits} more and the song is yours.`}
       action={got && !last ? `Next: ${TRACKS[pick + 1].name}` : 'Play it again'} onAction={got && !last ? playNext : () => board.current.begin()}
       other={got && !last ? 'Play it again' : 'Another track'} onOther={got && !last ? () => board.current.begin() : toReady}
     >

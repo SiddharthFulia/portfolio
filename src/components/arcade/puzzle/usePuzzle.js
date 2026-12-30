@@ -3,6 +3,7 @@ import { savedDifficulty } from '../savedMode'
 import { getSfx } from '../sfx'
 import useGameKeys from '../useGameKeys'
 import useSound from '../useSound'
+import stopwatch from './stopwatch'
 
 // Everything a logic puzzle needs apart from its own rules: difficulty, undo
 // and redo, clock, hint count, best result, and a saved game to come back to.
@@ -35,6 +36,8 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     try { if (old?.mode === mode && !solved(old.puzzle, old.marks)) return { ...old, next: [], stroke: null } } catch { /* deal a new one */ }
     return fresh(mode)
   })
+  const [watch] = useState(() => stopwatch((n) => setGame((g) => (solved(g.puzzle, g.marks) ? g : { ...g, seconds: g.seconds + n })), game.part))
+  const [reading, setReading] = useState(false) // the rules or the scoreboard are open
   const [message, setMessage] = useState('')
   const [soundOn, toggleSound] = useSound()
   const sfx = useRef(getSfx()).current
@@ -48,17 +51,22 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
 
   useEffect(() => { setBest(read(bestKey(mode))) }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The clock starts with the first move and rests while the tab is hidden.
-  const running = moves > 0 && !won
-  useEffect(() => {
-    if (!running) return undefined
-    const id = setInterval(() => { if (!document.hidden) setGame((g) => (solved(g.puzzle, g.marks) ? g : { ...g, seconds: g.seconds + 1 })) }, 1000)
-    return () => clearInterval(id)
-  }, [running, puzzle, solved])
-
   // Only the last 60 steps are saved, so a long game stays small. Its moves can
   // then no longer be counted for the scoreboard.
-  useEffect(() => { write(saveKey, won || !moves ? null : { ...game, past: past.slice(-60), next: [], known: game.known || (rank === 'moves' && moves > 60) }) }, [saveKey, game, won, moves, past, rank])
+  const keep = useRef(null)
+  keep.current = () => write(saveKey, won || !moves ? null : { ...game, part: watch.begun(), past: past.slice(-60), next: [], known: game.known || (rank === 'moves' && moves > 60) })
+  useEffect(() => { keep.current() }, [saveKey, game, won, moves, past])
+
+  // The clock starts with the first move. It rests while one reads something or
+  // the tab is hidden, which it also is for a moment when the page goes away.
+  const running = moves > 0 && !won && !reading
+  useEffect(() => {
+    if (!running) return undefined
+    const look = () => { if (document.hidden) { watch.rest(); keep.current() } else watch.go() }
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => { document.removeEventListener('visibilitychange', look); watch.rest(); keep.current() }
+  }, [running, watch])
 
   // Results count only when the player solved it without "Show solution".
   const result = rank === 'moves' ? moves : seconds
@@ -93,7 +101,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
   const redo = useCallback(() => { if (next.length) hear.current('redo'); setMessage(''); setGame((g) => (g.next.length ? { ...g, marks: g.next[0], past: [...g.past, g.marks], next: g.next.slice(1), stroke: null } : g)) }, [next.length])
   // For the scoreboard: solved alone, and a puzzle that was new.
   const counts = won && !revealed && !hints && !game.known
-  const open = (m, p) => { hear.current(p ? 'clear' : 'fresh'); setMessage(''); setRecord(null); setGame(fresh(m, p)) }
+  const open = (m, p) => { hear.current(p ? 'clear' : 'fresh'); watch.reset(); setMessage(''); setRecord(null); setGame(fresh(m, p)) }
 
   // A hint is a move the game makes for you, plus a line saying why.
   const hint = useCallback((change, why) => { play(change); setGame((g) => ({ ...g, hints: g.hints + 1 })); if (why) setMessage(why) }, [play])
@@ -116,7 +124,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
       onRestart: () => open(mode, puzzle),
       difficulty: mode, difficultyModes: modes,
       onDifficultyChange: (m) => open(m), onModeRestart: () => {},
-      soundOn, onSoundToggle: toggleSound,
+      soundOn, onSoundToggle: toggleSound, onRulesOpen: setReading,
     },
   }
 }

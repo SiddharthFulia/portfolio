@@ -4,7 +4,7 @@
 //   const { game, chosen, notes, status, paused, record, best, hands } = useSudoku(mode, cfg)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeThinker from '../../../components/arcade/thinker'
-import { CELLS, back, deal, finished, forth, hint, newGame, note, pack, put, solved, unpack } from './engine'
+import { CELLS, back, deal, finished, forBest, forth, hint, newGame, note, pack, put, solved, unpack } from './engine'
 import sounds from './sounds'
 
 const SAVE = 'codex.sudoku.game' // the running game, for the next visit
@@ -81,7 +81,7 @@ export default function useSudoku(mode, cfg) {
       const { seconds, best, mode } = live.current, time = Math.max(1, seconds) // 0 means "no best yet"
       setStatus('won')
       sounds.won()
-      if (best && time >= best) return
+      if (!forBest(next) || (best && time >= best)) return
       setBest(time)
       setRecord({ label: 'New best time', was: best ? clock(best) : null })
       try { localStorage.setItem(bestKey(mode), String(time)) } catch { /* private window */ }
@@ -111,7 +111,7 @@ export default function useSudoku(mode, cfg) {
       },
       notes: () => { if (can()) setNotes((on) => !on) },
       hint: () => {
-        const { game, chosen } = live.current, help = can() && hint(game, chosen)
+        const { game, chosen, cfg } = live.current, help = can() && hint(game, chosen, cfg.endless)
         if (!help) return
         live.current.chosen = help.at
         setChosen(help.at)

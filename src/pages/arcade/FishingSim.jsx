@@ -153,7 +153,7 @@ const Now = memo(function Now({ show, board }) {
       {got && (
         <div className="fj-got" role="status">
           <h2>{got.name}</h2>
-          <p><b>{got.weight}</b>{got.first ? ', the first of its kind' : got.heaviest ? ', your heaviest so far' : ''}, +{got.xp} XP</p>
+          <p><b>{got.weight}</b>{got.full ? ', and the catch book is full' : got.first ? ', the first of its kind' : got.heaviest ? ', your heaviest so far' : ''}, +{got.xp} XP</p>
           {got.opened.length > 0 && <p className="fj-new">New: {got.opened.join(', ')}</p>}
         </div>
       )}

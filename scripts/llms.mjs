@@ -77,7 +77,7 @@ export const ASKED = [
   ['/tools/make-invoice', 'write an invoice and save it as a PDF'],
   ['/qr', 'make a QR code, plain or as a picture, tested before it is saved'],
   ['/tools/json-formatter', 'read or repair JSON'],
-  ['/chess?elo=1400', 'play chess against a computer at their own level: any strength from 1320 to 3190 Elo, here 1400'],
+  ['/chess?elo=1400', 'play chess against a computer at their own level: any strength from 400 to 3190 Elo, here 1400'],
   ['/chess?tab=online', 'play chess with a friend over a link'],
   ['/codex/sudoku', 'play a sudoku: easy, medium, hard or expert'],
   ['/algorithms/sorting', 'learn quicksort, merge sort and three more with pictures, one step at a time'],
@@ -177,7 +177,7 @@ export async function llmsFiles(fields) {
   const modes = EXTRAS['/chess'].filter((i) => /variant=/.test(i.path)), parts = EXTRAS['/chess'].filter((i) => !modes.includes(i))
   const byEngine = CHESS_MODES.filter((m) => m.engine).map((m) => m.name)
   const chessWords = [
-    `- The strength of the engine is in the address, from 1320 to 3190 Elo: ${SITE}/chess?elo=1400`,
+    `- The strength of the engine is in the address, from 400 to 3190 Elo: ${SITE}/chess?elo=1400`,
     `- The engine plays ${list(byEngine)}. The other ways to play are for two people.`,
     '- The engine works in the browser when the server does not answer, so a game goes on without a connection.',
   ]
@@ -228,7 +228,7 @@ export async function llmsFiles(fields) {
     `## Tools`, '', `${OWN_TOOLS.length} tools on ${shelves.length} shelves. The link of a shelf is its full list as text; for people it is ${SITE}/tools`, '',
     shelves.map((c) => `- [${c.label}](${SITE}/${c.file}): ${c.own.length} tools. ${c.about} Good ones: ${names(c.own.filter((t) => t.star))}`), '',
     '## AI Studios', '', line('AI Studios', '/ai', routeAt('/ai').blurb, `As text: ${SITE}/ai.md`), AI_STUDIOS.flatMap((s) => aiLines({ tools: listedTools(s) })), '',
-    '## Chess', '', line('Chess', '/chess', chess.blurb, `Strength from 1320 to 3190 Elo with ?elo=. All modes: ${SITE}/chess.md`), parts.map((i) => line(i.title, i.path, i.blurb)), '',
+    '## Chess', '', line('Chess', '/chess', chess.blurb, `Strength from 400 to 3190 Elo with ?elo=. All modes: ${SITE}/chess.md`), parts.map((i) => line(i.title, i.path, i.blurb)), '',
     '## Games', '', about('codex'), COLLECTIONS.codex.flatMap((g) => g.items.map((i) => line(i.title, i.path, g.label))), '',
     '## Space', '', about('science'), COLLECTIONS.science.flatMap((g) => g.items.map((i) => line(i.title, i.path, i.blurb))), '',
     '## Learn algorithms', '', line(drawer('algorithms').title, drawer('algorithms').path, drawer('algorithms').blurb, `Topics: ${COLLECTIONS.algorithms.flatMap((g) => g.items.map((i) => i.title)).join('; ')}`, `Problems to solve: ${LIBRARY.map((s) => s.what).join('; ')}`, `As text, with the link of each: ${SITE}/algorithms.md`), '',

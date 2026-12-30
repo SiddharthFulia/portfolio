@@ -128,7 +128,7 @@ function paintStalk(g) {
 }
 
 function paintCloud(g, w, h, seed) {
-  const next = seeded(seed), foot = h * 0.76
+  const next = seeded(seed), foot = h * 0.84
   for (const [color, lift, part] of [['#a9cdeb', 0, 1], ['#dcedfa', -h * 0.05, 0.94], ['#ffffff', -h * 0.12, 0.84]]) {
     g.fillStyle = color
     const n2 = seeded(seed + 5)

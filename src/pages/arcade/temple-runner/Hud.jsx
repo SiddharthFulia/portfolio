@@ -3,7 +3,7 @@
 // loop, React only builds it.
 //   const hud = useRef()   <Hud ref={hud} />
 //   hud.current.coins(12, row)  .gems(2)  .breath(0..1, x, y, tall, on)
-//   .monkey(1..0)  how long it stays close    .say('Mission done', 'more')  .warn(…)  .clear()
+//   .monkey(1..0)  how long it stays close    .say('Mission done', 'more')  .won(…) the same, longer  .warn(…)  .clear()
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { Check, ChevronsRight } from 'lucide-react'
 import './temple.css'
@@ -57,13 +57,14 @@ export default forwardRef(function Hud(_, ref) {
         monkey.current.toggleAttribute('data-on', left > 0)
       },
       warn(text, small) { this.say(text, small, true) },
-      say(text, small, warns = false) {
+      won(text, small) { this.say(text, small, false, 5000) },
+      say(text, small, warns = false, ms = 2800) {
         const el = toast.current
         el.toggleAttribute('data-warns', warns)
         el.lastChild.children[0].textContent = text
         el.lastChild.children[1].textContent = small ?? ''
         el.dataset.on = ''
-        later('toast', 2800, () => delete el.dataset.on)
+        later('toast', ms, () => delete el.dataset.on)
       },
       clear() {
         coins.current.lastChild.textContent = gems.current.lastChild.textContent = 0

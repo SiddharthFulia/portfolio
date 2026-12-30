@@ -17,16 +17,16 @@ import { fillStage } from '../../components/arcade/stageCanvas'
 import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './missile/board'
-import { CITIES, CUSTOM_SCHEMA, DIFFICULTIES } from './missile/rules'
+import { CITIES, CUSTOM_SCHEMA, DIFFICULTIES, GOAL } from './missile/rules'
 
 const RULES = [
-  { heading: 'Goal', body: 'Missiles fall on six cities. Send up shots that burst into a ball of fire, and catch them in it. The run goes on for as long as one city stands. A lost city does not come back.' },
+  { heading: 'Goal', body: 'Missiles fall on six cities. Send up shots that burst into a ball of fire, and catch them in it. If one city still stands after eight waves, you have won. After that you can go on with the same run, until the last city falls. A lost city does not come back.' },
   { heading: 'Controls', body: 'Aim with the mouse and click, or tap on the spot: the nearest silo that has shots left sends one there. With the keys, aim with the arrows and shoot with Space or Enter. Hold on and it goes on shooting. Q, A and E shoot from the left, the middle and the right silo. P pauses, R starts again.' },
   { heading: 'Fire', body: 'The dashed circle is as large as the fire will be. A shot takes a moment to get there, so aim ahead of a missile. One fire can catch several.' },
-  { heading: 'Silos', body: 'The number below a silo is the shots it has left. Medium gives 10 to each for a wave, Easy 15, Hard 7. A silo that is hit is lost until the next wave, when all are full again.' },
+  { heading: 'Silos', body: 'The number below a silo is the shots it has left. Medium and Hard give 10 to each for a wave, Easy 15. A silo that is hit is lost until the next wave, when all are full again.' },
   { heading: 'Missiles', body: 'Red ones fly straight and pay 25. Golden ones, from wave 2, split into three on the way. Pink ones, from wave 3, dodge your fire and pay 50.' },
   { heading: 'End of a wave', body: 'Each city that stands pays 100, each shot that is left 5.' },
-  { heading: 'Difficulty', body: 'Easy: half as many missiles. Hard: nearly twice as many, and more that split or dodge. Custom sets all four.' },
+  { heading: 'Difficulty', body: 'Easy: half as many missiles. Hard: a few more, and many of them split or dodge. Custom sets all four.' },
 ]
 const CONTROLS = [
   { key: 'Mouse', label: 'Aim' },
@@ -40,7 +40,7 @@ export default function MissileCommand() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('missile-command'))
   const [custom, setCustom] = useState(() => savedCustom('missile-command', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
-  const [status, setStatus] = useState('ready') // ready | playing | paused | over
+  const [status, setStatus] = useState('ready') // ready | playing | paused | won | over
   const [ui, setUi] = useState({ score: 0, level: 1, cities: CITIES.length, toCome: 11 })
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef({})
@@ -58,17 +58,22 @@ export default function MissileCommand() {
     { label: 'Cities', value: cities, Icon: Building2, low: cities === 1 },
     { label: 'Still to come', value: toCome },
   ], [cities, toCome])
-  const end = { text: `The last city fell in wave ${ui.level}. ${ui.hits} missiles brought down with ${ui.fired} shots.` }
+  const count = `${ui.hits} missiles brought down with ${ui.fired} shots.`
+  const end = status === 'won' ? {
+    title: cities === 1 ? 'A city stands' : 'The cities stand',
+    text: `Eight waves, and ${cities === 1 ? 'one city is' : `${cities} cities are`} still there. ${count}`,
+    action: 'Go on', onAction: () => board.current.goOn(), other: 'New game', onOther: again,
+  } : { text: `The last city fell in wave ${ui.level}. ${ui.level > GOAL ? 'You had won already. ' : ''}${count}` }
 
   return (
     <GameShell
       slug="missile-command"
       title="Missile Command"
-      goal="Shoot down the missiles. One city has to stand."
+      goal="Shoot down the missiles. One city has to stand after eight waves."
       category="Arcade"
       hue="#5fd8c4"
       score={ui.score}
-      level={ui.level}
+      level={ui.level > GOAL ? ui.level : `${ui.level} of ${GOAL}`}
       levelLabel="Wave"
       numbers={numbers}
       status={status}

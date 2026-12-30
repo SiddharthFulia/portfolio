@@ -30,6 +30,7 @@
 .sdk[data-small][data-wide] .sdk-tool.sdk-tool { gap: 0.3em; font-size: 12.5px; }
 .sdk-tool span { display: inline-flex; align-items: center; gap: 0.35em; }
 .sdk-tool b { min-width: 1.45em; padding: 0.14em 0.3em; border-radius: 4px; background: #ffd043; color: #3a2500; font-weight: 700; }
+.sdk-tool b svg { width: 1.15em; height: 1.5em; margin: auto; stroke-width: 2.6; }
 .sdk-tool:hover:not(:disabled) { filter: brightness(1.13); }
 .sdk-tool:active:not(:disabled) { transform: translateY(1px); }
 .sdk-tool.sdk-tool:disabled { background: linear-gradient(#5f74a8, #4b5f94); color: #dde4f6; cursor: default; }

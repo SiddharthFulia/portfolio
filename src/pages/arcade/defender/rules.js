@@ -9,13 +9,16 @@
 export const LAND = 3600, H = 480, SEEN = 720 // SEEN: what bombs and enemies count as near
 export const GROUND = 400, SKY = 44 // the people stand on 390; nobody flies above SKY
 export const FEET = GROUND - 10, SAFE = 60, LIVES = 3, WARPS = 3, MOST_BOMBS = 5, DEEP = 60
+export const ROOM = 130 // from nearer nobody shoots, there would be no time to fly out of the way
+export const GOAL = 10 // so many waves are a win; then it goes on
 const PULL = 0.05, FASTEST = 3 // how a fall begins, and how it ends: at an even 3 nobody could ever be caught
 export const PAYS = { lander: 150, mutant: 250, caught: 500 }
 
+// `shots`: how often a lander shoots, 1 is about once in eight seconds.
 export const DIFFICULTIES = {
-  Easy:   { humanCount: 6,  landerSpeed: 0.3, smartBombs: 5, warpCd: 5 },
-  Medium: { humanCount: 10, landerSpeed: 0.4, smartBombs: 3, warpCd: 8 },
-  Hard:   { humanCount: 10, landerSpeed: 0.6, smartBombs: 1, warpCd: 15 },
+  Easy:   { humanCount: 6,  landerSpeed: 0.3, smartBombs: 5, warpCd: 5, shots: 0.3 },
+  Medium: { humanCount: 10, landerSpeed: 0.4, smartBombs: 3, warpCd: 8, shots: 0.7 },
+  Hard:   { humanCount: 10, landerSpeed: 0.6, smartBombs: 1, warpCd: 15, shots: 1 },
 }
 export const CUSTOM_SCHEMA = {
   humanCount:  { label: 'Humans',       min: 4,   max: 14,  step: 1,   default: 10 },
@@ -41,7 +44,7 @@ export function toWave(s, wave) {
 }
 
 export function newRun(cfg, any = Math.random) {
-  const s = { cfg, any, ship: { x: LAND / 2, y: 200, vx: 0, vy: 0, dir: 1, alive: true, gone: 0 }, shots: [], bolts: [], bombs: cfg.smartBombs, warps: WARPS, recharge: 0, wait: 0, safe: SAFE, score: 0, lives: LIVES, over: false, held: {}, fired: 0, hits: 0, caught: 0, lost: 0 }
+  const s = { cfg, any, ship: { x: LAND / 2, y: 200, vx: 0, vy: 0, dir: 1, alive: true, gone: 0 }, shots: [], bolts: [], bombs: cfg.smartBombs, warps: WARPS, recharge: 0, wait: 0, safe: SAFE, score: 0, lives: LIVES, over: false, won: false, held: {}, fired: 0, hits: 0, caught: 0, lost: 0 }
   toWave(s, 1)
   return s
 }
@@ -107,7 +110,8 @@ function fly(s, hands) {
 }
 
 function shootAt(s, o, fast, tell) {
-  const dx = apart(s.ship.x, o.x), dy = s.ship.y - o.y, d = Math.hypot(dx, dy) || 1
+  const dx = apart(s.ship.x, o.x), dy = s.ship.y - o.y, d = Math.hypot(dx, dy)
+  if (d < ROOM) return
   s.bolts.push({ x: o.x, y: o.y, vx: (dx / d) * fast, vy: (dy / d) * fast, life: 80 })
   tell('bolt', o)
 }
@@ -151,7 +155,7 @@ function hunt(s, tell) {
         tell('mutant', l)
       }
     }
-    if (s.any() < 0.002 && Math.abs(apart(l.x, s.ship.x)) < SEEN / 2) shootAt(s, l, 4, tell)
+    if (s.any() < 0.002 * (s.cfg.shots ?? 1) && Math.abs(apart(l.x, s.ship.x)) < SEEN / 2) shootAt(s, l, 4, tell)
   }
   s.landers = s.landers.filter((l) => !l.dead)
 
@@ -162,7 +166,7 @@ function hunt(s, tell) {
     m.vy = m.vy * 0.94 + (dy / d) * 0.3
     m.x = wrap(m.x + m.vx)
     m.y = clamp(m.y + m.vy, SKY + 10, GROUND - 10)
-    if (s.any() < 0.006) { const e = Math.hypot(dx, dy) || 1; s.bolts.push({ x: m.x, y: m.y, vx: (dx / e) * 5, vy: (dy / e) * 5, life: 80 }); tell('bolt', m) }
+    if (s.any() < 0.006) shootAt(s, m, 5, tell)
   }
   s.mutants = s.mutants.filter((m) => !m.dead)
 }
@@ -227,6 +231,7 @@ export function step(s, hands, tell) {
     const more = s.bombs < MOST_BOMBS
     if (more) s.bombs++
     toWave(s, s.wave + 1)
+    if (s.wave > GOAL) s.won = true
     tell('wave', more)
   }
   if (!living(s) && !s.mutants.length) {

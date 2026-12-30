@@ -265,8 +265,9 @@ export function evaluate(state) {
   // refuses to take you from 4 pieces to 3 and shuffles forever.
   const material = (onBoard.ai - onBoard.human) * 80
              + (stillToPlace(AI) - stillToPlace(HUMAN)) * 8
+             + (state.mustRemove === HUMAN ? 80 : state.mustRemove === AI ? -80 : 0) // a stone that is about to go
   const mills = (aiMills - humanMills) * 25 * state.millWeight
-  const twos = (aiTwo - humanTwo) * 6
+  const twos = (aiTwo - humanTwo) * 6 * state.millWeight
   const mobility = phase === 'placing' ? 0 : (aiMob - humanMob) * 2
   return material + mills + twos + mobility
 }
@@ -287,8 +288,9 @@ export function checkTerminal(state) {
 }
 
 // Depth-limited alpha-beta. Handles the mustRemove sub-decision as a
-// separate ply (a removal is one node choice).
-export function search(state, depth, alpha, beta, side, seen) {
+// separate ply (a removal is one node choice). `skip` is a first move it does not
+// think of.
+export function search(state, depth, alpha, beta, side, seen, skip) {
   const winner = checkTerminal(state)
   if (winner) return { score: winner === 'ai' ? 100000 + depth : -100000 - depth, action: null }
   if (depth === 0) return { score: evaluate(state), action: null }
@@ -318,7 +320,7 @@ export function search(state, depth, alpha, beta, side, seen) {
   }
 
   const player = state.turn
-  const actions = legalActions(state, player)
+  const actions = legalActions(state, player).filter((a) => !skip || a.from !== skip.from || a.to !== skip.to)
   if (actions.length === 0) {
     // No legal moves = loss for the side to move.
     return { score: player === AI ? -100000 - depth : 100000 + depth, action: null }
@@ -359,10 +361,31 @@ export function search(state, depth, alpha, beta, side, seen) {
   return best
 }
 
-// `seen` hears which point the search likes best so far.
-export function pickAiMove(state, depth, seen) {
-  const r = search(state, depth, -Infinity, Infinity, 'ai', seen)
-  return r.action
+const closing = (state, player) => legalActions(state, player).filter((a) => applyAction(state, a, player).mustRemove)
+
+// A beginner: closes a mill if it can, else gets in the way of yours. It prepares none
+// on purpose, and which stone it takes is chance.
+function simply(state, slips, roll, seen) {
+  const one = (list) => list[Math.floor(((roll * 1000) % 1) * list.length)], to = (a) => a.to ?? a.node
+  const done = (a) => { if (a) seen?.(to(a)); return a ?? null }
+  if (state.mustRemove) return done({ type: 'remove', node: one(removableNodes(state.board, state.mustRemove)) })
+  const all = legalActions(state, AI), mill = closing(state, AI)
+  if (mill.length) return done(one(mill))
+  const yours = roll * 10 < slips ? [] : closing(state, HUMAN).map(to)
+  const block = all.filter((a) => yours.includes(a.to))
+  const plain = all.filter((a) => !closing({ ...applyAction(state, a, AI), turn: AI }, AI).length)
+  return done(one(block.length ? block : plain.length ? plain : all))
+}
+
+// In `slips` of ten turns it overlooks its best move and plays the next best, but
+// never when that closes a mill or takes a stone. `roll` (0 to 1) says which turn
+// this is. `seen` hears which point the search likes best so far.
+export function pickAiMove(state, depth, slips, roll, seen) {
+  if (depth < 2) return simply(state, slips, roll, seen)
+  const think = (skip) => search(state, depth, -Infinity, Infinity, 'ai', seen, skip).action
+  const best = think()
+  if (!best || best.type === 'remove' || roll * 10 >= slips || applyAction(state, best, AI).mustRemove) return best
+  return think(best) ?? best
 }
 
 // So many moves in a row, both sides counted, without a mill: a draw.

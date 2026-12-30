@@ -3,6 +3,7 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onAgain }
 //   board.begin()  a new run · board.toggle()  pause, go on · board.press(key)
+//   board.goOn()   after a win, the same run
 //
 // The rules know cells; the picture has 16 units for one. The centipede goes
 // from cell to cell in the rules and glides in the picture.
@@ -36,7 +37,7 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
-    const ui = { score: s.score, lives: s.lives, wave: s.wave, ...(s.over && { why: s.why, fired: s.fired, shot: s.shot }) }, text = JSON.stringify(ui)
+    const ui = { score: s.score, lives: s.lives, wave: s.wave, ...((s.over || arena.mode === 'won') && { why: s.why, fired: s.fired, shot: s.shot }) }, text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const begin = () => {
@@ -130,7 +131,7 @@ export default function makeBoard(canvas, area, host) {
     all.forEach((p, i) => { const [x, y] = was[i]; if (p.x !== x || p.y !== y) { p.fx = p.sx ?? x; p.fy = p.sy ?? y; p.since = 0 } else p.since = (p.since ?? 99) + 1 })
     look.gait += Math.min(1, Math.hypot(me.x - me.px, me.y - me.py) / 0.2) * 0.35
     look.lean += ((me.x - me.px) * 1.1 - look.lean) * 0.2
-    if (s.over) arena.set('over')
+    arena.after(s)
   }
 
   const move = (n) => {
@@ -219,7 +220,7 @@ export default function makeBoard(canvas, area, host) {
   fit()
   begin()
   return {
-    begin, press: arena.press, toggle: arena.toggle,
+    begin, press: arena.press, toggle: arena.toggle, goOn: arena.goOn,
     close() { arena.close(); view.stop(); for (const what of ['pointerdown', 'pointermove']) window.removeEventListener(what, kind) },
   }
 }

@@ -5,7 +5,7 @@
 //   const run = newRun(seed)      newRun(seed, true): the first thing on the way is one single obstacle
 //   changeLane(run, -1)   jump(run)   slide(run)
 //   for (const e of step(run, dt, cfg)) …   what happened in this step
-import { levelAt } from './rules.js'
+import { goalOf, levelAt } from './rules.js'
 
 export const AHEAD = 0.02           // z per metre of score
 export const POWER_S = 6            // how long a power-up lasts
@@ -13,6 +13,7 @@ export const SLIDE_S = 0.6
 export const JUMP_V = 6.5
 export const GRAVITY = 17.5
 const TOP_SPEED = 520
+const TIGHT = 5                     // two patterns nearer than this can be a trap
 const POWERS = ['magnet', 'shield', 'boost']
 
 const mulberry32 = (a) => () => {
@@ -40,6 +41,7 @@ export const newRun = (seed = (Math.random() * 0xffffffff) >>> 0, easy = false) 
   score: 0,
   coinCount: 0,
   level: 1,
+  won: false,       // has been through all places: the run goes on
   power: null,      // 'magnet' | 'shield' | 'boost'
   powerT: 0,
   events: [],
@@ -85,6 +87,7 @@ export function step(s, dt, cfg) {
   if (s.spawnZ <= 0) {
     spawn(s, cfg)
     s.spawnZ = cfg.spawnInterval + s.rand() * 20 - Math.min(15, s.distance / 200)
+    if (cfg.spawnInterval < 18) s.spawnZ = Math.max(TIGHT, s.spawnZ) // closer than on Hard, only in Custom
   }
   s.obstacles = s.obstacles.filter((o) => o.z > -3)
   s.coins = s.coins.filter((c) => c.z > -3 && !c.taken)
@@ -130,6 +133,7 @@ export function step(s, dt, cfg) {
   s.score = Math.max(s.score, Math.floor(s.distance))
   const level = levelAt(s.distance)
   if (level > s.level) { s.level = level; events.push({ type: 'level', level }) }
+  if (!s.won && s.distance >= goalOf(cfg)) { s.won = true; events.push({ type: 'won' }) }
   return events
 }
 
