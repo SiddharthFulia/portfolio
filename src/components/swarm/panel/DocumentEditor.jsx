@@ -12,7 +12,7 @@ import { useStore } from '../state/tinyStore';
 import ConflictView from './ConflictView';
 import VersionHistory from './VersionHistory';
 import { spinner } from '../lib/busy';
-import '../../../styles/picked.css';
+import CategoryRail from '../../redesign/ui/CategoryRail';
 
 const MAX = 60_000;
 
@@ -22,6 +22,8 @@ function download(title, content) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+const MODES = [{ key: 'read', label: 'Read' }, { key: 'write', label: 'Write' }];
 
 export default function DocumentEditor({ docId }) {
   const isNew = docId === NEW_DOC;
@@ -34,6 +36,11 @@ export default function DocumentEditor({ docId }) {
   const [error, setError] = useState(null);
   const [asking, setAsking] = useState(false);     // delete confirmation
   const area = useRef(null);
+  // Click Write and type on; the arrow keys stay on the switch.
+  const show = (next) => {
+    setMode(next);
+    if (next === 'write') requestAnimationFrame(() => { if (!document.activeElement?.matches(':focus-visible')) area.current?.focus(); });
+  };
 
   // An empty document opens ready to type in.
   const blank = !isNew && doc && !doc.content && !draft;
@@ -94,10 +101,7 @@ export default function DocumentEditor({ docId }) {
       {mode === 'history' ? <VersionHistory doc={doc} dirty={dirty} onClose={() => setMode('read')} /> : (
         <>
           <div className="sw-editor-bar">
-            <div className="sw-modes" role="group" aria-label="View">
-              <Button size="small" variant="subtle" className="picked-glass aria-pressed:!text-ink-1" aria-pressed={mode === 'read'} onClick={() => setMode('read')}>Read</Button>
-              <Button size="small" variant="subtle" className="picked-glass aria-pressed:!text-ink-1" aria-pressed={mode === 'write'} onClick={() => { setMode('write'); requestAnimationFrame(() => area.current?.focus()); }}>Write</Button>
-            </div>
+            <CategoryRail small label="View" value={mode} onChange={show} options={MODES} />
             <CopyBtn compact text={content} label="Copy text" disabled={!content} />
             <span className="sw-editor-state" role="status">
               {tooLong ? <span className="sw-over">{(content.length - MAX).toLocaleString()} characters too long</span>

@@ -389,7 +389,6 @@
 .sw-doc-title { flex: 1; border-color: transparent; background: none; font-size: 16px; font-weight: 600; padding: 6px 8px; }
 .sw-doc-title:hover { border-color: var(--line); }
 .sw-editor-bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px var(--sw-pad) 10px; border-bottom: 1px solid var(--line); }
-.sw-modes { display: flex; gap: 2px; }
 .sw-editor-state { flex: 1; min-width: 0; text-align: right; white-space: nowrap; font-size: 13px; color: rgb(var(--ink-3-c)); }
 .sw-editor-error { margin: 10px var(--sw-pad) 0; }
 .sw-editor-error svg { display: inline; vertical-align: -2px; margin-right: 2px; }
