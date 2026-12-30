@@ -1,0 +1,48 @@
+// The games one can open a room for. Light on purpose: the lobby and the server's
+// doors need no rules. The rules of a game are in <id>.js beside this file.
+//
+//   kind     live: steps on the server's clock, binary   turns: a move at a time, JSON
+//   v        goes up when old pages can't talk to new rules any more
+//   seats    how many can play, the first is the usual number
+//   hz       pictures of the state a second, at most
+//   options  what the host can choose, the first value is the usual one
+//   late     somebody may take a free seat while a match runs
+//   idle     seconds without an input after which a seat is given up
+
+export const GAMES = {
+  'glass-hockey': {
+    name: 'Glass Hockey', kind: 'live', v: 1, goal: 'Knock the puck into the goal at the other end.',
+    seats: [2, 4], hz: 64, options: { goals: [7, 5, 11] }, late: false, idle: 45,
+  },
+  'thin-floor': {
+    name: 'Thin Floor', kind: 'live', v: 1, goal: 'The floor falls away under your feet. Be the last one standing.',
+    seats: [4, 2, 3, 5, 6, 7, 8], hz: 64, options: { map: ['harbour', 'orchard', 'clockwork'], rounds: [3, 1, 5] }, late: false, idle: 45,
+  },
+  'ribbon-arena': {
+    name: 'Ribbon Arena', kind: 'live', v: 1, goal: 'Grow your ribbon and let the others run into it.',
+    seats: [4, 2, 3, 5, 6, 7, 8], hz: 32, options: { minutes: [3, 2, 5] }, late: true, idle: 45,
+  },
+  chess: {
+    name: 'Chess', kind: 'turns', v: 1, goal: 'Check the king so that no move saves it.',
+    seats: [2], options: { clock: ['5+3', '3+2', '10+5', '15+10'] }, late: false,
+  },
+  'connect-four': {
+    name: 'Connect Four', kind: 'turns', v: 1, goal: 'Four of your discs in a row, in any direction.',
+    seats: [2], options: { clock: ['2+3', '1+2', '5+5'] }, late: false,
+  },
+  reversi: {
+    name: 'Reversi', kind: 'turns', v: 1, goal: 'Own more discs than the other when the board is full.',
+    seats: [2], options: { clock: ['5+3', '2+2', '10+5'] }, late: false,
+  },
+  checkers: {
+    name: 'Checkers', kind: 'turns', v: 1, goal: 'Capture all pieces of the other or leave them no move.',
+    seats: [2], options: { clock: ['5+3', '2+2', '10+5'] }, late: false,
+  },
+};
+
+/** The choices of a host, cleaned: every option of the game with a value it allows. */
+export function cleanOptions(id, given) {
+  const out = {};
+  for (const [name, values] of Object.entries(GAMES[id].options)) out[name] = values.includes(given?.[name]) ? given[name] : values[0];
+  return out;
+}
