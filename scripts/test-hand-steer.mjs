@@ -270,9 +270,13 @@ if (isMain) {
   }
   // What must never happen, and what always has to.
   const still = (id, side, x, y, open = 1) => handAt(id, side, { x: 0.89 + x * 0.19 + 0.002 * Math.sin(97 * x + 31 * y + (still.n = (still.n || 0) + 1)), y: 0.57 - y * 0.19 }, 0.19, 16 / 9, open)
-  const play = (at, until, step = 1 / 30) => {
+  const play = (at, until, step = 1 / 30, hung = [0, 0]) => {
     const steer = makeSteer(), out = []
+    let stop = false
     for (let t = 0; t < until; t += step) {
+      if (t > hung[0] && t < hung[1]) { stop = true; continue }
+      // The timer of the page may come before the first picture after it.
+      if (stop) { stop = false; steer.stood(hung[1] - hung[0]); out.push(...steer.wait(t).map((e) => ({ ...e }))) }
       const hands = at(t)
       out.push(...steer.read({ t, hands, aspect: 16 / 9 }).map((e) => ({ ...e })))
       if (t > 0.9 && !steer.state.ready) steer.settle()
@@ -294,6 +298,13 @@ if (isMain) {
     expect('the page hangs for 2.4 s, and the hand is gone afterwards', at(true), 'lost 5.9')
     expect('the hand is gone for 2.4 s', at(false), 'lost 4.4')
   }
+  // The page hangs from 2 to 4.4 s: no reading, no call of wait().
+  const hang = (at) => play((t) => [still(1, 'right', ...at(t))], 7, 1 / 30, [2, 4.4])
+  expect('the page hangs, the hand stays', hang(() => [0, 0]), '')
+  expect('the page hangs, the hand is up afterwards and comes down', hang((t) => [0, t < 2 ? 0 : 1.2 * (1 - glide((t - 5) / 0.3))]), '')
+  expect('the page hangs, the hand is down afterwards and comes up', hang((t) => [0, t < 2 ? 0 : -1.2 * (1 - glide((t - 5) / 0.3))]), '')
+  expect('the page hangs, the hand is on the right afterwards', hang((t) => [t < 2 ? 0 : 1.2, 0]), 'lane 2')
+  expect('the page hangs, then a jump', hang((t) => [0, 1.3 * glide((t - 5) / 0.2)]), 'jump')
   expect('a second hand while the first is away', play((t) => (t > 2 && t < 4 ? [still(2, 'left', -1.4, 0)] : [still(1, 'right', 0, 0), still(2, 'left', -1.4, 0)]), 6), 'lost, back')
   // The tracker has two numbers for one hand after a jump: the old one stays up there, the new one comes down.
   const up = (t) => 1.4 * (glide((t - 2) / 0.15) - glide((t - 2.4) / 0.25)), left = {}

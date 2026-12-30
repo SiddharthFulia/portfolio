@@ -19,6 +19,7 @@ export const RULES = {
 }
 
 const GAP = 0.3       // s without a hand that change nothing
+const HUNG = 0.3             // s without a reading or a call of wait(): the page itself stood still
 export const LOST = 1.5      // s without a hand until the game waits
 const COAST = 0.12           // s a fast hand that blurs away is thought on
 const BACK = 0.35            // s a hand has to be there again before it counts
@@ -95,7 +96,7 @@ export function makeSteer(own) {
   let openAt = -9, closed = 0  // when the hand was last clearly open, and for how many readings it has been closed
   let fist = -9                // when the hand that closed for a slide was last seen closed
   let fired = { jump: -9, slide: -9 }
-  let stood = 0                // s since the hand was seen in which the page itself hung
+  let stood = 0, froze = false // s since the hand was seen in which the page itself stood still, and that it did
   let events = []
   const others = new Map()     // hands beside this one: for how many readings they were clearly somewhere else
 
@@ -258,7 +259,7 @@ export function makeSteer(own) {
     // t in seconds. hands as the core gives them, aspect = width / height of the picture.
     read({ t, hands, aspect = 16 / 9 }) {
       events = []
-      const dt = clamp(t - now, 0, 0.25)
+      const dt = clamp(t - now, 0, 0.25), hung = froze || (seenAt != null && t - now > HUNG)
       now = t
       const hand = choose(hands, aspect)
       if (!hand) { missing(); return events }
@@ -305,6 +306,18 @@ export function makeSteer(own) {
         return events
       }
 
+      // The way of the hand while the page stood still is no movement. From here on it counts again.
+      if (hung) {
+        froze = false
+        track = [{ t, x: p.x, y: p.y }]
+        s.vx = s.vy = s.jx = s.jy = 0
+        trough = peak = { x: s.x, y: s.y }
+        heldAt = Math.abs(s.y) > 0.45 ? t : null
+        openAt = fist = -9
+        closed = 0
+        return events
+      }
+
       // Now and then the hand is wrong in one single picture. No arm is that fast out
       // of a standstill, so the next picture has to say the same.
       const leap = b && rested && t - b.t < 0.06 && Math.hypot(p.x - b.x, p.y - b.y) > 0.35 * s.size
@@ -325,8 +338,8 @@ export function makeSteer(own) {
     // Call it when time passes without a camera picture.
     wait(t) { events = []; now = t; missing(); return events },
 
-    // The page hung for so long: that says nothing about the hand.
-    stood(seconds) { stood += seconds },
+    // The page stood still for so long: that says nothing about the hand.
+    stood(seconds) { stood += seconds; froze ||= seconds > HUNG },
 
     // Here is the middle.
     settle(at) {
@@ -347,7 +360,7 @@ export function makeSteer(own) {
     forget() {
       Object.assign(s, { seen: false, lost: false, ready: false, lane: 1, x: 0, y: 0, vx: 0, vy: 0, at: null, size: 0, rest: null, id: null, side: null, act: null, actAt: -9 })
       others.clear()
-      track = []; seenAt = backAt = heldAt = calmAt = restAt = null; person = makePerson(r); trough = peak = { x: 0, y: 0 }; openAt = fist = -9; fired = { jump: -9, slide: -9 }
+      track = []; seenAt = backAt = heldAt = calmAt = restAt = null; person = makePerson(r); trough = peak = { x: 0, y: 0 }; openAt = fist = -9; froze = false; fired = { jump: -9, slide: -9 }
     },
   }
 }
