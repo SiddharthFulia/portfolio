@@ -3,7 +3,7 @@
 
 /* ── before the run ── */
 /* The words are bright: the scene behind them is a little darker. */
-.hr-canvas ~ .cast-pick { background: linear-gradient(to left, rgb(8 8 32 / 0.74) 12%, transparent 56%); }
+.hr-canvas ~ .cast-pick { background: linear-gradient(to left, rgb(8 8 32 / 0.8) 38%, rgb(8 8 32 / 0.62) 50%, transparent 62%); }
 .game-stage:has(.hr-canvas) > .game-says { display: none; }
 .hr-start { display: grid; gap: 10px; }
 .hr-start button { min-height: 56px; border-radius: 16px; font-size: 1.0625rem; font-weight: 700; text-shadow: none; }
