@@ -273,7 +273,7 @@ export default function SubwayRunner() {
   ) : trouble ? (
     <GameOverlay
       title={trouble === 'none' ? 'This browser cannot draw 3D' : 'The picture was interrupted'}
-      text={trouble === 'none' ? 'Subway Runner needs it. Another browser, or this one with hardware acceleration switched on, can show the game.' : 'The graphics card took it away. Your best run is saved.'}
+      text={trouble === 'none' ? 'Subway Runner needs it. Another browser, or this one with hardware acceleration switched on, can show the game.' : 'The graphics card took it away. Your best run still counts.'}
       action={trouble === 'lost' ? 'Load again' : null} onAction={() => { setTrouble(null); wait(); setTurn((n) => n + 1) }}
     >
       <Link to="/codex" className="sr-away">See the other games</Link>
