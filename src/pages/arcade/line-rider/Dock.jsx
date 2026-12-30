@@ -4,6 +4,7 @@ import { Eraser, Eye, Map as MapIcon, Move, Pencil, Play, Redo2, Rewind, Save, S
 import { Button } from '../../../components/ui'
 import { INKS } from './world'
 import { Ink } from './Panel'
+import '../../../styles/picked.css'
 
 export const KINDS = {
   snow:   ['Snow', 'Plain line'],
@@ -26,7 +27,7 @@ function Swatch({ kind }) {
 }
 
 const Tool = ({ icon: Icon, children, ...rest }) => (
-  <Button variant="bare" className="lr-tool" {...rest}><Icon size={20} aria-hidden="true" /><span>{children}</span></Button>
+  <Button variant="bare" className="lr-tool picked-glass" {...rest}><Icon size={20} aria-hidden="true" /><span>{children}</span></Button>
 )
 
 export default function Dock({ valley, kinds, tool, kind, full, left, live, riding, empty, canUndo, canRedo, saved, ready, helps, wide, onKind, onTool, onUndo, onRedo, onClear, onMap, onSend, onStop, onShow, onHome, onDemo, onSave }) {
@@ -38,7 +39,7 @@ export default function Dock({ valley, kinds, tool, kind, full, left, live, ridi
         {many && (
           <div className="lr-kinds" role="group" aria-label="Lines">
             {kinds.map((k) => (
-              <Button key={k} variant="bare" className="lr-kind" title={KINDS[k][1]} aria-label={KINDS[k][1]} aria-pressed={tool === 'draw' && kind === k} disabled={riding} onClick={() => onKind(k)}>
+              <Button key={k} variant="bare" className="lr-kind picked-glass" style={{ '--pick': INKS[k].fill }} title={KINDS[k][1]} aria-label={KINDS[k][1]} aria-pressed={tool === 'draw' && kind === k} disabled={riding} onClick={() => onKind(k)}>
                 <Swatch kind={k} /><span>{KINDS[k][0]}</span>
                 {full[k] < Infinity && <Ink live={live} left={left[k]} full={full[k]} kind={k} />}
               </Button>
