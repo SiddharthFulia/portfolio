@@ -158,7 +158,7 @@ export default function makeScene(view) {
     g.translate(-view.left, -view.top)
     for (const [edge, out] of [[X(0), view.left], [X(W), view.right]]) {
       if (Math.abs(out - edge) < 3) continue
-      const shade = g.createLinearGradient(edge, 0, out, 0); shade.addColorStop(0, `rgba(${p.side},0.45)`); shade.addColorStop(1, `rgba(${p.side},0.82)`)
+      const shade = g.createLinearGradient(edge, 0, out, 0); shade.addColorStop(0, `rgba(${p.side},0)`); shade.addColorStop(Math.min(0.9, 22 / Math.abs(out - edge)), `rgba(${p.side},0.5)`); shade.addColorStop(1, `rgba(${p.side},0.82)`)
       g.fillStyle = shade; g.fillRect(Math.min(edge, out), view.top, Math.abs(out - edge), view.h)
     }
     const s = Math.min(fit.sx, fit.sy * 1.2), y = view.bottom + 14
