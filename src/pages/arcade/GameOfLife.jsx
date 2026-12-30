@@ -123,7 +123,7 @@ export default function GameOfLife() {
   )
   const more = (
     <>
-      {wide && <ToolList label="Patterns" cols={3} items={NAMES.map((p) => ({ id: p, name: p.replace('tadec', 'ta\u00addec'), art: <PatternArt name={p} />, on: p === armed, onPick: () => setArmed(p === armed ? null : p) }))} />}
+      {wide && <ToolList label="Patterns" cols={3} items={NAMES.map((p) => ({ id: p, name: p.replace('tadec', 'ta\u00addec').replace('ntom', 'n\u00adtom'), art: <PatternArt name={p} />, on: p === armed, onPick: () => setArmed(p === armed ? null : p) }))} />}
       <div className="tool-slider">
         <div><span>Speed</span><b>{speed} a second</b></div>
         <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="amber" ariaLabelForHandle="Generations a second" />
