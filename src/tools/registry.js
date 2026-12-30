@@ -41,7 +41,8 @@ export const OWN_TOOLS = TOOLS.filter((t) => !t.to);
 
 const bySlug = new Map(TOOLS.map((t) => [t.slug, t]));
 export const toolAt = (slug) => bySlug.get(slug);
-export const onShelf = (id) => TOOLS.filter((t) => t.cat === id || t.also?.includes(id));
+/** The tools of a shelf: its own first, then the guests from other shelves. */
+export const onShelf = (id) => [...TOOLS.filter((t) => t.cat === id), ...TOOLS.filter((t) => t.cat !== id && t.also?.includes(id))];
 export const exportName = (t) => t.kit.split("#")[1] ?? t.slug.replace(/-(\w)/g, (_, c) => c.toUpperCase()).replace(/^\d/, "n$&");
 
 // ── Search ─────────────────────────────────────────────────────
