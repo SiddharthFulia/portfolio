@@ -1,0 +1,142 @@
+// Runs solutions: JavaScript in a sandbox of Node, Python with the python on this
+// machine, Java and C++ with portable compilers (COMPILERS=<folder> with jdk/ and
+// gcc/ in it). Many solutions go into one start, so that it stays quick.
+//
+// A job is { key, p, a, inputs }; the answer to it is a list of { out } or { error }.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
+import path from 'node:path'
+import vm from 'node:vm'
+import { guard } from '../../src/algorithms/code/guard.js'
+import { withoutMarks } from '../../src/algorithms/code/languages.js'
+import { expression, program, readPrinted, support } from '../../src/algorithms/code/programs.js'
+
+const LANES = Math.max(2, Math.min(12, availableParallelism() - 2))
+const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, (i + 1) * n))
+const pool = async (jobs, work) => { const rest = [...jobs]; await Promise.all(Array.from({ length: LANES }, async () => { while (rest.length) await work(rest.shift()) })) }
+
+/* ── JavaScript ── */
+export function runJs(p, code, inputs, { ms = 3000 } = {}) {
+  const box = vm.createContext({ console: { log() {} } })
+  try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
+  return inputs.map((input) => {
+    const [first, value] = expression('js', p, input)
+    try { return { out: JSON.parse(vm.runInContext(`${first};JSON.stringify(plain(${value}))`, box, { timeout: ms })) } } catch (e) { return { error: String(e?.message ?? e) } }
+  })
+}
+
+// How much work an input makes: rounds of loops, calls, and what the built-in
+// functions have to walk through.
+const COUNTED = `
+var __n = 0
+var __loop = () => ++__n < 4e7 || (() => { throw new Error('too much work') })()
+for (const [of, names] of [[Array.prototype, ['slice','concat','includes','indexOf','lastIndexOf','splice','shift','unshift','fill','join','reverse','map','filter','forEach','reduce','some','every','find','findIndex']], [String.prototype, ['slice','substring','includes','indexOf','split','replace','replaceAll','repeat','startsWith']]])
+  for (const name of names) { const own = of[name]; Object.defineProperty(of, name, { value: function (...x) { __n += 1 + this.length / 4; return own.apply(this, x) }, writable: true, configurable: true }) }
+{ const own = Array.prototype.sort; Object.defineProperty(Array.prototype, 'sort', { value: function (f) { __n += this.length * Math.log2(this.length + 1); return own.call(this, f) }, writable: true, configurable: true }) }
+for (const type of [Set, Map]) for (const name of ['add', 'set', 'get', 'has', 'delete']) { const own = type.prototype[name]; if (own) type.prototype[name] = function (...x) { __n++; return own.apply(this, x) } }
+`
+export function countWork(p, code, input) {
+  const box = vm.createContext({ console: { log() {} } })
+  vm.runInContext(COUNTED + `${support('js', p)}\n${guard(withoutMarks(code).text, { calls: true })}`, box)
+  const [first, value] = expression('js', p, input)
+  vm.runInContext(`${first};var __value = () => (${value});0`, box)
+  vm.runInContext('__n = 0; __value()', box, { timeout: 20000 })
+  return vm.runInContext('__n', box)
+}
+
+/* ── The others ── */
+const start = (exe, args, { ms, ...options } = {}) => new Promise((done) => {
+  const child = spawn(exe, args, { windowsHide: true, ...options })
+  let out = '', err = '', late = false
+  const timer = ms && setTimeout(() => { late = true; child.kill('SIGKILL') }, ms)
+  child.stdout.on('data', (d) => { out += d }); child.stderr.on('data', (d) => { err += d })
+  child.on('error', (e) => done({ out, err: String(e), code: -1 }))
+  child.on('close', (code) => { clearTimeout(timer); done({ out, err, code, late }) })
+})
+const folder = (name) => mkdtempSync(path.join(tmpdir(), `algo-${name}-`))
+
+const PYTHON = `
+import json, sys, threading, faulthandler, io, contextlib
+sys.setrecursionlimit(1000)
+jobs = json.load(open(sys.argv[1], encoding="utf-8"))
+for job in jobs:
+    print("##", job["key"], flush=True)
+    faulthandler.dump_traceback_later(20, exit=True)
+    space, results = {"__name__": "solution"}, []
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(job["code"], job["key"], "exec"), space)
+    except BaseException as e:
+        results = [{"error": repr(e)}] * len(job["calls"])
+        job["calls"] = []
+    for first, value in job["calls"]:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                exec(first, space)
+                out = space["plain"](eval(value, space))
+            results.append({"out": out})
+        except BaseException as e:
+            results.append({"error": repr(e)})
+    print(json.dumps(results), flush=True)
+`
+export async function runPython(jobs) {
+  const at = folder('py'), results = new Map()
+  writeFileSync(`${at}/run.py`, PYTHON)
+  await pool(cut(jobs, Math.max(4, Math.ceil(jobs.length / LANES))).map((list, i) => [list, i]), async ([list, i]) => {
+    writeFileSync(`${at}/${i}.json`, JSON.stringify(list.map((j) => ({ key: j.key, code: `import json\n${support('python', j.p)}\n${withoutMarks(j.a.code.python).text}`, calls: j.inputs.map((x) => expression('python', j.p, x)) }))))
+    const { out, err } = await start('python', ['-I', `${at}/run.py`, `${at}/${i}.json`], { env: { ...process.env, PYTHONIOENCODING: 'utf-8' } })
+    for (const [, key, text] of out.matchAll(/^## (.+)\r?\n(\[.*\])?/gm)) results.set(key, text ? JSON.parse(text) : [{ error: `did not end within 20 seconds, or broke Python: ${err.slice(0, 200)}` }])
+  })
+  rmSync(at, { recursive: true, force: true })
+  return results
+}
+
+const HOME = process.env.COMPILERS
+const inside = (name) => HOME && existsSync(`${HOME}/${name}`) ? `${HOME}/${name}/${readdirSync(`${HOME}/${name}`)[0]}/bin` : null
+export const compilers = { java: inside('jdk'), cpp: inside('gcc') }
+
+const sorted = (text, jobs, results, silent) => {
+  for (const part of text.split(/^## /m).slice(1)) { const [n, ...rest] = part.split('\n'); const job = jobs[+n]; results.set(job.key, readPrinted(rest.join('\n').replaceAll('\r', ''), job.inputs.length).results.map((r) => r ?? { error: silent })) }
+}
+export async function runJava(jobs) {
+  const at = folder('java'), results = new Map(), exe = (name) => `${compilers.java}/${name}.exe`
+  jobs.forEach((j, i) => { mkdirSync(`${at}/p${i}`); writeFileSync(`${at}/p${i}/Main.java`, `package p${i}; ${program('java', j.p, withoutMarks(j.a.code.java).text, j.inputs)}`) })
+  writeFileSync(`${at}/All.java`, `public class All { public static void main(String[] a) throws Exception { for (int i = 0; i < ${jobs.length}; i++) { System.out.println("\\n## " + i); System.out.flush(); final int n = i; Thread t = new Thread(() -> { try { Class.forName("p" + n + ".Main").getMethod("main", String[].class).invoke(null, (Object) new String[0]); } catch (Throwable e) { System.out.println(e); } }); t.setDaemon(true); t.start(); t.join(20000); if (t.isAlive()) System.exit(3); } } }`)
+  writeFileSync(`${at}/files.txt`, ['All.java', ...jobs.map((_, i) => `p${i}/Main.java`)].map((f) => `"${`${at}/${f}`.replaceAll('\\', '/')}"`).join('\n'))
+  // Java 15 is what the sandbox has.
+  const made = await start(exe('javac'), ['--release', '15', '-nowarn', '-encoding', 'UTF-8', '-Xlint:-options', '-Xmaxerrs', '60', '-d', at, `@${at}/files.txt`])
+  const broken = new Set()
+  for (const [, n, line, text] of made.err.matchAll(/[\\/]p(\d+)[\\/]Main\.java:(\d+): error: (.*)/g)) { broken.add(+n); results.set(jobs[n].key, [{ error: `does not compile, line ${line}: ${text}` }]) }
+  if (broken.size) {
+    const rest = jobs.filter((_, i) => !broken.has(i))
+    if (rest.length && rest.length < jobs.length) for (const [k, v] of await runJava(rest)) results.set(k, v)
+  } else if (made.code) jobs.forEach((j) => results.set(j.key, [{ error: made.err.slice(0, 300) }]))
+  else sorted((await start(exe('java'), ['-Xss4m', '-cp', at, 'All'], { ms: 600000 })).out, jobs, results, 'no answer: it did not end within 20 seconds')
+  rmSync(at, { recursive: true, force: true })
+  return results
+}
+
+export async function runCpp(jobs) {
+  const at = folder('cpp'), results = new Map()
+  const env = { ...process.env, PATH: `${compilers.cpp};${process.env.PATH}` }
+  const build = async (list, name) => {
+    const heads = new Set()
+    const body = list.map((j, i) => {
+      const text = program('cpp', j.p, withoutMarks(j.a.code.cpp).text, j.inputs).replace(/^#include .*$/gm, (h) => { heads.add(h); return '' }).replace('#line 1 "your-code"', `#line 1 "${j.key}"`).replace('int main()', 'void start()')
+      return `namespace p${i} {\n${text}\n}`
+    })
+    writeFileSync(`${at}/${name}.cpp`, `${[...heads].join('\n')}\n${body.join('\n')}\nint main() {\n${list.map((_, i) => `std::cout << "\\n## ${i}" << std::endl; p${i}::start();`).join('\n')}\n}\n`)
+    const made = await start(`${compilers.cpp}/g++.exe`, ['-std=c++17', '-O1', '-w', '-fmax-errors=8', '-o', `${at}/${name}.exe`, `${at}/${name}.cpp`], { env })
+    if (made.code) {
+      if (list.length === 1) { results.set(list[0].key, [{ error: `does not compile: ${made.err.match(/^.*error: .*$/m)?.[0] ?? made.err.slice(0, 300)}` }]); return }
+      await Promise.all(list.map((j, i) => build([j], `${name}_${i}`)))
+      return
+    }
+    const ran = await start(`${at}/${name}.exe`, [], { env, ms: 60000 })
+    sorted(ran.out, list, results, 'no answer: it crashed or did not end')
+  }
+  await pool(cut(jobs, Math.max(3, Math.min(10, Math.ceil(jobs.length / LANES)))).map((list, i) => [list, `t${i}`]), ([list, name]) => build(list, name))
+  rmSync(at, { recursive: true, force: true })
+  return results
+}

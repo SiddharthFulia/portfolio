@@ -1,0 +1,138 @@
+// The parts of a problem file that need no running: are all fields there, in the
+// right size, with names that exist, and written the way this site writes?
+import { SECTION_BY_ID, LEVELS, TECHNIQUES } from '../../src/algorithms/sections.js'
+import { LANGUAGES, STANDARD, withoutMarks } from '../../src/algorithms/code/languages.js'
+import { snake } from '../../src/algorithms/code/programs.js'
+import { typeOf } from '../../src/algorithms/code/values.js'
+import { checkViews } from '../../src/algorithms/scene/check.js'
+import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
+
+const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'call', 'examples', 'limits', 'same', 'random', 'worst', 'approaches', 'mistakes', 'questions', 'related', 'more']
+const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'call', 'examples', 'limits', 'random', 'approaches', 'mistakes', 'questions', 'related']
+const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
+const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'calls']
+const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
+const ASKED = /\b(asked (at|by|in)|interviews? at|google|amazon|facebook|microsoft|netflix|bloomberg|uber)\b/i
+const HYPE = /\b(simply|just simply|easily|obviously|of course|blazing|super|awesome|powerful|elegant|beautiful|magic(al)?|delve|leverage|seamless|crucial|ultimate|unleash)\b/i
+const HEADERS = { algorithm: /\b(sort|reverse|min_element|max_element|lower_bound|upper_bound|nth_element|next_permutation|max|min|fill|find|count|unique|remove|all_of|any_of)\s*\(/, unordered_map: /\bunordered_map</, unordered_set: /\bunordered_set</, map: /(?<!unordered_)\b(multi)?map</, set: /(?<!unordered_)\b(multi)?set</, queue: /\b(priority_)?queue</, deque: /\bdeque</, stack: /\bstack</, string: /\bstring\b/, vector: /\bvector</, functional: /\b(function<|greater<|hash<)/, numeric: /\b(iota|accumulate|gcd|lcm|partial_sum)\(/, climits: /\b(INT|LONG|LLONG)_(MAX|MIN)\b/, cmath: /\b(sqrt|pow|floor|ceil|hypot|atan2)\s*\(/, tuple: /\btuple</, list: /(?<!\w)list</, array: /(?<!\w)array</, bitset: /\bbitset</, cstdint: /\bu?int(8|16|32|64)_t\b/, limits: /numeric_limits/, random: /\bmt19937/, memory: /\b(unique|shared)_ptr/, sstream: /stringstream/, optional: /\boptional</, utility: /\bpair</ }
+const SAME = { utility: ['map', 'unordered_map', 'vector', 'queue', 'algorithm', 'set', 'unordered_set', 'string'], algorithm: [] }
+
+export function checkText(p, slugs) {
+  const out = [], bad = (t) => out.push(t)
+  for (const f of NEEDED) if (p[f] === undefined) bad(`${f} is missing`)
+  for (const f of Object.keys(p)) if (!FIELDS.includes(f) && !['slug', 'section', 'file'].includes(f)) bad(`"${f}" is no field`)
+  if (out.length) return out
+
+  // Every text of the file with its name and its length limits
+  const texts = []
+  const text = (name, t, least, most) => {
+    if (typeof t !== 'string') return bad(`${name} is missing`)
+    texts.push([name, t])
+    if (t.length < least || t.length > most) bad(`${name} has ${t.length} letters, ${least} to ${most} are asked for`)
+  }
+  const long = (name, list, least, most, each = 420) => {
+    const parts = [list].flat()
+    parts.forEach((t, i) => text(`${name}${parts.length > 1 ? ` ${i + 1}` : ''}`, t, 1, each))
+    const n = parts.join('').length
+    if (n < least || n > most) bad(`${name} has ${n} letters, ${least} to ${most} are asked for`)
+  }
+  if (!Number.isInteger(p.rank) || p.rank < 1) bad('rank must be the line number of the list')
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug) || p.slug.length > 60) bad('the file name must be short, small letters with hyphens')
+  if (TOPICS_BY_SLUG[p.slug] || p.slug === 'problems') bad(`/algorithms/${p.slug} is taken by a topic page`)
+  if (!SECTION_BY_ID[p.section]) bad(`there is no section "${p.section}"`)
+  if (!LEVELS.some((l) => l.id === p.level)) bad(`level is "${p.level}"`)
+  for (const t of p.tags) if (!TECHNIQUES.includes(t)) bad(`tag "${t}" is not in TECHNIQUES of sections.js`)
+  if (!p.tags.length || p.tags.length > 5) bad('1 to 5 tags')
+  for (const t of p.topics ?? []) if (!TOPICS_BY_SLUG[t]) bad(`there is no topic page "${t}"`)
+  text('title', p.title, 6, 60)
+  if (/[.!?:]$/.test(p.title) || p.title === p.title.toUpperCase()) bad('the title is a name, not a sentence')
+  text('about', p.about, 50, 155)
+  long('task', p.task, 120, 900)
+  ;(p.also ?? []).forEach((t) => text('also', t, 2, 60))
+  if (p.limits.length < 1 || p.limits.length > 6) bad('1 to 6 limits')
+  p.limits.forEach((t, i) => text(`limit ${i + 1}`, t, 4, 100))
+  if (p.examples.length < 2 || p.examples.length > 5) bad('2 to 5 examples')
+  p.examples.forEach((e, i) => text(`why of example ${i + 1}`, e.why, 20, 260))
+  if (p.mistakes.length < 2 || p.mistakes.length > 6) bad('2 to 6 mistakes')
+  p.mistakes.forEach((m, i) => { text(`title of mistake ${i + 1}`, m.title, 6, 70); text(`mistake ${i + 1}`, m.text, 50, 420) })
+  if (p.questions.length < 3 || p.questions.length > 7) bad('3 to 7 questions')
+  p.questions.forEach((q, i) => { text(`question ${i + 1}`, q.q, 10, 120); if (!q.q.endsWith('?')) bad(`question ${i + 1} is no question`); text(`answer ${i + 1}`, q.a, 40, 480) })
+  if (p.related.length < 2 || p.related.length > 6) bad('2 to 6 related problems')
+  for (const s of p.related) if (!slugs.has(s)) bad(`related: there is no problem "${s}"`)
+  if (p.related.includes(p.slug)) bad('it is related to itself')
+
+  const { call } = p
+  const types = [...Object.values(call.takes).map((t) => t.type), call.gives, ...Object.values(call.does ?? {}).flatMap((d) => [...Object.values(d.takes ?? {}), d.gives])].filter((t) => t && t !== 'void')
+  for (const t of types) if (!BASES.includes(typeOf(t).base)) bad(`type "${t}" is unknown`)
+  if (!call.name || !Object.keys(call.takes).length || (!call.gives && call.kind !== 'class')) bad('call needs name, takes and gives')
+  for (const [k, t] of Object.entries(call.takes)) { text(`label of ${k}`, t.label, 2, 32); if (/\[|tree|list|string/.test(t.type) && t.most === undefined) bad(`${k} needs "most": how many fit into the diagram`) }
+
+  if (p.approaches.length < 2 || p.approaches.length > 4) bad('2 to 4 approaches')
+  if (new Set(p.approaches.map((a) => a.id)).size !== p.approaches.length) bad('two approaches have the same id')
+  for (const a of p.approaches) {
+    const say = (t) => bad(`${a.id}: ${t}`)
+    for (const f of Object.keys(a)) if (!WAY.includes(f)) say(`"${f}" is no field`)
+    for (const f of WAY) if (f !== 'growth' && a[f] === undefined) say(`${f} is missing`)
+    if (!a.code || !a.views || !a.steps) continue
+    if (!/^[a-z0-9-]{3,40}$/.test(a.id)) say('the id goes into the address: small letters and hyphens')
+    text(`${a.id}, name`, a.name, 6, 52)
+    for (const f of ['time', 'space']) if (!/^O\(.+\)$/.test(a[f])) say(`${f} is "${a[f]}", not O(…)`)
+    text(`${a.id}, cost`, a.cost, 40, 260)
+    long(`${a.id}, idea`, a.idea, 100, 900)
+    long(`${a.id}, right`, a.right, 100, 800, 600)
+    text(`${a.id}, use`, a.use, 30, 260)
+    checkViews(a.views).forEach(say)
+    const marks = {}
+    for (const lang of STANDARD) if (!a.code[lang]) say(`no code in ${lang}`)
+    for (const [lang, code] of Object.entries(a.code)) {
+      if (!LANGUAGES.some((l) => l.id === lang)) { say(`unknown language ${lang}`); continue }
+      const { text: plain, lines } = withoutMarks(code)
+      marks[lang] = lines
+      if (/[#/]@/.test(plain)) say(`${lang}: a mark is not at the end of its line`)
+      if (/\t/.test(plain)) say(`${lang}: tabs, use spaces`)
+      const rows = plain.split('\n')
+      if (rows.length > 90) say(`${lang}: ${rows.length} lines, at most 90`)
+      rows.forEach((r, i) => { if (r.length > 92) say(`${lang}, line ${i + 1}: ${r.length} letters, at most 92`) })
+      if (lang !== 'python' && /\s$/.test(rows.find((r) => /\S\s+$/.test(r)) ?? '')) say(`${lang}: spaces at the end of a line`)
+      const name = call.kind === 'class' ? call.name : lang === 'python' ? snake(call.name) : call.name
+      if (!new RegExp(`\\b${name}\\b`).test(plain)) say(`${lang}: ${name} is missing`)
+      if (lang === 'java' && call.kind !== 'class' && !/class Solution\b/.test(plain)) say('java: the code belongs into class Solution')
+      if (lang === 'cpp' && !plain.includes('bits/stdc++.h')) for (const [head, look] of Object.entries(HEADERS)) {
+        const body = plain.replace(/#include.*/g, '').replace(/\.\w+\(/g, '.x(')
+        if (look.test(body) && !plain.includes(`<${head}>`) && !(SAME[head] ?? []).some((h) => plain.includes(`<${h}>`))) say(`cpp: #include <${head}> is missing`)
+      }
+    }
+    a.marks = marks
+  }
+  for (const [name, t] of texts) {
+    if (/\p{Extended_Pictographic}/u.test(t.replace(/[©®™↔]/g, ''))) bad(`${name}: no emojis`)
+    if (/!(?!=)/.test(t.replace(/`[^`]*`/g, '').replace(/\d!|\w!(?=\s*[)·,.])/g, ''))) bad(`${name}: no exclamation marks`)
+    if (SITES.test(t)) bad(`${name}: names another site`)
+    if (ASKED.test(t)) bad(`${name}: no company names`)
+    if (HYPE.test(t)) bad(`${name}: leave out "${t.match(HYPE)[0]}"`)
+    if (/—/.test(t)) bad(`${name}: a long dash, use a comma or a full stop`)
+    if ((t.match(/`/g) ?? []).length % 2) bad(`${name}: a backtick is not closed`)
+    if (/ {2}|\s$|^\s/.test(t)) bad(`${name}: spaces too many`)
+  }
+  p.texts = texts
+  return out
+}
+
+// Texts that say nearly the same in two places.
+const pieces = (t) => { const w = t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean); return new Set(w.slice(4).map((_, i) => w.slice(i, i + 5).join(' '))) }
+export function twins(problems, wanted) {
+  const at = new Map(), all = []
+  for (const p of problems) for (const [name, t] of p.texts ?? []) {
+    if (t.length < 60) continue
+    const i = all.push({ p, name, set: pieces(t) }) - 1
+    for (const s of all[i].set) at.set(s, [...(at.get(s) ?? []), i])
+  }
+  const out = []
+  all.forEach((a, i) => {
+    if (!wanted.has(a.p.slug)) return
+    const shared = new Map()
+    for (const s of a.set) for (const j of at.get(s)) if (j !== i) shared.set(j, (shared.get(j) ?? 0) + 1)
+    for (const [j, n] of shared) { const b = all[j]; if ((j > i || !wanted.has(b.p.slug)) && n / Math.min(a.set.size, b.set.size) > 0.5) out.push([a.p.slug, `${a.name} says nearly the same as ${b.name} of ${b.p.slug}`]) }
+  })
+  return out
+}

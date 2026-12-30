@@ -1,0 +1,183 @@
+// Is every problem of the algorithm library complete, and is all of it right?
+//
+//   COMPILERS=<folder> node scripts/test-algorithms.mjs            all problems
+//   … node scripts/test-algorithms.mjs pair-with-given-sum greedy  some: slugs, sections or files
+//   … node scripts/test-algorithms.mjs --changed                   what git sees as new or changed
+//   --no-compile   leaves out Java and C++
+//   --show         prints the steps of the first example
+//
+// For each approach: the examples in every language, 200 random inputs in
+// JavaScript and Python and 24 in Java and C++, compared with the simplest approach;
+// the steps end with the right answer and never point outside their data; the work
+// grows as the stated time says. <folder> holds gcc/ (w64devkit) and jdk/, unpacked.
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dice, parse, problemWith, sameAnswer, typed } from '../src/algorithms/code/values.js'
+import { program, starter } from '../src/algorithms/code/programs.js'
+import { STANDARD } from '../src/algorithms/code/languages.js'
+import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
+import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
+import { spell } from '../src/algorithms/scene/words.js'
+import { checkText, twins } from './algorithms/check-text.mjs'
+import { allProblems } from './algorithms/files.mjs'
+import { FIXTURES } from './algorithms/fixtures.mjs'
+import { compilers, countWork, runCpp, runJava, runJs, runPython } from './algorithms/run-code.mjs'
+
+const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
+const began = Date.now(), problems = []
+const fail = (slug, text) => problems.push([slug, text])
+const root = fileURLToPath(new URL('..', import.meta.url))
+
+const all = await allProblems()
+const slugs = new Set(all.map((p) => p.slug))
+const changed = flags.has('--changed') ? execFileSync('git', ['status', '--porcelain', '-uall', 'src/algorithms/problems'], { cwd: root, encoding: 'utf8' }).split('\n').map((l) => l.slice(3).trim()) : null
+const asked = all.filter((p) => changed ? changed.some((f) => p.file.endsWith(f) && f) : !names.length || names.some((n) => n === p.slug || n === p.section || p.file.endsWith(n.replaceAll('\\', '/').replace(/^.*problems\//, '/'))))
+for (const n of names) if (!asked.some((p) => p.slug === n || p.section === n || n.includes(p.slug))) fail(n, 'there is no such problem or section')
+if (!asked.length) { console.log('Nothing to check.'); process.exit(problems.length ? 1 : 0) }
+
+/* ── Names that may exist once ── */
+for (const [what, of] of [['address', (p) => p.slug], ['title', (p) => p.title.toLowerCase()], ['rank', (p) => p.rank], ['sentence', (p) => p.about]]) {
+  const seen = new Map()
+  for (const p of all) { const k = of(p); if (seen.has(k) && (asked.includes(p) || asked.includes(seen.get(k)))) fail(p.slug, `has the same ${what} as ${seen.get(k).slug}`); seen.set(k, p) }
+}
+
+/* ── The fields and the texts ── */
+const sound = asked.filter((p) => { const found = checkText(p, slugs); found.forEach((t) => fail(p.slug, t)); return p.approaches?.every((a) => a.marks && a.steps) && p.call && p.examples })
+for (const p of all) if (!asked.includes(p)) checkText(p, slugs)
+twins(all, new Set(asked.map((p) => p.slug))).forEach(([slug, t]) => fail(slug, t))
+
+/* ── Answers and steps, in JavaScript ── */
+const POWER = { '²': 2, '³': 3, '⁴': 4 }
+// The power of n behind a time such as O((V + E) · log V). Null when it grows faster than any power.
+export function powerOf(time) {
+  const t = time.slice(2, -1)
+  if (/!|ⁿ|\^[a-z(]|[ᵏᵐⁿ]/.test(t)) return null
+  const term = (x) => {
+    let sum = 0
+    x = x.replace(/α\([^)]*\)/g, '').replace(/log(²|³)? ?(\([^)]*\)|[a-zA-Z]+)?/g, () => { sum += 0.12; return '' }).replace(/√\(?([a-zA-Z])\)?/g, () => { sum += 0.5; return '' })
+    for (const [, letter, up] of x.matchAll(/([a-zA-Z])\w*(²|³|⁴)?/g)) if (letter) sum += POWER[up] ?? 1
+    return sum
+  }
+  const value = (x) => { x = x.replace(/\(([^()]*)\)/g, (_, y) => ` #${value(y).toFixed(3)}# `); return Math.max(...x.split('+').map((q) => { let s = 0; q = q.replace(/#([\d.]+)#(²|³)?/g, (_, n, up) => { s += +n * (POWER[up] ?? 1); return '' }); return s + term(q) })) }
+  return value(t.replace(/log ?\(([^()]*)\)/g, 'log n').replace(/√ ?\(?([a-zA-Z])\)?/g, '√$1').replace(/α\([^)]*\)/g, ''))
+}
+
+const jobs = { python: [], java: [], cpp: [] }
+const counts = { answers: 0, steps: 0 }
+const wantOf = new Map()
+for (const p of sound) {
+  const bad = (t) => fail(p.slug, t), { call } = p
+  const examples = p.examples.map((e) => e.in)
+  const random = []
+  for (let i = 0; i < 200; i++) { let x; try { x = p.random(dice(i + 1)) } catch (e) { bad(`random fails: ${e.message}`); break } random.push(x) }
+  const odd = [...examples, ...random].find((x) => problemWith(call, x))
+  if (odd) bad(`the input ${spell(Object.values(odd))} is not allowed by call: ${problemWith(call, odd)}`)
+  // What is shown in a field must come out of it again.
+  for (const x of examples) for (const [k, t] of Object.entries(call.takes)) { let back; try { back = parse(t.type, typed(t.type, x[k])) } catch (e) { back = e.message } if (JSON.stringify(back) !== JSON.stringify(x[k])) bad(`the field ${k} shows ${typed(t.type, x[k])} and reads it as ${JSON.stringify(back)}`) }
+  const inputs = [...examples, ...random]
+  const simple = runJs(p, p.approaches[0].code.js, inputs)
+  const broken = simple.findIndex((r) => r.error)
+  if (broken >= 0) { bad(`${p.approaches[0].id}, js: ${simple[broken].error} for ${spell(Object.values(inputs[broken]))}`); continue }
+  const wants = inputs.map((x, i) => (i < examples.length ? p.examples[i].out : simple[i].out))
+  wantOf.set(p, { inputs, wants })
+  const right = (got, i) => sameAnswer(p, got, wants[i], inputs[i])
+  if (new Set(wants.map((w) => JSON.stringify(w))).size < 4) bad('the random inputs give fewer than four different answers')
+
+  for (const a of p.approaches) {
+    const say = (t) => bad(`${a.id}: ${t}`)
+    const got = runJs(p, a.code.js, inputs)
+    counts.answers += got.length
+    const wrong = got.findIndex((r, i) => r.error || !right(r.out, i))
+    if (wrong >= 0) say(`js gives ${got[wrong].error ?? spell(got[wrong].out)} for ${spell(Object.values(inputs[wrong]))}, not ${spell(wants[wrong])}`)
+
+    // The steps
+    const seen = { marks: new Set(), views: new Set(), states: {} }
+    let told = 0
+    for (let i = 0; i < Math.min(inputs.length, examples.length + 40) && told < 4; i++) {
+      const { frames, answer, error, tooLong } = runSteps(a, inputs[i]), of = `for ${spell(Object.values(inputs[i]))}`
+      counts.steps += frames.length
+      if (error) { say(`steps fail ${of}: ${error.message}`); told++; continue }
+      if (tooLong) { say(`more than ${MOST_STEPS} steps ${of}`); told++; continue }
+      if (!frames.length) { say(`no steps ${of}`); told++; continue }
+      if (i < examples.length && (frames.length < 2 || frames.length > 90)) say(`${frames.length} steps for example ${i + 1}, 2 to 90 are asked for`)
+      if (answer === undefined || !right(answer, i)) { say(`steps end with ${spell(answer)} ${of}, not ${spell(wants[i])}`); told++ }
+      frames.forEach((f, n) => {
+        if (told >= 4) return
+        const step = (t) => { say(`step ${n + 1} ${of}: ${t}`); told++ }
+        if (typeof f.say !== 'string' || f.say.length < 8 || f.say.length > 170) step(`say has ${f.say?.length} letters, 8 to 170 are asked for`)
+        else if (/undefined|NaN|\[object/.test(f.say) || /!(?!=)/.test(f.say)) step(`it says “${f.say}”`)
+        if (!f.at) step('at is missing')
+        else for (const name of [f.at].flat()) { seen.marks.add(name); for (const lang of Object.keys(a.marks)) if (!a.marks[lang][name]) { step(`the ${lang} code has no line marked ${name}`); break } }
+        for (const [name, state] of Object.entries(f.views)) { if (frames[n - 1]?.views[name] === state) continue; seen.views.add(name); checkState(a.views[name].type, state).slice(0, 2).forEach((t) => step(`${name}: ${t}`)) }
+        for (const [k, v] of Object.entries(f.vars)) if (k.length > 16 || spell(v).length > 40) step(`the variable ${k} is too long to show`)
+      })
+      if (told) continue
+      for (const [name, view] of Object.entries(a.views)) for (const W of [296, 700]) {
+        const states = frames.map((f) => f.views[name]).filter(Boolean)
+        if (states.length) checkDrawing(view, states, W).slice(0, 2).forEach((t) => { say(`${name} ${of}: ${t}`); told++ })
+      }
+      if (flags.has('--show') && !i) { console.log(`\n${p.slug}, ${a.id}`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${[f.at].flat().join(' ').padEnd(9)} ${f.say}`)) }
+    }
+    for (const name of Object.keys(a.views)) if (!seen.views.has(name)) say(`the view ${name} is never drawn`)
+    for (const [lang, lines] of Object.entries(a.marks)) for (const name of Object.keys(lines)) if (!seen.marks.has(name)) say(`no step uses the mark ${name} of the ${lang} code`)
+
+    // The stated time
+    const power = powerOf(a.time)
+    if (p.worst && power !== null && a.growth !== false) {
+      try {
+        const sizes = power > 2.4 ? [24, 48] : power > 1.4 ? [120, 480] : [500, 4000]
+        const [few, many] = sizes.map((n) => countWork(p, a.code.js, p.worst(n))), real = Math.log(many / few) / Math.log(sizes[1] / sizes[0])
+        if (Math.abs(real - power) > 0.4) say(`says ${a.time}, but the work grows like n^${real.toFixed(2)} (${Math.round(few)} rounds for ${sizes[0]}, ${Math.round(many)} for ${sizes[1]})`)
+      } catch (e) { say(`the growth could not be counted: ${e.message}`) }
+    }
+    for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, examples.length + 24) })
+  }
+  if (!p.worst && p.approaches.some((a) => powerOf(a.time ?? 'O(1)') !== null && a.growth !== false)) bad('worst(n) is missing: an input of size n that makes the most work')
+
+  // The empty solutions and the programs to save have to run too.
+  for (const lang of STANDARD) {
+    const empty = starter(lang, p), whole = program(lang, p, p.approaches[0].code[lang] ?? '', examples.slice(0, 2), p.examples.map((e) => e.out))
+    if (/undefined|NaN|\[object/.test(empty + whole.replace(/=== undefined|undefined \?/g, ''))) bad(`${lang}: the program around the solution is broken`)
+    if (lang === 'js') { const [r] = runJs(p, empty, examples.slice(0, 1)); if (r.error) bad(`js: the empty solution fails: ${r.error}`) }
+    else jobs[lang].push({ key: `${p.slug}/empty`, p, a: { code: { [lang]: empty } }, inputs: examples.slice(0, 1), empty: true })
+  }
+}
+// Problems made up for this script: every type, a class, trees and linked lists.
+if (!names.length && !changed) for (const p of FIXTURES) {
+  const inputs = p.examples.map((e) => e.in), wants = p.examples.map((e) => e.out)
+  wantOf.set(p, { inputs, wants })
+  runJs(p, p.approaches[0].code.js, inputs).forEach((r, i) => { if (r.error || !sameAnswer(p, r.out, wants[i], inputs[i])) fail(p.slug, `js gives ${r.error ?? spell(r.out)}, not ${spell(wants[i])}`) })
+  for (const lang of ['python', 'java', 'cpp']) {
+    jobs[lang].push({ key: p.slug, p, a: p.approaches[0], inputs })
+    jobs[lang].push({ key: `${p.slug}/empty`, p, a: { code: { [lang]: starter(lang, p) } }, inputs: inputs.slice(0, 1), empty: true })
+  }
+}
+
+/* ── The other languages ── */
+const took = { js: Date.now() - began }
+const compile = !flags.has('--no-compile')
+const runners = { python: runPython, ...(compile && compilers.java && { java: runJava }), ...(compile && compilers.cpp && { cpp: runCpp }) }
+await Promise.all(Object.entries(runners).map(async ([lang, run]) => {
+  const since = Date.now(), results = await run(jobs[lang])
+  took[lang] = Date.now() - since
+  for (const job of jobs[lang]) {
+    const got = results.get(job.key), { inputs, wants } = wantOf.get(job.p) ?? {}
+    if (!got) { fail(job.p.slug, `${job.key} gave no answer in ${lang}`); continue }
+    counts.answers += got.length
+    const i = got.findIndex((r, n) => r.error || (!job.empty && !sameAnswer(job.p, r.out, wants[n], inputs[n])))
+    if (i >= 0) fail(job.p.slug, `${job.key.split('/')[1] ?? job.key}, ${lang}: ${got[i].error ?? `${spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}`}`)
+  }
+}))
+
+const left = STANDARD.filter((l) => l !== 'js' && !runners[l])
+console.log(`${asked.length} of ${all.length} problems, ${asked.reduce((n, p) => n + (p.approaches?.length ?? 0), 0)} approaches, ${counts.answers} answers compared, ${counts.steps} steps drawn, ${((Date.now() - began) / 1000).toFixed(1)} s (${Object.entries(took).map(([l, ms]) => `${l} ${(ms / 1000).toFixed(1)}`).join(', ')})`)
+if (left.length) console.log(`NOT RUN: ${left.join(' and ')}. ${compile ? 'Set COMPILERS to the folder with jdk/ and gcc/.' : ''}`)
+if (compile && process.env.COMPILERS && !existsSync(process.env.COMPILERS)) fail('COMPILERS', 'is no folder')
+if (problems.length) {
+  let last = ''
+  for (const [slug, t] of problems.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) { if (slug !== last) console.error(`\n${slug}`); last = slug; console.error(`  ${t}`) }
+  console.error(`\n${problems.length} thing(s) to mend.`)
+  process.exit(1)
+}
+console.log('All right.')
