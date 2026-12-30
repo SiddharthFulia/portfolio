@@ -68,9 +68,10 @@ export function DrawLayer({ cam, pen }) {
 
   useEffect(() => {
     if (!cam.running) return
+    const rings = tips.current
     const letGo = () => { for (const key of strokes.held) if (key !== 'mouse') strokes.up(key) }
     const off = cam.listen(({ hands }, at) => {
-      const { ctx } = clean(tips.current), { color, width } = now.current
+      const { ctx } = clean(rings), { color, width } = now.current
       for (const key of strokes.held) if (key !== 'mouse' && !hands.some((h) => h.id === key)) strokes.up(key, 'lost')
       for (const h of hands) {
         const a = at(h.points[4]), b = at(h.points[8]), p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
@@ -83,7 +84,7 @@ export function DrawLayer({ cam, pen }) {
         ctx.beginPath(); ctx.arc(p.x, p.y, h.pinching ? Math.max(3, width / 2) : 2.5, 0, 7); ctx.fillStyle = h.pinching ? color : '#fff'; ctx.fill()
       }
     })
-    return () => { off(); letGo(); clean(tips.current) }
+    return () => { off(); letGo(); clean(rings) }
   }, [cam.running, cam.listen, strokes])
 
   const down = (e) => {
