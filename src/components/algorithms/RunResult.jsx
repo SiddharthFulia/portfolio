@@ -146,7 +146,7 @@ export default function RunResult({ result: r, turn, stale, busy, verdict, onLin
     <Result on={r} how="open" quiet={!turn}>
       <div
         ref={box} data-run={r.ended} aria-busy={busy || undefined}
-        className={`scroll-mb-3 scroll-mt-[calc(var(--nav-bottom)+10px)] border-t border-line p-4 transition-opacity sm:p-6 ${busy ? 'opacity-60' : ''}`}
+        className={`scroll-mb-20 sm:scroll-mb-3 scroll-mt-[calc(var(--nav-bottom)+10px)] border-t border-line p-4 transition-opacity sm:p-6 ${busy ? 'opacity-60' : ''}`}
       >
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <p className={`flex items-center gap-2.5 text-h3 font-semibold ${good ? 'tone-game' : 'tone-rose'}`}>
