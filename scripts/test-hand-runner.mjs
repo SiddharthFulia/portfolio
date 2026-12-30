@@ -1,0 +1,147 @@
+// Plays the rules of the Hand Runner without a page:  node scripts/test-hand-runner.mjs
+//   1. speed, metres and points are those of the first version
+//   2. every row can be passed after every other row, at every speed, by somebody
+//      who needs 0.15 s between two moves and never comes closer than 0.05 s
+//   3. what is low can be jumped and what hangs can be slid under, at every speed
+//   4. a careful player whose moves arrive a quarter of a second late never has to crash
+//   5. the small things: a jump asked for early, a slide in the air, the shield, going on once
+import assert from 'node:assert/strict'
+import { change, gapAt, goTo, jump, KINDS, LANE, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../src/components/runner/rules.js'
+
+const near = (a, b, share, what) => assert.ok(Math.abs(a - b) <= Math.abs(b) * share, `${what}: ${a} instead of ${b}`)
+const speeds = (level) => { const { speed, most } = LEVELS[level], end = Math.min(most, 80); return Array.from({ length: 9 }, (_, i) => speed + ((end - speed) * i) / 8) }
+
+// 1 ── the first version: distance += speed * dt, then speed += accel * dt, 50 points a coin
+for (const level in LEVELS) {
+  const { speed, accel, most } = LEVELS[level], run = newRun(level, { seed: 1 })
+  let was = 0, v = speed, taken = 0
+  for (let i = 0; i < 60 * 240; i++) {
+    was += v * STEP; v = Math.min(most, v + accel * STEP)
+    run.shield = 1
+    for (const e of step(run)) if (e.type === 'coin') taken++
+  }
+  near(metres(run), was, 1e-9, `${level} metres`)
+  near(run.speed, v, 1e-9, `${level} speed`)
+  assert.equal(run.score, Math.floor(was) + taken * 50)
+}
+console.log('1  metres, speed and points as before')
+
+// 2 ── all rows after all rows
+const rows = []
+for (const a of ['wall', 'low', 'high']) for (let l = 0; l < 3; l++) rows.push([[l, a]])
+for (const a of ['wall', 'low', 'high']) for (const b of ['wall', 'low', 'high']) for (const free of [0, 1, 2]) { const [l, r] = [0, 1, 2].filter((x) => x !== free); rows.push([[l, a], [r, b]]) }
+const copy = (run) => ({ ...run, things: run.things.map((o) => ({ ...o })), gold: [], gifts: [], events: [] })
+const WAIT = Math.round(0.15 / STEP)
+function passes(level, speed, a, b, lane) {
+  const first = newRun(level, { seed: 1 }), gap = gapAt(level, speed), spare = 0.05 * speed
+  Object.assign(first, { speed, next: Infinity, lane, x: (lane - 1) * LANE, way: 0 })
+  const put = (row, at) => row.map(([l, kind]) => ({ at, lane: l, kind, reach: KINDS[kind].reach + spare, gone: false, met: false }))
+  const start = KINDS.wall.reach + spare + 0.01
+  first.things = [...put(a, start), ...put(b, start + gap)]
+  const end = start + gap + 2.4 + spare
+  let open = [first]
+  while (open.length) {
+    const next = new Map()
+    for (const at of open) for (const by of [0, -1, 1]) {
+      const run = copy(at)
+      if (by && !change(run, by)) continue
+      let ok = true
+      for (let i = 0; ok && i < WAIT; i++) { step(run); ok = run.alive }
+      if (!ok) continue
+      if (run.way > end) return true
+      next.set(`${run.lane}|${run.x.toFixed(2)}|${run.vx.toFixed(1)}`, run)
+    }
+    open = [...next.values()]
+  }
+  return false
+}
+let tried = 0
+for (const level in LEVELS) for (const speed of speeds(level)) for (const a of rows) for (const b of rows) for (let lane = 0; lane < 3; lane++) {
+  if (a.some(([l]) => l === lane)) continue
+  tried++
+  assert.ok(passes(level, speed, a, b, lane), `${level} at ${speed} m/s: ${JSON.stringify(b)} after ${JSON.stringify(a)} from lane ${lane}`)
+}
+console.log(`2  ${tried.toLocaleString('en')} pairs of rows, all passed by changing lanes alone`)
+
+// 3 ── in its own lane
+for (const [kind, move] of [['low', jump], ['high', slide]]) {
+  const windows = []
+  for (const level in LEVELS) for (const speed of speeds(level)) {
+    let good = 0
+    for (let early = 0; early < 90; early++) {
+      const run = newRun(level, { seed: 1 })
+      Object.assign(run, { speed, next: Infinity })
+      run.things = [{ at: speed * 1.5, lane: 1, kind, reach: KINDS[kind].reach, gone: false, met: false }]
+      for (let i = 0; i < 150 && run.alive; i++) { if (i === early) move(run); step(run) }
+      if (run.alive) good++
+    }
+    windows.push([Math.round(good * STEP * 1000), level, Math.round(speed)])
+  }
+  windows.sort((a, b) => a[0] - b[0])
+  assert.ok(windows[0][0] >= 200, `${kind}: only ${windows[0]} ms`)
+  console.log(`3  ${kind}: the moment to ${move.name} is ${windows[0][0]} ms long at least (${windows[0][1]}, ${windows[0][2]} m/s), ${windows.at(-1)[0]} ms at most`)
+}
+
+// 4 ── somebody careful, late by 0.25 s, for ten minutes
+const LATE = 15
+for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
+  const run = newRun(level, { seed }), due = []
+  let wish = 1, last = -99
+  for (let i = 0; i < 60 * 600; i++) {
+    // looks at where the move will arrive
+    const at = run.way + run.speed * LATE * STEP
+    const ahead = run.things.filter((o) => o.at + o.reach > at - 0.3)
+    const row = ahead.length ? ahead.filter((o) => o.at === ahead[0].at) : []
+    if (row.length && i - last > 9) {
+      const free = [0, 1, 2].filter((l) => !row.some((o) => o.lane === l))
+      const to = free.sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish))[0]
+      // never through a wall that is still beside the runner
+      const beside = run.things.some((o) => Math.abs(o.at - at) < o.reach + 0.05 * run.speed && o.at < row[0].at && Math.abs(o.lane - to) < Math.abs(wish - to))
+      if (to !== wish && !beside) { wish = to; last = i; due.push([i + LATE, to]) }
+    }
+    while (due.length && due[0][0] === i) goTo(run, due.shift()[1])
+    for (const e of step(run)) assert.notEqual(e.type, 'crash', `${level}, seed ${seed}: crash after ${Math.round(metres(run))} m`)
+  }
+  if (seed === 1) console.log(`4  ${level}: ten minutes, ${Math.round(metres(run)).toLocaleString('en')} m, ${run.coins} coins, ${run.speed.toFixed(1)} m/s at the end`)
+}
+
+// 5 ── the small things
+{
+  const free = () => Object.assign(newRun('medium', { seed: 3 }), { next: Infinity })
+  let run = free()
+  jump(run)
+  let i = 0, high = 0
+  while (run.y > 0) { step(run); high = Math.max(high, run.y); i++ }
+  near(high, 9.5 ** 2 / 44, 0.05, 'height of a jump')
+  run = free(); jump(run)
+  for (let k = 0; k < i - 5; k++) step(run)
+  assert.equal(jump(run), false)
+  const heard = []
+  for (let k = 0; k < 8; k++) heard.push(...step(run).map((e) => e.type))
+  assert.deepEqual(heard, ['land', 'jump'])
+  run = free(); jump(run)
+  for (let k = 0; k < 20; k++) step(run)
+  slide(run)
+  let k = 0
+  while (run.y > 0) { step(run); k++ }
+  assert.ok(k < 9 && run.slide > 0, `a slide in the air is down after ${k} steps`)
+  jump(run)
+  assert.ok(run.slide === 0 && run.y > 0, 'a jump breaks off a slide')
+  run = newRun('medium', { seed: 5 })
+  while (run.alive) step(run)
+  const { score } = run
+  assert.ok(revive(run) && run.shield === SHIELD_S && run.score === score)
+  for (let n = 0; n < 60 * 4; n++) { step(run); assert.ok(run.alive) }
+  while (run.alive) step(run)
+  assert.equal(revive(run), false)
+  run = newRun('easy', { seed: 5, practice: true })
+  for (let n = 0; n < 600; n++) step(run)
+  assert.ok(run.things.length === 0 && run.score === 0 && run.speed === LEVELS.easy.speed)
+  release(run)
+  step(run)
+  assert.ok(run.things[0].at - run.way > run.speed * 2.6, 'free way after the practice')
+  let gifts = 0, m = 0
+  for (let seed = 0; seed < 40; seed++) { run = newRun('medium', { seed }); for (let n = 0; n < 60 * 120; n++) { run.shield = Math.max(run.shield, 0.1); for (const e of step(run)) if (e.type === 'gift') gifts++ } m += metres(run) }
+  console.log(`5  early jumps, dives, the shield, going on once, the practice; ${gifts} shields on ${Math.round(m / 1000)} km in the middle lane`)
+}
+console.log('all good')
