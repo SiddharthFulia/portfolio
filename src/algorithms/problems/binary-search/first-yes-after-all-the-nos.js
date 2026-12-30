@@ -1,7 +1,8 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const looks = (n) => (n === 1 ? '1 look' : `${n} looks`)
 // The answers known so far. What nobody looked at stays a question mark
-const known = (dark, seen) => dark.map((d, i) => (seen.has(i) ? (d ? 'Y' : 'N') : '?'))
+// A small letter: nobody looked, but the lamps up to `lo` must burn and those from `hi` on must be dark
+const known = (dark, seen, lo = -1, hi = dark.length) => dark.map((d, i) => (seen.has(i) ? (d ? 'Y' : 'N') : i <= lo ? 'n' : i >= hi ? 'y' : '?'))
 
 export default {
   rank: 233,
@@ -140,11 +141,11 @@ int firstDark(const vector<bool>& dark) {
       ],
       right: 'The jumps stop at a place that is dark or lies behind the end, and the place before it burns. So the first dark lamp lies in the last jump. That jump is about as long as the way before it, so it never holds more than p + 1 lamps, and halving it finds the break.',
       use: 'When the end of the path is far away or not known, and the break may be near the start. The number of looks depends on where the break is, not on how long the path is.',
-      views: { dark: { type: 'row', label: 'is it dark? N = no, Y = yes' } },
+      views: { dark: { type: 'row', label: 'N no, Y yes, small letters: without a look' } },
       *steps({ dark }) {
         const n = dark.length, seen = new Set()
         let lo = -1, hi = 0
-        const draw = (at, say, vars, more) => ({ at, say, vars: { lo, hi, ...vars }, dark: { cells: known(dark, seen), ...more } })
+        const draw = (at, say, vars, more) => ({ at, say, vars: { lo, hi, ...vars }, dark: { cells: known(dark, seen, lo, seen.has(hi) ? hi : n), ...more } })
         const sure = (a, b) => ({ kept: range(0, a + 1), gone: range(b, n) })
         yield draw('begin', 'Look for the first dark lamp. Nothing is known yet, so start at lamp 0 and make each jump twice as long as the last.', {}, { at: { hi } })
         while (hi < n && !dark[hi]) {
@@ -162,7 +163,7 @@ int firstDark(const vector<bool>& dark) {
           const middle = (lo + hi) >> 1, was = { lo, middle, hi }
           seen.add(middle)
           if (dark[middle]) hi = middle; else lo = middle
-          yield draw(dark[middle] ? 'yes' : 'no', dark[middle] ? `Halve the stretch: lamp ${middle} is dark, so hi moves down to ${hi}.` : `Halve the stretch: lamp ${middle} burns, so lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(was.lo, was.hi), now: [middle] } })
+          yield draw(dark[middle] ? 'yes' : 'no', dark[middle] ? `Halve the stretch: lamp ${middle} is dark, so hi moves down to ${hi}.` : `Halve the stretch: lamp ${middle} burns, so lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(dark[middle] ? lo : lo - 1, dark[middle] ? hi + 1 : hi), now: [middle] } })
         }
         yield draw('done', `No lamp is left between ${lo} and ${hi}. After ${looks(seen.size)} the answer is ${hi}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi + 1), good: hi < n ? [hi] : [] } })
         return hi
@@ -253,11 +254,11 @@ int firstDark(const vector<bool>& dark) {
       ],
       right: 'Two things stay true in every round: all lamps up to `lo` burn, and all from `hi` on are dark. One look at the middle makes one of these parts longer, because a burning lamp speaks for all before it and a dark one for all behind it. When nothing is left between them, `hi` is dark and the lamp before it burns.',
       use: 'Whenever a question is answered no up to some point and yes from there on, whatever the places stand for: versions of a program, prices, sizes, dates.',
-      views: { dark: { type: 'row', label: 'is it dark? N = no, Y = yes' } },
+      views: { dark: { type: 'row', label: 'N no, Y yes, small letters: without a look' } },
       *steps({ dark }) {
         const n = dark.length, seen = new Set()
         let lo = -1, hi = n
-        const draw = (at, say, vars, more) => ({ at, say, vars: { lo, hi, ...vars }, dark: { cells: known(dark, seen), ...more } })
+        const draw = (at, say, vars, more) => ({ at, say, vars: { lo, hi, ...vars }, dark: { cells: known(dark, seen, lo, hi), ...more } })
         const sure = (a, b) => ({ kept: range(0, a + 1), gone: range(b, n) })
         yield draw('begin', 'Look for the first dark lamp. Nothing is known yet, so think of a lamp in front of the path that burns, lo, and of one behind it that is dark, hi.', {}, { at: { lo, hi } })
         while (hi - lo > 1) {
@@ -265,7 +266,7 @@ int firstDark(const vector<bool>& dark) {
           seen.add(middle)
           const yes = dark[middle]
           if (yes) hi = middle; else lo = middle
-          yield draw(yes ? 'yes' : 'no', yes ? `Lamp ${middle} is dark, so all behind it are dark too, and nobody has to look at them. hi moves down to ${hi}.` : `Lamp ${middle} burns, so all before it burn too, and nobody has to look at them. lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(was.lo, was.hi), now: [middle] } })
+          yield draw(yes ? 'yes' : 'no', yes ? `Lamp ${middle} is dark, so all behind it are dark too, and nobody has to look at them. hi moves down to ${hi}.` : `Lamp ${middle} burns, so all before it burn too, and nobody has to look at them. lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(yes ? lo : lo - 1, yes ? hi + 1 : hi), now: [middle] } })
         }
         yield draw('done', `${lo < 0 ? 'No lamp stands before place 0' : `Lamp ${lo} burns`}, and ${hi < n ? `lamp ${hi} is dark` : `behind it the path ends`}. After ${looks(seen.size)} the answer is ${hi}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi + 1), good: hi < n ? [hi] : [] } })
         return hi

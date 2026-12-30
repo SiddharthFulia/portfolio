@@ -268,7 +268,7 @@ vector<int> howManyFaster(vector<int> times, const vector<int>& asked) {
           while (lo < hi) {
             const middle = (lo + hi) >> 1, x = sorted[middle], less = x < time, was = { lo, middle, hi }
             if (less) lo = middle + 1; else hi = middle
-            yield draw(less ? 'right' : 'left', `${time} is asked. ${x} in the middle is ${less ? `smaller, and so are all before it: lo moves to ${lo}` : `${x === time ? 'equal, so' : ''}${x === time ? ' not smaller' : 'larger'}, and nothing from here on is smaller: hi moves to ${hi}`}.`, { time, lo, hi, middle }, { at: was, tone: { gone: outside(was.lo, was.hi - 1, n), now: [middle] } }, { now: [[0, i]] })
+            yield draw(less ? 'right' : 'left', `${time} is asked. ${x} in the middle is ${less ? `smaller, and so are all before it: lo moves to ${lo}` : `${x === time ? 'equal, so' : ''}${x === time ? ' not smaller' : 'larger'}, and nothing from here on is smaller: hi moves to ${hi}`}.`, { time, lo, hi, middle }, { at: was, tone: { gone: outside(was.lo, was.hi - 1, n), now: [middle], [less ? 'kept' : 'bad']: less ? range(was.lo, middle) : range(middle + 1, was.hi) } }, { now: [[0, i]] })
           }
           answers.push(lo)
           yield draw('write', `lo and hi meet at place ${lo}: ${lo === 0 ? 'no time is' : lo === 1 ? 'only the one before it is' : `the ${lo} times before it are`} smaller than ${time}. The answer is ${lo}.`, { time, lo, hi }, { at: { lo }, tone: { good: range(0, lo) } }, { now: [[0, i]], good: [[1, i]] })

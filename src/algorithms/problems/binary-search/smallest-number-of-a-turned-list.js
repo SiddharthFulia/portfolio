@@ -241,7 +241,7 @@ int lowestCard(const vector<int>& cards) {
         while (lo < hi) {
           const middle = (lo + hi) >> 1, x = cards[middle], end = cards[hi], was = { lo, middle, hi }, later = x > end
           if (later) lo = middle + 1; else hi = middle
-          yield draw(later ? 'later' : 'here', later ? `${x} in the middle is larger than ${end} at hi, so the numbers drop between them. All up to place ${middle} are larger than what comes after the drop: lo moves to ${lo}.` : `${x} in the middle is smaller than ${end} at hi, so from here on the numbers rise. Nothing behind ${x} can be the smallest: hi moves to ${hi}.`, { middle }, { at: was, tone: { gone: outside(was.lo, was.hi, n), pair: [was.hi], [later ? 'bad' : 'now']: [middle] } })
+          yield draw(later ? 'later' : 'here', later ? `${x} in the middle is larger than ${end} at hi, so the numbers drop between them. All up to place ${middle} are larger than what comes after the drop: lo moves to ${lo}.` : `${x} in the middle is smaller than ${end} at hi, so from here on the numbers rise. Nothing behind ${x} can be the smallest: hi moves to ${hi}.`, { middle }, { at: was, tone: { gone: outside(was.lo, was.hi, n), pair: [was.hi], now: [middle], bad: later ? range(was.lo, middle) : range(middle + 1, was.hi) } })
         }
         yield draw('done', `Only place ${lo} is left. The smallest card is ${cards[lo]}.`, {}, { at: { lo }, tone: { gone: outside(lo, lo, n), good: [lo] } })
         return cards[lo]
