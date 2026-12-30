@@ -6,7 +6,6 @@
 import { Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
 import game from '../../shared/games/thin-floor.js'
-import { DT } from '../../shared/protocol.js'
 import { shine } from '../../stage/studio.js'
 import makeBits from './bits.js'
 import makeFigure from './figures.js'
