@@ -72,10 +72,16 @@ function Shrunk({ before, now }) {
   );
 }
 
+/** True once a job has waited a while, also when the page was opened again meanwhile. */
+function useLongWait(job) {
+  const seen = useRef(Date.now());
+  return job.status === "queued" && Date.now() - Math.min(seen.current, new Date(job.createdAt).getTime() || Infinity) > 15000;
+}
+
 function Job({ job, onDrop }) {
   const live = LIVE.includes(job.status), done = job.status === "done";
   const film = done && /\.(mp4|webm|mov)$/i.test(job.outName), sound = done && /\.(mp3|wav|m4a|ogg|flac)$/i.test(job.outName), gif = done && /\.gif$/i.test(job.outName);
-  const left = useLeft(job.status === "running" ? job.progress : null);
+  const left = useLeft(job.status === "running" ? job.progress : null), long = useLongWait(job);
   const before = done && sent()[job.id], squeezed = before && job.kind === "video-compress", less = before ? Math.round(100 - (100 * job.outBytes) / before) : 0;
   const drop = <Button variant="subtle" onClick={() => onDrop(job)} icon={live ? <Square size={15} aria-hidden /> : <Trash2 size={16} aria-hidden />} aria-label={live ? `Stop ${job.name}` : `Delete ${job.outName ?? job.name}`}>{live ? "Stop" : undefined}</Button>;
   return (
@@ -95,9 +101,16 @@ function Job({ job, onDrop }) {
         {done && <Button variant="primary" href={`${fileUrl(job.url)}&download=1`} icon={<Download size={16} aria-hidden />}>Download</Button>}
         {drop}
       </div>
+      {/* No time is given: an export of the video editor goes first and nobody can say how long it takes */}
+      {job.status === "queued" && (
+        <p className="tl-hint" role="status">
+          {long ? "One file at a time. It can take a few minutes." : "The server does one file at a time."}
+          {long && <span className="block">You can leave, the file will be waiting here.</span>}
+        </p>
+      )}
       {job.status === "failed" && <Note kind="error">{job.error || "It could not be done. Try it once more, or with another file."}</Note>}
       {squeezed && <Shrunk before={before} now={job.outBytes} />}
-      {live && <div className="tl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(job.progress * 100)} aria-label={job.name}><i style={{ scale: `${Math.max(0.03, job.progress)} 1` }} /></div>}
+      {live && <div className="tl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(job.progress * 100)} aria-label={job.name}>{job.status === "running" && <i style={{ scale: `${Math.max(0.03, job.progress)} 1` }} />}</div>}
       {sound && <audio src={fileUrl(job.url)} controls preload="metadata" className="w-full" />}
     </li>
   );
