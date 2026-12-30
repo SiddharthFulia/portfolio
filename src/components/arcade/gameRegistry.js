@@ -48,7 +48,7 @@ export const GAMES = [
   { slug: 'space-invaders',  title: 'Space Invaders',      category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Alien waves descend. You have a laser cannon.' },
   { slug: 'asteroids',       title: 'Asteroids',           category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Rotate, thrust, shoot the rocks. Beware the saucer.' },
   { slug: 'missile-command', title: 'Missile Command',     category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Six cities on a bay, three silos. Send up fire to meet the missiles.' },
-  { slug: 'frogger',         title: 'Frogger',             category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Cross a road and a river without getting flattened.' },
+  { slug: 'frogger',         title: 'Frogger',             category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Hop over a busy road and from back to back across the river, home to the lotus.' },
 
   // Puzzle Pack (5)
   { slug: 'tetris',          title: 'Tetris',              category: 'Puzzle',   difficulty: 3, estMinutes: 10, desc: 'Rotate tetrominoes to fill lines.' },
@@ -62,15 +62,15 @@ export const GAMES = [
   // `comingSoon: true` (none right now) = the route is still a placeholder: the hub labels the card
   // and leaves it out of every count, pick and difficulty / play-time claim.
   // Drop the flag when the real game ships.
-  { slug: 'slitherlink',     title: 'Slitherlink',         category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Draw a single closed loop obeying every numbered cell.' },
-  { slug: 'nurikabe',        title: 'Nurikabe',            category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Shade cells so islands match their number clues and the sea stays connected.' },
+  { slug: 'slitherlink',     title: 'Slitherlink',         category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Build one closed fence. Each number says how many of its sides have fence.' },
+  { slug: 'nurikabe',        title: 'Nurikabe',            category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Let the sea in until every number sits on an island of that many squares.' },
   { slug: 'nonogram',        title: 'Nonogram',            category: 'Puzzle', difficulty: 3, estMinutes: 12, desc: 'Fill the grid from the row and column run-length clues.' },
-  { slug: 'hitori',          title: 'Hitori',              category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'Shade cells so no number repeats in a row or column — unshaded cells stay connected.' },
-  { slug: 'masyu',           title: 'Masyu',               category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'Draw a loop that turns on black pearls and goes straight through white ones.' },
+  { slug: 'hitori',          title: 'Hitori',              category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'Turn tiles over until no number repeats in a row or column, and the rest stay joined.' },
+  { slug: 'masyu',           title: 'Masyu',               category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'String all the pearls on one closed chain: straight on white ones, turning on black ones.' },
   { slug: 'kakuro',          title: 'Kakuro',              category: 'Puzzle', difficulty: 4, estMinutes: 20, desc: 'Cross-sums: fill digits 1-9 so each run adds up to its clue with no repeats.' },
   { slug: 'lights-out',      title: 'Lights Out',          category: 'Puzzle',difficulty: 3, estMinutes: 10, desc: 'Toggle cells — and their neighbours — until every light is off.' },
   { slug: 'bridges-hashi',   title: 'Bridges (Hashi)',     category: 'Puzzle', difficulty: 4, estMinutes: 10, desc: 'Connect islands with straight bridges matching each island\'s number.' },
-  { slug: 'peg-solitaire',   title: 'Peg Solitaire',       category: 'Puzzle', difficulty: 3, estMinutes: 8, desc: 'Jump pegs over pegs until one remains on the English board.' },
+  { slug: 'peg-solitaire',   title: 'Peg Solitaire',       category: 'Puzzle', difficulty: 3, estMinutes: 8, desc: 'Jump over macarons to eat them, until one is left in the centre.' },
   { slug: 'rush-hour',       title: 'Rush Hour',           category: 'Puzzle', difficulty: 3, estMinutes: 8, desc: 'Slide blocking cars aside to free the red car out of the gridlock.' },
 
   // Board Pack (5)
@@ -90,12 +90,12 @@ export const GAMES = [
   // Runner Pack (5)
   { slug: 'flappy',          title: 'Flappy',              category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'A kingfisher over a lake at night. Every pair of lanterns you pass lights up.' },
   { slug: 'doodle-jump',     title: 'Doodle Jump',         category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'A radish jumps by itself. Steer it from leaf to leaf, up to the stars.' },
-  { slug: 'icy-tower',       title: 'Icy Tower',           category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'Climb by chaining wall jumps. The fire below rises faster the higher you get.' },
+  { slug: 'icy-tower',       title: 'Icy Tower',           category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'A mountain goat kicks its way up a tower of ice. The lava below rises faster the higher you get.' },
   { slug: 'subway-runner',   title: 'Subway Runner',       category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'Three lanes, three worlds. Jump the barriers, slide under the signs.' },
   { slug: 'temple-runner',   title: 'Temple Runner',       category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'Turn corners, jump gaps, slide under vines.' },
 
   // Retro Pack (5)
-  { slug: 'pacman',          title: 'Pac-Man',             category: 'Retro',    difficulty: 3, estMinutes: 6, desc: 'Chomp dots. Avoid ghosts. Eat power pellets to fight back.' },
+  { slug: 'pacman',          title: 'Pac-Man',             category: 'Retro',    difficulty: 3, estMinutes: 6, desc: 'A dust bunny eats the crumbs off the carpet, and four cleaning robots are after it.' },
   { slug: 'centipede',       title: 'Centipede',           category: 'Retro',    difficulty: 3, estMinutes: 6, desc: 'Shoot the centipede as it winds down. Watch for spiders.' },
   { slug: 'tempest',         title: 'Tempest',             category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'A claw on the rim of a glass tube. Shoot what climbs up.' },
   { slug: 'galaga',          title: 'Galaga',              category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'A swarm flies in and dives at you. Win a captured ship back to fly two.' },
@@ -109,15 +109,15 @@ export const GAMES = [
   { slug: 'sokoban',         title: 'Sokoban',             category: 'Strategy', difficulty: 4, estMinutes: 15, desc: 'Push boxes onto targets. No pulls.' },
 
   // Reflex Pack (5)
-  { slug: 'whack',           title: 'Whack-a-Mole',        category: 'Reflex',   difficulty: 2, estMinutes: 2, desc: 'Tap the moles as they pop up.' },
+  { slug: 'whack',           title: 'Whack-a-Mole',        category: 'Reflex',   difficulty: 2, estMinutes: 2, desc: 'Hit the octopuses before they duck.' },
   { slug: 'simon',           title: 'Simon',               category: 'Reflex',   difficulty: 3, estMinutes: 3, desc: 'Repeat the growing colour sequence.' },
-  { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for green. Tap as fast as possible.' },
-  { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Tap on the beat. Four lanes, cascading notes.' },
+  { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for the balloon to burst, then press as fast as you can.' },
+  { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Hit the drums on the beat and play the tune of the band.' },
   { slug: 'bullet-hell',     title: 'Bullet Hell',         category: 'Reflex',   difficulty: 5, estMinutes: 2, desc: 'Weave through hundreds of projectiles.' },
 
   // Simulation Pack (5)
-  { slug: 'game-of-life',    title: 'Game of Life',        category: 'Sim',      difficulty: 2, estMinutes: 5, desc: 'Conway\'s classic. Paint cells, watch generations evolve.' },
-  { slug: 'powder',          title: 'Powder Game',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Falling-sand sim. Sand, water, fire, salt, plant.' },
+  { slug: 'game-of-life',    title: 'Game of Life',        category: 'Sim',      difficulty: 2, estMinutes: 5, desc: 'Conway\'s classic as lichen on a stone. Paint cells and watch them live.' },
+  { slug: 'powder',          title: 'Powder Game',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Sand, water, oil, wood and fire in a glass tank. Pour them together and watch.' },
   { slug: 'idle-miner',      title: 'Idle Miner',          category: 'Sim',      difficulty: 1, estMinutes: 10, desc: 'Auto-mine, buy upgrades, prestige.' },
   { slug: 'farming-sim',     title: 'Farming Sim',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Plant, water, harvest, sell. Seasons cycle.' },
   { slug: 'fishing-sim',     title: 'Fishing Sim',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Cast, hook, reel. Depth-based species.' },

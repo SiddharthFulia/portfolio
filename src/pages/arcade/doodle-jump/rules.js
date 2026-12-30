@@ -4,26 +4,31 @@
 //   const s = newRun(cfg, seed)
 //   step(s, dt, steer, tell)     dt in seconds, steer from -1 to 1
 //   tell('land', leaf) · tell('beat', bug) · tell('take', gift) · tell('gone', gift type)
-//   tell('end', 'fall' | 'bug', bug)
+//   tell('saved')   by a maple seed it had in reserve · tell('end', 'fall' | 'bug', bug)
 //
 // The world is 400 x 600. It moves down instead of the climber going up: s.up
 // is how far, in units. Leaves, bugs and gifts carry their place on the screen.
+export const GOAL = 1300 // points up to the stars: the win; it goes on after that
 export const W = 400, H = 600
 export const LEAF_W = 68, LEAF_H = 14
 const FLY = { rocket: -720, jetpack: -900 }
 export const LASTS = { rocket: 1.8, propeller: 3, jetpack: 4 }
 const SPRING = -960, SPEED = 280, FRAME = 1 / 60
 
+// more: by how much the chance of a bug grows with the height, at most. saves:
+// maple seeds in reserve. Whether each level can be won is played out in
+// scripts/test-doodle-jump.mjs.
 export const DIFFICULTIES = {
-  Easy:   { platGap: 40, monsterChance: 0.03, gravity: 700,  jump: -600 },
-  Medium: { platGap: 55, monsterChance: 0.05, gravity: 900,  jump: -560 },
-  Hard:   { platGap: 75, monsterChance: 0.10, gravity: 1100, jump: -520 },
+  Easy:   { platGap: 40, monsterChance: 0.03, more: 0.05, gravity: 700,  jump: -600, saves: 3 },
+  Medium: { platGap: 55, monsterChance: 0.05, more: 0.12, gravity: 900,  jump: -560, saves: 2 },
+  Hard:   { platGap: 65, monsterChance: 0.06, more: 0.10, gravity: 1000, jump: -550, saves: 1 },
 }
 export const CUSTOM_SCHEMA = {
   platGap:       { label: 'Gap between leaves (px)', min: 30,  max: 100, step: 5,  default: 55 },
   monsterChance: { label: 'Chance of a bug',         min: 0,   max: 0.25, step: 0.01, default: 0.05 },
   gravity:       { label: 'Gravity',                 min: 500, max: 1400, step: 25, default: 900 },
   jump:          { label: 'Jump (lower = higher)',   min: -720, max: -420, step: 10, default: -560 },
+  saves:         { label: 'Maple seeds in reserve',  min: 0,   max: 5, step: 1, default: 0 },
 }
 
 const mulberry32 = (a) => () => {
@@ -50,7 +55,7 @@ export function newRun(cfg, seed) {
     cfg, rand, leaves, bugs: [], gifts: [],
     // Starts on the way up, so a held arrow can't walk it off the first leaf.
     x: W / 2, y: H - 100, vx: 0, vy: cfg.jump, dir: 1, power: null, powerT: 0,
-    up: 0, bonus: 0, score: 0, time: 0, over: null, beaten: 0,
+    up: 0, bonus: 0, score: 0, time: 0, over: null, beaten: 0, saves: cfg.saves ?? 0,
     lastY: leaves.at(-1).y,
     solidY: leaves.at(-1).y, // the last leaf that holds
   }
@@ -65,9 +70,19 @@ function grow(s) {
     const leaf = makeLeaf(rand, s.lastY, s.score)
     s.leaves.push(leaf)
     if (leaf.type !== 'breakable') s.solidY = s.lastY
-    if (rand() < cfg.monsterChance + Math.min(0.15, s.score * 0.002)) s.bugs.push({ x: 40 + rand() * (W - 80), y: s.lastY - 24, r: 16, dir: rand() > 0.5 ? 1 : -1, phase: rand() * 6.28, alive: true })
+    if (rand() < cfg.monsterChance + Math.min(cfg.more ?? 0.15, s.score * 0.002)) s.bugs.push({ x: 40 + rand() * (W - 80), y: s.lastY - 24, r: 16, dir: rand() > 0.5 ? 1 : -1, phase: rand() * 6.28, alive: true })
     if (rand() < 0.06) s.gifts.push({ type: ['rocket', 'propeller', 'jetpack'][(rand() * 3) | 0], x: 30 + rand() * (W - 60), y: s.lastY - 20, alive: true })
   }
+}
+
+// A maple seed in reserve carries it on, once each.
+function saved(s, tell) {
+  if (!s.saves) return false
+  s.saves--
+  s.y = Math.min(s.y, H + 40) // or the same fall would cost the next seed too
+  s.power = 'propeller'; s.powerT = LASTS.propeller
+  tell('saved')
+  return true
 }
 
 export function step(s, dt, steer, tell) {
@@ -123,7 +138,7 @@ export function step(s, dt, steer, tell) {
       s.vy = cfg.jump
       s.bonus += 20; s.score += 20; s.beaten++
       tell('beat', m)
-    } else if (!s.power) { s.over = 'bug'; tell('end', 'bug', m); return }
+    } else if (!s.power && !saved(s, tell)) { s.over = 'bug'; tell('end', 'bug', m); return }
   }
 
   for (const g of s.gifts) if (g.alive && (s.x - g.x) ** 2 + (s.y - g.y) ** 2 < 26 * 26) {
@@ -136,5 +151,5 @@ export function step(s, dt, steer, tell) {
   s.leaves = s.leaves.filter((p) => p.y < H + 20)
   s.bugs = s.bugs.filter((m) => m.alive && m.y < H + 40)
   s.gifts = s.gifts.filter((g) => g.alive && g.y < H + 40)
-  if (s.y > H + 40) { s.over = 'fall'; tell('end', 'fall') }
+  if (s.y > H + 40 && !saved(s, tell)) { s.over = 'fall'; tell('end', 'fall') }
 }

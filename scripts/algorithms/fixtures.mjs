@@ -1,0 +1,64 @@
+// Small tasks made up to test the program builder: every type, a class, node types.
+import { markOf } from '../../src/algorithms/code/room.js'
+
+const one = (slug, call, examples, code) => ({ slug, title: slug, call, examples, approaches: [{ id: 'only', code }] })
+
+// A task that gives back what it gets, for each type an answer can have.
+const ECHO = [
+  ['bool', 'boolean', 'bool', [true, false]], ['double', 'double', 'double', [0.1, 1e9, -2.5]], ['long', 'long', 'long long', [9007199254740991, -9000000000]], ['char', 'char', 'char', ['x', '"']],
+  ['bool[]', 'boolean[]', 'vector<bool>', [[true, false], []]], ['double[]', 'double[]', 'vector<double>', [[0.5, 3], []]], ['long[]', 'long[]', 'vector<long long>', [[9000000000], []]],
+  ['string[]', 'String[]', 'vector<string>', [['a "b"', '', 'c, d'], []]], ['string[][]', 'String[][]', 'vector<vector<string>>', [[['a'], []], []]], ['int[][]', 'int[][]', 'vector<vector<int>>', [[[1], [], [2, 3]], []]],
+].map(([type, java, cpp, values]) => one(`fixture-echo-${type}`, { name: 'echo', takes: { x: { type } }, gives: type }, values.map((x) => ({ in: { x }, out: x })), {
+  python: 'def echo(x):\n    return x', js: 'const echo = (x) => x', java: `class Solution {\n  static ${java} echo(${java} x) {\n    return x;\n  }\n}`, cpp: `#include <string>\n#include <vector>\nusing namespace std;\n${cpp} echo(${cpp} x) { return x; }`,
+}))
+
+export const FIXTURES = [
+  ...ECHO,
+  one('fixture-types', { name: 'mixAll', takes: { a: { type: 'string' }, b: { type: 'bool' }, c: { type: 'double' }, d: { type: 'long' }, e: { type: 'char' }, f: { type: 'string[]' }, g: { type: 'int[][]' }, h: { type: 'string[][]' }, i: { type: 'double[]' } }, gives: 'string' },
+    [{ in: { a: 'say "hi" \\', b: true, c: 2, d: 9000000000, e: 'x', f: ['a', 'b'], g: [[1, 2], []], h: [['a', 'b'], ['c', 'd']], i: [0.5, 2] }, out: 'say "hi" \\x|2|2|2|2' }],
+    {
+      python: 'def mix_all(a, b, c, d, e, f, g, h, i):\n    return a + e + "|" + str(len(f)) + "|" + str(len(g)) + "|" + str(len(h[1])) + "|" + str(len(i)) if b and d > 5e9 and c == 2.0 else "no"',
+      js: 'const mixAll = (a, b, c, d, e, f, g, h, i) => (b && d > 5e9 && c === 2 ? a + e + "|" + [f.length, g.length, h[1].length, i.length].join("|") : "no")',
+      java: 'class Solution {\n  static String mixAll(String a, boolean b, double c, long d, char e, String[] f, int[][] g, String[][] h, double[] i) {\n    return b && d > 5e9 && c == 2 ? a + e + "|" + f.length + "|" + g.length + "|" + h[1].length + "|" + i.length : "no";\n  }\n}',
+      cpp: '#include <string>\n#include <vector>\nusing namespace std;\nstring mixAll(string a, bool b, double c, long long d, char e, vector<string>& f, vector<vector<int>>& g, vector<vector<string>>& h, vector<double>& i) {\n  return b && d > 5000000000LL && c == 2 ? a + e + "|" + to_string(f.size()) + "|" + to_string(g.size()) + "|" + to_string(h[1].size()) + "|" + to_string(i.size()) : "no";\n}',
+    }),
+  one('fixture-tree', { name: 'mirror', takes: { root: { type: 'tree' } }, gives: 'tree' },
+    [{ in: { root: [8, 3, 10, null, 6] }, out: [8, 10, 3, null, null, 6] }, { in: { root: [] }, out: [] }, { in: { root: [1, 2] }, out: [1, null, 2] }],
+    {
+      python: 'def mirror(root):\n    if root:\n        root.left, root.right = mirror(root.right), mirror(root.left)\n    return root',
+      js: 'function mirror(root) { if (root) [root.left, root.right] = [mirror(root.right), mirror(root.left)]; return root }',
+      java: 'class Solution {\n  static TreeNode mirror(TreeNode root) {\n    if (root == null) return null;\n    TreeNode left = mirror(root.right);\n    root.right = mirror(root.left);\n    root.left = left;\n    return root;\n  }\n}',
+      cpp: '#include <utility>\nusing namespace std;\nTreeNode* mirror(TreeNode* root) {\n  if (!root) return root;\n  swap(root->left, root->right);\n  mirror(root->left);\n  mirror(root->right);\n  return root;\n}',
+    }),
+  one('fixture-list', { name: 'joinAll', takes: { lists: { type: 'list[]' }, tail: { type: 'list' } }, gives: 'list' },
+    [{ in: { lists: [[1, 2], [], [3]], tail: [9] }, out: [1, 2, 3, 9] }, { in: { lists: [], tail: [] }, out: [] }],
+    {
+      python: 'def join_all(lists, tail):\n    for head in reversed(lists):\n        values = []\n        while head:\n            values.append(head.value)\n            head = head.next\n        for v in reversed(values):\n            tail = ListNode(v, tail)\n    return tail',
+      js: 'function joinAll(lists, tail) { for (const head of lists.reverse()) { const v = []; for (let n = head; n; n = n.next) v.push(n.value); for (const x of v.reverse()) tail = new ListNode(x, tail) } return tail }',
+      java: 'class Solution {\n  static ListNode joinAll(ListNode[] lists, ListNode tail) {\n    for (int i = lists.length - 1; i >= 0; i--) {\n      ListNode end = lists[i];\n      if (end == null) continue;\n      while (end.next != null) end = end.next;\n      end.next = tail;\n      tail = lists[i];\n    }\n    return tail;\n  }\n}',
+      cpp: '#include <vector>\nusing namespace std;\nListNode* joinAll(vector<ListNode*>& lists, ListNode* tail) {\n  for (int i = (int)lists.size() - 1; i >= 0; i--) {\n    ListNode* end = lists[i];\n    if (!end) continue;\n    while (end->next) end = end->next;\n    end->next = tail;\n    tail = lists[i];\n  }\n  return tail;\n}',
+    }),
+]
+
+// As loud and as faulty as a solution can be, with as many tests as a visitor can have.
+// What its program prints still has to stay below the limit of the compiler service.
+const WORD = 'loud "\u00e9"\n', FAULT = 'x'.repeat(400)
+const shout = (n) => (n % 3 === 1 ? null : n % 3 ? 'ok' : WORD.repeat(30 + n))
+export const LOUD = {
+  slug: 'loud', title: 'loud', call: { name: 'shout', takes: { n: { type: 'int' } }, gives: 'string' }, inputs: Array.from({ length: 38 }, (_, n) => ({ n })),
+  approaches: [{ id: 'only', code: {
+    java: `class Solution {\n  static String shout(int n) {\n    System.out.println("hello " + n);\n    System.err.print("=000fake");\n    if (n % 6 == 4) return shout(n) + shout(n);\n    if (n % 3 == 1) throw new IllegalStateException("${FAULT}");\n    for (int i = 0; i < 200; i++) System.out.print("0123456789");\n    return n % 3 == 2 ? "ok" : "loud \\"\\u00e9\\"\\n".repeat(30 + n);\n  }\n}`,
+    cpp: `#include <cstdio>\n#include <iostream>\n#include <stdexcept>\n#include <string>\nusing namespace std;\nstring shout(int n) {\n  printf("hello %d\\n", n);\n  cerr << "=000fake";\n  if (n % 3 == 1) throw runtime_error("${FAULT}");\n  for (int i = 0; i < 20000; i++) printf("0123456789"), fflush(stdout);\n  for (int i = 0; i < 200; i++) cout << "0123456789" << endl;\n  string all;\n  for (int i = 0; i < 30 + n; i++) all += "loud \\"\u00e9\\"\\n";\n  return n % 3 == 2 ? "ok" : all;\n}`,
+  } }],
+  fault(got) {
+    const { read, printed } = got, first = got.findIndex((r) => r.kind)
+    if (printed > 1000) return `prints ${printed} letters`
+    for (const [n, r] of got.entries()) {
+      if (r.late) return `test ${n + 1} has no answer`
+      if (n % 3 === 1 ? !/^[de]$/.test(r.kind) : r.mark ? r.mark !== markOf(LOUD, shout(n)) : r.out !== shout(n)) return `test ${n + 1} gives ${JSON.stringify(r).slice(0, 200)}`
+    }
+    if (!got[first].error.includes('x'.repeat(60))) return `the first error is cut: ${got[first].error}`
+    if (!read.printed.includes('hello 0') || !read.lost || read.printed.length > 200) return `of the prints this is left: ${JSON.stringify(read.printed)}, ${read.lost} letters lost`
+    return ''
+  },
+}

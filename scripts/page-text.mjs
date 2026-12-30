@@ -14,6 +14,7 @@ import { COLLECTIONS, EXTRAS } from '../src/data/collections.js'
 import { ROUTES, byCategory } from '../src/data/routes.js'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { onShelf, relatedTo, toolAt, whereOf } from '../src/tools/registry.js'
+import { problemText, problemsOn, sectionText } from './algorithms/text.mjs'
 
 const src = (file) => new URL(`../src/${file}`, import.meta.url)
 const read = (file) => readFileSync(src(file), 'utf8').replaceAll('\r\n', '\n')
@@ -32,6 +33,10 @@ export const code = (byLanguage) => Object.entries(LANGUAGES).filter(([key]) => 
 /** Entries of collections.js, routes.js or aiStudios.js as links, each with its sentence. */
 export const entries = (items) => list(items.map((i) => [link(i.path, i.title ?? i.name), `: ${i.blurb}`]))
 const names = (items) => list(items.map((i) => link(i.path, i.title ?? i.name)))
+const inRow = (items) => items.flatMap((i, n) => [n ? ', ' : '', link(i.path, i.title)])
+/** A text of the algorithm library, with `code` and **bold** in it. */
+const rich = (text) => new Html(esc(text).replace(/`([^`]*)`|\*\*([^*]*)\*\*/g, (_, x, bold) => (bold === undefined ? `<code>${x}</code>` : `<strong>${bold}</strong>`)))
+const about = (items) => entries(items.map((i) => ({ ...i, blurb: i.about })))
 
 const LANGUAGES = { pseudo: 'Pseudocode', c: 'C', cpp: 'C++', python: 'Python', js: 'JavaScript', java: 'Java', go: 'Go', rust: 'Rust' }
 
@@ -102,17 +107,9 @@ const others = (items, item, n) => {
   const at = items.findIndex((i) => i.path === item.path)
   return [...items.slice(at + 1), ...items.slice(0, at)].slice(0, n)
 }
+const LIBRARY = EXTRAS['/algorithms'].filter((i) => i.kind === 'Problems')
 const groups = (all) => all.filter((g) => g.items.length).map((g) => section(g.label, entries(g.items))).join('')
 const FILES = { image: 'pictures', svg: 'SVG', pdf: 'PDF', audio: 'sound', video: 'video', text: 'text', csv: 'CSV', json: 'JSON', font: 'fonts', any: 'any file', zip: 'ZIP' }
-
-/** A problem of the algorithm library (src/algorithms/problems): the task, examples, and each approach with its cost and code. */
-export function problemText(problem) {
-  const words = (lines) => [lines ?? []].flat().map((s) => p(...s.split('`').map((part, i) => (i % 2 ? new Html(`<code>${esc(part)}</code>`) : part)))).join('')
-  const plain = (byLanguage) => Object.fromEntries(Object.entries(byLanguage).map(([id, text]) => [id, text.replace(/[ \t]*(?:#|\/\/)@[\w -]*$/gm, '')])) // the marks that tie a line to a step
-  return section('The task', words(problem.task), list(problem.limits ?? []))
-    + section('Examples', problem.examples.map((e) => p(`${Object.entries(e.in).map(([name, v]) => `${name} = ${JSON.stringify(v)}`).join(', ')} → ${JSON.stringify(e.out)}. `, e.why ?? '')).join(''))
-    + problem.approaches.map((a) => section(a.name, p(`Time ${a.time}, space ${a.space}. `, a.cost ?? ''), words(a.idea), words(a.right), words(a.use), code(plain(a.code)))).join('')
-}
 
 /** Kind of an entry in collections.js → its text. The heading and the first sentence are there already. */
 const TEXT = {
@@ -135,16 +132,37 @@ const TEXT = {
     const at = TOPICS.findIndex((t) => `/algorithms/${t.slug}` === item.path)
     const topic = TOPICS[at]
     const source = read(fileOf(topic.slug, 'algorithms'))
+    const problems = await problemsOn(topic.slug)
     const rows = value(source.match(/<ComplexityTable rows=\{(\[[\s\S]*?\n\s*\])\} \/>/)[1])
     return p(topic.summary, ` ${topic.category}, `, maths(topic.complexity), '.')
       + section('How it works', await wordsIn(source, 'ExplanationBlock'))
       + section('What it costs', table(['Operation', 'Best', 'Average', 'Worst', 'Space'], rows.map((r) => [r.op ?? r.label, ...[r.best, r.avg ?? r.average, r.worst, r.space].map((x) => maths(x ?? ''))])))
       + section('Where you meet it', await wordsIn(source, 'RealWorldCard'))
       + section('Code', (await codeOf(source)).map(code).join(''))
+      + (problems.length ? section('Problems to practise', about(problems)) : '')
       + section('More topics', entries([TOPICS[at - 1], TOPICS[at + 1]].filter(Boolean).map((t) => ({ path: `/algorithms/${t.slug}`, title: t.title, blurb: t.summary }))), names(others(groupOf('algorithms', item).items, item, 8)))
   },
-  Problem: async ({ item }) => problemText((await import(src(`algorithms${item.path.replace(/^\/algorithms/, '')}.js`).href)).default)
-    + section('More problems', entries(others(groupOf('algorithms', item).items, item, 8))),
+  Problem: async ({ item }) => {
+    const t = await problemText(item.path.split('/').at(-1))
+    const texts = (list) => list.map((x) => p(rich(x))).join('')
+    return p('Part of ', link(t.section.path, t.section.title), `. Level: ${t.level.toLowerCase()}. Built on ${t.tags.join(', ')}.${t.known.length ? ` Also known as ${t.known.join(', ')}.` : ''}`)
+      + section('The question', texts(t.task), '<h3>Limits</h3>', list(t.limits.map((l) => [rich(l.is), l.so ? ': ' : '', rich(l.so ?? '')])))
+      + section('Samples', t.examples.map((e, i) => `<h3>Sample ${i + 1}</h3>${p('Input: ', rich(`\`${e.input}\``))}${p('Output: ', rich(`\`${e.output}\``))}${p(rich(e.why))}`).join(''))
+      + section('The first sample, step by step', list(t.asked.map(rich)))
+      + section('Hints', list(t.hints.map(rich)))
+      + section('Solutions', table(['Approach', 'Time', 'Space', 'When to use it'], t.approaches.map((a) => [a.name, a.time, a.space, rich(a.use)])))
+      + t.approaches.map((a) => section(a.name, texts(a.idea), '<h3>Why it is right</h3>', texts(a.right), '<h3>What it costs</h3>', p(`${a.time} time, ${a.space} space. `, rich(a.cost)), code(a.code))).join('')
+      + section('Common mistakes', t.mistakes.map((m) => `<h3>${rich(m.title)}</h3>${p(rich(m.text))}${m.shows ? p('An input that shows it: ', rich(`\`${m.shows}\``)) : ''}`).join(''))
+      + section('Questions and answers', t.questions.map((q) => `<h3>${rich(q.question)}</h3>${p(rich(q.answer))}`).join(''))
+      + section('Go on with', about(t.related), t.topics.length ? p('Lessons on what it is built on: ', ...inRow(t.topics)) : '')
+  },
+  Problems: async ({ item }) => {
+    const t = await sectionText(item.path.split('/').at(-1))
+    return p(t.intro) + p('Lessons: ', ...inRow(t.topics))
+      + ['Easy', 'Medium', 'Hard'].map((level) => [level, t.problems.filter((x) => x.level === level)]).filter(([, of]) => of.length)
+        .map(([level, of]) => section(level, entries(of.map((x) => ({ ...x, blurb: `${x.about} Best time: ${x.time}.` }))))).join('')
+      + section('More problems', entries(others(LIBRARY, item, 8)))
+  },
   NASA: ({ item }) => section('More from Cosmos', entries(others(COLLECTIONS.science.flatMap((g) => g.items), item, 10))),
   'Web toy': ({ item }) => section('More to play with', entries(others(COLLECTIONS.explore[0].items, item, 8))),
 }
@@ -177,6 +195,7 @@ const aiPages = (items) => entries(items.map((t) => ({ path: t.path, title: t.na
 
 /** Pages that are not an entry in a collection. */
 const PAGES = {
+  '/algorithms': () => section('Problems to solve', entries(LIBRARY)) + groups(COLLECTIONS.algorithms),
   '/': () => byCategory.map((c) => section(c.label, entries(c.items))).join(''),
   '/about': async () => {
     const { experiences, publications, achievements, competitiveProgramming } = await constants()

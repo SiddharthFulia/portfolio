@@ -67,6 +67,7 @@ import useFullScreen from './useFullScreen'
 import { NewBestContext } from './NewBest'
 import BoardWindow from './scoreboard/BoardWindow'
 import useScoreboard, { EndContext } from './scoreboard/useScoreboard'
+import { prepareSfx } from './sfx'
 import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -266,7 +267,7 @@ export default function GameShell({
                              // nothing is then saved as a high score
   newBest,                   // such a game reports a record itself on its end
                              // screen: { label: 'New best time', was: '1:20' }
-  result,                    // { value, seconds } for the scoreboard, if it can't be read
+  result,                    // { value, level, seconds } for the scoreboard, if it can't be read
                              // from the rest; null: this round does not count for it
   level,                     // optional — hidden if not passed
   levelLabel = 'Level',      // what that number is: 'Wave', 'Hole', …
@@ -376,7 +377,7 @@ export default function GameShell({
 
   const [rulesOpen, setRulesOpen] = useState(false)
   // The scoreboard, for a game that has one (scoreboard/boards.js), else null.
-  const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, level, numbers, result, rests: rulesOpen })
+  const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, numbers, result, rests: rulesOpen })
   const boardOpen = Boolean(scoreboard?.open)
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
@@ -393,6 +394,7 @@ export default function GameShell({
   // pause card, not by itself: closing the window is no time to react.
   const running = useRef(false)
   running.current = status === 'playing'
+  useEffect(prepareSfx, [])
   useEffect(() => { if ((rulesOpen || boardOpen) && running.current) keysRef.current.onPause?.() }, [rulesOpen, boardOpen])
   useEffect(() => {
     const onKey = (e) => {

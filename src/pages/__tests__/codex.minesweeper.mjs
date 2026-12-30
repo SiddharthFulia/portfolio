@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { makeBoard, neighboursOf, openCells, placeMines, solvable } from '../arcade/minesweeper/board.js'
-import { EDGE, fitCell, GAP, keepUnder, layOut, spread } from '../arcade/minesweeper/view.js'
+import { EDGE, fitCell, keepUnder, layOut, PAD, spread } from '../arcade/minesweeper/view.js'
 
 const SIZES = [
   { w: 9, h: 9, mines: 10 },
@@ -74,7 +74,7 @@ for (const size of SIZES) {
     assert.ok(cell >= 32, `${w} columns in ${width} px: ${cell}`)
     if (!pan) assert.ok(spread(w, cell) <= width && spread(h, cell) <= 542, 'fits')
     else {
-      const shown = (width - EDGE) / (cell + GAP)
+      const shown = (width - EDGE) / cell
       assert.ok(shown < w || spread(h, cell) > 542, 'there is more to see')
       if (shown < w) assert.ok(shown % 1 > 0.2 && shown % 1 < 0.9, `${w} columns in ${width} px end on an edge: ${shown}`)
     }
@@ -89,7 +89,7 @@ for (const size of SIZES) {
   assert.equal(layOut({ w: 9, h: 9, width: 1066, height: 620, touch: false }).side, true)
   assert.equal(layOut({ w: 30, h: 16, width: 1066, height: 620, touch: false }).side, false)
   // Zooming keeps the spot under the fingers.
-  const spot = (scroll, at, cell) => (scroll + at - 6) / (cell + GAP)
+  const spot = (scroll, at, cell) => (scroll + at - PAD) / cell
   assert.ok(Math.abs(spot(keepUnder(300, 120, 34, 51), 120, 51) - spot(300, 120, 34)) < 1e-9)
   console.log('PASS cells for fingers')
 }
