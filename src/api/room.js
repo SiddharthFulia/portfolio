@@ -8,6 +8,7 @@
 // polling fallback) until status='analyzed' / 'completed' + mp4Url.
 
 import { get } from './request';
+import { readAnswer, unparsed } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 
@@ -43,13 +44,13 @@ export async function uploadAndAnalyze(file, { signal, jobId } = {}) {
     signal,
   });
   if (!res.ok) {
-    let msg = `Analyze failed: ${res.status}`;
-    try { const j = await res.json(); if (j?.message) msg = j.message; } catch {}
+    let msg = `The video could not be sent: HTTP ${res.status}`;
+    try { const j = await res.json(); if (j?.message) msg = unparsed(j.message); } catch {}
     const err = new Error(msg);
     err.status = res.status;
     throw err;
   }
-  const body = await res.json();
+  const body = await readAnswer(res);
   return body?.data || body;
 }
 
@@ -60,13 +61,13 @@ export async function startRender(jobId, pickedItems) {
     body: JSON.stringify({ jobId, pickedItems }),
   });
   if (!res.ok) {
-    let msg = `Render dispatch failed: ${res.status}`;
-    try { const j = await res.json(); if (j?.message) msg = j.message; } catch {}
+    let msg = `The video could not be started: HTTP ${res.status}`;
+    try { const j = await res.json(); if (j?.message) msg = unparsed(j.message); } catch {}
     const err = new Error(msg);
     err.status = res.status;
     throw err;
   }
-  const body = await res.json();
+  const body = await readAnswer(res);
   return body?.data || body;
 }
 

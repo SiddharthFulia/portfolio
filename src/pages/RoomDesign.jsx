@@ -21,6 +21,7 @@ import { Arrive, Result, send } from "../components/redesign/motion";
 import { Bench, Panel, Stage } from "../components/vision/Stage";
 import { Pair } from "../components/sentinel/Views";
 import RoomSketch, { PieceArt } from "../components/room/RoomSketch";
+import { plain, UNREADABLE, unparsed } from '../lib/plainError';
 import "../styles/room.css";
 
 // The pieces to choose from. `slot` is what the reading of the room asks for;
@@ -104,7 +105,7 @@ export default function RoomDesign() {
         const row = await getRoomStatus(id);
         if (cancelled || !row) return;
         if (row.status === "failed") {
-          setErrorMsg(row.error || "Previous render failed");
+          setErrorMsg(plain(row.error) || "Your last room did not work out. Start again with your video.");
           forgetJob();
           return;
         }
@@ -175,7 +176,7 @@ export default function RoomDesign() {
       fetchStatus: () => getRoomStatus(id),
       pollMs: 4000,
       maxMs: 12 * 60 * 1000,
-      timeoutMessage: "Render timed out (>12 min)",
+      timeoutMessage: "The video took longer than 12 minutes, so we stopped waiting. Try again.",
       isTerminal: (row) => !!row && ((row.status === "completed" && row.mp4Url) || row.status === "failed"),
       onUpdate: (row) => {
         if (Array.isArray(row?.logs)) setLogs(row.logs);
@@ -185,13 +186,13 @@ export default function RoomDesign() {
           setStage("done");
         } else if (row?.status === "failed") {
           pollRef.current = null;
-          setErrorMsg(row.error || "Render failed on worker");
+          setErrorMsg(plain(row.error) || "The video could not be made. Try again.");
           setStage("analyzed");
         }
       },
       onError: (msg) => {
         pollRef.current = null;
-        setErrorMsg(msg);
+        setErrorMsg(plain(msg));
         setStage("analyzed");
       },
     });
@@ -249,11 +250,11 @@ export default function RoomDesign() {
     try {
       const ack = await uploadAndAnalyze(file, { jobId: newJob });
       if (activeJobRef.current !== newJob) return;   // "Start over" during the upload
-      if (!ack?.jobId) throw new Error('No jobId returned');
+      if (!ack?.jobId) throw new Error(UNREADABLE);
       beginAnalyzePoll(newJob);
     } catch (err) {
       if (activeJobRef.current !== newJob) return;
-      setErrorMsg(err.message || 'Analysis upload failed');
+      setErrorMsg(plain(err.message) || 'Your video could not be sent. Try again.');
       setStage("idle");
     } finally {
       submitRef.current = false;
@@ -268,7 +269,7 @@ export default function RoomDesign() {
       fetchStatus: () => getRoomStatus(id),
       pollMs: 1500,
       maxMs: 90 * 1000,
-      timeoutMessage: 'Analyze timed out (>90s)',
+      timeoutMessage: 'Reading your room took too long. Try again.',
       isTerminal: (row) => !!row && ((row.status === 'analyzed' && row.analysis) || row.status === 'failed'),
       onUpdate: (row) => {
         if (Array.isArray(row?.logs)) setLogs(row.logs);
@@ -278,13 +279,13 @@ export default function RoomDesign() {
           setStage("analyzed");
         } else if (row?.status === 'failed') {
           pollRef.current = null;
-          setErrorMsg(row.error || 'Analyze failed on server');
+          setErrorMsg(plain(row.error) || 'Your room could not be read just now. Try again in a minute.');
           setStage("idle");
         }
       },
       onError: (msg) => {
         pollRef.current = null;
-        setErrorMsg(msg);
+        setErrorMsg(plain(msg));
         setStage("idle");
       },
     });
@@ -315,7 +316,7 @@ export default function RoomDesign() {
   // /api/gpu-worker/room-{progress,complete,failed}.
   const runRender = async () => {
     if (!jobId) {
-      setErrorMsg('Run Analyze first');
+      setErrorMsg('Let your room be read first.');
       return;
     }
     if (stage === "rendering" || submitRef.current) return;
@@ -328,7 +329,7 @@ export default function RoomDesign() {
     try {
       await startRender(jobId, items);
     } catch (err) {
-      setErrorMsg(err.message || 'The render could not be started');
+      setErrorMsg(plain(err.message) || 'The video could not be started. Try again.');
       setStage("analyzed");
       return;
     } finally {
@@ -562,7 +563,7 @@ function Progress({ logs, stage }) {
             return (
               <li key={i} className={`flex gap-3 ${last ? "mo-rise font-medium text-ink-1" : "text-ink-2"}`}>
                 {ts && <span className="shrink-0 tabular-nums text-ink-3">{ts.toLocaleTimeString([], { hour12: false }).slice(3)}</span>}
-                <span className="min-w-0 break-words">{msg}</span>
+                <span className="min-w-0 break-words">{unparsed(msg)}</span>
               </li>
             );
           })}
