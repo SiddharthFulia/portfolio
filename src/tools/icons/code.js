@@ -1,6 +1,6 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  Ampersand, BadgeCheck, Binary, Bitcoin, Bookmark, FileDigit, Globe, KeyRound, LetterText, Link2, MailOpen, Omega, PackageOpen, Quote, ScanText, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Webhook,
+  Ampersand, Atom, BadgeCheck, Binary, Bitcoin, Bookmark, Braces, CodeXml, Component, DatabaseZap, FileCode2, FileDigit, FoldVertical, Globe, KeyRound, LetterText, Link2, MailOpen, Omega, PackageOpen, Quote, ScanText, Shrink, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Webhook,
 } from "lucide-react";
 
 export default {
@@ -24,4 +24,12 @@ export default {
   "basic-auth": KeyRound,
   "snippet-maker": SquareDashedBottomCode,
   "bookmarklet-maker": Bookmark,
+  "format-html": CodeXml,
+  "minify-html": FoldVertical,
+  "format-css": Braces,
+  "minify-css": Shrink,
+  "format-xml": FileCode2,
+  "format-sql": DatabaseZap,
+  "html-to-jsx": Component,
+  "svg-to-jsx": Atom,
 };

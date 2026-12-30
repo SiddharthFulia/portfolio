@@ -179,4 +179,66 @@ export default {
     { in: "alert('100% ü') // hi", want: (r) => /^javascript:\S+$/.test(r.text) && !r.text.includes("'") && decodeURIComponent(r.text.slice(11)) === "(() => {\nalert('100% ü') // hi\n})();" },
     { in: "import x from 'y'", error: /import/ },
   ],
+  // ── Format, shrink, convert ──
+  "format-html": [ // ../test-tools-browser.mjs compares how a page looks before and after
+    { in: "<ul><li>a<li><b>b</b> c</ul>", want: "<ul>\n  <li>a\n  <li><b>b</b> c\n</ul>\n" },
+    { in: "<div><p>one</p> two <pre> x\n  y</pre></div>", want: "<div>\n  <p>one</p>\n  two\n  <pre> x\n  y</pre>\n</div>\n" },
+    { in: "<p>a<b>b</b>c</p>", with: { indent: "tab" }, want: "<p>a<b>b</b>c</p>\n" }, // no space where there was none
+    { in: "<div><b>x</div>", want: (r) => /<b> in line 1 is not closed/.test(r.note) },
+    { in: '<a href="x>y</a>', error: /quote after href=.*never ends/ },
+  ],
+  "minify-html": [
+    { in: "<div>\n  <p>a  <b>b</b>\n c</p>\n  <!-- x -->\n  <p> d </p>\n</div>", want: "<div><p>a <b>b</b> c</p><p>d</p></div>" },
+    { in: "a <!-- x --> b<!--[if IE]>y<![endif]-->", want: "a b<!--[if IE]>y<![endif]-->" },
+    { in: "<pre>\n a\n</pre> <textarea> b </textarea>", want: "<pre>\n a\n</pre><textarea> b </textarea>" },
+    { in: "<style>\na { b: c; }\n</style>", want: "<style>a{b:c}</style>" },
+    { in: "<style>\na { b: c; }\n</style>", with: { css: false }, want: "<style>\na { b: c; }\n</style>" },
+    { in: "<script>let a = 1", error: /never closed/ },
+  ],
+  "format-css": [
+    { in: "a,b>c{color:red;background:url(x;y.png)}", want: "a,\nb > c {\n  color: red;\n  background: url(x;y.png);\n}\n" },
+    { in: ".a{&:hover{b:c}--x:{d:e}}", want: ".a {\n  &:hover {\n    b: c;\n  }\n  --x: {d:e};\n}\n" },
+    { in: 'a::before{content:"}, { ;"}', want: 'a::before {\n  content: "}, { ;";\n}\n' },
+    { in: "a{b:c}}", error: /one } too many in line 1/ },
+    { in: "a{\nb:c", error: /{ in line 1 is never closed/ },
+  ],
+  "minify-css": [
+    { in: "/* x */\na , b > c {\n  margin : 0 auto ;\n  width: calc( 1px + 2px ) !important;\n}\n", want: "a,b>c{margin:0 auto;width:calc(1px + 2px)!important}" },
+    { in: "a :hover { b: 'x  y' , c }", want: "a :hover{b:'x  y',c}" }, // the space before :hover has a meaning
+    { in: "@media screen and (min-width: 640px) { a { b: c } }", want: "@media screen and (min-width:640px){a{b:c}}" },
+    { in: "/*! (c) me */ a{--x: ;b:1px/**/2px}", want: "/*! (c) me */a{--x: ;b:1px 2px}" },
+    { in: "/*! (c) me */ a{b:c}", with: { stay: false }, want: "a{b:c}" },
+    { in: "a{b:'c}", error: /never ends/ },
+  ],
+  "format-xml": [
+    { in: "<a><b x='1'>t</b><c/></a>", want: "<a>\n  <b x='1'>t</b>\n  <c/>\n</a>\n" },
+    { in: "<a>\n  <b> t </b>\n</a>", with: { how: "small" }, want: "<a><b> t </b></a>" },
+    { in: "<a>one <b>two</b> three</a>", want: "<a>one <b>two</b> three</a>\n" },
+    { in: "<a><b></a>", error: /<\/a> comes while <b> of line 1 is still open/ },
+    { in: "<a>\n5 & 6</a>", error: /Line 2.*&amp;/ },
+    { in: "<a/><b/>", error: /second root/ },
+    { in: '<a x="1" x="2"/>', error: /twice/ },
+    { in: "<a x=1/>", error: /quotes/ },
+  ],
+  "format-sql": [
+    { in: "select a,b from t where x=1 and y between 2 and 3", want: "SELECT a, b\nFROM t\nWHERE x = 1\n  AND y BETWEEN 2 AND 3\n" },
+    { in: "SELECT 'from  where' FROM T", with: { caps: "lower" }, want: "select 'from  where'\nfrom T\n" },
+    { in: "select 1; -- done\nselect 2", with: { caps: "keep" }, want: (r) => r.stats[0][1] === "2" && r.text.includes("-- done") },
+    { in: "select * from a left join b on a.x=b.x", want: "SELECT *\nFROM a\nLEFT JOIN b ON a.x = b.x\n" },
+    { in: "select (1", error: /never closed/ },
+    { in: "select 'x", error: /never ends/ },
+  ],
+  "html-to-jsx": [
+    { in: '<label class="a" for="b">x</label>', want: '<label className="a" htmlFor="b">x</label>\n' },
+    { in: '<p style="font-size:2em;--x:1">a<br>{b}</p>', want: '<p style={{ fontSize: "2em", "--x": "1" }}>a<br />&#123;b&#125;</p>\n' },
+    { in: "<p>a</p><p>b</p>", want: "<>\n  <p>a</p>\n  <p>b</p>\n</>\n" },
+    { in: '<input value="a" checked><!-- c -->', want: '<>\n  <input defaultValue="a" defaultChecked />{/* c */}\n</>\n' },
+    { in: '<b onclick="x()">a</b>', want: (r) => /onClick=/.test(r.note) && !/onclick/i.test(r.text) },
+    { in: "<b>a</b>", with: { component: true, name: "my card" }, error: /capital letter/ },
+  ],
+  "svg-to-jsx": [
+    { in: '<svg width="10" height="5"><path stroke-width="2" fill="#fff" d="M0 0"/></svg>', want: 'export default function TeaIcon(props) {\n  return (\n    <svg viewBox="0 0 10 5" width="1em" height="1em" {...props}>\n      <path strokeWidth="2" fill="currentColor" d="M0 0" />\n    </svg>\n  );\n}\n' },
+    { in: '<svg viewBox="0 0 9 9"><g fill="none" stroke="red"/></svg>', with: { colors: false, size: "keep", name: "X" }, want: has('stroke="red"', "function X(props)", '<svg viewBox="0 0 9 9" {...props}>') },
+    { in: "<p>no</p>", error: /no <svg>/ },
+  ],
 };

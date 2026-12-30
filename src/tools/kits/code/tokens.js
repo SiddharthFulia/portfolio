@@ -36,7 +36,7 @@ const part = (s, what) => { const t = asText(fromB64(s)); let v; try { v = JSON.
 
 export const jwtReader = {
   kind: "text",
-  input: { label: "Token", sample: "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", placeholder: "eyJhbGciOi…", mono: true },
+  input: { demo: true, label: "Token", sample: "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", placeholder: "eyJhbGciOi…", mono: true },
   fields: [
     { id: "key", label: "Key, to check the signature", type: "area", rows: 3, placeholder: "The shared secret, a public key (PEM) or a JWK" },
     { id: "as", label: "The secret is", type: "choice", options: [["text", "Text"], ["b64", "Base64"]] },

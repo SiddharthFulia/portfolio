@@ -35,7 +35,7 @@ const LANGUAGES = {
   regex: ["Regular expression", (t) => t.replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t"), "Matches exactly this text.", "js"],
 };
 export const stringEscape = {
-  kind: "text", input: { label: "Your text", sample: 'She said: "It\'s 5 o\'clock"\n\tC:\\new\\table costs $20', mono: true },
+  kind: "text", input: { demo: true, label: "Your text", sample: 'She said: "It\'s 5 o\'clock"\n\tC:\\new\\table costs $20', mono: true },
   fields: [
     { id: "to", label: "Language", type: "choice", options: Object.entries(LANGUAGES).map(([id, [name]]) => [id, name]) },
     { id: "mark", label: "Quotes", type: "choice", options: [['"', '"double"'], ["'", "'single'"]], when: (v) => v.to === "js" || v.to === "python" },
@@ -52,7 +52,7 @@ const NAMES = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", a: "\x07",
 const strip = (s) => { const t = s.trim(); return t.length > 1 && /^(["'`])[\s\S]*\1$/.test(t) ? [t.slice(1, -1), t[0]] : [s, ""]; };
 const readShell = (s) => s.trim().replace(/'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])/g, (_, single, double, one) => single ?? double?.replace(/\\(["\\$`])/g, "$1").replace(/\\\n/g, "") ?? (one === "\n" ? "" : one));
 export const stringUnescape = {
-  kind: "text", input: { label: "The string from the code", sample: '"{\\"name\\": \\"Zo\\u00eb\\",\\n \\"path\\": \\"C:\\\\\\\\temp\\"}"', mono: true },
+  kind: "text", input: { demo: true, label: "The string from the code", sample: '"{\\"name\\": \\"Zo\\u00eb\\",\\n \\"path\\": \\"C:\\\\\\\\temp\\"}"', mono: true },
   fields: [{ id: "how", label: "Written with", type: "choice", options: [["slash", "Backslashes: \\n \\\""], ["double", "Doubled quotes: ''"], ["shell", "Shell quotes"]] }],
   output: { label: "The text", file: "text.txt", mono: true },
   run(text, { how }) {
@@ -106,7 +106,7 @@ export const snippetMaker = {
 };
 
 export const bookmarkletMaker = {
-  kind: "text", input: { label: "JavaScript to run on a page", sample: "// Make every page editable\nconst on = document.designMode === 'on';\ndocument.designMode = on ? 'off' : 'on';", mono: true },
+  kind: "text", input: { demo: true, label: "JavaScript to run on a page", sample: "// Make every page editable\nconst on = document.designMode === 'on';\ndocument.designMode = on ? 'off' : 'on';", mono: true },
   fields: [{ id: "wrap", label: "Keep its variables away from the page", type: "switch", default: true }],
   output: { label: "Address of the bookmark", file: "bookmarklet.txt", mono: true },
   run(text, { wrap }) {

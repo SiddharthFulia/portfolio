@@ -13,7 +13,7 @@ const nameOf = (c) => { const n = c.codePointAt(0); return NAME_OF.get(c) ?? (n 
 const MOST = 400;
 
 export const characterInspector = {
-  kind: "text", input: { label: "Your text", sample: "Zoë’s café 👩‍🚀 costs\u00a05 €" },
+  kind: "text", input: { demo: true, label: "Your text", sample: "Zoë’s café 👩‍🚀 costs\u00a05 €" },
   run(text) {
     const all = [...text];
     const seen = [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text.slice(0, 200_000))].length;

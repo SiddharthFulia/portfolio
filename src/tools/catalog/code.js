@@ -23,4 +23,13 @@ export default [
   // Small things made of code
   { slug: "snippet-maker", name: "Code snippet for an editor", about: "Your code as a snippet for VS Code, Sublime Text or JetBrains, with places to fill in.", kit: "code/strings", words: "vscode generator live template user snippets" },
   { slug: "bookmarklet-maker", name: "Bookmarklet maker", about: "Pack a piece of JavaScript into a bookmark that runs on any page.", kit: "code/strings", words: "javascript bookmark generator" },
+  // Format, shrink, convert
+  { slug: "format-html", name: "HTML formatter", about: "Clean lines and indents, only where a browser ignores the space, so the page looks the same.", kit: "code/format", words: "beautify pretty print indent tidy prettier" },
+  { slug: "minify-html", name: "HTML minifier", about: "Takes out comments and the spaces nobody sees. Nothing else is touched.", kit: "code/format", words: "compress shrink smaller" },
+  { slug: "format-css", name: "CSS formatter", about: "One declaration a line, one selector a line, without changing a single value.", kit: "code/format", words: "beautify pretty print indent tidy stylesheet scss" },
+  { slug: "minify-css", name: "CSS minifier", about: "The same rules in fewer bytes: spaces, comments and last semicolons go.", kit: "code/format", words: "compress shrink smaller stylesheet" },
+  { slug: "format-xml", name: "XML formatter and checker", about: "Indents XML, RSS, SVG or SOAP, or shrinks it, and names the line of the first mistake.", kit: "code/format", words: "beautify pretty print validate well formed minify rss soap plist" },
+  { slug: "format-sql", name: "SQL formatter for queries", about: "Joins, conditions and columns on lines of their own, keywords in the case you like.", kit: "code/format", words: "beautify pretty print query indent postgres mysql" },
+  { slug: "html-to-jsx", name: "HTML to JSX", about: "className, style objects and closed tags for React, and a word on what React can't take.", kit: "code/jsx", words: "react convert component tsx" },
+  { slug: "svg-to-jsx", name: "SVG to a React component", about: "An icon that takes the size and the colour of the text around it, ready to import.", kit: "code/jsx", words: "jsx react icon convert svgr tsx", takes: ["svg"] },
 ];

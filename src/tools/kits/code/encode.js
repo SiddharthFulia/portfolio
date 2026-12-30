@@ -10,7 +10,7 @@ const bytesOut = (bytes, file = "decoded.txt") => { const text = asText(bytes); 
 
 // ── Base64, RFC 4648 ───────────────────────────────────────────
 export const base64 = {
-  kind: "text", input: { label: "Text or Base64", sample: "Hello, wörld! 👋", mono: true },
+  kind: "text", input: { demo: true, label: "Text or Base64", sample: "Hello, wörld! 👋", mono: true },
   fields: [
     wayField(),
     { id: "safe", label: "Safe for addresses: - and _ instead of + and /", type: "switch", when: (v) => v.way === "encode" },
@@ -50,7 +50,7 @@ export function fromB32(text, kind = "std") {
   return out;
 }
 export const base32 = {
-  kind: "text", input: { label: "Text or Base32", sample: "foobar", mono: true },
+  kind: "text", input: { demo: true, label: "Text or Base32", sample: "foobar", mono: true },
   fields: [wayField(), { id: "kind", label: "Alphabet", type: "choice", options: [["std", "Standard"], ["hex", "Hex"], ["crock", "Crockford"]] }],
   output: { label: "Base32", file: "base32.txt", ...mono },
   run(text, { way, kind }) {
@@ -65,7 +65,7 @@ const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const digits = (from, base, to) => { const out = []; for (let d of from) { for (let i = 0; i < out.length; i++) { d += out[i] * base; out[i] = d % to; d = Math.floor(d / to); } while (d) { out.push(d % to); d = Math.floor(d / to); } } return out.reverse(); };
 const leading = (list, v) => { let n = 0; while (n < list.length && list[n] === v) n++; return n; };
 export const base58 = {
-  kind: "text", input: { label: "Text or Base58", sample: "Hello World!", mono: true },
+  kind: "text", input: { demo: true, label: "Text or Base58", sample: "Hello World!", mono: true },
   fields: [wayField(), { id: "as", label: "The bytes are", type: "choice", options: [["text", "Text"], ["hex", "Hex"]] }],
   output: { label: "Base58", file: "base58.txt", ...mono },
   run(text, { way, as }) {
@@ -95,7 +95,7 @@ function bytesOf(text, base) {
   return Uint8Array.from(parts.filter(Boolean), (p) => { const n = parseInt(p, base); if (n > 255) problem(`${quoted(p)} is larger than a byte. A byte goes up to ${(255).toString(base)}.`); return n; });
 }
 export const hexEncode = {
-  kind: "text", input: { label: "Text or bytes", sample: "Hi ✓", mono: true },
+  kind: "text", input: { demo: true, label: "Text or bytes", sample: "Hi ✓", mono: true },
   fields: [
     wayField("Text to bytes", "Bytes to text"),
     { id: "base", label: "Bytes as", type: "choice", options: [["hex", "Hex"], ["bin", "Binary"], ["dec", "Decimal"], ["oct", "Octal"]] },
@@ -114,7 +114,7 @@ export const hexEncode = {
 // ── Addresses, RFC 3986 ────────────────────────────────────────
 const strict = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 export const urlEncode = {
-  kind: "text", input: { label: "Text or address", sample: "coffee & cake for 2 / 50% off, Zürich", mono: true },
+  kind: "text", input: { demo: true, label: "Text or address", sample: "coffee & cake for 2 / 50% off, Zürich", mono: true },
   fields: [
     wayField(),
     { id: "what", label: "It is", type: "choice", options: [["part", "One value"], ["form", "A form field"], ["all", "A whole address"]], when: (v) => v.way === "encode" },
@@ -157,7 +157,7 @@ export function decodeEntities(text, unknown = () => {}) {
 }
 const MUST = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const htmlEntities = {
-  kind: "text", input: { label: "Text or HTML", sample: '<a href="/café">Fish & chips, 5 €</a>', mono: true },
+  kind: "text", input: { demo: true, label: "Text or HTML", sample: '<a href="/café">Fish & chips, 5 €</a>', mono: true },
   fields: [wayField("Escape", "Read"), { id: "scope", label: "Escape", type: "choice", options: [["must", "What HTML needs"], ["names", "Signs by name"], ["numbers", "All but ASCII"]], when: (v) => v.way === "encode" }],
   output: { label: "Result", file: "entities.txt", ...mono },
   run(text, { way, scope }) {
@@ -185,7 +185,7 @@ const ESCAPES = {
 };
 const point = (n, all) => (n <= 0x10ffff ? String.fromCodePoint(n) : all);
 export const unicodeEscape = {
-  kind: "text", input: { label: "Text or escapes", sample: "naïve ☕ 🚀", mono: true },
+  kind: "text", input: { demo: true, label: "Text or escapes", sample: "naïve ☕ 🚀", mono: true },
   fields: [
     wayField("Escape", "Read"),
     { id: "style", label: "Written as", type: "choice", options: [["js", "\\u2615 (JSON, Java, C#)"], ["es6", "\\u{2615} (JavaScript, Rust)"], ["python", "\\U0001f680 (Python, C, Go)"], ["css", "\\002615 (CSS)"], ["html", "&#x2615; (HTML)"], ["code", "U+2615"]], when: (v) => v.way === "encode" },
@@ -214,7 +214,7 @@ function quoteLine(line) {
 const charset = (bytes, name = "utf-8") => { if (/^utf-?8$/i.test(name)) return asText(bytes); try { return new TextDecoder(name).decode(bytes); } catch { return null; } };
 const unquote = (s) => { const out = []; for (let i = 0; i < s.length; i++) { if (s[i] === "=" && /^[\da-f]{2}$/i.test(s.slice(i + 1, i + 3))) { out.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; } else out.push(...(s.charCodeAt(i) < 128 ? [s.charCodeAt(i)] : utf8(s[i]))); } return Uint8Array.from(out); };
 export const quotedPrintable = {
-  kind: "text", input: { label: "Text or mail source", sample: "Grüße aus Köln = greetings from Cologne", mono: true },
+  kind: "text", input: { demo: true, label: "Text or mail source", sample: "Grüße aus Köln = greetings from Cologne", mono: true },
   fields: [wayField()],
   output: { label: "Result", file: "mail.txt", ...mono },
   run(text, { way }) {
@@ -237,7 +237,7 @@ const SCRIPTS = ["Latin", "Cyrillic", "Greek", "Han", "Hiragana", "Katakana", "H
 const scriptsOf = (s) => SCRIPTS.filter(([, re]) => re.test(s)).map(([n]) => n);
 const EAST = new Set(["Han", "Hiragana", "Katakana", "Hangul", "Latin"]);
 export const punycode = {
-  kind: "text", input: { label: "Domain names, one per line", sample: "münchen.de\n例え.テスト\nxn--bcher-kva.example", mono: true },
+  kind: "text", input: { demo: true, label: "Domain names, one per line", sample: "münchen.de\n例え.テスト\nxn--bcher-kva.example", mono: true },
   output: { label: "The other form", file: "domains.txt", ...mono },
   run(text) {
     const rows = [], warn = [];
