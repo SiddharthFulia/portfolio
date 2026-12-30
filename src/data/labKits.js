@@ -35,6 +35,8 @@ export const LAB_KITS = {
   heap: ALGO,
   graph: ALGO,
   dp: ALGO,
+  tictactoe: ALGO,
+  code: ['javascript', 'typescript'],
   matrix: [...UI, 'python'],
   wave: [...UI, 'python'],
   neural: UI,
