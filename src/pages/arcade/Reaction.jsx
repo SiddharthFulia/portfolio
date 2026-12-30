@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import NewBest from '../../components/arcade/NewBest'
+import { EndChip } from '../../components/arcade/scoreboard/EndLine'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
@@ -335,6 +336,8 @@ export default function Reaction() {
             {(state === 'done' || state === 'failed') && <span className="rx-line">Tap to go again</span>}
           </Button>
         )}
+
+        <EndChip className="rx-chip" />
 
         {mode === 'stroop' && (
           <div className="rx-stroop">

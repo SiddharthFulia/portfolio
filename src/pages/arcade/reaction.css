@@ -41,6 +41,9 @@
 .rx-scale > span { position: absolute; top: 24px; white-space: nowrap; transform: translateX(-50%); }
 .rx-scale > span:last-child { transform: translateX(-100%); }
 
+.rx-chip.rx-chip { position: absolute; bottom: clamp(10px, 2.4cqh, 24px); left: 50%; z-index: 2; border-color: rgb(255 255 255 / 0.4); background: rgb(0 0 0 / 0.38); color: #fff; transform: translateX(-50%); }
+.rx-chip:has(~ .rx-trials) { bottom: calc(clamp(10px, 2.4cqh, 24px) + 44px); }
+.rx-chip:has(~ .rx-stroop) { top: 66px; bottom: auto; }
 .rx-trials { position: absolute; bottom: clamp(10px, 2.4cqh, 24px); left: 50%; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: min(94cqw, 46rem); transform: translateX(-50%); pointer-events: none; }
 .rx-trials li { min-width: 46px; height: 30px; padding: 4px 8px; border: 1px solid rgb(255 255 255 / 0.28); border-radius: 9px; font-size: 0.875rem; font-weight: 700; line-height: 20px; font-variant-numeric: tabular-nums; text-align: center; }
 .rx-trials li[data-done] { background: rgb(255 255 255 / 0.18); }

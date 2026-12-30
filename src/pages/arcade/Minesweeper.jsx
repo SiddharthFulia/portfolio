@@ -15,6 +15,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import NewBest from '../../components/arcade/NewBest'
+import { EndChip } from '../../components/arcade/scoreboard/EndLine'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { getSfx } from '../../components/arcade/sfx'
@@ -205,6 +206,7 @@ export default function Minesweeper() {
           <div role="status" className="ms-result">
             {record ? <NewBest row /> : <p>{status === 'won' ? `Cleared in ${Math.max(1, seconds)} s` : 'That was a mine'}</p>}
             <Button variant="primary" onClick={reset}>{status === 'won' ? 'New board' : 'Try again'}</Button>
+            <EndChip />
           </div>
         ) : null}
         warn={game.logical ? null : 'No board without guessing was found for this size, so you may have to guess.'}
