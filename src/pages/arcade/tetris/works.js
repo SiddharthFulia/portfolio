@@ -100,7 +100,7 @@ function pipes(g, view) {
   const from = MOUTH.x - 128 - 26
   for (let i = 0; i < 4; i++) {
     const foot = from - i * 34, head = foot - 22 - (i % 2) * 12, up = FLOOR - 268 - ((i * 37) % 50)
-    if (head < view.left - 40) return
+    if (head < view.left + 16) return
     g.lineCap = 'round'
     g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 6; g.beginPath(); g.moveTo(foot + 7, FLOOR + 6); g.lineTo(head + 12, up + 8); g.stroke()
     for (const [color, wide, off] of [['#2c313b', 5, 0], ['#7e8797', 1.8, -0.9]]) { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(foot + off, FLOOR + 5); g.lineTo(head + off, up); g.stroke() }

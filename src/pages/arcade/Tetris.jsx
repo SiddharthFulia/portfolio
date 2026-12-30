@@ -43,7 +43,7 @@ function lastWords({ lines, level, fours, longest }) {
   const left = 10 - (lines % 10)
   if (left <= 3) return `${count(lines, 'row')}, only ${count(left, 'more')} to level ${level + 1}.`.replace('mores', 'more')
   if (fours) return `${count(lines, 'row')}, ${fours === 1 ? 'once' : `${fours} times`} four at a stroke.`
-  if (longest > 2) return `${count(lines, 'row')}, ${longest} pieces running filled one.`
+  if (longest > 2) return `${count(lines, 'row')}, ${longest} pieces in a row filled one.`
   return `${count(lines, 'row')} filled, level ${level}.`
 }
 

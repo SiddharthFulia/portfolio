@@ -6,13 +6,13 @@
 //   board.toggle()      pause, go on          board.key(name)   a key was pressed
 //
 // modes: ready (the first piece hangs in the chute), playing, paused, over
-import { glow, say, stamps } from '../../../components/arcade/canvasArt'
+import { glow, stamps } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { ABOVE, ALL, COLS, SHAPES, busy, cellsOf, fallTime, hard, hits, hold, landsAt, linksOf, newGame, shift, soft, step, turn } from './engine.js'
 import { C, GLASS, drawCell, drawGhost, drawShape } from './glass.js'
-import { GAUGE, H, MOUTH, W, drawFire, drawGauge, flameOf, layout, nextHeight, paintWorks } from './works.js'
+import { H, MOUTH, W, drawFire, drawGauge, flameOf, layout, nextHeight, paintWorks } from './works.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 // A held key: one step at once, a short wait, then even steps. Milliseconds.
