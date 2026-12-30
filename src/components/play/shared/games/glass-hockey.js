@@ -350,6 +350,10 @@ export default {
     return s;
   },
 
+  // What the page keeps free of jumps: the own mallet. The puck has its own way there.
+  soft: (s, seat) => (seat < 0 ? [] : [s.m[seat].x, s.m[seat].y]),
+  softMost: 0.4,
+
   input: {
     neutral: { x: 0, y: 0, home: 1 },
     write(input, w) { if (input.home) w.u8(0); else w.u16(input.x).u16(input.y); },
