@@ -156,7 +156,7 @@ export default function ChineseCheckers() {
     <CategoryRail
       small label="Players" cell={52} className="cc-players"
       value={vsAI ? 'ai' : 'two'} onChange={(k) => act.current.players(k)}
-      options={[{ key: 'ai', label: 'Computer' }, { key: 'two', label: '2 players' }]}
+      options={[{ key: 'ai', label: 'vs AI' }, { key: 'two', label: '2 players' }]}
     />
   ), [vsAI])
   const rail = useMemo(() => (
@@ -170,7 +170,7 @@ export default function ChineseCheckers() {
       {ended ? <Button variant="primary" onClick={() => act.current.start()}>Play again</Button> : <><Button onClick={() => act.current.start()}>New game</Button>{players}</>}
     </BoardTools>
   ), [ended, players])
-  const numbers = useMemo(() => [{ label: `${names[HUMAN]} home`, value: `${home[HUMAN]}/10` }, { label: `${names[AI]} home`, value: `${home[AI]}/10` }], [names[HUMAN], names[AI], home]) // eslint-disable-line react-hooks/exhaustive-deps
+  const numbers = useMemo(() => [{ label: names[HUMAN], value: `${home[HUMAN]}/10` }, { label: names[AI], value: `${home[AI]}/10` }], [names[HUMAN], names[AI], home]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <GameShell
