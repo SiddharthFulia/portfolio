@@ -5,7 +5,7 @@ import { CopyButton } from "../../parts/actions";
 import { TextOut } from "../../parts/Answer";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
-import { DAYS, MONTHS, PARTS, crontabLine, nextTimes, readCron, sayCron, two, weekOf } from "./cron.js";
+import { DAYS, MONTHS, PARTS, crontabLine, nextTimes, readCron, sayCron, two, weekOf } from "./cron-read.js";
 import { fromNow } from "./when.js";
 import "./code.css";
 

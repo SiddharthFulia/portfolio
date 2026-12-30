@@ -266,13 +266,13 @@ export default {
     assert.equal(await page.locator(".cd-rx-card").count(), PATTERNS.length);
     await page.getByLabel("Search", { exact: true }).last().fill("hex colour");
     assert.equal(await page.locator(".cd-rx-card").count(), 1);
-    await page.getByRole("link", { name: "Try it: Hex colour" }).click();
+    await page.getByRole("link", { name: /^Try it ?: Hex colour/ }).click();
     await page.waitForURL(/regex-tester/);
     await page.getByLabel("Pattern", { exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector("#rx-pattern").value.startsWith("^#("));
   } }],
   "cron-times": [{ do: async (page, { assert }) => {
-    const { nextTimes, readCron, sayCron, crontabLine } = await import("../../src/tools/kits/code/cron.js");
+    const { nextTimes, readCron, sayCron, crontabLine } = await import("../../src/tools/kits/code/cron-read.js");
     const next = (line, n = 3) => nextTimes(readCron(line), [2026, 12, 30, 12, 0], n).map((t) => `${t.y}-${t.m}-${t.d} ${t.h}:${t.min}`).join(", ");
     // Worked out on a calendar: 30 December 2026 is a Wednesday
     assert.equal(next("30 9 * * 1-5"), "2026-12-31 9:30, 2027-1-1 9:30, 2027-1-4 9:30");
@@ -685,9 +685,9 @@ export default {
   } }],
   "keyboard-codes": [{ do: async (page, { assert }) => {
     const box = page.getByLabel("Press keys here"); await box.press("Control+k"); const all = await page.locator("main").innerText();
-    assert.match(all, /KeyK/); assert.match(all, /75/); assert.match(all, /event\.ctrlKey && event\.key === "k"/); await box.press("Space"); assert.match(await page.locator(".cd-keyboard").innerText(), /Space/); await box.press("ArrowLeft"); assert.match(await page.locator("main").innerText(), /37/);
+    assert.match(all, /KeyK/); assert.match(all, /75/); await page.getByText('event.ctrlKey && event.key === "k"').waitFor(); await box.press("Space"); assert.match(await page.locator(".cd-keyboard").innerText(), /Space/); await box.press("ArrowLeft"); assert.match(await page.locator("main").innerText(), /37/);
   } }],
-  "html-playground": [{ do: async (page, { assert }) => {
+  "html-playground": [{ expect: /tea is not defined|example\.com|Content Security Policy/, do: async (page, { assert }) => {
     const { pageOf, frameOf } = await import("../../src/tools/kits/code/playground.js");
     assert.match(pageOf({ html: "<p>x</p>", css: "", js: "a('</script>')" }), /a\('<\\\/script>'\)/); assert.match(frameOf({ html: "", css: "", js: "" }), /default-src 'none'/); assert.ok(!frameOf({ html: "", css: "", js: "" }, { net: true }).includes("default-src"));
     const box = page.locator("iframe.cd-frame"), inside = page.frameLocator("iframe.cd-frame"); assert.equal(await box.getAttribute("sandbox"), "allow-scripts");
@@ -695,7 +695,7 @@ export default {
     await page.getByRole("radio", { name: "JavaScript" }).click(); const code = page.getByLabel("JavaScript", { exact: true }).last();
     await code.fill("console.log({ a: [1, 'b'] });\ntry { parent.document.title; } catch (e) { console.warn('shut', e.name); }\nfetch('https://example.com').catch(() => console.warn('no net'));\ntea();");
     await page.getByText("The script waits for Run.").waitFor(); await press(page, "Run");
-    await page.getByText('{ "a": [ 1, "b" ] }').waitFor(); await page.getByText("shut SecurityError").waitFor(); await page.getByText("no net").waitFor(); await page.getByText(/tea is not defined \(line 4\)/).waitFor();
+    for (const t of ['{ "a": [ 1, "b" ] }', "shut SecurityError", "no net", "tea is not defined (line 4)"]) await page.locator(".cd-console").getByText(t).waitFor();
   } }],
   "code-picture": [{ do: async (page, { assert }) => {
     const size = () => page.locator(".cd-shot canvas").evaluate((c) => [c.width, c.height]); const [w, h] = await size(); assert.ok(w > 900 && h > 600, `${w} ${h}`);
