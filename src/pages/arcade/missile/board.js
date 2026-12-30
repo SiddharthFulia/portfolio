@@ -43,7 +43,7 @@ export default function makeBoard(canvas, area, host) {
   const words = (text, more, color, life = 130) => { look.words = { t: 0, text, more, color, life } }
   const begin = () => {
     s = newRun(host.current.cfg)
-    look = { words: null, flash: [], ghosts: [], pay: [], once: null, kick: [0, 0, 0], barrel: [0, 0, 0], short: [0, 0, 0], quick: 0 }
+    look = { words: null, flash: [], ghosts: [], pay: [], once: null, kick: [0, 0, 0], barrel: [0, 0, 0], short: [0, 0, 0] }
     aim.x = W / 2; aim.y = 170; aim.push = 0
     t = 0
     fire.clear(); arena.feel.clear()
