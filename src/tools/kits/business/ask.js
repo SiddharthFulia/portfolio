@@ -1,5 +1,5 @@
 // Reading what somebody typed into a calculator, and writing amounts.
-import { num } from "../../parts/numbers.js";
+import { LAKH, num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 
 /** A number from a field, or a sentence that says what to write. */
@@ -9,10 +9,13 @@ export function ask(v, say, { least = -Infinity, most = Infinity, empty } = {}) 
   if (!Number.isFinite(n) || n < least || n > most) problem(say);
   return n;
 }
-export const cash = (n) => { const r = Math.round((n + Number.EPSILON * Math.sign(n) * Math.abs(n)) * 100) / 100; return (Object.is(r, -0) ? 0 : r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-export const pct = (n, places = 2) => `${(Math.round(n * 10 ** places) / 10 ** places || 0).toLocaleString("en-US", { maximumFractionDigits: places })}%`;
-export const whole = (n) => Math.round(n).toLocaleString("en-US");
-export const some = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${n === 1 ? one : many}`;
+const STYLE = LAKH ? "en-IN" : "en-US"; // 1,00,000 or 100,000
+export const cash = (n) => { const r = Math.round((n + Number.EPSILON * Math.sign(n) * Math.abs(n)) * 100) / 100; return (Object.is(r, -0) ? 0 : r).toLocaleString(STYLE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+export const pct = (n, places = 2) => `${(Math.round(n * 10 ** places) / 10 ** places || 0).toLocaleString(STYLE, { maximumFractionDigits: places })}%`;
+export const whole = (n) => Math.round(n).toLocaleString(STYLE);
+export const some = (n, one, many = `${one}s`) => `${n.toLocaleString(STYLE, { maximumFractionDigits: 1 })} ${n === 1 ? one : many}`;
+
+cash.axis = (n) => (Math.abs(n) >= 1e4 ? new Intl.NumberFormat(STYLE, { notation: "compact", maximumFractionDigits: 1 }).format(n) : n.toLocaleString(STYLE, { maximumFractionDigits: 2 }));
 
 /** "100: 8" on each line -> [[100, 8], …], sorted by the first. */
 export function steps(text, example) {

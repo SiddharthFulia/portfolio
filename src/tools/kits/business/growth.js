@@ -15,11 +15,18 @@ export const breakEven = {
     return {
       big: { label: "Even from", value: some(units, "piece"), note: `${cash(units * p)} in sales` },
       stats: [["Each piece leaves", cash(left)], ...(q ? [[`Result with ${whole(q)}`, cash(profit)], ["Room before a loss", q > units ? pct((100 * (q - exact)) / q, 1) : "none"]] : [])],
-      chart: { kind: "line", series: [{ label: "Sales", data: [[0, 0], [top / 2, (top / 2) * p], [top, top * p]] }, { label: "All costs", data: [[0, f], [top / 2, f + (top / 2) * c], [top, f + top * c]] }], xLabel: "pieces", format: cash },
+      chart: { kind: "line", series: [{ label: "Sales", data: [[0, 0], [top / 2, (top / 2) * p], [top, top * p]] }, { label: "All costs", data: [[0, f], [top / 2, f + (top / 2) * c], [top, f + top * c]] }], xLabel: "pieces", format: cash, marks: units && units <= top ? [[exact, exact * p, `Even with ${whole(units)}`]] : [] },
       note: q && profit < 0 ? `With ${whole(q)} pieces ${cash(-profit)} are missing. Even would be a price of ${cash(f / q + c)}, or fixed costs of ${cash(q * left)}.` : undefined,
     };
   },
 };
+
+/** Today and that many months. The 31st stays in its month, and half a month counts. */
+export function later(months, from = new Date()) {
+  const d = new Date(from.getFullYear(), from.getMonth() + Math.floor(months), 1), days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(from.getDate(), days) + Math.floor((months % 1) * days));
+  return d;
+}
 
 export const runwayCalculator = {
   kind: "form",
@@ -37,7 +44,7 @@ export const runwayCalculator = {
       i *= 1 + g; o *= 1 + m;
     }
     const shown = end === null ? points.slice(0, Math.max(25, Math.min(points.length, (even ?? 24) + 13))) : points;
-    const when = new Date(); if (end !== null) when.setMonth(when.getMonth() + Math.floor(end));
+    const when = end === null ? null : later(end);
     return {
       big: end === null ? { label: "The money lasts", value: "Over 10 years", note: even ? `from month ${even} on more comes in than goes out, and the lowest point is ${cash(low)}` : "more comes in than goes out" } : { label: "The money lasts", value: some(Math.floor(end * 10) / 10, "month"), note: `until about ${when.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}` },
       stats: [["Missing each month now", cash(Math.max(0, out - inn))], ["Costs covered", out ? pct((100 * inn) / out, 0) : "all"], ...(even ? [["Even from", `month ${even}`]] : [])],
@@ -78,14 +85,16 @@ export const customerValue = {
   compute(v) {
     const pays = ask(v.pays, "Write what a customer pays in a month, for example 49.", { least: 0 }), m = ask(v.margin, "Write what is left in percent, from 0 to 100.", { least: 0, most: 100 }) / 100, c = ask(v.churn, "Write how many of 100 customers leave in a month: more than 0, at most 100.", { least: 0.0001, most: 100 }) / 100;
     const spent = ask(v.spent, "Write what you spend on finding customers, or leave it empty.", { least: 0, empty: 0 }), won = ask(v.won, "Write how many new customers that brings, or leave it empty.", { least: 0, empty: 0 });
-    const each = pays * m, value = each / c, cost = won ? spent / won : 0, back = each && cost ? cost / each : 0, ratio = cost ? value / cost : 0, span = Math.min(60, Math.max(12, Math.ceil(back * 2.2)));
+    const each = pays * m, value = each / c, cost = won ? spent / won : 0, ratio = cost ? value / cost : 0;
+    // the month in which the ones that are still there have brought back the cost of all; some leave before they do
+    const back = value > cost && cost ? (c === 1 ? 1 : Math.log(1 - (cost * c) / each) / Math.log(1 - c)) : null, span = Math.min(60, Math.max(12, Math.ceil((back ?? 12) * 2.2)));
     // what one customer has brought after k months, with the chance that he is still there
     const line = Array.from({ length: span + 1 }, (_, k) => [k, each * ((1 - (1 - c) ** k) / c) - cost]);
     return {
       big: { label: "A customer brings", value: cash(value), note: `over ${some(Math.round(10 / c) / 10, "month")} on average` },
-      stats: [...(cost ? [["Costs to win one", cash(cost)], ["Value to cost", `${ratio.toFixed(1)} : 1`], ["Paid back after", back ? some(Math.ceil(back * 10) / 10, "month") : "never"]] : []), ["Left each month", cash(each)]],
-      chart: { kind: "line", data: line, xLabel: "months", format: cash },
-      note: cost ? (ratio < 1 ? "Winning a customer costs more than he ever brings." : ratio < 3 ? "Many aim for 3 : 1 or more. The quickest lever is usually losing fewer customers." : "Above 3 : 1. If that is stable, there may be room to spend more on finding customers.") : undefined,
+      stats: [...(cost ? [["Costs to win one", cash(cost)], ["Value to cost", `${ratio.toFixed(1)} : 1`], ["Paid back after", back === null ? "never" : some(Math.ceil(back * 10 - 1e-9) / 10, "month")]] : []), ["Left each month", cash(each)]],
+      chart: { kind: "line", data: line, xLabel: "months", format: cash, marks: back !== null && back <= span ? [[back, 0, "Paid back"]] : [] },
+      note: cost ? (ratio < 1 ? "Winning a customer costs more than the customer ever brings." : ratio < 3 ? "Many aim for 3 : 1 or more. The quickest lever is usually losing fewer customers." : "Above 3 : 1. If that is stable, there may be room to spend more on finding customers.") : undefined,
     };
   },
 };
