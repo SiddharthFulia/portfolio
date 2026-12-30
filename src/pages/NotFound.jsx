@@ -57,7 +57,7 @@ export default function NotFound() {
         <Reveal delay={0.15} y={16} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative block w-full sm:max-w-md">
             <span className="sr-only">Search pages</span>
-            <svg aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+            <svg aria-hidden className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
             </svg>
             <input
@@ -69,8 +69,8 @@ export default function NotFound() {
             />
           </label>
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" data-shatter onClick={surprise}>Surprise me</Button>
-            <LightsOut icon={<BulbOutlined />} />
+            <Button variant="primary" className="!min-h-[48px] !px-5" data-shatter onClick={surprise}>Surprise me</Button>
+            <LightsOut icon={<BulbOutlined />} className="!min-h-[48px] !px-5" />
             <Link to="/" data-shatter className="min-h-[44px] inline-flex items-center px-2 text-sm font-medium text-ink-2 underline underline-offset-4 transition-colors hover:text-ink-1">
               Go home
             </Link>
