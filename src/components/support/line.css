@@ -10,7 +10,7 @@
 .kofi-line .kofi-fill { scale: 1; animation: kofi-fills 1.6s 0.35s var(--ease-in-out) backwards; }
 .kofi-line .kofi-steam { animation: kofi-steam 2.4s 1.6s ease-in-out 2; }
 @media (hover: hover) { .kofi-line a:hover b, .kofi-line button:hover { color: rgb(var(--ink-1-c)); } .kofi-line a:hover b { text-decoration-color: currentColor; } }
-@keyframes kofi-comes { from { opacity: 0; transform: translateY(8px); } }
+@keyframes kofi-comes { from { opacity: 0; transform: translateY(-8px); } } /* from above: below, it would make a page longer that ends here */
 @keyframes kofi-fills { from { scale: 1 0; } }
 html[data-tier="low"] .kofi-line, html[data-tier="low"] .kofi-line * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .kofi-line, .kofi-line * { animation: none; } }
