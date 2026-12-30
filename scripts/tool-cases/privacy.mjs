@@ -16,19 +16,26 @@ const password = (page, ...words) => (async () => { const list = page.locator(".
 // Types a mark into every field and opens a file with it, then looks for it in all
 // places where a page can keep or send something.
 const MARK = "Zq7marker4Tx";
+const NO_WORDS = ["password-generator", "pin-generator", "key-pair-generator", "browser-info", "test-card-numbers"];
 const silent = async (page, { assert: is }) => {
   const said = [];
   page.on("console", (m) => said.push(`console: ${m.text()}`));
   page.on("request", (r) => { if (!r.url().startsWith("blob:")) said.push(`request: ${r.url()} ${r.postData() ?? ""}`); });
-  const file = page.locator(".tl-page input[type=file]").first();
+  // The page stands before its tool has loaded. Without this wait nothing is typed, and the test would always pass.
+  const bare = NO_WORDS.some((s) => page.url().endsWith(`/${s}`));
+  if (!bare) await page.locator(".tl-page textarea, .tl-page input:not([type=range])").first().waitFor({ state: "attached" });
+  const file = page.locator(".tl-page input[type=file]").first(); let typed = 0;
   if (await file.count()) {
+    typed += 1;
     const picture = /image/.test(await file.getAttribute("accept") ?? "");
     if (picture) await file.setInputFiles({ name: `${MARK}.png`, mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
     else await file.setInputFiles([1, 2].map((n) => ({ name: `${MARK}-${n}.txt`, mimeType: "text/plain", buffer: Buffer.from(`${MARK} inside`) })).slice(0, (await file.getAttribute("multiple")) === null ? 1 : 2));
     await page.waitForTimeout(300);
   }
+  const dice = page.getByRole("radio", { name: "Real dice" }); if (await dice.count()) await dice.click(); // its field for words comes after this
   const fields = page.locator(".tl-page textarea:not([readonly]), .tl-page input[type=text], .tl-page input[type=password], .tl-page input:not([type])");
-  for (let i = 0; i < await fields.count(); i++) if (await fields.nth(i).isVisible() && await fields.nth(i).isEditable()) await fields.nth(i).fill(MARK);
+  for (let i = 0; i < await fields.count(); i++) if (await fields.nth(i).isVisible() && await fields.nth(i).isEditable()) { await fields.nth(i).fill(MARK); typed += (await fields.nth(i).inputValue()).includes(MARK); }
+  is.ok(typed || bare, "nothing was typed, so this shows nothing");
   const act = page.locator(".tl-page .tl-actions .ant-btn-primary").first();
   if (await act.count() && await act.isEnabled() && !/Download|Copy|clipboard/.test(await act.innerText())) await act.click();
   await page.waitForTimeout(900);
@@ -48,7 +55,7 @@ const silent = async (page, { assert: is }) => {
   });
   for (const when of ["while it is open", "after leaving"]) {
     for (const [where, text] of Object.entries(await look())) is.ok(!String(text).includes(MARK), `${when}, the text is in ${where}`);
-    if (when === "while it is open") { await page.locator('a[href="/tools"]').first().click(); await page.waitForURL(/\/tools$/); await page.waitForTimeout(700); }
+    if (when === "while it is open") { await page.evaluate(() => scrollTo(0, 0)); await page.locator('a[href="/tools"]').first().click(); await page.waitForURL(/\/tools$/); await page.waitForTimeout(700); }
   }
   for (const s of said) is.ok(!s.includes(MARK), `the text is in a ${s.slice(0, 80)}`);
 };
