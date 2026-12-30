@@ -49,8 +49,9 @@ export default function makeLook() {
           // a lamp beside the camera, for this figure alone
           float lamp = saturate(dot(normal, normalize(vec3(-0.5, 0.55, 0.8))) * 0.75 + 0.25);
           outgoingLight += diffuseColor.rgb * vec3(1.0, 0.95, 0.88) * uKey * lamp * lamp;
-          // skin lets a little red light through where it turns away
-          outgoingLight += diffuseColor.rgb * vec3(0.30, 0.09, 0.045) * vSurf.z * (0.35 + 0.65 * turned);
+          // skin is a little warmer where it turns away, as much as there is light, and never quite dark
+          outgoingLight *= 1.0 + vec3(0.16, 0.02, -0.03) * vSurf.z * (0.3 + 0.7 * turned);
+          outgoingLight += diffuseColor.rgb * vec3(0.135, 0.095, 0.08) * vSurf.z;
           outgoingLight += diffuseColor.rgb * vSurf.y; }
         #include <opaque_fragment>`)
   }
