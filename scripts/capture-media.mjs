@@ -459,7 +459,7 @@ async function main() {
           else console.log('  no film written for it yet')
           continue
         }
-        if (target.kind === 'game' && GAME_SHOTS[target.slug.slice(6)]) {
+        if (target.kind === 'game' && GAME_SHOTS[target.slug.slice(6)]?.ready) {
           manifest[target.slug] = { title: target.title, ...await captureGame(browser, target) }
           writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
           continue
