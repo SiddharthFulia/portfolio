@@ -23,7 +23,8 @@ export function watchHeadlines() {
   const range = document.createRange(), pen = document.createElement('canvas').getContext('2d'), inks = new Map()
   const cut = (a, b) => ({ left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) })
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && !el.closest('.sr-only')
-  const pinned = (el) => { for (; el; el = el.parentElement) if (/fixed|sticky/.test(getComputedStyle(el).position)) return true; return false }
+  // The fixed bar an element is part of, such as the header of the site or of a game. A tall pinned stage is none.
+  const barOf = (el) => { for (; el; el = el.parentElement) if (/fixed|sticky/.test(getComputedStyle(el).position) && el.offsetHeight < innerHeight / 4) return el; return null }
 
   // Where the drawing of a letter lies inside its line box, each side as a part of the box.
   function ink(letter, look) {
@@ -80,10 +81,10 @@ export function watchHeadlines() {
   }
 
   function neighbours(head, near) {
-    const out = [], scrolled = window.scrollY > 0, bar = scrolled && pinned(head)
+    const out = [], scrolled = window.scrollY > 0, bar = scrolled && barOf(head)
     const add = (el, r, name) => {
       if (r.width < 2 || r.height < 2 || r.bottom < near.top || r.top > near.bottom || r.right < near.left || r.left > near.right) return
-      if (head.contains(el) || el.contains(head) || !shown(el) || (scrolled && pinned(el) !== bar)) return // the page scrolls away under a header
+      if (head.contains(el) || el.contains(head) || !shown(el) || (scrolled && barOf(el) !== bar)) return // the page scrolls away under a bar
       const box = seen({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }, masks(el, document.body))
       if (box) out.push({ box, name: name.replace(/\s+/g, ' ').trim().slice(0, 30) })
     }
