@@ -8,6 +8,7 @@
 //     onClose={() => setRulesOpen(false)}
 //     title="Breakout — How to Play"
 //     sections={RULES}
+//     film="breakout"          // the game whose film stands on top, if it has one
 //   />
 //
 // Design choices (pass 2):
@@ -21,12 +22,14 @@
 
 import { useEffect, useRef } from 'react'
 import Button from '../ui/Button'
+import HowItPlays, { hasFilm } from './how/HowItPlays'
 
 export default function GameRules({
   open,
   onClose,
   title = 'How to play',
   sections = [],
+  film,
 }) {
   const cardRef = useRef(null)
 
@@ -53,7 +56,7 @@ export default function GameRules({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-bg/70 backdrop-blur-sm p-0 md:p-6"
+      className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-bg/70 backdrop-blur-sm p-0 md:p-6 [@media(max-height:540px)]:p-1.5"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -63,9 +66,9 @@ export default function GameRules({
         ref={cardRef}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full md:max-w-2xl max-h-[92vh] md:max-h-[85vh] rounded-t-2xl md:rounded-2xl glass-surface bg-surface-1/95 flex flex-col outline-none"
+        className={`w-full ${hasFilm(film) ? 'md:max-w-4xl' : 'md:max-w-2xl'} max-h-[92svh] md:max-h-[85svh] [@media(max-height:540px)]:max-h-full rounded-t-2xl md:rounded-2xl glass-surface bg-surface-1/95 flex flex-col outline-none`}
       >
-        <header className="flex items-center gap-3 px-5 py-4 border-b border-line shrink-0">
+        <header className="flex items-center gap-3 px-5 py-4 [@media(max-height:540px)]:py-1 border-b border-line shrink-0">
           <h2
             id="game-rules-title"
             className="font-poppins font-black text-lg sm:text-xl text-grad flex-1 min-w-0 leading-snug break-words"
@@ -85,7 +88,8 @@ export default function GameRules({
           </Button>
         </header>
 
-        <div className="overflow-y-auto px-5 py-4 space-y-4">
+        <div data-lenis-prevent className="overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
+          {hasFilm(film) && <HowItPlays slug={film} />}
           {sections.length === 0 ? (
             <p className="text-ink-3 text-sm">Rulebook coming soon.</p>
           ) : (
@@ -102,7 +106,8 @@ export default function GameRules({
           )}
         </div>
 
-        <footer className="px-5 py-3 border-t border-line shrink-0 flex justify-end">
+        {/* On a phone held sideways the cross above is enough. */}
+        <footer className="px-5 py-3 border-t border-line shrink-0 flex justify-end [@media(max-height:540px)]:hidden">
           <Button variant="primary" onClick={onClose} className="!min-h-[44px] !px-5 !font-semibold">Got it</Button>
         </footer>
       </div>

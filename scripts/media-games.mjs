@@ -240,6 +240,7 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.wave > 1 && !s.ship.dead && s.rocks.length > 6 && s.rocks.length < 11,
     still: 70,
+    how: { seconds: 14, lines: [[0, 'Turn with the left and right arrow, fly with the up arrow.'], [4, 'Space shoots. A big rock breaks into smaller ones.'], [9, 'Break them all, and touch none.']], touch: ['Drag to aim, Thrust flies.', 'Shoot breaks a big rock into smaller ones.', 'Break them all, and touch none.'] },
   },
   // Whoever falls first, then whoever is being taken, then the nearest.
   defender: {
@@ -374,7 +375,7 @@ export const GAME_SHOTS = {
     ready: (s) => s.phase === 'hook',
     still: 68,
   },
-  reversi: { store: MODE('reversi', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 8, still: 60 },
+  reversi: { store: MODE('reversi', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 8, still: 60, how: { seconds: 14, lines: [[0, 'Put a stone where it traps stones of the other colour.'], [5, 'Everything between two of your stones turns over.'], [10, 'The corners can never be turned back.']] } },
   checkers: { store: MODE('checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 8, still: 60 },
   'chinese-checkers': { store: MODE('chinese-checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; s.patch = 0.03; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 9, still: 60 },
   'nine-mens-morris': { store: MODE('nine-mens-morris', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 6, still: 60 },
