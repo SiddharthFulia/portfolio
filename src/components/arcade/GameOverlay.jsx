@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '../ui'
 import NewBest from './NewBest'
+import EndLine from './scoreboard/EndLine'
 
 // Whether the last thing done in a game was a press of the mouse or a finger.
 let pressed = false
@@ -58,6 +59,7 @@ export default function GameOverlay({
             {other ? <Button size="large" onClick={() => { if (settled()) onOther?.() }}>{other}</Button> : null}
           </div>
         ) : null}
+        <EndLine />
       </div>
     </div>
   )
