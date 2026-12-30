@@ -143,7 +143,7 @@ export default {
           if (eats) eaten++
           else body = body.slice(1)
           const hit = body.findIndex((x) => same(x, to)), n = body.length
-          const why = eats ? `At ${text(to)} lies food, so the tail stays.` : `No food at ${text(to)}, so the tail leaves ${text(tail)}.`
+          const why = eats ? `at ${text(to)} lies food, so the tail stays.` : `no food at ${text(to)}, so the tail leaves ${text(tail)}.`
           if (hit >= 0) {
             over = true
             out.push(-1)
@@ -168,7 +168,8 @@ class Snake:
         self.rows, self.cols, self.food = rows, cols, food
         self.eaten = 0                           #@ begin
         self.row = self.col = 0                  #@ begin
-        self.body = deque([0])                   # each cell as row * cols + column
+        # each cell as row * cols + column
+        self.body = deque([0])
         self.over = False                        #@ begin
 
     def go(self, way):
@@ -196,7 +197,8 @@ class Snake {
     Object.assign(this, { rows, cols, food });
     this.eaten = 0;                              //@ begin
     this.row = this.col = 0;                     //@ begin
-    this.body = [0];                             // each cell as row * cols + column
+    // each cell as row * cols + column
+    this.body = [0];
     this.over = false;                           //@ begin
   }
   go(way) {
@@ -268,7 +270,8 @@ class Snake {
   int rows, cols;
   vector<vector<int>> food;
   int eaten = 0, row = 0, col = 0;               //@ begin
-  deque<int> body{0};                            // each cell as row * cols + column
+  // each cell as row * cols + column
+  deque<int> body{0};
   bool over = false;                             //@ begin
 
  public:
@@ -361,7 +364,8 @@ class Snake:
         self.rows, self.cols, self.food = rows, cols, food
         self.eaten = 0                           #@ begin
         self.row = self.col = 0                  #@ begin
-        self.body = deque([0])                   # each cell as row * cols + column
+        # each cell as row * cols + column
+        self.body = deque([0])
         self.covered = {0}                       #@ begin
         self.over = False                        #@ begin
 
@@ -391,8 +395,10 @@ class Snake {
     Object.assign(this, { rows, cols, food });
     this.eaten = 0;                              //@ begin
     this.row = this.col = 0;                     //@ begin
-    this.body = [0];                             // each cell as row * cols + column
-    this.tail = 0;                               // the queue begins at this place
+    // each cell as row * cols + column
+    this.body = [0];
+    // the queue begins at this place
+    this.tail = 0;
     this.covered = new Set([0]);                 //@ begin
     this.over = false;                           //@ begin
   }
@@ -469,7 +475,8 @@ class Snake {
   int rows, cols;
   vector<vector<int>> food;
   int eaten = 0, row = 0, col = 0;               //@ begin
-  queue<int> body;                               // each cell as row * cols + column
+  // each cell as row * cols + column
+  queue<int> body;
   unordered_set<int> covered{0};                 //@ begin
   bool over = false;                             //@ begin
 
@@ -567,7 +574,8 @@ STEP = {"U": (-1, 0), "D": (1, 0), "L": (0, -1), "R": (0, 1)}
 class Snake:
     def __init__(self, rows, cols, food):
         self.rows, self.cols, self.food = rows, cols, food
-        self.times = [None] * (rows * cols)      # each cell as row * cols + column
+        # each cell as row * cols + column
+        self.times = [None] * (rows * cols)
         self.times[0] = 0                        #@ begin
         self.row = self.col = 0                  #@ begin
         self.time = self.eaten = 0               #@ begin
@@ -599,7 +607,8 @@ const STEP = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
 class Snake {
   constructor(rows, cols, food) {
     Object.assign(this, { rows, cols, food });
-    this.times = Array(rows * cols).fill(-Infinity);   // each cell as row * cols + column
+    // each cell as row * cols + column
+    this.times = Array(rows * cols).fill(-Infinity);
     this.times[0] = 0;                           //@ begin
     this.row = this.col = 0;                     //@ begin
     this.time = this.eaten = 0;                  //@ begin
@@ -635,7 +644,8 @@ import java.util.*;
 class Snake {
   private final int rows, cols;
   private final int[][] food;
-  private final int[] times;                     // each cell as row * cols + column
+  // each cell as row * cols + column
+  private final int[] times;
   private int row = 0, col = 0;                  //@ begin
   private int time = 0, eaten = 0;               //@ begin
   private boolean over = false;                  //@ begin
@@ -645,7 +655,8 @@ class Snake {
     this.cols = cols;
     this.food = food;
     times = new int[rows * cols];
-    Arrays.fill(times, -1000000);                // so long ago that it is free for sure
+    // so long ago that it is free for sure
+    Arrays.fill(times, -1000000);
     times[0] = 0;                                //@ begin
   }
 
@@ -678,14 +689,16 @@ using namespace std;
 class Snake {
   int rows, cols;
   vector<vector<int>> food;
-  vector<int> times;                             // each cell as row * cols + column
+  // each cell as row * cols + column
+  vector<int> times;
   int row = 0, col = 0;                          //@ begin
   int time = 0, eaten = 0;                       //@ begin
   bool over = false;                             //@ begin
 
  public:
   Snake(int rows, int cols, vector<vector<int>> food)
-      : rows(rows), cols(cols), food(food), times(rows * cols, -1000000) {   // long ago
+      // -1000000 is so long ago that the cell is free for sure
+      : rows(rows), cols(cols), food(food), times(rows * cols, -1000000) {
     times[0] = 0;                                //@ begin
   }
 
