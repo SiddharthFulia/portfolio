@@ -36,7 +36,8 @@ export function SkeletonLayer({ cam, only }) {
       if (k < 1) frame = requestAnimationFrame(step)
       else grown.current = true
     }
-    if (grown.current || still()) draw(1)
+    if (still()) grown.current = true
+    if (grown.current) draw(1)
     else frame = requestAnimationFrame(step)
     const watch = new ResizeObserver(() => { if (grown.current) draw(1) })
     watch.observe(c)

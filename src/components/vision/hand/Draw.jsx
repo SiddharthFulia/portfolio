@@ -59,7 +59,8 @@ export function DrawLayer({ cam, pen }) {
       if (k < 1) frame = requestAnimationFrame(step)
       else grown.current = true
     }
-    if (grown.current || still()) line(LOOPS.length)
+    if (still()) grown.current = true
+    if (grown.current) line(LOOPS.length)
     else frame = requestAnimationFrame(step)
     const watch = new ResizeObserver(() => { if (grown.current) line(LOOPS.length) })
     watch.observe(c)
