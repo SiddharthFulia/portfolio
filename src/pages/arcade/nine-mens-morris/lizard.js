@@ -46,7 +46,7 @@ export default function makeLizard() {
       if (rest > 3000 && Math.random() < dt / 5000) { tongue = t; rest = 900 }
     },
     draw(g, skin, t, view) {
-      if (!way) return
+      if (!way || !skin) return
       const { k, left, top } = view
       g.globalAlpha = 0.5
       for (let i = 2; i < PARTS; i += 2) { const r = girthOf(1 - i / PARTS) * LONG * 1.9; g.drawImage(soft, x[i] - r + 0.05, y[i] - r + 0.075, r * 2, r * 2) }
@@ -65,7 +65,6 @@ export default function makeLizard() {
       const lick = (t - tongue) / 260, ha = Math.atan2(y[0] - y[2], x[0] - x[2]), bend = Math.max(-0.6, Math.min(0.6, Math.atan2(Math.sin(glance - ha), Math.cos(glance - ha)))) * Math.min(1, rest / 200)
       if (lick > 0 && lick < 1) { const l = Math.sin(lick * Math.PI) * 0.16, b = ha + bend; g.strokeStyle = '#e8486a'; g.lineWidth = 0.022; g.beginPath(); const tx = x[0] + Math.cos(b) * l, ty = y[0] + Math.sin(b) * l; g.moveTo(x[0], y[0]); g.lineTo(tx, ty); for (const c of [-0.5, 0.5]) { g.moveTo(tx, ty); g.lineTo(tx + Math.cos(b + c) * 0.045, ty + Math.sin(b + c) * 0.045) } g.stroke() }
       g.lineCap = 'butt'
-      if (!skin) return
       const cut = skin.width / PARTS, high = SKIN * LONG
       for (let i = PARTS - 1; i >= 0; i--) {
         let dx = x[i] - x[i + 1], dy = y[i] - y[i + 1], ox = x[i + 1], oy = y[i + 1]
