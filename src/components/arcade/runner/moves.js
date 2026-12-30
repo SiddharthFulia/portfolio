@@ -221,8 +221,9 @@ export function fall(p, { age: t, J }) {
   b.headPitch = key(t, [0, 0.45, 0.14, -0.35, 0.36, 0.1, 0.5, 0.5, 0.8, 0.18, 2, 0.02])
   const dizzy = ease((t - 0.8) / 0.2) * (1 - ease((t - 1.55) / 0.3))
   const look = ease((t - 1.9) / 0.5)
-  b.headYaw = 0.42 * dizzy * sin((t - 0.8) * 15) + look * 1.75
-  b.yaw = look * 0.6
+  b.headYaw = 0.42 * dizzy * sin((t - 0.8) * 15) + look * 1.2
+  b.yaw = look * 0.8
+  b.hipYaw = look * 0.3
   b.headRoll = 0.1 * dizzy * cos((t - 0.8) * 11) - look * 0.08
   const down = ease((t - 0.36) / 0.2)
   for (let i = 0; i < 2; i++) {
@@ -320,15 +321,16 @@ export function idle(p, { age, J, st }) {
 // What each of them does while being chosen: (pose, seconds of it, joints).
 // The hands go to spots in the figure's own space; front is -z.
 const hold = (r, x, y, z, more) => Object.assign(r, { hold: 1, hx: x, hy: y, hz: z }, more)
-const wave = (p, t, i = 1) => {
-  Object.assign(p.arm[i], { swing: 0.25, out: 2.15 + 0.1 * sin(t * 10), elbow: 0.75 + 0.42 * sin(t * 10), twist: 1.35, curl: 0.02, bend: 0, shrug: 0.5, hold: 0 })
+const wave = (p, t, J, i = 1) => {
+  const s = sin(t * 10), o = i ? 1 : -1
+  hold(p.arm[i], o * (0.31 + 0.055 * s), J.sh[i][1] + 0.27 - 0.012 * s * s, -0.1, { out: 1.35, curl: 0.02, bend: -0.25 * s, shrug: 0.5 })
   p.body.headRoll = (i ? -1 : 1) * 0.1
   p.body.roll = (i ? 1 : -1) * 0.05
   Object.assign(p.face, { smile: 0.9, open: 0.35, lift: 0.5 })
 }
 export const OWN = {
   // waves, then looks at the watch
-  ines: [2.1, (p, t) => wave(p, t), 2.2, (p, t, J) => {
+  ines: [2.1, (p, t, J) => wave(p, t, J), 2.2, (p, t, J) => {
     hold(p.arm[0], 0.0, J.chest[1] + 0.07, -0.25, { out: 0.7, bend: 0.1, wrist: 0.9, curl: 0.8 })
     Object.assign(p.body, { headPitch: 0.42, headYaw: 0.14, pitch: 0.06 })
     Object.assign(p.face, { gy: -0.5, lift: t > 0.9 ? 0.9 : 0, smile: 0.1, open: t > 0.9 ? 0.3 : 0 })
@@ -377,7 +379,7 @@ export const OWN = {
     for (let i = 0; i < 2; i++) hold(p.arm[i], (i ? 1 : -1) * (0.022 + 0.085 * k), y + (i ? 0.03 : -0.02) * cos(t * 6), -J.round - 0.15, { out: 0.6, curl: 0.04, bend: 0.2, wrist: -0.1 })
     Object.assign(p.body, { headPitch: 0.28, pitch: 0.03 })
     Object.assign(p.face, { gy: -0.5, smile: 0.6 })
-  }, 2.4, (p, t, J) => { wave(p, t * 0.85); hold(p.arm[0], -0.05, J.belly[1] + 0.02, -J.round - 0.075, { out: 0.7, curl: 0.25, bend: 0.5 }) }],
+  }, 2.4, (p, t, J) => { wave(p, t * 0.85, J); hold(p.arm[0], -0.05, J.belly[1] + 0.02, -J.round - 0.075, { out: 0.7, curl: 0.25, bend: 0.5 }) }],
   // tips the hat, then studies something small in her hand
   hedda: [1.8, (p, t, J) => {
     hold(p.arm[1], 0.24, J.skull[1] + 0.1, -0.17, { out: 1.2, curl: 0.7, bend: 0.3 })

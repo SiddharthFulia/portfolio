@@ -75,15 +75,15 @@ export default function makeCloth(strings, bind, bones, J) {
   }
 }
 
-// A point outside the head, the trunk and the thighs.
+// A point outside the head, the trunk and the thighs (`legs`: how thick they are, 1 is slim).
 function keepOut(p, s, spots, J) {
   push(p, spots.head, J.big * 0.2 + s.thick, 0.15 * J.big, spots.headQ)
   push(p, spots.chest, J.round + s.thick, 0.02, spots.chestQ)
   push(p, spots.hips, J.round * 1.02 + s.thick, 0, spots.hipsQ)
   if (s.legs) for (let i = 0; i < 2; i++) {
     from.copy(spots.hips).lerp(spots.knee[i], 0.55)
-    push(p, from, 0.085 + s.thick, 0, null)
-    push(p, spots.knee[i], 0.07 + s.thick, 0, null)
+    push(p, from, 0.085 * s.legs + s.thick, 0, null)
+    push(p, spots.knee[i], 0.07 * s.legs + s.thick, 0, null)
   }
 }
 function push(p, at, r, up, turnBy) {
