@@ -4,7 +4,7 @@
 //   UNITS[kind] = { label, units: { id: [name, sign, factor to the base] } }
 //   convert(kind, value, from, to)
 import { circle, line, path, picture, rect, text, ticks } from "./draw.js";
-import { fixed, inches, need, show } from "./say.js";
+import { fixed, inches, need, noted, problem, show } from "./say.js";
 import { balance, bottles, closeRuler, floor, fuelCurve, machines, road, speedometer, thermometers } from "./unitpics.js";
 
 const IN = 0.0254, FT = 0.3048, MI = 1609.344, LB = 0.45359237, G = 9.80665, GAL = 3.785411784, UKGAL = 4.54609, PSI = (LB * G) / (IN * IN);
@@ -65,7 +65,7 @@ const ONE = { feet: "foot", inches: "inch", centuries: "century" };
 export const counted = (v, name) => `${show(v)} ${v === 1 ? name.replace(/\b(?:feet|inches|centuries|[a-z]{3,}s)\b/, (w) => ONE[w] ?? w.slice(0, -1)) : name} ${v === 1 ? "is" : "are"}`;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 /** One pair people look for by name, both ways. `draw` gets the amount in the first and in the second unit. */
-function pair(kind, a, b, start, list, formula, draw, { more, sure, note } = {}) {
+function pair(kind, a, b, start, list, formula, draw, { more, note } = {}) {
   const u = UNITS[kind].units;
   return {
     kind: "form",
@@ -74,9 +74,11 @@ function pair(kind, a, b, start, list, formula, draw, { more, sure, note } = {})
       { id: "x", label: "Amount", type: "number", default: String(start), wide: true, min: kind === "temperature" ? -1 : 0, unit: (v) => (v.way === "back" ? u[b][1] : u[a][1]) },
     ],
     compute({ way, x }) {
-      const back = way === "back", [from, to] = back ? [b, a] : [a, b], v = need(x, `Write the number of ${u[from][0]}, for example ${show(back ? Math.round(convert(kind, start, a, b)) : start)}.`, sure?.(from) ?? (kind === "fuel" ? { above: 0 } : { min: 0 })), r = convert(kind, v, from, to), one = back ? r : v, two = back ? v : r;
+      const back = way === "back", [from, to] = back ? [b, a] : [a, b], v = need(x, `Write the number of ${u[from][0]}, for example ${show(back ? Math.round(convert(kind, start, a, b)) : start)}.`, kind === "fuel" ? { above: 0 } : kind === "temperature" ? {} : { min: 0 }), r = convert(kind, v, from, to), one = back ? r : v, two = back ? v : r;
+      if (kind === "temperature" && one < -273.15) problem("Nothing is colder than -273.15 °C, which is -459.67 °F.");
+      const digits = Math.max(7, Math.min(15, Math.floor(Math.log10(Math.abs(r) || 1)) + 2)); // no zeros in place of digits that are known
       return {
-        big: { label: counted(v, u[from][0]), value: `${show(r, 7)} ${u[to][1]}`, copy: show(r, 12).replaceAll(",", ""), note: formula[back ? 1 : 0] },
+        big: { label: counted(v, u[from][0]), value: `${show(r, digits)} ${u[to][1]}`, copy: show(r, 12).replaceAll(",", ""), note: noted(formula[back ? 1 : 0], r, digits) },
         picture: draw(one, two, way),
         rows: more?.(one, two, way), note,
         table: { head: ["temperature", "fuel"].includes(kind) ? [u[from][1], u[to][1]] : [cap(u[from][0]), cap(u[to][0])], rows: list.map((n) => [n, Number(convert(kind, n, from, to).toPrecision(5))]), file: `${a}-${b}.csv` },
@@ -89,7 +91,6 @@ const HUNDREDS = [1, 2, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 500,
 
 export const kgToLb = pair("weight", "kg", "lb", 70, HUNDREDS, ["kilograms / 0.45359237", "pounds × 0.45359237"], (kg, lb, way) => (way === "back" ? balance(lb, "lb", kg, "kg") : balance(kg, "kg", lb, "lb")), { more: (kg, lb) => [["Stones and pounds", `${Math.floor(Math.round(lb * 10) / 140)} st ${fixed((Math.round(lb * 10) % 140) / 10, 1)} lb`], ["Pounds and ounces", poundsAndOunces(lb)]] });
 export const celsiusToFahrenheit = pair("temperature", "c", "f", 20, [-40, -20, -10, 0, 10, 15, 20, 25, 30, 35, 37, 40, 60, 100, 150, 180, 200, 220, 250], ["Celsius × 1.8 + 32", "(Fahrenheit - 32) / 1.8"], thermometers, {
-  sure: (from) => ({ min: from === "c" ? -273.15 : -459.67 }),
   more: (c) => [["Kelvin", `${show(c + 273.15, 8)} K`]],
 });
 export const kmToMiles = pair("length", "km", "mi", 10, [1, 2, 3, 5, 8, 10, 15, 21.0975, 25, 42.195, 50, 80, 100, 200, 500, 1000], ["kilometres / 1.609344", "miles × 1.609344"], road, { more: (km) => [...[["On foot", 5], ["By bike", 18], ["By car", 80]].map(([how, kmh]) => [how, clockTime(km / kmh), `at ${kmh} km/h, ${fixed(kmh / 1.609344, 0)} mph`]), ["Nautical miles", `${show(km / 1.852, 7)} nmi`]] });

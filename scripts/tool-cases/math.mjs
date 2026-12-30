@@ -390,7 +390,7 @@ export default {
     { want: both("154.3236 lb", { "Stones and pounds": "11 st 0.3 lb" }) },
     { with: { way: "back", x: "1" }, want: "0.4535924 kg" },
     { with: { x: "1" }, want: (r) => r.big.label === "1 kilogram is" && r.big.value === "2.204623 lb" },
-    { with: { x: "१५.५" }, want: "34.17165 lb" },                       // Hindi digits
+    { with: { x: "1e12" }, want: "2,204,622,621,848.8 lb" }, { with: { x: "१५.५" }, want: "34.17165 lb" },                       // Hindi digits
     { with: { x: "-2" }, error: /kilograms/ },
   ],
   "cm-to-feet": [
@@ -406,9 +406,8 @@ export default {
   "celsius-to-fahrenheit": [
     { want: "68 °F" },
     { with: { x: "-40" }, want: "-40 °F" },
-    { with: { x: "36.6" }, want: "97.88 °F" }, { with: { x: "\u221240" }, want: "-40 °F" }, { with: { x: "36,6" }, want: "97.88 °F" },
+    { with: { x: "36.6" }, want: "97.88 °F" }, { with: { x: "\u221240" }, want: "-40 °F" }, { with: { x: "36,6" }, want: "97.88 °F" }, { with: { x: "-300" }, error: /colder than -273.15/ },
     { with: { way: "back", x: "98.6" }, want: "37 °C" },
-    { with: { x: "-300" }, error: /Celsius/ },
   ],
   "km-to-miles": [
     { want: "6.213712 mi" }, { with: { x: "42.195" }, want: "26.21876 mi" }, { with: { way: "back", x: "1" }, want: "1.609344 km" },
