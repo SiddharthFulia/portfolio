@@ -546,7 +546,7 @@ export default function Realism() {
             <div id="look-tiles" role="tabpanel" aria-label={DIALS.find((d) => d.key === dial).label} className="mt-4 lg:min-h-[124px]">
               {presets?.[dial] ? (
                 <Arrive how="row" watch={dial}>
-                <div data-mo-tabs="frame" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+                <div data-mo-tabs className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
                   {presets[dial].map((e) => (
                     <button key={e.key} type="button" aria-pressed={look[dial] === e.key} title={plainLabel(e.label)} className="look-tile"
                       onClick={(ev) => { if (look[dial] !== e.key) send(ev.currentTarget, promptRef.current?.resizableTextArea?.textArea, { nudge: false }); set[dial](e.key); }}>
@@ -588,9 +588,9 @@ export default function Realism() {
 
           <div className="vs-part space-y-6 border-t border-line lg:!border-l lg:!border-t-0">
             <Field group label="Model">
-              <div data-mo-tabs="frame" role="group" aria-label="Model" className="grid gap-2.5 sm:grid-cols-2">
+              <div data-mo-tabs role="group" aria-label="Model" className="grid gap-2.5 sm:grid-cols-2">
                 {MODELS.map((m) => (
-                  <button key={m.key} type="button" aria-pressed={model === m.key} onClick={() => setModel(m.key)} className="vs-pick">
+                  <button key={m.key} type="button" aria-pressed={model === m.key} onClick={() => setModel(m.key)} className="vs-pick picked-glass">
                     <span className="text-[15px] font-semibold text-ink-1">{m.label}</span>
                     <span className="mt-0.5 text-sm leading-snug text-ink-2">{m.note}</span>
                   </button>

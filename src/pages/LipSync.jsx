@@ -23,6 +23,7 @@ import { Result } from '../components/redesign/motion'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Wave from '../components/redesign/motion/Wave'
 import '../styles/video-studio.css'
+import '../styles/picked.css'
 import { followText } from '../components/effects/follow-text'
 
 const MODELS = [
@@ -261,9 +262,9 @@ export default function LipSync() {
 
             <div className="vs-part">
               <h2 className="mb-4 text-xl font-semibold text-ink-1">The model</h2>
-              <div data-mo-tabs="frame" role="group" aria-label="Model" className="grid grid-cols-1 gap-2.5">
+              <div data-mo-tabs role="group" aria-label="Model" className="grid grid-cols-1 gap-2.5">
                 {MODELS.map((m) => (
-                  <button key={m.value} type="button" aria-pressed={model === m.value} onClick={() => setModel(m.value)} className="vs-pick">
+                  <button key={m.value} type="button" aria-pressed={model === m.value} onClick={() => setModel(m.value)} className="vs-pick picked-glass">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="text-base font-semibold text-ink-1">{m.label}</span>
                       {m.time && <span className="shrink-0 text-sm tabular-nums text-ink-1">{m.time}</span>}

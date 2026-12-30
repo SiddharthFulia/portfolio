@@ -158,9 +158,9 @@ export default function FirstPicture({
   }
 
   const models = (
-    <div data-mo-tabs="frame" role="group" aria-label="Model" className="grid gap-2 sm:grid-cols-3">
+    <div data-mo-tabs role="group" aria-label="Model" className="grid gap-2 sm:grid-cols-3">
       {HERO_T2I_MODELS.map(m => (
-        <button key={m.id} type="button" aria-pressed={model === m.id} onClick={() => !generating && setModel(m.id)} disabled={generating} className="vs-pick">
+        <button key={m.id} type="button" aria-pressed={model === m.id} onClick={() => !generating && setModel(m.id)} disabled={generating} className="vs-pick picked-glass">
           <span className="text-[15px] font-semibold text-ink-1">{m.label}</span>
           <span className="mt-0.5 text-sm leading-snug text-ink-2">{m.blurb}</span>
         </button>

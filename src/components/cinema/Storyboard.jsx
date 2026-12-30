@@ -365,9 +365,9 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
 
           <section aria-label="Where it is made" className="vs-panel vs-part">
             <h3 className="mb-4 text-xl font-semibold text-ink-1">Where it is made</h3>
-            <div data-mo-tabs="frame" role="group" aria-label="Engine" className="grid gap-2">
+            <div data-mo-tabs role="group" aria-label="Engine" className="grid gap-2">
               {CINEMA_PROVIDERS.map(p => (
-                <button key={p.id} type="button" aria-pressed={renderProvider === p.id} onClick={() => setRenderProvider(p.id)} className="vs-pick">
+                <button key={p.id} type="button" aria-pressed={renderProvider === p.id} onClick={() => setRenderProvider(p.id)} className="vs-pick picked-glass">
                   <span className="text-[15px] font-semibold text-ink-1">{p.label}</span>
                   <span className="mt-0.5 text-sm leading-snug text-ink-2">{p.blurb}</span>
                   {workerForProvider(p.id) && <WorkerPulse source={workerForProvider(p.id)} className="mt-2" />}
