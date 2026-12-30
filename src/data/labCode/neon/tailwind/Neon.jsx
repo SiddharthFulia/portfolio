@@ -15,9 +15,9 @@ const CSS = `
 // sets of short upright ones, the second half a brick to the side.
 const BRICKS = `
   radial-gradient(60% 60% at 50% 45%, color-mix(in srgb, var(--color) 9%, transparent), transparent),
-  conic-gradient(at 2px 25px, transparent 75%, #0b0706 0) 0 0 / 50px 50px,
-  conic-gradient(at 2px 25px, transparent 75%, #0b0706 0) 25px 25px / 50px 50px,
-  linear-gradient(#0b0706 2px, #1a1210 0) 0 0 / 100% 25px
+  conic-gradient(at 2px 25px, transparent 75%, #1e140f 0) 0 0 / 50px 50px,
+  conic-gradient(at 2px 25px, transparent 75%, #1e140f 0) 25px 25px / 50px 50px,
+  linear-gradient(#1e140f 2px, #1a1210 0) 0 0 / 100% 25px
 `
 
 const WALL = [

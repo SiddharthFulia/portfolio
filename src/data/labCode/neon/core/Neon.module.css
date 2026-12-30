@@ -6,7 +6,7 @@
   --subcolor: #ff32a0;
   --glow: 1;     /* 0.5 is faint, 2 floods the wall */
   --flicker: 4s; /* from one flicker to the next */
-  --joint: #0b0706;
+  --joint: #1e140f;
   display: flex;
   flex-direction: column;
   align-items: center;
