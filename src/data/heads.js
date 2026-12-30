@@ -120,7 +120,7 @@ const ABOUT = {
   "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and saved scores.`,
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, and a directory of over 1,000 other OSINT tools.`,
   "/lab": `${COUNTS.lab} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.`,
-  "/algorithms": `${COUNTS.algorithms} algorithms and data structures, step by step. Change the input while it runs, and run the code in C, C++, Python, Java and Rust.`,
+  "/algorithms": `${COUNTS.algorithms} algorithms step by step, and practice problems with hints, tests and every solution drawn. Run your code in Python, JavaScript, Java or C++.`,
   "/yt-dl": "Paste a YouTube link and save the video as an MP4, up to 4K, or only its sound as an MP3.",
 };
 

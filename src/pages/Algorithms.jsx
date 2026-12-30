@@ -16,7 +16,7 @@
 //
 // No `/api/*` fetches — every topic runs in the browser.
 
-import { memo, useDeferredValue, useMemo, useState } from 'react'
+import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
@@ -41,6 +41,7 @@ import { Stage } from '../components/redesign/nav/workbench/pictures'
 import { useSiteTheme } from '../components/redesign/theme'
 import '../styles/bench.css'
 import { followText } from '../components/effects/follow-text'
+import useQueryState from '../hooks/useQueryState'
 import Library from '../algorithms/ui/Library'
 import { TOTAL } from 'virtual:algorithms/counts'
 
@@ -147,8 +148,15 @@ const glide = (e) => {
 }
 
 export default function Algorithms() {
-  const [typed, setQuery] = useState('')
+  const [asked, setAsked] = useQueryState('q', '')
+  const [typed, setQuery] = useState(asked)
   const query = useDeferredValue(typed) // the field first, then what it finds
+  // The address follows when the typing pauses, so that Back leads to the same hits.
+  useEffect(() => {
+    if (typed.trim() === asked) return undefined
+    const t = setTimeout(() => setAsked(typed.trim()), 500)
+    return () => clearTimeout(t)
+  }, [typed, asked, setAsked])
   const [activeFilter, setActiveFilter] = useState('all')
   const [problems, setProblems] = useState(null) // how many the search leaves, null until the names are here
 
@@ -202,7 +210,7 @@ export default function Algorithms() {
               Every <span className="serif-accent text-grad">algorithm</span> worth memorising
             </h1>
             <p className="mt-5 max-w-[34rem] text-body text-ink-2">
-              Play each one step by step, change its input while it runs, and read the same idea as code in five languages.
+              Play a lesson step by step and change its input while it runs. Then solve a problem: write your own code, run its tests, and watch how every solution works.
             </p>
           </header>
 

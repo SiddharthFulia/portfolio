@@ -7,10 +7,11 @@ import { Select } from 'antd'
 import { ArrowRight } from 'lucide-react'
 import { AutoLoad, Button, useReveal } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
+import useQueryState from '../../hooks/useQueryState'
 import { BY_LEVEL, BY_SECTION, TOTAL } from 'virtual:algorithms/counts'
 import { loadNames } from '../data.js'
 import { pathOf, sectionPath } from '../entry.js'
-import { LEVELS, SECTIONS, SECTION_BY_ID } from '../sections.js'
+import { LEVELS, SECTIONS, SECTION_BY_ID, TECHNIQUES } from '../sections.js'
 import { Bar, Row } from './Practice'
 import { useProgress } from './progress'
 import './library.css'
@@ -19,6 +20,7 @@ const Picture = lazy(() => import('./SectionPicture'))
 const FULL = SECTIONS.filter((s) => BY_SECTION[s.id])
 const UNIT = ['problem', 'problems']
 const ANY = ''
+const LEVEL = { allowed: LEVELS.map((l) => l.id) }, SECTION = { allowed: FULL.map((s) => s.id) }, TAG = { allowed: TECHNIQUES }
 const ofLevel = (i) => Object.values(BY_LEVEL).reduce((n, of) => n + of[i], 0)
 
 export function useProblems(wanted) {
@@ -66,7 +68,8 @@ const SectionCard = memo(function SectionCard({ s, done }) {
 /** `onFound` hears how many problems the search leaves. */
 export default memo(function Library({ query, onFound }) {
   const { solved, last } = useProgress()
-  const [level, setLevel] = useState('all'), [section, setSection] = useState(ANY), [tag, setTag] = useState(ANY)
+  // In the address, so that Back from a problem leads to the same list.
+  const [level, setLevel] = useQueryState('level', 'all', LEVEL), [section, setSection] = useQueryState('section', ANY, SECTION), [tag, setTag] = useQueryState('technique', ANY, TAG)
   const [near, setNear] = useState(false)
   const filtered = level !== 'all' || section !== ANY || tag !== ANY, active = filtered || !!query.trim()
   const marks = Object.keys(solved).length > 0
