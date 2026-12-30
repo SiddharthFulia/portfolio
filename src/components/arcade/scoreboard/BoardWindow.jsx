@@ -90,7 +90,7 @@ function Me({ b, number, onGone }) {
     if (!data) { setSaid(error); return }
     forget()
     switchOn(false)
-    setSaid('Your lines are gone, and your scores stay in this browser.')
+    setSaid('Your lines are gone, and no new ones are sent.')
     onGone()
   }
   return (
@@ -105,7 +105,7 @@ function Me({ b, number, onGone }) {
         <label htmlFor={`${id}-on`}>My scores go on the board</label>
         <Switch id={`${id}-on`} checked={b.on === true} onChange={(on) => { setSaid(''); switchOn(on) }} />
       </div>
-      <p className="bw-small">Sent are the name of your figure, your result, the {pickOf(b.board)} and the length of the round. A random key in this browser keeps your lines together.</p>
+      <p className="bw-small">Sent are the name of your figure, your result, the {pickOf(b.board)}, the length of the round and a random key, by which your lines are known as yours.</p>
       {hasSent() && (ask ? (
         <div className="bw-ask">
           <p>Take away all your lines, in every game?</p>
