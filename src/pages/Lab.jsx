@@ -16,7 +16,7 @@ import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import LabCluster from '../components/effects/momentum/LabCluster'
 import { COUNTS } from '../data/counts'
 import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
-import { KITS, kitNames, kitsOf } from '../data/labKits'
+import { KITS, NO_CODE, kitNames, kitsOf } from '../data/labKits'
 import { SettingsContext, useNewSettings } from '../components/lab/code/settings'
 import '../styles/bench.css'
 import '../styles/lab.css'
@@ -131,6 +131,7 @@ function OpenDemo({ demo, onOpen, onClose, kit, onKit }) {
 
   // The address may name a framework this demo doesn't have.
   const has = kitsOf(demo.id).length > 0
+  const none = NO_CODE[demo.id]
   const shown = !kit || !has ? null : kitsOf(demo.id).includes(kit) ? kit : firstKit(demo)
   useEffect(() => { if (kit && kit !== shown) onKit(shown) }, [kit, shown, onKit])
   const choose = (k) => { saveKit(k); onKit(k) }
@@ -168,6 +169,11 @@ function OpenDemo({ demo, onOpen, onClose, kit, onKit }) {
             </Button>
             {!open && <p className='mt-2 text-sm text-ink-2 sm:max-w-[34ch]'>{kitNames(demo.id)}</p>}
           </div>
+        )}
+        {none && (
+          <p className='text-[15px] text-ink-2'>
+            {none.say} {none.href && <a href={none.href} target='_blank' rel='noreferrer' className='inline-block py-2.5 font-medium text-accent underline underline-offset-4'>{none.name}</a>}
+          </p>
         )}
       </div>
       <div className={open ? 'lab-beside max-xl:space-y-5' : ''}>

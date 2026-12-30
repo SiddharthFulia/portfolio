@@ -57,6 +57,12 @@ export const LAB_KITS = {
   solar: UI,
 }
 
+/** The demos without code: what the page says in its place. */
+export const NO_CODE = {
+  'thinking-orbs': { say: "This one is somebody else's library:", name: 'thinking-orbs', href: 'https://github.com/Jakubantalik/thinking-orbs' },
+  sql: { say: 'This one has no code to copy.' },
+}
+
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []
 
 /** "React, Next.js and Vue", or '' for a demo without code. */
