@@ -2,7 +2,10 @@
 // Backed by the existing /api/games/scores endpoint.
 
 import { useEffect, useState } from 'react'
-import { Segmented, Table, Spin } from 'antd'
+import { Table, Spin } from 'antd'
+import { ArrowLeft } from 'lucide-react'
+import { Button } from '../../ui'
+import CategoryRail from '../../redesign/ui/CategoryRail'
 import { getGameLeaderboard } from '../../../api/ai'
 
 const fmtRelative = (iso) => {
@@ -65,22 +68,23 @@ export default function Leaderboard({ onBack }) {
               Leaderboard
             </h1>
           </div>
-          <button onClick={onBack}
-            className='text-xs font-semibold px-4 py-2 rounded-full border border-line hover:border-line-strong text-ink-2 min-h-[44px]'>
-            ← Back
-          </button>
+          <Button onClick={onBack} icon={<ArrowLeft size={16} aria-hidden />} className='!min-h-[44px]'>Back</Button>
         </header>
 
         <div className='mb-4'>
-          <Segmented
+          <CategoryRail
+            small
+            cell={52}
+            className='max-w-[440px]'
+            label='Difficulty'
             value={filter}
             onChange={setFilter}
             options={[
-              { value: 'all',     label: 'All' },
-              { value: 'easy',    label: 'Easy' },
-              { value: 'medium',  label: 'Medium' },
-              { value: 'hard',    label: 'Hard' },
-              { value: 'classic', label: 'Classic' },
+              { key: 'all',     label: 'All' },
+              { key: 'easy',    label: 'Easy' },
+              { key: 'medium',  label: 'Medium' },
+              { key: 'hard',    label: 'Hard' },
+              { key: 'classic', label: 'Classic' },
             ]}
           />
         </div>

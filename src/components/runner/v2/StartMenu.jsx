@@ -3,10 +3,11 @@
 // reference for the three input modes.
 
 import { useState } from 'react'
-import { Input, Segmented, Switch } from 'antd'
+import { Input, Switch } from 'antd'
 import { Hand, Pause, Play, Trophy } from 'lucide-react'
 import { Button } from '../../ui'
 import AmbientBackdrop from '../../redesign/ui/AmbientBackdrop'
+import CategoryRail from '../../redesign/ui/CategoryRail'
 import SplitHeading from '../../redesign/motion/SplitHeading'
 import { Roll } from '../../redesign/motion'
 import { useGameState, DIFFICULTIES } from './hooks/useGameState'
@@ -60,17 +61,16 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
 
           {/* Difficulty */}
           <div>
-            <label className='block text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>Difficulty</label>
-            <Segmented
-              block
+            <p aria-hidden className='text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>Difficulty</p>
+            <CategoryRail
+              small
+              cell={72}
+              label='Difficulty'
               value={diff}
               onChange={setDiff}
-              options={Object.entries(DIFFICULTIES).map(([id, d]) => ({
-                value: id,
-                label: <span className='text-xs'>{d.label}</span>,
-              }))}
+              options={Object.entries(DIFFICULTIES).map(([key, d]) => ({ key, label: d.label }))}
             />
-            <p className='mt-1 text-[10px] text-ink-3 font-mono'>
+            <p className='mt-2 text-[10px] text-ink-3 font-mono'>
               Start speed <Roll quiet value={DIFFICULTIES[diff].speed} /> m/s · accel <Roll quiet value={DIFFICULTIES[diff].accel.toFixed(2)} />/s²
               {DIFFICULTIES[diff].maxSpeed !== Infinity && <> · cap {DIFFICULTIES[diff].maxSpeed}</>}
             </p>
@@ -119,11 +119,11 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
 
           {/* Actions */}
           <div className='flex items-center gap-2 justify-end pt-1'>
-            <Button onClick={onLeaderboard} icon={<Trophy size={14} aria-hidden />} className='min-h-[44px] rounded-full px-4'>
+            <Button onClick={onLeaderboard} icon={<Trophy size={14} aria-hidden />} className='!min-h-[48px] !px-5'>
               Leaderboard
             </Button>
             <Button variant='primary' onClick={handlePlay} disabled={!canPlay}
-              icon={<Play size={14} fill='currentColor' aria-hidden />} className='min-h-[44px] rounded-full px-6 font-bold'>
+              icon={<Play size={14} fill='currentColor' aria-hidden />} className='!min-h-[48px] !px-7 !font-semibold'>
               Play
             </Button>
           </div>

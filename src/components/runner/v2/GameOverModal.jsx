@@ -14,6 +14,7 @@
 import { useState } from 'react'
 import { Modal } from 'antd'
 import { Coins, Heart, Play, Trophy } from 'lucide-react'
+import { Button } from '../../ui'
 import { Roll } from '../../redesign/motion'
 import { notice } from '../../../lib/notice'
 import { submitGameScore } from '../../../api/ai'
@@ -100,30 +101,15 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
 
         {/* Free-retry path takes the primary slot when available. */}
         {canContinue && (
-          <button
-            onClick={onContinue}
-            className='w-full text-sm font-bold px-6 py-3 rounded-full border border-accent/60 bg-accent/10 text-ink-1 hover:bg-accent/20 transition-colors min-h-[48px] inline-flex items-center justify-center gap-2'>
-            <Heart size={18} className='text-accent' aria-hidden />
+          <Button variant='tonal' block onClick={onContinue} icon={<Heart size={18} aria-hidden />} className='!min-h-[48px] !font-semibold'>
             Continue · one free revive
             <span className='text-[10px] font-mono opacity-70'>5s shield</span>
-          </button>
+          </Button>
         )}
 
         <div className='flex items-center justify-center gap-2 pt-1'>
-          <button
-            onClick={wrap(onLeaderboard)}
-            className='text-xs font-semibold px-4 py-2.5 rounded-full border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px] inline-flex items-center gap-1.5'>
-            <Trophy size={14} aria-hidden /> Leaderboard
-          </button>
-          <button
-            onClick={wrap(onPlayAgain)}
-            className={`inline-flex items-center gap-1.5 text-sm font-bold px-6 py-2.5 rounded-full min-h-[44px] transition-colors ${
-              canContinue
-                ? 'border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1'
-                : 'bg-accent text-accent-ink hover:opacity-90'
-            }`}>
-            <Play size={14} fill='currentColor' aria-hidden /> Play again
-          </button>
+          <Button onClick={wrap(onLeaderboard)} icon={<Trophy size={14} aria-hidden />} className='!min-h-[48px] flex-1'>Leaderboard</Button>
+          <Button variant={canContinue ? 'secondary' : 'primary'} onClick={wrap(onPlayAgain)} icon={<Play size={14} fill='currentColor' aria-hidden />} className='!min-h-[48px] flex-1 !font-semibold'>Play again</Button>
         </div>
       </div>
     </Modal>

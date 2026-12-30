@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CaretRightOutlined, RollbackOutlined } from '@ant-design/icons'
 import { GameStateProvider, useGameState } from '../components/runner/v2/hooks/useGameState'
+import { Button } from '../components/ui'
 import { Overlay } from '../components/redesign/motion'
 import useInput from '../components/runner/v2/hooks/useInput'
 import GameCanvas from '../components/runner/v2/GameCanvas'
@@ -116,14 +117,8 @@ function RunnerInner() {
               Catch your <span className='serif-accent text-grad'>breath</span>
             </h2>
             <div className='mt-5 flex items-center gap-2 justify-center'>
-              <button onClick={resume}
-                className='text-sm font-bold px-5 py-2.5 rounded-lg bg-accent text-accent-ink hover:opacity-90 transition-opacity min-h-[44px]'>
-                <CaretRightOutlined /> Resume
-              </button>
-              <button onClick={() => { reset(); setView('menu') }}
-                className='text-xs font-semibold px-4 py-2.5 rounded-lg border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px]'>
-                <RollbackOutlined /> Menu
-              </button>
+              <Button variant='primary' onClick={resume} icon={<CaretRightOutlined />} className='!min-h-[48px] flex-1 !font-semibold'>Resume</Button>
+              <Button onClick={() => { reset(); setView('menu') }} icon={<RollbackOutlined />} className='!min-h-[48px] flex-1'>Menu</Button>
             </div>
           </div>
         </div>
