@@ -1,7 +1,7 @@
 // Opens the problem pages of /algorithms in Chrome and uses them.
 //
 //   BASE_URL=http://localhost:4173 node scripts/test-algorithms-browser.mjs            all problems, then the panel
-//   BASE_URL=… node scripts/test-algorithms-browser.mjs pair-with-given-sum            only the look at these pages
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs pair-with-given-sum            only these: the look, and our solution handed in
 //   PYODIDE=<folder>     files of Pyodide 0.24.1, to run Python without a download
 //   COMPILERS=<folder>   jdk/ and gcc/: the stand-in for the compiler service then really compiles
 //   SHOTS=<folder>       saves a picture of every page, wide and on a phone
@@ -28,6 +28,8 @@ const say = (ok, text) => { if (!ok) bad++; if (!ok || !names.length) console.lo
 /* ── The compiler service, on this machine ── */
 let service = 'compile'
 const bin = (name) => `${COMPILERS}/${name}/${readdirSync(`${COMPILERS}/${name}`)[0]}/bin`
+// The server keeps this many letters of what a program prints
+const kept = ({ stdout, stderr }) => ({ stdout: stdout.length > 60000 ? `${stdout.slice(0, 60000)}\n[Shortened here.]` : stdout, stderr })
 function compile({ language, code }) {
   const at = mkdtempSync(`${tmpdir()}/algo-page-`), run = (exe, args, more) => spawnSync(exe, args, { cwd: at, encoding: 'utf8', timeout: 20000, ...more })
   try {
@@ -35,12 +37,12 @@ function compile({ language, code }) {
       writeFileSync(`${at}/Main.java`, code)
       const made = run(`${bin('jdk')}/javac.exe`, ['--release', '15', '-Xlint:-options', 'Main.java'])
       if (made.status) return { ran: false, stdout: '', stderr: made.stderr }
-      return { ran: true, ...run(`${bin('jdk')}/java.exe`, ['Main'], { timeout: 6000 }) }
+      return { ran: true, ...kept(run(`${bin('jdk')}/java.exe`, ['Main'], { timeout: 6000 })) }
     }
     writeFileSync(`${at}/main.cpp`, code)
     const env = { ...process.env, PATH: `${bin('gcc')};${process.env.PATH}` }, made = run(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', 'main.cpp'], { env })
     if (made.status) return { ran: false, stdout: '', stderr: made.stderr }
-    return { ran: true, ...run(`${at}/main.exe`, [], { env, timeout: 6000 }) }
+    return { ran: true, ...kept(run(`${at}/main.exe`, [], { env, timeout: 6000 })) }
   } finally { rmSync(at, { recursive: true, force: true }) }
 }
 const posted = []
@@ -145,6 +147,30 @@ if (!names.length) {
   for (const s of SECTIONS) if (all.some((p) => p.section === s.id)) await look(`/algorithms/problems/${s.id}`)
 }
 say(!bad, `${problems.length} pages at 1440, 1024, 390 and 360 px`)
+
+/* ── Our own solution is accepted, on every page and in every language ── */
+{
+  const langs = ['js', ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])], rest = [...problems]
+  const before = bad
+  let handed = 0
+  await Promise.all([0, 1].map(async () => {
+    const page = await open()
+    for (let p = rest.shift(); p; p = rest.shift()) for (const lang of langs) {
+      const code = p.approaches.at(-1).code[lang], status = page.locator('.alg-status')
+      if (!code) continue
+      await page.goto(`${BASE}/algorithms/${p.slug}?lang=${lang}`)
+      await page.locator('.alg-editor textarea').fill(withoutMarks(code).text)
+      await page.getByRole('button', { name: 'Submit', exact: true }).first().click()
+      await page.waitForSelector('.alg-status[data-kind]', { timeout: 90000 }).catch(() => {})
+      const said = await status.textContent()
+      handed++
+      if (!/Solved\. All \d+ tests are right/.test(said)) say(false, `${p.slug}, ${lang}: our last solution is not accepted: ${said}`)
+    }
+    for (const t of new Set(page.errors)) say(false, `while handing in: ${t}`)
+    await page.context().close()
+  }))
+  say(bad === before, `our solution was handed in ${handed} times: ${problems.length} problems in ${langs.join(', ')}`)
+}
 
 /* ── The panel and the player, on one problem ── */
 if (!names.length) {
