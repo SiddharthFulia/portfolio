@@ -111,7 +111,7 @@ export default {
       *steps({ board }) {
         const n = board.length, size = Math.sqrt(n), cells = range(0, n * n).map((i) => [Math.floor(i / n), i % n])
         const names = { top: range(0, n), left: range(0, n) }, done = []
-        yield { at: 'begin', say: `The board has ${n} rows, so a box is ${size} cells wide and ${size} high.`, vars: { n, size }, board: { rows: shown(board), ...names } }
+        yield { at: 'begin', say: `Wanted are two equal numbers in one row, column or box. The board has ${n} rows, so a box is ${size} cells wide and ${size} high.`, vars: { n, size }, board: { rows: shown(board), ...names } }
         for (const [i, [r, c]] of cells.entries()) {
           const number = board[r][c]
           if (!number) continue
@@ -232,7 +232,7 @@ bool keepsTheRules(const vector<vector<int>>& board) {
             return false
           }
           yield {
-            at, say: !seen.size ? `${name} ${i} is empty. Nothing can be there twice.` : `${name} ${i} holds ${listed([...seen])}${seen.size > 1 ? ', each of them once' : ' and nothing else'}.${i || name !== 'Row' ? '' : ' Empty cells do not go into the set.'}`,
+            at, say: !seen.size ? `${name} ${i} is empty. Nothing can be there twice.` : `${name} ${i} holds ${listed([...seen])}${seen.size > 1 ? ', each of them once' : ' and nothing else'}.${i || name !== 'Row' ? '' : ' Now go on with the other groups, and look for one with a number twice.'}`,
             vars: { n, size, i }, board: { rows: shown(board), ...names, tone: { pair: cells, good: kept } }, seen: { cells: seen, tone: { good: [...seen] } },
           }
         }
@@ -365,7 +365,7 @@ bool keepsTheRules(const vector<vector<int>>& board) {
         const n = board.length, size = Math.sqrt(n), names = { top: range(0, n), left: range(0, n) }, done = []
         const seen = [range(0, n).map(() => []), range(0, n).map(() => []), range(0, n).map(() => [])]
         const tables = (tone = {}) => ({ rows: seen.map((line) => line.map((list) => [...list].sort((a, b) => a - b).join(n > 9 ? ' ' : ''))), top: range(0, n), left: ['row', 'col', 'box'], tone })
-        yield { at: 'begin', say: `Nothing has been read, so none of the ${n} rows, ${n} columns and ${n} boxes has seen a number.`, vars: { n, size }, board: { rows: shown(board), ...names }, seen: tables() }
+        yield { at: 'begin', say: `Wanted is a number that some row, column or box sees twice. Nothing has been read, so none of the ${n} rows, ${n} columns and ${n} boxes has seen any.`, vars: { n, size }, board: { rows: shown(board), ...names }, seen: tables() }
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
           const number = board[r][c]
           if (!number) continue
