@@ -11,6 +11,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import playClock from '../../components/arcade/puzzle/playClock'
+import stopwatch from '../../components/arcade/puzzle/stopwatch'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useSound from '../../components/arcade/useSound'
 import { makeBoard, neighboursOf, openCells } from './minesweeper/board'
@@ -41,6 +43,7 @@ export default function Minesweeper() {
   const size = useMemo(() => sizeOf(mode, own), [mode, own])
   const [game, setGame] = useState(() => newGame(size))
   const [seconds, setSeconds] = useState(0)
+  const [watch] = useState(() => stopwatch((n) => setSeconds((s) => s + n)))
   const [paused, setPaused] = useState(false)
   const [soundOn, toggleSound] = useSound()
   const [best, setBest] = useState(() => readBest(mode))
@@ -58,12 +61,10 @@ export default function Minesweeper() {
   useEffect(() => { setBest(readBest(mode)) }, [mode])
 
   useEffect(() => {
+    if (status === 'ready') watch.reset()
     if (status !== 'playing' || paused) return undefined
-    const id = setInterval(() => setSeconds((s) => s + 1), 1000)
-    const away = () => { if (document.hidden) setPaused(true) }
-    document.addEventListener('visibilitychange', away)
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', away) }
-  }, [status, paused])
+    return playClock(watch, () => setPaused(true))
+  }, [status, paused, watch])
 
   const hands = useMemo(() => {
     const change = (next) => { live.current.game = next; setGame(next) }
