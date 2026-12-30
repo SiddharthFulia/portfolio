@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Act, Choice, Deck, Dial, Ink, Words } from './kit'
+import { Act, Choice, Deck, Dial, Ink, Words, useSettings } from './kit'
 
 const EFFECTS = [
   { name: 'Typewriter', id: 'typewriter' },
@@ -11,6 +11,8 @@ const EFFECTS = [
   { name: 'Elastic', id: 'elastic' },
   { name: 'Karaoke', id: 'karaoke' },
 ]
+
+const paceOf = (speed) => Math.max(10, 150 - speed * 1.4) // ms from step to step
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*'
 
@@ -26,6 +28,7 @@ const TextAnimator = () => {
   const [typedCount, setTypedCount] = useState(0)
   const intervalRef = useRef(null)
   const displayRef = useRef(null)
+  useSettings({ effect, text, pace: Math.round(paceOf(speed)), first: color1, second: color2 })
 
   const resetAnimation = useCallback(() => {
     setTick(0)
@@ -43,8 +46,6 @@ const TextAnimator = () => {
 
   useEffect(() => {
     if (!playing) return
-    const interval = Math.max(10, 150 - speed * 1.4)
-
     intervalRef.current = setInterval(() => {
       setTick(t => {
         const next = t + 1
@@ -74,7 +75,7 @@ const TextAnimator = () => {
           return tick >= revealAt ? text[i] : CHARS[Math.floor(Math.random() * CHARS.length)]
         }))
       }
-    }, interval)
+    }, paceOf(speed))
 
     return () => clearInterval(intervalRef.current)
   }, [playing, speed, effect, text, tick])

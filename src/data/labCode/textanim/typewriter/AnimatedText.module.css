@@ -1,0 +1,35 @@
+/* Typewriter: one letter after the other, with a caret behind the newest. */
+.text {
+  --first: #22d3ee;
+  --pace: 80ms; /* per letter */
+  container-type: inline-size;
+  margin: 0;
+}
+
+/* --i is the number of the letter, so its delay is all it needs to know. The caret
+   is a shadow of the letter: a border would push the next one to the side. */
+.letter {
+  display: inline-block;
+  color: var(--first);
+  animation:
+    appear 0.12s calc(var(--pace) * var(--i)) backwards,
+    caret var(--pace) calc(var(--pace) * var(--i));
+}
+.letter:last-child { /* here the caret stays and blinks */
+  animation:
+    appear 0.12s calc(var(--pace) * var(--i)) backwards,
+    blink 1s calc(var(--pace) * var(--i)) steps(1) infinite;
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+@keyframes caret {
+  from, to { box-shadow: 2px 0; }
+}
+@keyframes blink {
+  0% { box-shadow: 2px 0; }
+  50% { box-shadow: none; }
+}
+
+/* @include core/letters.css */

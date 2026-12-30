@@ -58,11 +58,11 @@ console.log('fib(50) =', fib(50))`
 export const SHOTS = Object.fromEntries([
   // Motion
   // 217 s in, the green band is at its brightest and the others are low
-  lab('aurora', { prep: async (s) => { await s.seek(217000); await s.wait(200) }, clip: { secs: 5, fade: 1 } }),
-  lab('morphing', { view: [640, 360], css: '[data-shot] > span { display: none }', prep: (s) => s.wait(1500), clip: { secs: 4, fade: 0.6, step: (s, i) => s.move(...ring(i, 80, 0.25)) } }),
+  lab('aurora', { stage: '.lab-sky', prep: async (s) => { await s.seek(217000); await s.wait(200) }, clip: { secs: 5, fade: 1 } }),
+  lab('morphing', { view: [640, 360], stage: '.lab-blob', css: '[data-shot] > span { display: none }', prep: (s) => s.wait(1500), clip: { secs: 4, fade: 0.6, step: (s, i) => s.move(...ring(i, 80, 0.25)) } }),
   lab('marquee', { view: [560, 315], prep: (s) => s.wait(1000), clip: { secs: 4, fade: 0.4 } }),
   lab('textanim', { view: [560, 315], stage: '.lab-words', css: '[data-shot] > div { flex-wrap: nowrap }', prep: async (s) => { await s.click('Rainbow'); await s.wait(1500) }, clip: { secs: 3, fade: 0.4 } }),
-  lab('neon', { view: [640, 360], css: '[data-shot] { background-color: #1a1210 !important } [data-shot] > div { zoom: 1.7 } [data-shot] > div[style*="width: 6px"] { display: none }', prep: (s) => s.wait(4200), clip: { secs: 3, fade: 0.3 } }),
+  lab('neon', { view: [640, 360], stage: '.lab-neon', css: '[data-shot] > p { zoom: 1.5 }', prep: (s) => s.wait(4200), clip: { secs: 3, fade: 0.3 } }),
   lab('wave', { view: [640, 360], sharp: 2, stage: 'canvas', css: COVER, prep: async (s) => { await s.click('Sunset'); await s.wait(1000) }, clip: { secs: 3, fade: 0.4 } }),
 
   // Effects

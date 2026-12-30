@@ -1,0 +1,24 @@
+/* Karaoke: the text is there from the start, and the letters light up in time. */
+.text {
+  --first: #22d3ee;
+  --pace: 80ms; /* half the time between two letters */
+  container-type: inline-size;
+  margin: 0;
+}
+
+/* --i is the number of the letter. "backwards" keeps it in the first keyframe, unlit,
+   until its delay is over. */
+.letter {
+  display: inline-block;
+  color: var(--first);
+  text-shadow: 0 0 20px currentColor, 0 0 40px color-mix(in srgb, currentColor 53%, transparent);
+  scale: 1.05;
+  animation: light-up 0.3s calc(var(--pace) * 2 * var(--i)) backwards;
+}
+
+/* Only the start is written down. The end is how the letter looks anyway. */
+@keyframes light-up {
+  from { color: rgb(255 255 255 / 0.2); text-shadow: none; scale: 1; }
+}
+
+/* @include core/letters.css */

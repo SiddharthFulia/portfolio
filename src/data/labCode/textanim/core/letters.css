@@ -1,0 +1,20 @@
+/* As large as the number of letters allows: they always fit into one line. */
+.letters {
+  display: block;
+  font: 700 min(6.5rem, 143cqw / var(--count)) / 1.5 'Courier New', monospace;
+  text-align: center;
+  white-space: pre;
+}
+
+/* The whole text for screen readers, which would spell out the single letters. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter { animation: none !important; }
+}

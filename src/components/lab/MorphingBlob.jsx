@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { Choice, Deck, Dial, useSettings } from './kit'
+
+// hues: seconds for a walk through all hues, 0 keeps the colours. hsl: the same colours, to walk with.
+const PALETTES = [
+  { key: 'prism',  label: 'Prism',  colors: ['#25e2f4', '#8c2bee', '#e830ab', '#0d7ff2'], hues: 36, hsl: [[185, 90, 55], [270, 85, 55], [320, 80, 55], [210, 90, 50]] },
+  { key: 'sunset', label: 'Sunset', colors: ['#f59e0b', '#ec4899', '#f97316', '#a855f7'], hues: 0 },
+  { key: 'ocean',  label: 'Ocean',  colors: ['#22d3ee', '#6366f1', '#14b8a6', '#0ea5e9'], hues: 0 },
+  { key: 'orchid', label: 'Orchid', colors: ['#d946ef', '#8b5cf6', '#f472b6', '#6d28d9'], hues: 0 },
+  { key: 'forest', label: 'Forest', colors: ['#34d399', '#0ea5e9', '#a3e635', '#059669'], hues: 0 },
+  { key: 'ember',  label: 'Ember',  colors: ['#f97316', '#e11d48', '#fbbf24', '#be123c'], hues: 0 },
+]
 
 const ORBIT_LABELS = [
   'creative', 'design', 'motion', 'fluid', 'organic', 'vivid', 'dream', 'flow'
@@ -49,6 +60,13 @@ const MorphingBlob = () => {
       animationDelay: `${-Math.random() * 6}s`,
     }))
   )
+  const [palette, setPalette] = useState('prism')
+  const [size, setSize] = useState(300)
+  const [seconds, setSeconds] = useState(15)
+  const { colors, hues, hsl } = PALETTES.find((p) => p.key === palette)
+  useSettings({ colors, hues, size, seconds })
+  const set = useRef(null) // for the loop below, which runs from the start to the end
+  set.current = { colors, hues, hsl, seconds }
   const [labels, setLabels] = useState(() =>
     ORBIT_LABELS.map((text, i) => ({
       text,
@@ -73,12 +91,15 @@ const MorphingBlob = () => {
     if (!blob) return
 
     let startTime = performance.now()
-    const morphSpeed = 0.0004 // slower = smoother transitions
+    let before = startTime
+    let t = 0 // the shape it has: 0 to 1 is from the first to the second
 
     const animate = (now) => {
       // The first frame's timestamp can be a little earlier than performance.now().
       const elapsed = Math.max(0, now - startTime)
-      const t = elapsed * morphSpeed
+      const { colors, hues, hsl, seconds } = set.current
+      t += Math.max(0, now - before) / (seconds * 1000) * BORDER_RADIUS_KEYFRAMES.length
+      before = now
 
       // Morph border-radius
       const totalFrames = BORDER_RADIUS_KEYFRAMES.length
@@ -97,13 +118,9 @@ const MorphingBlob = () => {
 
       // Gradient rotation
       const gradAngle = (elapsed * 0.02) % 360
-      const hueShift = (elapsed * 0.01) % 360
-      blob.style.background = `linear-gradient(${gradAngle}deg,
-        hsl(${(185 + hueShift) % 360}, 90%, 55%),
-        hsl(${(270 + hueShift) % 360}, 85%, 55%),
-        hsl(${(320 + hueShift) % 360}, 80%, 55%),
-        hsl(${(210 + hueShift) % 360}, 90%, 50%)
-      )`
+      const hueShift = hues ? (elapsed / hues / 1000 * 360) % 360 : 0
+      const now4 = hues ? hsl.map(([h, s, l]) => `hsl(${(h + hueShift) % 360}, ${s}%, ${l}%)`) : colors
+      blob.style.background = `linear-gradient(${gradAngle}deg, ${now4.join(', ')})`
 
       // Mouse follow with smooth damping
       const mx = mouseRef.current.x
@@ -135,11 +152,22 @@ const MorphingBlob = () => {
     }
   }, [])
 
+  const [a, b, c] = hues ? ['#06b6d4', '#8b5cf6', '#ec4899'] : colors
   return (
+    <Deck
+      side={
+        <>
+          <Choice label='Colours' options={PALETTES.map(({ key, label, colors: [x, y, z] }) => ({ key, label, swatch: `linear-gradient(135deg, ${x}, ${y}, ${z})` }))} value={palette} onChange={setPalette} cell={96} />
+          <Dial label='Size' say={`${size} px`} min={160} max={340} step={10} value={size} onChange={setSize} />
+          <Dial label='One round of shapes' say={`${seconds} s`} min={4} max={30} value={seconds} onChange={setSeconds} />
+        </>
+      }
+    >
     <div
       ref={containerRef}
-      onMouseMove={handleMouseMove}
-      className="relative w-full h-full min-h-[500px] flex items-center justify-center overflow-hidden"
+      onPointerMove={handleMouseMove}
+      onPointerDown={handleMouseMove}
+      className="lab-blob relative w-full h-full min-h-[500px] flex items-center justify-center overflow-hidden rounded-2xl touch-pan-y"
       style={{ background: 'radial-gradient(ellipse at center, #0a0a1a 0%, #030308 100%)' }}
     >
       {/* Ambient glow behind blob */}
@@ -148,7 +176,7 @@ const MorphingBlob = () => {
         style={{
           width: 420,
           height: 420,
-          background: 'radial-gradient(circle, #06b6d4 0%, #a855f7 40%, #ec4899 70%, transparent 100%)',
+          background: `radial-gradient(circle, ${a} 0%, ${hues ? '#a855f7' : b} 40%, ${c} 70%, transparent 100%)`,
           animation: 'pulse 4s ease-in-out infinite',
         }}
       />
@@ -158,14 +186,13 @@ const MorphingBlob = () => {
         ref={blobRef}
         className="relative z-10 pointer-events-none"
         style={{
-          width: 300,
-          height: 300,
+          width: size,
+          height: size,
           borderRadius: BORDER_RADIUS_KEYFRAMES[0],
-          background: 'linear-gradient(135deg, #06b6d4, #8b5cf6, #ec4899, #3b82f6)',
           boxShadow: `
-            0 0 60px rgba(6,182,212,0.4),
-            0 0 120px rgba(139,92,246,0.25),
-            0 0 200px rgba(236,72,153,0.15),
+            0 0 60px ${a}66,
+            0 0 120px ${b}40,
+            0 0 200px ${c}26,
             inset 0 0 80px rgba(255,255,255,0.05)
           `,
           transition: 'box-shadow 0.3s ease',
@@ -177,8 +204,8 @@ const MorphingBlob = () => {
       <div
         className="absolute z-20 rounded-3xl border pointer-events-none"
         style={{
-          width: 340,
-          height: 340,
+          width: size + 40,
+          height: size + 40,
           backdropFilter: 'blur(8px) saturate(1.4)',
           WebkitBackdropFilter: 'blur(8px) saturate(1.4)',
           background: 'rgba(255,255,255,0.03)',
@@ -244,6 +271,7 @@ const MorphingBlob = () => {
         }
       `}</style>
     </div>
+    </Deck>
   )
 }
 

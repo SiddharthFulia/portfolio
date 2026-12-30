@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Dial, useSettings } from './kit'
 
 /* ---------- helpers ---------- */
 const rand = (min, max) => Math.random() * (max - min) + min
@@ -90,31 +91,31 @@ const css = `
 const bands = [
   {
     gradient: 'linear-gradient(180deg, transparent 0%, rgba(34,197,94,0.0) 10%, rgba(34,197,94,0.35) 30%, rgba(16,185,129,0.5) 50%, rgba(34,197,94,0.25) 70%, transparent 100%)',
-    animation: 'auroraWave1 12s ease-in-out infinite, auroraGlow 8s ease-in-out infinite',
+    animation: 'auroraWave1 calc(12s / var(--pace)) ease-in-out infinite, auroraGlow calc(8s / var(--pace)) ease-in-out infinite',
     top: '5%',
     height: '55%',
   },
   {
     gradient: 'linear-gradient(180deg, transparent 0%, rgba(139,92,246,0.0) 15%, rgba(139,92,246,0.3) 35%, rgba(168,85,247,0.45) 55%, rgba(139,92,246,0.2) 75%, transparent 100%)',
-    animation: 'auroraWave2 15s ease-in-out infinite, auroraGlow 10s ease-in-out 1s infinite',
+    animation: 'auroraWave2 calc(15s / var(--pace)) ease-in-out infinite, auroraGlow calc(10s / var(--pace)) ease-in-out 1s infinite',
     top: '10%',
     height: '50%',
   },
   {
     gradient: 'linear-gradient(180deg, transparent 0%, rgba(59,130,246,0.0) 12%, rgba(59,130,246,0.25) 32%, rgba(96,165,250,0.4) 52%, rgba(59,130,246,0.15) 72%, transparent 100%)',
-    animation: 'auroraWave3 18s ease-in-out infinite, auroraGlow 12s ease-in-out 2s infinite',
+    animation: 'auroraWave3 calc(18s / var(--pace)) ease-in-out infinite, auroraGlow calc(12s / var(--pace)) ease-in-out 2s infinite',
     top: '2%',
     height: '60%',
   },
   {
     gradient: 'linear-gradient(180deg, transparent 0%, rgba(236,72,153,0.0) 18%, rgba(236,72,153,0.2) 38%, rgba(244,114,182,0.35) 50%, rgba(236,72,153,0.15) 68%, transparent 100%)',
-    animation: 'auroraWave4 20s ease-in-out infinite, auroraGlow 14s ease-in-out 3s infinite',
+    animation: 'auroraWave4 calc(20s / var(--pace)) ease-in-out infinite, auroraGlow calc(14s / var(--pace)) ease-in-out 3s infinite',
     top: '8%',
     height: '48%',
   },
   {
     gradient: 'linear-gradient(180deg, transparent 0%, rgba(45,212,191,0.0) 20%, rgba(45,212,191,0.2) 40%, rgba(20,184,166,0.3) 55%, rgba(45,212,191,0.1) 70%, transparent 100%)',
-    animation: 'auroraWave5 22s ease-in-out infinite, auroraGlow 16s ease-in-out 4s infinite',
+    animation: 'auroraWave5 calc(22s / var(--pace)) ease-in-out infinite, auroraGlow calc(16s / var(--pace)) ease-in-out 4s infinite',
     top: '0%',
     height: '52%',
   },
@@ -187,9 +188,14 @@ const MountainSilhouette = () => (
 const AuroraEffect = () => {
   const stars = useMemo(() => generateStars(120), [])
   const shootingStarDelay = useMemo(() => rand(3, 8), [])
+  const [brightness, setBrightness] = useState(1)
+  const [pace, setPace] = useState(1)
+  useSettings({ brightness, pace })
 
   return (
+    <>
     <div
+      className='lab-sky'
       style={{
         position: 'relative',
         width: '100%',
@@ -197,6 +203,7 @@ const AuroraEffect = () => {
         background: 'radial-gradient(ellipse at 50% 0%, #0c1222 0%, #030712 60%, #010409 100%)',
         overflow: 'hidden',
         borderRadius: '12px',
+        '--pace': pace,
       }}
     >
       <style>{css}</style>
@@ -254,7 +261,7 @@ const AuroraEffect = () => {
       />
 
       {/* ---- aurora bands ---- */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 3 }}>
+      <div style={{ position: 'absolute', inset: 0, zIndex: 3, filter: brightness === 1 ? undefined : `brightness(${brightness})` }}>
         {bands.map((band, i) => (
           <div
             key={i}
@@ -319,7 +326,7 @@ const AuroraEffect = () => {
           background: 'linear-gradient(90deg, transparent 0%, rgba(34,197,94,0.4) 20%, rgba(139,92,246,0.5) 40%, rgba(59,130,246,0.4) 60%, rgba(236,72,153,0.3) 80%, transparent 100%)',
           filter: 'blur(4px)',
           zIndex: 5,
-          animation: 'auroraWave1 12s ease-in-out infinite, auroraPulse 6s ease-in-out infinite',
+          animation: 'auroraWave1 calc(12s / var(--pace)) ease-in-out infinite, auroraPulse 6s ease-in-out infinite',
           mixBlendMode: 'screen',
         }}
       />
@@ -341,6 +348,11 @@ const AuroraEffect = () => {
         }}
       />
     </div>
+    <div className='mt-6 grid gap-x-10 gap-y-5 sm:grid-cols-2'>
+      <Dial label='Brightness' say={`${Math.round(brightness * 100)}%`} min={0.3} max={1.6} step={0.05} value={brightness} onChange={setBrightness} />
+      <Dial label='Pace' say={`${pace}×`} min={0.25} max={4} step={0.25} value={pace} onChange={setPace} />
+    </div>
+    </>
   )
 }
 

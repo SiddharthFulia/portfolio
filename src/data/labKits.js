@@ -28,6 +28,10 @@ const ALGO = ['javascript', 'typescript', 'python', 'java', 'cpp']
 export const LAB_KITS = {
   marquee: UI,
   warp: UI,
+  neon: UI,
+  morphing: UI,
+  textanim: UI,
+  aurora: UI,
   sorting: ALGO,
   pathfinding: ALGO,
   bst: ALGO,
