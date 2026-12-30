@@ -3,7 +3,7 @@
 //   2  the same, with pencil marks kept from step to step
 //   3  the same, and every way to lay each set out along its run
 // A puzzle a strength can finish has one solution, because every step is forced.
-import { bit, digitsIn, layout, readRun, size } from './engine'
+import { bit, digitsIn, layout, readRun, size, write } from './engine.js'
 
 const either = (sets) => sets.reduce((a, m) => a | m, 0)
 const always = (sets) => sets.reduce((a, m) => a & m, 1022)
@@ -92,6 +92,8 @@ export function count(p, limit = 2, d = p.sol.map(() => 0)) {
   return n
 }
 
+export const wrongDigits = (p, d) => layout(p).white.filter((i) => d[i] && d[i] !== p.sol[i])
+
 const place = (p, i) => `Row ${Math.floor(i / p.w)}, column ${i % p.w}`
 export const runName = (run) => `${run.sum} ${run.down ? 'down' : 'across'}`
 const list = (m) => { const a = digitsIn(m); return a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} or ${a[a.length - 1]}` }
@@ -119,4 +121,13 @@ export function nextStep(p, d) {
     return { i, digit, why: `${say}${size(other) > 3 ? 'any other digit' : `${list(other)}`} there would leave a run near it unable to add up.` }
   }
   return null
+}
+
+// What Hint does: a wrong digit goes first, then the next one is written.
+// `down` is the direction the player reads in.
+export function advise(p, m, down) {
+  const [i] = wrongDigits(p, m.d)
+  if (i != null) return { wrong: true, i, down, next: write(p, m, i, 0), why: `${place(p, i)} cannot be ${m.d[i]}, so that digit is gone.` }
+  const step = nextStep(p, m.d)
+  return step && { i: step.i, down: step.down ?? down, next: write(p, m, step.i, step.digit), why: step.why }
 }

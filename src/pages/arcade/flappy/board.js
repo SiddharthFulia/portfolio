@@ -13,7 +13,7 @@ import stageCanvas from '../../../components/arcade/stageCanvas'
 import { drawBird, makeBird, makeFeathers } from './bird.js'
 import { FRONT, HOURS, drawLeaf, drawRing, hourOf, makeLake } from './lake.js'
 import { drawGate, drawPost } from './lanterns.js'
-import { BIRD, GATE_W, MEDALS, W, WATER, flap, newRun, step } from './rules.js'
+import { BIRD, GATE_W, GOAL, MEDALS, W, WATER, flap, newRun, step } from './rules.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const FIRST = 20, AGAIN = 17 // frames a key is held before the wings beat on, and between two beats
@@ -71,7 +71,8 @@ export default function makeBoard(canvas, host) {
         medal = { ...won, t: 0 }
         bird.glad = 60
         sfx.win()
-        for (let i = 0; i < 5; i++) bursts.push({ x: view.left + view.w * (0.22 + pick(i + s.score) * 0.62), y: 90 + pick(i * 3 + s.score) * 150, t: -i * 14, color: ['#ffd36b', '#ff7d9c', '#7fe3ff', '#c79bff', '#8df0b2'][i] })
+        if (s.score === GOAL) sfx.level()
+        for (let i = 0; i < (s.score === GOAL ? 12 : 5); i++) bursts.push({ x: view.left + view.w * (0.22 + pick(i + s.score) * 0.62), y: 90 + pick(i * 3 + s.score) * 150, t: -i * 14, color: ['#ffd36b', '#ff7d9c', '#7fe3ff', '#c79bff', '#8df0b2'][i % 5] })
       }
       if (hourOf(s.score) !== next) { next = hourOf(s.score); turn = 0 }
       host.current.onScore(s.score)
@@ -163,14 +164,16 @@ export default function makeBoard(canvas, host) {
     ctx.strokeText(s.score, 0, 0); ctx.fillStyle = pop > 0.3 ? '#fff0c4' : '#ffffff'; ctx.fillText(s.score, 0, 0)
     ctx.restore()
     if (m) disc(x + half + size * 0.52, y - size * 0.36, size * 0.3, m)
-    if (!medal || medal.t > 130) return
+    const dawn = medal?.at === GOAL // the win: its words stay longer than the medal, which must not hide a gap
+    if (!medal || medal.t > (dawn ? 200 : 130)) return
     // A medal is shown large, then it goes to its place beside the number.
     const t = medal.t, come = calm.matches ? 1 : Math.min(1, t / 12), go = Math.max(0, Math.min(1, (t - 80) / 25)), ease = go * go * (3 - 2 * go)
     const r = (size * 0.86 * (1 - ease) + size * 0.3 * ease) * (1 + 0.5 * (1 - come) ** 2), my = y + size * 1.35
     glow(ctx, x, my, r * 2.6, medal.tint, 0.7 * (1 - ease))
     ctx.globalAlpha = come
     disc(x + ease * (half + size * 0.52), my + (y - size * 0.36 - my) * ease, r, medal)
-    if (!go) say(ctx, `${medal.name} medal`, x, my + r + textSize(ctx, 22) * 1.2, '#ffffff', 22, 800)
+    if (dawn) ctx.globalAlpha = Math.min(come, (200 - t) / 20)
+    if (!go || dawn) say(ctx, dawn ? 'The day breaks. You won' : `${medal.name} medal`, x, my + size * 0.86 * (1 - ease) + textSize(ctx, 22) * 1.2, '#ffffff', 22, 800)
     ctx.globalAlpha = 1
   }
   const burst = (b) => {
@@ -258,7 +261,7 @@ export default function makeBoard(canvas, host) {
   heard.forEach(([on, what, does]) => on.addEventListener(what, does, { passive: false }))
 
   begin()
-  raf = requestAnimationFrame((at) => { last = at; draw(); frame(at) })
+  raf = requestAnimationFrame((at) => { last = at; frame(at); draw() })
   return {
     begin,
     toggle: () => { release(); if (mode === 'playing') setMode('paused'); else if (mode === 'paused') setMode('playing') },

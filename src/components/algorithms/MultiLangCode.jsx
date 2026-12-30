@@ -600,7 +600,6 @@ export default function MultiLangCode({
             <p className="text-sm text-ink-2" role="status">
               {lang === 'pseudo' ? 'Pseudocode is for reading. Pick a language to run it.'
                 : source.length > MOST_SAVED ? 'This is too long to run or to be saved.'
-                : isDirty ? 'Your edits stay in this browser.'
                 : 'Runs in a sandbox: about 3 seconds, ten runs a minute.'}
             </p>
           </div>

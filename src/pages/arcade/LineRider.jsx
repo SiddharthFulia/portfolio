@@ -41,7 +41,7 @@ const RULES = [
   { heading: 'Drawing', body: 'Hold and drag to draw. A line that begins or ends near the ramp, the ground or another line catches on to it. The eraser takes away just the piece you rub over. Undo, Redo and Clear do what they say. In orange air lines melt, there he has to fly.' },
   { heading: 'Lines', body: 'He rides on the upper side of a line. The red line pushes him on, the violet one throws him back up and the green one slows him down. A coloured line only appears in the levels that have one, and its ink is short. Drawn along the ground, it paints the ground.' },
   { heading: 'Falling', body: 'A steep drop onto flat ground is too hard for him. Let the line run the way he falls and he lands softly. After two tries without luck, "Show me" draws a solution and rides it. Your own drawing is still there afterwards.' },
-  { heading: 'The free valley', body: 'No goal and no short pencil: draw a track as long as you like. The picture moves along when you draw near its edge. A flag stands at the end of your track, and the best distance is kept. Save keeps the track, Demo shows one. Here you choose how strongly he is pulled down and how smooth the snow is.' },
+  { heading: 'The free valley', body: 'No goal and no short pencil: draw a track as long as you like. The picture moves along when you draw near its edge. A flag stands at the end of your track. Save keeps the track, Demo shows one. Here you choose how strongly he is pulled down and how smooth the snow is.' },
   { heading: 'Keys', body: 'Space sends the rider and stops him. D draws, E erases, Z is undo, Y is redo, M opens the map, N goes to the next open level. With the board in focus the arrow keys move the pencil, and Enter sets it down and lifts it.' },
 ]
 

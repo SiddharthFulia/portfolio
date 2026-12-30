@@ -306,6 +306,8 @@ html[data-route-kind="app"] body::after { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  /* Lists and menus are measured the moment they are placed. Even the shortest transition leaves them outside the window. */
+  :is(.ant-select-dropdown, .ant-dropdown, .ant-popover, .ant-tooltip, .ant-picker-dropdown) { transition: none !important; }
   body::after { animation: none; }
 }
 
