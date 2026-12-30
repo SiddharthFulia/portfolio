@@ -5,6 +5,7 @@
 //   @abc                  it begins, with the word of this visit
 //   =0a7[1,2]             an answer: time in tenths of a millisecond, base 36, then the text
 //   #0a71z4k9qf2s         an answer that is too long: time, mark of its text, letters
+//   ~0a7root              time, and the name of an input that is not as it was before
 //   !0a7e1c:text          an error: time, kind (d too deep, m memory, e other), line, text
 //   >text   <text         printed by the solution: a line, a piece of a line
 //   .5k                   letters printed by the solution that found no room
