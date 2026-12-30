@@ -19,12 +19,12 @@
 //     speed     of the palm in hand sizes a second; age in ms
 //
 // The video element is turned round here as well: leave its transform alone.
-import { closeCamera, openCamera, why } from './camera'
-import { openFinder } from './finder'
-import { makeTracker } from './tracker'
+import { closeCamera, openCamera, why } from './camera.js'
+import { openFinder } from './finder.js'
+import { makeTracker } from './tracker.js'
 
-export { onto } from './fit'
-export { gestureOf } from './reading'
+export { onto } from './fit.js'
+export { gestureOf } from './reading.js'
 
 export function openHands({ video, hands = 2, facing = 'user', onFrame, onState }) {
   let state = 'asking', over = false, finder, stream, mirrored = true, turn = 0
