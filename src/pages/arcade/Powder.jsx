@@ -23,7 +23,7 @@ const RULES = [
   { heading: 'Controls', body: 'Press and hold to pour, drag to draw. The right mouse button takes away.\nKeys: Tab to the tank, arrow keys to move the hand, hold Enter to pour, hold Delete to take away.\nSpace pauses, and you can go on pouring while it does. R sets up the first scene again.' },
   { heading: 'Materials', body: 'Sand piles up and sinks in water.\nWater runs down and to the sides.\nFire rises, dies away and lights what burns.\nSteam rises and turns to drops again.\nPlant grows where it has water beside it.\nSalt sinks and dissolves in water.\nWall stays for ever.\nPowder burns at once.\nOil floats on water and burns.\nWood stays where it is and burns slowly.' },
   { heading: 'What happens when they meet', body: 'Fire and water make steam.\nSteam under a lid drips down again.\nFire runs through powder in a moment, through oil quickly and through wood slowly.\nWater puts out burning wood.' },
-  { heading: 'Saving', body: 'Save 1 and Save 2 keep two pictures in this browser. Load brings them back.' },
+  { heading: 'Saving', body: 'Save 1 and Save 2 keep two pictures. Load brings them back.' },
   { heading: 'Difficulty', body: 'These are only starting points.\nEasy: a large brush, all materials, half speed.\nMedium: all materials at normal speed.\nHard: a small brush, five materials, strong gravity, double speed.\nCustom sets each of them.' },
 ]
 

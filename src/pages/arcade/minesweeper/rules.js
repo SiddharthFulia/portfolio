@@ -6,7 +6,7 @@ export const RULES = [
   { heading: 'Keyboard', body: 'Arrow keys move between slabs, Enter opens, F flags. Space pauses.' },
   { heading: 'Numbers', body: 'A number in the gravel says how many of the 8 places around it hide a mine. Without a number there is none, so everything around it opens by itself.' },
   { heading: 'First click', body: 'Mines are laid after your first click, never under it or right next to it. Easy, Medium and Hard boards can always be finished by logic, without guessing. On Easy it is enough to look at one number at a time.' },
-  { heading: 'Best time', body: 'The faster you clear a board, the better. The best time for each difficulty is saved in this browser.' },
+  { heading: 'Best time', body: 'The faster you clear a board, the better. Each difficulty has a best time of its own.' },
   { heading: 'Difficulty', body: 'Easy is 9×9 with 10 mines, Medium 16×16 with 40, Hard 30×16 with 99. Custom sets the board size, how many places are mines, how wide the safe zone around the first click is, and whether to look for a board that needs no guessing. Very dense boards may not have one.' },
 ]
 
