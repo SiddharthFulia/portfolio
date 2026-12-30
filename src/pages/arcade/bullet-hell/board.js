@@ -129,7 +129,7 @@ export default function makeBoard(canvas, area, host) {
     if (look.water && (look.water.t += n) > 40) look.water = null
     if (look.felled) look.felled.t += n
     // The next landscape is painted now, a little at a time.
-    if (mode === 'ready') { sheets.bit(0); if (look.t > 40) sheets.bit(placeOf(2)) } else if (Math.floor(look.t / 20) !== Math.floor((look.t - n) / 20)) sheets.bit(placeOf(s.wave + 1))
+    if (mode === 'ready') { sheets.bit(0, 5); if (look.t > 30) sheets.bit(placeOf(2), 3) } else sheets.bit(placeOf(s.wave + 1), 0.8)
   }
   const sound = () => {
     const b = s.boss, live = b.alive && mode === 'playing', p = live ? b.pattern : ''
@@ -251,8 +251,11 @@ export default function makeBoard(canvas, area, host) {
     drawPaper()
     drawSign()
     drawBeam()
+    const b = s.boss, back = 1 - part, far = Math.hypot(s.px - b.x, s.py - b.y) > 130
+    // Ink comes out from under the figure, unless the plane is close to it.
+    const drops = (under) => { for (let i = 0; i < MOST; i++) if (s.live[i] && under === (far && b.alive && Math.abs(s.x[i] - b.x) < 30 && Math.abs(s.y[i] - b.y) < 34)) ink.drop(ctx, s.kind[i], s.x[i] - s.vx[i] * back, s.y[i] - s.vy[i] * back, s.vx[i], s.vy[i]) }
+    drops(true)
     drawBoss()
-    const b = s.boss, back = 1 - part
     for (let i = 0; i < SHOTS; i++) if (s.shot[i]) ink.dart(ctx, s.sx[i], s.sy[i] + 8 * back)
 
     const px = s.px, py = s.py
@@ -269,7 +272,7 @@ export default function makeBoard(canvas, area, host) {
       const q = g.t / 26, size = g.r * (3 + q * 7); ctx.globalAlpha = (1 - q) * 0.7; ctx.drawImage(ink.blots[g.kind][g.n].img, g.x - size / 2, g.y - size / 2, size, size)
     }
     ctx.globalAlpha = 1
-    for (let i = 0; i < MOST; i++) if (s.live[i]) ink.drop(ctx, s.kind[i], s.x[i] - s.vx[i] * back, s.y[i] - s.vy[i] * back, s.vx[i], s.vy[i])
+    drops(false)
 
     if (mode !== 'over') {
       if (hands.focus) { ctx.strokeStyle = 'rgba(40, 26, 34, 0.5)'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(px, py, GRAZE_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]) }
@@ -282,7 +285,7 @@ export default function makeBoard(canvas, area, host) {
     if (look.water) drawWater()
     for (const p of look.scraps) { ctx.globalAlpha = Math.min(1, (p.life - p.t) / 24); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, Math.cos(p.k + p.t * 0.15)); ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(p.r, 0); ctx.lineTo(-p.r * 0.7, p.r * 0.8); ctx.lineTo(-p.r * 0.5, -p.r * 0.8); ctx.fill(); ctx.restore() }
     ctx.globalAlpha = 1
-    if (b) drawLife()
+    drawLife()
     ctx.restore()
     view.stamp(ctx, 'rollers', 1, (g) => paintRollers(g, view))
     feel.after(ctx)
@@ -295,7 +298,7 @@ export default function makeBoard(canvas, area, host) {
     const what = KEYS[e.code], pressed = e.type === 'keydown'
     if (!what) return
     if (!pressed) { down.delete(e.code); aim(); return }
-    if (e.ctrlKey || e.metaKey || e.altKey || mode === 'paused' || e.target.closest?.('button, a, input') || document.querySelector('[role="dialog"]')) return
+    if ((e.ctrlKey && !e.code.startsWith('Arrow')) || e.metaKey || e.altKey || mode === 'paused' || e.target.closest?.('button, a, input') || document.querySelector('[role="dialog"]')) return
     e.preventDefault()
     down.add(e.code); aim()
     if (e.repeat) return

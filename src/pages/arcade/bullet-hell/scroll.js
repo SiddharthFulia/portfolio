@@ -27,7 +27,7 @@ const blade = (g, x, y, a, long, wide, colour) => {
 }
 const mist = (g, x, y, r, paper, a) => { g.save(); g.translate(x, y); g.scale(1, 0.34); glow(g, 0, 0, r, paper, a); g.restore() }
 
-const mountain = (g, next, y, high, ink, dark, peaks) => {
+function* mountain(g, next, y, high, ink, dark, peaks) {
   const tops = Array.from({ length: peaks }, (_, i) => [((i + 0.2 + next() * 0.6) / peaks) * (W + 120) - 60, 0.45 + next() * 0.55, 44 + next() * 60]), pts = []
   for (let x = -10; x <= W + 10; x += 4) {
     let h = 0
@@ -38,16 +38,19 @@ const mountain = (g, next, y, high, ink, dark, peaks) => {
   shade.addColorStop(0, `rgba(${ink}, ${dark})`); shade.addColorStop(0.45, `rgba(${ink}, ${dark * 0.5})`); shade.addColorStop(1, `rgba(${ink}, 0)`)
   g.fillStyle = shade; g.beginPath(); g.moveTo(-10, y + high * 0.2); pts.forEach(([x, a]) => g.lineTo(x, a)); g.lineTo(W + 10, y + high * 0.2); g.fill()
   line(g, pts, 1.3, `rgba(${ink}, ${dark * 0.7})`)
+  yield
   for (let i = 0; i < peaks * 26; i++) { // strokes down the rock
+    if (i % 9 === 8) yield
     const [x, a] = pts[Math.floor(next() * pts.length)], down = (y - a) * (0.15 + next() * 0.5), from = a + next() * down * 0.9, side = (next() - 0.5) * 22
     curve(g, x, from, x + side * 0.2, from + down * 0.4, x + side, from + down * 0.7, 0.5 + next() * 1.5, `rgba(${ink}, ${dark * (0.12 + next() * 0.3)})`)
   }
   return pts
 }
-const pine = (g, next, x, y, big, ink, dark) => {
+function* pine(g, next, x, y, big, ink, dark) {
   const lean = (next() - 0.5) * 16 * big
   curve(g, x, y, x + lean * 0.2, y - 16 * big, x + lean, y - 34 * big, 2.2 * big, `rgba(${ink}, ${dark})`)
   for (let k = 0; k < 5; k++) {
+    if (k % 2) yield
     const t = 0.35 + k * 0.16, cx = x + lean * t + (k % 2 ? 1 : -1) * (11 - k * 1.9) * big, cy = y - 34 * big * t
     for (let i = 0; i < 13; i++) { const a = Math.PI + next() * Math.PI; line(g, [[cx + (next() - 0.5) * 14 * big, cy], [cx + Math.cos(a) * 10 * big, cy + Math.sin(a) * 5 * big]], 0.8 * big, `rgba(${ink}, ${dark * 0.75})`) }
   }
@@ -58,9 +61,9 @@ const seal = (g, x, y, s = 15) => { g.fillStyle = 'rgba(190, 48, 38, 0.5)'; g.be
 /* ── The five landscapes: each a list of things to paint ── */
 const LANDS = [
   (g, next, { ink, paper }) => [
-    ...[[260, 210, 0.16, 3], [330, 150, 0.27, 2], [760, 260, 0.15, 3], [850, 170, 0.28, 3], [1230, 230, 0.16, 2], [1310, 150, 0.27, 3]].map(([y, high, dark, n]) => () => {
-      const pts = mountain(g, next, y, high, ink, dark, n)
-      if (dark > 0.2) for (let i = 0; i < 6; i++) { const [x, a] = pts[Math.floor(8 + next() * (pts.length - 16))]; pine(g, next, x, a + 6 + next() * 14, 0.5 + next() * 0.4, ink, 0.34) }
+    ...[[260, 210, 0.16, 3], [330, 150, 0.27, 2], [760, 260, 0.15, 3], [850, 170, 0.28, 3], [1230, 230, 0.16, 2], [1310, 150, 0.27, 3]].map(([y, high, dark, n]) => function* () {
+      const pts = yield* mountain(g, next, y, high, ink, dark, n)
+      if (dark > 0.2) for (let i = 0; i < 6; i++) { yield; const [x, a] = pts[Math.floor(8 + next() * (pts.length - 16))]; yield* pine(g, next, x, a + 6 + next() * 14, 0.5 + next() * 0.4, ink, 0.34) }
       for (let i = 0; i < 4; i++) mist(g, next() * W, y - 10 + next() * 30, 130 + next() * 90, paper, 0.75)
     }),
     () => { glow(g, 366, 500, 52, '#d8523c', 0.28); g.fillStyle = 'rgba(210, 76, 56, 0.26)'; g.beginPath(); g.arc(366, 500, 27, 0, TAU); g.fill(); geese(g, 120, 480, 6, ink) },
@@ -74,9 +77,10 @@ const LANDS = [
   ],
   (g, next, { ink, paper }) => [
     () => { g.fillStyle = `rgba(${ink}, 0.1)`; g.fillRect(0, 0, W, LONG); glow(g, 330, 420, 150, '#ffffff', 0.9); g.fillStyle = 'rgba(255, 255, 250, 0.75)'; g.beginPath(); g.arc(330, 420, 62, 0, TAU); g.fill() },
-    ...[[34, 0.13, 7], [92, 0.24, 11], [148, 0.12, 6], [236, 0.1, 6], [300, 0.13, 7], [372, 0.25, 12], [414, 0.14, 7], [456, 0.26, 10]].map(([x, dark, wide], k) => () => {
+    ...[[34, 0.13, 7], [92, 0.24, 11], [148, 0.12, 6], [236, 0.1, 6], [300, 0.13, 7], [372, 0.25, 12], [414, 0.14, 7], [456, 0.26, 10]].map(([x, dark, wide], k) => function* () {
       const joint = LONG / (9 + (k % 3)), at = (y) => x + Math.sin((y / LONG) * TAU + k) * 9
       for (let y = 0; y < LONG; y += joint) {
+        yield
         const cane = g.createLinearGradient(at(y) - wide / 2, 0, at(y) + wide / 2, 0)
         cane.addColorStop(0, `rgba(${ink}, ${dark * 1.3})`); cane.addColorStop(0.35, `rgba(${ink}, ${dark * 0.45})`); cane.addColorStop(1, `rgba(${ink}, ${dark})`)
         g.fillStyle = cane; g.beginPath(); g.moveTo(at(y) - wide / 2, y + 2); g.lineTo(at(y) + wide / 2, y + 2); g.lineTo(at(y + joint) + wide / 2, y + joint - 2); g.lineTo(at(y + joint) - wide / 2, y + joint - 2); g.fill()
@@ -87,7 +91,7 @@ const LANDS = [
     () => { for (const [x, y] of [[90, 700], [380, 820], [200, 1180], [60, 1390], [400, 160]]) mist(g, x, y, 190, paper, 0.7); seal(g, 26, 1012) },
   ],
   (g, next, { ink, paper }) => [
-    () => { for (let i = 0; i < 90; i++) { const x = next() * W, y = next() * LONG, w = 14 + next() * 40; curve(g, x, y, x + w / 2, y - 3, x + w, y, 0.8, `rgba(${ink}, ${0.08 + next() * 0.1})`) } },
+    function* () { for (let i = 0; i < 90; i++) { if (i % 15 === 14) yield; const x = next() * W, y = next() * LONG, w = 14 + next() * 40; curve(g, x, y, x + w / 2, y - 3, x + w, y, 0.8, `rgba(${ink}, ${0.08 + next() * 0.1})`) } },
     ...[[70, 120, 58], [410, 210, 66], [330, 90, 34], [120, 420, 44], [440, 560, 52], [36, 640, 60], [250, 760, 40], [400, 900, 62], [90, 1000, 50], [170, 1090, 34], [430, 1230, 48], [60, 1330, 56], [300, 1360, 38]].map(([x, y, r], k) => () => {
       g.save(); g.translate(x, y); g.rotate(k * 1.7); g.scale(1, 0.78)
       const leaf = g.createRadialGradient(0, 0, 2, 0, 0, r)
@@ -98,24 +102,25 @@ const LANDS = [
       for (let i = 0; i < 13; i++) { const a = 0.3 + (i / 12) * (TAU - 0.6); line(g, [[0, 0], [Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92]], 0.7, `rgba(${ink}, 0.2)`) }
       g.restore()
     }),
-    () => { for (const [x, y, s] of [[196, 250, 1], [330, 660, 0.8], [150, 880, 1.1], [330, 1130, 0.9]]) { curve(g, x, y + 12, x + 12, y + 70, x + 4, y + 120, 2, `rgba(${ink}, 0.22)`); for (let i = -3; i <= 3; i++) blade(g, x, y + 14 * s, -Math.PI / 2 + i * 0.33, 34 * s, 9 * s, `rgba(214, 92, 122, ${0.17 + 0.03 * (3 - Math.abs(i))})`) } },
+    function* () { for (const [x, y, s] of [[196, 250, 1], [330, 660, 0.8], [150, 880, 1.1], [330, 1130, 0.9]]) { yield; curve(g, x, y + 12, x + 12, y + 70, x + 4, y + 120, 2, `rgba(${ink}, 0.22)`); for (let i = -3; i <= 3; i++) blade(g, x, y + 14 * s, -Math.PI / 2 + i * 0.33, 34 * s, 9 * s, `rgba(214, 92, 122, ${0.17 + 0.03 * (3 - Math.abs(i))})`) } },
     () => { for (const x of [14, 26, 452, 466]) for (let i = 0; i < 4; i++) blade(g, x + i * 5, 520 + i * 9, -Math.PI / 2 + (x < 240 ? 0.12 : -0.12) * (i + 1), 130 + next() * 60, 3.4, `rgba(${ink}, 0.2)`); mist(g, 240, 520, 200, paper, 0.7); seal(g, 440, 720) },
   ],
   (g, next, { ink, paper }) => {
     const reds = ['196, 74, 38', '214, 112, 36', '176, 52, 40', '206, 146, 52']
     const leaf = (x, y, s, a, dark) => { const c = reds[Math.floor(next() * 4)]; for (let i = -2; i <= 2; i++) blade(g, x, y, a + i * 0.62, s * (1 - Math.abs(i) * 0.17), s * 0.17, `rgba(${c}, ${dark})`); line(g, [[x, y], [x - Math.cos(a) * s * 0.5, y - Math.sin(a) * s * 0.5]], 0.8, `rgba(${ink}, ${dark})`) }
     return [
-      ...[[340, 130, 0.15, 3], [980, 150, 0.16, 3]].map(([y, high, dark, n]) => () => { mountain(g, next, y, high, ink, dark, n); for (let i = 0; i < 4; i++) mist(g, next() * W, y + 10, 150, paper, 0.8) }),
-      ...[[-10, 150, 1], [490, 420, -1], [-10, 700, 1], [490, 860, -1], [-10, 1160, 1], [490, 1300, -1]].map(([x, y, side]) => () => {
+      ...[[340, 130, 0.15, 3], [980, 150, 0.16, 3]].map(([y, high, dark, n]) => function* () { yield* mountain(g, next, y, high, ink, dark, n); for (let i = 0; i < 4; i++) mist(g, next() * W, y + 10, 150, paper, 0.8) }),
+      ...[[-10, 150, 1], [490, 420, -1], [-10, 700, 1], [490, 860, -1], [-10, 1160, 1], [490, 1300, -1]].map(([x, y, side]) => function* () {
         let px = x, py = y, a = side > 0 ? 0.2 : Math.PI - 0.2
         for (let k = 0; k < 8; k++) {
+          yield
           a += (next() - 0.5) * 0.7; const nx = px + Math.cos(a) * 25, ny = py + Math.sin(a) * 18 + 4
           curve(g, px, py, (px + nx) / 2, (py + ny) / 2 + 3, nx, ny, 7 - k * 0.75, `rgba(${ink}, 0.34)`)
           for (let i = 0; i < 6; i++) { const at = next() * TAU, far = 12 + next() * 34; leaf(nx + Math.cos(at) * far, ny + Math.sin(at) * far, 9 + next() * 9, next() * TAU, 0.2 + next() * 0.2) }
           px = nx; py = ny
         }
       }),
-      () => { for (let i = 0; i < 26; i++) leaf(next() * W, next() * LONG, 6 + next() * 6, next() * TAU, 0.24); seal(g, 30, 560) },
+      function* () { for (let i = 0; i < 26; i++) { if (i % 5 === 4) yield; leaf(next() * W, next() * LONG, 6 + next() * 6, next() * TAU, 0.24) } seal(g, 30, 560) },
     ]
   },
   (g, next, { ink, paper }) => {
@@ -127,10 +132,10 @@ const LANDS = [
     }
     return [
       () => { glow(g, 140, 300, 120, '#e8b04a', 0.34); g.fillStyle = 'rgba(226, 164, 66, 0.3)'; g.beginPath(); g.arc(140, 300, 46, 0, TAU); g.fill() },
-      ...[[0, 180], [1, 620], [2, 1000], [3, 1300]].map(([k, y]) => () => { const pts = mountain(g, next, y, 110, ink, 0.17, 2 + (k % 2)); return pts }),
+      ...[[0, 180], [1, 620], [2, 1000], [3, 1300]].map(([k, y]) => function* () { yield* mountain(g, next, y, 110, ink, 0.17, 2 + (k % 2)) }),
       ...Array.from({ length: 13 }, (_, i) => () => { const side = i % 2 ? 1 : -1; curl(side > 0 ? 330 + next() * 110 : 60 + next() * 120, 70 + i * 107, 24 + next() * 24, side, 0.2 + next() * 0.12) }),
-      () => { // waves like scales of a fish
-        for (const y0 of [440, 1140]) for (let row = 0; row < 5; row++) for (let i = -1; i < 13; i++) for (const r of [22, 15, 8]) { g.strokeStyle = `rgba(${ink}, ${0.2 - row * 0.032})`; g.lineWidth = 1; g.beginPath(); g.arc(i * 40 + (row % 2) * 20, y0 + row * 12, r, Math.PI, TAU); g.stroke() }
+      function* () { // waves like scales of a fish
+        for (const y0 of [440, 1140]) for (let row = 0; row < 5; row++) { yield; for (let i = -1; i < 13; i++) for (const r of [22, 15, 8]) { g.strokeStyle = `rgba(${ink}, ${0.2 - row * 0.032})`; g.lineWidth = 1; g.beginPath(); g.arc(i * 40 + (row % 2) * 20, y0 + row * 12, r, Math.PI, TAU); g.stroke() } }
         seal(g, 432, 842)
       },
     ]
@@ -138,26 +143,31 @@ const LANDS = [
 ]
 
 // Fibres and specks: the paper itself. The same for all sheets.
-const fibres = (g) => {
+function* fibres(g) {
   const next = seeded(41)
-  for (let i = 0; i < 620; i++) { const x = next() * W, y = next() * LONG, a = next() * TAU, l = 5 + next() * 20; curve(g, x, y, x + Math.cos(a) * l * 0.5 + (next() - 0.5) * 8, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l, 0.5, i % 3 ? 'rgba(120, 96, 60, 0.07)' : 'rgba(255, 255, 255, 0.5)') }
+  for (let i = 0; i < 620; i++) { if (i % 24 === 23) yield; const x = next() * W, y = next() * LONG, a = next() * TAU, l = 5 + next() * 20; curve(g, x, y, x + Math.cos(a) * l * 0.5 + (next() - 0.5) * 8, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l, 0.5, i % 3 ? 'rgba(120, 96, 60, 0.07)' : 'rgba(255, 255, 255, 0.5)') }
 }
 
-// The sheets, `k` canvas pixels per unit. bit() paints a little of the next one.
+function* painting(g, i) {
+  yield* fibres(g)
+  for (const part of LANDS[i](g, seeded(77 + i * 13), PLACES[i])) { yield; yield* part() ?? [] }
+}
+
+// The sheets, `k` canvas pixels per unit. bit(i, ms) paints for that long.
 export function makeSheets(k) {
   const made = []
   const begin = (i) => {
     const c = document.createElement('canvas')
     c.width = Math.round(W * k); c.height = Math.round(LONG * k)
-    const g = c.getContext('2d'), place = PLACES[i]
+    const g = c.getContext('2d')
     g.scale(c.width / W, c.height / LONG)
-    g.fillStyle = place.paper; g.fillRect(0, 0, W, LONG)
-    return (made[i] = { c, todo: [() => fibres(g), ...LANDS[i](g, seeded(77 + i * 13), place)] })
+    g.fillStyle = PLACES[i].paper; g.fillRect(0, 0, W, LONG)
+    return (made[i] = { c, brush: painting(g, i) })
   }
   return {
     k,
-    bit(i) { const s = made[i] ?? begin(i); s.todo.shift()?.() },
-    get(i) { const s = made[i] ?? begin(i); while (s.todo.length) s.todo.shift()(); return s.c },
+    bit(i, ms) { const s = made[i] ?? begin(i), until = performance.now() + ms; while (s.brush && performance.now() < until) if (s.brush.next().done) s.brush = null },
+    get(i) { const s = made[i] ?? begin(i); if (s.brush) { for (const _ of s.brush); s.brush = null } return s.c }, // eslint-disable-line no-unused-vars
   }
 }
 

@@ -2,7 +2,7 @@
 // solid part of a drop is exactly as large as what hits. Each kind has a shape
 // of its own as well as a colour: 0 tears, 1 round drops, 2 rings, 3 splatter.
 import { seeded } from '../../../components/arcade/canvasArt'
-import { put, sprite } from '../../../components/arcade/sprite'
+import { sprite } from '../../../components/arcade/sprite'
 
 const TAU = Math.PI * 2, TURNS = 48
 export const INKS = ['#c21a30', '#3b2a94', '#04707c', '#15141c']
@@ -19,6 +19,8 @@ const round = (g, r) => { disc(g, 0, 0, r + 1.8, PALE); disc(g, 0, 0, r, INKS[1]
 const hoop = (g, r) => { disc(g, 0, 0, r + 1.8, PALE); disc(g, 0, 0, r, INKS[2]); disc(g, 0, 0, r * 0.42, '#effbf8') }
 const splat = (g, r) => { disc(g, 0, 0, r + 1.8, PALE); disc(g, 0, 0, r, INKS[3]); for (const [a, q, s] of [[0.4, 1.35, 0.32], [2.3, 1.4, 0.36], [4.3, 1.3, 0.28]]) disc(g, Math.cos(a) * r * q, Math.sin(a) * r * q, r * s, INKS[3]); wet(g, r) }
 
+const dart = (g) => { g.fillStyle = 'rgba(70, 44, 20, 0.5)'; g.beginPath(); g.moveTo(0, -10); g.lineTo(3.8, 9); g.lineTo(0, 6); g.lineTo(-3.8, 9); g.fill(); g.fillStyle = '#ffcf5c'; g.beginPath(); g.moveTo(0, -8.4); g.lineTo(2.9, 7.4); g.lineTo(0, 5); g.fill(); g.fillStyle = '#d8901f'; g.beginPath(); g.moveTo(0, -8.4); g.lineTo(-2.9, 7.4); g.lineTo(0, 5); g.fill() }
+
 const blot = (seed, c) => (g) => { // spread out in the paper, darker at its rim
   const next = seeded(seed), pts = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * TAU, r = 11 + next() * 6; return [Math.cos(a) * r, Math.sin(a) * r] })
   const draw = () => { g.beginPath(); pts.forEach((p, i) => { const q = pts[(i + 1) % 14], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; g[i ? 'quadraticCurveTo' : 'moveTo'](...(i ? [p[0], p[1], mx, my] : [mx, my])) }); g.closePath() }
@@ -26,12 +28,19 @@ const blot = (seed, c) => (g) => { // spread out in the paper, darker at its rim
   for (let i = 0; i < 5; i++) { const a = next() * TAU, d = 17 + next() * 6; disc(g, Math.cos(a) * d, Math.sin(a) * d, 0.7 + next() * 1.5, c) }
 }
 
+// All small pictures on one sheet, so that a thousand of them are drawn in one go.
+const BOX = 36, ROW = 8
+const sheetOf = (k, list) => {
+  const px = Math.ceil(BOX * k), c = document.createElement('canvas')
+  c.width = px * ROW; c.height = px * Math.ceil(list.length / ROW)
+  const g = c.getContext('2d')
+  list.forEach((paint, i) => { g.setTransform(k, 0, 0, k, (i % ROW + 0.5) * px, (Math.floor(i / ROW) + 0.5) * px); paint(g) })
+  return (ctx, i, half, x, y) => { const h = half * k; ctx.drawImage(c, (i % ROW + 0.5) * px - h, (Math.floor(i / ROW) + 0.5) * px - h, h * 2, h * 2, x - half, y - half, half * 2, half * 2) }
+}
+
 export const STROKE = 300 // the brush stroke repeats after that many units
 export function makeInk(k) {
-  const tears = Array.from({ length: TURNS }, (_, i) => sprite(k, 34, 34, (g) => tear(g, 4, (i / TURNS) * TAU)))
-  const balls = [null, sprite(k, 16, 16, (g) => round(g, 5)), sprite(k, 14, 14, (g) => hoop(g, 4)), sprite(k, 14, 14, (g) => splat(g, 3))]
   const blots = INKS.map((c, i) => [0, 1, 2].map((n) => sprite(Math.min(k, 1.5), 50, 50, blot(5 + i * 7 + n, c))))
-  const dart = sprite(k, 9, 22, (g) => { g.fillStyle = 'rgba(70, 44, 20, 0.5)'; g.beginPath(); g.moveTo(0, -10); g.lineTo(3.8, 9); g.lineTo(0, 6); g.lineTo(-3.8, 9); g.fill(); g.fillStyle = '#ffcf5c'; g.beginPath(); g.moveTo(0, -8.4); g.lineTo(2.9, 7.4); g.lineTo(0, 5); g.fill(); g.fillStyle = '#d8901f'; g.beginPath(); g.moveTo(0, -8.4); g.lineTo(-2.9, 7.4); g.lineTo(0, 5); g.fill() })
   // A broad dry brush: bristles in rows, some without ink.
   const stroke = sprite(Math.min(k, 1.5), 64, STROKE, (g) => {
     const next = seeded(23)
@@ -43,13 +52,14 @@ export function makeInk(k) {
     }
     for (const x of [-30.4, 28.6]) for (let y = -STROKE / 2; y < STROKE / 2; y += 6) if (next() < 0.72) { g.fillStyle = 'rgba(21, 20, 28, 0.9)'; g.fillRect(x + next() * 0.8, y, 1.4, 3 + next() * 5) }
   })
+  const small = sheetOf(k, [...Array.from({ length: TURNS }, (_, i) => (g) => tear(g, 4, (i / TURNS) * TAU)), (g) => round(g, 5), (g) => hoop(g, 4), (g) => splat(g, 3), dart])
   return {
     k, blots,
     drop(g, kind, x, y, vx, vy) {
-      if (kind) { put(g, balls[kind], x, y); return }
-      put(g, tears[(Math.round((Math.atan2(vy, vx) / TAU) * TURNS) + TURNS) % TURNS], x, y)
+      if (kind) small(g, TURNS + kind - 1, 7.5, x, y)
+      else small(g, (Math.round((Math.atan2(vy, vx) / TAU) * TURNS) + TURNS) % TURNS, 15, x, y)
     },
-    dart: (g, x, y) => put(g, dart, x, y),
+    dart: (g, x, y) => small(g, TURNS + 3, 11, x, y),
     stroke(g, x, y0, y1, slide) {
       g.save(); g.beginPath(); g.rect(x - 32, y0, 64, y1 - y0); g.clip()
       g.fillStyle = '#2b2931'; g.fillRect(x - 28.5, y0, 57, y1 - y0)
