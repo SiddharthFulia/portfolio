@@ -16,6 +16,9 @@
 //   width     drawn at this width instead of the panel's, for rows of cells
 //   zoom, at  closer than "everything in view", around this point (shares of it)
 
+import { LEVELS } from '../src/pages/arcade/line-rider/levels.js'
+import { solve } from '../src/pages/arcade/line-rider/ride.js'
+
 /** By topic slug. A topic without a line gets its panel as it opens. */
 export const TOPIC_SHOTS = {
   arrays: { prep: async (s) => { await s.press('Insert'); await s.next(3) } },
@@ -109,6 +112,19 @@ export const PAGE_SHOTS = {
   'ai-video-tab-cinema': { answers: DESK, prep: async (s) => { await s.write('A samurai walks through a misty bamboo forest at dawn and finds an abandoned shrine'); await s.wait(400) } },
   realism: { answers: DESK, prep: async (s) => { await s.write('A samurai waits in front of the shrine gate. The first light comes through the bamboo.'); await s.wait(400) } },
   lipsync: { answers: DESK },
+  // The board alone, with a solution of level 8 in it and the rider on his way
+  // round the loop. The clip begins at the ramp.
+  'codex-line-rider': {
+    prep: async ({ page, wait }) => {
+      await page.evaluate((progress) => localStorage.setItem('linerider-levels', JSON.stringify(progress)), { open: 8, last: 7, stars: {}, tracks: { 7: solve(LEVELS[7]) } })
+      await page.reload()
+      await page.addStyleTag({ content: '.game-bar, .game-rail, .game-foot, .lr-dock { display: none !important } .game-shell { height: 100vh } .game-body { display: block; padding: 0 } .game-stage { height: 100vh; border-radius: 0; box-shadow: none } #back-to-top, [data-app-dock] { display: none !important }' })
+      await page.waitForSelector('.lr-board canvas')
+      await wait(1200)
+      await page.keyboard.press('Space')
+      if (page.viewportSize().width === 1600) await wait(2150)
+    },
+  },
   showreel: { answers: DESK },
   'realism-library': {
     answers: {

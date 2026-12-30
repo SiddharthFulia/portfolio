@@ -85,7 +85,7 @@ export const GAMES = [
   { slug: 'golf',            title: 'Mini Golf',           category: 'Physics',  difficulty: 2, estMinutes: 5, desc: 'Drag to aim, release to putt. Fewest strokes wins.' },
   { slug: 'angry-slings',    title: 'Angry Slings',        category: 'Physics',  difficulty: 3, estMinutes: 5, desc: 'Slingshot projectiles at towers. Physics chain reactions.' },
   { slug: 'rope-cutter',     title: 'Rope Cutter',         category: 'Physics',  difficulty: 3, estMinutes: 5, desc: 'Cut ropes to feed the treat. Timing matters.' },
-  { slug: 'line-rider',      title: 'Line Rider',          category: 'Physics',  difficulty: 2, estMinutes: 5, desc: 'Draw a track. Sledder rides it.' },
+  { slug: 'line-rider',      title: 'Line Rider',          category: 'Physics',  difficulty: 2, estMinutes: 5, desc: 'Draw the slope, send the rider, bring him to the flag. 24 levels and a free valley.' },
 
   // Runner Pack (5)
   { slug: 'flappy',          title: 'Flappy',              category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'Tap to flap. Squeeze through pipes.' },
