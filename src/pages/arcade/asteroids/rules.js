@@ -24,16 +24,19 @@ export const CUSTOM_SCHEMA = {
 }
 
 const wrap = (v, max) => (v < 0 ? v + max : v > max ? v - max : v)
+const across = (d, max) => Math.min(Math.abs(d), max - Math.abs(d)) // the short way, over the edge if need be
 const newShip = (safe) => ({ x: W / 2, y: H / 2, vx: 0, vy: 0, angle: -Math.PI / 2, thrust: false, safe, dead: 0, wait: 0 })
 
 /* ── A run ───────────────────────────────────────── */
 export function toWave(s, wave) {
   s.wave = wave
   s.rocks = []
+  // Never on top of the ship, or of the place where the next one starts.
+  const { x: sx, y: sy } = s.ship.dead ? newShip(0) : s.ship
   const many = Math.max(2, Math.round(s.cfg.startRocks + wave - 1))
   for (let i = 0; i < many; i++) {
     let x, y
-    do { x = s.any() * W; y = s.any() * H } while (Math.hypot(x - W / 2, y - H / 2) < 140)
+    do { x = s.any() * W; y = s.any() * H } while (Math.hypot(across(x - sx, W), across(y - sy, H)) < 140)
     const a = s.any() * Math.PI * 2, fast = (0.6 + s.any() * 1.1) * s.cfg.rockSpeed
     s.rocks.push({ x, y, vx: Math.cos(a) * fast, vy: Math.sin(a) * fast, size: 3, turn: s.any() * Math.PI * 2, spin: (s.any() - 0.5) * 0.02 })
   }
