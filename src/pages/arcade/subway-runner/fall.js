@@ -32,6 +32,20 @@ const CALM = { ...SEEN.splat }, CUT = 0.12
 const WALL = 3.3 // the camera stays between the platforms
 const LOW = 0.85, HIGH = [0.85, 2.85]
 
+// Outside of newFall: every fall looks for its way, and only what is not made anew gets quick.
+const free = (solid, px, py, pz, room) => {
+  for (const b of solid) if (!(abs(px - b.x) > 1 + room || py < b.y[0] - room || py > b.y[1] + room || abs(pz - b.z) > b.d + room)) return false
+  return true
+}
+const open = (solid, from, p, focus, lift) => {
+  for (let i = 1; i <= 24; i++) {
+    const k = i / 24
+    if (!free(solid, from.x + (p[0] - from.x) * k, from.y + (p[1] - from.y) * k + lift * sin(k * PI), from.z + (p[2] - from.z) * k, 0.2)) return false
+    if (k <= 0.85 && !free(solid, p[0] + (focus[0] - p[0]) * k, p[1] + (focus[1] - p[1]) * k, p[2] + (focus[2] - p[2]) * k, 0)) return false
+  }
+  return true
+}
+
 export default function newFall({ hit, side, into }, { M, lane, x, high, sink, speed, shown, size, kind, where, others }) {
   const gap = GAP[hit], front = into.z * M - size.front
   // Beside the thing they come level with it; else they stop in front of it.
@@ -89,7 +103,6 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
 
   // Nothing may stand where the camera goes, or between it and the face.
   const solid = [...others.map((o) => ({ x: o.x, z: o.z, y: o.low ? [0, LOW] : HIGH, d: 0.8 })), { x: lane, z: to, y: kind ? HIGH : [0, LOW], d: 0.6 }]
-  const free = (px, py, pz, room) => solid.every((b) => abs(px - b.x) > 1 + room || py < b.y[0] - room || py > b.y[1] + room || abs(pz - b.z) > b.d + room)
   const choose = (from, tall, still) => {
     const how = still ? CALM : SEEN[hit], at = how.at(f), focus = [f.x + at[0], at[1], at[2]], far = how.far * (tall ? 1.3 : 1)
     const near = f.x > 0.5 ? -1 : f.x < -0.5 ? 1 : side // the side with more room
@@ -98,12 +111,7 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
     for (const [round, more] of [[how.round, 0], [how.round * 0.75, 0.35], [how.round * 0.45, 0.8]]) for (const s of sides) for (const lift of [0, 1.1]) {
       const a = (round * PI) / 180
       const p = [clamp(focus[0] + s * sin(a) * far, -WALL, WALL), how.up + more, focus[2] + cos(a) * far]
-      let ok = true
-      for (let i = 1; i <= 24 && ok; i++) {
-        const k = i / 24
-        ok = free(from.x + (p[0] - from.x) * k, from.y + (p[1] - from.y) * k + lift * sin(k * PI), from.z + (p[2] - from.z) * k, 0.2)
-          && (k > 0.85 || free(p[0] + (focus[0] - p[0]) * k, p[1] + (focus[1] - p[1]) * k, p[2] + (focus[2] - p[2]) * k, 0))
-      }
+      const ok = open(solid, from, p, focus, lift)
       best ??= { p, focus, s, lift: 1.6, turn: how.turn ?? 0 }
       if (ok) return { p, focus, s, lift, turn: how.turn ?? 0 }
     }
