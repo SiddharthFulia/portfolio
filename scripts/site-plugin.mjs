@@ -3,7 +3,8 @@
 //   src/data/counts.js   becomes the bare numbers, so that a page that only says
 //                        "55 games" does not download the list of games
 //   src/tools/names.js   becomes the bare names, for the same reason
-//   sitemap.xml          is written next to index.html
+//   sitemap.xml          is written next to index.html, with the parts it names
+//   every address        gets its own HTML file (page-heads.mjs)
 //   llms.txt, *.md       so are the lists for AI assistants (scripts/llms.mjs)
 //   src/tools/icons/     gets icons of its own (iconSet, at the end)
 import { readFileSync } from 'node:fs'
@@ -26,11 +27,12 @@ export default function siteLists() {
       return { code: Object.entries(all).map(([name, value]) => `export const ${name} = ${JSON.stringify(value)}`).join('\n'), map: null }
     },
     async generateBundle() {
-      const { sitemapXml } = await import(here('./site-map.mjs').href)
-      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml() })
+      const { sitemapFiles } = await import(here('./site-map.mjs').href)
+      for (const [fileName, source] of Object.entries(sitemapFiles())) this.emitFile({ type: 'asset', fileName, source })
       const { llmsFiles } = await import(here('./llms.mjs').href)
       for (const [fileName, source] of Object.entries(await llmsFiles())) this.emitFile({ type: 'asset', fileName, source })
     },
+    writeBundle: async ({ dir }) => (await import(here('./page-heads.mjs').href)).writePages(dir),
   }
 }
 
