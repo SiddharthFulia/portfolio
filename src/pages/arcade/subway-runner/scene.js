@@ -5,6 +5,8 @@
 //     tick(dt)  the page moves its run on and answers { run, rest, status, best }
 //               rest: seconds since the last step of the rules, to draw smoothly
 //   scene.choose(id, dir)   scene.start(swing)   scene.wait()   scene.happened(event)
+//   scene.begin()   everything is made; the promise ends when the picture runs
+//   scene.here      the chosen runner has a body
 //   scene.stage, scene.dispose()
 import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
 import makeCast from '../../../components/arcade/runner/castView'
@@ -34,14 +36,24 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const stage = makeStage(canvas, { fov: 56, onFrame: frame, onLost })
   if (!stage) return null
   const { scene } = stage
+  const cast = makeCast(stage, { id }) // first: its body is modelled beside the page meanwhile
   const world = makeWorld(stage), things = makeThings(stage, world.grain), bits = makeBits(stage), wind = makeWind(stage)
-  const cast = makeCast(stage, { id })
   const line = bestLine(stage, world.grain)
-  world.build(0)
-  // The next two places when nothing else is to do; they are seconds away.
-  const later = [], idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 200))
-  for (const i of [1, 2]) later.push(setTimeout(() => idle(() => { if (!dead) world.build(i) }, { timeout: 1500 }), 700 * i))
   let dead = false
+
+  // Everything is made and handed to the graphics card before the first picture,
+  // piece by piece: the page stays awake, and nothing stops the run later.
+  const pause = (ms = 0) => new Promise((done) => { setTimeout(done, ms) })
+  async function begin() {
+    for (const i of [0, 1, 2]) { await pause(); if (dead) return; world.build(i) }
+    await Promise.race([cast.figure.ready, pause(1500)])
+    if (dead) return
+    Object.keys(TINTS).forEach((kind) => { picks[kind] = [sign(kind)]; cast.figure.update(0.05, { power: kind }) })
+    const { renderer, camera } = stage, gl = renderer.getContext(), done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR
+    renderer.compile(scene, camera)
+    for (let i = 0; done && i < 100 && !dead && renderer.info.programs.some((p) => !gl.getProgramParameter(p.program, done)); i++) await pause(40)
+    if (!dead) stage.start()
+  }
 
   const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, power: null }
   const cam = { x: 0, y: 3.2, z: 6.4, tx: 0, ty: 1.2, tz: -7, fov: 56 }
@@ -56,7 +68,10 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     const playing = status === 'playing', ended = status === 'over', still = calm.matches
     const speed = pace(run) * GROUND, extra = playing ? rest * speed : 0
     const gone = run.distance * GROUND + extra
-    if (ended) over += dt
+    if (ended) {
+      if (best.beaten && over <= 1.35 && over + dt > 1.35) { sounds.best(); bits.paper(60, { x, y: 0.4, z: -0.5, wide: 8, up: 6.5, speed: 2.6, life: 2.2 }) }
+      over += dt
+    }
     slip = ended ? recoil * smooth(clamp(over / 0.28)) : 0
     const at = gone - slip, flow = Math.max(-0.5, at - was)
     was = at
@@ -67,7 +82,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     const high = Math.max(0, run.jumpH - run.jumpVy * (playing ? rest : 0))
     landed += dt
     const air = run.jumpH > 0
-    pose.move = ended ? (best.beaten && over > 1.5 ? 'cheer' : 'fall') : status === 'ready' ? 'idle' : run.slide > 0 ? 'slide' : air ? 'jump' : landed < 0.16 ? 'land' : 'run'
+    pose.move = ended ? (best.beaten && over > 1.2 ? 'cheer' : 'fall') : status === 'ready' ? 'idle' : run.slide > 0 ? 'slide' : air ? 'jump' : landed < 0.16 ? 'land' : 'run'
     pose.speed = playing ? speed : status === 'paused' ? 0 : ended ? 0 : speed
     pose.t = run.slide > 0 ? 1 - run.slide / SLIDE_S : air ? clamp((run.jumpVy + JUMP_V) / (2 * JUMP_V)) : 0
     pose.lean = toward(pose.lean, clamp(vx / 7, -1, 1), 18, dt)
@@ -117,15 +132,14 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     if (cold) { cold = false; warm() }
   }
 
-  // The first picture is not shown yet. Everything that comes later is in it once,
-  // so that the graphics card has it ready before somebody runs.
+  // What comes later in the run is in the first picture once, too small to be seen.
   function warm() {
-    for (const mesh of [...things.blocks.flat(), things.coins, things.flying, things.under]) { things.set(mesh, 0, 0, 0, -4); mesh.count = 1; mesh.visible = mesh.instanceMatrix.needsUpdate = true }
-    Object.keys(TINTS).forEach((kind, i) => { picks[kind] = [sign(kind)]; cast.figure.update(i ? 0.01 : 0.05, { power: kind }) })
-    bits.dust(1, { x: 0, y: 1, z: -4 })
+    for (const mesh of [...things.blocks.flat(), things.coins, things.flying, things.under]) { things.set(mesh, 0, 0, 0, -4, 0, 0.001); mesh.count = 1; mesh.visible = mesh.instanceMatrix.needsUpdate = true }
+    for (const [{ root }] of Object.values(picks)) { root.visible = true; root.position.set(0, 0, -4); root.scale.setScalar(0.001) }
+    bits.dust(1, { x: 0, y: 1, z: -4, size: 0.001 })
     bits.update(0, 0)
     bits.clear()
-    wind.blow(0.1, 0)
+    wind.blow(0.011, 0)
     line.warm()
   }
 
@@ -204,6 +218,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
       const { root, thing, beacon } = list[i], z = extra - p.z * M, low = stage.bend.at(z)
       p.born ??= now
       root.visible = true
+      root.scale.setScalar(1)
       root.position.set(lanes[p.lane] + low.x, low.y, z)
       const grown = Math.max(0.01, smooth(clamp((now - p.born) / 400)))
       thing.root.scale.setScalar(grown * 1.55)
@@ -213,7 +228,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   }
 
   return {
-    stage, cast,
+    stage, begin,
+    get here() { return cast.figure.here },
     choose: (next, dir) => cast.choose(next, dir),
     start(swing) { cast.start({ swing }); sounds.start() },
     wait() { cast.wait() },
@@ -228,7 +244,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
         thrown.push({ kind: e.from.type === 'low' ? 0 : 1, where: e.from.where ?? 0, x: lanes[e.from.lane], z: -e.z * M, side: run.lane === 0 ? -1 : run.lane === 2 ? 1 : Math.random() < 0.5 ? -1 : 1, at: performance.now(), gone: was })
       } else if (e.type === 'crash') { shake = 1.1; recoil = Math.max(0.25, 1.25 - e.into.z * M); bits.dust(16, { x, y: 0.5, z: -0.4, speed: 2.4, size: 0.34, life: 0.9 }); bits.sparks(14, { x, y: 0.8, z: -0.5, speed: 3.4 }) }
     },
-    dispose() { dead = true; later.forEach(clearTimeout); cast.dispose(); for (const list of Object.values(picks)) for (const p of list) { p.thing.dispose(); p.beacon.dispose() } world.dispose(); stage.dispose() },
+    dispose() { dead = true; cast.dispose(); for (const list of Object.values(picks)) for (const p of list) { p.thing.dispose(); p.beacon.dispose() } world.dispose(); stage.dispose() },
   }
 }
 
@@ -271,7 +287,7 @@ function bestLine(stage, grain) {
   }
   return {
     set({ from }) { at = from * GROUND; if (from > 0) write(from) },
-    warm() { group.visible = true },
+    warm() { group.visible = true; group.position.z = -900 },
     show(gone) { group.visible = at > 0 && at - gone < 130 && gone - at < 9; group.position.z = gone - at },
   }
 }

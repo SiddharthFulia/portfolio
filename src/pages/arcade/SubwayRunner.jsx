@@ -125,6 +125,7 @@ export default function SubwayRunner() {
         const { from } = L.best, beaten = run.score > from
         L.best = { from, beaten }
         L.status = 'over'
+        L.fell = performance.now()
         sounds.crash()
         setScore(run.score)
         setPower(null)
@@ -138,7 +139,7 @@ export default function SubwayRunner() {
     }
     const tick = (dt) => {
       const { run } = L
-      if (L.status === 'playing') {
+      if (L.status === 'playing' && L.scene.here) {
         L.due = Math.min(L.due + dt, STEP * 3.5)
         while (L.due >= STEP && run.alive) { L.due -= STEP; for (const e of step(run, STEP, L.cfg)) answer(e) }
         const now = performance.now()
@@ -151,8 +152,7 @@ export default function SubwayRunner() {
       L.scene = makeScene(canvas, { id: L.figure, tick, sounds, onLost: () => setTrouble('lost') })
       if (!L.scene) { setTrouble('none'); return }
       if (L.status !== 'ready') L.scene.start(false)
-      L.scene.stage.start()
-      canvas.dataset.ready = ''
+      return L.scene.begin().then(() => { if (!gone) canvas.dataset.ready = '' })
     }).catch(() => { if (!gone) setTrouble('lost') })
     return () => { gone = true; L.scene?.dispose(); L.scene = null }
   }, [sounds, turn])
@@ -173,20 +173,24 @@ export default function SubwayRunner() {
   // The crash is a short scene of its own; the card comes when it has been seen.
   useEffect(() => {
     if (status !== 'over') return undefined
-    const { run, best: { from, beaten } } = live.current
-    const id = setTimeout(() => {
-      setEnd({ score: run.score, coins: run.coinCount, text: says(run, from, beaten) })
-      if (beaten) sounds.best()
-    }, calm.matches ? 500 : beaten ? 2100 : 1350)
-    return () => clearTimeout(id)
-  }, [status, sounds])
+    const L = live.current, { run, best: { from, beaten } } = L
+    let id = 0
+    L.show = () => { clearTimeout(id); L.show = null; setEnd({ score: run.score, coins: run.coinCount, text: says(run, from, beaten) }) }
+    id = setTimeout(() => L.show?.(), calm.matches ? 500 : beaten ? 3000 : 1350)
+    return () => { clearTimeout(id); L.show = null }
+  }, [status])
+
+  // Who has seen the crash does not have to wait for the card.
+  const skip = useCallback(() => { const L = live.current; if (L.show && performance.now() - L.fell > 500) L.show() }, [])
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [role="dialog"]')) return
       const L = live.current
       if (L.status === 'over') {
-        if (!e.repeat && L.ended && (e.code === 'Space' || e.code === 'Enter') && !e.target.closest?.('button, a')) { e.preventDefault(); begin(false) }
+        if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter') || e.target.closest?.('button, a')) return
+        e.preventDefault()
+        if (L.ended) begin(false); else skip()
         return
       }
       const what = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'slide', KeyS: 'slide' }[e.code]
@@ -196,7 +200,7 @@ export default function SubwayRunner() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [act, begin])
+  }, [act, begin, skip])
   // A key still held from the run is no answer to the card.
   useEffect(() => {
     live.current.ended = false
@@ -207,7 +211,7 @@ export default function SubwayRunner() {
 
   // A finger that has gone far enough counts at once, not when it is lifted.
   const finger = useRef(null)
-  const onDown = (e) => { finger.current = { x: e.clientX, y: e.clientY, id: e.pointerId } }
+  const onDown = (e) => { skip(); finger.current = { x: e.clientX, y: e.clientY, id: e.pointerId } }
   const onMove = (e) => {
     const f = finger.current
     if (!f || f.id !== e.pointerId || f.done) return
@@ -241,7 +245,7 @@ export default function SubwayRunner() {
     </GameOverlay>
   ) : null
 
-  const teaching = learnt && status === 'playing' && score < 3600 && !(learnt.side && learnt.jump && learnt.slide)
+  const teaching = learnt && status === 'playing' && !power && score < 3600 && !(learnt.side && learnt.jump && learnt.slide)
 
   return (
     <GameShell

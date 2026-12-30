@@ -1,8 +1,12 @@
 /* What stands over the scene of Subway Runner. */
 .sr-canvas { background: radial-gradient(120% 90% at 50% 40%, #2c5f7d, #0d2742 70%); }
 
-.sr-place { position: absolute; z-index: 4; left: 0; right: 0; top: 24%; display: grid; justify-items: center; font-family: Poppins, sans-serif; font-size: clamp(1.75rem, 7cqmin, 3.25rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #fff; text-shadow: 0 2px 18px rgb(4 12 22 / 0.75), 0 1px 3px rgb(4 12 22 / 0.6); pointer-events: none; animation: sr-place 2.6s ease-out both; }
-.sr-place span { font-family: 'Work Sans', sans-serif; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0; }
+.game-play > .sr-place { position: absolute; z-index: 4; bottom: 20px; left: 50%; width: max-content; translate: -50% 0; display: grid; justify-items: center; padding: 10px 22px 12px; border-radius: 18px; background: rgb(8 18 30 / 0.72); font-family: Poppins, sans-serif; font-size: clamp(1.5rem, 6cqmin, 2.5rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #fff; pointer-events: none; animation: sr-place 2.6s ease-out both; }
+.sr-place span { font-family: 'Work Sans', sans-serif; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0; color: #ffd48a; }
+/* Beside the runner where there is room, below on a tall stage. */
+@container stage (min-aspect-ratio: 1 / 1) {
+  .game-play > .sr-place { left: 20px; translate: none; justify-items: start; }
+}
 @keyframes sr-place { 0% { opacity: 0; transform: translateY(14px); } 14%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 
 .sr-teach { position: absolute; z-index: 4; left: 0; right: 0; top: 16px; display: flex; justify-content: center; gap: clamp(10px, 3cqw, 26px); pointer-events: none; animation: sr-in 0.4s 1.1s ease-out both; }
