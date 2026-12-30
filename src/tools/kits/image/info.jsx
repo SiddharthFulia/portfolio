@@ -16,7 +16,7 @@ import { readMeta, stripMeta, writeMeta } from "./exif";
 import { dpiOf } from "./formats";
 import { EXT, drawn, onlyFirst, pixels, pixelsOf, sayAll } from "./lib";
 import { Desk, Presets, Samples, Shown, Stage, useExample, useLive, usePicture } from "./parts";
-import { fingerprint } from "./pixels";
+import { fingerprint, tint } from "./pixels";
 import { Gone } from "./views";
 
 const bytesOf = async (f) => new Uint8Array(await f.arrayBuffer());
@@ -105,11 +105,15 @@ function CompareTwo({ def, tool, work }) {
   const a = usePicture(one), b = usePicture(two), second = b.small, [at, setAt] = useState(50);
   const live = useLive(async () => {
     if (!a.small || !second) return null; const first = drawn(a.small, a.small.width, a.small.height), other = drawn(second, a.small.width, a.small.height);
-    const d = await pixels(first, [["difference", { other: pixelsOf(other), over: v.over }]]); return { first, other, d, share: d.facts.changed, box: d.facts.box };
+    const d = await pixels(first, [["difference", { other: pixelsOf(other), over: v.over }]]); return { first, other, d };
   }, [a.small, second, v.over]);
-  const r = live.value, put = (i, f) => { const l = [...files]; l[i] = f[0]; if (f[1]) l[1] = f[1]; work.setFiles(l.filter(Boolean).slice(0, 2)); };
+  // the stage is a small copy, where a single changed pixel is lost: the numbers come from the whole pictures
+  const big = !!(a.pic && b.pic && a.width > a.small.width), many = big && a.width * a.height > 24e6;
+  const whole = useLive(async () => (big && !many ? pixels(drawn(a.pic, a.width, a.height), [["difference", { other: pixelsOf(drawn(b.pic, a.width, a.height)), over: v.over }]], { full: true }) : null), [a.pic, b.pic, big, many, v.over]);
+  const r = live.value, m = whole.value ?? r?.d, counting = big && !many && whole.busy, put = (i, f) => { const l = [...files]; l[i] = f[0]; if (f[1]) l[1] = f[1]; work.setFiles(l.filter(Boolean).slice(0, 2)); };
   const same = own && b.pic && a.width === b.width && a.height === b.height, shape = own && b.pic && Math.abs(a.width / a.height - b.width / b.height) > 0.01;
-  const words = !r ? "" : r.share === 0 ? "No pixel is different." : `${r.share < 0.001 ? "Less than 0.1" : (r.share * 100).toFixed(1)}% of the picture is different${r.box && (r.box[2] - r.box[0]) * (r.box[3] - r.box[1]) < 0.4 * r.d.width * r.d.height ? `, all of it between ${Math.round((r.box[0] / r.d.width) * 100)}% and ${Math.round((r.box[2] / r.d.width) * 100)}% across and ${Math.round((r.box[1] / r.d.height) * 100)}% and ${Math.round((r.box[3] / r.d.height) * 100)}% down` : ""}.`;
+  const share = m?.facts.changed, d = m?.facts.box, part = (n, of) => Math.round((n / of) * 100);
+  const words = !r ? "" : counting ? "Comparing every pixel" : `${share === 0 ? `No pixel is different${m.facts.any ? ", apart from the small changes that are ignored" : ""}` : `${share < 0.001 ? "Less than 0.1" : (share * 100).toFixed(1)}% of the picture is different${d && (d[2] - d[0]) * (d[3] - d[1]) < 0.4 * m.width * m.height ? `, all of it between ${part(d[0], m.width)}% and ${part(d[2], m.width)}% across and ${part(d[1], m.height)}% and ${part(d[3], m.height)}% down` : ""}`}.${many ? ` Measured on copies of ${m.width} × ${m.height} px, because the pictures are very large.` : ""}`;
   const slides = v.view === "slide" || v.view === "fade", canvas = !r ? null : v.view === "diff" ? r.d : r.other;
   return (
     <Desk data-loose side={<>
@@ -126,7 +130,7 @@ function CompareTwo({ def, tool, work }) {
         : <Stage canvas={canvas} error={a.error ?? b.error ?? live.error} busy={live.busy || (own && files.length < 2 ? false : !r)} label={tool.name} hold={false}
           over={slides && r && <div className="im-two" data-view={v.view} style={{ "--at": `${at}%`, "--left": 1 - at / 100 }}><Shown canvas={r.first} label="First picture" /><i aria-hidden className="tl-compare-line" />{v.view === "slide" && <><span aria-hidden className="tl-compare-tag">First</span><span aria-hidden className="tl-compare-tag" data-right>Second</span></>}<input type="range" min="0" max="100" value={at} aria-label={v.view === "slide" ? "First and second picture" : "Fade from the first to the second picture"} onChange={(e) => setAt(Number(e.target.value))} /></div>}
           note={own && files.length < 2 ? "Open the second picture to compare." : v.view === "diff" ? "Red is different, grey is the same." : v.view === "fade" ? "Drag across the picture to fade." : ""} />}
-      {r && v.view === "diff" && own && <div className="tl-panel im-out"><div className="tl-actions"><SaveDiff canvas={r.d} /></div></div>}
+      {r && v.view === "diff" && own && <div className="tl-panel im-out"><div className="tl-actions"><SaveDiff canvas={m} /></div></div>}
     </Desk>
   );
 }
@@ -145,16 +149,16 @@ function Groups({ groups, all }) {
 }
 export const similarImages = {
   kind: "files", accept: "image/*", many: true, least: 2, auto: true, title: "Open a folder full of pictures", short: "Add at least two pictures.",
-  fields: [{ id: "reach", label: "How alike", type: "choice", options: [["4", "Nearly the same"], ["9", "Also a little changed"], ["14", "Loosely"]], wide: true, hint: "Finds copies in another size, format or quality, also slightly brighter or darker. Not turned or cut ones." }],
+  fields: [{ id: "reach", label: "How alike", type: "choice", options: [["4", "Nearly the same"], ["9", "Also a little changed"], ["14", "Loosely"]], wide: true, hint: "Finds copies in another size, format or quality, also slightly brighter or darker. Not turned or cut ones. Copies in other colours, such as black and white, only count with Loosely." }],
   async run(files, { reach }, { progress, signal }) {
     if (files.length > 600) problem("600 pictures at once is the most. Take a part of them."); const list = [], bad = [];
     for (const [i, file] of files.entries()) {
       if (signal.aborted) return null;
-      try { const pic = await decode(file), print = fingerprint(pixelsOf(drawn(pic, 72, 64))); list.push({ file, print, width: pic.width, height: pic.height, hash: [...new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))].join() }); pic.close(); } catch { bad.push(file.name); }
+      try { const pic = await decode(file), tiny = pixelsOf(drawn(pic, 72, 64)), print = fingerprint(tiny); list.push({ file, print, tint: tint(tiny), width: pic.width, height: pic.height, hash: [...new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))].join() }); pic.close(); } catch { bad.push(file.name); }
       progress((i + 1) / files.length);
     }
-    const left = new Set(list), groups = [];
-    for (const p of list) { if (!left.has(p)) continue; left.delete(p); const g = [p]; for (let i = 0; i < g.length; i++) for (const q of [...left]) if (g[i].hash === q.hash || (apart(g[i].print, q.print) <= Number(reach) && Math.abs(g[i].width / g[i].height / (q.width / q.height) - 1) < 0.03)) { g.push(q); left.delete(q); } if (g.length > 1) groups.push({ list: g.sort((a, b) => b.width * b.height - a.width * a.height || b.file.size - a.file.size), exact: g.every((x) => x.hash === g[0].hash) }); }
+    const left = new Set(list), groups = [], most = { 4: 9, 9: 18 }[reach] ?? 999, near = (a, b) => a.tint.every((t, i) => Math.abs(t - b.tint[i]) < most);
+    for (const p of list) { if (!left.has(p)) continue; left.delete(p); const g = [p]; for (let i = 0; i < g.length; i++) for (const q of [...left]) if (g[i].hash === q.hash || (apart(g[i].print, q.print) <= Number(reach) && near(g[i], q) && Math.abs(g[i].width / g[i].height / (q.width / q.height) - 1) < 0.03)) { g.push(q); left.delete(q); } if (g.length > 1) groups.push({ list: g.sort((a, b) => b.width * b.height - a.width * a.height || b.file.size - a.file.size), exact: g.every((x) => x.hash === g[0].hash) }); }
     const spare = groups.reduce((n, g) => n + g.list.slice(1).reduce((s, p) => s + p.file.size, 0), 0);
     return { big: { label: "Pictures you have more than once", value: String(groups.length), note: spare ? `${sizeOf(spare)} would be free without the copies` : "" }, node: <Groups groups={groups} all={list.length} />, note: bad.length ? `Could not be opened: ${bad.slice(0, 5).join(", ")}` : null };
   },

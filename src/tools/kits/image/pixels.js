@@ -326,13 +326,14 @@ export function palette(img, { count = 6 }) {
 }
 /** What is not the same in two pictures of one size, in red on a pale copy. */
 export function difference(img, { other, over = 4 }) {
-  const { data } = img, o = other.data; let n = 0, box = null;
+  const { data } = img, o = other.data; let n = 0, box = null, any = false;
   for (let i = 0, p = 0; i < data.length; i += 4, p++) {
     const d = Math.max(Math.abs(data[i] - o[i]), Math.abs(data[i + 1] - o[i + 1]), Math.abs(data[i + 2] - o[i + 2]), Math.abs(data[i + 3] - o[i + 3])), l = 200 + lum(data[i], data[i + 1], data[i + 2]) * 0.2;
+    any ||= d > 0;
     if (d > over) { n++; const x = p % img.width, y = (p / img.width) | 0; box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y]; const s = clamp(0.35 + d / 160); data[i] = 235; data[i + 1] = 205 * (1 - s) + 20 * s; data[i + 2] = 205 * (1 - s) + 60 * s; } else data[i] = data[i + 1] = data[i + 2] = l;
     data[i + 3] = 255;
   }
-  return { ...img, changed: n / (data.length / 4), box };
+  return { ...img, changed: n / (data.length / 4), box, any };
 }
 /** The part of a picture that is not empty edge. */
 export function bounds(img, { reach = 6 }) {
@@ -356,6 +357,13 @@ export function fingerprint(img) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, a = data[i + 3] / 255, c = Math.min(7, Math.floor((y * 8) / h)) * 9 + Math.min(8, Math.floor((x * 9) / w)); cells[c] += lum(data[i], data[i + 1], data[i + 2]) * a + 255 * (1 - a); many[c]++; }
   let out = ""; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const a = cells[y * 9 + x] / many[y * 9 + x], b = cells[y * 9 + x + 1] / many[y * 9 + x + 1]; out += a > b + 0.5 ? 1 : 0; }
   return out;
+}
+
+/** How colourful it is, and which way the colours lean. A black and white copy has the same fingerprint but not this. */
+export function tint({ data }) {
+  let all = 0, red = 0, blue = 0; const n = data.length / 4;
+  for (let i = 0; i < data.length; i += 4) { const a = data[i + 3] / 255, r = data[i], g = data[i + 1], b = data[i + 2]; all += (Math.max(r, g, b) - Math.min(r, g, b)) * a; red += (r - g) * a; blue += (b - g) * a; }
+  return [all / n, red / n, blue / n];
 }
 
 /** Flattens a page that was photographed at an angle. corners: four [x, y] from 0 to 1, clockwise from top left. */
