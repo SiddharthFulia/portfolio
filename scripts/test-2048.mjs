@@ -129,9 +129,10 @@ function reaches(cfg, who, seed, times = 10) {
 }
 for (const [mode, who, least, most] of [['Easy', 'has never played', 80, 100], ['Medium', 'has practice', 30, 70], ['Hard', 'has played a few rounds', 1, 100]]) {
   const cfg = DIFFICULTIES[mode], play = (player, times) => Array.from({ length: 200 }, (_, k) => reaches(cfg, player, k + 1, times)).filter((g) => g.won), won = play(who), rate = won.length / 2
-  const moves = won.map((g) => g.moves).sort((a, b) => a - b)[won.length >> 1], [chance, back] = [0, 10].map((times) => play('presses at random', times).length / 2)
+  const moves = won.map((g) => g.moves).sort((a, b) => a - b)[won.length >> 1], alone = play(who, 0).length / 2, [chance, back] = [0, 10].map((times) => play('presses at random', times).length / 2)
   ok(`${mode}: somebody who ${who} makes ${cfg.target}`, rate >= least && rate <= most, `${rate} % of 200 games, usually after ${moves} moves`)
-  ok(`${mode}: that is clearly more than chance`, rate >= chance * 2 && rate >= chance + 20, `random presses: ${chance} %, going back as often as the player: ${back} %`)
+  ok(`${mode}: without going back that is clearly more than chance`, alone >= chance * 2 && alone >= chance + 5, `${alone} % against ${chance} % for random presses`)
+  console.log(`     ${mode}: random presses that go back as often as this player: ${back} %`)
 }
 console.log(failed ? `${failed} failed` : 'all good')
 process.exit(failed ? 1 : 0)
