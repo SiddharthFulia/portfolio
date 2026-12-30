@@ -39,16 +39,16 @@ export default {
     'A map finds it at once. And a gap closes at once if each pair knows its two neighbours. Combine the two.',
   ],
   asks: {
-    views: { store: { type: 'row', label: 'store with room for 3, longest unused in front', index: false } },
+    views: { store: { type: 'map', label: 'room for 3, longest unused in front' } },
     *steps() {
-      const draw = (say, cells, tone = {}, vars = {}) => ({ say, vars, store: { cells, tone } })
-      yield draw('Three pairs of key and value are put in: 5, then 8, then 2. Now the store is full.', ['5: 50', '8: 80', '2: 20'])
-      yield draw('get 5 returns 50. That counts as a use, so the 5 is the last one that would have to go now.', ['8: 80', '2: 20', '5: 50'], { good: [2] }, { answer: 50 })
-      yield draw('put 9: there is no room. The 8 was not used for the longest time, so it leaves.', ['8: 80', '2: 20', '5: 50'], { bad: [0] })
-      yield draw('get 8 finds nothing and returns -1. That is no use of anything.', ['2: 20', '5: 50', '9: 90'], {}, { answer: -1 })
-      yield draw('put 2 with a new value: the key is there, so nobody has to leave. But it counts as a use.', ['5: 50', '9: 90', '2: 21'], { good: [2] })
-      yield draw('put 7 pushes out the 5, although it was read once. Only the last use counts, not how many there were.', ['5: 50', '9: 90', '2: 21'], { bad: [0] })
-      yield draw('So get 5 returns -1, and get 2 returns 21.', ['9: 90', '7: 70', '2: 21'], { good: [2] }, { answer: 21 })
+      const draw = (say, pairs, tone = {}, vars = {}) => ({ say, vars, store: { pairs, tone } })
+      yield draw('Three pairs of key and value are put in: 5, then 8, then 2. Now the store is full.', [[5, 50], [8, 80], [2, 20]])
+      yield draw('get 5 returns 50. That counts as a use, so the 5 is the last one that would have to go now.', [[8, 80], [2, 20], [5, 50]], { good: [5] }, { answer: 50 })
+      yield draw('put 9: there is no room. The 8 was not used for the longest time, so it leaves.', [[8, 80], [2, 20], [5, 50]], { bad: [8] })
+      yield draw('get 8 finds nothing and returns -1. That is no use of anything.', [[2, 20], [5, 50], [9, 90]], {}, { answer: -1 })
+      yield draw('put 2 with a new value: the key is there, so nobody has to leave. But it counts as a use.', [[5, 50], [9, 90], [2, 21]], { good: [2] })
+      yield draw('put 7 pushes out the 5, although it was read once. Only the last use counts, not how many there were.', [[5, 50], [9, 90], [2, 21]], { bad: [5] })
+      yield draw('So get 5 returns -1, and get 2 returns 21.', [[9, 90], [7, 70], [2, 21]], { good: [2] }, { answer: 21 })
     },
   },
   cases: [
@@ -82,36 +82,37 @@ export default {
       idea: 'Keep the pairs in a list: in front the one that was not used for the longest time, at the end the one used last. Each call looks for its key. A pair that is used is taken out and put at the end. If there is no room for a new one, the first pair leaves.',
       right: 'Every use puts its pair at the end and leaves the order of the others as it was. So the list is always sorted by the last use, and the first pair is the one that was not used for the longest time.',
       use: 'For a handful of pairs. Then it is even faster than the other ways, because it needs no map.',
-      views: { pairs: { type: 'row', label: 'pairs, longest unused in front', index: false } },
+      views: { pairs: { type: 'map', label: 'list of pairs, longest unused in front' } },
       *steps({ room, calls }) {
         const pairs = [], out = []
-        const draw = (at, say, tone = {}) => ({ at, say, vars: { room, size: pairs.length }, pairs: { cells: pairs.map(show), tone } })
+        const draw = (at, say, tone = {}) => ({ at, say, vars: { room, size: pairs.length }, pairs: { pairs: pairs.map((p) => [...p]), tone } })
         yield draw('begin', `The store is empty and has room for ${room === 1 ? 'one pair' : `${room} pairs`}.`)
         for (const [verb, key, value] of calls) {
           const i = pairs.findIndex(([k]) => k === key), last = pairs.length - 1
+          const passed = pairs.slice(0, Math.max(0, i)).map(([k]) => k)
           if (verb === 'get') {
             if (i < 0) {
               out.push(-1)
-              yield draw('find', `get ${key}: ${pairs.length ? `no pair has the key ${key}` : 'the store is empty'}. The answer is -1.`, { gone: pairs.map((_, j) => j) })
+              yield draw(['find', 'miss'], `get ${key}: ${pairs.length ? `no pair has the key ${key}` : 'the store is empty'}. The answer is -1.`, { gone: pairs.map(([k]) => k) })
               continue
             }
             out.push(pairs[i][1])
-            yield draw('find', `get ${key}: found after ${i ? `${i + 1} looks` : 'one look'}. The answer is ${pairs[i][1]}.`, { gone: pairs.map((_, j) => j).filter((j) => j < i), now: [i] })
+            yield draw('find', `get ${key}: found after ${i ? `${i + 1} looks` : 'one look'}. The answer is ${pairs[i][1]}.`, { gone: passed, now: [key] })
             pairs.push(...pairs.splice(i, 1))
-            yield draw('renew', i === last ? `The ${key} was the last one used already, so it stays at the end.` : `It was used just now, so it moves to the end. Now ${pairs[0][0]} stands in front.`, { good: [last] })
+            yield draw('renew', i === last ? `The ${key} was the last one used already, so it stays at the end.` : `It was used just now, so it moves to the end. Now ${pairs[0][0]} stands in front.`, { good: [key] })
             continue
           }
           const full = i < 0 && pairs.length === room
           out.push(null)
           if (i >= 0) {
-            yield draw('find', `put ${key}: the key is already there, so nobody has to leave.`, { gone: pairs.map((_, j) => j).filter((j) => j < i), now: [i] })
+            yield draw('find', `put ${key}: the key is already there, so nobody has to leave.`, { gone: passed, now: [key] })
             pairs.splice(i, 1)
           } else if (full) {
-            yield draw('drop', `put ${key}: the store is full. The ${pairs[0][0]} in front was not used for the longest time and leaves.`, { bad: [0] })
+            yield draw('drop', `put ${key}: the store is full. The ${pairs[0][0]} in front was not used for the longest time and leaves.`, { bad: [pairs[0][0]] })
             pairs.shift()
           }
           pairs.push([key, value])
-          yield draw('add', i >= 0 ? `It gets the value ${value} and stands at the end, because a change is a use.` : full ? `Now there is room, and the pair ${key}: ${value} joins at the end.` : `put ${key}: there is room, so the pair ${key}: ${value} joins at the end.`, { good: [pairs.length - 1] })
+          yield draw('add', i >= 0 ? `It gets the value ${value} and stands at the end, because a change is a use.` : full ? `Now there is room, and the pair ${key}: ${value} joins at the end.` : `put ${key}: there is room, so the pair ${key}: ${value} joins at the end.`, { good: [key] })
         }
         yield draw('begin', `All ${calls.length} calls are answered.`)
         return out
@@ -126,7 +127,7 @@ class RecentStore:
     def get(self, key):
         i = self.place_of(key)
         if i < 0:
-            return -1                            #@ find
+            return -1                            #@ miss
         self.pairs.append(self.pairs.pop(i))     #@ renew
         return self.pairs[-1][1]                 #@ renew
 
@@ -152,7 +153,7 @@ class RecentStore {
   }
   get(key) {
     const i = this.placeOf(key);
-    if (i < 0) return -1;                        //@ find
+    if (i < 0) return -1;                        //@ miss
     const [pair] = this.pairs.splice(i, 1);      //@ renew
     this.pairs.push(pair);                       //@ renew
     return pair[1];                              //@ renew
@@ -187,7 +188,7 @@ class RecentStore {
 
   int get(int key) {
     int i = placeOf(key);
-    if (i < 0) return -1;                        //@ find
+    if (i < 0) return -1;                        //@ miss
     int[] pair = pairs.remove(i);                //@ renew
     pairs.add(pair);                             //@ renew
     return pair[1];                              //@ renew
@@ -232,7 +233,7 @@ class RecentStore {
 
   int get(int key) {
     int i = placeOf(key);
-    if (i < 0) return -1;                        //@ find
+    if (i < 0) return -1;                        //@ miss
     auto used = pairs[i];                        //@ renew
     pairs.erase(pairs.begin() + i);              //@ renew
     pairs.push_back(used);                       //@ renew
@@ -418,7 +419,7 @@ class RecentStore {
           const i = nodes.findIndex(([k]) => k === key), last = nodes.length - 1
           if (i < 0 && verb === 'get') {
             out.push(-1)
-            yield draw('find', `get ${key}: the map has no node for ${key}. The answer is -1, and the list stays as it is.`)
+            yield draw(['find', 'miss'], `get ${key}: the map has no node for ${key}. The answer is -1, and the list stays as it is.`)
             continue
           }
           out.push(verb === 'get' ? nodes[i][1] : null)
@@ -456,8 +457,8 @@ class RecentStore:
 
     def get(self, key):
         node = self.nodes.get(key)               #@ find
-        if node is None:                         #@ find
-            return -1                            #@ find
+        if node is None:                         #@ miss
+            return -1                            #@ miss
         self.take_out(node)
         self.put_last(node)
         return node.value
@@ -495,7 +496,7 @@ class RecentStore {
   }
   get(key) {
     const node = this.nodes.get(key);            //@ find
-    if (!node) return -1;                        //@ find
+    if (!node) return -1;                        //@ miss
     this.takeOut(node);
     this.putLast(node);
     return node.value;
@@ -547,7 +548,7 @@ class RecentStore {
 
   int get(int key) {
     Node node = nodes.get(key);                  //@ find
-    if (node == null) return -1;                 //@ find
+    if (node == null) return -1;                 //@ miss
     takeOut(node);
     putLast(node);
     return node.value;
@@ -615,7 +616,7 @@ class RecentStore {
 
   int get(int key) {
     auto found = nodes.find(key);                //@ find
-    if (found == nodes.end()) return -1;         //@ find
+    if (found == nodes.end()) return -1;         //@ miss
     takeOut(found->second);
     putLast(found->second);
     return found->second.value;

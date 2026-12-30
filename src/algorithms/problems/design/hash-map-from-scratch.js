@@ -1,4 +1,4 @@
-const show = ([key, value]) => `${key}: ${value}`
+const show = ([key, value]) => `${key}:${value}`
 
 export default {
   rank: 121,
@@ -78,29 +78,29 @@ export default {
       idea: 'Put all pairs into one list. Each call first looks for its key, from the front to the back. Then it changes the value, adds a pair at the end or takes one out. The order does not matter, so the last pair can fill the gap of the one that leaves.',
       right: 'Every call looks at all pairs before it says that a key is missing, and a pair is only added if its key is missing. So each key stands in the list at most once, and the pair that is found is the right one.',
       use: 'For up to about ten pairs. Nothing is quicker to write, and with so few pairs it is hardly slower than a real map.',
-      views: { pairs: { type: 'row', label: 'pairs', index: false } },
+      views: { pairs: { type: 'map', label: 'list of pairs' } },
       *steps({ calls }) {
         const pairs = [], out = []
-        const draw = (at, say, tone = {}) => ({ at, say, vars: { size: pairs.length }, pairs: { cells: pairs.map(show), tone } })
+        const draw = (at, say, tone = {}) => ({ at, say, vars: { size: pairs.length }, pairs: { pairs: pairs.map((p) => [...p]), tone } })
         yield draw('begin', 'The list is empty.')
         for (const [verb, key, value] of calls) {
-          const i = pairs.findIndex(([k]) => k === key), before = pairs.map((_, j) => j)
+          const i = pairs.findIndex(([k]) => k === key), before = pairs.map(([k]) => k)
           const looks = (k) => (k === 1 ? 'one look' : `${k} looks`)
-          yield draw('search', i >= 0 ? `${verb} ${key}: found after ${looks(i + 1)}.` : pairs.length ? `${verb} ${key}: not found, and that takes ${looks(pairs.length)}.` : `${verb} ${key}: there is nothing to look at yet.`, i >= 0 ? { gone: before.slice(0, i), now: [i] } : { gone: before })
+          yield draw('search', i >= 0 ? `${verb} ${key}: found after ${looks(i + 1)}.` : pairs.length ? `${verb} ${key}: not found, and that takes ${looks(pairs.length)}.` : `${verb} ${key}: there is nothing to look at yet.`, i >= 0 ? { gone: before.slice(0, i), now: [key] } : { gone: before })
           if (verb === 'get') {
             out.push(i < 0 ? -1 : pairs[i][1])
-            yield draw('answer', i < 0 ? 'So the answer is -1.' : `The answer is its value, ${pairs[i][1]}.`, i < 0 ? {} : { good: [i] })
+            yield draw('answer', i < 0 ? 'So the answer is -1.' : `The answer is its value, ${pairs[i][1]}.`, i < 0 ? {} : { good: [key] })
           } else if (verb === 'put') {
             out.push(null)
             if (i < 0) pairs.push([key, value])
             else pairs[i][1] = value
-            yield draw(i < 0 ? 'add' : 'change', i < 0 ? `Add the pair ${key}: ${value} at the end.` : `The key is there, so only its value changes, to ${value}.`, { good: [i < 0 ? pairs.length - 1 : i] })
+            yield draw(i < 0 ? 'add' : 'change', i < 0 ? `Add the key ${key} with the value ${value} at the end.` : `The key is there, so only its value changes, to ${value}.`, { good: [key] })
           } else {
             out.push(null)
             if (i < 0) continue
             const last = pairs.pop()
             if (i < pairs.length) pairs[i] = last
-            yield draw('remove', i < pairs.length ? `The last pair, ${show(last)}, takes its place, so nothing else has to move.` : 'It stands at the end and can go without leaving a gap.', i < pairs.length ? { good: [i] } : {})
+            yield draw('remove', i < pairs.length ? `The last pair, ${last[0]} with ${last[1]}, takes its place, so nothing else has to move.` : 'It stands at the end and can go without leaving a gap.', i < pairs.length ? { good: [last[0]] } : {})
           }
         }
         yield draw('begin', `All ${calls.length} calls are answered.`)
@@ -243,7 +243,7 @@ class NumberMap {
       ],
       right: 'The same key always gives the same remainder, so a pair is looked for exactly where it was put. The only moment when the remainders change is the doubling, and there every pair moves to the bucket that belongs to it now.',
       use: 'Always. The maps of all four languages here work with buckets too, or with a close relative of them.',
-      views: { buckets: { type: 'grid', label: 'buckets, with their numbers on the left' } },
+      views: { buckets: { type: 'grid', label: 'buckets by number, pairs as key:value' } },
       *steps({ calls }) {
         let buckets = [[], [], [], []], size = 0
         const out = []
@@ -265,7 +265,7 @@ class NumberMap {
             }
             bucket.push([key, value])
             size++
-            yield draw('add', bucket.length > 1 ? `Add ${key}: ${value} to it. ${bucket.length === 2 ? 'Two' : bucket.length} pairs share this bucket now.` : `Put ${key}: ${value} in there.`, { good: [[b, bucket.length - 1]] })
+            yield draw('add', bucket.length > 1 ? `Add ${key} with the value ${value} to it. ${bucket.length === 2 ? 'Two' : bucket.length} pairs share this bucket now.` : `Put ${key} with the value ${value} in there.`, { good: [[b, bucket.length - 1]] })
             if (size > buckets.length) {
               const old = buckets
               buckets = Array.from({ length: 2 * old.length }, () => [])
@@ -278,7 +278,7 @@ class NumberMap {
             const last = bucket.pop()
             if (i < bucket.length) bucket[i] = last
             size--
-            yield draw('remove', i < bucket.length ? `The last pair of the bucket, ${show(last)}, takes its place.` : 'Take the pair out of its bucket. No other bucket is touched.', i < bucket.length ? { good: [[b, i]] } : {})
+            yield draw('remove', i < bucket.length ? `The last pair of the bucket, ${last[0]} with ${last[1]}, takes its place.` : 'Take the pair out of its bucket. No other bucket is touched.', i < bucket.length ? { good: [[b, i]] } : {})
           }
         }
         yield draw('begin', `All ${calls.length} calls are answered.`)
