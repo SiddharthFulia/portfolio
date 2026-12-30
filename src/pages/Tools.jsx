@@ -151,8 +151,8 @@ function Hub() {
       <div className="tl-page">
         <header className="tl-hero" data-busy={!!(list || answer) || undefined}>
           <div className="min-w-0">
-            <SplitHeading as="h1" className="text-h1" text="Tools for the *small jobs*" />
-            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} of them. Nearly all work inside your browser, so your files never leave your device.</p>
+            <SplitHeading as="h1" className="text-h1" text="Tools for the *job at hand*" />
+            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} of them, for PDFs, pictures, video, text and code. Nearly all work inside your browser, so your files stay on your device.</p>
             <form role="search" onSubmit={submit} className="tl-find">
               <Search size={20} aria-hidden />
               <input ref={field} value={query} onChange={(e) => type(e.target.value)} placeholder="What do you need to do?" aria-label="What do you need to do?" enterKeyHint="search" maxLength={300} autoComplete="off" />
