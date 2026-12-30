@@ -46,19 +46,23 @@ function Now({ now, onEnd }) {
   )
 }
 
-/** 24 bars. One colour: the height says it, the number is in the label. */
+const clock = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+const won = ({ winner, players }) => { const p = winner == null ? null : players?.find((x) => x.seat === winner); return p ? `${p.name} won` : 'Nobody won' }
+
+/** 24 bars. One colour: the height says it, the number is in the label. The server counts in UTC, here stands the time on this clock. */
 function Hours({ hours }) {
-  const most = Math.max(1, ...hours), best = hours.indexOf(most)
+  const off = -new Date().getTimezoneOffset(), bars = hours.map((n, h) => ({ n, at: (h * 60 + off + 1440) % 1440 })).sort((a, b) => a.at - b.at)
+  const most = Math.max(1, ...hours), best = bars.find((b) => b.n === most) ?? bars[0]
   return (
     <figure>
-      <div className="flex h-[132px] items-end gap-[3px]" role="img" aria-label={`Matches for each hour of the day. Most, ${hours[best]}, between ${best} and ${best + 1} o'clock.`}>
-        {hours.map((n, h) => (
-          <span key={h} className="group relative flex h-full flex-1 items-end" title={`${String(h).padStart(2, '0')}:00, ${count(n, 'match', 'matches')}`}>
+      <div className="flex h-[132px] items-end gap-[3px]" role="img" aria-label={`Matches for each hour of the day. Most, ${best.n}, in the hour from ${clock(best.at)}.`}>
+        {bars.map(({ n, at }) => (
+          <span key={at} className="group relative flex h-full flex-1 items-end" title={`${clock(at)}, ${count(n, 'match', 'matches')}`}>
             <span className="w-full rounded-t-[4px] bg-accent transition-opacity group-hover:opacity-80" style={{ height: n ? `${Math.max(3, (n / most) * 100)}%` : 2, opacity: n ? undefined : 0.3 }} />
           </span>
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between text-xs tabular-nums text-ink-2" aria-hidden>{[0, 6, 12, 18, 24].map((h) => <span key={h}>{String(h).padStart(2, '0')}:00</span>)}</div>
+      <div className="mt-1.5 flex justify-between text-xs tabular-nums text-ink-2" aria-hidden>{[0, 6, 12, 18, 23].map((i) => <span key={i}>{clock(bars[i].at)}</span>)}</div>
     </figure>
   )
 }
@@ -126,7 +130,7 @@ export default function RoomsTab() {
             <li key={m.id} className="flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-1 py-2">
               <div className="min-w-[200px] flex-1">
                 <p className="text-sm text-ink-1"><b className="font-semibold">{nameOf(m.game)}</b> {(m.players ?? []).map((p) => (p.bot ? `${p.name} (computer)` : p.name)).join(', ')}</p>
-                <p className="text-xs text-ink-2">{m.winner ? `${m.winner} won` : 'A draw'}{m.note ? `. ${m.note}` : ''}</p>
+                <p className="text-xs text-ink-2">{won(m)}{m.note ? `. ${m.note}` : ''}</p>
               </div>
               <p className="text-right text-xs tabular-nums text-ink-2"><time dateTime={new Date(m.startedAt).toISOString()}>{when(m.startedAt)}</time><br />{long(m.seconds)}</p>
             </li>
