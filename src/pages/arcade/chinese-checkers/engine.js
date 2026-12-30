@@ -144,15 +144,17 @@ export function applyMove(state, from, to, path) {
   board[from] = EMPTY
   board[to] = piece
   const opponent = piece === HUMAN ? AI : HUMAN
-  // Win: all of `piece`'s pieces inside the opposite triangle.
+  // Win: the opposite triangle is full. Marbles the other side left standing there
+  // since the start count as well, or one of them could keep the game open for
+  // ever, but more than half of the ten have to be your own.
   const goal = piece === HUMAN ? BOARD.topTriangle : BOARD.bottomTriangle
-  const allIn = goal.every((n) => board[n] === piece)
+  const won = goal.every((n) => board[n] !== EMPTY) && goal.filter((n) => board[n] === piece).length > 5
   return {
     board,
     turn: opponent,
     selected: -1,
     lastMove: { from, to, path },
-    winner: allIn ? (piece === HUMAN ? 'human' : 'ai') : null,
+    winner: won ? (piece === HUMAN ? 'human' : 'ai') : null,
   }
 }
 
@@ -260,8 +262,9 @@ export const goalOf = (side) => (side === HUMAN ? BOARD.topTriangle : BOARD.bott
 export const homeCount = (board, side) => goalOf(side).reduce((n, i) => n + (board[i] === side ? 1 : 0), 0)
 
 // One true thing about the game that has just ended. `moves` are { side, hops },
-// `others` how many marbles the other side had home.
-export function wordsFor(moves, side, others) {
+// `own` and `others` how many marbles the winner and the other side had home.
+export function wordsFor(moves, side, home, others) {
   const own = moves.filter((m) => m.side === side), most = own.reduce((n, m) => Math.max(n, m.hops), 0)
-  return `${own.length} moves${most > 1 ? `, the longest with ${most} jumps in a row` : ''}. ${others} of 10 marbles were home on the other side.`
+  const left = 10 - home // marbles of the other side that never left the goal
+  return `${own.length} moves${most > 1 ? `, the longest with ${most} jumps in a row` : ''}. ${left ? `The goal is full: ${left} ${left === 1 ? 'marble' : 'marbles'} of the other side never left it.` : `${others} of 10 marbles were home on the other side.`}`
 }

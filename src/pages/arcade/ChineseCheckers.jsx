@@ -27,6 +27,7 @@ const RULES = [
   { heading: 'Goal', body: 'Bring all ten of your marbles into the point of the star across from you, before the other side has done the same. You play the blue marbles at the bottom and begin; your goal is the point at the top.' },
   { heading: 'A step', body: 'Move a marble into a free hole right beside it. Click the marble and then a shining hole, or pull it there.' },
   { heading: 'Jumps', body: 'Or jump over a marble next to it, yours or not, into the free hole straight behind. From there the marble may jump on in the same move, as often as it can. Holes you reach with a step shine white, holes you reach with jumps shine gold. No marble is ever taken.' },
+  { heading: 'Marbles left behind', body: 'If the other side leaves marbles standing in your goal, fill the holes around them: the goal counts when it is full and more than half of its marbles are yours.' },
   { heading: 'Home is home', body: 'A marble that has come into its goal may still move inside it, but not leave it. Every marble that comes home lights a star beside the board.' },
   { heading: 'Two players', body: 'With "2 players" you share the screen: blue moves first, then red.' },
   { heading: 'How the computer plays', body: 'It looks at every move of every marble and counts how much nearer it brings the marble, and what a jump is worth. From Medium on it also counts your best answer. The comet flies to the hole it is looking at.' },
@@ -142,7 +143,7 @@ export default function ChineseCheckers() {
 
   const names = vsAI ? { [HUMAN]: 'You', [AI]: 'Computer' } : { [HUMAN]: 'Blue', [AI]: 'Red' }
   const title = !winner ? '' : vsAI ? (winner === 'human' ? 'You win' : 'The computer wins') : `${winner === 'human' ? 'Blue' : 'Red'} wins`
-  const text = winner ? wordsFor(moves, winner === 'human' ? HUMAN : AI, home[winner === 'human' ? AI : HUMAN]) : ''
+  const text = winner ? wordsFor(moves, ...(winner === 'human' ? [HUMAN, home[HUMAN], home[AI]] : [AI, home[AI], home[HUMAN]])) : ''
   const move = game.move
   const told = !move ? 'New game.' : `${names[move.side]}: ${nameOf(move.path[0])} to ${nameOf(move.path.at(-1)).toLowerCase()}${move.hops ? `, ${move.hops} ${move.hops === 1 ? 'jump' : 'jumps'}` : ''}.`
   const todo = pick >= 0 ? 'Choose a shining hole' : 'Your move'
