@@ -85,7 +85,7 @@ export default {
           const s = sorted.length
           return { at, say, list: { cells: [...sorted, ...rest], next: cutAt(n, new Set([s - 1])), row: from(0, n).map((i) => (i < s ? 0 : 1)), tone: { good: from(0, s), ...tone }, at: places } }
         }
-        yield draw('begin', n ? `Nothing is sorted yet. The rest has ${n === 1 ? 'one letter' : `${n} letters`}.` : 'There is no letter, so nothing has to be sorted.')
+        yield draw('begin', n ? `Nothing is sorted yet. Each of the ${n === 1 ? 'one letter' : `${n} letters`} has to find its place among those that are, one after the other.` : 'There is no letter, so nothing has to be sorted.')
         while (rest.length) {
           const x = rest[0], s = sorted.length
           let at = 0
@@ -181,7 +181,7 @@ ListNode* sortList(ListNode* head) {
           if (b - a < 2) return
           const mid = a + Math.ceil((b - a) / 2)
           ends.add(mid - 1)
-          yield draw(b - a < 4 ? ['halve', 'single'] : 'halve', `Cut ${words(a, b)} in the middle: ${words(a, mid)} and ${words(mid, b)}.${b - a === 2 ? ' Each of them is alone and in order.' : ''}`, { now: from(a, mid), pair: from(mid, b) })
+          yield draw(b - a < 4 ? ['halve', 'single'] : 'halve', `${b - a === n && n > 3 ? 'Two sorted halves are quickly merged. So cut in the middle and sort both first' : `Cut ${words(a, b)} in the middle`}: ${words(a, mid)} and ${words(mid, b)}.${b - a === 2 ? ' Each of them is alone and in order.' : ''}`, { now: from(a, mid), pair: from(mid, b) })
           yield* sort(a, mid)
           yield* sort(mid, b)
           const left = cells.slice(a, mid), right = cells.slice(mid, b)
@@ -306,7 +306,7 @@ ListNode* sortList(ListNode* head) {
         // The last node of every piece while the pieces before `at` are merged already.
         const ends = (at) => new Set(from(0, n).filter((i) => i === n - 1 || (i < at ? (i + 1) % (2 * size) === 0 : (i + 1 - at) % size === 0)))
         const draw = (name, say, at, tone = {}, places) => ({ at: name, say, vars: { size }, list: { cells, next: cutAt(n, ends(at)), tone, at: places } })
-        yield { at: 'count', say: n ? `Count the letters: ${n}. ${n > 1 ? 'The pieces have to grow until one has all of them.' : 'One alone is in order.'}` : 'There is no letter, so nothing has to be sorted.', vars: {}, list: { cells, next: chain(n), tone: { now: from(0, n) } } }
+        yield { at: 'count', say: n ? `${n > 1 ? `Two sorted pieces can be merged on one walk. So sorted pieces have to grow until one has all the letters. Count them: ${n}.` : 'Count the letters: 1. One alone is in order.'}` : 'There is no letter, so nothing has to be sorted.', vars: {}, list: { cells, next: chain(n), tone: { now: from(0, n) } } }
         for (; size < n; size *= 2) {
           yield draw('size', size === 1 ? 'Each letter alone is a sorted piece of size 1. Merge neighbours two by two.' : `Now the pieces have up to ${size} letters, each sorted in itself. Begin again at the front.`, 0, { good: size === 1 ? [] : from(0, n) })
           for (let at = 0; at < n; at += 2 * size) {
