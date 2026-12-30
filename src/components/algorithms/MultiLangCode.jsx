@@ -507,16 +507,16 @@ export default function MultiLangCode({
       <div id={panelId} role="tabpanel" className="mt-5 overflow-hidden rounded-3xl bg-surface-1 shadow-[inset_0_0_0_1px_var(--line)]">
         <div className="flex flex-wrap items-center gap-2 p-3">
           {canTrace && (
-            <Button className="!min-h-[44px]" variant={analyzeOn ? 'tonal' : 'secondary'} icon={<BugOutlined />} onClick={toggleTrace} aria-pressed={analyzeOn} title="Run the code line by line and watch every variable">
+            <Button className="!min-h-[44px] max-sm:flex-1" variant={analyzeOn ? 'tonal' : 'secondary'} icon={<BugOutlined />} onClick={toggleTrace} aria-pressed={analyzeOn} title="Run the code line by line and watch every variable">
               {analyzeOn ? 'Back to the editor' : 'Step through'}
             </Button>
           )}
           <Select
-            className="ml-auto h-[44px] min-w-[150px] max-sm:flex-1" popupMatchSelectWidth={false}
+            className="ml-auto h-[44px] min-w-[150px] max-sm:order-last max-sm:w-full" popupMatchSelectWidth={false}
             value={theme} onChange={pickTheme} aria-label="Editor colours"
             options={THEMES.map(t => ({ value: t.id, label: t.label }))}
           />
-          <Button className="!min-h-[44px]" onClick={onCopy} data-success={copied ? 'true' : undefined} icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />} aria-label="Copy code">
+          <Button className="!min-h-[44px] max-sm:flex-1" onClick={onCopy} data-success={copied ? 'true' : undefined} icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />} aria-label="Copy code">
             {copied ? 'Copied' : 'Copy'}
           </Button>
           <Button className="!min-h-[44px] !min-w-[44px] !px-0" onClick={onExport} disabled={!source.trim()} icon={<DownloadOutlined />} title={`Save as .${currentTab?.ext || 'txt'}`} aria-label="Export code as file" />
@@ -566,16 +566,16 @@ export default function MultiLangCode({
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
               <Button
-                variant="primary" className="!min-h-[48px] min-w-[140px]" icon={<CaretRightFilled />}
+                variant="primary" className="!min-h-[48px] min-w-[140px] max-sm:w-full" icon={<CaretRightFilled />}
                 onClick={onRun} loading={running && runPhase !== 'auto'} disabled={!isRunnable || running}
                 title={lang === 'pseudo' ? 'Pick a language to run the code' : undefined}
               >
                 {runPhase === 'compiling' ? `Compiling ${(runElapsed / 1000).toFixed(1)} s` : runPhase === 'running' ? `Running ${(runElapsed / 1000).toFixed(1)} s` : 'Run'}
               </Button>
-              <Button variant="ghost" className="!min-h-[48px]" onClick={() => setShowStdin(v => !v)} aria-expanded={showStdin} aria-controls={stdinId}>
+              <Button variant="ghost" className="!min-h-[48px] max-sm:flex-1" onClick={() => setShowStdin(v => !v)} aria-expanded={showStdin} aria-controls={stdinId}>
                 {showStdin ? 'Remove input' : 'Add input'}
               </Button>
-              <Button variant="ghost" className="!min-h-[48px]" onClick={onReset} disabled={!isDirty} aria-label="Reset to reference implementation" title="Back to the original code">
+              <Button variant="ghost" className="!min-h-[48px] max-sm:flex-1" onClick={onReset} disabled={!isDirty} aria-label="Reset to reference implementation" title="Back to the original code">
                 Undo my edits
               </Button>
               {!mobile && (
