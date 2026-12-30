@@ -152,7 +152,7 @@ export function makeLake(view, canvas) {
     const key = `${layer}-${n}`
     if (!strips[key]) {
       const { wide, high } = LAYERS[layer], k = canvas.width / view.w, c = document.createElement('canvas')
-      c.width = Math.round((wide + 2) * k)
+      c.width = Math.ceil(wide * k) + 1
       c.height = Math.ceil(high * k)
       const g = c.getContext('2d')
       g.scale(k, k)
@@ -161,11 +161,18 @@ export function makeLake(view, canvas) {
     }
     return strips[key]
   }
-  const hills = (ctx, n, far) => LAYERS.forEach(({ wide, high, slow }, layer) => {
-    const c = strip(layer, n), k = c.height / Math.ceil(high * scale) * scale
-    const from = -wrap(calm.matches ? 0 : far * slow, wide) + Math.floor(view.left / wide) * wide
-    for (let x = from; x < view.right; x += wide) if (x + wide > view.left) ctx.drawImage(c, x, SHORE + 2 - high, c.width / k, c.height / k)
-  })
+  // Where a strip ends and starts again, both pieces are cut at the same whole pixel of the screen:
+  // while the next hour fades in, an overlap or a gap would show as an upright line.
+  const hills = (ctx, n, far) => {
+    const shift = ctx.getTransform().e
+    LAYERS.forEach(({ wide, high, slow }, layer) => {
+      const c = strip(layer, n), from = -wrap(calm.matches ? 0 : far * slow, wide) + Math.floor(view.left / wide) * wide
+      for (let x = from; x < view.right; x += wide) {
+        const at = x * scale + shift, cut = Math.ceil(at), w = Math.ceil(at + wide * scale) - cut
+        if (x + wide > view.left) ctx.drawImage(c, cut - at, 0, w, c.height, (cut - shift) / scale, SHORE + 2 - high, w / scale, c.height / scale)
+      }
+    })
+  }
   const paint = (ctx, n, far) => {
     view.stamp(ctx, `sky${n % 2}`, n, (g) => paintSky(g, view, n))
     hills(ctx, n, far)
