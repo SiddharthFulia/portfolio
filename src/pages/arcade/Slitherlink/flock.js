@@ -9,6 +9,7 @@ const MOST = 9
 
 export default function makeFlock(sfx) {
   let own = [], room = '', home = [], start = 0, heard = 0
+  let band = [], laid = '' // who jumps in, and for which size of the stage their ways are laid
 
   // Free places on the grass, as far from the board and the tools as a sheep is long.
   const settle = (v, c) => {
@@ -39,7 +40,7 @@ export default function makeFlock(sfx) {
   }
 
   return {
-    graze: () => { start = 0; room = '' }, // back on the grass, for a new meadow
+    graze: () => { start = 0; room = '' }, // back on the grass, for a new or an emptied meadow
     gather(s, when) {
       start = when
       heard = 0
@@ -54,9 +55,10 @@ export default function makeFlock(sfx) {
         taken.add(String(cell(k)))
         go.push({ ...d, to: cell(k) })
       }
-      s.flock = go
+      band = go
+      laid = ''
     },
-    draw(g, v, now, s, { c, x0, y0, n }) {
+    draw(g, v, now, { c, x0, y0, n }) {
       if (room !== `${v.w} ${v.h} ${v.size} ${v.y}`) settle(v, c)
       if (!start) {
         // Grazing: now and then one takes a few steps.
@@ -79,14 +81,15 @@ export default function makeFlock(sfx) {
           sheep(g, o.x, o.y, o.size, o.turn, { step: going ? now / 90 : 0, graze: going ? 0 : 1, nod: going ? 0 : Math.sin(now / 420 + o.k * 2) * 0.35 })
           wait = 34
         }
-        return s.busy ? 1 : wait
+        return wait
       }
       // The way of each: from the grass beside the board, or from outside the
       // picture, to the line it takes, then straight on over the fence.
       const size = Math.min(84, c * 0.74)
-      if (!s.flock[0]?.way && s.flock.length) {
+      if (laid !== room) {
+        laid = room
         const free = [...own], barn = barnAt(v, n)
-        s.flock.forEach((d, k) => {
+        band.forEach((d, k) => {
           const flat = d.side === 'right' || d.side === 'left', sign = d.side === 'right' || d.side === 'down' ? 1 : -1, to = [x0 + (d.to[0] + 0.5) * c, y0 + (d.to[1] + 0.5) * c]
           const out = (far) => (flat ? [(sign > 0 ? x0 + n * c : x0) + sign * far, to[1]] : [to[0], (sign > 0 ? y0 + n * c : y0) + sign * far])
           const near = free.length && d.side === (v.w - v.x - v.size > 180 ? 'right' : 'down') ? free.sort((a, b) => Math.hypot(a.x - to[0], a.y - to[1]) - Math.hypot(b.x - to[0], b.y - to[1])).shift() : null
@@ -100,7 +103,7 @@ export default function makeFlock(sfx) {
         })
       }
       let busy = 0
-      s.flock.forEach((d, k) => {
+      band.forEach((d, k) => {
         const all = d.legs[0] + d.legs[1], long = (all / (Math.max(c, 60) * SPEED)) * 1000, t = v.calm ? 1 : Math.max(0, Math.min(1, (now - d.at) / long))
         const gone = Math.min(1, t < 0.8 ? t * 1.1 : 0.88 + 0.12 * Math.sin(((t - 0.8) / 0.2) * Math.PI / 2)) * all, j = gone < d.legs[0] ? 0 : 1, f = d.legs[j] ? (gone - (j ? d.legs[0] : 0)) / d.legs[j] : 1
         const [ax, ay] = d.way[j], [bx, by] = d.way[j + 1], x = ax + (bx - ax) * f, y = ay + (by - ay) * f, rest = t === 1
