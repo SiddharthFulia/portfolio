@@ -222,7 +222,7 @@ int findMissing(const vector<int>& nums) {
         for (let i = 0; i < n; i++) {
           const old = rest
           rest ^= i ^ nums[i]
-          yield { at: 'join', say: i === nums[i] ? `Place ${i} holds the ${i} itself. The two cancel each other out at once, ${rest} remains.` : `Join place ${i} and its number ${nums[i]}: ${old} XOR ${i} XOR ${nums[i]} = ${rest}.`, vars: { i, rest }, nums: { cells: nums, at: { i }, tone: { gone: range(0, i), now: [i] } }, rest: { cells: bits(rest, width), tone: { now: range(0, width).filter((b) => bits(old, width)[b] !== bits(rest, width)[b]) } } }
+          yield { at: 'join', say: i === nums[i] ? `Place ${i} holds the ${i} itself. The two cancel each other out at once, ${rest} remains.` : `Join place ${i} and its number ${nums[i]}: ${old} XOR ${i} XOR ${nums[i]} = ${rest}.`, vars: { i, rest }, nums: { cells: nums, at: { i }, tone: { kept: range(0, i), now: [i] } }, rest: { cells: bits(rest, width), tone: { now: range(0, width).filter((b) => bits(old, width)[b] !== bits(rest, width)[b]) } } }
         }
         yield { at: 'end', say: `Everything that was there twice is gone. ${rest} came only once, so it is missing in the list.`, vars: { rest }, nums: { cells: nums }, rest: { cells: bits(rest, width), tone: { good: range(0, width) } } }
         return rest
@@ -287,7 +287,7 @@ int findMissing(const vector<int>& nums) {
         for (let i = 0; i < n; i++) {
           const old = trail[i]
           trail.push(old - nums[i])
-          yield { at: 'take', say: `${nums[i]} is there. Take it off: ${old} − ${nums[i]} = ${trail[i + 1]}.`, vars: { i, left: trail[i + 1] }, nums: { cells: nums, at: { i }, tone: { gone: range(0, i), now: [i] } }, left: { cells: trail, tone: { gone: range(0, i + 1), now: [i + 1] } } }
+          yield { at: 'take', say: `${nums[i]} is there. Take it off: ${old} − ${nums[i]} = ${trail[i + 1]}.`, vars: { i, left: trail[i + 1] }, nums: { cells: nums, at: { i }, tone: { kept: range(0, i), now: [i] } }, left: { cells: trail, tone: { gone: range(0, i + 1), now: [i + 1] } } }
         }
         yield { at: 'end', say: `The list is used up and ${trail[n]} is left over. That is the number nobody handed in.`, vars: { left: trail[n] }, nums: { cells: nums }, left: { cells: trail, tone: { gone: range(0, n), good: [n] } } }
         return trail[n]

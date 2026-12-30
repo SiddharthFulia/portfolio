@@ -167,7 +167,7 @@ vector<int> turnList(vector<int> nums, int k) {
         for (let i = 0; i < n; i++) {
           const to = (i + k) % n
           turned[to] = nums[i]
-          yield { at: 'put', say: `The ${nums[i]} goes from ${i} to ${i + k}. ${i + k < n ? 'That place exists.' : `That is past the end. Divided by ${n} it leaves ${to}, so place ${to}.`}`, vars: { k, i, to }, nums: { cells: nums, at: { i }, tone: { gone: range(0, i), now: [i] } }, turned: { cells: turned, at: { to }, tone: { good: [to] } } }
+          yield { at: 'put', say: `The ${nums[i]} goes from ${i} to ${i + k}. ${i + k < n ? 'That place exists.' : `That is past the end. Divided by ${n} it leaves ${to}, so place ${to}.`}`, vars: { k, i, to }, nums: { cells: nums, at: { i }, tone: { kept: range(0, i), now: [i] } }, turned: { cells: turned, at: { to }, tone: { good: [to] } } }
         }
         yield { at: 'end', say: n ? 'All numbers have their new place.' : 'Nothing had to be moved.', vars: { k }, nums: { cells: nums }, turned: { cells: turned } }
         return turned
