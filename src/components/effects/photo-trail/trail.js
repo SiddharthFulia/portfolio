@@ -21,8 +21,8 @@ const frames = (turn, dx, dy) => [
 /** sheet holds the <img>s, words is what they fall behind. Returns a stop function. */
 export function layTrail(sheet, words) {
   const page = sheet.offsetParent, quit = new AbortController(), { signal } = quit;
-  const ready = [], free = new WeakMap(); // picture -> when it can fall again
-  let box = { left: 0, top: 0, width: 0, high: 0, low: 0, end: 0 }, size = 0, count = 0, from = null, timer = 0, shown = false, loaded = false, drawn = false;
+  const text = document.createRange(), ready = [], free = new WeakMap(); // picture -> when it can fall again
+  let box = { left: 0, top: 0, width: 0, high: 0, low: 0, end: 0, clear: 0 }, size = 0, count = 0, from = null, timer = 0, shown = false, loaded = false, drawn = false;
 
   // high and low: how far up and down the middle of a picture may land, so that
   // it is not cut off above and leaves the controls below alone.
@@ -30,7 +30,9 @@ export function layTrail(sheet, words) {
     const a = page.getBoundingClientRect(), b = words.getBoundingClientRect(), end = b.bottom - a.top;
     size = sheet.firstElementChild.offsetWidth;
     const high = Math.max(size * 0.5, b.top - a.top + size * 0.2);
-    box = { left: a.left + window.scrollX, top: a.top + window.scrollY, width: a.width, high, low: Math.max(high, end - size * 0.2), end };
+    text.selectNodeContents(words);
+    const said = Math.max(...[...text.getClientRects()].filter((r) => r.width && r.width < b.width - 1).map((r) => r.right), b.left) - a.left;
+    box = { left: a.left + window.scrollX, top: a.top + window.scrollY, width: a.width, high, low: Math.max(high, end - size * 0.2), end, clear: Math.min(said + size * 0.55, a.width - size * 1.9) };
     sheet.style.height = `${end + ROOM}px`;
   };
 
@@ -63,12 +65,13 @@ export function layTrail(sheet, words) {
   };
   window.addEventListener('pointerdown', tap, { passive: true, signal });
 
-  // Once by itself, in a wave from the words to the far side: on landing, and on
-  // touch, where no pointer passes by, whenever the visitor scrolls back up.
+  // Once by itself, in a wave beside the words, so that they can be read at once:
+  // on landing, and on touch, where no pointer passes by, whenever the visitor
+  // scrolls back up.
   const draw = (step = 0) => {
-    const total = Math.min(10, ready.length), t = step / (total - 1);
+    const way = box.width * 0.92 - box.clear, total = Math.min(10, ready.length, Math.max(5, Math.round(way / (size * 0.36)))), t = step / (total - 1);
     if (!shown || document.hidden || step >= total) return;
-    drop(box.width * (0.1 + 0.82 * t), box.high + (box.low - box.high) * (0.5 + 0.5 * Math.sin(t * 7.2 + 2.6)), -30);
+    drop(box.clear + way * t, box.high + (box.low - box.high) * (0.5 + 0.5 * Math.sin(t * 7.2 + 2.6)), -30);
     timer = setTimeout(draw, BEAT, step + 1);
   };
   const start = () => {
