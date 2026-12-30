@@ -378,6 +378,41 @@ export const GAME_SHOTS = {
   checkers: { store: MODE('checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 8, still: 60 },
   'chinese-checkers': { store: MODE('chinese-checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; s.patch = 0.03; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 9, still: 60 },
   'nine-mens-morris': { store: MODE('nine-mens-morris', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 6, still: 60 },
+  // Both runners as in their tests: jump, slide, change over when something is in the way.
+  'subway-runner': {
+    store: { ...MODE('subway-runner', 'Easy'), 'codex.subway-runner.known': '1', 'arcade.subway.best': '9000' },
+    peek: /rand:\w+\(\w+\),seed:\w+,alive:/,
+    rest: 6,
+    play: (s, hand, n) => {
+      if (n === 90) hand.tap('Space')
+      if (!s.obstacles || n < 100 || !s.distance) return
+      s.wait = Math.max(0, (s.wait ?? 0) - 1)
+      const reach = 0.6 + s.speed * 0.02 * 0.2, near = s.obstacles.find((o) => o.lane === s.lane && o.z > 0.6 && o.z < reach)
+      if (near) { hand.tap(near.type === 'low' ? 'ArrowUp' : 'ArrowDown'); return }
+      if (s.wait) return
+      const gold = [...s.pickups, ...s.coins].filter((c) => c.z > 1 && c.z < 11).sort((a, b) => a.z - b.z)[0]
+      if (gold && gold.lane !== s.lane && !s.obstacles.some((o) => o.z < 2.6 && o.z > 0 && Math.abs(o.lane - s.lane) === 1)) { hand.tap(gold.lane > s.lane ? 'ArrowRight' : 'ArrowLeft'); s.wait = 16 }
+    },
+    ready: (s) => s.score > 6500 && s.jumpH > 0.25 && s.coins.filter((c) => c.z < 9).length > 3,
+    still: 122,
+  },
+  'temple-runner': {
+    store: { ...MODE('temple-runner', 'Easy') },
+    peek: /rand:\w+,seed:\w+,speedBonus:/,
+    rest: 6,
+    play: (s, hand, n) => {
+      if (n === 90) hand.tap('Space')
+      if (!s.obstacles || n < 100 || !s.distance) return
+      if (s.turnDir && s.turnIn < 3.5) { hand.tap(s.turnDir > 0 ? 'ArrowRight' : 'ArrowLeft'); return }
+      const near = s.obstacles.find((o) => o.lane === s.lane && o.z > 0 && o.z < s.pace * 0.32)
+      if (near) { hand.tap(near.type === 'vine' ? 'ArrowDown' : 'ArrowUp'); return }
+      s.wait = Math.max(0, (s.wait ?? 0) - 1)
+      const gold = [...s.gems, ...s.coins].filter((c) => c.z > 1 && c.z < 11).sort((a, b) => a.z - b.z)[0]
+      if (!s.wait && gold && gold.lane !== s.lane && !(s.turnDir && s.turnIn < 9) && !s.obstacles.some((o) => o.z < 2.6 && o.z > 0 && Math.abs(o.lane - s.lane) === 1)) { hand.tap(gold.lane > s.lane ? 'ArrowRight' : 'ArrowLeft'); s.wait = 16 }
+    },
+    ready: (s) => s.score > 5000 && s.height > 0.25,
+    still: 2,
+  },
   'connect-four': {
     store: MODE('connect-four', 'Easy'),
     rest: 12,
