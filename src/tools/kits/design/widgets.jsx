@@ -114,7 +114,8 @@ export const scrollbarStyle = studio({
   Thumb: ({ s }) => <span style={{ position: "absolute", inset: 0, background: s.paper }}><i style={{ position: "absolute", right: 10, top: 8, bottom: 8, width: s.width, borderRadius: Math.min(s.radius, 20), background: s.track ? s.trackColor : "none" }}><i style={{ position: "absolute", left: s.gap, right: s.gap, top: s.gap, height: 22, borderRadius: Math.min(s.radius, 20), background: s.gradient ? `linear-gradient(${s.thumb}, ${s.thumb2})` : s.thumb }} /></i></span>,
   Stage: ({ s }) => (
     <>
-      <style>{scrollCss(s, ".ds-scroll")}</style>
+      {/* the site hides every scrollbar: this box has to ask for its own back */}
+      <style>{`.ds-scroll { scrollbar-width: auto; } .ds-scroll::-webkit-scrollbar { display: block; }\n${scrollCss(s, ".ds-scroll")}`}</style>
       <div data-out className="ds-scroll" tabIndex={0} role="region" aria-label="A box to scroll" style={{ background: safe(s.paper), color: inkOn(read(s.paper)) }}>
         <div><h3>The lighthouse keeper</h3>{["Every evening at a quarter to seven she climbed the hundred and twelve steps, lit the lamp and wrote one line in the book: wind, sea, ships.", "On quiet days the line was short. On others she needed the margin, and once the back of a letter that had come too late to be answered.", "The lamp has been turning by itself for thirty years now. The book is still there, on the desk by the window, open at a page that says: calm, clear, a red sail far out.", "People who visit turn the pages with one finger, as if the ink could still be wet."].map((t) => <p key={t}>{t}</p>)}<pre>wind 4, sea 3, ships 7, one red sail, one white, five grey</pre></div>
       </div>

@@ -357,6 +357,10 @@ export default {
     { do: async (page) => { await field(page, 'Words').first().fill('</style><script>'); assert.match(await code(page, 'HTML'), /&lt;\/style>&lt;script>/); await field(page, 'Words').first().fill(''); assert.match(await code(page, 'HTML'), />Button</) } },
   ],
   'scrollbar-style': [
+    { do: async (page) => { // the box of the tool itself has a bar: the site hides all others
+      const box = page.locator('.ds-scroll'), look = () => box.evaluate((e) => [getComputedStyle(e).scrollbarWidth, getComputedStyle(e, '::-webkit-scrollbar').display, getComputedStyle(e, '::-webkit-scrollbar').width])
+      assert.deepEqual(await look(), ['auto', 'block', '14px']); await preset(page, 'Blocky'); await page.waitForTimeout(200); assert.deepEqual(await look(), ['auto', 'block', '20px'])
+    } },
     { do: async (page) => { // the bar takes its width from the box
       const css = await code(page, 'CSS'), p = await empty(page, `${css} .scroll { width: 300px; height: 200px; overflow: auto }`, '<div class="scroll"><div style="height:900px"></div></div>')
       assert.deepEqual(await p.locator('.scroll').evaluate((e) => [getComputedStyle(e, '::-webkit-scrollbar').width, getComputedStyle(e, '::-webkit-scrollbar-thumb').backgroundColor !== 'rgba(0, 0, 0, 0)']), ['14px', true]); await p.close()
