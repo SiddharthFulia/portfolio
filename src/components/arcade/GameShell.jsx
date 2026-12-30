@@ -334,6 +334,8 @@ export default function GameShell({
   controls = [],             // [{ key: 'Space', label: 'Fire' }, …]
   mobile,                    // touch controls — <TouchPad />
   extraStats = null,         // optional additional stat blocks
+  panel = null,              // a game's own words in the place of the stat tiles:
+                             // Line Rider says there what to do in this level
   overlay = null,            // optional custom overlay (renders above viewport)
   footer = null,             // tools and settings of the game: in the rail on a
                              // wide screen, under the board on a phone
@@ -415,7 +417,9 @@ export default function GameShell({
   // jumped in the middle of a run.
   const statsRef = useRef(null)
   useLayoutEffect(() => {
-    const el = statsRef.current, n = el.querySelectorAll('.game-stat, .game-stats-more .flex-col').length
+    const el = statsRef.current
+    if (!el) return
+    const n = el.querySelectorAll('.game-stat, .game-stats-more .flex-col').length
     if (n > 3) el.dataset.rows = n === 4 ? 'four' : n % 2 ? 'odd' : 'even'
     else delete el.dataset.rows
   })
@@ -524,6 +528,7 @@ export default function GameShell({
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-category={category}
       data-tall={tall || undefined}
+      data-own={panel ? true : undefined}
       className="game-shell bg-bg text-ink-1"
     >
       {/* ── Top bar ───────────────────────────────── */}
@@ -618,7 +623,7 @@ export default function GameShell({
       <div className="game-body">
         <aside className="game-rail" data-lenis-prevent>
           <div className="game-numbers" data-chrome>
-            <div ref={statsRef} className="game-stats glass-surface rounded-2xl p-1.5 lg:p-2.5">
+            {panel ?? <div ref={statsRef} className="game-stats glass-surface rounded-2xl p-1.5 lg:p-2.5">
               {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
               {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
               {level != null && <Stat label={levelLabel} value={level} accent="fuchsia" />}
@@ -626,7 +631,7 @@ export default function GameShell({
               <div className="hidden lg:block basis-full mt-1">
                 <StatusPill status={status} reducedMotion={reducedMotion} />
               </div>
-            </div>
+            </div>}
             {hasDifficulty && (
               <div className="game-modes">
                 <DifficultySelect
