@@ -14,7 +14,13 @@ export default function makeWater(stage, air) {
     transparent: true,
     uniforms: { ...u, uDeep: air.u.uDeep, uLight: air.u.uLight, uEdgeA: air.u.uEdgeA, uEdgeB: air.u.uEdgeB },
     head: `uniform float uWay, uBorder, uFrom, uTo; uniform vec3 uDeep, uLight, uEdgeA, uEdgeB; varying vec2 vSpot; varying float vCloud;
-      float lump(vec2 p) { return sin(p.x * 0.31 + 1.7 * sin(p.y * 0.17)) * sin(p.y * 0.27 + 1.3 * sin(p.x * 0.21 + 0.8)); }`,
+      float lump(vec2 p) { return sin(p.x * 0.31 + 1.7 * sin(p.y * 0.17)) * sin(p.y * 0.27 + 1.3 * sin(p.x * 0.21 + 0.8)); }
+      float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float glint(vec2 p, float t) {
+        float row = floor(p.y); p.x += dice(vec2(row, 7.0)) * 9.0; float k = dice(vec2(floor(p.x), row));
+        vec2 q = abs(fract(p) - 0.5); float on = max(0.0, sin(t * (1.4 + 2.6 * k) + k * 50.0));
+        return on * on * on * on * step(0.45, k) * smoothstep(0.42, 0.0, q.x) * smoothstep(0.24 - 0.4 * q.x, 0.0, q.y);
+      }`,
     vertex: `vSpot = vec2(position.x, position.z - uWay); vCloud = mix(uFrom, uTo, smoothstep(uBorder + 26.0, uBorder - 30.0, position.z));
       transformed.y += vCloud * (0.75 * lump(vSpot * 0.8 + uTime * 0.05) * smoothstep(3.0, 9.0, abs(position.x)) - 0.55 + 2.2 * smoothstep(18.0, 60.0, abs(position.x)) * (0.4 + 0.6 * lump(vSpot * 0.24)));`,
     paint: `float far = length(vView), t = uTime; vec3 see = normalize(vView) * mat3(viewMatrix);
@@ -28,13 +34,14 @@ export default function makeWater(stage, air) {
       vec2 side = vec2(uAt.x, -uAt.z); float off = vSpot.x - (-(vSpot.y + uWay)) * side.x / side.y;
       float road = exp(-pow(off / (2.2 + 0.075 * far), 2.0)), rise = w.x * 0.5 + w.y * 0.62, spark = smoothstep(0.55, 1.45, rise + 0.35);
       sea += uGlow * road * spark * (0.10 + 0.34 * smoothstep(8.0, 60.0, far)) * uShine * 1.5;
-      // further out only the steepest waves still turn it to the eye
-      float wide = exp(-pow(off / (9.0 + 0.42 * far), 2.0)), tip = sin(p.x * 5.3 + 2.1 * sin(p.y * 1.9 + t * 1.3) + t * 1.7) * sin(p.y * 4.1 + 1.8 * sin(p.x * 1.6 - t * 0.9) - t * 2.3);
-      sea += uGlow * wide * uShine * (0.55 * smoothstep(0.86, 1.0, tip) * calm * smoothstep(0.1, 1.2, rise) + 0.16 * smoothstep(0.9, 1.9, rise));
-      // and the path shines on the water beside it
-      float beside = exp(-max(0.0, abs(vSpot.x) - 2.7) * 0.62);
+      // beside it single waves catch it for a moment, thin and flat
+      float wide = exp(-pow(off / (9.0 + 0.40 * far), 2.0));
+      sea += uGlow * wide * uShine * (1.9 * glint(p * vec2(0.85, 2.3), t) * (1.0 - smoothstep(9.0, 34.0, far)) + 1.5 * glint(p * vec2(0.26, 0.62), t * 0.8) * smoothstep(12.0, 34.0, far) * (1.0 - smoothstep(60.0, 120.0, far)));
+      sea += uLight * calm * 0.16 * smoothstep(0.2, 1.7, rise);
+      // the path shines into the ripples next to it
+      float aside = max(0.0, abs(vSpot.x) - 2.6), ripple = 0.5 + 0.5 * sin(p.y * 4.2 + 1.6 * sin(p.x * 1.1 + t * 0.9) + 1.3 * w.x - t * 1.6);
       vec3 shine = mix(uEdgeA, uEdgeB, 0.5 + 0.5 * sin(vSpot.y * -0.084 + sign(vSpot.x) * 0.7));
-      sea += shine * beside * (0.07 + 0.26 * smoothstep(-0.7, 1.3, rise)) * (1.0 - smoothstep(20.0, 90.0, far) * 0.6);
+      sea += shine * (0.10 * exp(-aside * 0.8) + 0.52 * exp(-aside * (0.42 + 0.5 * ripple)) * smoothstep(0.35, 1.0, ripple)) * (1.0 - smoothstep(14.0, 70.0, far) * 0.75);
       float a = mix(0.62, 0.74, graze);
       if (vCloud > 0.004) {
         float drift = t * 0.35; vec2 q = vSpot * 0.16;
