@@ -135,7 +135,7 @@ function Page({ problem, related, before, after }) {
 
         <section aria-labelledby="mistakes" className="alg-part alg-two">
           <h2 id="mistakes" className="text-h2 font-semibold">Common mistakes</h2>
-          <div className="alg-list">{problem.mistakes.map((m) => <div key={m.title}><h3><Rich>{m.title}</Rich></h3><p><Rich>{m.text}</Rich></p></div>)}</div>
+          <div className="alg-list">{problem.mistakes.map((m) => <div key={m.title}><h3><Rich>{m.title}</Rich></h3><p><Rich>{m.text}</Rich></p>{m.shows && <p>An input that shows it: <code>{spoken(problem, m.shows)}</code></p>}</div>)}</div>
         </section>
         <section aria-labelledby="questions" className="alg-part alg-two">
           <h2 id="questions" className="text-h2 font-semibold">Questions and answers</h2>

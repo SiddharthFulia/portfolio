@@ -152,7 +152,7 @@ const TEXT = {
       + section('Hints', list(t.hints.map(rich)))
       + section('Solutions', table(['Approach', 'Time', 'Space', 'When to use it'], t.approaches.map((a) => [a.name, a.time, a.space, rich(a.use)])))
       + t.approaches.map((a) => section(a.name, texts(a.idea), '<h3>Why it is right</h3>', texts(a.right), '<h3>What it costs</h3>', p(`${a.time} time, ${a.space} space. `, rich(a.cost)), code(a.code))).join('')
-      + section('Common mistakes', t.mistakes.map((m) => `<h3>${rich(m.title)}</h3>${p(rich(m.text))}`).join(''))
+      + section('Common mistakes', t.mistakes.map((m) => `<h3>${rich(m.title)}</h3>${p(rich(m.text))}${m.shows ? p('An input that shows it: ', rich(`\`${m.shows}\``)) : ''}`).join(''))
       + section('Questions and answers', t.questions.map((q) => `<h3>${rich(q.question)}</h3>${p(rich(q.answer))}`).join(''))
       + section('Go on with', about(t.related), t.topics.length ? p('Lessons on what it is built on: ', ...inRow(t.topics)) : '')
   },

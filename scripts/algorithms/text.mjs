@@ -36,7 +36,7 @@ const say = (p, all) => ({
     name: a.name, time: a.time, space: a.space, cost: a.cost, idea: [a.idea].flat(), right: [a.right].flat(), use: a.use,
     code: Object.fromEntries(Object.entries(a.code).map(([id, code]) => [id, withoutMarks(code).text])),
   })),
-  mistakes: p.mistakes,
+  mistakes: p.mistakes.map(({ title, text, shows }) => ({ title, text, shows: shows && spoken(p, shows) })),
   questions: p.questions.map(({ q, a }) => ({ question: q, answer: a })),
   related: relatedTo(p, all).map(link),
   topics: (p.topics ?? []).map((t) => ({ title: TOPICS_BY_SLUG[t].title, path: `/algorithms/${t}` })),
