@@ -93,4 +93,49 @@ export default {
     { with: { list: "17, 0" }, error: /Zero/ },
     { with: { list: "12" }, error: /two or more/ },
   ],
+
+  // ── Numbers
+  "round-numbers": [
+    { want: "1,234.57" },
+    { with: { x: "2.5", places: 0 }, want: both("3", { "To even": "2", Up: "3", Down: "2", "Cut off": "2" }) },
+    { with: { x: "-2.5", places: 0 }, want: both("-3", { "To even": "-2", Up: "-2", Down: "-3", "Cut off": "-2" }) },
+    { with: { x: "1.005", places: 2 }, want: "1.01" },                    // binary numbers would give 1.00
+    { with: { x: "0.00123456", to: "figures", figures: 3 }, want: "0.00123" },
+    { with: { x: "7.43", to: "step", step: "0.05" }, want: "7.45" },
+    { with: { x: "abc" }, error: /number to round/ },
+  ],
+  "scientific-notation": [
+    { want: "4.56 × 10⁻⁵" },
+    { with: { x: "299792458" }, want: both("2.99792458 × 10⁸", { "E notation": "2.99792458e8" }) },
+    { with: { x: "6.022 x 10^23" }, want: rows({ "As it is written out": "602,200,000,000,000,000,000,000" }) },
+    { with: { x: "hello" }, error: /number/ },
+  ],
+  "powers-and-roots": [
+    { want: "5,184" },
+    { with: { x: "2", n: "100" }, want: "1267650600228229401496703205376" },
+    { with: { x: "2", n: "-3" }, want: "0.125" },
+    { with: { what: "root", x: "10", n: "3" }, want: /^2\.15443469/ },
+    { with: { what: "root", x: "-8", n: "3" }, want: "-2" },
+    { with: { what: "root", x: "-4", n: "2" }, want: (r) => r.big.value === "No real number" && /2i/.test(r.big.note) },
+    { with: { x: "" }, error: /number/ },
+  ],
+  "logarithm-calculator": [
+    { want: both("3", { "Base e, ln": /^6\.907755278/, "Base 2, lb": /^9\.96578428/ }) },
+    { with: { base: "own", own: "5" }, want: /^4\.29202967/ },
+    { with: { x: "2" }, want: /^0\.301029995/ },
+    { with: { x: "-1" }, error: /above zero/ },
+  ],
+  "permutations-and-combinations": [
+    { want: "10" },
+    { with: { n: "52", k: "5" }, want: "2,598,960" },                     // hands of poker
+    { with: { n: "20", k: "10", order: true }, want: "670,442,572,800" },
+    { with: { n: "10", k: "4", order: true, again: true }, want: "10,000" },
+    { with: { n: "3", k: "5" }, want: both("0", { "Order matters, repeats": "243" }) },
+    { with: { n: "2.5" }, error: /whole number/ },
+  ],
+  "number-sequences": [
+    { want: (r) => r.text.endsWith("34, 55, 89") && row(r, "Sum of them all") === "232" },
+    { with: { n: 100 }, want: (r) => r.text.endsWith(", 218922995834555169026") },
+    { with: { kind: "add", start: "x" }, error: /number/ },
+  ],
 };

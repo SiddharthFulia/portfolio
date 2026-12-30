@@ -13,4 +13,12 @@ export default [
   { slug: "decimal-to-fraction", name: "Decimal to fraction", about: "0.375 is 3/8. Works for repeating decimals like 0.(3) too, and is exact.", kit: "math/fractions", words: "convert decimals reduce simplify fraction repeating" },
   { slug: "prime-factors", name: "Prime numbers and factors", about: "Is it a prime number? If not, a tree shows what it is made of, with all divisors.", kit: "math/fractions", words: "prime check factorization factor tree divisors divisible" },
   { slug: "gcd-and-lcm", name: "GCD and LCM", about: "Greatest common divisor and least common multiple, with steps and the shared primes drawn.", kit: "math/fractions", words: "greatest common divisor least common multiple hcf gcf highest factor smallest" },
+
+  // Numbers
+  { slug: "round-numbers", name: "Round numbers", about: "To decimals, to significant digits or to the nearest 5, by five rules side by side.", kit: "math/numbers", words: "rounding significant figures decimals bankers half even up down nearest" },
+  { slug: "scientific-notation", name: "Scientific notation", about: "From 0.0000456 to 4.56 × 10⁻⁵ and back, with the point walking its places.", kit: "math/numbers", words: "standard form exponent engineering e notation powers of ten" },
+  { slug: "powers-and-roots", name: "Powers and roots", about: "Any number to any power, and any root of it, exact as long as it fits.", kit: "math/numbers", words: "exponent square root cube root squared cubed nth root" },
+  { slug: "logarithm-calculator", name: "Logarithm calculator", about: "Log to base 10, e, 2 or your own, on its curve.", kit: "math/numbers", words: "log ln natural logarithm antilog base" },
+  { slug: "permutations-and-combinations", name: "Permutations and combinations", about: "How many ways to choose or to line up, with or without repeats.", kit: "math/numbers", words: "ncr npr factorial choose arrange binomial order" },
+  { slug: "number-sequences", name: "Fibonacci and other sequences", about: "Fibonacci, primes, squares, triangle numbers and your own, as a list and a drawing.", kit: "math/numbers", words: "fibonacci sequence series arithmetic geometric progression primes triangular golden spiral" },
 ];

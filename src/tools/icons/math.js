@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { BadgePercent, Combine, Divide, Network, Percent, Proportions, Receipt, Scale, SquareEqual, Users } from "lucide-react";
+import { Atom, BadgePercent, Combine, DecimalsArrowLeft, Divide, Network, Percent, Proportions, Radical, Receipt, Scale, Shell, Shuffle, SquareEqual, TrendingUp, Users } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -12,4 +12,10 @@ export default {
   "decimal-to-fraction": SquareEqual,
   "prime-factors": Network,
   "gcd-and-lcm": Combine,
+  "round-numbers": DecimalsArrowLeft,
+  "scientific-notation": Atom,
+  "powers-and-roots": Radical,
+  "logarithm-calculator": TrendingUp,
+  "permutations-and-combinations": Shuffle,
+  "number-sequences": Shell,
 };
