@@ -10,7 +10,7 @@ export const GROUND_Y = H - 40
 export const SLING_X = 90, SLING_Y = GROUND_Y - 60
 export const PULL = 80, LEAST = 15 // the longest pull, and the shortest that counts
 const NEXT = 24, CLEARED = 90      // steps until the next stone lies ready, and until the level is over
-const LATE = 300                   // so long at most a level waits for what still falls
+const LATE = 180, QUIET = 20       // how long at most a level waits for what still falls, and how long nothing may move
 
 export const DIFFICULTIES = {
   Easy:   { birdBonus: 2,  blockStrength: 0.6, sloMoThreshold: 8, gravity: 0.35 },
@@ -198,7 +198,7 @@ export function newLevel(i, cfg) {
   const stones = [...level.stones, ...Array(Math.max(0, more)).fill('pebble')]
   if (more < 0) stones.length = Math.max(1, stones.length + more)
   return {
-    i, cfg, stones, ready: stones.shift(), flying: null, thrown: 0, score: 0, wait: 0, late: 0, over: null, // 'cleared' or 'out'
+    i, cfg, stones, ready: stones.shift(), flying: null, thrown: 0, score: 0, wait: 0, late: 0, quiet: 0, over: null, // 'cleared' or 'out'
     blocks: level.blocks.map((b) => makeBlock(b.x, b.y, b.w, b.h, cfg.blockStrength ?? 1)),
     jars: level.jars.map((j) => ({ ...j, whole: true, vy: 0 })),
   }
@@ -334,7 +334,7 @@ const moveJar = (s, j, gravity, tell) => {
   }
 }
 
-const moves = (s) => s.blocks.some((b) => b.sleep <= 30) || s.jars.some((j) => j.whole && Math.abs(j.vy) > 1)
+const moves = (s) => s.blocks.some((b) => Math.hypot(b.vx, b.vy) > 1 || Math.abs(b.omega) > 0.02) || s.jars.some((j) => j.whole && Math.abs(j.vy) > 1)
 
 // `tell(what, …)` says what happened, for the picture and the sound.
 export function step(s, tell) {
@@ -343,7 +343,7 @@ export function step(s, tell) {
   if (s.wait > 0 && --s.wait === 0) {
     if (!whole(s)) { s.over = 'cleared'; tell('over', s.over); return }
     if (s.stones.length) { s.ready = s.stones.shift(); tell('next') }
-    else if (moves(s) && s.late++ < LATE) s.wait = 1 // a jar may still break
+    else if (s.late++ < LATE && (s.quiet = moves(s) ? 0 : s.quiet + 1) < QUIET) s.wait = 1 // a jar may still break
     else { s.over = 'out'; tell('over', s.over); return }
   }
   for (const b of s.blocks) moveBlock(s, b, gravity, tell)
