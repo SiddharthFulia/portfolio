@@ -23,6 +23,15 @@ async function drag(page, thing, dx, dy) {
 /** The file inside a data address in the result field. */
 const inText = async (page) => { const t = await page.locator(".tl-out-text").inputValue(); return { t, bytes: Buffer.from(/base64,([A-Za-z0-9+/=]+)/.exec(t)?.[1] ?? t, "base64") }; };
 const u32 = (b, at) => Buffer.from(b).readUInt32BE(at), ascii = (b, at, n) => Buffer.from(b).toString("latin1", at, at + n);
+/** The photo with notes of a camera in it, put together here by hand: turned right, 1/250 s, Sydney. */
+function withNotes({ file }) {
+  const b = Buffer.alloc(400), jpg = file("photo.jpg").buffer; b.write("II*\0", 0, "latin1"); b.writeUInt32LE(8, 4);
+  const list = (at, tags) => { b.writeUInt16LE(tags.length, at); tags.forEach(([tag, type, count, v], i) => { const p = at + 2 + i * 12; b.writeUInt16LE(tag, p); b.writeUInt16LE(type, p + 2); b.writeUInt32LE(count, p + 4); if (type === 3) b.writeUInt16LE(v, p + 8); else b.writeUInt32LE(v, p + 8); }); };
+  list(8, [[0x10f, 2, 6, 200], [0x110, 2, 9, 210], [0x112, 3, 1, 6], [0x8769, 4, 1, 80], [0x8825, 4, 1, 140]]); b.write("Canon\0", 200, "latin1"); b.write("EOS R6 X\0", 210, "latin1");
+  list(80, [[0x829a, 5, 1, 230], [0x829d, 5, 1, 238], [0x8827, 3, 1, 400], [0x9003, 2, 20, 250]]); [1, 250, 28, 10].forEach((n, i) => b.writeUInt32LE(n, 230 + i * 4)); b.write("2024:07:19 18:05:33\0", 250, "latin1");
+  list(140, [[1, 2, 2, 0x53], [2, 5, 3, 280], [3, 2, 2, 0x45], [4, 5, 3, 304]]); [33, 1, 51, 1, 25, 1, 151, 1, 12, 1, 5436, 100].forEach((n, i) => b.writeUInt32LE(n, 280 + i * 4));
+  return { name: "harbour.jpg", mimeType: "image/jpeg", buffer: Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, 408 >> 8, 408 & 255]), Buffer.from("Exif\0\0", "latin1"), b, jpg.subarray(2), Buffer.from("a film hidden behind the picture")]) };
+}
 
 export default {
   "compress-image": [
@@ -301,7 +310,7 @@ export default {
   ],
   "responsive-images": [
     { files: ["photo.jpg"], with: { widths: "160, 320, 1200", alt: 'A "quoted" view' }, check: async (out, { image, assert }) => { assert.deepEqual(out.map((r) => r.name), ["photo-160.webp", "photo-320.webp", "photo-640.webp"]); assert.equal((await image(out[0].bytes, out[0].type)).height, 100); } },
-    { do: async (page, { file, assert }) => { await page.getByRole("button", { name: /Try it with/ }).first().click(); await page.locator(".tl-out-text").waitFor(); const t = await page.locator(".tl-out-text").inputValue(); assert.match(t, /srcset="example-mountain-400\.webp 400w,\s+example-mountain-800\.webp 800w"/); assert.match(t, /width="1120" height="640"/); assert.ok(file); } },
+    { do: async (page, { file, assert }) => { await page.getByRole("button", { name: /Try it with/ }).first().click(); await page.locator(".tl-out-text").waitFor(); const t = await page.locator(".tl-out-text").inputValue(); assert.match(t, /srcset="example-mountain-400\.webp 400w,\s+example-mountain-800\.webp 800w,/); assert.match(t, /width="1120" height="640"/); assert.ok(file); } },
     { files: ["photo.jpg"], with: { widths: "wide" }, error: /as numbers/ },
   ],
   "set-dpi": [
@@ -316,5 +325,44 @@ export default {
     { with: { ask: "px", a: "10", b: "8", unit: "in" }, want: "3000 × 2400" },
     { with: { ask: "px", a: "21", b: "29.7" }, want: "2481 × 3508" }, // A4 at 300 dpi, rounded up
     { with: { w: "wide" }, error: /width of the picture as a number/ },
+  ],
+
+  // What is in the file
+  "read-metadata": [
+    { do: async (page, help) => { // 33° 51' 25" S is -33.856944, 151° 12' 54.36" E is 151.2151
+      await page.locator(".tl-page input[type=file]").setInputFiles(withNotes(help)); await page.getByText("-33.856944").waitFor(); const t = await page.locator(".im-meta").innerText();
+      for (const want of ["151.215100", "2024-07-19 18:05:33", "Canon EOS R6 X", "1/250 s", "f/2.8", "400", "turned right", "400 × 640 px"]) help.assert.ok(t.includes(want), `${want} is missing in ${t}`);
+      await page.locator(".im-map path[data-here]").waitFor({ state: "attached" });
+      const r = await help.save(page.getByRole("button", { name: "Save it without all this" })); help.assert.ok(!Buffer.from(r.bytes).includes("Canon") && !Buffer.from(r.bytes).includes("hidden"));
+    } },
+    { do: async (page, { file }) => { await page.locator(".tl-page input[type=file]").setInputFiles(file("photo.jpg")); await page.getByText(/Nobody wrote anything|Words in the file/).first().waitFor(); } },
+    { files: ["broken.jpg"], error: /not a picture/ },
+  ],
+  "remove-metadata": [
+    { do: async (page, help) => {
+      await page.locator(".tl-page input[type=file]").setInputFiles(withNotes(help)); await page.getByText(/with it the place where it was taken/).waitFor();
+      const r = await help.save(page.locator(".tl-result-line").getByRole("button", { name: "Download" })), b = Buffer.from(r.bytes); help.assert.ok(!b.includes("Canon") && !b.includes("2024:07") && !b.includes("hidden")); help.assert.equal(b.subarray(-2).toString("hex"), "ffd9");
+      const p = await help.image(r.bytes, "image/jpeg"); help.assert.deepEqual([p.width, p.height], [400, 640], "it still stands upright");
+    } },
+    { files: ["logo.png"], check: ([r], { assert, file }) => { assert.equal(r.name, "logo-clean.png"); assert.ok(Math.abs(r.bytes.length - file("logo.png").buffer.length) < 200); } },
+  ],
+  "edit-metadata": [
+    { files: ["photo.jpg"], with: { artist: "Zoë Müller", taken: "2020-01-02T03:04" }, check: ([r], { assert }) => { const b = Buffer.from(r.bytes); assert.ok(b.includes(Buffer.from("Zoë Müller\0", "utf8")) && b.includes("2020:01:02 03:04:00\0")); } },
+    { do: async (page, help) => { await page.locator(".tl-page input[type=file]").setInputFiles(withNotes(help)); await page.getByLabel("Take the place out").check(); await page.getByLabel("Copyright", { exact: true }).fill("© 2026 Nobody"); await page.getByText(/Copyright: © 2026 Nobody/).waitFor(); await page.waitForTimeout(400); const r = await help.save(page.locator(".tl-result-line").getByRole("button", { name: "Download" })), b = Buffer.from(r.bytes); help.assert.ok(b.includes("Canon"), "the camera stays"); help.assert.equal(b.indexOf(Buffer.from([0x25, 0x88])), -1, "no list of places"); } },
+  ],
+  "compare-images": [
+    { do: async (page, { file, assert }) => { // the same picture twice, then one with a square on it
+      const input = () => page.locator(".tl-page input[type=file]").first(); await input().setInputFiles([file("photo.jpg"), { ...file("photo.jpg"), name: "again.jpg" }]); await page.getByText("No pixel is different.").waitFor();
+      await page.getByRole("radio", { name: "Changes" }).click(); await page.getByText("Red is different").waitFor(); await page.getByRole("button", { name: "Remove again.jpg" }).click();
+      await page.locator(".tl-page input[type=file]").last().setInputFiles(file("tall.webp")); await page.getByText(/The sizes differ: 640 × 400 and 200 × 600 px/).waitFor(); assert.match(await page.locator(".im-set [role=status]").innerText(), /[6-9]\d\.\d% of the picture is different/);
+    } },
+    { phone: true, do: async (page) => { await page.getByRole("slider", { name: "First and second picture" }).focus(); for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft"); for (const n of ["Fade", "Side by side", "Changes"]) await page.getByRole("radio", { name: n }).click(); } },
+  ],
+  "similar-images": [
+    { do: async (page, help) => { // the photo, a smaller copy of it as PNG, and two that have nothing to do with it
+      const png = await page.evaluate(async (d) => { const b = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${d}`)).blob()), c = new OffscreenCanvas(320, 200); c.getContext("2d").drawImage(b, 0, 0, 320, 200); return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())]; }, help.file("photo.jpg").buffer.toString("base64"));
+      await page.locator(".tl-page input[type=file]").setInputFiles([{ name: "small.png", mimeType: "image/png", buffer: Buffer.from(png) }, help.file("photo.jpg"), help.file("logo.png"), help.file("tall.webp")]);
+      await page.locator(".im-groups").waitFor(); help.assert.equal(await page.locator(".im-groups section").count(), 1); help.assert.deepEqual(await page.locator(".im-groups b").allInnerTexts(), ["photo.jpg", "small.png"]);
+    } },
   ],
 };

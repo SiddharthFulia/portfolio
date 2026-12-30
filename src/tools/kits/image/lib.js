@@ -94,10 +94,10 @@ export async function copyPicture(blob) {
 
 // ── Pictures of this site to try things with ──
 const kept = new Map();
-export const EXAMPLES = { page: "A page on a table", screen: "A screenshot", tilted: "A crooked horizon", mountain: "Snow and pines in the evening", tokyo: "A street in the rain", surfer: "A surfer", samurai: "A samurai", watercolor: "A painted mountain", robot: "A robot with a book", runner: "A running figure", dragon: "A dragon" };
+export const EXAMPLES = { page: "A page on a table", screen: "A screenshot", evening: "The same screenshot, later", tilted: "A crooked horizon", travel: "A photo with a place and a date", mountain: "Snow and pines in the evening", tokyo: "A street in the rain", surfer: "A surfer", samurai: "A samurai", watercolor: "A painted mountain", robot: "A robot with a book", runner: "A running figure", dragon: "A dragon" };
 const load = async (id) => { const r = await fetch(`/cards/image/${id}.webp`); if (!r.ok) problem("The example could not be loaded."); return new File([await r.blob()], `example-${id}.webp`, { type: "image/webp" }); };
-async function draw(id) { const { DRAWN } = await import("./examples.js"); return new File([await toBlob(await DRAWN[id](example), "image/jpeg", 0.92)], `example-${id}.jpg`, { type: "image/jpeg" }); }
+async function draw(id) { const { DRAWN } = await import("./examples.js"); const made = await DRAWN[id](example); return new File([made.getContext ? await toBlob(made, "image/jpeg", 0.92) : made], `example-${id}.jpg`, { type: "image/jpeg" }); }
 export function example(id) {
-  if (!kept.has(id)) kept.set(id, (["page", "screen", "tilted"].includes(id) ? draw(id) : load(id)).catch((e) => { kept.delete(id); throw e; }));
+  if (!kept.has(id)) kept.set(id, (["page", "screen", "tilted", "travel", "evening"].includes(id) ? draw(id) : load(id)).catch((e) => { kept.delete(id); throw e; }));
   return kept.get(id);
 }

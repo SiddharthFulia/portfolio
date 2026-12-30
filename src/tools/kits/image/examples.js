@@ -1,6 +1,7 @@
 // Examples that are drawn here, for tools where a photo of the site shows nothing:
 // a page on a table, a crooked horizon, a screenshot.
-import { canvas } from "../../parts/pictures.js";
+import { canvas, toBlob } from "../../parts/pictures.js";
+import { buildTiff, entry, withExif } from "./exif.js";
 
 const INK = "#23222c";
 function sheet() {
@@ -30,20 +31,30 @@ function page() {
   const l = x.createRadialGradient(W * 0.22, H * 0.15, 60, W * 0.3, H * 0.3, H * 1.05); l.addColorStop(0, "rgba(255,214,150,.28)"); l.addColorStop(0.45, "rgba(120,80,40,.12)"); l.addColorStop(1, "rgba(12,6,20,.62)"); x.fillStyle = l; x.fillRect(0, 0, W, H);
   return c;
 }
-function screen() {
+function screen(_, two = false) {
   const W = 1280, H = 800, c = canvas(W, H), x = c.getContext("2d"), box = (a, b, w, h, r, f) => { x.fillStyle = f; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
-  x.fillStyle = "#f6f4f0"; x.fillRect(0, 0, W, H); box(0, 0, 232, H, 0, "#1d1b27");
+  x.fillStyle = "#f6f4f0"; x.fillRect(0, 0, W, H); box(0, 0, 232, H, 0, two ? "#143d33" : "#1d1b27");
   box(28, 30, 34, 34, 10, "#f6b23c"); x.fillStyle = "#fff"; x.font = "600 20px system-ui, sans-serif"; x.fillText("Greenhouse", 76, 54);
   ["Overview", "Plants", "Watering", "Light", "Harvest"].forEach((t, i) => { if (!i) box(16, 100, 200, 44, 12, "rgba(255,255,255,.1)"); box(32, 114 + i * 52, 16, 16, 5, ["#f6b23c", "#34d399", "#22d3ee", "#a78bfa", "#f472b6"][i]); x.fillStyle = i ? "#a9a6b8" : "#fff"; x.font = "500 17px system-ui, sans-serif"; x.fillText(t, 62, 128 + i * 52); });
-  x.fillStyle = INK; x.font = "650 34px system-ui, sans-serif"; x.fillText("Good morning, the tomatoes are fine", 272, 78); x.fillStyle = "#7c7888"; x.font = "18px system-ui, sans-serif"; x.fillText("23 plants, 2 of them want water today", 272, 110);
-  [["Humidity", "64%", "#22d3ee"], ["Warmth", "21.5 °C", "#f6b23c"], ["Ripe", "17", "#f472b6"]].forEach(([a, b, col], i) => { box(272 + i * 326, 142, 300, 128, 18, "#fff"); x.fillStyle = "#7c7888"; x.font = "17px system-ui, sans-serif"; x.fillText(a, 296 + i * 326, 180); x.fillStyle = INK; x.font = "650 40px system-ui, sans-serif"; x.fillText(b, 296 + i * 326, 232); box(296 + i * 326, 248, 90 + i * 60, 6, 3, col); });
+  x.fillStyle = INK; x.font = "650 34px system-ui, sans-serif"; x.fillText(two ? "Good evening, the tomatoes are ripe" : "Good morning, the tomatoes are fine", 272, 78); x.fillStyle = "#7c7888"; x.font = "18px system-ui, sans-serif"; x.fillText(two ? "23 plants, all of them have water" : "23 plants, 2 of them want water today", 272, 110);
+  [["Humidity", two ? "71%" : "64%", "#22d3ee"], ["Warmth", "21.5 °C", "#f6b23c"], ["Ripe", "17", "#f472b6"]].forEach(([a, b, col], i) => { box(272 + i * 326, 142, 300, 128, 18, "#fff"); x.fillStyle = "#7c7888"; x.font = "17px system-ui, sans-serif"; x.fillText(a, 296 + i * 326, 180); x.fillStyle = INK; x.font = "650 40px system-ui, sans-serif"; x.fillText(b, 296 + i * 326, 232); box(296 + i * 326, 248, 90 + i * 60, 6, 3, col); });
   box(272, 296, 626, 464, 18, "#fff"); x.fillStyle = INK; x.font = "600 20px system-ui, sans-serif"; x.fillText("Growth this month", 298, 336);
   const pts = Array.from({ length: 30 }, (_, i) => [298 + i * 19.7, 690 - i * 8.5 - Math.sin(i * 0.8) * 22]); x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.strokeStyle = "#34a070"; x.lineWidth = 5; x.lineJoin = "round"; x.stroke(); x.lineTo(869, 730); x.lineTo(298, 730); x.closePath(); const g = x.createLinearGradient(0, 400, 0, 730); g.addColorStop(0, "rgba(52,160,112,.32)"); g.addColorStop(1, "rgba(52,160,112,0)"); x.fillStyle = g; x.fill();
-  box(924, 296, 300, 464, 18, "#fff"); x.fillStyle = INK; x.fillText("To do", 948, 336); ["Water the basil", "Turn the herbs", "Open the roof", "Pick tomatoes", "Order soil"].forEach((t, i) => { box(948, 364 + i * 72, 26, 26, 8, i < 2 ? "#34a070" : "#e6e2da"); x.fillStyle = i < 2 ? "#a5a1af" : INK; x.font = "500 18px system-ui, sans-serif"; x.fillText(t, 990, 383 + i * 72); });
+  box(924, 296, 300, 464, 18, "#fff"); x.fillStyle = INK; x.fillText("To do", 948, 336); ["Water the basil", "Turn the herbs", "Open the roof", "Pick tomatoes", "Order soil"].forEach((t, i) => { box(948, 364 + i * 72, 26, 26, 8, i < (two ? 4 : 2) ? "#34a070" : "#e6e2da"); x.fillStyle = i < (two ? 4 : 2) ? "#a5a1af" : INK; x.font = "500 18px system-ui, sans-serif"; x.fillText(t, 990, 383 + i * 72); });
   return c;
 }
 async function tilted(load) {
   const pic = await createImageBitmap(await load("mountain")), a = (6.5 * Math.PI) / 180, c = canvas(940, 540), x = c.getContext("2d");
   x.translate(470, 270); x.rotate(a); x.drawImage(pic, -pic.width / 2, -pic.height / 2); return c;
 }
-export const DRAWN = { page, screen, tilted };
+/** The mountain as if a camera had written its notes into it. */
+async function travel(example) {
+  const pic = await createImageBitmap(await example("mountain")), c = canvas(pic.width, pic.height); c.getContext("2d").drawImage(pic, 0, 0);
+  const jpg = new Uint8Array(await (await toBlob(c, "image/jpeg", 0.9)).arrayBuffer()), e = entry;
+  return new Blob([withExif(jpg, buildTiff({
+    main: [e(0x10e, 2, "Last light above the valley"), e(0x10f, 2, "Example"), e(0x110, 2, "Example Camera 7"), e(0x112, 3, 1), e(0x131, 2, "Firmware 1.4"), e(0x13b, 2, "A. Walker"), e(0x8298, 2, "© 2024 A. Walker")],
+    photo: [e(0x829a, 5, [1, 250]), e(0x829d, 5, [56, 10]), e(0x8822, 3, 3), e(0x8827, 3, 200), e(0x9003, 2, "2024:11:17 16:42:08"), e(0x9011, 2, "+01:00"), e(0x9209, 3, 16), e(0x920a, 5, [350, 10]), e(0xa434, 2, "35 mm f/1.8")],
+    gps: [e(1, 2, "N"), e(2, 5, [[46, 1], [33, 1], [2112, 100]]), e(3, 2, "E"), e(4, 5, [[7, 1], [53, 1], [2940, 100]]), e(5, 1, 0), e(6, 5, [2061, 1]), e(17, 5, [148, 1])],
+  }))], { type: "image/jpeg" });
+}
+export const DRAWN = { travel, page, screen, evening: () => screen(null, true), tilted };

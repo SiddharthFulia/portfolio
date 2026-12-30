@@ -157,7 +157,7 @@ export function Samples({ open, ids = ["mountain", "robot", "surfer"] }) {
   return (
     <div className="im-samples">
       <p className="tl-hint">No picture at hand? Try it with one of these.</p>
-      <div>{ids.map((id) => <button key={id} type="button" aria-label={`Try it with: ${EXAMPLES[id]}`} onClick={() => example(id).then((f) => open([f]), () => notice.error("The example could not be loaded. Check your connection."))}><img src={`/cards/image/${id}-s.webp`} alt="" loading="lazy" /></button>)}</div>
+      <div>{ids.map((id) => <button key={id} type="button" aria-label={`Try it with: ${EXAMPLES[id]}`} onClick={() => example(id).then((f) => open([f]), () => notice.error("The example could not be loaded. Check your connection."))}><img src={`/cards/image/${id === "travel" ? "mountain" : id}-s.webp`} alt="" loading="lazy" /></button>)}</div>
     </div>
   );
 }

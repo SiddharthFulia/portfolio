@@ -167,3 +167,17 @@
 .im-again { justify-self: start; min-height: 44px; }
 .im-share { font-size: 0.75rem; }
 .im-decoded { display: grid; gap: 1rem; }
+
+/* ── Notes in a file, two pictures, copies ── */
+.im-meta, .im-meta section, .im-groups { display: grid; gap: 1.5rem; } .im-meta section { gap: 0.6rem; }
+.im-map { display: block; width: 100%; border: 1px solid var(--line); border-radius: 14px; background: rgb(var(--ink-1-c) / 0.05); }
+.im-map path { fill: rgb(var(--ink-1-c) / 0.13); stroke: var(--surface-1); stroke-width: 1; } .im-map path[data-here] { fill: rgb(var(--accent-c) / 0.42); }
+.im-map-pin { fill: var(--accent); stroke: var(--surface-1); stroke-width: 3; } .im-map-ring { fill: rgb(var(--accent-c) / 0.25); }
+.im-out-link { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
+.im-two { position: absolute; inset: 0; } .im-two > canvas, .im-two > input { position: absolute; inset: 0; width: 100%; height: 100%; }
+.im-two > canvas { border-radius: 14px; } .im-two[data-view="slide"] > canvas { clip-path: inset(0 calc(100% - var(--at)) 0 0); } .im-two[data-view="fade"] > canvas { opacity: var(--left); }
+.im-two[data-view="fade"] > .tl-compare-line { display: none; } .im-two > input { opacity: 0; cursor: ew-resize; touch-action: pan-y; } .im-two:has(> input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 14px; }
+.im-pair { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); } .im-pair figure { margin: 0; } .im-pair canvas { display: block; width: 100%; border-radius: 12px; } .im-pair figcaption { margin-top: 0.4rem; font-size: 0.9375rem; color: var(--text-2); }
+.im-groups ul { display: grid; gap: 0.9rem; margin-top: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+.im-groups li { display: grid; align-content: start; gap: 0.15rem; font-size: 0.875rem; color: var(--text-2); } .im-groups img { width: 100%; aspect-ratio: 4 / 3; margin-bottom: 0.3rem; object-fit: cover; border-radius: 11px; } .im-groups li[data-best] img { box-shadow: 0 0 0 2px var(--accent); }
+.im-groups b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); } .im-groups em { font-style: normal; font-weight: 600; color: var(--text-1); }

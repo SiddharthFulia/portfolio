@@ -72,4 +72,11 @@ export default [
   { slug: "responsive-images", name: "Pictures in several sizes for a website", about: "All widths at once and the HTML with srcset that lets each screen load the right one.", kit: "image/convert", words: "srcset responsive sizes img html thumbnails breakpoints", takes: ["image"], also: ["code"] },
   { slug: "set-dpi", name: "Change the DPI of a picture", about: "Writes 300 dpi or any number into the file. Not one pixel changes.", kit: "image/convert#setDpiTool", words: "resolution print dots per inch 300dpi ppi convert", takes: ["image"] },
   { slug: "print-size", name: "Print size and pixels", about: "How large a photo can be printed and how many pixels a poster needs, paper by paper.", kit: "image/paper", words: "dpi calculator cm inch resolution megapixel poster a4 photo" },
+
+  // What is in the file
+  { slug: "read-metadata", name: "Read photo metadata", short: "See photo data", about: "Camera, settings, date and the place on a map: all a photo tells about itself and about you.", kit: "image/info", words: "exif gps location viewer camera iptc xmp info data where taken", takes: ["image"], also: ["privacy"], star: true },
+  { slug: "remove-metadata", name: "Remove metadata from photos", about: "Takes out place, date, camera and hidden films without touching a single pixel.", kit: "image/info", words: "exif strip clean gps location privacy delete anonymous", takes: ["image"], also: ["privacy"] },
+  { slug: "edit-metadata", name: "Write copyright and date into a photo", about: "Your name, a description or the right date, written into the file. The camera's notes stay.", kit: "image/info", words: "exif edit change author artist timestamp caption metadata", takes: ["image"] },
+  { slug: "compare-images", name: "Compare two pictures", about: "A slider, a fade, or every changed pixel in red with how much of the picture it is.", kit: "image/info", words: "diff difference before after overlay spot screenshot visual", takes: ["image"] },
+  { slug: "similar-images", name: "Find duplicate pictures", about: "Finds copies in other sizes and formats among hundreds, and says which one to keep.", kit: "image/info", words: "similar double copies same dedupe clean up photos", takes: ["image"], also: ["privacy"] },
 ];

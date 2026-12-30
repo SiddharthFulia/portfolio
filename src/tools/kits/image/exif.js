@@ -131,26 +131,50 @@ function endOfJpg(b, from) {
 }
 
 // ── Writing it ──
-/** A JPG or PNG with who made it, what it shows and when it was taken. Values that are empty are left as they are. */
-export function writeMeta(b, { artist = "", copyright = "", description = "", taken = "" }) {
-  const kind = kindOfPicture(b), enc = (s) => join([new TextEncoder().encode(s), new Uint8Array(1)]);
-  if (kind !== "jpeg" && kind !== "png") return null;
-  const old = readMeta(b), main = [], photo = [];
-  const stamp = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(taken), when = stamp ? `${stamp[1]}:${stamp[2]}:${stamp[3]} ${stamp[4]}:${stamp[5]}:00` : "";
-  if (description) main.push([0x10e, 2, enc(description)]);
-  if (old.turned > 1) main.push([0x112, 3, Uint8Array.from([0, old.turned])]);
-  if (artist) main.push([0x13b, 2, enc(artist)]);
-  if (copyright) main.push([0x8298, 2, enc(copyright)]);
-  if (when) photo.push([0x9003, 2, enc(when)], [0x9004, 2, enc(when)]);
-  const table = (list, at, more) => { // one list of tags, big endian, with its long values behind it
-    const n = list.length, head = new Uint8Array(2 + n * 12 + 4), v = new DataView(head.buffer), tail = []; let end = at + head.length; v.setUint16(0, n);
-    list.forEach(([tag, type, bytes], i) => { const p = 2 + i * 12; v.setUint16(p, tag); v.setUint16(p + 2, type); v.setUint32(p + 4, type === 2 ? bytes.length : 1); if (bytes.length <= 4) head.set(bytes, p + 8); else { v.setUint32(p + 8, end); const padded = bytes.length % 2 ? join([bytes, new Uint8Array(1)]) : bytes; tail.push(padded); end += padded.length; } });
-    more?.(v, head, end); return { bytes: join([head, ...tail]), end };
+/** The entries of a list of tags as they are: [[tag, type, count, bytes]]. */
+function rawIfd(t, v, le, at) {
+  const out = []; if (!at || at + 2 > t.length) return out;
+  for (let i = 0, n = v.getUint16(at, le); i < n && at + 2 + (i + 1) * 12 <= t.length; i++) {
+    const p = at + 2 + i * 12, type = v.getUint16(p + 2, le), count = v.getUint32(p + 4, le), size = (SIZE[type] ?? 0) * count, o = size > 4 ? v.getUint32(p + 8, le) : p + 8;
+    if (size && o + size <= t.length) out.push([v.getUint16(p, le), type, count, t.slice(o, o + size)]);
+  }
+  return out;
+}
+/** One entry from values: a text, whole numbers, or fractions as [over, under]. */
+export function entry(tag, type, value, le = false) {
+  if (type === 2) { const b = join([new TextEncoder().encode(value), new Uint8Array(1)]); return [tag, 2, b.length, b]; }
+  const all = type === 5 ? (Array.isArray(value[0]) ? value : [value]) : [value].flat(), step = SIZE[type], b = new Uint8Array(all.length * step), v = new DataView(b.buffer);
+  all.forEach((x, i) => { if (type === 5) { v.setUint32(i * 8, x[0], le); v.setUint32(i * 8 + 4, x[1], le); } else if (type === 3) v.setUint16(i * 2, x, le); else if (type === 4) v.setUint32(i * 4, x, le); else b[i] = x; });
+  return [tag, type, all.length, b];
+}
+/** The little file from three lists of entries. */
+export function buildTiff({ main = [], photo = [], gps = [] }, le = false) {
+  const under = [[0x8769, photo], [0x8825, gps]].filter(([, l]) => l.length), first = [...main, ...under.map(([tag]) => [tag, 4, 1, new Uint8Array(4)])];
+  const parts = [Uint8Array.from(le ? [73, 73, 42, 0, 8, 0, 0, 0] : [77, 77, 0, 42, 0, 0, 0, 8])]; let at = 8;
+  const put = (list) => {
+    const l = [...list].sort((a, b) => a[0] - b[0]), head = new Uint8Array(2 + l.length * 12 + 4), v = new DataView(head.buffer), tail = [], where = new Map(); let end = at + head.length; v.setUint16(0, l.length, le);
+    l.forEach(([tag, type, count, bytes], i) => { const p = 2 + i * 12; where.set(tag, p + 8); v.setUint16(p, tag, le); v.setUint16(p + 2, type, le); v.setUint32(p + 4, count, le); if (bytes.length <= 4) head.set(bytes, p + 8); else { v.setUint32(p + 8, end, le); const even = bytes.length % 2 ? join([bytes, new Uint8Array(1)]) : bytes; tail.push(even); end += even.length; } });
+    parts.push(head, ...tail); at = end; return { v, where };
   };
-  let first;
-  if (photo.length) { main.push([0x8769, 4, new Uint8Array(4)]); main.sort((a, z) => a[0] - z[0]); const at = main.findIndex((m) => m[0] === 0x8769); first = table(main, 8, (v, _, end) => v.setUint32(2 + at * 12 + 8, end)); } else first = table(main, 8);
-  const tiff = join([Uint8Array.from([0x4d, 0x4d, 0, 42, 0, 0, 0, 8]), first.bytes, ...(photo.length ? [table(photo, first.end).bytes] : [])]);
-  if (kind === "png") { const l = pngChunks(b); return join([b.subarray(0, 8), ...l.filter((c) => c.type !== "eXIf").flatMap((c) => { const s = b.subarray(c.at, c.at + c.size); return c.type === "IHDR" ? [s, pngChunk("eXIf", tiff)] : [s]; })]); }
+  const top = put(first); for (const [tag, list] of under) { top.v.setUint32(top.where.get(tag), at, le); put(list); }
+  return join(parts);
+}
+/** Puts a little file into a JPG or PNG in place of the one that is there. */
+export function withExif(b, tiff) {
+  if (kindOfPicture(b) === "png") return join([b.subarray(0, 8), ...pngChunks(b).filter((c) => c.type !== "eXIf").flatMap((c) => { const s = b.subarray(c.at, c.at + c.size); return c.type === "IHDR" ? [s, pngChunk("eXIf", tiff)] : [s]; })]);
   const { parts, end } = jpgParts(b), keep = parts.filter((p) => !(p.marker === 0xe1 && ascii(p.data, 0, 6) === "Exif\0\0")).map((p) => b.subarray(p.at, p.at + p.size)), jfif = keep[0]?.[1] === 0xe0 ? [keep.shift()] : [];
   return join([b.subarray(0, 2), ...jfif, appOne(tiff), ...keep, b.subarray(end)]);
+}
+/**
+ * A JPG or PNG with who made it, what it shows and when it was taken. An empty value takes the entry
+ * out, undefined leaves it alone. What the camera wrote stays, except its private notes: they can't be moved.
+ */
+export function writeMeta(b, { artist, copyright, description, taken, noPlace }) {
+  const kind = kindOfPicture(b); if (kind !== "jpeg" && kind !== "png") return null;
+  const t = find(b).exif, v = t && new DataView(t.buffer, t.byteOffset, t.byteLength), le = !!t && t[0] === 73, ok = t?.length >= 8 && v.getUint16(2, le) === 42, main = ok ? rawIfd(t, v, le, v.getUint32(4, le)) : [], under = (tag) => { const e = main.find((m) => m[0] === tag); return e ? rawIfd(t, v, le, new DataView(e[3].buffer).getUint32(0, le)) : []; };
+  const lists = { photo: under(0x8769).filter((e) => ![0x927c, 0xa005].includes(e[0])), gps: noPlace ? [] : under(0x8825), main: main.filter((e) => ![0x8769, 0x8825].includes(e[0])) };
+  const set = (name, tag, text) => { if (text === undefined) return; lists[name] = lists[name].filter((e) => e[0] !== tag); if (text) lists[name].push(entry(tag, 2, text, le)); };
+  set("main", 0x10e, description); set("main", 0x13b, artist); set("main", 0x8298, copyright);
+  if (taken !== undefined) { const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?/.exec(taken), when = m ? `${m[1]}:${m[2]}:${m[3]} ${m[4]}:${m[5]}:${m[6] ?? "00"}` : ""; set("photo", 0x9003, when); set("photo", 0x9004, when); }
+  return withExif(b, buildTiff(lists, le));
 }
