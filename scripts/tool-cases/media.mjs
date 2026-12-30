@@ -25,15 +25,17 @@ const RULES = {
   "audio-extract": { to: of("mp3", "wav", "m4a", "ogg") }, "audio-convert": { to: of("mp3", "wav", "m4a", "ogg", "flac"), kbps: n(64, 320, { free: true }) }, "audio-normalize": { lufs: n(-30, -8), to: of("mp3", "wav", "m4a", "ogg") },
 };
 const clip = readFileSync(new URL("files/clip.mp4", import.meta.url)), tune = readFileSync(new URL("files/tone.mp3", import.meta.url));
-async function fakeServer(page, out) {
+async function fakeServer(page, out, { limits = {}, status = "done" } = {}) {
   const asked = [];
   const job = (a, more) => ({ id: "j1", kind: a.kind, name: a.name, status: "running", position: 0, progress: 0.4, error: null, outName: null, outBytes: null, seconds: null, url: null, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 864e5).toISOString(), ...more });
   await page.route("**/api/toolbox/**", async (route) => {
     const r = route.request(), u = new URL(r.url()), headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }, say = (data, status = 200) => route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify({ status: true, message: "", data }) });
     if (r.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-    if (u.pathname.endsWith("/limits")) return say({ maxBytes: 2e8, maxSeconds: 1200, jobsPerDay: 30, jobsLeft: 29 });
+    if (u.pathname.endsWith("/limits")) return say({ maxBytes: 209715200, maxSeconds: 1200, roomBytes: 209715200, resultHours: 24, jobsPerDay: 30, jobsLeft: 29, ...limits });
     if (u.pathname.includes("/files/")) return route.fulfill({ status: 200, headers, contentType: out.endsWith(".mp3") ? "audio/mpeg" : "video/mp4", body: out.endsWith(".mp3") ? tune : clip });
     if (r.method() === "POST") { const a = { kind: u.searchParams.get("kind"), name: u.searchParams.get("name"), options: JSON.parse(u.searchParams.get("options")) }; asked.push(a); return say({ job: job(a) }, 202); }
+    if (r.method() === "DELETE") { asked.length = 0; return say({}); }
+    if (status !== "done") return say({ items: asked.map((a) => job(a, status)) });
     return say({ items: asked.map((a) => job(a, { status: "done", progress: 1, outName: out, outBytes: 12345, url: "/api/toolbox/files/x?sig=1" })) });
   });
   return asked;
@@ -350,7 +352,15 @@ export default {
 
   "convert-video": [
     server("clip.mp4", "Convert", { to: "webm" }, { set: pick("WebM"), out: "clip.webm" }),
-    { do: async (page, { file }) => { await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByRole("button", { name: "Convert", exact: true }).click(); await page.locator(".tl-note[data-kind=error]").first().waitFor(); assert.match(await page.locator(".tl-note[data-kind=error]").first().innerText(), /server|connection|answer/i); } },
+    { do: async (page, { file }) => { // no server: it says so, keeps the file, and goes on by itself when the server is back
+      await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByText("Our server can't be reached right now").waitFor(); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled());
+      await fakeServer(page, "clip-1.mp4"); await page.getByText("can't be reached").waitFor({ state: "detached", timeout: 12000 }); await page.getByRole("button", { name: "Convert", exact: true }).click(); await page.getByRole("link", { name: "Download" }).waitFor(); assert.match(await page.locator(".tl-results").innerText(), /12 KB, was /);
+      await page.getByRole("button", { name: "Delete clip-1.mp4" }).click(); await page.getByText("The result appears here").waitFor();
+    } },
+    { do: async (page, { file }) => { await fakeServer(page, "", { limits: { jobsLeft: 0 } }); await page.reload(); await page.getByText("your share of our server for today").waitFor(); await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled()); assert.match(await page.locator(".tl-note").innerText(), /goes on (tomorrow )?at \d/); } },
+    { do: async (page, { file }) => { await fakeServer(page, "", { limits: { maxBytes: 2 ** 10 } }); await page.reload(); await page.getByText("up to 0 MB and 20 minutes").waitFor(); await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByText("and the server takes up to").waitFor(); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled()); } },
+    { do: async (page, { file }) => { await fakeServer(page, "", { status: { status: "failed", error: "That file can not be read." } }); await page.reload(); await page.getByText("up to 200 MB and 20 minutes").waitFor(); await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByRole("button", { name: "Convert", exact: true }).click(); await page.locator(".tl-results .tl-note[data-kind=error]").getByText("That file can not be read.").waitFor(); } },
+    { do: async (page) => { await fakeServer(page, ""); await page.locator("input[type=file]").first().setInputFiles({ name: "nothing.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(0) }); await page.getByText("This file is empty").waitFor(); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled()); } },
   ],
   "mov-to-mp4": [server("clip.mp4", "Convert", { to: "mp4" })], "webm-to-mp4": [server("clip.mp4", "Convert", { to: "mp4" })],
   "compress-video": [server("clip.mp4", "Compress", { level: "small", height: 720 }, { set: async (p) => { await pick("Small")(p); await pick("720p")(p); } }), refused("clip.mp4", "Compress", "already small enough", pick("A size")), refused("clip.mp4", "Compress", "from 1 to 190", async (p) => { await pick("A size")(p); await write("At most", "500")(p); })],

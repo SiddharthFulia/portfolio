@@ -34,7 +34,7 @@ import PdfPages, { PdfCover } from "./PdfPages";
 import useUrl from "./useUrl";
 
 const isPicture = (f) => /^image\/(?!heic|heif|tiff)/.test(f.type);
-export function FileRow({ file, onRemove, onUp, onDown, busy }) {
+export function FileRow({ file, onRemove, onUp, onDown, busy, fixed }) {
   const url = useUrl(isPicture(file) ? file : null);
   return (
     <li className="tl-file">
@@ -42,7 +42,7 @@ export function FileRow({ file, onRemove, onUp, onDown, busy }) {
       <span className="min-w-0 flex-1"><span className="tl-file-name">{file.name}</span><span className="tl-hint">{sizeOf(file.size)}</span></span>
       {onUp !== undefined && <Button variant="subtle" disabled={busy || !onUp} onClick={onUp || undefined} aria-label={`Move ${file.name} up`} icon={<ArrowUp size={16} aria-hidden />} />}
       {onDown !== undefined && <Button variant="subtle" disabled={busy || !onDown} onClick={onDown || undefined} aria-label={`Move ${file.name} down`} icon={<ArrowDown size={16} aria-hidden />} />}
-      <Button variant="subtle" onClick={onRemove} aria-label={`Remove ${file.name}`} icon={<X size={16} aria-hidden />} />
+      <Button variant="subtle" disabled={fixed} onClick={onRemove} aria-label={`Remove ${file.name}`} icon={<X size={16} aria-hidden />} />
     </li>
   );
 }

@@ -6,8 +6,8 @@ import { TURNS } from "./frames.js";
 import { CropStage, SpeedStage, TurnStage, partStage } from "./stages";
 
 const FILM = "video/*,.mkv,.mov,.avi,.wmv,.flv,.m4v,.mts,.ts,.3gp,.webm", SOUND = "audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus,.aac,.wma,.aiff,.amr,.m4b";
-const film = (o) => ({ kind: "server", accept: FILM, title: "Drop a video here", ...o });
-const sound = (o) => ({ kind: "server", accept: SOUND, title: "Drop a sound here", ...o });
+const film = (o) => ({ kind: "server", accept: FILM, title: "Drop a video here", types: "MP4, MOV, WebM, MKV, AVI and more", ...o });
+const sound = (o) => ({ kind: "server", accept: SOUND, title: "Drop a sound here", types: "MP3, WAV, M4A, OGG, FLAC and more", ...o });
 const whole = (v, say, least, most) => { const n = Math.round(num(v)); if (!(n >= least && n <= most)) problem(say); return n; };
 const times = [{ id: "from", label: "Start", type: "text", default: "0:00", hint: "Like 1:30 or 90" }, { id: "to", label: "End", type: "text", default: "", placeholder: "Until the end" }];
 const pitch = [["mp3", "MP3"], ["m4a", "M4A"], ["ogg", "OGG"], ["wav", "WAV"]];

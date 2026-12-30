@@ -206,6 +206,9 @@
 .tl-bars-track { height: 12px; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.08); }
 .tl-bars-track i { display: block; height: 100%; min-width: 3px; border-radius: 9px; background: var(--accent); transition: width 0.35s var(--ease-out); }
 .tl-bars b, .tl-legend b { font-variant-numeric: tabular-nums; }
+.tl-bars.tl-shrunk li { grid-template-columns: 3.6rem 1fr auto; }
+.tl-shrunk li:last-child i { background: var(--grad); }
+@media (prefers-reduced-motion: no-preference) { .tl-shrunk li:last-child i { animation: tl-shrunk 0.35s var(--ease-out); } @keyframes tl-shrunk { from { width: 100%; } } }
 .tl-parts { display: flex; gap: 3px; height: 22px; overflow: hidden; border-radius: 9px; }
 .tl-parts i { flex: 0 1 0; min-width: 2px; transition: flex-grow 0.35s var(--ease-out); }
 .tl-legend { display: grid; gap: 0.35rem; margin-top: 0.9rem; }
