@@ -1,6 +1,63 @@
 {
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/game", "destination": "/runner", "permanent": true },
+    { "source": "/engineering", "destination": "/physics", "permanent": true },
+    { "source": "/routes", "destination": "/pathfinding", "permanent": true },
+    { "source": "/youtube", "destination": "/yt-dl", "permanent": true },
+    { "source": "/hands", "destination": "/hand", "permanent": true },
+    { "source": "/learn", "destination": "/algorithms", "permanent": true },
+    { "source": "/creative", "destination": "/lab", "permanent": true },
+    { "source": "/arcade", "destination": "/codex", "permanent": true },
+    { "source": "/arcade/:slug", "destination": "/codex/:slug", "permanent": true },
+    { "source": "/ai/video/cinema", "destination": "/ai/video?tab=cinema", "permanent": true, "missing": [{ "type": "query", "key": "tab" }]},
+    { "source": "/ai/video/cinema", "destination": "/ai/video", "permanent": true },
+    { "source": "/ai-video", "destination": "/ai/video", "permanent": true },
+    { "source": "/ai-video/:path+", "destination": "/ai/video/:path+", "permanent": true },
+    { "source": "/video", "destination": "/ai/video", "permanent": true },
+    { "source": "/video/:path+", "destination": "/ai/video/:path+", "permanent": true },
+    { "source": "/cinema", "destination": "/ai/video?tab=cinema", "permanent": true, "missing": [{ "type": "query", "key": "tab" }]},
+    { "source": "/cinema", "destination": "/ai/video", "permanent": true },
+    { "source": "/cinema/:path+", "destination": "/ai/video/cinema/:path+", "permanent": true },
+    { "source": "/realism", "destination": "/ai/video/realism", "permanent": true },
+    { "source": "/realism/:path+", "destination": "/ai/video/realism/:path+", "permanent": true },
+    { "source": "/lipsync", "destination": "/ai/video/lipsync", "permanent": true },
+    { "source": "/lipsync/:path+", "destination": "/ai/video/lipsync/:path+", "permanent": true },
+    { "source": "/edit", "destination": "/ai/video/edit", "permanent": true },
+    { "source": "/edit/:path+", "destination": "/ai/video/edit/:path+", "permanent": true },
+    { "source": "/showreel", "destination": "/ai/video/showreel", "permanent": true },
+    { "source": "/showreel/:path+", "destination": "/ai/video/showreel/:path+", "permanent": true },
+    { "source": "/image-enhancer", "destination": "/ai/image", "permanent": true },
+    { "source": "/image-enhancer/:path+", "destination": "/ai/image/:path+", "permanent": true },
+    { "source": "/enhance", "destination": "/ai/image", "permanent": true },
+    { "source": "/enhance/:path+", "destination": "/ai/image/:path+", "permanent": true },
+    { "source": "/audio", "destination": "/ai/audio", "permanent": true },
+    { "source": "/audio/:path+", "destination": "/ai/audio/:path+", "permanent": true },
+    { "source": "/audio-studio", "destination": "/ai/audio", "permanent": true },
+    { "source": "/audio-studio/:path+", "destination": "/ai/audio/:path+", "permanent": true },
+    { "source": "/3d", "destination": "/ai/3d", "permanent": true },
+    { "source": "/3d/:path+", "destination": "/ai/3d/:path+", "permanent": true },
+    { "source": "/dragon", "destination": "/ai/3d", "permanent": true },
+    { "source": "/dragon/:path+", "destination": "/ai/3d/:path+", "permanent": true },
+    { "source": "/splat", "destination": "/ai/3d/splat", "permanent": true },
+    { "source": "/splat/:path+", "destination": "/ai/3d/splat/:path+", "permanent": true },
+    { "source": "/splats", "destination": "/ai/3d/splat", "permanent": true },
+    { "source": "/splats/:path+", "destination": "/ai/3d/splat/:path+", "permanent": true },
+    { "source": "/room", "destination": "/ai/3d/room", "permanent": true },
+    { "source": "/room/:path+", "destination": "/ai/3d/room/:path+", "permanent": true },
+    { "source": "/vision", "destination": "/ai/vision", "permanent": true },
+    { "source": "/vision/:path+", "destination": "/ai/vision/:path+", "permanent": true },
+    { "source": "/face", "destination": "/ai/vision", "permanent": true },
+    { "source": "/face/:path+", "destination": "/ai/vision/:path+", "permanent": true },
+    { "source": "/sentinel", "destination": "/ai/vision/sentinel", "permanent": true },
+    { "source": "/sentinel/:path+", "destination": "/ai/vision/sentinel/:path+", "permanent": true },
+    { "source": "/summarizer", "destination": "/ai/summarize", "permanent": true },
+    { "source": "/summarizer/:path+", "destination": "/ai/summarize/:path+", "permanent": true },
+    { "source": "/ai-studio", "destination": "/ai", "permanent": true },
+    { "source": "/ai-studio/:path+", "destination": "/ai/:path+", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
+    { "source": "/((?!.*\\.).*)", "destination": "/app.html" }
   ],
   "headers": [
     {
@@ -28,9 +85,21 @@
       ]
     },
     {
-      "source": "/(index\\.html)?",
+      "source": "/((?!.*\\.).*)",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(index|app)\\.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(laserhands|supersplat/index|video-editor-advanced/index)\\.html",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
       ]
     },
     {
