@@ -41,5 +41,5 @@ export function fold(line) {
 }
 export function icsOf(posts, now = new Date()) {
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, "");
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Posting plan//EN", "CALSCALE:GREGORIAN", ...inOrder(posts).flatMap((p) => ["BEGIN:VEVENT", `UID:${p.id}@posting-plan`, `DTSTAMP:${stamp}`, `DTSTART:${p.date.replace(/-/g, "")}T${(p.time || "09:00").replace(":", "")}00`, "DURATION:PT15M", `SUMMARY:${safe(`${p.net}: ${p.text.split("\n")[0].slice(0, 70) || "post"}`)}`, ...(p.text ? [`DESCRIPTION:${safe(p.text)}`] : []), "END:VEVENT"]), "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Posting plan//EN", "CALSCALE:GREGORIAN", ...inOrder(posts).flatMap((p) => ["BEGIN:VEVENT", `UID:${p.id}@posting-plan`, `DTSTAMP:${stamp}`, `DTSTART:${p.date.replace(/-/g, "")}T${(p.time || "09:00").replace(":", "")}00`, "DURATION:PT15M", `SUMMARY:${safe(`${p.net}: ${[...p.text.split("\n")[0]].slice(0, 70).join("") || "post"}`)}`, ...(p.text ? [`DESCRIPTION:${safe(p.text)}`] : []), "END:VEVENT"]), "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
 }

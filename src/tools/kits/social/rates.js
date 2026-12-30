@@ -4,7 +4,14 @@ import { problem } from "../../problem.js";
 import { Funnel, h } from "./view.js";
 
 const show = (n, d = 2) => n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 }), pct = (n) => `${show(n, n < 1 ? 3 : 2)}%`;
-const count = (v, what, empty = 0) => { if (!String(v).trim()) return empty; const n = num(v); if (!(n >= 0)) problem(`Write ${what} as a number, 0 or more.`); return n; };
+const TIMES = { k: 1e3, m: 1e6, mn: 1e6, lakh: 1e5, lac: 1e5, crore: 1e7, cr: 1e7 };
+/** A count as the networks and people write it: 12,400, 12.4K, 1.2M, 2 lakh. */
+const count = (v, what, empty = 0) => {
+  if (!String(v).trim()) return empty;
+  const [, front, unit] = /^(.*\d)\s*(k|mn?|lakh|lac|crore|cr)$/i.exec(String(v).trim()) ?? [0, v, ""], n = Math.round(num(front) * (TIMES[unit.toLowerCase()] ?? 1) * 1e6) / 1e6;
+  if (!(n >= 0)) problem(`Write ${what} as a number, for example 12,400 or 12.4K.`);
+  return n;
+};
 
 const BY = { followers: ["Followers", "followers"], reach: ["People reached", "people reached"], views: ["Views", "views"] };
 export const engagementRate = {
@@ -17,7 +24,7 @@ export const engagementRate = {
     { id: "posts", label: "From how many posts", type: "number", default: "1", hint: "For an average, add up the reactions of all posts." },
   ],
   compute(v) {
-    const parts = [["Likes", count(v.likes, "the likes")], ["Comments", count(v.comments, "the comments")], ["Shares", count(v.shares, "the shares")], ["Saves", count(v.saves, "the saves")]], all = parts.reduce((a, b) => a + b[1], 0), base = count(v.base, "that number"), posts = count(v.posts, "the number of posts", 1);
+    const parts = [["Likes", count(v.likes, "the likes")], ["Comments", count(v.comments, "the comments")], ["Shares", count(v.shares, "the shares")], ["Saves", count(v.saves, "the saves")]], all = parts.reduce((a, b) => a + b[1], 0), base = count(v.base, `the ${BY[v.by][1]}`), posts = count(v.posts, "the number of posts", 1);
     if (!(base > 0)) problem(`Write how many ${BY[v.by][0].toLowerCase()} there were.`);
     if (!(posts >= 1 && Number.isInteger(posts))) problem("Write the number of posts as a whole number, 1 or more.");
     // the reach and the views are sums over all posts, the followers are the same people each time

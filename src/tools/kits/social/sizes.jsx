@@ -10,7 +10,7 @@ import { saveBlob } from "../../parts/actions";
 import { canvas, encode } from "../../parts/pictures";
 import { SavePicture, Shown, useDrag, useDrawing, usePicture } from "./board";
 import { SIZES } from "./networks";
-import { box, cover, example, hex } from "./paint";
+import { box, cover, coverSoft, example, hex } from "./paint";
 import { ZONES, safeBox } from "./zones";
 import "./social.css";
 
@@ -22,7 +22,7 @@ export const fileName = (s) => `${s.net}-${s.name}`.toLowerCase().replace(/[^a-z
 export function cut(pic, s, { fit, back, place = MID }) {
   const c = canvas(s.w, s.h), x = c.getContext("2d");
   if (fit !== "whole") { cover(x, pic, 0, 0, s.w, s.h, place); return c; }
-  if (back === "blur") { const e = Math.max(s.w, s.h) * 0.04; x.save(); x.filter = `blur(${e}px)`; cover(x, pic, -3 * e, -3 * e, s.w + 6 * e, s.h + 6 * e); x.restore(); x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(0, 0, s.w, s.h); } else { x.fillStyle = back; x.fillRect(0, 0, s.w, s.h); }
+  if (back === "blur") { coverSoft(x, pic, s.w, s.h, Math.max(s.w, s.h) * 0.04); x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(0, 0, s.w, s.h); } else { x.fillStyle = back; x.fillRect(0, 0, s.w, s.h); }
   const k = Math.min(s.w / pic.width, s.h / pic.height), w = pic.width * k, h = pic.height * k;
   x.imageSmoothingQuality = "high"; x.drawImage(pic, (s.w - w) / 2, (s.h - h) / 2, w, h);
   return c;

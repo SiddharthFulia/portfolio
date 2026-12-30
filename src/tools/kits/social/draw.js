@@ -13,7 +13,7 @@ export function entriesOf(v) {
     const l = raw.trim();
     if (!l) continue;
     told.all += 1;
-    const m = /^(@[^\s:,;\t]+)[\s:,;]*(.*)$/s.exec(l) ?? /^([^:\t]+?)\s*[:\t]\s*(.*)$/s.exec(l) ?? [l, l, ""], name = m[1].trim(), key = name.toLowerCase().replace(/^@/, ""), said = m[2].toLowerCase();
+    const m = /^(@[^\s:\uff1a,;\t]+)[\s:\uff1a,;]*(.*)$/s.exec(l) ?? /^([^:\uff1a\t]+?)\s*[:\uff1a\t]\s*(.*)$/s.exec(l) ?? [l, l, ""], name = m[1].trim(), key = name.toLowerCase().replace(/^@/, ""), said = m[2].toLowerCase();
     if (out.has(key)) { told.barred += 1; continue; }
     if (need.some((w) => !said.includes(w))) { told.missing += 1; continue; }
     if (v.friend && !(said.match(/@[\p{L}\p{N}._-]+/gu) ?? []).some((t) => t.slice(1) !== key)) { told.tags += 1; continue; }
@@ -22,6 +22,7 @@ export function entriesOf(v) {
   }
   return { list, told };
 }
+const same = (name) => name.toLowerCase().replace(/^@/, "");
 let last = { turn: 0, key: "", out: null };
 export const giveawayWinner = {
   kind: "form",
@@ -39,15 +40,16 @@ export const giveawayWinner = {
     if (!(Number.isInteger(n) && n >= 1 && n <= 500)) problem("Write how many winners there are, 1 or more.");
     if (!(Number.isInteger(more) && more >= 0 && more <= 500)) problem("Write the reserves as a whole number, 0 for none.");
     if (!list.length) problem("Nobody is left with these rules. Loosen one of them.");
-    if (n > list.length) problem(`Only ${plural(list.length, "person takes", "people take")} part, so there can't be ${many(n)} winners.`);
-    const out = [["Lines", many(told.all)], ["Take part", many(list.length)], ["Chance of each", `${((100 * n) / new Set(list).size).toFixed(new Set(list).size > 200 ? 2 : 1)}%`]];
+    const all = new Set(list.map(same)).size;
+    if (n > all) problem(`Only ${plural(all, "person takes", "people take")} part, so there can't be ${many(n)} winners.`);
+    const out = [["Lines", many(told.all)], ["Take part", many(list.length)], ["Chance of each", `${((100 * n) / all).toFixed(all > 200 ? 2 : 1)}%`]];
     const gone = [told.double && `${many(told.double)} double`, told.missing && `${many(told.missing)} without the words`, told.tags && `${many(told.tags)} without a friend`, told.barred && `${many(told.barred)} not allowed`].filter(Boolean);
     const base = { stats: v.once ? out : out.slice(0, 2), note: gone.length ? `Left out: ${gone.join(", ")}.` : null };
     if (!turn || (turn === last.turn && key !== last.key)) { if (turn) last = { ...last, key: "" }; return { ...base, picture: h(Winners, { waiting: list.length }) }; }
     if (turn !== last.turn || !last.out) {
       // each name once in the order of chance, so that nobody wins twice
       const order = [], had = new Set();
-      for (const name of shuffle(list)) { const k = name.toLowerCase(); if (!had.has(k)) { had.add(k); order.push(name); } if (order.length >= n + more) break; }
+      for (const name of shuffle(list)) { const k = same(name); if (!had.has(k)) { had.add(k); order.push(name); } if (order.length >= n + more) break; }
       last = { turn, key, out: { win: order.slice(0, n), rest: order.slice(n), at: new Date() } };
     }
     const { win, rest, at } = last.out;

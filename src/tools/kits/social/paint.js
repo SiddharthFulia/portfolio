@@ -49,13 +49,22 @@ export function cover(x, pic, X, Y, W, H, at = {}) {
   x.drawImage(pic, X + (W - w) * (at.x ?? 0.5), Y + (H - h) * (at.y ?? 0.5), w, h);
   x.restore();
 }
+/** The same, out of focus by e pixels. Safari knows no filter here: there a tiny copy is drawn large. */
+export function coverSoft(x, pic, W, H, e, at) {
+  const box = [-3 * e, -3 * e, W + 6 * e, H + 6 * e];
+  x.save();
+  if ("filter" in x) { x.filter = `blur(${e}px)`; cover(x, pic, ...box, at); } else {
+    const down = (from, w, h) => { const c = canvas(Math.max(2, Math.round(w)), Math.max(2, Math.round(h))); cover(c.getContext("2d"), from, 0, 0, c.width, c.height, from === pic ? at : undefined); return c; };
+    let small = down(pic, box[2] / 4, box[3] / 4), k = 4;
+    while (k * 2 <= e * 1.6) { k *= 2; small = down(small, box[2] / k, box[3] / k); }
+    while (k > 4) { k /= 2; small = down(small, box[2] / k, box[3] / k); }
+    cover(x, small, ...box);
+  }
+  x.restore();
+}
 /** Own picture behind letters: darker or lighter by `dim`, so that they can be read. */
 export function paintPicture(x, W, H, pic, { dim = 0.45, ink = "#ffffff", blur = 0, at } = {}) {
-  x.save();
-  if (blur) x.filter = `blur(${blur * Math.max(W, H)}px)`;
-  const out = blur * Math.max(W, H) * 2;
-  cover(x, pic, -out, -out, W + 2 * out, H + 2 * out, at);
-  x.restore();
+  if (blur) coverSoft(x, pic, W, H, blur * Math.max(W, H), at); else cover(x, pic, 0, 0, W, H, at);
   x.fillStyle = isDark(ink) ? `rgba(255,255,255,${dim})` : `rgba(10,9,16,${dim})`; x.fillRect(0, 0, W, H);
 }
 
