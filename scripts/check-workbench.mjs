@@ -8,7 +8,8 @@
 // the AI page, page titles, the sitemap, the prefetch table and the photo spiral.
 // Fails when something exists and is not listed, when something is listed and does
 // not exist, when an entry has no picture or the picture of another one, and when a
-// number in a text is no longer right. Needs no browser and no server.
+// number in a text is no longer right. Reads the lists for AI assistants (llms.mjs)
+// and robots.txt the same way. Needs no browser and no server.
 // scripts/smoke-effects.mjs runs it too.
 //
 // When it fails after you added a page: one line in src/data/routes.js (or
@@ -18,7 +19,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { AI_STUDIOS, LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
+import { AI_STUDIOS, AI_TOOLS, LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
+import { KINDS } from '../src/data/audioStudio.js'
 import { CHESS_MODES, CHESS_PARTS } from '../src/data/chessModes.js'
 import { COLLECTIONS, COLLECTION_ITEMS, EXTRAS, countOf, withWords } from '../src/data/collections.js'
 import { COUNTS } from '../src/data/counts.js'
@@ -32,7 +34,9 @@ import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
 import { OWN_TOOLS } from '../src/tools/registry.js'
 import { PREFETCHED, importerFor } from '../src/lib/routePrefetch.js'
 import { collect, thingsIn } from './photo-spiral-list.mjs'
-import { sitemapPaths } from './site-map.mjs'
+import { AI_RUNS, ASKED, FILLED, NEEDS, OWN_ADDRESS, llmsFiles } from './llms.mjs'
+import { SITE, sitemapPaths } from './site-map.mjs'
+import { toolFields } from './tool-fields.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (file) => readFileSync(root + file, 'utf8')
@@ -213,7 +217,6 @@ names.filter((n, i) => names.indexOf(n) !== i).forEach((n) => fail(`two tools ar
 // ── Sitemap, prefetch, second addresses ──────────────────────────────
 for (const p of sitemapPaths()) if (p !== '/' && !isPage(p)) fail(`the sitemap names ${p}, which has no route`)
 for (const r of plain) if (!VAULT_PAGES.some((v) => v.path === r) && !sitemapPaths().some((p) => matcher(r).test(p))) fail(`${r} is not in the sitemap`)
-if (!/^Sitemap: https:\/\/\S+\/sitemap\.xml$/m.test(read('public/robots.txt').replaceAll('\r', ''))) fail('public/robots.txt does not name the sitemap')
 const picturePath = read('index.html').match(/og:image" content="https:\/\/[^/]+(\/[^"]+)"/)?.[1]
 if (!picturePath || !existsSync(`${root}public${picturePath}`)) fail('index.html has no picture for link previews')
 for (const p of listed.keys()) if (!importerFor(p) && !importerFor(address(p))) fail(`routePrefetch.js has nothing to load ahead for ${p}`)
@@ -227,6 +230,79 @@ const now = collect()
 same('photo spiral (run node scripts/photo-spiral.mjs)', spiral.map(([title, to]) => `${title} ${to}`), now.map((p) => `${p.title} ${p.to}`))
 if (things !== thingsIn(now)) fail(`the photo spiral says ${things} things, there are ${thingsIn(now)}. Run node scripts/photo-spiral.mjs`)
 for (const [, to] of spiral) if (!isPage(to)) fail(`the photo spiral links to ${to}, which has no route`)
+
+// ── What AI assistants read: llms.txt and the lists behind it ────────
+const fields = await toolFields().catch((e) => { fail(`the fields of the tools can't be read: ${e.message}`); return new Map() })
+const lists = await llmsFiles(new Map(fields))
+/** Do the values of an address exist on its page? The ones that no list has are read from the page. */
+const quotedIn = (file, look) => [...read(file).matchAll(look)].map((m) => m[1])
+const MAY = {
+  '/tools?find': () => true,
+  '/chess?elo': (v) => +v >= 1320 && +v <= 3190 && read('src/pages/Chess.jsx').includes('Math.min(3190, Math.max(1320'),
+  '/ai/audio?kind': (v) => KINDS.some((k) => k.value === v),
+  '/ai/vision?tool': (v) => quotedIn('src/pages/FaceDetection.jsx', /\{ id: '(\w+)', label/g).includes(v),
+}
+const knows = (path, id, value) => {
+  const slug = path.match(/^\/tools\/(.+)/)?.[1]
+  if (!slug) return MAY[`${path}?${id}`]?.(value) ?? false
+  if (OWN_ADDRESS[slug]) return OWN_ADDRESS[slug].includes(id) && read(`src/tools/kits/${OWN_TOOLS.find((t) => t.slug === slug).kit.split('#')[0]}.jsx`).includes(`asked.get("${id}")`)
+  const f = fields.get(slug)?.find((x) => x.id === id)
+  return !!f && (!f.options || f.options.includes(value)) && (f.type !== 'slider' || (+value >= f.min && +value <= f.max))
+}
+const isKnown = (link) => {
+  const [path, query] = link.split('#')[0].split('?')
+  if (/\.\w+$/.test(path)) return !!lists[path.slice(1)]
+  if (path !== '/' && !isPage(path)) return false
+  if (!query || listed.has(link)) return true
+  const asks = [...new URLSearchParams(query)], lookup = path === '/osint' && TOOL_DEFAULTS[asks[0][1]]
+  return asks.every(([id, value], i) => (lookup ? (i ? id in lookup : id === 'tool') : knows(path, id, value)))
+}
+const linksIn = (text) => [...text.matchAll(/https:\/\/www\.siddharthfulia\.com([^\s)`]*)/g)].map((m) => m[1] || '/')
+const mine = [read('src/lib/mail.js').match(/EMAIL = "([^"]+)"/)[1], read('src/pages/Contact.jsx').match(/tel:\+(\d+)/)[1].slice(-10), 'api.siddharthfulia', 'localhost', ...VAULT_PAGES.map((p) => p.path)]
+for (const [file, text] of Object.entries(lists)) {
+  for (const link of new Set(linksIn(text))) {
+    if (/[.,;:]$/.test(link)) fail(`${file}: a sign stands right behind ${link} and would be read as a part of it`)
+    else if (!isKnown(link)) fail(`${file} links to ${link}, and nothing on the site knows that address`)
+  }
+  if (!/^# [^\n]+\n\n> [^\n]+\n/.test(text)) fail(`${file} does not begin with a title and a summary`)
+  if (/undefined|\[object|\bNaN\b|\]\(\)/.test(text)) fail(`${file} has a hole in it: ${text.match(/.{0,60}(?:undefined|\[object|\bNaN\b|\]\(\)).{0,20}/)[0]}`)
+  for (const secret of mine) if (text.replaceAll(' ', '').includes(secret)) fail(`${file} names ${secret}, which belongs in no list`)
+}
+const inFull = new Set(linksIn(lists['llms-full.txt']))
+for (const p of [...sitemapPaths(), ...COLLECTION_ITEMS.map((r) => r.path)]) if (!inFull.has(p)) fail(`llms-full.txt does not name ${p}`)
+const front = lists['llms.txt'], frontSize = Buffer.byteLength(front)
+if (frontSize > 28000) fail(`llms.txt has ${frontSize} bytes. It is meant to be read whole: 28,000 are the limit, the lists behind it may be long`)
+const onShelves = [...front.matchAll(/\/(tools\/\w+\.md)\): (\d+) tools/g)].map(([, file, n]) => {
+  const there = lists[file].split('\n## On other pages')[0].match(/^- \[/gm).length
+  if (there !== +n) fail(`llms.txt says ${n} tools for ${file}, which has ${there}`)
+  return there
+})
+if (onShelves.reduce((a, b) => a + b, 0) !== COUNTS.tools) fail(`the shelves of llms.txt have ${onShelves.reduce((a, b) => a + b, 0)} tools, there are ${COUNTS.tools}`)
+for (const id of ['codex', 'lab', 'science', 'explore']) { const n = lists[`${id}.md`].match(/^- \[/gm).length; if (n !== COUNTS[id]) fail(`${id}.md has ${n} entries, there are ${COUNTS[id]}`) }
+same('AI_RUNS in llms.mjs', Object.keys(AI_RUNS), ids(AI_TOOLS))
+for (const p of Object.keys(NEEDS)) if (!isPage(p)) fail(`NEEDS in llms.mjs names ${p}, which has no route`)
+for (const [p] of [...ASKED, ...FILLED]) if (!isKnown(p)) fail(`llms.mjs recommends ${p}, and nothing on the site knows that address`)
+for (const [, url] of front.matchAll(/\]\((https:\/\/(?!www\.siddharthfulia\.com)[^)]+)\)/g)) if (!read('src/pages/Contact.jsx').includes(url)) fail(`llms.txt links to ${url}, which the contact page does not`)
+
+// ── robots.txt: who may come, and where to ───────────────────────────
+const robots = read('public/robots.txt').replaceAll('\r', '').replace(/#.*$/gm, '').split('\n').map((l) => l.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/)?.slice(1)).filter(Boolean)
+const groups = []
+for (const [key, value] of robots) {
+  if (/^user-agent$/i.test(key)) { if (!groups.length || groups.at(-1).rules.length) groups.push({ names: [], rules: [] }); groups.at(-1).names.push(value) }
+  else if (/^(dis)?allow$/i.test(key)) groups.at(-1)?.rules.push([key.toLowerCase(), value])
+}
+const crawlers = groups.flatMap((g) => g.names)
+if (!crawlers.includes('*')) fail('public/robots.txt has no group for everybody')
+crawlers.filter((n, i) => crawlers.indexOf(n) !== i).forEach((n) => fail(`public/robots.txt names ${n} twice`))
+for (const g of groups) {
+  const closed = g.rules.filter(([key, value]) => key === 'disallow' && value).map(([, value]) => value), who = `the group of ${g.names[0]}`
+  for (const { path } of VAULT_PAGES) if (!closed.includes(path)) fail(`public/robots.txt: ${who} does not close ${path}`)
+  // the longest rule wins, and nothing here is longer than the address of a page
+  for (const p of [...sitemapPaths(), ...Object.keys(lists).map((f) => `/${f}`), '/sitemap.xml']) if (closed.some((c) => p.startsWith(c))) fail(`public/robots.txt: ${who} forbids ${p}`)
+}
+const maps = robots.filter(([key]) => /^sitemap$/i.test(key)).map(([, value]) => value)
+if (maps.join() !== `${SITE}/sitemap.xml`) fail(`public/robots.txt names the sitemap ${maps.join() || 'nowhere'}, it is ${SITE}/sitemap.xml`)
+if (!read('public/robots.txt').includes(`${SITE}/llms.txt`)) fail('public/robots.txt does not say where llms.txt is')
 
 // ── Every text of the site: links to nowhere, numbers that are wrong ─
 const files = ['index.html', ...readdirSync(`${root}src`, { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`)
@@ -243,17 +319,21 @@ const COUNTED = [
   [toolRoutes.length, 'interactive tools'],
   [things, 'things (?:built|I built)'],
 ].map(([n, noun, about]) => [n, about, new RegExp(`(?<![\\w.,×/-])(\\d+|${WORDS.join('|')})(\\+?) ((?:[a-z]+(?:-[a-z]+)? ){0,2}?${noun})`, 'gi')])
-let links = 0
-for (const file of files) {
-  // Comments may say what they like.
-  let text = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{}])\/\/.*$/gm, '$1')
-  if (file.startsWith('src/tools/')) text = text.replace(/<(?:link|a) [^>]*>/g, '') // HTML that a tool writes or reads; links of our own are <Link>
+const numbersIn = (file, text) => {
   for (const [n, about, look] of COUNTED) for (const { 0: said, 1: number, 2: plus, index } of text.matchAll(look)) {
     const line = text.slice(text.lastIndexOf('\n', index) + 1, text.indexOf('\n', index))
     if (OTHER_COUNTS[said.toLowerCase()] || (about && !about.test(line))) continue
     const typed = /\d/.test(number) ? +number : WORDS.indexOf(number.toLowerCase())
     if (plus ? typed > n : typed !== n) fail(`${file} says “${said}”, there are ${n}. Use COUNTS from src/data/counts.js`)
   }
+}
+for (const [file, text] of Object.entries(lists)) numbersIn(file, text)
+let links = 0
+for (const file of files) {
+  // Comments may say what they like.
+  let text = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{}])\/\/.*$/gm, '$1')
+  if (file.startsWith('src/tools/')) text = text.replace(/<(?:link|a) [^>]*>/g, '') // HTML that a tool writes or reads; links of our own are <Link>
+  numbersIn(file, text)
   for (const [, , quoted] of text.matchAll(/(?:\b(?:to|href|route)\s*[=:]\s*\{?\s*|\bnavigate\(\s*)(["'`])(\/(?!\/)[^"'`\n]*)\1/g)) {
     // `/codex/${slug}` is fine when there is any route like it; anything cleverer is skipped.
     const to = address(quoted.replace(/(?<=\/)\$\{[^{}]*\}/g, '…'))
@@ -264,7 +344,7 @@ for (const file of files) {
       if (!routes.some((r) => like.test(r))) fail(`${file} links to ${to}, and no route looks like that`)
       continue
     }
-    if (/\.\w+$/.test(to)) { if (!existsSync(`${root}public${to}`)) fail(`${file} links to ${to}, which is not in public/`) }
+    if (/\.\w+$/.test(to)) { if (!existsSync(`${root}public${to}`) && !lists[to.slice(1)]) fail(`${file} links to ${to}, which is not in public/`) }
     else if (to !== '/' && !isPage(to, real)) fail(`${file} links to ${to}, which has no route`)
   }
 }
@@ -274,6 +354,7 @@ console.log(`${routes.length} routes in App.jsx: ${plain.length} in the Workbenc
 for (const [place, items] of places) console.log(`  ${String(items.length).padStart(3)}  ${place}`)
 console.log(`  ${listed.size} different addresses in the menu and its search, ${footer.size} in the footer, ${sitemapPaths().length} in the sitemap`)
 console.log(`  ${links} links and all counts read in ${files.length} files, ${things} things in the photo spiral`)
+console.log(`  ${Object.keys(lists).length} lists for AI assistants, llms.txt with ${(frontSize / 1024).toFixed(1)} KB, ${fields.size} tools that a link can fill in, ${crawlers.length - 1} crawlers named in robots.txt`)
 if (process.argv.includes('--left-out')) {
   for (const [title, list] of [['No list', LEFT_OUT], ['Not in the footer', NOT_IN_FOOTER], ['Other counts', OTHER_COUNTS]]) {
     console.log(`\n${title}`)
