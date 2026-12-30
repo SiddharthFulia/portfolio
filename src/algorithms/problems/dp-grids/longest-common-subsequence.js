@@ -62,6 +62,7 @@ export default {
     { name: 'One word inside the other', in: { a: 'sea', b: 'oversea' } },
     { name: 'The other way round', in: { a: 'abcd', b: 'dcba' } },
     { name: 'One letter many times', in: { a: 'aaaaa', b: 'aa' } },
+    { name: 'A double letter in only one word', in: { a: 'lab', b: 'llama' } },
     { name: 'The first equal letter is a trap', in: { a: 'zabc', b: 'abcz' } },
     { name: 'Only the last letter fits', in: { a: 'road', b: 'mild' } },
     { name: 'Long gaps in between', in: { a: 'axbxxcxd', b: 'yaybycyd' } },
