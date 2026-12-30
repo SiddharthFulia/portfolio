@@ -167,10 +167,10 @@ int findOnBelt(const vector<int>& nums, int target) {
         while (lo <= hi) {
           const middle = (lo + hi) >> 1, x = nums[middle], hit = x === target, less = x < target, was = { lo, middle, hi }
           if (!hit) { if (less) lo = middle + 1; else hi = middle - 1 }
-          yield draw(hit ? 'found' : less ? 'small' : 'large', hit ? `Place ${middle} holds ${target}. That is the answer.` : `Search in this part: ${x} in the middle is too ${less ? 'small' : 'large'}. Go on ${less ? 'to its right' : 'to its left'}.`, { middle }, { at: was, tone: { [hit ? 'good' : 'now']: [middle], gone: outside(was.lo, was.hi, n) } })
+          yield draw(hit ? 'found' : less ? 'small' : 'large', hit ? `Place ${middle} holds ${target}. That is the answer.` : `Search in this part: ${x} in the middle is too ${less ? 'small' : 'large'}. Go on ${less ? 'to its right' : 'to its left'}.`, { start, middle }, { at: was, tone: { [hit ? 'good' : 'now']: [middle], gone: outside(was.lo, was.hi, n) } })
           if (hit) return middle
         }
-        yield draw('none', `No place is left in this part, and the other one cannot hold ${target}. The answer is -1.`, {}, { tone: { gone: range(0, n) } })
+        yield draw('none', `No place is left in this part, and the other one cannot hold ${target}. The answer is -1.`, { start }, { tone: { gone: range(0, n) } })
         return -1
       },
       code: {

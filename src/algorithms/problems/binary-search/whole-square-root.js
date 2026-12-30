@@ -220,15 +220,15 @@ int wholeRoot(long long n) {
         const all = [n]
         const draw = (at, say, vars, more, tone) => ({ at, say, vars: { n, side, ...vars }, sides: { from: 0, to: Math.max(n, 1), ...more }, shapes: { rows: [[...all], all.map((s, i) => s && (i < all.length - 1 || at !== 'mean') ? Math.floor(n / s) : null)], left: ['side', 'other'], tone: tone ?? {} } })
         if (!n) { yield draw('empty', 'Without tiles there is no rectangle and nothing to divide by. The answer is 0.', {}, { points: [0], tone: { good: [0] } }); return 0 }
-        yield draw('begin', `Begin with one long row: ${side} by 1.`, { other: 1 }, { at: { side }, points: side > 1 ? [1, side] : [1], span: { root: [1, side] }, tone: { now: [side], pair: side > 1 ? [1] : [] } })
+        yield draw('begin', `Begin with one long row: ${side} by 1.`, {}, { at: { side }, points: side > 1 ? [1, side] : [1], span: { root: [1, side] }, tone: { now: [side], pair: side > 1 ? [1] : [] } })
         while (side > Math.floor(n / side)) {
           const old = side, other = Math.floor(n / side)
           side = Math.floor((old + other) / 2)
           all.push(side)
-          yield draw('mean', `${n} / ${old} is ${other}${n % old ? ', rounded down' : ''}. ${old} is too long and ${other} too short. Their mean${(old + other) % 2 ? ', rounded down,' : ''} is ${side}.`, { other }, { at: { side }, points: [...new Set([other, side, old])], span: { root: [other, old] }, tone: { bad: [old], pair: [other].filter((x) => x !== side), now: [side] } }, { bad: [[0, all.length - 2]], pair: [[1, all.length - 2]], now: [[0, all.length - 1]] })
+          yield draw('mean', `${n} / ${old} is ${other}${n % old ? ', rounded down' : ''}. ${old} is too long and ${other} too short. Their mean${(old + other) % 2 ? ', rounded down,' : ''} is ${side}.`, {}, { at: { side }, points: [...new Set([other, side, old])], span: { root: [other, old] }, tone: { bad: [old], pair: [other].filter((x) => x !== side), now: [side] } }, { bad: [[0, all.length - 2]], pair: [[1, all.length - 2]], now: [[0, all.length - 1]] })
         }
         const other = Math.floor(n / side)
-        yield draw('done', `${n} / ${side} is ${other}${n % side ? ', rounded down' : ''}, so ${side} is no longer too long: ${side} times ${side} is ${side * side}. The answer is ${side}.`, { other }, { at: { side }, points: [...new Set([side, other])], tone: { pair: other === side ? [] : [other], good: [side] } }, { good: [[0, all.length - 1]], pair: [[1, all.length - 1]] })
+        yield draw('done', `${n} / ${side} is ${other}${n % side ? ', rounded down' : ''}, so ${side} is no longer too long: ${side} times ${side} is ${side * side}. The answer is ${side}.`, {}, { at: { side }, points: [...new Set([side, other])], tone: { pair: other === side ? [] : [other], good: [side] } }, { good: [[0, all.length - 1]], pair: [[1, all.length - 1]] })
         return side
       },
       code: {
