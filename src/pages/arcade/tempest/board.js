@@ -3,6 +3,7 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onAgain }
 //   board.begin()  a new run · board.toggle()  pause, go on · board.press(key)
+//   board.goOn()   after a win, the same run
 //
 // A lane of the rules becomes a strip of the tube through tube.at() and
 // tube.frame() (tube.js). Between two levels one flies down the tube.
@@ -11,7 +12,7 @@ import { glow, say } from '../../../components/arcade/canvasArt'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { BOLT, CLAW, HUE, drawLines, figure, place } from './art.js'
-import { LANES, PAYS, apart, lap, laneOf, newRun, step, toGo } from './rules.js'
+import { GOAL, LANES, PAYS, apart, lap, laneOf, newRun, step, toGo } from './rules.js'
 import makeShatter from './shatter.js'
 import makeTube, { SIZE, beam, paintTube } from './tube.js'
 
@@ -33,7 +34,7 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
-    const ui = { score: s.score, lives: s.lives, level: s.level, zaps: s.zaps, toGo: toGo(s), ...(s.over && { why: s.why, fired: s.fired, hits: s.hits }) }, text = JSON.stringify(ui)
+    const ui = { score: s.score, lives: s.lives, level: s.level, zaps: s.zaps, toGo: toGo(s), ...((s.over || arena.mode === 'won') && { why: s.why, fired: s.fired, hits: s.hits }) }, text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const begin = () => {
@@ -96,7 +97,8 @@ export default function makeBoard(canvas, area, host) {
       arena.feel.clear() // what floated over the old tube
       before = tube; tube = makeTube(s.level, view); look.flight = 0; look.lit.fill(0); look.gain = 1
       words(`Level ${s.level}`, 'One more zap for you', tube.colors[1], 110)
-      sfx.beep({ freq: 110, type: 'sawtooth', dur: 0.8, gain: 0.05, sweep: 1300 }); sfx.noise({ dur: 0.8, gain: 0.05, filterFreq: 300, sweep: 5200, filter: 'bandpass' }); sfx.win()
+      sfx.beep({ freq: 110, type: 'sawtooth', dur: 0.8, gain: 0.05, sweep: 1300 }); sfx.noise({ dur: 0.8, gain: 0.05, filterFreq: 300, sweep: 5200, filter: 'bandpass' })
+      if (s.level !== GOAL + 1) sfx.win() // that one is the win, and has its own
     },
     extra() { words('One more claw', '20,000 points', GOLD, 130); const f = tube.frame(s.at, 1); arena.feel.ring(f.x, f.y, { color: GOLD, r: 150, life: 46, width: 6 }); sfx.win() },
     over() {},
@@ -125,7 +127,7 @@ export default function makeBoard(canvas, area, host) {
     s.was = s.at
     for (const list of [s.enemies, s.shots]) for (const o of list) o.pz = o.z
     step(s, hands, tell)
-    if (s.over) arena.set('over')
+    arena.after(s)
   }
 
   const move = (n) => {
@@ -229,7 +231,7 @@ export default function makeBoard(canvas, area, host) {
   fit()
   begin()
   return {
-    begin, press, toggle: arena.toggle,
+    begin, press, toggle: arena.toggle, goOn: arena.goOn,
     close() {
       arena.close(); view.stop()
       for (const what of ['pointerdown', 'pointermove', 'pointerup']) window.removeEventListener(what, buttons)

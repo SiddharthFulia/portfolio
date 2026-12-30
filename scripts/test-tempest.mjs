@@ -1,15 +1,14 @@
-// Plays Tempest (src/pages/arcade/tempest) with the rules of the game and a
-// player who slides to the enemy nearest to the rim and shoots, and measures
-// the tubes. No browser and no build.
+// Plays Tempest (src/pages/arcade/tempest) with the rules of the game: a player
+// who slides to the enemy nearest to the rim and shoots, and the three of
+// human-player.mjs, who want to win. No browser and no build.
 //
 //   node scripts/test-tempest.mjs
-import { DIFFICULTIES, EXTRA_AT, LANES, LIVES, PAYS, RIM, apart, newRun, step, toGo } from '../src/pages/arcade/tempest/rules.js'
+import { DIFFICULTIES, EXTRA_AT, GOAL, LANES, LIVES, PAYS, RIM, apart, laneOf, newRun, step, toGo } from '../src/pages/arcade/tempest/rules.js'
+import { dice, fair, human, middle, monkey } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const quiet = { left: false, right: false, to: null, fire: false, zap: false }, none = () => {}
-const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
 
 function play(cfg, seed, { most = 200000, each = none } = {}) {
   const s = newRun(cfg, dice(seed * 7919)), h = { ...quiet, fire: true }, told = {}
@@ -32,6 +31,45 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   let twice = 0, hits = 0
   for (let k = 1; k <= 60; k++) { let now = -1, seen = new Set(); play({ ...DIFFICULTIES.Easy, beamWidth: 5 }, k, { each: (s, what, i, e) => { if (what !== 'hit') return; if (i !== now) { now = i; seen = new Set() } hits++; if (seen.has(e)) twice++; seen.add(e) } }) }
   ok('one enemy is hit once, also with the widest shot', !twice, `${hits} hits`)
+}
+
+/* ── Can it be won? ──────────────────────────────── */
+// Slides to whoever is at the rim first and shoots all the time. A long spike
+// shuts a lane: then it goes the other way round, or takes another one. A spike
+// in its own lane it shoots down. Three near the rim are worth a zap.
+function person(s, me) {
+  const look = () => ({ foes: s.enemies.map((e) => ({ of: e, kind: e.kind, lane: e.lane, z: e.z })), spikes: [...s.spikes].map(([lane, k]) => ({ of: k, lane, z: k.z })) })
+  const before = new WeakMap() // how high each was a moment ago: its speed
+  return (i, hands) => {
+    const seen = me.see(look)
+    if (seen && i % 6 === 0 && !me.slips() && !s.wait) {
+      const foes = seen.foes.map((o) => {
+        const was = before.get(o.of) ?? { z: o.z, i, v: 0.002 }, v = i > was.i ? (o.z - was.z) / (i - was.i) : was.v
+        if (i - was.i > 20 || !before.has(o.of)) before.set(o.of, { z: o.z, i, v })
+        return { ...o, v: Math.max(0.0008, v), z: o.z + v * me.late }
+      })
+      const shut = new Set(me.next(seen.spikes.filter((k) => k.z > 0.72), (k) => Math.abs(apart(k.lane, s.at))).map((k) => k.lane))
+      const open = (lane, way) => { for (let l = laneOf(s), n = 0; l !== lane && n < LANES; n++) { l = (l + way + LANES) % LANES; if (shut.has(l)) return false } return true }
+      const wayTo = (lane) => { const way = Math.sign(apart(lane, s.at)) || 1; return open(lane, way) ? way : open(lane, -way) && Math.abs(apart(lane, s.at)) > 4 ? -way : 0 }
+      const [foe] = me.next(foes.filter((o) => wayTo(o.lane)), (o) => (RIM - o.z) / o.v + Math.abs(apart(o.lane, s.at)) * 6)
+      if (s.zaps > 0 && foes.filter((o) => o.z > 0.8 && o.kind !== 'spiker').length > 2) me.tap('zap')
+      const d = foe ? apart(foe.lane + (me.any() < 0.08 ? (me.any() < 0.5 ? -1 : 1) : 0), s.at) : 0, stays = seen.spikes.some((k) => k.lane === laneOf(s) && k.z > 0.4) && !(foe?.z > 0.7)
+      if (stays || Math.abs(d) <= 0.3) { me.let('left'); me.let('right') } else me.way('left', 'right', wayTo(foe.lane) * Math.sign(d) >= 0 ? d : d - Math.sign(d) * LANES, 0.1, 0.3)
+    }
+    for (const name of ['left', 'right', 'zap']) hands[name] = !!me.down[name]
+  }
+}
+fair(ok, DIFFICULTIES, (cfg, seed, who) => {
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet, fire: true }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right', 'zap'])
+  let i = 0
+  for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
+  return { won: s.won, seconds: i / 60 }
+})
+{
+  const s = newRun(DIFFICULTIES.Easy, dice(4)); Object.assign(s, { level: GOAL, goal: 15, kills: 15, score: 700, lives: 2 }); step(s, quiet, none)
+  ok(`level ${GOAL} is the win, and the next one is there already`, s.won && !s.over && s.level === GOAL + 1 && s.kills === 0)
+  for (let i = 0; i < 300; i++) step(s, quiet, none)
+  ok('it goes on with the score and the claws there are', s.score === 700 && s.lives === 2 && s.enemies.length > 0)
 }
 
 /* ── Scenes ──────────────────────────────────────── */
