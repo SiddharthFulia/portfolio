@@ -98,13 +98,13 @@ export const randomBytes = {
   kind: "form", again: "Other bytes",
   fields: [
     { id: "count", label: "Bytes", type: "number", default: "32", min: 1, max: 65536, hint: "32 bytes are a key of 256 bits." },
-    { id: "form", label: "Written as", type: "choice", options: [["hex", "Hexadecimal"], ["base64", "Base64"], ["url", "Base64 for addresses"], ["list", "Numbers"], ["bin", "Bits"]] },
+    { id: "form", label: "Written as", type: "choice", options: [["hex", "Hexadecimal"], ["base64", "Base64"], ["url", "Base64 for addresses"], ["list", "Numbers"], ["bin", "Bits"], ["c", "List for a program"]] },
   ],
   compute({ count, form }) {
     const n = Number(count);
     if (!Number.isInteger(n) || n < 1 || n > 65536) problem("Type a whole number from 1 to 65,536.");
     const b = crypto.getRandomValues(new Uint8Array(n));
-    const text = form === "hex" ? hex(b) : form === "list" ? [...b].join(", ") : form === "bin" ? Array.from(b, (x) => x.toString(2).padStart(8, "0")).join(" ")
+    const text = form === "hex" ? hex(b) : form === "list" ? [...b].join(", ") : form === "c" ? `[${Array.from(b, (x) => `0x${hex([x])}`).join(", ")}]` : form === "bin" ? Array.from(b, (x) => x.toString(2).padStart(8, "0")).join(" ")
       : ((s) => (form === "url" ? s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : s))(Array.from({ length: Math.ceil(n / 3000) }, (_, i) => b64(b.subarray(i * 3000, i * 3000 + 3000))).join(""));
     return { text, label: `${n.toLocaleString("en-US")} random byte${n === 1 ? "" : "s"}`, mono: true, file: "random.txt", stats: [["Bits", (n * 8).toLocaleString("en-US")], ["Signs", text.length.toLocaleString("en-US")]] };
   },

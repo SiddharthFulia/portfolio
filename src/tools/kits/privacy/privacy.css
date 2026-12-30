@@ -88,4 +88,35 @@
 .dt-tells { display: grid; gap: 1rem; }
 @media (min-width: 900px) { .dt-tells { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 .dt-values dt small { display: block; max-width: 14rem; font-size: 0.8125rem; line-height: 1.4; }
-.dt-tells .dt-values dt { flex: 0 1 11rem; }
+
+/* ── Checksums and other long rows ──────────────────────────── */
+.dt-sums { display: grid; }
+.dt-sums li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 0.8rem; padding: 0.65rem 0; border-top: 1px solid var(--line); }
+.dt-sums li:first-child { border-top: 0; padding-top: 0; }
+.dt-sums-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.8rem; font-size: 0.9375rem; }
+.dt-sums-name b { font-weight: 600; overflow-wrap: anywhere; }
+.dt-sums-name span { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--text-2); }
+.dt-sums code { grid-column: 1; font: 0.875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; word-break: break-all; color: var(--text-1); }
+.dt-sums .ant-btn { grid-row: 1 / 3; grid-column: 2; min-width: 44px; min-height: 44px; }
+.dt-sums [data-good="true"] .dt-sums-name span { color: color-mix(in srgb, var(--hue) 72%, var(--text-1)); }
+.dt-sums [data-good="false"] .dt-sums-name span { color: var(--rose); }
+
+/* ── Strength of a password ─────────────────────────────────── */
+.dt-pieces { display: grid; gap: 1.2rem; }
+.dt-scale { --fill: var(--rose); display: flex; gap: 4px; }
+.dt-scale[data-at="2"] { --fill: var(--accent); }
+.dt-scale[data-at="3"], .dt-scale[data-at="4"] { --fill: var(--hue); }
+.dt-scale > span { flex-basis: 0; min-width: 0; }
+.dt-scale i { display: block; height: 10px; }
+.dt-scale > span > i { overflow: hidden; border-radius: 3px; background: rgb(var(--ink-1-c) / 0.12); }
+.dt-scale > :first-child > i { border-radius: 6px 3px 3px 6px; }
+.dt-scale > :last-child > i { border-radius: 3px 6px 6px 3px; }
+.dt-scale i i { background: var(--fill); transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.dt-scale small { display: block; margin-top: 0.35rem; font-size: 0.75rem; color: var(--text-2); }
+.dt-parts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.dt-parts li { display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.875rem; background: color-mix(in srgb, var(--rose) 11%, transparent); }
+.dt-parts [data-odd] { background: color-mix(in srgb, var(--hue) 12%, transparent); }
+.dt-parts b { font-size: 1.15rem; line-height: 1; letter-spacing: 0.12em; }
+.dt-parts em { font-style: normal; color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) { .dt-scale i i { transition: none; } }
+.dt-tells .dt-values dt { flex: 0 0 9.5rem; }

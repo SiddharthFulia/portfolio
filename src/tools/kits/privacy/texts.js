@@ -26,10 +26,10 @@ export const hashText = {
     const bytes = utf8(text), want = cleanSum(known), sums = Object.keys(HASHES).map((id) => [HASHES[id][0], hashOf(id, bytes)]), hit = sums.find(([, b]) => same(b, want));
     return {
       ...(want && { big: { value: hit ? "The same" : "Not the same", note: hit ? `It is the ${hit[0]} of this text.` : "None of the checksums below is the one you know. An extra space or line at the end is enough for that.", copy: false } }),
-      rows: sums.map(([name, b]) => [name, form === "base64" ? b64(b) : hex(b), hit?.[0] === name ? "the one you know" : undefined]),
+      list: sums.map(([name, b]) => ({ name, value: form === "base64" ? b64(b) : hex(b), ...(hit?.[0] === name && { note: "the one you know", good: true }) })),
       note: `${count(bytes.length, "byte")} in UTF-8. MD5 and SHA-1 can be forged, so use them only to find mistakes. No checksum is a safe way to store a password.`,
     };
-  }),
+  }, async (r) => ({ ...r, top: await show("Sums", { list: r.list }) })),
 };
 
 const KEYS = { text: utf8, hex: (s) => { const t = s.replace(/^0x|[\s:]/gi, ""); if (/[^0-9a-f]/i.test(t) || t.length % 2) problem("The key is not hexadecimal: pairs of 0 to 9 and a to f."); return Uint8Array.from(t.match(/../g) ?? [], (x) => parseInt(x, 16)); }, base64: (s) => { try { return Uint8Array.from(atob(s.trim().replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)); } catch { problem("The key is not Base64."); } } };
@@ -38,8 +38,8 @@ export const hmacGenerator = {
   input: { label: "Message", sample: '{"order":48213,"paid":true}', mono: true },
   fields: [
     { id: "key", label: "Key", type: "password", default: "a-made-up-key" },
-    { id: "hash", label: "Checksum", type: "choice", options: [["SHA-256", "SHA-256"], ["SHA-1", "SHA-1"], ["SHA-384", "SHA-384"], ["SHA-512", "SHA-512"]] },
-    { id: "as", label: "The key is", type: "choice", options: [["text", "Text"], ["hex", "Hexadecimal"], ["base64", "Base64"]] },
+    { id: "hash", label: "SHA, how many bits", type: "choice", options: [["SHA-256", "256"], ["SHA-384", "384"], ["SHA-512", "512"], ["SHA-1", "SHA-1"]] },
+    { id: "as", label: "The key is", type: "choice", options: [["text", "Text"], ["hex", "Hex"], ["base64", "Base64"]] },
     { id: "known", label: "Compare with", type: "text", placeholder: "A signature you got" },
   ],
   empty: true,
@@ -48,7 +48,8 @@ export const hmacGenerator = {
     const raw = KEYS[as](key);
     if (!raw.length) problem("Type the key that both sides know.");
     const k = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash }, false, ["sign"]), mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, utf8(text))), want = cleanSum(known);
-    return { ...(want && { big: { value: same(mac, want) ? "The same" : "Not the same", note: same(mac, want) ? "The message was signed with this key and not changed." : "Another key, another checksum, or a message that is not the same to the last space.", copy: false } }), rows: [["Hexadecimal", hex(mac)], ["Base64", b64(mac)], ["Base64 for addresses", b64(mac).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")]] };
+    const list = [["Hexadecimal", hex(mac)], ["Base64", b64(mac)], ["Base64 for addresses", b64(mac).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")]].map(([name, value]) => ({ name, value }));
+    return { ...(want && { big: { value: same(mac, want) ? "The same" : "Not the same", note: same(mac, want) ? "The message was signed with this key and not changed." : "Another key, another checksum, or a message that is not the same to the last space.", copy: false } }), list, top: await show("Sums", { list }) };
   },
 };
 
@@ -59,7 +60,7 @@ const quietLock = pauses(), quietOpen = pauses();
 export const encryptText = {
   kind: "text",
   input: { label: "Your text", sample: "The key is under the third flower pot.", spell: false },
-  fields: [{ id: "password", label: "Password", type: "password", default: "", wide: true, hint: "Tell it to the other person on another way than the text." }],
+  fields: [{ id: "password", label: "Password", type: "password", default: "", wide: true, hint: "Tell it to the other person another way, not next to the text." }],
   output: { label: "Locked text", file: "locked.txt", mono: true },
   nothing: "Type a text and a password. The locked text appears here.",
   async run(text, { password }) {
@@ -178,7 +179,7 @@ Authentication-Results: mx.example.org; spf=pass smtp.mailfrom=shop.example; dki
 From: "Tea shop" <orders@shop.example>
 Reply-To: help@shop.example
 To: mina@example.org
-Subject: =?UTF-8?Q?Your_order_is_on_its_way_=E2=80=93_48213?=
+Subject: =?UTF-8?Q?Your_order_=2824_=E2=82=AC=29_is_on_its_way?=
 Date: Mon, 27 May 2024 11:38:54 +0200
 Message-ID: <48213@shop.example>` },
   run: async (text) => { const r = readHeaders(text); return { ...r, node: await show("Way", { hops: r.hops }) }; },

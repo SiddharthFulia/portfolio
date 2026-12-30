@@ -5,7 +5,7 @@ import { problem } from "../../problem.js";
 import { gunzip, openArchive } from "./archive.js";
 import { lock, unlock, toBase64 } from "./crypt.js";
 import { HASHES, hashFile, hex } from "./hashes.js";
-import { count, onFiles } from "./slow.js";
+import { count, onFiles, show } from "./slow.js";
 import { measure } from "./strength.js";
 import { guessRows, wordFor } from "./passwords.js";
 import { lookAtFile } from "./types.js";
@@ -94,14 +94,13 @@ export const fileChecksum = {
       const got = await hashFile(f, ids, (n) => progress?.((done + n * f.size) / all)); done += f.size;
       const hit = mine.find((s) => s.ids.some((id) => hex(got[id]) === s.sum)), used = hit ? hit.ids.find((id) => hex(got[id]) === hit.sum) : mine[0]?.ids[0] ?? kind;
       if (hit) good += 1; else if (mine.length) bad += 1;
-      rows.push([f.name, hex(got[used]), sums.length ? (hit ? "the same" : mine.length ? "NOT the same" : "not in the list") : sizeOf(f.size), HASHES[used][0]]);
+      rows.push({ name: f.name, value: hex(got[used]), note: `${HASHES[used][0]}, ${sums.length ? (hit ? "the same" : mine.length ? "NOT the same" : "not in the list") : sizeOf(f.size)}`, ...(mine.length && { good: !!hit }) });
     }
     return {
       ...(sums.length && { big: { value: bad ? "Not the same" : good ? "The same" : "Nothing to compare", note: bad ? "The file was changed or not downloaded completely. Get it again, and from the right page." : good ? `${good === 1 ? "The file is" : `All ${good} files are`} exactly what the checksum was made from.` : "The list has other names than your files.", copy: false } }),
-      ...(files.length === 1 ? { rows: [[rows[0][3], rows[0][1], sums.length ? rows[0][2] : undefined], ["File", rows[0][0], sizeOf(files[0].size)]] } : { table: { head: ["File", "Checksum", sums.length ? "Compared" : "Size", "Kind"], rows, file: "checksums.csv" } }),
-      text: rows.map((r) => `${r[1]}  ${r[0]}`).join("\n"), label: "As sha256sum writes it", mono: true, file: `${kind.toUpperCase()}SUMS`,
+      list: rows, text: rows.map((r) => `${r.value}  ${r.name}`).join("\n"), label: "As sha256sum writes it", mono: true, file: `${kind.toUpperCase()}SUMS`,
     };
-  }),
+  }, async (r) => ({ ...r, top: await show("Sums", { list: r.list }) })),
 };
 
 export const findEqualFiles = {

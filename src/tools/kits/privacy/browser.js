@@ -2,5 +2,7 @@
 import { workWith } from "./slow.js";
 
 workWith(() => new Worker(new URL("./worker.js", import.meta.url), { type: "module" }), {
+  Pieces: () => import("./Pieces.jsx"),
+  Sums: () => import("./Sums.jsx"),
   Way: () => import("./Way.jsx"),
 });

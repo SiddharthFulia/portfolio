@@ -1,6 +1,6 @@
 // Takes the parts out of links that only follow who clicked them.
 const NAMES = {
-  utm: "names the campaign for the statistics of the page", click: "a number that belongs to your click", mail: "a number that belongs to your address on a mailing list", share: "tells who shared it", shop: "tells how you found the product",
+  utm: "names the campaign for statistics", click: "a number for your click", mail: "stands for your email address", share: "tells who shared it", shop: "tells how you found the product",
 };
 const PARTS = [
   [/^(utm_|_?mtm_|pk_|piwik_|matomo_|hsa_|stm_|itm_|at_(medium|campaign|custom)|ns_(campaign|mchannel|source)|cmpid$|campaign_?id$|trk_)/i, NAMES.utm],

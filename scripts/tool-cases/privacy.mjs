@@ -85,9 +85,10 @@ const CASES = {
     { with: { password: "password" }, want: big("Very weak", "most used passwords") },
     { with: { password: "P@ssw0rd" }, want: big("Very weak", "signs instead of letters") },
     { with: { password: "qwertz1234" }, want: (r) => /weak/i.test(r.big.value) },
-    { with: { password: "kT9#vLq2Xw!m4Z&s" }, want: big("Very strong", "no pattern found") },
+    { with: { password: "kT9#vLq2Xw!m4Z&s" }, want: (r) => { big("Very strong")(r); assert.deepEqual(r.parts.map((p) => p.what), ["random"]); } },
     { with: { password: "19850312" }, want: big("Very weak", "a date") },
     { with: { password: "" }, error: /type a password/i },
+    { do: async (page, { assert: is }) => { await page.locator(".tl-page input").first().fill("Sunflower1999"); await page.getByText("Signs 1 to 9").waitFor(); const t = await page.locator(".tl-answer").innerText(); is.match(t, /a year/); is.ok(!/Sunflower/i.test(t)); } },
   ],
   "password-reuse-check": [
     { in: "name,url,username,password\nA,https://a.example,x,Sunflower12\nB,https://b.example,x,Sunflower12\nC,https://c.example,x,Sunflower13!\nD,https://d.example,x,vT8#qLw2Zr!9mK", want: (r) => { has("Used 2 times", "A, B", "Almost the same as another")(r); assert.ok(!all(r).includes("Sunflower"), "a password is shown"); assert.ok(!all(r).includes("vT8")); } },

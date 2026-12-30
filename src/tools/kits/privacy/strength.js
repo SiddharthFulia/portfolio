@@ -3,6 +3,7 @@
 // repeats), and the cheapest way to put it together counts.
 import { problem } from "../../problem.js";
 import { guessRows, wordFor } from "./passwords.js";
+import { show } from "./slow.js";
 import { WORDS } from "./words.js";
 
 // In every published list of the most used passwords, the first ones here.
@@ -56,7 +57,7 @@ export function measure(password) {
       if (Math.abs(steps[0]) === 1 && steps.every((s) => s === steps[0]) && /^[a-z]+$|^\d+$/.test(word)) offer(from, 4 + Math.log2(long) + caps, "letters or numbers in a row");
       for (let k = 1; k <= long / 2; k++) if (long % k === 0 && word === low.slice(from, from + k).join("").repeat(long / k)) { if (k === 1 && long < 3) break; offer(from, k === 1 ? each + Math.log2(long) : Math.min(k * each, known.get(low.slice(from, from + k).join(""))?.[0] ?? Infinity) + Math.log2(long / k) + 1, k === 1 ? "the same sign again and again" : "the same part again and again"); break; }
       const d = dateBits(word); if (d) offer(from, d[0], d[1]);
-      const sounds = /^[a-z]+$/.test(word) ? word : /^[a-z]/.test(word) ? low.slice(from, end).map((c) => SWAP[c] ?? c).join("") : "";
+      const sounds = /^[a-z]+$/.test(word) ? word : long >= 6 && /^[a-z]/.test(word) ? low.slice(from, end).map((c) => SWAP[c] ?? c).join("") : "";
       if (long >= 4 && /^[a-z]+$/.test(sounds)) { let a = 26, bits = sounds === word ? 1 : 3; for (const c of sounds) { const b = c.charCodeAt(0) - 97; bits += NEXT[a][b]; a = b; } offer(from, Math.max(13, bits) + caps, "letters that sound like a word"); }
     }
     cheapest.push(best);
@@ -79,10 +80,9 @@ export const passwordStrength = {
   kind: "form",
   fields: [{ id: "password", label: "Password", type: "password", default: "Summer2024!", wide: true, hint: "It is looked at here and goes nowhere." }],
   about: "An estimate from my own small lists. Real lists are longer, so a password with words in it can be weaker than shown.",
-  compute({ password }) {
+  async compute({ password }) {
     if (!password) problem("Type a password to see how long it lasts.");
     const { bits, parts } = measure(password), long = [...password].length;
-    const named = parts.map((p) => [p.to - p.from === 1 ? `Sign ${p.to}` : `Signs ${p.from + 1} to ${p.to}`, `${Math.max(1, Math.round(p.own))} bits`, p.what === "random" ? "no pattern found" : p.what]);
-    return { big: { value: wordFor(bits), note: `${Math.round(bits)} bits, ${long} sign${long === 1 ? "" : "s"}` }, rows: [...guessRows(bits), ...named], note: advice(bits, parts, long) || undefined };
+    return { big: { value: wordFor(bits), note: `${Math.round(bits)} bits, ${long} sign${long === 1 ? "" : "s"}`, copy: false }, top: await show("Pieces", { bits, parts }), parts, rows: guessRows(bits), note: advice(bits, parts, long) || undefined };
   },
 };

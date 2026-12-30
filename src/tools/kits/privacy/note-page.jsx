@@ -49,7 +49,7 @@ function Page({ work }) {
             <iframe title="The locked note" className="dt-note" sandbox="allow-scripts" srcDoc={made.html} />
             <div className="tl-actions mt-4"><SaveButton blob={made.blob} name="locked-note.html" label="Download the page" /></div>
             <p className="tl-hint mt-3">{made.say}</p>
-            <Note className="mt-4">Send the file as an attachment and tell the password on another way. It opens in every browser, also without the internet. A lost password means a lost note: nobody can open it again, not even me.</Note>
+            <Note className="mt-4">Send the file as an attachment and tell the password another way. It opens in every browser, also without the internet. A lost password means a lost note: nobody can open it again, not even me.</Note>
           </>
         ) : !error && <p className="tl-nothing">A small page appears here, with the note locked inside. Send it to anybody: they need the password and nothing else.</p>}
       </div>

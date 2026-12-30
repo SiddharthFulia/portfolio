@@ -4,6 +4,7 @@ import { problem } from "../../problem.js";
 import { toBase64 } from "./crypt.js";
 import { hashOf } from "./hashes.js";
 import { join, share } from "./shamir.js";
+import { show } from "./slow.js";
 
 export const secretSharing = {
   kind: "form", again: "Cut it anew",
@@ -14,13 +15,13 @@ export const secretSharing = {
     { id: "need", label: "Parts needed to open it", type: "slider", min: 2, max: 20, default: 3, when: (v) => v.how === "cut" },
     { id: "parts", label: "The parts, one on each line", type: "area", rows: 7, default: "", placeholder: "3-1-a1b2c3d4-9f0c…", when: (v) => v.how === "join" },
   ],
-  compute({ how, secret, all, need, parts }) {
+  async compute({ how, secret, all, need, parts }) {
     if (how === "join") { if (!parts.trim()) problem("Paste the parts you collected, each on its own line."); return { text: join(parts), label: "The secret" }; }
     if (!secret) problem("Type the secret first.");
     if (secret.length > 20_000) problem("This is too long to hand out in parts. Lock it as a file with a password and share the password instead.");
     if (need > all) problem(`${need} parts are needed, but only ${all} are handed out. Choose more parts or need fewer.`);
     const list = share(secret, need, all);
-    return { big: { value: `Any ${need} of ${all}`, note: `${need - 1 === 1 ? "One part alone says" : `${need - 1} parts say`} nothing about the secret, not even to the fastest computer.`, copy: false }, table: { head: ["Part", "What to hand out"], rows: list.map((p, i) => [i + 1, p]), file: "parts.csv" }, parts: list, note: "Give each part to another person or put it in another place. The way it is cut is known since 1979 (Shamir), and is written down in the code of this page." };
+    return { big: { value: `Any ${need} of ${all}`, note: `${need - 1 === 1 ? "One part alone says" : `${need - 1} parts say`} nothing about the secret, not even to the fastest computer.`, copy: false }, top: await show("Sums", { list: list.map((value, i) => ({ name: `Part ${i + 1}`, value })) }), parts: list, note: "Give each part to another person or put it in another place. The way it is cut is known since 1979 (Shamir), and is written down in the code of this page." };
   },
 };
 
