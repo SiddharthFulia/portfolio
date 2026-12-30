@@ -23,4 +23,8 @@ export default [
   { slug: "clip-path", name: "Clip path maker", about: "Cut a picture into a star, an arrow or a shape of your own by pulling its points.", kit: "design/shapes", words: "css polygon crop mask shape hexagon image", takes: ["image"], also: ["image"], star: true, short: "Clip path" },
   { slug: "css-triangle", name: "CSS triangle", about: "A triangle in any direction, made of borders, clip-path or SVG.", kit: "design/shapes", words: "arrow border trick shape pointer" },
   { slug: "speech-bubble", name: "Speech bubble and tooltip", about: "A box with a tail on any side, with a line around both, in a few lines of CSS.", kit: "design/shapes", words: "css arrow popover chat callout balloon" },
+  { slug: "glass", name: "Glass effect", about: "Frosted glass over your own picture, with a fallback for older browsers.", kit: "design/effects", words: "css glassmorphism backdrop-filter blur frosted card", takes: ["image"] },
+  { slug: "css-filters", name: "CSS picture filters", about: "Warm, grey, inverted, blurred: stack filters on your picture and see before and after.", kit: "design/effects", words: "brightness contrast sepia hue-rotate saturate invert backdrop image effect", takes: ["image"], also: ["image"] },
+  { slug: "css-patterns", name: "Pattern maker", about: "Waves, cubes, dots, honeycomb: seamless patterns as CSS, SVG or a picture.", kit: "design/effects", words: "seamless background tile stripes polka dots checkerboard grid texture", star: true, short: "Patterns" },
+  { slug: "noise-texture", name: "Grain and noise texture", about: "Film grain, paper and marble for a background, made by the browser from a few letters.", kit: "design/effects", words: "css svg feturbulence grainy gradient background" },
 ];
