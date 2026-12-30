@@ -11,7 +11,7 @@ import { fixedSteps } from '../../../components/arcade/fixedSteps'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { album } from '../tower-defense/solid'
-import { around, bank, byRoad, COLS, fits, H, HOMES, isZone, lacks, ledger, newCity, onMap, pack, POWER, put, reached, REACH, ROAD, ROWS, RUBBLE, SHOPS, stageOf, step, TILE, toolOf, TOOLS, turbines, unpack, W, wanted, WATER, WORKS, GRASS } from './engine'
+import { around, bank, byRoad, COLS, fits, H, HELP, HOMES, isZone, lacks, ledger, newCity, onMap, pack, POWER, put, reached, REACH, ROAD, ROWS, RUBBLE, SHOPS, stageOf, step, TILE, toolOf, TOOLS, turbines, unpack, W, wanted, WATER, WORKS, GRASS } from './engine'
 import { drawBlades, drawHouse, drawLot, drawRubble, drawTree, drawTurbine, drawYard, HIGH, SMOKE } from './houses'
 import { drawLamp, drawRoad, hourOf, LAMP, paintLand, riverAt, riverLine } from './land'
 import { drawBird, drawBoat, drawPerson, drawWheels } from './movers'
@@ -203,6 +203,12 @@ export default function makeBoard(canvas, host) {
       feel.say(x, y - 26, `${net > 0 ? '+' : '−'}$${Math.abs(net).toLocaleString()}`, { color: net > 0 ? '#ffe08a' : '#ffb3a3', size: 18, life: 80 })
       if (net > 0) ring('pay', 400, heard.pay)
     },
+    help() {
+      const [x, y] = centre()
+      feel.say(x, y - 26, `+$${HELP.toLocaleString()}`, { color: '#ffe08a', size: 24, life: 110 })
+      heard.grand()
+      tellNews(`The state helps, this one time: $${HELP.toLocaleString()}`)
+    },
     fire(i, { kind, density }) {
       changed(i)
       fires.push({ i, kind, stage: stageOf(density), at: t })
@@ -290,7 +296,7 @@ export default function makeBoard(canvas, host) {
       goOn(due)
       for (let i = 0; i < n; i++) { t += 1 / 60; step(s, 1 / 60, { tax, cfg: host.current.cfg }, tell) }
       comeUp()
-      if (rankOf(s.people) > rank) { rank = rankOf(s.people); if (rank > 1) { const [x, y] = centre(); heard.grand(); banner = { text: NAMES[rank][1], x, y: y - 46, at: t }; feel.sparks(x, y - 40, { color: ['#ffd65a', '#f2766b', '#7fd0c4', '#ffffff'], n: 60, speed: 4.6, size: 3, fall: 0.05, life: 70 }); tellNews(`${s.people} people: ${/^[aeiou]/i.test(NAMES[rank][1]) ? 'an' : 'a'} ${NAMES[rank][1].toLowerCase()} now`) } }
+      if (rankOf(s.people) > rank) { rank = rankOf(s.people); if (rank > 1) { const [x, y] = centre(); heard.grand(); banner = { text: NAMES[rank][1], x, y: y - 46, at: t }; feel.sparks(x, y - 40, { color: ['#ffd65a', '#f2766b', '#7fd0c4', '#ffffff'], n: 60, speed: 4.6, size: 3, fall: 0.05, life: 70 }); tellNews(`${s.people} people: ${/^[aeiou]/i.test(NAMES[rank][1]) ? 'an' : 'a'} ${NAMES[rank][1].toLowerCase()} now${rank === NAMES.length - 1 ? '. You have made it, there is nothing larger' : ''}`) } }
       if (t - saved > 5) { saved = t; keep() }
     } else t += n / 60
     if (n) {
