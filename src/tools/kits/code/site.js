@@ -162,7 +162,7 @@ export const sitemapMaker = {
 const NAMES = typeof Intl !== "undefined" && Intl.DisplayNames ? { language: new Intl.DisplayNames(["en"], { type: "language", fallback: "none" }), region: new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }), script: new Intl.DisplayNames(["en"], { type: "script", fallback: "none" }) } : null;
 const FALSE_FRIENDS = { uk: ["gb", "In a country code the United Kingdom is GB. uk is the language Ukrainian"], eu: [null, "The European Union is no country. Leave it out"], la: [null, "la is Laos, not Latin America. Leave it out"] };
 export function readLang(code) {
-  if (/^x-default$/i.test(code)) return { name: "Everybody else", code: "x-default" };
+  if (/^x-default$/i.test(code)) return { name: "All others", code: "x-default" };
   const m = /^([a-z]{2})(?:[-_]([a-z]{4}))?(?:[-_]([a-z]{2}))?$/i.exec(code);
   if (!m) return { wrong: `${quoted(code)} is no language code. It has two letters, and a country can follow: en or en-GB.` };
   const [, l, s, r] = m, lang = NAMES?.language.of(l.toLowerCase()), low = r?.toLowerCase();

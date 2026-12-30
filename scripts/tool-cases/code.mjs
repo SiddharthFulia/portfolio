@@ -685,7 +685,7 @@ export default {
   } }],
   "keyboard-codes": [{ do: async (page, { assert }) => {
     const box = page.getByLabel("Press keys here"); await box.press("Control+k"); const all = await page.locator("main").innerText();
-    assert.match(all, /KeyK/); assert.match(all, /75/); await page.getByText('event.ctrlKey && event.key === "k"').waitFor(); await box.press("Space"); assert.match(await page.locator(".cd-keyboard").innerText(), /Space/); await box.press("ArrowLeft"); assert.match(await page.locator("main").innerText(), /37/);
+    assert.match(all, /KeyK/); assert.match(all, /75/); await page.getByText('event.ctrlKey && event.key === "k"').waitFor(); assert.equal(await page.getByRole("dialog").count(), 0); await box.press("Space"); assert.match(await page.locator(".cd-keyboard").innerText(), /Space/); await box.press("ArrowLeft"); assert.match(await page.locator("main").innerText(), /37/);
   } }],
   "html-playground": [{ expect: /tea is not defined|example\.com|Content Security Policy/, do: async (page, { assert }) => {
     const { pageOf, frameOf } = await import("../../src/tools/kits/code/playground.js");

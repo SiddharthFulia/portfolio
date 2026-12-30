@@ -17,7 +17,7 @@ function Cron({ work }) {
   const { line, zone, command, log } = work.state;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/Calcutta$/, "Kolkata"); // browsers still say it the old way
   const got = useMemo(() => {
     try { const c = readCron(line), from = nowIn(zone === "utc"); return { c, say: sayCron(c), next: nextTimes(c, from, 8), week: weekOf(c, from) }; } catch (e) { return { error: saying(e) }; }
   }, [line, zone, now]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -36,7 +36,7 @@ function Cron({ work }) {
         </div>
         <ul className="cd-presets" aria-label="Common ones">{PRESETS.map(([name, v]) => <li key={v}><Button variant="ghost" aria-pressed={line.trim() === v} onClick={() => work.set({ line: v })}>{name}</Button></li>)}</ul>
       </div>
-      <div className="tl-bench">
+      <div className="tl-bench" data-form>
         <div className="tl-panel">
           <Fields fields={[{ id: "zone", label: "Time of", type: "choice", options: [["here", here.split("/").at(-1).replaceAll("_", " ") || "This device"], ["utc", "UTC"]], hint: "Cron uses the time zone of the machine it runs on. Many servers run on UTC." }]} values={work.state} onChange={(v) => work.set(v)} />
           <h2 className="tl-label mt-6">The next times</h2>

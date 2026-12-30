@@ -11,7 +11,7 @@ import "./code.css";
 const hex = (n, w = 4) => n.toString(16).toUpperCase().padStart(w, "0");
 const codes = (c) => {
   const n = c.codePointAt(0);
-  return [["Code point", `U+${hex(n)}`], ["HTML", ENTITY[c] ? `&${ENTITY[c]};` : `&#x${hex(n, 1)};`], ["CSS", `"\\${hex(n)}"`], ["JavaScript", n > 0xffff ? `\\u{${hex(n)}}` : `\\u${hex(n)}`], ["UTF-8", hexOf(utf8(c), " ").toUpperCase()]];
+  return [["Unicode", `U+${hex(n)}`], ["HTML", ENTITY[c] ? `&${ENTITY[c]};` : `&#x${hex(n, 1)};`], ["CSS", `"\\${hex(n)}"`], ["JavaScript", n > 0xffff ? `\\u{${hex(n)}}` : `\\u${hex(n)}`], ["UTF-8", hexOf(utf8(c), " ").toUpperCase()]];
 };
 
 function Grid({ list, picked, pick, label }) {

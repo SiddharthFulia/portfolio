@@ -65,6 +65,7 @@ function Keys() {
     setNow(one); setDown(true); setList((l) => [one, ...l].slice(0, 12));
   };
   useEffect(() => {
+    // Ctrl+K and the like stay in the field: the site itself has shortcuts too.
     // Keys count wherever the focus is, but only on the field itself are they kept from the browser
     const key = (e) => { if (area.current?.contains(e.target)) return; if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName ?? "") || e.target.isContentEditable) return; take(e, false); }, up = () => setDown(false);
     window.addEventListener("keydown", key); window.addEventListener("keyup", up);
@@ -78,7 +79,7 @@ function Keys() {
         <Keyboard size={30} aria-hidden />
         <b aria-live="polite">{now ? nameOf(now.key) : "Press any key"}</b>
         <span>{now ? [...now.mods.filter((m) => !now.key.startsWith(m.split(" ")[0])), nameOf(now.key)].join(" + ") : "Click here first, then the browser keeps its hands off most shortcuts. On a phone this opens the keyboard."}</span>
-        <input className="tl-input" aria-label="Press keys here" value="" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Press keys here" onChange={() => {}} onKeyDown={(e) => take(e.nativeEvent, true)} />
+        <input className="tl-input" aria-label="Press keys here" value="" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Press keys here" onChange={() => {}} onKeyDown={(e) => { if (!["Tab", "Escape"].includes(e.key)) e.nativeEvent.stopPropagation(); take(e.nativeEvent, true); }} />
       </label>
       {now && (
         <div className="tl-bench" data-form>
