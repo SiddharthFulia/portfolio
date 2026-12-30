@@ -48,10 +48,10 @@ function Score({ label, value: given, follow, best, bestLabel }) {
   useEffect(() => {
     const up = number && value > was.current.value, now = performance.now()
     was.current.value = value
-    if (!up || calm.matches || now - was.current.at < 320) return
+    if (!up || follow || calm.matches || now - was.current.at < 320) return // a number that never rests needs no pulse
     was.current.at = now
     says.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' })
-  }, [value, number])
+  }, [value, number, follow])
   const beaten = number && best > 0 && value > best
   return (
     <div className="gp-score" data-beaten={beaten || undefined}>
