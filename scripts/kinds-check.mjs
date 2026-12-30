@@ -109,8 +109,10 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       // From far down: the row is stuck, the next list starts right under it. With the header away and there
       if (stuck === true || w >= stuck) {
         for (const [turn, i] of [...new Set([keys - 1, 1, Math.floor(keys / 2)])].slice(0, full ? 3 : 2).entries()) {
-          const deepest = await p.evaluate((l) => { const r = window.row(l), box = r.closest('.rail-dock, aside')?.parentElement ?? r.closest('.tl-kinds'); scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight * 0.9, behavior: 'instant' }); return scrollY }, label)
-          await wait(800)
+          // Sections that were never on the screen only have an estimated height: again, until it holds.
+          let deepest = 0
+          for (let n = 0; n < 4; n++) { deepest = await p.evaluate((l) => { const r = window.row(l), box = r.closest('.rail-dock, aside')?.parentElement ?? r.closest('.tl-kinds'); scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight * 0.9, behavior: 'instant' }); return scrollY }, label); await wait(400) }
+          await wait(400)
           if (deepest < h * 0.8) continue
           if (turn % 2) { await p.evaluate(() => scrollBy({ top: -80, behavior: 'instant' })); await wait(800) } // a little up: the header is back, the row below it
           const slim = await p.evaluate((l) => !!window.row(l), label)
