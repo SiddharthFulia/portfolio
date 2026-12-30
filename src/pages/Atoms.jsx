@@ -25,6 +25,7 @@ import GestureHint from '../components/ui/GestureHint'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { CaretRightFilled, PauseOutlined, ReloadOutlined, ThunderboltFilled } from '@ant-design/icons'
 import '../styles/bench.css'
+import '../styles/picked.css'
 import katex from 'katex'
 import {
   loadAtomsWasm,
@@ -988,10 +989,10 @@ export default function Atoms() {
           {chain.nodes.map((n, i) => (
             <li key={n.id} className='flex items-center gap-3'>
               <Button variant='bare' onClick={() => loadIsotope(n.id)} aria-pressed={n.id === id}
-                className={`flex min-h-[44px] flex-1 items-center justify-between gap-4 rounded-lg px-4 text-left transition-colors ${n.id === id ? 'bg-accent text-accent-ink' : 'text-ink-1 hover:bg-surface-2'}`}
+                className='picked-glass flex min-h-[44px] flex-1 items-center justify-between gap-4 rounded-xl px-4 text-left text-ink-1 transition-colors hover:bg-surface-2'
               >
                 <span className='font-semibold'>{n.id}</span>
-                <span className={`text-sm tabular-nums ${n.id === id ? '' : 'text-ink-2'}`}>{n.mode === 'stable' ? 'stable' : fmtHalfLife(n.halfLife)}</span>
+                <span className='text-sm tabular-nums text-ink-2'>{n.mode === 'stable' ? 'stable' : fmtHalfLife(n.halfLife)}</span>
               </Button>
               <span className='w-7 text-center text-sm font-semibold text-ink-2'>{i < chain.nodes.length - 1 ? n.mode : ''}</span>
             </li>

@@ -1,17 +1,18 @@
 /* What is chosen or switched on where a CategoryRail doesn't fit: rows of a list,
-   tiles, several at once. The same glass as its marker, lit from below.
-     class picked-glass   on a button with aria-pressed or aria-checked; --pick is its colour
+   tiles, several at once. The same clear glass as its marker.
+     class picked-glass   on a button with aria-pressed or aria-checked; --pick
+                    tints it, for an option that has a colour of its own
      --picked, --picked-line, --picked-in   the same for a kit's own style sheet
    A tile that is a picture keeps its ring: the glass would lie behind it. */
 :root, [data-theme="dark"], .picked-glass {
-  --picked: radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--pick, var(--accent)) 40%, transparent), transparent 72%), var(--glass-fill);
-  --picked-line: rgb(var(--ink-1-c) / 0.42);
-  --picked-in: var(--glass-in);
+  --picked: radial-gradient(90% 34px at 50% 0, var(--glass-shine), transparent), linear-gradient(color-mix(in srgb, var(--pick, transparent) 20%, transparent) 0 0), var(--glass-fill);
+  --picked-line: rgb(var(--ink-1-c) / 0.46);
+  --picked-in: var(--glass-in), 0 6px 12px -8px rgb(0 0 0 / 0.8);
 }
 [data-theme="light"], [data-theme="light"] .picked-glass:not([data-theme="dark"] *) {
-  --picked: radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--pick, var(--accent)) 32%, transparent), transparent 72%), linear-gradient(#fff, #fff);
-  --picked-line: rgb(var(--ink-1-c) / 0.28);
-  --picked-in: inset 0 0 8px 1px rgb(20 18 24 / 0.06);
+  --picked: linear-gradient(color-mix(in srgb, var(--pick, transparent) 16%, transparent) 0 0), var(--glass-fill), linear-gradient(#fff, #fff);
+  --picked-line: rgb(var(--ink-1-c) / 0.36);
+  --picked-in: var(--glass-in), 0 6px 12px -7px rgb(20 18 24 / 0.34), 0 1px 3px rgb(20 18 24 / 0.12);
 }
 .picked-glass.picked-glass:is([aria-pressed="true"], [aria-checked="true"]) {
   background: var(--picked) !important;
