@@ -39,6 +39,7 @@ import { PLYExporter } from 'three/examples/jsm/exporters/PLYExporter.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { clone as cloneWithBones } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import Born from './Born'
+import StageBoundary from './StageBoundary'
 import { LAMPS, LENS, fit, from, giveSurface, softBox, stand, standUp } from './meshFrame'
 import { STUDIO, paintStudio } from './studioBackdrop'
 import { resolveGlbUrl } from './meshUrl'
@@ -533,7 +534,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
 
   return (
     <div ref={box} className="absolute inset-0">
-    <Canvas
+    <StageBoundary><Canvas
       frameloop={seen ? 'always' : 'never'}
       camera={{ position: [1.6, 0.6, 3.1], fov: LENS }}
       dpr={[1, 2]}
@@ -598,7 +599,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
         <AutoRotateBinder controlsRef={controlsRef} enabled={autoRotate} speed={autoRotateSpeed} />
         <ImperativeBridge controlsRef={controlsRef} bridgeRef={bridgeRef} />
       </Suspense>
-    </Canvas>
+    </Canvas></StageBoundary>
     {glbUrl && loadState === 'ready' && (
       <GestureHint
         id="mesh-viewer" of={stage} steps={['drag', 'zoom']} over className="model-hint"

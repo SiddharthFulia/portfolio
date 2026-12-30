@@ -2,6 +2,7 @@
 //
 //   'local'     the RTX 5090 PC that takes queued jobs      GET /api/ai-video/providers
 //   'cloud'     the rented GPU (role "worker" there)        same answer
+//   'zsky'      the ZSky service: does it take our key?     same answer
 //   'sentinel'  the 5090's live link for Sentinel           GET /api/sentinel/status
 //
 // Each address has one timer, running only while something on screen needs it
@@ -138,12 +139,13 @@ function createFeed(sources, load) {
 
 const word = (online) => (online ? 'online' : 'offline')
 
-const queue = createFeed(['local', 'cloud'], async () => {
+const queue = createFeed(['local', 'cloud', 'zsky'], async () => {
   const { data } = await getVideoProviders()
   if (!data) return null
   return {
     local: word(data.workers?.local?.online),
     cloud: word(data.workers?.worker?.online ?? data.workerOnline),
+    zsky: word(data.zsky?.usable),
   }
 })
 

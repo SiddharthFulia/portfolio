@@ -16,6 +16,7 @@ import Compare from '../studio/Compare'
 import { LogLines } from '../studio/JobLog'
 import { notice } from '../../lib/notice'
 import { Button, WorkerWait } from '../ui'
+import PcOff from '../ai/PcOff'
 
 // Gemini refuses some photos of people; its reason is in the error text.
 const REFUSED = /IMAGE_OTHER|IMAGE_SAFETY|^SAFETY$|=SAFETY|RECITATION|blockReason|PROHIBITED|finishReason=SAFETY/i
@@ -124,6 +125,7 @@ export default function ImageStage({
                 {refused && <Button className="min-h-[44px]" onClick={() => onRetry()}>Try the cloud again</Button>}
                 {before && <Button className="min-h-[44px]" onClick={back}>Back to the photo</Button>}
               </div>
+              {refused && <PcOff className="mt-3" />}
             </div>
           </div>
         )}

@@ -22,8 +22,9 @@ import { UploadOutlined } from '@ant-design/icons'
 import { DeleteOutlined } from '@ant-design/icons'
 import PromptHelper from '../components/PromptHelper'
 import useQueryState from '../hooks/useQueryState'
-import { useWorkerBusy } from '../hooks/useWorkerStatus'
+import useWorkerStatus, { useWorkerBusy } from '../hooks/useWorkerStatus'
 import { workerForProvider } from '../lib/workerStatus'
+import PcOff from '../components/ai/PcOff'
 import { AutoLoad, Bone, Button, WorkerPulse, WorkerPanel, useAutoLoad } from '../components/ui'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
 import RenderStatus from '../components/aiVideo/RenderStatus'
@@ -259,7 +260,12 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   // 9:16 · 720p" combo they picked, instead of snapping back to the
   // hardcoded defaults. Default values are omitted from the URL by the
   // hook so /ai/video stays clean when nothing's customised.
-  const [provider, setProvider]         = useQueryState('provider',   'zsky',       { allowed: ['zsky', 'local', 'optimized'] })
+  const [picked, setProvider]           = useQueryState('provider',   'zsky',       { allowed: ['zsky', 'local', 'optimized'] })
+  // ZSky is only offered while it takes our key. Until that is known, and without it, my PC makes the video.
+  const zsky = useWorkerStatus('zsky').known === 'online'
+  const pcOff = useWorkerStatus().status === 'offline'
+  const lanes = PROVIDERS.filter((p) => !p.disabled && (p.id !== 'zsky' || zsky))
+  const provider = picked === 'zsky' && !zsky ? 'optimized' : picked
   const [model, setModel]               = useQueryState('model',      'ltx-video',  { allowed: LOCAL_MODELS })
   const [duration, setDuration]         = useQueryState('duration',   5,            { parse: Number })
   const [resolution, setResolution]     = useQueryState('resolution', '720p',       { allowed: ['720p', '1080p'] })
@@ -594,9 +600,10 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
       {loading ? 'Generating…' : 'Generate video'}
     </Button>
   )
+  const time = provider === 'optimized' ? OPTIMIZED_MODES.find(m => m.id === optimizedMode)?.time : PROVIDERS.find(p => p.id === provider)?.time
   const hint = (
     <p role="status" className={missing ? 'font-semibold text-accent' : 'text-ink-2'}>
-      {missing || `Usually ready in ${provider === 'optimized' ? OPTIMIZED_MODES.find(m => m.id === optimizedMode)?.time : PROVIDERS.find(p => p.id === provider)?.time}.`}
+      {missing || (onOwnGpu && pcOff ? `Once my PC is on, it takes ${time}.` : `Usually ready in ${time}.`)}
     </p>
   )
 
@@ -645,8 +652,13 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           )}
 
           <div className="vs-part space-y-5">
-            <div data-mo-tabs role="group" aria-label="Where it is made" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              {PROVIDERS.filter(p => !p.disabled).map(p => {
+            {onOwnGpu && !loading && (
+              <PcOff className="!text-left [&_.flex]:!justify-start" ways={[...(zsky ? [{ label: 'Make it with ZSky', go: () => setProvider('zsky') }] : []), { label: 'Edit your own clips', to: '/ai/video/edit' }]}>
+                Your video waits in line and starts when the PC is back.
+              </PcOff>
+            )}
+            <div data-mo-tabs role="group" aria-label="Where it is made" className={`grid grid-cols-1 gap-2.5 ${lanes.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+              {lanes.map(p => {
                 const gpu = workerForProvider(p.id)
                 return (
                   <button key={p.id} type="button" onClick={() => setProvider(p.id)} aria-pressed={provider === p.id} className="vs-pick picked-glass">
@@ -904,7 +916,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
         <WorkerPanel size="md"
           online="It picks up a video the moment you send it."
           working="It is on a job now. A new video starts after it."
-          offline="You can still send a video. It waits in line and starts when my PC is back. ZSky doesn't need it." />
+          offline={`You can still send a video. It waits in line and starts when my PC is back.${zsky ? " ZSky doesn't need it." : ''}`} />
         <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-ink-2">
           Studio Turbo and Studio Max run on this PC, in my home studio. It is held at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525} W`} to
           stay cool, and its progress streams to this page.
@@ -1428,7 +1440,7 @@ const AIVideo = () => {
           {activeKey.startsWith('cinema')
             ? 'Describe the film. It becomes a shot list, every shot is rendered and all of them are joined.'
             : activeKey === 'combine' ? 'Two to twelve clips, joined into one MP4 on the server.'
-            : <>Write a sentence, get a clip. Rendered in the cloud or on <Link to="/machine" className="text-ink-1 underline decoration-accent underline-offset-4">the RTX 5090 at my desk</Link>.</>}
+            : <>Write a sentence, get a clip. Rendered on <Link to="/machine" className="text-ink-1 underline decoration-accent underline-offset-4">the RTX 5090 at my desk</Link>.</>}
         </p>
       </header>
 

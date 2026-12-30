@@ -153,7 +153,7 @@ export default function LiveStats({ feed, chosenPreset, done = false }) {
           {!done && alertList}
           {logs?.length > 0 && (
             <Panel className={!done && alerts.length ? 'lg:col-span-7' : 'lg:col-span-12'}>
-              <Title>What the 5090 says</Title>
+              <Title>What my graphics card says</Title>
               <div ref={logBox} data-lenis-prevent className='mt-3 max-h-56 overflow-y-auto font-mono text-[13px] leading-relaxed'>
                 {logs.map((l, i) => (
                   <div key={`${l.ts}-${i}`} className='flex gap-3'>

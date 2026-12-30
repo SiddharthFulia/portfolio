@@ -161,7 +161,7 @@ export default function Machine() {
             <Title accent='elsewhere'>What runs</Title>
             <ul className='mc-elsewhere'>
               <li><Link to={tool('oracle').path}>Oracle</Link> and the <Link to={tool('summarizer').path}>Summarizer</Link> use language models in the cloud.</li>
-              <li><Link to={tool('reel').path}>Reel</Link> can also use ZSky, a rented card in the cloud. Studio Turbo and Studio Max are the two settings that use mine.</li>
+              <li><Link to={tool('reel').path}>Reel</Link> uses mine for Studio Turbo and Studio Max. When it is offered there, ZSky is a rented card in the cloud.</li>
               <li><Link to={tool('splat').path}>Splat</Link> draws its 3D scans on your own device, as this page does.</li>
             </ul>
           </section>

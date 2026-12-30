@@ -273,7 +273,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
     <div className='space-y-4 lg:space-y-5'>
       <Pair
         leftName='Your video'
-        rightName='What the 5090 sees'
+        rightName='What my graphics card sees'
         left={<video src={videoUrl} controls muted autoPlay playsInline />}
         right={
           <>

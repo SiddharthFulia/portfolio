@@ -191,7 +191,7 @@ export default function RealismLibrary() {
 }
 
 function PendingTile({ entry, onOpen }) {
-  const text = plainLog(entry.progressMessage) || (entry.status === "queued" ? "Waiting for its turn" : "The RTX 5090 is working");
+  const text = plainLog(entry.progressMessage) || (entry.status === "queued" ? "Waiting for its turn" : "My graphics card is working");
   return (
     <button type="button" onClick={onOpen} className="vs-job block w-full self-start text-left">
       <div data-theme="dark" className="vs-job-pic">

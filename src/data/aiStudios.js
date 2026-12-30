@@ -66,6 +66,7 @@ export const AI_STUDIOS = [
         path: "/ai/video",
         match: ["/ai/video"],
         blurb: "Make a clip from a prompt or a photo.",
+        pc: "zsky", // needs it only while ZSky takes nothing
         media: "ai-video",
         keywords: "ai video text to video image to video generate clip ltx wan hunyuan zsky 5090",
       },
