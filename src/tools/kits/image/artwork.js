@@ -252,7 +252,9 @@ export function polygons(img, { count = 900, edges = 70, seed = 1 }) {
 export const RAMPS = { classic: " .:-=+*#%@", fine: " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$", blocks: " ░▒▓█", dots: " ⠁⠃⠇⡇⣇⣧⣷⣿", binary: " 01" };
 export function letters(img, { across = 100, ramp = "classic", dark = true, contrast = 20 }) {
   const W = across, H = Math.max(1, Math.round((img.height * W) / img.width / 2)), px = shrink(img, W, H), set = [...(RAMPS[ramp] ?? ramp)], c = 1 + contrast / 50, rows = [], colors = [];
-  for (let y = 0; y < H; y++) { let row = ""; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, a = px[i + 3] / 255, l = lum(px[i], px[i + 1], px[i + 2]) / 255, v = clamp(0.5 + ((dark ? l * a : 1 - (1 - (1 - l) * a)) - 0.5) * c), t = dark ? v : clamp(0.5 + ((1 - l) * a - 0.5) * c); row += set[Math.min(set.length - 1, Math.floor(t * set.length))]; colors.push(hexOf(px[i], px[i + 1], px[i + 2])); } rows.push(row); }
+  // a dark photo would be nearly empty: its own black and white become the ends of the scale
+  const sorted = Float32Array.from({ length: W * H }, (_, i) => lum(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255).sort(), lo = sorted[Math.floor(sorted.length * 0.01)], hi = sorted[Math.floor(sorted.length * 0.99)], wide = hi - lo > 0.08;
+  for (let y = 0; y < H; y++) { let row = ""; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, a = px[i + 3] / 255, l0 = lum(px[i], px[i + 1], px[i + 2]) / 255, l = wide ? clamp((l0 - lo) / (hi - lo)) ** 0.85 : l0, v = clamp(0.5 + ((dark ? l * a : 1 - (1 - (1 - l) * a)) - 0.5) * c), t = dark ? v : clamp(0.5 + ((1 - l) * a - 0.5) * c); row += set[Math.min(set.length - 1, Math.floor(t * set.length))]; colors.push(hexOf(px[i], px[i + 1], px[i + 2])); } rows.push(row); }
   return { rows, colors, width: W, height: H };
 }
 

@@ -154,4 +154,107 @@ export default {
     { files: ["tall.webp"], with: { amount: 0, to: "png" }, check: async ([r], { image, assert }) => near(assert, (await image(r.bytes)).at(100, 300), [128, 128, 128], 4, "with 0 the middle") },
     { files: ["photo.jpg"], with: { amount: 100, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.equal(p.width, 640); near(assert, p.at(60, 60), [254, 0, 0], 4, "plain areas"); } },
   ],
+
+  // Words on pictures
+  "text-on-image": [
+    { do: async (page, help) => { // a magenta label around the words, right in the middle of the picture
+      await open(page, help, "photo.jpg"); await page.getByLabel("Your words", { exact: true }).fill("Hello there"); await page.getByRole("button", { name: "Label", exact: true }).click(); await page.getByLabel("Second colour", { exact: true }).fill("#ff00ff"); await page.getByRole("radio", { name: "PNG" }).click();
+      const p = await result(page, help); let left = 999, right = 0, top = 999, bottom = 0;
+      for (let y = 0; y < 400; y++) for (let x = 0; x < 640; x++) { const [r, g, b] = p.at(x, y); if (r > 245 && g < 12 && b > 245) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); } }
+      help.assert.ok(right - left > 150 && Math.abs((left + right) / 2 - 320) < 3 && Math.abs((top + bottom) / 2 - 200) < 3, `${left} to ${right}, ${top} to ${bottom}`);
+      await drag(page, page.getByRole("button", { name: /^The words/ }), 0, -100); const q = await result(page, help); help.assert.notEqual(Buffer.compare(p.bytes, q.bytes), 0, "dragging moves the words");
+    } },
+  ],
+  "meme-maker": [
+    { files: ["photo.jpg"], with: { bar: 1, barText: "Me:", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.ok(p.width === 640 && p.height > 420 && p.height < 520, `${p.height}`); near(assert, p.at(630, 4), WHITE, 1, "the bar"); near(assert, p.at(10, p.height - 395), RED, 8, "the picture under it"); } },
+    { files: ["photo.jpg"], with: { to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); let white = 0; for (let x = 40; x < 300; x++) if (p.at(x, 44).every((v) => v > 250)) white++; assert.ok(white > 15, `${white} white points of the top line`); } },
+  ],
+  "watermark-image": [
+    { files: ["photo.jpg", "logo.png"], with: { words: "MINE", x: 0, y: 0, alpha: 100, size: 20, color: "#ffff00", to: "png" }, check: async (list, { image, assert }) => { const p = await image(list[0].bytes); const yellow = (x0, y0) => { let n = 0; for (let y = y0; y < y0 + 200; y += 2) for (let x = x0; x < x0 + 320; x += 2) { const [r, g, b] = p.at(x, y); if (r > 240 && g > 240 && b < 30) n++; } return n; }; assert.ok(yellow(0, 0) > 200, "top left"); assert.equal(yellow(0, 200), 0, "bottom left"); } },
+    { files: ["photo.jpg"], with: { words: "MINE", tiled: 1, alpha: 100, angle: -30, color: "#ffff00", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); for (const [x0, y0] of [[0, 0], [320, 0], [0, 200]]) { let n = 0; for (let y = y0; y < y0 + 200; y += 2) for (let x = x0; x < x0 + 320; x += 2) { const [a, b, c] = p.at(x, y); if (a > 230 && b > 230 && c < 60) n++; } assert.ok(n > 20, `${x0}, ${y0}: ${n}`); } } },
+    { files: ["photo.jpg"], with: { words: " " }, error: /words of your mark/ },
+  ],
+  "date-stamp": [
+    { files: ["photo.jpg"], with: { own: "2001-02-03", form: "dots", color: "#ff00ff", glow: 0, size: 10, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes), n = [0, 0, 0, 0]; for (let y = 0; y < 400; y++) for (let x = 0; x < 640; x++) { const [a, b, c] = p.at(x, y); if (a > 240 && b < 30 && c > 240) n[(y > 199) * 2 + (x > 319)]++; } assert.ok(n[3] > 300 && n[0] + n[1] + n[2] === 0, n.join(", ")); } },
+    { do: async (page, help) => { await open(page, help, "photo.jpg"); await page.getByText(/no date from a camera/).waitFor(); } },
+  ],
+  "blur-areas": [
+    { do: async (page, help) => { // a solid box from 25% to 50%, drawn with the mouse
+      await open(page, help, "photo.jpg"); await page.getByRole("radio", { name: "PNG" }).click(); await page.getByRole("radio", { name: "Solid" }).click();
+      await page.locator(".im-box").scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const b = await page.locator(".im-box").boundingBox();
+      await page.mouse.move(b.x + b.width * 0.25, b.y + b.height * 0.1); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.3); await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.4); await page.mouse.up();
+      const p = await result(page, help); near(help.assert, p.at(240, 100), [16, 16, 20], 1, "covered"); near(help.assert, p.at(140, 100), RED, 6, "beside it"); near(help.assert, p.at(340, 100), GREEN, 6, "to the right");
+      await page.locator(".im-item-hold").focus(); await page.keyboard.press("Delete"); const q = await result(page, help); near(help.assert, q.at(240, 100), RED, 6, "after Delete");
+    } },
+    { phone: true, do: async (page, help) => { // the button puts a place in the middle: red and green mix
+      await open(page, help, "photo.jpg"); await page.getByRole("radio", { name: "PNG" }).click(); await page.getByRole("button", { name: "Add a place" }).click();
+      const p = await result(page, help), [r, g] = p.at(320, 180); help.assert.ok(r > 60 && r < 200 && g > 60 && g < 200, `${p.at(320, 180)}`);
+    } },
+  ],
+
+  // Colours of a picture
+  "replace-color": [
+    { files: ["photo.jpg"], with: { from: "#fe0000", into: "#0000fe", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 100), BLUE, 8, "was red"); near(assert, p.at(500, 100), GREEN, 8, "stays green"); near(assert, p.at(500, 300), WHITE, 4, "stays white"); } },
+    { do: async (page, help) => { await open(page, help, "photo.jpg"); await page.locator(".im-box").scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const b = await page.locator(".im-box").boundingBox(); await page.mouse.click(b.x + b.width * 0.8, b.y + b.height * 0.2); help.assert.match(await page.getByLabel("This colour", { exact: true }).inputValue(), /^#0[0-2]f[d-f]0[0-2]$/); } },
+  ],
+  "transparent-background": [
+    { do: async (page, help) => { // only the red quarter goes
+      await open(page, help, "photo.jpg"); await page.locator(".im-box").scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const b = await page.locator(".im-box").boundingBox(); await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.2);
+      const p = await result(page, help); help.assert.equal(p.at(100, 100)[3], 0); for (const [x, y] of [[500, 100], [100, 300], [500, 300]]) help.assert.equal(p.at(x, y)[3], 255, `${x}, ${y}`);
+      await page.getByRole("button", { name: "Take back", exact: true }).click(); await page.getByText("It starts with the four corners").waitFor();
+    } },
+    { files: ["tall.webp"], with: { reach: 5, soft: 0 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.equal(p.at(100, 2)[3], 0, "black corner"); assert.equal(p.at(100, 598)[3], 0, "white corner"); assert.equal(p.at(100, 300)[3], 255, "grey stays"); } },
+  ],
+  "color-picker-image": [
+    { do: async (page, help) => {
+      await page.locator(".tl-page input[type=file]").first().setInputFiles(help.file("photo.jpg")); await page.locator(".im-open").getByText("photo.jpg").waitFor(); await page.waitForTimeout(400);
+      const b = await page.locator(".im-box").boundingBox(); await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.8); await page.mouse.move(2, 2);
+      help.assert.match(await page.locator(".im-color b").innerText(), /^#0000F[DEF]$/); help.assert.match(await page.locator(".im-set").innerText(), /hsl\(240, 100%, 50%\)/);
+    } },
+    { phone: true, do: async (page, help) => { const drop = page.getByRole("button", { name: /^Take a colour/ }); await drop.focus(); for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight"); await page.keyboard.press("Enter"); await page.getByRole("button", { name: "Copy all" }).waitFor(); help.assert.equal(await page.locator(".im-out .tl-swatches li").count(), 1); } },
+  ],
+  "image-palette": [
+    { do: async (page, help) => { // four quarters are four colours, a quarter each
+      await page.goto(page.url().split("?")[0] + "?count=4"); await open(page, help, "photo.jpg"); await result(page, help);
+      const t = await page.locator(".im-set .tl-swatches").innerText(); help.assert.equal((t.match(/25%/g) ?? []).length, 4, t); help.assert.match(t, /#0[0-9a-f]ff0[0-9a-f]/);
+    } },
+    { files: ["photo.jpg"], with: { count: 4, card: "only", codes: 0, sort: "light", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.equal(p.width, 640); near(assert, p.at(80, 20), BLUE, 6, "darkest first"); near(assert, p.at(560, 20), WHITE, 3, "white last"); } },
+  ],
+  "image-histogram": [
+    { do: async (page, help) => { // brightness of red 54, green 182, blue 18, white 255: 127 on average
+      await page.locator(".tl-page input[type=file]").first().setInputFiles(help.file("photo.jpg")); await page.getByText("640 × 400").waitFor();
+      const t = await page.locator(".im-out .tl-stats").innerText(); help.assert.match(t, /Average\s+127/); help.assert.match(t, /Pure white\s+2[45]\.\d%/); await page.getByText(/Overexposed/).waitFor();
+    } },
+  ],
+
+  // Made into art
+  "pixelate-image": [
+    { files: ["photo.jpg"], with: { across: 8, exact: 1, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.deepEqual([p.width, p.height], [8, 5]); near(assert, p.at(0, 0), RED, 6, "top left"); near(assert, p.at(7, 0), GREEN, 6, "top right"); near(assert, p.at(0, 4), BLUE, 6, "bottom left"); } },
+    { files: ["tall.webp"], with: { across: 40, colors: "ink", mix: "none", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 50), [0, 0, 0], 0, "dark"); near(assert, p.at(100, 550), WHITE, 0, "bright"); } },
+  ],
+  "halftone-image": [
+    { files: ["tall.webp"], with: { ink: "#112233", paper: "#ffeedd", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 6), [0x11, 0x22, 0x33], 8, "black is all ink"); near(assert, p.at(100, 594), [0xff, 0xee, 0xdd], 8, "white is all paper"); } },
+  ],
+  "low-poly": [
+    { files: ["photo.jpg"], with: { count: 300, to: "svg" }, check: async ([r], { assert }) => { const t = new TextDecoder().decode(r.bytes); assert.match(t, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 640 400"/); assert.ok((t.match(/<path/g) ?? []).length > 250); assert.match(t, /fill="#fe0000"/); } },
+    { files: ["photo.jpg"], with: { count: 300, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(60, 60), RED, 8, "red"); near(assert, p.at(580, 340), WHITE, 8, "white"); assert.equal(p.at(0, 0)[3], 255); } },
+  ],
+  "pencil-sketch": [{ files: ["photo.jpg"], with: { dark: 60, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes), row = Array.from({ length: 60 }, (_, i) => p.at(290 + i, 100)[0]); assert.ok(p.at(160, 100)[0] > 235, "a plain surface is paper"); assert.ok(Math.min(...row) < 190, `the edge is drawn, darkest ${Math.min(...row)}`); } }],
+  "coloring-page": [{ files: ["photo.jpg"], with: { ink: "#000000", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes), row = Array.from({ length: 40 }, (_, i) => p.at(300 + i, 100)[0]); near(assert, p.at(160, 100), WHITE, 3, "inside"); assert.ok(Math.min(...row) < 90, `the outline, darkest ${Math.min(...row)}`); } }],
+  "painting-effect": [{ files: ["photo.jpg"], with: { color: 0, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 100), RED, 8, "red"); near(assert, p.at(500, 100), GREEN, 8, "green"); near(assert, p.at(500, 300), WHITE, 6, "white"); } }],
+  "glitch-image": [
+    { files: ["photo.jpg"], with: { shift: 0, slices: 0, lines: 0, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 100), RED, 4, "nothing set, nothing changed"); near(assert, p.at(300, 380), BLUE, 6, "down to the edge"); } },
+    { files: ["photo.jpg"], with: { shift: 80, slices: 0, lines: 0, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); let mixed = 0; for (let x = 280; x < 360; x++) { const [a, b] = p.at(x, 100); if ((a > 200 && b > 200) || (a < 60 && b < 60)) mixed++; } assert.ok(mixed > 3, "red and green come apart"); } },
+  ],
+  kaleidoscope: [{ files: ["photo.jpg"], with: { parts: 4, angle: 0, x: 50, y: 50, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.equal(p.width, p.height); const n = p.width - 1; for (const [x, y] of [[60, 90], [120, 40], [150, 180]]) near(assert, p.at(x, y), p.at(n - x, y), 30, `mirrored at ${x}, ${y}`); } }],
+  "ascii-art": [
+    { files: ["tall.webp"], with: { across: 40, to: "txt" }, check: async ([r], { assert }) => { const rows = new TextDecoder().decode(r.bytes).trimEnd().split("\n"), all = new TextDecoder().decode(r.bytes).split("\n"); assert.equal(all.length - 1, 60, "600 high, letters twice as high as wide"); assert.equal(all[0].trim(), "", "black is empty"); assert.equal(rows.at(-1), "@".repeat(40)); } },
+    { files: ["tall.webp"], with: { across: 40, to: "html" }, check: async ([r], { assert }) => assert.match(new TextDecoder().decode(r.bytes), /^<!doctype html>[\s\S]*<pre[\s\S]*<\/pre>/) },
+  ],
+  "stitch-pattern": [
+    { do: async (page, help) => { // 64 x 40 stitches in four quarters: 640 of each
+      await page.goto(page.url().split("?")[0] + "?across=64&count=4"); await open(page, help, "photo.jpg"); await result(page, help); await page.getByText("64 × 40 stitches").waitFor();
+      help.assert.deepEqual(await page.locator(".im-threads b").allInnerTexts(), ["640", "640", "640", "640"]);
+    } },
+  ],
 };

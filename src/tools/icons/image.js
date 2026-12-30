@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { CircleUserRound, Contrast, Crop, Droplets, Film, Focus, FlipHorizontal2, Frame, GalleryHorizontal, Grid3x3, Heart, ImageDown, Proportions, RotateCw, ScanLine, ScanText, Scissors, SlidersHorizontal, Stamp, SunMoon, Squircle, SwatchBook, WandSparkles } from "lucide-react";
+import { Baby, Brush, CalendarDays, ChartColumn, CircleDot, CircleUserRound, Contrast, Copyright, Crop, Droplets, Eraser, EyeOff, Film, FlipHorizontal2, Focus, Frame, GalleryHorizontal, Gamepad2, Grid2x2, Grid3x3, Heart, ImageDown, Laugh, PaintBucket, Palette, Pencil, Pipette, Proportions, RotateCw, ScanLine, ScanText, Scissors, SlidersHorizontal, Snowflake, Squircle, Stamp, SunMoon, SwatchBook, Terminal, Triangle, Type, WandSparkles, Zap } from "lucide-react";
 
 export default {
   "compress-image": ImageDown,
@@ -25,4 +25,24 @@ export default {
   "film-look": Film,
   "blur-image": Droplets,
   "sharpen-image": Focus,
+  "text-on-image": Type,
+  "meme-maker": Laugh,
+  "watermark-image": Copyright,
+  "date-stamp": CalendarDays,
+  "blur-areas": EyeOff,
+  "replace-color": PaintBucket,
+  "transparent-background": Eraser,
+  "color-picker-image": Pipette,
+  "image-palette": Palette,
+  "image-histogram": ChartColumn,
+  "pixelate-image": Gamepad2,
+  "halftone-image": CircleDot,
+  "low-poly": Triangle,
+  "pencil-sketch": Pencil,
+  "coloring-page": Baby,
+  "painting-effect": Brush,
+  "glitch-image": Zap,
+  "kaleidoscope": Snowflake,
+  "ascii-art": Terminal,
+  "stitch-pattern": Grid2x2,
 };

@@ -282,16 +282,16 @@ export function clearColor(img, { from = "#ffffff", reach = 12, soft = 25, joine
     }
   };
   if (!joined || !seeds.length) { cut(F0, null); return img; }
-  for (const [sx, sy] of seeds) {
+  for (const [sx, sy, hex] of seeds) {
     const x = clamp(Math.floor(sx * w), 0, w - 1), y = clamp(Math.floor(sy * h), 0, h - 1), s = (y * w + x) * 4;
-    spots.push({ at: y * w + x, color: [data[s], data[s + 1], data[s + 2]] });
+    spots.push({ at: y * w + x, color: hex ? rgbOf(hex) : [data[s], data[s + 1], data[s + 2]] });
   }
   for (const { at, color } of spots) {
     const F = labOf(...color), seen = new Uint8Array(n), todo = [at];
     seen[at] = 1;
     while (todo.length) {
       const i = todo.pop(), j = i * 4;
-      if (near(labOf(data[j], data[j + 1], data[j + 2]), F) >= b) continue;
+      if (i !== at && near(labOf(data[j], data[j + 1], data[j + 2]), F) >= b) continue;
       const x = i % w;
       for (const k of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (k >= 0 && k < n && !seen[k]) { seen[k] = 1; todo.push(k); }
     }

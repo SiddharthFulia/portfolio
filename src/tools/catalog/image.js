@@ -27,4 +27,30 @@ export default [
   { slug: "film-look", name: "Grain, vignette and light leaks", about: "What old cameras did to a photo: grain, dark corners, faded blacks and stray light.", kit: "image/look", words: "film analog vintage noise dust retro analogue faded", takes: ["image"] },
   { slug: "blur-image", name: "Blur a picture or its background", about: "Soften everything, or all but one place you drag to. Also makes streets look like models.", kit: "image/look", words: "gaussian blur bokeh tilt shift miniature portrait depth focus backdrop", takes: ["image"] },
   { slug: "sharpen-image", name: "Sharpen a photo", about: "Clearer edges without making the noise in skies and skin worse.", kit: "image/look", words: "unsharp mask crisp clear blurry fix focus", takes: ["image"] },
+
+  // Words on pictures
+  { slug: "text-on-image", name: "Add text to a photo", about: "Drag words to their place, with outline, shadow, glow or a label. As many as you like.", kit: "image/words", words: "write caption title quote overlay lettering font", takes: ["image"] },
+  { slug: "meme-maker", name: "Meme maker", about: "Big white letters with a black edge, or a white bar above the picture. Drag them anywhere.", kit: "image/words", words: "funny caption impact top bottom text joke template", takes: ["image"], star: true },
+  { slug: "watermark-image", name: "Watermark a photo", about: "Your name or logo in a corner or all over, on one picture or hundreds at once.", kit: "image/words", words: "copyright protect logo stamp signature batch overlay", takes: ["image"] },
+  { slug: "date-stamp", name: "Put the date on a photo", about: "The day it was taken, in orange numbers like old cameras or written out. Reads it from the photo.", kit: "image/words", words: "timestamp taken exif retro camera day time stamp", takes: ["image"] },
+  { slug: "blur-areas", name: "Blur out parts of a picture", short: "Hide faces and names", about: "Draw a box over faces, names or numbers: blurred, in pixels or solid.", kit: "image/hide", words: "censor redact hide face number plate pixelate cover black bar anonymise privacy", takes: ["image"], star: true },
+
+  // Colours of a picture
+  { slug: "replace-color", name: "Change one colour in a picture", about: "Press the red car and make it blue. Folds, light and shadow stay.", kit: "image/colour", words: "replace swap recolor recolour change hue paint", takes: ["image"] },
+  { slug: "transparent-background", name: "Make a background transparent", about: "Press the plain colour behind a logo or drawing and it is gone, with clean edges.", kit: "image/colour", words: "remove white background png cutout alpha magic wand logo see-through", takes: ["image"] },
+  { slug: "color-picker-image", name: "Pick a colour from a picture", about: "A loupe shows single pixels. Codes for the web, design and print, and a list of what you kept.", kit: "image/colour", words: "eyedropper hex rgb hsl cmyk find colour code dropper", takes: ["image"], also: ["design"] },
+  { slug: "image-palette", name: "Colour palette from a picture", about: "The two to twelve colours that make a photo, with their share, codes and a card to save.", kit: "image/colour", words: "extract dominant colors scheme hex swatches main", takes: ["image"], also: ["design"] },
+  { slug: "image-histogram", name: "Histogram of a photo", about: "Shows whether shadows or bright parts have lost their detail, and says it in words.", kit: "image/colour", words: "exposure levels brightness distribution rgb clipping", takes: ["image"] },
+
+  // Made into art
+  { slug: "pixelate-image", name: "Pixel art from a photo", about: "Big square pixels, also in the few colours of old games. Saves small sprites as well.", kit: "image/art", words: "pixelate 8 bit retro game sprite mosaic dither", takes: ["image"] },
+  { slug: "halftone-image", name: "Halftone dots", about: "A photo as printed dots, squares or lines, in one ink or in four.", kit: "image/art", words: "newspaper comic pop art print cmyk screen raster engraving", takes: ["image"] },
+  { slug: "low-poly", name: "Low poly picture", about: "A photo built from triangles that follow its outlines. Saves as SVG too.", kit: "image/art", words: "polygon triangles geometric vector delaunay wallpaper", takes: ["image"] },
+  { slug: "pencil-sketch", name: "Photo to pencil sketch", about: "Pencil, charcoal, hatching or coloured pencils from any photo.", kit: "image/art", words: "drawing draw line art cartoon crayon", takes: ["image"] },
+  { slug: "coloring-page", name: "Colouring page from a photo", about: "Clean black outlines on white, ready to print and colour in.", kit: "image/art", words: "coloring book kids outline line art print trace", takes: ["image"] },
+  { slug: "painting-effect", name: "Photo to painting", about: "Oil, gouache or fresco: brush strokes that follow the shapes.", kit: "image/art", words: "oil paint watercolor canvas art kuwahara", takes: ["image"] },
+  { slug: "glitch-image", name: "Glitch a picture", about: "Torn lines, colours that slip apart and an old screen over it.", kit: "image/art", words: "vhs rgb shift distort broken cyberpunk vaporwave", takes: ["image"] },
+  { slug: "kaleidoscope", name: "Kaleidoscope from a photo", about: "Three to twenty four mirrors turn any picture into a star. Drag where they meet.", kit: "image/art", words: "mandala mirror pattern symmetry wallpaper", takes: ["image"] },
+  { slug: "ascii-art", name: "Picture to ASCII art", about: "A photo made of letters, as text to paste, as a picture or as a web page in colour.", kit: "image/art", words: "text art letters characters braille terminal", takes: ["image"], also: ["text"] },
+  { slug: "stitch-pattern", name: "Cross stitch pattern from a photo", about: "A chart with signs, the colours to buy and how many stitches of each.", kit: "image/art", words: "embroidery beads perler knitting mosaic chart grid craft", takes: ["image"] },
 ];
