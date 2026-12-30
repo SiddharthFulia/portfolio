@@ -28,7 +28,7 @@ export const csvClean = {
     { id: "empty", label: "Take out empty rows and columns", type: "switch", default: true },
     { id: "numbers", label: "Write numbers plainly", type: "switch", default: true, hint: "1.234,50 € becomes 1234.50" },
     { id: "days", label: "Write dates as 2024-05-27", type: "switch", default: true },
-    { id: "names", label: "Names of the columns", type: "choice", options: [["keep", "As they are"], ["snake", "first_name"], ["title", "First name"]] },
+    { id: "names", label: "Names of the columns", type: "choice", list: true, options: [["keep", "As they are"], ["snake", "first_name"], ["title", "First name"]] },
   ],
   run: slow("csvClean", (text, { doubles, empty, numbers, days, names: how }) => {
     const t = readTable(text, { keepEmpty: true });
@@ -96,7 +96,7 @@ export const joinCsv = {
   fields: (text, second) => [
     columnField("left", "Match this column of the first", text, "Find out"),
     columnField("right", "With this one of the second", second, "Find out"),
-    { id: "keep", label: "Keep", type: "choice", options: [["left", "All of the first"], ["inner", "Only matches"], ["full", "All of both"], ["alone", "First without match"]] },
+    { id: "keep", label: "Keep", type: "choice", list: true, options: [["left", "All of the first"], ["inner", "Only matches"], ["full", "All of both"], ["alone", "First without match"]] },
     { id: "caps", label: "Capitals and spaces count", type: "switch" },
   ],
   nothing: "Put in both tables. They are joined where two columns say the same.",

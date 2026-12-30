@@ -83,7 +83,7 @@ export const csvToSql = {
   kind: "text", input: tableIn,
   fields: [
     { id: "table", label: "Name of the table", type: "text", default: "people" },
-    { id: "db", label: "Database", type: "choice", options: [["postgres", "PostgreSQL"], ["mysql", "MySQL"], ["sqlite", "SQLite"], ["mssql", "SQL Server"]] },
+    { id: "db", label: "Database", type: "choice", list: true, options: [["postgres", "PostgreSQL"], ["mysql", "MySQL"], ["sqlite", "SQLite"], ["mssql", "SQL Server"]] },
     { id: "create", label: "Create the table first", type: "switch", default: true },
     { id: "empty", label: "Empty cells are NULL", type: "switch", default: true },
   ],
@@ -214,8 +214,8 @@ export const htmlTableToCsv = {
 export const csvDelimiter = {
   kind: "text", input: tableIn,
   fields: [
-    { id: "from", label: "It is now cut by", type: "choice", options: [["auto", "Find out"], ...SEPS] },
-    { id: "sep", label: "Cut it by", type: "choice", options: [[";", "Semicolon"], [",", "Comma"], ["\t", "Tab"], ["|", "Line |"]] },
+    { id: "from", label: "It is now cut by", type: "choice", list: true, options: [["auto", "Find out"], ...SEPS] },
+    { id: "sep", label: "Cut it by", type: "choice", list: true, options: [[";", "Semicolon"], [",", "Comma"], ["\t", "Tab"], ["|", "Line |"]] },
     { id: "always", label: "Quotes around every cell", type: "switch" },
     { id: "end", label: "Line ends for Windows", type: "switch" },
     { id: "comma", label: "Turn 1.5 into 1,5", type: "switch", hint: "For spreadsheets that expect a comma in numbers." },

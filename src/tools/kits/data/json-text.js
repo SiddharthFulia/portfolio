@@ -213,6 +213,9 @@ export const jsonFormatter = {
   }),
 };
 
+/** The same tool, with an example that has something to take out */
+export const jsonMinify = { ...jsonFormatter, input: { ...input, sample: JSON.stringify(JSON.parse(SAMPLE), null, 2) } };
+
 // ── Mending ────────────────────────────────────────────────────
 /** Reads almost anything that wants to be JSON. Gives the tree and what had to be changed. */
 export function mendJson(source) {

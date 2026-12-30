@@ -214,4 +214,4 @@ export function columnsIn(text) {
   } catch { return []; }
 }
 /** A field to pick one of the columns. */
-export const columnField = (id, label, text, auto = "The first one", more = {}) => ({ id, label, type: "choice", options: [["", auto], ...columnsIn(text).slice(0, 300).map((h) => [h, h])], ...more });
+export const columnField = (id, label, text, auto = "The first one", more = {}) => ({ id, label, type: "choice", list: true, options: [["", auto], ...columnsIn(text).slice(0, 300).map((h) => [h, h])], ...more });
