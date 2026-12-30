@@ -365,6 +365,9 @@ await Promise.all(Object.entries(runners).map(async ([lang, run]) => {
 }))
 for (const [lang, run] of Object.entries(runners)) for (const job of jobs[lang]) {
   let got = done[lang].get(job.key), no = complaint(job, got)
+  // All programs of a language run in one go, and one that is late can print into the answer
+  // of the next. A wrong answer counts when it is wrong alone too.
+  if (no && !no.late && jobs[lang].length > 1) { got = (await run([job])).get(job.key); no = complaint(job, got) }
   for (let n = 1; n < RUNS && no?.late; n++) { got = best(got, (await run([job])).get(job.key)); no = complaint(job, got) }
   counts.answers += got?.length ?? 0
   if (no) fail(job.p.slug, `${job.key.split('/')[1] ?? job.key}, ${lang}: ${no.text}`.slice(0, 400))
