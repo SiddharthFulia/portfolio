@@ -5,12 +5,12 @@
      --picked, --picked-line, --picked-in   the same for a kit's own style sheet
    A tile that is a picture keeps its ring: the glass would lie behind it. */
 :root, [data-theme="dark"], .picked-glass {
-  --picked: radial-gradient(90% 34px at 50% 0, var(--glass-shine), transparent), linear-gradient(color-mix(in srgb, var(--pick, transparent) 20%, transparent) 0 0), var(--glass-fill);
+  --picked: radial-gradient(90% 34px at 50% 0, var(--glass-shine), transparent), linear-gradient(color-mix(in srgb, var(--pick, transparent) 13%, transparent) 0 0), var(--glass-fill);
   --picked-line: rgb(var(--ink-1-c) / 0.46);
   --picked-in: var(--glass-in), 0 6px 12px -8px rgb(0 0 0 / 0.8);
 }
 [data-theme="light"], [data-theme="light"] .picked-glass:not([data-theme="dark"] *) {
-  --picked: linear-gradient(color-mix(in srgb, var(--pick, transparent) 16%, transparent) 0 0), var(--glass-fill), linear-gradient(#fff, #fff);
+  --picked: linear-gradient(color-mix(in srgb, var(--pick, transparent) 11%, transparent) 0 0), var(--glass-fill), linear-gradient(#fff, #fff);
   --picked-line: rgb(var(--ink-1-c) / 0.36);
   --picked-in: var(--glass-in), 0 6px 12px -7px rgb(20 18 24 / 0.34), 0 1px 3px rgb(20 18 24 / 0.12);
 }
