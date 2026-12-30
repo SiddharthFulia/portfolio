@@ -6,6 +6,7 @@
 //     files    kit id → paths, the component first. Or a function of the values,
 //              for a demo in which a choice decides which file it is
 //     choices  setting → every value `files` can be asked with (only for a function)
+//     only     setting → (values, kit) => false where that setting doesn't exist
 //     use      kit id → the line that puts it on a page
 //     needs    kit id → the package it needs, with its version
 //   }
