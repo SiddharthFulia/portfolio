@@ -57,10 +57,10 @@ export default function Centipede() {
 
   const numbers = useMemo(() => [{ label: 'Beetles', value: ui.lives, Icon: Bug, low: ui.lives === 1 }], [ui.lives])
   const last = { centipede: 'The centipede got the last beetle.', spider: 'The spider got the last beetle.', flea: 'A flea fell on the last beetle.' }[ui.why]
-  const count = `${ui.shot} ${ui.shot === 1 ? 'part' : 'parts'} of centipedes shot with ${ui.fired} shots.`
+  const count = `${ui.shot} ${ui.shot === 1 ? 'part' : 'parts'} hit with ${ui.fired} ${ui.fired === 1 ? 'shot' : 'shots'}.`
   const end = status === 'won' ? {
     title: 'The wood is quiet',
-    text: `Ten centipedes, and ${ui.lives === 1 ? 'the last beetle is still there' : `${ui.lives} beetles left`}. ${count}`,
+    text: `Ten centipedes, and ${ui.lives === 1 ? 'one beetle' : `${ui.lives} beetles`} left. ${count}`,
     action: 'Go on', onAction: () => board.current.goOn(), other: 'New game', onOther: again,
   } : { text: `${last} ${ui.wave > GOAL ? 'You had won already. ' : ''}${count}` }
   const hold = (key) => (down) => { keys.current[key] = down; if (down) board.current.press(key) }
