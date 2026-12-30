@@ -77,7 +77,7 @@ for (const tool of tools) {
       const { r } = await run(def, kind, c.in ?? '', { ...reset(def, tool), ...c.with }, c.second ?? '')
       if (c.error) { fail(tool, `${at}: answered ${brief(r)} instead of an error`); continue }
       const got = main(r)
-      const good = typeof c.want === 'function' ? c.want(r) : c.want instanceof RegExp ? c.want.test(String(got)) : String(got) === String(c.want)
+      const good = typeof c.want === 'function' ? await c.want(r) : c.want instanceof RegExp ? c.want.test(String(got)) : String(got) === String(c.want)
       if (!good) fail(tool, `${at}: got ${brief(typeof c.want === 'function' ? words(r) : got)}${typeof c.want === 'function' ? '' : `, not ${brief(String(c.want))}`}`)
     } catch (e) {
       if (!c.error) fail(tool, `${at}: threw ${e.message}`)

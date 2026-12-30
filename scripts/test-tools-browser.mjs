@@ -41,7 +41,7 @@ const problems = []
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] })
 const context = async (phone) => {
   const c = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1366, height: 850 }, isMobile: phone, hasTouch: phone, colorScheme: phone ? 'light' : 'dark', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], reducedMotion: 'reduce' })
-  await c.addInitScript((t) => { if (!localStorage.getItem('sid-theme')) localStorage.setItem('sid-theme', t) }, phone ? 'light' : 'dark')
+  await c.addInitScript((t) => { try { if (!localStorage.getItem('sid-theme')) localStorage.setItem('sid-theme', t) } catch { /* a sandboxed preview has no storage */ } }, phone ? 'light' : 'dark')
   // The server is not part of these tests; a tool that needs it gets no answer.
   await c.route((u) => !['localhost', '127.0.0.1'].includes(u.hostname), (r) => r.abort())
   return c
