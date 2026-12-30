@@ -1,5 +1,5 @@
 export const RULES = [
-  { heading: 'Goal', body: 'Dig gold, and buy people and machines that dig for you. When it slows down, start again in a new mountain where everything counts more.' },
+  { heading: 'Goal', body: 'Dig gold, and buy people and machines that dig for you. When it slows down, start again in a new mountain where everything counts more. Nine goals lead from the first stroke to owning all twelve kinds of helpers. The first three take a few minutes, the last ones days: the mine digs on while you are away.' },
   { heading: 'Digging', body: 'Press the rock, or hold it: every stroke brings gold at once. Space and Enter do the same. After a prestige a stroke brings as much more as everything else.' },
   { heading: 'Rooms', body: 'Every room of the mountain is something to buy: press it, or hold it to go on buying. The keys 1 to 9, 0, - and = buy the twelve in their order. A room opens as soon as you own the one before it.' },
   { heading: 'What they bring', body: 'Wooden Pickaxe, 15 gold: 0.1 a second.\nStone, 100: 1.\nIron, 1.1K: 8.\nGold, 12K: 47.\nDiamond, 130K: 260.\nAnd so on to the Planetary Core, 14T: 65M a second.\nEach one you buy makes the next of its kind dearer: ×1.15 on Medium.' },
