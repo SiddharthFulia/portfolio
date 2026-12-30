@@ -138,4 +138,41 @@ export default {
     { with: { n: 100 }, want: (r) => r.text.endsWith(", 218922995834555169026") },
     { with: { kind: "add", start: "x" }, error: /number/ },
   ],
+
+  // ── Algebra
+  "solve-equation": [
+    { want: "x = -1, x = 3" },
+    { with: { eq: "3x + 5 = 20" }, want: "x = 5" },
+    { with: { eq: "x^3 - 6x^2 + 11x - 6 = 0" }, want: "x = 1, x = 2, x = 3" },
+    { with: { eq: "x/3 + x/4 = 1" }, want: /12\/7|1\.71428571/ },
+    { with: { eq: "x + 1 = x" }, want: /[Nn]o/ },
+    { with: { eq: "2x + = 4" }, error: /.+/ },
+    { with: { eq: "" }, error: /.+/ },
+  ],
+  "quadratic-equation": [
+    { want: both(/0\.3819660113.*2\.618033989/, { Discriminant: "5" }) },
+    { with: { a: "1", b: "2", c: "5" }, want: rows({ "x₁": "-1 + 2i", "x₂": "-1 - 2i", Discriminant: "-16" }) },
+    { with: { a: "4", b: "-4", c: "1" }, want: /1\/2|0\.5/ },
+    { with: { a: "0" }, error: /.+/ },
+  ],
+  "system-of-equations": [
+    { want: both(/x = 2, y = 1/, { x: "2", y: "1" }) },
+    { with: { eqs: "x + y + z = 6\n2y + 5z = -4\n2x + 5y - z = 27" }, want: rows({ x: "5", y: "3", z: "-2" }) },
+    { with: { eqs: "x + y = 1\nx + y = 2" }, want: /[Nn]o/ },
+    { with: { eqs: "x + y" }, error: /.+/ },
+  ],
+  "matrix-calculator": [
+    { want: /0\s+4\s*\n\s*-1\s+12/ },
+    { with: { op: "det" }, want: "1" },
+    { with: { op: "inv", a: "2 1\n5 3" }, want: /3\s+-1\s*\n\s*-5\s+2/ },
+    { with: { op: "inv", a: "1 2\n2 4" }, error: /.+/ },
+    { with: { a: "1 2 3", b: "1 2" }, error: /.+/ },
+  ],
+  "complex-numbers": [
+    { want: "4 + 2i" },
+    { with: { op: "mul" }, want: "11 - 2i" },
+    { with: { op: "div" }, want: "-1 + 2i" },
+    { with: { op: "pow", a: "i", b: "i" }, want: /0\.207879576/ },        // e^(-pi/2)
+    { with: { op: "div", b: "0" }, error: /zero/ },
+  ],
 };

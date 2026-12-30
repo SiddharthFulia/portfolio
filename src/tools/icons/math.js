@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { Atom, BadgePercent, Combine, DecimalsArrowLeft, Divide, Network, Percent, Proportions, Radical, Receipt, Scale, Shell, Shuffle, SquareEqual, TrendingUp, Users } from "lucide-react";
+import { Atom, BadgePercent, Combine, DecimalsArrowLeft, Divide, Equal, EqualApproximately, Grid3x3, Move3d, Network, Percent, Proportions, Radical, Receipt, Scale, Shell, Shuffle, Spline, SquareEqual, TrendingUp, Users } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -18,4 +18,9 @@ export default {
   "logarithm-calculator": TrendingUp,
   "permutations-and-combinations": Shuffle,
   "number-sequences": Shell,
+  "solve-equation": EqualApproximately,
+  "quadratic-equation": Spline,
+  "system-of-equations": Equal,
+  "matrix-calculator": Grid3x3,
+  "complex-numbers": Move3d,
 };

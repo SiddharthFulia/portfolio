@@ -21,4 +21,11 @@ export default [
   { slug: "logarithm-calculator", name: "Logarithm calculator", about: "Log to base 10, e, 2 or your own, on its curve.", kit: "math/numbers", words: "log ln natural logarithm antilog base" },
   { slug: "permutations-and-combinations", name: "Permutations and combinations", about: "How many ways to choose or to line up, with or without repeats.", kit: "math/numbers", words: "ncr npr factorial choose arrange binomial order" },
   { slug: "number-sequences", name: "Fibonacci and other sequences", about: "Fibonacci, primes, squares, triangle numbers and your own, as a list and a drawing.", kit: "math/numbers", words: "fibonacci sequence series arithmetic geometric progression primes triangular golden spiral" },
+
+  // Algebra
+  { slug: "solve-equation", name: "Solve an equation", about: "Write it as you would on paper: every solution, where the two sides meet, and a check.", kit: "math/algebra", words: "equation solver linear x unknown cubic polynomial algebra" },
+  { slug: "quadratic-equation", name: "Quadratic equation", about: "Both solutions of ax² + bx + c = 0, exact and as decimals, with the curve and the steps.", kit: "math/algebra", words: "quadratic formula parabola discriminant vertex abc roots" },
+  { slug: "system-of-equations", name: "System of equations", about: "Two or more equations with as many unknowns, solved exactly, with lines that cross.", kit: "math/algebra", words: "simultaneous linear equations gauss elimination unknowns" },
+  { slug: "matrix-calculator", name: "Matrix calculator", about: "Multiply, add, invert, determinant, rank and eigenvalues, with exact fractions.", kit: "math/algebra", words: "matrices determinant inverse transpose rref eigenvalue rank" },
+  { slug: "complex-numbers", name: "Complex numbers", about: "Add, multiply, divide and raise to powers, with the arrows in the plane.", kit: "math/algebra", words: "imaginary i polar argument modulus conjugate" },
 ];
