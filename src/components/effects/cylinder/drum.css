@@ -230,7 +230,7 @@
 }
 .mw-facts p[data-on] { opacity: 1; transform: none; transition: opacity 420ms 60ms, transform 520ms 60ms var(--ease-out); }
 
-/* ── Deck: the arrow keys, the dial between them, and the view switch ── */
+/* ── Deck: the arrow keys, the dial between them, and room for the view switch ── */
 .mw-deck {
   position: relative;
   z-index: 1;
@@ -243,7 +243,7 @@
   padding: clamp(10px, 1.8svh, 22px) 24px 0;
 }
 .mw-turn { grid-column: 2; display: flex; align-items: center; gap: 20px; }
-.mw-turn + * { grid-column: 3; justify-self: end; }
+.mw-room { grid-column: 3; justify-self: end; width: 100px; height: 56px; }
 .mw .mw-key.mw-key {
   width: 52px;
   min-width: 52px;
@@ -284,7 +284,7 @@
   .mw-title h1 { font-size: clamp(2.9rem, 15.4vw, 5.5rem); line-height: 0.94; }
   .mw-deck { grid-template-columns: auto auto; justify-content: space-between; }
   .mw-turn { grid-column: 1; gap: 14px; }
-  .mw-turn + * { grid-column: 2; }
+  .mw-room { grid-column: 2; }
 }
 @media (max-width: 380px) {
   .mw-deck { padding-inline: 16px; }
@@ -292,11 +292,14 @@
   .mw-dial, .mw-dial svg { width: 76px; }
 }
 
+/* ── The view switch: the same corner of the window in both layouts ── */
+.mp-switch { --low: clamp(16px, 3svh, 34px); position: sticky; bottom: var(--low); z-index: 20; display: flex; justify-content: flex-end; width: 100%; max-width: 1200px; height: 56px; margin: calc(-56px - var(--low)) auto var(--low); padding: 0 24px; pointer-events: none; }
+.mp-switch > * { pointer-events: auto; }
+.view-switch { --pad: 11px !important; --rail-solid: 0.96; }
+@media (max-width: 380px) { .mp-switch { padding-inline: 16px; } }
+
 /* ── The grid ── */
 .mg { position: relative; max-width: 1248px; margin: 0 auto; padding: calc(var(--nav-bottom) + clamp(18px, 4svh, 44px)) 24px 96px; }
-.mg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 24px; }
-.view-switch { --pad: 11px !important; }
-.mg-head .view-switch { margin-bottom: 0.35rem; }
 .mg h1 { font-size: clamp(3.3rem, min(7.4vw, 15svh), 7.5rem); line-height: 0.98; letter-spacing: -0.045em; }
 .mg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: clamp(24px, 4.5svh, 48px); }
 .mg-wide { grid-column: span 2; }
