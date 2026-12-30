@@ -84,6 +84,12 @@ export default [
   { slug: "world-clock", name: "World clock", about: "Clocks for the cities you choose, running to the second.", kit: "math/Zones", words: "time now in cities clocks current time international" },
   { slug: "hours-between-times", name: "Hours between two times", about: "From start to end without the break, over midnight too, for the day and the week.", kit: "math/hours", words: "hours worked calculator time difference shift start end break work pay", also: ["business"] },
   { slug: "add-times", name: "Add up hours and minutes", about: "A list of times in any spelling, added to one sum and to decimal hours.", kit: "math/hours", words: "time calculator sum total hours minutes seconds decimal hours subtract" },
+  { slug: "countdown-to-date", name: "Countdown to a date", about: "Days, hours, minutes and seconds until a day that matters, or since one.", kit: "math/Clocks", words: "days until how long till new year birthday wedding exam event since" },
+  { slug: "stopwatch", name: "Stopwatch", about: "With laps, the fastest and the slowest marked. It goes on when you reload the page.", kit: "math/Clocks", words: "lap timer chronometer time seconds hundredths" },
+  { slug: "online-timer", name: "Timer", about: "Set the minutes, and it rings on time, also while you are in another tab.", kit: "math/Timers", words: "countdown timer minutes egg kitchen alarm ring 5 minute 10 minute", star: true },
+  { slug: "pomodoro-timer", name: "Pomodoro timer", about: "Work and breaks in turns, with the lengths you like.", kit: "math/Timers", words: "focus 25 minutes study productivity break tomato concentration" },
+  { slug: "interval-timer", name: "Interval timer", about: "Rounds of work and rest for training, with a sound at every change.", kit: "math/Timers", words: "tabata hiit workout rounds rest boxing emom circuit gym" },
+  { slug: "metronome", name: "Metronome", about: "A steady beat from 20 to 300, with bars, eighths and triplets.", kit: "math/Metronome", words: "bpm tempo beat music practice click rhythm" },
   { slug: "sunrise-sunset", name: "Sunrise and sunset", about: "When the sun rises and sets on any day, in 65 cities or at your own coordinates.", kit: "math/sky", words: "sun times golden hour dawn dusk day length daylight twilight solar noon" },
   { slug: "moon-phase", name: "Moon phase", about: "How the moon looks on any evening, with the next full and new moons to the minute.", kit: "math/sky", words: "full moon new moon tonight lunar quarter crescent calendar purnima amavasya" },
 ];

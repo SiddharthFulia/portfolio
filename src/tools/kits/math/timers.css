@@ -1,0 +1,58 @@
+/* Rings, dots and laps of the timers. */
+.ma-runner { display: grid; justify-items: center; gap: 1.25rem; }
+.ma-ring { position: relative; width: min(20rem, 100%); aspect-ratio: 1; }
+.ma-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ma-ring circle { fill: none; stroke: rgb(var(--ink-1-c) / 0.09); stroke-width: 5; }
+.ma-ring circle + circle { stroke-linecap: round; transition: stroke 0.3s; }
+.ma-ring > div { position: absolute; inset: 12%; display: grid; align-content: center; justify-items: center; gap: 0.2rem; text-align: center; }
+.ma-part { font-size: 1rem; font-weight: 650; color: var(--text-2); }
+.ma-left { font-size: clamp(2.25rem, calc(17rem / var(--len, 5)), 4.25rem); font-weight: 780; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.ma-then { min-height: 1.4em; font-size: 0.9375rem; color: var(--text-2); }
+.ma-runner[data-over] .ma-part { color: var(--rose); font-size: 1.25rem; }
+.ma-runner[data-over] .ma-ring svg { animation: ma-ring 1.1s ease-in-out 3; }
+@keyframes ma-ring { 50% { opacity: 0.35; } }
+.ma-keys { justify-content: center; }
+.ma-set { width: min(26rem, 100%); }
+.ma-set .tl-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ma-set .tl-field { min-width: 0; grid-column: auto; }
+.ma-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; }
+.ma-chips[data-left] { justify-content: flex-start; }
+.ma-chips button { min-height: 44px; padding: 0 0.95rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.9375rem; font-weight: 600; color: var(--text-2); }
+.ma-chips button:hover { color: var(--text-1); border-color: var(--text-2); }
+.ma-chips button[aria-pressed="true"] { border-color: var(--accent); background: rgb(var(--accent-c) / 0.14); color: var(--text-1); }
+.ma-foot { margin-top: 1.5rem; text-align: center; }
+.ma-timer { max-width: 46rem; margin-inline: auto; }
+.ma-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.ma-dots li { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 2px solid var(--line); font-size: 0.9375rem; font-weight: 650; color: var(--text-2); }
+.ma-dots li[data-is="now"] { border-color: var(--accent); color: var(--text-1); }
+.ma-dots li[data-is="done"] { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+.ma-track { position: relative; display: flex; gap: 2px; width: 100%; height: 1.25rem; margin-top: 0.5rem; }
+.ma-track i { flex-basis: 0; min-width: 1px; border-radius: 3px; opacity: 0.8; }
+.ma-track u { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 3px; background: var(--text-1); box-shadow: 0 0 0 2px var(--surface-1); }
+@media (prefers-reduced-motion: reduce) { .ma-runner[data-over] .ma-ring svg { animation: none; } }
+
+/* Stopwatch and countdown */
+.ma-watch { font-size: clamp(2.75rem, 12vw, 6rem); font-weight: 790; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; text-align: center; color: var(--text-1); }
+.ma-watch small { font-size: 0.5em; font-weight: 700; color: var(--accent); }
+.ma-laps { width: min(34rem, 100%); }
+.ma-laps li { display: grid; grid-template-columns: 4rem 1fr 1fr 5rem; align-items: center; min-height: 44px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; color: var(--text-1); }
+.ma-laps li > :nth-child(n + 2) { text-align: right; }
+.ma-laps small { font-size: 0.875rem; color: var(--text-2); }
+.ma-laps [data-is="best"] small:last-child { color: var(--cat-game); }
+.ma-laps [data-is="worst"] small:last-child { color: var(--rose); }
+.ma-until { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.ma-until div { display: grid; justify-items: center; gap: 0.3rem; padding: 1.4rem 0.25rem; border: 1px solid var(--line); border-radius: 20px; background: rgb(var(--ink-1-c) / 0.03); }
+.ma-until b { font-size: clamp(1.75rem, 6vw, 3.75rem); font-weight: 780; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.ma-until span { font-size: 0.9375rem; color: var(--text-2); }
+
+/* Metronome */
+.ma-beats { display: flex; gap: 0.7rem; min-height: 3.25rem; align-items: center; }
+.ma-beats li { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgb(var(--ink-1-c) / 0.12); }
+.ma-beats li[data-first] { width: 2.1rem; height: 2.1rem; }
+.ma-beats li[data-on] { background: var(--accent); box-shadow: 0 0 0 6px rgb(var(--accent-c) / 0.22); }
+.ma-bpm { display: flex; align-items: center; gap: 1.25rem; }
+.ma-bpm p { display: grid; justify-items: center; min-width: 9rem; }
+.ma-bpm b { font-size: 4.5rem; font-weight: 790; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.ma-bpm span { font-size: 0.9375rem; color: var(--text-2); text-align: center; }
+.ma-beat-set { display: grid; gap: 1.1rem; text-align: center; }
+.ma-beat-set .ma-chips { margin-top: 0.5rem; }

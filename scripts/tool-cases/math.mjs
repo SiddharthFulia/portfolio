@@ -449,6 +449,59 @@ export default {
     { with: { list: "0:59:59\n0:00:01" }, want: "1 h" },
     { with: { list: "soon" }, error: /Line 1/ },
   ],
+  "countdown-to-date": [
+    { do: async (page, help) => {
+      const d = new Date(Date.now() + 10 * 864e5), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      await page.getByLabel("Date", { exact: true }).fill(day); await page.getByLabel("Time", { exact: true }).fill(`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`);
+      const says = (await page.getByRole("timer").innerText()).replace(/\s+/g, " "); help.assert(/^(10 days 0 hours|9 days 23 hours 59 minutes)/.test(says), `ten days are ${says}`);
+      await page.getByLabel("Date", { exact: true }).fill("2000-01-01"); help.assert(await page.getByRole("timer", { name: "Time since then" }).isVisible(), "a day that is over");
+      await page.getByLabel("Date", { exact: true }).fill(""); help.assert(await page.getByText("Choose a date").isVisible(), "asks for a date");
+    } },
+  ],
+  stopwatch: [
+    { do: async (page, help) => {
+      await page.getByRole("button", { name: "Start" }).click(); await page.waitForTimeout(300); await page.getByRole("button", { name: "Lap" }).click();
+      await page.evaluate(() => { const o = Date.now.bind(Date); Date.now = () => o() + 3600000; });   // as after an hour in the background
+      await page.waitForTimeout(200); await page.getByRole("button", { name: "Stop", exact: true }).click();
+      const says = (await page.getByRole("timer").innerText()).trim(); help.assert(/^1:00:0[01]\.\d\d$/.test(says), `after an hour it says ${says}`);
+      help.assert((await page.locator(".ma-laps li").count()) === 1, "one lap"); await page.getByRole("button", { name: "Reset" }).click(); help.assert(/^0:00\.00$/.test((await page.getByRole("timer").innerText()).trim()), "back to zero");
+    } },
+  ],
+  "online-timer": [
+    { do: async (page, help) => {
+      const left = async () => (await page.getByRole("timer").innerText()).trim();
+      await page.getByRole("button", { name: "10 min" }).click(); help.assert((await left()) === "10:00", `ten minutes: ${await left()}`);
+      await page.getByRole("button", { name: "Start" }).click(); await page.evaluate(() => { const o = Date.now.bind(Date); Date.now = () => o() + 420000; }); await page.waitForTimeout(400);
+      help.assert(/^(3:00|2:5\d)$/.test(await left()), `seven minutes later: ${await left()}`); help.assert(/^\d:\d\d/.test(await page.title()), `the tab says ${await page.title()}`);
+      await page.getByRole("button", { name: "Pause" }).click(); const held = await left(); await page.waitForTimeout(1200); help.assert(held === (await left()), "it holds");
+      await page.getByRole("button", { name: "Go on" }).click(); await page.evaluate(() => { const o = Date.now.bind(Date); Date.now = () => o() + 400000; }); await page.waitForTimeout(400); help.assert(await page.getByText("Time is up").first().isVisible(), "it is up");
+      await page.getByRole("button", { name: "Reset" }).click(); await page.getByLabel("Minutes", { exact: true }).fill("0"); help.assert(await page.getByRole("button", { name: "Start", exact: true }).isDisabled(), "no time, no start");
+    } },
+  ],
+  "pomodoro-timer": [
+    { do: async (page, help) => {
+      const jump = async (min) => { await page.evaluate((m) => { const o = Date.now.bind(Date); Date.now = () => o() + m * 60000; }, min); await page.waitForTimeout(400); }, part = async () => (await page.locator(".ma-part").innerText()).trim();
+      await page.getByRole("button", { name: "Start" }).click(); await jump(26); help.assert((await part()) === "Short break", `after 26 minutes: ${await part()}`);
+      await jump(89); help.assert((await part()) === "Long break", `after 115 minutes: ${await part()}`);          // 4 x 25 and 3 x 5
+      await jump(16); help.assert((await part()) === "All rounds done", `after 131 minutes: ${await part()}`);
+    } },
+  ],
+  "interval-timer": [
+    { do: async (page, help) => {
+      help.assert(await page.getByText("7:50 altogether").isVisible(), "10 + 8 x 40 + 7 x 20 = 470 seconds");
+      await page.getByRole("button", { name: "Tabata" }).click(); help.assert(await page.getByText("4:00 altogether").isVisible(), "10 + 8 x 20 + 7 x 10 = 240 seconds");
+      await page.getByRole("button", { name: "Start" }).click(); await page.getByRole("button", { name: "Next" }).click(); await page.waitForTimeout(300); help.assert(/Work, round 1/.test(await page.locator(".ma-part").innerText()), "the first round");
+      await page.getByRole("button", { name: "Reset" }).click(); await page.getByLabel("Work", { exact: true }).fill("0"); help.assert(await page.getByText("Write the seconds of work").isVisible(), "asks for the work");
+    } },
+  ],
+  metronome: [
+    { do: async (page, help) => {
+      await page.getByRole("button", { name: "One beat faster" }).click(); help.assert((await page.locator(".ma-bpm b").innerText()) === "101", "one faster");
+      await page.getByRole("button", { name: "3", exact: true }).click(); help.assert((await page.locator(".ma-beats li").count()) === 3, "three beats");
+      await page.getByRole("button", { name: "Start" }).click(); await page.waitForFunction(() => document.querySelector(".ma-beats li[data-on]"), null, { timeout: 5000 }); await page.getByRole("button", { name: "Stop" }).click();
+      await page.waitForTimeout(200); help.assert((await page.locator(".ma-beats li[data-on]").count()) === 0, "it stops");
+    } },
+  ],
   "sunrise-sunset": [
     { with: { city: "Mumbai", date: "2026-12-30", half: false }, want: both("07:11 to 18:11", { "First light": "06:47", "Highest point": "12:41", "Last light": "18:35" }) },
     { with: { city: "Delhi", date: "2026-06-21", half: false }, want: "05:24 to 19:22" },
