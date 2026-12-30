@@ -19,8 +19,8 @@ const START = { steps: [], undone: [], db: 3, loop: false, values: { as: "wav" }
 const idOf = (f) => (f ? `${f.name}|${f.size}` : "");
 
 /** Plays a part, once or round and round, and moves a line over the waves. */
-function useSpeaker(sound, view, head) {
-  const now = useRef({}), looking = useRef(view), [playing, setPlaying] = useState(false);
+function useSpeaker(sound, view, head, setView) {
+  const long = sound.chs[0].length / sound.rate, now = useRef({}), looking = useRef(view), [playing, setPlaying] = useState(false);
   looking.current = view;
   const stop = useCallback(() => { const s = now.current; cancelAnimationFrame(s.raf); if (s.src) { s.src.onended = null; try { s.src.stop(); } catch { /* it has not started */ } } now.current = { ctx: s.ctx }; if (head.current) head.current.hidden = true; setPlaying(false); }, [head]);
   useEffect(() => () => { stop(); now.current.ctx?.close(); now.current = {}; }, [stop]);
@@ -34,7 +34,11 @@ function useSpeaker(sound, view, head) {
     src.buffer = bufferOf(s.ctx, sound, Math.round(a * sound.rate), Math.round(b * sound.rate)); src.loop = loop; src.connect(s.ctx.destination);
     const t0 = s.ctx.currentTime + 0.02;
     src.start(t0); src.onended = stop; s.src = src; setPlaying(true);
-    const tick = () => { let t = Math.max(0, s.ctx.currentTime - t0); if (loop) t %= b - a; const at = a + Math.min(t, b - a), [v0, v1] = looking.current, el = head.current; if (el) { el.hidden = at < v0 || at > v1; el.style.left = `${(100 * (at - v0)) / (v1 - v0)}%`; } s.raf = requestAnimationFrame(tick); };
+    let last = null; // the waves go along with the line, unless somebody looks elsewhere
+    const tick = () => { let t = Math.max(0, s.ctx.currentTime - t0); if (loop) t %= b - a; const at = a + Math.min(t, b - a), [v0, v1] = looking.current, el = head.current, sees = at >= v0 && at <= v1;
+      if (!sees && (last === null || (last >= v0 && last <= v1))) { const span = v1 - v0, from = Math.max(0, Math.min(long - span, at - span * 0.04)); looking.current = [from, from + span]; setView([from, from + span]); }
+      last = at;
+      if (el) { el.hidden = at < v0 || at > v1; el.style.left = `${(100 * (at - v0)) / (v1 - v0)}%`; } s.raf = requestAnimationFrame(tick); };
     tick();
   };
   return [playing, play, stop];
@@ -59,7 +63,7 @@ function Bench({ first, work, file }) {
   const pyr = useMemo(() => pyramid(sound.chs), [sound]), long = sound.chs[0].length / sound.rate, peak = useMemo(() => peakOf(sound.chs), [sound]);
   const [view, setView] = useState([0, long]), [mark, setMark] = useState([0, long]), [cursor, setCursor] = useState(0), [small, setSmall] = useState(false), [busy, setBusy] = useState(null);
   const all = mark[0] <= 0.0005 && mark[1] >= long - 0.0005, none = mark[1] - mark[0] < 0.0005;
-  const [playing, play, stop] = useSpeaker(sound, view, head);
+  const [playing, play, stop] = useSpeaker(sound, view, head, setView);
   useEffect(() => { canSaveSmall().then(setSmall); }, []);
   const before = useRef(long);
   useEffect(() => { // after a step that made it shorter or longer

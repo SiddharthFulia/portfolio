@@ -86,7 +86,7 @@ export const convertAudio = sound({
 export const evenLoudness = sound({
   job: "audio-normalize", verb: "Make it even",
   fields: [
-    { id: "for", label: "Meant for", type: "choice", options: [["-16", "Podcast"], ["-14", "Music online"], ["-23", "Television"], ["own", "Own value"]], wide: true },
+    { id: "for", label: "Meant for", type: "choice", options: [["-16", "Podcast"], ["-14", "Music online"], ["-23", "TV"], ["own", "Own value"]], wide: true },
     { id: "lufs", label: "Loudness", type: "slider", min: -30, max: -8, default: -18, unit: " LUFS", when: (v) => v.for === "own" }, { id: "to", label: "Save as", type: "choice", options: pitch, wide: true },
   ],
   options: (v) => ({ lufs: Number(v.for === "own" ? v.lufs : v.for), to: v.to }),

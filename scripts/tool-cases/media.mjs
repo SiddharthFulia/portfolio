@@ -175,6 +175,8 @@ export default {
       await page.getByRole("button", { name: "Cut out" }).click(); let f = await help.save(page.getByRole("button", { name: "Save the sound" })); assert.equal(f.name, "example-edited.wav"); near((await help.sound(f.bytes)).seconds, 6, 0.001, "after the cut");
       await page.getByRole("button", { name: /^Undo/ }).click(); await page.getByRole("button", { name: "As loud as it goes" }).click(); f = await help.save(page.getByRole("button", { name: "Save the sound" })); const h = await help.sound(f.bytes); near(h.seconds, 7, 0.001, "after undoing"); near(h.loudest, 0.966, 0.002, "-0.3 dB"); assert.equal(h.channels, 2);
       await page.getByRole("button", { name: "Play", exact: true }).click(); await page.waitForTimeout(300); assert.ok(await page.locator(".md-head").isVisible()); await page.getByRole("button", { name: "Stop", exact: true }).click(); assert.ok(!(await page.locator(".md-head").isVisible()));
+      // zoomed into the middle, the waves go to where it plays; the keys work too
+      for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Zoom in" }).click(); await page.locator(".md-waves canvas").first().focus(); await page.keyboard.press("Space"); await page.waitForTimeout(300); assert.ok(await page.locator(".md-head").isVisible(), "the line is in sight"); await page.keyboard.press("Space"); await page.keyboard.press("Control+z"); await page.getByRole("button", { name: "Undo", exact: true }).waitFor();
     } },
     { do: async (page, help) => { // mark with the mouse, save a small file, find it again after a reload
       await page.locator("input[type=file]").first().setInputFiles(help.file("tone.mp3"));
