@@ -9,16 +9,18 @@
 // Lanterns stand on a belt: `at` is their place on it, `s.far` how far the bird
 // has come, so on screen they are at at - far. A scout runs ahead along the same
 // belt, or on a wide screen they would appear in the middle of the picture.
+export const GOAL = 50 // pairs until the day breaks: the win; it goes on after that
 export const W = 480, H = 640
 export const WATER = 550
 export const BIRD = { x: 130, r: 18, y: 240 }
 export const GATE_W = 68
 const COMES = W + 40, MAX_FALL = 720, SPEED = 190, FRAME = 1 / 60
 
+// Whether each of them can be won is played out in scripts/test-flappy.mjs.
 export const DIFFICULTIES = {
   Easy:   { pipeGap: 210, pipeInterval: 2.0, gravity: 1200, flap: -380 },
-  Medium: { pipeGap: 165, pipeInterval: 1.55, gravity: 1500, flap: -420 },
-  Hard:   { pipeGap: 130, pipeInterval: 1.2, gravity: 1800, flap: -450 },
+  Medium: { pipeGap: 185, pipeInterval: 1.7, gravity: 1350, flap: -400 },
+  Hard:   { pipeGap: 170, pipeInterval: 1.5, gravity: 1450, flap: -410 },
 }
 export const CUSTOM_SCHEMA = {
   pipeGap:      { label: 'Gap (px)',              min: 100, max: 260, step: 5,  default: 165 },
@@ -89,5 +91,6 @@ export const MEDALS = [
   { at: 12, name: 'Silver',   tint: '#dfe7f1', dark: '#64748b' },
   { at: 25, name: 'Gold',     tint: '#ffc93c', dark: '#a05a08' },
   { at: 40, name: 'Platinum', tint: '#bfeaf0', dark: '#3f7f94' },
+  { at: GOAL, name: 'Daybreak', tint: '#ffb0a0', dark: '#a8405f' },
 ]
 export const medalOf = (score) => MEDALS.findLast((m) => score >= m.at) ?? null
