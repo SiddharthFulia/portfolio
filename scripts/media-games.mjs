@@ -1070,8 +1070,8 @@ export const GAME_SHOTS = {
     still: 68,
     how: {
       seconds: 16,
-      lines: [[0, 'Hold Space: the longer, the deeper. Let go to cast.'], [3, 'Wait until a fish takes the lure, then press Space.'], [9, 'Left, right, left, right: that brings it in.'], [11.4, 'The tenth kind fills the catch book.']],
-      touch: ['Hold on the water: the longer, the deeper.', 'Wait until a fish takes the lure, then tap.', 'Left, right, left, right: that brings it in.', 'The tenth kind fills the catch book.'],
+      lines: [[0, 'Hold Space: the longer, the deeper. Let go to cast.'], [3, 'Wait until a fish takes the lure, then press Space.'], [9, 'Left, right, left, right: that brings it in.'], [11.4, 'There are ten kinds. All ten fill the catch book.']],
+      touch: ['Hold on the water: the longer, the deeper.', 'Wait until a fish takes the lure, then tap.', 'Left, right, left, right: that brings it in.', 'There are ten kinds. All ten fill the catch book.'],
       store: { ...MODE('fishing-sim', 'Easy'), 'sid-fishing-sim-v1': JSON.stringify({ xp: 2600, casts: 74, encyclopedia: Object.fromEntries(['minnow', 'perch', 'bass', 'trout', 'catfish', 'tuna', 'grouper', 'shark', 'anglerfish'].map((k) => [k, { count: 1, best: 1 }])), lure: 'jig' }) },
       play: (s, hand, n) => {
         if (n === 50) hand.key('Space')
