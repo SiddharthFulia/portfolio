@@ -13,18 +13,34 @@ export function useFavourites() {
   return list;
 }
 
-const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 100 }) : (fn) => setTimeout(fn, 30);
+const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 30));
 const noIdle = window.cancelIdleCallback ?? clearTimeout;
-const FIRST = 36;
+const MANY = 36, FEW = 6;
+const SETTLE = 3000; // ms
 
-/** How many of `total` cards to draw: a screen full at once, the others whenever the browser has nothing else to do. */
-export function useRoom(total) {
-  const [room, setRoom] = useState(FIRST);
+/**
+ * How many of `total` cards to draw: a screen full at once, the others whenever
+ * the browser has nothing else to do. Hundreds of cards would hold a slow phone
+ * up while the page still starts. With `patient` they wait until it has settled
+ * and come a few at a time, or all quickly once somebody scrolls or takes the keyboard.
+ */
+export function useRoom(total, patient = false) {
+  const [room, setRoom] = useState(patient ? MANY / 3 : MANY);
+  const [step, setStep] = useState(patient ? 0 : MANY);
+  const full = room >= total;
   useEffect(() => {
-    if (room >= total) return undefined;
-    const id = idle(() => setRoom((n) => n + FIRST));
+    if (full || step === MANY) return undefined;
+    const hurry = () => setStep(MANY);
+    const id = step ? 0 : setTimeout(() => setStep((n) => n || FEW), SETTLE);
+    window.addEventListener("scroll", hurry, { passive: true });
+    window.addEventListener("keydown", hurry);
+    return () => { clearTimeout(id); window.removeEventListener("scroll", hurry); window.removeEventListener("keydown", hurry); };
+  }, [full, step]);
+  useEffect(() => {
+    if (full || !step) return undefined;
+    const id = idle(() => setRoom((n) => n + step), step === MANY ? { timeout: 100 } : undefined);
     return () => noIdle(id);
-  }, [room, total]);
+  }, [room, full, step]);
   return room;
 }
 
