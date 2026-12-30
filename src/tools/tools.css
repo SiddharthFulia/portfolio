@@ -246,6 +246,7 @@
 .tl-picks { display: grid; gap: 0.35rem; margin: 0.9rem -0.75rem 0; }
 .tl-card { position: relative; min-width: 0; border-radius: 18px; transition: background 0.18s; }
 .tl-card > a { display: flex; align-items: flex-start; gap: 0.95rem; height: 100%; min-height: 72px; border-radius: 18px; padding: 0.8rem 3rem 0.8rem 0.75rem; }
+.tl-card > a:focus-visible, .tl-card .tl-star:focus-visible { outline-offset: -2px; }
 .tl-card:hover { background: rgb(var(--ink-1-c) / 0.055); }
 .tl-card .tl-icon svg { transition: rotate 0.4s var(--ease-out), scale 0.4s var(--ease-out); }
 .tl-card:hover .tl-icon svg { rotate: -8deg; scale: 1.12; }
@@ -262,7 +263,9 @@
 @keyframes tl-star { 40% { scale: 1.35; } }
 
 /* A shelf out of sight is not laid out. Its height is guessed from how many tools (--n) it holds. */
-.tl-shelf { --across: 3; --row: 121px; padding-top: 4.5rem; content-visibility: auto; contain-intrinsic-size: auto calc(9rem + var(--n) / var(--across) * var(--row)); }
+.tl-grid[data-filling] { align-content: start; min-height: calc(var(--n) / var(--across) * var(--row)); }
+.tl-shelf .tl-card { content-visibility: auto; contain-intrinsic-size: auto calc(var(--row) - 8px); }
+.tl-shelf { --across: 3; --row: 121px; scroll-margin-top: 5.5rem; padding-top: 4.5rem; content-visibility: auto; contain-intrinsic-size: auto calc(9rem + var(--n) / var(--across) * var(--row)); }
 @media (max-width: 1023px) { .tl-shelf { --across: 2; } }
 /* On a phone hundreds of sentences are a long way: two tiles in a row, with
    picture and name. Search results and the tools themselves say more. */

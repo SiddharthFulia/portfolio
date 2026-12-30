@@ -6,7 +6,7 @@
 // src/tools/registry.js.
 //
 // /tools was the address of /osint for a while: links with its queries go there.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowRight, Search, X } from "lucide-react";
 import Kofi from "../components/Kofi";
@@ -22,7 +22,7 @@ import Board from "../tools/Board";
 import { TOOL_CATEGORIES } from "../tools/categories";
 import { handOver } from "../tools/handoff";
 import { findTools, onShelf, toolAt, toolsForFile } from "../tools/registry";
-import ToolCard, { useFavourites } from "../tools/ToolCard";
+import ToolCard, { Cards, useFavourites, useRoom } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
 import YourWork from "../tools/YourWork";
@@ -86,6 +86,12 @@ function useDrop(take) {
   return over;
 }
 
+let ALL = 0;
+/** The shelves, each with the number of cards on the ones before it. */
+const SHELVES = TOOL_CATEGORIES.map((c) => ({ ...c, tools: onShelf(c.id) })).filter((c) => c.tools.length)
+  .map((c) => { const before = ALL; ALL += c.tools.length; return { ...c, before }; });
+const RAIL = SHELVES.map((c) => ({ id: c.id, label: c.label, count: c.tools.length, hue: c.hue }));
+
 function Hub() {
   const [params, setParams] = useSearchParams();
   const { hash, state } = useLocation();
@@ -94,9 +100,11 @@ function Hub() {
   const stars = useFavourites();
   const field = useRef(null);
   const { answer, ask, clear } = useHelper();
-  const found = useMemo(() => (query.trim() ? findTools(query) : null), [query]);
+  const asked = useDeferredValue(query); // the letters come first, the answers when there is time
+  const found = useMemo(() => (asked.trim() ? findTools(asked) : null), [asked]);
   const forFile = useMemo(() => (files ? toolsForFile(files[0]) : null), [files]);
-  const shelves = useMemo(() => TOOL_CATEGORIES.map((c) => ({ ...c, tools: onShelf(c.id) })).filter((c) => c.tools.length), []);
+  const room = useRoom(ALL);
+  const open = useCallback(() => handOver(files), [files]);
   const over = useDrop((list) => { setFiles(list); setQuery(""); clear(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
   // The address keeps a short search, so it can be sent to somebody. A sentence
@@ -106,7 +114,18 @@ function Hub() {
     const id = setTimeout(() => setParams(words && words.split(/\s+/).length < 5 ? { find: words } : {}, { replace: true, preventScrollReset: true, state: words ? { find: words } : null }), 400);
     return () => clearTimeout(id);
   }, [query, setParams]);
-  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
+  // A link to a shelf. What is above gets its real height only on the way there, so
+  // aim until it holds still, and once more when all cards are drawn, unless somebody scrolled.
+  const landed = useRef(null);
+  const full = room >= ALL;
+  useEffect(() => {
+    const shelf = hash && document.getElementById(hash.slice(1));
+    if (!shelf || (landed.current && (landed.current.hash !== hash || Math.abs(landed.current.y - window.scrollY) > 4) && full)) return undefined;
+    let frames = 0, id = 0;
+    const aim = () => { shelf.scrollIntoView(); landed.current = { hash, y: window.scrollY }; if (++frames < 10) id = requestAnimationFrame(aim); };
+    aim();
+    return () => cancelAnimationFrame(id);
+  }, [hash, full]);
 
   const type = (v) => { setQuery(v); setFiles(null); if (answer) clear(); };
   const submit = (e) => { e.preventDefault(); if (query.trim().length > 2) ask(query.trim()); };
@@ -141,25 +160,22 @@ function Hub() {
               <h2 className="text-panel">{files ? `What to do with ${files.length > 1 ? "these files" : files[0].name}` : answer ? "Everything with these words" : "Tools that fit"}</h2>
               <Button variant="ghost" onClick={reset} icon={<X size={16} aria-hidden />}>{files ? "Never mind" : "Show all tools"}</Button>
             </div>
-            {list.length ? <Arrive watch={list}><ul className="tl-grid mt-5">{list.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} onOpen={files ? () => handOver(files) : undefined} />)}</ul></Arrive>
+            {list.length ? <Arrive watch={list}><Cards className="mt-5" tools={list} stars={stars} onOpen={files ? open : undefined} /></Arrive>
               : <p className="mt-5 text-ink-2">No tool has these words. Press Ask and describe it in a sentence.</p>}
           </section>
         )}
 
-        {!list && !answer && (
-          <>
-            <YourWork />
-            <div className="mt-14">
-              <SectionRail label="Jump to a kind of tool" unit={UNIT} marks={false} sections={shelves.map((c) => ({ id: c.id, label: c.label, count: c.tools.length, hue: c.hue }))} />
-              {shelves.map((c) => (
-                <section key={c.id} id={c.id} className="tl-shelf" style={{ "--n": c.tools.length }}>
-                  <CategoryHead title={c.label} count={c.tools.length} unit={UNIT} hue={c.hue} about={c.about} />
-                  <ul className="tl-grid mt-6">{c.tools.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
-                </section>
-              ))}
-            </div>
-          </>
-        )}
+        {!list && !answer && <YourWork />}
+        {/* only hidden during a search: hundreds of cards take a slow phone half a second to build */}
+        <div className="mt-14" hidden={!!(list || answer)}>
+          <SectionRail label="Jump to a kind of tool" unit={UNIT} marks={false} sections={RAIL} />
+          {SHELVES.map((c) => (
+            <section key={c.id} id={c.id} className="tl-shelf" style={{ "--n": c.tools.length }}>
+              <CategoryHead title={c.label} count={c.tools.length} unit={UNIT} hue={c.hue} about={c.about} />
+              <ul className="tl-grid mt-6" data-filling={room < c.before + c.tools.length || undefined}>{c.tools.slice(0, Math.max(0, room - c.before)).map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
+            </section>
+          ))}
+        </div>
         <Kofi className="mt-24" />
       </div>
       {over && <div className="tl-over" aria-hidden><p>Drop it, and I show you what can be done with it</p></div>}
