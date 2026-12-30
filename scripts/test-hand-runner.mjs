@@ -141,6 +141,19 @@ for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
   while (run.alive) for (const e of step(run)) if (e.type === 'hurt' || e.type === 'crash') told.push([e.type, run.lives, run.way])
   assert.deepEqual(told.map(([type, left]) => `${type} ${left}`), [...Array.from({ length: lives - 1 }, (_, n) => `hurt ${lives - 1 - n}`), 'crash 0'], 'every hit takes a life, the last one ends the run')
   assert.ok(told[1][2] - told[0][2] > LEVELS.medium.speed * HURT_S, 'nothing is hit right after a hit')
+  // what it does to them depends on what it was and on what they were doing
+  for (const [kind, doing, over, on] of [
+    ['low', {}, 'trip', 'stub'], ['low', { slide: 0.4 }, 'plow', 'stub'], ['low', { y: 0.3, vy: -6 }, 'drop', 'stub'],
+    ['high', {}, 'flip', 'smack'], ['high', { y: 0.8 }, 'splat', 'smack'], ['wall', {}, 'splat', 'stumble'], ['wall', { slide: 0.4 }, 'plow', 'stumble'],
+    ['wall', { x: 0.8 }, 'side', 'stumble'], ['low', { x: -0.8 }, 'side', 'stub'],
+  ]) for (const lives of [1, 2]) {
+    run = newRun('medium', { seed: 8 })
+    const { reach } = KINDS[kind]
+    Object.assign(run, { lives, next: Infinity, things: [{ at: run.way + reach + 0.05, lane: 1, kind, reach, gone: false, met: false }] }, doing)
+    const e = step(run).find((o) => o.hit) ?? step(run).find((o) => o.hit)
+    assert.equal(e?.hit, lives > 1 ? on : over, `${kind}, ${JSON.stringify(doing)}, ${lives} lives`)
+    if (doing.x) assert.equal(e.side, -Math.sign(doing.x), 'the thing stands on the other side')
+  }
   run = newRun('easy', { seed: 8 })
   const wins = []
   while (metres(run) < goalOf('easy') + 900) { run.shield = 1; for (const e of step(run)) if (e.type === 'won') wins.push(metres(run)) }
