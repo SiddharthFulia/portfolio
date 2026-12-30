@@ -87,7 +87,7 @@ export default {
       *steps({ head, k }) {
         const n = head.length, result = []
         const draw = (at, say, tone = {}, mark = {}, span) => ({ at, say, values: { cells: head, tone, span }, result: { cells: result, tone: mark } })
-        yield draw('copy', n ? `Write ${n === 1 ? 'the value' : `all ${n} values`} into an array. A group is a piece of ${k} in it.` : 'The belt is empty, and so is the array.', { now: from(0, n) })
+        yield draw('copy', n ? `Wanted are groups of ${k}, each of them turned. In an array a group is a piece from one place to another. So write down ${n === 1 ? 'the value' : `all ${n} values`}.` : 'The belt is empty, and so is the array.', { now: from(0, n) })
         for (let i = 0; i < n; i += k) {
           const end = Math.min(i + k, n), full = i + k <= n, group = head.slice(i, end), old = result.length
           yield draw('group', full ? `The group from place ${i} to ${end - 1} is full: ${names(group)}.` : `From place ${i} on there ${n - i === 1 ? 'is' : 'are'} only ${n - i} left. That is no full group.`, { kept: from(0, i), now: from(i, end) }, {}, { group: [i, end - 1] })
@@ -191,7 +191,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
         const draw = (at, say, places, tone = {}, mark = {}) => ({ at, say, belt: { cells, next, at: places, tone: { good: done, pair: pile, ...tone } }, pile: { cells: pile.map((i) => cells[i]), tone: mark } })
         const name = (i) => (i ? cells[i] : 'the gate')
         let end = 0, node = 1
-        yield draw('gate', `Put the gate G in front of the belt. It is the last node that is in its final place.`, { end, node: node < n ? node : null }, { now: [0] })
+        yield draw('gate', `A stack gives back last what was put on first, so it turns a group around. The gate G in front is the end of what is finished, so far nothing else.`, { end, node: node < n ? node : null }, { now: [0] })
         while (node < n) {
           pile.push(node)
           node++
@@ -312,7 +312,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
         const draw = (at, say, places, tone = {}) => ({ at, say, belt: { cells, next, at: places, tone: { good: done, ...tone } } })
         const name = (i) => (i ? cells[i] : 'the gate')
         let before = 0
-        yield draw('gate', 'Put the gate G in front of the belt and stand on it.', { before }, { now: [0] })
+        yield draw('gate', 'Is there a full group ahead? Only then its arrows may be turned. To count and to hook it in, stand on the node before it, at first a gate G.', { before }, { now: [0] })
         for (;;) {
           const group = []
           for (let at = next[before]; at !== null && group.length < k; at = next[at]) group.push(at)
