@@ -1,5 +1,5 @@
-// A cube that turns by itself. Drag it and it spins on for a while. Angular 17.3 or newer, no packages needed.
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, viewChild } from '@angular/core'
+// A cube that turns by itself. Drag it and it spins on for a while. Angular 20 or newer, no packages needed.
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core'
 import { startCube } from './startCube'
 
 type Face = { name: string; from: string; to: string }
@@ -36,11 +36,12 @@ export class Cube {
   readonly speed = input(18) // degrees a second
 
   private readonly scene = viewChild.required<ElementRef<HTMLElement>>('scene')
-  private cube?: ReturnType<typeof startCube>
 
   constructor() {
-    // Only in the browser, once the scene is there.
-    afterNextRender(() => { this.cube = startCube(this.scene().nativeElement, { speed: this.speed() }) })
-    inject(DestroyRef).onDestroy(() => this.cube?.stop())
+    // Runs once the scene is on the page, only in a browser, and again when the speed changes.
+    afterRenderEffect((onCleanup) => {
+      const cube = startCube(this.scene().nativeElement, { speed: this.speed() })
+      onCleanup(() => cube.stop())
+    })
   }
 }
