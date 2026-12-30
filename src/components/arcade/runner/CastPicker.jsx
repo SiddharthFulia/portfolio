@@ -2,13 +2,14 @@
 //   <CastPicker game="subway" value={id} onChange={(id, dir) => …} onStart={…} />
 // Arrow keys, a swipe or the dots choose; Space, Enter, the arrow up or the
 // button start. Put it over the canvas while the game waits for its start.
+// `children` take the place of that button, for a game with more ways to begin.
 import { useEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import { Button } from '../../ui'
 import { CASTS } from './casts'
 import './runner.css'
 
-export default function CastPicker({ game, value, onChange, onStart }) {
+export default function CastPicker({ game, value, onChange, onStart, children }) {
   const people = CASTS[game]
   const now = Math.max(0, people.findIndex((p) => p.id === value))
   const { name, line } = people[now]
@@ -72,7 +73,7 @@ export default function CastPicker({ game, value, onChange, onStart }) {
           </div>
           <Button variant="bare" className="cast-arrow" aria-label="The next one" onClick={() => live.current.step(1)}><ChevronRight size={22} aria-hidden /></Button>
         </div>
-        <Button variant="primary" size="large" className="cast-go" icon={<Play size={18} aria-hidden />} onClick={onStart}>Run</Button>
+        {children ?? <Button variant="primary" size="large" className="cast-go" icon={<Play size={18} aria-hidden />} onClick={onStart}>Run</Button>}
       </div>
     </div>
   )

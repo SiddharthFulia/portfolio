@@ -1,6 +1,6 @@
 // The chosen figure in the scene, and the camera from the choosing to the run.
 //
-//   const cast = makeCast(stage, { id })
+//   const cast = makeCast(stage, { id, game, words })   game: whose cast the others are from; words: pixels the card takes below on a tall stage
 //   cast.choose(id, dir)      another one steps in, from the side of the arrow
 //   cast.start({ swing })     it turns and runs, the camera swings behind it;
 //                             swing: false for the next run after a crash
@@ -21,7 +21,7 @@ import { makeFigure } from './figures'
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const ease = (t) => t * t * (3 - 2 * t)
 const SWING = 1.15 // seconds
-const FOV = 38, WORDS = 232, TALLEST = 1.8
+const FOV = 38, TALLEST = 1.8
 const LAMP = 0.85
 const HOP = 0.52, HIGH = 0.26 // seconds and metres of the hop with which somebody comes in
 const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle' }
@@ -58,7 +58,7 @@ function makeGlow() {
   }
 }
 
-export default function makeCast(stage, { id }) {
+export default function makeCast(stage, { id, game, words = 232 }) {
   const root = new Group()
   stage.scene.add(root)
   const made = new Map()
@@ -72,7 +72,7 @@ export default function makeCast(stage, { id }) {
   root.add(figure.root, wait.glow)
   // The others get their bodies meanwhile, so that they step in at once.
   figure.ready.then(async () => {
-    for (const { id: who } of Object.values(CASTS).find((c) => c.some((x) => x.id === id))) await body(who)
+    for (const { id: who } of CASTS[game] ?? Object.values(CASTS).find((c) => c.some((x) => x.id === id))) await body(who)
   })
   const at = new Vector3(), to = new Vector3(), near = new Vector3(), look = new Vector3()
 
@@ -82,9 +82,9 @@ export default function makeCast(stage, { id }) {
   const shot = () => {
     const { w, h } = stage.size
     if (h <= w * 0.95) { near.set(-0.2, 1.05, 3.55); look.set(0.55, 0.8, 0); return }
-    // the words take WORDS pixels below, the score some above
-    const high = (TALLEST * h) / Math.max(200, h - WORDS - 56), low = high * (0.5 - WORDS / h)
-    near.set(-0.4, low + 0.45, high / (2 * Math.tan(MathUtils.degToRad(FOV / 2))))
+    // the words take their pixels below, the score some above
+    const high = (TALLEST * h) / Math.max(200, h - words - 56), low = high * (0.5 - words / h)
+    near.set(-0.4, Math.max(0.4, low + 0.45), high / (2 * Math.tan(MathUtils.degToRad(FOV / 2))))
     look.set(0, low, 0)
   }
 
