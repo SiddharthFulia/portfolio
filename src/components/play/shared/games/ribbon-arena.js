@@ -4,10 +4,8 @@
 // A ribbon is a ring of points it has passed. Only the newest one changes, so a
 // picture costs a few bytes for each player however long the ribbons are.
 //
-// Slow lines are no disadvantage. Fresh silk, laid in the last REWIND steps, tears
-// nobody, because somebody far away can't see it yet; and a light counts for everybody
-// who comes to it within that time. Both hold for all alike, so pretending to have a
-// slow line brings nothing: this game never asks how late anybody sees it.
+// Slow lines are no disadvantage: what a player could not see yet (`seen`, at most
+// REWIND steps) they can't run into.
 
 import { approach, atan2, clamp, cos, length, random, sin, wrap } from '../math.js';
 import { DT, REWIND, ticks } from '../protocol.js';
@@ -98,40 +96,29 @@ function move(s, r, wish, rush) {
   }
 }
 
-function gets(r, kind) {
-  const worth = kind === 3 ? 12 : kind;
-  r.points = Math.min(9999, r.points + worth);
-  r.len = Math.min(LONGEST, r.len + worth * 0.42);
-}
-
-function eat(s, seat) {
-  const r = s.ribbons[seat], l = s.lights, reach = PULL * PULL;
-  for (const t of s.taken) {
-    if (t.by & (1 << seat) || (t.x - r.x) ** 2 + (t.y - r.y) ** 2 > reach) continue;
-    t.by |= 1 << seat;
-    gets(r, t.kind);
-  }
+function eat(s, r) {
+  const l = s.lights, reach = PULL * PULL;
   for (let i = 0; i < l.length; i += 3) {
     if (!l[i]) continue;
     const dx = l[i + 1] - r.x, dy = l[i + 2] - r.y;
     if (dx * dx + dy * dy > reach) continue;
-    gets(r, l[i]);
-    s.taken.push({ n: s.n, by: 1 << seat, kind: l[i], x: l[i + 1], y: l[i + 2] });
+    const worth = l[i] === 3 ? 12 : l[i];
+    r.points = Math.min(9999, r.points + worth);
+    r.len = Math.min(LONGEST, r.len + worth * 0.42);
     l[i] = 0;
   }
 }
 
-/** How much of a ribbon behind its head is fresh. */
-export const fresh = (rush) => REWIND * DT * (rush ? QUICK : SPEED);
-
-// Whose ribbon the head of this seat touches.
-function touches(s, seat) {
+// Whose ribbon the head of this seat touches, as its player sees the stage.
+function touches(s, seat, seen) {
   const me = s.ribbons[seat], mine = thick(me.len) * 0.62;
   for (let j = 0; j < s.ribbons.length; j++) {
     const o = s.ribbons[j];
     if (j === seat || !o.on || o.calm) continue;
     const reach = mine + thick(o.len), reach2 = reach * reach;
-    for (let k = Math.ceil(fresh(o.rush) / GAP), last = Math.min(o.c, Math.floor(o.len / GAP) + 1); k < last; k++) {
+    const unseen = Math.ceil((seen * DT * (o.rush ? QUICK : SPEED)) / GAP);
+    if (!unseen) { const dx = o.x - me.x, dy = o.y - me.y; if (dx * dx + dy * dy < reach2) return j; }
+    for (let k = unseen, last = Math.min(o.c, Math.floor(o.len / GAP) + 1); k < last; k++) {
       const i = (o.h - k + POINTS) % POINTS, dx = o.px[i] - me.x, dy = o.py[i] - me.y;
       if (dx * dx + dy * dy < reach2) return j;
       // The next points can't be nearer than their way along the ribbon.
@@ -147,7 +134,7 @@ export default {
 
   create({ options, seats, seed }) {
     const many = lightsOf(seats);
-    const s = { n: 0, end: ticks(options.minutes * 60), r: radius(seats), rand: seed | 0, many, nextDrop: 0, taken: [], ribbons: Array.from({ length: seats }, newRibbon), lights: Array((many + DROPS) * 3).fill(0) };
+    const s = { n: 0, end: ticks(options.minutes * 60), r: radius(seats), rand: seed | 0, many, nextDrop: 0, ribbons: Array.from({ length: seats }, newRibbon), lights: Array((many + DROPS) * 3).fill(0) };
     for (let i = 0; i < many; i++) newLight(s, i);
     for (let i = 0; i < seats; i++) appear(s, i);
     return s;
@@ -170,7 +157,7 @@ export default {
       if (input) r.wish = input.a;
       move(s, r, r.wish, input ? input.b & RUSH : r.rush);
       if (guess) continue;
-      eat(s, i);
+      eat(s, r);
       if (r.rush) {
         r.len -= RUSH_COST * DT;
         r.shed += RUSH_COST * DT;
@@ -182,11 +169,10 @@ export default {
       }
     }
     if (guess) return;
-    while (s.taken.length && s.taken[0].n <= s.n - REWIND) s.taken.shift();
     for (let i = 0; i < s.ribbons.length; i++) {
       // Half of the ribbons in one step, the other half in the next.
       if (!s.ribbons[i].on || s.ribbons[i].calm || (i + s.n) & 1) continue;
-      const by = touches(s, i);
+      const by = touches(s, i, Math.min(REWIND, inputs[i].seen));
       if (by >= 0) burst(s, i, by);
     }
     if (s.n % 24 === 0) for (let i = 0; i < s.many; i++) if (!s.lights[i * 3]) { newLight(s, i); break; }
