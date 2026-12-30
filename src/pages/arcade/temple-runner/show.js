@@ -23,7 +23,7 @@ import makeSpots from './glow'
 import makeSky from './sky'
 import makeWorld, { HOLE } from './world'
 import { HANG } from './things'
-import { JUMP_S, SLIDE_S, TURN_ROLL, TURN_Z } from './run'
+import { JUMP_S, SLIDE_S, TRIP_S, TURN_ROLL, TURN_Z } from './run'
 import { ARC, HALF, METRE, ROUND, laneX } from './way'
 
 const UP = 0.92 // metres for one unit of height in the rules
@@ -237,7 +237,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         side = e.cause === 'corner' && corner ? corner.dir : x > 0.5 ? -1 : 1
         pose.hit = { side, speed, edge: end.edge, hang: HANGS }
         kick = e.cause === 'monkey' ? 1 : 0.4
-        if (e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 16, size: 0.6, life: 0.9, speed: 2.4, up: 2 })
+        if (e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 9, size: 0.4, life: 0.6, speed: 3, up: 1.4, wide: 0.7 }) // little: the face is to be seen
       }
     },
 
@@ -269,7 +269,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         end.t += dt
         const { t, cause, edge } = end, out = t - edge
         const since = cause === 'gap' ? t - 0.14 : cause === 'corner' ? out - HANGS : -1
-        falls = since > 0 ? since * since * (still ? 5 : 11) : 0
+        falls = since > 0 ? since * since * (still ? 5 : 9) : 0
         high = cause === 'monkey' ? Math.max(0, end.high * (1 - t * 3.5)) : -falls
         speed = cause === 'corner' && out < 0 ? end.speed : 0
         if (cause === 'corner') { // brakes, and is over the edge all the same
@@ -388,7 +388,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         Object.assign(cam, {
           x: follow, tx: follow * 0.86 + x * 0.06,
           y: near(cam.y, (tall ? 3.7 : 2.95) + pull * 0.75 + (still ? 0 : dip) + Math.max(0, high) * 0.22, 40, dt),
-          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35, 40, dt),
+          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35 - (still ? 0 : 0.9 * Math.sin(Math.PI * Math.min(1, run.trip / TRIP_S))), 14, dt), // nearer while it hurts
           ty: near(cam.ty, (tall ? 0.55 : 1.05) + high * 0.12, 40, dt),
           tz: near(cam.tz, tall ? -6 : -7, 40, dt),
           fov: near(cam.fov, (tall ? 62 : 56) + wide, 10, dt),
