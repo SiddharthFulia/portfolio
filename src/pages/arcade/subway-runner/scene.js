@@ -250,7 +250,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
         cast.figure.saved()
         bits.sparks(44, { x, y: 1, z: -0.7, speed: 6, up: 3, color: ['#9fe9fa', '#ffffff', '#5fd0e8'], size: 0.13, life: 0.8, ride: 0.3 })
         if (!calm.matches) thrown.push({ kind: e.from.type === 'low' ? 0 : 1, where: e.from.where ?? 0, x: lanes[e.from.lane], z: -e.z * M, side: run.lane === 0 ? -1 : run.lane === 2 ? 1 : Math.random() < 0.5 ? -1 : 1, at: performance.now(), gone: was })
-      } else if (e.type === 'crash') { shake = 1.1; recoil = Math.max(0.25, 1.25 - e.into.z * M); bits.dust(16, { x, y: 0.5, z: -0.4, speed: 2.4, size: 0.34, life: 0.9 }); bits.sparks(14, { x, y: 0.8, z: -0.5, speed: 3.4 }) }
+      } else if (e.type === 'won') bits.paper(110, { x: 0, y: 3.4, z: -1.5, wide: 26, tall: 2.6, speed: 4, up: 1.5, ride: 0.35, life: 2.6 })
+      else if (e.type === 'crash') { shake = 1.1; recoil = Math.max(0.25, 1.25 - e.into.z * M); bits.dust(16, { x, y: 0.5, z: -0.4, speed: 2.4, size: 0.34, life: 0.9 }); bits.sparks(14, { x, y: 0.8, z: -0.5, speed: 3.4 }) }
     },
     dispose() { dead = true; cast.dispose(); for (const list of Object.values(picks)) for (const p of list) { p.thing.dispose(); p.beacon.dispose() } world.dispose(); stage.dispose() },
   }
