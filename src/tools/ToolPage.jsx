@@ -28,7 +28,7 @@ const WHERE = {
 
 function Bench({ tool, def }) {
   const [start, given] = useMemo(() => {
-    if (def.kind === "page" && !def.fields) return [def.start ?? {}, null];
+    if (def.kind === "page" && !def.fields) return [def.start ?? {}, def.given?.(window.location.search) ?? null];
     const fields = typeof def.fields === "function" ? def.fields([]) : def.fields;
     const values = valuesIn(window.location.search, fields);
     // a page of its own can have fields as well: then it takes a preset and the address like the rest
