@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { Atom, BadgePercent, Box, Circle, Combine, DecimalsArrowLeft, Divide, Equal, EqualApproximately, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Slash, Spline, SquareEqual, TrendingUp, Triangle, TriangleRight, Users } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, ChartScatter, Circle, Combine, DecimalsArrowLeft, Divide, Equal, EqualApproximately, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spline, SquareEqual, TrendingUp, Triangle, TriangleRight, Users, UsersRound } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -30,4 +30,10 @@ export default {
   "volume-calculator": Box,
   "distance-and-slope": Slash,
   "vector-calculator": MoveUpRight,
+  "average-calculator": AlignCenterVertical,
+  "standard-deviation": Sigma,
+  "normal-distribution": Bell,
+  "confidence-interval": Brackets,
+  "sample-size": UsersRound,
+  "correlation-and-regression": ChartScatter,
 };

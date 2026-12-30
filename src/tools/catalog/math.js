@@ -37,4 +37,12 @@ export default [
   { slug: "volume-calculator", name: "Volume calculator", about: "Eight bodies, from box to ring: volume, litres and surface.", kit: "math/shapes", words: "cubic cylinder cone sphere pyramid litres capacity tank surface area" },
   { slug: "distance-and-slope", name: "Distance and slope", about: "Between two points: distance, slope, angle, the middle and the line through both.", kit: "math/points", words: "gradient midpoint line equation coordinates two points steepness" },
   { slug: "vector-calculator", name: "Vector calculator", about: "Sum, length, angle, dot and cross product of two vectors, drawn as arrows.", kit: "math/points", words: "dot product cross product magnitude unit vector projection angle" },
+
+  // Statistics
+  { slug: "average-calculator", name: "Average calculator", about: "Mean, median, mode and quarters of a list, with every value on a line.", kit: "math/stats", words: "mean median mode average range quartile geometric", star: true, also: ["data"] },
+  { slug: "standard-deviation", name: "Standard deviation", about: "How far a list spreads around its mean, for a sample or for everybody, with steps.", kit: "math/stats", words: "variance spread sigma sample population statistics", also: ["data"] },
+  { slug: "normal-distribution", name: "Normal distribution", about: "The share below, above or between values on the bell curve, and the value for a share.", kit: "math/stats", words: "bell curve z score gaussian probability percentile p value" },
+  { slug: "confidence-interval", name: "Confidence interval", about: "How far off a mean or a share from a sample can be.", kit: "math/stats", words: "margin of error mean proportion t wilson sample survey" },
+  { slug: "sample-size", name: "Sample size", about: "How many people to ask so that a survey is only a few points off.", kit: "math/stats", words: "survey margin of error poll respondents population" },
+  { slug: "correlation-and-regression", name: "Correlation and regression", about: "Do two columns go together? The points, the best line, r, r² and a forecast.", kit: "math/stats", words: "scatter linear regression pearson trend line best fit r squared", also: ["data"] },
 ];

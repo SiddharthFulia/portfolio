@@ -216,4 +216,40 @@ export default {
     { with: { a: "1 2 3", b: "4 5 6" }, want: rows({ "Dot product": "32", "Cross product": "(-3, 6, -3)" }) },
     { with: { a: "1 2 3", b: "4 5" }, error: /.+/ },
   ],
+
+  // ── Statistics: python statistics and mpmath
+  "average-calculator": [
+    { want: both("16.57142857", { "Median, the one in the middle": "15", "Lower and upper quarter": "8 and 19.5", "Geometric mean": "12.89703154" }) },
+    { with: { list: "1\n2\n3\n4" }, want: both("2.5", { "Median, the one in the middle": "2.5" }) },
+    { with: { list: "no numbers" }, error: /number/ },
+  ],
+  "standard-deviation": [
+    { want: /^2\.13808993/ },
+    { with: { of: "all" }, want: "2" },
+    { with: { list: "5" }, error: /.+/ },
+  ],
+  "normal-distribution": [
+    { want: /^84\.1344/ },
+    { with: { ask: "above", a: "145" }, want: /^0\.13498/ },
+    { with: { ask: "between", a: "85", b: "115" }, want: /^68\.2689/ },
+    { with: { ask: "value", p: "95" }, want: /^124\.672/ },
+    { with: { sd: "0" }, error: /.+/ },
+  ],
+  "confidence-interval": [
+    { want: "50.13 and 54.47" },
+    { with: { of: "share", k: "42", n: "60" }, want: /57\.49.*80\.1/ },   // Wilson
+    { with: { of: "share", k: "0", n: "10" }, want: /27\.75/ },
+    { with: { of: "share", k: "11", n: "10" }, error: /.+/ },
+  ],
+  "sample-size": [
+    { want: "385 people" },
+    { with: { margin: 3 }, want: "1,068 people" },
+    { with: { all: "500" }, want: "218 people" },
+    { with: { all: "-4" }, error: /.+/ },
+  ],
+  "correlation-and-regression": [
+    { want: /0\.99889/ },
+    { with: { pairs: "1 2\n2 4\n3 6" }, want: "1" },
+    { with: { pairs: "1 2" }, error: /.+/ },
+  ],
 };
