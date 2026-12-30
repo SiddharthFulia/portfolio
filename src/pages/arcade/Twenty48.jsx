@@ -48,6 +48,8 @@ export default function Twenty48() {
   const { score, size, most, left, reached } = ui, best = bests[size] || 0
   // The slider of Custom also offers 1536: the first tile to reach that says 2048.
   const target = 2 ** Math.ceil(Math.log2(cfg.target || 2048))
+  // One move before the board is full there is rarely a way out: who may go back a long way goes five at once.
+  const far = Math.min(left, cfg.undoBudget >= 10 ? 5 : 1)
 
   useEffect(() => {
     board.current = makeBoard(canvasRef.current, areaRef.current, host)
@@ -84,7 +86,7 @@ export default function Twenty48() {
         title: reached ? `You made ${target}` : 'No moves left',
         text: reached ? `The board is full now. The biggest tile says ${most}.` : `The biggest tile says ${most} and is made of ${woodOf(most).name.toLowerCase()}.`,
         action: 'New game',
-        ...(left ? { other: 'Take back a move', onOther: undo } : {}),
+        ...(left ? { other: far > 1 ? `Go back ${far} moves` : 'Take back a move', onOther: () => board.current.undo(far) } : {}),
       }}
       soundOn={soundOn}
       onSoundToggle={toggleSound}

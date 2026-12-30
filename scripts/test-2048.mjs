@@ -62,9 +62,11 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
 }
 
 // ── Can people reach the target? ──
-// Three players, none of them perfect. In one of twenty moves the beginner
-// presses any key and the others take the first merge they see. When the board
-// is full they go back a few moves, at most ten times in a game.
+// Three players, none of them perfect, and random presses as the floor under
+// them. The beginner joins what can be joined, else keeps to down and left, and
+// one move in ten is any key. The others take the first merge they see in one
+// of twenty. When the board is full they go back, at most ten times in a game:
+// as far as the end card offers it on Easy, else one to eight moves.
 const SIDES = ['down', 'left', 'right', 'up'], high = (v) => (v ? Math.log2(v) : 0)
 function slid(v, n, dir) {
   const to = Array(n * n).fill(0)
@@ -111,25 +113,25 @@ const PLAYERS = {
     return sum / looks
   }),
 }
-function reaches(cfg, who, seed) {
+function reaches(cfg, who, seed, times = 10) {
   const any = dice(seed * 7919 + 1), s = newGame(cfg, dice(seed * 104729 + 3)), now = () => s.cells.map((t) => t?.value ?? 0)
+  const anyWay = () => { const ways = SIDES.filter((d) => slid(now(), s.size, d)); return ways[Math.floor(any() * ways.length)] }
   for (let backs = 0; !s.reached;) {
     if (stuck(s)) {
-      if (++backs > 10 || !s.past.length) return { won: false, moves: s.moves }
-      for (let k = 1 + Math.floor(any() * 8); k && undo(s); k--);
-      const ways = SIDES.filter((d) => slid(now(), s.size, d))
-      move(s, ways[Math.floor(any() * ways.length)])
-      continue
-    }
-    const forgets = any() < 0.05
-    move(s, !forgets ? PLAYERS[who](now(), s.size, any) : who === 'has never played' ? SIDES[Math.floor(any() * 4)] : PLAYERS['has never played'](now(), s.size))
+      if (++backs > times || !s.past.length) return { won: false, moves: s.moves }
+      for (let k = cfg.undoBudget >= 10 ? 5 : 1 + Math.floor(any() * 8); k && undo(s); k--);
+      move(s, anyWay())
+    } else if (who === 'presses at random') move(s, anyWay())
+    else if (who === 'has never played') move(s, any() < 0.1 ? anyWay() : PLAYERS[who](now(), s.size))
+    else move(s, PLAYERS[any() < 0.05 ? 'has never played' : who](now(), s.size, any))
   }
   return { won: true, moves: s.moves }
 }
 for (const [mode, who, least, most] of [['Easy', 'has never played', 80, 100], ['Medium', 'has practice', 30, 70], ['Hard', 'has played a few rounds', 1, 100]]) {
-  const cfg = DIFFICULTIES[mode], games = Array.from({ length: 200 }, (_, k) => reaches(cfg, who, k + 1)), won = games.filter((g) => g.won), rate = won.length / 2
-  const moves = won.map((g) => g.moves).sort((a, b) => a - b)[won.length >> 1]
+  const cfg = DIFFICULTIES[mode], play = (player, times) => Array.from({ length: 200 }, (_, k) => reaches(cfg, player, k + 1, times)).filter((g) => g.won), won = play(who), rate = won.length / 2
+  const moves = won.map((g) => g.moves).sort((a, b) => a - b)[won.length >> 1], [chance, back] = [0, 10].map((times) => play('presses at random', times).length / 2)
   ok(`${mode}: somebody who ${who} makes ${cfg.target}`, rate >= least && rate <= most, `${rate} % of 200 games, usually after ${moves} moves`)
+  ok(`${mode}: that is clearly more than chance`, rate >= chance * 2 && rate >= chance + 20, `random presses: ${chance} %, going back as often as the player: ${back} %`)
 }
 console.log(failed ? `${failed} failed` : 'all good')
 process.exit(failed ? 1 : 0)

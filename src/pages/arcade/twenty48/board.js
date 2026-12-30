@@ -122,8 +122,9 @@ export default function makeBoard(canvas, area, host) {
     show(); wake()
     return true
   }
-  const back = () => {
+  const back = (moves = 1) => {
     if (mode === 'paused' || !undo(s)) return
+    while (--moves > 0 && undo(s));
     look.ends = look.dim = look.plate = 0; look.won = null
     lay(); feel.clear()
     sfx.beep({ freq: 420, type: 'sine', dur: 0.09, gain: 0.05, sweep: -160 }); clack(0.05, 0.04)
