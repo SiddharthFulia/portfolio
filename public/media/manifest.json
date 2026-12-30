@@ -1267,5 +1267,13 @@
       "light": "/media/lodge.light.webp"
     },
     "video": "/media/lodge.webm"
+  },
+  "tools": {
+    "title": "Tools",
+    "poster": {
+      "dark": "/media/tools.dark.webp",
+      "light": "/media/tools.light.webp"
+    },
+    "video": "/media/tools.webm"
   }
 }
