@@ -2,6 +2,7 @@
 // module: { path, title, blurb, kind, card | media }. Built from the lists
 // the pages themselves use. Import it lazily: nothing here is needed at first load.
 import { CATEGORIES as GAME_CATEGORIES, PLAYABLE_GAMES } from "../components/arcade/gameRegistry.js";
+import { PROBLEM_PLACES, morePlaces } from "../algorithms/places.js";
 import { CATEGORIES as TOPIC_CATEGORIES, TOPICS } from "../components/algorithms/topics.js";
 import { CHESS_MODES, CHESS_PARTS } from "./chessModes.js";
 import { LAB_CATEGORIES, LAB_DEMOS } from "./labDemos.js";
@@ -55,6 +56,7 @@ export const EXTRAS = {
     })),
     ...CHESS_PARTS.map((p) => ({ path: `/chess?tab=${p.id}`, title: p.title, blurb: p.desc, kind: "Chess", media: "chess", keywords: p.keywords })),
   ],
+  "/algorithms": PROBLEM_PLACES,
 };
 
 /** Everything behind the drawers and the extras in one flat list, for searching. */
@@ -66,13 +68,14 @@ export const COLLECTION_ITEMS = [
 export const countOf = (id) => COLLECTIONS[id].reduce((n, g) => n + g.items.filter((i) => i.kind !== "Page").length, 0);
 
 let words = null;
-/** The sentence and the search words of each tool, written into the entries above. For whoever opens a search. */
-export const withWords = () => (words ??= import("../tools/registry.js").then(({ toolAt, whereOf }) => {
+/** The sentence and the search words of each tool, written into the entries above, and the algorithm problems. For whoever opens a search. */
+export const withWords = () => (words ??= Promise.all([import("../tools/registry.js"), morePlaces()]).then(([{ toolAt, whereOf }, problems]) => {
   for (const item of COLLECTIONS.tools.flatMap((g) => g.items)) {
     const tool = toolAt(item.icon);
     item.blurb = tool.about;
     item.where = whereOf(tool);
     item.keywords += ` ${tool.words ?? ""}`;
   }
+  COLLECTION_ITEMS.push(...problems);
   return COLLECTION_ITEMS;
 }).catch((err) => { words = null; throw err; }));

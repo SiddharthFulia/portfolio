@@ -31,6 +31,11 @@ function FaceOutline({ hue }) {
   )
 }
 
+const WORDS = {
+  model: 'The hand model could not be loaded. Check the connection and try again.',
+  insecure: 'The camera only works on a secure address, one that starts with https.',
+}
+
 export default function CameraPermission({
   icon = 'hand',
   title = 'Camera needed',
@@ -43,11 +48,12 @@ export default function CameraPermission({
   hue = 'var(--accent)',
   className = '',
 }) {
-  // The same screen shows a refused camera and anything else that stopped the start.
-  const said = String(error || '')
-  const denied = /denied|dismissed|not allowed|permission|blocked/i.test(said)
-  const missing = !denied && /not ?found|no camera/i.test(said)
-  const taken = !denied && /in use|could not start video|notreadable/i.test(said)
+  // The same screen shows a refused camera and anything else that stopped the
+  // start. error is a sentence, or one of the reasons of lib/hands.
+  const said = WORDS[error] || String(error || '')
+  const denied = error === 'denied' || /denied|dismissed|not allowed|permission|blocked/i.test(said)
+  const missing = !denied && (error === 'none' || /not ?found|no camera/i.test(said))
+  const taken = !denied && (error === 'busy' || /in use|could not start video|notreadable/i.test(said))
   const Illustration = icon === 'face' ? FaceOutline : HandOutline
   return (
     <div data-lenis-prevent data-camera-screen className={`absolute inset-0 z-10 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-bg/75 p-3 backdrop-blur-md sm:p-4 ${className}`}>

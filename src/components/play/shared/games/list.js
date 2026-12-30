@@ -38,6 +38,14 @@ export const GAMES = {
     name: 'Checkers', kind: 'turns', v: 1, goal: 'Capture all pieces of the other or leave them no move.',
     seats: [2], options: { clock: ['5+3', '2+2', '10+5'] }, late: false,
   },
+  'chinese-checkers': {
+    name: 'Chinese Checkers', kind: 'turns', v: 1, goal: 'Bring your ten marbles to the point across, first.',
+    seats: [2, 3, 4, 5, 6], options: { clock: ['5+5', '3+3', '10+5'] }, late: false,
+  },
+  'nine-mens-morris': {
+    name: 'Nine Men\'s Morris', kind: 'turns', v: 1, goal: 'Three in a row take a stone. Leave the other one with two.',
+    seats: [2], options: { clock: ['5+3', '2+2', '10+5'] }, late: false,
+  },
 };
 
 /** The choices of a host, cleaned: every option of the game with a value it allows. */

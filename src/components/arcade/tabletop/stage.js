@@ -13,7 +13,7 @@
 const MOST = 2.6e6 // pixels: a 4K window must not cost more than it shows
 
 export default function makeStage(canvas, box, { sized, draw }) {
-  const board = canvas.parentElement, table = canvas.closest('.table-top') ?? board, g = canvas.getContext('2d')
+  const board = canvas.parentElement, table = canvas.closest('.table-top, [data-table]') ?? board, g = canvas.getContext('2d')
   const view = { k: 1, dot: 1, left: 0, top: 0, right: 1, bottom: 1, w: 1, h: 1, wide: true }
   let raf = 0, last = 0, clock = 0, seen = true, pace = 'all', over = false
 

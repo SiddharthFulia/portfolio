@@ -158,7 +158,8 @@ const HEARD = {
   },
   no(m) {
     if (m.code === 'OLD') set({ line: 'old' })
-    if (m.to === 'join') { if (place) keepSeat(place.code, null); place = null; set({ wait: null }) }
+    // Also after a broken line, when the room did not outlive it: nothing of it stays on the page.
+    if (m.to === 'join') { if (place) keepSeat(place.code, null); place = null; set({ room: null, wait: null, live: null, table: null, result: null }) }
     set({ no: { to: m.to, code: m.code, say: m.say, n: ++count } })
   },
 }

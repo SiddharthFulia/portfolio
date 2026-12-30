@@ -7,14 +7,14 @@
 //
 // The three floors are worked out once from their name and the number of players and
 // never sent. What is sent of a tile is one byte.
-import { DT, ticks } from '../protocol.js';
+import { DT, TPS, ticks } from '../protocol.js';
 import { atan2, clamp, cos, length, random, sin, wrap } from '../math.js';
 
 const TAU = 6.283185307179586;
 const RUN = 5.4, FEET = 46, AIR = 19;        // highest speed, how quickly it changes on the ground and in the air
 const JUMP = 6.7, FALL = 19.5;
 const LATE = 14, EARLY = 15;                 // steps after the edge a jump still works, steps it may be pressed too early
-const EDGE = 0.17, STEP_UP = 0.3;            // so far beyond a tile one still stands, so far below one is still pulled up
+const EDGE = 0.17, STEP_UP = 0.3, LOST = 1;            // so far beyond a tile one still stands, so far below one is still pulled up
 // A push winds up first, for everybody to see, and lands when the arms go out. So it is
 // judged in the server's present and asks nobody how slow their line is: the one who is
 // pushed knows of it before it comes, also with a slow line, and the page foresees it.
@@ -139,12 +139,13 @@ function under(s, map, x, z, level) {
 
 // ── A round ──────────────────────────────────────────────────────────
 const slotOf = (t) => Math.floor(t / SLOT);
-const standing = (s) => s.people.reduce((n, p) => n + (p.on && p.in ? 1 : 0), 0);
+const stands = (p) => p.on && p.in && !p.place;
+const standing = (s) => s.people.reduce((n, p) => n + (stands(p) ? 1 : 0), 0);
 
 function begin(s) {
   const map = floorOf(s.map, s.people.length), n = s.people.length;
   s.round++;
-  s.go = s.t + READY;
+  s.go = s.t + (s.round > 1 ? READY : 4);                                  // before the first round the room counts down
   s.end = 0;
   s.won = -1;
   s.tile = map.tiles.map(() => WHOLE);
@@ -165,10 +166,30 @@ function begin(s) {
 }
 
 function finish(s) {
-  const left = s.people.findIndex((p) => p.on && p.in);
+  const left = s.people.findIndex(stands);
   s.won = left;
   s.end = s.t + CHEER;
-  if (left >= 0) { s.people[left].wins++; s.people[left].place = 1; s.people[left].points += s.people.length - 1; }
+  if (left < 0) return;
+  const p = s.people[left];
+  p.wins++;
+  p.place = 1;
+  p.points += s.people.length - 1;
+  save(s, p);
+}
+/** The last two often lose their floor together. The one who won gets a tile back and is thrown up on it. */
+function save(s, p) {
+  if (p.ground) { p.vx = p.vz = 0; return; }                   // also when a push still carries them towards the edge
+  const map = floorOf(s.map, s.people.length), found = map.levels.findIndex((h) => p.y > h - 1.4), level = found < 0 ? map.levels.length - 1 : found, h = map.levels[level];
+  const up = Math.max(0.3, h + 1.1 - p.y), long = Math.sqrt((2 * up) / FALL) + Math.sqrt((2 * (p.y + up - h)) / FALL);
+  let best = 0, least = Infinity, to = [0, 0];
+  map.tiles.forEach((t, i) => {
+    if (t.level !== level) return;
+    const at = middleOf(map, i, s.t + Math.round(long * TPS)), d = length(at[0] - p.x, at[1] - p.z);
+    if (d < least) { least = d; best = i; to = at; }
+  });
+  s.tile[best] = WHOLE;
+  s.when[best] = 0;
+  Object.assign(p, { vx: (to[0] - p.x) / long, vy: Math.sqrt(2 * FALL * up), vz: (to[1] - p.z) / long, ground: 0, late: 0, early: 0, cool: 0, stun: Math.min(255, Math.round(long * TPS)) });
 }
 /** Nobody can catch up with the first any more, or all rounds were played. */
 function decided(s) {
@@ -269,16 +290,18 @@ function live(s, map, p, seat, input) {
     break;
   }
   if (floor < 0 && p.ground) { leave(p, carry); p.late = LATE; }
-  if (p.y < map.deep) out(s, p);
+  // Lost as soon as no tile can catch them any more; they fall on until they are out of sight.
+  if (p.y < map.levels.at(-1) - LOST) lose(s, p);
+  if (p.y < map.deep) p.in = 0;
 }
 const ringOf = (map, i) => (map.tiles[i].ring >= 0 ? map.turns.speed[map.tiles[i].ring] : 0);
 function ringSpeed(s, map, p) { const i = under(s, map, p.x, p.z, 0); return i < 0 ? 0 : ringOf(map, i); }
 /** Into the air, with the speed of the ground one stood on. */
 function leave(p, w) { p.ground = 0; p.vx -= w * p.z; p.vz += w * p.x; }
 
-function out(s, p) {
-  p.place = standing(s);
-  p.in = 0;
+function lose(s, p) {
+  if (p.place) return;
+  p.place = s.end ? s.people.length : standing(s);
   if (!s.end) p.points += s.people.length - p.place;
 }
 
@@ -317,7 +340,7 @@ function reach(s, map, from, most) {
 
 function think(s, seat, mind) {
   const k = LEVELS[mind.level], me = s.people[seat], map = floorOf(s.map, s.people.length);
-  if (!me.in || s.t < s.go - 40) { mind.goal = -1; return { x: 0, y: 0, b: 0 }; }
+  if (!stands(me) || s.t < s.go - 40) { mind.goal = -1; return { x: 0, y: 0, b: 0 }; }
   if (s.end) return { x: 0, y: 0, b: random(mind) < 0.12 ? 1 : 0 };         // the winner hops about
   const level = map.levels.length > 1 && me.y < map.levels[0] - 0.4 ? 1 : 0;
   const here = under(s, map, me.x, me.z, level), left = here < 0 ? 0 : s.tile[here] === CRACKING ? (s.when[here] * SLOT - s.t) * DT : 9;
@@ -388,7 +411,7 @@ function think(s, seat, mind) {
 export default {
   id: 'thin-floor',
   look: { RUN, JUMP, FALL, REACH, WIND, COOL, STUN, SLOT, CRACK, WARNED, BACK, READY, CHEER, HUB, WIDE, GAP },
-  floorOf, middleOf, turned,
+  floorOf, middleOf, turned, under,
 
   create({ options, seats, seed }) {
     const s = { t: 0, rand: seed | 0, map: options.map, rounds: options.rounds, round: 0, go: 0, end: 0, won: -1, done: 0, tile: [], when: [], grown: [], people: [] };
@@ -397,7 +420,7 @@ export default {
     return s;
   },
   join(s, seat) { s.people[seat].on = 1; },
-  leave(s, seat) { const p = s.people[seat]; if (p.in) out(s, p); p.on = 0; },
+  leave(s, seat) { const p = s.people[seat]; if (p.in) lose(s, p); p.in = p.on = 0; },
 
   step(s, inputs) {
     s.t++;

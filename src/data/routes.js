@@ -48,7 +48,7 @@ const PAGES = [
   { path: "/codex", title: "Codex", tab: `Codex · ${COUNTS.codex} games`, blurb: `${COUNTS.codex} hand-built browser games`, cat: "tool", featured: true, drawer: "codex", keywords: "games arcade play" },
   { path: "/osint", title: "OSINT Hub", blurb: `${COUNTS.osint} live lookup tools and a directory of 1,000+ more`, cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} browser-native demos`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects" },
-  { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} step-through DSA topics with a code runner`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
+  { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} lessons step by step, and problems to solve in your own code`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
   // Belongs with the games; the menu keeps it in that drawer
   { path: "/play", title: "Play together", what: "Games with other people", blurb: "Take a seat at a table and play with other people: hockey, chess, falling floors and more", cat: "tool", inside: "codex", added: "2026-12-31", keywords: "multiplayer online rooms friends lobby together glass hockey thin floor ribbon arena connect four reversi checkers" },
   // Two older pages that belong with the algorithms; the menu keeps them in that drawer

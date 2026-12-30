@@ -96,11 +96,13 @@ const s3 = Math.sqrt(3) / 2
 /* ── marbles ─────────────────────────────────────────────────── */
 // Clear glass with ribbons of colour in it, in FRAMES steps of one full roll
 // to the right, side by side. The light on it is a picture of its own, for it
-// stays where it is when the marble rolls. Side 1 is sea blue, 2 ruby.
+// stays where it is when the marble rolls. Side 1 is sea blue, 2 ruby; in a room there
+// are also leaf green, amber, violet and pearl.
 export const FRAMES = 16
+const GLASS = [null, ['#58c4ff', '#0a3f9c', '#e9fbff', '#1fe0c8'], ['#ff5a6e', '#8a0726', '#fff0d8', '#ffb02e'], ['#5fe08a', '#0b6a33', '#f6ffdc', '#d2f04a'], ['#ffd24a', '#a05206', '#fffbe4', '#ff6f2e'], ['#c08bff', '#46148c', '#ffe6f6', '#ff77c8'], ['#f1f4fb', '#76849f', '#ffffff', '#7fc4ff']]
 export function marble(px, side) {
   const n = grain(30 + side), c = [0, 0, 0], R = 0.47
-  const [CLEAR, DARK, A, B] = (side === 1 ? ['#58c4ff', '#0a3f9c', '#e9fbff', '#1fe0c8'] : ['#ff5a6e', '#8a0726', '#fff0d8', '#ffb02e']).map(hex)
+  const [CLEAR, DARK, A, B] = GLASS[side].map(hex)
   return picture(px * FRAMES, px, (X, Y, out) => {
     const f = Math.floor(X / px), x = ((X % px) + 0.5) / px - 0.5, y = (Y + 0.5) / px - 0.5, r = Math.hypot(x, y) / R, cover = clamp((1 - r) * R * px + 0.5)
     if (cover <= 0) { out[3] = 0; return }

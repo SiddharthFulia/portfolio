@@ -52,6 +52,18 @@ function floorPicture(size) {
   return t
 }
 
+// The dark hall: the stage spills a little warm light over the first rows.
+function hallPicture(near) {
+  const c = document.createElement('canvas'), g = c.getContext('2d')
+  c.width = c.height = 512
+  const glow = g.createRadialGradient(256, 256, 256 * near, 256, 256, 256)
+  for (const [at, color] of [[0, '#3a1d24'], [0.16, '#28141d'], [0.45, '#150c18'], [1, '#0b0710']]) glow.addColorStop(at, color)
+  g.fillStyle = glow; g.fillRect(0, 0, 512, 512)
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace
+  return t
+}
+
 const LIGHTS_VERTEX = `
   attribute vec3 what; attribute vec3 tint; uniform float uTime, uPixels; varying vec3 vTint; varying float vBig;
   void main() {
@@ -107,7 +119,7 @@ export default function buildStage(stage, radius) {
   const step = new Mesh(new RingGeometry(radius, radius * 1.12, 96), new MeshStandardMaterial({ color: '#1c1018', roughness: 0.8 }))
   step.rotation.x = -Math.PI / 2
   step.position.y = -0.5
-  const hall = new Mesh(new CircleGeometry(radius * 5, 48), new MeshBasicMaterial({ color: '#0b0710' }))
+  const hall = new Mesh(new CircleGeometry(radius * 5, 48), new MeshBasicMaterial({ map: hallPicture(0.2) }))
   hall.rotation.x = -Math.PI / 2
   hall.position.y = -1.2
   const rail = new Mesh(new TorusGeometry(radius + 0.25, 0.3, 14, 160), new MeshStandardMaterial({ color: '#d7a24e', roughness: 0.26, metalness: 0.85, emissive: '#5a3510', emissiveIntensity: 0.6 }))
@@ -115,6 +127,20 @@ export default function buildStage(stage, radius) {
   rail.position.y = 0.12
   rail.castShadow = true
   scene.add(hall, step, floor, rail)
+
+  // A small lamp on every table around the stage, in rows that rise towards the back.
+  const roll = dice(97), rows = [1.24, 1.42, 1.63, 1.88, 2.18, 2.55], tables = rows.map((r) => Math.round(r * radius * 0.95))
+  const lamplight = makeLights(tables.reduce((a, b) => a + b, 0)), shine = new Color()
+  let next = 0
+  rows.forEach((r, row) => {
+    for (let k = 0; k < tables[row]; k++) {
+      const a = ((k + roll() * 0.55 + (row % 2) * 0.5) / tables[row]) * TAU, far = radius * (r + (roll() - 0.5) * 0.07)
+      shine.set(roll() < 0.72 ? '#ffb765' : '#ff8d7d').multiplyScalar((0.5 - row * 0.055) * (0.55 + roll() * 0.45))
+      lamplight.set(next++, Math.cos(a) * far, -0.7 + row * 0.35, Math.sin(a) * far, 1.5 + roll() * 0.8, shine)
+    }
+  })
+  lamplight.done()
+  scene.add(lamplight.points)
 
   const many = Math.round(radius * 2.6)
   const bulbs = new InstancedMesh(new SphereGeometry(0.17, 12, 8), new MeshBasicMaterial({ color: '#ffffff' }), many)
@@ -129,7 +155,9 @@ export default function buildStage(stage, radius) {
     sun: lamps.sun,
     /** The bulbs run around once in this colour. */
     cheer(color) { party = 1; partyColor.copy(color) },
-    update(dt, now, x, z) {
+    update(dt, now, x, z, pixels) {
+      lamplight.uniforms.uTime.value = now * 0.4
+      lamplight.uniforms.uPixels.value = pixels
       lamps.sun.position.set(x + radius * 0.5, radius * 1.5, z + radius * 0.35)
       lamps.sun.target.position.set(x, 0, z)
       party = Math.max(0, party - dt * 0.55)

@@ -9,6 +9,9 @@
 // `does` is what has just happened: { type: 'place' | 'move' | 'remove', node,
 // from, side, mill }. A stone lies on a point, or beside the board in the places
 // of its side: from one end those still to be laid, from the other those taken.
+//
+// In a room (components/play) the stone lies on the table of the room: `bare` leaves
+// the cloister out, `you` is the side at the bottom, `plate` how high its name stands, in px.
 import makeBakery from '../../../components/arcade/tabletop/bakery'
 import { TAU, calm, chance, drop, inOut, keyMark, lively } from '../../../components/arcade/tabletop/kit'
 import makeStage from '../../../components/arcade/tabletop/stage'
@@ -22,7 +25,8 @@ export const BOX = { x: -RIM, y: -RIM, w: 6 + RIM * 2, h: 6 + RIM * 2 }
 const PLACE_MS = 200, SLIDE_MS = 210, FLY_MS = 280, TAKE_MS = 420
 const GLOW = { [HUMAN]: '255 150 60', [AI]: '96 150 255' }
 
-export default function makeScene(canvas, box) {
+export default function makeScene(canvas, box, { bare = false, you = HUMAN, plate: name = 104 } = {}) {
+  const other = 3 - you
   const bakery = makeBakery(() => new Worker(new URL('./bake.worker.js', import.meta.url), { type: 'module' }), paint, 'morris')
   const pics = {}
   let points = new Array(24).fill(null), pool = { [HUMAN]: [], [AI]: [] }, got = { [HUMAN]: [], [AI]: [] } // got: taken by that side
@@ -34,12 +38,13 @@ export default function makeScene(canvas, box) {
   const arrange = (view) => {
     const edge = 6 + RIM
     if (view.wide) {
-      const side = -RIM - view.left, plate = 104 * view.dot, cols = side > 2.7 ? 4 : 3, gap = Math.min(0.78, (side - 0.12) / cols), size = gap * 1.12, rows = Math.ceil(11 / cols)
+      const side = -RIM - view.left, plate = name * view.dot, cols = side > 2.7 ? 4 : 3, gap = Math.min(0.78, (side - 0.12) / cols), size = gap * 1.12, rows = Math.ceil(11 / cols)
       const grid = (cx, y, dir) => (side < 0.7 ? [] : Array.from({ length: rows * cols }, (_, i) => [cx + ((i % cols) - (cols - 1) / 2) * gap + (chance(i + cx) - 0.5) * 0.07 * gap, y + dir * Math.floor(i / cols) * gap + (chance(i * 3 + cx) - 0.5) * 0.07 * gap, size]))
       const lx = view.left + side / 2, rx = view.right - side / 2, room = view.h - plate - rows * gap
       const dish = Math.min(2.1, side * 0.85, room * 0.6)
-      spots = { [AI]: grid(lx, view.top + plate + gap * 0.6, 1), [HUMAN]: grid(rx, view.bottom - plate - gap * 0.6, -1), candle: side > 0.9 ? [rx, view.top + dish * 0.62 + 0.1, dish] : null }
-    } else {
+      spots = { [other]: grid(lx, view.top + plate + gap * 0.6, 1), [you]: grid(rx, view.bottom - plate - gap * 0.6, -1), candle: !bare && side > 0.9 ? [rx, view.top + dish * 0.62 + 0.1, dish] : null }
+    } else if (bare) spots = { [HUMAN]: [], [AI]: [], candle: null }
+    else {
       const high = -RIM - view.top, left = view.left + 196 * view.dot + 0.12, gap = Math.min(0.62, high * 0.36, (view.right - 0.16 - left) / 5), size = gap * 1.12, right = view.right - 0.16 - gap / 2
       const cols = Math.min(6, Math.floor((right - left) / gap + 1.01))
       const grid = (y) => (high < 0.6 ? [] : Array.from({ length: cols * 2 }, (_, i) => [right - Math.floor(i / 2) * gap, y + (i % 2 ? 0.5 : -0.5) * gap, size]))
@@ -47,12 +52,13 @@ export default function makeScene(canvas, box) {
       spots = { [AI]: grid(view.top + high * 0.53), [HUMAN]: grid(edge + high * 0.47), candle: high > 1 && free > dish * 0.62 ? [left + free * 0.42, edge + high * 0.47, dish] : null }
     }
     lie()
+    if (bare) return
     // The lizard lives on the left and the upper edge of the stone.
     const inset = -0.6, long = 6 - inset * 2
     lizard.settle((s) => (s < long - 0.5 ? [inset, 6 - inset - s] : s < long + 0.5 ? (() => { const a = (s - long + 0.5) * Math.PI / 2; return [inset + 0.5 - Math.cos(a) * 0.5, inset + 0.5 - Math.sin(a) * 0.5] })() : [inset + s - long, inset]), view.wide ? 2.6 : long + 5.4)
     motes = Array.from({ length: 30 }, (_, i) => ({ x: view.left + chance(i) * view.w, y: view.top + chance(i + 50) * view.h, r: 0.012 + chance(i + 90) * 0.022, p: chance(i + 20) * TAU, v: 0.4 + chance(i + 70) }))
   }
-  const place = (side, taken, n) => { const l = spots[side]; return l.length ? l[Math.max(0, Math.min(l.length - 1, taken ? l.length - 1 - n : n))] : [side === AI ? 1 : 5, side === AI ? -RIM - 0.9 : 6 + RIM + 0.9, 0.7] }
+  const place = (side, taken, n) => { const l = spots[side]; return l.length ? l[Math.max(0, Math.min(l.length - 1, taken ? l.length - 1 - n : n))] : (bare ? [3, side === you ? stage.view.bottom + 1 : stage.view.top - 1, 0.9] : [side === AI ? 1 : 5, side === AI ? -RIM - 0.9 : 6 + RIM + 0.9, 0.7]) }
   const lie = () => { for (const side of [HUMAN, AI]) { pool[side].forEach((m, n) => { if (!m.way) [m.x, m.y, m.size] = place(side, false, n) }); got[side].forEach((m, n) => { if (!m.way) [m.x, m.y, m.size] = place(side, true, n) }) } }
 
   /* ── drawing ───────────────────────────────────────────────── */
@@ -74,7 +80,7 @@ export default function makeScene(canvas, box) {
     const g = rest.getContext('2d')
     g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
     g.imageSmoothingQuality = 'high'
-    if (pics.floor) g.drawImage(pics.floor, view.left, view.top, view.w, view.h); else { g.fillStyle = '#b98f62'; g.fillRect(view.left, view.top, view.w, view.h) }
+    if (bare) g.clearRect(view.left, view.top, view.w, view.h); else if (pics.floor) g.drawImage(pics.floor, view.left, view.top, view.w, view.h); else { g.fillStyle = '#b98f62'; g.fillRect(view.left, view.top, view.w, view.h) }
     g.save()
     g.shadowColor = 'rgb(38 20 24 / 0.75)'; g.shadowBlur = 0.36 * view.k; g.shadowOffsetX = 0.13 * view.k; g.shadowOffsetY = 0.18 * view.k
     g.fillStyle = '#c9a479'
@@ -107,10 +113,12 @@ export default function makeScene(canvas, box) {
     const list = [
       ...[HUMAN, AI].flatMap((side) => [0, 1, 2].map((n) => [`gem${side}${n}`, ['pebble', px, side, n]])),
       ['board', ['board', Math.round(Math.min(98, view.k) / 8) * 8]],
-      ['floor', ['floor', w, h, Math.round(w / view.w * 100) / 100, ...at]],
-      ['shadow', ['shadow', sw, sh, Math.round(sw / view.w * 100) / 100, ...at]],
-      ['lizard', ['lizard', 340]],
-      ['candle', ['candle', Math.round(Math.min(280, view.k * 2) / 20) * 20]],
+      ...(bare ? [] : [
+        ['floor', ['floor', w, h, Math.round(w / view.w * 100) / 100, ...at]],
+        ['shadow', ['shadow', sw, sh, Math.round(sw / view.w * 100) / 100, ...at]],
+        ['lizard', ['lizard', 340]],
+        ['candle', ['candle', Math.round(Math.min(280, view.k * 2) / 20) * 20]],
+      ]),
     ]
     const names = new Map(list.map(([as, how]) => [JSON.stringify(how), as]))
     bakery.bake(list.map(([, how]) => how), (_, c, key) => {
@@ -154,6 +162,21 @@ export default function makeScene(canvas, box) {
     quiet = t + (first || calm.matches ? 0 : 480)
     flares = []
   }
+  // Every stone to where it has to lie: after a broken line, or a move that was refused.
+  const sort = (board, ms) => {
+    const t = stage.clock, there = (m, to) => { if (Math.hypot(to[0] - m.x, to[1] - m.y) > 0.05) go(m, to, t, ms, 0.4); else m.way = null }
+    for (const side of [HUMAN, AI]) {
+      const on = points.map((m, i) => (m?.side === side ? i : -1)).filter((i) => i >= 0), want = [...board].map((v, i) => (v === side ? i : -1)).filter((i) => i >= 0)
+      const free = on.filter((i) => !want.includes(i)).map((i) => { const m = points[i]; points[i] = null; return m })
+      for (const i of want) if (points[i]?.side !== side) { const m = free.pop() ?? got[3 - side].pop() ?? pool[side].pop(); if (!m) continue; points[i] = m; there(m, [...NODE_POS[i], 1]) }
+      const all = [...pool[side], ...free, ...got[3 - side]], lay = 9 - state.placed[side - 1]
+      pool[side] = all.slice(0, lay); got[3 - side] = all.slice(lay)
+      pool[side].forEach((m, n) => there(m, place(side, false, n)))
+      got[3 - side].forEach((m, n) => there(m, place(3 - side, true, n)))
+    }
+    flares = []
+    quiet = t + (calm.matches ? 0 : ms)
+  }
   const play = ({ type, node, from, side, mill, pulled }) => {
     const t = stage.clock, spot = [...NODE_POS[node], 1], blue = side === AI
     let ms = 0
@@ -163,7 +186,7 @@ export default function makeScene(canvas, box) {
       points[node] = null
       got[side].push(m)
       go(m, place(side, true, got[side].length - 1), t, TAKE_MS, 0.95)
-      sounds.take(!blue, 0)
+      sounds.take(side === you, 0)
       ms = TAKE_MS * 0.6
     } else {
       const m = type === 'place' ? pool[side].pop() : points[from]
@@ -177,7 +200,7 @@ export default function makeScene(canvas, box) {
       if (calm.matches) ms = 0
       if (slide) sounds.scrape(ms)
       sounds.put(blue, Math.max(0, ms - 10) / 1000, slide ? 0.6 : 1)
-      if (mill?.length) { sounds.mill(!blue, (ms + 60) / 1000); mill.forEach((mi) => flares.push({ mi, side, node, at: t + ms })) }
+      if (mill?.length) { sounds.mill(side === you, (ms + 60) / 1000); mill.forEach((mi) => flares.push({ mi, side, node, at: t + ms })) }
     }
     quiet = t + (calm.matches ? 0 : ms)
   }
@@ -193,7 +216,8 @@ export default function makeScene(canvas, box) {
     const first = shown.game === undefined
     state = next
     if (first) { deal(true); queueMicrotask(() => sized(stage.view)) } else if (shown.game !== next.game) deal(false)
-    else if (next.step !== shown.step && next.does) play(next.does)
+    else if (next.step > shown.step && next.does) play(next.does)
+    if (next.placed && next.board.some((v, i) => v !== (points[i]?.side ?? 0))) sort(next.board, first ? 0 : 260)
     shown = { game: next.game, step: next.step, settled: false }
     stage.wake()
   }
@@ -227,9 +251,9 @@ export default function makeScene(canvas, box) {
     let lies = `${state.game} `
     const all = [...pool[AI], ...got[AI], ...pool[HUMAN], ...got[HUMAN], ...points.filter(Boolean)]
     for (const m of all) {
-      const i = points.indexOf(m), pose = poseOf(m, t), own = i >= 0 && m.side === HUMAN
+      const i = points.indexOf(m), pose = poseOf(m, t), own = i >= 0 && m.side === you
       // The next stone to lay waits a little higher than the others.
-      const next = laying && m === pool[HUMAN].at(-1)
+      const next = laying && m === pool[you].at(-1)
       const want = i >= 0 && i === state.pick ? 0.4 : take.has(i) ? (i === on ? 0.4 : 0.14) : next ? 0.22 : own && open && !state.take && i === on && state.movable.includes(i) ? 0.16 : i >= 0 && i === looked ? 0.2 : 0
       if (m.up !== want) { m.up = calm.matches ? want : m.up + Math.sign(want - m.up) * Math.min(Math.abs(want - m.up), dt * 0.0042); if (m.up !== want) busy = true }
       if (m.way) busy = true
@@ -247,6 +271,7 @@ export default function makeScene(canvas, box) {
     lies += shown.settled + state.mills.join('|') + (state.last ? `${state.last.node}-${state.last.from}` : '')
     if (lies !== lain) { paintRest(view, still); lain = lies }
     g.setTransform(1, 0, 0, 1, 0, 0)
+    if (bare) g.clearRect(0, 0, view.px, view.py)
     g.drawImage(rest, 0, 0)
     g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
 
@@ -278,8 +303,8 @@ export default function makeScene(canvas, box) {
       for (const i of MILLS[f.mi]) { const m = points[i]; if (m && !m.way && !m.up) gem(g, m, m.x, m.y, m.size) }
     }
 
-    if (!calm.matches) { lizard.move(dt, t); if (lizard.busy) busy = true }
-    lizard.draw(g, pics.lizard, t, view)
+    if (bare) { /* no lizard in the room */ } else if (!calm.matches) { lizard.move(dt, t); if (lizard.busy) busy = true }
+    if (!bare) lizard.draw(g, pics.lizard, t, view)
 
     up.sort((a, b) => a[1].z - b[1].z)
     for (const [, p] of up) drop(g, p.x, p.y, p.z, p.s)
@@ -290,7 +315,7 @@ export default function makeScene(canvas, box) {
     // The stone you would lay.
     if (laying && free.has(on)) {
       const [x, y] = NODE_POS[on], z = (point.down ? 0.2 : 0.36) + (alive ? Math.sin(t * 0.005) * 0.02 : 0)
-      drop(g, x, y, z); g.globalAlpha = 0.9; gem(g, pool[HUMAN].at(-1) ?? { side: HUMAN, kind: 0 }, x, y - z * 0.25, 1 + z * 0.24); g.globalAlpha = 1
+      drop(g, x, y, z); g.globalAlpha = 0.9; gem(g, pool[you].at(-1) ?? { side: you, kind: 0 }, x, y - z * 0.25, 1 + z * 0.24); g.globalAlpha = 1
       if (alive) busy = true
     }
     if (point?.by === 'keys') keyMark(g, ...NODE_POS[point.spot], 0.48, 0.2)
@@ -309,11 +334,11 @@ export default function makeScene(canvas, box) {
       g.fillStyle = q; g.beginPath(); g.ellipse(fx, fy, h * 0.8, h * 1.1, -0.4 + wind * 3, 0, TAU); g.fill()
       g.globalCompositeOperation = 'source-over'
     }
-    if (alive) for (const m of motes) {
+    if (alive && !bare) for (const m of motes) {
       const x = m.x + Math.sin(t * 0.00012 * m.v + m.p) * 0.9, y = m.y + Math.cos(t * 0.00009 * m.v + m.p * 2) * 0.7, a = 0.35 + 0.35 * Math.sin(t * 0.0011 * m.v + m.p)
       g.fillStyle = `rgb(255 240 200 / ${a})`; g.beginPath(); g.arc(x, y, m.r, 0, TAU); g.fill()
     }
-    return busy ? 'all' : alive ? 'some' : null
+    return busy ? 'all' : alive && (!bare || open || won) ? 'some' : null
   }
 
   const stage = makeStage(canvas, box, { sized, draw })
@@ -323,7 +348,7 @@ export default function makeScene(canvas, box) {
     get pointed() { return point?.by },
     get left() { return Math.max(0, quiet - stage.clock) }, // until the last move has come to rest
     point(p) { point = p; stage.wake() },
-    think(i) { looked = i; if (i !== null && !calm.matches) run(i, stage.clock); stage.wake() },
+    think(i) { looked = i; if (i !== null && !bare && !calm.matches) run(i, stage.clock); stage.wake() },
     no(i) { shake = calm.matches ? null : { spot: i, at: stage.clock }; stage.wake() },
     close() { clearTimeout(waiting); stage.close(); bakery.close() },
   }
