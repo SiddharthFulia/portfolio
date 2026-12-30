@@ -12,6 +12,7 @@ import { play, still } from '../redesign/motion'
 import SplitHeading from '../redesign/motion/SplitHeading'
 import AmbientBackdrop from '../redesign/ui/AmbientBackdrop'
 import { Slider } from '../ui'
+import '../../styles/picked.css'
 import './studio.css'
 
 // antd brings its own font and small fields; the pop-ups follow this as well.
