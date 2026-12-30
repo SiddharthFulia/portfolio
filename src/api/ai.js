@@ -918,6 +918,13 @@ export async function adminQueueStats({ page = 1, pageSize = 20, q = '', sort = 
 export async function adminWorkers() { try { const data = await get(ENDPOINTS.ADMIN_WORKERS, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminPurgeQueue(queue) { try { const data = await post(ENDPOINTS.ADMIN_PURGE_QUEUE, { queue }, { timeout: 15000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminActivity(days = 14) { try { const data = await get(ENDPOINTS.ADMIN_ACTIVITY, { days }, { timeout: 20000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+// Rooms, where people play with each other: Settings → Rooms tab.
+const fromRooms = async (asked) => { try { const data = await asked; return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } };
+export const adminRooms = () => fromRooms(get(ENDPOINTS.ADMIN_ROOMS, {}, { timeout: 10000 }));
+export const adminRoomMatches = (params) => fromRooms(get(`${ENDPOINTS.ADMIN_ROOMS}/matches`, params, { timeout: 10000 }));
+export const adminRoomDays = (params) => fromRooms(get(`${ENDPOINTS.ADMIN_ROOMS}/days`, params, { timeout: 10000 }));
+export const adminRoomEnd = (id) => fromRooms(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
+export const adminRoomName = (name) => fromRooms(post(`${ENDPOINTS.ADMIN_ROOMS}/names`, { name }, { timeout: 10000 }));
 // APIs Explorer (§75) — Settings → APIs tab.
 //   apiCatalog  → GET /api/api-catalog          — full endpoint catalog, unauthenticated
 //   apiUsage    → GET /api/admin/api-usage      — vault-gated aggregated metrics

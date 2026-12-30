@@ -25,9 +25,9 @@ export const COLLECTIONS = {
   tools: TOOL_CATEGORIES.map((c) => ({ id: c.id, hue: c.hue, ...group(c.label, TOOL_NAMES.filter(([, , cat]) => cat === c.id).map(([slug, title]) => ({
     path: `/tools/${slug}`, title, blurb: `One of the tools for ${c.label.toLowerCase()}`, kind: "Tool", icon: slug, hue: c.hue, keywords: `tool ${c.label}`,
   }))) })).filter((g) => g.items.length),
-  codex: GAME_CATEGORIES.map((c) => group(c, PLAYABLE_GAMES.filter((g) => g.category === c).map((g) => ({
+  codex: [group("With other people", inside("codex")), ...GAME_CATEGORIES.map((c) => group(c, PLAYABLE_GAMES.filter((g) => g.category === c).map((g) => ({
     path: `/codex/${g.slug}`, title: g.title, blurb: g.desc, kind: "Game", media: `codex-${g.slug}`, keywords: `game ${c}`,
-  })))),
+  }))))],
   lab: LAB_CATEGORIES.map((c) => group(c.label, LAB_DEMOS.filter((d) => d.cat === c.id).map((d) => ({
     path: `/lab?exp=${d.id}`, title: d.title, blurb: d.desc, kind: "Lab demo", card: `lab/${d.id}`, keywords: `demo ${d.tags.join(" ")}`,
   })))),

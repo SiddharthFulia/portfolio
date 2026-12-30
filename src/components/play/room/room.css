@@ -1,0 +1,49 @@
+.room { --ok: #35c98a; }
+[data-theme='light'] .room { --ok: #14804f; }
+
+/* the table everybody gathers around */
+.room-stage { position: relative; height: clamp(260px, 56vh, 620px); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: radial-gradient(56% 46% at 50% 56%, color-mix(in srgb, var(--beam) 26%, transparent), transparent 76%), linear-gradient(var(--wall-1), var(--wall-2) 50%, var(--floor-1) 50.3%, var(--floor-2) 95%); }
+.room-tag { position: absolute; transform: translate(-50%, -100%); max-width: 9.5rem; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; color: #fff7ea; background: #140d16c4; border: 1px solid #ffffff24; }
+.room-tag[data-ready] { border-color: #35c98a; }
+.room-tag[data-said] { max-width: 13rem; background: #fff6e6; color: #221420; border-color: #fff6e6; white-space: normal; border-radius: 14px; border-bottom-left-radius: 3px; animation: say-in .28s cubic-bezier(.2, 1.4, .4, 1); }
+.room-free { position: absolute !important; transform: translate(-50%, -50%); width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #ffe3b0; border: 1.5px dashed #ffc56eaa; background: #1a101a99; animation: call 2.4s ease-in-out infinite; }
+.room-free:hover, .room-free:focus-visible { background: #ffc56e; color: #2a1712; outline: none; }
+@keyframes call { 50% { box-shadow: 0 0 0 9px #ffc56e1f; } }
+@keyframes say-in { from { transform: translate(-50%, -86%) scale(.8); opacity: 0; } }
+
+.seat { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 8px 8px 8px 16px; border-radius: 16px; border: 1px solid var(--line); background: rgb(var(--surface-1-c) / .7); transition: border-color .25s; }
+.seat[data-ready] { border-color: color-mix(in srgb, var(--ok) 65%, transparent); }
+.seat[data-away] { border-style: dashed; }
+.seat-free { border-style: dashed; border-color: var(--line-strong); background: none; padding-right: 12px; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line)); background: rgb(var(--surface-2-c)); box-shadow: 0 16px 40px -24px var(--accent); }
+.say-face { display: grid; place-items: center; min-width: 44px; min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgb(var(--surface-2-c) / .7); overflow: hidden; transition: transform .16s cubic-bezier(.2, 1.4, .4, 1), border-color .2s; }
+.say-face:hover:not(:disabled) { transform: translateY(-2px) scale(1.05); border-color: var(--accent); }
+.say-words { min-height: 44px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); color: rgb(var(--ink-1-c)); font-size: 14px; }
+.say-words:hover:not(:disabled) { border-color: var(--accent); }
+.say-face:disabled, .say-words:disabled { opacity: .55; }
+.say-face:focus-visible, .say-words:focus-visible, .frame-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* a running game: the whole window */
+.frame { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: rgb(var(--bg-c)); color: rgb(var(--ink-1-c)); overscroll-behavior: none; }
+.frame-bar { display: flex; align-items: center; gap: 4px 10px; min-height: 48px; padding: 2px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left)); padding-top: max(2px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); background: rgb(var(--surface-1-c)); }
+.frame-button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; color: rgb(var(--ink-2-c)); }
+.frame-button:hover { background: rgb(var(--ink-1-c) / .08); color: rgb(var(--ink-1-c)); }
+.frame-people { display: flex; align-items: center; gap: 4px 14px; min-width: 0; flex: 1; justify-content: center; overflow: hidden; }
+.frame-person { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; }
+.frame-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-person[data-away] { opacity: .5; }
+.frame-game { position: relative; flex: 1; min-height: 0; }
+.frame-net { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); white-space: nowrap; }
+.frame-net i { width: 8px; height: 8px; border-radius: 50%; background: var(--net); }
+.frame-asks { position: absolute; top: 56px; right: 8px; left: 8px; z-index: 5; margin-left: auto; max-width: 420px; }
+.count { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.count b { font-size: clamp(110px, 30vmin, 260px); font-weight: 700; line-height: 1; letter-spacing: -.05em; color: #fff7ea; text-shadow: 0 0 60px #ff9a4d, 0 10px 40px #000a; animation: count 1s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes count { from { transform: scale(1.9); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: .9; } }
+.bubbles { position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); display: grid; gap: 6px; pointer-events: none; max-width: min(70vw, 300px); }
+.bubble { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 4px 14px 4px 6px; border-radius: 16px; font-size: 14px; color: #fff7ea; background: #17101ae0; border: 1px solid #ffffff22; animation: bubble .3s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes bubble { from { transform: translateY(14px) scale(.9); opacity: 0; } }
+@media (max-width: 640px), (max-height: 480px) { .frame-bar { min-height: 46px; border: 0; } .frame-net span { display: none; } .frame-person > span:last-child { max-width: 9ch; } }
+@media (max-height: 480px) { .room-stage { height: 74vh; } }
+@media (prefers-reduced-motion: reduce) { .room-free, .count b, .bubble, .room-tag[data-said] { animation: none; } .say-face { transition: none; } }
+/* On a phone the way into the game stays under the thumb. */
+@media (max-width: 1023px) { .room-go { position: fixed; inset: auto 0 0; z-index: 30; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: rgb(var(--surface-1-c) / .96); border-top: 1px solid var(--line); } .room-go p { margin-top: 4px; font-size: 13px; } }

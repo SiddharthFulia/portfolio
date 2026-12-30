@@ -1,12 +1,21 @@
 {
  "codec.js": "6d1187c1c91463f7",
+ "engines/checkers.js": "ef345e6f4bd66ef4",
+ "engines/chess.js": "f3d7ac6b8c0d49fe",
+ "engines/connect-four.js": "3ae75f0f905addaa",
+ "engines/reversi.js": "d6f615f9b7c18225",
+ "games/checkers.js": "b8a85ffcda75ff4d",
+ "games/chess.js": "88a979f7d6cf0359",
+ "games/connect-four.js": "532aa493856ca361",
  "games/glass-hockey.js": "b554adf5e1eb8470",
  "games/list.js": "f04af9496a21afd3",
- "games/ribbon-arena.js": "4e4d742d621a4d5b",
+ "games/reversi.js": "3bbf293a4f143db9",
+ "games/ribbon-arena.js": "ea6e6b532e4e182e",
  "games/thin-floor.js": "269123c986bec178",
  "look.js": "122f57329e4e6ea7",
  "math.js": "31e9af6d2849ecaa",
- "names.js": "03693e2d448af917",
+ "names.js": "9808a811ac286baa",
  "protocol.js": "6e81b5d2c8d929fa",
- "track.js": "99a54c30e54e8f03"
+ "track.js": "99a54c30e54e8f03",
+ "turns.js": "fa58f7cd9cc9f67a"
 }
