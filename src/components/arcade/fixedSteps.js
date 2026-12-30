@@ -3,8 +3,9 @@
 // by the clock keeps them at the same speed everywhere.
 //   const steps = fixedSteps()
 //   const loop = (now) => { for (let n = steps(now); n > 0; n--) step(); draw() }
-// steps.rest is the part of the next step that has already passed, 0 to 1: on a
-// screen faster than 60 Hz a game may draw things that far ahead.
+// For games that want to be smooth on a screen faster than 60 Hz too, both 0 to 1:
+//   steps.rest   the part of the next step that has already passed: draw that far ahead
+//   steps.part   how far the picture is between the step before the last and the last
 const STEP = 1000 / 60
 
 export const fixedSteps = () => {
@@ -18,8 +19,10 @@ export const fixedSteps = () => {
     const n = Math.floor(due / STEP + 0.001)
     due -= n * STEP
     steps.rest = due / STEP
+    steps.part = Math.abs(gap - STEP) < 2 ? 1 : due / STEP
     return n
   }
   steps.rest = 0
+  steps.part = 1
   return steps
 }
