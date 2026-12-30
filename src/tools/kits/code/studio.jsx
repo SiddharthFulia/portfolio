@@ -96,7 +96,7 @@ function Picture({ work }) {
         ]} values={s} onChange={(v) => work.set(v)} />
       </div>
       <div className="tl-panel">
-        {empty ? <p className="tl-nothing m-auto">Paste some code on the left and it becomes a picture.</p> : <div ref={box} className="cd-shot" />}
+        {empty ? <p className="tl-nothing m-auto">Paste some code and it becomes a picture.</p> : <div ref={box} className="cd-shot" />}
         {!empty && size && <p className="tl-hint mt-3">{size[0].toLocaleString("en-US")} × {size[1].toLocaleString("en-US")} pixels{many ? `. Only the first ${MOST} lines are drawn.` : ""}</p>}
         {!empty && <div className="tl-actions mt-4"><SavePicture s={s} name={name} /></div>}
       </div>
