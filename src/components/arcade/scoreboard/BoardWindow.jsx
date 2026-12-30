@@ -7,8 +7,9 @@ import { Trophy, X } from 'lucide-react'
 import { readBoard, removeMyLines } from '../../../api/scoreboard'
 import CategoryRail from '../../redesign/ui/CategoryRail'
 import { Button } from '../../ui'
-import { KINDS, MODES, nameOf, peopleOf, sayValue } from './boards'
+import { KINDS, clockOf, columnOf, nameOf, peopleOf, pickOf, sayValue } from './boards'
 import { chooseFigure, forget, hasSent, notThere, switchOn } from './mine'
+import { Offer } from './EndLine'
 import Portrait from './Portrait'
 import './scoreboard.css'
 
@@ -22,7 +23,7 @@ function Line({ line, board, apart }) {
       <span className="bw-place" data-top={line.place <= 3 ? line.place : undefined}>{line.place.toLocaleString()}</span>
       <Portrait id={line.figure} size={38} />
       <span className="bw-name">{nameOf(line.figure)} <i>{line.number}</i>{line.mine && <em>You</em>}</span>
-      <b>{sayValue(board, line.value)}</b>
+      <b>{sayValue(board, line.value)}{KINDS[board.kind].then && <i>{clockOf(line.seconds * 1000)}</i>}</b>
     </li>
   )
 }
@@ -104,7 +105,7 @@ function Me({ b, number, onGone }) {
         <label htmlFor={`${id}-on`}>My scores go on the board</label>
         <Switch id={`${id}-on`} checked={b.on === true} onChange={(on) => { setSaid(''); switchOn(on) }} />
       </div>
-      <p className="bw-small">Sent are the name of your figure, your score, the difficulty and the length of the round. A random key in this browser keeps your lines together.</p>
+      <p className="bw-small">Sent are the name of your figure, your result, the {pickOf(b.board)} and the length of the round. A random key in this browser keeps your lines together.</p>
       {hasSent() && (ask ? (
         <div className="bw-ask">
           <p>Take away all your lines, in every game?</p>
@@ -118,13 +119,14 @@ function Me({ b, number, onGone }) {
 }
 
 export default function BoardWindow({ b }) {
-  const { slug, title, board, answer } = b
+  const { slug, title, board, answer, round } = b
   const ref = useRef(null)
   const id = useId()
-  const [difficulty, setDifficulty] = useState(b.difficulty ?? 'Medium')
+  const [difficulty, setDifficulty] = useState(round?.difficulty ?? b.difficulty ?? (board.modes.includes('Medium') ? 'Medium' : board.modes[0]))
+  const [level, setLevel] = useState(round?.level ?? b.level)
   const [span, setSpan] = useState('week')
   const [got, setGot] = useState({}) // by list: { data } | { failed }
-  const which = `${difficulty}|${span}`
+  const which = `${difficulty}|${level}|${span}`
 
   useLayoutEffect(() => { ref.current.showModal() }, [])
   const close = useCallback(() => {
@@ -136,11 +138,11 @@ export default function BoardWindow({ b }) {
   }, [b.setOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = useCallback(async () => {
-    const list = { game: slug, difficulty }
+    const list = { game: slug, difficulty, level }
     const { data, error } = await readBoard({ ...list, span })
     if (data && !data.mine) notThere(list, span)
-    setGot((all) => ({ ...all, [`${difficulty}|${span}`]: data ? { data } : { failed: error } }))
-  }, [slug, difficulty, span])
+    setGot((all) => ({ ...all, [which]: data ? { data } : { failed: error } }))
+  }, [slug, difficulty, level, span, which])
   const sent = Boolean(answer && !answer.busy)
   useEffect(() => { load() }, [load, sent])
 
@@ -166,12 +168,14 @@ export default function BoardWindow({ b }) {
           <Button variant="bare" className="bw-x" aria-label="Close the scoreboard" onClick={close}><X size={20} aria-hidden="true" /></Button>
         </header>
         <div className="bw-pick">
-          <CategoryRail small cell={60} label="Difficulty" value={difficulty} onChange={setDifficulty} options={MODES.map((m) => ({ key: m, label: m }))} />
+          {board.levels && <CategoryRail small className="bw-levels" cell={board.levels.length < 6 ? 60 : undefined} label={board.levels.length < 6 ? 'Which list' : 'Level'} value={level} onChange={setLevel} options={board.levels} />}
+          {board.modes.length > 1 && <CategoryRail small cell={60} label="Difficulty" value={difficulty} onChange={setDifficulty} options={board.modes.map((m) => ({ key: m, label: m }))} />}
           <CategoryRail small cell={80} label="Which scores" value={span} onChange={setSpan} options={SPANS} />
         </div>
         <div className="bw-body">
-          <section className="bw-list" aria-label={`${board.column ?? KINDS[board.kind].column}, ${difficulty}, ${span === 'week' ? 'this week' : 'all time'}`} tabIndex={0}>
-            {!b.difficulty && <p className="bw-count">Rounds with your own settings stay off the board.</p>}
+          <section className="bw-list" aria-label={`${[columnOf(board), board.levels?.find((l) => l.key === level).label, difficulty].filter(Boolean).join(', ')}, ${span === 'week' ? 'this week' : 'all time'}`} tabIndex={0}>
+            {(b.offer || answer) && <div className="board-end bw-offer"><Offer end={b} /></div>}
+            {b.own && <p className="bw-count">Rounds with your own settings stay off the board.</p>}
             {board.note && <p className="bw-count">{board.note}</p>}
             <List board={board} span={span} data={data} failed={failed} retry={load} />
           </section>

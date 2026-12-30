@@ -2,11 +2,11 @@
 // scores go on the board, and what has been sent, so that nothing is asked or
 // sent twice.
 import { useSyncExternalStore } from 'react'
-import { PEOPLE, isBetter, peopleOf } from './boards.js'
+import { PEOPLE, peopleOf, rankOf } from './boards.js'
 
 const FIGURE = 'codex.board.figure' // the runners keep their own: codex.<slug>.figure
 const ON = 'codex.board.on' // '1' yes, '0' switched off, nothing: not asked yet
-const SENT = 'codex.board.sent' // { 'flappy|Easy|': { all, week, of: the Monday of that week } }
+const SENT = 'codex.board.sent' // { 'flappy|Easy|': { all, week, of: the Monday of that week } }, all and week as rankOf has them
 
 const read = (key) => { try { return localStorage.getItem(key) } catch { return null } }
 const write = (key, v) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, v) } catch { /* private mode */ } }
@@ -37,12 +37,13 @@ const nameOfList = ({ game, difficulty, level = '' }) => `${game}|${difficulty}|
 const allSent = () => { try { return JSON.parse(read(SENT)) || {} } catch { return {} } }
 
 /** Would this result move the own line, for all time or for this week? */
-export function wouldCount(board, list, value) {
-  const old = allSent()[nameOfList(list)]
-  return !old || old.of !== weekOf() || isBetter(board, value, old.week) || isBetter(board, value, old.all)
+export function wouldCount(board, list, result) {
+  const old = allSent()[nameOfList(list)], rank = rankOf(board.kind, result)
+  return !old || old.of !== weekOf() || rank < old.week || rank < old.all
 }
-export function remember(list, all, week) {
-  write(SENT, JSON.stringify({ ...allSent(), [nameOfList(list)]: { all, week, of: weekOf() } }))
+/** `all` and `week` are the own results as the server has them. */
+export function remember(board, list, all, week) {
+  write(SENT, JSON.stringify({ ...allSent(), [nameOfList(list)]: { all: rankOf(board.kind, all), week: rankOf(board.kind, week), of: weekOf() } }))
 }
 export const hasSent = () => Object.keys(allSent()).length > 0
 export const forget = () => write(SENT, null)

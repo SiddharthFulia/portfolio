@@ -1,6 +1,7 @@
 // A small picture of one of the ten people of casts.js, drawn here: the same
 // skin, hair and clothes as the figures in the runners (runner/people.js).
 //   <Portrait id="kwame" size={44} />
+import './scoreboard.css'
 
 const Bust = ({ fill, d = 'M7 66C7 53 17 48.5 26 46.5H38C47 48.5 57 53 57 66Z' }) => <path d={d} fill={fill} />
 const Lines = ({ d, color, w = 1.6, ...more }) => <path d={d} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" {...more} />

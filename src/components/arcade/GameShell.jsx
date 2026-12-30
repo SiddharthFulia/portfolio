@@ -266,8 +266,8 @@ export default function GameShell({
                              // nothing is then saved as a high score
   newBest,                   // such a game reports a record itself on its end
                              // screen: { label: 'New best time', was: '1:20' }
-  result,                    // what the scoreboard should know if the score alone does not
-                             // tell it; null: this round does not count for it
+  result,                    // { value, seconds } for the scoreboard, if it can't be read
+                             // from the rest; null: this round does not count for it
   level,                     // optional — hidden if not passed
   levelLabel = 'Level',      // what that number is: 'Wave', 'Hole', …
   status = 'playing',        // playing | paused | over | won | ready | idle | soon
@@ -376,7 +376,7 @@ export default function GameShell({
 
   const [rulesOpen, setRulesOpen] = useState(false)
   // The scoreboard, for a game that has one (scoreboard/boards.js), else null.
-  const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, result })
+  const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, level, numbers, result })
   const boardOpen = Boolean(scoreboard?.open)
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").

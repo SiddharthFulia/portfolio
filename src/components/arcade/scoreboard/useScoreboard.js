@@ -9,13 +9,13 @@ import { figureFor, remember, useMine, wouldCount } from './mine'
 
 export const EndContext = createContext(null) // the board once a round has ended
 
-/** `result`: what a page says about a round if the score alone does not tell it.
-    null: this round does not count for the scoreboard. */
-export default function useScoreboard({ slug, title, status, score, difficulty, result }) {
+/** `result`: what a page says about a round if the board can't read it from the
+    rest: { value, seconds }, or null when this round does not count. */
+export default function useScoreboard({ slug, title, status, score, difficulty, level, numbers, result }) {
   const board = BOARDS[slug]
   const { on, figure: chosen } = useMine()
   const [open, setOpen] = useState(false)
-  const [round, setRound] = useState(null) // { difficulty, value, seconds } of the round that has just ended
+  const [round, setRound] = useState(null) // { difficulty, level, value, seconds } of the round that has just ended
   const [answer, setAnswer] = useState(null) // { busy } | { place, number } | { error }
 
   // How long this round has been played. A new round begins with its score at 0;
@@ -34,26 +34,33 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
     }
     clock.score = at
   }, [score, status, clock])
+  // What has been played up to now, also while the clock still runs.
+  const played = useCallback(() => clock.ms + (clock.since === null ? 0 : performance.now() - clock.since), [clock])
 
-  const ended = Boolean(board) && (board.ends ?? ['over', 'won']).includes(status)
-  const value = Math.floor(Number(score)) || 0
+  const ended = Boolean(board) && board.ends.includes(status)
+  const read = board ? board.read({ score, level, numbers, difficulty }) : null
+  const got = result === undefined ? read : result
   // Another difficulty can be picked on the end card: what counts is the one played.
   const mode = useRef(difficulty)
-  mode.current = result === null ? null : difficulty
+  mode.current = difficulty
+  const value = ended && got ? got.value : null, of = got?.level ?? '', took = got?.seconds
   useLayoutEffect(() => {
     setAnswer(null)
-    setRound(ended && value > 0 && MODES.includes(mode.current) ? { difficulty: mode.current, value, seconds: Math.min(86400, Math.ceil(clock.ms / 1000)) } : null)
-  }, [ended, value, clock])
+    if (value === null || !MODES.includes(mode.current)) { setRound(null); return }
+    const { modes, kind } = board, picked = modes[0] ? mode.current : ''
+    const seconds = kind === 'time' ? Math.round(value / 1000) : took ?? Math.min(86400, Math.ceil(played() / 1000))
+    setRound(modes.includes(picked) && (value > 0 || kind === 'moves') ? { difficulty: picked, level: of, value, seconds } : null)
+  }, [ended, value, of, took, board, played])
 
   const entry = useMemo(() => round && { game: slug, ...round }, [slug, round])
-  const fits = Boolean(entry) && !answer && wouldCount(board, entry, entry.value)
+  const fits = Boolean(entry) && !answer && wouldCount(board, entry, entry)
   const figure = board ? figureFor(slug, board, chosen) : null
 
   const put = useCallback(async (sent) => {
     const { data, error, away } = await sendScore(sent)
-    if (data) remember(sent, data.allTime.value, data.thisWeek.value)
+    if (data) remember(board, sent, data.allTime, data.thisWeek)
     return data ? { figure: sent.figure, number: data.number, week: data.thisWeek, all: data.allTime } : { error, away }
-  }, [])
+  }, [board])
   const send = useCallback(async () => {
     if (!entry) return
     const mine = { busy: true }
@@ -78,5 +85,11 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
   }, [ended, put])
 
   if (!board) return null
-  return { slug, title, board, difficulty: MODES.includes(difficulty) ? difficulty : null, figure, on, open, setOpen, ended, round, answer, offer: fits && on === null, send }
+  return {
+    slug, title, board, figure, on, open, setOpen, ended, round, answer, offer: fits && on === null, send,
+    // What is played right now: the list the window opens with.
+    difficulty: board.modes.includes(difficulty) ? difficulty : null,
+    own: !MODES.includes(difficulty), // own settings: such a round goes on no board
+    level: got?.level ?? read?.level ?? board.levels?.[0].key ?? '',
+  }
 }
