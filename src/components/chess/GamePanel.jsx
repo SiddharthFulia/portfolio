@@ -57,7 +57,7 @@ export function Setup({
       {engineMode === 'play' && (
         <>
           <Row label="You play">
-            <Segmented size="sm" label="Your side" value={playerColor} onChange={onSide}
+            <Segmented label="Your side" value={playerColor} onChange={onSide}
               options={[{ value: 'white', label: 'White' }, { value: 'random', label: 'Random' }, { value: 'black', label: 'Black' }]} />
           </Row>
           <Row label="The engine plays like" value={`${level}, ${levelName(level)}`}>

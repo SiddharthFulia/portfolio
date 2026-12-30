@@ -6,7 +6,7 @@ import { Box } from 'lucide-react'
 import FAMOUS, { FIRST, famousGame } from '../../lib/famousGames'
 import { followPieces, positionsOf } from '../../lib/chessTrack'
 import ShapeGlyph from './ShapeGlyph'
-import { stepFocus } from './Segmented'
+import Segmented from './Segmented'
 import useBoardLook, { BOARDS } from './boardLook'
 import { prefersStill } from './boardFx'
 
@@ -118,19 +118,12 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
           Time runs upwards. Each thread is one piece: it bends where the piece moved and ends in a spark where it was taken.
           No two games look the same.
         </p>
-        <div role="radiogroup" onKeyDown={stepFocus} aria-label="Game to look at" className="mt-5 grid gap-1.5">
-          {choices.map(c => {
-            const on = mine ? c.id === 'own' : c.id === famous.id
-            return (
-              <button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => { setPick(c.id); setStarted(true) }}
-                className={`flex min-h-[48px] items-center justify-between gap-3 rounded-xl border px-3.5 text-left transition-colors ${
-                  on ? 'border-accent bg-accent/10' : 'border-line hover:border-line-strong hover:bg-surface-2/50'}`}>
-                <span className="text-[14px] font-semibold text-ink-1">{c.name}</span>
-                <span className="text-[12.5px] text-ink-2">{c.sub}</span>
-              </button>
-            )
-          })}
-        </div>
+        <Segmented
+          label="Game to look at" cell={240} className="mt-5"
+          value={mine ? 'own' : famous.id}
+          onChange={(id) => { setPick(id); setStarted(true) }}
+          options={choices.map(c => ({ value: c.id, label: <>{c.name} <span className="ml-1 text-[12.5px] text-ink-2">{c.sub}</span></> }))}
+        />
         {/* The numbers come when the section is near; their room is there before. */}
         <div className="mt-6 min-h-[72px]">
           {numbers && (

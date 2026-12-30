@@ -345,6 +345,6 @@
 @media (prefers-reduced-motion: reduce) { .gb-result { animation: none; } }
 /* As large as the window allows with both player strips in view. svh, not dvh:
    the board must not resize while a phone hides its address bar. */
-.gb-fit { max-width: max(288px, calc(100vh - 268px)); max-width: max(288px, calc(100svh - 268px)); }
+.gb-fit { max-width: max(288px, calc(100vh - 280px)); max-width: max(288px, calc(100svh - 280px)); }
 .gb-fit-full { max-width: max(260px, calc(100vh - 148px)); max-width: max(260px, calc(100svh - 148px)); }
 @media (max-width: 1023px) and (orientation: portrait) { .gb-fit { max-width: 760px; } }

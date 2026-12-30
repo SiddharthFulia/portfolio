@@ -774,7 +774,7 @@ export default function ChessPage() {
           <h1 className="text-[1.75rem] font-semibold leading-none tracking-tight">Chess</h1>
           <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, an engine that fits your level, puzzles and friends.</p>
           {topTab === 'play' && <VariantButton value={mode} onChange={pickVariant} className="ml-auto sm:order-last sm:ml-0 xl:hidden" />}
-          <Segmented label="Section" options={TABS} value={topTab} onChange={setTopTab} className="max-sm:w-full sm:ml-auto" />
+          <Segmented label="Section" options={TABS} value={topTab} onChange={setTopTab} className="max-sm:w-full sm:ml-auto sm:w-[404px]" />
         </header>
 
         {topTab === 'play' && (
@@ -801,7 +801,7 @@ export default function ChessPage() {
                         : notice?.kind === 'error' && engineToMove && !thinking
                           ? <button type="button" onClick={() => { setNotice(null); setEngineTry(n => n + 1) }} className="min-h-[36px] shrink-0 rounded-lg px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/10 [@media(pointer:coarse)]:min-h-[44px]">Try again</button>
                           : null} />
-                  <div className="px-3 pb-3 max-lg:order-2 max-lg:pt-3">
+                  <div className="px-4 pb-3 max-lg:order-2 max-lg:pt-3">
                     <Segmented label="Who plays" value={engineSupported ? engineMode : 'human-vs-human'} onChange={pickEngineMode}
                       options={[
                         { value: 'play', label: 'Engine', icon: <Bot size={15} aria-hidden />, disabled: !engineSupported, title: 'Play against the engine' },
@@ -858,7 +858,8 @@ export default function ChessPage() {
                     <div className="px-4 pt-2 max-lg:order-5"><EvalGraph history={evalHistory} /></div>
                   )}
                   <div className="max-lg:order-5"><MoveNav ply={ply} last={history.length} onPly={goTo} /></div>
-                  <div className="border-t border-line max-lg:order-1">
+                  {/* At hand while the rest scrolls, where the window is tall enough for both. */}
+                  <div className="border-t border-line max-lg:order-1 lg:[@media(min-height:850px)]:sticky lg:[@media(min-height:850px)]:bottom-0 lg:[@media(min-height:850px)]:z-10 lg:[@media(min-height:850px)]:bg-surface-1">
                     <Toolbar
                       playing={inProgress && history.length > 1} started={history.length > 0}
                       onUndo={history.length > 0 && !ended && !past ? undoMove : null}

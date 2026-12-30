@@ -382,7 +382,7 @@ export default function PuzzleTrainer() {
 
         <div className="space-y-3 border-t border-line p-4">
           <div>
-            <Segmented size="sm" label="Difficulty" options={DIFFS} value={difficulty} onChange={setDifficulty} />
+            <Segmented label="Difficulty" options={DIFFS} value={difficulty} onChange={setDifficulty} />
             <p className="mt-1.5 text-[12.5px] text-ink-2">Puzzles rated {base + range.from} to {base + range.to}</p>
           </div>
           <div className="flex gap-2">

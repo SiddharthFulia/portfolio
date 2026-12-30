@@ -1,7 +1,7 @@
 // Time control picker — the usual presets, minutes plus seconds per move.
 // 'none' plays without clocks.
 
-import { stepFocus } from './Segmented'
+import Segmented from './Segmented'
 
 export const TIME_CONTROLS = [
   { id: 'none',     label: 'No clock', short: '∞',     baseMs: null,   incMs: 0   },
@@ -17,24 +17,14 @@ export const TIME_CONTROLS = [
 
 export default function TimeControlPicker({ value, onChange }) {
   return (
-    <div role="radiogroup" onKeyDown={stepFocus} aria-label="Time control" className="grid grid-cols-5 gap-1.5">
-      {TIME_CONTROLS.map(t => {
-        const on = value?.id === t.id
-        return (
-          <button key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(t)}
-            aria-label={t.baseMs ? `${t.label}, ${t.short}` : 'No clock'}
-            title={t.label}
-            className={`min-h-[34px] rounded-lg border text-[12.5px] font-semibold tabular-nums transition-colors [@media(pointer:coarse)]:min-h-[44px] ${
-              t.id === 'none' ? 'col-span-2' : ''
-            } ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface-1/40 text-ink-2 hover:border-line-strong hover:text-ink-1'}`}>
-            {t.id === 'none' ? 'No clock' : t.short}
-          </button>
-        )
-      })}
-    </div>
+    <Segmented
+      label="Time control" cell={52} className="tabular-nums"
+      value={value?.id}
+      onChange={(id) => onChange(TIME_CONTROLS.find(t => t.id === id))}
+      options={TIME_CONTROLS.map(t => ({
+        value: t.id, title: t.label, wide: !t.baseMs,
+        label: t.baseMs ? t.short : t.label,
+      }))}
+    />
   )
 }
