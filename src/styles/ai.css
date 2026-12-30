@@ -98,6 +98,8 @@
 }
 @media (hover: hover) { .ai-go:hover { background: color-mix(in srgb, var(--h) 38%, transparent); } }
 
+.ai-later { border: 1px solid rgb(var(--line-strong-c)); border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; line-height: 1.5; color: rgb(var(--ink-2-c)); white-space: nowrap; animation: mo-rise 420ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .ai-later { animation: none; } }
 .ai-arrow { transition: transform 260ms var(--ease-out), opacity 200ms; }
 @media (hover: hover) {
   li .ai-arrow { opacity: 0; transform: translate3d(-6px, 0, 0); }

@@ -16,6 +16,7 @@
 //   unlisted  reachable from inside another tool (its `parent`), searchable in
 //             ⌘K and on the 404 page, but without a sub-nav entry
 //   media     slug of the captured poster in public/media/manifest.json
+//   pc        makes nothing new while my own PC is off; /ai says so on its row then
 //   keywords  extra search terms, including the names people used before
 
 export const AI_HOME = "/ai";
@@ -83,6 +84,7 @@ export const AI_STUDIOS = [
       {
         id: "realism",
         name: "Realism",
+        pc: true,
         what: "Clips that look filmed",
         path: "/ai/video/realism",
         match: ["/ai/video/realism"],
@@ -105,6 +107,7 @@ export const AI_STUDIOS = [
       {
         id: "mimic",
         name: "Mimic",
+        pc: true,
         what: "Lip sync",
         path: "/ai/video/lipsync",
         match: ["/ai/video/lipsync"],
@@ -229,6 +232,7 @@ export const AI_STUDIOS = [
       {
         id: "chamber",
         name: "Chamber",
+        pc: true,
         what: "Room designer",
         path: "/ai/3d/room",
         match: ["/ai/3d/room"],
@@ -258,6 +262,7 @@ export const AI_STUDIOS = [
       {
         id: "sentinel",
         name: "Sentinel",
+        pc: true,
         what: "Watches live video",
         added: "2026-12-05",
         path: "/ai/vision/sentinel",
