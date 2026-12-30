@@ -10,7 +10,8 @@ import { figureFor, remember, useMine, wouldCount } from './mine'
 export const EndContext = createContext(null) // the board once a round has ended
 
 /** `result`: what a page says about a round if the board can't read it from the
-    rest: { value, level, seconds }, or null when this round does not count.
+    rest: { value, level, seconds }, or null when this round does not count; so
+    does a value of null, and the window still opens at that level.
     `rests`: the player reads the rules, and no time passes. */
 export default function useScoreboard({ slug, title, status, score, difficulty, numbers, result, rests }) {
   const board = BOARDS[slug]
@@ -66,7 +67,9 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
     if (data) remember(board, sent, data.allTime, data.thisWeek)
     return data ? { figure: sent.figure, number: data.number, week: data.thisWeek, all: data.allTime } : { error, away }
   }, [board])
+  const due = useRef(null) // what goes out in a moment, without a press
   const send = useCallback(async () => {
+    due.current = null
     if (!entry) return
     const mine = { busy: true }
     setAnswer(mine)
@@ -76,11 +79,10 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
 
   // Who has said yes is not asked again. A moment later, because some games set
   // the last points only after the end; who starts again before that is not forgotten.
-  const due = useRef(null)
   useEffect(() => {
     if (!on || !fits) return undefined
     due.current = { ...entry, figure }
-    const id = setTimeout(() => { due.current = null; send() }, 500)
+    const id = setTimeout(send, 500)
     return () => clearTimeout(id)
   }, [on, fits, send, figure, entry])
   useEffect(() => {
