@@ -1,8 +1,8 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  ArrowDown10, BookOpen, Combine, Contrast, Droplets, Eraser, FileArchive, FileDigit, FileMinus2, FileOutput, Files, FileText, FileType, FileX2, Grid2x2, Hash, Image,
-  ImageDown, ImagePlus, Images, Info, Layers2, Link2, Lock, LockOpen, Minimize2, Moon, NotebookPen, PanelTop, RotateCw, Ruler, Scaling, ScanLine, Scissors, Shuffle,
-  SquareDashed, Stamp, Tag, TextSearch, WholeWord, Wrench,
+  ArrowDown10, BookOpen, CalendarDays, Combine, Contrast, Droplets, Eraser, FileArchive, FileDigit, FileMinus2, FileOutput, Files, FileText, FileType, FileX2, Grid2x2,
+  Grid3x3, Hash, Heading, Image, ImageDown, ImagePlus, Images, Info, Layers2, LetterText, Link2, Lock, LockOpen, Minimize2, Moon, NotebookPen, PanelTop, RotateCw, Ruler,
+  Scaling, ScanLine, Scissors, Shuffle, SquareDashed, Stamp, Table2, Tag, TextSearch, WholeWord, Wrench,
 } from "lucide-react";
 
 export default {
@@ -12,5 +12,6 @@ export default {
   "resize-pdf": Ruler, "margins-pdf": SquareDashed, "grey-pdf": Contrast, "dark-pdf": Moon, "pdf-to-text": FileText, "pdf-to-markdown": NotebookPen,
   "pdf-to-word": FileType, "pdf-word-count": WholeWord, "search-pdfs": TextSearch, "pdf-links": Link2, "protect-pdf": Lock, "unlock-pdf": LockOpen,
   "pdf-info": Info, "remove-pdf-metadata": Eraser, "edit-pdf-details": Tag, "pdf-to-jpg": Image, "pdf-to-png": ImageDown, "jpg-to-pdf": ImagePlus,
-  "scan-to-pdf": ScanLine, "extract-pdf-images": Images, "compress-pdf": FileArchive, "repair-pdf": Wrench, "flatten-pdf": Minimize2,
+  "scan-to-pdf": ScanLine, "extract-pdf-images": Images, "compress-pdf": FileArchive, "repair-pdf": Wrench, "flatten-pdf": Minimize2, "text-to-pdf": LetterText,
+  "markdown-to-pdf": Heading, "csv-to-pdf": Table2, "paper-pdf": Grid3x3, "calendar-pdf": CalendarDays,
 };

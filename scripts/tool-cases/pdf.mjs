@@ -370,4 +370,39 @@ export default {
     { files: [FORM], check: async ([r], { pdf, words, assert }) => { const d = await pdf(r.bytes); assert.equal(d.getForm().getFields().length, 0); assert.match((await words(r.bytes))[1], /kept/); assert.equal(d.getPage(1).node.Annots()?.size() ?? 0, 0); } },
     { files: ["one.pdf"], error: /flat already/ },
   ],
+  "text-to-pdf": [
+    { do: async (page, help) => { await page.getByLabel("Your text").fill("First line\nSecond line\n\n\u0141\u00f3d\u017a, \u041c\u043e\u0441\u043a\u0432\u0430"); const r = await result(page, help), t = await places(r.bytes); help.assert.equal(r.name, "First line.pdf"); help.assert.deepEqual(t.filter((x) => x.y > 60).map((x) => x.str), ["First line", "Second line", "\u0141\u00f3d\u017a, \u041c\u043e\u0441\u043a\u0432\u0430"]); near(t[0].x, 22 * 72 / 25.4, 0.5); near(t[0].size, 11, 0.1); near(t[0].y - t[1].y, 11 * 1.45, 0.1) } },
+    // nothing is lost at the breaks of lines and pages
+    { do: async (page, help) => { const words = Array.from({ length: 3000 }, (_, i) => `w${i}`); await page.getByLabel("Your text").fill(words.join(" ")); const r = await result(page, help), w = (await help.words(r.bytes)).map((t) => t.replace(/\d+ \/ \d+\s*$/, "")).join(" ").split(/\s+/).filter(Boolean); help.assert.deepEqual(w, words) } },
+    { do: async (page) => { await page.getByLabel("Your text").fill("x"); await page.goto(`${page.url().split("?")[0]}?size=24&margin=50&paper=a6`); await page.getByLabel("Your text").fill("x"); await page.getByText(/leave no room/).waitFor() } },
+  ],
+  "markdown-to-pdf": [
+    { do: async (page, help) => {
+      await page.getByLabel("Your Markdown").fill("# Title\n\nSome **bold** and a [link](https://example.com/x).\n\n## Part\n\n1. one\n2. two\n\n| A | B |\n|---|--:|\n| left | 12 |\n\n```\n| not | a table |\n```\n");
+      const r = await result(page, help), t = await places(r.bytes), d = await help.pdf(r.bytes), find = (s) => t.find((x) => x.str === s) ?? (() => { throw new Error(`no "${s}"`) })();
+      near(find("Title").size, 11 * 1.9, 0.1); find("bold"); help.assert.match((await help.words(r.bytes))[0], /\|\s+not \| a table\s+\|/); help.assert.match((await help.words(r.bytes))[0], /1\.\s+one\s+2\.\s+two/); near(find("A").x, find("left").x, 0.5); near(find("B").x + find("B").w, find("12").x + find("12").w, 1); help.assert.equal(d.getTitle(), "Title");
+      const all = await everything(d); help.assert.match(all, /https:\/\/example\.com\/x/); help.assert.match(all, /Outlines/);
+    } },
+    { do: async (page) => { await page.getByLabel("Your Markdown").fill("<!-- only a comment -->"); await page.getByText(/nothing in this Markdown/).waitFor() } },
+  ],
+  "csv-to-pdf": [
+    { do: async (page, help) => { await page.getByLabel("Your table").fill('name;sum\n"Lovelace; B.";12,50\nAda;1.000,00'); const r = await result(page, help), t = await places(r.bytes), f = (s) => t.find((x) => x.str === s); help.assert.ok(f("Lovelace; B.")); near(f("12,50").x + f("12,50").w, f("1.000,00").x + f("1.000,00").w, 1) } },
+    // the names of the columns are on every page
+    { do: async (page, help) => { await page.getByLabel("Your table").fill(`no,text\n${Array.from({ length: 200 }, (_, i) => `${i + 1},row ${i + 1}`).join("\n")}`); const w = await help.words((await result(page, help)).bytes); help.assert.ok(w.length > 3); w.forEach((p) => help.assert.match(p, /^no\s+text/)); help.assert.match(w.at(-1), /row 200/) } },
+    { do: async (page) => { await page.getByLabel("Your table").fill('a,"b\n1,2'); await page.getByText(/never closed/).waitFor() } },
+  ],
+  "paper-pdf": [
+    { do: async (page, help) => {
+      const lines = (s) => [...s.matchAll(/(-?[\d.]+) (-?[\d.]+) m\s+(-?[\d.]+) (-?[\d.]+) l/g)].map((m) => m.slice(1).map(Number)), r = await result(page, help), l = lines(await everything(await help.pdf(r.bytes)));
+      near(l[0][1] - l[1][1], 7 * 72 / 25.4, 0.02); near(l[0][0], 10 * 72 / 25.4, 0.02); help.assert.equal(l.length, 39); // 277 mm / 7 mm
+    } },
+    { do: async (page, help) => { await page.goto(`${page.url()}?kind=dots&pages=20`); const r = await result(page, help); help.assert.equal((await help.pdf(r.bytes)).getPageCount(), 20); help.assert.ok(r.bytes.length < 15000) } },
+    { do: async (page) => { await page.goto(`${page.url()}?color=red`); await page.getByText(/don't know the colour/).waitFor() } },
+  ],
+  "calendar-pdf": [
+    // 1 February 2027 is a Monday, and the month has 28 days: four full weeks. Week 5 starts there.
+    { do: async (page, help) => { await page.goto(`${page.url()}?kind=months&from=2027-02&months=2&weeks=1`); const r = await result(page, help), t = (await places(r.bytes)).filter((x) => x.page === 1); help.assert.ok(t.some((x) => x.str === "February")); const one = t.find((x) => x.str === "1"), mon = t.find((x) => x.str === "Monday"), last = t.find((x) => x.str === "28"), sun = t.find((x) => x.str === "Sunday"); near(one.x, mon.x, 3); near(last.x, sun.x, 3); help.assert.ok(!t.some((x) => x.str === "29")); help.assert.ok(t.some((x) => x.str === "5" && x.x < mon.x)) } },
+    { do: async (page, help) => { await page.goto(`${page.url()}?from=2028-01&language=de-DE&first=sun`); const w = await help.words((await result(page, help)).bytes); help.assert.equal(w.length, 1); help.assert.match(w[0], /M\u00e4rz/); help.assert.equal((w[0].match(/\b29\b/g)).length, 12) } },
+    { do: async (page) => { await page.getByLabel("Days with a note").fill("2027-02-30 Never"); await page.getByText(/can't read the day/).waitFor() } },
+  ],
 };

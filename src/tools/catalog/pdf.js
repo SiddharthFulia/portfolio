@@ -40,4 +40,9 @@ export default [
   { slug: "compress-pdf", name: "Compress a PDF", about: "Makes a PDF smaller by shrinking its pictures. The text stays as it is.", kit: "pdf/reduce", words: "reduce size smaller shrink mb email optimize", takes: ["pdf"], star: true },
   { slug: "repair-pdf", name: "Repair a PDF", about: "Saves what is left of a damaged file that other programs refuse to open.", kit: "pdf/reduce", words: "fix broken corrupt damaged recover", takes: ["pdf"] },
   { slug: "flatten-pdf", name: "Flatten a PDF", about: "Makes form fields and notes a fixed part of the page, so nobody changes them by accident.", kit: "pdf/reduce", words: "form fields annotations comments fixed print lock", takes: ["pdf"] },
+  { slug: "text-to-pdf", name: "Text to PDF", about: "Writes your text on pages, with the letters, margins and paper you choose.", kit: "pdf/write", words: "txt convert write letter plain notes" },
+  { slug: "markdown-to-pdf", name: "Markdown to PDF", about: "A clean document with headings, lists, tables, code and links that work.", kit: "pdf/write", words: "md convert readme document" },
+  { slug: "csv-to-pdf", name: "Table to PDF", about: "A CSV file or a copied table as neat pages that repeat the names of the columns.", kit: "pdf/write", words: "csv excel spreadsheet tsv print rows columns convert" },
+  { slug: "paper-pdf", name: "Print lined and squared paper", about: "Lines, squares, dots, music staves, hexagons and more, at exactly the size you need.", kit: "pdf/stationery", words: "graph paper dotted grid ruled lined music isometric hexagon cornell notebook template" },
+  { slug: "calendar-pdf", name: "Calendar to print", about: "A year on one page, a page for each month, or a week planner, with your own days in it.", kit: "pdf/stationery", words: "2026 2027 2028 year month planner weekly wall printable" },
 ];
