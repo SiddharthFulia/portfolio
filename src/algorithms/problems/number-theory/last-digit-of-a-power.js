@@ -47,7 +47,7 @@ export default {
     views: { result: { type: 'row', label: 'the full result, digit by digit', index: false } },
     *steps() {
       const draw = (n, tone) => ({ vars: { a: 7, b: 6 }, result: digitsOf(7 ** n, 6, tone) })
-      yield { say: 'Type 1 and press “times 7” once. The result is 7, and a 7 lights up.', ...draw(1) }
+      yield { say: 'Type 1 and press “times 7” six times. Which digit lights up at the end? After the first press it is a 7.', ...draw(1) }
       yield { say: 'Press it a second time. 7 · 7 is 49, but there is room for one digit only, the 9.', ...draw(2) }
       yield { say: 'After the third time the result is 343. The 3 and the 4 on the left stay dark and do not count.', ...draw(3, 'bad') }
       yield { say: 'After 6 times the result is 117649. The display shows a 9, and this digit is the answer.', ...draw(6) }
@@ -148,7 +148,7 @@ int shownDigit(long long a, long long b) {
       views: { digits: { type: 'row', label: 'shown digit after 0, 1, 2 … presses' } },
       *steps({ a, b }) {
         const factor = a % 10, digits = [1]
-        yield { at: 'start', say: `Place 0 of the list is the 1 from the beginning. From here on multiply by ${factor} and write each last digit down.`, vars: { factor }, digits: { cells: digits, tone: { now: [0] } } }
+        yield { at: 'start', say: `There are only ten digits, so one of them has to come again soon. Begin with the 1, multiply by ${factor} and write each last digit down.`, vars: { factor }, digits: { cells: digits, tone: { now: [0] } } }
         let digit
         for (;;) {
           const old = digits.at(-1)

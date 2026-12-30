@@ -201,7 +201,7 @@ vector<long long> weightsFor(long long a, long long b) {
         while (q) {
           const times = Math.floor(p / q)
           rows.push([p, q, times, '', ''])
-          yield { at: 'down', say: times ? `${q} fits ${often(times)} into ${p}, and ${p % q || 'nothing'} is left. So first ask for the pair ${q} and ${p % q}.` : `${q} does not fit into ${p}. The next pair is ${q} and ${p}, the two in the other order.`, vars: { a: p, b: q, times }, ...draw({ now: [[rows.length - 1, 0], [rows.length - 1, 1]] }) }
+          yield { at: 'down', say: times ? `${rows.length === 1 ? 'A smaller pair is easier to answer. ' : ''}${q} fits ${often(times)} into ${p}, and ${p % q || 'nothing'} is left. So first ask for the pair ${q} and ${p % q}.` : `${q} does not fit into ${p}. The next pair is ${q} and ${p}, the two in the other order.`, vars: { a: p, b: q, times }, ...draw({ now: [[rows.length - 1, 0], [rows.length - 1, 1]] }) }
           ;[p, q] = [q, p % q]
         }
         rows.push([p, 0, '', 1, 0])
@@ -210,7 +210,7 @@ vector<long long> weightsFor(long long a, long long b) {
           const [big, small, times] = rows[i], [, , , x, y] = rows[i + 1]
           rows[i][3] = y
           rows[i][4] = x - times * y
-          yield { at: 'up', say: `x is the old y, ${y}. y is ${x} - ${times} · ${put(y)} = ${rows[i][4]}. Check: ${sum(big, rows[i][3], small, rows[i][4])} = ${p}.`, vars: { a: big, b: small, times, x: rows[i][3], y: rows[i][4] }, ...draw({ pair: [[i + 1, 3], [i + 1, 4]], [i ? 'now' : 'good']: [[i, 3], [i, 4]] }) }
+          yield { at: 'up', say: `Back to ${big} and ${small}. The new x is the y from below, ${y}. The new y is ${x} - ${times} · ${put(y)} = ${rows[i][4]}. Check: ${sum(big, rows[i][3], small, rows[i][4])} = ${p}.`, vars: { a: big, b: small, times, x: rows[i][3], y: rows[i][4] }, ...draw({ pair: [[i + 1, 3], [i + 1, 4]], [i ? 'now' : 'good']: [[i, 3], [i, 4]] }) }
         }
         return [rows[0][3], rows[0][4]]
       },

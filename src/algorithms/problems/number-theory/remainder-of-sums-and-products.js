@@ -52,7 +52,7 @@ export default {
   asks: {
     views: { strip: { type: 'row', label: 'the calculation', index: false }, rests: { type: 'row', label: 'possible rests when dividing by 7', index: false } },
     *steps(input) {
-      yield { say: 'The calculation begins with 4. Four steps follow: take away 6, times 3, plus 2, times 9.', vars: { m: 7 }, strip: strip(input, { now: [0] }), rests: rests(7, null) }
+      yield { say: 'Begin with 4, take away 6, times 3, plus 2, times 9. Which rest does the result leave when it is divided by 7?', vars: { m: 7 }, strip: strip(input, { now: [0] }), rests: rests(7, null) }
       yield { say: 'Each step works on everything before it. After three of them it is (4 - 6) · 3 + 2 = -4.', vars: { m: 7 }, strip: strip(input, { pair: [0, 1, 2, 3] }) }
       yield { say: 'The last step makes it -36. This number is not asked for, only its rest when it is divided by 7.', vars: { m: 7 }, strip: strip(input, { bad: [0, 1, 2, 3, 4] }) }
       yield { say: 'The next multiple of 7 below -36 is -42. From there it is 6 up to -36, so the answer is 6.', vars: { m: 7 }, strip: strip(input), rests: rests(7, 6, 'good') }
@@ -220,7 +220,7 @@ int restOfCalculation(int start, const string& signs, const vector<int>& numbers
         const { start, signs, numbers, m } = input, n = numbers.length
         const rows = [[start, '', ''], ...numbers.map((x, i) => [`${SIGN[signs[i]]} ${x}`, '', ''])], draw = (tone) => ({ table: { rows, top: ['step', 'factor', 'sum'], tone } })
         let factor = 1 % m, sum = 0
-        yield { at: 'begin', say: `Begin behind the last step. No factor comes after it, so the factor is ${factor}. The sum is 0.`, vars: { factor, sum }, ...draw({}) }
+        yield { at: 'begin', say: `Each number is multiplied by all factors that come after it. So go from the back and collect them. Behind the last step there is none yet: factor ${factor}, sum 0.`, vars: { factor, sum }, ...draw({}) }
         for (let i = n - 1; i >= 0; i--) {
           const x = numbers[i], sign = signs[i], old = factor, before = sum
           if (sign === '*') factor = old * (x % m) % m

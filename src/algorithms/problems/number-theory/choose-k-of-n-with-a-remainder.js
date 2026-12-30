@@ -52,7 +52,7 @@ export default {
     *steps() {
       const rows = [], draw = (tone) => ({ vars: { p: 11 }, answers: { rows, top: ['n', 'k', 'ways', 'rest'], tone } })
       rows.push([6, 3, '', ''])
-      yield { say: 'Three of six singers are to go. Six can be called first, five second and four third: 6 · 5 · 4 = 120 rows of names.', ...draw({ now: [[0, 0], [0, 1]] }) }
+      yield { say: 'In how many ways can three of six singers go? Six can be called first, five second and four third: 6 · 5 · 4 = 120 rows of names.', ...draw({ now: [[0, 0], [0, 1]] }) }
       rows[0] = [6, 3, 120, '']
       yield { say: 'But the same three can be called in 6 orders. An order does not count, so 120 is not the number of ways.', ...draw({ bad: [[0, 2]] }) }
       rows[0] = [6, 3, 20, 9]
@@ -220,7 +220,7 @@ vector<int> waysToChoose(const vector<vector<int>>& questions, int p) {
       *steps({ questions, p }) {
         const last = most(questions.map((q) => q[0])), product = [1], top = ['above', 'below', 'inverse', 'ways'], answers = []
         const none = { rows: [['', '', '', '']], top }
-        yield { at: 'start', say: 'The product of no numbers is 1. It stands at place 0.', vars: { p }, products: { cells: product, tone: { now: [0] } }, sum: none }
+        yield { at: 'start', say: `Every answer is one product 1 · 2 · 3 … divided by two others. So note all these products first, as rests by ${p}. Place 0 holds a 1.`, vars: { p }, products: { cells: product, tone: { now: [0] } }, sum: none }
         for (let i = 1; i <= last; i++) {
           const full = product[i - 1] * i
           product.push(full % p)

@@ -49,7 +49,7 @@ export default {
     views: { places: { type: 'grid', label: 'places of the table, the coloured one in front' } },
     *steps({ a, m }) {
       const draw = (say, x, tones) => ({ say, vars: { a, m, presses: x }, places: table(m, tones) })
-      yield draw('The table has 14 places, and place 0 stands in front.', 0, { now: [0] })
+      yield draw('A table with 14 places, and place 0 in front. Each press turns it on by 11. After how many presses is place 1 in front?', 0, { now: [0] })
       yield draw('One press turns it on by 11 places. Now place 11 stands in front.', 1, { kept: [0], now: [11] })
       yield draw('The second press goes past the end: 22 places are one full turn of 14 and 8 more. Place 8 is in front.', 2, { kept: [0, 11], now: [8] })
       yield draw('After four presses it is place 2. That is close to place 1, but it does not count.', 4, { kept: [0, 11, 8, 5], bad: [2] })
@@ -181,7 +181,7 @@ long long pressesToOne(long long a, long long m) {
         }
         const gone = new Set(), empty = { rows: [['', '', '']], top: ['exponent', 'square', 'result'] }
         let free = m, rest = m
-        yield { at: 'begin', say: `${a} and ${m} have no common factor, so there is an answer. Begin with all ${m} places as free ones.`, vars: { free }, places: table(m), power: empty }
+        yield { at: 'begin', say: `${a} and ${m} have no common factor, so there is an answer. It is a power of ${a}. Which one? That depends on how many places share no factor with ${m}, so count them.`, vars: { free }, places: table(m), power: empty }
         for (let p = 2; rest > 1; p++) {
           if (rest % p) continue
           const now = range(0, m).filter((x) => x % p === 0 && !gone.has(x)), old = free
@@ -191,7 +191,7 @@ long long pressesToOne(long long a, long long m) {
           yield { at: 'strike', say: `${p} is a prime factor of ${m}. One in ${p} of the ${old} places that are left can be divided by it. Strike them out, ${free} stay.`, vars: { p, free }, places: table(m, { gone: [...gone].filter((x) => !now.includes(x)), bad: now }) }
         }
         const free2 = range(0, m).filter((x) => !gone.has(x)), rows = []
-        yield { at: 'power', say: `${free} factors of ${a % m} leave the rest 1. So the answer is ${a % m} to the power of ${free - 1}, as a rest by ${m}.`, vars: { free, exponent: free - 1 }, places: table(m, { gone: [...gone], kept: free2 }) }
+        yield { at: 'power', say: `${free} factors of ${a % m} always leave the rest 1. So one factor times the other ${free - 1} is the 1 we need: the answer is ${a % m} to the power of ${free - 1}.`, vars: { free, exponent: free - 1 }, places: table(m, { gone: [...gone], kept: free2 }) }
         let result = 1, square = a % m
         for (let e = free - 1; e > 0; e = Math.floor(e / 2)) {
           const old = result
