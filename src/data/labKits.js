@@ -27,6 +27,7 @@ const UI = ['react', 'tailwind', 'next', 'vue', 'svelte', 'angular', 'html']
 export const LAB_KITS = {
   marquee: UI,
   warp: UI,
+  neon: UI,
 }
 
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []
