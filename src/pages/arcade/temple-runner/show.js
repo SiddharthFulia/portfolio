@@ -64,7 +64,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   let s = 0, high = 0, heading = 0, x = 0, vx = 0, dip = 0, wide = 0, landed = 9, jumped = 0, slid = 0
   let waiting = [], live = [], corner = null, end = null, pull = 0, side = 1, ribbon = 0
   let now = 0, kick = 0, fright = 0, hurt = 'stub'
-  let pieces = [], swings = [], flights = [], charms = [null, null, null], span = null, puff = 0, told = 0
+  let pieces = [], swings = [], flights = [], charms = [null, null, null], span = null, puff = 0, told = 0, dressed = null
 
   // Thrown up in front of the camera, but left lying on the land.
   const here = { x: 0, z: 0, turn: 0 }, spotOn = { x: 0, z: 0 }
@@ -358,7 +358,11 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       fright = Math.max(0, fright - dt)
       const soon = run.pace * 0.2, comes = !end && running && ((run.turnDir !== 0 && run.turnIn < soon) || run.obstacles.some((o) => o.lane === run.lane && !o.hit && o.z > 0.5 && o.z < 0.6 + soon && (o.type === 'vine' ? run.slide <= 0 : run.height <= 0)))
       pose.scare = near(pose.scare, end ? 0 : fright > 0 ? 0.8 : comes ? (run.layers ? 0.5 : 1) : 0, comes ? 26 : 9, dt)
-      cast.figure.dust.set('#d8c59a')
+      if (dressed !== cast.figure) {
+        dressed = cast.figure
+        dressed.dust.set('#d8c59a')
+        dressed.aura.tint({ shield: '#4fd6a0', magnet: '#ffb02e' })
+      }
       cast.update(dt, pose)
       fly(dt)
       markCharms()
