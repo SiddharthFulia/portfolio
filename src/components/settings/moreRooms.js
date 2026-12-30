@@ -9,7 +9,11 @@ const hardest = (list) => list.reduce((a, b) => (strain(b) > strain(a) ? b : a))
 export function moreRooms(hard, limits) {
   if (!hard.length) return { answer: 'Not known yet', why: 'No live match has run in these days.', hour: null }
   const over = hard.filter(isTooMuch), told = hard.filter((h) => h.live >= ENOUGH), most = Math.max(...hard.map((h) => h.live)), now = limits?.live
-  if (over.length) return { answer: 'No, it was too much already', why: `Look at the hour below before ROOMS_LIVE${now ? `, now ${now},` : ''} is raised.`, hour: hardest(over) }
+  if (over.length) {
+    const hour = hardest(over), look = `Look at that hour before ROOMS_LIVE${now ? `, now ${now},` : ''} is raised.`
+    if (hour.load >= 0.3) return { answer: 'No, it was too much already', why: look, hour }
+    return { answer: 'No, the steps came too late', why: `The rooms themselves needed little, so something else on the server held them up. ${look}`, hour }
+  }
   if (!told.length) return { answer: 'Not known yet', why: `At most ${most} live ${most === 1 ? 'room' : 'rooms'} ran at once. From ${ENOUGH} on the figures say whether there is room for more.`, hour: hardest(hard) }
   const hour = hardest(told)
   if (!told.every(isEasy)) return { answer: now ? `Leave it at ${now}` : 'Leave it as it is', why: 'The server keeps up, but has too little to spare for more.', hour }
