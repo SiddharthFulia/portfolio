@@ -7,8 +7,8 @@
 const FRAMES = {
   breakout: [8, 8, 84],
   frogger: [18, 14, 64],
-  tetris: [20, 38, 60],
-  twenty48: [4, 38, 60],
+  tetris: [15, 29, 71],
+  twenty48: [4, 0, 65],
   sudoku: [4, 19, 60],
   minesweeper: [7, 20, 60],
   wordle: [1, 1, 60],
