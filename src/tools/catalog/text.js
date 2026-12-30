@@ -87,4 +87,7 @@ export default [
   { slug: "name-wheel", name: "Random name wheel", about: "Turn a wheel to pick a name by chance, each with the same chance.", kit: "text/wheel", words: "picker spinner spin wheel raffle draw choose decide", star: true, short: "Name wheel" },
   { slug: "make-teams", name: "Random team generator", about: "Splits names into fair teams, and keeps people apart who should be.", kit: "text/groups", words: "groups split names class random teams" },
   { slug: "secret-santa", name: "Secret Santa", about: "Everybody draws a name on one device, and couples can be kept apart.", kit: "text/groups", words: "gift exchange draw names wichteln christmas" },
+  // ── Elsewhere on this site ──
+  { slug: "summarize-text", name: "Summarize a text", about: "The main points of a long text or an article, in a few sentences.", to: "/ai/summarize", words: "summary shorten tldr article ai" },
+  { slug: "text-from-picture", name: "Text from a picture", about: "Reads the words in a photo or a screenshot, so that you can copy them.", to: "/ai/vision", words: "ocr image to text scan recognize extract" },
 ];
