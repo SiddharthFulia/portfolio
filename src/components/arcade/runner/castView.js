@@ -10,6 +10,8 @@
 //     cast.update(dt, pose)   while it is being chosen, the figure does what it likes
 //     cast.aim(dt, { x, y, z, tx, ty, tz, fov })   where the game wants its camera
 //   cast.choosing             nobody runs yet
+//   cast.here                 the body is there. A slow phone needs a moment for it:
+//                             the camera waits, and so should the run
 import { Group, MathUtils, Vector3 } from 'three'
 import body from './bodies'
 import { CASTS } from './casts'
@@ -56,6 +58,7 @@ export default function makeCast(stage, { id }) {
     root,
     get figure() { return figure },
     get choosing() { return choosing },
+    get here() { return figure.here },
     choose(next, dir = 1) {
       const other = get(next)
       if (other === figure) return
@@ -71,7 +74,7 @@ export default function makeCast(stage, { id }) {
     },
     wait() { choosing = true; k = 0; root.position.set(0, 0, 0) },
     update(dt, pose) {
-      if (!choosing && k < 1) k = Math.min(1, k + dt / swinging)
+      if (!choosing && k < 1 && figure.here) k = Math.min(1, k + dt / swinging)
       if (figure.here) came = Math.min(1, came + dt / HOP)
       const turned = choosing ? 1 : 1 - ease(Math.min(1, k * 1.6))
       figure.lamp = LAMP * turned
