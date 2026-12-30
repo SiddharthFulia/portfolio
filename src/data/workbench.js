@@ -49,8 +49,8 @@ export const DRAWERS = [
   { id: "codex", noun: "games", fan: [{ media: "codex-peg-solitaire" }, { media: "codex-rush-hour" }, { media: "codex-checkers" }] },
   { id: "lab", noun: "demos", fan: [{ card: "lab/solar" }, { card: "lab/holographic" }, { card: "lab/morphing" }] },
   { id: "algorithms", noun: "topics", fan: [{ card: "lab/graph" }, { card: "lab/sorting" }, { card: "lab/bst" }] },
-  { id: "science", noun: "space feeds", fan: [{ card: "science/mars" }, { card: "science/apod" }, { card: "science/asteroids" }] },
-  { id: "explore", noun: "web toys", fan: [{ card: "explore/pokedex" }, { card: "explore/dogs" }, { card: "explore/memes" }] },
+  { id: "science", noun: "feeds", fan: [{ card: "science/mars" }, { card: "science/apod" }, { card: "science/asteroids" }] },
+  { id: "explore", noun: "toys", fan: [{ card: "explore/pokedex" }, { card: "explore/dogs" }, { card: "explore/memes" }] },
 ].map((d) => {
   const page = ROUTES.find((r) => r.drawer === d.id);
   return { ...d, page, hue: hueFor(page) };

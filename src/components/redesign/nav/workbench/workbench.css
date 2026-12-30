@@ -224,8 +224,9 @@
 .wb-front[data-open] { background: color-mix(in srgb, var(--h) 13%, transparent); }
 .wb-front .wb-tool { min-height: 44px; justify-content: center; padding: 2px 6px; }
 .wb-front .wb-name { font-size: 16px; }
-.wb-pull { min-height: 44px; margin: -8px 0 -4px; padding: 0 6px; font-size: 13.5px; font-weight: 600; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--h) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.wb-pull { min-height: 44px; margin: -8px 0 -4px; padding: 0 6px; white-space: nowrap; text-align: left; font-size: 13.5px; font-weight: 600; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--h) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .wb-pull-name, .wb-pull-count { display: none; }
+@media (max-width: 1679px) { .wb-front .wb-what { display: none; } } /* six in a row leave no room for it */
 .wb-fan { position: relative; flex: 0 0 106px; height: 92px; }
 .wb-fan-card {
   position: absolute;
