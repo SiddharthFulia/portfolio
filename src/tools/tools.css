@@ -32,6 +32,9 @@
 .tl-bar + .tl-panel { margin-top: 0.9rem; }
 .tl-panel[data-empty] { display: grid; place-items: center; min-height: 11rem; background: none; border-style: dashed; border-color: var(--line-strong); }
 @media (max-width: 899px) { .tl-bench[data-two]:has(.tl-in) > .tl-span { order: 1; } .tl-bench[data-two]:has(.tl-in) > .tl-panel:last-child { order: 2; } }
+/* fieldsAt "first": the pattern before the text on a phone. "last": a key under the token, and on a phone under the result */
+@media (max-width: 899px) { .tl-bench[data-two][data-fields="first"] > .tl-span { order: -1; } .tl-bench[data-two][data-fields="last"] > .tl-span { order: 3; } }
+@media (min-width: 900px) { .tl-bench[data-two][data-fields="last"] { grid-template-rows: auto 1fr; align-items: start; } .tl-bench[data-fields="last"] > .tl-span { grid-area: 2 / 1; } .tl-bench[data-fields="last"] > .tl-panel:last-child { grid-area: 1 / 2 / 3; } }
 .tl-nothing { max-width: 30ch; text-align: center; text-wrap: balance; color: var(--text-2); }
 @media (min-width: 640px) { .tl-panel { padding: 1.5rem; } }
 @media (min-width: 900px) {
@@ -68,11 +71,13 @@
 .tl-area { display: block; resize: vertical; }
 .tl-area[data-mono], .tl-code { font-family: var(--font-mono); font-size: 0.9375rem; }
 .tl-in-text, .tl-out-text { min-height: clamp(13rem, 34vh, 22rem); }
+/* beside a long result the field uses the room it has */
+@media (min-width: 900px) { .tl-bench[data-two]:not([data-fields="last"]) > .tl-panel > .tl-in { display: flex; flex: 1; flex-direction: column; } .tl-bench[data-two]:not([data-fields="last"]) .tl-in-text { flex: 1; max-height: 44rem; } }
 .tl-bench[data-form] .tl-out-text { min-height: 3.5rem; max-height: 34rem; field-sizing: content; }
 .tl-in[data-over] .tl-input { border-color: var(--accent); }
 .tl-out-text { background: rgb(var(--ink-1-c) / 0.035); }
 /* on a phone the field grows with the text, so that the answer is not a screen away */
-@media (max-width: 639px) { @supports (field-sizing: content) { .tl-in-text { min-height: 8.5rem; max-height: 24rem; field-sizing: content; } .tl-out-text { min-height: 5rem; max-height: 30rem; field-sizing: content; } } }
+@media (max-width: 639px) { @supports (field-sizing: content) { .tl-in-text { min-height: 8.5rem; max-height: 24rem; field-sizing: content; } .tl-in-text:placeholder-shown { max-height: 12rem; } .tl-out-text { min-height: 5rem; max-height: 30rem; field-sizing: content; } } }
 @media (max-width: 639px) { @supports (field-sizing: content) { .tl-field > .tl-area { min-height: calc(var(--least, 3) * 1.45rem + 1.5rem); max-height: 18rem; field-sizing: content; } } }
 /* under a number or a drawing the text is as high as it is long, not as high as the field beside it */
 @supports (field-sizing: content) { .tl-answer > :is(.tl-big, figure, div, svg, ul, ol) + .tl-out .tl-out-text { min-height: 3.5rem; max-height: 30rem; field-sizing: content; } }

@@ -6,6 +6,7 @@
 //                                                      // demo: the empty page shows what comes out of the sample
 //     second: { label: "The other text" },            // two inputs, for comparing
 //     fields: [...],                                   // see Fields.jsx
+//     fieldsAt: "first",                               // or "last": where they stand on a phone, see tools.css
 //     output: { label: "Sorted", file: "sorted.txt", mono: true },
 //     run: (text, values, second) => "…"               // or an Answer: { text, stats, rows, … }
 //                                                      // again: "Mix again" adds a button that runs it once more, for chance
@@ -91,7 +92,7 @@ export default function TextTool({ def, tool, work }) {
   const list = useMemo(() => (typeof def.fields === "function" ? def.fields(input, second) : def.fields), [def, input, second]);
   const fields = list?.length > 0 && <Fields fields={list} values={values} onChange={(v) => work.set({ values: v })} />;
   return (
-    <div className="tl-bench" data-two={def.wide ? undefined : true}>
+    <div className="tl-bench" data-two={def.wide ? undefined : true} data-fields={def.fieldsAt}>
       {fields && <div className="tl-panel tl-span">{fields}</div>}
       <div className="tl-panel">
         <TextIn input={def.input ?? {}} tool={tool} value={input} onChange={(v) => work.set({ input: v })} />
