@@ -1,70 +1,40 @@
-// /arcade/reaction — Reaction Test.
-//
-// Three sub-modes selectable from a tab strip:
-//   1. Single-tap  — classic red-until-green then tap fast. One shot.
-//   2. Sequence    — 5 trials, average is your score. Median printed.
-//   3. Stroop test — a colour word appears in a DIFFERENT ink colour.
-//                    You tap the button matching the INK colour, not
-//                    the word. Measures cognitive-interference latency.
-//
-// Best times are persisted per-mode. Every trial timestamp is captured
-// with performance.now() (~sub-ms precision), so displayed times are
-// truthful. Anti-cheat: if the user taps BEFORE the green flip, we
-// log the trial as a false start and require them to reset — no way
-// to game the clock.
-
-import { useEffect, useMemo, useRef, useState } from 'react'
+// /codex/reaction: Reaction Test in a studio for fast photos. A needle bursts a
+// water balloon at a moment nobody knows, the press takes the photo.
+// Rules in reaction/rules.js, the picture in reaction/board.js.
+import { useCallback, useEffect, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import NewBest from '../../components/arcade/NewBest'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { getSfx } from '../../components/arcade/sfx'
-import { Button } from '../../components/ui'
 import useSound from '../../components/arcade/useSound'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
+import { Button } from '../../components/ui'
+import makeBoard from './reaction/board'
+import { COLOURS, DIFFICULTIES, MODES, median } from './reaction/rules'
+import * as sound from './reaction/sound'
 import './reaction.css'
 
 const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
 
 const RULES = [
-  { heading: 'Goal', body: 'Measure your visual reaction time. Under 200 ms is world class; most adults need 240 to 290 ms. Your best time is kept for each mode.' },
-  { heading: 'Sub-modes', body: 'Single — one red-to-green flip. Tap too early and the try does not count.\nAverage — five trials in a row; the result is their average, the median is shown too. The number of trials depends on the difficulty (3, 5 or 10).\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. A wrong colour ends the run.' },
-  { heading: 'Controls', body: 'Click, tap, Space or Enter fires the reaction. In Stroop mode, use the six colour buttons at the bottom.' },
-  { heading: 'Timing accuracy', body: 'Every trial uses `performance.now()` which is sub-millisecond precision in modern browsers. The screen shows whole milliseconds. Your display and mouse add a few of their own.' },
-  { heading: 'False start protection', body: 'Tap before the green flip and it is a false start. In Single you start again. In Average the run goes on, and the penalty is added to that trial, so spamming the button does not pay.' },
-  { heading: 'Difficulty', body: 'Easy = long wait (2–4 s), 3 trials in a row, no false-start penalty in the averaged mode. Hard = short random wait (0.5–1.5 s), 10 trials in a row, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
+  { heading: 'Goal', body: 'A water balloon hangs in a studio. At a moment nobody knows a needle bursts it and the light turns from red to green. Press as fast as you can: your press takes a photo, and it shows the water exactly that many milliseconds after the burst.' },
+  { heading: 'What is fast', body: 'Under 200 ms is world class, most adults need 240 to 290 ms. Your fastest time is kept for each test.' },
+  { heading: 'The three tests', body: 'Single: one balloon. Whoever presses too early starts again.\nAverage: several balloons in a row, the average counts. Pressing too early adds a penalty to that try.\nStroop: a colour word stands on a balloon of another colour. Choose the colour of the balloon, not the word. A wrong colour ends the test.' },
+  { heading: 'Controls', body: 'Press anywhere on the picture, or Space or Enter. In Stroop press one of the six colours, or the keys 1 to 6.' },
+  { heading: 'How it is measured', body: 'The clock starts with the picture that shows the burst and stops with your press. Your screen, mouse or keyboard add a few milliseconds of their own.' },
+  { heading: 'Difficulty', body: 'Easy: a long wait of 2 to 4 seconds, 3 tries, no penalty. Medium: 1.2 to 3.6 seconds, 5 tries, 100 ms penalty. Hard: 0.5 to 1.5 seconds, 10 tries, 200 ms penalty. Custom sets all of it.' },
 ]
-
-const DIFFICULTIES = {
-  Easy:   { minWait: 2000, maxWait: 4000, trialCount: 3,  falseStartPenalty: 0 },
-  Medium: { minWait: 1200, maxWait: 3600, trialCount: 5,  falseStartPenalty: 100 },
-  Hard:   { minWait: 500,  maxWait: 1500, trialCount: 10, falseStartPenalty: 200 },
-}
 
 const CUSTOM_SCHEMA = {
-  minWait:           { label: 'Min wait (ms)', min: 300, max: 3000, step: 100, default: 1200 },
-  maxWait:           { label: 'Max wait (ms)', min: 800, max: 6000, step: 100, default: 3600 },
-  trialCount:        { label: 'Trials',        min: 1,   max: 20,   step: 1,   default: 5 },
-  falseStartPenalty: { label: 'False start pen (ms)', min: 0, max: 500, step: 25, default: 100 },
+  minWait:           { label: 'Shortest wait (ms)', min: 300, max: 3000, step: 100, default: 1200 },
+  maxWait:           { label: 'Longest wait (ms)', min: 800, max: 6000, step: 100, default: 3600 },
+  trialCount:        { label: 'Tries',        min: 1,   max: 20,   step: 1,   default: 5 },
+  falseStartPenalty: { label: 'Penalty for too early (ms)', min: 0, max: 500, step: 25, default: 100 },
 }
 
-const STROOP_COLORS = [
-  { name: 'RED',    hex: '#ef4444' },
-  { name: 'GREEN',  hex: '#22c55e' },
-  { name: 'BLUE',   hex: '#3b82f6' },
-  { name: 'YELLOW', hex: '#eab308' },
-  { name: 'PURPLE', hex: '#a855f7' },
-  { name: 'CYAN',   hex: '#06b6d4' },
-]
-
-const fmt = (ms) => ms == null ? '—' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`
-
-const median = (list) => {
-  const s = [...list].sort((a, b) => a - b)
-  const m = Math.floor(s.length / 2)
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
-}
-
-const MODES = { single: 'Single', sequence: 'Average', stroop: 'Stroop' }
+const GOALS = { single: 'Press the moment the balloon bursts.', sequence: 'Press the moment each balloon bursts.', stroop: 'Choose the colour of the balloon, not the word on it.' }
+const fmt = (ms) => (ms == null ? '—' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`)
+const read = (mode) => { try { return Number(localStorage.getItem(KEY(mode))) || null } catch { return null } }
+const save = (mode, ms) => { try { localStorage.setItem(KEY(mode), String(ms)) } catch { /* private window */ } }
 
 /* Where a time stands between a tenth and six tenths of a second. */
 const onScale = (ms) => `${Math.max(0, Math.min(100, (ms - 100) / 5))}%`
@@ -82,299 +52,119 @@ const Scale = ({ ms, best }) => (
 )
 
 export default function Reaction() {
-  const sfx = useMemo(() => getSfx(), [])
   const [soundOn, toggleSound] = useSound()
-
-  const [mode, setMode] = useState('single')     // single | sequence | stroop
-  const [state, setState] = useState('idle')     // idle | waiting | ready | done | failed
-  const [reactionMs, setReactionMs] = useState(null)
-  const [best, setBest] = useState({
-    single:   Number(localStorage.getItem(KEY('single'))   || 0) || null,
-    sequence: Number(localStorage.getItem(KEY('sequence')) || 0) || null,
-    stroop:   Number(localStorage.getItem(KEY('stroop'))   || 0) || null,
-  })
-
-  const [record, setRecord] = useState(null) // { label, was } when the last run was the fastest yet
-
-  const [trials, setTrials] = useState([])   // ms of each completed trial
+  const [mode, setMode] = useState('single')
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('reaction'))
   const [customValues, setCustomValues] = useState(() => savedCustom('reaction', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
-  const trialLen = cfg.trialCount
-  const [stroopWord, setStroopWord] = useState(null)
-  const [stroopInk, setStroopInk] = useState(null)
-  const [stroopAcc, setStroopAcc] = useState({ correct: 0, wrong: 0 })
+  const [now, setNow] = useState({ state: 'idle', times: [] })
+  const [ms, setMs] = useState(null) // the result of the last run
+  const [best, setBest] = useState(() => Object.fromEntries(Object.keys(MODES).map((m) => [m, read(m)])))
+  const [record, setRecord] = useState(null) // { label, was } when the last run was the fastest yet
 
-  const goAt = useRef(0)
-  const endedAt = useRef(0)
-  const waitTimer = useRef(null)
-  const trialsRef = useRef([])
-  const penaltyRef = useRef(0) // ms added to the next averaged trial by false starts
-  useEffect(() => { trialsRef.current = trials }, [trials])
-
-  const clearTimers = () => { if (waitTimer.current) clearTimeout(waitTimer.current); waitTimer.current = null }
-
-  // The end of a run: `ms` is its time in the current mode.
-  const finish = (ms) => {
-    endedAt.current = performance.now()
-    setReactionMs(ms)
-    setState('done')
-    const old = best[mode]
-    if (old != null && ms >= old) return
-    localStorage.setItem(KEY(mode), String(ms))
-    setBest({ ...best, [mode]: ms })
-    setRecord({ label: 'New fastest time', was: old != null ? fmt(old) : null })
-    sfx.win()
+  const canvas = useRef(null), board = useRef(null), host = useRef({})
+  host.current = {
+    cfg, mode,
+    onState: setNow,
+    onStart: () => { setMs(null); setRecord(null) },
+    onEnd: (time) => {
+      const old = read(mode)
+      setMs(time)
+      if (old != null && time >= old) return
+      save(mode, time)
+      setBest((b) => ({ ...b, [mode]: time }))
+      setRecord({ label: 'New fastest time', was: old != null ? fmt(old) : null })
+      sound.record()
+    },
   }
+  useEffect(() => {
+    const b = board.current = makeBoard(canvas.current, host)
+    return () => b.close()
+  }, [])
+  const toReady = useCallback(() => { setMs(null); setRecord(null); board.current.toReady() }, [])
+  const pick = (m) => { setMode(m); host.current.mode = m; toReady() }
 
-  const armSingle = () => {
-    setState('waiting')
-    setReactionMs(null)
-    const min = cfgRef.current.minWait
-    const max = cfgRef.current.maxWait
-    const delay = min + Math.random() * Math.max(0, (max - min))
-    waitTimer.current = setTimeout(() => {
-      goAt.current = performance.now()
-      setState('ready')
-      sfx.chirp()
-    }, delay)
-  }
-
-  const armStroop = () => {
-    setState('waiting')
-    const wordC = STROOP_COLORS[Math.floor(Math.random() * STROOP_COLORS.length)]
-    let inkC = wordC
-    if (Math.random() > 0.35) {
-      const others = STROOP_COLORS.filter((c) => c.name !== wordC.name)
-      inkC = others[Math.floor(Math.random() * others.length)]
-    }
-    setStroopWord(wordC)
-    setStroopInk(inkC)
-    const delay = 800 + Math.random() * 1500
-    waitTimer.current = setTimeout(() => {
-      goAt.current = performance.now()
-      setState('ready')
-      sfx.chirp()
-    }, delay)
-  }
-
-  const start = () => {
-    clearTimers()
-    setTrials([])
-    setRecord(null)
-    penaltyRef.current = 0
-    setStroopAcc({ correct: 0, wrong: 0 })
-    setReactionMs(null)
-    if (mode === 'stroop') armStroop()
-    else armSingle()
-  }
-
-  const restart = () => start()
-
-  const onPanelDown = () => {
-    if (mode === 'stroop') return
-    // Between two trials of a sequence the panel is idle too: a tap there must
-    // not throw the run away.
-    if (state === 'idle' && trials.length) return
-    if (state === 'done' && performance.now() - endedAt.current < 400) return // a double tap
-    if (state === 'idle' || state === 'done' || state === 'failed') {
-      start()
-      return
-    }
-    if (state === 'waiting') {
-      clearTimers()
-      if (mode === 'sequence') {
-        // The run goes on; the false start is paid for on this trial.
-        penaltyRef.current += cfgRef.current.falseStartPenalty
-        setState('early')
-        sfx.death()
-        waitTimer.current = setTimeout(armSingle, 900)
-        return
-      }
-      setState('failed')
-      sfx.death()
-      return
-    }
-    if (state === 'ready') {
-      const ms = performance.now() - goAt.current
-      sfx.pop()
-      if (mode === 'single') {
-        finish(ms)
-      } else if (mode === 'sequence') {
-        const nt = [...trialsRef.current, ms + penaltyRef.current]
-        penaltyRef.current = 0
-        setTrials(nt)
-        if (nt.length >= trialLen) {
-          finish(nt.reduce((a, b) => a + b, 0) / nt.length)
-        } else {
-          setState('idle')
-          waitTimer.current = setTimeout(armSingle, 700)
-        }
-      }
-    }
-  }
-
-  const onStroopAnswer = (colour) => {
-    if (state !== 'ready') return
-    const ms = performance.now() - goAt.current
-    const correct = colour.name === stroopInk.name
-    if (correct) {
-      sfx.pop()
-      setStroopAcc((a) => ({ ...a, correct: a.correct + 1 }))
-      const nt = [...trialsRef.current, ms]
-      setTrials(nt)
-      if (nt.length >= trialLen) {
-        finish(nt.reduce((a, b) => a + b, 0) / nt.length)
-      } else {
-        setState('idle')
-        waitTimer.current = setTimeout(armStroop, 700)
-      }
-    } else {
-      sfx.death()
-      setStroopAcc((a) => ({ ...a, wrong: a.wrong + 1 }))
-      setState('failed')
-    }
-  }
-
-  useEffect(() => () => clearTimers(), [])
-
-  // Space / Enter react just like a tap on the panel, also right after a tab
-  // was picked: it keeps the focus and has nothing more to do itself.
-  const panelRef = useRef(onPanelDown)
-  panelRef.current = onPanelDown
+  // Space and Enter press like a finger, also right after a test was picked:
+  // the switch keeps the focus and has nothing more to do itself.
   useEffect(() => {
     const down = (e) => {
-      if (e.repeat || (e.key !== ' ' && e.key !== 'Enter') || e.target.closest?.('button:not([data-panel], [role="tab"][aria-selected="true"]), input, [role="dialog"]')) return
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role="dialog"]') || e.target.closest?.('input, textarea')) return
+      const c = COLOURS[Number(e.key) - 1]
+      if (c) { board.current.choose(c.name, e.timeStamp); return }
+      if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest?.('button:not([aria-selected="true"]), a')) return
       e.preventDefault()
-      panelRef.current()
+      board.current.press(e.timeStamp)
     }
     window.addEventListener('keydown', down)
     return () => window.removeEventListener('keydown', down)
   }, [])
 
-  const panelLabel = () => {
-    if (mode === 'stroop') {
-      if (state === 'waiting') return 'Get ready…'
-      if (state === 'ready')   return null
-      if (state === 'failed')  return 'Wrong ink'
-      if (state === 'done')    return `${fmt(reactionMs)} on average`
-      return 'Name the ink, not the word'
-    }
-    if (state === 'waiting') return 'Wait for green…'
-    if (state === 'ready')   return 'Tap now'
-    if (state === 'failed')  return 'Too early!'
-    if (state === 'early')   return cfg.falseStartPenalty ? `Too early! +${cfg.falseStartPenalty} ms` : 'Too early!'
-    if (state === 'done')    return fmt(reactionMs)
-    return mode === 'sequence'
-      ? (trials.length ? `Trial ${trials.length + 1}/${trialLen}` : `Tap to start · ${trialLen} trials`)
-      : 'Tap to start'
-  }
-
-  const modeSwitch = (
-    <div className="rx-modes">
-      <CategoryRail
-        small kind="tabs" label="Test" className="[--rail-solid:0.92]"
-        value={mode}
-        onChange={(m) => { clearTimers(); setRecord(null); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
-        options={Object.entries(MODES).map(([key, label]) => ({ key, label }))}
-      />
-    </div>
-  )
-
-  // One box per try: the time, or empty while it is still to come.
-  const trialRow = mode !== 'single' && (trials.length > 0 || state === 'waiting' || state === 'ready' || state === 'early') && (
-    <ol className="rx-trials" aria-label="Tries">
-      {Array.from({ length: Math.max(trialLen, trials.length) }, (_, i) => <li key={i} data-done={trials[i] != null || undefined}>{trials[i] != null ? Math.round(trials[i]) : ''}</li>)}
-    </ol>
-  )
-
-
+  const { state, times, ink } = now, over = state === 'done' || state === 'failed'
+  const said = { waiting: 'Wait', early: 'Too early', done: `${fmt(ms)}`, failed: mode === 'stroop' ? 'Wrong colour' : 'Too early' }[state] ?? ''
   return (
     <GameShell
       title="Reaction Test"
-      goal="Press as soon as it turns green."
+      goal={GOALS[mode]}
       category="Reflex"
-      score={fmt(reactionMs)}
+      score={fmt(ms)}
       scoreLabel={mode === 'single' ? 'Your time' : 'Average'}
       best={fmt(best[mode])}
       bestLabel="Fastest"
       trackBest={false}
       newBest={record}
       ownEndScreen
-      status={state === 'ready' || state === 'waiting' || state === 'early' || (state === 'idle' && trials.length) ? 'playing' : state === 'done' ? 'won' : state === 'failed' ? 'over' : 'ready'}
-      numbers={mode === 'sequence' ? [{ label: 'Trials', value: `${trials.length} of ${trialLen}` }] : mode === 'stroop' ? [{ label: 'Correct', value: `${stroopAcc.correct} of ${stroopAcc.correct + stroopAcc.wrong}` }] : []}
+      status={state === 'idle' ? 'ready' : state === 'done' ? 'won' : state === 'failed' ? 'over' : 'playing'}
+      numbers={mode === 'single' ? [] : [{ label: 'Tries', value: times.length, of: cfg.trialCount, bar: times.length / cfg.trialCount }]}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={restart}
-      onModeRestart={() => { clearTimers(); setRecord(null); setTrials([]); setReactionMs(null); setState('idle') }}
+      onRestart={() => board.current.start()}
+      onModeRestart={toReady}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      controls={[
-        { key: 'Tap',   label: 'Panel / colour' },
-        { key: 'Space', label: 'Same as a tap' },
-      ]}
+      controls={mode === 'stroop'
+        ? [{ key: 'Space', label: 'Start' }, { key: 'Click / Tap', label: 'Choose a colour' }, { key: '1 to 6', label: 'Choose it with a key' }]
+        : [{ key: 'Click / Tap', label: 'Take the photo' }, { key: 'Space', label: 'Take the photo' }]}
     >
-      <div data-board className="rx" data-state={mode === 'stroop' ? undefined : state}>
-        {modeSwitch}
-
-        {mode !== 'stroop' && (
-          <Button variant="bare" data-panel onPointerDown={onPanelDown} className="rx-panel">
-            <span className="rx-word">{panelLabel()}</span>
-            {state === 'done' && <NewBest row />}
-            {state === 'done' && <Scale ms={reactionMs} best={best[mode]} />}
-            {state === 'done' && mode === 'sequence' && trials.length > 0 && (
-              <span className="rx-line">Fastest {fmt(Math.min(...trials))}, slowest {fmt(Math.max(...trials))}, median {fmt(median(trials))}</span>
-            )}
-            {state === 'idle' && <span className="rx-line">{trials.length ? 'Get ready for the next one' : 'Anywhere on the panel'}</span>}
-            {(state === 'done' || state === 'failed') && <span className="rx-line">Tap to go again</span>}
-          </Button>
-        )}
-
+      <div data-board className="rx" data-mode={mode}>
+        <div className="rx-stage">
+          <canvas ref={canvas} aria-label="A water balloon in a photo studio" />
+          <div className="rx-tests">
+            <CategoryRail
+              small kind="tabs" label="Test" className="[--rail-solid:0.92]"
+              value={mode} onChange={pick}
+              options={Object.entries(MODES).map(([key, label]) => ({ key, label }))}
+            />
+          </div>
+          {over && (
+            <div className="rx-result">
+              <NewBest row />
+              <strong>{said}</strong>
+              {state === 'done' && <Scale ms={ms} best={best[mode]} />}
+              {state === 'done' && times.length > 1 && <p>Fastest {fmt(Math.min(...times))}, slowest {fmt(Math.max(...times))}, median {fmt(median(times))}</p>}
+              {state === 'failed' && <p>{mode === 'stroop' ? `The balloon was ${ink?.toLowerCase()}. The word does not count.` : 'The balloon was still whole.'}</p>}
+              <Button variant="primary" size="large" onClick={() => board.current.start()}>{state === 'done' ? 'Again' : 'Try again'}</Button>
+            </div>
+          )}
+        </div>
         {mode === 'stroop' && (
-          <div className="rx-stroop">
-            <div className="rx-ask">
-              {state === 'ready' && stroopWord && stroopInk ? (
-                <>
-                  <p className="rx-line">Which colour is the ink?</p>
-                  <div className="rx-ink" style={{ color: stroopInk.hex }}>{stroopWord.name}</div>
-                </>
-              ) : (
-                <>
-                  <div className="rx-word">{panelLabel()}</div>
-                  {state === 'idle' && trials.length === 0 && <Button variant="primary" size="large" className="!min-h-[48px] !px-8 font-bold" onClick={start}>Start {trialLen} trials</Button>}
-                  {state === 'failed' && <Button variant="primary" size="large" className="!min-h-[48px] !px-8 font-bold" onClick={start}>Try again</Button>}
-                  {state === 'done' && (
-                    <>
-                      <NewBest row />
-                      <Button variant="primary" size="large" className="!min-h-[48px] !px-8 font-bold" onClick={start}>Play again</Button>
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="rx-colours">
-              {STROOP_COLORS.map((c) => (
-                <Button
-                  key={c.name}
-                  variant="bare"
-                  onPointerDown={(e) => { e.preventDefault(); onStroopAnswer(c) }}
-                  disabled={state !== 'ready'}
-                  style={{ '--ink': c.hex }}
-                  aria-label={`answer ${c.name}`}
-                >
-                  {c.name[0] + c.name.slice(1).toLowerCase()}
-                </Button>
-              ))}
-            </div>
+          <div className="rx-colours">
+            {COLOURS.map((c, i) => (
+              <Button
+                key={c.name} variant="bare" disabled={state !== 'ready'}
+                data-dark={['Red', 'Blue', 'Purple'].includes(c.name) || undefined}
+                style={{ '--ink': `rgb(${c.rgb.join(' ')})` }}
+                onPointerDown={(e) => { e.preventDefault(); board.current.choose(c.name, e.timeStamp) }}
+              >
+                <kbd aria-hidden="true">{i + 1}</kbd>{c.name}
+              </Button>
+            ))}
           </div>
         )}
-        {trialRow}
+        <p className="sr-only" role="status">{said}</p>
       </div>
     </GameShell>
   )
