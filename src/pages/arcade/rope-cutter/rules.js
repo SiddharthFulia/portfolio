@@ -71,9 +71,13 @@ const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
 }
 // `tell(what, …)` says what happened, for the picture and the sound.
 export function snip(l, tell) { if (!l.cut) { l.cut = true; tell('cut', l) } }
-// A stroke from one spot to the next cuts everything it crosses.
+// A stroke from one spot to the next cuts everything it crosses, and also a
+// twine that swung across the hand since the last spot.
 export function cut(s, x0, y0, x1, y1, tell) {
-  for (const l of s.links) if (cross(x0, y0, x1, y1, l.a.x, l.a.y, l.b.x, l.b.y)) snip(l, tell)
+  for (const l of s.links) {
+    const { a, b } = l, dx = (a.x - a.px + b.x - b.px) / 2, dy = (a.y - a.py + b.y - b.py) / 2
+    if (cross(x0, y0, x1, y1, a.x, a.y, b.x, b.y) || cross(x0 + dx, y0 + dy, x1, y1, a.x, a.y, b.x, b.y)) snip(l, tell)
+  }
 }
 export function pop(s, x, y, tell) {
   for (const b of s.bubbles) if (b.whole && Math.hypot(b.x - x, b.y - y) < b.r) { b.whole = b.holds = false; tell('pop', b) }

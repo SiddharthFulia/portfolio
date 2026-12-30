@@ -45,6 +45,20 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   let n = 0; while (!s.over && n++ < 600) step(s, quiet)
   ok('then the level ends', !!s.over, `${s.over} after ${n} steps`)
 }
+{ // a slow stroke against a twine that swings: neither may slip through the other
+  let strokes = 0, cuts = 0
+  for (const i of LEVELS.keys()) for (let g = 0; g < 40; g++) {
+    const any = dice(7 + g * 77 + i), s = newLevel(i, DIFFICULTIES.Medium)
+    for (let n = 0; n < 40 + any() * 120; n++) step(s, quiet)
+    const mine = s.links.filter((l) => l.twine === 0), l = mine[2 + Math.floor(any() * (mine.length - 4))], a = any() * Math.PI * 2, mid = () => [(l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2], speed = 4 + any() * 8
+    const long = Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y), across = Math.abs(Math.cos(a) * (l.b.y - l.a.y) - Math.sin(a) * (l.b.x - l.a.x)) / long
+    if (across < 0.7 || s.caught) continue
+    let at = [mid()[0] - Math.cos(a) * 40, mid()[1] - Math.sin(a) * 40]
+    for (let q = -40; q <= 40 && holds(s, 0); q += speed) { const to = [mid()[0] + Math.cos(a) * q, mid()[1] + Math.sin(a) * q]; cut(s, ...at, ...to, quiet); at = to; step(s, quiet) }
+    strokes++; if (!holds(s, 0)) cuts++
+  }
+  ok('a stroke across a swinging twine always cuts it', cuts === strokes, `${cuts} of ${strokes}`)
+}
 { // a drop needs a touch
   const s = newLevel(0, DIFFICULTIES.Medium), d = s.drops[0]
   Object.assign(s.bulb, { x: d.x + BULB_R + DROP_R + 4, y: d.y, px: d.x + BULB_R + DROP_R + 4, py: d.y }); for (const l of s.links) l.cut = true
