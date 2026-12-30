@@ -1,0 +1,131 @@
+// Subway Runner: the three power-ups in every combination, and what a crash is
+// called. Run with: node src/pages/__tests__/codex.subwayPowers.mjs
+
+import assert from 'node:assert/strict'
+import { changeLane, hitOf, jump, LAYERS, MOST_S, newRun, pace, POWERS, POWER_S, slide, step } from '../arcade/subway-runner/engine.js'
+import { DIFFICULTIES } from '../arcade/subway-runner/rules.js'
+
+const cfg = DIFFICULTIES.Medium, STEP = 1 / 60
+const bare = () => Object.assign(newRun(7), { spawnZ: 1e9 }) // nothing comes along by itself
+const take = (s, kind) => { s.pickups.push({ lane: s.lane, z: 0.3, type: kind }); return [...step(s, STEP, cfg)] }
+const run = (s, seconds) => { const seen = []; for (let i = 0; i < seconds * 60 && s.alive; i++) seen.push(...step(s, STEP, cfg).map((e) => ({ ...e, at: (i + 1) * STEP }))); return seen }
+const of = (seen, type) => seen.filter((e) => e.type === type)
+const hit = (s, type = 'low') => { s.obstacles.push({ lane: s.lane, z: 0.5, type }); return [...step(s, STEP, cfg)] }
+const near = (a, b, by = 0.03) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`)
+
+// ── every combination of the three ──
+for (let mask = 0; mask < 8; mask++) {
+  const on = POWERS.filter((_, i) => mask & (1 << i)), s = bare(), before = pace(s)
+  for (const kind of on) assert.deepEqual(of(take(s, kind), 'pickup').map((e) => [e.kind, e.again]), [[kind, false]])
+  for (const kind of POWERS) assert.equal(s.powers[kind] > POWER_S - 0.1, on.includes(kind), `${on}: ${kind}`)
+  near(pace(s) / s.speed, on.includes('boost') ? 1.25 : 1, 1e-9)
+  assert.ok(before > 0)
+
+  // a coin two lanes away comes only to the magnet
+  s.lane = 0; s.changed = 9
+  s.coins.push({ lane: 2, z: 0.3, h: 0 }, { lane: 0, z: 0.3, h: 0 })
+  step(s, STEP, cfg)
+  assert.equal(s.coinCount, on.includes('magnet') ? 2 : 1, `${on}: coins`)
+
+  // a crash: the shield takes it and is gone, the others go on
+  const left = { ...s.powers }, seen = hit(s)
+  assert.equal(s.alive, on.includes('shield'), `${on}: alive`)
+  if (!s.alive) { assert.equal(of(seen, 'crash').length, 1); continue }
+  assert.deepEqual(of(seen, 'saved').map((e) => e.layers), [0])
+  assert.equal(s.powers.shield, 0)
+  for (const kind of on) if (kind !== 'shield') near(s.powers[kind], left[kind] - STEP, 1e-9)
+
+  // the others run out by themselves, each once
+  const ends = of(run(s, MOST_S + 1), 'spent').map((e) => e.kind).sort()
+  assert.deepEqual(ends, on.filter((k) => k !== 'shield').sort())
+  assert.ok(!hit(s).some((e) => e.type === 'saved') && !s.alive, `${on}: without the shield the next one counts`)
+}
+console.log('PASS all eight combinations of magnet, shield and boost: they protect, pull and hurry together')
+
+// ── each its own clock ──
+{
+  const s = bare()
+  take(s, 'magnet'); run(s, 2); take(s, 'shield'); run(s, 1.5); take(s, 'boost')
+  const seen = of(run(s, 8), 'spent')
+  assert.deepEqual(seen.map((e) => e.kind), ['magnet', 'shield', 'boost'])
+  near(seen[1].at - seen[0].at, 2, 0.05); near(seen[2].at - seen[1].at, 1.5, 0.05)
+  console.log('PASS a new one never ends another, and each runs out after its own six seconds')
+}
+
+// ── the same one again ──
+for (const kind of POWERS) {
+  const s = bare()
+  take(s, kind); run(s, 2)
+  assert.deepEqual(of(take(s, kind), 'pickup').map((e) => e.again), [true])
+  near(s.powers[kind], POWER_S * 2 - 2, 0.05)
+  take(s, kind); take(s, kind)
+  near(s.powers[kind], MOST_S, 0.05)
+  assert.equal(s.layers, kind === 'shield' ? LAYERS : 0)
+  if (kind === 'shield') {
+    const left = s.powers.shield
+    assert.deepEqual(of(hit(s), 'saved').map((e) => e.layers), [1])
+    near(s.powers.shield, left, 0.05)
+    assert.deepEqual(of(hit(s, 'high'), 'saved').map((e) => e.layers), [0])
+    assert.equal(s.powers.shield, 0)
+    hit(s)
+    assert.equal(s.alive, false, 'two layers take two hits, not three')
+  } else assert.equal(of(run(s, MOST_S + 1), 'spent').length, 1)
+}
+{
+  const s = bare()
+  take(s, 'shield'); take(s, 'shield'); run(s, MOST_S + 1)
+  assert.deepEqual([s.layers, s.powers.shield], [0, 0], 'both layers go when the time is over')
+  take(s, 'shield')
+  assert.equal(s.layers, 1)
+  console.log('PASS the same one again adds its time, up to twelve seconds; a second shield is a second layer')
+}
+
+// ── rather one that is not on ──
+{
+  let same = 0, other = 0
+  for (let seed = 1; seed <= 400; seed++) {
+    const s = Object.assign(newRun(seed), { powers: { magnet: MOST_S, shield: 0, boost: 0 }, spawnZ: 0 })
+    step(s, STEP, { ...cfg, powerupChance: 0.999 })
+    for (const p of s.pickups) if (p.type === 'magnet') same += 1; else other += 1
+  }
+  assert.ok(other > same * 4 && same > 0, `${same} the same, ${other} others`)
+  console.log(`PASS while the magnet is on, ${Math.round((other / (same + other)) * 100)} of 100 offers are something else`)
+}
+
+// ── what a crash is called ──
+const crash = (type, does = () => {}) => {
+  const s = bare()
+  s.changed = 9
+  does(s)
+  const [e] = of(hit(s, type), 'crash')
+  return e && [e.hit, e.side]
+}
+const up = (s) => { jump(s); while (s.jumpH < 0.4) step(s, STEP, cfg) }
+const falling = (s) => { jump(s); do step(s, STEP, cfg); while (s.jumpVy < 0 || s.jumpH > 0.5) }
+assert.deepEqual(crash('low'), ['trip', 1])
+assert.deepEqual(crash('high'), ['flip', 1])
+assert.deepEqual(crash('low', slide), ['plow', 1])
+assert.equal(crash('high', slide), undefined, 'who slides gets under it')
+assert.deepEqual(crash('low', up), ['drop', 1])
+assert.deepEqual(crash('low', falling), ['drop', 1])
+assert.deepEqual(crash('high', up), ['splat', 1])
+assert.deepEqual(crash('low', (s) => { jump(s); step(s, STEP, cfg) }), ['trip', 1], 'too late to jump: the foot is still down')
+assert.deepEqual(crash('full'), ['splat', 1])
+assert.deepEqual(crash('full', slide), ['splat', 1])
+for (const by of [-1, 1]) for (const type of ['low', 'high']) {
+  assert.deepEqual(crash(type, (s) => changeLane(s, by)), ['side', by], 'a press just before')
+  const s = bare()
+  s.changed = 9
+  s.obstacles.push({ lane: 1 + by, z: 0.5, type })
+  for (let i = 0; i < 3; i++) step(s, STEP, cfg)
+  assert.ok(s.alive)
+  changeLane(s, by)
+  const [e] = of([...step(s, STEP, cfg)], 'crash')
+  assert.deepEqual([e.hit, e.side, e.into.type], ['side', by, type], 'it stood beside the runner')
+}
+{
+  const s = bare()
+  changeLane(s, 1); run(s, 0.3)
+  assert.deepEqual(hitOf(s, { lane: 2, z: 0.6, type: 'low' }), { hit: 'trip', side: 1 }, 'the change is over')
+}
+console.log('PASS each way to crash has its own name, and knows the side')
