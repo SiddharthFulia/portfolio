@@ -41,6 +41,7 @@
 .wd-key:focus-visible, .wd-plate:focus-visible { outline: none; }
 .wd-key:focus-visible > span, .wd-plate:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .wd-key svg:not(.lucide) { position: absolute; top: 3px; right: 3px; width: clamp(9px, 2.4cqw, 13px); fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+@container stage (max-height: 480px) { .wd-key:is([data-mark='g'], [data-mark='y']) > span { padding-top: 7px; } .wd-key svg:not(.lucide) { top: 2px; } }
 
 /* The plates under the keys, and those on the ticket. */
 .wd-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
