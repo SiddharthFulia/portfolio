@@ -1,4 +1,4 @@
-import { blocked, degree, groups, net, other } from './engine'
+import { blocked, degree, groups, net, other } from './engine.js'
 
 // Works like a careful person. Every lane has a range lo..hi of bridges it can
 // still hold, and three kinds of reasoning narrow it:
@@ -144,4 +144,16 @@ function explain(g, marks, s, ruledOut) {
   if (open.length === 1) return `This ${k} has only one way left to go, ${SIDE(g, s.e, i)}.`
   const rest = open.reduce((sum, e) => (e === s.e ? sum : sum + takes(e)), 0)
   return `This ${k} still needs ${room(i)} and its other neighbours can take only ${rest}, so it needs ${more} ${SIDE(g, s.e, i)}.`
+}
+
+export const wrongBridges = ({ answer }, marks) => marks.flatMap((v, e) => (v > answer[e] ? [e] : []))
+
+// What Hint does: it names a bridge that can't be right and takes it away when
+// asked again (`named`), else it builds the next one.
+export function advise(puzzle, marks, named) {
+  const [bad] = wrongBridges(puzzle, marks), put = (at, to) => marks.map((v, e) => (e === at ? to : v))
+  if (bad != null && named?.includes(bad)) return { next: put(bad, puzzle.answer[bad]), why: 'Took away the bridge that could not be right.' }
+  if (bad != null) return { wrong: [bad], next: marks, why: 'The marked bridge cannot be right. Ask again to take it away.' }
+  const h = hint(puzzle, marks)
+  return h && { e: h.e, at: h.at, next: put(h.e, h.to), why: h.why }
 }

@@ -1,12 +1,12 @@
 // "Earlier" on a tool page: what was done with this tool before. Opens a piece
-// of work, deletes one, and says where it is kept.
+// of work, deletes one, and leads to the whole list.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Popover } from "antd";
 import { History, Trash2 } from "lucide-react";
 import { Button } from "../components/ui";
 import { allWork, onWorkChange } from "./work/device";
-import { forget, isOnline } from "./work/online";
+import { forget } from "./work/online";
 import { notice } from "../lib/notice";
 
 export const ago = (at) => {
@@ -38,7 +38,7 @@ export default function Earlier({ tool, now, onOpen }) {
           </li>
         ))}
       </ul>
-      <p className="tl-hint">{isOnline() ? "Kept in this browser and online." : "Kept in this browser only."} <Link to="/tools#your-work">Manage</Link></p>
+      <p className="tl-hint"><Link to="/tools#your-work">Manage your work</Link></p>
     </div>
   );
   return (

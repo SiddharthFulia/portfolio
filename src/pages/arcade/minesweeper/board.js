@@ -63,8 +63,9 @@ export function openCells({ w, h }, board, open, flags, cells) {
 
 // True when the board can be finished from the first click by logic alone. It
 // looks at one number at a time and, when that is stuck, at two numbers that
-// share closed cells, which covers the usual 1-1 and 1-2 patterns.
-export function solvable({ w, h, mines }, board, first) {
+// share closed cells, which covers the usual 1-1 and 1-2 patterns. A `simple`
+// board must be finished by the first way alone.
+export function solvable({ w, h, mines, simple }, board, first) {
   const near = neighboursOf(w, h)
   const total = w * h
   const none = new Uint8Array(total)
@@ -96,7 +97,7 @@ export function solvable({ w, h, mines }, board, first) {
       if (c.left === 0) changed = apply(c.cells, []) || changed
       else if (c.left === c.cells.length) changed = apply([], c.cells) || changed
     }
-    if (changed) continue
+    if (changed || simple) continue
     for (let i = 0; i < total && !changed; i++) {
       const a = clue(i)
       if (!a) continue

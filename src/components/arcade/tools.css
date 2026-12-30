@@ -74,6 +74,13 @@
   .tool-dock .tools[data-pairs] .tool-price { flex-direction: column; gap: 0; line-height: 1.15; }
   .tool-dock .tools[data-pairs] .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* A small window on a desktop: beside its picture a name has too little room, so
+   it stands under it. (The seeds of the farm have their own way.) */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .tool-stage .tool-dock:not(.farm-dock) .tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; font-size: 0.8125rem; text-align: center; }
+  .tool-stage .tool-dock:not(.farm-dock) .tool-art, .tool-stage .tool-dock:not(.farm-dock) .tool-art canvas { width: 32px !important; height: 32px !important; }
+  .tool-stage .tool-dock:not(.farm-dock) .tool-price { font-size: 0.75rem; }
+}
 @media (min-width: 1024px) and (pointer: coarse) { .tool { min-height: 44px; } }
 @media (min-width: 1024px) and (min-height: 880px) { .tools { gap: 6px; } .tool { min-height: 46px; } }
 

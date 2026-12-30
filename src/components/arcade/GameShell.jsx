@@ -63,6 +63,7 @@ import GamePanel from './GamePanel'
 import GameAmbient from './GameAmbient'
 import useFullScreen from './useFullScreen'
 import { NewBestContext } from './NewBest'
+import { prepareSfx } from './sfx'
 import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -383,6 +384,7 @@ export default function GameShell({
   // pause card, not by itself: closing the window is no time to react.
   const running = useRef(false)
   running.current = status === 'playing'
+  useEffect(prepareSfx, [])
   useEffect(() => { if (rulesOpen && running.current) keysRef.current.onPause?.() }, [rulesOpen])
   useEffect(() => {
     const onKey = (e) => {

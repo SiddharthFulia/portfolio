@@ -48,6 +48,19 @@
   .farm-dock .tool-price { grid-area: price; font-size: 0.875rem; }
   .farm-about { grid-column: 1; }
   .farm-side { grid-area: 1 / 2 / span 2; }
+  .farm-dock .tools { container: seeds / inline-size; }
+}
+@media (min-width: 1024px) and (max-width: 1199px) { .farm-dock { grid-template-columns: minmax(0, 1fr) 12rem; } }
+/* A season is a longer word than a price: it gets the room of a smaller picture,
+   and in a small window the place under it. The line below then says the name. */
+@container seeds (max-width: 1000px) {
+  .farm-dock .tool { gap: 1px 4px; padding: 4px 4px 5px 5px; }
+  .farm-dock .tool-art, .farm-dock .tool-art canvas { width: 30px !important; height: 30px !important; }
+  .farm-dock .tool-price { font-size: 0.75rem; }
+}
+@container seeds (max-width: 780px) {
+  .farm-dock .tool { grid-template: 'art' auto 'price' auto / minmax(0, 1fr); justify-items: center; padding: 4px 2px; }
+  .farm-dock .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 1023px) and (orientation: portrait) {
   .farm-dock .tools { gap: 2px; margin-inline: -4px; }
