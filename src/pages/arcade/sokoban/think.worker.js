@@ -1,4 +1,4 @@
 import { answer } from '../../../components/arcade/thinker'
-import nextStep from './solver'
+import help from './hint'
 
-answer(nextStep)
+answer(help)

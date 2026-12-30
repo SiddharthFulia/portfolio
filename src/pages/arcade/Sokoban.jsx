@@ -1,7 +1,7 @@
 // /codex/sokoban: push every crate onto a place. Twenty levels in four halls.
 //
-//   sokoban/engine.js   the rules; levels.js the levels; solver.js the hint, worked
-//                       out beside the page (think.worker.js)
+//   sokoban/engine.js   the rules; levels.js the levels; hint.js and solver.js the
+//                       hint, worked out beside the page (think.worker.js)
 //   sokoban/halls.js    the four places, crates.js what is pushed, figure.js the worker
 //   sokoban/board.js    hands, steps, light and sound
 //   sokoban/Editor.jsx  a level of one's own; ?lvl= opens one somebody sent
@@ -25,10 +25,10 @@ import { Button } from '../../components/ui'
 import Editor from './sokoban/Editor'
 import Mini from './sokoban/Mini'
 import makeBoard from './sokoban/board'
-import { WAYS, decode, move, parse, solved, starsFor } from './sokoban/engine'
+import { decode, move, parse, solved, starsFor } from './sokoban/engine'
 import { HALLS } from './sokoban/halls'
+import help, { makeGuide } from './sokoban/hint'
 import { LEVELS, PAR } from './sokoban/levels'
-import nextStep, { MOST } from './sokoban/solver'
 import './sokoban/sokoban.css'
 
 const RULES = [
@@ -37,7 +37,7 @@ const RULES = [
   { heading: 'Keyboard', body: 'Arrow keys or WASD take a step. Hold one down to walk on.\nZ takes a step back, hold it to go back further. H shows the next step, R starts the level again, M or Escape opens all levels.' },
   { heading: 'Mouse and touch', body: 'Swipe for a step, and keep the finger down to walk on. Tap a spot to walk there. Tap the crate beside you to push it.' },
   { heading: 'Stars', body: 'Three stars for a solution within 75% of par, two within 110%, one for any solution. Every step counts as a move. The best result of each level is kept.' },
-  { heading: 'Hints', body: 'A hint looks for a shortest solution and shows its next step. In the largest levels it may find none in the time it has, and then it does not count. You have 5, 3 or 1 hints per level on Easy, Medium and Hard.' },
+  { heading: 'Hints', body: 'A hint looks for a way to the solution and shows its next step. If the level cannot be solved any more, it says how many steps to take back, and does not count. You have 5, 3 or 1 hints per level on Easy, Medium and Hard.' },
   { heading: 'Levels', body: 'Twenty levels in four halls, all of them open. Below the list of all levels you can make one of your own and send it to somebody as a link.' },
   { heading: 'Difficulty', body: 'The levels are the same on every difficulty. Easy raises par by 30% and lets you go back as far as you like. Hard lowers par by 20% and lets you go back 5 steps. With Custom you set all of it yourself.' },
 ]
@@ -86,7 +86,7 @@ export default function Sokoban() {
   useEffect(() => setHintsUsed(0), [cfg, index])
 
   // The board asks between two frames, so what counts is what `now` holds.
-  const now = useRef(run), canvas = useRef(null), board = useRef(null), host = useRef({}), think = useRef(null), order = useRef([])
+  const now = useRef(run), canvas = useRef(null), board = useRef(null), host = useRef({}), think = useRef(null), guide = useRef(null), order = useRef([])
   const put = (next) => { now.current = host.current.play = next; setRun(next) }
   const change = (next) => { think.current?.drop(); put(next) }
 
@@ -115,12 +115,17 @@ export default function Sokoban() {
     const was = now.current
     if (was.won || was.hint?.busy) return
     if (hintsUsed >= cfg.hintBudget) { put({ ...was, hint: { text: `No hints left for this level. There ${cfg.hintBudget === 1 ? 'is' : 'are'} ${cfg.hintBudget || 'none'} on this difficulty.` } }); return }
+    const show = (way) => { put({ ...now.current, hint: { way, text: `Next step: ${board.current.wayOnStage(way)}.` } }); setHintsUsed((n) => n + 1) }
+    guide.current ??= makeGuide(move)
+    const known = guide.current.next(was.level)
+    if (known) { show(known); return }
     put({ ...was, hint: { busy: true, text: 'Looking for a way…' } })
-    think.current.ask([was.level, MOST]).then((to) => {
-      if (!to) { put({ ...now.current, hint: { text: 'No solution found from here. Take some steps back, or try without a hint.' } }); return }
-      const [x, y] = was.level.player, way = Object.keys(WAYS).find((w) => WAYS[w][0] === to[0] - x && WAYS[w][1] === to[1] - y)
-      put({ ...now.current, hint: { way, text: `Next step: ${board.current.wayOnStage(way)}.` } })
-      setHintsUsed((n) => n + 1)
+    think.current.ask([was.level, was.past]).then(({ steps, lost, back }) => {
+      if (steps) { guide.current.learn(was.level, steps); show(steps[0]); return }
+      const text = !lost ? 'No solution found from here. Take some steps back, or try without a hint.'
+        : back ? `This can't be solved any more. Take back ${count(back, 'step')}, then it can.`
+        : was.moves ? "This can't be solved any more. Start the level again." : 'This level has no solution.'
+      put({ ...now.current, hint: { text } })
     })
   }
 
@@ -148,7 +153,7 @@ export default function Sokoban() {
 
   Object.assign(host.current, { play: now.current, away: open !== null, held, onStep, onUndo })
   useEffect(() => {
-    think.current = makeThinker(() => new Worker(new URL('./sokoban/think.worker.js', import.meta.url), { type: 'module' }), nextStep)
+    think.current = makeThinker(() => new Worker(new URL('./sokoban/think.worker.js', import.meta.url), { type: 'module' }), help)
     board.current = makeBoard(canvas.current, host)
     return () => { board.current.close(); think.current.close() }
   }, [])
