@@ -8,16 +8,19 @@
 //   stage.light({ from, sun, power, sky, ground, fill })   the light of a world:
 //                   one sun with a shadow around (0, 0, -6), and the sky
 //   stage.air(color, near, far)                  background and fog in one colour
-//   stage.bend(material) stage.bend.by = 0.0012  the track sinks at the horizon
+//   stage.bend(material)                         the track sinks at the horizon:
+//                   bend.by = 0.0011, and bend.side = 0.0006 leans it to the right;
+//                   bend.at(z) → { x, y } for things whose material is not bent
 import {
   ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, PCFSoftShadowMap, PerspectiveCamera,
-  Scene, SRGBColorSpace, WebGLRenderer,
+  Scene, SRGBColorSpace, Vector2, WebGLRenderer,
 } from 'three'
 import { getTier } from '../../../lib/perfTier'
 
 const MOST = 2.4e6 // pixels in the picture: a 4K window must not cost more than it shows
 const SHARP = [0.75, 1, 1.5, 2]
 const SHADOW = [0, 512, 1024, 2048]
+const STRAIGHT = 10 // metres before the camera in which the track is not bent
 
 export default function makeStage(canvas, { fov = 55, near = 0.1, far = 260, onFrame, onSize, onLost } = {}) {
   let renderer
@@ -41,21 +44,32 @@ export default function makeStage(canvas, { fov = 55, near = 0.1, far = 260, onF
   let raf = 0, last = 0, wanted = false, dead = false, lost = false, shown = false
   let sun = null
 
-  const bent = { value: 0.0011 }
+  // How far the world sinks and leans aside, by its distance along z from the camera.
+  const bent = { value: new Vector2(0, 0.0011) }
   const bend = (material) => {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uBend = bent
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uBend;')
+        .replace('#include <common>', '#include <common>\nuniform vec2 uBend;')
         .replace('#include <project_vertex>', `#include <project_vertex>
-          { float away = max(0.0, -mvPosition.z - 10.0);
-            mvPosition.xyz -= (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * away * away * uBend;
+          { float away = max(0.0, -dot(viewMatrix[2].xyz, mvPosition.xyz) - ${STRAIGHT.toFixed(1)});
+            mvPosition.xyz += (viewMatrix[0].xyz * uBend.x - viewMatrix[1].xyz * uBend.y) * away * away;
             gl_Position = projectionMatrix * mvPosition; }`)
     }
     material.customProgramCacheKey = () => 'bent'
     return material
   }
-  Object.defineProperty(bend, 'by', { get: () => bent.value, set: (v) => { bent.value = v } })
+  Object.defineProperties(bend, {
+    by: { get: () => bent.value.y, set: (v) => { bent.value.y = v } },
+    side: { get: () => bent.value.x, set: (v) => { bent.value.x = v } },
+  })
+  const bow = { x: 0, y: 0 }
+  bend.at = (z) => {
+    const away = Math.max(0, camera.position.z - z - STRAIGHT)
+    bow.x = bent.value.x * away * away
+    bow.y = -bent.value.y * away * away
+    return bow
+  }
 
   const fit = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight
