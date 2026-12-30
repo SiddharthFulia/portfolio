@@ -72,3 +72,10 @@
   .game-stage:has(.tr-stage) .game-overlay-do > button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .tr-gem, .tr-toast, .tr-row, .tr-breath { transition: none; } }
+
+/* A new best on a low board: the wreath beside its words, or "Run again" lies below the edge. */
+@container (max-height: 620px) {
+  .game-stage:has(.tr-stage) .game-overlay .nb { flex-direction: row; gap: 12px; text-align: left; }
+  .game-stage:has(.tr-stage) .game-overlay .nb-mark { width: 64px; }
+  .game-stage:has(.tr-stage) .game-overlay-in:has(.nb) h2 { font-size: 1.5rem; }
+}
