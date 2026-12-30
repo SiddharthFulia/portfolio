@@ -79,4 +79,17 @@ export default [
   // Requests
   { slug: "curl-converter", name: "curl to code", short: "curl", about: "A curl command as fetch, axios, Python, Go, PHP, or as the request that is really sent.", kit: "code/requests", words: "curl convert javascript python requests php go http request copy as curl", secret: true },
   { slug: "fetch-to-curl", name: "fetch to curl", about: "A fetch call from your code or from the developer tools as a curl command.", kit: "code/requests", words: "javascript convert curl command copy as fetch terminal", secret: true },
+  // Time
+  { slug: "epoch-time", name: "Unix time", short: "Unix time", about: "Seconds since 1970 as a date and back, with the line for it in twelve languages.", kit: "code/time", words: "epoch timestamp converter unix milliseconds date 1970 2038", star: true },
+  { slug: "iso-duration", name: "ISO 8601 duration", about: "P1DT2H30M in words, seconds and on the clock, or a span you type as ISO 8601.", kit: "code/time", words: "iso8601 period span pt duration parser seconds" },
+  { slug: "date-format", name: "Date format patterns", about: "Try a pattern for dates and get the same one for Python, Java, PHP, Go, .NET and Day.js.", kit: "code/datefmt", words: "strftime datetimeformatter moment dayjs format string yyyy-mm-dd converter" },
+  // Numbers
+  { slug: "number-bases", name: "Number bases and bits", short: "Number bases", about: "One number in decimal, hex, octal, binary and any base up to 36, with bits you can press.", kit: "code/bits", words: "binary to decimal hex converter octal two's complement radix bits" },
+  { slug: "bitwise", name: "Bitwise calculator", about: "AND, OR, XOR, shifts and rotations with 8 to 64 bits, one bit under the other.", kit: "code/bases", words: "bit calculator and or xor not shift rotate mask binary" },
+  { slug: "floating-point", name: "Floating point numbers", about: "What a computer really keeps of 0.1: sign, exponent and fraction in bits you can press.", kit: "code/bits", words: "ieee 754 float double half precision binary mantissa exponent rounding" },
+  // Networks
+  { slug: "subnet-calculator", name: "Subnet calculator", about: "First and last address, mask and size of a network, IPv4 or IPv6, and cut into parts.", kit: "code/net", words: "cidr ip netmask network broadcast hosts ipv4 ipv6 calculator wildcard" },
+  { slug: "cidr-merge", name: "IP ranges to CIDR", about: "Addresses, ranges and blocks joined into as few CIDR blocks as possible.", kit: "code/net", words: "aggregate cidr merge ip range list firewall allowlist converter" },
+  { slug: "ipv6-address", name: "IPv6 address", about: "Short, written out and for reverse DNS, with what kind of address it is.", kit: "code/net", words: "expand compress shorten ipv6 rfc 5952 ipv4 mapped arpa ptr" },
+  { slug: "mac-address", name: "MAC address", about: "In every way of writing it, with what its first bits say, or a random one.", kit: "code/net", words: "format converter generator cisco colon eui-64 random hardware ethernet" },
 ];

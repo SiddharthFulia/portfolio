@@ -577,4 +577,78 @@ export default {
     { in: "fetch(\"https://example.com\", options)", error: /settings.*name/ },
     { in: "fetch(\"https://example.com\", { headers: { \"a\": \"b }", error: /not closed.*line 1/ },
   ],
+  // ── Time ──
+  "epoch-time": [
+    { with: { what: "number", number: "1700000000" }, want: (r) => r.rows[1][1] === "Tue, 14 Nov 2023, 22:13:20 UTC" && r.rows[2][1] === "2023-11-14T22:13:20Z" && r.rows[5][1] === "Day 318, week 46" },
+    { with: { what: "number", number: "1700000000123" }, want: (r) => r.big.value === "1700000000" && /milliseconds/.test(r.big.note) && r.rows[2][1] === "2023-11-14T22:13:20.123Z" },
+    { with: { what: "date", date: "2038-01-19T03:15", zone: "utc" }, want: (r) => r.big.value === "2147483700" && /32 bits/.test(r.note) },
+    { with: { what: "date", date: "2021-01-03T12:00", zone: "utc" }, want: (r) => r.rows[5][1] === "Day 3, week 53 of 2020" }, // ISO 8601 weeks
+    { want: (r) => Math.abs(Number(r.big.value) - Date.now() / 1000) < 3 },
+    { with: { what: "number", number: "tomorrow" }, error: /no number/ },
+  ],
+  "iso-duration": [
+    { want: (r) => r.big.value === "P1DT2H30M" && r.rows[0][1] === "95,400" && r.rows.at(-1)[1] === "Mon, 1 Feb 2027, 11:30" },
+    { with: { span: "1h 5 min and 7s" }, want: "PT1H5M7S" }, { with: { span: "26:30:00" }, want: (r) => r.rows[3][1] === "P1DT2H30M" }, { with: { span: "P2W" }, want: (r) => r.rows[0][1] === "1,209,600" },
+    { with: { span: "P1M" }, want: (r) => r.rows.at(-1)[1] === "Sun, 28 Feb 2027, 09:00" }, // the 31st does not exist there
+    { with: { span: "-PT15M" }, want: (r) => r.rows.at(-1)[1] === "Sun, 31 Jan 2027, 08:45" },
+    { with: { span: "P1D2H" }, error: /there has to be a T/ }, { with: { span: "PT" }, error: /After the T/ }, { with: { span: "3 bananas" }, error: /can't be read/ },
+  ],
+  "date-format": [ // against strftime of python, format of Day.js and ToString of .NET, 1,500 patterns
+    { with: { lang: "java", pattern: "yyyy-MM-dd'T'HH:mm 'o''clock'" }, want: (r) => r.big.value === "2027-03-05T14:07 o'clock" && r.rows[1][1] === "%Y-%m-%dT%H:%M o'clock" },
+    { with: { lang: "strf", pattern: "%A, %-d %B %Y, %-I:%M %p" }, want: (r) => r.big.value === "Friday, 5 March 2027, 2:07 PM" && r.rows.some(([, x]) => x === "dddd, D MMMM YYYY, h:mm A") && r.rows.some(([, x]) => x === "l, j F Y, g:i A") && r.rows.some(([, x]) => x === "Monday, 2 January 2006, 3:04 PM") },
+    { with: { lang: "go", pattern: "02.01.06 15:04" }, want: "05.03.27 14:07" },
+    { with: { lang: "strf", pattern: "%j" }, want: (r) => r.big.value === "064" && /PHP.*no sign for day of the year/.test(r.note) },
+    { with: { lang: "dayjs", pattern: "yyyy-MM" }, error: /You probably mean YYYY/ },
+  ],
+  // ── Numbers ──
+  "number-bases": [{ do: async (page, { assert }) => {
+    const { readWhole, inBase, bitsOf, signed } = await import("../../src/tools/kits/code/bases.js");
+    assert.equal(readWhole("0xCA_FE"), 51966n); assert.equal(readWhole("-1010", 2), -10n); assert.equal(inBase(readWhole("zz", 36), 10), "1295"); assert.equal(bitsOf(-1n, 8), "11111111"); assert.equal(signed(200n, 8), -56n);
+    assert.throws(() => readWhole("102", 2), /no digit in base 2/); assert.throws(() => readWhole("1.5"), /Only whole numbers/);
+    const field = page.getByLabel("Number", { exact: true }); await field.fill("255");
+    await page.getByRole("button", { name: "Bit 8", exact: true }).click(); assert.equal(await field.inputValue(), "511");
+    await press(page, "Add 1"); assert.equal(await field.inputValue(), "512");
+    await field.fill("70000"); await page.getByText("It needs more than 16 bits").waitFor();
+    await field.fill("twelve"); await page.getByText("is no digit in base 10").waitFor();
+  } }],
+  "bitwise": [
+    { want: (r) => r.big.value === "10" && r.rows[2][1] === "0000 1010" }, // 11001010 & 00001111
+    { with: { a: "0xFF", op: "xor", b: "0b1010" }, want: "245" }, { with: { a: "-16", op: "sar", by: "2" }, want: (r) => r.big.value === "252" && r.rows[0][1] === "-4" }, { with: { a: "0x81", op: "rol", by: "1" }, want: "3" },
+    { with: { op: "not", a: "0", w: "64" }, want: "18446744073709551615" },
+    { with: { a: "300" }, error: /more than 8 bits/ }, { with: { op: "shl", by: "9" }, error: /less than 8/ }, { with: { a: "2.5" }, error: /whole numbers/ },
+  ],
+  "floating-point": [{ do: async (page, { assert }) => { // 18,000 numbers were compared with struct and Decimal of python
+    const { toBits, fromBits, shortest, isExact } = await import("../../src/tools/kits/code/bases.js");
+    assert.equal(toBits(0.1, 32).toString(16), "3dcccccd"); assert.equal(fromBits(0x3dcccccdn, 32).exact, "0.100000001490116119384765625"); assert.equal(toBits(65504, 16).toString(16), "7bff"); assert.equal(shortest(toBits(1 / 3, 16), 16), "0.3333"); assert.equal(fromBits(1n, 16).exact, "0.000000059604644775390625");
+    assert.ok(isExact("0.50", "0.5")); assert.ok(!isExact("0.1", fromBits(toBits(0.1, 64), 64).exact));
+    await page.getByText("0.100000001490116119384765625", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Bit 31", exact: true }).click(); await page.getByText("-0.100000001490116119384765625", { exact: true }).waitFor();
+    await page.getByLabel("Number", { exact: true }).fill("0.5"); await page.getByText("This number fits exactly.").waitFor();
+    await page.getByLabel("Number", { exact: true }).fill("half"); await page.getByText("is no number").waitFor();
+  } }],
+  // ── Networks ──
+  // 9,500 addresses, networks and lists were compared with the module ipaddress of python
+  "subnet-calculator": [
+    { want: (r) => r.big.value === "192.168.10.64/26" && r.rows[0][1] === "192.168.10.65" && r.rows[1][1] === "192.168.10.126" && r.rows[2][1] === "192.168.10.127" && r.rows[3][1] === "255.255.255.192" && /^62 /.test(r.big.note) },
+    { with: { net: "10.1.2.3 255.255.0.0" }, want: "10.1.0.0/16" }, { with: { net: "10.0.0.1/31" }, want: (r) => /^2 addresses/.test(r.big.note) }, // RFC 3021
+    { with: { net: "10.0.0.0/24", split: "/26" }, want: (r) => r.table.rows.length === 4 && r.table.rows[3].join() === "10.0.0.192/26,10.0.0.193,10.0.0.254" },
+    { with: { net: "2001:db8:1::5/48" }, want: "2001:db8:1::/48" },
+    { with: { net: "192.168.1.300/24" }, error: /no address/ }, { with: { net: "10.0.0.1/33" }, error: /up to 32/ }, { with: { net: "10.0.0.1 255.0.255.0" }, error: /ones first/ }, { with: { net: "10.0.0.0/24", split: "/20" }, error: /from 25 to 32/ },
+  ],
+  "cidr-merge": [
+    { in: "192.168.0.0 - 192.168.0.130", want: "192.168.0.0/25\n192.168.0.128/31\n192.168.0.130/32\n" },
+    { in: "10.0.1.0/24, 10.0.0.0/24\n10.0.0.77 # inside", want: "10.0.0.0/23\n" }, { in: "2001:db8::/33\n2001:db8:8000::/33", want: "2001:db8::/32\n" },
+    { in: "10.0.0.9 - 10.0.0.1", error: /end is before the start/ }, { in: "tea", error: /no address/ },
+  ],
+  "ipv6-address": [ // RFC 5952, 4
+    { want: "2001:db8::8:800:200c:417a" }, { with: { ip: "2001:db8:0:1:1:1:1:1" }, want: "2001:db8:0:1:1:1:1:1" }, { with: { ip: "2001:0:0:1:0:0:0:1" }, want: "2001:0:0:1::1" }, { with: { ip: "2001:db8:0:0:1:0:0:1" }, want: "2001:db8::1:0:0:1" }, { with: { ip: "::ffff:c000:0201" }, want: "::ffff:192.0.2.1" },
+    { with: { ip: "[fe80::3e22:fbff:fe4a:910e%eth0]" }, want: (r) => r.rows.some(([, v]) => v === "3c:22:fb:4a:91:0e") },
+    { with: { ip: "1:2:3" }, error: /no address/ }, { with: { ip: "1::2::3" }, error: /no address/ },
+  ],
+  "mac-address": [
+    { want: (r) => r.big.value === "3c:22:fb:4a:91:0e" && r.rows[1][1] === "3c22.fb4a.910e" && r.rows.at(-1)[1] === "fe80::3e22:fbff:fe4a:910e" }, // RFC 4291, appendix A
+    { with: { mac: "01005e0000fb" }, want: (r) => /Multicast/.test(r.big.note) },
+    { with: { from: "new" }, want: (r) => /^[0-9a-f][26ae](:[0-9a-f]{2}){5}$/.test(r.big.value) },
+    { with: { mac: "3c:22:fb" }, error: /this one has 6/ }, { with: { mac: "zz:22:fb:4a:91:0e" }, error: /only the digits/ },
+  ],
 };

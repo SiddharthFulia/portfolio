@@ -120,7 +120,30 @@ function Snippets({ title, text, url, site, image, alt, color }) {
   );
 }
 
-const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut };
+/** An address in its bits: groups of [name, bits], with the first ones, `prefix` of them, for the network. */
+function Octets({ groups, prefix, wide, words = ["Network", "Device"] }) {
+  let n = 0;
+  return (
+    <div>
+      <ul className="cd-octets" data-wide={wide || undefined} aria-label="The address in bits">
+        {groups.map(([name, bits], i) => { const start = n; n += bits.length; return <li key={i}><b>{name}</b><span aria-hidden>{[...bits].map((b, k) => <i key={k} data-net={start + k < prefix || undefined}>{b}</i>)}</span></li>; })}
+      </ul>
+      <p className="cd-key mt-3"><span style={{ "--h": "var(--cat-tool)" }}>{words[0]}{words[0] === "Network" && `, ${prefix} bits`}</span><span style={{ "--h": "var(--cat-ai)" }}>{words[1]}{words[1] === "Device" && `, ${n - prefix} bits`}</span></p>
+    </div>
+  );
+}
+
+/** Numbers in bits under each other, in pieces of sixteen. The row number `mark` is the result. */
+function BitRows({ rows }) {
+  const w = rows[0][1].length, step = Math.min(16, w);
+  return (
+    <div className="cd-bitrows" role="img" aria-label={rows.map(([n, b]) => `${n} ${b}`).join(", ")}>
+      {Array.from({ length: w / step }, (_, g) => <div key={g}>{rows.map(([name, bits], r) => <p key={name} data-end={r === rows.length - 1 || undefined}><b>{name}</b>{[...bits.slice(g * step, g * step + step)].map((b, k) => <i key={k} data-on={b === "1" || undefined}>{b}</i>)}</p>)}</div>)}
+    </div>
+  );
+}
+
+const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;
