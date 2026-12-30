@@ -85,7 +85,7 @@ export default {
           while (end < n && sum < goal) sum += litres[end++]
           const took = end - start, enough = sum >= goal, more = enough && (!best || took < best)
           if (more) best = took
-          yield { at: enough ? ['add', 'reach'] : 'add', say: enough ? `From day ${start} on, ${took === 1 ? `the ${litres[start]} of that day alone ${litres[start] === goal ? 'reach' : 'pass'} the goal` : `${took > 6 ? `${took} days` : litres.slice(start, end).join(' + ')} make ${sum}`}. ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}` : `From day ${start} to the end there are only ${sum} litres. The goal of ${goal} is not reached.`, vars: { start, sum, best }, litres: { cells: litres, at: { start }, span: { days: [start, end - 1] }, tone: { gone: span(0, start), [enough ? (more ? 'good' : 'pair') : 'bad']: span(start, end) } } }
+          yield { at: enough ? ['add', 'reach'] : 'add', say: enough ? `From day ${start} on, ${took === 1 ? `the ${litres[start]} of that day alone ${litres[start] === goal ? 'reach' : 'pass'} the goal` : `${took > 6 ? `${took} days` : litres.slice(start, end).join(' + ')} make ${sum}`}. ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}` : `From day ${start} to the end there are only ${sum} litres. The goal of ${goal} is not reached.`, vars: { goal, start, sum, best }, litres: { cells: litres, at: { start }, span: { days: [start, end - 1] }, tone: { gone: span(0, start), [enough ? (more ? 'good' : 'pair') : 'bad']: span(start, end) } } }
         }
         yield { at: 'end', say: best ? `Every first day is tried. The fewest days are ${best}.` : 'No first day leads to the goal. The answer is 0.', vars: { best }, litres: { cells: litres } }
         return best
@@ -173,7 +173,7 @@ int fewestDays(const vector<int>& litres, int goal) {
         'The readings only go up, so they are sorted. For each first day, find the earliest reading that is large enough by halving.',
       ],
       right: 'The difference between two readings is exactly the rain between them. Because every day brings at least 1 litre, the readings rise from day to day. So if one of them is too small, all earlier ones are too, and half of them can be left out at each look.',
-      use: 'When the same list is asked for many different goals. The readings stay, and each question costs n · log n at most.',
+      use: 'When the same list is asked for many different goals. The readings stay, and each question costs n · log n at most. Python (`bisect_left`) and C++ (`lower_bound`) have this search ready-made.',
       views: { litres: { type: 'row', label: 'litres' }, meter: { type: 'row', label: 'meter reading each morning' } },
       *steps({ litres, goal }) {
         const n = litres.length, meter = [0]
@@ -183,28 +183,26 @@ int fewestDays(const vector<int>& litres, int goal) {
         for (let start = 0; start < n; start++) {
           const need = meter[start] + goal
           if (meter[n] < need) {
-            yield { at: 'stop', say: `From day ${start} on, the meter would have to reach ${need}. It ends at ${meter[n]}, so no later start can work either.`, vars: { start, need, best }, litres: { cells: litres, tone: { bad: span(start, n) } }, meter: { cells: meter, at: { start }, tone: { bad: [n], now: [start] } } }
+            yield { at: 'stop', say: `From day ${start} on, the meter would have to reach ${need}. It ends at ${meter[n]}, so no later start can work either.`, vars: { goal, start, need, best }, litres: { cells: litres, tone: { bad: span(start, n) } }, meter: { cells: meter, at: { start }, tone: { bad: [n], now: [start] } } }
             break
           }
           let lo = start + 1, hi = n
-          yield { at: 'need', say: `Begin on day ${start}, when the meter shows ${meter[start]}. It has to rise to ${need}. Find the first reading that is at least that.`, vars: { start, need, lo, hi, best }, litres: { cells: litres, at: { start }, tone: { now: [start] } }, meter: { cells: meter, at: { start }, span: { search: [lo, hi] }, tone: { now: [start] } } }
+          yield { at: 'need', say: `Begin on day ${start}, when the meter shows ${meter[start]}. It has to rise to ${need}. Find the first reading that is at least that.`, vars: { goal, start, need, lo, hi, best }, litres: { cells: litres, at: { start }, tone: { now: [start] } }, meter: { cells: meter, at: { start }, span: { search: [lo, hi] }, tone: { now: [start] } } }
           while (lo < hi) {
             const mid = (lo + hi) >> 1, ok = meter[mid] >= need
-            yield { at: ['look', ok ? 'left' : 'right'], say: ok ? `The middle reading, ${meter[mid]}, is enough. An earlier one may be too, so keep it and look to its left.` : `The middle reading, ${meter[mid]}, is not enough. Go on to the right of it.`, vars: { start, need, lo, mid, hi, best }, meter: { cells: meter, at: { start, mid }, span: { search: [lo, hi] }, tone: { now: [start], [ok ? 'good' : 'bad']: [mid] } } }
+            yield { at: ['look', ok ? 'left' : 'right'], say: ok ? `The middle reading, ${meter[mid]}, is enough. An earlier one may be too, so keep it and look to its left.` : `The middle reading, ${meter[mid]}, is not enough. Go on to the right of it.`, vars: { goal, start, need, lo, mid, hi, best }, meter: { cells: meter, at: { start, mid }, span: { search: [lo, hi] }, tone: { now: [start], [ok ? 'good' : 'bad']: [mid] } } }
             if (ok) hi = mid
             else lo = mid + 1
           }
           const took = lo - start, more = !best || took < best
           if (more) best = took
-          yield { at: 'keep', say: `${meter[lo]} is the first one that is enough. From day ${start} it takes ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}`, vars: { start, need, best }, litres: { cells: litres, span: { days: [start, lo - 1] }, tone: { [more ? 'good' : 'pair']: span(start, lo) } }, meter: { cells: meter, at: { start }, tone: { now: [start], good: [lo] } } }
+          yield { at: 'keep', say: `${meter[lo]} is the first one that is enough. From day ${start} it takes ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}`, vars: { goal, start, need, best }, litres: { cells: litres, span: { days: [start, lo - 1] }, tone: { [more ? 'good' : 'pair']: span(start, lo) } }, meter: { cells: meter, at: { start }, tone: { now: [start], good: [lo] } } }
         }
         yield { at: 'end', say: best ? `The fewest days are ${best}.` : 'No stretch reaches the goal. The answer is 0.', vars: { best }, litres: { cells: litres }, meter: { cells: meter } }
         return best
       },
       code: {
         python: `
-from bisect import bisect_left
-
 def fewest_days(litres, goal):
     meter = [0]                                   #@ read
     for x in litres:                              #@ read
@@ -214,9 +212,15 @@ def fewest_days(litres, goal):
         need = meter[start] + goal                #@ need
         if meter[n] < need:                       #@ stop
             break                                 #@ stop
-        end = bisect_left(meter, need)            #@ look left right
-        if best == 0 or end - start < best:       #@ keep
-            best = end - start                    #@ keep
+        lo, hi = start + 1, n                     #@ need
+        while lo < hi:
+            mid = (lo + hi) // 2                  #@ look
+            if meter[mid] >= need:                #@ left
+                hi = mid                          #@ left
+            else:
+                lo = mid + 1                      #@ right
+        if best == 0 or lo - start < best:        #@ keep
+            best = lo - start                     #@ keep
     return best                                   #@ end
 `,
         js: `
@@ -260,7 +264,6 @@ class Solution {
 }
 `,
         cpp: `
-#include <algorithm>
 #include <vector>
 using namespace std;
 
@@ -271,9 +274,13 @@ int fewestDays(const vector<int>& litres, int goal) {
   for (int start = 0; start < n; start++) {
     int need = meter[start] + goal;                                    //@ need
     if (meter[n] < need) break;                                        //@ stop
-    auto end = lower_bound(meter.begin() + start, meter.end(), need);  //@ look left right
-    int took = end - meter.begin() - start;                            //@ keep
-    if (best == 0 || took < best) best = took;                         //@ keep
+    int lo = start + 1, hi = n;                                        //@ need
+    while (lo < hi) {
+      int mid = (lo + hi) / 2;                                         //@ look
+      if (meter[mid] >= need) hi = mid;                                //@ left
+      else lo = mid + 1;                                               //@ right
+    }
+    if (best == 0 || lo - start < best) best = lo - start;             //@ keep
   }
   return best;                                                         //@ end
 }
@@ -294,8 +301,8 @@ int fewestDays(const vector<int>& litres, int goal) {
       views: { litres: { type: 'row', label: 'litres' } },
       *steps({ litres, goal }) {
         let left = 0, sum = 0, best = 0
-        const draw = (at, say, right, tone, from = left) => ({ at, say, vars: { left, right, sum, best }, litres: { cells: litres, at: { left: Math.min(left, litres.length - 1), right }, span: { days: [from, right] }, tone: { gone: span(0, from), ...tone } } })
-        yield { at: 'start', say: `The barrel is empty. ${goal} ${goal === 1 ? 'litre is' : 'litres are'} wanted.`, vars: { left, sum, best }, litres: { cells: litres } }
+        const draw = (at, say, right, tone, from = left) => ({ at, say, vars: { goal, left, right, sum, best }, litres: { cells: litres, at: { left: Math.min(left, litres.length - 1), right }, span: { days: [from, right] }, tone: { gone: span(0, from), ...tone } } })
+        yield { at: 'start', say: `The barrel is empty. ${goal} ${goal === 1 ? 'litre is' : 'litres are'} wanted.`, vars: { goal, left, sum, best }, litres: { cells: litres } }
         for (let right = 0; right < litres.length; right++) {
           sum += litres[right]
           yield draw('add', `Day ${right} brings ${litres[right]}. The sum is ${sum}, ${sum >= goal ? 'and that is enough.' : `${goal - sum} too little.`}`, right, { [sum >= goal ? 'pair' : 'now']: sum >= goal ? span(left, right + 1) : [right] })
