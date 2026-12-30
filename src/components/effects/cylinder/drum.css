@@ -2,7 +2,7 @@
    of a picture, --h, which is what is left of the window. A card covers 18.6
    degrees of the drum, so its radius is w / 0.32463 and the pictures bend. */
 .mw {
-  --h: clamp(180px, min(100svh - 516px, 26vw), 520px);
+  --h: clamp(180px, min(100svh - 553px, 44.5svh, 26vw), 520px);
   --w: calc(var(--h) * 16 / 9);
   --r: calc(var(--w) * 3.0804);
   --name: clamp(2.5rem, min(5.4vw, 9svh), 5.25rem);
