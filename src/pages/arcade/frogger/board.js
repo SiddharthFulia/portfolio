@@ -2,9 +2,9 @@
 //
 //   const board = makeBoard(canvas, host)
 //   host.current = { cfg, onMode, onScore, onEnd }
-//   board.begin()  a new round · board.toggle()  pause, go on · board.press(dir, down)  the arrows on a phone
+//   board.begin()  a new round · board.goOn()  after the win · board.toggle()  pause, go on · board.press(dir, down)  the arrows on a phone
 //
-// modes: ready (the traffic runs, the time stands still), playing, paused, over
+// modes: ready (the traffic runs, the time stands still), playing, paused, won (five are home for the first time), over
 import { glow, say, textSize } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { getSfx } from '../../../components/arcade/sfx'
@@ -29,6 +29,7 @@ export default function makeBoard(canvas, host) {
   let s, mode = 'ready', now = 0, last = 0, raf = 0, wait = 0, told = ''
   let from = null, lost = null, party = null, veil = null, sign = null, joy = 0, scare = 0
   let light = null, sized = '' // of the head lamps; the stage as it was last drawn
+  let cheer = 0, wonAt = 0 // frames since the fifth came home; when the card came
   let held = null, queue = [], landed = true, petals = [], fallen = 0, honked = 0
   const homes = HOMES.map(() => ({ open: 0, on: false }))
   const u = () => Math.min(1.18, Math.sqrt(fit.sx * fit.sy) * 1.02)
@@ -39,7 +40,7 @@ export default function makeBoard(canvas, host) {
     s = newRun(host.current.cfg)
     feel.clear()
     from = lost = party = veil = sign = held = null; queue = []
-    joy = scare = fallen = 0; petals = []; landed = true
+    joy = scare = fallen = cheer = 0; petals = []; landed = true
     homes.forEach((h) => { h.open = 0; h.on = false })
     frog.view = 'up'; frog.still = 999
     setMode('ready')
@@ -88,6 +89,7 @@ export default function makeBoard(canvas, host) {
       veil = { c, t: 0 }
       scene.forget(placeOf(s.level - 1)); traffic.delete(placeOf(s.level - 1))
       party = { t: 0 }
+      if (s.level === 2) cheer = 1
       sign = { text: PLACES[placeOf(s.level)].name, t: 0 }
       homes.forEach((h) => { h.on = false })
       if (!calm.matches) petals = Array.from({ length: 46 }, (_, i) => ({ x: Math.random(), y: -Math.random() * 0.7, a: Math.random() * 6, v: 0.004 + Math.random() * 0.004, c: i % 3 }))
@@ -112,7 +114,7 @@ export default function makeBoard(canvas, host) {
   const press = (dir, down, by = 'pad') => {
     if (!down) { if (held?.by === by && (!dir || held.dir === dir)) held = null; return }
     if (mode === 'ready') { setMode('playing'); croak() }
-    if (mode !== 'playing') return
+    if (mode !== 'playing' || cheer) return
     held = { dir, by, t: 0 }
     if (queue.length || !jump(dir)) queue = [...queue, { dir, t: 9 * (queue.length + 1) }].slice(-2)
   }
@@ -127,6 +129,11 @@ export default function makeBoard(canvas, host) {
   /* ── One frame ───────────────────────────────────── */
   const rowOf = () => Math.floor(s.y / CELL)
   const play = (n) => {
+    if (cheer) { // the first five are home: a moment to see it, then the card
+      drift(s, n)
+      if ((cheer += n) > 120) { cheer = 0; wonAt = now; setMode('won'); host.current.onEnd({ won: true, lives: s.lives, level: s.level }) }
+      return
+    }
     if (mode === 'playing') hands(n)
     const many = Math.ceil(n - 0.01)
     for (let i = 0; i < many && !s.over; i++) step(s, n / many, tell)
@@ -141,7 +148,7 @@ export default function makeBoard(canvas, host) {
     const n = feel.steps(gone)
     now += gone
     if (n) {
-      if (mode === 'over') drift(s, n); else play(n)
+      if (mode === 'over' || mode === 'won') drift(s, n); else play(n)
       frog.move(n)
       friends.forEach((f) => f.move(n))
       if (from && (from.t += n) >= from.of) from = null
@@ -366,6 +373,7 @@ export default function makeBoard(canvas, host) {
   /* ── Keys, mouse, finger ─────────────────────────── */
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }
   const key = (e) => {
+    if (e.code === 'Enter' && e.type === 'keydown' && !e.repeat && now - wonAt > 40) goOn()
     const dir = KEYS[e.code]
     if (!dir) return
     if (e.type === 'keyup') { press(dir, false, 'key'); return }
@@ -380,6 +388,7 @@ export default function makeBoard(canvas, host) {
   const drag = (e) => { if (held?.by === 'point') spot = view.at(e) }
   const lift = () => press(null, false, 'point')
   const letGo = () => { held = null; queue = [] }
+  const goOn = () => { if (mode === 'won') { letGo(); setMode('ready') } }
   const away = () => { letGo(); if (document.hidden && mode === 'playing') setMode('paused') }
   const heard = [[window, 'keydown', key], [window, 'keyup', key], [canvas, 'pointerdown', point], [window, 'pointermove', drag], [window, 'pointerup', lift], [window, 'pointercancel', lift], [window, 'blur', letGo], [document, 'visibilitychange', away]]
   heard.forEach(([target, what, does]) => target.addEventListener(what, does))
@@ -387,7 +396,7 @@ export default function makeBoard(canvas, host) {
   begin()
   raf = requestAnimationFrame((t) => { last = t; frame(t); draw() })
   return {
-    begin, press,
+    begin, press, goOn,
     toggle: () => { letGo(); if (mode === 'playing') setMode('paused'); else if (mode === 'paused') setMode('playing') },
     close() { cancelAnimationFrame(raf); view.stop(); heard.forEach(([target, what, does]) => target.removeEventListener(what, does)) },
   }

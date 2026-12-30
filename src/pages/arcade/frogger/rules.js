@@ -15,10 +15,11 @@ export const HOMES = [1, 4, 7, 10, 13]
 export const HOP = 8, DOWN = 60 // frames of one hop, and until the next frog comes
 export const WAY = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
 
+// Whether each of them can be won is played out in scripts/test-frogger.mjs.
 export const DIFFICULTIES = {
-  Easy:   { carSpeed: 0.7, carDensity: 0.7, riverSpeed: 0.8, timer: 90, lives: 4 },
+  Easy:   { carSpeed: 0.7, carDensity: 0.7, riverSpeed: 0.8, timer: 90, lives: 5 },
   Medium: { carSpeed: 1.0, carDensity: 1.0, riverSpeed: 1.0, timer: 60 },
-  Hard:   { carSpeed: 1.6, carDensity: 1.4, riverSpeed: 1.4, timer: 40 },
+  Hard:   { carSpeed: 1.4, carDensity: 1.1, riverSpeed: 1.3, timer: 40 },
 }
 export const CUSTOM_SCHEMA = {
   carSpeed:   { label: 'Speed of the road',  min: 0.4, max: 2.5, step: 0.1, default: 1.0 },
