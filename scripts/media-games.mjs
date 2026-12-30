@@ -765,9 +765,9 @@ export const GAME_SHOTS = {
     // A course that has everything: over it, under it, then magnet and shield at once.
     how: {
       seconds: 14,
-      lines: [[0, 'Left and right change the lane.'], [2.3, 'Up jumps over it, down slides under it.'], [6.4, 'Fetch the magnet and the shield.'], [9.6, 'Both at once: one pulls in coins, one takes a hit.']],
+      lines: [[0, 'Left and right change the lane.'], [2, 'Up jumps over it, down slides under it.'], [5.9, 'Fetch the magnet and the shield.'], [9.1, 'Both at once: one pulls in coins, one takes a hit.']],
       touch: ['Swipe left or right to change the lane.', 'Swipe up to jump over it, down to slide under it.', 'Fetch the magnet and the shield.', 'Both at once: one pulls in coins, one takes a hit.'],
-      from: (s) => s.distance > 7100,
+      from: (s) => s.distance > 7350,
       play: (s, hand, n) => {
         if (n === 90) hand.tap('Space')
         if (!s.obstacles || n < 100) return
@@ -803,19 +803,19 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.score > 5000 && s.height > 0.25,
     still: 2,
-    // A corner, over it, under it, then magnet and shield at once, and over a hole on the shield.
+    // A corner, under it, over it, then magnet and shield at once, and a knock that does nothing.
     how: {
       seconds: 14,
-      lines: [[0, 'Where the path turns, press that way.'], [3.4, 'Up jumps over holes and rocks, down slides under vines.'], [6.4, 'Fetch the magnet and the shield.'], [9.6, 'Both at once: coins fly in, and a hole is no danger.']],
-      touch: ['Where the path turns, swipe that way.', 'Swipe up over holes and rocks, down under vines.', 'Fetch the magnet and the shield.', 'Both at once: coins fly in, and a hole is no danger.'],
-      from: (s) => s.distance > 7400,
+      lines: [[0, 'Where the path turns, press that way.'], [2.8, 'Down slides under vines, up jumps over holes and rocks.'], [6, 'Magnet and shield last ten seconds each.'], [8.2, 'Both at once: one pulls in coins, one takes a hit.']],
+      touch: ['Where the path turns, swipe that way.', 'Swipe down under vines, up over holes and rocks.', 'Magnet and shield last ten seconds each.', 'Both at once: one pulls in coins, one takes a hit.'],
+      from: (s) => s.distance > 7330,
       play: (s, hand, n) => {
         if (n === 90) hand.tap('Space')
         if (!s.obstacles || n < 100) return
         if (!s.dealt) {
           const deal = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
           s.dealt = true
-          s.rand = deal(42); s.luck = deal(43)
+          s.rand = deal(7129); s.luck = deal(7130)
           s.turnIn = 40 + s.rand() * 30; s.powerIn = 70 + s.luck() * 60
         }
         s.wait = Math.max(0, (s.wait ?? 0) - 1)
