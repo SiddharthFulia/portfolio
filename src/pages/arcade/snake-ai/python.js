@@ -3,7 +3,7 @@
 //   drawPython(g, points, u, { t, alive })   points from the head to the end of the tail, in pixels
 //   drawApple(g, u)                          its middle at (0, 0)
 //   drawTiny(g, body, x, y, u, alive)        the same animal a few pixels wide
-const { PI, sin, cos, min, max, hypot, atan2 } = Math
+const { sin, min, max, hypot, atan2 } = Math
 const oval = (g, x, y, rx, ry, color, turn = 0) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, max(0, rx), max(0, ry), turn, 0, 7); g.fill() }
 
 // A soft line through the points, and a dot on it every `gap` pixels: [x, y, angle, way so far].

@@ -13,7 +13,7 @@ import { layoutOf, paintBed, paintGlass, paintHouse, placeOf } from './house'
 import { drawApple, drawPython, drawTiny } from './python'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
-const { sin, cos, PI, min, max, floor, hypot } = Math
+const { sin, cos, PI, min, max, floor } = Math
 const PACE = 7.5            // steps a second in the show
 const DULL = 45             // steps without an apple until the show moves on
 const FONT = 'Poppins, sans-serif'

@@ -5,7 +5,6 @@
 //   drawPusher(g, step, coat)                    walking, both hands before the body
 //   drawPick(g, metal)                           the grip in (0, 0), the head to the right
 //   TIP                                          how far the point of the pick is from the feet
-const { PI } = Math
 export const METALS = { wooden: ['#c08a52', '#7d4f2a', '#e3b682'], stone: ['#a5a3ad', '#5f5d6c', '#dcdbe3'], iron: ['#b8c6d4', '#5d7085', '#f2f8ff'], gold: ['#f8c33c', '#a86a10', '#fff1ae'], diamond: ['#7fe6ee', '#2a8fa8', '#eaffff'] }
 export const COATS = [['#b5533a', '#7a2f28'], ['#3f7f86', '#22505c'], ['#c08a35', '#80551c'], ['#7a5a9c', '#4b3569']]
 export const TIP = [71, -34]
