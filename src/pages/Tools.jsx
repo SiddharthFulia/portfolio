@@ -205,6 +205,7 @@ export default function Tools() {
   const leaves = tool?.to;
   useEffect(() => { if (leaves) go(leaves, { replace: true }); }, [leaves, go]);
   if (!slug) return OLD.some((k) => new URLSearchParams(search).has(k)) ? <Navigate to={`/osint${search}`} replace /> : <Hub />;
-  if (!tool) return <NotFound />;
+  // /tools/image.md is the list of a shelf, so somebody will try /tools/image
+  if (!tool) return SHELVES.some((c) => c.id === slug) ? <Navigate to={`/tools#${slug}`} replace /> : <NotFound />;
   return leaves ? null : <ToolPage key={slug} tool={tool} />;
 }
