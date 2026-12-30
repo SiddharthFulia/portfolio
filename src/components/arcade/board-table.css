@@ -7,6 +7,7 @@
   grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
+  isolation: isolate; /* hints and cards of the frame lie above all of it */
   user-select: none;
   -webkit-user-select: none;
 }
@@ -88,19 +89,91 @@
   box-shadow: 0 0 0 0.02em rgb(0 0 0 / 0.28), inset 0 0.03em 0.05em rgb(0 0 0 / 0.35), 0 0.025em 0 0.01em rgb(255 255 255 / 0.22);
 }
 
+/* A win in the panel, and the empty place for the next one. */
+.win-disc { margin: 1px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), inset 0 0.5px 0.5px rgb(255 255 255 / 0.5); }
+.gp-drawn .win-disc { transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.gp-drawn .win-disc[data-off] { background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-1-c) / 0.34); transform: scale(0.86); }
+.win-disc[data-off]::before { content: none; }
+
+/* The result over the top of the table: the last position stays in sight. */
+.table-end {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+  width: min(calc(100% - 16px), 44rem);
+  min-height: min(5.25rem, calc(100% - 16px));
+  padding: 10px 14px 10px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: rgb(var(--bg-c));
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.8);
+  transform: translateX(-50%);
+  animation: table-end 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.table-end h2 { font-family: Poppins, sans-serif; font-size: 1.625rem; font-weight: 800; line-height: 1.15; }
+.table-end[data-won] h2 { color: color-mix(in srgb, var(--hue) 78%, white); }
+.table-end p { margin-top: 3px; font-size: 1rem; line-height: 1.35; text-wrap: balance; color: rgb(var(--ink-1-c) / 0.86); }
+.table-end .ant-btn { flex: none; min-height: 52px; padding-inline: 24px; border-radius: 14px; font-weight: 700; }
+@keyframes table-end { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* Never lower than the free row above a board that is smaller. */
+@container stage (max-width: 560px) or (max-height: 640px) {
+  .table-end { top: 6px; min-height: 0; padding: 5px 8px 5px 16px; border-radius: 16px; }
+  .table-end h2 { font-size: 1.1875rem; }
+  .table-end p { margin-top: 0; font-size: 0.875rem; line-height: 1.25; }
+  .table-end .ant-btn { min-height: 44px; }
+}
+@container stage (max-height: 420px) and (min-width: 480px) {
+  .table-end { top: 3px; width: max-content; max-width: calc(100% - 6px); min-width: 50%; padding-block: 7px; padding-right: 16px; }
+  .table-end > div { display: flex; align-items: baseline; gap: 12px; }
+  .table-end h2 { flex: none; font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: reduce) { .table-end { animation: none; } .gp-drawn .win-disc { transition: none; } }
+
+/* A board that stands on the table and is seen from the front. */
+.table-top[data-standing] { --ground: 8.5cqh; --fit-h: calc(100cqh - var(--ground) - 6px); }
+.table-top[data-standing]::after { box-shadow: inset 0 0 90px rgb(0 0 0 / 0.4); }
+.table-top[data-standing] > [data-board] { align-self: center; margin-bottom: 4cqh; }
+.table-top[data-standing] .seat { z-index: 2; pointer-events: none; }
+.table-top[data-standing] .seat-in { transition: none; }
+@container stage (min-aspect-ratio: 1 / 1) {
+  .table-top[data-standing] > [data-board] { align-self: end; margin-bottom: var(--ground); }
+  [data-standing] .seat > .seat-in.seat-in { align-self: flex-end; margin: 0; padding: 0 16px 12px; border: 0; background: none; box-shadow: none; }
+  [data-standing] .seat-who { width: 100%; max-width: 210px; padding: 8px 12px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 12px; background: rgb(12 8 6 / 0.72); }
+  [data-standing] .seat[data-active] .seat-who { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+}
+@container stage (max-height: 420px) { .table-top[data-standing] { --ground: 0px; --fit-h: 100cqh; } }
+.seat-tray[data-piles] { flex: none; width: 112px; max-width: none; padding: 0; }
+.seat-tray[data-piles] svg { display: block; width: 100%; overflow: visible; }
+@container seat (min-width: 150px) and (min-height: 180px) { .seat-in .seat-tray[data-piles] { width: min(100%, 210px); } }
+@container seat (max-height: 62px) { .seat-in .seat-tray[data-piles] { width: 84px; } }
+
 /* The buttons of a board game: one place on a wide screen, one on a phone. */
 .board-tools[data-at='board'] { display: none; }
 .board-tools[data-at='rail'] > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.game-more > :is(.board-tools, .rail-set) { order: -1; } /* they stay where they are when "Up next" comes */
 .rail-set { display: grid; gap: 6px; }
 .rail-set > p { font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
 .board-tools .ant-btn, .rail-set .ant-btn { padding-inline: 8px; }
+.board-tools .board-tool.board-tool { flex-direction: column; gap: 3px; height: auto; min-height: 54px; padding: 6px 4px; font-size: 0.8125rem; line-height: 1.2; }
+.board-tool svg { flex: none; }
+.board-tool:disabled svg { opacity: 0.5; }
 @media (max-width: 1023px), (max-height: 540px) and (orientation: landscape) {
   .board-tools[data-at='board'] { display: grid; }
   .board-tools[data-at='rail'] { display: none; }
+  .board-tools[data-end] { visibility: visible; }
+  .game-body:has(.board-tools[data-end]) .table-end .ant-btn { display: none; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .board-tools[data-at='board'] { grid-area: dirs; align-self: end; gap: 6px; margin-top: var(--gap); }
   .board-tools[data-at='board'] .ant-btn { padding-inline: 2px; font-size: 0.75rem; line-height: 1.15; }
+  .board-tools[data-at='board'] .board-tool.board-tool { min-height: 46px; padding-inline: 2px; }
   .board-tools[data-at='board'] .ant-btn > span { white-space: normal; } /* the button itself never breaks a line */
   .game-body:has(.board-tools) .game-numbers { max-height: calc(100svh - 46px - 52px - var(--gap) * 2); }
+  .board-tools[data-at='board']:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-body:has(.board-tools > :nth-child(4)) .game-numbers { max-height: calc(100svh - 46px - 104px - var(--gap) * 2); }
 }

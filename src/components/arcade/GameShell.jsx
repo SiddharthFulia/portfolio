@@ -462,9 +462,9 @@ export default function GameShell({
   const toBeat = trackBest ? bar.current.from ?? displayBest : 0
   const rows = useMemo(() => [
     ...(level != null ? [{ label: levelLabel, value: level }] : NONE),
-    ...(!trackBest && displayBest != null ? [{ label: bestLabel, value: typeof displayBest === 'number' ? displayBest.toLocaleString() : displayBest }] : NONE),
+    ...(!trackBest && displayBest != null && (score !== null || best != null) ? [{ label: bestLabel, value: typeof displayBest === 'number' ? displayBest.toLocaleString() : displayBest }] : NONE),
     ...numbers,
-  ], [level, levelLabel, trackBest, displayBest, bestLabel, numbers])
+  ], [level, levelLabel, trackBest, score, best, displayBest, bestLabel, numbers])
   const bestStr  = typeof displayBest === 'number' ? displayBest.toLocaleString() : String(displayBest ?? 0)
 
   return (
