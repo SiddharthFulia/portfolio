@@ -669,7 +669,7 @@ class RangeMinimum {
     { title: 'Answering 0 for a part outside of the range', text: 'A part that has nothing to say must not win the comparison. So it answers with infinity, for the largest number with minus infinity, for sums with 0.' },
   ],
   questions: [
-    { q: 'Does it work for the largest number too?', a: 'Yes. Put the larger one of the two children into each part and let parts outside of the range answer with minus infinity. Nothing else changes.' },
+    { q: 'Does it work for the largest number too?', a: 'Yes. Take the larger one wherever the smaller one is taken now: for each part, and between the two answers of a question. Parts outside of the range answer with minus infinity.' },
     { q: 'What if the numbers never change?', a: 'Then a sparse table is quicker. It notes the smallest number for every stretch of length 1, 2, 4, 8 and so on. Two such stretches that may overlap cover any range, so a question takes two looks.' },
     { q: 'Can a Fenwick tree do this?', a: 'Not in the usual form. It works out a range as the difference of two beginnings, and a minimum cannot be subtracted. It is enough when all questions begin at the first place and numbers only fall.' },
     { q: 'How do I find the place of the smallest number as well?', a: 'Let each part keep the place instead of the number, and compare the numbers at these two places when you go up. The answer is then a place, and the list tells you its value.' },

@@ -358,8 +358,8 @@ def fill_bag(sacks, limit):
         if heavy >= room:                                   #@ dearer
             rest = better                                   #@ dearer
             continue
-        total += sum(s[1] for s in better)
-        room -= heavy
+        total += sum(s[1] for s in better)                  #@ found cheaper
+        room -= heavy                                       #@ found cheaper
         heavy = sum(s[0] for s in same)
         if heavy >= room:                                   #@ found
             return total + room * price                     #@ found
@@ -382,8 +382,8 @@ function fillBag(sacks, limit) {
       rest = better;                                        //@ dearer
       continue;
     }
-    total += sum(better, 1);
-    room -= sum(better, 0);
+    total += sum(better, 1);                                //@ found cheaper
+    room -= sum(better, 0);                                 //@ found cheaper
     if (sum(same, 0) >= room) return total + room * price;  //@ found
     total += sum(same, 1);                                  //@ cheaper
     room -= sum(same, 0);                                   //@ cheaper
@@ -413,8 +413,8 @@ class Solution {
         rest = better;                                      //@ dearer
         continue;
       }
-      total += sum(better, 1);
-      room -= sum(better, 0);
+      total += sum(better, 1);                              //@ found cheaper
+      room -= sum(better, 0);                               //@ found cheaper
       if (sum(same, 0) >= room) return total + room * price;    //@ found
       total += sum(same, 1);                                //@ cheaper
       room -= sum(same, 0);                                 //@ cheaper
@@ -456,8 +456,8 @@ double fillBag(const vector<vector<int>>& sacks, int limit) {
       rest = better;                                        //@ dearer
       continue;
     }
-    total += sum(better, 1);
-    room -= sum(better, 0);
+    total += sum(better, 1);                                //@ found cheaper
+    room -= sum(better, 0);                                 //@ found cheaper
     if (sum(same, 0) >= room) return total + room * price;  //@ found
     total += sum(same, 1);                                  //@ cheaper
     room -= sum(same, 0);                                   //@ cheaper

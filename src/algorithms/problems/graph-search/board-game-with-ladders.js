@@ -110,7 +110,7 @@ export default {
       id: 'improve-until-nothing-changes',
       name: 'Improve the numbers until nothing changes',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'A round looks at 6 throws from each of the n fields. With ladders and slides that lead up and down in turn, it can take about n / 14 rounds until the last number is right.',
+      cost: 'A round looks at 6 throws from each of the n fields. Each slide on the best way can cost one more round. If one slide follows the other, it can take about n / 2 rounds until the last number is right.',
       idea: [
         'Write a number on each field: the fewest throws with which you have reached it so far. Field 0 gets a 0, all others are still empty.',
         'Then go through the fields from the first to the last and try the six throws from each. If you arrive somewhere with fewer throws than the number there says, correct it.',
@@ -442,7 +442,7 @@ function fewestThrows(jumps) {
   questions: [
     { q: 'How is this a graph?', a: 'Each field is a point, and each of the six throws an arrow to the place where you end up. Ladders and slides only bend an arrow to another point. After that it is the plain question for the shortest way.' },
     { q: 'Can the program run round in circles?', a: 'No, though the slides may do so. A field that has a number is never entered into the queue again, so there are at most n turns.' },
-    { q: 'How do I find out which numbers to throw?', a: 'Write down for each field from which one you came. From the last field go back along these notes to field 0 and turn the list round. The difference to the landing field is the number on the die.' },
+    { q: 'How do I find out which numbers to throw?', a: 'Write down for each field from which one you came and which number you threw. From the last field go back along these notes to field 0 and turn the list of numbers round.' },
     { q: 'What if the real board numbers its fields to and fro?', a: 'Then turn row and column into the field number first, with one small function. The search does not need to know what the board looks like.' },
     { q: 'And if the die is a real one that I cannot choose?', a: 'Then you ask how many throws it takes on average. That is a different problem: each field gets the average of the six fields behind it plus one, and because of the slides that is a system of equations.' },
   ],

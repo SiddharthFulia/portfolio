@@ -101,7 +101,7 @@ export default {
             out.push(null)
             if (!x) { yield draw('down', `down ${name}: it is not on the board, so nothing happens.`, {}, { time }); continue }
             board.set(name, { votes: x.votes - 1, since: ++time })
-            yield draw('down', `down ${name}: ${x.votes === 1 ? 'that was its last vote, so it leaves the board' : `it has ${votes(x.votes - 1)} now, since time ${time}`}.`, { [x.votes === 1 ? 'bad' : 'now']: [name] }, { time })
+            yield draw(['down', x.votes === 1 ? 'leave' : 'fewer'], `down ${name}: ${x.votes === 1 ? 'that was its last vote, so it leaves the board' : `it has ${votes(x.votes - 1)} now, since time ${time}`}.`, { [x.votes === 1 ? 'bad' : 'now']: [name] }, { time })
             if (x.votes === 1) board.delete(name)
           } else {
             const sign = verb === 'most' ? -1 : 1, all = [...board].sort(([, a], [, b]) => sign * (a.votes - b.votes) || a.since - b.since), best = all[0]?.[0] ?? '', same = all.filter(([, x]) => x.votes === all[0][1].votes)
@@ -127,9 +127,9 @@ class VoteBoard:
         if name not in self.board:                  #@ down
             return
         self.time += 1
-        votes, _ = self.board.pop(name)
-        if votes > 1:                               #@ down
-            self.board[name] = (votes - 1, self.time)
+        votes, _ = self.board.pop(name)             #@ leave fewer
+        if votes > 1:                               #@ leave fewer
+            self.board[name] = (votes - 1, self.time)   #@ fewer
 
     def most(self):
         board = self.board
@@ -151,8 +151,9 @@ class VoteBoard {
   down(name) {
     const entry = this.board.get(name);
     if (!entry) return;                             //@ down
-    if (entry.votes === 1) this.board.delete(name);   //@ down
-    else this.board.set(name, { votes: entry.votes - 1, since: ++this.time });
+    this.time++;
+    if (entry.votes === 1) this.board.delete(name); //@ leave
+    else this.board.set(name, { votes: entry.votes - 1, since: this.time });   //@ fewer
   }
   most() {
     let best = '', top = { votes: 0, since: 0 };
@@ -191,8 +192,9 @@ class VoteBoard {
   void down(String name) {
     int[] entry = board.get(name);
     if (entry == null) return;                      //@ down
-    if (entry[0] == 1) board.remove(name);          //@ down
-    else board.put(name, new int[]{entry[0] - 1, ++time});
+    time++;
+    if (entry[0] == 1) board.remove(name);          //@ leave
+    else board.put(name, new int[]{entry[0] - 1, time});   //@ fewer
   }
 
   private String first(int sign) {
@@ -250,8 +252,9 @@ class VoteBoard {
   void down(const string& name) {
     if (!board.count(name)) return;                 //@ down
     int votes = board[name].first;
-    if (votes == 1) board.erase(name);              //@ down
-    else board[name] = {votes - 1, ++time};
+    time++;
+    if (votes == 1) board.erase(name);              //@ leave
+    else board[name] = {votes - 1, time};           //@ fewer
   }
 
   string most() {
@@ -611,7 +614,7 @@ class VoteBoard {
     { q: 'Why not a heap or a sorted map?', a: 'Both work, with about log n steps for each vote. A heap needs one for each end and has to deal with entries that are out of date. The chain is quicker because the way to go is only ever one group long.' },
     { q: 'How many groups can there be?', a: 'Few. For 5 groups you need at least 1 + 2 + 3 + 4 + 5 = 15 votes. So with 20,000 votes there are never more than 199 groups at the same time.' },
     { q: 'What if a call can bring many votes at once?', a: 'Then the flavour may have to pass many groups to find its place, and the chain loses its point. Take a search tree or a heap in that case.' },
-    { q: 'What is the group with 0 votes in the code?', a: 'It never holds a flavour. It joins the two ends of the chain, so every real group has a neighbour above and below. A new flavour comes from it and a flavour without votes goes back to it, and no special case is needed for the ends.' },
+    { q: 'What is the group with 0 votes in the code?', a: 'Between two calls it never holds a flavour. It joins the two ends of the chain, so every real group has a neighbour above and below. A new flavour comes from it and a flavour without votes goes back to it, and no special case is needed for the ends. Only the C++ list has an end of its own, and `up` asks for it.' },
   ],
   related: ['store-that-forgets-what-was-used-least', 'most-frequent-goes-first', 'leaderboard-with-changing-points', 'store-that-forgets-what-was-used-longest-ago'],
 }

@@ -500,7 +500,7 @@ function fewFirst(head, x) {
     { q: 'Why does the forgotten arrow not show in every test?', a: 'If the last customer of the old line is one of the big ones, this arrow leads nowhere anyway. The mistake only shows when somebody small stands at the very end, so always try such a line.' },
     { q: 'What are the two leaders good for?', a: 'Without them each line begins empty, and the first one to join needs a case of its own, twice. With them there is always a node whose arrow can be set. They stay behind when the answer is returned.' },
     { q: 'Is this a step of quicksort?', a: 'Yes, splitting around a value is what quicksort does again and again. On a list it is even nicer than on an array: equal and unequal values keep their order, and no memory is needed.' },
-    { q: 'Can I split into three groups in the same way?', a: 'Yes, with three lines: smaller, equal and larger. At the end two joins are needed, and an empty line in the middle must not break them. The leaders take care of that.' },
+    { q: 'Can I split into three groups in the same way?', a: 'Yes, with three lines: smaller, equal and larger. At the end two joins are needed. Cut the last arrow of the larger line, then join from the back: first equal to larger, then smaller to equal. In this order the leaders also take care of an empty line in the middle.' },
   ],
   related: ['merge-two-sorted-linked-lists', 'sort-three-kinds-in-one-walk', 'sort-a-linked-list'],
 }

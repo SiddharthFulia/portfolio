@@ -205,8 +205,8 @@ string threadBeads(const string& word) {
     {
       id: 'most-frequent-other-letter',
       name: 'Always the most frequent other letter',
-      time: 'O(n log a)', space: 'O(a)',
-      cost: 'Each of the n beads takes one letter off the heap and puts one back. The heap holds at most a = 26 letters.',
+      time: 'O(n log a)', space: 'O(n)',
+      cost: 'Each of the n beads takes one letter off the heap and puts one back. The heap holds at most a = 26 letters, the row all n beads.',
       idea: [
         'Only a frequent letter can be left over at the end. So thread the letter of which **most are left**, as early as possible. The one used just before is not allowed and has to sit out one round.',
         'A heap has the letter with the highest count on top. Take it, thread it, and hold it back. After the next bead it goes into the heap again, with a count that is one lower.',
@@ -231,7 +231,7 @@ string threadBeads(const string& word) {
           if (back) push(back)
           left.set(c, left.get(c) - 1)
           held = left.get(c) ? c : null
-          yield draw('thread', `The top is ${c}. Thread it.${held ? ` ${c} sits out now, with ${left.get(c)} left` : ` That was the last ${c}`}${back ? `, and ${back} may play again` : ''}.${back && heap.length ? ` The top is ${heap[0]}.` : ''}`, back ? { good: [heap.indexOf(back)] } : {}, { now: [row.length - 1] })
+          yield draw(back ? ['thread', 'again'] : 'thread', `The top is ${c}. Thread it.${held ? ` ${c} sits out now, with ${left.get(c)} left` : ` That was the last ${c}`}${back ? `, and ${back} may play again` : ''}.${back && heap.length ? ` The top is ${heap[0]}.` : ''}`, back ? { good: [heap.indexOf(back)] } : {}, { now: [row.length - 1] })
         }
         const ok = row.length === word.length
         yield draw(ok ? 'end' : ['stuck', 'end'], ok ? 'The heap is empty and all beads are threaded. No letter could follow itself, because it always sat out one round.' : `The heap is empty, but ${left.get(held)} ${held} ${left.get(held) === 1 ? 'is' : 'are'} left over and may not follow ${held}. There is no such row, so the answer is the empty text.`, {}, ok ? { good: range(0, row.length) } : { bad: [row.length - 1] })
@@ -250,8 +250,8 @@ def thread_beads(word):
         count, letter = heapq.heappop(heap)             #@ thread
         row.append(letter)                              #@ thread
         if held:                                        #@ thread
-            heapq.heappush(heap, held)                  #@ thread
-        held = (count + 1, letter) if count < -1 else None
+            heapq.heappush(heap, held)                  #@ again
+        held = (count + 1, letter) if count < -1 else None   #@ thread
     return "".join(row) if len(row) == len(word) else ""     #@ end
 `,
         js: `
@@ -263,8 +263,8 @@ function threadBeads(word) {
   while (heap.length) {                                 //@ stuck
     const [count, letter] = pop(heap);                  //@ thread
     row.push(letter);                                   //@ thread
-    if (held) push(heap, held);                         //@ thread
-    held = count > 1 ? [count - 1, letter] : null;
+    if (held) push(heap, held);                         //@ again
+    held = count > 1 ? [count - 1, letter] : null;      //@ thread
   }
   return row.length === word.length ? row.join('') : '';   //@ end
 }
@@ -306,9 +306,9 @@ class Solution {
     while (!heap.isEmpty()) {                           //@ stuck
       int letter = heap.poll();                         //@ thread
       row.append((char) ('a' + letter));                //@ thread
-      if (held >= 0) heap.add(held);                    //@ thread
+      if (held >= 0) heap.add(held);                                     //@ again
       counts[letter]--;
-      held = counts[letter] > 0 ? letter : -1;
+      held = counts[letter] > 0 ? letter : -1;                           //@ thread
     }
     return row.length() == word.length() ? row.toString() : "";          //@ end
   }
@@ -334,8 +334,8 @@ string threadBeads(const string& word) {
     auto [count, letter] = heap.top();                  //@ thread
     heap.pop();
     row += letter;                                      //@ thread
-    if (held.first > 0) heap.push(held);                //@ thread
-    held = {count - 1, letter};
+    if (held.first > 0) heap.push(held);                //@ again
+    held = {count - 1, letter};                         //@ thread
   }
   return row.size() == word.size() ? row : "";          //@ end
 }
@@ -346,13 +346,13 @@ string threadBeads(const string& word) {
       id: 'every-other-place',
       name: 'Every other place, the most frequent first',
       time: 'O(n)', space: 'O(n)',
-      cost: 'One walk to count and one to fill the n places. Nothing has to be sorted, only the most frequent letter has to be known.',
+      cost: 'One walk to fill the n places. Counting takes one more, in Python one for each different letter. Only the most frequent letter has to be known, the others need no order.',
       idea: [
         'The places 0, 2, 4 and so on never touch each other. Put the **most frequent** letter there first, one after the other. If it needs more places than there are even ones, no row exists.',
         'Go on with the other letters, each kind in one go. When the even places are used up, continue with 1, 3, 5.',
       ],
       right: 'Equal letters are always two places apart. The only doubt is a kind that begins at the last even places and goes on at place 1. To touch itself there, it would need as many beads as there are even places. But then the most frequent letter would have at least as many and would have filled all even places alone. And a letter with more beads than even places cannot be kept apart in any row, since each two of them need a bead between them.',
-      use: 'As a rule. The shortest code, and it says in one comparison whether there is an answer.',
+      use: 'As a rule. It needs no heap, and it says in one comparison whether there is an answer.',
       views: { left: { type: 'map', label: 'letters and their counts' }, row: { type: 'row', label: 'places of the row' } },
       *steps({ word }) {
         const n = word.length, counts = countsOf(word), most = [...counts.keys()].reduce((a, b) => (counts.get(b) > counts.get(a) ? b : a)), half = Math.ceil(n / 2), row = Array(n).fill('')
@@ -540,7 +540,7 @@ function threadBeads(word) {
   questions: [
     { q: 'When is there no answer?', a: 'Exactly when one letter occurs more often than half of the length, rounded up. Between each two of them another bead has to stand, so k equal ones need k - 1 others.' },
     { q: 'Why does it not hurt to use up the frequent letter first?', a: 'It is the only one that can be left over. A rare letter can still be placed later, because it finds enough different ones around it. The other way round, rare letters used early are missing later as separators.' },
-    { q: 'What if equal letters have to be k places apart?', a: 'Then hold back each used letter for k rounds in a queue instead of one. The heap way changes by a single line, the way with the even places does not work any more.' },
+    { q: 'What if equal letters have to be k places apart?', a: 'Then hold back each used letter for k - 1 rounds in a queue. Two places apart is one round, as now. In the heap way only the lines with `held` change. The way with the even places does not work any more.' },
     { q: 'How do I test my own solution when several answers are right?', a: 'Check the row itself, not whether it equals another one: does it have the same letters with the same counts, and does no letter stand beside its own kind? The tests here do the same.' },
   ],
   related: ['tasks-with-a-pause-between-equal-ones', 'k-most-frequent-values', 'same-letters-in-another-order'],

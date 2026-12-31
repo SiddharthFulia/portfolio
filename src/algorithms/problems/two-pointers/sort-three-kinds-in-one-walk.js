@@ -200,8 +200,7 @@ function sortBelt(belt) {
   for (let kind = 0; kind < 2; kind++) {             //@ round
     for (let i = place; i < belt.length; i++) {
       if (belt[i] === kind) {                        //@ look
-        belt[i] = belt[place];                       //@ swap
-        belt[place] = kind;                          //@ swap
+        [belt[i], belt[place]] = [belt[place], belt[i]];   //@ swap
         place++;                                     //@ swap
       }
     }
@@ -216,8 +215,9 @@ class Solution {
     for (int kind = 0; kind < 2; kind++) {           //@ round
       for (int i = place; i < belt.length; i++) {
         if (belt[i] == kind) {                       //@ look
+          int box = belt[i];                         //@ swap
           belt[i] = belt[place];                     //@ swap
-          belt[place] = kind;                        //@ swap
+          belt[place] = box;                         //@ swap
           place++;                                   //@ swap
         }
       }
@@ -309,13 +309,11 @@ function sortBelt(belt) {
   let low = 0, i = 0, high = belt.length - 1;       //@ begin
   while (i <= high) {
     if (belt[i] === 0) {                            //@ glass
-      belt[i] = belt[low];                          //@ glass
-      belt[low] = 0;                                //@ glass
+      [belt[i], belt[low]] = [belt[low], belt[i]];  //@ glass
       low++;                                        //@ glass
       i++;                                          //@ glass
     } else if (belt[i] === 2) {                     //@ metal
-      belt[i] = belt[high];                         //@ metal
-      belt[high] = 2;
+      [belt[i], belt[high]] = [belt[high], belt[i]];   //@ metal
       high--;                                       //@ metal
     } else {
       i++;                                          //@ paper
@@ -330,19 +328,23 @@ class Solution {
     int low = 0, i = 0, high = belt.length - 1;     //@ begin
     while (i <= high) {
       if (belt[i] == 0) {                           //@ glass
-        belt[i] = belt[low];                        //@ glass
-        belt[low] = 0;                              //@ glass
+        swap(belt, i, low);                         //@ glass
         low++;                                      //@ glass
         i++;                                        //@ glass
       } else if (belt[i] == 2) {                    //@ metal
-        belt[i] = belt[high];                       //@ metal
-        belt[high] = 2;
+        swap(belt, i, high);                        //@ metal
         high--;                                     //@ metal
       } else {
         i++;                                        //@ paper
       }
     }
     return belt;                                    //@ end
+  }
+
+  static void swap(int[] belt, int a, int b) {
+    int box = belt[a];
+    belt[a] = belt[b];
+    belt[b] = box;
   }
 }
 `,
@@ -418,7 +420,7 @@ function sortBelt(belt) {
     { title: 'Swapping the middle as well', text: 'A 1 needs no swap. It ends up in the middle because the others are taken away from both sides. Extra rules for the 1 only bring new mistakes.' },
   ],
   questions: [
-    { q: 'Why not call the sort function of the language?', a: 'The result is right, and for a short list nobody would notice. But a general method compares about 17 times for each of 100,000 values, and it cannot use that there are only three kinds.' },
+    { q: 'Why not call the sort function of the language?', a: 'The result is right, and for a short list nobody would notice. But even with only three kinds, the sort functions of Python and JavaScript compare about 5 times for each of 100,000 values. Here one or two looks at each box are enough.' },
     { q: 'Where does the name Dutch national flag come from?', a: 'Edsger Dijkstra, a computer scientist from the Netherlands, described the task with three colours, those of the flag of his country: red, white and blue.' },
     { q: 'Is counting not better, when it is as fast and shorter?', a: 'For plain numbers it is a good way. It fails when a value carries more than its kind, for example records that are to be split by one field. Those have to be moved, not written anew.' },
     { q: 'Do boxes of the same kind keep their order?', a: 'No. A swap can carry a box far back, past others of its kind. If their order matters, write the kinds one after the other into a second list.' },

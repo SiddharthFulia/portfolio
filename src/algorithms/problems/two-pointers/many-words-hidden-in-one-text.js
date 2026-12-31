@@ -31,7 +31,7 @@ export default {
   examples: [
     { in: { text: 'sandcastle', words: ['sale', 'cat', 'dad', 'salt', 'ace'] }, out: 3, why: 'The words sale, cat and ace can be read from left to right. For dad there is only one d. For salt the t comes before the l.' },
     { in: { text: 'hop', words: ['hoop', 'hop', 'hop'] }, out: 2, why: 'Two children hold hop, and both count. The text has only one o, and that crosses off just one o of hoop.' },
-    { in: { text: 'melon', words: ['lemon', 'men', 'on'] }, out: 2, why: 'The word lemon has the same letters as the text, but its m comes too late. The letters of on stand side by side, which is fine too.' },
+    { in: { text: 'melon', words: ['lemon', 'men', 'on'] }, out: 2, why: 'The word lemon has the same letters as the text, but after the l no e comes any more. The letters of on stand side by side, which is fine too.' },
   ],
   limits: [
     { is: '1 to 100,000 letters in the text, 1 to 5,000 words', so: 'A walk of its own through the text for every word may take 500 million steps.' },
@@ -225,10 +225,10 @@ def words_finished(text, words):
         at = -1
         for letter in word:
             spots = places[letter]
-            k = bisect_right(spots, at)        #@ search
-            if k == len(spots):
+            spot = bisect_right(spots, at)     #@ search
+            if spot == len(spots):
                 break                          #@ miss
-            at = spots[k]
+            at = spots[spot]
         else:
             finished += 1                      #@ finish
     return finished                            #@ end

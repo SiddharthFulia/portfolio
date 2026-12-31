@@ -429,7 +429,7 @@ function longestClaim(sales) {
     { q: 'What does this teach about posters?', a: 'Be careful when somebody picks both dates himself. In the first example the sales fell from 6 to 1, and still “not gone down in 5 months” is true, word for word. Ask for the whole curve.' },
     { q: 'Why do the ends come from the right?', a: 'Because then the first end that reaches a start is its farthest one. From the left it would be the nearest one, and the start would have to stay on the pile and be compared again and again.' },
     { q: 'Can I thin out the ends as well?', a: 'Yes. A useful end is a month higher than all behind it. Two pointers can walk over the useful starts and the useful ends together. It is as fast as the pile, and some find it easier to see.' },
-    { q: 'How do I also get the two months?', a: 'Remember `i` and `j` whenever the best distance grows. If the task wants the earliest such pair, take it only when the distance is really larger, and check what should happen with equal distances.' },
+    { q: 'How do I also get the two months?', a: 'Remember `i` and `j` whenever the best distance grows. If the task wants the earliest such pair: the first way meets it first, so there keep the pair you have when a distance is equal. The other two ways meet the later pairs first, so there take the new one.' },
     { q: 'Why can the loop stop when the pile is empty?', a: 'Every start has then found its farthest partner. The months that are left can only be nearer ends. The code goes on anyway, because an empty pile costs almost nothing.' },
   ],
   related: ['next-larger-value-to-the-right', 'best-day-to-buy-and-sell', 'longest-increasing-subsequence'],

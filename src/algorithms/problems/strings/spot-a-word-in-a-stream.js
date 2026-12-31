@@ -193,7 +193,8 @@ class Door {
           open = [...moved, 0]
           out.push(hit)
           const first = on.length ? `${copies(on.length)} waited for it and ${on.length === 1 ? 'moves' : 'move'} on.` : 'No copy waited for it.'
-          const second = hit ? on.length === 1 ? ' It has passed the last letter: true.' : ' The longest has passed the last letter: true.' : off.length && !(off.length === 1 && off[0] === 0) ? ` ${copies(off.filter((k) => k).length || off.length)} waited for another letter and ${off.filter((k) => k).length === 1 ? 'is' : 'are'} given up.` : ''
+          const passed = !hit ? '' : on.length === 1 ? ' It has passed the last letter: true.' : ' The longest has passed the last letter: true.'
+          const second = passed + (off.length ? ` ${copies(off.length)} waited for ${off.length === 1 ? 'another letter and is' : 'other letters and are'} given up.` : '')
           yield { at: ['move', ...(moved.length ? ['on'] : []), 'new', ...(hit ? ['hit'] : [])], say: `${x} comes. ${first}${second} A new one waits for ${word[0]}.`, vars: { answer: hit }, stream: { cells: heard(calls, i), tone: { now: [i] } }, word: { cells: word, tone: { good: on, bad: off } }, open: { cells: marks(), tone: { now: moved } } }
         }
         return out

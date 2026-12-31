@@ -94,7 +94,7 @@ export default {
           const left = sweets[from - 1], right = sweets[i + 1]
           sweets = sweets.slice(0, from) + sweets.slice(i + 1)
           const meet = left && right ? (left === right ? `and ${left} meets ${right}. The run gets longer` : `and ${left} meets ${right}`) : 'and nothing new meets'
-          yield { at: 'again', say: `The gap closes, ${meet}. Begin again at the front.`, vars: { i: 0, run: 0, k }, sweets: { cells: sweets, tone: left && right ? { now: [from - 1, from] } : {} } }
+          yield { at: 'again', say: `The gap closes, ${meet}. Begin again at the front.`, vars: { i: 0, run, k }, sweets: { cells: sweets, tone: left && right ? { now: [from - 1, from] } : {} } }
           i = 0; run = 0
         }
         yield { at: 'end', say: sweets ? `This time the walk comes to the end without a full bag. “${sweets}” is left.` : 'Everything is packed. The answer is an empty text.', vars: { k }, sweets: { cells: sweets, tone: { good: range(0, sweets.length) } } }

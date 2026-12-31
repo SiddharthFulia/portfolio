@@ -136,13 +136,13 @@ def smallest_price(n, built, offers):
 
     total = 0
     while len(set(group)) > 1:
-        useful = [offer for offer in offers      #@ look
-            if group[offer[0]] != group[offer[1]]]   #@ look
-        if not useful:                           #@ none
+        useful = (offer for offer in offers      #@ look
+            if group[offer[0]] != group[offer[1]])   #@ look
+        best = min(useful, key=lambda offer: offer[2], default=None)   #@ look pick
+        if best is None:                         #@ none
             return -1                            #@ none
-        a, b, price = min(useful, key=lambda offer: offer[2])   #@ pick
-        join(a, b)                               #@ take
-        total += price                           #@ take
+        join(best[0], best[1])                   #@ take
+        total += best[2]                         #@ take
     return total                                 #@ end
 `,
         js: `
@@ -256,7 +256,8 @@ int smallestPrice(int n, const vector<vector<int>>& built,
       *steps({ n, built, offers }) {
         const nodes = nodesOf(n), edges = [...built, ...offers], parent = nodesOf(n), taken = []
         let total = 0, groups = n, round = 0
-        const join = (a, b) => { const [p, q] = [rootOf(parent, a), rootOf(parent, b)]; if (p === q) return false; parent[p] = q; groups--; return true }
+        const top = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x] } return x }
+        const join = (a, b) => { const [p, q] = [top(a), top(b)]; if (p === q) return false; parent[p] = q; groups--; return true }
         const draw = (at, say, line = {}, tone = {}) => ({ at, say, vars: { round, groups, total }, graph: { nodes, edges, tone, paths: { kept: built, good: taken, ...line } }, groups: { parent } })
         for (const [a, b] of built) join(a, b)
         yield draw('built', `${built.length ? 'The built bridges cost nothing. ' : ''}There ${groups === 1 ? 'is one group' : `are ${groups} groups`}. The house at the top stands for its group.`)
@@ -264,7 +265,7 @@ int smallestPrice(int n, const vector<vector<int>>& built,
           round++
           const out = new Map()
           for (const offer of offers) {
-            const [a, b] = ends(offer).map((x) => rootOf(parent, x))
+            const [a, b] = ends(offer).map(top)
             if (a !== b) for (const g of [a, b]) if (!out.has(g) || offer[2] < out.get(g)[2]) out.set(g, offer)
           }
           if (!out.size) { yield draw(['look', 'none'], `No offer leads out of any group, but ${groups} groups are left. The answer is -1.`, {}, { bad: nodes.filter((x) => rootOf(parent, x) !== rootOf(parent, 0)) }); return -1 }

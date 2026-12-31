@@ -460,8 +460,8 @@ function reversePart(head, start, stop) {
   questions: [
     { q: 'What is the extra node in front good for?', a: 'It gives the first real node something that stands before it. Without it you need two versions of the code, one for a part that begins at place 1 and one for all others. It costs one node and is not part of the answer.' },
     { q: 'Is one pass better than two?', a: 'Both ways without an array visit each node of the part once and need the same time. One pass matters when the list is read from a slow source, or when it has to hang together after every round.' },
-    { q: 'What do I do if the last place lies behind the end of the list?', a: 'Here it cannot happen. Elsewhere decide first what is meant: turn up to the end, or leave the list alone. Then stop the loop as soon as there is no node behind `tail`.' },
-    { q: 'How do I turn several parts one after the other?', a: 'After a part is done, `tail` is the node before the next one. So it takes the place of `before`, and the same loop runs again. That is how a list is turned in groups of a fixed size.' },
+    { q: 'What do I do if the last place lies behind the end of the list?', a: 'Here it cannot happen. Elsewhere decide first what is meant. To turn up to the end, stop the loop as soon as there is no node behind `tail`. To leave the list alone, look whether the last place exists before you change an arrow.' },
+    { q: 'How do I turn several parts one after the other?', a: 'If the next part begins right behind, `tail` is the node before it. So it takes the place of `before`, and the same loop runs again. That is how a list is turned in groups of a fixed size. If nodes lie in between, walk over them first.' },
   ],
   related: ['reverse-a-linked-list', 'remove-the-k-th-node-from-the-end'],
 }

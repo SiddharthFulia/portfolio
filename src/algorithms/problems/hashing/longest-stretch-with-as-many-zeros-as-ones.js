@@ -92,7 +92,7 @@ export default {
             }
           }
           if (!even || balance) yield {
-            at: 'start',
+            at: ['start', 'add'],
             say: even ? `From place ${start} on, the balance ends at ${balance}. There is no further even stretch from here.` : `From place ${start} on, the balance never comes back to 0. Nothing even begins here.`,
             vars: { start, balance, best },
             log: { cells: log, at: { start }, tone: { gone: range(0, start), bad: range(start, n) } },
@@ -195,7 +195,7 @@ int longestEven(const vector<int>& log) {
           const now = balance[order[j]]
           if (balance[order[start]] !== now || !j) {
             start = j
-            yield { at: 'group', say: `Balance ${now} came first after ${entries(order[j])}. Its even stretches begin there.`, vars: { best }, log: { cells: log }, ...rows({ gone: range(0, j), now: [j] }) }
+            yield { at: j ? 'group' : 'first', say: `Balance ${now} came first after ${entries(order[j])}. Its even stretches begin there.`, vars: { best }, log: { cells: log }, ...rows({ gone: range(0, j), now: [j] }) }
             continue
           }
           const from = order[start], length = order[j] - from, more = length > best
@@ -219,7 +219,7 @@ def longest_even(log):
         balance.append(balance[-1] + (1 if entry else -1))  #@ write
     order = sorted(range(len(balance)), key=lambda m: (balance[m], m))  #@ sort
     best = 0
-    start = order[0]
+    start = order[0]                                    #@ first
     for moment in order:
         if balance[moment] != balance[start]:
             start = moment                              #@ group
@@ -236,7 +236,7 @@ function longestEven(log) {
   }
   const order = balance.map((_, moment) => moment);
   order.sort((a, b) => balance[a] - balance[b] || a - b);          //@ sort
-  let best = 0, start = order[0];
+  let best = 0, start = order[0];                                  //@ first
   for (const moment of order) {
     if (balance[moment] !== balance[start]) start = moment;        //@ group
     const length = moment - start;                                 //@ length
@@ -259,7 +259,7 @@ class Solution {
     }
     Arrays.sort(order, (a, b) -> balance[a] != balance[b]          //@ sort
         ? Integer.compare(balance[a], balance[b]) : Integer.compare(a, b));
-    int best = 0, start = order[0];
+    int best = 0, start = order[0];                                //@ first
     for (int moment : order) {
       if (balance[moment] != balance[start]) start = moment;       //@ group
       int length = moment - start;                                 //@ length
@@ -283,7 +283,7 @@ int longestEven(const vector<int>& log) {
   }
   sort(order.begin(), order.end());                                //@ sort
   int best = 0;
-  pair<int, int> start = order[0];
+  pair<int, int> start = order[0];                                 //@ first
   for (auto [balance, moment] : order) {
     if (balance != start.first) start = {balance, moment};         //@ group
     int length = moment - start.second;                            //@ length

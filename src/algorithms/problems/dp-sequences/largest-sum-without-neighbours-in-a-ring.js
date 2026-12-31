@@ -459,7 +459,7 @@ function mostGuests(guests) {
     },
   ],
   mistakes: [
-    { title: 'Forgetting that the ends touch', text: 'The solution for a row allows fires on site 0 and on the last site at once. Around the lake that is forbidden, and only a few inputs show it.', wrong: 'Treats the ring like a straight row', shows: { guests: [10, 1, 1, 9] } },
+    { title: 'Forgetting that the ends touch', text: 'The solution for a row allows fires on site 0 and on the last site at once. Around the lake that is forbidden. An input shows it only if the best choice for the row needs both ends, so try several.', wrong: 'Treats the ring like a straight row', shows: { guests: [10, 1, 1, 9] } },
     { title: 'Repairing the result of the row', text: 'Taking away the smaller end afterwards leaves its neighbours dark, although they could have a fire now. Then something quite different may be best, so both cuts have to be worked out from the beginning.', wrong: 'Solves the row and takes away the smaller end', shows: { guests: [6, 9, 5] } },
     { title: 'Going for the largest first', text: 'A large number blocks both of its neighbours, and together these may be worth more. This rule fails in a row as well as in a ring.', wrong: 'Always takes the largest number that is still allowed', shows: { guests: [2, 5, 6, 5, 1] } },
     { title: 'Doing only one of the two cuts', text: 'If you leave out the last site, you never find the choices in which it has a fire. Nobody knows beforehand which end stays dark.', wrong: 'Cuts only at the last site', shows: { guests: [5, 2, 3, 20] } },

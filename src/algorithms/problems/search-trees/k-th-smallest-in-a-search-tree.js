@@ -50,7 +50,7 @@ export default {
 
   task: [
     'The times of a race are kept in a search tree: at every node the smaller times hang on the left, the larger ones on the right. No two runners have the same time.',
-    'You get the `root` and a number `k`. Return the time of the runner who came in `k`-th, that is the `k`-th smallest value of the tree. The fastest one has `k` = 1, and `k` is never larger than the number of runners.',
+    'You get the `root` and a number `k`. Return the time of the runner who came in `k`-th, that is the `k`-th smallest value of the tree. The fastest one has `k` = 1, and `k` is never larger than the number of runners. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'kthSmallest',
@@ -356,7 +356,7 @@ int kthSmallest(TreeNode* root, int k) {
       name: 'Read from left to right and stop after k',
       time: 'O(h + k)', space: 'O(h)',
       growth: false,
-      cost: 'h is the number of levels. The way down to the smallest value takes up to h steps, and from there each of the k values costs a few steps. What is larger than the answer is never looked at.',
+      cost: 'h is the number of levels. The way down to the smallest value takes up to h steps, and from there each of the k values costs a few steps. Of the larger values only those on the way down are passed, at most one for each level.',
       idea: [
         'Read from left to right, a search tree gives its values in rising order. So the `k`-th value you read is the answer.',
         'From the root go left as far as you can. The nodes you pass are not due yet, so put them onto a stack, a pile whose top one is taken first. At the end of the way stands the smallest value.',
@@ -541,7 +541,7 @@ function kthSmallest(root, k) {
   ],
   questions: [
     { q: 'How do I get the k-th largest value?', a: 'Read from right to left: go to the right first and take the left side last. Or ask for the smallest with rank n + 1 - k, if you know the number of values n.' },
-    { q: 'What if values come and go between the questions?', a: 'Then store the size of its part in every node. An insertion or a removal changes only the sizes on the way from the root to that place. If the tree also balances itself, every question takes about log₂ n steps.' },
+    { q: 'What if values come and go between the questions?', a: 'Then store the size of its part in every node. An insertion changes only the sizes on the way from the root to the new node. A removal changes those on the way to the place that becomes empty. If the node had two children, its replacement came from there. If the tree also balances itself, every question takes about log₂ n steps.' },
     { q: 'Why O(h + k) and not O(k)?', a: 'Because even for k = 1 you first have to walk down to the smallest value, which can be h levels below the root. After that, each arrow is followed at most twice.' },
     { q: 'Would a heap help?', a: 'Not here. A heap finds the k-th smallest among values without order. The search tree already has an order, and reading along it is less work than filling a heap.' },
   ],
