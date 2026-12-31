@@ -255,11 +255,11 @@ vector<int> inOneLine(vector<int> next, vector<int> side) {
       ],
       right: 'The detour begun last lies inside all others, so it is the first one to end. That is why the newest note is the right one. Each note is taken off once, when its detour is finished, so every stop is heard once and in its place.',
       use: 'When the arrows must not be changed, for example because others use the list too.',
-      views: { town: { type: 'graph', directed: true, label: 'the town, blue arrows are detours' }, pile: { type: 'row', label: 'come back to, the last one first' }, heard: { type: 'row', label: 'heard' } },
+      views: { town: { type: 'graph', directed: true, label: 'the town, blue arrows are detours' }, pile: { type: 'row', label: 'come back to, the last one first' } },
       *steps({ next, side }) {
         const pos = map(next, side), look = { nodes: next.map((_, i) => i), edges: [...arrows(next), ...arrows(side)], pos }, heard = [], pile = []
         let at = 0
-        const draw = (mark, say, top = null) => ({ at: mark, say, town: { ...look, tone: { kept: heard, pair: pile, now: [at] }, paths: { pair: arrows(side) } }, pile: { cells: pile, tone: { now: top === null ? [] : [top] } }, heard: { cells: heard, tone: { now: [heard.length - 1] } } })
+        const draw = (mark, say, top = null) => ({ at: mark, say, vars: { heard: heard.join(', ') }, town: { ...look, tone: { kept: heard, pair: pile, now: [at] }, paths: { pair: arrows(side) } }, pile: { cells: pile, tone: { now: top === null ? [] : [top] } } })
         for (;;) {
           heard.push(at)
           const hear = `Stop ${at} is heard.`, on = next[at], off = side[at]
