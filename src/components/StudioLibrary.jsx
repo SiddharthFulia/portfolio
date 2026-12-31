@@ -4,6 +4,7 @@ import { Modal } from 'antd'
 import { bulk } from '../lib/bulk'
 import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
+import { useVault } from '../contexts/VaultContext'
 import EmptyState from './redesign/studio/EmptyState'
 import CategoryRail from './redesign/ui/CategoryRail'
 import CountRoll from './redesign/ui/CountRoll'
@@ -32,12 +33,14 @@ export default function StudioLibrary({
   // The filter is mirrored to the URL so refresh keeps the user where they were.
   // `sl` (studio library) prefix avoids collisions with parent state.
   const [filter, setFilter] = useQueryState('slFilter', 'completed')
+  // Without the Vault the list is what this browser made, and only the Vault deletes.
+  const { isUnlocked } = useVault()
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   // Back from a project or job page finds the list where it was left.
   const feed = useAutoLoad({
-    key: filter, id: getId, size: PAGE_SIZE, again: refreshKey, remember: `library ${title}`,
+    key: `${filter}|${isUnlocked}`, id: getId, size: PAGE_SIZE, again: refreshKey, remember: `library ${title}`,
     load: async ({ page, limit }) => {
       const { data, error } = await listFn({ status: filter, page, limit })
       return data ? { items: data.items || [], total: data.total } : { error: error || 'No answer from the server' }
@@ -47,6 +50,7 @@ export default function StudioLibrary({
 
   useEffect(() => { setSelected(new Set()) }, [filter, refreshKey])
   useEffect(() => { if (!selectMode) setSelected(new Set()) }, [selectMode])
+  useEffect(() => { if (!isUnlocked) setSelectMode(false) }, [isUnlocked])
 
   const toggleSelect = (id) => {
     setSelected(prev => {
@@ -110,7 +114,7 @@ export default function StudioLibrary({
             </>
           )}
           {!selectMode && <Button size="large" variant="subtle" className="max-sm:-ml-4" onClick={() => refresh()} icon={<ReloadOutlined />}>Refresh</Button>}
-          <Button size="large" onClick={() => setSelectMode(s => !s)}>{selectMode ? 'Done' : 'Select'}</Button>
+          {isUnlocked && <Button size="large" onClick={() => setSelectMode(s => !s)}>{selectMode ? 'Done' : 'Select'}</Button>}
         </div>
       </div>
 
@@ -139,7 +143,7 @@ export default function StudioLibrary({
           <EmptyState
             icon={<AppstoreOutlined />}
             title={filter === 'all' || filter === 'completed' ? 'Nothing here yet' : `Nothing ${filter}`}
-            hint={filter === 'failed' ? 'Jobs that stop with an error are listed here.' : 'What you make shows up here and stays.'}
+            hint={filter === 'failed' ? 'Jobs that stop with an error are listed here.' : isUnlocked ? 'What is made here shows up here and stays.' : 'What you make in this browser shows up here.'}
           />
         }
       >
@@ -149,7 +153,7 @@ export default function StudioLibrary({
               selectMode,
               checked: selected.has(id),
               onToggleSelect: () => toggleSelect(id),
-              onDelete: () => askDelete(it),
+              onDelete: isUnlocked ? () => askDelete(it) : undefined,
             })
           })}
       </AutoLoad>

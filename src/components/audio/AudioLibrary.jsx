@@ -5,6 +5,7 @@ import { Dropdown, Modal } from 'antd'
 import { CheckOutlined, CustomerServiceOutlined, DeleteOutlined, DownloadOutlined, FileTextOutlined, MoreOutlined } from '@ant-design/icons'
 import { audioBulkAction, listAudioJobs } from '../../api/ai'
 import { STEMS, kindOf } from '../../data/audioStudio'
+import { useVault } from '../../contexts/VaultContext'
 import useQueryState from '../../hooks/useQueryState'
 import { bulk } from '../../lib/bulk'
 import { notice } from '../../lib/notice'
@@ -39,6 +40,8 @@ export const stemsOf = (job) => {
 
 export default function AudioLibrary({ refreshKey }) {
   const [filter, setFilter] = useQueryState('slFilter', 'completed')
+  // Without the Vault the list is what this browser made, and only the Vault deletes.
+  const { isUnlocked } = useVault()
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [busy, setBusy] = useState(false)
@@ -47,9 +50,10 @@ export default function AudioLibrary({ refreshKey }) {
 
   useEffect(() => { setSelected(new Set()) }, [filter, refreshKey])
   useEffect(() => { if (!selecting) setSelected(new Set()) }, [selecting])
+  useEffect(() => { if (!isUnlocked) setSelecting(false) }, [isUnlocked])
 
   const feed = useAutoLoad({
-    key: filter, id: (it) => it.jobId, size: 24, again: refreshKey, remember: 'audio library',
+    key: `${filter}|${isUnlocked}`, id: (it) => it.jobId, size: 24, again: refreshKey, remember: 'audio library',
     load: async ({ page, limit }) => {
       const { data, error } = await listAudioJobs({ status: filter, page, limit })
       return data ? { items: data.items || [], total: data.total } : { error: error || 'No answer' }
@@ -85,7 +89,7 @@ export default function AudioLibrary({ refreshKey }) {
         <h2 id="audio-library" className="!text-h2">Made here before</h2>
         <div className="flex items-center justify-between gap-2">
           <CategoryRail small label="Which sounds" options={STATES} value={filter} onChange={setFilter} />
-          <Button className="min-h-[44px] shrink-0 !px-4" aria-pressed={selecting} onClick={() => setSelecting((s) => !s)}>{selecting ? 'Done' : 'Select'}</Button>
+          {isUnlocked && <Button className="min-h-[44px] shrink-0 !px-4" aria-pressed={selecting} onClick={() => setSelecting((s) => !s)}>{selecting ? 'Done' : 'Select'}</Button>}
         </div>
         {selecting && (
           <div className="mo-rise flex flex-wrap items-center justify-end gap-1">
@@ -104,11 +108,11 @@ export default function AudioLibrary({ refreshKey }) {
         empty={
           <EmptyState icon={<CustomerServiceOutlined />}
             title={EMPTY[filter]?.[0] || 'No sounds yet'}
-            hint={EMPTY[filter]?.[1] || 'Describe one above. It is kept here when it is done.'} />
+            hint={EMPTY[filter]?.[1] || (isUnlocked ? 'What is made here is kept here when it is done.' : 'Describe one above. What this browser makes is kept here when it is done.')} />
         }>
         {items.map((it) => (
           <Clip key={it.jobId} job={it} selecting={selecting} checked={selected.has(it.jobId)}
-            onToggle={() => toggle(it.jobId)} onDelete={() => askDelete([it.jobId], it.prompt?.slice(0, 200))} />
+            onToggle={() => toggle(it.jobId)} onDelete={isUnlocked ? () => askDelete([it.jobId], it.prompt?.slice(0, 200)) : undefined} />
         ))}
       </AutoLoad>
     </section>
@@ -131,7 +135,7 @@ function Clip({ job, selecting, checked, onToggle, onDelete }) {
     items: [
       { key: 'open', icon: <FileTextOutlined />, label: live ? 'Watch it work' : 'Open its page' },
       job.outputUrl && { key: 'save', icon: <DownloadOutlined />, label: 'Download' },
-      { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', danger: true },
+      onDelete && { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', danger: true },
     ].filter(Boolean),
     onClick: ({ key }) => ({ open: () => navigate(page), save: () => saveAudio(job.outputUrl, job.jobId), delete: onDelete })[key](),
   }
