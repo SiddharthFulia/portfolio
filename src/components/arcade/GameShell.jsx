@@ -291,6 +291,7 @@ export default function GameShell({
   ownEndScreen = false,      // the game draws its own result screen inside children
   pausedCover = true,        // false for sandboxes you keep editing while paused
   restartKey = true,         // false when R is a letter the game needs (Wordle)
+  ownRestart = false,        // true when Restart stands among the game's own tools: then not at the bottom too
   pauseKey = 'Space',        // 'P' for games where Space is an action key
   soundOn = true,
   onSoundToggle,
@@ -707,7 +708,7 @@ export default function GameShell({
             </div>
           )}
           <div className="game-foot-rest">{showGameOverOverlay && ownEnd && <KeepLine good={status === 'won' || Boolean(record)}><Line kind="game" ready /></KeepLine>}</div>
-          {onRestart && (
+          {onRestart && !ownRestart && (
             <Button
               variant="bare"
               onClick={onRestart}
