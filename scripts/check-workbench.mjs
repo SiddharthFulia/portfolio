@@ -40,6 +40,7 @@ import { LOWEST } from '../src/lib/chessBeginner.js'
 import { PREFETCHED, importerFor } from '../src/lib/routePrefetch.js'
 import { collect, thingsIn } from './photo-spiral-list.mjs'
 import { allProblems } from './algorithms/files.mjs'
+import { SECTIONS } from '../src/algorithms/sections.js'
 import { AI_RUNS, ASKED, FILLED, NEEDS, OWN_ADDRESS, llmsFiles } from './llms.mjs'
 import { settled } from './page-text.mjs'
 import { SITE, sitemapPaths } from './site-map.mjs'
@@ -371,7 +372,9 @@ const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 const COUNTED = [
   [COUNTS.codex, 'games?'],
   [COUNTS.lab, '(?:lab |browser-native |interactive )?demos'],
-  [COUNTS.algorithms, '(?:scrubbable |interactive |step-through )?(?:algorithm |DSA )(?:topics|visuali[sz]ers|pages)'],
+  // The lessons are pages of their own; the topics are the shelves that the problems stand on.
+  [COUNTS.algorithms, '(?:scrubbable |interactive |step-through )?(?:algorithm |DSA )(?:lessons|visuali[sz]ers|pages)'],
+  [SECTIONS.length, '(?:algorithm |DSA )topics'],
   [COUNTS.science, '(?:NASA modules|feeds)'],
   [COUNTS.explore, '(?:public APIs|web toys|ways to \\*?explore)'],
   [COUNTS.osint, '(?:lookup tools|OSINT tools)'],
@@ -394,6 +397,7 @@ for (const file of files) {
   // Comments may say what they like.
   let text = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{}])\/\/.*$/gm, '$1')
   if (file.startsWith('src/tools/')) text = text.replace(/<(?:link|a) [^>]*>/g, '') // HTML that a tool writes or reads; links of our own are <Link>
+  for (const [said, noun] of text.matchAll(/COUNTS\.algorithms\}? *([a-z]+(?: [a-z]+)?)/g)) if (!/\blessons\b/.test(noun)) fail(`${file} says “${said}”: COUNTS.algorithms counts the lessons, there are ${SECTIONS.length} topics`)
   if (!file.startsWith('src/algorithms/problems/')) numbersIn(file, text) // the exercises tell of games and feeds of their own
   for (const [, , quoted] of text.matchAll(/(?:\b(?:to|href|route)\s*[=:]\s*\{?\s*|\bnavigate\(\s*)(["'`])(\/(?!\/)[^"'`\n]*)\1/g)) {
     // `/codex/${slug}` is fine when there is any route like it; anything cleverer is skipped.
