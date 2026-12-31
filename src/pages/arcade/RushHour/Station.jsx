@@ -13,7 +13,7 @@ const Key = memo(function Key({ icon: Icon, name, full = name, ...rest }) {
 
 // The pay station beside the lane: what just happened stands on its display, the
 // keys are under it. Whoever drives out gets a ticket with the result.
-export default memo(function Station({ goal, says, title, notes, won, canUndo, canRedo, onUndo, onRedo, onHint, onNew, onSolution, onNext }) {
+export default memo(function Station({ goal, says, title, notes, took, won, canUndo, canRedo, onUndo, onRedo, onHint, onNew, onSolution, onNext }) {
   const over = useLater(won, calm.matches ? 0 : 900)
   return (
     <div className="rh-box" data-over={over || undefined}>
@@ -23,6 +23,7 @@ export default memo(function Station({ goal, says, title, notes, won, canUndo, c
             <div className="rh-words">
               <strong>{title}</strong>
               {notes.map((n) => <span key={n}>{n}</span>)}
+              {took && <span className="rh-took">{took}</span>}
             </div>
             <NewBest row />
           </div>

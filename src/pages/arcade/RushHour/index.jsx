@@ -16,6 +16,7 @@ import Stage from './Stage'
 import Station from './Station'
 import { ask, deal, levelOf, looksOf, nameOf } from './deal'
 import { markDone, nextLevel, readDone } from './done'
+import { timesOf } from '../../../lib/player/times'
 import { N, helps, park, room, solve, solved, start } from './engine'
 import { LEVELS } from './levels'
 import './rush.css'
@@ -38,8 +39,8 @@ const put = (spots, i, to) => spots.map((p, j) => (j === i ? to : p))
 const moves = (n) => `${n} ${n === 1 ? 'move' : 'moves'}`
 
 export default function RushHour() {
-  const game = usePuzzle({ slug: 'rush-hour', deal, start, solved, rank: 'moves', again: true })
-  const { mode, puzzle, marks, won, sfx, play, revealed, hints, newPuzzle } = game
+  const game = usePuzzle({ slug: 'rush-hour', deal, start, solved, rank: 'moves', again: true, level: levelOf })
+  const { mode, puzzle, marks, won, sfx, play, revealed, hints, newPuzzle, took } = game
   const { cars, fewest } = puzzle, level = useMemo(() => levelOf(mode, puzzle), [mode, puzzle])
   const cursor = useCursor(N, N)
   const replay = useReplay(game, 620)
@@ -109,10 +110,14 @@ export default function RushHour() {
     text: `${count} of ${all} solved`,
     onOpen: openMap,
   }), [done, mode, deck, level, openMap]) // eslint-disable-line react-hooks/exhaustive-deps
-  const parts = useMemo(() => map && Array.from({ length: all / DECK }, (_, d) => ({
-    name: `Deck ${d + 1}`, hue: HUES[d],
-    levels: Array.from({ length: DECK }, (_, k) => { const best = mine[d * DECK + k]; return { done: best !== undefined, note: best === undefined ? '' : `in ${best}` } }),
-  })), [map, done, mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  const parts = useMemo(() => {
+    if (!map) return null
+    const times = timesOf('rush-hour', mode)
+    return Array.from({ length: all / DECK }, (_, d) => ({
+      name: `Deck ${d + 1}`, hue: HUES[d],
+      levels: Array.from({ length: DECK }, (_, k) => { const i = d * DECK + k, best = mine[i]; return { done: best !== undefined, note: best === undefined ? '' : `in ${best}`, time: times[i + 1] } }),
+    }))
+  }, [map, done, mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const says = game.message || (picked != null && cursor.on ? 'Slide it with the arrow keys, then press Enter.'
     : picked != null ? 'Tap a dashed square to slide there, or drag.'
@@ -133,7 +138,7 @@ export default function RushHour() {
         onPick={(i) => { cursor.point(cursor.r, cursor.c); pick(i) }} onSlide={slide}
       >
         <Station
-          goal={!game.moves && !game.message && picked == null ? GOAL : undefined} says={says} won={won} title={revealed ? 'Solution shown' : `Out in ${moves(game.moves)}`} notes={notes}
+          goal={!game.moves && !game.message && picked == null ? GOAL : undefined} says={says} won={won} title={revealed ? 'Solution shown' : `Out in ${moves(game.moves)}`} notes={notes} took={took}
           canUndo={game.canUndo} canRedo={game.canRedo} {...hands}
         />
       </Stage>

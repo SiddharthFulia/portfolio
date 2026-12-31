@@ -3,6 +3,8 @@ import { savedDifficulty } from '../savedMode'
 import { getSfx } from '../sfx'
 import useGameKeys from '../useGameKeys'
 import useSound from '../useSound'
+import { clearedIn, tell } from '../../../lib/player/times'
+import { BOARDS } from '../scoreboard/boards'
 import stopwatch from './stopwatch'
 
 // Everything a logic puzzle needs apart from its own rules: difficulty, undo
@@ -14,6 +16,8 @@ import stopwatch from './stopwatch'
 //   rank                  -> 'time' (default) or 'moves': what "best" means
 //   again                 -> its puzzles can be picked and played as often as one
 //                            likes, so a second go counts on the scoreboard too
+//   level(mode, puzzle)   -> which level it is, from 0, -1 for one without a number;
+//                            null when the game has no levels
 //   sounds                -> what undo, redo, clear and fresh (a new puzzle) sound
 //                            like: names of sfx.js, silent without
 //
@@ -25,7 +29,7 @@ const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) }
 
 export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES, again = false, sounds = {} }) {
+export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES, again = false, level = () => null, sounds = {} }) {
   const saveKey = `codex.${slug}.game`
   const bestKey = (mode) => `codex.${slug}.best.${mode}`
 
@@ -50,6 +54,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
   const moves = past.length
   const [best, setBest] = useState(() => read(bestKey(mode)))
   const [record, setRecord] = useState(null) // the new best of this puzzle, for the shell
+  const [took, setTook] = useState('') // '0:42, your best', where fewer moves are the goal
 
   useEffect(() => { setBest(read(bestKey(mode))) }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -70,6 +75,9 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     return () => { document.removeEventListener('visibilitychange', look); watch.rest(); keep.current() }
   }, [running, watch])
 
+  // For the scoreboard: solved alone, and a puzzle that was new.
+  const counts = won && !revealed && !hints && !game.known
+
   // Results count only when the player solved it without "Show solution".
   const result = rank === 'moves' ? moves : seconds
   const wasWon = useRef(won)
@@ -80,6 +88,11 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
         setBest(result); write(bestKey(mode), result)
         setRecord({ label: rank === 'moves' ? 'Your fewest moves' : 'New best time', was: best == null ? null : show(best) })
       }
+    }
+    if (won && !wasWon.current && counts) {
+      const i = level(mode, puzzle)
+      if (rank === 'moves') { if (i !== -1) setTook(clearedIn(slug, mode, i, seconds * 1000 + watch.begun()).text) }
+      else if (!BOARDS[slug]) tell({ game: slug, difficulty: mode, kind: 'time', value: seconds * 1000, seconds }) // no scoreboard says it
     }
     wasWon.current = won
   }, [won]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,9 +114,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
 
   const undo = useCallback(() => { if (past.length && !won) hear.current('undo'); setMessage(''); setGame((g) => (g.past.length && !solved(g.puzzle, g.marks) ? { ...g, marks: g.past[g.past.length - 1], past: g.past.slice(0, -1), next: [g.marks, ...g.next], stroke: null } : g)) }, [solved, past.length, won])
   const redo = useCallback(() => { if (next.length) hear.current('redo'); setMessage(''); setGame((g) => (g.next.length ? { ...g, marks: g.next[0], past: [...g.past, g.marks], next: g.next.slice(1), stroke: null } : g)) }, [next.length])
-  // For the scoreboard: solved alone, and a puzzle that was new.
-  const counts = won && !revealed && !hints && !game.known
-  const open = (m, p) => { hear.current(p ? 'clear' : 'fresh'); watch.reset(); setMessage(''); setRecord(null); setGame(fresh(m, p)) }
+  const open = (m, p) => { hear.current(p ? 'clear' : 'fresh'); watch.reset(); setMessage(''); setRecord(null); setTook(''); setGame(fresh(m, p)) }
 
   // A hint is a move the game makes for you, plus a line saying why.
   const hint = useCallback((change, why) => { play(change); setGame((g) => ({ ...g, hints: g.hints + 1 })); if (why) setMessage(why) }, [play])
@@ -115,7 +126,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     play, undo, redo, hint, reveal, say: setMessage,
     newPuzzle: () => open(mode),
     clear: () => open(mode, puzzle),
-    result: show(result), bestResult: show(best), rank, counts,
+    result: show(result), bestResult: show(best), rank, counts, took,
     // Spread into <GameShell>.
     shell: {
       slug, category: 'Puzzle', trackBest: false, newBest: record, ownEndScreen: true,
