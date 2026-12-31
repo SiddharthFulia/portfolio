@@ -93,7 +93,7 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
 
   if (!board) return null
   return {
-    slug, title, board, figure, on, open, setOpen, ended, round, answer, offer: fits && on === null, send,
+    slug, title, board, figure, on, open, setOpen, ended, round, answer, setAnswer, offer: fits && on === null, send,
     // What is played right now: the list the window opens with.
     difficulty: board.modes.includes(difficulty) ? difficulty : null,
     own: !MODES.includes(difficulty), // own settings: such a round goes on no board

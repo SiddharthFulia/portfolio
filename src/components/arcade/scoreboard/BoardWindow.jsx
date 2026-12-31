@@ -143,7 +143,7 @@ export default function BoardWindow({ b }) {
     if (data && !data.mine) notThere(list, span)
     setGot((all) => ({ ...all, [which]: data ? { data } : { failed: error } }))
   }, [slug, difficulty, level, span, which])
-  const sent = Boolean(answer && !answer.busy)
+  const sent = Boolean(answer && !answer.busy) // the list is read again when this changes
   useEffect(() => { load() }, [load, sent])
 
   const { data, failed } = got[which] ?? {}
@@ -179,7 +179,7 @@ export default function BoardWindow({ b }) {
             {board.note && <p className="bw-count">{board.note}</p>}
             <List board={board} span={span} data={data} failed={failed} retry={load} />
           </section>
-          <Me b={b} number={number} onGone={() => { setGot({}); load() }} />
+          <Me b={b} number={number} onGone={() => { setGot({}); if (sent) b.setAnswer(null); else load() }} />
         </div>
       </div>
     </dialog>
