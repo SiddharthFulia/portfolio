@@ -100,7 +100,7 @@ export default {
         const known = new Map(), told = [], lost = [], name = (p) => p.join(' '), LONG = 24
         let shown = 0, saidWon = false, saidLost = false
         const draw = (at, say, p, more, tone = {}) => ({ at, say, vars: { found: known.size }, town: stairs(p, more), lost: { cells: [...lost], tone } })
-        yield draw('begin', `Is ${name(coins)} won or lost for Lena? That depends on all that can follow. So go down to the empty stairs first. found counts the results.`, coins)
+        yield draw('begin', `Is ${name(coins)} won or lost for Lena? That depends on all that can follow. So go down to the empty stairs first. found counts the staircases with a result.`, coins)
         function* tell() {
           if (!told.length) return
           const list = told.splice(0), [p, i, many, next] = list[0], first = !saidWon
@@ -108,7 +108,7 @@ export default {
           shown++
           saidWon = true
           yield draw('won', list.length > 1
-            ? `${shown < 6 ? 'From each of these one move leaves a lost one, so they are won' : 'Won as well'}: ${list.map(([q, , , to], j) => `${name(q)}${j || shown > 5 ? '' : ' (drawn)'} → ${name(to)}`).join(', ')}.`
+            ? `${shown < 6 ? 'These are won, because one move makes each of them a lost one' : 'Won as well'}: ${spoken(list.map(([q, , , to], j) => `${name(q)}${j ? '' : ' (drawn)'} becomes ${name(to)}`))}.`
             : first ? `${name(p)}: carry ${gold(many)} down from step ${i + 1}. That leaves ${name(next)}, which is lost for the other child. So ${name(p)} is won.`
               : `${name(p)}: carry ${gold(many)} down from step ${i + 1}, and ${name(next)} is left, a lost one. So ${name(p)} is won.`,
           p, { look: (s) => (s === i + 1 ? 'now' : ''), moves: [[i + 1, i]] }, { pair: [...new Set(list.map(([, , , to]) => name(to)))] })
@@ -267,9 +267,9 @@ bool canLenaWin(const vector<int>& coins) {
       time: 'O(n · b)', space: 'O(1)',
       cost: 'One walk over the odd steps for each group size 1, 2, 4 and so on. b is the number of sizes, 30 for up to a billion coins.',
       idea: [
-        'Coins on the **even** steps 2, 4, 6 do not count. If somebody brings some of them down to an odd step, the other child carries exactly these coins on, one step further. Then all odd steps hold what they held before, and it is the same turn as before.',
+        'Coins on the **even** steps 2, 4, 6 do not count. If somebody brings some of them down to an odd step, the other child carries exactly these coins on, one step further. Then all odd steps hold what they held before, and the same child has to move again.',
         'What about a coin that is taken from an odd step? It lands on an even step or on the street, where it does not count any more. So it is as if it had been taken away. Steps 1, 3, 5 are like **piles of stones**, from which one takes as many as one likes.',
-        'For piles the rule is known: split each pile into groups of 1, 2, 4, 8 and so on, each size at most once, so 3 is 2 + 1. If some size comes up an odd number of times, the child whose turn it is can win. If all groups find partners, that child loses.',
+        'For piles the rule is known: split each pile into groups of 1, 2, 4, 8 and so on, each size at most once, so 3 is 2 + 1. If some size comes up an odd number of times, the child whose turn it is can win. If all groups find partners, that child loses. In the code `size` begins at `1 << 29`, which is 536,870,912, the largest group in a billion coins, and is halved each time.',
       ],
       right: [
         'Take the child who would win with the piles of the odd steps. After each of its turns all groups have partners there. If the other child moves coins on an odd step, there is an answer as with piles. If the other child brings coins from an even step, they are carried on, and the odd steps are paired again. Why pairs can always be mended is shown with the game “Win a game with piles of stones”.',
@@ -301,7 +301,7 @@ bool canLenaWin(const vector<int>& coins) {
           if (!alone) continue
           const x = xorOdd(coins), s = odd.find((q) => (q.coins ^ x) < q.coins), many = s.coins - (s.coins ^ x), after = down(coins, s.step - 1, many)
           const paired = oddOnes(after).flatMap((q, r) => sizes.flatMap((g, k) => (q.coins & g ? [[r, k]] : [])))
-          yield draw([], `Lena carries ${gold(many)} from step ${s.step} ${s.step > 1 ? `to step ${s.step - 1}` : 'to the street'}. ${paired.length ? 'Now every group has a partner' : 'Now the odd steps are empty'}, and she has an answer to all that Max can do. Return true.`, after, { look: (q) => (q === s.step - 1 ? 'now' : even(q)), moves: [[s.step, s.step - 1]], street: s.step === 1 ? many : '' }, { good: paired })
+          yield draw([], `Lena carries ${gold(many)} from step ${s.step} ${s.step > 1 ? `to step ${s.step - 1}` : 'to the street'}${s.coins > many ? `, so that ${s.coins - many} ${s.coins - many === 1 ? 'stays' : 'stay'} there` : ''}. ${paired.length ? 'Now every group has a partner' : 'Now the odd steps are empty'}, and she has an answer to all that Max can do. Return true.`, after, { look: (q) => (q === s.step - 1 ? 'now' : even(q)), moves: [[s.step, s.step - 1]], street: s.step === 1 ? many : '' }, { good: paired })
           return true
         }
         yield draw('paired', `${xorOdd(coins) === 0 && odd.every((s) => !s.coins) ? 'No coins lie on odd steps' : 'Every group has a partner'}. So Max has an answer to each move of Lena, and he moves the last coin. Return false.`, coins, {}, { bad: odd.flatMap((s, r) => sizes.flatMap((g, c) => (s.coins & g ? [[r, c]] : []))) })
@@ -486,7 +486,7 @@ function canLenaWin(coins) {
     },
   ],
   mistakes: [
-    { title: 'Taking every step for a pile', text: 'Coins that leave a pile are gone, but coins that leave step 2 lie on step 1 afterwards. There the other child picks them up again and undoes the move. So a step from which one comes to a counting step does not count itself.', wrong: 'Takes every step for a pile', shows: { coins: [0, 3] } },
+    { title: 'Taking every step for a pile', text: 'Coins that leave a pile are gone, but coins that leave step 2 lie on step 1 afterwards. There the other child picks them up again and undoes the move. So step 2 does not count, because its coins go to step 1, which does.', wrong: 'Takes every step for a pile', shows: { coins: [0, 3] } },
     { title: 'Starting with the wrong step', text: 'In the array step 1 has the index 0. So the odd steps are the entries with an even index. If in doubt, think of a single coin on step 1: Lena puts it on the street and has won, so this step has to count.', wrong: 'Counts the even steps instead of the odd ones', shows: { coins: [1] } },
     { title: 'Counting single steps, odd or even', text: 'If each turn moved one coin only, the number of turns would be fixed, and odd or even would decide. But several coins can go together, and so the children can change how long the game lasts.', wrong: 'Counts how many single steps all coins have to go', shows: { coins: [0, 0, 2] } },
     { title: 'Stopping at the first pattern', text: 'With up to 4 steps a staircase is lost exactly if steps 1 and 3 hold the same. From step 5 on that is not enough: with 1, 2 and 3 coins on steps 1, 3 and 5 Lena loses as well.', wrong: 'Compares only step 1 with step 3', shows: { coins: [1, 0, 2, 0, 3] } },
