@@ -1,4 +1,5 @@
-// Dust, sparks and paper: one mesh of little squares that look at the camera.
+// Dust, sparks, paper, bubbles and drops of paint: one mesh of little squares
+// that look at the camera.
 // And the wind that streams past when the runner is fast.
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, CylinderGeometry, DynamicDrawUsage, InstancedBufferAttribute, Group, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Color,
@@ -6,7 +7,7 @@ import {
 import { random } from './places/parts'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
-const DUST = 0, SPARK = 1, PAPER = 2
+const DUST = 0, SPARK = 1, PAPER = 2, BUBBLE = 3, DROP = 4
 const tint = new Color()
 
 export function makeBits(stage, most = 240) {
@@ -20,10 +21,12 @@ export function makeBits(stage, most = 240) {
     vertexShader: `attribute vec3 at, tint; attribute vec4 how; varying vec2 vAt; varying vec3 vTint; varying vec2 vHow;
       void main() { vAt = position.xy; vTint = tint; vHow = how.yz;
         float c = cos(how.w), s = sin(how.w); vec2 p = position.xy * how.x;
-        if (how.z > 1.5) p.y *= 0.35 + 0.65 * abs(sin(how.w * 2.3));
-        vec4 v = viewMatrix * vec4(at, 1.0); v.xy += vec2(p.x * c - p.y * s, p.x * s + p.y * c); gl_Position = projectionMatrix * v; }`,
+        if (how.z > 1.5 && how.z < 2.5) p.y *= 0.35 + 0.65 * abs(sin(how.w * 2.3));
+        vec4 v = viewMatrix * vec4(at, 1.0); vHow.x *= smoothstep(0.5, 1.5, -v.z); v.xy += vec2(p.x * c - p.y * s, p.x * s + p.y * c); gl_Position = projectionMatrix * v; }`,
     fragmentShader: `varying vec2 vAt; varying vec3 vTint; varying vec2 vHow;
       void main() { float d = length(vAt);
+        if (vHow.y > 3.5) { float k = smoothstep(1.0, 0.86, d) * vHow.x; gl_FragColor = vec4(vTint * (0.82 + 0.3 * vAt.y) * k, k); return; }
+        if (vHow.y > 2.5) { float k = (smoothstep(0.62, 0.9, d) * smoothstep(1.0, 0.92, d) + smoothstep(0.24, 0.1, length(vAt - vec2(-0.36, 0.4)))) * vHow.x; gl_FragColor = vec4(vTint * k, k * 0.7); return; }
         if (vHow.y > 1.5) { gl_FragColor = vec4(vTint * vHow.x, vHow.x); return; }
         if (vHow.y > 0.5) { float k = pow(max(0.0, 1.0 - d), 1.6) * 1.6 + smoothstep(0.35, 0.15, d); gl_FragColor = vec4(vTint * k * vHow.x, 0.0); return; }
         float k = smoothstep(1.0, 0.0, d) * vHow.x; gl_FragColor = vec4(vTint * k, k); }`,
@@ -48,6 +51,8 @@ export function makeBits(stage, most = 240) {
     dust: (n, set) => add(DUST, n, { color: '#cfc4b4', size: 0.22, up: 0.8, fall: 0.6, life: 0.55, speed: 0.9, drag: 3, ...set }),
     sparks: (n, set) => add(SPARK, n, { color: '#ffd27a', size: 0.09, up: 3, fall: 9, life: 0.55, speed: 3, ...set }),
     paper: (n, set) => add(PAPER, n, { color: ['#e2442a', '#ffb629', '#fbf0da', '#3f8fa8'], size: 0.07, up: 4.5, fall: 3.2, life: 1.9, speed: 3.4, drag: 1.4, ...set }),
+    bubbles: (n, set) => add(BUBBLE, n, { color: '#dff6ff', size: 0.07, up: 0.8, fall: -1.4, life: 1.3, speed: 1.1, drag: 2.2, ...set }),
+    drops: (n, set) => add(DROP, n, { color: '#8fd3f2', size: 0.045, up: 3, fall: 9, life: 0.8, speed: 2.4, drag: 0.4, ...set }),
     clear() { list.length = 0 },
     /** `flow`: metres the ground has moved towards the camera. */
     update(dt, flow) {

@@ -17,31 +17,9 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import Board, { calm, fallMs } from './connect-four/Board'
 import { AI, EMPTY, HUMAN, cellsOf, checkWin, emptyBoard, idx, isDraw, legalCols, nextRow, pickAiMove, winsIn, wordsFor } from './connect-four/engine'
+import { CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './connect-four/rules'
 import * as sounds from './connect-four/sounds'
 import './connect-four.css'
-
-const RULES = [
-  { heading: 'Goal', body: 'Be the first to line up four of your discs in a row — horizontally, vertically or diagonally — on the 7-column, 6-row board.' },
-  { heading: 'How discs fall', body: 'Choose a column to drop your disc. It lands on the lowest empty place in that column. You cannot leave a disc in mid-air — gravity always applies.' },
-  { heading: 'Turn order', body: 'You (gold) move first unless you let the computer begin ("It begins"). After each of your discs the computer drops one of its own. If all 42 places fill without four in a row, the game is a draw.' },
-  { heading: 'Winning lines', body: 'There are 69 possible fours on the board. Blocks are as important as attacks — two columns your opponent would have to close at the same time usually decide the game.' },
-  { heading: 'How the computer plays', body: 'It tries every column, then every answer to it, and so on, as many moves ahead as the difficulty allows. While it thinks, its disc hovers over the column it likes best so far.' },
-  { heading: 'Difficulty', body: 'Easy looks 4 moves ahead and lets you undo three times, Medium looks 6 ahead with one undo. Hard looks 8 ahead without undo, and the computer says what it thinks of its position. In Custom you set all of that yourself, and a time per move if you like: when it runs out, a disc drops in a random column.' },
-  { heading: 'Warn me', body: 'With this on, the place where the computer would have four with its next disc is marked. It is off until you turn it on.' },
-]
-
-const DIFFICULTIES = {
-  Easy:   { aiDepth: 4, moveTimer: 0, undoCount: 3, showAnalysis: false },
-  Medium: { aiDepth: 6, moveTimer: 0, undoCount: 1, showAnalysis: false },
-  Hard:   { aiDepth: 8, moveTimer: 0, undoCount: 0, showAnalysis: true  },
-}
-
-const CUSTOM_SCHEMA = {
-  aiDepth:      { label: 'Looks ahead', min: 2, max: 9,  step: 1, default: 6 },
-  moveTimer:    { label: 'Seconds, 0 = off', min: 0, max: 60, step: 5, default: 20 },
-  undoCount:    { label: 'Undos', min: 0, max: 10, step: 1, default: 1 },
-  showAnalysis: { label: 'Show its opinion', min: 0, max: 1, step: 1, default: 0 },
-}
 
 const CONTROLS = [
   { key: '← →', label: 'Choose a column', touch: false },
@@ -61,7 +39,7 @@ export default function ConnectFour() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('connect-four'))
   const [customValues, setCustomValues] = useState(() => savedCustom('connect-four', CUSTOM_SCHEMA))
   const cfg = useMemo(() => (difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium), [difficulty, customValues])
-  const depth = Math.max(2, Math.min(9, Math.round(cfg.aiDepth || 6)))
+  const depth = Math.max(1, Math.min(9, Math.round(cfg.aiDepth || 6))), slips = cfg.slips ?? 0
 
   const [board, setBoard] = useState(emptyBoard)
   const [turn, setTurn] = useState(HUMAN)
@@ -165,7 +143,7 @@ export default function ConnectFour() {
     const show = (c) => { at = c; theirs.current(c) }
     const walk = () => { if (way.length) show(way.shift()); timer = setTimeout(walk, STEP_MS) }
     timer = setTimeout(walk, 90)
-    thinker.current.ask([board, depth], (c) => { if (c !== (way.at(-1) ?? at)) way.push(c) }).then((move) => {
+    thinker.current.ask([board, depth, slips, Math.random()], (c) => { if (c !== (way.at(-1) ?? at)) way.push(c) }).then((move) => {
       if (off) return
       clearTimeout(timer)
       const left = Math.max(0, FALL_MS - (performance.now() - began))
@@ -179,7 +157,7 @@ export default function ConnectFour() {
     })
     const timers = []
     return () => { off = true; clearTimeout(timer); timers.forEach(clearTimeout); thinker.current?.drop() }
-  }, [turn, winner, board, depth])
+  }, [turn, winner, board, depth, slips])
 
   // The four light up as the css shows them, then the end sounds.
   useEffect(() => {

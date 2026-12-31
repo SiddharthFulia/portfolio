@@ -52,8 +52,9 @@ export function walkTo(level, [tx, ty]) {
   return null
 }
 
-// Three stars within 75% of par, two within 110%, one for a solution.
-export const starsFor = (moves, par) => (moves <= par * 0.75 ? 3 : moves <= par * 1.1 ? 2 : 1)
+// Three stars within 75% of par, two within 110%, one for a solution. After
+// more hints than three stars allow, two at most.
+export const starsFor = (moves, par, helped = false) => (moves <= par * 0.75 && !helped ? 3 : moves <= par * 1.1 ? 2 : 1)
 
 // What is wrong with a level somebody wrote, or null.
 export function fault(level) {

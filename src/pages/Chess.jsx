@@ -46,7 +46,8 @@ import { generate960Fen } from '../lib/chess960'
 import { gameFor, materialOf, placement, uciSquares } from '../lib/chessTrack'
 import { FIRST, famousGame } from '../lib/famousGames'
 import { pgnResult, reasonOf, resultOf, timeResult } from '../lib/chessResult'
-import { localPlay, localAnalyze, localEngineAwake } from '../lib/stockfishLocal'
+import { LOWEST, OWN_SCALE } from '../lib/chessBeginner'
+import { localPlay, localAnalyze, localBeginner, localEngineAwake } from '../lib/stockfishLocal'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const GameShape = lazy(() => import('../components/chess/shape/GameShape'))
@@ -116,7 +117,7 @@ export default function ChessPage() {
   const [urlMode, setUrlMode] = useQueryState('variant', 'standard', { allowed: MODES.map(m => m.id) })
   // ?mode= and ?elo= mirror the engine settings. Defaults stay out of the URL.
   const [engineMode, setEngineMode] = useQueryState('mode', 'play', { allowed: ['play', 'analyze', 'human-vs-human'] })
-  const [engineElo, setEngineElo] = useQueryState('elo', 1500, { parse: (s) => Math.min(3190, Math.max(1320, parseInt(s, 10) || 1500)) })
+  const [engineElo, setEngineElo] = useQueryState('elo', 1500, { parse: (s) => Math.min(3190, Math.max(LOWEST, parseInt(s, 10) || 1500)) })
 
   // First render: pick up the stored game, unless the URL asks for another variant.
   const [boot] = useState(() => {
@@ -347,9 +348,11 @@ export default function ChessPage() {
   // Standard chess asks the server first and drops to the browser build once
   // the server can't answer. Variants always run in the browser: 960 needs
   // UCI_Chess960; King of the Hill and Three-check are searched under standard
-  // rules and their win conditions are enforced by the chessops adapter.
+  // rules and their win conditions are enforced by the chessops adapter. The levels
+  // below 1320 are the browser's own, there is nothing to ask the server for.
+  const easy = vsEngine && engineElo < OWN_SCALE
   const askEngine = async (server, local) => {
-    if (onServer) {
+    if (onServer && server) {
       const { data, error: err } = await server()
       if (!err) return { source: 'server', ...data }
       setEngineHealth(h => ({ ...h, status: 'unreachable' }))
@@ -390,10 +393,10 @@ export default function ChessPage() {
   useEffect(() => {
     if (!engineToMove) return
     const ctl = new AbortController()
-    const thinkMs = timeControl.baseMs && timeControl.baseMs <= 120_000 ? 300 : 600
+    const thinkMs = timeControl.baseMs && timeControl.baseMs <= 120_000 ? 300 : 600, play = easy ? localBeginner : localPlay
     const stop = search(ctl.signal,
-      () => chessPlay({ fen, elo: engineElo, thinkMs }),
-      () => localPlay(engineFen(fen), { elo: engineElo, movetime: thinkMs, chess960: mode === 'chess960', signal: ctl.signal, onInfo: lookAt() }),
+      easy ? null : () => chessPlay({ fen, elo: engineElo, thinkMs }),
+      () => play(engineFen(fen), { elo: engineElo, movetime: thinkMs, chess960: mode === 'chess960', signal: ctl.signal, onInfo: lookAt() }),
       data => {
         setTelemetry(data)
         let move = null
@@ -772,7 +775,7 @@ export default function ChessPage() {
       <div className="mx-auto max-w-[1320px]">
         <header className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2.5 lg:mb-2">
           <h1 className="text-[1.75rem] font-semibold leading-none tracking-tight">Chess</h1>
-          <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, an engine that fits your level, puzzles and friends.</p>
+          <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, with an engine or a friend. Free, without an account.</p>
           {topTab === 'play' && <VariantButton value={mode} onChange={pickVariant} className="ml-auto sm:order-last sm:ml-0 xl:hidden" />}
           <Segmented direct label="Section" options={TABS} value={topTab} onChange={setTopTab} className="max-sm:w-full sm:ml-auto sm:w-[404px]" />
         </header>
@@ -873,7 +876,7 @@ export default function ChessPage() {
                     />
                   </div>
                   {engineSupported && (
-                    <div className="max-lg:order-6"><EnginePanel telemetry={telemetry} where={onServer ? 'runs on the server' : 'runs in your browser'} /></div>
+                    <div className="max-lg:order-6"><EnginePanel telemetry={telemetry} where={onServer && !easy ? 'runs on the server' : 'runs in your browser'} /></div>
                   )}
                 </div>
                 </div>
@@ -903,6 +906,7 @@ export default function ChessPage() {
         {topTab === 'online' && <LiveGamesLobby onCreate={onChallenge} />}
         {topTab === 'saved' && <SavedGames refreshKey={savedRefresh} onLoad={loadSavedGame} onPlay={() => setTopTab('play')} />}
 
+        <p className="mt-10 text-[13.5px] text-ink-2 min-[1180px]:hidden">Ten ways to play, with an engine or a friend. Free, without an account.</p>
         <Credits />
       </div>
 

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle field</title>
+<style>
+  body { margin: 0; background: #000; }
+
+  /* @include core/ParticleField.module.css */
+  .field { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- A field of glowing particles that you pull, push, spawn or trail with the pointer. -->
+<canvas id="field" class="field" aria-hidden="true"></canvas>
+
+<script>
+  const settings = {
+    mode: 'attract', // what a press does: attract, repel, spawn or trail
+    colors: ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff6600'],
+    limit: 800,      // particles at most
+    size: 3,         // px
+    gravity: 50,     // 0 to 200
+    lines: false,    // between particles that are close
+  }
+
+  /* @include core/startParticles.js */
+
+  startParticles(document.getElementById('field'), settings)
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
 import { Switch } from 'antd'
 import CategoryRail from '../redesign/ui/CategoryRail'
+import Line from '../support/Line'
 import { TONE } from './tones'
 
 /* ── Layout wrappers ─────────────────────────────────────── */
@@ -17,12 +18,15 @@ import { TONE } from './tones'
 //   even   two drawings side by side
 export function VisualiserSection({ wide = false, even = false, children }) {
   return (
+    <>
     <section
       aria-label="Interactive visualiser"
       className={`topic-stage grid grid-cols-1 rounded-3xl bg-surface-1 shadow-[inset_0_0_0_1px_var(--line),0_40px_80px_-60px_rgb(0_0_0/0.7)] ${wide ? 'topic-wide' : even ? 'topic-even md:grid-cols-2' : 'xl:grid-cols-[minmax(0,1fr)_340px]'}`}
     >
       {children}
     </section>
+    <Line kind="algorithm" className="topic-after" />
+    </>
   )
 }
 

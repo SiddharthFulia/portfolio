@@ -338,7 +338,7 @@ export default function Codex() {
             text={`${PLAYABLE_GAMES.length}\u00a0games, *engineered from scratch*`}
           />
           <p className="kind-intro">
-            Real AI, real physics and real graphics, without emulators or iframes. Every game has a rulebook, difficulty levels and controls for keyboard and touch.
+            Real AI, real physics and real graphics, free in your browser and without an account. Every game has a rulebook, difficulty levels and controls for keyboard and touch.
           </p>
           <div className="kind-search">
             <label className="relative block min-w-0 flex-1">

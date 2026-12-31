@@ -138,8 +138,8 @@ export const deal = (clues) => generatePuzzle(clues)
 
 const DEEP = 100 // moves that can be taken back
 
-export const pack = ({ puzzle, solution, board, notes, past, future, hints, seconds }) => ({
-  puzzle: puzzle.join(''), solution: solution.join(''), board: board.join(''), notes: [...notes], hints, seconds,
+export const pack = ({ puzzle, solution, board, notes, past, future, hints, seconds, part }) => ({
+  puzzle: puzzle.join(''), solution: solution.join(''), board: board.join(''), notes: [...notes], hints, seconds, part,
   past: past.map((p) => [p.board.join(''), [...p.notes]]), future: future.map((p) => [p.board.join(''), [...p.notes]]),
 })
 
@@ -148,8 +148,8 @@ export function unpack(kept) {
   const cells = (text) => (/^[0-9]{81}$/.test(text) ? Int8Array.from(text, Number) : null)
   const marks = (list) => (Array.isArray(list) && list.length === CELLS && list.every((v) => count(v) && v <= ALL) ? Uint16Array.from(list) : null)
   const steps = (list) => (Array.isArray(list) ? list.slice(0, DEEP).map((p) => ({ board: cells(p?.[0]), notes: marks(p?.[1]) })) : [null])
-  const g = { puzzle: cells(kept?.puzzle), solution: cells(kept?.solution), board: cells(kept?.board), notes: marks(kept?.notes), past: steps(kept?.past), future: steps(kept?.future), hints: kept?.hints, seconds: kept?.seconds }
-  if (!g.puzzle || !g.solution || !g.board || !g.notes || !count(g.hints) || !count(g.seconds)) return null
+  const g = { puzzle: cells(kept?.puzzle), solution: cells(kept?.solution), board: cells(kept?.board), notes: marks(kept?.notes), past: steps(kept?.past), future: steps(kept?.future), hints: kept?.hints, seconds: kept?.seconds, part: kept?.part > 0 && kept.part < 3000 ? kept.part : 0 }
+  if (!g.puzzle || !g.solution || !g.board || !g.notes || !Number.isInteger(g.hints) || !count(g.seconds)) return null
   const fits = (b) => b && g.puzzle.every((v, i) => !v || (v === b[i] && v === g.solution[i]))
   if (!fits(g.board) || ![...g.past, ...g.future].every((p) => p && p.notes && fits(p.board))) return null
   if (UNITS.some((u) => u.cells.reduce((m, i) => m | (1 << g.solution[i]), 0) !== ALL << 1)) return null
@@ -159,7 +159,7 @@ export function unpack(kept) {
 /* ── One game ──────────────────────────────────────── */
 export const newGame = ({ puzzle, solution }, { hintBudget = 3, pencilAuto } = {}) => {
   const board = Int8Array.from(puzzle)
-  return { puzzle: Int8Array.from(puzzle), solution: Int8Array.from(solution), board, notes: pencilAuto ? candidates(board) : new Uint16Array(CELLS), past: [], future: [], hints: hintBudget, seconds: 0 }
+  return { puzzle: Int8Array.from(puzzle), solution: Int8Array.from(solution), board, notes: pencilAuto ? candidates(board) : new Uint16Array(CELLS), past: [], future: [], hints: hintBudget, seconds: 0, part: 0 }
 }
 
 const step = (g, board, notes) => ({ ...g, board, notes, past: [{ board: g.board, notes: g.notes }, ...g.past].slice(0, DEEP), future: [] })
@@ -181,12 +181,15 @@ export function note(g, i, v) {
 }
 
 // The chosen cell, or the next empty one if that needs no help, or a wrong one.
-export function hint(g, chosen) {
-  if (g.hints <= 0) return null
+// Without a limit `hints` goes on below 0: so many more than hintBudget were taken.
+export function hint(g, chosen, endless = false) {
+  if (g.hints <= 0 && !endless) return null
   const open = chosen >= 0 && !g.puzzle[chosen] && g.board[chosen] !== g.solution[chosen]
   const empty = g.board.findIndex((v) => !v), at = open ? chosen : empty >= 0 ? empty : g.board.findIndex((v, i) => v !== g.solution[i])
   return at < 0 ? null : { at, game: { ...put(g, at, g.solution[at]), hints: g.hints - 1 } }
 }
+
+export const forBest = (g) => g.hints >= 0
 
 export function back(g) {
   if (!g.past.length) return null

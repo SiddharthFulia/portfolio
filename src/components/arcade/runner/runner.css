@@ -47,18 +47,28 @@
   .cast-room { inset: 6cqh calc(45% + 16px) 134px 8px; }
 }
 
-.powers { position: absolute; top: 14px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
-.power { display: grid; justify-items: center; gap: 4px; }
-.power b { padding: 2px 10px; border-radius: 99px; background: rgb(8 8 14 / 0.72); font-size: 0.9375rem; font-weight: 700; color: #fff; }
-.power-ring { display: block; width: clamp(64px, 11cqmin, 92px); }
+.powers { position: absolute; top: 12px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+.power { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 62px; }
+.power b { padding: 1px 9px; border-radius: 99px; background: rgb(8 8 14 / 0.72); font-size: 0.875rem; font-weight: 700; color: #fff; }
+.power-ring { position: relative; display: block; width: clamp(48px, 9cqmin, 74px); }
 .power svg { display: block; width: 100%; }
 .power-disc { fill: rgb(8 8 14 / 0.72); }
 .power-way { fill: none; stroke: rgb(255 255 255 / 0.2); stroke-width: 5; }
 .power-left { fill: none; stroke: var(--power); stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--round); stroke-dashoffset: var(--gone, 0); }
+/* Two layers of the shield: a second line, and the number. */
+.power-more { fill: none; stroke: var(--power); stroke-width: 1.75; }
+.power-two { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; font-size: 0.875rem; font-weight: 800; line-height: 1; color: #14121c; }
 .power[data-last] .power-left { stroke: #fff; }
-.power[data-last] b { background: #fff; color: #14121c; }
+.power[data-last] .power-ring > svg { animation: power-last 0.42s ease-in-out infinite alternate; }
+@keyframes power-last { to { opacity: 0.38; } }
+/* On a small stage the name is there only for a moment. */
+@container stage ((max-width: 640px) or (max-height: 460px)) {
+  .power b { font-size: 0.8125rem; animation: power-name 2.2s ease-out both; }
+}
+@keyframes power-name { 0% { opacity: 0; } 8%, 76% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .cast-pick { animation: none; }
   .cast-dots i { transition: none; }
+  .power[data-last] .power-ring > svg { animation: none; }
 }

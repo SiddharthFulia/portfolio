@@ -1,6 +1,6 @@
 // What stands or hangs on the path: what hurts is slate blue and black, what
 // helps is gold and violet and shines. Its shape says what to do.
-import { BoxGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, OctahedronGeometry, Vector2, Vector3 } from 'three'
+import { BoxGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three'
 import forge, { dice } from './forge.js'
 import { vine } from './green.js'
 
@@ -34,18 +34,29 @@ export function rock(kind) {
   return f.build()
 }
 
-// Slide: a curtain of vines in a frame, open below the knee.
-export function curtain() {
-  const f = forge(), rnd = dice(21)
+// A piece of one, for when it bursts.
+export function chip() {
+  return forge().add(boulder(dice(9), [0.17, 0.12, 0.14]), { color: SLATE[1], low: 0.6 }).build()
+}
+
+// Slide: a curtain of vines in a frame, open below the knee. The vines are a
+// thing of their own: they hang from (0, HANG, 0), swing and tear.
+export const HANG = 2.22
+export function frame() {
+  const f = forge()
   for (const x of [-0.78, 0.78]) f.block(0.15, 2.3, 0.2, { bevel: 0.03, at: [x, 1.15, 0], rot: [0, 0, x * -0.03], color: SLATE[0], low: 0.55 })
   f.block(1.9, 0.24, 0.3, { bevel: 0.05, at: [0, 2.32, 0], rot: [0, 0, 0.02], color: SLATE[1], low: 0.7 })
+  return f.build()
+}
+export function curtain() {
+  const f = forge(), rnd = dice(21)
   for (let i = 0; i < 9; i++) {
     const g = vine(60 + i, 1.45), long = rnd.in(0.78, 0.86)
-    f.add(g, { at: [-0.66 + i * 0.165, 2.22, rnd.in(-0.06, 0.06)], rot: [0, i * 1.3, 0], size: [1.15, long, 1.15], color: i % 2 ? '#2f8f3c' : '#48a83f', low: 0.72, sway: (x, y) => (2.2 - y) * 0.45 })
+    f.add(g, { at: [-0.66 + i * 0.165, 0, rnd.in(-0.06, 0.06)], rot: [0, i * 1.3, 0], size: [1.15, long, 1.15], color: i % 2 ? '#2f8f3c' : '#48a83f', low: 0.72, sway: (x, y) => -y * 0.45 })
   }
   // a fringe of flowers marks how low it hangs: just over the head of who slides
   for (let i = 0; i < 11; i++) {
-    const x = -0.68 + i * 0.136, y = 1.1 + rnd() * 0.14
+    const x = -0.68 + i * 0.136, y = 1.1 - HANG + rnd() * 0.14
     f.add(new OctahedronGeometry(0.12, 0), { at: [x, y, rnd.in(-0.08, 0.08)], rot: [rnd(), rnd() * 3, 0], size: [1, 1.25, 1], color: i % 3 ? '#ff6f4e' : '#ffc08a', low: 0.8, glow: 0.45, sway: 0.62 })
   }
   return f.build()
@@ -87,6 +98,44 @@ export function gem() {
   g.dispose()
   return flat
 }
+
+// The magnet of the city: a horseshoe of dark lodestone set in gold, its two
+// ends bright amber. Its middle is at y = 0, like that of the gem.
+export function lodestone() {
+  const f = forge(), R = 0.3, r = 0.125, leg = 0.34, up = 0.1
+  const bow = (radius, thick, color, more) => f.add(new TorusGeometry(radius, thick, 8, 18, Math.PI), { at: [0, up, 0], size: [1, 1, 0.92], color, ...more })
+  bow(R, r, '#4b3134', { low: 0.7 })
+  for (const s of [-1, 1]) {
+    f.add(new CylinderGeometry(r, r, leg, 12), { at: [s * R, up - leg / 2, 0], size: [1, 1, 0.92], color: '#4b3134', low: 0.7 })
+    f.add(new CylinderGeometry(r * 1.16, r * 1.16, 0.055, 12), { at: [s * R, up - leg, 0], color: '#ffc63d', low: 0.8, glow: 0.35 })
+    f.add(new CylinderGeometry(r * 1.02, r * 0.9, 0.17, 12), { at: [s * R, up - leg - 0.11, 0], color: '#ffb02e', low: 0.85, glow: 1 })
+  }
+  // signs of amber, cut into the stone on both faces
+  for (const z of [-1, 1]) {
+    for (let i = 0; i < 5; i++) { const a = Math.PI * (0.1 + i * 0.2); f.block(0.05, i % 2 ? 0.15 : 0.1, 0.03, { bevel: 0.01, at: [Math.cos(a) * R, up + Math.sin(a) * R, z * r * 0.92], rot: [0, 0, a - Math.PI / 2], color: '#ffb02e', low: 0.9, glow: 0.9 }) }
+    for (const s of [-1, 1]) for (const y of [0.06, 0.2]) f.add(new OctahedronGeometry(0.05, 0), { at: [s * R, up - y, z * r * 0.9], size: [1, 1, 0.4], color: '#ffb02e', low: 0.9, glow: 0.9 })
+  }
+  // a loop on top, as on something worn round the neck
+  f.add(new TorusGeometry(0.075, 0.026, 6, 14), { at: [0, up + R + r + 0.05, 0], color: '#ffc63d', low: 0.8, glow: 0.35 })
+  return f.build()
+}
+
+// The shield: a disc of jade like the shell of a turtle, with a rim of gold.
+export function jade() {
+  const f = forge(), G = ['#2fae7c', '#56cf9a', '#1f8a66'], R = 0.43
+  f.add(new LatheGeometry([[0, -0.07], [0.3, -0.055], [R, -0.02], [R, 0.02], [0.3, 0.075], [0, 0.1]].map((p) => new Vector2(...p)), 24), { rot: [Math.PI / 2, 0, 0], color: G[2], low: 0.8, glow: 0.2 })
+  f.add(new TorusGeometry(R, 0.045, 7, 28), { color: '#ffc63d', low: 0.75, glow: 0.35 })
+  for (const z of [-1, 1]) {
+    const plate = (x, y, r, color) => f.add(new CylinderGeometry(r * 0.72, r, 0.055, 6), { at: [x, y, z * 0.085], rot: [z * Math.PI / 2, 0, 0], color, low: 0.85, glow: 0.45 })
+    plate(0, 0, 0.155, G[1])
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; plate(Math.cos(a) * 0.265, Math.sin(a) * 0.265, 0.115, i % 2 ? G[0] : G[1]) }
+    f.add(new SphereGeometry(0.055, 8, 6), { at: [0, 0, z * 0.12], color: '#ffe08a', low: 0.9, glow: 0.8 })
+  }
+  return f.build()
+}
+
+// The same disc lying over a hole, wide and flat.
+export const bridge = () => jade().scale(2.55, 2.55, 0.36).rotateX(-Math.PI / 2)
 
 // Hangs over the path where the best run so far has ended.
 export function garland() {

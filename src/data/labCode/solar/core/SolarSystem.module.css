@@ -1,0 +1,29 @@
+.solar { position: relative; height: min(70vh, 560px); overflow: hidden; border-radius: 16px; background: #000010; }
+.space {
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y; /* a finger turns it sideways and still scrolls the page */
+}
+.space:active { cursor: grabbing; }
+
+.buttons {
+  position: absolute;
+  inset: auto 20px 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none; /* between the buttons the canvas is still in reach */
+}
+.buttons button {
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(10 10 14 / 0.75);
+  color: #fff;
+  font: 400 24px system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.buttons button:hover { background: #26262e; }
+.buttons button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

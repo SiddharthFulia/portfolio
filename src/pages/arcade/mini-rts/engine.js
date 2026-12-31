@@ -42,7 +42,7 @@ export function newBattle(cfg) {
   const s = {
     map: seedMap(), units: [], buildings: [], shots: [], events: [], over: null, score: 0, elapsed: 0, ai: 0,
     nodes: [...GOLD.map(([c, r]) => ({ c, r, type: 'gold', amount: 250, full: 250 })), ...WOOD.map(([c, r]) => ({ c, r, type: 'wood', amount: 200, full: 200 }))],
-    gold: cfg.startGold, wood: Math.round(cfg.startGold * 0.5), enemyGold: 100, enemyWood: 60, seen: new Uint8Array(COLS * ROWS),
+    gold: cfg.startGold, wood: Math.round(cfg.startGold * 0.5), enemyGold: cfg.enemyGold, enemyWood: 60, seen: new Uint8Array(COLS * ROWS),
   }
   addBuilding(s, 2, 2, 'townhall', 'player'); addBuilding(s, COLS - 5, ROWS - 5, 'townhall', 'enemy')
   for (let i = 0; i < 2; i++) addUnit(s, 3 + i, 4, 'peasant', 'player')
@@ -96,21 +96,27 @@ const go = (u, dt) => { const dx = u.tx - u.x, dy = u.ty - u.y, d = Math.hypot(d
 const reveal = (s, cx, cy, radius) => { for (let r = Math.max(0, Math.floor(cy - radius)); r <= Math.min(ROWS - 1, Math.ceil(cy + radius)); r++) for (let c = Math.max(0, Math.floor(cx - radius)); c <= Math.min(COLS - 1, Math.ceil(cx + radius)); c++) if (Math.hypot(c - cx, r - cy) <= radius) s.seen[r * COLS + c] = 2 }
 const near = (list, u) => list.sort((a, b) => Math.hypot(a.c * TILE - u.x, a.r * TILE - u.y) - Math.hypot(b.c * TILE - u.x, b.r * TILE - u.y))[0]
 
+// From Medium on the enemy knows what it needs: two of three peasants bring gold, and
+// the barracks come before the farms.
+const clever = (cfg) => cfg.aiAggro >= 1
+
 function think(s, cfg, dt, any) {
   s.ai += dt
   if (s.ai < 0.6 / Math.max(0.2, cfg.aiAggro)) return
   s.ai = 0
   const his = (type) => s.buildings.filter((b) => b.side === 'enemy' && b.type === type && b.hp > 0), hall = his('townhall')[0], workers = s.units.filter((u) => u.side === 'enemy' && u.type === 'peasant')
   if (!hall) return
-  if (workers.length < 5 && hall.queue.length < 2 && s.enemyGold > 15) { s.enemyGold -= 15; hall.queue.push({ type: 'peasant', left: 2.5 }) }
-  for (const p of workers) if (p.task === 'idle') { const n = near(s.nodes.filter((q) => q.amount > 0), p); if (n) { p.task = 'gather'; p.target = n; p.tx = n.c * TILE + TILE / 2; p.ty = n.r * TILE + TILE / 2 } }
+  if (workers.length < Math.round(4 + cfg.aiAggro * 2.5) && hall.queue.length < 2 && s.enemyGold > 15) { s.enemyGold -= 15; hall.queue.push({ type: 'peasant', left: 2.5 }) }
+  for (const p of workers) if (p.task === 'idle') {
+    const left = s.nodes.filter((q) => q.amount > 0), want = workers.filter((u) => u.target?.type === 'wood').length * 3 < workers.length ? 'wood' : 'gold', some = clever(cfg) ? left.filter((q) => q.type === want) : []
+    const n = near(some.length ? some : left, p); if (n) { p.task = 'gather'; p.target = n; p.tx = n.c * TILE + TILE / 2; p.ty = n.r * TILE + TILE / 2 } }
   const place = (type) => {
     const n = BUILDINGS[type].tiles
     for (let i = 0; i < 30; i++) { const c = hall.c + Math.floor(any() * 10) - 5, r = hall.r + Math.floor(any() * 10) - 5; if (c < 0 || r < 0 || c + n >= COLS || r + n >= ROWS || occupied(s, c, r, n) || rough(s, c, r, n)) continue; addBuilding(s, c, r, type, 'enemy'); return true }
     return false
   }
   const camp = his('barracks')[0]
-  if (his('farm').length < 2 && s.enemyGold >= 40 && s.enemyWood >= 20) { if (place('farm')) { s.enemyGold -= 40; s.enemyWood -= 20 } } else if (!camp && s.enemyGold >= 80 && s.enemyWood >= 40) { if (place('barracks')) { s.enemyGold -= 80; s.enemyWood -= 40 } } else if (camp) {
+  if (his('farm').length < (clever(cfg) && !camp ? 0 : 2) && s.enemyGold >= 40 && s.enemyWood >= 20) { if (place('farm')) { s.enemyGold -= 40; s.enemyWood -= 20 } } else if (!camp && s.enemyGold >= 80 && s.enemyWood >= 40) { if (place('barracks')) { s.enemyGold -= 80; s.enemyWood -= 40 } } else if (camp) {
     const n = { sword: 0, archer: 0, cavalry: 0 }
     for (const u of s.units) if (u.side === 'player' && u.type !== 'peasant') n[u.type]++
     const type = n.cavalry >= n.sword && n.cavalry >= n.archer ? 'sword' : n.sword >= n.archer ? 'archer' : 'cavalry', { cost, time } = UNITS[type]
@@ -118,8 +124,8 @@ function think(s, cfg, dt, any) {
     const army = s.units.filter((u) => u.side === 'enemy' && u.type !== 'peasant')
     // A timid one waits for a bigger army before it marches.
     if (army.length >= Math.max(3, Math.round(8 - cfg.aiAggro * 3))) {
-      const goal = s.buildings.find((b) => b.side === 'player' && b.type === 'townhall' && b.hp > 0)
-      if (goal) { let sent = 0; for (const u of army) if (u.task === 'idle') { u.task = 'attack'; u.target = goal; u.tx = (goal.c + 1) * TILE; u.ty = (goal.r + 1) * TILE; sent++ } if (sent) s.events.push({ type: 'march', n: sent }) }
+      const goal = s.buildings.filter((b) => b.side === 'player' && b.hp > 0).sort((a, b) => (b.type === 'townhall') - (a.type === 'townhall'))[0]
+      if (goal) { let sent = 0; for (const u of army) if (u.task === 'idle') { u.task = 'attack'; u.target = goal; [u.tx, u.ty] = spot(goal); sent++ } if (sent) s.events.push({ type: 'march', n: sent }) }
     }
   }
 }
@@ -166,6 +172,8 @@ export function step(s, cfg, dt, any = Math.random) {
     u.cd = Math.max(0, u.cd - dt)
     const info = UNITS[u.type]
     if (u.type === 'peasant' && work(s, u, dt)) continue
+    // On the march to a house they turn on the soldiers who meet them.
+    if (u.side === 'enemy' && clever(cfg) && u.task === 'attack' && u.target && !u.target.speed) { const foe = s.units.find((v) => v.side === 'player' && v.type !== 'peasant' && v.hp > 0 && Math.hypot(v.x - u.x, v.y - u.y) / TILE < 3); if (foe) u.target = foe }
     if (u.task === 'attack' && u.target && u.target.hp > 0) {
       const t = u.target, [tx, ty] = spot(t)
       if (Math.hypot(tx - u.x, ty - u.y) / TILE > info.range) { u.tx = tx; u.ty = ty; go(u, dt); continue }

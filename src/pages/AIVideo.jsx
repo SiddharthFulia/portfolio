@@ -1440,7 +1440,7 @@ const AIVideo = () => {
           {activeKey.startsWith('cinema')
             ? 'Describe the film. It becomes a shot list, every shot is rendered and all of them are joined.'
             : activeKey === 'combine' ? 'Two to twelve clips, joined into one MP4 on the server.'
-            : <>Write a sentence, get a clip. Rendered on <Link to="/machine" className="text-ink-1 underline decoration-accent underline-offset-4">the RTX 5090 at my desk</Link>.</>}
+            : <>Short clips from a sentence or a picture. The studio models run on <Link to="/machine" className="text-ink-1 underline decoration-accent underline-offset-4">the RTX 5090 at my desk</Link>.</>}
         </p>
       </header>
 

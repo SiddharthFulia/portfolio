@@ -1,0 +1,27 @@
+.life canvas {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+  background: #030712;
+  cursor: crosshair;
+  touch-action: none; /* a finger draws and doesn't scroll */
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px 0;
+}
+.buttons button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(10 10 14 / 0.75);
+  color: #fff;
+  font: 600 15px system-ui, sans-serif;
+  cursor: pointer;
+}
+.buttons button:hover { background: #26262e; }
+.buttons button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

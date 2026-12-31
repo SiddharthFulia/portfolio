@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react'
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import CopyButton from './CopyButton'
-import { Act, Choice, Deck, Dial, Label } from './kit'
+import { Act, Choice, Deck, Dial, Label, useSettings } from './kit'
 
 const PRESETS = [
   { name: 'Sunset', colors: ['#ff6b6b', '#feca57', '#ff9ff3'], angle: 135 },
@@ -68,6 +68,7 @@ const GradientGenerator = () => {
   }
 
   const css = `background: ${getGradientCSS()};`
+  useSettings({ gradient: getGradientCSS() })
   return (
     <Deck
       side={

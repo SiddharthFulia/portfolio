@@ -9,6 +9,7 @@
 // for the first time. The code runs in a cage (src/lib/cage.js), a new one each time.
 
 import { openCage } from '../../../lib/cage'
+import { readRun } from '../../../lib/runErrors'
 import worker from './trace.worker.js?raw'
 import tracer from './tracer.py?raw'
 
@@ -67,10 +68,11 @@ export async function tracePython(program, { onReady, signal } = {}) {
         console.warn('[python]', said.broken)
         finish(done, { error: 'Python could not start in this browser. Reload the page and try again.' })
       } else if (typeof said?.failed === 'string') {
-        // A mistake in the spelling comes with the traceback of Pyodide: start at the visitor's code.
+        // A mistake in the spelling comes with the traceback of Pyodide: start at the visitor's code,
+        // which Pyodide calls "<user>".
         const at = said.failed.indexOf('  File "<user>"')
         const lost = at < 0 && /memory|fatal|stack|recursion/i.test(said.failed)
-        finish(done, { error: lost ? 'The code used up the memory it may have here, so it was stopped.' : said.failed.slice(Math.max(0, at)).trim() })
+        finish(done, { error: lost ? 'The code used up the memory it may have here, so it was stopped.' : readRun({ language: 'python', ran: false, stderr: said.failed.slice(Math.max(0, at)), code: program, own: { file: '<user>' } }).text.trim() })
       } else if (typeof said?.traced === 'string') finish(done, read(said.traced))
     })
     signal?.addEventListener('abort', stop)

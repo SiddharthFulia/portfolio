@@ -1,14 +1,18 @@
 // The frame every game stands in (GameShell.jsx, GamePanel.jsx), in all games
 // and at six sizes: the goal is in sight before the first move, nothing is cut
 // off or wider than the screen, no word runs over the edge of its button, Pause shows one card and "Go on" takes it away,
-// and the game waits while its rules are open.
+// and the game waits while its rules are open. On a phone held sideways every
+// level can be pressed, for somebody with a best score too, and with the
+// settings of Custom open.
 //
 //   BASE_URL=http://localhost:4173 node scripts/smoke-game-frame.mjs [slug …]
+//   SIZE=844x390 …   at this size only
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 
 const BASE = process.env.BASE_URL || 'http://localhost:4173'
-const SIZES = [[1440, 900], [1366, 650], [1100, 700], [390, 844], [360, 640], [844, 390]]
+const SIZES = [[1440, 900], [1366, 650], [1100, 700], [390, 844], [360, 640], [844, 390]].filter((size) => !process.env.SIZE || size.join('x') === process.env.SIZE)
+const SIDEWAYS = [[740, 360], [667, 375], [844, 390]] // the last one is the size the other checks go on with
 const all = [...fs.readFileSync(new URL('../src/components/arcade/gameRegistry.js', import.meta.url), 'utf8').matchAll(/slug: '([\w-]+)'/g)].map((m) => m[1])
 const games = process.argv.length > 2 ? process.argv.slice(2) : all
 
@@ -34,17 +38,41 @@ const frame = () => {
   return out
 }
 
+// Every button of the levels: high enough for a finger, whole in its panel and
+// in the window without scrolling the page, and nothing lies over it. The numbers
+// above are not cut for it.
+const levels = () => {
+  const out = [], panel = document.querySelector('.game-numbers')?.getBoundingClientRect(), at = `at ${innerWidth}x${innerHeight}`
+  for (const b of document.querySelectorAll('.game-modes [role="radio"]')) {
+    const r = b.getBoundingClientRect(), name = `the level ${b.textContent.trim()}`, hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    if (r.height < 43.5) out.push(`${name} is ${Math.round(r.height)}px high ${at}`)
+    if (r.top < panel.top - 1 || r.bottom > panel.bottom + 1 || r.left < panel.left - 1 || r.right > panel.right + 1) out.push(`${name} lies outside its panel ${at}`)
+    if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) out.push(`${name} lies outside the window ${at}`)
+    else if (!b.contains(hit)) out.push(`${name} lies under ${hit?.className || hit?.tagName || 'nothing'} ${at}`)
+  }
+  const numbers = document.querySelector('.game-numbers > :first-child:not(.game-modes)'), cut = numbers ? numbers.scrollHeight - numbers.clientHeight - 2 : 0
+  if (cut > 1) out.push(`the numbers are cut by ${cut}px ${at}`)
+  const settings = document.querySelector('.game-modes [id$="-panel"]')?.getBoundingClientRect()
+  if (settings && (settings.top < 0 || settings.bottom > innerHeight || settings.left < 0 || settings.right > innerWidth)) out.push(`the settings of Custom lie outside the window ${at}`)
+  return out
+}
+
 await Promise.all([0, 1, 2].map(async () => {
   while (queue.length) {
     const [game, [width, height]] = queue.shift(), touch = Math.min(width, height) < 700 && width < 1000, out = []
-    const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), sideways = touch && width > height
+    if (sideways) await context.addInitScript((key) => { if (!localStorage.getItem(key)) localStorage.setItem(key, '12340') }, `codex.${game}.best`)
     const page = await context.newPage()
     page.on('pageerror', (e) => { if (!/Failed to fetch/.test(e.message)) out.push(`error: ${e.message.slice(0, 120)}`) })
     try {
       await page.goto(`${BASE}/codex/${game}`)
       await page.waitForSelector('.game-stage', { timeout: 20000 })
       await page.waitForTimeout(700)
+      const tryLevels = async () => {
+        for (const [w, h] of SIDEWAYS) { await page.setViewportSize({ width: w, height: h }); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(150); out.push(...await page.evaluate(levels)) }
+      }
       out.push(...await page.evaluate(frame))
+      if (sideways) await tryLevels()
       const start = page.locator('.game-overlay-go')
       if (await start.count()) await start.first().click()
       const pause = page.locator('.game-shell button[aria-label^="Pause"]')
@@ -80,6 +108,14 @@ await Promise.all([0, 1, 2].map(async () => {
             else await page.locator('.game-overlay-go').click()
           }
         }
+      }
+      const custom = page.locator('.game-modes [role="radio"]', { hasText: 'Custom' })
+      if (sideways && await custom.count()) {
+        await custom.first().evaluate((b) => b.click()) // reached or not, that is told above
+        await page.waitForTimeout(300)
+        const before = out.length
+        await tryLevels()
+        for (let i = before; i < out.length; i++) out[i] += ' with Custom'
       }
     } catch (e) { out.push(e.message.split('\n')[0].slice(0, 140)) }
     if (out.length) { bad++; console.log(`FAIL ${game} ${width}x${height}: ${[...new Set(out)].join(' | ')}`) }

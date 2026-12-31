@@ -32,7 +32,10 @@ const ModuleGrid = () => (
 )
 
 const Title = () => (
-  <SplitHeading as="h1" className="font-semibold text-ink-1" text={`${inWords(MODULES.length)} ways to *explore*`} />
+  <div>
+    <SplitHeading as="h1" className="font-semibold text-ink-1" text={`${inWords(MODULES.length)} ways to *explore*`} />
+    <p className="mw-lead"><span className="max-md:hidden">Pokemon, rocket launches, recipes, memes and more, from public sources. </span>Free, without an account.</p>
+  </div>
 )
 
 /* A drum to spin, or the plain grid. The title is part of both. */

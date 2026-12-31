@@ -18,7 +18,7 @@ import useWide from '../../components/arcade/useWide'
 import { Button } from '../../components/ui'
 import makeBoard from './farming-sim/board'
 import { drawFruit } from './farming-sim/crops'
-import { CROP_IDS, CROPS, SEASON_DAYS, SEASONS } from './farming-sim/engine'
+import { CROP_IDS, CROPS, NAMES, SEASON_DAYS, SEASONS } from './farming-sim/engine'
 import { drawTool } from './farming-sim/movers'
 import { CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './farming-sim/rules'
 import './farming-sim/farming-sim.css'
@@ -47,7 +47,7 @@ export default function FarmingSim() {
   const [custom, setCustom] = useState(() => savedCustom('farming-sim', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
   const [status, setStatus] = useState('playing') // playing | paused
-  const [{ gold, season, day, weather }, setPanel] = useState({ gold: cfg.startFunds, season: 'spring', day: 1, weather: 'sun' })
+  const [{ gold, season, day, weather, rank }, setPanel] = useState({ gold: cfg.startFunds, season: 'spring', day: 1, weather: 'sun', rank: 0 })
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), board = useRef(null), host = useRef(null), show = useRef({ panel: setPanel })
   host.current = { cfg, onMode: setStatus, onShow: show.current }
@@ -58,15 +58,17 @@ export default function FarmingSim() {
   }, [])
 
   const [sky, SkyIcon] = weatherOf(weather, season)
+  const next = NAMES[rank + 1], part = next ? Math.floor((gold / next[0]) * 50) / 50 : 1
   const numbers = useMemo(() => [
+    { label: NAMES[rank][1], value: next ? `${next[1]} at ${next[0].toLocaleString()}` : 'Reached', bar: part },
     { label: nameOf(season), Icon: SEASON_ICON[season], value: `Day ${day} of ${SEASON_DAYS}`, bar: day / SEASON_DAYS },
     { label: 'Weather', value: sky, Icon: SkyIcon },
-  ], [season, day, sky, SkyIcon])
+  ], [season, day, sky, SkyIcon, rank, next, part])
 
   return (
     <GameShell
       title="Farming Sim"
-      goal="Hoe, water, plant and harvest. See how rich the farm gets."
+      goal="Hoe, water, plant and harvest: make the garden an estate."
       category="Sim"
       hue="#e9b44c"
       score={gold}

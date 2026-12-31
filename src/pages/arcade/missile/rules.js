@@ -11,13 +11,14 @@
 //                                  nearest. Held, it goes on every AGAIN steps
 //   tell(what, …)                  what has just happened, for eyes and ears
 export const W = 800, H = 600, GROUND = 540, REACH = 42, AGAIN = 16
+export const GOAL = 8 // so many waves are a win; then it goes on
 export const CITIES = [160, 240, 340, 460, 560, 660], SILOS = [80, 400, 720]
 export const PAYS = { plain: 25, smart: 50, city: 100, shot: 5 }
 
 export const DIFFICULTIES = {
   Easy:   { incomingRate: 0.5, mirvChance: 0.10, smartChance: 0.05, siloAmmo: 15 },
   Medium: { incomingRate: 1.0, mirvChance: 0.20, smartChance: 0.15, siloAmmo: 10 },
-  Hard:   { incomingRate: 1.8, mirvChance: 0.35, smartChance: 0.30, siloAmmo: 7 },
+  Hard:   { incomingRate: 1.1, mirvChance: 0.30, smartChance: 0.30, siloAmmo: 10 },
 }
 export const CUSTOM_SCHEMA = {
   incomingRate: { label: 'Missiles per wave ×', min: 0.3, max: 3.0, step: 0.1,  default: 1.0 },
@@ -38,7 +39,7 @@ function startWave(s) {
 }
 
 export function newRun(cfg, any = Math.random) {
-  const s = { cfg, any, cities: CITIES.map((x) => ({ x, alive: true })), silos: SILOS.map((x) => ({ x })), missiles: [], shots: [], blasts: [], score: 0, level: 1, rest: 0, held: false, again: 0, over: false, fired: 0, hits: 0 }
+  const s = { cfg, any, cities: CITIES.map((x) => ({ x, alive: true })), silos: SILOS.map((x) => ({ x })), missiles: [], shots: [], blasts: [], score: 0, level: 1, rest: 0, held: false, again: 0, over: false, won: false, fired: 0, hits: 0 }
   startWave(s)
   return s
 }
@@ -148,6 +149,7 @@ export function step(s, hands, tell) {
       s.rest = BREAK
       const city = standing(s) * PAYS.city, ammo = s.silos.reduce((n, o) => n + o.ammo * PAYS.shot, 0)
       s.score += city + ammo
+      if (s.level >= GOAL) s.won = true
       tell('clear', city, ammo)
     }
   }

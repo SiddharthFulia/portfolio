@@ -8,7 +8,7 @@
 //   way:     { dots: [{ done, open, here }], text: '4 of 20 done', onOpen }   the button to the level map,
 //            on a phone a small one beside the name
 import { memo, useEffect, useRef } from 'react'
-import { ChevronRight, Heart, Map, Star } from 'lucide-react'
+import { ChevronRight, CirclePlay, Heart, Map, Star } from 'lucide-react'
 import { Button } from '../ui'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -64,12 +64,12 @@ function Score({ label, value, best, bestLabel }) {
   )
 }
 
-export default memo(function GamePanel({ heading, name, goal, score, scoreLabel, best, bestLabel, numbers, way, onRules }) {
+export default memo(function GamePanel({ heading, name, goal, score, scoreLabel, best, bestLabel, numbers, way, onRules, film }) {
   const shown = score !== null && score !== undefined
   return (
     <div className="gp" data-count={numbers.length + (shown ? 1 : 0)}>
       {heading && <div className="gp-head"><h2>{heading}</h2>{name && <p>{name}</p>}{way && <Button variant="bare" className="gp-map" aria-label={way.title ?? 'All levels'} onClick={way.onOpen}><Map size={20} aria-hidden="true" /></Button>}</div>}
-      {goal && <p className="gp-goal">{goal}{onRules && <Button variant="bare" className="gp-rules" onClick={onRules}>How to play</Button>}</p>}
+      {goal && <p className="gp-goal">{goal}{onRules && <Button variant="bare" className="gp-rules" onClick={onRules}>{film ? <><CirclePlay size={17} aria-hidden="true" />See how it is played</> : 'How to play'}</Button>}</p>}
       {(shown || numbers.length > 0) && (
         <div className="gp-count">
           {shown && <Score label={scoreLabel} value={score} best={best} bestLabel={bestLabel} />}

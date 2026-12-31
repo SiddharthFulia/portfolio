@@ -22,12 +22,12 @@
 
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Select, Switch } from 'antd'
-import { BugOutlined, CaretRightFilled, CheckOutlined, CloseOutlined, CopyOutlined, DownloadOutlined } from '@ant-design/icons'
+import { BugOutlined, CaretRightFilled, CheckOutlined, CopyOutlined, DownloadOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { runCode } from '../../api/codeRun'
 import { THEMES, DEFAULT_THEME_ID } from './monacoThemes'
 import CategoryRail from '../redesign/ui/CategoryRail'
-import { Result } from '../redesign/motion'
+import RunResult, { spokenResult, whereIs } from './RunResult'
 
 // Monaco is heavy (~500KB gzipped) — code-split it out of the main
 // bundle. Only algorithms-page visitors download this chunk.
@@ -100,14 +100,16 @@ function currentTopicSlug() {
   } catch { return 'general' }
 }
 
+function fingerprint(text) {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0
+  return h.toString(36)
+}
+
 // A topic can show several snippets (insert / delete, BFS / DFS), so
 // drafts and cached runs are stored per snippet: topic + a short
 // fingerprint of the reference code.
-function snippetSlot(topic, text) {
-  let h = 5381
-  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0
-  return `${topic}.${h.toString(36)}`
-}
+const snippetSlot = (topic, text) => `${topic}.${fingerprint(text)}`
 
 // ─── localStorage: per-snippet-per-language code drafts ───────────
 function codeKey(slot, lang) { return `algo.code.${slot}.${lang}` }
@@ -133,8 +135,8 @@ function readCachedRun(slot, lang) {
     const raw = window.sessionStorage?.getItem(runCacheKey(slot, lang))
     if (!raw) return null
     const parsed = JSON.parse(raw)
-    if (parsed && typeof parsed === 'object') return parsed
-    return null
+    // Kept by an older version of this page: without the way it ended
+    return parsed?.ended ? parsed : null
   } catch { return null }
 }
 function writeCachedRun(slot, lang, payload) {
@@ -142,32 +144,8 @@ function writeCachedRun(slot, lang, payload) {
   catch { /* private mode or quota */ }
 }
 
-// The sandbox reports no exit code when anything reached stderr, which
-// includes harmless javac notes and rustc warnings.
-function ranWithWarnings(p) {
-  return p?.exit_code === null && !!p.stdout && !!p.stderr
-    && !/\b(error|panicked|exception|traceback|fault|abort|aborted|signal|killed|timed out)\b/i.test(p.stderr)
-}
-
-function infoLine(payload) {
-  if (!payload) return ''
-  const bits = []
-  if (payload.language) bits.push(payload.language.toUpperCase())
-  if (payload.version) bits.push(`v${payload.version}`)
-  if (typeof payload.runtime_ms === 'number') bits.push(`${payload.runtime_ms} ms`)
-  if (payload.exit_code === 0) bits.push('exit 0')
-  else if (ranWithWarnings(payload)) bits.push('ran with warnings')
-  else if (payload.exit_code === null) bits.push('runtime issue')
-  else if (typeof payload.exit_code === 'number') bits.push(`exit ${payload.exit_code}`)
-  if (payload.cached) bits.push('cached')
-  return bits.join(' · ')
-}
-
-const RUN_TABS = [
-  { key: 'stdout', label: 'Output' },
-  { key: 'stderr', label: 'Errors' },
-  { key: 'info',   label: 'Details' },
-]
+// Why nothing was run: the service is away, or it said no to this run.
+const REFUSALS = /^(?:RATE_|SITE_|STILL_RUNNING$|TOO_LARGE$|VALIDATION$)/
 
 function prefersReducedMotion() {
   try {
@@ -227,7 +205,6 @@ export default function MultiLangCode({
   const slot = useMemo(() => snippetSlot(topic, canonical), [topic, canonical])
   const stdinId = useId()
   const panelId = useId()
-  const outId = useId()
 
   // The editor's current value. Seeded from localStorage first, falling
   // back to canonical.
@@ -240,7 +217,9 @@ export default function MultiLangCode({
   const [runResult, setRunResult] = useState(() => readCachedRun(slot, lang))
   const [runPhase, setRunPhase] = useState('idle')     // 'idle' | 'compiling' | 'running' | 'auto'
   const [runElapsed, setRunElapsed] = useState(0)
-  const [runTab, setRunTab] = useState('stdout')
+  const [turn, setTurn] = useState(0)                  // counts the presses on Run that have an answer
+  const [said, setSaid] = useState('')                 // for screen readers
+  const [spot, setSpot] = useState(null)               // the error whose line was asked for
   const [stdin, setStdin] = useState('')
   const [showStdin, setShowStdin] = useState(false)
   const [autoRun, setAutoRun] = useState(false)
@@ -274,7 +253,9 @@ export default function MultiLangCode({
     setRunResult(readCachedRun(slot, lang))
     setRunPhase('idle')
     setRunElapsed(0)
-    setRunTab('stdout')
+    setTurn(0)
+    setSaid('')
+    setSpot(null)
     setActiveSample(null)
     const saved = readSavedCode(slot, lang)
     setSource(saved != null ? saved : canonical)
@@ -333,8 +314,8 @@ export default function MultiLangCode({
 
   const isRunnable = RUNNABLE.has(lang) && source.trim().length > 0
 
-  // Core run function — used by both the Run button and auto-run. The
-  // `silent` flag lets auto-run avoid stealing the output-tab focus.
+  // Core run function — used by both the Run button and auto-run. With
+  // `silent` the page stays where it is and nothing is read out.
   const doRun = useCallback(async ({ silent = false } = {}) => {
     if (!isRunnable) return
     // Cancel any in-flight run first (auto-run rapid-fire case).
@@ -346,7 +327,7 @@ export default function MultiLangCode({
 
     setRunPhase(silent ? 'auto' : 'compiling')
     setRunElapsed(0)
-    if (!silent) setRunTab('stdout')
+    if (!silent) setSaid('')
     const started = Date.now()
 
     if (runTimerRef.current) clearInterval(runTimerRef.current)
@@ -359,24 +340,13 @@ export default function MultiLangCode({
     }, 100)
 
     try {
-      const { data, error } = await runCode({ language: lang, code: source, stdin, signal: ctrl.signal })
+      const { data, error, code: why } = await runCode({ language: lang, code: source, stdin, signal: ctrl.signal })
       if (ctrl.signal.aborted) return
-      const payload = data || {
-        stdout: '',
-        stderr: error || 'Run failed.',
-        exit_code: null,
-        compile_output: '',
-        runtime_ms: Date.now() - started,
-        cached: false,
-        language: lang,
-      }
+      const payload = { ...(data ?? { ended: REFUSALS.test(why) ? 'refused' : 'away', note: error || 'The code could not be run just now. Try again in a minute.', stdout: '', problems: [] }), of: fingerprint(source) }
       setRunResult(payload)
-      writeCachedRun(slot, lang, payload)
-      if (!silent) {
-        if ((payload.exit_code === 0 && payload.stdout) || ranWithWarnings(payload)) setRunTab('stdout')
-        else if (payload.stderr || payload.compile_output) setRunTab('stderr')
-        else setRunTab('info')
-      }
+      setSpot(null)
+      if (data) writeCachedRun(slot, lang, payload)
+      if (!silent) { setTurn(n => n + 1); setSaid(spokenResult(payload)) }
     } finally {
       // Skip the clean-up when a newer run has taken over.
       if (abortRef.current === ctrl) {
@@ -396,6 +366,7 @@ export default function MultiLangCode({
   // switches language or leaves the page right after typing ─────────
   const onEdit = useCallback((next) => {
     setSource(next)
+    setSpot(null)
     // Only persist a draft when it diverges from the canonical value.
     if (next === canonical) clearSavedCode(slot, lang)
     else writeSavedCode(slot, lang, next)
@@ -440,6 +411,7 @@ export default function MultiLangCode({
   const onReset = useCallback(() => {
     clearSavedCode(slot, lang)
     setSource(canonical)
+    setSpot(null)
   }, [slot, lang, canonical])
 
   // The debugger knows Python. From any other language it opens
@@ -448,6 +420,9 @@ export default function MultiLangCode({
   const toggleTrace = () => {
     if (!analyzeOn && !ANALYZE_SUPPORTED.has(lang)) setLang('python')
     setAnalyzeOn(v => !v)
+    // The way back to the editor is no run: nothing moves.
+    setTurn(0)
+    setSpot(null)
   }
 
   const plain = title.replace(/^Implementation( — )?/, '').replace(/ — /g, ', ')
@@ -456,9 +431,9 @@ export default function MultiLangCode({
   const monacoLang = currentTab?.monacoLang || 'plaintext'
   const running = runPhase !== 'idle'
   const isDirty = source !== canonical
-  const exitOk = runResult?.exit_code === 0 || ranWithWarnings(runResult)
+  const stale = !!runResult && runResult.of !== fingerprint(source)
   const sample = Array.isArray(samples) ? samples.find(s => s.name === activeSample) : null
-  const verdict = sample?.expected && runResult
+  const verdict = sample?.expected && runResult?.ended === 'ok'
     ? (runResult.stdout || '').trim() === String(sample.expected).trim() ? 'match' : 'differs'
     : null
   const pickSample = (name) => {
@@ -468,26 +443,13 @@ export default function MultiLangCode({
     else if (sample?.stdin) { setStdin(''); setShowStdin(false) }
   }
 
-  const outputBody = useMemo(() => {
-    if (!runResult) return ''
-    if (runTab === 'stdout') return runResult.stdout || ''
-    if (runTab === 'stderr') {
-      return runResult.compile_output || runResult.stderr || ''
-    }
-    if (runTab === 'info') {
-      const lines = [infoLine(runResult)]
-      const { run_timeout_ms: run, compile_timeout_ms: compile, memory_bytes: memory, source_bytes: size } = runResult.limits || {}
-      lines.push(
-        run && `Runtime cap: ${run / 1000}s`,
-        compile && `Compile cap: ${compile / 1000}s`,
-        memory && `Memory cap: ${Math.round(memory / 1024 / 1024)} MB`,
-        size && `Source cap: ${Math.round(size / 1024)} KB`,
-      )
-      return lines.filter(Boolean).join('\n')
-    }
-    return ''
-  }, [runResult, runTab])
-
+  // Underlined until the code changes; then the lines would be wrong.
+  const marks = useMemo(() => (stale ? [] : runResult?.problems ?? []).filter(p => p.line), [stale, runResult])
+  const showLine = (p, press) => {
+    const words = `${whereIs(p)} is marked in the editor.`
+    setSpot({ line: p.line, column: p.column, focus: press.detail > 0 }) // 0: from the keyboard
+    setSaid(was => (was === words ? `${words}\u00a0` : words)) // the same words again would not be read out
+  }
 
   return (
     <section aria-label={title}>
@@ -534,6 +496,9 @@ export default function MultiLangCode({
                 theme={theme}
                 onChange={onEdit}
                 activeLine={activeIdx}
+                marks={marks}
+                turn={turn}
+                spot={spot}
                 height={editorHeight}
                 reducedMotion={reducedMotion}
               />
@@ -564,7 +529,8 @@ export default function MultiLangCode({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
               <Button
                 variant="primary" className="!min-h-[48px] min-w-[140px] max-sm:w-full" icon={<CaretRightFilled />}
-                onClick={onRun} loading={running && runPhase !== 'auto'} disabled={!isRunnable || running}
+                onClick={onRun} loading={running && runPhase !== 'auto'} aria-disabled={running || undefined}
+                disabled={!isRunnable || runPhase === 'auto'} // not while it runs: that would take the focus away
                 title={lang === 'pseudo' ? 'Pick a language to run the code' : undefined}
               >
                 {runPhase === 'compiling' ? `Compiling ${(runElapsed / 1000).toFixed(1)} s` : runPhase === 'running' ? `Running ${(runElapsed / 1000).toFixed(1)} s` : 'Run'}
@@ -605,22 +571,9 @@ export default function MultiLangCode({
           </div>
         )}
 
+        <p className="sr-only" aria-live="polite">{said}</p>
         {!analyzeOn && runResult && (
-          <Result on={runResult} how="open" quiet={runPhase === 'idle' && !runElapsed}>
-            <div className="border-t border-line p-4 sm:p-6">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                <p className={`flex items-center gap-2 text-h3 font-semibold ${exitOk ? 'tone-game' : 'tone-rose'}`}>
-                  {exitOk ? <CheckOutlined /> : <CloseOutlined />}
-                  {verdict === 'match' ? 'As expected' : verdict === 'differs' ? 'Not what the case expects' : exitOk ? 'It ran' : 'It stopped'}
-                </p>
-                <CategoryRail label="Output" kind="tabs" panelId={outId} marks={false} small options={RUN_TABS} value={runTab} onChange={setRunTab} />
-                <span className="ml-auto text-sm text-ink-2">{infoLine(runResult)}</span>
-              </div>
-              <pre id={outId} role="tabpanel" tabIndex={0} data-lenis-prevent className="mt-4 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-ink-1/[0.05] px-5 py-4 font-mono text-sm leading-6 text-ink-1">
-                {outputBody || <span className="text-ink-2">Nothing here.</span>}
-              </pre>
-            </div>
-          </Result>
+          <RunResult result={runResult} turn={turn} stale={stale} busy={running && runPhase !== 'auto'} verdict={verdict} onLine={showLine} />
         )}
       </div>
     </section>

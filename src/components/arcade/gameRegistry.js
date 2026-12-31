@@ -83,8 +83,8 @@ export const GAMES = [
   // Physics Pack (5)
   { slug: 'pinball',         title: 'Pinball',             category: 'Physics',  difficulty: 3, estMinutes: 5, desc: 'Flippers, bumpers, slingshots. Keep the ball alive.' },
   { slug: 'golf',            title: 'Mini Golf',           category: 'Physics',  difficulty: 2, estMinutes: 5, desc: 'Drag to aim, release to putt. Fewest strokes wins.' },
-  { slug: 'angry-slings',    title: 'Angry Slings',        category: 'Physics',  difficulty: 3, estMinutes: 5, desc: 'Slingshot projectiles at towers. Physics chain reactions.' },
-  { slug: 'rope-cutter',     title: 'Rope Cutter',         category: 'Physics',  difficulty: 3, estMinutes: 5, desc: 'Cut ropes to feed the treat. Timing matters.' },
+  { slug: 'angry-slings',    title: 'Angry Slings',        category: 'Physics',  difficulty: 3, estMinutes: 5, desc: 'A branch with a temper throws stones at towers. Break the jars and set the fireflies free.' },
+  { slug: 'rope-cutter',     title: 'Rope Cutter',         category: 'Physics',  difficulty: 3, estMinutes: 5, desc: 'Cut the twines so that the bulb falls into the pot and blooms.' },
   { slug: 'line-rider',      title: 'Line Rider',          category: 'Physics',  difficulty: 2, estMinutes: 5, desc: 'Draw the slope, send the rider, bring him to the flag. 24 levels and a free valley.' },
 
   // Runner Pack (5)
@@ -113,7 +113,7 @@ export const GAMES = [
   { slug: 'simon',           title: 'Simon',               category: 'Reflex',   difficulty: 3, estMinutes: 3, desc: 'Repeat the growing colour sequence.' },
   { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for the balloon to burst, then press as fast as you can.' },
   { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Hit the drums on the beat and play the tune of the band.' },
-  { slug: 'bullet-hell',     title: 'Bullet Hell',         category: 'Reflex',   difficulty: 5, estMinutes: 2, desc: 'Weave through hundreds of projectiles.' },
+  { slug: 'bullet-hell',     title: 'Bullet Hell',         category: 'Reflex',   difficulty: 4, estMinutes: 4, desc: 'A paper plane among drops of ink. Bring down five folded figures, one in each landscape.' },
 
   // Simulation Pack (5)
   { slug: 'game-of-life',    title: 'Game of Life',        category: 'Sim',      difficulty: 2, estMinutes: 5, desc: 'Conway\'s classic as lichen on a stone. Paint cells and watch them live.' },

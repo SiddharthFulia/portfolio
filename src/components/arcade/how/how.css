@@ -1,0 +1,47 @@
+/* The film in "How to play" (HowItPlays.jsx). */
+.how { display: grid; gap: 12px; }
+.how-film { position: relative; overflow: hidden; aspect-ratio: 8 / 5; border: 1px solid var(--line-strong); border-radius: 16px; background: rgb(var(--bg-c)); }
+.how-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.how-keys { position: absolute; bottom: 14px; left: 14px; display: flex; gap: 6px; }
+.how-keys kbd { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 9px; border: 1px solid rgb(255 255 255 / 0.3); border-bottom-width: 3px; border-radius: 9px; background: rgb(8 10 14 / 0.78); font: 700 0.875rem/1 'Work Sans', sans-serif; color: rgb(255 255 255 / 0.82); transition: transform 0.06s, background-color 0.06s, color 0.06s; }
+.how-keys kbd[data-down] { border-color: transparent; background: var(--accent); color: #17100a; transform: translateY(2px); }
+
+.how-hand { position: absolute; top: 0; left: 0; width: 0; height: 0; color: #17100a; }
+.how-hand svg { position: absolute; top: -2px; left: -2px; fill: #fff; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.55)); }
+.how-hand::before { content: ''; position: absolute; top: -22px; left: -22px; width: 44px; height: 44px; border: 3px solid var(--accent); border-radius: 50%; background: rgb(255 255 255 / 0.16); opacity: 0; transform: scale(1.5); transition: transform 0.12s ease-out, opacity 0.12s; }
+.how-hand[data-down]::before { opacity: 1; transform: none; }
+
+/* Out of the way while it runs: a small button in the corner; else in the middle. */
+.how-play.how-play { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; border-radius: 0; color: #fff; }
+.how-play > svg, .how-play > span { grid-area: 1 / 1; }
+.how-play svg { box-sizing: content-box; padding: 18px; border-radius: 50%; background: rgb(8 10 14 / 0.72); }
+.how-play[data-on] { place-items: end; }
+.how-play[data-on] svg { margin: 10px; padding: 13px; opacity: 0; transition: opacity 0.15s; }
+.how-play[data-on]:hover svg, .how-play[data-on]:focus-visible svg { opacity: 1; }
+.how-bar { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+
+.how-lines { display: grid; gap: 2px; }
+.how-lines button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 12px; font-size: 0.9375rem; line-height: 1.4; text-align: left; white-space: normal; color: rgb(var(--ink-2-c)); transition: color 0.2s, background-color 0.2s; }
+.how-lines button:hover { color: rgb(var(--ink-1-c)); }
+.how-lines [data-now] button { background: rgb(var(--ink-1-c) / 0.07); color: rgb(var(--ink-1-c)); }
+.how-n { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: rgb(var(--ink-1-c) / 0.1); font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.how-lines [data-now] .how-n { background: var(--accent); color: #17100a; }
+
+/* Wide enough: the lines beside the film. It is never taller than the window lets it be. */
+@media (min-width: 700px) {
+  .how { grid-template-columns: auto minmax(220px, 1fr); align-items: center; gap: 18px; }
+  .how-film { width: min(56vw, 500px, (85svh - 190px) * 1.6); }
+}
+@media (max-height: 540px) and (min-width: 560px) {
+  .how { grid-template-columns: auto minmax(180px, 1fr); align-items: center; gap: 14px; }
+  .how-film { width: min(56vw, (100svh - 112px) * 1.6); }
+}
+
+.how .for-touch { display: none; }
+@media (pointer: coarse) {
+  .how-keys, .how-hand svg { display: none; }
+  .how .for-touch { display: inline; }
+  .how .for-keys { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .how-keys kbd, .how-hand::before { transition: none; } }
