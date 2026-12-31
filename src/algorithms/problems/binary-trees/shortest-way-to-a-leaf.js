@@ -82,7 +82,7 @@ export default {
       ],
       right: 'A ride from a basin that is no pool goes on through one of its tubes. The rest of it is a ride from the basin below, and the shortest rest makes the shortest ride. With one tube all rides go through it. So each answer is right if the answers below it are right, and for the pools they are.',
       use: 'Short to write and fine for trees of any normal shape. It always looks at the whole tree, also when a pool is right below the start.',
-      views: { tree: { type: 'tree', label: 'below each basin: the shortest ride from there' } },
+      views: { tree: { type: 'tree', label: 'the slide, below: shortest ride from there' } },
       *steps({ root: cells }) {
         const kids = kidsOf(cells), open = [], done = [], notes = {}
         let told = false

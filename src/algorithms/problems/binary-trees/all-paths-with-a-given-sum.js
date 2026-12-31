@@ -153,8 +153,8 @@ def readings_of_length(root, pages):
             return
         way = before + [node.value]            #@ copy
         rest -= node.value
-        if not node.left and not node.right and rest == 0:
-            found.append(way)                  #@ end
+        if not node.left and not node.right and rest == 0:    #@ end
+            found.append(way)
         read(node.left, way, rest)             #@ down
         read(node.right, way, rest)            #@ down
 
@@ -395,7 +395,7 @@ vector<vector<int>> readingsOfLength(TreeNode* root, int pages) {
             yield draw(['write', 'fits'], rest === 0 ? `Write down ${v}. The story ends and no page is left. Copy the list into the answer.` : `Write down ${v}. The story ends, but ${pagesOf(rest)} ${rest === 1 ? 'is' : 'are'} missing.`, rest === 0 ? { good: [...open], pair: [] } : { bad: [i], pair: open.slice(0, -1) }, rest === 0 ? { good: open.map((_, k) => k) } : { bad: last() }, { rest })
           }
           for (const k of below) yield* read(k, rest)
-          yield draw('erase', `${below.length ? `Everything below ${v} is read` : `Leave ${v}`}. Cross it out, ${open.length > 1 ? `and the list ends with ${cells[open.at(-2)]} again.` : 'and the list is empty as in the beginning.'}`, { now: [i], pair: open.slice(0, -1) }, { bad: last() }, { rest })
+          yield draw('erase', `${below.length ? `Everything below ${v} is read` : `Leave ${v}`}. Cross it out, ${open.length > 1 ? `and the list ends with ${cells[open.at(-2)]} again.` : 'and the list is empty as in the beginning.'}`, { now: [i], pair: open.slice(0, -1) }, { gone: last() }, { rest })
           open.pop()
           delete notes[i]
           done.push(i)

@@ -219,7 +219,7 @@ int countLines(TreeNode* root, int target) {
           yield draw(['enter', 'back'], `Backwards from ${cells[i]} the sums are ${[...sums].reverse().join(', ')}. ${hits.length ? `${hits.length === 1 ? 'One line ends' : `${hits.length} lines end`} here${hits.length === 1 && open.length > 1 ? `: ${open.slice(first).map((k) => cells[k]).join(', ')}` : ''}.` : `None is ${target}.`}`, hits.length ? { good: green } : { now: [i] }, sums, { [hits.length ? 'good' : 'now']: hits.length ? hits : [open.length - 1] })
           const below = kids[i].filter((k) => k !== null)
           for (const k of below) yield* walk(k)
-          yield draw('leave', `${below.length ? `All below ${cells[i]} is done` : `Nothing hangs below ${cells[i]}`}. Take it off the list and go back up.`, { bad: [i] }, [], { bad: [open.length - 1] })
+          yield draw('leave', `${below.length ? `All below ${cells[i]} is done` : `Nothing hangs below ${cells[i]}`}. Take it off the list and go back up.`, { now: [i] }, [], { gone: [open.length - 1] })
           open.pop()
           done.push(i)
         }
@@ -345,7 +345,7 @@ int countLines(TreeNode* root, int target) {
           past.push(sum)
           const below = kids[i].filter((k) => k !== null)
           if (!below.length) {
-            yield draw(['put', 'leave'], `Nothing hangs below ${v}, so its ${sum} goes into the map and out again at once.`, { bad: [i] }, {}, { sum })
+            yield draw(['put', 'leave'], `Nothing hangs below ${v}, so its ${sum} goes into the map and out again at once.`, { now: [i] }, {}, { sum })
             delete sums[i]
             done.push(i)
             return
@@ -358,7 +358,7 @@ int countLines(TreeNode* root, int target) {
           seen.set(sum, seen.get(sum) - 1)
           delete sums[i]
           done.push(i)
-          yield draw('leave', `Leave ${v} and take its ${sum} out of the map. ${open.length ? (told ? 'It does not lie above the rest.' : 'What comes now does not hang below it, so nobody may cut there any more.') : 'Only the 0 is left.'}`, { bad: [i] }, {}, { sum: before })
+          yield draw('leave', `Leave ${v} and take its ${sum} out of the map. ${open.length ? (told ? 'It does not lie above the rest.' : 'What comes now does not hang below it, so nobody may cut there any more.') : 'Only the 0 is left.'}`, { now: [i] }, {}, { sum: before })
           told = true
         }
         if (cells.length) yield* walk(0, 0)

@@ -73,7 +73,7 @@ export default {
       idea: 'Ask each member: how many are in your part of the chain? That is the number on the left, the number on the right and the member itself. Who phones nobody answers 1. The answer of the first member is the size of the club.',
       right: 'Apart from its top, a part of the chain consists of the part on the left and the part on the right, and nobody is in both. So the three numbers add up to all members of the part. This holds for every tree, with or without gaps.',
       use: 'For every tree whose shape you know nothing about. Here it does too much, because it does not use that the rows are full.',
-      views: { tree: { type: 'tree', label: 'the phone chain, below: members of this part' } },
+      views: { tree: { type: 'tree', label: 'phone chain, below: members of the part' } },
       *steps({ root: cells }) {
         const notes = {}, done = []
         let told = false, asked = 0
@@ -290,7 +290,7 @@ int countMembers(TreeNode* root) {
         }
         const n = yield* walk(0)
         const never = cells.map((_, i) => i).filter((i) => !seen.has(i))
-        yield draw('split', `The chain has ${members(n)}. ${never.length ? `${never.length === 1 ? 'One of them was' : `${never.length} of them were`} never asked (grey). In a large club that is almost everybody.` : 'In a club this small everybody lies on some edge.'}`, { good: [...seen], gone: never })
+        yield draw('split', `The chain has ${members(n)}. ${never.length ? `${never.length === 1 ? 'One of them was' : `${never.length} of them were`} never asked, they are drawn faint. In a large club that is almost everybody.` : 'In a club this small everybody lies on some edge.'}`, { good: [...seen], gone: never })
         return n
       },
       code: {

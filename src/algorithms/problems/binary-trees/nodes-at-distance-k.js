@@ -156,8 +156,9 @@ def chambers_at(root, start, k):
         same = 0
         while same < min(len(way), len(ant)) and way[same] == ant[same]:
             same += 1                                      #@ share
-        if len(way) - same + len(ant) - same == k:
-            found.append(node.value)                       #@ measure
+        tunnels = len(way) - same + len(ant) - same        #@ measure
+        if tunnels == k:                                   #@ measure
+            found.append(node.value)
         walk(node.left)
         walk(node.right)
         way.pop()

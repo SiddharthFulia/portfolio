@@ -261,7 +261,7 @@ vector<vector<int>> columnsOf(TreeNode* root) {
       ],
       right: 'The task names three rules, one after the other: from left to right, from the top down, the smaller number first. A later rule only counts if the earlier ones do not decide. Sorting by three numbers does just that, so it does not matter in which order the shoots were noted.',
       use: 'The easiest one to get right, since the rules stand in the code as they stand in the task.',
-      views: { tree: { type: 'tree', label: 'the ivy' }, notes: { type: 'grid', label: 'the notes, one below the other for each shoot' } },
+      views: { tree: { type: 'tree', label: 'the ivy' }, notes: { type: 'grid', label: 'the notes, one column for each shoot' } },
       *steps({ root: cells }) {
         const f = front(cells), noted = [], done = []
         const table = (list, tone) => ({ rows: [list.map((i) => f.col[i]), list.map((i) => f.row[i]), list.map((i) => cells[i])], left: ['column', 'floor', 'number'], tone })
