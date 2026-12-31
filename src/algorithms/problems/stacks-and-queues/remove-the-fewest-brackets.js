@@ -92,7 +92,7 @@ export default {
         'Read the text and count how many brackets are open. If a `)` comes when none is open, it has no partner. Take it out and begin again.',
         'If you get to the end and some are still open, a `(` is too many. Take out the last `(` of the text and begin again. When a round finds nothing wrong, the text is finished.',
       ],
-      right: 'Where a ) comes with nothing open, one bracket up to there has to go in any case, and without this one the part before it is in order. If some are open at the end, one ( has to go. The last one is a safe choice: behind it the count only falls, and it ends above 0. So it is above 0 there all the time, and with one less nothing gets below 0. No round takes out more than is needed.',
+      right: 'Where a ) comes with nothing open, one ) up to there has to go in any case, and without this one the part before it is in order. If some are open at the end, one ( has to go. The last one is a safe choice: behind it the count only falls, and it ends above 0. So it is above 0 there all the time, and with one less nothing gets below 0. No round takes out more than is needed.',
       use: 'For short texts. The rule about the last ( is worth remembering, because it needs no list of places.',
       views: { text: { type: 'row', label: 'what is left of the message' } },
       *steps({ text }) {

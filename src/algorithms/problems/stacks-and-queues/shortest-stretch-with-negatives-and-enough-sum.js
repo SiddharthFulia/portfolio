@@ -310,8 +310,8 @@ int shortestClimb(const vector<int>& metres, int k) {
       cost: 'Each post comes in once and leaves once, either at the front or at the back. There is nothing to search for any more.',
       idea: [
         'A window that moves along breaks here. It asks only whether it may drop its first kilometre. If a hill comes next, it stops, and does not see that a valley lies behind the hill.',
-        'So keep the beginnings in a queue without hills. **At the back** a post leaves when a new one is not higher, as in the way before.',
-        '**At the front** stands the lowest one. If the end at hand is `k` metres higher, note the length and let this beginning go for good, because any later end is farther away. Then ask the next one.',
+        'So keep the beginnings in a queue **without hills**. At the back a post leaves when a new one is not higher, as in the way before.',
+        'At the front stands the lowest one. If the end at hand is `k` metres higher, note the length and let this beginning go for good, because any later end is farther away. Then ask the next one.',
       ],
       right: 'A beginning leaves at the front only after its shortest piece has been noted, and at the back only when a better one has come. So nothing useful is lost. The heights rise from front to back. If the front one is not low enough, no other is, and the question ends there.',
       use: 'The usual way for the shortest piece with a sum of at least k. It works for positive numbers too, but there a window needs less room.',
