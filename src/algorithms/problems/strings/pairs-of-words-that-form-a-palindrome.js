@@ -213,7 +213,7 @@ vector<vector<int>> mirrorPairs(const vector<string>& words) {
             const j = place.get(piece), found = j !== undefined && j !== i
             if (found) pairs.push(side === 'behind' ? [i, j] : [j, i])
             const lead = middle ? `“${middle}” in the middle reads the same from both sides. The word needs “${turned(piece)}” ${side === 'behind' ? 'behind' : 'in front of'} it` : `The whole “${word}” has to come back, so it needs “${turned(piece)}” behind it`
-            return draw(found ? [at, side === 'behind' ? 'note' : 'add'] : at, `${lead}. ${found ? `Card ${j} has it: [${pairs.at(-1).join(', ')}].` : j === i ? 'Only this card itself has it, and it is used already.' : 'No card has it.'}`, { i, front, back: back || 'empty' }, both, { ...tone, [found ? 'now' : 'gone']: side === 'behind' ? range(m, m + piece.length) : range(0, piece.length) }, found ? { good: [piece] } : j === i ? { bad: [piece] } : {})
+            return draw([at, `ask-${at}`, ...(found ? [side === 'behind' ? 'note' : 'add'] : [])], `${lead}. ${found ? `Card ${j} has it: [${pairs.at(-1).join(', ')}].` : j === i ? 'Only this card itself has it, and it is used already.' : 'No card has it.'}`, { i, front, back: back || 'empty' }, both, { ...tone, [found ? 'now' : 'gone']: side === 'behind' ? range(m, m + piece.length) : range(0, piece.length) }, found ? { good: [piece] } : j === i ? { bad: [piece] } : {})
           }
           if (same(back)) yield ask(front, 'behind', word + turned(front), { pair: range(0, cut), good: range(cut, m) }, back, 'behind')
           else yield draw('behind', `Cut “${word}” into “${front}” and “${back}”. “${back}” would be the middle, but it does not read the same from both sides.`, { i, front, back }, word, { pair: range(0, cut), bad: clash(back).map((q) => q + cut) })
@@ -233,11 +233,11 @@ def mirror_pairs(words):
         for cut in range(1, len(word) + 1):
             front, back = word[:cut], word[cut:]
             if back == back[::-1]:                   #@ behind
-                j = place.get(front, i)              #@ behind
+                j = place.get(front, i)              #@ ask-behind
                 if j != i:
                     pairs.append([i, j])             #@ note
             if back and front == front[::-1]:        #@ before
-                j = place.get(back, i)               #@ before
+                j = place.get(back, i)               #@ ask-before
                 if j != i:
                     pairs.append([j, i])             #@ add
     return pairs                                     #@ end
@@ -256,11 +256,11 @@ function mirrorPairs(words) {
     for (let cut = 1; cut <= word.length; cut++) {
       const front = word.slice(0, cut), back = word.slice(cut);
       if (readsSame(back)) {                         //@ behind
-        const j = place.get(front) ?? i;             //@ behind
+        const j = place.get(front) ?? i;             //@ ask-behind
         if (j !== i) pairs.push([i, j]);             //@ note
       }
       if (back && readsSame(front)) {                //@ before
-        const j = place.get(back) ?? i;              //@ before
+        const j = place.get(back) ?? i;              //@ ask-before
         if (j !== i) pairs.push([j, i]);             //@ add
       }
     }
@@ -289,11 +289,11 @@ class Solution {
       for (int cut = 1; cut <= word.length(); cut++) {
         String front = word.substring(0, cut), back = word.substring(cut);
         if (readsSame(back)) {                       //@ behind
-          int j = place.getOrDefault(front, i);      //@ behind
+          int j = place.getOrDefault(front, i);      //@ ask-behind
           if (j != i) pairs.add(new int[] {i, j});   //@ note
         }
         if (!back.isEmpty() && readsSame(front)) {   //@ before
-          int j = place.getOrDefault(back, i);       //@ before
+          int j = place.getOrDefault(back, i);       //@ ask-before
           if (j != i) pairs.add(new int[] {j, i});   //@ add
         }
       }
@@ -325,13 +325,13 @@ vector<vector<int>> mirrorPairs(const vector<string>& words) {
     for (int cut = 1; cut <= (int)word.size(); cut++) {
       string front = word.substr(0, cut), back = word.substr(cut);
       if (readsSame(back)) {                         //@ behind
-        auto hit = place.find(front);                //@ behind
+        auto hit = place.find(front);                //@ ask-behind
         if (hit != place.end() && hit->second != i) {
           pairs.push_back({i, hit->second});         //@ note
         }
       }
       if (!back.empty() && readsSame(front)) {       //@ before
-        auto hit = place.find(back);                 //@ before
+        auto hit = place.find(back);                 //@ ask-before
         if (hit != place.end() && hit->second != i) {
           pairs.push_back({hit->second, i});         //@ add
         }

@@ -288,7 +288,7 @@ int largestSum(const vector<int>& cards, int k) {
           const x = a[n - 1], odd = left % 2, had = left
           if (odd) a[n - 1] = -x || 0
           left = 0
-          yield draw('rest', odd ? `${had === 1 ? 'One turn is' : `${had} turns are`} left, an odd number. ${had > 1 ? 'All but one cancel out. ' : ''}Turn over the last card, it has the smallest size. That costs ${2 * x}.` : `${had} turns are left, an even number. Make them all on the last card, then it lies as before.`, odd ? { bad: [n - 1] } : { pair: [n - 1] }, n - 1)
+          yield draw(odd ? ['rest', 'flip'] : 'rest', odd ? `${had === 1 ? 'One turn is' : `${had} turns are`} left, an odd number. ${had > 1 ? 'All but one cancel out. ' : ''}Turn over the last card, it has the smallest size. That costs ${2 * x}.` : `${had} turns are left, an even number. Make them all on the last card, then it lies as before.`, odd ? { bad: [n - 1] } : { pair: [n - 1] }, n - 1)
         }
         yield draw('end', `${plus(a)} = ${total(a)}, and that is the answer.`, { good: range(n), kept: [] })
         return total(a)
@@ -302,7 +302,7 @@ def largest_sum(cards, k):
             by_size[i] = -x                                  #@ turn
             k -= 1                                           #@ turn
     if k % 2 == 1:                                           #@ rest
-        by_size[-1] = -by_size[-1]                           #@ rest
+        by_size[-1] = -by_size[-1]                           #@ flip
     return sum(by_size)                                      #@ end
 `,
         js: `
@@ -315,7 +315,7 @@ function largestSum(cards, k) {
     }
   }
   const last = bySize.length - 1;
-  if (k % 2 === 1) bySize[last] = -bySize[last];             //@ rest
+  if (k % 2 === 1) bySize[last] = -bySize[last];             //@ rest flip
   return bySize.reduce((sum, x) => sum + x, 0);              //@ end
 }
 `,
@@ -336,7 +336,7 @@ class Solution {
       }
       sum += bySize[i];
     }
-    if (k % 2 == 1) sum -= 2 * bySize[n - 1];                //@ rest
+    if (k % 2 == 1) sum -= 2 * bySize[n - 1];                //@ rest flip
     return sum;                                              //@ end
   }
 }
@@ -357,7 +357,7 @@ int largestSum(vector<int> cards, int k) {
       k--;                                                   //@ turn
     }
   }
-  if (k % 2 == 1) cards.back() = -cards.back();              //@ rest
+  if (k % 2 == 1) cards.back() = -cards.back();              //@ rest flip
   return accumulate(cards.begin(), cards.end(), 0);          //@ end
 }
 `,

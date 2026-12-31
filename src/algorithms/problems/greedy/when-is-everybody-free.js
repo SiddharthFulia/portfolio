@@ -278,7 +278,7 @@ vector<vector<int>> freeForAll(const vector<vector<int>>& busy, int day) {
           } else yield draw('move', `${who(p)} begins at ${from} and is done by ${to}. Somebody else is busy until ${old} anyway, so \`until\` stays at ${old}.`, { bad: [i] })
           done.push(i)
         }
-        if (until < day) { free.push([until, day]); yield draw('rest', `No appointment is left. The rest of the day, from ${until} to ${day}, is free for everybody.`, {}, { day }) } else yield draw('rest', `Somebody is busy until ${day}, and there the day ends. Nothing is left at the end.`)
+        if (until < day) { free.push([until, day]); yield draw(['rest', 'last'], `No appointment is left. The rest of the day, from ${until} to ${day}, is free for everybody.`, {}, { day }) } else yield draw('rest', `Somebody is busy until ${day}, and there the day ends. Nothing is left at the end.`)
         yield draw('end', free.length ? `Each gap was seen just before the appointment that ends it. The answer: ${words(free.map(([a, b]) => `${a} to ${b}`)).slice(0, 80)}.` : 'No gap was found, so the answer is an empty list.')
         return free
       },
@@ -297,7 +297,7 @@ def free_for_all(busy, day):
             free.append([until, start])                      #@ gap
         until = max(until, end)                              #@ move
     if until < day:                                          #@ rest
-        free.append([until, day])                            #@ rest
+        free.append([until, day])                            #@ last
     return free                                              #@ end
 `,
         js: `
@@ -313,7 +313,7 @@ function freeForAll(busy, day) {
     if (from > until) free.push([until, from]);              //@ gap
     until = Math.max(until, to);                             //@ move
   }
-  if (until < day) free.push([until, day]);                  //@ rest
+  if (until < day) free.push([until, day]);                  //@ rest last
   return free;                                               //@ end
 }
 `,
@@ -333,7 +333,7 @@ class Solution {
       if (x[0] > until) free.add(new int[] {until, x[0]});   //@ gap
       until = Math.max(until, x[1]);                         //@ move
     }
-    if (until < day) free.add(new int[] {until, day});       //@ rest
+    if (until < day) free.add(new int[] {until, day});       //@ rest last
     return free.toArray(new int[0][]);                       //@ end
   }
 }
@@ -355,7 +355,7 @@ vector<vector<int>> freeForAll(const vector<vector<int>>& busy, int day) {
     if (from > until) free.push_back({until, from});         //@ gap
     until = max(until, to);                                  //@ move
   }
-  if (until < day) free.push_back({until, day});             //@ rest
+  if (until < day) free.push_back({until, day});             //@ rest last
   return free;                                               //@ end
 }
 `,

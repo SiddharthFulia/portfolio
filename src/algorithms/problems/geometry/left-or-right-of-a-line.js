@@ -112,7 +112,7 @@ export default {
         const flip = b[0] < a[0] || (b[0] === a[0] && b[1] < a[1]), way = flip ? -1 : 1
         const run = (b[0] - a[0]) * way, rise = (b[1] - a[1]) * way
         const upright = run === 0
-        yield { at: 'way', say: upright ? `The canal runs straight ${flip ? 'down' : 'up'}, so left of it means a ${flip ? 'larger' : 'smaller'} x.` : `The water flows to the ${flip ? 'left' : 'right'} of the map. So above the line means ${flip ? 'right' : 'left'}. The line rises by ${rise} on ${run}.`, vars: { run, rise, way }, map: map(input, out) }
+        yield { at: flip ? ['way', 'turn'] : 'way', say: upright ? `The canal runs straight ${flip ? 'down' : 'up'}, so left of it means a ${flip ? 'larger' : 'smaller'} x.` : `The water flows to the ${flip ? 'left' : 'right'} of the map. So above the line means ${flip ? 'right' : 'left'}. The line rises by ${rise} on ${run}.`, vars: { run, rise, way }, map: map(input, out) }
         for (const [i, p] of points.entries()) {
           const x = p[0] - a[0], y = p[1] - a[1]
           if (upright) {
@@ -137,7 +137,7 @@ export default {
 def banks(a, b, points):
     run, rise, way = b[0] - a[0], b[1] - a[1], 1
     if run < 0 or run == 0 and rise < 0:         #@ way
-        run, rise, way = -run, -rise, -1         #@ way
+        run, rise, way = -run, -rise, -1         #@ turn
     sides = []
     for px, py in points:
         x, y = px - a[0], py - a[1]
@@ -157,7 +157,7 @@ def banks(a, b, points):
 function banks(a, b, points) {
   let run = b[0] - a[0], rise = b[1] - a[1], way = 1;
   if (run < 0 || (run === 0 && rise < 0)) {      //@ way
-    run = -run; rise = -rise; way = -1;          //@ way
+    run = -run; rise = -rise; way = -1;          //@ turn
   }
   return points.map((p) => {
     const x = p[0] - a[0], y = p[1] - a[1];
@@ -177,7 +177,7 @@ class Solution {
     long run = b[0] - a[0], rise = b[1] - a[1];
     int way = 1;
     if (run < 0 || (run == 0 && rise < 0)) {     //@ way
-      run = -run; rise = -rise; way = -1;        //@ way
+      run = -run; rise = -rise; way = -1;        //@ turn
     }
     int[] sides = new int[points.length];
     for (int i = 0; i < points.length; i++) {
@@ -205,7 +205,7 @@ vector<int> banks(const vector<int>& a, const vector<int>& b,
   long long run = b[0] - a[0], rise = b[1] - a[1];
   int way = 1;
   if (run < 0 || (run == 0 && rise < 0)) {       //@ way
-    run = -run; rise = -rise; way = -1;          //@ way
+    run = -run; rise = -rise; way = -1;          //@ turn
   }
   vector<int> sides;
   for (const auto& p : points) {

@@ -211,11 +211,11 @@ int mostMoney(vector<vector<int>> repairs) {
           const turned = way.length > 2, route = way.length > 1 ? `The signs lead ${way.join(' → ')}. ` : ''
           if (!day) {
             out.push(i)
-            yield draw(['find', 'out'], `${name} pays ${pay}, ready by day ${last}. ${route}Day 0 means that no day is free up to ${last}. Leave ${name} out${turned ? ' and turn the signs on the way to 0' : ''}.`, i, { bad: [i] }, { bad: way })
+            yield draw(['find', 'follow', 'out'], `${name} pays ${pay}, ready by day ${last}. ${route}Day 0 means that no day is free up to ${last}. Leave ${name} out${turned ? ' and turn the signs on the way to 0' : ''}.`, i, { bad: [i] }, { bad: way })
             for (const d of way) sign[d] = day
             continue
           }
-          yield draw(turned ? ['find', 'turn'] : 'find', `${name} pays ${pay}, ready by day ${last}. ${route || (from < last ? `More than ${n} days are never needed. ` : '')}${turned ? `Day ${day} is free. Turn all signs on the way to ${day}, then the next search is shorter.` : `The sign on day ${day} points to itself, so this day is free.`}`, i, { now: [i] }, { now: [day], pair: way.slice(0, -1) })
+          yield draw(turned ? ['find', 'follow', 'turn'] : way.length > 1 ? ['find', 'follow'] : 'find', `${name} pays ${pay}, ready by day ${last}. ${route || (from < last ? `More than ${n} days are never needed. ` : '')}${turned ? `Day ${day} is free. Turn all signs on the way to ${day}, then the next search is shorter.` : `The sign on day ${day} points to itself, so this day is free.`}`, i, { now: [i] }, { now: [day], pair: way.slice(0, -1) })
           for (const d of way) sign[d] = day
           plan[day] = name; sign[day] = day - 1; total += pay; taken.push(i)
           yield draw('take', `Do ${name} on day ${day}. Its sign now points to day ${day - 1}, so nobody stops here any more. The total is ${total}.`, i, { good: [i] }, { good: [day] })
@@ -234,7 +234,7 @@ def most_money(repairs):
         way = []
         while sign[day] != day:                              #@ find
             way.append(day)
-            day = sign[day]                                  #@ find
+            day = sign[day]                                  #@ follow
         for d in way:                                        #@ turn
             sign[d] = day                                    #@ turn
         if day > 0:                                          #@ take out
@@ -252,7 +252,7 @@ function mostMoney(repairs) {
     const way = [];
     while (sign[day] !== day) {                              //@ find
       way.push(day);
-      day = sign[day];                                       //@ find
+      day = sign[day];                                       //@ follow
     }
     for (const d of way) sign[d] = day;                      //@ turn
     if (day > 0) {                                           //@ take out
@@ -275,7 +275,7 @@ class Solution {
     Arrays.sort(sorted, (a, b) -> b[1] - a[1]);              //@ sort
     for (int[] repair : sorted) {
       int start = Math.min(repair[0], n), day = start;
-      while (sign[day] != day) day = sign[day];              //@ find
+      while (sign[day] != day) day = sign[day];              //@ find follow
       for (int d = start; d != day; ) {                      //@ turn
         int next = sign[d];
         sign[d] = day;                                       //@ turn
@@ -304,7 +304,7 @@ int mostMoney(vector<vector<int>> repairs) {
        [](const auto& a, const auto& b) { return a[1] > b[1]; });   //@ sort
   for (const auto& repair : repairs) {
     int start = min(repair[0], n), day = start;
-    while (sign[day] != day) day = sign[day];                //@ find
+    while (sign[day] != day) day = sign[day];                //@ find follow
     for (int d = start; d != day; ) {                        //@ turn
       int next = sign[d];
       sign[d] = day;                                         //@ turn

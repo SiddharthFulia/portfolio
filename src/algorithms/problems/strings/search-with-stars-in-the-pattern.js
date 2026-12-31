@@ -335,7 +335,7 @@ bool hasPassage(const string& text, const string& pattern) {
             }
             if (x !== part[k]) { yield draw('fit', `${x} is not ${part[0]}, the first letter of the piece. Read on.`, part, border, { bad: [0] }); i++; continue }
             const whole = k + 1 === part.length
-            yield draw('fit', `${x} fits. ${whole ? `“${part}” is complete, and this is its first copy ${j ? 'behind the piece before it' : 'in the text'}.` : `${letters(k + 1)} of the piece ${k ? 'lie' : 'lies'} here now.`}`, part, border, whole ? { good: range(0, k + 1) } : { kept: range(0, k), now: [k] }, {}, k + 1)
+            yield draw(['fit', 'grow'], `${x} fits. ${whole ? `“${part}” is complete, and this is its first copy ${j ? 'behind the piece before it' : 'in the text'}.` : `${letters(k + 1)} of the piece ${k ? 'lie' : 'lies'} here now.`}`, part, border, whole ? { good: range(0, k + 1) } : { kept: range(0, k), now: [k] }, {}, k + 1)
             if (whole) used.push(...range(i - k, i + 1))
             k++
             i++
@@ -368,7 +368,7 @@ def has_passage(text, pattern):
             while k > 0 and text[i] != part[k]:      #@ back
                 k = border[k - 1]                    #@ back
             if text[i] == part[k]:                   #@ fit
-                k += 1                               #@ fit
+                k += 1                               #@ grow
             i += 1
     return True                                      #@ end
 `,
@@ -393,7 +393,7 @@ function hasPassage(text, pattern) {
       while (k > 0 && text[i] !== part[k]) {         //@ back
         k = border[k - 1];                           //@ back
       }
-      if (text[i] === part[k]) k++;                  //@ fit
+      if (text[i] === part[k]) k++;                  //@ fit grow
       i++;
     }
   }
@@ -422,7 +422,7 @@ class Solution {
         while (k > 0 && text.charAt(i) != part.charAt(k)) {   //@ back
           k = border[k - 1];                         //@ back
         }
-        if (text.charAt(i) == part.charAt(k)) k++;   //@ fit
+        if (text.charAt(i) == part.charAt(k)) k++;   //@ fit grow
         i++;
       }
     }
@@ -458,7 +458,7 @@ bool hasPassage(const string& text, const string& pattern) {
       while (k > 0 && text[i] != part[k]) {          //@ back
         k = border[k - 1];                           //@ back
       }
-      if (text[i] == part[k]) k++;                   //@ fit
+      if (text[i] == part[k]) k++;                   //@ fit grow
       i++;
     }
   }

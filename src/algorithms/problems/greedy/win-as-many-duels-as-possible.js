@@ -100,7 +100,7 @@ export default {
           let i = 0
           while (i < left.length && left[i] <= x) i++
           const can = i < left.length, p = can ? i : 0, m = left[p]
-          yield draw('find', can ? `Duel ${d} is against ${x}. ${i ? `${left.slice(0, i).join(', ')} would not win. ` : ''}The weakest one who wins is ${m}.` : `Duel ${d} is against ${x}. Nobody who is left can beat that, so it is lost anyway. Give it to the weakest one, ${m}.`, d, can ? { good: [p], bad: left.map((_, k) => k).filter((k) => k < i) } : { now: [0], bad: left.map((_, k) => k).filter((k) => k) })
+          yield draw(!can ? ['find', 'give'] : 'find', can ? `Duel ${d} is against ${x}. ${i ? `${left.slice(0, i).join(', ')} would not win. ` : ''}The weakest one who wins is ${m}.` : `Duel ${d} is against ${x}. Nobody who is left can beat that, so it is lost anyway. Give it to the weakest one, ${m}.`, d, can ? { good: [p], bad: left.map((_, k) => k).filter((k) => k < i) } : { now: [0], bad: left.map((_, k) => k).filter((k) => k) })
           left.splice(p, 1); lineup[d] = m;
           (can ? won : lost).push(d)
           yield draw('send', can ? `${m} plays against ${x} and wins. ${!left.length ? 'That was the last duel.' : left.some((v) => v > m) ? 'Everybody stronger is still there for other duels.' : 'Nobody weaker would have won here.'}` : `${m} plays against ${x}. No win, but ${left.length ? 'no strong player is used up' : 'nothing is lost by it'}.`, d)
@@ -118,7 +118,7 @@ def best_lineup(mine, theirs):
         while i < len(left) and left[i] <= x:                #@ find
             i += 1
         if i == len(left):                                   #@ find
-            i = 0                                            #@ find
+            i = 0                                            #@ give
         lineup.append(left.pop(i))                           #@ send
     return lineup                                            #@ end
 `,
@@ -129,7 +129,7 @@ function bestLineup(mine, theirs) {
   for (const x of theirs) {
     let i = 0;
     while (i < left.length && left[i] <= x) i++;             //@ find
-    if (i === left.length) i = 0;                            //@ find
+    if (i === left.length) i = 0;                            //@ find give
     lineup.push(left.splice(i, 1)[0]);                       //@ send
   }
   return lineup;                                             //@ end
@@ -147,7 +147,7 @@ class Solution {
     for (int d = 0; d < theirs.length; d++) {
       int i = 0;
       while (i < left.size() && left.get(i) <= theirs[d]) i++;           //@ find
-      if (i == left.size()) i = 0;                           //@ find
+      if (i == left.size()) i = 0;                           //@ find give
       lineup[d] = left.remove(i);                            //@ send
     }
     return lineup;                                           //@ end
@@ -165,7 +165,7 @@ vector<int> bestLineup(const vector<int>& mine, const vector<int>& theirs) {
   for (int x : theirs) {
     size_t i = 0;
     while (i < left.size() && left[i] <= x) i++;             //@ find
-    if (i == left.size()) i = 0;                             //@ find
+    if (i == left.size()) i = 0;                             //@ find give
     lineup.push_back(left[i]);                               //@ send
     left.erase(left.begin() + i);                            //@ send
   }

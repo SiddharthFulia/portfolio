@@ -215,7 +215,7 @@ int mostNights(const vector<int>& heights) {
           before[i] = low.reduce((a, j) => (a < 0 || up[j] > up[a] ? j : a), -1)
           const b = before[i]
           up[i] = b < 0 ? 1 : up[b] + 1
-          yield draw('up', b < 0 ? `${heights[i]}: no hut before it lies lower, so a way up can only begin here. up is 1.` : `${heights[i]}: ${low.length > 1 ? `of the lower huts before it, ${heights[b]} has the longest way up, ${up[b]}` : `the only lower hut before it is ${heights[b]}, its way up has ${up[b]}`}. One night more makes ${up[i]}.`, { i, 'up[i]': up[i] }, { pair: low, now: [i] }, { pair: low, good: [i], ...(b >= 0 && { kept: [b] }) })
+          yield draw(b < 0 ? 'up' : ['up', 'up-on'], b < 0 ? `${heights[i]}: no hut before it lies lower, so a way up can only begin here. up is 1.` : `${heights[i]}: ${low.length > 1 ? `of the lower huts before it, ${heights[b]} has the longest way up, ${up[b]}` : `the only lower hut before it is ${heights[b]}, its way up has ${up[b]}`}. One night more makes ${up[i]}.`, { i, 'up[i]': up[i] }, { pair: low, now: [i] }, { pair: low, good: [i], ...(b >= 0 && { kept: [b] }) })
         }
         for (let i = n - 1; i >= 0; i--) {
           const low = range(i + 1, n).filter((j) => heights[j] < heights[i])
@@ -223,7 +223,7 @@ int mostNights(const vector<int>& heights) {
           const a = after[i]
           down[i] = a < 0 ? 1 : down[a] + 1
           const say = a < 0 ? `${heights[i]}: no hut after it lies lower. down is 1.` : `${heights[i]}: ${low.length > 1 ? `of the lower huts after it, ${heights[a]} has the longest way down, ${down[a]}` : `the only lower hut after it is ${heights[a]}, its way down has ${down[a]}`}. So ${down[a]} + 1 = ${down[i]}.`
-          yield draw('down', i === n - 1 ? `Now the ways down, from right to left. ${say}` : say, { i, 'down[i]': down[i] }, { pair: low, now: [i] }, {}, { pair: low, good: [i], ...(a >= 0 && { kept: [a] }) })
+          yield draw(a < 0 ? 'down' : ['down', 'down-on'], i === n - 1 ? `Now the ways down, from right to left. ${say}` : say, { i, 'down[i]': down[i] }, { pair: low, now: [i] }, {}, { pair: low, good: [i], ...(a >= 0 && { kept: [a] }) })
         }
         let longest = 0, top = 0
         for (let i = 0; i < n; i++) {
@@ -246,11 +246,11 @@ def most_nights(heights):
     for i in range(n):
         for j in range(i):
             if heights[j] < heights[i] and up[j] + 1 > up[i]:   #@ up
-                up[i] = up[j] + 1                 #@ up
+                up[i] = up[j] + 1                 #@ up-on
     for i in range(n - 1, -1, -1):
         for j in range(i + 1, n):
             if heights[j] < heights[i] and down[j] + 1 > down[i]:   #@ down
-                down[i] = down[j] + 1             #@ down
+                down[i] = down[j] + 1             #@ down-on
     longest = 0
     for i in range(n):
         longest = max(longest, up[i] + down[i] - 1)   #@ join
@@ -263,14 +263,14 @@ function mostNights(heights) {
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < i; j++) {
       if (heights[j] < heights[i] && up[j] + 1 > up[i]) {   //@ up
-        up[i] = up[j] + 1;                        //@ up
+        up[i] = up[j] + 1;                        //@ up-on
       }
     }
   }
   for (let i = n - 1; i >= 0; i--) {
     for (let j = i + 1; j < n; j++) {
       if (heights[j] < heights[i] && down[j] + 1 > down[i]) {   //@ down
-        down[i] = down[j] + 1;                    //@ down
+        down[i] = down[j] + 1;                    //@ down-on
       }
     }
   }
@@ -293,14 +293,14 @@ class Solution {
     for (int i = 0; i < n; i++) {
       for (int j = 0; j < i; j++) {
         if (heights[j] < heights[i]) {
-          up[i] = Math.max(up[i], up[j] + 1);     //@ up
+          up[i] = Math.max(up[i], up[j] + 1);     //@ up up-on
         }
       }
     }
     for (int i = n - 1; i >= 0; i--) {
       for (int j = i + 1; j < n; j++) {
         if (heights[j] < heights[i]) {
-          down[i] = Math.max(down[i], down[j] + 1);   //@ down
+          down[i] = Math.max(down[i], down[j] + 1);   //@ down down-on
         }
       }
     }
@@ -323,14 +323,14 @@ int mostNights(const vector<int>& heights) {
   for (int i = 0; i < n; i++) {
     for (int j = 0; j < i; j++) {
       if (heights[j] < heights[i]) {
-        up[i] = max(up[i], up[j] + 1);            //@ up
+        up[i] = max(up[i], up[j] + 1);            //@ up up-on
       }
     }
   }
   for (int i = n - 1; i >= 0; i--) {
     for (int j = i + 1; j < n; j++) {
       if (heights[j] < heights[i]) {
-        down[i] = max(down[i], down[j] + 1);      //@ down
+        down[i] = max(down[i], down[j] + 1);      //@ down down-on
       }
     }
   }

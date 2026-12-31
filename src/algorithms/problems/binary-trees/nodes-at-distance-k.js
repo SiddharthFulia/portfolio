@@ -295,7 +295,7 @@ vector<int> chambersAt(TreeNode* root, int start, int k) {
           inner.push(...ring.map(([i]) => i))
           for (const [i] of next) notes[i] = d
           const were = [...new Set(back)]
-          yield draw('spread', next.length ? `Ring ${d}: all neighbours of ${listed(ring.map(([i]) => cells[i]))}${were.length ? `, but not back to ${listed(were)}` : ''}. That gives ${listed(next.map(([i]) => cells[i]))}.` : `From ${listed(ring.map(([i]) => cells[i]))} no tunnel leads on, except back. Ring ${d} is empty.`, { kept: inner, now: next.map(([i]) => i) }, { ring: d }, up)
+          yield draw(next.length ? ['spread', 'onward'] : 'spread', next.length ? `Ring ${d}: all neighbours of ${listed(ring.map(([i]) => cells[i]))}${were.length ? `, but not back to ${listed(were)}` : ''}. That gives ${listed(next.map(([i]) => cells[i]))}.` : `From ${listed(ring.map(([i]) => cells[i]))} no tunnel leads on, except back. Ring ${d} is empty.`, { kept: inner, now: next.map(([i]) => i) }, { ring: d }, up)
           ring = next
         }
         const answer = ring.map(([i]) => cells[i])
@@ -324,7 +324,7 @@ def chambers_at(root, start, k):
         for node, came in ring:
             for to in (node.left, node.right, above[node]):    #@ spread
                 if to and to is not came:
-                    following.append((to, node))           #@ spread
+                    following.append((to, node))           #@ onward
         ring = following
     return [node.value for node, _ in ring]                #@ end
 `,
@@ -345,7 +345,7 @@ function chambersAt(root, start, k) {
     const next = [];
     for (const [node, came] of ring) {
       for (const to of [node.left, node.right, above.get(node)]) {   //@ spread
-        if (to && to !== came) next.push([to, node]);      //@ spread
+        if (to && to !== came) next.push([to, node]);      //@ spread onward
       }
     }
     ring = next;
@@ -369,7 +369,7 @@ class Solution {
       for (TreeNode[] entry : ring) {
         TreeNode node = entry[0], came = entry[1];
         for (TreeNode to : new TreeNode[] {node.left, node.right, above.get(node)}) {  //@ spread
-          if (to != null && to != came) next.add(new TreeNode[] {to, node});           //@ spread
+          if (to != null && to != came) next.add(new TreeNode[] {to, node});           //@ spread onward
         }
       }
       ring = next;
@@ -410,7 +410,7 @@ vector<int> chambersAt(TreeNode* root, int start, int k) {
     vector<pair<TreeNode*, TreeNode*>> next;
     for (auto [node, came] : ring) {
       for (TreeNode* to : {node->left, node->right, above[node]}) {  //@ spread
-        if (to && to != came) next.push_back({to, node});  //@ spread
+        if (to && to != came) next.push_back({to, node});  //@ spread onward
       }
     }
     ring = next;

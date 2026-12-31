@@ -169,9 +169,9 @@ ListNode* removeFromEnd(ListNode* head, int k) {
         const name = (i) => (i ? head[i - 1] : 'the helper node')
         const draw = (at, say, tone, how = look, places = { rear, front }) => ({ at, say, vars: { k }, list: { ...how, at: places, tone } })
         yield draw('begin', `Both walkers stand on the helper node. The front one is to be ${steps(k)} ahead.`, { now: [0] })
-        for (let i = 1; i <= k; i++) { front++; yield draw('ahead', `Front takes step ${i} of ${k} and stands on ${name(front)}.`, { kept: [rear], now: [front] }) }
-        if (front === n) yield draw('ahead', `Front is on the last node already. So nobody has to walk on.`, { kept: [rear], now: [front] })
-        while (front < n) { front++; rear++; yield draw('together', `Both take one step: rear to ${name(rear)}, front to ${name(front)}.${front === n ? ' That is the last node.' : ''}`, { kept: [rear], now: [front] }) }
+        for (let i = 1; i <= k; i++) { front++; yield draw(['ahead', 'step'], `Front takes step ${i} of ${k} and stands on ${name(front)}.`, { kept: [rear], now: [front] }) }
+        if (front === n) yield draw('walk', `Front is on the last node already. So nobody has to walk on.`, { kept: [rear], now: [front] })
+        while (front < n) { front++; rear++; yield draw(['walk', 'together'], `Both take one step: rear to ${name(rear)}, front to ${name(front)}.${front === n ? ' That is the last node.' : ''}`, { kept: [rear], now: [front] }) }
         const cut = rear + 1
         yield draw('cut', `Behind ${name(rear)} stands ${name(cut)}, number ${k} from the end. The arrow skips it${cut < n ? ` and leads to ${name(cut + 1)}` : ''}.`, { gone: [cut], now: [rear] }, joined(head, cut))
         const left = head.filter((_, i) => i !== cut - 1)
@@ -183,9 +183,9 @@ ListNode* removeFromEnd(ListNode* head, int k) {
 def remove_from_end(head, k):
     helper = ListNode(0, head)  #@ begin
     front = rear = helper       #@ begin
-    for _ in range(k):
-        front = front.next      #@ ahead
-    while front.next:
+    for _ in range(k):          #@ ahead
+        front = front.next      #@ step
+    while front.next:           #@ walk
         front = front.next      #@ together
         rear = rear.next        #@ together
     rear.next = rear.next.next  #@ cut
@@ -195,10 +195,10 @@ def remove_from_end(head, k):
 function removeFromEnd(head, k) {
   const helper = new ListNode(0, head);  //@ begin
   let front = helper, rear = helper;     //@ begin
-  for (let i = 0; i < k; i++) {
-    front = front.next;                  //@ ahead
+  for (let i = 0; i < k; i++) {          //@ ahead
+    front = front.next;                  //@ step
   }
-  while (front.next) {
+  while (front.next) {                   //@ walk
     front = front.next;                  //@ together
     rear = rear.next;                    //@ together
   }
@@ -211,10 +211,10 @@ class Solution {
   static ListNode removeFromEnd(ListNode head, int k) {
     ListNode helper = new ListNode(0, head);  //@ begin
     ListNode front = helper, rear = helper;   //@ begin
-    for (int i = 0; i < k; i++) {
-      front = front.next;                     //@ ahead
+    for (int i = 0; i < k; i++) {             //@ ahead
+      front = front.next;                     //@ step
     }
-    while (front.next != null) {
+    while (front.next != null) {              //@ walk
       front = front.next;                     //@ together
       rear = rear.next;                       //@ together
     }
@@ -227,10 +227,10 @@ class Solution {
 ListNode* removeFromEnd(ListNode* head, int k) {
   ListNode helper(0, head);                    //@ begin
   ListNode *front = &helper, *rear = &helper;  //@ begin
-  for (int i = 0; i < k; i++) {
-    front = front->next;                       //@ ahead
+  for (int i = 0; i < k; i++) {                //@ ahead
+    front = front->next;                       //@ step
   }
-  while (front->next) {
+  while (front->next) {                        //@ walk
     front = front->next;                       //@ together
     rear = rear->next;                         //@ together
   }

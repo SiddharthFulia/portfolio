@@ -216,12 +216,12 @@ bool isPrime(long long n) {
         const out = all.filter((x) => x % 2 === 0 || x % 3 === 0 || x === 1).map(at)
         const draw = (tone = {}) => ({ rows: range(0, last / 6).map((r) => all.slice(r * 6, r * 6 + 6)), tone })
         if (n < 4) {
-          yield { at: 'small', say: n < 2 ? `${n} is too small to be prime.` : `${n} is one of the two primes that the rest of the test takes for granted.`, vars: { n }, numbers: draw(n > 1 ? { good: [at(n)] } : {}) }
+          yield { at: ['small', 'known'], say: n < 2 ? `${n} is too small to be prime.` : `${n} is one of the two primes that the rest of the test takes for granted.`, vars: { n }, numbers: draw(n > 1 ? { good: [at(n)] } : {}) }
           return n > 1
         }
         yield { at: 'small', say: `${n} is larger than 3, so it needs a real test.`, vars: { n }, numbers: draw() }
         const first = [2, 3].find((d) => n % d === 0)
-        if (first) { yield { at: 'three', say: `${first} divides ${n}, so ${n} is not prime.`, vars: { n }, numbers: draw({ bad: [at(first)] }) }; return false }
+        if (first) { yield { at: ['three', 'divided'], say: `${first} divides ${n}, so ${n} is not prime.`, vars: { n }, numbers: draw({ bad: [at(first)] }) }; return false }
         yield { at: 'three', say: `Neither 2 nor 3 divides ${n}. So no multiple of them can do it either, and four of six columns are out.`, vars: { n }, numbers: draw({ gone: out }) }
         let d = 5
         const tried = []
@@ -239,10 +239,10 @@ bool isPrime(long long n) {
       code: {
         python: `
 def is_prime(n):
-    if n < 4:
-        return n > 1                       #@ small
-    if n % 2 == 0 or n % 3 == 0:
-        return False                       #@ three
+    if n < 4:                              #@ small
+        return n > 1                       #@ known
+    if n % 2 == 0 or n % 3 == 0:           #@ three
+        return False                       #@ divided
     d = 5
     while d * d <= n:                      #@ look
         if n % d == 0 or n % (d + 2) == 0:   #@ look
@@ -252,8 +252,8 @@ def is_prime(n):
 `,
         js: `
 function isPrime(n) {
-  if (n < 4) return n > 1;                 //@ small
-  if (n % 2 === 0 || n % 3 === 0) return false;   //@ three
+  if (n < 4) return n > 1;                 //@ small known
+  if (n % 2 === 0 || n % 3 === 0) return false;   //@ three divided
   for (let d = 5; d * d <= n; d += 6) {    //@ look
     if (n % d === 0 || n % (d + 2) === 0)  //@ look
       return false;                        //@ found
@@ -264,8 +264,8 @@ function isPrime(n) {
         java: `
 class Solution {
   static boolean isPrime(long n) {
-    if (n < 4) return n > 1;               //@ small
-    if (n % 2 == 0 || n % 3 == 0) return false;   //@ three
+    if (n < 4) return n > 1;               //@ small known
+    if (n % 2 == 0 || n % 3 == 0) return false;   //@ three divided
     for (long d = 5; d * d <= n; d += 6) { //@ look
       if (n % d == 0 || n % (d + 2) == 0)  //@ look
         return false;                      //@ found
@@ -276,8 +276,8 @@ class Solution {
 `,
         cpp: `
 bool isPrime(long long n) {
-  if (n < 4) return n > 1;                 //@ small
-  if (n % 2 == 0 || n % 3 == 0) return false;   //@ three
+  if (n < 4) return n > 1;                 //@ small known
+  if (n % 2 == 0 || n % 3 == 0) return false;   //@ three divided
   for (long long d = 5; d * d <= n; d += 6) {   //@ look
     if (n % d == 0 || n % (d + 2) == 0)    //@ look
       return false;                        //@ found

@@ -104,11 +104,11 @@ export default {
           let k = 0
           while (start + k < n && first[start + k] === second[k]) k++
           if (start + k === n) break
-          yield draw(['compare', 'next'], `Place ${start}: ${k ? `“${second.slice(0, k)}” fits, then ${first[start + k]} and ${second[k]} differ` : `the first letters ${first[start]} and ${second[0]} differ already`}. Push the word on by one${k > 1 ? ` and compare these ${k} letters anew` : ''}.`, { now: range(0, k), bad: [k] }, { start, k })
+          yield draw(k ? ['compare', 'fit', 'next'] : ['compare', 'next'], `Place ${start}: ${k ? `“${second.slice(0, k)}” fits, then ${first[start + k]} and ${second[k]} differ` : `the first letters ${first[start]} and ${second[0]} differ already`}. Push the word on by one${k > 1 ? ` and compare these ${k} letters anew` : ''}.`, { now: range(0, k), bad: [k] }, { start, k })
           start++
         }
         const k = n - start
-        yield k ? draw(['compare', 'joined'], `Place ${start}: “${second.slice(0, k)}” fits, and there the first word ends. This is the first place that works, so no overlap is larger.`, { good: range(0, k) }, { start, k })
+        yield k ? draw(['compare', 'fit', 'joined'], `Place ${start}: “${second.slice(0, k)}” fits, and there the first word ends. This is the first place that works, so no overlap is larger.`, { good: range(0, k) }, { start, k })
           : { at: 'left', say: 'The word has been pushed out past the end. No place works, so nothing overlaps.', vars: { start }, first: { cells: first, at: { start }, tone: {} }, second: { cells: second, shift: start, tone: {} } }
         const all = first.slice(0, start) + second
         yield { at: 'done', say: `${start === n ? `Take the whole of “${first}”` : start ? `Take the first ${start === 1 ? 'letter' : `${start} letters`} of “${first}”` : 'Nothing of the first word is left in front'} and write “${second}” ${start ? 'behind it' : 'whole'}: “${all}”.`, vars: { start }, first: { cells: all, at: {}, tone: { good: range(start, n) } }, second: { cells: second, shift: start, tone: { good: range(0, k) } } }
@@ -122,7 +122,7 @@ def join_words(first, second):
     while start < n:                               #@ left
         k = 0
         while start + k < n and first[start + k] == second[k]:   #@ compare
-            k += 1                                 #@ compare
+            k += 1                                 #@ fit
         if start + k == n:
             break                                  #@ joined
         start += 1                                 #@ next
@@ -135,7 +135,7 @@ function joinWords(first, second) {
   while (start < n) {                              //@ left
     let k = 0;
     while (start + k < n && first[start + k] === second[k]) {   //@ compare
-      k++;                                         //@ compare
+      k++;                                         //@ fit
     }
     if (start + k === n) break;                    //@ joined
     start++;                                       //@ next
@@ -151,7 +151,7 @@ class Solution {
     while (start < n) {                            //@ left
       int k = 0;
       while (start + k < n && first.charAt(start + k) == second.charAt(k)) {   //@ compare
-        k++;                                       //@ compare
+        k++;                                       //@ fit
       }
       if (start + k == n) break;                   //@ joined
       start++;                                     //@ next
@@ -171,7 +171,7 @@ string joinWords(const string& first, const string& second) {
   while (start < n) {                              //@ left
     int k = 0;
     while (start + k < n && first[start + k] == second[k]) {   //@ compare
-      k++;                                         //@ compare
+      k++;                                         //@ fit
     }
     if (start + k == n) break;                     //@ joined
     start++;                                       //@ next
@@ -208,7 +208,7 @@ string joinWords(const string& first, const string& second) {
             k = next
           }
           if (x === second[k]) {
-            yield draw('fit', i, `${x} fits. ${k ? `With the ${k === 1 ? 'one' : k} before it that makes ${k + 1} letters.` : 'One letter of the second word lies here now.'}`, { kept: range(0, k), now: [k] }, {}, k + 1)
+            yield draw(['fit', 'grow'], i, `${x} fits. ${k ? `With the ${k === 1 ? 'one' : k} before it that makes ${k + 1} letters.` : 'One letter of the second word lies here now.'}`, { kept: range(0, k), now: [k] }, {}, k + 1)
             k++
           } else yield draw('fit', i, `${x} is not ${second[0]}, the first letter of the second word. ${i + 1 < n ? 'Push the word on by one.' : 'And it was the last letter.'}`, { bad: [0] })
         }
@@ -233,7 +233,7 @@ def join_words(first, second):
         while k > 0 and first[i] != second[k]:     #@ back
             k = border[k - 1]                      #@ back
         if first[i] == second[k]:                  #@ fit
-            k += 1                                 #@ fit
+            k += 1                                 #@ grow
     return first + second[k:]                      #@ done
 `,
         js: `
@@ -250,7 +250,7 @@ function joinWords(first, second) {
     while (k > 0 && first[i] !== second[k]) {      //@ back
       k = border[k - 1];                           //@ back
     }
-    if (first[i] === second[k]) k++;               //@ fit
+    if (first[i] === second[k]) k++;               //@ fit grow
   }
   return first + second.slice(k);                  //@ done
 }
@@ -270,7 +270,7 @@ class Solution {
       while (k > 0 && first.charAt(i) != second.charAt(k)) {   //@ back
         k = border[k - 1];                         //@ back
       }
-      if (first.charAt(i) == second.charAt(k)) k++;   //@ fit
+      if (first.charAt(i) == second.charAt(k)) k++;   //@ fit grow
     }
     return first + second.substring(k);            //@ done
   }
@@ -295,7 +295,7 @@ string joinWords(const string& first, const string& second) {
     while (k > 0 && first[i] != second[k]) {       //@ back
       k = border[k - 1];                           //@ back
     }
-    if (first[i] == second[k]) k++;                //@ fit
+    if (first[i] == second[k]) k++;                //@ fit grow
   }
   return first + second.substr(k);                 //@ done
 }

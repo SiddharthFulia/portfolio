@@ -194,7 +194,7 @@ class Door {
           out.push(hit)
           const first = on.length ? `${copies(on.length)} waited for it and ${on.length === 1 ? 'moves' : 'move'} on.` : 'No copy waited for it.'
           const second = hit ? on.length === 1 ? ' It has passed the last letter: true.' : ' The longest has passed the last letter: true.' : off.length && !(off.length === 1 && off[0] === 0) ? ` ${copies(off.filter((k) => k).length || off.length)} waited for another letter and ${off.filter((k) => k).length === 1 ? 'is' : 'are'} given up.` : ''
-          yield { at: hit ? ['move', 'new', 'hit'] : ['move', 'new'], say: `${x} comes. ${first}${second} A new one waits for ${word[0]}.`, vars: { answer: hit }, stream: { cells: heard(calls, i), tone: { now: [i] } }, word: { cells: word, tone: { good: on, bad: off } }, open: { cells: marks(), tone: { now: moved } } }
+          yield { at: ['move', ...(moved.length ? ['on'] : []), 'new', ...(hit ? ['hit'] : [])], say: `${x} comes. ${first}${second} A new one waits for ${word[0]}.`, vars: { answer: hit }, stream: { cells: heard(calls, i), tone: { now: [i] } }, word: { cells: word, tone: { good: on, bad: off } }, open: { cells: marks(), tone: { now: moved } } }
         }
         return out
       },
@@ -212,7 +212,7 @@ class Door:
                 if k + 1 == len(self.word):
                     hit = True                       #@ hit
                 else:
-                    after.append(k + 1)              #@ move
+                    after.append(k + 1)              #@ on
         after.append(0)                              #@ new
         self.open = after
         return hit
@@ -230,7 +230,7 @@ class Door {
     for (const k of this.open) {
       if (this.word[k] !== letter) continue;         //@ move
       if (k + 1 === this.word.length) hit = true;    //@ hit
-      else after.push(k + 1);                        //@ move
+      else after.push(k + 1);                        //@ on
     }
     after.push(0);                                   //@ new
     this.open = after;
@@ -256,7 +256,7 @@ class Door {
       int k = open[i];
       if (word.charAt(k) != letter) continue;        //@ move
       if (k + 1 == word.length()) hit = true;        //@ hit
-      else open[kept++] = k + 1;                     //@ move
+      else open[kept++] = k + 1;                     //@ on
     }
     open[kept++] = 0;                                //@ new
     size = kept;
@@ -282,7 +282,7 @@ class Door {
     for (int k : open) {
       if (word[k] != letter) continue;               //@ move
       if (k + 1 == (int)word.size()) hit = true;     //@ hit
-      else after.push_back(k + 1);                   //@ move
+      else after.push_back(k + 1);                   //@ on
     }
     after.push_back(0);                              //@ new
     open = after;
@@ -324,7 +324,7 @@ class Door {
           out.push(x === word[k] && k + 1 === m)
           if (x !== word[k]) { yield draw(['fit', 'say'], `${x} is not ${word[0]} either, so no copy is on its way. Answer false.`, i, false, { bad: [0] }); continue }
           const whole = k + 1 === m
-          yield draw(['fit', 'say'], whole ? `${x} fits, and the word is complete. The door opens: true.` : `${x} fits. The longest copy has come ${letters(k + 1)} far. Answer false.`, i, whole, whole ? { good: range(0, m) } : { kept: range(0, k), now: [k] }, {}, k + 1)
+          yield draw(['fit', 'grow', 'say'], whole ? `${x} fits, and the word is complete. The door opens: true.` : `${x} fits. The longest copy has come ${letters(k + 1)} far. Answer false.`, i, whole, whole ? { good: range(0, m) } : { kept: range(0, k), now: [k] }, {}, k + 1)
           k++
         }
         return out
@@ -350,7 +350,7 @@ class Door:
         while k > 0 and letter != self.word[k]:      #@ back
             k = self.border[k - 1]                   #@ back
         if letter == self.word[k]:                   #@ fit
-            k += 1                                   #@ fit
+            k += 1                                   #@ grow
         self.k = k
         return k == len(self.word)                   #@ say
 `,
@@ -375,7 +375,7 @@ class Door {
     while (k > 0 && letter !== this.word[k]) {       //@ back
       k = this.border[k - 1];                        //@ back
     }
-    if (letter === this.word[k]) k++;                //@ fit
+    if (letter === this.word[k]) k++;                //@ fit grow
     this.k = k;
     return k === this.word.length;                   //@ say
   }
@@ -404,7 +404,7 @@ class Door {
     while (k > 0 && letter != word.charAt(k)) {      //@ back
       k = border[k - 1];                             //@ back
     }
-    if (letter == word.charAt(k)) k++;               //@ fit
+    if (letter == word.charAt(k)) k++;               //@ fit grow
     return k == word.length();                       //@ say
   }
 }
@@ -435,7 +435,7 @@ class Door {
     while (k > 0 && letter != word[k]) {             //@ back
       k = border[k - 1];                             //@ back
     }
-    if (letter == word[k]) k++;                      //@ fit
+    if (letter == word[k]) k++;                      //@ fit grow
     return k == (int)word.size();                    //@ say
   }
 };

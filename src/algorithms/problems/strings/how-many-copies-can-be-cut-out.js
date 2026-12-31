@@ -322,9 +322,9 @@ int mostCopies(const string& strip, const string& word) {
             k = next
           }
           if (x !== word[k]) { yield draw('fit', `${x} is not ${word[0]}, the first letter of the word. Read on.`, i, { bad: [0] }); continue }
-          if (k + 1 < m) { yield draw('fit', `${x} fits. ${letters(k + 1)} of the word ${k ? 'lie' : 'lies'} here now.`, i, { kept: range(0, k), now: [k] }, {}, k + 1); k++; continue }
+          if (k + 1 < m) { yield draw(['fit', 'grow'], `${x} fits. ${letters(k + 1)} of the word ${k ? 'lie' : 'lies'} here now.`, i, { kept: range(0, k), now: [k] }, {}, k + 1); k++; continue }
           count++
-          yield draw(['fit', 'cut'], `${x} fits, and copy number ${count} is complete. Cut it out. ${whole ? `Its end “${word.slice(0, whole)}” would begin another copy, but it is gone. So k is 0, not ${whole}.` : 'Then k is 0 again.'}`, i, { good: range(0, m) }, {}, 0)
+          yield draw(['fit', 'grow', 'cut'], `${x} fits, and copy number ${count} is complete. Cut it out. ${whole ? `Its end “${word.slice(0, whole)}” would begin another copy, but it is gone. So k is 0, not ${whole}.` : 'Then k is 0 again.'}`, i, { good: range(0, m) }, {}, 0)
           done.push(...range(i + 1 - m, i + 1))
           k = 0
         }
@@ -348,7 +348,7 @@ def most_copies(strip, word):
         while k > 0 and letter != word[k]:           #@ back
             k = border[k - 1]                        #@ back
         if letter == word[k]:                        #@ fit
-            k += 1                                   #@ fit
+            k += 1                                   #@ grow
         if k == m:
             count += 1                               #@ cut
             k = 0                                    #@ cut
@@ -368,7 +368,7 @@ function mostCopies(strip, word) {
     while (k > 0 && letter !== word[k]) {            //@ back
       k = border[k - 1];                             //@ back
     }
-    if (letter === word[k]) k++;                     //@ fit
+    if (letter === word[k]) k++;                     //@ fit grow
     if (k === m) {
       count++;                                       //@ cut
       k = 0;                                         //@ cut
@@ -392,7 +392,7 @@ class Solution {
       while (k > 0 && letter != word.charAt(k)) {    //@ back
         k = border[k - 1];                           //@ back
       }
-      if (letter == word.charAt(k)) k++;             //@ fit
+      if (letter == word.charAt(k)) k++;             //@ fit grow
       if (k == m) {
         count++;                                     //@ cut
         k = 0;                                       //@ cut
@@ -420,7 +420,7 @@ int mostCopies(const string& strip, const string& word) {
     while (k > 0 && letter != word[k]) {             //@ back
       k = border[k - 1];                             //@ back
     }
-    if (letter == word[k]) k++;                      //@ fit
+    if (letter == word[k]) k++;                      //@ fit grow
     if (k == m) {
       count++;                                       //@ cut
       k = 0;                                         //@ cut

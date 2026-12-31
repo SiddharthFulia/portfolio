@@ -241,7 +241,7 @@ int fewestCoins(const vector<int>& coins, int amount) {
             else if (count[to] === '') { count[to] = count[paid] + 1; queue.push(to); fresh.push(to) } else known.push(to)
           }
           const parts = [fresh.length && `new with ${many(count[paid] + 1)}: ${spoken(fresh)}`, known.length && `known already: ${spoken(known)}`, over.length && `too much: ${spoken(over)}`].filter(Boolean)
-          yield draw(['next', 'reach'], `From ${paid} one coin more. ${parts.join('; ').replace(/^./, (x) => x.toUpperCase())}.`, { paid }, { now: [paid], pair: known, good: fresh }, { good: fresh.map((_, i) => queue.length - fresh.length + i) })
+          yield draw(fresh.length ? ['next', 'reach'] : 'next', `From ${paid} one coin more. ${parts.join('; ').replace(/^./, (x) => x.toUpperCase())}.`, { paid }, { now: [paid], pair: known, good: fresh }, { good: fresh.map((_, i) => queue.length - fresh.length + i) })
         }
         yield draw('never', `The queue is empty and ${amount} was never reached. It cannot be paid: -1.`, {}, { bad: [amount] })
         return -1
