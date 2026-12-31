@@ -44,7 +44,7 @@ function* ask(n, base, k, asked, exps, vars) {
   const x = values.at(-1)
   values.push((x * x) % n)
   const one = values.indexOf(1), root = values[one - 1]
-  yield { at: 'caught', say: one > 0 ? `${root - 1} · ${root + 1} is a multiple of ${n}, but neither of the two is. No prime allows that, so ${n} is not prime.` : `One more square leaves ${values.at(-1)}. With a prime there has to be a 1 at ${n - 1}. The ${base} is a witness: ${n} is not prime.`, vars: { ...vars, base }, ...draw({ bad: one > 0 ? [one - 1, one] : [halvings] }) }
+  yield { at: 'caught', say: one > 0 ? `${root - 1} · ${root + 1} is a multiple of ${n}, but neither of the two is. No prime allows that, so ${n} is not prime.` : `No ${n - 1} came up, and one more square would leave ${values.at(-1)}. With a prime it would be 1. So the ${base} is a witness: ${n} is not prime.`, vars: { ...vars, base }, ...draw({ bad: one > 0 ? [one - 1, one] : [halvings] }) }
   return false
 }
 const exponents = (n) => { let odd = n - 1; const out = [odd]; while (odd % 2 === 0) out.unshift((odd /= 2)); return out }
@@ -58,7 +58,7 @@ export default {
   level: 'hard',
   tags: ['primes', 'randomness', 'maths', 'remainders'],
   topics: [],
-  about: 'Say in a few hundred multiplications whether a number with 18 digits is prime, without looking for a divisor.',
+  about: 'Say with about a thousand multiplications whether a number with 18 digits is prime, without looking for a divisor.',
 
   task: [
     'Whenever a browser opens a secure connection, large primes are at work. To find one, a computer writes down a large number by chance and asks if it is prime. Then the next one, until the answer is yes.',
@@ -380,7 +380,7 @@ bool isHugePrime(string digits) {
       id: 'always-the-same-twelve',
       name: 'Always ask the same twelve',
       time: 'O(log n)', space: 'O(1)',
-      cost: 'Twelve bases, each with at most about 120 multiplications. That is the same for a prime and never more.',
+      cost: 'Twelve bases, each with at most about 120 multiplications. A prime has to pass all twelve, about 1,000 multiplications for 18 digits. Most other numbers are caught by the first base.',
       idea: [
         'The test stays the same, only the lot goes. Take the primes 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31 and 37 as bases, one after the other.',
         'If one of them divides the number, the answer is there at once: the number is prime only if it is this base itself. Otherwise look for a 1 at the beginning of the row or for `n - 1` before its end. The first base without either is a witness.',
@@ -389,7 +389,7 @@ bool isHugePrime(string digits) {
         'A witness is proof, for the same reasons as with bases drawn by lot. The other direction does not follow from a short argument. It was worked out by computer: people looked for the smallest number that is not prime and gets past the first twelve primes.',
         'It is 318,665,857,834,031,151,167,461 and has 24 digits. So below it there is none, and for 18 digits the answer is certain and not only likely.',
       ],
-      use: 'For every number that fits into 64 bits. It is always right, it takes the same time every time, and no random numbers are needed.',
+      use: 'For every number that fits into 64 bits. It is always right, never needs more than twelve bases, and works without random numbers.',
       views: { powers: { type: 'grid', label: 'what the base leaves at each power' } },
       *steps({ digits }) {
         const n = Number(digits)
@@ -615,7 +615,7 @@ function isHugePrime(digits) {
     { title: 'Only the last power is checked', text: '2 with 340 factors leaves 1 when divided by 341, just as with a prime. But on the way there the 1 comes from 32 · 32, and that gives it away. Without the squares some numbers are never caught.', wrong: 'Only looks if the power of 2 leaves 1', shows: { digits: '341' } },
     { title: 'One base is not enough', text: '2047 is 23 · 89, and the 2 sees nothing wrong with it, squares or not. The 3 finds it at once. Different bases are fooled by different numbers, so ask all twelve.', wrong: 'Asks the 2 with its squares, and nobody else', shows: { digits: '2047' } },
     { title: 'Bases are not divisors', text: 'The twelve primes are not there to divide the number. 1763 is 41 · 43 and passes all twelve divisions. They are raised to a power, and that also finds numbers whose divisors are large.', wrong: 'Divides by the twelve primes and stops there', shows: { digits: '1763' } },
-    { title: 'Products that are too long', text: 'Two rests with 18 digits make a product with 36. In 64 bits it is cut off, and JavaScript numbers are rounded from 16 digits on. Then real primes are thrown out, from 1,000,000,007 on, and nothing warns you.' },
+    { title: 'Products that are too long', text: 'Two rests with 18 digits make a product with 36. In 64 bits it is cut off, and JavaScript numbers are rounded from 16 digits on. Then real primes are thrown out, in JavaScript already from about 95 million on, in 64 bits from about 3 billion on, and nothing warns you.' },
     { title: 'A base that is the number itself', text: 'For 13 the base 13 leaves 0, and 0 is neither 1 nor 12. The test would call 13 a product. So look first whether the base divides the number, and if it does, whether they are equal.' },
   ],
   questions: [

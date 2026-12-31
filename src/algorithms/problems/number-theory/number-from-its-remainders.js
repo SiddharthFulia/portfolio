@@ -332,7 +332,7 @@ long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
       id: 'work-out-the-jumps',
       name: 'Work out how many jumps it takes',
       time: 'O(k · log D)', space: 'O(1)',
-      cost: 'For each of the k rings one run of Euclid’s algorithm, at most about 40 divisions for a ring with 30 million places.',
+      cost: 'For each of the k rings Euclid’s algorithm runs twice, once for the common factor and once for the jumps. Each run takes at most about 40 divisions for a ring with 30 million places.',
       growth: false,
       idea: [
         'The jumps stay the same, but they are no longer made one by one. A jump of 12 ticks turns the ring of 5 by 2 places, since 12 is two full turns and 2. If 1 place is missing, 3 jumps do it: 3 · 2 is 6, one turn and 1 place.',
@@ -343,7 +343,7 @@ long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
         'In units of `g` a jump and the ring share no factor any more. Then `size / g` jumps show `size / g` different places, so every reachable place comes up exactly once in a round, and one of them is a single unit further.',
         'If `one` jumps move the ring by 1 unit, then `one` times as many move it by as many units. Full rounds change nothing. So the rest is the smallest number of jumps, and `time` stays the smallest that fits. From then on the same reasons hold as when you jump one by one.',
       ],
-      use: 'As soon as one ring is large. With 30 million places the jumps one by one take 30 million steps for that ring, Euclid takes 40.',
+      use: 'As soon as one ring is large. With 30 million places the jumps one by one take 30 million steps for that ring, Euclid takes fewer than 80.',
       views: { line: { type: 'line', label: 'ticks at which all rings so far fit' }, needs: { type: 'grid', label: 'places to go on, and the jumps they take' } },
       *steps({ sizes, shown }) {
         const round = roundOf(sizes)
@@ -368,7 +368,7 @@ long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
           const before = time, old = step, raw = (missing / g) * one
           time += jumps * step
           step = (step / g) * size
-          yield { at: 'jump', say: `${!missing ? 'Nothing is missing, so no jump is needed' : missing === g ? `That is all it takes, so ${jumpsOf(jumps)}` : one === 1 ? `For ${missing} places that makes ${jumpsOf(jumps)}` : `${missing} is ${missing / g} times as much, so ${raw} jumps${raw >= m ? `. Full rounds of ${m} jumps fall out, ${jumps} ${jumps === 1 ? 'is' : 'are'} left` : ''}`}. ${before} + ${jumps} · ${old} = ${time}.`, vars: { time, step, jumps }, line: times(time, old, to), needs: needs(2, { ...(m > 1 && { now: col(1) }), good: col(missing / g) }) }
+          yield { at: 'jump', say: `${!missing ? 'Nothing is missing, so no jump is needed' : missing === g ? `That is all it takes, so ${jumpsOf(jumps)}` : one === 1 ? `For ${missing} places that makes ${jumpsOf(jumps)}` : `${missing} is ${missing / g} times as much, so ${raw} jumps${raw >= m ? `. Full rounds of ${m} jumps fall out, ${jumps} ${jumps === 1 ? 'is' : 'are'} left` : ''}`}. ${before} + ${jumps} · ${old} = ${time}.`, vars: { time, step: old, jumps }, line: i ? times(time, old, to) : { from: 0, to, points: [time], tone: { now: [time] }, at: { time } }, needs: needs(2, { ...(m > 1 && { now: col(1) }), good: col(missing / g) }) }
           yield { at: 'join', say: i ? `${step === old ? `This ring adds nothing to the round of ${step} ticks` : `All rings so far come back together after ${step} ticks, the least common multiple of ${old} and ${size}`}.` : `The first ring is right after ${ticks(time)}, and then every ${step} ${step === 1 ? 'tick' : 'ticks'}.`, vars: { time, step }, line: times(time, step, to) }
         }
         yield { at: 'end', say: `All rings are set. The photo was taken after ${ticks(time)} at the earliest.`, vars: { time, step }, line: times(time, step, to, 'good') }
