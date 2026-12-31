@@ -113,7 +113,7 @@ export default {
       id: 'take-or-leave-each',
       name: 'Try both for every course: take it or leave it',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'Every course that fits splits the plans in two. With 30 courses that can be a billion plans.',
+      cost: 'Every course that fits splits the plans in two. Leaving branches early helps only a little: with 30 courses there can still be 455 million calls.',
       idea: [
         'First the order. Take two courses that follow each other, and the one with the later exam comes first. If you swap them, that one ends when the pair ended before, and this was in time even for the earlier exam. So nothing is lost by doing the chosen courses **in the order of their last days**.',
         'Now only the choice is left. Go through the courses in this order. Take each one if it ends in time, and later come back and try what happens without it. A branch can be left when even all the courses that are still to come would not make it better than the best plan so far.',
@@ -249,7 +249,7 @@ int mostCourses(vector<vector<int>> courses) {
       *steps({ courses }) {
         const line = inOrder(courses), n = line.length, least = [0, ...Array(n).fill(Infinity)]
         const draw = (at, say, k, tone = {}) => ({ at, say, courses: table(courses, line, { gone: line.slice(0, k), now: k < n ? [line[k]] : [] }), days: { cells: least.map((x) => (x === Infinity ? '–' : x)), tone } })
-        yield draw('begin', n ? 'Sorted by last day. No course takes 0 days, and for more of them nothing is known yet.' : 'There is no course. Only the 0 for no course is in the table.', 0, { now: [0] })
+        yield draw('begin', n ? 'Sorted by last day. Doing 0 courses takes 0 days. For 1 course or more nothing is known yet.' : 'There is no course. Only the 0 for no course is in the table.', 0, { now: [0] })
         for (let k = 0; k < n; k++) {
           const [days, last] = courses[line[k]], who = name(line[k])
           const known = range(0, k + 1).filter((j) => least[j] < Infinity), can = known.filter((j) => least[j] + days <= last)

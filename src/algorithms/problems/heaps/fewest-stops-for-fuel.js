@@ -3,7 +3,7 @@ const words = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and 
 const stopsOf = (n) => `${n} ${n === 1 ? 'stop' : 'stops'}`
 // One column for each station. `tone` names stations by number
 const table = (stations, tone = {}) => ({ rows: stations.length ? [stations.map((s) => s[0]), stations.map((s) => s[1])] : [], left: stations.length ? ['at km', 'fuel'] : [], tone: Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, list.flatMap((i) => [[0, i], [1, i]])])) })
-const road = (goal, stations, reach, tone = {}) => ({ from: 0, to: goal, points: stations.map((s) => s[0]), at: { reach: Math.min(reach, goal), goal }, tone: Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, list.map((i) => stations[i][0])])) })
+const road = (goal, stations, reach, tone = {}) => ({ from: 0, to: goal, points: stations.map((s) => s[0]), at: reach > goal ? { 'reach →': goal, goal } : { reach, goal }, tone: Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, list.map((i) => stations[i][0])])) })
 const above = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] < b[1])
 function put(heap, x) {
   let i = heap.push(x) - 1
@@ -114,7 +114,7 @@ export default {
       *steps({ goal, start, stations }) {
         const n = stations.length, taken = [], past = []
         let best = n + 1, plan = []
-        const draw = (at, say, reach, tone = {}) => ({ at, say, vars: { reach, stops: taken.length, best: best > n ? '–' : best }, stations: table(stations, { good: taken, gone: past, ...tone }), road: road(goal, stations, reach, { good: taken, gone: past, ...tone }) })
+        const draw = (at, say, reach, tone = {}, stops = taken.length) => ({ at, say, vars: { reach, stops, best: best > n ? '–' : best }, stations: table(stations, { good: taken, gone: past, ...tone }), road: road(goal, stations, reach, { good: taken, gone: past, ...tone }) })
         function* drive(i, reach) {
           const stops = taken.length
           if (stops >= best) { yield draw('leave', `This plan has ${stopsOf(stops)} already, and one with ${best} is known. It cannot be better, so leave it.`, reach); return }
@@ -132,7 +132,7 @@ export default {
         }
         yield draw('begin', `The bus has fuel for ${start} km. At each station there are two ways to go on, try them all.`, start)
         yield* drive(0, start)
-        yield draw('end', best > n ? 'All plans are tried, and none gets to the goal. The answer is -1.' : `All plans are tried. The best one has ${stopsOf(best)}${best ? `, at km ${words(plan.map((i) => stations[i][0]))}` : ''}.`, start + plan.reduce((sum, i) => sum + stations[i][1], 0), { good: plan })
+        yield draw('end', best > n ? 'All plans are tried, and none gets to the goal. The answer is -1.' : `All plans are tried. The best one has ${stopsOf(best)}${best ? `, at km ${words(plan.map((i) => stations[i][0]))}` : ''}.`, start + plan.reduce((sum, i) => sum + stations[i][1], 0), { good: plan }, plan.length)
         return best > n ? -1 : best
       },
       code: {
@@ -546,7 +546,7 @@ function fewestStops(goal, start, stations) {
     { q: 'What if the tank has a limit?', a: 'Then taking back no longer works: with a stop there, the tank might have been too full. In that case the table is a good start, or a search over place and fuel.' },
     { q: 'Which stops does the plan have, not just how many?', a: 'Put the number of the station into the heap together with its fuel. Each time something is taken out, write the number down. Sorted, these are the stops in the order of the road.' },
     { q: 'What if the stations are not in the order of the road?', a: 'Sort them by place first. That takes n log n, as much as the heap itself, so the total does not get worse.' },
-    { q: 'Why not go back to the start of the road for each stop and look for the largest?', a: 'You can, and it is right as well. With 5,000 stations it takes up to 12 million looks. The heap remembers what it learned from the earlier comparisons and does not begin anew each time.' },
+    { q: 'Why not go back to the start of the road for each stop and look for the largest?', a: 'You can, and it is right as well. With 5,000 stations it takes up to 25 million looks. The heap remembers what it learned from the earlier comparisons and does not begin anew each time.' },
   ],
   related: ['start-for-a-full-circle', 'fewest-jumps-to-the-end', 'grow-the-budget-with-the-best-projects'],
 }

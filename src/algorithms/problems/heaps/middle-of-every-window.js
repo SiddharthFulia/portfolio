@@ -45,7 +45,7 @@ export default {
     valid: ({ nums, k }) => (k > nums.length ? `Window k: the list has only ${nums.length} ${nums.length === 1 ? 'value' : 'values'}, so k can be ${nums.length} at most.` : undefined),
   },
   examples: [
-    { in: { nums: [74, 70, 187, 75, 78, 76, 68, 71], k: 3 }, out: [74, 75, 78, 76, 76, 71], why: 'The band slips at 187. In the order 70, 74, 187 the middle is 74, so the slip is never shown. The average of the three would be 110.' },
+    { in: { nums: [74, 70, 187, 75, 78, 76, 68, 71], k: 3 }, out: [74, 75, 78, 76, 76, 71], why: 'The band slips at 187. In the order 70, 74, 187 the middle is 74, so the slip is never shown. The average of the three would be about 110.' },
     { in: { nums: [8, 2, 9, 4, 3], k: 4 }, out: [6, 3.5], why: 'Sorted, the first window is 2, 4, 8, 9, and halfway between 4 and 8 lies 6. The second one is 2, 3, 4, 9.' },
     { in: { nums: [5, -5, 5], k: 1 }, out: [5, -5, 5], why: 'A window of one place has only one value, and that is the middle.' },
   ],

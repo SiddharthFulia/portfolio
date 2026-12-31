@@ -110,14 +110,14 @@ export default {
         for (const [i, times] of flashes.entries()) for (const [j, from] of times.entries()) {
           const at = flashes.map((other) => placeFrom(other, from)), silent = at.findIndex((p, l) => p === flashes[l].length)
           if (silent >= 0) {
-            yield { at: 'search', say: `Open at ${from}, a flash of light ${i}. Light ${silent} does not flash any more from there on, so this beginning is useless.`, vars: { from, best: best ?? '–' }, flashes: { rows: flashes, left: names(flashes), tone: { gone: flashes[silent].map((_, c) => [silent, c]), bad: [[i, j]] } }, line: onLine(flashes, [from], null, { bad: [from] }) }
+            yield { at: silent ? ['search', 'latest', 'none'] : ['search', 'none'], say: `Open at ${from}, a flash of light ${i}. Light ${silent} does not flash any more from there on, so this beginning is useless.`, vars: { from, best: best ?? '–' }, flashes: { rows: flashes, left: names(flashes), tone: { gone: flashes[silent].map((_, c) => [silent, c]), bad: [[i, j]] } }, line: onLine(flashes, [from], null, { bad: [from] }) }
             continue
           }
           const next = flashes.map((other, l) => other[at[l]]), to = Math.max(...next)
           const better = !best || to - from < best[1] - best[0] || (to - from === best[1] - best[0] && from < best[0])
           if (better) best = [from, to]
           const others = range(0, flashes.length).filter((l) => l !== i).map((l) => `light ${l} at ${next[l]}`)
-          yield { at: better ? ['search', 'best'] : 'search', say: `Open at ${from}, a flash of light ${i}. ${others.length ? `Next ${others.length > 1 ? 'come' : 'comes'} ${words(others)}. ` : ''}Close at ${to}: ${seconds(to - from)}${better ? ', the best so far.' : '.'}`, vars: { from, to, best }, flashes: { rows: flashes, left: names(flashes), tone: { [better ? 'good' : 'pair']: at.map((p, l) => [l, p]), now: [[i, j]] } }, line: onLine(flashes, next, [from, to], { [better ? 'good' : 'pair']: next, now: [from] }, better ? 'good' : 'pair') }
+          yield { at: better ? ['search', 'latest', 'best'] : ['search', 'latest'], say: `Open at ${from}, a flash of light ${i}. ${others.length ? `Next ${others.length > 1 ? 'come' : 'comes'} ${words(others)}. ` : ''}Close at ${to}: ${seconds(to - from)}${better ? ', the best so far.' : '.'}`, vars: { from, to, best }, flashes: { rows: flashes, left: names(flashes), tone: { [better ? 'good' : 'pair']: at.map((p, l) => [l, p]), now: [[i, j]] } }, line: onLine(flashes, next, [from, to], { [better ? 'good' : 'pair']: next, now: [from] }, better ? 'good' : 'pair') }
         }
         yield { at: 'end', say: `Every flash was the beginning once. The shortest time goes from ${best[0]} to ${best[1]}.`, vars: { best }, flashes: { rows: flashes, left: names(flashes), tone: { good: flashes.flatMap((times, l) => times.flatMap((t, c) => (t >= best[0] && t <= best[1] ? [[l, c]] : []))) } }, line: onLine(flashes, best, best, { good: best }, 'good') }
         return best
@@ -133,10 +133,10 @@ def shortest_exposure(flashes):
             end = start
             for other in flashes:                                #@ search
                 place = bisect_left(other, start)                #@ search
-                if place == len(other):
-                    end = None
-                    break
-                end = max(end, other[place])                     #@ search
+                if place == len(other):                          #@ none
+                    end = None                                   #@ none
+                    break                                        #@ none
+                end = max(end, other[place])                     #@ latest
             if end is None:
                 continue
             if best is None or (end - start, start) < (best[1] - best[0], best[0]):
@@ -152,9 +152,9 @@ function shortestExposure(flashes) {
       for (const other of flashes) {                             //@ search
         const place = placeFrom(other, from);                    //@ search
         const next = place < other.length ? other[place] : Infinity;
-        if (next > to) to = next;                                //@ search
+        if (next > to) to = next;                                //@ latest none
       }
-      if (to === Infinity) continue;
+      if (to === Infinity) continue;                             //@ none
       const less = best ? to - from - (best[1] - best[0]) : -1;
       if (less < 0 || (less === 0 && from < best[0])) {
         best = [from, to];                                       //@ best
@@ -185,9 +185,9 @@ class Solution {
         for (int[] other : flashes) {                            //@ search
           int place = placeFrom(other, from);                    //@ search
           int next = place < other.length ? other[place] : Integer.MAX_VALUE;
-          to = Math.max(to, next);                               //@ search
+          to = Math.max(to, next);                               //@ latest none
         }
-        if (to == Integer.MAX_VALUE) continue;
+        if (to == Integer.MAX_VALUE) continue;                   //@ none
         int less = best == null ? -1 : to - from - (best[1] - best[0]);
         if (less < 0 || (less == 0 && from < best[0])) {
           best = new int[] {from, to};                           //@ best
@@ -222,9 +222,9 @@ vector<int> shortestExposure(const vector<vector<int>>& flashes) {
       int to = from;
       for (const auto& other : flashes) {                        //@ search
         auto place = lower_bound(other.begin(), other.end(), from);    //@ search
-        to = max(to, place == other.end() ? INT_MAX : *place);   //@ search
+        to = max(to, place == other.end() ? INT_MAX : *place);   //@ latest none
       }
-      if (to == INT_MAX) continue;
+      if (to == INT_MAX) continue;                               //@ none
       int less = best.empty() ? -1 : to - from - (best[1] - best[0]);
       if (less < 0 || (less == 0 && from < best[0])) {
         best = {from, to};                                       //@ best
@@ -256,15 +256,16 @@ vector<int> shortestExposure(const vector<vector<int>>& flashes) {
         yield draw('sort', `All ${row.length === 1 ? 'is one flash' : `${row.length} flashes in one row`}. Below each stands its light. Wanted is the shortest piece with ${k === 1 ? 'the one light' : `all ${k} lights`} in it.`, -1)
         for (let right = 0; right < row.length; right++) {
           const l = whose[right]
-          if (!count[l]++) missing--
-          yield draw('add', `${row[right]} comes in, a flash of light ${l}. ${missing ? `Still missing: ${words(range(0, k).filter((x) => !count[x]).map((x) => `light ${x}`))}.` : 'Every light is in the window.'}`, right, { now: [right] })
+          const first = !count[l]++
+          if (first) missing--
+          yield draw(first ? ['add', 'fresh'] : 'add', `${row[right]} comes in, a flash of light ${l}. ${missing ? `Still missing: ${words(range(0, k).filter((x) => !count[x]).map((x) => `light ${x}`))}.` : 'Every light is in the window.'}`, right, { now: [right] })
           while (!missing) {
             const from = row[left], to = row[right], better = !best || to - from < best[1] - best[0], g = whose[left]
             if (better) best = [from, to]
             count[g]--
             if (!count[g]) missing++
             left++
-            yield draw(better ? ['best', 'drop'] : 'drop', `${from} to ${to} catches all, ${seconds(to - from)}${better ? ', the best so far' : ''}. Now let ${from} go: ${missing ? `light ${g} is lost, so the window has to grow again` : `light ${g} is in once more, so try the shorter one`}.`, right, better ? { good: range(left - 1, right + 1) } : { bad: [left - 1] })
+            yield draw([...(better ? ['best'] : []), 'drop', ...(missing ? ['lost'] : [])], `${from} to ${to} catches all, ${seconds(to - from)}${better ? ', the best so far' : ''}. Now let ${from} go: ${missing ? `light ${g} is lost, so the window has to grow again` : `light ${g} is still in the window, so try the shorter one`}.`, right, better ? { good: range(left - 1, right + 1) } : { bad: [left - 1] })
           }
         }
         yield draw('end', `The row is at its end. The shortest good piece goes from ${best[0]} to ${best[1]}.`, -1, { gone: [], good: range(0, row.length).filter((i) => row[i] >= best[0] && row[i] <= best[1]) })
@@ -279,15 +280,15 @@ def shortest_exposure(flashes):
     best, left = None, 0
     for end, light in row:
         if count[light] == 0:                          #@ add
-            missing -= 1                               #@ add
+            missing -= 1                               #@ fresh
         count[light] += 1                              #@ add
         while missing == 0:
             start, first = row[left]
             if best is None or end - start < best[1] - best[0]:
                 best = [start, end]                    #@ best
             count[first] -= 1                          #@ drop
-            if count[first] == 0:
-                missing += 1
+            if count[first] == 0:                      #@ drop
+                missing += 1                           #@ lost
             left += 1                                  #@ drop
     return best                                        #@ end
 `,
@@ -301,7 +302,7 @@ function shortestExposure(flashes) {
   const count = new Array(flashes.length).fill(0);
   let missing = flashes.length, best = null, left = 0;
   for (const [to, light] of row) {
-    if (count[light] === 0) missing--;                 //@ add
+    if (count[light] === 0) missing--;                 //@ add fresh
     count[light]++;                                    //@ add
     while (missing === 0) {
       const [from, first] = row[left];
@@ -309,7 +310,7 @@ function shortestExposure(flashes) {
         best = [from, to];                             //@ best
       }
       count[first]--;                                  //@ drop
-      if (count[first] === 0) missing++;
+      if (count[first] === 0) missing++;               //@ drop lost
       left++;                                          //@ drop
     }
   }
@@ -330,7 +331,7 @@ class Solution {
     int missing = flashes.length, left = 0;
     for (int[] flash : row) {
       int to = flash[0], light = flash[1];
-      if (count[light] == 0) missing--;                //@ add
+      if (count[light] == 0) missing--;                //@ add fresh
       count[light]++;                                  //@ add
       while (missing == 0) {
         int from = row.get(left)[0], first = row.get(left)[1];
@@ -338,7 +339,7 @@ class Solution {
           best = new int[] {from, to};                 //@ best
         }
         count[first]--;                                //@ drop
-        if (count[first] == 0) missing++;
+        if (count[first] == 0) missing++;              //@ drop lost
         left++;                                        //@ drop
       }
     }
@@ -361,7 +362,7 @@ vector<int> shortestExposure(const vector<vector<int>>& flashes) {
   vector<int> count(flashes.size(), 0), best;
   int missing = flashes.size(), left = 0;
   for (auto [to, light] : row) {
-    if (count[light] == 0) missing--;                  //@ add
+    if (count[light] == 0) missing--;                  //@ add fresh
     count[light]++;                                    //@ add
     while (missing == 0) {
       auto [from, first] = row[left];
@@ -369,7 +370,7 @@ vector<int> shortestExposure(const vector<vector<int>>& flashes) {
         best = {from, to};                             //@ best
       }
       count[first]--;                                  //@ drop
-      if (count[first] == 0) missing++;
+      if (count[first] == 0) missing++;                //@ drop lost
       left++;                                          //@ drop
     }
   }
@@ -388,7 +389,7 @@ vector<int> shortestExposure(const vector<vector<int>>& flashes) {
         'To get shorter, only one move makes sense: take the light with the **smallest** flash and go on to its next one. Moving any other light leaves the beginning where it is and can only push the end further away.',
         'The smallest is on top of a heap. The largest needs no heap: flashes only ever go up, so remember it and raise it when a later flash comes in. Stop when the light with the smallest flash has none left.',
       ],
-      right: 'Say the smallest flash held is `s`, of light x. Every other light holds its first flash that is not before s. So the time from s to the largest is the shortest one that begins at s, and after it s is done for good. Going through all beginnings in rising order this way misses none. When light x has no flash left, every later beginning would miss it.',
+      right: 'Say `s` is the smallest flash for the first time, and light x has it. Every other light holds its first flash that is not before s. So the time from s to the largest is the shortest one that begins at s, and after it s is done for good. Going through all beginnings in rising order this way misses none. When light x has no flash left, every later beginning would miss it.',
       use: 'When the flashes come in as they happen, or when there are many of them and few lights. Only one flash per light is in memory.',
       views: { flashes: { type: 'grid', label: 'flashes of each light' }, heap: { type: 'heap', label: 'one flash of each light, the smallest on top' }, line: { type: 'line', label: 'camera open' } },
       *steps({ flashes }) {
