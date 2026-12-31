@@ -80,7 +80,7 @@ export function DrawerFront({ drawer, open, here, onPull, onPoint, onClose }) {
         >
           <span className="wb-pull-name">{drawer.page.title}</span>
           <span className="wb-pull-all">{open ? "Close" : `All ${n} ${drawer.noun}`}</span>
-          <span className="wb-pull-count">{open ? <CloseOutlined className="text-[13px]" /> : n}</span>
+          <span className="wb-pull-count"><span>{n}</span>{open && <CloseOutlined className="text-[13px]" />}</span>
         </button>
       </div>
     </div>
