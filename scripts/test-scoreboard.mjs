@@ -6,7 +6,7 @@ import fs from 'node:fs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more && ` (${more})`}`) }
-const kept = new Map()
+const kept = new Map([['sid-guest-figure', 'lin']])
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }
 
 const { BOARDS, KINDS, PEOPLE, clockOf, columnOf, nameOf, peopleOf, rankOf, sayValue } = await import('../src/components/arcade/scoreboard/boards.js')
