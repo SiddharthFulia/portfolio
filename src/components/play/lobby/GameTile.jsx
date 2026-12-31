@@ -6,7 +6,7 @@
 //   waits={{ n: 2, to: '/play' }}    at so many tables a seat is free, and the way there
 //   wide        lies across a broad column: the ways in stand beside the words
 //
-// The clip runs under a pointer or a focus, on a touch screen while the tile is in
+// The clip runs under a pointer or a focus, on a touch screen once the tile stays in
 // view. Pictures come from scripts/play-media.mjs; a game without one shows the empty
 // table under its lamp.
 import { useEffect, useRef, useState } from 'react'
@@ -27,15 +27,18 @@ const sentence = (goal) => goal.match(/^.*?\.(?= |$)/)?.[0] ?? goal // the whole
 
 export default function GameTile({ id, waits, wide = false, onPick, as = 'h3' }) {
   const { name, goal } = GAMES[id], Heading = as, length = lengthLine(id)
-  const finger = useMedia('(hover: none)'), [near, setNear] = useState(false), view = useRef(null)
+  const finger = useMedia('(hover: none)'), [near, setNear] = useState(false), view = useRef(null), rest = useRef(0)
+  // A tile that only passes by loads no clip.
+  const come = (ms) => { clearTimeout(rest.current); rest.current = setTimeout(setNear, ms, true) }, go = () => { clearTimeout(rest.current); setNear(false) }
+  useEffect(() => () => clearTimeout(rest.current), [])
 
   useEffect(() => {
     if (!finger) return
-    const io = new IntersectionObserver(([e]) => setNear(e.intersectionRatio > 0.7), { threshold: [0.7] })
+    const io = new IntersectionObserver(([e]) => (e.intersectionRatio > 0.7 ? come(400) : go()), { threshold: [0.7] })
     io.observe(view.current)
     return () => io.disconnect()
-  }, [finger])
-  const on = finger ? {} : { onPointerEnter: () => setNear(true), onPointerLeave: () => setNear(false), onFocus: () => setNear(true), onBlur: () => setNear(false) }
+  }, [finger]) // eslint-disable-line react-hooks/exhaustive-deps
+  const on = finger ? {} : { onPointerEnter: () => come(120), onPointerLeave: go, onFocus: () => come(120), onBlur: go }
 
   const way = (computer, words) => {
     const props = { className: 'gt-way', 'data-first': computer ? undefined : '', 'aria-label': `${words}: ${name}`, children: words }
