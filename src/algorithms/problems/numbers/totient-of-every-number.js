@@ -4,12 +4,14 @@ const some = (list, most = 5) => (list.length > most ? `${list.slice(0, most - 1
 const allCounts = (n) => { const list = range(0, n + 1); for (let d = 1; d <= n; d++) for (let m = 2 * d; m <= n; m += d) list[m] -= list[d]; return list }
 const short = (top, bottom) => `${top / gcd(top, bottom)}/${bottom / gcd(top, bottom)}`
 
-// All fractions with one bottom, five side by side. `write` says how each is written, `look` which tone it gets
+// All fractions with one bottom, five side by side. `write` says how each is written, `look` which tone it gets.
+// Of more than 15 only the first ones are drawn
 const DRAWN = 15
 function fractions(bottom, write, look) {
-  const tone = {}, rows = range(0, Math.ceil(bottom / 5)).map((r) => range(5 * r + 1, Math.min(bottom, 5 * r + 5) + 1))
-  rows.forEach((row, r) => row.forEach((top, c) => { const t = look(top); if (t) (tone[t] ??= []).push([r, c]) }))
-  return { rows: rows.map((row) => row.map((top) => write(top, bottom))), tone }
+  const some = Math.min(bottom, DRAWN), more = (top) => bottom > DRAWN && top === DRAWN
+  const tone = {}, rows = range(0, Math.ceil(some / 5)).map((r) => range(5 * r + 1, Math.min(some, 5 * r + 5) + 1))
+  rows.forEach((row, r) => row.forEach((top, c) => { const t = !more(top) && look(top); if (t) (tone[t] ??= []).push([r, c]) }))
+  return { rows: rows.map((row) => row.map((top) => (more(top) ? '…' : write(top, bottom)))), tone }
 }
 // The count of each bottom, ten at most: the last ones of the list
 function counts(list, n, tone = {}) {
@@ -80,15 +82,15 @@ export default {
       idea: ['Go through all bottoms, and for each one through all tops. Find the largest number that divides both. If it is 1, the fraction cannot be shortened, so count it.'],
       right: 'A fraction can be shortened exactly when some number above 1 divides its top and its bottom. Then the largest common divisor is above 1 as well. Every fraction is looked at once, so the counts are right.',
       use: 'For small `n`, or to check a faster way.',
-      views: { fractions: { type: 'grid', label: 'fractions with this bottom, the short ones green' }, counts: { type: 'grid', label: 'bottom, and how many cannot be shortened' } },
+      views: { fractions: { type: 'grid', label: 'fractions with this bottom' }, counts: { type: 'grid', label: 'bottom, and how many cannot be shortened' } },
       *steps({ n }) {
         const list = [], full = allCounts(n)
-        yield { at: 'begin', say: `The bottoms go from 1 to ${n}. For each of them look at every fraction.`, vars: { n }, counts: counts([], n) }
+        yield { at: 'begin', say: `The bottoms go from 1 to ${n}. For each of them look at every fraction.`, vars: { n }, fractions: fractions(1, (k) => `${k}/1`, () => null), counts: counts([], n) }
         const stops = n > 40 ? [...range(1, 11), n] : range(1, n + 1)
         for (const d of stops) {
           for (const x of range(list.length, d + 1)) list[x] = full[x]
           const own = range(1, d + 1).filter((k) => gcd(k, d) === 1)
-          yield { at: ['try', 'write'], say: `${some(own.map((k) => `${k}/${d}`), 8)} cannot be shortened. So the count for the bottom ${d} is ${own.length}.`, vars: { bottom: d, count: own.length }, ...(d <= DRAWN && { fractions: fractions(d, (k) => `${k}/${d}`, (k) => (gcd(k, d) === 1 ? 'good' : 'gone')) }), counts: counts(list, n, { now: [d] }) }
+          yield { at: ['try', 'write'], say: `${some(own.map((k) => `${k}/${d}`), 8)} cannot be shortened. So the count for the bottom ${d} is ${own.length}.`, vars: { n, bottom: d, count: own.length }, fractions: fractions(d, (k) => `${k}/${d}`, (k) => (gcd(k, d) === 1 ? 'good' : 'gone')), counts: counts(list, n, { now: [d] }) }
         }
         yield { at: 'end', say: `All bottoms up to ${n} are done. These are the counts.`, vars: { n }, counts: counts(list, n, { good: range(1, n + 1) }) }
         return full.slice(1)
@@ -199,7 +201,7 @@ vector<int> shortest(int n) {
           const multiples = range(2, Math.floor(n / d) + 1).map((k) => k * d)
           for (const m of multiples) list[m] -= list[d]
           if (last > 40 && d > 12) continue
-          yield { at: ['known', 'less'], say: `Bottom ${d} is finished, its count is ${list[d]}. ${list[d] === 1 ? 'This fraction hides' : `These ${list[d]} hide`} in ${some(multiples)} too: subtract ${list[d]} there.`, vars: { bottom: d, count: list[d] }, ...draw(d, 'bad'), counts: counts(list, n, { now: [d], pair: multiples }) }
+          yield { at: ['known', 'less'], say: `Bottom ${d} is finished, its count is ${list[d]}. ${list[d] === 1 ? 'This fraction hides' : `These ${list[d]} hide`} in ${some(multiples)} too: subtract ${list[d]} there.`, vars: { n, bottom: d, count: list[d] }, ...draw(d, 'bad'), counts: counts(list, n, { now: [d], pair: multiples }) }
         }
         yield { at: 'end', say: `${n > 1 ? `The bottoms above ${last} have no larger multiple up to ${n}. ` : ''}So all counts are finished.`, vars: { n }, ...draw(n, 'good'), counts: counts(list, n, { good: range(1, n + 1) }) }
         return list.slice(1)
@@ -282,7 +284,7 @@ vector<int> shortest(int n) {
           for (const m of multiples) list[m] -= list[m] / p
           if (n > 100 && p > 30) continue
           const part = p === 2 ? 'half' : `1/${p}`
-          yield { at: ['prime', 'share'], say: `${p} is untouched, so it is prime. It takes ${part} from ${some(multiples)}.${n % p === 0 ? ` For bottom ${n} that is ${before / p} of ${before}.` : ''}`, vars: { prime: p }, ...draw(p), counts: counts(list, n, { now: [p], pair: multiples.slice(1) }) }
+          yield { at: ['prime', 'share'], say: `${p} is untouched, so it is prime. It takes ${part} from ${some(multiples)}.${n % p === 0 ? ` For bottom ${n} that is ${before / p} of ${before}.` : ''}`, vars: { n, prime: p }, ...draw(p), counts: counts(list, n, { now: [p], pair: multiples.slice(1) }) }
           used.push(p)
         }
         yield { at: 'end', say: `All primes up to ${n} have taken their share. The counts are finished.`, vars: { n }, ...draw('end'), counts: counts(list, n, { good: range(1, n + 1) }) }

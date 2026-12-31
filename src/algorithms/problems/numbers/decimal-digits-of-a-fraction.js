@@ -110,7 +110,7 @@ export default {
         }
         if (d.start >= 0) yield { at: 'back', say: `The rest ${d.rests[n]} stands on the paper already, at place ${d.start + 1}. From there on the same digits come again.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { now: [[0, n]], good: both(d.start, n) }) }
         else if (n) yield { at: 'ends', say: 'Nothing is left over, so the digits end here.', vars: { rest: 0, text: clip(out) }, paper: paper(d, n, { now: [[0, n]] }) }
-        yield { at: n ? (d.start >= 0 ? 'back' : 'ends') : 'begin', say: `${top} / ${bottom} is “${clip(out)}”.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }) }
+        yield { at: n ? (d.start >= 0 ? 'write' : 'ends') : 'begin', say: `${top} / ${bottom} is “${clip(out)}”.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }) }
         return out
       },
       code: {
@@ -127,7 +127,7 @@ def as_decimal(top, bottom):
     if rest == 0:
         return text + digits                 #@ ends
     start = rests.index(rest)                #@ back
-    return text + digits[:start] + "(" + digits[start:] + ")"
+    return text + digits[:start] + "(" + digits[start:] + ")"   #@ write
 `,
         js: `
 function asDecimal(top, bottom) {
@@ -143,7 +143,7 @@ function asDecimal(top, bottom) {
   }
   if (rest === 0) return whole + "." + digits;   //@ ends
   const start = rests.indexOf(rest);         //@ back
-  return whole + "." + digits.slice(0, start) + "(" + digits.slice(start) + ")";
+  return whole + "." + digits.slice(0, start) + "(" + digits.slice(start) + ")";   //@ write
 }
 `,
         java: `
@@ -163,7 +163,7 @@ class Solution {
     }
     if (rest == 0) return whole + "." + digits;   //@ ends
     int start = rests.indexOf(rest);         //@ back
-    return whole + "." + digits.substring(0, start) + "(" + digits.substring(start) + ")";
+    return whole + "." + digits.substring(0, start) + "(" + digits.substring(start) + ")";   //@ write
   }
 }
 `,
@@ -189,7 +189,7 @@ string asDecimal(int top, int bottom) {
   }
   if (rest == 0) return whole + "." + digits;   //@ ends
   int start = place - rests.begin();         //@ back
-  return whole + "." + digits.substr(0, start) + "(" + digits.substr(start) + ")";
+  return whole + "." + digits.substr(0, start) + "(" + digits.substr(start) + ")";   //@ write
 }
 `,
       },
@@ -218,7 +218,7 @@ string asDecimal(int top, int bottom) {
         }
         if (d.start >= 0) yield { at: 'back', say: `Seat ${d.rests[n]} is taken, by the same rest from place ${d.start + 1}. So the bracket begins at place ${d.start + 1} and ends here.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { now: [[0, n]], good: both(d.start, n) }), ...room(n, { bad: [d.rests[n]] }) }
         else if (n) yield { at: 'ends', say: 'The rest is 0. Nothing is left to divide, so the digits end.', vars: { rest: 0, text: clip(out) }, paper: paper(d, n, { now: [[0, n]] }), ...room(n, { now: [0] }) }
-        yield { at: n ? (d.start >= 0 ? 'back' : 'ends') : 'begin', say: `The text is “${clip(out)}”.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }), ...room(n, {}) }
+        yield { at: n ? (d.start >= 0 ? 'write' : 'ends') : 'begin', say: `The text is “${clip(out)}”.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }), ...room(n, {}) }
         return out
       },
       code: {
@@ -237,7 +237,7 @@ def as_decimal(top, bottom):
     if rest == 0:
         return f"{whole}.{text}"             #@ ends
     start = seat[rest]                       #@ back
-    return f"{whole}.{text[:start]}({text[start:]})"
+    return f"{whole}.{text[:start]}({text[start:]})"   #@ write
 `,
         js: `
 function asDecimal(top, bottom) {
@@ -254,7 +254,7 @@ function asDecimal(top, bottom) {
   const text = digits.join("");
   if (rest === 0) return whole + "." + text; //@ ends
   const start = seat[rest];                  //@ back
-  return whole + "." + text.slice(0, start) + "(" + text.slice(start) + ")";
+  return whole + "." + text.slice(0, start) + "(" + text.slice(start) + ")";   //@ write
 }
 `,
         java: `
@@ -275,7 +275,7 @@ class Solution {
     }
     if (rest == 0) return whole + "." + digits;   //@ ends
     int start = seat[rest];                  //@ back
-    return whole + "." + digits.substring(0, start) + "(" + digits.substring(start) + ")";
+    return whole + "." + digits.substring(0, start) + "(" + digits.substring(start) + ")";   //@ write
   }
 }
 `,
@@ -297,7 +297,7 @@ string asDecimal(int top, int bottom) {
   }
   if (rest == 0) return whole + "." + digits;   //@ ends
   int start = seat[rest];                    //@ back
-  return whole + "." + digits.substr(0, start) + "(" + digits.substr(start) + ")";
+  return whole + "." + digits.substr(0, start) + "(" + digits.substr(start) + ")";   //@ write
 }
 `,
       },

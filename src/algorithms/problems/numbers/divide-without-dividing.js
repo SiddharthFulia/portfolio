@@ -323,7 +323,7 @@ def divide(a, b):
     rest = total = 0                         #@ begin
     for place in range(31, -1, -1):
         rest = rest + rest + (size >> place & 1)   #@ down
-        total += total                       #@ down
+        total += total
         if rest >= piece:
             rest -= piece                    #@ fits
             total += 1                       #@ fits
@@ -337,7 +337,7 @@ function divide(a, b) {
   let rest = 0, total = 0;                   //@ begin
   for (let place = 31; place >= 0; place--) {
     rest = rest + rest + ((size >>> place) & 1);   //@ down
-    total += total;                          //@ down
+    total += total;
     if (rest >= piece) {
       rest -= piece;                         //@ fits
       total++;                               //@ fits
@@ -354,7 +354,7 @@ class Solution {
     long rest = 0, total = 0;                //@ begin
     for (int place = 31; place >= 0; place--) {
       rest = rest + rest + (size >> place & 1);   //@ down
-      total += total;                        //@ down
+      total += total;
       if (rest >= piece) {
         rest -= piece;                       //@ fits
         total++;                             //@ fits
@@ -375,7 +375,7 @@ int divide(int a, int b) {
   long long rest = 0, total = 0;             //@ begin
   for (int place = 31; place >= 0; place--) {
     rest = rest + rest + (size >> place & 1);   //@ down
-    total += total;                          //@ down
+    total += total;
     if (rest >= piece) {
       rest -= piece;                         //@ fits
       total++;                               //@ fits

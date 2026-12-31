@@ -65,7 +65,7 @@ export default {
     'Most of the time the last turn of a wheel is not finished. When does the 1 come into view, and how long has it been there?',
   ],
   asks: {
-    views: { slips: { type: 'grid', label: 'page numbers, the orange ones contain a 1' } },
+    views: { slips: { type: 'grid', label: 'page numbers, orange if a 1 is in it' } },
     *steps() {
       yield { say: 'On the first ten pages the digit 1 occurs twice: once in the 1 and once in the 10.', slips: slips(1, 10) }
       yield { say: 'From 11 to 20 it is in almost every number. 11 needs it twice, so there are 10 in these numbers.', slips: slips(11, 20) }
@@ -96,7 +96,7 @@ export default {
       idea: ['Take the numbers one after the other. Cut off the last digit again and again by dividing by 10. Each time the digit is a 1, add 1 to the count.'],
       right: 'Dividing by 10 moves the next digit to the last place, until nothing is left of the number. So every digit of every number is looked at exactly once, and each 1 is counted at that moment.',
       use: 'For books of normal thickness, and to check the faster ways.',
-      views: { slips: { type: 'grid', label: 'ten numbers at a time, orange ones contain a 1' } },
+      views: { slips: { type: 'grid', label: 'ten at a time, orange if a 1 is in it' } },
       *steps({ n }) {
         yield { at: 'begin', say: 'Nothing is counted yet.', vars: { count: 0 }, slips: { rows: [['']] } }
         const last = Math.floor(n / 10), stops = last <= 40 ? range(0, last + 1) : [...range(0, 12), last]
@@ -290,7 +290,7 @@ long long countOnes(long long n) {
           total += last
           yield { at: 'last', say: `The last turn has come to ${count(rest)}. ${!last ? `The 1 would begin at ${count(p)}, so nothing is added.` : last === p ? `The 1 has passed completely, that is ${count(p)} more.` : `The 1 is in view since ${count(p)}, that is ${count(last)} more.`}`, vars: { p, rest, total }, counter: counter(n, [p]), turns: turns(n, p, 'last') }
         }
-        yield { at: 'end', say: `All wheels are counted. Together they showed the 1 ${times(total)}.`, vars: { total }, counter: counter(n, []), turns: turns(n, top, 'good') }
+        yield { at: 'end', say: `All wheels are counted. Together the 1 was in view ${times(total)}.`, vars: { total, p: 10 * top, rest: n }, counter: counter(n, []), turns: turns(n, top, 'good') }
         return total
       },
       code: {
