@@ -33,7 +33,7 @@ export default {
   },
   examples: [
     { in: { buns: 4, people: 3 }, out: 15, why: 'The first person can take 0, 1, 2, 3 or 4 buns. Then 5, 4, 3, 2 or 1 ways are left for the other two, and that makes 15.' },
-    { in: { buns: 2, people: 5 }, out: 15, why: 'Both buns for one person: 5 ways. One each for two of the five: 10 ways.' },
+    { in: { buns: 2, people: 5 }, out: 15, why: 'Both buns for one person: 5 ways. One each for two of the five: 5 · 4 / 2 = 10 ways.' },
     { in: { buns: 5, people: 2 }, out: 6, why: 'The first one takes 0 to 5 buns, and the second one always gets what is left.' },
     { in: { buns: 0, people: 4 }, out: 1, why: 'Nobody gets anything. That is one way, not none.' },
   ],
@@ -464,7 +464,7 @@ function waysToShare(buns, people) {
     { q: 'Why is it called stars and bars?', a: 'Many people draw the things as stars and the dividers as upright bars, so that `**|*|*` stands for 2, 1 and 1. Any two signs will do.' },
     { q: 'What if everybody has to get at least one?', a: 'Give everybody one bun first. Then share the others as before, with nobody left empty-handed. For 4 buns and 3 people only 1 bun is still to be shared, and that makes 3 ways.' },
     { q: 'Why do 4 buns for 3 people and 2 buns for 5 people both give 15?', a: 'The first row has 4 buns and 2 dividers, the second one 2 buns and 4 dividers. Turn every bun into a divider and every divider into a bun, and each row of the one kind becomes a row of the other.' },
-    { q: 'How many different throws are there with five equal dice?', a: 'Share five dice among six faces: the first part says how many show a 1, the next how many show a 2. That is a row with 5 dice and 5 dividers, and 5 of 10 places can be chosen in 252 ways.' },
+    { q: 'How many different throws are there with five equal dice?', a: 'Share five dice among six faces: the first part says how many show a 1, the next how many show a 2. That is a row with 5 dice and 5 dividers, and 5 of 10 places can be chosen in 10 · 9 · 8 · 7 · 6 / 120 = 252 ways. The 120 are the orders of the same five.' },
     { q: 'What if nobody may take more than three?', a: 'Then the dividers can no longer stand anywhere. Use the table and leave out the ways in which the new person takes too much, or count all ways and take off those that break the rule.' },
   ],
   related: ['choose-k-of-n-with-a-remainder', 'ways-through-a-grid', 'ways-to-split-n-into-parts', 'inverse-for-dividing-with-remainders'],
