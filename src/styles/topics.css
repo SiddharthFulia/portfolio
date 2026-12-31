@@ -59,6 +59,7 @@
   .topic-stage:has(> .topic-side) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 38%); }
   .topic-stage > .topic-viz { padding: 12px; }
   .topic-viz svg { max-height: calc(100svh - 36px); }
+  .topic-one svg { max-height: calc(100svh - 160px); }
   .topic-race { gap: 8px; }
   .topic-lap { height: 60px; }
   .topic-stage > .topic-viz:not(:only-child) { border-radius: 24px 0 0 24px; }
