@@ -9,29 +9,37 @@
 // so we didn't churn 60+ filenames.)
 //
 // Layout:
-//   1. Heading, one sentence and the search. The search looks through all kinds.
-//   2. The row of kinds (KindRail): "All" or one of the nine. A press shows that
+//   1. Heading and the choice: on your own, or with other people (?with=others).
+//      It swaps what is below it and nothing moves for it; Back undoes it.
+//   On your own:
+//   2. One sentence and the search. The search looks through all kinds, and says
+//      so when one of the games for several fits.
+//   3. The row of kinds (KindRail): "All" or one of the nine. A press shows that
 //      kind right below, the row itself never moves, and /codex#arcade names it.
-//   3. "All" opens with the cartridge that flips from game to game
-//      (components/effects/product-flip), the daily featured game first, then
-//      Continue playing (codex.recent, written by GameShell, else the games with
-//      a best score) and every game, sorted by kind.
+//   4. "All" opens with the cartridge that flips from game to game
+//      (components/effects/product-flip), the daily featured game first; then the
+//      games for several in one row (play/lobby/GameShelf), Continue playing
+//      (codex.recent, written by GameShell, else the games with a best score) and
+//      every game, sorted by kind. On a laptop the first two share a screen.
 //      A kind shows its own games and nothing else.
 //   Each card is a gameplay poster (MediaPoster `codex-<slug>`) with difficulty
 //   bars, est. time + personal best.
+//   With other people: all of those games, each with its two ways in to /play.
 //
 // Clicking a card navigates to /codex/:slug. Best scores are READ-ONLY
 // here — GameShell owns the `codex.<slug>.best` keys (legacy
 // `arcade.<slug>.best` still read as fallback).
 
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { GAMES, PLAYABLE_GAMES, CATEGORIES } from '../components/arcade/gameRegistry'
 import Reveal from '../components/redesign/motion/Reveal'
 import { Arrive } from '../components/redesign/motion'
+import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import KindRail from '../components/redesign/ui/KindRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
@@ -39,9 +47,12 @@ import MediaPoster from '../components/redesign/media/MediaPoster'
 import { cardFrame } from '../components/arcade/cardFrames'
 import { ArrowRight } from 'lucide-react'
 import { SHELF } from '../components/play/games'
+import { GameShelf, GameWall } from '../components/play/lobby/GameShelf'
 import { GAMES as TOGETHER } from '../components/play/shared/games/list.js'
 import { GameFlipHero } from '../components/effects/product-flip'
+import { Button, ButtonLink } from '../components/ui'
 import { useKindAndSearch } from '../hooks/useKind'
+import './codex.css'
 
 /* ── Category hue — for marks and dots. Nine categories, nine colours: the
  *    five --cat-* hues and four between them. ── */
@@ -245,24 +256,27 @@ function ContinueTile({ game, best }) {
   )
 }
 
-/* ── The way to the rooms: the same games, with other people ── */
-function TogetherCard() {
-  const games = SHELF.map((id) => TOGETHER[id])
-  return (
-    <GlassCard as={Link} to="/play" hue="var(--accent)" className="grid items-stretch p-0 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <MediaPoster slug="play" title="Play together" alt="People at a table with a game, under a lamp" className="aspect-[8/5] md:aspect-auto md:min-h-[240px]" play="inView" />
-      <span className="flex min-w-0 flex-col justify-center p-5 sm:p-8">
-        <span className="text-h2 text-ink-1">Play with other people</span>
-        <span className="mt-2 max-w-[48ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. {games.length}&nbsp;games for up to {Math.max(...games.flatMap((g) => g.seats))} players.</span>
-        <span className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-accent">Take a seat <ArrowRight size={16} aria-hidden /></span>
-      </span>
-    </GlassCard>
-  )
+/* ── On your own, or with other people ───────────────── */
+const WAYS = [
+  { key: 'own', label: 'On your own', count: PLAYABLE_GAMES.length },
+  { key: 'others', label: 'With other people', count: SHELF.length },
+]
+/** The choice in the address: ?with=others. A step in the history, so Back undoes it. */
+function useWay(kind) {
+  const { search } = useLocation(), go = useNavigate()
+  const way = new URLSearchParams(search).get('with') === 'others' ? 'others' : 'own'
+  const last = useRef(kind)
+  if (way === 'own') last.current = kind
+  const choose = (to) => { if (to !== way) go({ search: to === 'others' ? '?with=others' : '', hash: to === 'others' || last.current === ALL ? '' : last.current }, { preventScrollReset: true }) }
+  return [way, choose]
 }
 
 export default function Codex() {
-  const { kind, setKind, query, search } = useKindAndSearch(KINDS, OLD_LINKS)
+  const { kind, setKind, query, search } = useKindAndSearch(KINDS, OLD_LINKS), lenis = useLenis()
   const shown = useDeferredValue(kind) // the row answers at once, the cards when they are built
+  const [way, setWay] = useWay(kind), side = useDeferredValue(way), own = side === 'own'
+  const ownStood = useRef(false) // what was once shown stays, only hidden
+  ownStood.current ||= own
 
   // One synchronous localStorage snapshot per mount — cheap, read-only.
   const [bestBySlug] = useState(readBestScores)
@@ -308,6 +322,7 @@ export default function Codex() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [q]
   )
+  const together = SHELF.filter((id) => q && [TOGETHER[id].name, TOGETHER[id].goal].some((t) => t.toLowerCase().includes(q)))
   const found = sections.reduce((n, s) => n + s.games.length + s.soon.length, 0)
   const options = [
     { key: ALL, label: 'All', count: found, total: GAMES.length, whole: true },
@@ -324,93 +339,118 @@ export default function Codex() {
   // The cartridge belongs to "All". Once it is there it stays, only hidden: it
   // would take a moment to come back.
   const opening = !q && shown === ALL
+  // From further down the page: what it leads to begins at the top.
+  const toOthers = () => {
+    setWay('others')
+    lenis?.reset()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
   const stood = useRef(false)
   stood.current ||= opening
 
   return (
     <section className="relative min-h-screen overflow-x-clip bg-bg pb-20 text-ink-1">
       <AmbientBackdrop />
-      <div className="kind-page mx-auto max-w-container px-4 sm:px-6 lg:px-8">
-        <header className="kind-top">
+      <div className="kind-page codex-page mx-auto max-w-container px-4 sm:px-6 lg:px-8">
+        <header className="kind-top codex-top">
           <SplitHeading
+            key={side}
             as="h1"
             className="text-h1 text-ink-1"
-            text={`${PLAYABLE_GAMES.length}\u00a0games, *engineered from scratch*`}
+            text={`${own ? PLAYABLE_GAMES.length : SHELF.length}\u00a0games, *engineered from scratch*`}
           />
+          <CategoryRail kind="tabs" label="How to play" unit={GAMES_UNIT} options={WAYS} value={way} onChange={setWay} panelId="codex-way" cell={150} marks={false} className="codex-way" />
           <p className="kind-intro">
-            Real AI, real physics and real graphics, free in your browser and without an account. Every game has a rulebook, difficulty levels and controls for keyboard and touch.
+            {own
+              ? 'Real AI, real physics and real graphics, free in your browser and without an account. Every game has a rulebook, difficulty levels and controls for keyboard and touch.'
+              : 'Sit down at a table where somebody waits, or set your own and send a friend the link. You need no account, only a name.'}
           </p>
           <div className="kind-search">
-            <label className="relative block min-w-0 flex-1">
-              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-                placeholder={`Search ${PLAYABLE_GAMES.length} games…`}
-                aria-label="Search games"
-                className="min-h-[48px] w-full rounded-full border border-line-strong bg-surface-1 pl-10 pr-4 text-base text-ink-1 outline-none transition-colors placeholder:text-ink-2 focus:border-accent"
-              />
-            </label>
-            <CountLine count={count} total={PLAYABLE_GAMES.length} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} className="shrink-0" />
+            {own ? (
+              <>
+                <label className="relative block min-w-0 flex-1">
+                  <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                    placeholder={`Search ${PLAYABLE_GAMES.length} games…`}
+                    aria-label="Search games"
+                    className="min-h-[48px] w-full rounded-full border border-line-strong bg-surface-1 pl-10 pr-4 text-base text-ink-1 outline-none transition-colors placeholder:text-ink-2 focus:border-accent"
+                  />
+                </label>
+                <CountLine count={count} total={PLAYABLE_GAMES.length} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} className="shrink-0" />
+              </>
+            ) : <ButtonLink to="/play" variant="primary" size="large" className="!min-h-[48px] !px-6">See who is at the tables</ButtonLink>}
           </div>
         </header>
 
-        <div>
-          <KindRail label="Kinds of games" unit={GAMES_UNIT} options={options} value={kind} shown={shown} onChange={setKind} panelId="codex-games" />
-          <div id="codex-games" role="tabpanel" tabIndex={-1} aria-label={shown === ALL ? 'All games' : options.find((o) => o.key === shown).label} className="kind-panel">
-            {stood.current && (
-              <div hidden={!opening}>
-                <GameFlipHero
-                  games={PLAYABLE_GAMES}
-                  first={featured}
-                  firstLabel="Featured today"
-                  details={(game, onScreen, note) => <HeroDetails game={game} onScreen={onScreen} note={note} best={bestBySlug[game.slug]} />}
-                />
-              </div>
-            )}
-
-            {opening && <Reveal className="mt-10"><TogetherCard /></Reveal>}
-
-            {opening && continueGames.length > 0 && (
-              <Reveal className="cv-auto mt-10">
-                <h2 className="mb-3 text-lg font-semibold">Continue playing</h2>
-                <div className="flex flex-wrap gap-3">
-                  {continueGames.map((g) => (
-                    <ContinueTile key={g.slug} game={g} best={bestBySlug[g.slug]} />
-                  ))}
+        <div id="codex-way" role="tabpanel" tabIndex={-1} aria-label={own ? WAYS[0].label : WAYS[1].label} className="outline-none">
+          {ownStood.current && <div hidden={!own}>
+            <KindRail label="Kinds of games" unit={GAMES_UNIT} options={options} value={kind} shown={shown} onChange={setKind} panelId="codex-games" />
+            <div id="codex-games" role="tabpanel" tabIndex={-1} aria-label={shown === ALL ? 'All games' : options.find((o) => o.key === shown).label} className="kind-panel">
+              {stood.current && (
+                <div hidden={!opening}>
+                  <GameFlipHero
+                    games={PLAYABLE_GAMES}
+                    first={featured}
+                    firstLabel="Featured today"
+                    details={(game, onScreen, note) => <HeroDetails game={game} onScreen={onScreen} note={note} best={bestBySlug[game.slug]} />}
+                  />
                 </div>
-              </Reveal>
-            )}
+              )}
 
-            {list.length === 0 ? (
-              <div className="mo-rise rounded-card border border-line bg-surface-1 py-16 text-center text-ink-2">
-                No {shown === ALL ? 'games match' : `${options.find((o) => o.key === shown).label} game matches`} “{query.trim()}”.
-              </div>
-            ) : (
-              <div key={q ? 'found' : shown} className={`space-y-14 ${opening ? 'mt-14' : ''}`}>
-                {list.map(({ cat, id, games, soon, total }) => (
-                  <section key={cat} className={opening ? 'cv-auto-lg' : ''} aria-label={`${cat} games`}>
-                    <Reveal className="mb-6">
-                      <CategoryHead title={cat} count={games.length} total={total} unit={GAMES_UNIT} hue={CAT_HUES[cat]} about={CAT_BLURBS[cat]} />
-                    </Reveal>
-                    <Arrive watch={[...games, ...soon]}>
-                      <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-                        {[...games, ...soon].map((g) => (
-                          <div key={g.slug} data-stay={g.slug} className="h-full">
-                            <GameCard game={g} best={bestBySlug[g.slug]} />
-                          </div>
-                        ))}
-                      </div>
-                    </Arrive>
-                  </section>
-                ))}
-              </div>
-            )}
-          </div>
+              {opening && (
+                <div className="codex-shelf">
+                  <GameShelf label="Games with other people">
+                    <h2 className="codex-shelf-name">With other people</h2>
+                    <Button variant="bare" onClick={toOthers} className="codex-all">All {SHELF.length} games <ArrowRight size={16} aria-hidden /></Button>
+                  </GameShelf>
+                </div>
+              )}
+
+              {opening && continueGames.length > 0 && (
+                <Reveal className="cv-auto mt-10">
+                  <h2 className="mb-3 text-lg font-semibold">Continue playing</h2>
+                  <div className="flex flex-wrap gap-3">
+                    {continueGames.map((g) => (
+                      <ContinueTile key={g.slug} game={g} best={bestBySlug[g.slug]} />
+                    ))}
+                  </div>
+                </Reveal>
+              )}
+
+              {list.length === 0 && !(q && together.length) ? (
+                <div className="mo-rise rounded-card border border-line bg-surface-1 py-16 text-center text-ink-2">
+                  No {shown === ALL ? 'games match' : `${options.find((o) => o.key === shown).label} game matches`} “{query.trim()}”.
+                </div>
+              ) : (
+                <div key={q ? 'found' : shown} className={`space-y-14 ${opening ? 'codex-kinds' : ''}`}>
+                  {list.map(({ cat, id, games, soon, total }) => (
+                    <section key={cat} className={opening ? 'cv-auto-lg' : ''} aria-label={`${cat} games`}>
+                      <Reveal className="mb-6">
+                        <CategoryHead title={cat} count={games.length} total={total} unit={GAMES_UNIT} hue={CAT_HUES[cat]} about={CAT_BLURBS[cat]} />
+                      </Reveal>
+                      <Arrive watch={[...games, ...soon]}>
+                        <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+                          {[...games, ...soon].map((g) => (
+                            <div key={g.slug} data-stay={g.slug} className="h-full">
+                              <GameCard game={g} best={bestBySlug[g.slug]} />
+                            </div>
+                          ))}
+                        </div>
+                      </Arrive>
+                    </section>
+                  ))}
+                  {together.length > 0 && <GameShelf games={together} label="Games with other people"><h2 className="codex-shelf-name">With other people</h2></GameShelf>}
+                </div>
+              )}
+            </div>
+          </div>}
+          {!own && <div className="codex-others"><GameWall /></div>}
         </div>
       </div>
     </section>
