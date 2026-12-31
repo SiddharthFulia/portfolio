@@ -1,0 +1,35 @@
+/* Every thing on the site as one spine on a few long shelves (Shelf.jsx draws
+   them), and one of them open as a card. The numbers here are read by the drawing. */
+.one { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+.one-head { max-width: 22ch; }
+.one-stage {
+  --rows: 8; --gap: 8; --card-w: 168; --card-h: 146;
+  position: relative; height: 20rem; order: 2;
+}
+.one-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.one-hit { position: absolute; inset: 0; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.one-card {
+  position: absolute; left: 0; top: 0; display: flex; flex-direction: column; overflow: hidden; pointer-events: none;
+  width: calc(var(--card-w) * 1px); height: calc(var(--card-h) * 1px);
+  border-radius: 12px; border: 1px solid var(--line-strong); background: rgb(var(--surface-1-c));
+  box-shadow: 0 22px 44px -18px rgb(0 0 0 / 0.75), 0 3px 10px rgb(0 0 0 / 0.3);
+  will-change: transform, clip-path;
+}
+[data-theme="light"] .one-card { box-shadow: 0 22px 40px -20px rgb(40 30 20 / 0.5), 0 3px 10px rgb(40 30 20 / 0.12); }
+.one-pic { position: relative; flex: 1; min-height: 0; overflow: hidden; background: color-mix(in srgb, var(--h) 22%, var(--surface-2)); }
+.one-pic > * { animation: one-pic 0.24s var(--ease-out); }
+.one-name { display: flex; align-items: center; min-height: 44px; padding: 5px 12px; font-size: 13.5px; font-weight: 600; line-height: 1.25; color: rgb(var(--ink-1-c)); border-top: 2px solid var(--h); }
+.one-open.sid-btn { order: 3; justify-self: start; }
+/* The sign of the button in the header: an arrow on wide screens, two bars where the menu is behind them. */
+.one-down { display: none !important; font-size: 11px; }
+.one-bars { width: 18px; height: 8px; margin-left: 4px; border-block: 2px solid currentcolor; opacity: 0.75; }
+@media (min-width: 1024px) { .one-down { display: inline-flex !important; } .one-bars { display: none; } }
+@keyframes one-pic { from { opacity: 0; } }
+@media (min-width: 768px) {
+  .one { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1.75rem 2rem; }
+  .one-head { max-width: none; }
+  .one-stage { --rows: 4; --gap: 14; --card-w: 214; --card-h: 178; grid-column: 1 / -1; height: 18.5rem; }
+  .one-open.sid-btn { order: 1; }
+}
+@media (min-width: 1024px) { .one-stage { --rows: 3; } }
+@media (prefers-reduced-motion: reduce) { .one-pic > * { animation: none; } }
