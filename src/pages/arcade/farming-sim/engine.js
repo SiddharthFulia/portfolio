@@ -6,6 +6,8 @@
 //   work(farm, i, seed)    does it, and says what was done
 //   clear(farm, i)  sell(farm)
 //   seasonOf(hour)  dayOf(hour)  worth(farm)  hoursLeft(farm, bed)
+//   gift(farm, kinds)      seeds for somebody who has nothing left: which ones, or null
+//   newName(farm)          the new name when the farm has just earned one, or null
 
 export const COLS = 6, ROWS = 6, BEDS = COLS * ROWS
 export const DAY_HOURS = 24
@@ -29,6 +31,10 @@ export const SEASONS = [
 ]
 const GROWS = { sun: 1, rain: 1, cloud: 0.85 }
 
+// What a farm is called, by the most gold it has held. The last one is the goal.
+export const NAMES = [[0, 'Kitchen garden'], [1000, 'Small farm'], [2500, 'Farm'], [5000, 'Large farm'], [10000, 'Estate']]
+export const rankOf = (gold) => NAMES.findLastIndex(([n]) => gold >= n)
+
 export const seasonOf = (hour) => SEASONS[Math.floor(hour / DAY_HOURS / SEASON_DAYS) % 4]
 export const dayOf = (hour) => (Math.floor(hour / DAY_HOURS) % SEASON_DAYS) + 1
 export const yearOf = (hour) => Math.floor(hour / DAY_HOURS / SEASON_DAYS / 4) + 1
@@ -38,6 +44,7 @@ export const newFarm = (gold = 50) => ({
   inventory: {},
   seeds: { tomato: 5, wheat: 5 },
   gold,
+  rank: rankOf(gold),
   hour: 0,
   weather: 'sun',
 })
@@ -122,6 +129,26 @@ export function sell(farm) {
   return gold
 }
 
+// Nothing in the ground, nothing to sell, and no seed that grows now or could be
+// paid: a neighbour brings a few, or there would be nothing left to do.
+export const GIFT = 5
+export function gift(farm, kinds = CROP_IDS.length) {
+  const season = seasonOf(farm.hour).id
+  if (season === 'winter' || worth(farm) || farm.tiles.some((b) => b.kind === 'planted')) return null
+  const now = CROP_IDS.filter((id) => CROPS[id].seasons.includes(season))
+  if (now.some((id) => farm.seeds[id] > 0 || (CROP_IDS.indexOf(id) < kinds && farm.gold >= CROPS[id].seed))) return null
+  const id = now.find((c) => CROP_IDS.indexOf(c) < kinds) ?? now[0]
+  farm.seeds = { ...farm.seeds, [id]: GIFT }
+  return id
+}
+
+export function newName(farm) {
+  const rank = rankOf(farm.gold)
+  if (rank <= farm.rank) return null
+  farm.rank = rank
+  return NAMES[rank][1]
+}
+
 // A farm from the browser, or null. Older ones have the same shape.
 export function opened(raw) {
   if (!raw || !Array.isArray(raw.tiles) || raw.tiles.length !== BEDS) return null
@@ -130,6 +157,7 @@ export function opened(raw) {
     ...raw,
     tiles: raw.tiles.map((b) => (b?.kind === 'planted' && !CROPS[b.seedId] ? { kind: 'tilled', wetness: 0 } : b?.kind ? b : { kind: 'grass' })),
     inventory: raw.inventory || {}, seeds: raw.seeds || {}, gold: num(raw.gold, 50), hour: num(raw.hour, 0),
+    rank: Math.max(rankOf(num(raw.gold, 0)), Math.min(NAMES.length - 1, num(raw.rank, 0))),
     weather: GROWS[raw.weather] ? raw.weather : fresh.weather,
   }
 }

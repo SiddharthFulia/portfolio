@@ -9,21 +9,27 @@ import { Check } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import CastPicker from '../../components/arcade/runner/CastPicker'
+import PowerUps from '../../components/arcade/runner/PowerUps'
 import { useFigure } from '../../components/arcade/runner/casts'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useSound from '../../components/arcade/useSound'
 import Hud from './temple-runner/Hud'
-import { CUSTOM_SCHEMA, DIFFICULTIES, RULES, levelAt } from './temple-runner/rules'
-import { PACE, TURN_Z, jump, newRun, slide, steer, step } from './temple-runner/run'
+import { CUSTOM_SCHEMA, DIFFICULTIES, RULES, goalOf, levelAt } from './temple-runner/rules'
+import { PACE, POWER_S, TURN_Z, jump, newRun, slide, steer, step } from './temple-runner/run'
 import { earn, readBest, readEarned, writeBest } from './temple-runner/saved'
 import makeSounds from './temple-runner/sounds'
 
 const STEP = 1 / 60
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'slide', KeyS: 'slide' }
 const TITLES = { gap: 'You fell through a hole', corner: 'You missed the corner', monkey: 'Caught by the monkey' }
+const THEN = { gap: 'Then you fell through a hole', corner: 'Then you missed a corner', monkey: 'Then the monkey caught you' }
+const morningOf = (cfg) => ['', 'second ', 'third '][(cfg.mornings ?? 2) - 1]
 const COUNTS = { coinCount: ['coin', 'coins'], gemCount: ['gem', 'gems'], turnCount: ['corner', 'corners'], slideCount: ['slide', 'slides'], jumpCount: ['jump', 'jumps'] }
 const howNear = (monkey) => (monkey > 0 ? 'Close' : 'Far')
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+const SKIP = 0.4 // seconds after the end; from then on any press starts the next run
+const POWERS = ['magnet', 'shield']
+const NONE = []
 
 // One true sentence about this run: what was nearly reached.
 function almost(run, best) {
@@ -34,7 +40,7 @@ function almost(run, best) {
 }
 
 export default function TempleRunner() {
-  const canvasRef = useRef(null), boxRef = useRef(null), hud = useRef(null), live = useRef({ due: 0, told: 0, cheer: 0, goal: 0, lit: false, passed: false })
+  const canvasRef = useRef(null), boxRef = useRef(null), hud = useRef(null), live = useRef({ due: 0, told: 0, after: 0, goal: 0, low: {}, full: {}, lit: false, passed: false })
   const sounds = useMemo(makeSounds, [])
   const [soundOn, toggleSound] = useSound()
   const [figure, chooseFigure] = useFigure('temple')
@@ -43,6 +49,7 @@ export default function TempleRunner() {
   const [best, setBest] = useState(readBest)
   const [missions, setMissions] = useState([])
   const [end, setEnd] = useState(null)
+  const [powers, setPowers] = useState(NONE)
   const [no3d, setNo3d] = useState(false)
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('temple-runner'))
   const [customValues, setCustomValues] = useState(() => savedCustom('temple-runner', CUSTOM_SCHEMA))
@@ -51,20 +58,28 @@ export default function TempleRunner() {
   live.current.status = status
   live.current.best = best
 
+  // The rings run by themselves: they only have to hear when something changes.
+  const tell = useCallback(() => {
+    const { run, full } = live.current
+    const on = run?.alive ? POWERS.filter((kind) => run.powers[kind] > 0) : NONE
+    setPowers((was) => (on.length || was.length ? on.map((kind) => ({ kind, left: run.powers[kind], of: full[kind] ?? POWER_S, layers: kind === 'shield' ? run.layers : undefined })) : was))
+  }, [])
+
   const fresh = useCallback((next) => {
-    const l = live.current
+    const l = live.current, sore = Boolean(l.run?.end)
     l.run = newRun(undefined, readEarned().speedBonus)
-    l.due = 0; l.lit = l.passed = l.warned = false; l.cheer = 0
+    l.due = l.after = 0; l.lit = l.passed = l.warned = false; l.low = {}; l.full = {}
     l.goal = readBest()
     l.show?.fresh(l.run)
     hud.current?.clear()
-    delete boxRef.current?.dataset.dip
+    delete boxRef.current?.dataset.best
     setSeen({ score: 0, level: 1, monkey: 'Far' })
     setMissions(l.run.missions)
     setEnd(null)
+    tell()
     setStatus(next)
-    if (l.show) { if (next === 'ready') l.show.cast.wait(); else l.show.begin({ swing: false }) }
-  }, [])
+    if (l.show) { if (next === 'ready') l.show.cast.wait({ sore }); else l.show.begin({ swing: false }) }
+  }, [tell])
   const begin = useCallback(() => {
     if (live.current.status !== 'ready') return
     live.current.show?.begin({ swing: true })
@@ -83,19 +98,31 @@ export default function TempleRunner() {
     else if (e.type === 'turned') { sounds.turned(); l.lit = false }
     else if (e.type === 'mission') { const { speedBonus } = earn(); hud.current?.say(e.mission.label, `Mission done. From the next run you are ${Math.round(speedBonus * 100)}% faster.`); sounds.mission() }
     else if (e.type === 'level') sounds.level()
-    else if (e.type === 'stumble') { sounds.stumble(); if (!l.warned) { l.warned = true; hud.current?.warn('The monkey is close', 'Do not stumble again until it gives up.') } }
-    else if (e.type === 'end') sounds.end(e.cause)
-    else sounds[e.type]?.()
-  }, [sounds])
+    else if (e.type === 'won') { hud.current?.won(`You made it to the ${morningOf(l.cfg)}morning`, 'Run on for as long as you like.'); sounds.won(); show.petals() }
+    else if (e.type === 'power') { l.low[e.kind] = false; l.full[e.kind] = Math.max(POWER_S, run.powers[e.kind]); sounds.power(e.kind); tell() }
+    else if (e.type === 'spent') { sounds.spent(e.kind); tell() }
+    else if (e.type === 'saved') { sounds.saved(e.thing.type === 'vine'); tell() }
+    else if (e.type === 'carried') { sounds.carried(); tell() }
+    else if (e.type === 'knock') { if (e.thing.type === 'vine') sounds.smack(); else sounds.stub() }
+    else if (e.type === 'stumble') { if (!l.warned) { l.warned = true; hud.current?.warn('The monkey is close', 'Do not stumble again until it gives up.') } }
+    else if (e.type === 'end') {
+      // Saved at once: what comes now can be skipped.
+      const { score } = run.end
+      sounds.end(e.cause)
+      setSeen({ score, level: levelAt(score), monkey: howNear(run.monkey) })
+      if (score > l.goal) { writeBest(score); setBest(score) }
+      tell()
+    } else sounds[e.type]?.()
+  }, [sounds, tell])
 
-  // The card comes when the last scene is over, or at a press.
+  // The card comes when the last scene is over.
   const finish = useCallback(() => {
     const l = live.current, { run } = l
     if (!run?.end || l.status !== 'playing') return
     const { score, cause } = run.end
-    setEnd({ score, cause, coins: run.coinCount, gems: run.gemCount, text: cause === 'monkey' ? 'You stumbled again while it was close.' : almost(run, l.goal), done: run.missions.filter((m) => m.done).map((m) => m.label), faster: readEarned().speedBonus || 0 })
-    setSeen({ score, level: levelAt(score), monkey: howNear(run.monkey) })
-    if (score > l.goal) { writeBest(score); setBest(score) }
+    const past = score - goalOf(l.cfg)
+    setEnd({ score, cause, won: run.won && `You made it to the ${morningOf(l.cfg)}morning`, coins: run.coinCount, gems: run.gemCount, text: run.won ? `${THEN[cause]}${past > 0 ? `, ${past.toLocaleString()} m farther on` : ''}.` : cause === 'monkey' ? 'You stumbled again while it was close.' : almost(run, l.goal), done: run.missions.filter((m) => m.done).map((m) => m.label), faster: readEarned().speedBonus || 0 })
+    if (score > l.goal) { boxRef.current.dataset.best = ''; l.show.petals() }
     setStatus('over')
   }, [])
 
@@ -112,6 +139,11 @@ export default function TempleRunner() {
       const lit = run.turnDir !== 0 && run.turnIn < TURN_Z
       if (lit && !l.lit) sounds.now()
       l.lit = lit
+      for (const kind of POWERS) {
+        const low = run.powers[kind] > 0 && run.powers[kind] < 1.5
+        if (low && !l.low[kind]) { sounds.low(kind); tell() }
+        l.low[kind] = low
+      }
       if (!l.passed && l.goal > 300 && run.distance > l.goal) { l.passed = true; hud.current?.say('Farther than ever', `Your best was ${l.goal.toLocaleString()} m`); sounds.best(); show.petals() }
       sounds.pass(dt, { speed: run.pace * 1.1, ground: run.height <= 0 && run.slide <= 0, hour: show.look.hour, monkey: run.monkey })
       l.told += dt
@@ -123,17 +155,8 @@ export default function TempleRunner() {
     }
     show.draw(run, dt, run.alive && l.status === 'playing' ? l.due : 0, cfg, l.goal > 300 && !l.passed ? (l.goal - run.distance) * PACE : null)
     if (l.status !== 'ready') { const at = show.figureOnScreen(); hud.current?.place(at.x, at.y, at.tall); hud.current?.breath(run.alive ? run.stamina : 1, run.sprinting && run.alive); hud.current?.monkey(run.alive ? run.monkey : 0) }
-    if (l.status === 'playing' && !run.alive && show.over) {
-      if (run.end.score <= l.goal || calm.matches || l.cheer > 1.5) finish()
-      else {
-        // a new best: the picture dips, and the runner stands before the city
-        if (!l.cheer) boxRef.current.dataset.dip = ''
-        const before = l.cheer
-        l.cheer += dt
-        if (before < 0.26 && l.cheer >= 0.26) { show.cheer(); delete boxRef.current.dataset.dip }
-      }
-    }
-  }, [finish, happened, sounds])
+    if (l.status === 'playing' && !run.alive) { l.after += dt; if (show.over) finish() }
+  }, [finish, happened, sounds, tell])
 
   // The scene. The page stands before it is loaded.
   useEffect(() => {
@@ -160,28 +183,32 @@ export default function TempleRunner() {
   useEffect(() => {
     const { show } = live.current
     if (status === 'paused') show?.stage.stop(); else show?.stage.start()
-  }, [status])
+    tell()
+  }, [status, tell])
 
   const act = useCallback((what) => {
     const { run, status } = live.current
     if (status !== 'playing') return
-    if (!run.alive) { finish(); return }
+    if (!run.alive) { if (live.current.after > SKIP) again(); return }
     if (!live.current.show?.cast.here) return
     if (what === 'left') steer(run, -1)
     else if (what === 'right') steer(run, 1)
     else if (what === 'jump') jump(run)
     else slide(run)
     for (const e of run.events.splice(0)) happened(e, live.current)
-  }, [finish, happened])
+  }, [again, happened])
 
   useEffect(() => {
     const down = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, [role="dialog"]')) return
       if (e.key === 'Shift' && !e.repeat) { if (live.current.run) live.current.run.sprint = true; return }
-      const what = KEYS[e.code]
-      if (!what || live.current.status !== 'playing') return
+      const what = KEYS[e.code] ?? (e.key === 'Enter' && live.current.run?.end ? 'on' : null)
+      const { status } = live.current
+      if (!what || (status !== 'playing' && status !== 'over')) return
+      // On the card any key of the game is the next run, but a button keeps its own.
+      if (status === 'over' && /^(Space|Enter)$/.test(e.code) && e.target.closest?.('button, a')) return
       e.preventDefault()
-      if (!e.repeat) act(what)
+      if (!e.repeat) { if (status === 'over') again(); else act(what) }
     }
     const up = (e) => { if (e.key === 'Shift' && live.current.run) live.current.run.sprint = false }
     const away = () => { if (live.current.run) live.current.run.sprint = false; if (document.hidden) setStatus((s) => (s === 'playing' && live.current.run.alive ? 'paused' : s)) }
@@ -190,7 +217,7 @@ export default function TempleRunner() {
     window.addEventListener('blur', away)
     document.addEventListener('visibilitychange', away)
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', away) }
-  }, [act])
+  }, [act, again])
 
   // Touch: a swipe counts as soon as it is one, the finger may go on into the
   // next. A tap jumps, a finger that rests sprints.
@@ -198,7 +225,8 @@ export default function TempleRunner() {
     const c = canvasRef.current
     let from = null, rest = 0
     const down = (e) => {
-      from = { x: e.clientX, y: e.clientY, used: false }
+      const { run, after } = live.current
+      from = { x: e.clientX, y: e.clientY, used: Boolean(run?.end) && after <= SKIP } // a tap too early is not kept for later
       c.setPointerCapture?.(e.pointerId)
       rest = setTimeout(() => { if (from && live.current.status === 'playing') { from.used = true; live.current.run.sprint = true } }, 260)
     }
@@ -228,11 +256,16 @@ export default function TempleRunner() {
   }, [act])
 
   const pick = useCallback((id, dir) => { chooseFigure(id); live.current.show?.cast.choose(id, dir) }, [chooseFigure])
-  const numbers = useMemo(() => [{ label: 'Monkey', value: seen.monkey, low: seen.monkey === 'Close' }], [seen.monkey])
+  const goal = goalOf(cfg), part = Math.min(1, Math.floor((seen.score / goal) * 50) / 50)
+  const numbers = useMemo(() => [
+    { label: 'Goal', value: part < 1 ? `${goal.toLocaleString()} m` : 'Reached', bar: part },
+    { label: 'Monkey', value: seen.monkey, low: seen.monkey === 'Close' },
+  ], [goal, part, seen.monkey])
 
   const overlay = status === 'over' && end ? (
     <GameOverlay
-      title={TITLES[end.cause]}
+      title={end.won || TITLES[end.cause]}
+      won={Boolean(end.won)}
       text={end.text}
       stats={[['Distance', `${end.score.toLocaleString()} m`], ['Coins', end.coins], ['Gems', end.gems]]}
       action="Run again" onAction={again} other="Change runner" onOther={choose}
@@ -249,7 +282,7 @@ export default function TempleRunner() {
   return (
     <GameShell
       title="Temple Runner"
-      goal="Run as far as you can, and turn where the path turns."
+      goal={`Run until the ${morningOf(cfg) || 'next '}morning, and turn where the path turns.`}
       category="Runner"
       score={seen.score}
       best={best}
@@ -283,6 +316,7 @@ export default function TempleRunner() {
       <div ref={boxRef} className="tr-stage" data-ready={status === 'ready' && !no3d ? '' : undefined}>
         <canvas ref={canvasRef} aria-label="The runner on the bridges of a ruined city" role="img" />
         {!no3d && status !== 'ready' && <Hud ref={hud} />}
+        {!no3d && status !== 'ready' && <PowerUps items={powers} still={status !== 'playing'} />}
         {!no3d && status === 'ready' && (
           <>
             <CastPicker game="temple" value={figure} onChange={pick} onStart={begin} />

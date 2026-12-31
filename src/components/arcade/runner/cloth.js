@@ -24,7 +24,10 @@ export default function makeCloth(strings, bind, bones, J) {
   let left = 0, time = 0, fresh = true
   const was = new Vector3()
 
-  return function hang(dt, spots, at, back, speed) {
+  /** A jolt: everything that hangs is thrown, the lighter ends farther. */
+  hang.jolt = (x, y, z) => { for (const s of all) for (let i = 1; i < s.n; i++) { const k = (STEP * i) / (s.n - 1); s.o[i].x -= x * k; s.o[i].y -= y * k; s.o[i].z -= z * k } }
+  return hang
+  function hang(dt, spots, at, back, speed) {
     const ground = 0.02 - Math.max(0, at.y)
     // the figure itself moves: what hangs stays a little behind
     v.copy(at).sub(was)

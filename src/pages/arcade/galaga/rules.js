@@ -8,13 +8,16 @@
 export const W = 480, H = 640, MID = W / 2
 export const COLS = 10, ROWS = 5
 export const SHIP_Y = H - 60, LIVES = 3
+export const SAFE = 60, ROOM = 150 // steps in which nothing can hurt a new ship; from nearer above nobody shoots, there would be no time to step aside
 export const BESIDE = 20, SECOND_FOR = 20 // the freed ship: how far beside the other, and for how many seconds
 export const INTRO = 90 // steps in which a stage shows its name
+export const GOAL = 15 // so many stages are a win; then it goes on
 
+// `temper`: how much more they shoot from stage to stage.
 export const DIFFICULTIES = {
-  Easy:   { diveChance: 0.003, dualChance: 0.004, challengeEvery: 3, attackComplex: 0.7 },
-  Medium: { diveChance: 0.005, dualChance: 0.008, challengeEvery: 4, attackComplex: 1.0 },
-  Hard:   { diveChance: 0.008, dualChance: 0.02, challengeEvery: 8, attackComplex: 1.5 },
+  Easy:   { diveChance: 0.003, dualChance: 0.004, challengeEvery: 3, attackComplex: 0.7, temper: 1 },
+  Medium: { diveChance: 0.005, dualChance: 0.008, challengeEvery: 4, attackComplex: 1.0, temper: 8 },
+  Hard:   { diveChance: 0.008, dualChance: 0.02, challengeEvery: 8, attackComplex: 1.5, temper: 10 },
 }
 export const CUSTOM_SCHEMA = {
   diveChance:     { label: 'Dive frequency',   min: 0.001, max: 0.015, step: 0.001, default: 0.005 },
@@ -89,9 +92,9 @@ export function toStage(s, stage) {
 export function newRun(cfg, any = Math.random) {
   const s = {
     cfg, any,
-    ship: { x: MID, alive: true, gone: 0, second: 0, taken: false },
+    ship: { x: MID, alive: true, gone: 0, second: 0, taken: false, safe: 0 },
     shots: [], drops: [], enemies: [],
-    score: 0, lives: LIVES, over: false,
+    score: 0, lives: LIVES, over: false, won: false,
     sway: 0, gap: 0, cooldown: 0, beam: null,
     fired: 0, hits: 0, run: 0, longest: 0, // for the words at the end
   }
@@ -120,7 +123,7 @@ function wait(s, tell) {
   if (s.ship.gone <= 1.2) return
   s.lives--
   if (s.lives <= 0) { s.over = true; tell('over'); return }
-  s.ship = { x: MID, alive: true, gone: 0, second: 0, taken: false }
+  s.ship = { x: MID, alive: true, gone: 0, second: 0, taken: false, safe: SAFE }
   tell('next')
 }
 
@@ -160,7 +163,7 @@ function pull(s, tell) {
   const { beam, ship } = s, { boss } = beam
   beam.open = Math.min(1, beam.open + DT * 2)
   if (boss.dead || boss.state !== 'attacking' || Math.hypot(boss.x - ship.x, boss.y - SHIP_Y) > 400) { s.beam = null; tell('shut'); return }
-  if (beam.open < 0.5 || Math.abs(boss.x - ship.x) >= 22 || boss.y >= SHIP_Y - 30 || ship.taken || !ship.alive) return
+  if (beam.open < 0.5 || Math.abs(boss.x - ship.x) >= 22 || boss.y >= SHIP_Y - 30 || ship.taken || !ship.alive || ship.safe > 0) return
   Object.assign(ship, { taken: true, alive: false, gone: 0.6 })
   boss.captor = true
   s.beam = null
@@ -187,6 +190,7 @@ export function step(s, hands, tell) {
   s.sway += DT * 0.6
   if (!ship.alive) { wait(s, tell); return }
 
+  ship.safe = Math.max(0, ship.safe - 1)
   s.cooldown = Math.max(0, s.cooldown - 1)
   if (hands.fire) shoot(s, tell)
 
@@ -216,7 +220,7 @@ export function step(s, hands, tell) {
     if (e.state === 'formation') hover(s, e, tell)
     else fly(s, e, tell)
     // Now and then one shoots, a diver much more often.
-    if (!s.bonus && e.state !== 'entering' && s.any() < (e.state === 'attacking' ? 0.008 : 0.0015) + s.stage * 0.0003) {
+    if (!s.bonus && e.state !== 'entering' && (e.y < SHIP_Y - ROOM || e.y > SHIP_Y) && s.any() < (e.state === 'attacking' ? 0.008 : 0.0015) + 0.0003 * (1 + (s.stage - 1) * (s.cfg.temper ?? 1))) {
       s.drops.push({ x: e.x, y: e.y + 12, vy: 4 + s.any() * 2 })
       tell('drop', e)
     }
@@ -231,7 +235,7 @@ export function step(s, hands, tell) {
   s.enemies = s.enemies.filter((e) => !e.dead)
   s.shots = s.shots.filter((b) => !b.dead)
 
-  if (ship.alive) {
+  if (ship.alive && !ship.safe) {
     const drop = s.drops.find((d) => Math.abs(d.x - ship.x) < 12 && Math.abs(d.y - SHIP_Y) < 14)
     if (drop) { drop.dead = true; lose(s, tell) }
     const ram = s.enemies.find((e) => e.state === 'attacking' && Math.abs(e.x - ship.x) < 16 && Math.abs(e.y - SHIP_Y) < 16)
@@ -243,6 +247,7 @@ export function step(s, hands, tell) {
     const swept = s.bonus && s.down === s.all
     if (swept) s.score += 10000
     toStage(s, s.stage + 1)
+    if (s.stage > GOAL) s.won = true
     tell('stage', swept)
   }
 }

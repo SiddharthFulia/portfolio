@@ -21,6 +21,8 @@
 // strings. We listen for 'uci', 'readyok', 'bestmove …' to drive a
 // per-call Promise. Calls are serialised; only one search runs at a time.
 
+import { LOOK, pickBeginner } from './chessBeginner.js'
+
 // Singleton — we boot a single worker for the page lifetime. Bestmove
 // requests are queued so a second call while one is in flight doesn't
 // confuse the engine (UCI is stateful: 'position ...' must precede 'go').
@@ -182,6 +184,19 @@ export function localPlay(fen, { elo = 1500, movetime = 600, chess960 = false, s
     movetime, signal, onInfo,
     options: { UCI_LimitStrength: true, UCI_Elo: elo, UCI_Chess960: chess960 },
   })
+}
+
+// Below 1320, where UCI_Elo ends: a short look at every move, then one of them as a
+// beginner would choose (chessBeginner.js). The answer takes as long as any other.
+export async function localBeginner(fen, { elo, movetime = 600, chess960 = false, signal, onInfo } = {}) {
+  const began = performance.now()
+  const data = await search(fen, {
+    depth: LOOK.depth, movetime, signal, onInfo,
+    options: { MultiPV: LOOK.multiPv, UCI_Chess960: chess960 },
+  })
+  const { pv: [bestmove], score, depth } = pickBeginner(data.variations, { elo, fen })
+  await new Promise((done) => { setTimeout(done, Math.max(0, movetime - (performance.now() - began))) })
+  return { ...data, bestmove, score, depth }
 }
 
 // Full-strength top-N analysis — mirrors the BE's analyze().

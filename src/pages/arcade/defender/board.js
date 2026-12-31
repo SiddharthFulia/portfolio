@@ -3,6 +3,7 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onAgain }
 //   board.begin()  a new run · board.toggle()  pause, go on · board.press(key)
+//   board.goOn()   after a win, the same run
 //
 // The land is far wider than the stage: X() turns a spot of it into the
 // picture. On an upright phone one sees less of it to the sides, and larger.
@@ -41,7 +42,7 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
-    const ui = { score: s.score, lives: s.lives, wave: s.wave, bombs: s.bombs, warps: s.warps, people: living(s), ...(s.over && { why: s.why, caught: s.caught, lost: s.lost }) }, text = JSON.stringify(ui)
+    const ui = { score: s.score, lives: s.lives, wave: s.wave, bombs: s.bombs, warps: s.warps, people: living(s), ...((s.over || arena.mode === 'won') && { why: s.why, caught: s.caught, lost: s.lost }) }, text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const lead = () => (s.ship.dir > 0 ? 0.3 : 0.7) * view.w
@@ -159,7 +160,7 @@ export default function makeBoard(canvas, area, host) {
     for (const list of [s.landers, s.mutants, s.shots, s.bolts, s.people, [ship]]) for (const o of list) { o.px = o.x; o.py = o.y }
     step(s, hands, tell)
     look.pull = hands.left || hands.right || hands.up || hands.down
-    if (s.over) arena.set('over')
+    arena.after(s)
   }
 
   const move = (n) => {
@@ -335,7 +336,7 @@ export default function makeBoard(canvas, area, host) {
   fit()
   begin()
   return {
-    begin, press, toggle: arena.toggle,
+    begin, press, toggle: arena.toggle, goOn: arena.goOn,
     close() {
       arena.close(); view.stop()
       for (const what of ['pointerdown', 'pointermove', 'pointerup']) window.removeEventListener(what, buttons)

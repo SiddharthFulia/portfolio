@@ -46,7 +46,19 @@
 .tr-missions li { font-size: 0.875rem; line-height: 1.55; color: rgb(255 255 255 / 0.92); }
 .tr-stage { position: absolute; inset: 0; container: stage / size; overflow: hidden; border-radius: inherit; background: linear-gradient(#11708f, #7fc3b4 62%, #2d7f78); }
 .tr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.tr-stage[data-dip] canvas { opacity: 0 !important; transition-duration: 0.22s !important; }
+
+/* What helps, in the corner across from the coins: the path stays free. */
+.tr-stage .powers { inset: 12px 12px auto auto; justify-content: flex-end; }
+.tr-stage .power[data-kind="magnet"] { --power: #ffb02e !important; }
+.tr-stage .power[data-kind="magnet"] path { stroke: #a8675a; }
+.tr-stage .power[data-kind="magnet"] path + path { stroke: #ffc44d; }
+.tr-stage .power[data-kind="shield"] { --power: #56cf9a !important; }
+.tr-stage .power[data-kind="shield"] path { fill: #ffe08a; }
+.tr-stage .power[data-kind="shield"] path + path { fill: #2fae7c; }
+
+/* A new best: evening light comes in round the edge, behind the card. */
+.tr-stage[data-best]::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 72% 72% at 50% 46%, transparent 56%, rgb(255 178 62 / 0.34) 84%, rgb(255 106 92 / 0.62)); animation: tr-best 0.7s ease-out both; }
+@keyframes tr-best { from { opacity: 0; } }
 
 /* The words beside the figure stand on the bright sky. */
 .tr-stage[data-ready]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 46%, rgb(6 14 18 / 0.66) 74%); pointer-events: none; }
@@ -62,8 +74,12 @@
 @container stage (max-height: 400px) {
   .tr-missions { left: 10px; bottom: 10px; max-width: 13rem; padding: 7px 11px; }
   .tr-missions li { font-size: 0.8125rem; line-height: 1.35; }
-  .tr-top { top: 12px; }
+  .tr-top { top: 62px; gap: 6px; }
+  .tr-gem, .tr-toast { padding-block: 5px; }
+  .tr-gem svg { width: 34px; height: 34px; }
 }
+/* On a narrow board a message and the names under the rings share one line. */
+@container stage (max-width: 640px) { .tr-stage:has(:is(.tr-toast, .tr-gem)[data-on]) .power b { visibility: hidden; } }
 /* The end card on a phone: three numbers in a row, both buttons in sight. */
 @container (max-width: 460px) {
   .game-stage:has(.tr-stage) .game-overlay dl { flex-wrap: nowrap; }
@@ -71,7 +87,7 @@
   .game-stage:has(.tr-stage) .game-overlay-do { flex-wrap: nowrap; }
   .game-stage:has(.tr-stage) .game-overlay-do > button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .tr-gem, .tr-toast, .tr-row, .tr-breath { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tr-gem, .tr-toast, .tr-row, .tr-breath { transition: none; } .tr-stage[data-best]::after { animation: none; } }
 
 /* A new best on a low board: the wreath beside its words, or "Run again" lies below the edge. */
 @container (max-height: 620px) {

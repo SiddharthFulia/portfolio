@@ -2,8 +2,9 @@
 //
 //   const board = makeBoard(canvas, host)     host.current = { cfg, onMode, onShow }
 //   begin() toggle() pause() call() pick(type) upgrade() sell() close card: choose(null)
+//   goOn()   after the win
 //
-// modes: ready (nobody comes before the first wave is called), playing, paused, over
+// modes: ready (nobody comes before the first wave is called), playing, paused, won, over
 import { glow, say } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { fixedSteps } from '../../../components/arcade/fixedSteps'
@@ -30,18 +31,19 @@ export default function makeBoard(canvas, host) {
   const land = () => (spots ??= { gate: gateOf(view), hole: holeOf(view), lanterns: lanternsOf(view), road: roadLine(view) })
   const view = stageCanvas(canvas, W, H, { box: [-12, -28, W + 74, H + 46], turn: true, redraw: () => { spots = null; draw(); show(true) } })
   const night = document.createElement('canvas'), dim = night.getContext('2d'), canopy = makeCanopy()
-  let s, mode = 'ready', raf = 0, t = 0, day = 0, fast = 1, ended = 0
+  let s, mode = 'ready', raf = 0, t = 0, day = 0, fast = 1, ended = 0, cheer = 0
   let type = 'arrow', chosen = null
   let aim = null       // the tile under the mouse, a finger or the arrow keys
   let press = null     // a finger that is down: it aims until it lets go
   let hits, blasts, bolts, marks, fallen, coins, lost, flags, alarm
   let shown = '', told = 0, scale = 0, held = {}, walked = 0, many = 1
 
+  const rests = () => mode === 'paused' || mode === 'won'
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const wipe = () => { hits = []; blasts = []; bolts = []; marks = []; fallen = []; coins = []; lost = 0; flags = 0; alarm = 0; feel.clear() }
   const begin = () => {
     s = newGame(host.current.cfg)
-    chosen = null; day = 0; ended = 0
+    chosen = null; day = 0; ended = cheer = 0
     wipe()
     setMode('ready')
     show(true)
@@ -65,7 +67,7 @@ export default function makeBoard(canvas, host) {
     const best = s.over && s.towers.reduce((a, b) => (b.dealt > (a?.dealt ?? 0) ? b : a), null)
     const ui = {
       gold: Math.floor(s.gold), lives: Math.max(0, s.lives), wave: s.wave, on: s.on, wait: Math.ceil(s.rest), early: earlyGold(s), next, type, card, fast, towers: s.towers.length,
-      costs: Object.keys(TOWERS).map((k) => costOf(s, k, 0)), beaten: s.over ? s.beaten : 0, star: best ? { type: best.type, dealt: Math.round(best.dealt) } : null,
+      costs: Object.keys(TOWERS).map((k) => costOf(s, k, 0)), won: s.won, beaten: s.over || cheer ? s.beaten : 0, star: best ? { type: best.type, dealt: Math.round(best.dealt) } : null,
     }
     const text = JSON.stringify(ui)
     if (text === shown) return
@@ -149,6 +151,13 @@ export default function makeBoard(canvas, host) {
       coins.push({ x: x - 14, y: y - 70, n: pay, t: 0, big: true })
       feel.ring(x, y - 30, { color: '#ffe3a6', r: 60, life: 30 })
     },
+    goal() {
+      const [x, y] = land().gate
+      cheer = 1; chosen = null; aim = null
+      sfx.win(); sfx.buzz(60)
+      feel.say(view.left + view.w / 2, view.top + view.h * 0.4, `${s.cfg.goal} waves held`, { color: '#ffe3a6', size: 34, life: 100 })
+      for (const dx of [-46, 0, 46]) feel.sparks(x + dx, y - 70, { color: ['#fff0b8', '#f3b54a', '#ff8d74', '#8fe0a0'], n: 18, speed: 4, size: 3, life: 70, fall: 0.05 })
+    },
     over() { ended = 1; chosen = null; aim = null; sfx.death(); sfx.buzz(160); feel.knock(4) },
   }
   const tell = (what, ...more) => on[what](...more)
@@ -168,14 +177,14 @@ export default function makeBoard(canvas, host) {
   }
   const choose = (tower) => { chosen = tower; if (tower) sfx.tick(); show(true) }
   const act = (c, r) => {
-    if (mode === 'paused' || s.over || !onMap(c, r)) return
+    if (rests() || s.over || !onMap(c, r)) return
     const here = towerAt(s, c, r)
     if (here) choose(here === chosen ? null : here)
     else if (chosen) choose(null) // beside the open card: only closes it
     else place(c, r)
   }
   const better = () => {
-    if (!chosen || s.over || mode === 'paused') return
+    if (!chosen || s.over || rests()) return
     const [x, y] = view.place(chosen.x, chosen.y)
     if (chosen.tier > 1) return
     if (!upgrade(s, chosen)) { no(x, y - 40, `${costOf(s, chosen.type, chosen.tier + 1) - Math.floor(s.gold)} gold short`); return }
@@ -186,7 +195,7 @@ export default function makeBoard(canvas, host) {
     show(true)
   }
   const away = () => {
-    if (!chosen || s.over || mode === 'paused') return
+    if (!chosen || s.over || rests()) return
     const [x, y] = view.place(chosen.x, chosen.y), back = sell(s, chosen)
     chosen = null
     sfx.coin()
@@ -239,7 +248,7 @@ export default function makeBoard(canvas, host) {
   const frame = (now) => {
     raf = requestAnimationFrame(frame)
     const due = steps(now)
-    if (mode === 'paused' || !due) return
+    if (rests() || !due) return
     const n = feel.steps(due)
     if (held[' '] && !s.on && s.rest < host.current.cfg.waveInterval - 0.6 && !s.over) call()
     goOn(due)
@@ -248,6 +257,7 @@ export default function makeBoard(canvas, host) {
     if (ended) { ended += due; if (ended > 75) setMode('over') }
     draw()
     show()
+    if (cheer) { cheer += due; if (cheer > 110) { show(true); cheer = 0; if (!s.over) setMode('won') } }
   }
 
   /* ── The picture ─────────────────────────────────── */
@@ -574,7 +584,7 @@ export default function makeBoard(canvas, host) {
     if (/^Arrow/.test(key) || key === ' ') e.preventDefault()
     if (e.repeat || (e.target.closest?.('button') && (key === ' ' || key === 'Enter'))) return
     held[key] = true
-    if (mode === 'paused' || s.over) return
+    if (rests() || s.over) return
     if (/^Arrow/.test(key)) walk()
     else if (key === 'Enter') { if (aim) act(aim.c, aim.r); else walk() }
     else if (key === ' ') call()
@@ -597,6 +607,7 @@ export default function makeBoard(canvas, host) {
     upgrade: better,
     sell: away,
     speed: () => { fast = fast === 1 ? 2 : 1; show(true) },
+    goOn: () => { if (mode === 'won') setMode('playing') },
     toggle: () => { if (mode === 'playing') setMode('paused'); else if (mode === 'paused') setMode('playing') },
     close() { cancelAnimationFrame(raf); view.stop(); ears.forEach(([on, what, does]) => on.removeEventListener(what, does)) },
   }

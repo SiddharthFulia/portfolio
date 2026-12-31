@@ -20,34 +20,11 @@ import { Button } from '../../components/ui'
 import { AI, EMPTY, HUMAN, ROWS, applyMove, homeCount, initialState, nameOf, pickAiMove, reachableFrom, wordsFor } from './chinese-checkers/engine'
 import { SPACING, nearestHole } from './chinese-checkers/nearest'
 import makeScene, { BOX, SPOTS } from './chinese-checkers/scene'
+import { CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './chinese-checkers/rules'
 import * as sounds from './chinese-checkers/sounds'
 import './chinese-checkers.css'
 
-const RULES = [
-  { heading: 'Goal', body: 'Bring all ten of your marbles into the point of the star across from you, before the other side has done the same. You play the blue marbles at the bottom and begin; your goal is the point at the top.' },
-  { heading: 'A step', body: 'Move a marble into a free hole right beside it. Click the marble and then a shining hole, or pull it there.' },
-  { heading: 'Jumps', body: 'Or jump over a marble next to it, yours or not, into the free hole straight behind. From there the marble may jump on in the same move, as often as it can. Holes you reach with a step shine white, holes you reach with jumps shine gold. No marble is ever taken.' },
-  { heading: 'Marbles left behind', body: 'If the other side leaves marbles standing in your goal, fill the holes around them: the goal counts when it is full and more than half of its marbles are yours.' },
-  { heading: 'Home is home', body: 'A marble that has come into its goal may still move inside it, but not leave it. Every marble that comes home lights a star beside the board.' },
-  { heading: 'Two players', body: 'With "2 players" you share the screen: blue moves first, then red.' },
-  { heading: 'How the computer plays', body: 'It looks at every move of every marble and counts how much nearer it brings the marble, and what a jump is worth. From Medium on it also counts your best answer. The comet flies to the hole it is looking at.' },
-  { heading: 'Difficulty', body: 'Easy takes one of its three best moves. Medium weighs its 6 best against your best answer, Hard 12 and Master 18. Hard and Master like long rows of jumps, and the holes have four tones: jumps always end on the tone they started from. Custom lets you set all of it.' },
-]
-
-const DIFFICULTIES = {
-  Easy:   { aiLookahead: 1, chainStyle: 0, hexColorMode: false },
-  Medium: { aiLookahead: 2, chainStyle: 0, hexColorMode: false },
-  Hard:   { aiLookahead: 3, chainStyle: 1, hexColorMode: true  },
-  Master: { aiLookahead: 4, chainStyle: 1, hexColorMode: true  },
-}
-
 const MODES = [...Object.keys(DIFFICULTIES), 'Custom']
-
-const CUSTOM_SCHEMA = {
-  aiLookahead:  { label: 'How good it is',            min: 1, max: 4, step: 1, default: 2 },
-  chainStyle:   { label: 'It likes long jumps',       min: 0, max: 1, step: 1, default: 1 },
-  hexColorMode: { label: 'Holes in four tones',       min: 0, max: 1, step: 1, default: 0 },
-}
 
 const CONTROLS = [
   { key: 'Click', label: 'Take a marble, then a shining hole' },
@@ -68,7 +45,7 @@ export default function ChineseCheckers() {
   const [customValues, setCustomValues] = useState(() => savedCustom('chinese-checkers', CUSTOM_SCHEMA))
   const cfg = useMemo(() => (difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium), [difficulty, customValues])
   const depth = Math.max(1, Math.min(4, Math.round(cfg.aiLookahead || 2)))
-  const chains = Boolean(cfg.chainStyle), tints = Boolean(cfg.hexColorMode)
+  const chains = Boolean(cfg.chainStyle), tints = Boolean(cfg.hexColorMode), slips = cfg.slips ?? 0
 
   const [game, setGame] = useState(() => newGame(1))
   const [vsAI, setVsAI] = useState(true)
@@ -105,13 +82,13 @@ export default function ChineseCheckers() {
     if (!vsAI || winner || turn !== AI) return undefined
     const began = performance.now()
     let off = false, timer = 0
-    thinker.current.ask([state, AI, depth, chains], (m) => scene.current?.think(m)).then((best) => {
+    thinker.current.ask([state, AI, depth, chains, slips, Math.random()], (m) => scene.current?.think(m)).then((best) => {
       if (off || !best) return
       scene.current?.think({ from: best.from, to: best.move.to })
       timer = setTimeout(() => go(best.from, best.move), Math.max(calm.matches ? 0 : scene.current?.left ?? 0, ANSWER_MS - (performance.now() - began), 0))
     })
     return () => { off = true; clearTimeout(timer); thinker.current?.drop(); scene.current?.think(null) }
-  }, [state, turn, winner, vsAI, depth, chains, go])
+  }, [state, turn, winner, vsAI, depth, chains, slips, go])
 
   const youWon = winner && (winner === 'human' || !vsAI)
   useEffect(() => {

@@ -176,11 +176,18 @@ need(ANNOUNCED === SITE && read(`public/${KEY}.txt`) === KEY, `public/${KEY}.txt
   need(message([one, one]).urlList.length === 1 && message([one]).urlList[0] === SITE + one, 'announce.mjs: an address is there twice or has another form')
 
   // The script itself. Its fetch is replaced before it starts, so nothing can leave this computer: what it would send is printed.
-  const fake = `data:text/javascript,${encodeURIComponent(`globalThis.fetch = async (url, o) => { if (o.method === 'POST') console.log('SENT ' + o.body); return new Response(o.method === 'POST' ? '' : url.endsWith('.txt') ? '${KEY}' : process.env.LIST) }`)}`
-  const sent = (LIST, args, ANNOUNCE) => spawnSync(process.execPath, ['--import', fake, fileURLToPath(new URL('scripts/announce.mjs', root)), ...args], { env: { ...process.env, LIST, ANNOUNCE }, encoding: 'utf8', timeout: 15_000 }).stdout.split('\n').filter((line) => line.startsWith('SENT ')).map((line) => JSON.parse(line.slice(5)).urlList.join(' ')).join(' and ')
+  // ANSWERS are the ones of IndexNow, one after the other. Nobody waits for the 30 seconds between them.
+  const fake = `data:text/javascript,${encodeURIComponent(`const answers = (process.env.ANSWERS || '200').split(' '), later = setTimeout; globalThis.setTimeout = (go, ms, ...more) => later(go, ms === 30000 ? 0 : ms, ...more); globalThis.fetch = async (url, o) => { if (o.method !== 'POST') return new Response(url.endsWith('.txt') ? '${KEY}' : process.env.LIST); console.log('SENT ' + o.body); return new Response('', { status: +(answers.length > 1 ? answers.shift() : answers[0]) }) }`)}`
+  const start = (LIST, args, ANNOUNCE, ANSWERS = '') => spawnSync(process.execPath, ['--import', fake, fileURLToPath(new URL('scripts/announce.mjs', root)), ...args], { env: { ...process.env, LIST, ANNOUNCE, ANSWERS }, encoding: 'utf8', timeout: 15_000 })
+  const sent = (...all) => start(...all).stdout.split('\n').filter((line) => line.startsWith('SENT ')).map((line) => JSON.parse(line.slice(5)).urlList.join(' ')).join(' and ')
   const small = (page, gone) => JSON.stringify({ commit: B, earlier: [A], gone: { '/gone': B, ...gone }, pages: { '/': ['1'], '/new': ['2', days[1], B], '/older': ['3', days[0], A], ...page } }), news2 = `${SITE}/new ${SITE}/gone`
   need(sent(small(), ['--send'], 'on') === news2, 'announce.mjs: it does not send the pages of the version that is live, once and nothing else')
   need(!sent(small(), ['--send']) && !sent(small(), ['--send'], 'off') && !sent(small(), [], 'on'), 'announce.mjs: it sends although ANNOUNCE is not on, or without --send')
+  for (const [answers, times, code] of [['200', 1, 0], ['403 200', 2, 0], ['403', 2, 1], ['403 429', 2, 1], ['429', 1, 1], ['500', 1, 1]]) {
+    const run = start(small(), ['--send'], 'on', answers), got = run.stdout.split('SENT ').length - 1
+    need(got === times && run.status === code, `announce.mjs: when IndexNow answers ${answers} it sends ${got} times and ends with ${run.status}, instead of ${times} and ${code}`)
+    need(run.stdout.includes('Once more in 30 seconds') === (times === 2), `announce.mjs: after ${answers} its log does not say rightly whether it tries again`)
+  }
   for (const odd of ['//evil.example/x', '.evil.example/x', '@evil.example/x', '/../x', '/tools?x=1', '/app.html', '']) need(!sent(small({ [odd]: ['4', days[1], B] }), ['--send'], 'on') && !sent(small({}, { [odd]: B }), ['--send'], 'on'), `announce.mjs: it sends "${odd}", which is not an address of this site`)
   for (const broken of ['<!doctype html>', '[]', '{"pages":{}}', `{"commit":"${B}","pages":[["1","${days[1]}","${B}"]]}`]) need(!sent(broken, ['--send'], 'on'), `announce.mjs: it makes a message out of ${broken}`)
 }

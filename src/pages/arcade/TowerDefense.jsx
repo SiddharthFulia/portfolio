@@ -72,8 +72,8 @@ export default function TowerDefense() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('tower-defense'))
   const [custom, setCustom] = useState(() => savedCustom('tower-defense', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
-  const [status, setStatus] = useState('ready') // ready | playing | paused | over
-  const [ui, setUi] = useState({ gold: cfg.startGold, lives: LIVES, wave: 0, on: false, wait: 0, early: 0, next: {}, type: 'arrow', card: null, fast: 1, towers: 0, costs: [0, 0, 0, 0], beaten: 0, star: null })
+  const [status, setStatus] = useState('ready') // ready | playing | paused | won | over
+  const [ui, setUi] = useState({ gold: cfg.startGold, lives: LIVES, wave: 0, on: false, wait: 0, early: 0, next: {}, type: 'arrow', card: null, fast: 1, towers: 0, costs: [0, 0, 0, 0], won: false, beaten: 0, star: null })
   const [best, setBest] = useState(readBest)
   const [soundOn, toggleSound] = useSound()
   const wide = useWide()
@@ -84,13 +84,13 @@ export default function TowerDefense() {
     board.current = makeBoard(canvasRef.current, host)
     return () => board.current.close()
   }, [])
-  // The best wave of a round that is over; the frame keeps the running one itself.
-  const { wave } = ui, over = status === 'over'
+  // The best wave of a round that is over or won; the frame keeps the running one itself.
+  const { wave } = ui, over = status === 'over', won = status === 'won', { goal } = cfg
   useEffect(() => {
-    if (!over || wave <= best) return
+    if (!(over || won) || wave <= best) return
     setBest(wave)
     try { localStorage.setItem(BEST_KEY, String(wave)) } catch { /* private window */ }
-  }, [over, wave, best])
+  }, [over, won, wave, best])
 
   const toBoss = (10 - ((ui.on ? wave : wave + 1) % 10)) % 10
   const numbers = useMemo(() => [
@@ -118,7 +118,7 @@ export default function TowerDefense() {
       />
       <div className="td-wave">
         <div className="td-next">
-          <small>{ui.on ? 'After that' : `Wave ${wave + 1}`}</small>
+          <small>{ui.on ? 'After that' : ui.won ? `Wave ${wave + 1}` : `Wave ${wave + 1} of ${goal}`}</small>
           {kinds.map(([kind, n]) => <span key={kind} title={BUG_NAMES[kind][1]} aria-label={`${n} ${BUG_NAMES[kind][n === 1 ? 0 : 1]}`}><ToolArt draw={BUG_PICTURES[kind]} view={KINDS[kind].size * 3.7} size={30} />{n}</span>)}
         </div>
         <Button variant="primary" className="td-call" data-first={(!wave && ui.towers > 0) || undefined} onClick={() => board.current.call()} disabled={ui.on || over}>
@@ -129,16 +129,20 @@ export default function TowerDefense() {
     </div>
   )
 
-  const end = {
+  const end = won ? {
+    title: `${goal} waves held`,
+    text: `The castle stands with ${ui.lives} of ${LIVES} lives, ${ui.beaten} beetles are beaten. You can go on, and every wave is tougher than the last.`,
+    action: 'Go on', onAction: () => board.current.goOn(), other: 'New game', onOther: () => board.current.begin(),
+  } : {
     title: 'They are in the castle',
-    text: [`${ui.beaten} beetle${ui.beaten === 1 ? '' : 's'} beaten`, ui.star && `your best tower: ${TOWERS[ui.star.type].name}, ${ui.star.dealt.toLocaleString()} damage`].filter(Boolean).join(', ') + '.',
+    text: [!ui.won && `You held ${wave - 1} of ${goal} waves`, `${ui.beaten} beetle${ui.beaten === 1 ? '' : 's'} beaten`, ui.star && `your best tower: ${TOWERS[ui.star.type].name}, ${ui.star.dealt.toLocaleString()} damage`].filter(Boolean).join(', ') + '.',
     action: 'Defend again',
   }
 
   return (
     <GameShell
       title="Tower Defense"
-      goal="Build towers beside the road, and let nobody into the castle."
+      goal={`Build towers beside the road and hold the castle for ${goal} waves.`}
       category="Strategy"
       hue="#f0854f"
       score={wave}

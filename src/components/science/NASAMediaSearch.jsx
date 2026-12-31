@@ -5,6 +5,7 @@
 //   dialog    the picture large or the video playing, what it is, who took it
 
 import { memo, useState, useEffect } from 'react'
+import useKind from '../../hooks/useKind'
 import { useSearchParams } from 'react-router-dom'
 import { fetchMediaSearch, fetchMediaAsset } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -125,10 +126,12 @@ const Hit = memo(function Hit({ item, onOpen }) {
   )
 })
 
+const MEDIA = ['image', 'video']
+
 const NASAMediaSearch = () => {
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') || 'nebula')
-  const [mediaType, setMediaType] = useState('image')
+  const [mediaType, setMediaType] = useKind(MEDIA)
   const [asked, setAsked] = useState(query.trim())
   const [selectedItem, setSelectedItem] = useState(null)
 

@@ -7,7 +7,7 @@
 //   charge(sea, cfg, dt)              while one holds: sea.power goes up and down
 //   cast(sea, log)   hook(sea)   reel(sea, 'L' or 'R') → wrong, near, landed
 //   step(sea, log, cfg, dt) → bite, missed, snapped, slack or undefined
-//   keepCatch(sea, log) → { species, weight, xp, first, heaviest, opened }
+//   keepCatch(sea, log) → { species, weight, xp, first, full, heaviest, opened }
 export const WIDE = 900
 const STEER = 0.05, HIGH = 436.8 // how high the water is where `near` is measured
 
@@ -17,16 +17,18 @@ export const ZONES = [
   { id: 'deep', name: 'Deep Sea', min: 0.6, max: 0.9, xp: 300 },
   { id: 'abyss', name: 'Abyss', min: 0.9, max: 1, xp: 900 },
 ]
+// Who is there first takes the lure: in one water all swim about equally fast, or
+// the slow ones would never be caught.
 export const SPECIES = [
-  { id: 'minnow', name: 'Minnow', zone: 'shallow', speed: 60, weight: [0.05, 0.2], xp: 5, bait: 1 },
-  { id: 'perch', name: 'Perch', zone: 'shallow', speed: 45, weight: [0.4, 1.2], xp: 12, bait: 1 },
-  { id: 'bass', name: 'Bass', zone: 'mid', speed: 35, weight: [1.5, 4.2], xp: 25, bait: 2 },
-  { id: 'trout', name: 'Trout', zone: 'mid', speed: 55, weight: [1, 3.5], xp: 22, bait: 2 },
-  { id: 'catfish', name: 'Catfish', zone: 'mid', speed: 25, weight: [4, 12], xp: 40, bait: 2 },
+  { id: 'minnow', name: 'Minnow', zone: 'shallow', speed: 54, weight: [0.05, 0.2], xp: 5, bait: 1 },
+  { id: 'perch', name: 'Perch', zone: 'shallow', speed: 54, weight: [0.4, 1.2], xp: 12, bait: 1 },
+  { id: 'bass', name: 'Bass', zone: 'mid', speed: 46, weight: [1.5, 4.2], xp: 25, bait: 2 },
+  { id: 'trout', name: 'Trout', zone: 'mid', speed: 50, weight: [1, 3.5], xp: 22, bait: 2 },
+  { id: 'catfish', name: 'Catfish', zone: 'mid', speed: 50, weight: [4, 12], xp: 40, bait: 2 },
   { id: 'tuna', name: 'Tuna', zone: 'deep', speed: 70, weight: [20, 80], xp: 80, bait: 3 },
-  { id: 'swordfish', name: 'Swordfish', zone: 'deep', speed: 90, weight: [60, 180], xp: 120, bait: 3 },
-  { id: 'grouper', name: 'Grouper', zone: 'deep', speed: 30, weight: [30, 100], xp: 95, bait: 3 },
-  { id: 'shark', name: 'Shark', zone: 'deep', speed: 60, weight: [80, 400], xp: 200, bait: 4 },
+  { id: 'swordfish', name: 'Swordfish', zone: 'deep', speed: 76, weight: [60, 180], xp: 120, bait: 3 },
+  { id: 'grouper', name: 'Grouper', zone: 'deep', speed: 68, weight: [30, 100], xp: 95, bait: 3 },
+  { id: 'shark', name: 'Shark', zone: 'deep', speed: 74, weight: [80, 400], xp: 200, bait: 4 },
   { id: 'anglerfish', name: 'Anglerfish', zone: 'abyss', speed: 20, weight: [3, 8], xp: 300, bait: 4 },
 ]
 export const SPECIES_BY_ID = Object.fromEntries(SPECIES.map((s) => [s.id, s]))
@@ -102,7 +104,7 @@ export function step(sea, log, cfg, dt, luck = Math.random) {
   } else if (sea.phase === 'hook') {
     if (sea.clock >= HOOK_TIME) { over(sea, luck); return 'missed' }
   } else if (sea.phase === 'reel') {
-    sea.tension = Math.max(0, sea.tension + (dt * 0.35 * Math.min(2.2, 0.5 + sea.biter.weight / 25)) / cfg.lineStrength)
+    sea.tension = Math.max(0, sea.tension + (dt * 0.35 * Math.min(1.3, 0.5 + sea.biter.weight / 25)) / cfg.lineStrength)
     if (sea.tension > 1) { over(sea, luck); return 'snapped' }
     if (sea.tension < 0.05 && sea.distance > 30) { over(sea, luck); return 'slack' }
   } else if (sea.phase === 'done' && sea.clock >= DONE_TIME) over(sea, luck)
@@ -127,5 +129,5 @@ export function keepCatch(sea, log) {
   const { species, weight } = sea.biter, s = SPECIES_BY_ID[species], had = log.encyclopedia[species], before = log.xp
   log.xp += s.xp
   log.encyclopedia = { ...log.encyclopedia, [species]: { count: (had?.count ?? 0) + 1, best: Math.max(had?.best ?? 0, weight), zone: s.zone } }
-  return { species, weight, xp: s.xp, first: !had, heaviest: Boolean(had) && weight > had.best, opened: [...ZONES, ...LURES].filter((o) => o.xp > before && o.xp <= log.xp).map((o) => o.name) }
+  return { species, weight, xp: s.xp, first: !had, full: !had && SPECIES.every((q) => log.encyclopedia[q.id]), heaviest: Boolean(had) && weight > had.best, opened: [...ZONES, ...LURES].filter((o) => o.xp > before && o.xp <= log.xp).map((o) => o.name) }
 }

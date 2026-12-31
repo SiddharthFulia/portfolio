@@ -10,7 +10,6 @@ const FRAMES = {
   frogger: [18, 14, 64],
   tetris: [15, 29, 71],
   twenty48: [4, 0, 65],
-  'rush-hour': [3, 22, 60],
   pinball: [16, 28, 70],
   'doodle-jump': [19, 8, 62],
   'icy-tower': [22, 34, 56],

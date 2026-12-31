@@ -6,6 +6,7 @@
 // ZenQuotes 429s aggressively (~5 req / 30s per IP): the pages keep a distance.
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import useKind from '../../hooks/useKind'
 import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
 import { FilterChips, Notice, SearchField, Stage, StageWait } from '../science/ModuleShell'
 import { fetchQuotes } from '../../api/nasa'
@@ -13,6 +14,7 @@ import './explore.css'
 
 // localStorage key for favourites — survives page reloads.
 const FAV_KEY = 'sf.quotes.favs'
+const VIEWS = ['all', 'saved']
 
 const sig = (q) => `${q.content}|${q.author}`
 const unsig = (key) => {
@@ -122,7 +124,7 @@ const QuoteWall = () => {
   const feed = useAutoLoad({ key: 'wall', load: loadQuotes, id: sig, gap: 1500 })
   const quotes = feed.items
   const [search, setSearch] = useState('')
-  const [view, setView] = useState('all')
+  const [view, setView] = useKind(VIEWS)
   const [turn, setTurn] = useState(0)
   const [picked, setPicked] = useState(null)
   const top = useRef(null)

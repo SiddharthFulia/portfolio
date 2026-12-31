@@ -81,14 +81,14 @@ export default function CityBuilder() {
   const numbers = useMemo(() => [
     { label: 'Cash', value: dollars(ui.funds), low: ui.funds < 0 },
     { label: 'Year', value: ui.year },
-    { label: ui.name, value: ui.next ? `${ui.next.name} at ${ui.next.at.toLocaleString()}` : '', bar: ui.next ? ui.next.part : 1 },
+    { label: ui.name, value: ui.next ? `${ui.next.name} at ${ui.next.at.toLocaleString()}` : 'Reached', bar: ui.next ? ui.next.part : 1 },
   ], [ui.funds, ui.year, ui.name, ui.next])
 
   const { tip } = ui
   return (
     <GameShell
       title="City Builder"
-      goal="Lay roads, place homes and shops, and let the town grow."
+      goal="Lay roads, place homes and shops, and grow a metropolis."
       category="Strategy"
       hue="#f0a04b"
       score={people}

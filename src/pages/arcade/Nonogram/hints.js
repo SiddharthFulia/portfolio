@@ -1,6 +1,6 @@
 // The next step for a player: a mistake to clear, or cells that one line settles,
 // easiest reason first, or a single "what if" when no line gets any further.
-import { answer, cellsOf, CROSS, FILL, lineName, readLine, runsOf, whatIf } from './engine'
+import { answer, cellsOf, CROSS, FILL, lineName, readLine, runsOf, whatIf } from './engine.js'
 
 export const cellName = (p, i) => `Row ${Math.floor(i / p.w) + 1}, column ${(i % p.w) + 1}`
 export const mistakes = (p, marks) => { const on = answer(p.art); return marks.map((x, i) => i).filter((i) => marks[i] && (marks[i] === FILL) !== on[i]) }

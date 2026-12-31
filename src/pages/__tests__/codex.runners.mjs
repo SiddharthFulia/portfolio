@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import * as subway from '../arcade/subway-runner/rules.js'
 import * as temple from '../arcade/temple-runner/rules.js'
-import { TURN_Z, jump, newRun, slide, steer, step } from '../arcade/temple-runner/run.js'
+import { POWER_S, TURN_Z, jump, newRun, slide, steer, step } from '../arcade/temple-runner/run.js'
 
 for (const [name, { LEVEL_M, levelAt, RULES }] of Object.entries({ subway, temple })) {
   assert.equal(levelAt(0), 1)
@@ -40,12 +40,16 @@ for (let seed = 1; seed <= 40; seed++) {
     assert.deepEqual([run.score, run.end, run.coinCount], [again.score, again.end, again.coinCount], 'a run can be repeated')
     if (!run.end) continue
     ends.add(run.end.cause)
+    assert.equal(run.end.hit, { gap: 'plunge', corner: 'brink', monkey: 'caught' }[run.end.cause], 'the picture knows what they do')
     assert.equal(seen.filter((e) => e.type === 'end').length, 1)
     assert.equal(seen.filter((e) => e.type === 'turned').length, run.turnCount)
     assert.equal(run.level, temple.levelAt(run.score))
   }
 }
 assert.deepEqual([...ends].sort(), ['corner', 'gap', 'monkey'], 'every end can happen')
+
+const says = temple.RULES.find((r) => r.heading === 'Magnet and shield').body
+assert.ok(says.includes(`lasts ${POWER_S} seconds`) && says.includes(`up to ${POWER_S * 2} seconds`), 'the rules give the time of a power-up')
 
 const tired = newRun(1)
 for (let f = 0; f < 130; f++) { tired.sprint = tired.sprint || f === 0; step(tired, 1 / 60, cfg) }

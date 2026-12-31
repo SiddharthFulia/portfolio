@@ -38,6 +38,10 @@ src/pages/arcade/
 - Hits, catches and wins: `makeFeel()` from `feel.js` (sparks, rings, words, a
   knock; quiet for people who asked for less motion) and `getSfx().play(…)`.
   Mute is `useSound()`, one switch for all games.
+- What is hit sounds like what it is made of: `strike('wood', 0.7)` from
+  `matter.js` (steel, wood, stone, rubber, felt, sand, glass, paper, coil, bell),
+  louder and brighter the harder it is. What rolls or is pulled uses
+  `getSfx().going(…)`: silence it on pause, stop it on close.
 - Check it with `BASE_URL=… node scripts/smoke-game-frame.mjs <slug>`.
 
 ### Structured (folder)
@@ -82,8 +86,19 @@ and Temple Runner. Each file explains its use in its first lines.
   `people.js` the clothes, `moves.js` the moves, `cloth.js` everything that swings.
 - `bodies.worker.js` models the bodies when the page opens, there are no model
   files. Wait for `cast.here` before the run begins.
+- `hits.js`: every way to be hit, and when the end card may come. A game names
+  the hit (`{ move: 'trip', hit: { … } }`), `falls.js` moves the body,
+  `contact.js` keeps it out of the floor and the wall, `loose.js` lets a hat or
+  a loaf fly. Nobody smiles from the hit until the next run.
 - `pickups.js`, `PowerUps.jsx`, `auras.js`: a power-up on the track, in the
-  corner of the screen and on the figure.
+  corner of the screen and on the figure. They work together: `powers` holds the
+  seconds of each, `layers` how many hits the shield still takes.
+
+What was hit answers too: `subway-runner/wreck.js` with the camera in `fall.js`,
+and `temple-runner/show.js`. `node src/pages/__tests__/codex.runnerHits.mjs`
+takes every person through every hit without a browser, `codex.templeView.mjs`
+checks that nothing hides the runner after the vines, and `codex.subwayPowers.mjs`
+and `codex.templePowers.mjs` play the rounds with several power-ups at once.
 
 ---
 

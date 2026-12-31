@@ -6,6 +6,7 @@
 //   list     all of them; pointing at a line lights its ember
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import useKind from '../../hooks/useKind'
 import { fetchEarthEvents, formatNumber } from '../../api/nasa'
 import { ModuleHero, Stage, StageWait, FilterChips, FriendlyError, Notice, SectionHeader } from './ModuleShell'
 import WorldMap, { Pin, x, y } from './WorldMap'
@@ -26,6 +27,7 @@ const CATEGORIES = {
   seaLakeIce:   { key: 'seaLakeIce',   label: 'Ice',         one: 'Ice',        color: '#67e8f9' },
   other:        { key: 'other',        label: 'Other',       one: 'Event',      color: '#cbd5e1' },
 }
+const KINDS = ['all', ...Object.keys(CATEGORIES)]
 
 const categoryOf = (event) => {
   const id = (event.categories?.[0]?.id || event.categories?.[0]?.title || '').toLowerCase()
@@ -137,7 +139,7 @@ const EarthEvents = () => {
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [pointed, setPointed] = useState(null)
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useKind(KINDS)
   const [updated, setUpdated] = useState(null)
   const abortRef = useRef(null)
   const stageRef = useRef(null)

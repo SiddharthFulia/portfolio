@@ -4,14 +4,14 @@
 // Lengths in metres, angles in radians. A foot is given by its ball on the
 // ground, so a foot that stands goes back exactly as fast as the ground does.
 
-const { cos, sin, PI, min, max, exp, abs } = Math
+const { cos, sin, PI, min, max, exp } = Math
 const TAU = PI * 2
-const clamp = (x, a = 0, b = 1) => min(b, max(a, x))
-const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x) }
-const lerp = (a, b, t) => a + (b - a) * t
+export const clamp = (x, a = 0, b = 1) => min(b, max(a, x))
+export const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x) }
+export const lerp = (a, b, t) => a + (b - a) * t
 
 // A value over time from [t, v, t, v, …], soft at every key.
-const key = (t, k) => {
+export const key = (t, k) => {
   if (t <= k[0]) return k[1]
   for (let i = 2; i < k.length; i += 2) if (t < k[i]) return lerp(k[i - 1], k[i + 1], ease((t - k[i - 2]) / (k[i] - k[i - 2])))
   return k[k.length - 1]
@@ -213,93 +213,6 @@ export function stumble(p, c) {
   Object.assign(p.face, { lid: 1 + 0.18 * k, lift: k, open: lerp(p.face.open, 0.75, k), smile: lerp(p.face.smile, -0.4, k), frown: -0.5 * k })
 }
 
-/** Bounces back from what was in the way, sits down, shakes the head, looks round. */
-export function fall(p, { age: t, J }) {
-  const b = p.body, up = J.hips[1], long = (J.thigh + J.shin) / 0.56
-  const sit = 0.112 - up
-  b.z = key(t, [0, 0, 0.36, 0.34, 0.62, 0.46])
-  b.hy = key(t, [0, -0.03, 0.12, 0.02, 0.36, sit, 0.46, sit + 0.05, 0.56, sit])
-  b.hipPitch = key(t, [0, 0.25, 0.14, -0.3, 0.36, -0.62, 0.6, -0.3])
-  b.pitch = key(t, [0, 0.35, 0.12, -0.2, 0.34, -0.3, 0.5, -0.55, 0.85, -0.32])
-  b.headPitch = key(t, [0, 0.45, 0.14, -0.35, 0.36, 0.1, 0.5, 0.5, 0.8, 0.18, 2, 0.02])
-  const dizzy = ease((t - 0.8) / 0.2) * (1 - ease((t - 1.55) / 0.3))
-  const look = ease((t - 1.9) / 0.5)
-  b.headYaw = 0.42 * dizzy * sin((t - 0.8) * 15) + look * 1.2
-  b.yaw = look * 0.8
-  b.hipYaw = look * 0.3
-  b.headRoll = 0.1 * dizzy * cos((t - 0.8) * 11) - look * 0.08
-  const down = ease((t - 0.36) / 0.2)
-  for (let i = 0; i < 2; i++) {
-    const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i]
-    l.x = o * key(t, [0, 0.08, 0.3, 0.13, 0.6, 0.15])
-    l.y = key(t, [0, 0.05, 0.16, 0.16 + 0.1 * i, 0.38, 0.32 - 0.08 * i, 0.58, 0])
-    l.z = key(t, [0, -0.15, 0.2, -0.36, 0.4, -0.52, 0.62, -0.4 - 0.07 * i]) * long
-    l.pitch = key(t, [0, 0, 0.3, -0.5, 0.56, -0.35, 0.68, 0])
-    l.yaw = -o * 0.22; l.splay = 0.28; l.toe = 0
-    r.swing = key(t, [0, 0.6, 0.18, 1.9 - 0.4 * i, 0.38, 0.6, 0.56, -0.8])
-    r.out = key(t, [0, 0.5, 0.2, 0.9, 0.56, 0.5])
-    r.elbow = key(t, [0, 1, 0.2, 0.4, 0.56, 0.35])
-    r.curl = key(t, [0, 0.5, 0.2, 0, 0.7, 0.2])
-    r.bend = -0.9 * down; r.shrug = 0.7 * down; r.twist = 0
-    r.hold = down; r.hx = o * 0.27; r.hy = 0.085; r.hz = 0.27
-  }
-  // then a hand goes to the back of the head
-  const rub = ease((t - 2.3) / 0.4), r = p.arm[1]
-  if (rub > 0) {
-    r.hx = lerp(r.hx, 0.2, rub); r.hy = lerp(r.hy, up + sit + J.torso + 0.27 + 0.014 * sin(t * 9), rub); r.hz = lerp(r.hz, 0.13, rub)
-    r.bend = lerp(r.bend, 0.7, rub); r.out = lerp(r.out, 1.5, rub); r.shrug = 0.5
-  }
-  const hit = t < 0.8 ? 1 : 0
-  p.face.lid = hit ? key(t, [0, 1.2, 0.1, 0.1, 0.4, 0.1, 0.7, 0.55]) : lerp(0.6, 1, look)
-  p.face.open = hit ? 0.6 : 0.25 * (1 - look)
-  p.face.smile = lerp(-0.35, 0.45, look)
-  p.face.lift = hit ? 0.6 : 0.2 + 0.4 * look
-  p.face.frown = -0.35 * (1 - look)
-}
-
-/** Skids to a stop, turns round to what comes from behind, hands up. */
-export function caught(p, { age: t, J }) {
-  const b = p.body
-  b.spin = key(t, [0, 0, 0.12, 0.1, 0.5, 2.75])
-  b.z = key(t, [0, 0, 0.5, -0.12, 1.6, -0.3])
-  const small = ease((t - 0.7) / 0.5), shiver = small * 0.006 * sin(t * 46)
-  b.hy = key(t, [0, -0.06, 0.2, -0.14, 0.55, -0.06, 0.8, -0.08, 1.2, -0.15])
-  b.hipPitch = key(t, [0, 0, 0.2, -0.22, 0.6, 0.12])
-  b.pitch = key(t, [0, 0.1, 0.2, -0.32, 0.6, -0.1, 1.2, 0.12])
-  b.headPitch = key(t, [0, 0, 0.3, 0, 1.2, -0.16])
-  b.headYaw = key(t, [0, 0, 0.14, 0.75, 0.5, 0.1]) + shiver * 3
-  b.hx = shiver
-  for (let i = 0; i < 2; i++) {
-    const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i]
-    const step = max(0, sin(clamp((t - 0.12 - i * 0.16) / 0.24) * PI))
-    l.x = o * 0.12; l.y = 0.07 * step; l.z = (i ? -0.24 : 0.02) * lerp(1, 0.7, small) - 0.04
-    l.pitch = i ? 0 : 0.35 * small; l.toe = l.pitch; l.yaw = -o * 0.18; l.splay = small * -0.25
-    r.swing = key(t, [0, -0.3, 0.2, 0.7, 0.5, 1.15 - 0.12 * i])
-    r.out = key(t, [0, 0.3, 0.2, 1.1, 0.55, 0.42])
-    r.elbow = key(t, [0, 1.2, 0.2, 0.5, 0.55, 1.75])
-    r.twist = -0.25; r.curl = 0.12 + 0.25 * small; r.bend = -0.45; r.shrug = 0.4 + 0.6 * small
-  }
-  Object.assign(p.face, { lid: 1.2, lift: 1, frown: -0.75, open: 0.55 - 0.3 * small, smile: -0.35, gx: 0, gy: 0.2 })
-}
-
-export function cheer(p, { age, J, st }) {
-  idle(p, { age, J, st })
-  const T = 0.86, n = Math.floor(age / T), t = (age % T) / T, h = 0.24 * max(0, sin(clamp((t - 0.24) / 0.58) * PI)), b = p.body
-  b.hy = h + key(t, [0, -0.1, 0.18, -0.14, 0.32, 0, 0.8, 0, 0.92, -0.11, 1, -0.1])
-  b.pitch = key(t, [0, 0.16, 0.18, 0.26, 0.4, -0.12, 0.8, 0, 1, 0.16])
-  b.hipPitch = b.pitch * 0.5
-  b.headPitch = -0.12
-  b.spin = st.jump === 'split' ? TAU * (ease((t - 0.2) / 0.6) + n) : 0
-  const fold = sin(clamp((t - 0.3) / 0.45) * PI)
-  for (let i = 0; i < 2; i++) {
-    const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i], lead = (n + i) % 2
-    l.y = h + (lead ? 0.17 : 0.05) * max(0, fold); l.z = -0.07 + (lead ? 0.12 : 0) * max(0, fold); l.pitch = 1.1 * max(0, fold); l.toe = 0
-    r.swing = key(t, [0, 0.9, 0.18, 0.2, 0.4, 2.75, 0.8, 2.4, 1, 0.9])
-    r.out = 0.4; r.elbow = key(t, [0, 1.6, 0.18, 1.3, 0.4, 0.35, 0.8, 0.8, 1, 1.6]); r.curl = 1; r.shrug = 0.6; r.twist = 0
-  }
-  Object.assign(p.face, { smile: 1, open: 0.65, lift: 0.7, lid: 0.95 })
-}
-
 // ── standing ────────────────────────────────────────────────────────
 export function idle(p, { age, J, st }) {
   const b = p.body, breath = sin(age * 1.7), over = sin(age * 0.62)
@@ -319,6 +232,19 @@ export function idle(p, { age, J, st }) {
     r.swing = 0.04 + 0.02 * breath; r.out = 0.17 + (J.round - 0.13) * 1.6; r.twist = 0.3; r.elbow = 0.32; r.curl = 0.5; r.shrug = 0.08 * breath; r.bend = 0.08
   }
   Object.assign(p.face, { lid: 1, smile: 0.3 + st.smile * 0.6, open: 0, lift: 0.15, frown: 0 })
+}
+
+/** Waiting after a crash: a hand on the bump, and no smile. */
+export function sore(p, { age, J, st }) {
+  idle(p, { age, J, st })
+  const b = p.body, rub = sin(age * 5.2), sigh = max(0, sin(age * 1.25 - 0.6)) ** 3, up = 0.3 * sin(age * 0.8)
+  b.hy -= 0.035 + 0.012 * sigh; b.pitch = 0.1 - 0.06 * sigh; b.hipPitch = 0.03
+  b.headRoll = 0.13 + 0.02 * rub; b.headPitch = 0.16 + 0.06 * sigh; b.headYaw = -0.12 + 0.1 * up
+  const r = p.arm[1], l = p.arm[0]
+  hold(r, 0.186 * J.big, J.skull[1] + 0.1 * J.big - 0.045 + 0.01 * rub, 0.01 + 0.022 * rub, { out: 1.45, curl: 0.18, bend: 0.75, shrug: 0.6 })
+  l.swing = 0.1; l.elbow = 0.45; l.shrug = 0.25
+  p.leg[1].splay = -0.05; p.leg[1].yaw = -0.02
+  Object.assign(p.face, { lid: 0.72 - 0.25 * sigh, lift: 0.3, frown: -0.75, smile: -0.6, open: 0.16 + 0.3 * sigh, gx: 0.25 * up, gy: 0.1 })
 }
 
 // What each of them does while being chosen: (pose, seconds of it, joints).

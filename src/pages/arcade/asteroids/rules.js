@@ -10,15 +10,17 @@
 export const W = 800, H = 600
 export const RADIUS = { 3: 42, 2: 26, 1: 14 }, PAYS = { 3: 20, 2: 50, 1: 100 }
 export const TURN = 0.08, RECHARGE = 120, SAFE = 120, LIVES = 3
+export const ROOM = 160 // from nearer the raider does not shoot, there would be no time to fly out of the way
+export const GOAL = 10 // so many waves are a win; then it goes on
 
 export const DIFFICULTIES = {
   Easy:   { startRocks: 3, rockSpeed: 0.8, saucerInterval: 1800, thrustPower: 0.12 },
-  Medium: { startRocks: 4, rockSpeed: 1.0, saucerInterval: 1200, thrustPower: 0.18 },
-  Hard:   { startRocks: 6, rockSpeed: 1.5, saucerInterval: 700,  thrustPower: 0.24 },
+  Medium: { startRocks: 4, rockSpeed: 1.2, saucerInterval: 1200, thrustPower: 0.18 },
+  Hard:   { startRocks: 6, rockSpeed: 1.4, saucerInterval: 700,  thrustPower: 0.24 },
 }
 export const CUSTOM_SCHEMA = {
   startRocks:     { label: 'Starting rocks',   min: 2,    max: 10,   step: 1,    default: 4 },
-  rockSpeed:      { label: 'Rock speed',       min: 0.4,  max: 2.5,  step: 0.1,  default: 1.0 },
+  rockSpeed:      { label: 'Rock speed',       min: 0.4,  max: 2.5,  step: 0.1,  default: 1.2 },
   saucerInterval: { label: 'Saucer interval',  min: 400,  max: 3000, step: 100,  default: 1200 },
   thrustPower:    { label: 'Thrust power',     min: 0.06, max: 0.35, step: 0.02, default: 0.18 },
 }
@@ -43,7 +45,7 @@ export function toWave(s, wave) {
 }
 
 export function newRun(cfg, any = Math.random) {
-  const s = { cfg, any, ship: newShip(60), shots: [], bolts: [], saucer: null, saucerIn: cfg.saucerInterval, wait: 0, latch: false, score: 0, lives: LIVES, over: false, fired: 0, hits: 0, cracked: 0 }
+  const s = { cfg, any, ship: newShip(60), shots: [], bolts: [], saucer: null, saucerIn: cfg.saucerInterval, wait: 0, latch: false, score: 0, lives: LIVES, over: false, won: false, fired: 0, hits: 0, cracked: 0 }
   toWave(s, 1)
   return s
 }
@@ -155,7 +157,7 @@ export function step(s, hands, tell) {
     o.t++
     o.x += o.vx
     o.y += Math.sin(o.t * 0.05) * 0.6
-    if (--o.wait <= 0) {
+    if (--o.wait <= 0 && (s.ship.dead || Math.hypot(s.ship.x - o.x, s.ship.y - o.y) > ROOM)) {
       let a = Math.atan2(s.ship.y - o.y, s.ship.x - o.x)
       if (!o.small) a += (s.any() - 0.5) * 0.5
       s.bolts.push({ x: o.x, y: o.y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, life: 90 })
@@ -171,5 +173,9 @@ export function step(s, hands, tell) {
     if (at >= 0) { s.bolts.splice(at, 1); lose(s, tell, 'saucer') }
   }
 
-  if (!s.rocks.length && !s.over) { toWave(s, s.wave + 1); tell('wave') }
+  if (!s.rocks.length && !s.over) {
+    toWave(s, s.wave + 1)
+    if (s.wave > GOAL) s.won = true
+    tell('wave')
+  }
 }

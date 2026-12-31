@@ -158,8 +158,9 @@ export function evaluate(board, rules) {
   return score
 }
 
-export function search(board, depth, alpha, beta, side, rules, seen) {
-  const moves = legalMoves(board, side, rules)
+// `skip` is a first move it does not think of.
+export function search(board, depth, alpha, beta, side, rules, seen, skip) {
+  const moves = legalMoves(board, side, rules).filter((m) => !skip || m.from !== skip.from || String(m.path) !== String(skip.path))
   if (moves.length === 0) {
     return { score: side === 'ai' ? -100000 - depth : 100000 + depth, move: null }
   }
@@ -181,10 +182,13 @@ export function search(board, depth, alpha, beta, side, rules, seen) {
   return best
 }
 
+// In `rules.slips` of ten turns it overlooks its best move and plays the next best,
+// but never one that takes something. `roll` (0 to 1) says which turn this is.
 // `seen` hears which piece the search likes best so far.
-export function pickAiMove(board, depth, rules, seen) {
-  const r = search(board, depth, -Infinity, Infinity, 'ai', rules, seen)
-  return r.move
+export function pickAiMove(board, depth, rules, roll, seen) {
+  const think = (skip) => search(board, depth, -Infinity, Infinity, 'ai', rules, seen, skip).move
+  const best = think()
+  return !best || roll * 10 >= (rules.slips ?? 0) || best.captures.length ? best : think(best) ?? best
 }
 
 // Forty moves of each side in which nothing was taken and only kings moved: a draw.

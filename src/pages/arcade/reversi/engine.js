@@ -1,6 +1,6 @@
 // Reversi without a picture: the board, what may be played, and the computer's
 // search. Alpha-beta to the depth of the difficulty, deeper with every round
-// until its time is up:
+// until it has looked at enough boards:
 //   - weights of the squares (corners +120, their neighbours -40 and -20)
 //   - how many moves each side has, and how many stones stand open
 //   - with few empty squares left it counts the stones to the very end
@@ -135,16 +135,17 @@ function endgameScore(board) {
   return 0
 }
 
-// A move gets this long at most, whatever the depth.
-const THINK_MS = 300
-const OUT_OF_TIME = new Error('out of time')
-let deadline = Infinity
+// So many boards at most for one move, whatever the depth. Counted and not timed:
+// it plays the same on a slow phone as on a fast PC.
+const BOARDS = 12000
+const ENOUGH = new Error('enough')
+let left = Infinity
 
 // Classic minimax (not negamax — the eval is asymmetric). `look` hears every
-// first move that is the best so far.
-export function search(board, depth, alpha, beta, player, weights, look) {
-  if (performance.now() > deadline) throw OUT_OF_TIME
-  const moves = legalMoves(board, player)
+// first move that is the best so far, `skip` is a square it does not think of.
+export function search(board, depth, alpha, beta, player, weights, look, skip) {
+  if (--left < 0) throw ENOUGH
+  const moves = legalMoves(board, player).filter((m) => m.i !== skip)
   if (moves.length === 0 && legalMoves(board, opp(player)).length === 0) {
     return { score: endgameScore(board), move: null }
   }
@@ -174,22 +175,33 @@ export function search(board, depth, alpha, beta, player, weights, look) {
   return best
 }
 
-export function pickAiMove(board, targetDepth, weights, seen) {
-  const { empty } = countDiscs(board)
-  const useEndgame = empty <= weights.endgameEmpties
-  const searchDepth = Math.max(2, useEndgame ? empty : targetDepth) // the loop below starts at 2
-  let best = legalMoves(board, WHITE)[0] || null
-  deadline = performance.now() + THINK_MS
-  try {
-    // Deeper each round; when time runs out, the last finished round decides.
-    for (let d = 2; d <= searchDepth; d++) {
-      const r = search(board, d, -Infinity, Infinity, WHITE, weights, seen)
-      if (r.move) best = r.move
+const CORNERS = [0, N - 1, N * (N - 1), N * N - 1]
+
+// In `weights.slips` of ten turns it overlooks its best move and plays the next
+// best, but never when that is a corner. `roll` (0 to 1) says which turn this is.
+export function pickAiMove(board, targetDepth, weights, roll, seen) {
+  const { empty } = countDiscs(board), all = legalMoves(board, WHITE)
+  const depth = empty <= weights.endgameEmpties ? empty : targetDepth
+  const think = (skip) => {
+    let best = all.find((m) => m.i !== skip) ?? null
+    left = BOARDS
+    try {
+      // Deeper each round; when it has seen enough, the last finished round decides.
+      for (let d = 1; d <= depth; d++) best = search(board, d, -Infinity, Infinity, WHITE, weights, seen, skip).move ?? best
+    } catch (e) {
+      if (e !== ENOUGH) throw e
     }
-  } catch (e) {
-    if (e !== OUT_OF_TIME) throw e
+    return best
   }
-  return best
+  // A beginner: a corner if there is one, else as many stones as it can turn.
+  if (depth < 2) {
+    const greedy = [...all].sort((a, b) => CORNERS.includes(b.i) - CORNERS.includes(a.i) || b.flips.length - a.flips.length)
+    const [best, next] = greedy
+    seen?.(best?.i)
+    return next && roll * 10 < weights.slips && !CORNERS.includes(best.i) ? next : best ?? null
+  }
+  const best = think()
+  return all.length < 2 || roll * 10 >= (weights.slips ?? 0) || CORNERS.includes(best.i) ? best : think(best.i)
 }
 
 // a1 is the upper left corner, as engraved on the board.
