@@ -21,7 +21,7 @@ function Line({ live }) {
   const on = line === 'on', color = !on ? '#f0506e' : ms < 90 ? '#35c98a' : ms < 180 ? '#f0b02e' : '#f4772a'
   return (
     <span className="frame-net" style={{ '--net': color }} title={on ? `${ms} ms to the server and back` : 'No line'}>
-      <i aria-hidden />{on ? `${ms} ms` : 'No line'}{on && live && <span>128 steps a second</span>}
+      <i aria-hidden />{on ? <b>{ms} ms</b> : 'No line'}{on && live && <span>128 steps a second</span>}
     </span>
   )
 }

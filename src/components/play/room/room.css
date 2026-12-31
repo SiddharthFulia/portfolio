@@ -40,6 +40,8 @@
 .frame-game { position: relative; flex: 1; min-height: 0; }
 .frame-net { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); white-space: nowrap; }
 .frame-net i { width: 8px; height: 8px; border-radius: 50%; background: var(--net); }
+.frame-net b { font-weight: inherit; }
+@media (max-width: 480px) { .frame-net b { display: none; } } /* the dot says it too, and the names need the room */
 .frame-asks { position: absolute; top: 56px; right: 8px; left: 8px; z-index: 5; margin-left: auto; max-width: 420px; }
 .count { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
 .count b { font-size: clamp(110px, 30vmin, 260px); font-weight: 700; line-height: 1; letter-spacing: -.05em; color: #fff7ea; text-shadow: 0 0 60px #ff9a4d, 0 10px 40px #000a; animation: count 1s cubic-bezier(.16, 1, .3, 1) both; }
