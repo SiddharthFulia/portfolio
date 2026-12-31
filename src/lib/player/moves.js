@@ -9,9 +9,9 @@
 // `box` is localStorage, or a stand-in in a test: keys(), get(key), set(key, v), drop(key).
 // What is about to happen is written down first ('sid-moving'). A tab that is
 // closed in the middle leaves nothing halfway: finish() can run any number of times.
-import { MOVING, PLAYER, RESULTS, SYNC } from './keys.js'
+import { ASIDE, LIKES, MOVING, PLAYER, RESULTS, SYNC } from './keys.js'
 
-const aside = (whose) => `sid-aside:${whose}`
+const aside = (whose) => ASIDE + whose
 const read = (raw) => { try { return JSON.parse(raw) } catch { return null } }
 
 export function makeMoves({ box, isSave, mergeSave }) {
@@ -27,6 +27,7 @@ export function makeMoves({ box, isSave, mergeSave }) {
     for (const key of own()) if (!Object.hasOwn(back, key)) box.drop(key)
     for (const [key, value] of Object.entries(back)) if (box.get(key) !== value) box.set(key, value)
     if (plan.player) box.set(PLAYER, JSON.stringify(plan.player)); else box.drop(PLAYER)
+    drop(LIKES) // the server says which are theirs
     box.drop(MOVING) // from here on it is done, and what lay aside is only a copy
     drop(aside(plan.bring))
     return true

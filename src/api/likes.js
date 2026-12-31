@@ -16,6 +16,8 @@ function browserKey(make) {
   }
   return made;
 }
+/** For an account: what this browser liked as a guest goes to it. Undefined when it never liked anything. */
+export const likesKey = () => browserKey(false);
 const asMe = (make) => { const key = browserKey(make); return { timeout: 9000, headers: key ? { 'X-Client-Key': key } : {} }; };
 
 /** { games: { [game]: { likes, plays, seconds } }, mine: [game] }, or null without an answer */

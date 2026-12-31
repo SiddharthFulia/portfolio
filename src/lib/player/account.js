@@ -2,7 +2,8 @@
 // server. A guest causes no request at all. Only when this browser remembers a player
 // ('sid-player') does wake() ask whether they are still logged in.
 import { guest, known, remember, set, trouble, who } from './card.js'
-import { FIGURE, GUEST, PLAYER } from './keys.js'
+import { likesKey } from '../../api/likes.js'
+import { ASIDE, FIGURE, GUEST, PLAYER } from './keys.js'
 
 export * from './card.js'
 
@@ -27,12 +28,17 @@ export async function ask(path, how = {}) {
     await new Promise((then) => { setTimeout(then, 1000 * 2 ** turn * (0.6 + Math.random() * 0.6)) })
   }
 }
-async function once(path, { method = 'GET', body, keepalive }) {
+// With these the server moves the likes of this browser to the account. Not when the guest's things wait here.
+const LIKING = ['join', 'login', 'recover', 'password', 'counts', 'like']
+const guestWaits = () => { try { return localStorage.getItem(`${ASIDE}guest`) !== null } catch { return false } }
+async function once(path, { method = 'GET', body, keepalive, along = true }) {
   let res, answer
+  const key = along && LIKING.includes(path) && !guestWaits() ? likesKey() : null
   try {
     res = await fetch(`${BE}/api/player/${path}`, {
       method, keepalive, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(25000),
-      ...(method === 'GET' ? {} : { headers: { 'Content-Type': 'application/json', 'X-Player': '1' }, body: JSON.stringify(body ?? {}) }),
+      headers: { ...(key ? { 'X-Client-Key': key } : {}), ...(method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Player': '1' }) },
+      ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
     })
     answer = await res.json()
   } catch {
@@ -56,7 +62,7 @@ const first = async (then) => { let s; try { s = await session() } catch { retur
 
 /** { data: { player, code?, reload } }: with `reload` the page has to load afresh when the window is done with. */
 const come = (path) => (body, along, isNew = path === 'join') => first(async (s) => {
-  const got = await ask(path, { method: 'POST', body })
+  const got = await ask(path, { method: 'POST', body, along })
   if (!got.data) return got
   const { error, say, reload } = await s.enter(got.data.player, along, isNew)
   return error ? { error, say } : { data: { ...got.data, reload } }

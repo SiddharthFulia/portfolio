@@ -85,7 +85,7 @@ function Delete({ me }) {
   const { f, busy, set, wrong, rest, send } = useForm({ password: '' }), file = useForm({})
   return (
     <form onSubmit={send(() => remove(f.password), () => {})} noValidate>
-      <p>Your progress goes with the account, and you can’t get it back. Take it with you first if you like. An account that holds nothing may also be deleted when nobody has used it for 90 days.</p>
+      <p>Your progress and your likes go with the account, and you can’t get them back. Take everything with you first if you like. An account that holds nothing may also be deleted when nobody has used it for 90 days.</p>
       <Button loading={file.busy} onClick={file.send(exportAll, () => {})}>Save it as a file</Button>
       {file.rest()}
       <Whose id={me.id} />

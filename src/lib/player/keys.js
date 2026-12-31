@@ -7,3 +7,5 @@ export const LEAVING = 'sid-leaving'   // logged out here without a connection: 
 export const SYNC = 'sid-sync'         // what the account had last (sync.js)
 export const RESULTS = 'sid-results'   // results on their way to the account
 export const OFFERED = 'sid-offered'   // the day a guest was last asked whether to keep the progress
+export const ASIDE = 'sid-aside:'          // + whose: progress that waits here for them (moves.js)
+export const LIKES = 'codex.likes'         // the hearts that are full in this browser, whoever plays (likes/store.js)
