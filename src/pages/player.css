@@ -8,6 +8,8 @@
 .pl-left { display: grid; gap: 1.6rem; }
 .pl-left > .pc { max-width: 428px; }
 
+
+.pl-guest .pw-figures { margin-bottom: 1.3rem; }
 .pl-guest p { max-width: 46ch; font-size: 1rem; line-height: 1.55; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
 .pl-do { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.1rem 0 0.4rem; }
 .pl-do .ant-btn { flex: 1 1 auto; min-height: 48px !important; font-weight: 600; }

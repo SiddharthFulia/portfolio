@@ -68,6 +68,7 @@ export default function PlayRoom() {
   const come = () => { const go = ({ name, look }) => { setAsked(true); rooms.me(name, look); rooms.join(code, { watch }) }; if (watch) go(me); else named(go) }
   useEffect(() => { if (!(given && here === code)) come() }, [code]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (inside && here && here !== code) navigate(`/play/${here}`, { replace: true, state: intent }) }, [inside, here]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (no?.to === 'join' && no.code === 'NAME') come() }, [me.name]) // the rooms wanted another name, here it is // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => rooms.leave(), [])
 
   // Against the computer: it takes the free seats, and off we go. When it can't, the free seat says why.

@@ -160,9 +160,8 @@ const HEARD = {
     for (let i = 1; i < 5; i++) setTimeout(ping, i * 60)
     clearInterval(pinger)
     pinger = setInterval(beat, 1000)
-    if (me !== known) tellMe()
+    if (me !== known || !m.name) tellMe() // a name in the hello is refused without a word, this one gets an answer
     if (lobbyWanted) send('lobby', { on: true })
-    if (!m.name) tellMe() // a name in the hello is refused without a word, this one gets an answer
     if (place) send('join', { code: place.code, seat: seatOf(place.code), watch: place.watch })
     sendWish()
   },

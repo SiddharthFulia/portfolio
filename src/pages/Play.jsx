@@ -7,7 +7,7 @@
 //
 // /play?game=chess opens with a table being set for it, ?game=chess&with=computer
 // with the computer on the other side (lobby/GameTile.jsx).
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Input } from 'antd'
 import { ArrowRight, Link2, Shirt } from 'lucide-react'
@@ -23,7 +23,6 @@ import TableCard from '../components/play/lobby/TableCard'
 import useName from '../components/play/lobby/useName'
 import { rooms, useRooms, useRoomsLine } from '../components/play/net/link'
 import { GAMES } from '../components/play/shared/games/list.js'
-import { PEOPLE } from '../components/play/shared/look.js'
 import { Table } from '../components/play/stage/Scene'
 import { Arrive } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -67,7 +66,9 @@ export default function Play() {
   useEffect(() => { if (opening && no?.to === 'open') { setOpening(null); setWhy(no.say) } }, [opening, no])
   useEffect(() => { if (at.search || at.state?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = (what, then) => named(({ name, look }) => { rooms.me(name, look); setWhy(''); setOpening(then); rooms.open(what) })
+  const again = useRef(null)
+  useEffect(() => { if (no?.to === 'open' && no.code === 'NAME') again.current?.() }, [me.name]) // the rooms wanted another name, here it is // eslint-disable-line react-hooks/exhaustive-deps
+  const open = (what, then) => named(({ name, look }) => { again.current = () => open(what, then); rooms.me(name, look); setWhy(''); setOpening(then); rooms.open(what) })
   const close = () => { rooms.unopen(); setOpening(null); setSetting(null) }
   const set = useCallback((game, computer) => { setWhy(''); setSetting({ game, computer }) }, [])
 
@@ -94,10 +95,12 @@ export default function Play() {
             <div className="mt-4 flex items-center gap-3">
               <Avatar look={me.look} size={72} crop="bust" />
               <div>
-                <p className="text-sm text-ink-2">{me.name ? <>You are <b className="font-semibold text-ink-1">{me.name}</b></> : <>This is you, as {PEOPLE[me.look.who].name}</>}</p>
-                <Button variant="subtle" className="!-ml-2 !min-h-[44px]" icon={<Shirt size={17} aria-hidden />} onClick={dress}>Change clothes</Button>
+                <p className="text-ink-2">You are <b className="font-semibold text-ink-1">{me.name}</b></p>
+                <div className="-ml-2 flex flex-wrap gap-x-1">
+                  <Button variant="subtle" className="!min-h-[44px] !px-2" icon={<Shirt size={17} aria-hidden />} onClick={dress}>Change clothes</Button>
+                  <PlayerChip words className="!px-2" />
+                </div>
               </div>
-              <PlayerChip className="play-who ml-auto" />
             </div>
           </div>
 

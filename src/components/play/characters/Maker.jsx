@@ -8,7 +8,6 @@ import { Ban, Dices, Plus, Trash2 } from 'lucide-react'
 import { useTheme } from '../../../hooks/useTheme'
 import CategoryRail from '../../redesign/ui/CategoryRail'
 import { Button } from '../../ui'
-import { who } from '../../../lib/player/account'
 import { cleanName } from '../shared/names.js'
 import { anyLook, BAGS, cleanLook, COLOURS, colourOf, HATS, PEOPLE, WHO, WINS } from '../shared/look.js'
 import { LIMITS } from '../shared/protocol.js'
@@ -16,7 +15,7 @@ import { photo, show, works } from '../stage/studio'
 import Avatar, { Bust, useCalm } from './AvatarPicture'
 import { useRooms } from '../net/link'
 import useFocusBack from '../useFocusBack'
-import { isKept, mine, useMine } from './mine'
+import { dressAs, isKept, mine, useMine } from './mine'
 import makePortrait from './portrait'
 import makeThing from './thing'
 import './maker.css'
@@ -133,8 +132,8 @@ function Stage({ look, gesture, gaze }) {
 
 function Room({ onClose, needName }) {
   const { list, at, me } = useMine(), { look, name } = me, { chars, unkept } = useRooms(), refused = unkept && name && !isKept(me, chars)
-  const [tab, setTab] = useState('who'), [typed, setTyped] = useState(name || who().name), [gesture, setGesture] = useState({ n: 0 }), [gaze, setGaze] = useState({ n: 0 }), [asked, setAsked] = useState(false)
-  useEffect(() => { setTyped(me.name || who().name) }, [me.slot]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [tab, setTab] = useState('who'), [typed, setTyped] = useState(name), [gesture, setGesture] = useState({ n: 0 }), [gaze, setGaze] = useState({ n: 0 }), [asked, setAsked] = useState(false)
+  useEffect(() => { setTyped(me.name) }, [me.slot]) // eslint-disable-line react-hooks/exhaustive-deps
   const { why } = cleanName(typed), wrong = (typed || asked) && why
   const change = useCallback((part, to) => {
     const next = cleanLook({ ...look, ...part })
@@ -150,7 +149,6 @@ function Room({ onClose, needName }) {
   const surprise = () => { mine.wear({ name, look: anyLook(Math.random) }); setGaze((g) => ({ n: g.n + 1, to: [0, -0.35] })) }
   const done = () => {
     if (why && needName) { setAsked(true); document.getElementById('play-name')?.focus(); return }
-    if (!name && !why) mine.wear({ name: cleanName(typed).name, look }) // the name that was filled in is fine
     onClose()
   }
   const person = PEOPLE[look.who], shoes = colourOf(look, 'shoes'), grid = 'grid grid-cols-[repeat(auto-fill,minmax(86px,1fr))] gap-2'
@@ -172,7 +170,7 @@ function Room({ onClose, needName }) {
         <CategoryRail kind="tabs" label="Wardrobe" value={tab} onChange={setTab} options={TABS} panelId="dress-panel" />
         <div id="dress-panel" role="tabpanel" aria-label={TABS.find((t) => t.key === tab).label} className="mt-4 min-h-[220px]">
           {tab === 'who' && (
-            <Choice label="Person" value={look.who} options={WHO} onChange={(who) => change({ who, hat: look.hat === 'none' && PEOPLE[who].hat && person.hat === false ? 'own' : look.hat, bag: look.bag })} className={grid}>
+            <Choice label="Person" value={look.who} options={WHO} onChange={(who) => change(dressAs(look, who))} className={grid}>
               {(who, props) => <Tile key={who} {...props} name={PEOPLE[who].name}><Avatar look={{ who, hat: 'own', bag: 'own' }} size="78px" crop="bust" /></Tile>}
             </Choice>
           )}

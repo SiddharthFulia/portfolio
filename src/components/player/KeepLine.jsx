@@ -6,7 +6,7 @@
 //   <KeepLine good={won}><Line kind="game" ready /></KeepLine>     mounted at that very moment
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { useWho } from '../../lib/player/account'
+import { useWho } from '../../lib/player/card'
 import { OFFERED } from '../../lib/player/keys'
 import { NewBestContext } from '../arcade/NewBest'
 import { Button } from '../ui'

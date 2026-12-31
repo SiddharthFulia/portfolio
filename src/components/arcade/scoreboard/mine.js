@@ -2,9 +2,11 @@
 // scores go on the board, and what has been sent, so that nothing is asked or
 // sent twice.
 import { useSyncExternalStore } from 'react'
+import { useWho, who } from '../../../lib/player/card.js'
 import { PEOPLE, peopleOf, rankOf } from './boards.js'
 
-const FIGURE = 'codex.board.figure' // the runners keep their own: codex.<slug>.figure
+// Another figure than the one on the card (lib/player/card.js), chosen for the scoreboards. The runners keep their own: codex.<slug>.figure
+const FIGURE = 'codex.board.figure'
 const ON = 'codex.board.on' // '1' yes, '0' switched off, nothing: not asked yet
 const SENT = 'codex.board.sent' // { 'flappy|Easy|': { all, week, of: the Monday of that week } }, all and week as rankOf has them
 
@@ -12,16 +14,21 @@ const read = (key) => { try { return localStorage.getItem(key) } catch { return 
 const write = (key, v) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, v) } catch { /* private mode */ } }
 
 const listeners = new Set()
-let now = { figure: PEOPLE.some((p) => p.id === read(FIGURE)) ? read(FIGURE) : PEOPLE[0].id, on: { 1: true, 0: false }[read(ON)] ?? null }
+let now = { chosen: PEOPLE.some((p) => p.id === read(FIGURE)) ? read(FIGURE) : null, on: { 1: true, 0: false }[read(ON)] ?? null }
 const set = (change) => { now = { ...now, ...change }; listeners.forEach((f) => f()) }
 const watch = (f) => { listeners.add(f); return () => listeners.delete(f) }
 
-export const useMine = () => useSyncExternalStore(watch, () => now)
-export const chooseFigure = (figure) => { write(FIGURE, figure); set({ figure }) }
+const figureOf = ({ figure }) => now.chosen ?? (figure || PEOPLE[0].id)
+export function useMine() {
+  const { on } = useSyncExternalStore(watch, () => now)
+  return { on, figure: figureOf(useWho()) }
+}
+/** The one on the card again: from then on it goes with the card. */
+export const chooseFigure = (figure) => { const chosen = figure === who().figure ? null : figure; write(FIGURE, chosen); set({ chosen }) }
 export const switchOn = (on) => { write(ON, on ? '1' : '0'); set({ on }) }
 
 /** Whose name goes on the board: in a runner the figure one runs with. */
-export function figureFor(slug, board, figure = now.figure) {
+export function figureFor(slug, board, figure = figureOf(who())) {
   if (!board.cast) return figure
   const people = peopleOf(board), id = read(`codex.${slug}.figure`)
   return people.some((p) => p.id === id) ? id : people[0].id
