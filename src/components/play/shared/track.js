@@ -25,14 +25,14 @@ export class Track {
   }
   /**
    * The input for this step. The object is used again for the next one.
-   * After a stalled line several come at once. A button that goes down twice among them was
-   * pressed twice: the second press waits for the next step, unless more wait than anybody types.
+   * After a stalled line several come at once. Each press gets a step of its own, so that
+   * none is lost and their order stays, unless more wait than anybody types.
    */
   take(tick) {
     this.now.hit = 0;
     while (this.next.length && this.next[0].tick <= tick) {
       const { tick: at, input } = this.next[0], down = (input.b & ~this.now.b) | (input.hit || 0);
-      if (down & this.now.hit && this.next.length <= WAIT) break;
+      if (down && this.now.hit && this.next.length <= WAIT) break;
       this.next.shift();
       Object.assign(this.now, input, { hit: this.now.hit | down });
       this.at = at;
