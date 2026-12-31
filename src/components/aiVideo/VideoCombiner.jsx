@@ -13,11 +13,13 @@ import { Input, Modal } from 'antd'
 import { notice } from '../../lib/notice'
 import { AppstoreOutlined, ArrowLeftOutlined, ArrowRightOutlined, CloseOutlined, PlusOutlined, ReloadOutlined, UploadOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import {
-  combineCreate, combineList, combineDelete, combineFileUrl,
+  combineCreate, combineList, combineDelete, combineFileUrl, fetchJobLogs,
   combineUpload,
   listVideos,
 } from '../../api/ai'
+import { useVault } from '../../contexts/VaultContext'
 import useQueryState from '../../hooks/useQueryState'
+import { keepOwn, ownWork, vaultOpen } from '../../lib/ownWork'
 import { Arrive, Fill, send } from '../redesign/motion'
 import EmptyState from '../redesign/studio/EmptyState'
 import CategoryRail from '../redesign/ui/CategoryRail'
@@ -57,7 +59,10 @@ const thumbFromVideo = (videoUrl) => {
 const loadTracked = () => {
   try {
     const v = JSON.parse(localStorage.getItem(TRACKED_KEY) || '[]')
-    return Array.isArray(v) ? v.slice(-20) : []
+    const ids = Array.isArray(v) ? v.slice(-20) : []
+    // Films joined before this browser kept a list of its own (lib/ownWork.js).
+    if (!ownWork('combine').length) ids.forEach((id) => keepOwn('combine', id))
+    return ids
   } catch { return [] }
 }
 const saveTracked = (ids) => {
@@ -87,7 +92,7 @@ function CombineCard({ job, logs, onDelete }) {
       word={live && job.progress ? `${word}, ${job.progress}%` : word} hue={hue} pct={live ? job.progress || 0 : null}
       note={job.error ? plainLog(job.error) : (live && last ? plainLog(last.msg || last.message) : '')}
       facts={[job.fileSize && fmtBytes(job.fileSize), job.vault ? 'in the Vault' : ''].filter(Boolean).join(', ')}
-      onDelete={() => onDelete(job)} deleteLabel={`Delete ${job.title || `film ${job.id}`}`} />
+      onDelete={onDelete && (() => onDelete(job))} deleteLabel={`Delete ${job.title || `film ${job.id}`}`} />
   )
 }
 
@@ -132,9 +137,10 @@ function BuildTab({
   }, [])
 
   // ── combined-library picker (chain combines together) ──
+  const { isUnlocked } = useVault()
   const [source, setSource] = useState('videos')
   const combined = useAutoLoad({
-    key: source === 'combined' ? 'completed' : null, size: PAGE_SIZE,
+    key: source === 'combined' ? `completed|${isUnlocked}` : null, size: PAGE_SIZE,
     load: async ({ page, limit }) => {
       const { data, error } = await combineList({ status: 'completed', page, pageSize: limit })
       return error ? { error } : { items: data?.items || [], total: Number(data?.total || 0) }
@@ -429,16 +435,17 @@ function BuildTab({
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Every past film (vault-aware), with a list of its own, so browsing it
-// does not disturb what is being followed in BuildTab.
+// Every past film, with a list of its own, so browsing it does not disturb what
+// is being followed in BuildTab. Without the Vault: the films of this browser.
 // ─────────────────────────────────────────────────────────────────────
 function LibraryTab({ onDelete, refreshKey }) {
   // Filters mirrored to URL so refresh keeps them. `cl` (combine library) prefix
   // avoids collisions with parent useQueryState keys like AIVideo's tab.
   const [visibility, setVisibility] = useQueryState('clVis',  'public',           { allowed: ['public', 'vault'] })
   const [status, setStatus]     = useQueryState('clStatus',   '',                 { allowed: ['', 'queued', 'processing', 'completed', 'failed'] })
+  const { isUnlocked } = useVault()
   const feed = useAutoLoad({
-    key: `${visibility}|${status}`, size: PAGE_SIZE, again: refreshKey,
+    key: `${visibility}|${status}|${isUnlocked}`, size: PAGE_SIZE, again: refreshKey,
     load: async ({ page, limit }) => {
       const { data, error } = await combineList({ visibility, status: status || undefined, page, pageSize: limit })
       return error ? { error } : { items: data?.items || [], total: Number(data?.total || 0) }
@@ -450,18 +457,18 @@ function LibraryTab({ onDelete, refreshKey }) {
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <CategoryRail small marks={false} label="State" value={status || 'all'} onChange={(v) => setStatus(v === 'all' ? '' : v)}
           options={[{ key: 'all', label: 'All' }, { key: 'completed', label: 'Ready' }, { key: 'processing', label: 'Joining' }, { key: 'queued', label: 'In line' }, { key: 'failed', label: 'Failed' }]} />
-        <CategoryRail small marks={false} label="Where it is kept" value={visibility} onChange={setVisibility}
-          options={[{ key: 'public', label: 'Public' }, { key: 'vault', label: 'Vault' }]} />
+        {isUnlocked && <CategoryRail small marks={false} label="Where it is kept" value={visibility} onChange={setVisibility}
+          options={[{ key: 'public', label: 'Public' }, { key: 'vault', label: 'Vault' }]} />}
         <Button size="large" variant="subtle" className="max-sm:-ml-4 sm:ml-auto" onClick={() => feed.refresh()} icon={<ReloadOutlined />}>Refresh</Button>
       </div>
 
       <AutoLoad
         feed={feed} unit={['film', 'films']} first={6} className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
         skeleton={<><Bone className="aspect-video w-full !rounded-[22px]" /><Bone className="mt-3 h-4 w-full" /><Bone className="mt-2.5 h-4 w-1/2" /></>}
-        empty={<EmptyState icon={<VideoCameraOutlined />} title={visibility === 'vault' ? 'Nothing in the Vault' : 'Nothing here'} hint={status ? 'No film is in this state.' : 'Films you join are kept here.'} />}
+        empty={<EmptyState icon={<VideoCameraOutlined />} title={isUnlocked && visibility === 'vault' ? 'Nothing in the Vault' : 'Nothing here'} hint={status ? 'No film is in this state.' : isUnlocked ? 'Joined films are kept here.' : 'Films you join in this browser are kept here.'} />}
       >
         {feed.items.map(j => (
-          <CombineCard key={j.id} job={j} logs={null} onDelete={(job) => onDelete(job, () => feed.remove(job.id))} />
+          <CombineCard key={j.id} job={j} logs={null} onDelete={onDelete && ((job) => onDelete(job, () => feed.remove(job.id)))} />
         ))}
       </AutoLoad>
     </div>
@@ -490,11 +497,10 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
 
   useEffect(() => { saveTracked(trackedIds) }, [trackedIds])
 
-  // Poll the public list for tracked-job state changes only. The Library
-  // tab pulls its own paginated view independently — this fetch is only
-  // here to drive the right-rail completion toasts.
+  // Poll the list for tracked-job state changes only. The Library tab pulls its
+  // own paginated view independently, this fetch drives "Just joined".
   const refreshHistory = useCallback(async () => {
-    const { data, error } = await combineList({ page: 1, pageSize: 50 })
+    const { data, error } = await combineList({ page: 1, pageSize: vaultOpen() ? 50 : 12 })
     if (error) return   // keep what is on screen, the next tick retries
     const items = Array.isArray(data?.items) ? data.items : []
     setHistory(items)
@@ -532,10 +538,8 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
       for (const j of live) {
         const since = logSinceRef.current[j.id] || 0
         try {
-          const base = import.meta.env.VITE_BE_URL || ''
-          const r = await fetch(`${base}/api/job-logs/combine/${j.id}?since=${since}&limit=50`)
-          const body = await r.json()
-          const newLines = body?.data?.logs || []
+          const { data } = await fetchJobLogs('combine', j.id, since, 50)
+          const newLines = data?.logs || []
           if (newLines.length && !cancelled && since === (logSinceRef.current[j.id] || 0)) {
             logSinceRef.current[j.id] = newLines[newLines.length - 1].ts
             setLogsByJob(prev => ({ ...prev, [j.id]: [...(prev[j.id] || []), ...newLines].slice(-200) }))
@@ -550,7 +554,8 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
   }, [history.map(h => `${h.id}:${h.status}`).join(',')])
 
   // Two-step destructive delete — shared by both tabs.
-  const onDelete = (job, removed) => {
+  const { isUnlocked } = useVault()
+  const askDelete = (job, removed) => {
     Modal.confirm({
       title: 'Delete this film?',
       content: 'The file goes too. It can not be brought back.',
@@ -572,6 +577,8 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
     })
   }
 
+  const onDelete = isUnlocked ? askDelete : undefined
+
   // Both stay mounted once opened: the cut survives a look at the finished films.
   const [seen, setSeen] = useState(tab === 'library')
   const show = (t) => { setTab(t); if (t === 'library') setSeen(true) }
@@ -581,7 +588,7 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
           <h2 className="text-2xl font-semibold tracking-tight text-ink-1">{tab === 'build' ? 'The cut' : 'Joined films'}</h2>
-          <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{tab === 'build' ? 'Pick clips below, then put them in order. With a clip from the Vault the film goes there too.' : 'Every film that was joined here.'}</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{tab === 'build' ? 'Pick clips below, then put them in order. With a clip from the Vault the film goes there too.' : isUnlocked ? 'Every film that was joined here.' : 'The films you joined in this browser.'}</p>
         </div>
         <Button size="large" onClick={() => show(tab === 'build' ? 'library' : 'build')} icon={tab === 'build' ? <AppstoreOutlined /> : <PlusOutlined />}>{tab === 'build' ? 'Joined films' : 'Join clips'}</Button>
       </div>
