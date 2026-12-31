@@ -39,7 +39,7 @@ export const intervals = {
     const tone = tones(s.tone), out = axis(p, p.foot)
     for (const [name, x] of Object.entries(s.at ?? {})) if (x !== null) out.push({ k: `up-${name}`, t: 'edge', tone: 'now', dash: true, v: [p.on.at(x), 0, p.on.at(x), p.foot, 0] })
     s.bars.forEach(([a, b, name], i) => {
-      const w = Math.max(6, p.on.at(b) - p.on.at(a)), text = name ?? `${word(a)} – ${word(b)}`
+      const w = Math.max(6, p.on.at(b) - p.on.at(a)), text = name === undefined || name === null ? `${word(a)} – ${word(b)}` : word(name)
       const fits = text.length * 7.6 + 10 < w, x = p.on.at(a), y = lineOf(s, i) * STEP + 2
       const after = x + w + 6 + text.length * 7.6 < p.w
       out.push({ k: `b${i}`, t: 'cell', text: fits ? text : '', size: 12.5, tone: tone(i), v: [x, y, w, BAR] })
