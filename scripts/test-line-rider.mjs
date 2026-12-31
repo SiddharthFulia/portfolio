@@ -1,7 +1,8 @@
 // Rides every level of Line Rider (src/pages/arcade/line-rider) with the physics
 // of the game: the noted solution has to reach the flag with all three stars and
 // the pencil it is given, and the level must not solve itself. Then the demo of
-// the free valley on every difficulty. No browser and no build.
+// the free valley on every difficulty. A hundred rough drawings and a hundred of
+// lines anywhere show how much of it is skill. No browser and no build.
 //
 //   node scripts/test-line-rider.mjs           a line for each level
 //   node scripts/test-line-rider.mjs 14        only that one, with his way
@@ -28,6 +29,13 @@ const shaky = (by) => (raw) => {
 // Nor does it hold still: every point trembles by itself.
 const trembling = (by) => (raw) => raw.map(([x, y]) => [x + (rnd() - 0.5) * by, y + (rnd() - 0.5) * by])
 
+// Two or three lines anywhere, the first one under the rider.
+const anywhere = (level) => {
+  const spot = () => [rnd() * W, rnd() * H], show = [['snow', [[level.start[0] - 10 + rnd() * 20, level.start[1] + rnd() * 30], spot()]]]
+  for (let n = 1 + rnd() * 2; n > 1; n--) show.push(['snow', [spot(), spot()]])
+  return solve({ ...level, show })
+}
+
 const only = Number(process.argv[2]) || 0
 ok('24 levels in four parts', LEVELS.length === 24 && PARTS.length === 4)
 LEVELS.forEach((level, i) => {
@@ -48,10 +56,15 @@ LEVELS.forEach((level, i) => {
   const straight = { ...level, show: [['snow', [level.start, level.flag]]] }, direct = rideOut(level, solve(straight))
   if (i > 1 && direct.state === 'done' && direct.stars === 3) wrong.push('a straight line is enough')
   if (level.lines && rideOut(level, solve({ ...level, show: level.show.filter(([k]) => k === 'snow') })).state === 'done') wrong.push('it goes without the special line')
-  const of100 = (hand) => { let n = 0; for (let k = 0; k < 100; k++) if (rideOut(level, solve(level, hand)).state === 'done') n++; return n }
+  const count = (draw) => { let n = 0; for (let k = 0; k < 100; k++) if (rideOut(level, draw()).state === 'done') n++; return n }, of100 = (hand) => count(() => solve(level, hand))
   const arrived = of100(shaky(9)), trembled = of100(trembling(3))
   if (arrived < (i < 6 ? 90 : 40) || trembled < (i < 6 ? 95 : 70)) wrong.push('too fussy about the line')
-  ok(`${i + 1} ${level.name}`, !wrong.length, [...wrong, `${(ride.way.length / 60).toFixed(1)} s, of 100 a shaky hand arrives ${arrived} times, a trembling one ${trembled}`].join(', '))
+  // Up to nine units beside where it should be, and as much of a wave in it.
+  const was = seed, rough = of100(shaky(18)), luck = count(() => anywhere(level))
+  seed = was
+  if (rough < (i < 6 ? 80 : 30)) wrong.push('somebody who draws roughly does not get there')
+  if (luck > 25 || luck >= rough) wrong.push('any line will do')
+  ok(`${i + 1} ${level.name}`, !wrong.length, [...wrong, `${(ride.way.length / 60).toFixed(1)} s, of 100 a shaky hand arrives ${arrived} times, a trembling one ${trembled}, a rough one ${rough}, any lines ${luck}`].join(', '))
   if (only) console.log(ride.way.filter((_, n) => n % 10 === 0).map((p) => p.map(Math.round).join(',')).join('  '))
 })
 

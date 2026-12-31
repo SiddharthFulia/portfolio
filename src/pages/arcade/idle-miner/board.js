@@ -9,7 +9,7 @@ import makeFeel from '../../../components/arcade/feel'
 import fillCanvas from '../../../components/arcade/fillCanvas'
 import { fixedSteps } from '../../../components/arcade/fixedSteps'
 import { getSfx } from '../../../components/arcade/sfx'
-import { buy, costOf, fmt, gainAt, gainNow, newMine, opened, perSecond, prestige, rate, reached, spell, swing, tick, TIERS } from './engine'
+import { ACHIEVEMENTS, buy, costOf, fmt, gainAt, gainNow, newMine, opened, perSecond, prestige, rate, reached, spell, swing, tick, TIERS } from './engine'
 import { COATS, drawMiner, drawPusher, METALS, TIP } from './people'
 import { drawCage, drawCracks, drawLandLive, drawSky, drawTrain, drawWay, hourOf, houseOf, lampsOf, nugget, paintHall, paintHeap, paintLand, paintRock, planOf } from './place'
 import { drawCart, liveRoom, oreOf, paintRoom } from './rooms'
@@ -117,7 +117,7 @@ export default function makeBoard(canvas, host) {
     sfx.beep({ freq: 190, type: 'sine', dur: 0.12, gain: 0.07, sweep: -50 })
     news = { text: `${TIER[id].name} costs ${fmt(cost)}, ${fmt(Math.max(1, cost - mine.gold))} are missing${wait ? `. Ready in ${wait}` : ''}`, until: t + 3.4 }; show(true)
   }
-  const goals = () => { const got = reached(mine, Date.now()); if (!got.length) return; const g = got.at(-1); news = { text: `${g.name}: ${g.desc.charAt(0).toLowerCase()}${g.desc.slice(1)}`, until: t + 4.5, star: true }; if (awake) sfx.level() }
+  const goals = () => { const got = reached(mine, Date.now()); if (!got.length) return; const g = got.at(-1), all = ACHIEVEMENTS.every((a) => mine.unlocked[a.id]); news = { text: all ? 'All nine goals. You have made it, dig on for as long as you like' : `${g.name}: ${g.desc.charAt(0).toLowerCase()}${g.desc.slice(1)}`, until: t + (all ? 12 : 4.5), star: true }; if (awake) sfx.level() }
   const rise = () => {
     const gain = prestige(mine, host.current.cfg)
     if (!gain) return

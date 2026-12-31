@@ -122,5 +122,86 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   }
   ok(`${mode}: no piece ever stands in another, and every game ends`, sound && ended === 40, `${ended} of 40`)
 }
+
+/* ── The goal, and the help of the furnace ───────── */
+{
+  const s = pile(Array(9).fill(wide), 'I', { ...Medium, goal: 4 }), told = []
+  put(s, 8, 1, ALL - 3); soft(s, quiet)
+  while (s.clearing) step(s, 50, (what) => told.push(what))
+  s.piece = { ...s.piece, type: 'I' }; put(s, 8, 1, ALL - 3); soft(s, quiet)
+  while (s.clearing) step(s, 50, (what) => told.push(what))
+  ok('the goal is told once, and the game goes on', told.filter((what) => what === 'goal').length === 1 && s.won && !s.over && s.lines === 8)
+}
+{
+  const s = pile(Array(21).fill('...##.....'), 'O', { ...Medium, melts: 1 }), was = s.score
+  put(s, 0, 0, 5); s.held = 'T'
+  hold(s, quiet)
+  const once = !s.over && s.melts === 0 && s.lines === 0 && s.score === was && s.board.slice(0, 11).every((r) => !r.some(Boolean)) && !hits(s.board, s.piece)
+  for (let i = 0; i < 40 && !s.over; i++) hard(s, quiet)
+  ok('the furnace helps once: ten rows less, no points, and the next time it is over', once && s.over)
+}
+
+/* ── People ──────────────────────────────────────────
+ * Presses five keys a second at most, sees a piece late, now and then puts it one
+ * column off. The beginner sees holes and how low a piece lies, not how rough the pile
+ * gets; the practised one sees that too. Neither looks at the next piece.
+ * `random` presses any key.                                                          */
+const EYES = {
+  beginner: { late: 400, holes: 1.5, rough: 0, haze: 3, misses: 0.1, off: 0.05 },
+  practised: { late: 250, holes: 2.5, rough: 0.35, haze: 1, misses: 0.05, off: 0.05 },
+}
+function places(s, eye, any) {
+  const p = s.piece, out = []
+  for (let rot = 0; rot < (p.type === 'O' ? 1 : 4); rot++) for (let x = -1; x <= COLS; x++) {
+    const at = { ...p, rot, x }
+    if (hits(s.board, at)) continue
+    let down = 0
+    while (!hits(s.board, at, 0, down + 1)) down++
+    const cells = cellsOf({ ...at, y: p.y + down }), taken = (c, r) => r >= ALL || (r >= 0 && !!s.board[r][c]) || cells.some(([a, b]) => a === c && b === r)
+    const full = [...new Set(cells.map(([, r]) => r))].filter((r) => Array.from({ length: COLS }, (_, c) => taken(c, r)).every(Boolean)).length
+    const holes = cells.reduce((n, [c, r]) => { while (!taken(c, ++r)) n++; return n }, 0)
+    const tops = eye.rough ? Array.from({ length: COLS }, (_, c) => { let r = 0; while (!taken(c, r)) r++; return r }) : []
+    const rough = tops.slice(1).reduce((n, top, c) => n + Math.abs(top - tops[c]), 0), low = cells.reduce((n, [, r]) => n + r, 0) / 4
+    out.push({ rot, x, worth: full * 3 + low - eye.holes * holes - eye.rough * rough + (any() - 0.5) * eye.haze })
+  }
+  return out.sort((a, b) => b.worth - a.worth)
+}
+function person(cfg, who, seed) {
+  const any = dice(seed * 7919), s = newGame(cfg, dice(seed * 104729)), eye = EYES[who]
+  let time = 0, next = 0, id = 0, to = null, keys = 0
+  while (!s.over && !s.won) {
+    if (!s.clearing && !eye && time >= next) {
+      next = time + 200
+      const a = any()
+      if (a < 0.25) turn(s, 1, quiet); else if (a < 0.75) shift(s, a < 0.5 ? -1 : 1, quiet); else hard(s, quiet)
+    } else if (!s.clearing && eye) {
+      if (s.piece.id !== id) { id = s.piece.id; to = null; next = time + eye.late }
+      if (time >= next) {
+        next = time + 200
+        if (!to) {
+          const all = places(s, eye, any), seen = any() < eye.misses ? all.filter(() => any() < 0.5) : all
+          to = { ...(seen[0] ?? all[0]) }
+          if (any() < eye.off) to.x += any() < 0.5 ? -1 : 1
+          keys = 0
+        }
+        const p = s.piece, done = ++keys > 14 || (p.rot !== to.rot ? !turn(s, 1, quiet) : p.x === to.x || !shift(s, Math.sign(to.x - p.x), quiet))
+        if (done) hard(s, quiet)
+      }
+    }
+    step(s, 1000 / 60, quiet)
+    time += 1000 / 60
+  }
+  return { won: s.won, rows: s.lines, time }
+}
+const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1], ROUNDS = 100
+for (const [mode, who, least, most] of [['Easy', 'beginner', 80, 100], ['Medium', 'practised', 30, 70], ['Hard', 'practised', 1, 100]]) {
+  const cfg = DIFFICULTIES[mode], won = {}
+  for (const one of ['random', 'beginner', 'practised']) {
+    const all = Array.from({ length: ROUNDS }, (_, i) => person(cfg, one, i + 1))
+    won[one] = all.filter((r) => r.won).length
+    console.log(`     ${mode}, ${cfg.goal} rows: ${one} wins ${won[one]} of ${ROUNDS}, ${middle(all.map((r) => r.rows))} rows and ${Math.round(middle(all.map((r) => r.time)) / 1000)} s in the middle`)
+  }
+  ok(`${mode}: the ${who} player wins ${least} to ${most} of 100, any key at all wins nothing`, won[who] >= least && won[who] <= most && !won.random)
+}
 console.log(failed ? `${failed} failed` : 'all good')
 process.exit(failed ? 1 : 0)

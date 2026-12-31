@@ -6,7 +6,7 @@
 //   sokoban/board.js    hands, steps, light and sound
 //   sokoban/Editor.jsx  a level of one's own; ?lvl= opens one somebody sent
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Lightbulb, PencilRuler, RotateCcw, Star, Undo2 } from 'lucide-react'
+import { Infinity as NoLimit, Lightbulb, PencilRuler, RotateCcw, Star, Undo2 } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import LevelMap from '../../components/arcade/LevelMap'
@@ -37,12 +37,13 @@ const RULES = [
   { heading: 'Keyboard', body: 'Arrow keys or WASD take a step. Hold one down to walk on.\nZ takes a step back, hold it to go back further. H shows the next step, R starts the level again, M or Escape opens all levels.' },
   { heading: 'Mouse and touch', body: 'Swipe for a step, and keep the finger down to walk on. Tap a spot to walk there. Tap the crate beside you to push it.' },
   { heading: 'Stars', body: 'Three stars for a solution within 75% of par, two within 110%, one for any solution. Every step counts as a move. The best result of each level is kept.' },
-  { heading: 'Hints', body: 'A hint looks for a way to the solution and shows its next step. If the level cannot be solved any more, it says how many steps to take back, and does not count. You have 5, 3 or 1 hints per level on Easy, Medium and Hard.' },
+  { heading: 'Hints', body: 'A hint looks for a way to the solution and shows its next step. If the level cannot be solved any more, it says how many steps to take back, and does not count. Easy has no limit, but three stars need 5 hints or fewer. Medium has 3 per level, Hard has 1.' },
   { heading: 'Levels', body: 'Twenty levels in four halls, all of them open. Below the list of all levels you can make one of your own and send it to somebody as a link.' },
   { heading: 'Difficulty', body: 'The levels are the same on every difficulty. Easy raises par by 30% and lets you go back as far as you like. Hard lowers par by 20% and lets you go back 5 steps. With Custom you set all of it yourself.' },
 ]
+// endless: more hints than hintBudget may be taken, but not for three stars.
 const DIFFICULTIES = {
-  Easy: { hintBudget: 5, undoDepth: 999, showCounter: 1, parLenience: 1.3 },
+  Easy: { hintBudget: 5, endless: true, undoDepth: 999, showCounter: 1, parLenience: 1.3 },
   Medium: { hintBudget: 3, undoDepth: 500, showCounter: 1, parLenience: 1.0 },
   Hard: { hintBudget: 1, undoDepth: 5, showCounter: 1, parLenience: 0.8 },
 }
@@ -69,7 +70,9 @@ function firstRun(stars) {
   const next = LEVELS.findIndex((_, i) => !stars[i])
   return fresh(MAPS[Math.max(0, next)], Math.max(0, next))
 }
-const fresh = (first, index) => ({ first, index, level: first, moves: 0, past: [], won: false, hint: null, hall: index < 0 ? 0 : Math.floor(index / HALL) })
+const fresh = (first, index) => ({ first, index, level: first, moves: 0, past: [], won: false, hint: null, hints: 0, hall: index < 0 ? 0 : Math.floor(index / HALL) })
+
+const starsOf = (run, cfg, moves = run.moves) => starsFor(moves, PAR[run.index] * cfg.parLenience, cfg.endless && run.hints > cfg.hintBudget)
 
 export default function Sokoban() {
   const wide = useWide(), [soundOn, toggleSound] = useSound()
@@ -83,6 +86,7 @@ export default function Sokoban() {
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const { index, level, moves, won, hint } = run
   const par = index < 0 ? null : Math.round(PAR[index] * cfg.parLenience)
+  const hintsLeft = cfg.endless ? Infinity : Math.max(0, cfg.hintBudget - hintsUsed)
   useEffect(() => setHintsUsed(0), [cfg, index])
 
   // The board asks between two frames, so what counts is what `now` holds.
@@ -96,7 +100,7 @@ export default function Sokoban() {
     const done = solved(got.level), past = [...was.past, was.level].slice(-cfg.undoDepth), next = { ...was, level: got.level, moves: was.moves + 1, past, won: done, hint: null }
     change(next)
     if (done && was.index >= 0) {
-      const s = starsFor(next.moves, PAR[was.index] * cfg.parLenience)
+      const s = starsOf(next, cfg)
       setStars((all) => { const more = { ...all, [was.index]: Math.max(all[was.index] || 0, s) }; try { localStorage.setItem(STARS, JSON.stringify(more)) } catch { /* private mode */ } return more })
     }
     return { box: got.box, home: got.home, won: done }
@@ -114,8 +118,12 @@ export default function Sokoban() {
   const askHint = () => {
     const was = now.current
     if (was.won || was.hint?.busy) return
-    if (hintsUsed >= cfg.hintBudget) { put({ ...was, hint: { text: `No hints left for this level. There ${cfg.hintBudget === 1 ? 'is' : 'are'} ${cfg.hintBudget || 'none'} on this difficulty.` } }); return }
-    const show = (way) => { put({ ...now.current, hint: { way, text: `Next step: ${board.current.wayOnStage(way)}.` } }); setHintsUsed((n) => n + 1) }
+    if (!hintsLeft) { put({ ...was, hint: { text: `No hints left for this level. There ${cfg.hintBudget === 1 ? 'is' : 'are'} ${cfg.hintBudget || 'none'} on this difficulty.` } }); return }
+    const show = (way) => {
+      const hints = now.current.hints + 1, tells = cfg.endless && hints === cfg.hintBudget + 1 ? ` Three stars need ${cfg.hintBudget} hints or fewer.` : ''
+      put({ ...now.current, hints, hint: { way, text: `Next step: ${board.current.wayOnStage(way)}.${tells}` } })
+      setHintsUsed((n) => n + 1)
+    }
     guide.current ??= makeGuide(move)
     const known = guide.current.next(was.level)
     if (known) { show(known); return }
@@ -170,13 +178,15 @@ export default function Sokoban() {
     name, hue,
     levels: Array.from({ length: HALL }, (_, k) => { const i = h * HALL + k; return { name: LEVELS[i][0], art: <Mini level={MAPS[i]} hall={h} />, done: !!stars[i], stars: stars[i] || 0 } }),
   })), [open, stars])
-  const numbers = useMemo(() => (!wide || index < 0 || !cfg.showCounter ? [] : [{ label: won ? 'Stars' : 'Stars in reach', value: starsFor(won ? moves : moves + 1, PAR[index] * cfg.parLenience), of: 3, Icon: Star, gold: true }]), [wide, cfg, moves, won, index])
+  const numbers = useMemo(() => (!wide || index < 0 || !cfg.showCounter ? [] : [{ label: won ? 'Stars' : 'Stars in reach', value: starsOf(run, cfg, won ? moves : moves + 1), of: 3, Icon: Star, gold: true }]), [wide, cfg, run])
 
   const tools = (
     <div className="game-tools" data-list={!wide || undefined} style={{ '--cols': wide ? 2 : 3 }}>
       <Button icon={<Undo2 size={16} aria-hidden="true" />} disabled={!run.past.length} onClick={() => { onUndo(); board.current.sync() }}>Undo</Button>
       {!wide && <Button icon={<RotateCcw size={16} aria-hidden="true" />} onClick={restart}>Restart</Button>}
-      <Button icon={<Lightbulb size={16} aria-hidden="true" />} disabled={won} onClick={askHint}>Hint</Button>
+      <Button icon={<Lightbulb size={16} aria-hidden="true" />} disabled={won} onClick={askHint} aria-label={cfg.endless ? 'Hint, as many as you like' : `Hint, ${hintsLeft} left`} title={cfg.endless ? 'As many hints as you like (H)' : 'Hint (H)'}>
+        Hint<b className="sk-left">{cfg.endless ? <NoLimit aria-hidden="true" /> : hintsLeft}</b>
+      </Button>
     </div>
   )
 
@@ -200,11 +210,11 @@ export default function Sokoban() {
         ) : open === 'editor' ? <Editor text={draft} onText={setDraft} onPlay={playOwn} onClose={() => setOpen(null)} />
           : shows ? (
             <GameOverlay
-              won title={all === LEVELS.length && index === LEVELS.length - 1 ? 'All halls are in order' : 'Solved'} text={`${count(moves, 'move')}${par === null ? '' : `, par ${par}`}`}
+              won title={all === LEVELS.length && index === LEVELS.length - 1 ? 'All halls are in order' : 'Solved'} text={`${count(moves, 'move')}${par === null ? '' : `, par ${par}`}${index >= 0 && starsOf(run, cfg) < starsFor(moves, PAR[index] * cfg.parLenience) ? '. Three stars need fewer hints.' : ''}`}
               action={next === null ? 'All levels' : 'Next level'} onAction={() => (next === null ? setOpen('map') : load(next))}
               other="Play it again" onOther={restart}
             >
-              {index >= 0 && <Stars value={starsFor(moves, PAR[index] * cfg.parLenience)} size={30} />}
+              {index >= 0 && <Stars value={starsOf(run, cfg)} size={30} />}
             </GameOverlay>
           ) : <></>
       }

@@ -8,7 +8,7 @@
 export const DIFFICULTIES = {
   Easy:   { bpmMult: 0.8, laneCount: 3, hitTolerance: 160, comboBonus: 10, share: 0.7,  apart: 340, pairs: false },
   Medium: { bpmMult: 1.0, laneCount: 4, hitTolerance: 140, comboBonus: 20, share: 0.87, apart: 200, pairs: true },
-  Hard:   { bpmMult: 1.3, laneCount: 5, hitTolerance: 80,  comboBonus: 30, share: 0.8,  apart: 160, pairs: true },
+  Hard:   { bpmMult: 1.15, laneCount: 5, hitTolerance: 90, comboBonus: 30, share: 0.88, apart: 190, pairs: true },
 }
 export const KEYS = ['d', 'f', 'j', 'k', 'l']
 export const TRAVEL = 1400 // ms from the lamp down to the drum

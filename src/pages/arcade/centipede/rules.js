@@ -12,10 +12,11 @@
 //   s.worms         each a list of parts, the head first
 export const COLS = 30, ROWS = 32, ZONE = 26 // from row ZONE down it is yours
 export const LIVES = 3, SPEED = 0.22, EXTRA_AT = 12000, FEW = 25, SAFE = 90
+export const GOAL = 10 // so many centipedes are a win; then it goes on
 export const PAYS = { head: 100, body: 10, mushroom: 1, flea: 200, scorpion: 1000, spider: [900, 600, 300] }
 
 export const DIFFICULTIES = {
-  Easy:   { centLength: 8,  moveEvery: 12, spiderDelay: 700, mushroomRespawn: 0.3 },
+  Easy:   { centLength: 8,  moveEvery: 14, spiderDelay: 700, mushroomRespawn: 0.3 },
   Medium: { centLength: 10, moveEvery: 8,  spiderDelay: 400, mushroomRespawn: 0.5 },
   Hard:   { centLength: 14, moveEvery: 5,  spiderDelay: 200, mushroomRespawn: 0.8 },
 }
@@ -29,7 +30,9 @@ export const CUSTOM_SCHEMA = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const inside = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS
 const near = (a, b, r, down = r) => Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < down
-export const every = (s) => Math.max(3, s.cfg.moveEvery - Math.floor(s.wave / 2)) // steps for one cell
+// Steps for one cell. Five of them are a little slower than the beetle, which
+// can always get away; only a custom game that asks for less is faster.
+export const every = (s) => Math.max(Math.min(5, s.cfg.moveEvery), 3, s.cfg.moveEvery - Math.floor(s.wave / 2))
 export const parts = (s) => s.worms.reduce((n, w) => n + w.length, 0)
 
 const newWorm = (s) => {
@@ -39,7 +42,7 @@ const newWorm = (s) => {
 const start = { x: COLS / 2, y: ROWS - 2 }
 
 export function newRun(cfg, any = Math.random) {
-  const s = { cfg, any, field: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), me: { ...start }, shots: [], spider: null, spiderIn: 300, flea: null, fleaIn: 900, scorpion: null, scorpionIn: 1500, score: 0, lives: LIVES, wave: 1, tick: 0, reload: 0, wait: 0, safe: 0, extra: false, over: false, fired: 0, hits: 0, shot: 0 }
+  const s = { cfg, any, field: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), me: { ...start }, shots: [], spider: null, spiderIn: 300, flea: null, fleaIn: 900, scorpion: null, scorpionIn: 1500, score: 0, lives: LIVES, wave: 1, tick: 0, reload: 0, wait: 0, safe: 0, extra: false, over: false, won: false, fired: 0, hits: 0, shot: 0 }
   for (let i = 0; i < 60; i++) { const x = Math.floor(any() * COLS); s.field[Math.floor(any() * (ZONE - 2)) + 1][x] = 4 }
   s.worms = [newWorm(s)]
   return s
@@ -150,7 +153,8 @@ function visitors(s, tell) {
   const { any, me } = s
   s.spiderIn--
   if (!s.spider && s.spiderIn <= 0) {
-    const left = any() < 0.5
+    // From the side further away: at the near one it would come in on top of the beetle.
+    const left = me.x > COLS / 2 || (me.x === COLS / 2 && any() < 0.5)
     s.spider = { x: left ? 0 : COLS - 1, y: ZONE + any() * (ROWS - ZONE - 2), vx: left ? 0.09 : -0.09, vy: (any() - 0.5) * 0.09, munch: 0 }
     s.spiderIn = s.cfg.spiderDelay + any() * s.cfg.spiderDelay
     tell('spiderComes')
@@ -200,6 +204,7 @@ function nextWave(s, tell) {
     if (!s.field[y][x]) { s.field[y][x] = 4; tell('grows', x, y) }
   }
   s.wait = 60
+  if (s.wave > GOAL) s.won = true
   tell('wave')
 }
 

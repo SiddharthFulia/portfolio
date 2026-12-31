@@ -59,7 +59,7 @@ export default function PresetPicker({
           />
           <ToggleRow
             label='Crowd heatmap'
-            hint={preset === 'best' ? 'Shows where people stand close together.' : 'Needs Best.'}
+            hint='Shows where people stand close together. Needs Best.'
             checked={!!detect.density && preset === 'best'}
             disabled={preset !== 'best'}
             onChange={(v) => setDetectKey('density', v)}

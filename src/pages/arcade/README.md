@@ -38,6 +38,10 @@ src/pages/arcade/
 - Hits, catches and wins: `makeFeel()` from `feel.js` (sparks, rings, words, a
   knock; quiet for people who asked for less motion) and `getSfx().play(…)`.
   Mute is `useSound()`, one switch for all games.
+- What is hit sounds like what it is made of: `strike('wood', 0.7)` from
+  `matter.js` (steel, wood, stone, rubber, felt, sand, glass, paper, coil, bell),
+  louder and brighter the harder it is. What rolls or is pulled uses
+  `getSfx().going(…)`: silence it on pause, stop it on close.
 - Check it with `BASE_URL=… node scripts/smoke-game-frame.mjs <slug>`.
 
 ### Structured (folder)

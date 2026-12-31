@@ -58,6 +58,7 @@ for (const [, text] of LEVELS) {
 ok('a room on its side plays the same', differs === 0, differs)
 
 ok('stars', starsFor(30, 40) === 3 && starsFor(31, 40) === 2 && starsFor(44, 40) === 2 && starsFor(45, 40) === 1)
+ok('after too many hints two at most', starsFor(30, 40, true) === 2 && starsFor(44, 40, true) === 2 && starsFor(45, 40, true) === 1)
 ok('what is wrong with a level', /worker/.test(fault(parse('#$.#'))) && /crate/.test(fault(parse('#@ #'))) && /1 place, 2 crates/.test(fault(parse('#@$$.#'))) && fault(parse('#@$.#')) === null)
 ok('a broken link is no level', decode('%%%') === null)
 

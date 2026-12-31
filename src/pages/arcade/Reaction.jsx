@@ -17,7 +17,7 @@ import './reaction.css'
 const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
 
 const RULES = [
-  { heading: 'Goal', body: 'A water balloon hangs in a studio. At a moment nobody knows a needle bursts it and the light turns from red to green. Press as fast as you can: your press takes a photo, and it shows the water exactly that many milliseconds after the burst.\nA photo taken in time has a golden edge: under 400 ms on Easy, 290 on Medium, 260 on Hard. In Stroop, where one has to choose, it is 1,040, 750 and 680 ms.' },
+  { heading: 'Goal', body: 'A water balloon hangs in a studio. At a moment nobody knows a needle bursts it and the light turns from red to green. Press as fast as you can: your press takes a photo, and it shows the water exactly that many milliseconds after the burst.\nA photo taken in time has a golden edge: under 400 ms on Easy, 290 on Medium, 270 on Hard. In Stroop, where one has to choose, it is 1,040, 750 and 700 ms.' },
   { heading: 'What is fast', body: 'Under 200 ms is world class, most adults need 240 to 290 ms. Your fastest time is kept for each test.' },
   { heading: 'The three tests', body: 'Single: one balloon. Whoever presses too early starts again.\nAverage: several balloons in a row, the average counts. Pressing too early adds a penalty to that try.\nStroop: a colour word stands on a balloon of another colour. Choose the colour of the balloon, not the word. A wrong colour ends the test.' },
   { heading: 'Controls', body: 'Press anywhere on the picture, or Space or Enter. In Stroop press one of the six colours, or the keys 1 to 6.' },

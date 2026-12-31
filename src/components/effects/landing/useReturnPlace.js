@@ -73,8 +73,8 @@ export default function useReturnPlace(lenis) {
   useEffect(() => { lenis?.resize() }, [lenis])
 
   // A router link to "/#section" while already on the page. (A plain "#section"
-  // link is followed by the browser itself.)
+  // link is followed by the browser itself; REPLACE is the page writing its own address.)
   useEffect(() => {
-    if (kind !== 'POP' && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
+    if (kind === 'PUSH' && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
   }, [kind, hash, key])
 }

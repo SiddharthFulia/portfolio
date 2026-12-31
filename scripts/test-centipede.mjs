@@ -1,14 +1,14 @@
-// Plays Centipede (src/pages/arcade/centipede) with the rules of the game and a
-// player who walks under the lowest part and shoots. No browser and no build.
+// Plays Centipede (src/pages/arcade/centipede) with the rules of the game: a
+// player who walks under the lowest part and shoots, and the three of
+// human-player.mjs, who want to win. No browser and no build.
 //
 //   node scripts/test-centipede.mjs
-import { COLS, DIFFICULTIES, EXTRA_AT, FEW, LIVES, PAYS, ROWS, SPEED, ZONE, every, newRun, parts, step } from '../src/pages/arcade/centipede/rules.js'
+import { COLS, DIFFICULTIES, EXTRA_AT, FEW, GOAL, LIVES, PAYS, ROWS, SPEED, ZONE, every, newRun, parts, step } from '../src/pages/arcade/centipede/rules.js'
+import { dice, fair, middle, monkey, player } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const quiet = { left: false, right: false, up: false, down: false, fire: false, to: null }, none = () => {}
-const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
 
 function play(cfg, seed, { most = 400000, each = none } = {}) {
   const any = dice(seed + 3), s = newRun(cfg, dice(seed * 7919)), h = { ...quiet, fire: true }, told = {}
@@ -34,6 +34,61 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   for (let k = 1; k <= 120; k++) { let last = -999; play(DIFFICULTIES.Medium, k, { each: (s, what, i) => { if (what !== 'lose') return; lost++; if (i === last) twice++; else if (i - last < 100) quick++; last = i } }) }
   ok('one hit costs one beetle', !twice, `${lost} lost`)
   ok('and the next one is not lost as it comes in', !quick)
+}
+
+/* ── Can it be won? ──────────────────────────────── */
+// Stays at the bottom under the lowest part near by, a little ahead of it, and
+// shoots all the time. From what comes close it walks away, to the best of a
+// few places around.
+function person(s, me) {
+  const copy = (o, vx, vy) => ({ of: o, x: o.x, y: o.y, vx, vy })
+  // a part goes on the way it has gone for the last moments, also when it dives
+  const look = () => ({ parts: s.worms.flatMap((w) => w.map((p) => {
+    const was = (before.get(p) ?? []).filter((o) => o.i > now - 30), first = was[0] ?? { x: p.x, y: p.y, i: now - 1 }
+    before.set(p, [...was, { x: p.x, y: p.y, i: now }])
+    return copy(p, (p.x - first.x) / Math.max(12, now - first.i), (p.y - first.y) / Math.max(12, now - first.i))
+  })), beasts: [...(s.spider ? [copy(s.spider, s.spider.vx, s.spider.vy)] : []), ...(s.flea ? [copy(s.flea, 0, s.flea.speed)] : [])] })
+  let off = 0, now = 0
+  const before = new WeakMap()
+  return (i, hands) => {
+    now = i
+    const seen = me.see(look), at = s.me
+    if (i % 60 === 0) off = me.off(0.25)
+    if (seen && i % 6 === 0 && !me.slips() && !s.wait) {
+      const ahead = (o) => ({ ...o, x: o.x + o.vx * me.late, y: o.y + o.vy * me.late }), far = (o) => Math.hypot(o.x - at.x, o.y - at.y)
+      const risks = me.next([...seen.beasts, ...seen.parts.filter((p) => p.y >= ZONE - 3)].map(ahead).filter((o) => far(o) < 8), far)
+      const near = (p) => Math.abs(p.x - at.x) - p.y * 1.2, part = seen.parts.map((p) => ({ x: Math.max(0, Math.min(COLS - 1, p.x + p.vx * (me.late + (at.y - p.y) / 0.9))), y: p.y })).sort((a, b) => near(a) - near(b))[0]
+      const aim = (part?.x ?? COLS / 2) + off, low = ROWS - 1.5
+      // how close each comes on the way there and a moment after
+      const cost = ([x, y]) => risks.reduce((sum, r) => {
+        let close = 9
+        for (let t = 0; t <= 48; t += 8) close = Math.min(close, Math.hypot(at.x + Math.max(-SPEED * t, Math.min(SPEED * t, x - at.x)) - r.x - r.vx * t, at.y + Math.max(-SPEED * t, Math.min(SPEED * t, y - at.y)) - r.y - r.vy * t) + t / 60)
+        return sum + (close < 2.2 ? 14 - close * 4 : 0)
+      }, Math.abs(x - aim) / 4 + (low - y) / 3)
+      const places = [0, -2, 2, -4, 4, -7, 7].flatMap((dx) => [0, -4, -2, 2, 4].map((dy) => [at.x + dx, Math.max(ZONE + 0.5, Math.min(low, at.y + dy))])).filter(([x]) => x >= 0 && x <= COLS - 1)
+      const [x, y] = risks.length ? places.sort((a, b) => cost(a) - cost(b))[0] : [aim, low]
+      me.way('left', 'right', x - at.x, SPEED, 0.35)
+      me.way('up', 'down', y - at.y, SPEED, 0.5)
+    }
+    for (const name of ['left', 'right', 'up', 'down']) hands[name] = !!me.down[name]
+  }
+}
+fair(ok, DIFFICULTIES, (cfg, seed, who) => {
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet, fire: true }, plays = who ? person(s, player(any, who)) : monkey(any, ['left', 'right', 'up', 'down'])
+  let i = 0
+  for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
+  return { won: s.won, seconds: i / 60 }
+})
+{
+  const s = newRun(DIFFICULTIES.Easy, dice(4)); Object.assign(s, { wave: GOAL, score: 700, lives: 2, worms: [] }); step(s, quiet, none)
+  ok(`centipede ${GOAL} is the win, and the next one is there already`, s.won && !s.over && s.wave === GOAL + 1 && parts(s) > 0)
+  for (let i = 0; i < 100; i++) step(s, quiet, none)
+  ok('it goes on with the score and the beetles there are', s.score === 700 && s.lives === 2)
+}
+{
+  let near = 99
+  for (let k = 1; k <= 60; k++) play(DIFFICULTIES.Hard, k, { each: (s, what) => { if (what === 'spiderComes') near = Math.min(near, Math.abs(s.spider.x - s.me.x)) } })
+  ok('the spider never comes in on top of the beetle', near > COLS / 2 - 2, near.toFixed(1))
 }
 
 /* ── Scenes ──────────────────────────────────────── */

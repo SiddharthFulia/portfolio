@@ -3,13 +3,15 @@
 //
 //   const s = newCity(funds)      put(s, tool, i)      step(s, dt, { tax, cfg }, tell)
 //
-// tell(what, ...): 'grew' i stage | 'tax' income upkeep | 'fire' i | 'quake' [i] | 'over'
+// tell(what, ...): 'grew' i stage | 'tax' income upkeep | 'help' | 'fire' i | 'quake' [i] | 'over'
 
 export const COLS = 40, ROWS = 24, TILE = 20, W = COLS * TILE, H = ROWS * TILE
 export const GRASS = 0, ROAD = 1, POWER = 2, HOMES = 3, SHOPS = 4, WORKS = 5, WATER = 6, RUBBLE = 7
 export const REACH = 14        // how far the power of a turbine goes
 export const DEBT = -3000      // below this the city is bankrupt
 export const PAYDAY = 6, YEAR = 30
+export const HELP = 2000       // what a city gets that can no longer earn anything, once
+const START = 110              // three roads, three homes, a shop, a factory and a turbine
 
 export const TOOLS = [
   { id: 'clear', name: 'Clear', cost: 2, makes: GRASS },
@@ -40,6 +42,7 @@ export const newCity = (funds) => ({
   density: new Float32Array(COLS * ROWS), // 0 to 3: how much is built there
   powered: new Uint8Array(COLS * ROWS),
   funds, people: 0, most: 0, time: 0, over: false,
+  helped: false, stuck: 0,                // paydays in a row without money and without a way to earn some
   powerIn: 1, payIn: PAYDAY, troubleIn: 25,
 })
 
@@ -103,6 +106,16 @@ export const ledger = (s, tax) => ({
   upkeep: Math.floor(s.map.reduce((sum, kind) => sum + (kind === ROAD ? 0.2 : kind === POWER ? 0.3 : 0), 0)),
 })
 
+// No money, and even the highest tax would not pay for the roads: the state
+// helps, once. Who is there again and has not even costs is bankrupt, or
+// nothing would ever happen any more.
+function rescue(s, upkeep, tell) {
+  s.stuck = s.funds < START && s.people <= upkeep ? s.stuck + 1 : 0
+  if (s.stuck < 3) return
+  s.stuck = 0
+  if (!s.helped) { s.helped = true; s.funds = HELP; tell('help') } else if (!upkeep) { s.over = true; tell('over') }
+}
+
 function trouble(s, rand, tell) {
   if (rand() < 0.55) {
     const built = []
@@ -155,16 +168,17 @@ export function step(s, dt, { tax, cfg }, tell, rand = Math.random) {
     const { income, upkeep } = ledger(s, tax)
     s.funds += income - upkeep
     tell('tax', income, upkeep)
+    rescue(s, upkeep, tell)
   }
   if (s.troubleIn <= 0) {
     s.troubleIn = (25 + rand() * 25) / Math.max(0.1, cfg.disasterFreq)
     if (people > 40 && rand() < 0.7) trouble(s, rand, tell)
   }
-  if (s.funds < DEBT) { s.over = true; tell('over') }
+  if (!s.over && s.funds < DEBT) { s.over = true; tell('over') }
 }
 
 /* ── The city that is kept between visits ─────────── */
-export const pack = (s) => ({ v: 1, map: [...s.map].join(''), built: Array.from(s.density, (d) => Math.round(d * 11).toString(36)).join(''), funds: Math.round(s.funds), most: s.most, time: Math.round(s.time) })
+export const pack = (s) => ({ v: 1, map: [...s.map].join(''), built: Array.from(s.density, (d) => Math.round(d * 11).toString(36)).join(''), funds: Math.round(s.funds), most: s.most, time: Math.round(s.time), helped: s.helped })
 export function unpack(kept) {
   if (kept?.v !== 1 || !/^[0-7]{960}$/.test(kept.map) || !/^[0-9a-x]{960}$/.test(kept.built) || !Number.isFinite(kept.funds) || kept.funds < DEBT) return null
   const s = newCity(kept.funds)
@@ -172,6 +186,7 @@ export function unpack(kept) {
   s.density.set([...kept.built].map((d) => Math.min(3, parseInt(d, 36) / 11)))
   s.time = Number(kept.time) || 0
   s.most = Number(kept.most) || 0
+  s.helped = Boolean(kept.helped)
   reached(s, turbines(s), s.powered)
   return s
 }

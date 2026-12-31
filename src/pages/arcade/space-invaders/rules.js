@@ -10,6 +10,8 @@ export const ROWS = 5, COLS = 11, ALL = ROWS * COLS
 export const CELL_W = 42, CELL_H = 34 // what a shot can hit
 export const GUN_Y = H - 60, GUN_W = 46, GUN_H = 20
 export const SAFE = 90 // steps in which nothing can hurt a new cannon
+export const ROOM = 90 // from nearer above the cannon nobody drops a bomb, there would be no time to step aside
+export const GOAL = 3 // so many waves are a win; then it goes on
 export const UFO_PAYS = [50, 100, 150, 300]
 export const KINDS = ['squid', 'crab', 'crab', 'octo', 'octo'], PAYS = [30, 20, 20, 10, 10]
 
@@ -57,7 +59,7 @@ export function toWave(s, wave) {
 }
 
 export function newRun(cfg, any = Math.random) {
-  const s = { cfg, any, gun: { x: MID - GUN_W / 2, safe: 0 }, score: 0, lives: cfg.lives || 3, wait: 0, over: false, fired: 0, hits: 0, landed: false }
+  const s = { cfg, any, gun: { x: MID - GUN_W / 2, safe: 0 }, score: 0, lives: cfg.lives || 3, wait: 0, over: false, won: false, fired: 0, hits: 0, landed: false }
   toWave(s, 1)
   return s
 }
@@ -88,7 +90,7 @@ function march(s, tell) {
   // The lowest of a column may drop a bomb.
   const lowest = new Map()
   for (const a of all) if (!lowest.has(a.c) || a.y > lowest.get(a.c).y) lowest.set(a.c, a)
-  const list = [...lowest.values()]
+  const list = [...lowest.values()].filter((a) => a.y + CELL_H < GUN_Y - ROOM)
   if (list.length && s.any() < s.cfg.shootChance + s.wave * 0.05) {
     const a = list[Math.floor(s.any() * list.length)], smart = s.any() < 0.15 && s.wave >= 3
     s.bombs.push({ x: a.x + CELL_W / 2, y: a.y + CELL_H, smart, vx: 0, sway: s.any() * Math.PI * 2 })
@@ -174,5 +176,9 @@ export function step(s, hands, tell) {
 
   if (s.aliens.some((a) => a.alive && a.y + CELL_H > GUN_Y - 20)) { s.landed = s.over = true }
   if (s.over) { tell('over', s.landed); return }
-  if (!many) { toWave(s, s.wave + 1); tell('wave') }
+  if (!many) {
+    toWave(s, s.wave + 1)
+    if (s.wave > GOAL) s.won = true
+    tell('wave')
+  }
 }

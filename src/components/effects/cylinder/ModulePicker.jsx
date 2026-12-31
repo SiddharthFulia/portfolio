@@ -1,8 +1,12 @@
 // Chooses how the modules are shown: the wheel, or all of them at once. The
 // grid is always one press away, is remembered, and is the only version for
-// visitors who asked for reduced motion. Low-end devices start with it.
-import { useRef, useState, useSyncExternalStore } from 'react';
+// visitors who asked for reduced motion. Low-end devices start with it. The
+// switch belongs to both and stands in the same corner of the window in both, so
+// it never moves under the hand that presses it.
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import CategoryRail from '../../redesign/ui/CategoryRail';
+import { jumpTo } from '../../redesign/ui/underHeader';
+import { useLenis } from '../../redesign/motion/SmoothScroll';
 import { getTier } from '../../../lib/perfTier';
 import ModuleWheel from './ModuleWheel';
 
@@ -35,23 +39,28 @@ export default function ModulePicker({ modules, title, grid }) {
   // someone's hands would be worse than a wheel that costs nothing at rest.
   const [choice, setChoice] = useState(() => saved() ?? (getTier() === 'low' ? 'grid' : 'wheel'));
 
-  const box = useRef(null);
+  const lenis = useLenis();
 
   const pick = (view) => {
     setChoice(view);
-    // the other layout brings its own switch: the keyboard goes on from there
-    requestAnimationFrame(() => box.current?.querySelector('.view-switch [aria-checked="true"]')?.focus({ preventScroll: true }));
     try { localStorage.setItem(KEY, view); } catch { /* private mode */ }
   };
 
   const view = reduced ? 'grid' : choice;
-  const switcher = reduced ? null : <CategoryRail label="Layout" className="view-switch" options={OPTIONS} value={view} onChange={pick} />;
+  // Pressed from further down: the other layout starts at its top.
+  const was = useRef(view);
+  useLayoutEffect(() => {
+    if (was.current === view) return;
+    was.current = view;
+    if (window.scrollY) jumpTo(0, lenis);
+  }, [view, lenis]);
 
   return (
-    <section ref={box} aria-label="Pick a module">
+    <section aria-label="Pick a module" data-own-corner={reduced ? undefined : ''}>
       {view === 'wheel'
-        ? <ModuleWheel modules={modules} title={title} switcher={switcher} />
-        : <div className="mg"><div className="mg-head">{title}{switcher}</div>{grid}</div>}
+        ? <ModuleWheel modules={modules} title={title} />
+        : <div className="mg">{title}{grid}</div>}
+      {!reduced && <div className="mp-switch"><CategoryRail label="Layout" className="view-switch" options={OPTIONS} value={view} onChange={pick} /></div>}
     </section>
   );
 }

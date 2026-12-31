@@ -4,8 +4,10 @@
 //   host.current = { cfg, keys, onMode, onShow, onPlaces }
 //   board.begin(wait)   a new game; with `wait` it starts at the first move
 //   board.toggle()      pause, go on          board.key(name)   a key was pressed
+//   board.goOn()        after the win
 //
-// modes: ready (the first piece hangs in the chute), playing, paused, over
+// modes: ready (the first piece hangs in the chute), playing, paused, won, over;
+// cheer, which the page does not hear of: the goal is reached, the card comes in a moment
 import { glow, say, stamps } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { getSfx } from '../../../components/arcade/sfx'
@@ -44,7 +46,7 @@ export default function makeBoard(canvas, area, host) {
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const begin = (wait) => {
     s = newGame(host.current.cfg)
-    look = { x: s.piece.x, y: seenAt(s) - 1, turned: 0, hot: 1, sag: 0, vs: 0, side: 0, vside: 0, drop: Array(ALL).fill(0), fast: Array(ALL).fill(0), bits: [], runs: [], trails: [], fill: 0, flare: 0, queue: 0, held: 0, cold: 0, danger: 0, swept: 0, words: null, risen: null }
+    look = { x: s.piece.x, y: seenAt(s) - 1, turned: 0, hot: 1, sag: 0, vs: 0, side: 0, vside: 0, drop: Array(ALL).fill(0), fast: Array(ALL).fill(0), bits: [], runs: [], trails: [], fill: 0, flare: 0, queue: 0, held: 0, cold: 0, danger: 0, cheer: 0, swept: 0, words: null, risen: null }
     held.dir = 0; held.down = false
     feel.clear()
     setMode(wait ? 'ready' : 'playing')
@@ -54,7 +56,7 @@ export default function makeBoard(canvas, area, host) {
   const show = (now) => {
     const t = performance.now()
     if (!now && t - told < 90) return
-    const ui = { score: s.score, level: s.level, lines: s.lines, held: s.held, heldUsed: s.heldUsed, fours: s.fours, longest: s.longest }
+    const ui = { score: s.score, level: s.level, lines: s.lines, held: s.held, heldUsed: s.heldUsed, fours: s.fours, longest: s.longest, won: s.won, melts: s.melts }
     const text = JSON.stringify(ui)
     if (text === shown) return
     shown = text; told = t
@@ -124,6 +126,22 @@ export default function makeBoard(canvas, area, host) {
     },
     piece: enter,
     hold() { enter(); look.held = 1; sfx.slide(); clink(720, 0.02) },
+    melt(rows, left) {
+      const flame = flameOf(s.level)
+      for (const row of rows) for (let c = 0; c < COLS; c++) if (s.board[row][c]) feel.sparks((c + 0.5) * C, (row - ABOVE + 0.5) * C, { color: [flame[0], flame[1]], n: 2, speed: 3, size: 2.2, life: 34, fall: 0.07 })
+      look.flare = 1
+      look.words = { t: 0, life: 2200, y: H * 0.34, lines: [['The furnace helps', -26, flame[1], 28], [left ? `${left} more ${left === 1 ? 'time' : 'times'}` : 'That was the last time', 2, '#ffffff', 17]] }
+      sfx.noise({ dur: 0.9, gain: 0.09, filterFreq: 900, sweep: 2600 }); sfx.level(); sfx.buzz(45); feel.knock(1.6)
+    },
+    goal() {
+      mode = 'cheer'
+      look.words = null
+      look.flare = 1
+      look.risen = { t: 0, life: 1700, y: H * 0.34, lines: [[`${s.cfg.goal} rows`, 0, flameOf(s.level)[1], 44]] }
+      for (const x of [0.2, 0.5, 0.8]) feel.sparks(W * x, H * 0.42, { color: [flameOf(s.level)[0], flameOf(s.level)[1], '#ffffff'], n: 16, speed: 4.4, size: 2.6, life: 60, fall: 0.06 })
+      feel.ring(W / 2, H * 0.34 - 14, { color: flameOf(s.level)[0], r: 190, life: 46, width: 6 })
+      ;[523, 659, 784, 1047, 1319, 1568].forEach((f, i) => sfx.beep({ freq: f, type: 'triangle', dur: 0.6, gain: 0.06, delay: 0.1 + i * 0.08 }))
+    },
     over() { look.dying = 0; sfx.death(); sfx.buzz(90); feel.knock(2) },
   }
   const tell = (what, ...more) => on[what]?.(...more)
@@ -236,7 +254,7 @@ export default function makeBoard(canvas, area, host) {
     raf = requestAnimationFrame(frame)
     const dt = Math.min(100, now - last)
     last = now
-    if (mode === 'paused' || mode === 'over' || dt <= 0) return
+    if (mode === 'paused' || mode === 'won' || mode === 'over' || dt <= 0) return
     time += dt
     const n = feel.steps(dt / (1000 / 60))
     if (mode === 'playing' && !s.over && n) { hands(dt); step(s, dt, tell) }
@@ -245,6 +263,7 @@ export default function makeBoard(canvas, area, host) {
       look.cold = Math.min(1, look.dying / 850)
       if (look.dying > (calm.matches ? 250 : 1250)) { draw(); show(true); setMode('over'); return }
     }
+    if (mode === 'cheer' && (look.cheer += dt) > 1400) { draw(); show(true); setMode('won'); return }
     settle(dt)
     draw()
     show(false)
@@ -409,6 +428,7 @@ export default function makeBoard(canvas, area, host) {
   return {
     begin, key,
     hold: () => { if (start()) hold(s, tell) },
+    goOn: () => { if (mode === 'won') { held.dir = 0; held.down = false; touch = null; setMode('playing') } },
     toggle: () => { if (mode === 'playing') pause(); else if (mode === 'paused') { held.dir = 0; held.down = false; touch = null; setMode('playing') } },
     close() { cancelAnimationFrame(raf); view.stop(); heard.forEach(([to, what, does]) => to.removeEventListener(what, does)) },
   }

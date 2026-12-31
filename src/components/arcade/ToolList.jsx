@@ -41,10 +41,15 @@ export function ToolArt({ draw, view, size = 30 }) {
   const ref = useRef(null)
   useEffect(() => {
     const c = ref.current, d = Math.max(2, window.devicePixelRatio || 1), ctx = c.getContext('2d')
-    c.width = c.height = size * d
-    ctx.scale((size * d) / view, (size * d) / view)
-    ctx.translate(view / 2, view / 2)
-    draw(ctx)
+    const paint = () => {
+      c.width = c.height = size * d
+      ctx.scale((size * d) / view, (size * d) / view)
+      ctx.translate(view / 2, view / 2)
+      draw(ctx)
+    }
+    paint()
+    c.addEventListener('contextrestored', paint) // its memory was taken and came back empty
+    return () => c.removeEventListener('contextrestored', paint)
   }, [draw, view, size])
   return <canvas ref={ref} style={{ width: size, height: size }} aria-hidden="true" />
 }

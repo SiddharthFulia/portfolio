@@ -404,7 +404,9 @@ const EFFECTS = [
         window.requestAnimationFrame = (f) => { if (f.name !== 'look') window.__asked++; return raf(f) } // look: the recorder above
       })
       const asked = async (ms) => { await page.evaluate(() => { window.__asked = 0 }); await page.waitForTimeout(ms); return page.evaluate(() => window.__asked) }
+      // The entrance takes about three seconds, on a busy PC longer. A page that never rests runs into the end of the loop.
       await page.waitForTimeout(3000)
+      for (let i = 0; i < 5 && await asked(1000) > 12; i++);
       const idle = await asked(2000)
       ok('at rest it asks for at most a dozen frames a second', idle <= 24, `${idle} in 2 s`)
       await page.mouse.move(700, 450)
@@ -458,7 +460,7 @@ const EFFECTS = [
       const before = await hue()
       await page.getByRole('button', { name: 'Kick the shapes' }).click()
       ok('a kick changes their colour', await until(page, (b) => document.querySelector('.lab-cluster').style.getPropertyValue('--cluster-hue') !== b, before))
-      await page.locator('header button', { hasText: /^Motion/ }).click()
+      await page.getByRole('radio', { name: /^Motion, / }).click()
       ok('a category filters the demos', await until(page, () => location.search.includes('cat=motion')))
     },
     calm: async (page, ok) => ok('a still picture instead', await until(page, () => document.querySelector('.lab-cluster__still')?.naturalWidth > 0) && await page.locator('.lab-cluster canvas').count() === 0) },
@@ -467,7 +469,11 @@ const EFFECTS = [
       ok('the Moon gathers on landing', await moving(page))
       const lit = (n) => until(page, (i) => document.querySelectorAll('.dis-note')[i]?.dataset.on === 'true', n)
       ok('it starts at the Moon', await lit(0))
-      await page.evaluate(() => { const s = document.querySelector('.dis-live'); scrollTo({ top: s.offsetHeight - innerHeight, behavior: 'instant' }) })
+      ok('and can be seen', await until(page, () => { // the shares of the picture that are not empty
+        const c = document.querySelector('.dis-canvas canvas'), g = c.getContext('webgl2') ?? c.getContext('webgl')
+        return new Promise((done) => requestAnimationFrame(() => { const w = c.width, h = c.height, px = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0; for (let i = 3; i < px.length; i += 4) n += px[i] > 40; done(n > w * h * 0.03) }))
+      }))
+      await page.evaluate(() => { const b = document.querySelector('.dis-scene').getBoundingClientRect(); scrollTo({ top: scrollY + b.top + b.height / 2 - innerHeight * 0.2, behavior: 'instant' }) })
       ok('scrolling reaches the space station', await lit(2))
       ok('its links work', await follows(page, page.locator('.dis-note a, a.dis-note').first()))
     },

@@ -8,6 +8,7 @@
 //
 // This file is the frame around it: panel, cards, the button on the Hold rack.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Flame } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -38,8 +39,10 @@ const OLD_BEST = 'arcade.tetris.best'
 const savedBest = () => { try { return Math.max(Number(localStorage.getItem('codex.tetris.best')) || 0, Number(localStorage.getItem(OLD_BEST)) || 0) } catch { return 0 } }
 const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
 
-function lastWords({ lines, level, fours, longest }) {
+function lastWords({ lines, level, fours, longest, won }, goal) {
+  if (won) return `You reached the goal of ${goal} rows and filled ${lines}, up to level ${level}.`
   if (!lines) return 'No row filled yet. The pale outline shows where a piece will land.'
+  if (goal - lines <= 8) return `${count(lines, 'row')}, only ${count(goal - lines, 'more')} to the goal.`.replace('mores', 'more')
   const left = 10 - (lines % 10)
   if (left <= 3) return `${count(lines, 'row')}, only ${count(left, 'more')} to level ${level + 1}.`.replace('mores', 'more')
   if (fours) return `${count(lines, 'row')}, ${fours === 1 ? 'once' : `${fours} times`} four at a stroke.`
@@ -50,9 +53,9 @@ function lastWords({ lines, level, fours, longest }) {
 export default function Tetris() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('tetris'))
   const [custom, setCustom] = useState(() => savedCustom('tetris', CUSTOM_SCHEMA))
-  const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
-  const [status, setStatus] = useState('ready') // ready | playing | paused | over
-  const [ui, setUi] = useState({ score: 0, level: 1, lines: 0, held: null, heldUsed: false, fours: 0, longest: 0 })
+  const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty], { goal } = cfg
+  const [status, setStatus] = useState('ready') // ready | playing | paused | won | over
+  const [ui, setUi] = useState({ score: 0, level: 1, lines: 0, held: null, heldUsed: false, fours: 0, longest: 0, won: false, melts: 0 })
   const [places, setPlaces] = useState(null)
   const [best, setBest] = useState(savedBest)
   const [soundOn, toggleSound] = useSound()
@@ -75,21 +78,24 @@ export default function Tetris() {
   const fresh = useCallback(() => board.current.begin(true), [])
   const numbers = useMemo(() => [
     { label: 'Level', value: ui.level },
-    { label: 'Rows', value: ui.lines, bar: (ui.lines % 10) / 10 },
-  ], [ui.level, ui.lines])
+    ui.won ? { label: 'Rows', value: ui.lines, bar: (ui.lines % 10) / 10 } : { label: 'Rows', value: `${ui.lines} of ${goal}`, bar: ui.lines / goal },
+    ...(cfg.melts ? [{ label: 'The furnace helps', value: ui.melts, of: cfg.melts, Icon: Flame }] : []),
+  ], [ui.level, ui.lines, ui.won, ui.melts, goal, cfg.melts])
 
   return (
     <GameShell
       slug="tetris"
       title="Tetris"
-      goal="Fill whole rows: they melt away and make room."
+      goal={`Fill ${goal} rows: each melts away and makes room.`}
       category="Puzzle"
       hue={flameOf(ui.level)[0]}
       score={ui.score}
       best={best}
       status={status}
       numbers={numbers}
-      end={{ title: 'The mould is full', text: lastWords(ui) }}
+      end={status === 'won'
+        ? { title: `${goal} rows filled`, text: `Level ${ui.level} and ${ui.score.toLocaleString()} points. You can go on as long as you like.`, action: 'Go on', onAction: () => board.current.goOn(), other: 'New game', onOther: again }
+        : { title: 'The mould is full', text: lastWords(ui, goal) }}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
       onRestart={again}
@@ -108,7 +114,7 @@ export default function Tetris() {
       <div ref={areaRef} className="tt">
         <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label="The well, ten columns wide and twenty rows high, with the next pieces beside it. Arrow keys move and turn the piece, Space drops it, C holds it." />
         {places && (
-          <Button variant="bare" className="tt-hold" style={places.hold} disabled={status === 'over'} aria-label={ui.held ? `Hold: ${ui.held}. Swap it for the falling piece` : 'Hold the falling piece'} title="Hold (C)"
+          <Button variant="bare" className="tt-hold" style={places.hold} disabled={status === 'over' || status === 'won'} aria-label={ui.held ? `Hold: ${ui.held}. Swap it for the falling piece` : 'Hold the falling piece'} title="Hold (C)"
             // At once, not on the click: right after a swipe a browser sends none.
             onPointerDown={(e) => { if (!e.button) board.current.hold() }} onClick={(e) => { if (!e.detail) board.current.hold() }} />
         )}

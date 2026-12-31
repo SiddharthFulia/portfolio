@@ -4,7 +4,7 @@
 //   host.current = { cfg, onMode, onShow, onAgain }
 //   board.begin()  a new round · board.toggle()  pause, go on
 //
-// modes: playing, paused, won
+// modes: playing, paused, won (the round is over)
 import { glow, say, textSize } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { fixedSteps } from '../../../components/arcade/fixedSteps'
@@ -106,7 +106,7 @@ export default function makeBoard(canvas, area, host) {
       sfx.noise({ dur: 0.5, gain: 0.035, filterFreq: 500, sweep: 900, filter: 'bandpass' })
       arrive()
     },
-    over() { ended = last; setMode('won') },
+    over() { ended = last; if (s.won) sfx.win(); setMode('won') },
   }
   const tell = (what, ...more) => on[what](...more)
 
