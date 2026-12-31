@@ -157,7 +157,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
     light.uPuckTint.value.lerp(tint, 1 - Math.exp(-dt * 14))
     let high = 0, size = 1, want = 0.8 + Math.min(0.5, speed * 0.16)
     if (over && Math.abs(p.y) > look.L) p.fell = ended
-    if (p.fell >= 0) { high = -Math.min(0.08, p.fell * 0.3); size = Math.max(0, 1 - p.fell * 2.2); want = 1.6 * size } // it falls into the slot
+    if (p.fell >= 0) { size = Math.max(0, 1 - p.fell * 2.6); want = 1.6 * size } // it falls into the slot: that is only painted, so it gets smaller and never dips under the glass
     else if (p.wait > 0) {                                                 // it comes down on the table
       const c = 1 - Math.min(1, p.wait / look.DROP)
       high = (1 - c) ** 2 * 0.30 + (f.step <= 0 && !calm.matches ? Math.sin(time * 2.2) * 0.012 : 0)

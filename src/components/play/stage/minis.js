@@ -5,7 +5,7 @@
 //   const m = mini('chess')      m.root, m.update(now) where something moves, m.release()
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, InstancedMesh,
-  LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, PerspectiveCamera, Quaternion, Scene, ShadowMaterial, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
+  LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, PerspectiveCamera, Quaternion, Scene, ShadowMaterial, Shape, SphereGeometry, SRGBColorSpace,
   TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three'
 import floorPicture from '../games/ribbon-arena/floor'
@@ -40,7 +40,7 @@ const rounded = (w, d, r) => {
 }
 /** A lying plate with rounded corners and soft edges, its top at h. */
 const plate = (w, d, h, r, soft = 0.006, holes) => {
-  const s = rounded(w - soft * 2, d - soft * 2, r)
+  const s = new Shape(rounded(w - soft * 2, d - soft * 2, r).getPoints(10).slice(0, -1)) // the first point twice would tear the edge there
   if (holes) s.holes.push(...holes)
   const g = new ExtrudeGeometry(s, { depth: Math.max(0.0005, h - soft * 2), bevelEnabled: true, bevelSize: soft, bevelThickness: soft, bevelSegments: 3, curveSegments: 10 })
   g.rotateX(-PI / 2)
@@ -219,7 +219,7 @@ const MINIS = {
       c.fillStyle = f; c.fillRect(0, 0, W, H)
     })
     // One path in three sizes: the ribbons never cross.
-    const spot = (r, a) => [cos(a) * r * (1 + 0.13 * sin(a * 3)), sin(a) * r * (1 + 0.13 * cos(a * 2))]
+    const spot = (r, a) => { const wave = r * (1 + 0.075 * sin(a * 3 + 0.6)); return [cos(a) * wave, sin(a) * wave] }
     const ribbons = [['#ffb02e', '#ffe9bd', 1, 0.228, 0.8, 3.4], ['#2fd3e6', '#d3f7f4', 2, 0.164, -1, 0.6], ['#ff4f86', '#ffd3d8', 4, 0.098, 1.35, 5]].map(([color, second, kind, r, speed, from]) => {
       const geo = new BufferGeometry(), index = [], uv = [], cols = ACROSS + 1
       for (let i = 0; i <= N; i++) for (let j = 0; j < cols; j++) { uv.push(j / ACROSS, i / N); if (i < N && j < ACROSS) { const a = i * cols + j; index.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1) } }
@@ -228,8 +228,8 @@ const MINIS = {
       geo.setIndex(index)
       const map = satin(color, second, kind), m = put(geo, new MeshStandardMaterial({ map, roughness: 0.34, side: 2, envMap: shine(), envMapIntensity: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 }))
       m.frustumCulled = false
-      const head = put(once('light of a head', () => new SphereGeometry(0.0095, 18, 12)), stuff('#ffffff', 0.4, { emissive: '#ffffff', emissiveIntensity: 1 })), halo = new Sprite(new SpriteMaterial({ map: glow, color, blending: AdditiveBlending, depthWrite: false }))
-      halo.scale.setScalar(0.095)
+      const head = put(once('light of a head', () => new SphereGeometry(0.0095, 18, 12)), stuff('#ffffff', 0.4, { emissive: '#ffffff', emissiveIntensity: 1 })), halo = put(once('light on the floor', () => new CircleGeometry(0.05, 32).rotateX(-PI / 2)), new MeshBasicMaterial({ map: glow, color, transparent: true, blending: AdditiveBlending, depthWrite: false }))
+      halo.castShadow = halo.receiveShadow = false
       g.add(m, head, halo)
       const way = Math.sign(speed), long = 0.52 / r
       return { move(t) {
@@ -238,7 +238,7 @@ const MINIS = {
           const k = i / N, a = h - k * long * way, [x, z] = spot(r, a), [x2, z2] = spot(r, a + 0.01 * way), l = hypot(x2 - x, z2 - z), nx = -(z2 - z) / l, nz = (x2 - x) / l
           const half = wide * Math.min(1, 0.45 + k * 9, (1 - k) * 7), y = 0.041 + 0.005 * (1 + sin(k * 17 - t * 3.2)), lean = 0.0045 * sin(k * 11 - t * 2.4)
           for (let j = 0; j < cols; j++) { const o = (j / ACROSS) * 2 - 1; p.setXYZ(i * cols + j, x + nx * o * half, y + lean * o + 0.0035 * (1 - o * o), z + nz * o * half) }
-          if (!i) { head.position.set(x, y + 0.005, z); halo.position.set(x, y + 0.008, z) }
+          if (!i) { head.position.set(x, y + 0.005, z); halo.position.set(x, 0.0338, z) }
         }
         p.needsUpdate = true
         geo.computeVertexNormals()
