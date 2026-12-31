@@ -9,6 +9,7 @@ import game from '../../shared/games/wet-paint.js'
 import makeCloth from './cloth.js'
 import makeDrops from '../drops.js'
 import stepAside from '../stepAside.js'
+import makeWhere from '../where.js'
 import makeFigure, { makeGear } from './figures.js'
 import makeLoft, { windows } from './loft.js'
 import makeSounds from './sounds.js'
@@ -41,7 +42,7 @@ export default function makeScene(canvas, { live, looks, me, labels, map, top, o
   stage.air('#5f5862', 40, 120)
 
   let cloth = null, time = 100, away = 20, hudAt = 0, mapAt = 0, begun = false, ended = 0, second = 99, tin = 0, shake = 0, pushed = -1, asked = 0, roof = null
-  const aside = map && stepAside(map, canvas), aim = new Vector3(), ray = new Vector3(), spot = new Vector3(), own = { x: W / 2, y: H / 2 }, X = (x) => x - W / 2, Z = (y) => H / 2 - y
+  const aside = map && stepAside(map, canvas), where = makeWhere(canvas), aim = new Vector3(), ray = new Vector3(), spot = new Vector3(), own = { x: W / 2, y: H / 2 }, X = (x) => x - W / 2, Z = (y) => H / 2 - y
 
   function fit() {
     const { w: wide, h: tall } = stage.size
@@ -147,8 +148,8 @@ export default function makeScene(canvas, { live, looks, me, labels, map, top, o
     if (time - mapAt > 0.16) { mapAt = time; draw(list) }
     if (time - hudAt > 0.12) {
       hudAt = time
-      const r = top.current?.getBoundingClientRect(), c = canvas.getBoundingClientRect()
-      roof = r && { from: r.left - c.left - 40, to: r.right - c.left + 40, down: r.bottom - c.top + 22 }
+      const r = top.current && where(top.current)
+      roof = r && { from: r.left - 40, to: r.right + 40, down: r.bottom + 22 }
       const p = me >= 0 ? now.people[me] : null
       onHud({ left, share: b.have.map((n) => (n / b.free) * 100), team: p?.on ? p.team : -1, tin: p ? p.tin : 0, can: !!p && p.tin >= LEAST, begun, over })
     }
