@@ -23,7 +23,8 @@ import './game-tile.css'
 /** The address of /play with a table being set for this game. */
 export const wayTo = (id, computer) => `/play?game=${id}${computer ? '&with=computer' : ''}`
 
-const sentence = (goal) => goal.match(/^.*?\.(?= |$)/)?.[0] ?? goal // the whole goal stands where a table is set
+/** The first sentence of a goal. All of it stands where a table is set. */
+export const sentence = (goal) => goal.match(/^.*?\.(?= |$)/)?.[0] ?? goal
 
 export default function GameTile({ id, waits, wide = false, onPick, as = 'h3' }) {
   const { name, goal } = GAMES[id], Heading = as, length = lengthLine(id)

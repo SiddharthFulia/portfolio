@@ -18,7 +18,7 @@
 //      kind right below, the row itself never moves, and /codex#arcade names it.
 //   4. "All" opens with the cartridge that flips from game to game
 //      (components/effects/product-flip), the daily featured game first; then the
-//      games for several in one row (play/lobby/GameShelf), Continue playing
+//      games for several around one lit table (play/lobby/GameTable), Continue playing
 //      (codex.recent, written by GameShell, else the games with a best score) and
 //      every game, sorted by kind. On a laptop the first two share a screen.
 //      A kind shows its own games and nothing else.
@@ -47,7 +47,8 @@ import MediaPoster from '../components/redesign/media/MediaPoster'
 import { cardFrame } from '../components/arcade/cardFrames'
 import { ArrowRight } from 'lucide-react'
 import { SHELF } from '../components/play/games'
-import { GameShelf, GameWall } from '../components/play/lobby/GameShelf'
+import GameTable from '../components/play/lobby/GameTable'
+import GameWall from '../components/play/lobby/GameWall'
 import { GAMES as TOGETHER } from '../components/play/shared/games/list.js'
 import { GameFlipHero } from '../components/effects/product-flip'
 import { Button, ButtonLink } from '../components/ui'
@@ -404,11 +405,11 @@ export default function Codex() {
               )}
 
               {opening && (
-                <div className="codex-shelf">
-                  <GameShelf label="Games with other people">
-                    <h2 className="codex-shelf-name">With other people</h2>
+                <div className="codex-together">
+                  <GameTable label="Games with other people">
+                    <h2 className="codex-together-name">With other people</h2>
                     <Button variant="bare" onClick={toOthers} className="codex-all">All {SHELF.length} games <ArrowRight size={16} aria-hidden /></Button>
-                  </GameShelf>
+                  </GameTable>
                 </div>
               )}
 
@@ -445,7 +446,7 @@ export default function Codex() {
                       </Arrive>
                     </section>
                   ))}
-                  {together.length > 0 && <GameShelf games={together} label="Games with other people"><h2 className="codex-shelf-name">With other people</h2></GameShelf>}
+                  {together.length > 0 && <GameTable games={together} label="Games with other people"><h2 className="codex-together-name">With other people</h2></GameTable>}
                 </div>
               )}
             </div>

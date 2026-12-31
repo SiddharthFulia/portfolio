@@ -1,0 +1,182 @@
+/* The games for several as one dark room: a lit table, its seats, and the other
+   tables beside it (GameTable.jsx). What moves here moves by transform and opacity. */
+.gtb {
+  --room: 12 12 17; --edge: 6px; --round: 24px; --stool: 36px; --out: 13px; --gap: 14px; --pad: 16px;
+  position: relative; isolation: isolate; overflow: hidden; overflow: clip;
+  display: grid; grid-template: "head" auto "table" auto "words" auto "others" auto / minmax(0, 1fr); padding: var(--pad); border-radius: 32px;
+  background: rgb(var(--room));
+  --ink-2-c: 206 206 215; /* words lie on coloured light here */
+}
+[data-theme="light"] .gtb { --room: 255 255 255; --ink-2-c: 58 56 68; }
+/* the pane in front of the room */
+.gtb::after { content: ''; position: absolute; z-index: 5; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--glass-hi); }
+
+/* ── The light: strong at the table, gone at the walls ──────────── */
+.gtb-light { position: absolute; z-index: -2; left: calc((1 - var(--wide)) * 50%); top: calc((1 - var(--high)) * 50%); width: calc(var(--wide) * 100%); height: calc(var(--high) * 100%); pointer-events: none; }
+.gtb-light canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gtb-light::after { content: ''; position: absolute; z-index: 99999; inset: -1px; background: radial-gradient(closest-side, rgb(var(--room) / 0.16) 48%, rgb(var(--room) / 0.44) 66%, rgb(var(--room) / 0.82) 84%, rgb(var(--room)) 99%); }
+
+/* ── The table ──────────────────────────────────────────────────── */
+.gtb-table { grid-area: table; position: relative; align-self: start; aspect-ratio: 8 / 5; margin: calc(var(--edge) + var(--out)); border-radius: var(--round); }
+/* its thick glass: the light of the match runs through it and comes out at the edge */
+.gtb-table::before { content: ''; position: absolute; inset: calc(var(--edge) * -1); border-radius: calc(var(--round) + var(--edge)); background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.05) 45%, rgb(255 255 255 / 0.14)); -webkit-backdrop-filter: brightness(1.9) saturate(1.3); backdrop-filter: brightness(1.9) saturate(1.3); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.16); }
+[data-theme="light"] .gtb-table::before { background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.4) 45%, rgb(255 255 255 / 0.7)); -webkit-backdrop-filter: saturate(1.6); backdrop-filter: saturate(1.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 1px rgb(20 18 24 / 0.08); }
+.gtb-top { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: #0b0a0f; }
+.gtb-top::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 0 26px rgb(0 0 0 / 0.28); }
+.gtb-match, .gtb-inner { position: absolute; inset: 0; overflow: hidden; }
+.gtb-match video { opacity: 0; transition: opacity 420ms; }
+.gtb-match video[data-playing] { opacity: 1; }
+
+/* The next match: a line of light runs across the table, and behind it lies the new
+   one. The window and what is in it move against each other, so the picture itself
+   only drifts. */
+.gtb-match:has(> b) { animation: gtb-open 380ms cubic-bezier(0.5, 0, 0.1, 1) backwards; }
+.gtb-match > b { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #fff; box-shadow: 0 0 26px 7px rgb(255 240 214 / 0.75); opacity: 0; animation: gtb-line 380ms linear; }
+.gtb-match[style*="-1"] > b { left: auto; right: 0; }
+.gtb-match:has(> b) > .gtb-inner { animation: gtb-stay 380ms cubic-bezier(0.5, 0, 0.1, 1) backwards; }
+@keyframes gtb-open { from { transform: translateX(calc(var(--way) * 100%)); } }
+@keyframes gtb-stay { from { transform: translateX(calc(var(--way) * -88%)); } }
+@keyframes gtb-line { 0%, 62% { opacity: 1; } }
+
+/* ── Seats: stools, pushed half under the glass ─────────────────── */
+.gtb-seats { position: absolute; z-index: -1; inset: calc((var(--edge) + var(--out)) * -1); }
+/* the shadow of the table lies on the floor, not on the seats */
+.gtb-seats::before { content: ''; position: absolute; inset: var(--out); border-radius: calc(var(--round) + var(--edge)); box-shadow: 0 34px 50px -26px rgb(0 0 0 / 0.9), 0 6px 18px rgb(0 0 0 / 0.35); }
+[data-theme="light"] .gtb-seats::before { box-shadow: 0 30px 44px -26px rgb(20 18 24 / 0.6), 0 5px 14px rgb(20 18 24 / 0.12); }
+.gtb-seats i { --half: calc(var(--stool) / -2); position: absolute; width: var(--stool); height: var(--stool); border-radius: 50%; background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.42); animation: gtb-seat 280ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 16ms); }
+.gtb-seats i { --cut: calc(100% - var(--out)); } /* what lies under the glass would shine through it */
+.gtb-seats i[data-side="top"] { top: 0; left: var(--at); margin-left: var(--half); clip-path: inset(-20px -20px var(--cut)); --from: 0 14px; }
+.gtb-seats i[data-side="front"] { bottom: 0; left: var(--at); margin-left: var(--half); clip-path: inset(var(--cut) -20px -20px); }
+.gtb-seats i[data-side="left"] { left: 0; top: var(--at); margin-top: var(--half); clip-path: inset(-20px var(--cut) -20px -20px); --from: 14px 0; }
+.gtb-seats i[data-side="right"] { right: 0; top: var(--at); margin-top: var(--half); clip-path: inset(-20px -20px -20px var(--cut)); --from: -14px 0; }
+.gtb-seats i[data-lit] { background: linear-gradient(#f6ecdb, #cbbfab); box-shadow: inset 0 0 0 3px rgb(90 70 40 / 0.18), 0 0 16px rgb(255 244 224 / 0.3); }
+[data-theme="light"] .gtb-seats i { background: rgb(255 255 255 / 0.5); box-shadow: inset 0 0 0 1.5px rgb(20 18 24 / 0.3); }
+[data-theme="light"] .gtb-seats i[data-lit] { background: linear-gradient(#5a5462, #37323f); box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.12), 0 3px 8px rgb(20 18 24 / 0.25); }
+.gtb-seats.gtb-seats i:is([data-side="front"], [data-taken]) { background: var(--accent); box-shadow: inset 0 0 0 3px rgb(90 50 0 / 0.18), 0 0 18px rgb(var(--accent-c) / 0.6); }
+.gtb-seats i[data-side="front"] { animation: none; }
+@keyframes gtb-seat { from { opacity: 0; translate: var(--from, 0 0); } }
+
+/* ── What it is, and the two ways in ────────────────────────────── */
+.gtb-words { grid-area: words; position: relative; z-index: 1; min-width: 0; }
+.gtb-say { display: grid; min-width: 0; }
+.gtb-say > div { grid-area: 1 / 1; min-width: 0; }
+.gtb-room { visibility: hidden; }
+.gtb-name { font-size: 1.375rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; color: rgb(var(--ink-1-c)); }
+.gtb-goal { margin-top: 4px; font-size: 0.9375rem; line-height: 1.4; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.gtb-facts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 7px; font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
+.gtb-facts span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gtb-facts svg { flex: none; color: var(--accent); }
+.gtb-game > * { animation: gtb-rise 300ms var(--ease-out) backwards; }
+.gtb-game > :nth-child(2) { animation-delay: 35ms; }
+.gtb-game > :nth-child(3) { animation-delay: 70ms; }
+@keyframes gtb-rise { from { opacity: 0; transform: translateY(9px); } }
+.gtb-ways { display: flex; flex-wrap: wrap; gap: 8px; max-width: 420px; }
+.gtb-ways .ant-btn.ant-btn { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 44px; padding: 6px 16px; border-radius: 13px; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+
+/* ── Its name, and the other tables ─────────────────────────────── */
+.gtb-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 44px; }
+.gtb-others { grid-area: others; position: relative; min-width: 0; }
+/* picture and name are rows of the whole grid: one name on two lines leaves all pictures alike */
+.gtb-others ul { display: grid; grid-template-columns: repeat(var(--slim), minmax(0, 1fr)); grid-auto-rows: auto auto; gap: 0 var(--gap); margin-bottom: calc(var(--gap) * -1); }
+.gtb-others li { position: relative; display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; padding-bottom: var(--gap); }
+.gtb-small { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; width: 100%; text-align: left; border-radius: 14px; }
+.gtb-pic { position: relative; min-height: 46px; overflow: hidden; border-radius: 13px; background: #0b0a0f; box-shadow: 0 10px 18px -12px rgb(0 0 0 / 0.8); }
+.gtb-pic > * { position: absolute !important; inset: 0; }
+.gtb-pic::before { content: ''; position: absolute; z-index: 1; inset: 0; background: rgb(8 8 12); opacity: 0.32; transition: opacity 220ms; }
+.gtb-pic::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+[data-theme="light"] .gtb-pic::before { opacity: 0.06; }
+.gtb-label { margin-top: 7px; font-size: 0.8125rem; font-weight: 500; line-height: 1.25; letter-spacing: -0.01em; color: rgb(var(--ink-2-c)); transition: color 180ms; }
+.gtb-small[aria-pressed="true"] .gtb-pic::before { opacity: 0; }
+.gtb-small[aria-pressed="true"] .gtb-label { color: rgb(var(--ink-1-c)); }
+@media (hover: hover) {
+  .gtb-small:hover .gtb-pic::before { opacity: 0; }
+  .gtb-small:hover .gtb-label { color: rgb(var(--ink-1-c)); }
+}
+.gtb-others .gtb-small.gtb-small:focus-visible { outline: none !important; } /* the frame says it */
+.gtb-others:has(.gtb-small:focus-visible) .gtb-frame { box-shadow: 0 0 0 2px rgb(var(--room)), 0 0 0 5px var(--accent), 0 0 30px 4px rgb(var(--accent-c) / 0.5); }
+/* it glides to the game on the table */
+.gtb-frame { position: absolute; z-index: 1; left: 0; top: 0; border-radius: 13px; pointer-events: none; box-shadow: 0 0 0 2px var(--accent), 0 0 26px 2px rgb(var(--accent-c) / 0.42); transition: transform 320ms var(--ease-out); }
+
+/* where somebody waits */
+.gtb-others .gt-waits { z-index: 2; top: 5px; left: 50%; translate: -50% 0; min-height: 22px; padding: 0 8px; font-size: 0.6875rem; letter-spacing: -0.01em; white-space: nowrap; }
+.gtb-others .gt-waits i { display: none; }
+.gtb-others .gt-waits::before { inset: -5px 0 -17px; } /* 44 px, and the rest of the table still puts the game on show */
+.gtb-others li[data-waits] .gtb-pic::before { opacity: 0; }
+
+/* ── A phone: the table on top ──────────────────────────────────── */
+@media (max-width: 639px) {
+  .gtb { --gap: 10px; --round: 18px; --edge: 5px; --stool: 28px; --out: 10px; padding: 8px var(--pad) 16px; }
+  .gtb-table { aspect-ratio: 5 / 3; }
+  .gtb-words { margin-top: 4px; }
+  .gtb-ways { flex-wrap: nowrap; max-width: none; margin-top: 11px; }
+  .gtb-ways .ant-btn.ant-btn { padding-inline: 8px; font-size: 0.875rem; }
+  .gtb-others { margin-top: 18px; }
+  .gtb-label { margin-top: 5px; font-size: 0.75rem; letter-spacing: -0.02em; }
+}
+
+/* ── Between: the words beside the table, the others below ──────── */
+@media (min-width: 640px) {
+  .gtb { --pad: 24px; column-gap: 28px; grid-template: "head head" auto "table words" auto "others others" auto / minmax(0, 11fr) minmax(0, 10fr); padding-top: 14px; }
+  .gtb-table { align-self: center; }
+  .gtb-words { align-self: center; }
+  .gtb-name { font-size: 1.75rem; }
+  .gtb-goal { font-size: 1rem; }
+  .gtb-ways { margin-top: 18px; }
+  .gtb-others { margin-top: 22px; }
+  .gtb-others ul { grid-template-columns: repeat(var(--half), minmax(0, 1fr)); }
+  .gtb-pic { min-height: 0; aspect-ratio: 8 / 5; }
+}
+
+/* ── A broad window: the words on a pane of glass at the front of the table ── */
+@media (min-width: 1000px) {
+  .gtb:not([data-few]) {
+    --apart: 34px;
+    padding-top: var(--pad); column-gap: var(--apart); grid-template: "table head" auto "table others" 1fr / minmax(0, 1.21fr) minmax(0, 1fr);
+    .gtb-table { align-self: start; margin-bottom: 56px; }
+    .gtb-words {
+      grid-area: 1 / 1 / -1 / 2; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 18px; margin: 0 var(--apart);
+      padding: 12px 12px 12px 20px; border-radius: 22px;
+      --ink-2-c: 220 220 228;
+      background: rgb(var(--surface-1-c) / 0.72); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
+      box-shadow: var(--slab-in), 0 22px 40px -18px rgb(0 0 0 / 0.75), 0 3px 10px rgb(0 0 0 / 0.25);
+    }
+    .gtb-words::after { content: ''; position: absolute; inset: 0; border: 1px solid transparent; border-radius: inherit; background: var(--slab-rim) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+    .gtb-say { align-items: center; }
+    .gtb-name { font-size: 1.375rem; }
+    .gtb-goal { margin-top: 3px; font-size: 0.875rem; }
+    .gtb-facts { margin-top: 6px; }
+    .gtb-ways { display: grid; margin: 0; }
+    .gtb-others { margin-top: 10px; }
+    .gtb-others ul { grid-template-columns: repeat(var(--wide-n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr) auto; height: calc(100% + var(--gap)); }
+    .gtb-pic { aspect-ratio: auto; }
+  }
+  [data-theme="light"] .gtb:not([data-few]) .gtb-words { --ink-2-c: 52 50 62; background: rgb(255 255 255 / 0.82); box-shadow: var(--slab-in), 0 20px 34px -20px rgb(20 18 24 / 0.5), 0 3px 10px rgb(20 18 24 / 0.1); }
+}
+@media (min-width: 1000px) and (max-width: 1159px) {
+  .gtb:not([data-few]) {
+    --apart: 24px; --gap: 11px;
+    .gtb-words { margin: 0 14px; padding-left: 16px; column-gap: 12px; }
+    .gtb-facts { column-gap: 12px; }
+    .gtb-ways .ant-btn.ant-btn { padding-inline: 12px; font-size: 0.875rem; }
+    .gtb-label { font-size: 0.75rem; }
+  }
+}
+/* one to four games: the others stand under the words */
+@media (min-width: 640px) {
+  .gtb[data-few] { grid-template: "table ." 1fr "table head" auto "table words" auto "table others" auto "table ." 1fr / minmax(0, 11fr) minmax(0, 12fr); }
+  .gtb[data-few] { padding-top: var(--pad); }
+  .gtb[data-few] .gtb-head { min-height: 0; margin-bottom: 10px; }
+  .gtb[data-few] .gtb-head h2 { font-size: 1.0625rem; letter-spacing: -0.01em; color: rgb(var(--ink-2-c)); }
+  .gtb[data-few] .gtb-name { font-size: 2.125rem; letter-spacing: -0.03em; }
+  .gtb[data-few] .gtb-goal { margin-top: 6px; font-size: 1.0625rem; }
+  .gtb[data-few] .gtb-facts { margin-top: 12px; font-size: 0.875rem; }
+  .gtb[data-few] .gtb-others ul { grid-template-columns: repeat(var(--n), minmax(0, 118px)); }
+}
+
+@media (prefers-reduced-transparency: reduce) { .gtb.gtb .gtb-words.gtb-words { background: rgb(var(--surface-1-c)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+html[data-tier="low"] .gtb :is(.gtb-match, .gtb-inner, b, .gtb-game > *, .gtb-seats i) { animation: none; }
+html[data-tier="low"] .gtb :is(.gtb-frame, .gtb-pic::before, video) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gtb :is(.gtb-match, .gtb-inner, b, .gtb-game > *, .gtb-seats i) { animation: none !important; }
+  .gtb-frame, .gtb-match video { transition: none; }
+}
