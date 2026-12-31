@@ -839,6 +839,15 @@ const EFFECTS = [
       await page.reload()
       await page.waitForTimeout(1500)
       ok('a reload stays there too', near(await y(), left), `${await y() - left} px off`)
+      // Pressed before the browser has drawn the page where it now stands: no scroll event has come yet
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.waitForTimeout(600)
+      const quick = await link.evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const at = Math.round(el.closest('[data-stay]').getBoundingClientRect().top); el.click(); return at })
+      await page.waitForURL(/codex\/./)
+      await page.waitForTimeout(800)
+      await page.goBack()
+      await page.waitForTimeout(1500)
+      ok('and Back also after a press in the same moment', near(await y(), quick), `${await y() - quick} px off`)
     },
     async calm(page, ok) { await this.live(page, ok) } },
   { name: 'one-heading', path: '/ai',
