@@ -11,6 +11,7 @@ import { LEAVING, MOVING, PLAYER, RESULTS } from './keys.js'
 import { makeMoves } from './moves.js'
 import { gameOf, isSave, mergeSave, onlyBetter } from './saves.js'
 import { makeSync } from './sync.js'
+import { arrives, staysHere, toSend } from './travel.js'
 
 const EVERY = 30_000   // while something has changed
 const AGAIN = 60_000   // back in this tab after that long: another device may have been faster
@@ -107,7 +108,7 @@ export const send = () => (sync ? go((s) => s.push()) : Promise.resolve({ ok: tr
 
 function start() {
   const { id } = who()
-  sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock })
+  sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, arrives, lock })
   clearInterval(timer)
   timer = setInterval(() => { if (!held && (sync.waiting().length || box.get(RESULTS) || who().trouble === 'away')) (who().trouble === 'away' ? run() : send()) }, EVERY)
   return run()
@@ -157,7 +158,9 @@ export async function leave(anyway) {
   const gone = await ask('logout', { method: 'POST' })
   if (gone.error && !anyway) return gone
   await others()
-  if (!moves.swap({ leaves: id, keep: open ? id : null, bring: 'guest', player: null })) return { error: 'NO_ROOM', say: 'This browser has no room left. Nothing was changed, you are still logged in.' }
+  // A drawing too large for the account is only here (travel.js): it waits for them, and that was said when it was saved.
+  const keep = open || box.keys().some((key) => staysHere(key, box.get(key)))
+  if (!moves.swap({ leaves: id, keep: keep ? id : null, bring: 'guest', player: null })) return { error: 'NO_ROOM', say: 'This browser has no room left. Nothing was changed, you are still logged in.' }
   if (gone.error) box.set(LEAVING, '1')
   box.drop(RESULTS)
   reload()

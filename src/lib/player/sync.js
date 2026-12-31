@@ -2,7 +2,7 @@
 // Loaded only for somebody who is logged in. Nothing in here touches the browser
 // itself, so a test can run two devices against one account.
 //
-//   const sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter })
+//   const sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, arrives })
 //   await sync.run()        fetches, merges, sends     { ok, changed: [keys that are new here] } or { ok: false, why }
 //   await sync.push()       only sends
 //   sync.waiting()          what this browser has and the account doesn't
@@ -12,13 +12,15 @@
 // tell who has changed something: what only one side changed takes the place of the
 // old value, what both changed is merged. A value that can only get better is
 // merged in any case: a second tab may still hold an old one in its memory.
+// What is too large for the account goes along in part (travel.js): then it has the
+// last of what was sent, and not what lies here.
 import { RESULTS, SYNC } from './keys.js'
 
 const PART = 300_000        // characters in one request
 const LAST_BREATH = 55_000  // what a browser still sends for a page that is being closed
 const read = (raw) => { try { return JSON.parse(raw) } catch { return null } }
 
-export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (work) => work() }) {
+export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, arrives, lock = (work) => work() }) {
   const no = new Map() // key → { value, why, say }: the server didn't take it, so it isn't offered again before it changes
   let changed = new Set()
 
@@ -35,7 +37,7 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (
     const base = load(), out = []
     for (const key of new Set([...box.keys().filter(isSave), ...Object.keys(base)])) {
       const [rev, was] = base[key] ?? [0, null]
-      let value = box.get(key)
+      let value = toSend(key, box.get(key), was)
       if (value === was) continue
       if (onlyBetter(key)) {
         const best = mergeSave(key, value, was)
@@ -88,17 +90,17 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (
     // Taken before asking: what a game writes while the answer is on its way
     // comes from its memory and is not a step forward.
     const before = load(), had = Object.fromEntries(box.keys().filter(isSave).map((key) => [key, box.get(key)]))
-    const untouched = (key) => (had[key] ?? null) === (before[key]?.[1] ?? null)
+    const untouched = (key) => { const was = before[key]?.[1] ?? null; return toSend(key, had[key] ?? null, was) === was }
     const { data, error } = await ask('saves')
     if (error) return { ok: false, why: error }
     const base = load()
     for (const [key, theirs] of Object.entries(data.saves)) {
       if (!isSave(key) || theirs.rev === base[key]?.[0]) continue
-      if (untouched(key) && !onlyBetter(key)) { put(key, theirs.value); base[key] = [theirs.rev, theirs.value] } else meet(base, key, theirs)
+      if (untouched(key) && !onlyBetter(key)) { put(key, arrives(key, box.get(key), theirs.value)); base[key] = [theirs.rev, theirs.value] } else meet(base, key, theirs)
     }
     for (const key of Object.keys(base)) {
       if (Object.hasOwn(data.saves, key)) continue
-      if (untouched(key) && !onlyBetter(key)) put(key, null)
+      if (untouched(key) && !onlyBetter(key)) put(key, arrives(key, box.get(key), null))
       delete base[key]
     }
     keep(base)
@@ -121,7 +123,7 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (
   })
   return {
     waiting,
-    refused: () => [...no].filter(([key, { value }]) => box.get(key) === value).map(([, not]) => not),
+    refused: () => { const base = load(); return [...no].filter(([key, { value }]) => toSend(key, box.get(key), base[key]?.[1] ?? null) === value).map(([, not]) => not) },
     push: (how) => during(async () => { const done = await push(how); if (done.ok && !how?.closing) await results(); return done }),
     run: () => during(async () => { const got = await pull(); if (!got.ok) return got; const done = await push(); if (done.ok) await results(); return done }),
   }
