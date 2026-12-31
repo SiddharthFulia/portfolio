@@ -79,7 +79,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
           {part === "drawers" && <section data-part="drawers" aria-label="Games, demos and more" className="wb-pocket-fronts">
             {DRAWERS.map((d) => <DrawerFront key={d.id} drawer={d} open={false} here={isHere(d.page)} onPull={() => pull(d.id)} onClose={onClose} />)}
           </section>}
-          <PlayerChip link onClick={onClose} className="mt-6 w-full" />
+          <PlayerChip link onClick={onClose} className="mt-6" />
           <VaultLine isHere={isHere} onClose={onClose} className="mt-3" />
           <div className="mt-4 flex items-center gap-2 pb-2">
             <Button variant="primary" href="/resume.pdf" target="_blank" rel="noreferrer" className="!min-h-[48px] !flex-1 !rounded-full !text-[15px] !font-semibold">Resume</Button>

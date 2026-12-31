@@ -15,11 +15,12 @@
 @media (max-width: 899px) { .game-bar .who-game { padding: 0 5px; } .game-bar .who-game .who-name { display: none; } .game-bar .who-game .who-dot { margin-left: -14px; align-self: start; margin-top: 6px; } }
 @media (max-width: 639px) { .game-bar .who-game { display: none; } }
 @media (min-width: 640px) { .game-more .who-game { display: none; } }
-.game-more .who-game { align-self: flex-start; min-height: 44px; }
+.game-more .who-game { justify-self: start; align-self: flex-start; width: fit-content; min-height: 44px; }
 
 .keep-line { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; animation: keep-in 0.5s var(--ease-out) backwards; }
 .keep-line .ant-btn { min-height: 44px; }
 .keep-line > button:first-child { min-height: 44px; font-size: 0.9375rem; line-height: 1.35; text-align: left; color: rgb(var(--ink-2-c)); }
+.keep-line > button:first-child > * { display: inline-block; } /* in two lines on a phone */
 .keep-line b { font-weight: 600; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.6); text-underline-offset: 0.28em; }
 .keep-line > button:last-child { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: rgb(var(--ink-3-c)); }
 @media (hover: hover) { .keep-line > button:hover { color: rgb(var(--ink-1-c)); } .keep-line > button:hover b { text-decoration-color: currentColor; } }

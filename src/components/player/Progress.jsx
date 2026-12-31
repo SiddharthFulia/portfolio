@@ -1,6 +1,6 @@
 // "Your progress": what is there of every game, most played first. It reads this
 // browser, so it is there at once, for a guest as well.
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { readProgress, timeWords } from '../../lib/player/progress'
 import MediaPoster from '../redesign/media/MediaPoster'
@@ -29,7 +29,7 @@ export default function Progress() {
       {!games.length ? (
         <div className="pl-none">
           <p>Nothing yet. What you do in the games shows up here.</p>
-          <ButtonLink variant="primary" size="large" to="/codex">To the games</ButtonLink>
+          <ButtonLink size="large" to="/codex">To the games</ButtonLink>
         </div>
       ) : (
         <>
@@ -42,7 +42,7 @@ export default function Progress() {
               <li key={g.game}>
                 <Link to={g.to}>
                   <MediaPoster slug={g.picture} small play={false} frame={g.frame} className="pl-pic" />
-                  <span className="pl-what"><b>{g.title}</b><span>{(g.facts.length ? g.facts.slice(0, 3) : ['Played']).map((fact, i) => <i key={fact}>{i > 0 && ' · '}{fact} </i>)}</span></span>
+                  <span className="pl-what"><b>{g.title}</b><span>{(g.facts.length ? g.facts.slice(0, 3) : ['Played']).map((fact, i, some) => <Fragment key={fact}><i>{fact}{i < some.length - 1 && ' ·'}</i> </Fragment>)}</span></span>
                   {g.seconds >= 60 && <span className="pl-time">{timeWords(g.seconds)}</span>}
                 </Link>
               </li>
