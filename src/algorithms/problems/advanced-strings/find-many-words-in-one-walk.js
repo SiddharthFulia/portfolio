@@ -69,7 +69,7 @@ export default {
     'For every beginning of a word you can work out beforehand where to go on when the next letter does not fit. Which of its endings do you want: the longest or the shortest one that begins a word?',
   ],
   asks: {
-    views: { text: { type: 'row', label: 'text' }, words: { type: 'row', label: 'words with their numbers' }, hits: { type: 'queue', label: 'found: end and word' } },
+    views: { text: { type: 'row', label: 'text' }, words: { type: 'row', label: 'words with their numbers' }, hits: { type: 'items', label: 'found: end and word' } },
     *steps({ text, words }) {
       const all = [[2, 0], [3, 1], [3, 2], [5, 0]].map((hit) => hitName(words, hit))
       const draw = (say, n, tone, word) => ({ say, text: { cells: text, tone }, words: { cells: words, tone: word === undefined ? {} : { now: [word] } }, hits: { cells: all.slice(0, n), tone: n ? { good: [n - 1] } : {} } })
@@ -113,7 +113,7 @@ export default {
       idea: 'Take one word after the other. Lay it at every place of the text and compare. If all its letters agree, write down the place of the last one and the number of the word.',
       right: 'Every word is laid at every place where it has room, so no occurrence can be missed, and overlaps do no harm because each try stands alone.',
       use: 'For a few words. A good text search for a single word is hard to beat, and calling it five times is fine.',
-      views: { text: { type: 'row', label: 'text' }, word: { type: 'row', label: 'word, laid at its places', index: false }, hits: { type: 'queue', label: 'found: end and word' } },
+      views: { text: { type: 'row', label: 'text' }, word: { type: 'row', label: 'word, laid at its places', index: false }, hits: { type: 'items', label: 'found: end and word' } },
       *steps({ text, words }) {
         const n = text.length, hits = [], names = []
         yield { at: 'begin', say: `Wanted is every place where one of the ${words.length === 1 ? 'words' : `${words.length} words`} ends. Go through the text once for each word, that is the plain way.`, vars: {}, text: { cells: text }, word: { cells: words[0] }, hits: latest(names) }
@@ -207,7 +207,7 @@ vector<vector<int>> findWords(const string& text, const vector<string>& words) {
       ],
       right: 'A word occurs at place i exactly if the walk from i follows its letters down to its end. All words that begin at i lie on this one walk, the short ones on the way to the long ones. Since a walk starts at every place, none is missed.',
       use: 'When the words are short, or when only the words from one place are needed, as in cutting a text into words.',
-      views: { text: { type: 'row', label: 'text' }, tree: { type: 'tree', label: 'all words, letter by letter' }, hits: { type: 'queue', label: 'found: end and word' } },
+      views: { text: { type: 'row', label: 'text' }, tree: { type: 'tree', label: 'all words, letter by letter' }, hits: { type: 'items', label: 'found: end and word' } },
       *steps({ text, words }) {
         const n = text.length, tree = wordTree(words), hits = [], names = [], marks = marksOf(tree), { cells, kids, root } = tree
         const draw = (tone = {}) => ({ cells, kids, root, notes: Object.fromEntries(marks.map((node) => [node, `ends ${tree.ends[node]}`])), tone: { kept: marks, ...tone } })
@@ -366,7 +366,7 @@ vector<vector<int>> findWords(const string& text, const vector<string>& words) {
       ],
       right: 'What is dropped at a jump cannot matter: a word that began at one of the dropped places would have to go on from a longer ending than the one kept, and that one would be in the tree. So every word that is still possible is always in hand, and when its last letter is read, it is at the current node or on its ways back.',
       use: 'For hundreds of words and long texts: filters, virus scanners, search in genomes. With one word it is the search of Knuth, Morris and Pratt.',
-      views: { text: { type: 'row', label: 'text' }, tree: { type: 'tree', label: 'all words, with the ways back' }, hits: { type: 'queue', label: 'found: end and word' } },
+      views: { text: { type: 'row', label: 'text' }, tree: { type: 'tree', label: 'all words, with the ways back' }, hits: { type: 'items', label: 'found: end and word' } },
       *steps({ text, words }) {
         const n = text.length, tree = wordTree(words), { cells, kids, root, piece, ends } = tree, marks = marksOf(tree)
         const back = cells.map(() => 0), shorter = cells.map(() => 0), notes = {}, hits = [], names = []

@@ -78,7 +78,7 @@ export default {
     'What if you walk exactly over a corner? Two pieces meet there. Find a rule by which they are counted correctly.',
   ],
   asks: {
-    views: { garden: { type: 'plane', label: 'the fence and three hedgehogs' }, found: { type: 'queue', label: 'answers' } },
+    views: { garden: { type: 'plane', label: 'the fence and three hedgehogs' }, found: { type: 'items', label: 'answers' } },
     *steps(input) {
       const n = input.corners.length
       const show = (say, found, extra = {}) => ({ say, garden: garden(input, { ...extra, tone: { ...known(n, found), ...(extra.tone ?? {}) } }), found: answers(found) })
@@ -135,7 +135,7 @@ export default {
       ],
       right: 'After one walk you look at the same corner as at the start, so the sum is a whole number of full turns. If you start outside and very far away, the sum is 0. Move towards the garden: as long as you do not step over the fence, the sum changes without a jump, so it has to stay 0. A step over the fence changes it by exactly one full turn. So it is 0 outside and one turn inside.',
       use: 'To understand what “inside” means. Angles are slow and rounded, but only 0 and one full turn have to be told apart here, and they are far from each other.',
-      views: { garden: { type: 'plane', label: 'the view to one piece of the fence' }, found: { type: 'queue', label: 'answers' } },
+      views: { garden: { type: 'plane', label: 'the view to one piece of the fence' }, found: { type: 'items', label: 'answers' } },
       *steps(input) {
         const { corners, animals } = input, n = corners.length, found = []
         for (let k = 0; k < animals.length; k++) {
@@ -264,7 +264,7 @@ vector<int> insideFence(const vector<vector<int>>& corners,
       ],
       right: 'Between two passes in the same direction the walker has gone once round the hedgehog. A pass up and a pass down cancel out, just as the angles do. The sum is the number of full turns: 1 or -1 inside, 0 outside. The rule for corners does the same as moving the view up by a hair, where no corner can be. A hedgehog on the fence is found by an exact test before.',
       use: 'When the line may cross itself, as in fonts and drawings. Then the number says how many times a place is enclosed.',
-      views: { garden: { type: 'plane', label: 'the view to the right, and who passes it' }, passes: { type: 'queue', label: 'passes, 1 is upwards, -1 downwards' }, found: { type: 'queue', label: 'answers' } },
+      views: { garden: { type: 'plane', label: 'the view to the right, and who passes it' }, passes: { type: 'items', label: 'passes, 1 is upwards, -1 downwards' }, found: { type: 'items', label: 'answers' } },
       *steps(input) {
         const { corners, animals } = input, n = corners.length, found = []
         for (let k = 0; k < animals.length; k++) {
@@ -413,7 +413,7 @@ vector<int> insideFence(const vector<vector<int>>& corners,
       ],
       right: 'Behind the last crossing the hedgehog is outside. Go back from there: every crossing changes the side, because a piece of the fence has the garden on one side only. So an odd number leads to inside. At corners the rule acts as if the way ran a hair higher, where it meets no corner, and such a small shift cannot change the side of a hedgehog that is not on the fence.',
       use: 'The usual way for maps and drawings. It needs no order of the walk and even works with several fences in one list, such as a pond inside the garden.',
-      views: { garden: { type: 'plane', label: 'the way to the right, and what it crosses' }, way: { type: 'queue', label: 'pieces of the way, from the hedgehog on' }, found: { type: 'queue', label: 'answers' } },
+      views: { garden: { type: 'plane', label: 'the way to the right, and what it crosses' }, way: { type: 'items', label: 'pieces of the way, from the hedgehog on' }, found: { type: 'items', label: 'answers' } },
       *steps(input) {
         const { corners, animals } = input, n = corners.length, found = []
         for (let k = 0; k < animals.length; k++) {

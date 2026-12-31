@@ -8,14 +8,14 @@ export const TONES = ['now', 'pair', 'good', 'bad', 'kept', 'gone']
 const COMMON = ['tone', 'at']
 const KEYS = {
   row: ['cells', 'span', 'shift', 'ids'], grid: ['rows', 'top', 'left', 'arrows'], list: ['cells', 'next', 'row'], tree: ['cells', 'kids', 'root', 'notes'],
-  heap: ['cells'], graph: ['nodes', 'edges', 'pos', 'notes', 'paths'], sets: ['parent', 'names', 'notes'], stack: ['cells'], queue: ['cells'],
+  heap: ['cells'], graph: ['nodes', 'edges', 'pos', 'notes', 'paths'], sets: ['parent', 'names', 'notes'], stack: ['cells'], queue: ['cells'], items: ['cells'],
   map: ['pairs'], set: ['cells'], intervals: ['bars', 'row'], line: ['from', 'to', 'points', 'span'], plane: ['points', 'lines', 'shape'],
 }
 const LOOKS = { row: ['bars', 'index'], grid: ['look'], graph: ['directed'] }
 
 const whole = (i, n, past = 0) => Number.isInteger(i) && i >= -past && i < n + past
 const pairs = (s) => (Array.isArray(s.pairs) ? s.pairs : Object.entries(s.pairs ?? {}))
-const count = { row: (s) => s.cells?.length, list: (s) => s.cells?.length, tree: (s) => s.cells?.length, heap: (s) => s.cells?.length, stack: (s) => s.cells?.length, queue: (s) => s.cells?.length, graph: (s) => s.nodes?.length, sets: (s) => s.parent?.length, intervals: (s) => s.bars?.length, plane: (s) => s.points?.length }
+const count = { row: (s) => s.cells?.length, list: (s) => s.cells?.length, tree: (s) => s.cells?.length, heap: (s) => s.cells?.length, stack: (s) => s.cells?.length, queue: (s) => s.cells?.length, items: (s) => s.cells?.length, graph: (s) => s.nodes?.length, sets: (s) => s.parent?.length, intervals: (s) => s.bars?.length, plane: (s) => s.points?.length }
 
 export function checkViews(views) {
   const out = []
@@ -48,7 +48,7 @@ export function checkState(type, s) {
   for (const [name, i] of Object.entries(s.at ?? {})) {
     if (i === null || i === undefined) continue
     if (type === 'intervals' || type === 'line') { if (typeof i !== 'number' || !Number.isFinite(i) || (type === 'line' && (i < s.from || i > s.to))) bad(`${name} stands at ${i}, off the scale`) }
-    else if (['grid', 'map', 'set', 'stack', 'queue', 'plane'].includes(type)) bad(`a ${type} has no pointers, use tone`)
+    else if (['grid', 'map', 'set', 'stack', 'queue', 'items', 'plane'].includes(type)) bad(`a ${type} has no pointers, use tone`)
     else if (!whole(i, n, type === 'row' ? 1 : 0)) bad(`${name} points at ${i}, there are ${n}`)
   }
   if (type === 'row') {

@@ -209,7 +209,7 @@ vector<int> whatIsLeft(vector<int> sleds) {
       ],
       right: 'All waiting sleds stand to the left of the new one and glide towards it, the newest nearest to it. So it meets them exactly in the order from top to bottom, and never one further down before the top is gone. Who gets through to the left has nobody before it who glides right, so nobody can stop it any more. And what comes later in the row can only change the stack, never the free ones.',
       use: 'Always. The same picture, new things that wipe out older ones until a stronger one stands in the way, is behind many tasks with a stack.',
-      views: { sleds: { type: 'row', label: 'sleds' }, free: { type: 'queue', label: 'off to the left, free' }, right: { type: 'stack', label: 'glide right, the newest on top' } },
+      views: { sleds: { type: 'row', label: 'sleds' }, free: { type: 'items', label: 'off to the left, free' }, right: { type: 'stack', label: 'glide right, the newest on top' } },
       *steps({ sleds }) {
         const free = [], right = [], out = [], from = []
         const draw = (at, say, i, tone = {}, top) => ({ at, say, vars: i < sleds.length ? { sled: sleds[i] } : {}, sleds: { cells: sleds, tone: { gone: out, ...tone } }, free: { cells: free }, right: { cells: right, tone: top && right.length ? { [top]: [right.length - 1] } : {} } })

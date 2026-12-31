@@ -75,7 +75,7 @@ export default {
     'Cut the roof like a cake, always starting at the same corner. In which slice does the drop lie, and how do you find that slice without trying all of them?',
   ],
   asks: {
-    views: { roof: { type: 'plane', label: 'the roof from above, and four drops' }, found: { type: 'queue', label: 'does it hit?' } },
+    views: { roof: { type: 'plane', label: 'the roof from above, and four drops' }, found: { type: 'items', label: 'does it hit?' } },
     *steps(input) {
       const n = input.corners.length, show = (say, found, extra) => ({ say, roof: roof(input, found, extra), found: { cells: found.map(String) } })
       yield show('A glass roof with six corners, and four drops of rain. Which drops hit the glass?', [], { tone: { now: range(n, n + 4) } })
@@ -127,7 +127,7 @@ export default {
       ],
       right: 'Take the line of one side. All of the glass lies on its left or on it, so a drop on the right has missed. If a drop is not right of any side, look from the middle of the roof to the drop: on this way you never get over a side, so you never leave the glass.',
       use: 'For a few drops, or for a shape with a handful of corners, as in most games.',
-      views: { roof: { type: 'plane', label: 'one drop and one side of the roof' }, found: { type: 'queue', label: 'does it hit?' } },
+      views: { roof: { type: 'plane', label: 'one drop and one side of the roof' }, found: { type: 'items', label: 'does it hit?' } },
       *steps(input) {
         const { corners, drops } = input, n = corners.length, found = []
         for (let k = 0; k < drops.length; k++) {
@@ -242,7 +242,7 @@ vector<bool> hitsRoof(const vector<vector<int>>& corners,
       ],
       right: 'Without a dent, an upright line cuts the roof in one stretch: it enters at the lower border and leaves at the upper one. So a drop is on the glass exactly when it lies between these two places. All other sides belong to other values of x and cannot say anything about it. Further left or right than all corners there is no glass.',
       use: 'When you also want to know how far it is to the rim above or below the drop. It also works for a shape with dents, as long as every upright line cuts it only once.',
-      views: { roof: { type: 'plane', label: 'the pieces below and above the drop' }, lower: { type: 'queue', label: 'x of the corners of the lower border' }, upper: { type: 'queue', label: 'x of the corners of the upper border' } },
+      views: { roof: { type: 'plane', label: 'the pieces below and above the drop' }, lower: { type: 'items', label: 'x of the corners of the lower border' }, upper: { type: 'items', label: 'x of the corners of the upper border' } },
       *steps(input) {
         const { corners, drops } = input, n = corners.length, found = []
         let first = 0
@@ -445,7 +445,7 @@ vector<bool> hitsRoof(const Corners& corners, const Corners& drops) {
       ],
       right: 'A drop between two neighbouring lines can leave its slice only through the piece of the rim at the end of the slice, unless it is behind corner 0, and that is ruled out at the beginning. So all other sides cannot matter, and one test is enough. The lines are sorted because the corners go round against the clock and there is no dent, and therefore half of them may be dropped after each look.',
       use: 'For many points and one shape that stays the same. It works straight on the list of the corners.',
-      views: { roof: { type: 'plane', label: 'the slices, seen from corner 0' }, left: { type: 'row', label: 'corners that may border the slice' }, found: { type: 'queue', label: 'does it hit?' } },
+      views: { roof: { type: 'plane', label: 'the slices, seen from corner 0' }, left: { type: 'row', label: 'corners that may border the slice' }, found: { type: 'items', label: 'does it hit?' } },
       *steps(input) {
         const { corners, drops } = input, n = corners.length, found = [], cells = range(1, n)
         const row = (lo, hi, mid) => ({ cells, tone: { gone: cells.map((c) => c - 1).filter((c) => c < lo - 1 || c > hi - 1), ...(mid ? { now: [mid - 1] } : { now: [lo - 1, hi - 1] }) } })

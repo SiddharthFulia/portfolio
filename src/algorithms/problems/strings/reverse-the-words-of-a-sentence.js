@@ -79,7 +79,7 @@ export default {
       ],
       right: 'Each new word stands in front of all that were read before it. So at every moment the list holds the words read so far in the opposite order. When the sentence is over, these are all words. Spaces come only from the joining, and that puts one between two words and none at the ends.',
       use: 'For normal sentences. With some dozen words nobody notices the moving.',
-      views: { sentence: { type: 'row', label: 'sentence' }, words: { type: 'queue', label: 'list of words' } },
+      views: { sentence: { type: 'row', label: 'sentence' }, words: { type: 'items', label: 'list of words' } },
       *steps({ sentence }) {
         const words = []
         yield { at: 'begin', say: 'Look for the words from left to right and put them into a list. Once all are there, the list can be read backwards.', vars: {}, sentence: { cells: sentence }, words: { cells: words } }
@@ -156,7 +156,7 @@ string reverseWords(const string& sentence) {
       ],
       right: 'After the spaces are passed, the letter in front of `end` is the last one of a word. `start` stops at a space or at the beginning, so the whole word lies between the two, not less and not more. Every letter that is no space belongs to exactly one such stretch, so no word is lost, and spaces are never copied.',
       use: 'The normal answer. It also works when only the last few words are wanted, because you can stop early.',
-      views: { sentence: { type: 'row', label: 'sentence' }, words: { type: 'queue', label: 'words of the answer' } },
+      views: { sentence: { type: 'row', label: 'sentence' }, words: { type: 'items', label: 'words of the answer' } },
       *steps({ sentence }) {
         const words = [], n = sentence.length
         let end = n

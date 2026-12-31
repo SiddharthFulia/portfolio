@@ -57,7 +57,7 @@ export default {
     'Turning right from three to nine o’clock is as far as turning left. What helps against that? Cut the screen in two halves first.',
   ],
   asks: {
-    views: { screen: { type: 'plane', label: 'the radar screen, with the centre at (5, 5)' }, order: { type: 'queue', label: 'lit up so far' } },
+    views: { screen: { type: 'plane', label: 'the radar screen, with the centre at (5, 5)' }, order: { type: 'items', label: 'lit up so far' } },
     *steps({ centre: c, ships }) {
       const show = (list, say) => ({ say, screen: radar(c, ships, { lines: [...hands(list.slice(0, -1), 'kept'), ...hands(list.slice(-1), 'now')], tone: { kept: list.slice(0, -1), now: list.slice(-1) } }), order: { cells: list.map((i) => cell(ships[i])) } })
       yield { say: 'Six ships lie around the centre at (5, 5). In which order does a hand meet them that starts at twelve and turns clockwise?', screen: radar(c, ships), order: { cells: [] } }
@@ -108,7 +108,7 @@ export default {
         'Angles are rounded numbers, so equal directions could differ in the last digit. Two different directions are at least 1.25 billionths apart here. So everything closer than a tenth of a billionth counts as equal.',
       ],
       use: 'When only the first few ships are asked for. For the whole order each search begins from scratch and forgets what the one before has seen.',
-      views: { screen: { type: 'plane', label: 'the hand at the next ship' }, angles: { type: 'grid', label: 'each ship, and below it its angle in degrees' }, order: { type: 'queue', label: 'lit up so far' } },
+      views: { screen: { type: 'plane', label: 'the hand at the next ship' }, angles: { type: 'grid', label: 'each ship, and below it its angle in degrees' }, order: { type: 'items', label: 'lit up so far' } },
       *steps({ centre: c, ships }) {
         const n = ships.length, order = [], comes = byClock(c)
         const draw = (now) => {
@@ -365,7 +365,7 @@ vector<vector<int>> radarOrder(const vector<int>& centre,
         'That is also why two ships of one half with a turn of 0 cannot lie opposite each other. All numbers are whole, nothing is rounded.',
       ],
       use: 'Whenever the places are whole numbers. The outline around a set of points is often built with this comparison.',
-      views: { screen: { type: 'plane', label: 'two ships, seen from the centre' }, order: { type: 'queue', label: 'in order so far' } },
+      views: { screen: { type: 'plane', label: 'two ships, seen from the centre' }, order: { type: 'items', label: 'in order so far' } },
       *steps({ centre: c, ships }) {
         const n = ships.length, ways = ships.map((p) => from(c, p)), all = range(0, n), order = []
         const right = all.filter((i) => !half(ways[i])), left = all.filter((i) => half(ways[i]))

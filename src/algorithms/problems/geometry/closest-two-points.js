@@ -282,7 +282,7 @@ long long closestStars(const vector<vector<int>>& stars) {
         'Why so few comparisons? Take a star in the strip and the box below it, d high and d wide on each side of the cut. In each of the two squares the stars keep a distance of at least d from each other, so at most four fit into one, for instance in its corners. That makes at most seven others.',
       ],
       use: 'When the points may lie in any way, also in a line one above the other. Cutting and repairing along the cut is a pattern that helps in many tasks with points.',
-      views: { sky: { type: 'plane', label: 'left half, right half, and the strip' }, order: { type: 'row', label: 'x of the stars, sorted' }, strip: { type: 'queue', label: 'stars in the strip, from below' } },
+      views: { sky: { type: 'plane', label: 'left half, right half, and the strip' }, order: { type: 'row', label: 'x of the stars, sorted' }, strip: { type: 'items', label: 'stars in the strip, from below' } },
       *steps({ stars: points }) {
         const n = points.length, by = range(0, n).sort((i, j) => points[i][0] - points[j][0] || points[i][1] - points[j][1])
         let best = Infinity, pair = null

@@ -349,7 +349,7 @@ vector<int> sortEndings(const string& text) {
       ],
       right: 'Inside a block all places have the same first rank, and they sit down in the order of their second rank. The blocks themselves stand in the order of the first rank. So the whole list is in the order of the pairs, just as after sorting them.',
       use: 'For long texts and for libraries. From a million letters on, methods with linear time such as SA-IS are used.',
-      views: { second: { type: 'queue', label: 'places in the order of what follows' }, seats: { type: 'grid', label: 'one block of seats for each rank' }, rank: { type: 'row', label: 'rank of the ending at each place' } },
+      views: { second: { type: 'items', label: 'places in the order of what follows' }, seats: { type: 'grid', label: 'one block of seats for each rank' }, rank: { type: 'row', label: 'rank of the ending at each place' } },
       *steps({ text }) {
         const n = text.length
         let rank = groupsBy(text, 1), order = range(0, n).sort((a, b) => rank[a] - rank[b] || a - b)

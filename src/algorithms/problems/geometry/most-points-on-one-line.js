@@ -230,7 +230,7 @@ int longestWall(const vector<vector<int>>& posts) {
       ],
       right: 'Take the fullest line and the post on it that comes first in the list. All its other posts come later, and from there they all lie in one direction, except those at the same place, which are counted on their own. So the run of this direction has the full number. A run never has more posts than the line it belongs to.',
       use: 'When you want no hash map, or need the posts in the order of their directions anyway.',
-      views: { field: { type: 'plane', label: 'the ways from one post to all later ones' }, ways: { type: 'queue', label: 'ways, sorted from falling to rising' } },
+      views: { field: { type: 'plane', label: 'the ways from one post to all later ones' }, ways: { type: 'items', label: 'ways, sorted from falling to rising' } },
       *steps({ posts: points }) {
         const n = points.length
         let best = 1, wall = [0]
