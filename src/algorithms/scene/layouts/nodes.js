@@ -114,7 +114,9 @@ export const tree = {
     // The name above a child must not lie on the note of a parent straight above it.
     const meets = (s) => { const { kids, spot } = shape.get(s), named = new Set(Object.values(s.at ?? {})); return kids.some((k, i) => s.notes[i] !== undefined && k?.some((j) => named.has(j) && spot.get(j)?.col === spot.get(i)?.col)) }
     const level = states.some((s) => s.notes && s.at && meets(s)) ? LEVEL + 20 : LEVEL
-    return { w, r, col, level, split, shape, size, top: r + 3 + (states.some((s) => s.at) ? 20 : 0), h: depth * level + 2 * r + 8 + (notes ? 16 : 0) + (states.some((s) => s.at) ? 20 : 0) }
+    // Room for the names above the roots, two of them on each other if need be.
+    const above = states.some((s) => s.at) ? 20 + TAG * most(states, (s) => Math.max(0, ...lanes(s.at).filter(([, i]) => shape.get(s).spot.get(i)?.depth === 0).map(([, , lane]) => lane))) : 0
+    return { w, r, col, level, split, shape, size, top: r + 3 + above, h: depth * level + 2 * r + 8 + (notes ? 16 : 0) + above }
   },
   draw(s, p) {
     const { kids, spot, cols } = p.shape.get(s) ?? treeState(s, p.split)
@@ -234,7 +236,7 @@ export const graph = {
     const [ax, ay] = [Math.min(kx, k * 1.35), Math.min(ky, k * 1.35)]
     const at = spots.map((q) => ({ x: W / 2 + (q[0] - x - dx / 2) * ax, y: r + 4 + above + (q[1] - y) * ay }))
     apart(at, 2 * r + 8 + (notes ? 12 : 0), r + 3, W - r - 3)
-    const up = r + 4 + above - Math.min(...at.map((q) => q.y))
+    const up = Math.max(r + 4 + above - Math.min(...at.map((q) => q.y)), ...states.flatMap((s) => lanes(s.at).map(([, i, lane]) => r + 24 + lane * TAG - at[i].y)))
     for (const q of at) q.y += up
     const p = { w: W, r, at, directed, h: Math.max(...at.map((q) => q.y)) + side }
     if (!notes) return p
