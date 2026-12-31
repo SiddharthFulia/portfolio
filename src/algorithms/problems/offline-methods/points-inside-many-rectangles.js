@@ -46,7 +46,7 @@ export default {
     name: 'sheepOnPhotos',
     takes: {
       sheep: { type: 'int[][]', label: 'Sheep: [x, y]', min: 0, max: 1000000000, least: 1, upTo: 30000, most: 8 },
-      photos: { type: 'int[][]', label: '[left, bottom, right, top]', min: 0, max: 1000000000, least: 1, upTo: 30000, most: 4 },
+      photos: { type: 'int[][]', label: 'Photos: left, bottom, right, top', min: 0, max: 1000000000, least: 1, upTo: 30000, most: 4 },
     },
     gives: 'int[]',
     valid({ sheep, photos }) {
