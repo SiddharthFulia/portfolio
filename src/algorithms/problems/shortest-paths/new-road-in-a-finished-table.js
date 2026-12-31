@@ -247,7 +247,7 @@ Table withNewRoad(const Table& table, int a, int b, int minutes) {
       ],
       right: 'No quickest drive uses the new road twice. It would come to the same end of the road a second time, and everything in between could be left out. So there are only these three kinds of drives, and for each kind the old table gives the best time. The smallest of them is the answer for the pair, no matter what happens to the other pairs.',
       use: 'Whenever single roads are added to a finished table. If roads are added one by one, do it once for each. For a road that is closed it does not work.',
-      views: { map: { type: 'graph', label: 'green: the quickest drive for this pair' }, table: { type: 'grid', label: 'the new table, grey: this pair is done' } },
+      views: { map: { type: 'graph', label: 'green: the quickest drive for this pair' }, table: { type: 'grid', label: 'the new table, violet: this pair is done' } },
       *steps({ table, a, b, minutes }) {
         const n = table.length, next = copy(table), roads = roadsIn(table), done = [], changed = []
         const draw = (at, say, vars, more, tone) => ({ at, say, vars, map: map(table, a, b, minutes, more), table: grid(next, tone) })

@@ -372,7 +372,7 @@ vector<vector<int>> allRuns(int n, const vector<vector<int>>& slopes) {
       ],
       right: 'A closed place has no way to the valley at all, so no run passes it, and leaving it out loses nothing. From an open place there is always a slope to another open one until you are in the valley. So every step down belongs to at least one run, and nothing is walked for nothing.',
       use: 'When the network has many dead ends, or when the goal can only be reached from a small part of it.',
-      views: { hill: { type: 'graph', label: 'grey: open, faint: closed', directed: true }, way: { type: 'stack', label: 'way: from the top to where you are' }, found: { type: 'set', label: 'runs' } },
+      views: { hill: { type: 'graph', label: 'violet: open, faint: closed', directed: true }, way: { type: 'stack', label: 'way: from the top to where you are' }, found: { type: 'set', label: 'runs' } },
       *steps({ n, slopes }) {
         const above = places(n).map(() => []), open = [n - 1], way = [], found = []
         for (const [a, b] of slopes) above[b].push(a)

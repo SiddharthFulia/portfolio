@@ -244,7 +244,7 @@ vector<int> certainCups(int n, const vector<vector<int>>& tubes) {
       ],
       right: 'A cup is called certain only after every tube of it leads to a certain one, so no way from it can go on for ever. A cup is called bad only when a way leads from it into a circle: the open cups form one line, so each of them leads to the last one, and from there into the circle.',
       use: 'When you walk through the network anyway. For a long run write it with a stack of your own, as here: a function that calls itself 50,000 times deep ends with an error.',
-      views: { run: { type: 'graph', label: 'green: certain, red: bad, grey: open', directed: true }, way: { type: 'stack', label: 'open cups, from the start to here' } },
+      views: { run: { type: 'graph', label: 'green: certain, red: bad, violet: open', directed: true }, way: { type: 'stack', label: 'open cups, from the start to here' } },
       *steps({ n, tubes }) {
         const out = outOf(n, tubes), state = Array(n).fill('new'), way = []
         const are = (s) => cupsOf(n).filter((x) => state[x] === s)

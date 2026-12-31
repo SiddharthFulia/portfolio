@@ -100,7 +100,7 @@ export default {
       ],
       right: 'A flood with a limit reaches exactly the slabs to which there is a way without a higher step. As the limits are tried from small to large, the first one that gets to the door is the smallest.',
       use: 'When heights are small whole numbers. With heights in millimetres or with decimals there would be far too many limits to try.',
-      views: { slabs: { type: 'grid', label: 'heights, grey: the robot can get here' } },
+      views: { slabs: { type: 'grid', label: 'heights, violet: the robot can get here' } },
       *steps({ heights: h }) {
         const goal = goalOf(h)
         yield { at: 'begin', say: 'Wanted is the smallest step height that is enough to get to the bottom right. Begin with a robot that cannot take any step, limit 0.', vars: { limit: 0 }, slabs: table(h, { now: [[0, 0]], kept: [goal].filter((x) => !same(x, [0, 0])) }) }
@@ -249,7 +249,7 @@ int smallestLimit(const vector<vector<int>>& heights) {
       ],
       right: '`low` is never above the answer: it only moves past a limit that has failed, and then all smaller ones fail too. `high` is always enough. When both are the same, this is the smallest limit that is enough.',
       use: 'A pattern worth knowing: whenever a yes or no question about a number is quickly answered and flips only once, halve the numbers.',
-      views: { limits: { type: 'line', label: 'limits that are still possible' }, slabs: { type: 'grid', label: 'heights, grey: the robot can get here' } },
+      views: { limits: { type: 'line', label: 'limits that are still possible' }, slabs: { type: 'grid', label: 'heights, violet: the robot can get here' } },
       *steps({ heights: h }) {
         const all = h.flat(), goal = goalOf(h)
         let low = 0, high = Math.max(...all) - Math.min(...all), last = null

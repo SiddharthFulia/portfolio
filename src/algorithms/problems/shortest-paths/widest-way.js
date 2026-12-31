@@ -114,7 +114,7 @@ export default {
       ],
       right: 'Whatever is crossed out for a boat is crossed out for every wider boat too. So once a boat fails, all wider ones fail as well. Other widths than those of the canals need no trial: a boat can grow until it just fits the narrowest canal of its way.',
       use: 'When only a few different widths appear, or to check another solution. With many widths, halve them instead of trying one after the other.',
-      views: { map: { type: 'graph', label: 'dashed: too narrow, grey: the boat gets here' } },
+      views: { map: { type: 'graph', label: 'dashed: too narrow, violet: the boat gets here' } },
       *steps({ n, canals, start, goal }) {
         const widths = [...new Set(canals.map((x) => x[2]))].sort((a, b) => a - b)
         let best = 0, shown = 0
