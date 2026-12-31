@@ -1,5 +1,15 @@
 const boardOf = (n, queens) => Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => (queens[r] === c ? 'Q' : '.')))
 const upTo = (n) => Array.from({ length: n }, (_, i) => i)
+const list = (xs) => (xs.length < 2 ? `${xs[0]}` : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+const columns = (xs) => `${xs.length === 1 ? 'column' : 'columns'} ${list(xs)}`
+const rowsOut = (rows) => `Row${rows.length > 1 ? 's' : ''} ${list(rows)} ${rows.length > 1 ? 'have' : 'has'} no other free column. `
+
+// Solutions with the first queen in the middle column. They are their own half when the board is mirrored
+const middle = (n) => {
+  if (n % 2 === 0) return 0
+  const go = (queens) => (queens.length === n ? 1 : upTo(n).reduce((sum, c) => sum + (queens.every((q, r) => q !== c && Math.abs(q - c) !== queens.length - r) ? go([...queens, c]) : 0), 0))
+  return go([(n - 1) / 2])
+}
 
 export default {
   rank: 8,
@@ -60,42 +70,57 @@ export default {
       time: 'O(n!)', space: 'O(n)',
       cost: 'The first row has n choices, the next at most n − 1, and so on. For each square the queens above are checked. Only the column in each row is stored.',
       idea: [
-        'Every row needs exactly one queen, so go down row by row. In each row try the columns from left to right, and take the first square that no queen above attacks.',
-        'If a row has no free square, an earlier decision was wrong. Go back one row, take that queen away and let her try the next column.',
+        'Eight queens on the 64 squares of a chess board: that would be more than four billion boards. But two queens never share a row. So every row needs exactly one, and only her column is left to choose. That leaves 16.8 million.',
+        'Go down row by row. In each row try the columns from left to right, and take the first square that no queen above attacks.',
+        'If a row has no free square, an earlier decision was wrong, whatever would come below. Go back one row at once and let that queen try her next free column. For the chess board about 2,000 boards are left to look at.',
       ],
       right: 'Any solution puts one queen in each row, and the search tries every column for every row unless a queen above already attacks it. A square is skipped only when it cannot be part of a solution with the queens above, so none is missed and none is counted twice.',
       use: 'The pattern behind many puzzles: decide one thing, go on, take it back. Good enough up to a board of about 10.',
       views: { board: { type: 'grid', label: 'board', look: 'board' } },
       *steps({ n }) {
-        const queens = []
-        let found = 0
+        const queens = [], half = Math.floor(n / 2)
+        let found = 0, placed = 0, out = [], explained = false, last = null
         const attacker = (row, col) => queens.findIndex((c, r) => c === col || Math.abs(c - col) === row - r)
-        const draw = (at, say, tone = {}, arrows = []) => ({ at, say, vars: { found, row: Math.min(queens.length, n - 1) }, board: { rows: boardOf(n, queens), tone, arrows } })
-        yield draw('begin', `An empty board with ${n} ${n === 1 ? 'row' : 'rows'}. Begin with row 0.`)
+        const draw = (at, say, tone = {}, board = queens) => ({ at, say, vars: { found, row: Math.min(queens.length, n - 1) }, board: { rows: boardOf(n, board), tone } })
+        yield draw('begin', `An empty board with ${n} ${n === 1 ? 'row' : 'rows'}. Each row needs one queen, so begin with row 0.`)
         function* place(row) {
           if (row === n) {
             found++
+            last = [...queens]
             yield draw('found', `All ${n} queens stand in peace. That is solution ${found}.`, { good: queens.map((c, r) => [r, c]) })
             return
           }
           const hits = upTo(n).map((col) => attacker(row, col))
-          const free = upTo(n).filter((col) => hits[col] < 0)
+          const free = upTo(n).filter((col) => hits[col] < 0), taken = upTo(n).filter((col) => hits[col] >= 0)
           if (!free.length) {
-            yield draw('check', `Every square of row ${row} is attacked. Go back.`, { bad: upTo(n).map((c) => [row, c]) })
+            const by = [...new Set(hits)].sort((a, b) => a - b).map((r) => `${list(taken.filter((c) => hits[c] === r))} from row ${r}`)
+            yield draw('check', explained ? `Every square of row ${row} is attacked. Go back.` : `Every square of row ${row} is attacked: ${by.join(', ')}. So the queens above cannot stay like this, whatever comes below. Go back.`, { bad: taken.map((c) => [row, c]) })
+            explained = true
             return
           }
-          for (const col of free) {
+          for (const [i, col] of free.entries()) {
+            // The right half of row 0 is the mirror image of the left one
+            if (!row && col >= n - half) break
             queens.push(col)
-            const from = queens.length > 1 && col > 0 ? hits.slice(0, col).map((r, c) => [r, c]).filter(([r]) => r >= 0) : []
-            yield draw('place', `Row ${row}: column ${col} is free. Put a queen there.`, { now: [[row, col]], bad: from.map(([, c]) => [row, c]) })
+            placed += !row || queens[0] < half ? (queens[0] < half ? 2 : 1) : 1
+            const rows = out
+            out = []
+            yield draw(i ? ['back', 'check', 'place'] : ['check', 'place'], i
+              ? `${rows.length ? rowsOut(rows) : ''}Row ${row}: take the queen from column ${free[i - 1]} and put her on the next free one, ${col}.`
+              : `Row ${row}: column ${col} is ${free.length === 1 ? 'the only free one' : 'the first free one'}. Put a queen there.`, { now: [[row, col]], bad: taken.map((c) => [row, c]) })
             yield* place(row + 1)
             queens.pop()
-            const last = col === free[free.length - 1]
-            if (n < 5) yield draw('back', `Take the queen from row ${row}, column ${col}.${last ? ' No other column is free here.' : ''}`, { gone: [[row, col]] })
           }
+          out.push(row)
         }
         yield* place(0)
-        yield draw('end', `Every way has been tried. There ${found === 1 ? 'is 1 solution' : `are ${found} solutions`}.`)
+        if (half) {
+          const more = found - middle(n)
+          found += more
+          const mirrored = more ? last.map((c) => n - 1 - c) : []
+          yield draw(['check', 'place'], `Row 0, ${columns(upTo(n).slice(n - half))}: what begins here is the mirror image of what began on the left. The code tries it in the same way and finds ${more ? `${more} more, like this one` : 'nothing either'}.`, { good: mirrored.map((c, r) => [r, c]) }, mirrored)
+        }
+        yield draw('end', `Every way has been tried. There ${found === 1 ? 'is 1 solution' : `are ${found} solutions`}.${n > 2 ? ` A queen was put down ${placed} times. To try each column in each row would have been ${(n ** n).toLocaleString('en-US')} boards.` : ''}`)
         return found
       },
       code: {
@@ -207,41 +232,58 @@ int countQueens(int n) {
       time: 'O(n!)', space: 'O(n)',
       cost: 'The same search, but each square is checked in one step instead of one per queen above. On a board of 12 that is several times faster.',
       idea: [
-        'Instead of asking each queen above, remember which columns and diagonals are taken. Each of the three is a number whose bits stand for the columns of the current row.',
-        'One row further down, the taken diagonals have moved by one column: shift one number to the left and the other to the right. The free squares of a row are the bits that are 0 in all three.',
+        'Instead of asking each queen above, keep notes for the row that is next: which of its squares lie in a taken column, which on a diagonal that comes down to the left, which on one that comes down to the right. Each of the three notes is one number, and its bits stand for the columns.',
+        'One row further down a diagonal has moved by one column. So all diagonals of a kind move with a single shift, one number to the left and the other to the right. The free squares of a row are the bits that are 0 in all three.',
       ],
       right: 'A square is attacked exactly when its column or one of its two diagonals holds a queen. The shifts keep the diagonals in step with the row, so the three numbers together say the same as asking every queen above.',
       use: 'When boards get larger, or as an example of how bits replace a set of small numbers.',
-      views: { board: { type: 'grid', label: 'board', look: 'board' }, taken: { type: 'grid', label: 'taken columns in this row' } },
+      views: { board: { type: 'grid', label: 'board', look: 'board' }, taken: { type: 'grid', label: 'what is taken in the next free row' } },
       *steps({ n }) {
-        const queens = [], all = (1 << n) - 1
-        let found = 0
+        const queens = [], all = (1 << n) - 1, half = Math.floor(n / 2)
+        let found = 0, shifts = 0, out = [], last = null
         const bits = (x) => upTo(n).map((c) => (x >> c) & 1)
-        const draw = (at, say, cols, left, right, tone = {}) => ({
-          at, say, vars: { found, row: Math.min(queens.length, n - 1) }, board: { rows: boardOf(n, queens), tone },
+        const draw = (at, say, cols, left, right, tone = {}, board = queens) => ({
+          at, say, vars: { found, row: Math.min(queens.length, n - 1) }, board: { rows: boardOf(n, board), tone },
           taken: { rows: [bits(cols), bits(left), bits(right)], left: ['columns', 'left', 'right'], top: upTo(n), tone: { bad: [cols, left, right].flatMap((x, r) => bits(x).flatMap((b, c) => (b ? [[r, c]] : []))) } },
         })
-        yield draw('begin', 'No column and no diagonal is taken.', 0, 0, 0)
+        yield draw('begin', 'Below are the notes for the next row: taken columns, diagonals that come down to the left, and those that come down to the right. Nothing is taken yet.', 0, 0, 0)
         function* place(cols, left, right) {
           const row = queens.length
           if (cols === all) {
             found++
+            last = [...queens]
             yield draw('found', `All columns are taken, so ${n} ${n === 1 ? 'queen stands' : 'queens stand'}. That is solution ${found}.`, cols, 0, 0, { good: queens.map((c, r) => [r, c]) })
             return
           }
-          const free = upTo(n).filter((c) => !((cols | left | right) >> c & 1))
-          yield draw('free', free.length ? `Row ${row}: free in all three is ${free.join(', ')}.` : `Row ${row}: nothing is free in all three. Go back.`, cols, left, right, free.length ? { kept: free.map((c) => [row, c]) } : { bad: upTo(n).map((c) => [row, c]) })
-          for (const col of free) {
-            const bit = 1 << col
+          const free = upTo(n).filter((c) => !((cols | left | right) >> c & 1)), taken = upTo(n).filter((c) => !free.includes(c)).map((c) => [row, c])
+          if (!free.length) yield draw('free', `Row ${row}: each column has a 1 in at least one of the three. Nothing is free, go back.`, cols, left, right, { bad: taken })
+          for (const [i, col] of free.entries()) {
+            if (!row && col >= n - half) break
+            const bit = 1 << col, rows = out
+            out = []
             queens.push(col)
+            yield draw(i ? 'place' : ['free', 'place'], i
+              ? `${rows.length ? rowsOut(rows) : ''}Row ${row}: the queen moves on to the next free column, ${col}.`
+              : row ? `Row ${row}: ${free.length === 1 ? 'only column' : 'the columns'} ${list(free)} ${free.length === 1 ? 'has' : 'have'} no 1 in any of the three. The queen takes ${free.length === 1 ? 'it' : `column ${col}`}.` : `Row ${row}: everything is free. The queen takes column ${col}.`, cols, left, right, { now: [[row, col]], bad: taken })
             const next = [cols | bit, ((left | bit) >> 1), ((right | bit) << 1) & all]
-            yield draw('place', `Queen on row ${row}, column ${col}. Her diagonals move on by one for the next row.`, ...next, { now: [[row, col]] })
+            if (row + 1 < n && shifts++ < 2) {
+              const hit = upTo(n).filter((c) => (next[0] | next[1] | next[2]) >> c & 1).map((c) => [row + 1, c])
+              yield draw('place', shifts === 1
+                ? `Notes for row ${row + 1}: her column stays taken. Her diagonals go on by one, ${col ? `to column ${col - 1} on the left` : 'off the board on the left'} and ${col < n - 1 ? `to column ${col + 1} on the right` : 'off the board on the right'}.`
+                : `Notes for row ${row + 1}: all diagonals go on by one again, the old ones and hers, with one shift for each kind. No queen has to be asked.`, ...next, { now: [[row, col]], bad: hit })
+            }
             yield* place(...next)
             queens.pop()
           }
+          if (free.length) out.push(row)
         }
         yield* place(0, 0, 0)
-        yield draw('end', `Every way has been tried. There ${found === 1 ? 'is 1 solution' : `are ${found} solutions`}.`, 0, 0, 0)
+        if (half) {
+          const more = found - middle(n), mirrored = more ? last.map((c) => n - 1 - c) : []
+          found += more
+          yield draw(['free', 'place'], `Row 0, ${columns(upTo(n).slice(n - half))}: the mirror image of what began on the left. The code tries it in the same way and finds ${more ? `${more} more, like this one` : 'nothing either'}.`, 0, 0, 0, { good: mirrored.map((c, r) => [r, c]) }, mirrored)
+        }
+        yield draw('end', `Every way has been tried. There ${found === 1 ? 'is 1 solution' : `are ${found} solutions`}. The way was the same as before, but each row took one look at three numbers.`, 0, 0, 0)
         return found
       },
       code: {
