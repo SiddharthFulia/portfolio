@@ -69,20 +69,21 @@ export default {
       use: 'Good for short texts, and to check the faster ways against.',
       views: { text: { type: 'row', label: 'text' }, letters: { type: 'set', label: 'letters in this piece' } },
       *steps({ text }) {
-        let best = 0
+        let best = 0, looks = 0
         for (let start = 0; start < text.length; start++) {
           const letters = new Set()
           let end = start
-          yield { at: 'start', say: `Begin a new piece at place ${start}.`, vars: { start, best }, text: { cells: text, at: { start }, tone: { gone: range(0, start) } }, letters: { cells: letters } }
+          if (!start) yield { at: 'start', say: 'Begin a piece at place 0 and go right as long as every letter is new.', vars: { start, best }, text: { cells: text, at: { start }, tone: { gone: range(0, start) } }, letters: { cells: letters } }
           while (end < text.length && !letters.has(text[end])) {
             letters.add(text[end])
             end++
           }
           best = Math.max(best, end - start)
           const repeat = end < text.length
-          yield { at: 'run', say: `“${text.slice(start, end)}” has ${end - start} ${end - start === 1 ? 'letter' : 'letters'}. ${repeat ? `The next one, ${text[end]}, is a repeat.` : 'The text ends here.'}`, vars: { start, best, end }, text: { cells: text, at: { start }, span: { piece: [start, end - 1] }, tone: { gone: range(0, start), bad: repeat ? [end] : [] } }, letters: { cells: letters, tone: { bad: repeat ? [text[end]] : [] } } }
+          looks += end - start + (repeat ? 1 : 0)
+          yield { at: start ? ['start', 'run'] : 'run', say: `${start ? `From place ${start}: ` : ''}“${text.slice(start, end)}” has ${end - start} ${end - start === 1 ? 'letter' : 'letters'}. ${repeat ? `The next one, ${text[end]}, is a repeat.` : 'The text ends here.'}`, vars: { start, best, end }, text: { cells: text, at: { start }, span: { piece: [start, end - 1] }, tone: { gone: range(0, start), bad: repeat ? [end] : [] } }, letters: { cells: letters, tone: { bad: repeat ? [text[end]] : [] } } }
         }
-        yield { at: 'end', say: `Every start is tried. The longest piece has ${best} ${best === 1 ? 'letter' : 'letters'}.`, vars: { best }, text: { cells: text }, letters: { cells: [] } }
+        yield { at: 'end', say: `Every start is tried. The longest piece has ${best} ${best === 1 ? 'letter' : 'letters'}.${looks > text.length ? ` That took ${looks} looks at ${text.length} letters, because each start reads the same letters again.` : ''}`, vars: { best }, text: { cells: text }, letters: { cells: [] } }
         return best
       },
       code: {
@@ -171,10 +172,14 @@ int longestStretch(const string& text) {
         yield { at: 'begin', say: text ? 'The window is empty and stands before the first letter.' : 'The text is empty.', vars: { best, left }, text: { cells: text }, inside: { cells: [] } }
         for (let right = 0; right < text.length; right++) {
           const letter = text[right]
+          let first = true
           while (inside.has(letter)) {
             const out = text[left]
-            yield draw('shrink', out === letter ? `${letter} is in the window already. The copy at place ${left} leaves.` : `${letter} is in the window already. Take away ${out} on the left first.`, right, { bad: [left], now: [right] }, { bad: [out], now: out === letter ? [] : [letter] })
+            yield draw('shrink', out === letter
+              ? `${first ? `${letter} is in the window already, at its left end. That copy leaves` : `Now the first ${letter} itself leaves, at place ${left}`}, and no letter is there twice any more.`
+              : first ? `${letter} is in the window already. Every piece from this ${out} to here holds both, so ${out} can go for good.` : `The same for ${out}: from there on ${letter} is still there twice.`, right, { bad: [left], now: [right] }, { bad: [out], now: out === letter ? [] : [letter] })
             inside.delete(out)
+            first = false
             left++
           }
           inside.add(letter)
