@@ -179,7 +179,7 @@ ListNode* turnList(ListNode* head, int k) {
         const n = cells.length, cut = n ? n - (k % n) : 0
         if (!n) { yield { at: 'none', say: 'Nobody is in the line. Return it as it is.', nodes: { cells }, line: { cells } }; return [] }
         yield { at: 'collect', say: `Collect the ${n === 1 ? 'only node' : `${n} nodes`} in an array. There every place can be reached at once.`, vars: { k }, nodes: { cells, tone: { now: from(0, n) } }, line: { cells, next: chain(n) } }
-        yield { at: 'cut', say: `${k >= n ? `${k} divided by ${n} leaves ${k % n}. ` : ''}${k % n ? `The last ${k % n === 1 ? 'one sprints' : `${k % n} sprint`}, so cut before place ${n} - ${k % n} = ${cut}.` : 'Nobody has to sprint, so the rear block is empty.'}`, vars: { k, cut }, nodes: { cells, tone: { pair: from(0, cut), now: from(cut, n) }, span: { rear: [cut, n - 1] } } }
+        yield { at: 'cut', say: `${k >= n ? `${k} divided by ${n} leaves ${k % n}. ` : ''}${k % n ? `The last ${k % n === 1 ? 'one sprints' : `${k % n} sprint`}, so cut before place ${n} − ${k % n} = ${cut}.` : 'Nobody has to sprint, so the rear block is empty.'}`, vars: { k, cut }, nodes: { cells, tone: { pair: from(0, cut), now: from(cut, n) }, span: { rear: [cut, n - 1] } } }
         const order = [...cells.slice(cut), ...cells.slice(0, cut)], many = n - cut
         yield { at: 'swap', say: many ? `Now the rear block comes first: ${order.slice(0, many).join(', ')}. Behind it the front block: ${order.slice(many).join(', ')}.` : 'The order stays as it is.', vars: { k, cut }, nodes: { cells: order, tone: { now: from(0, many), pair: from(many, n) }, span: { rear: [0, many - 1] } } }
         yield { at: 'link', say: `Let every node point to the one behind it in the array. The last one, the ${order[n - 1]}, leads nowhere.`, vars: { k, cut }, nodes: { cells: order, tone: { kept: from(0, n) } }, line: { cells: order, next: chain(n), tone: { good: from(0, n) } } }
@@ -262,10 +262,10 @@ ListNode* turnList(ListNode* head, int k) {
       cost: 'One walk to the last node and one walk of at most n steps to the cut. Only two arrows are changed, whatever k is.',
       idea: [
         'Picture the runners on a round track. A sprint to the front is nothing but a new arrow from the last one to the first one, and a gap that opens one place further back. The order round the track never changes. Only the gap moves.',
-        'So walk to the last runner, count on the way, and close the ring. After k whistles the gap has moved k places back. An arrow only leads forward along the ring, but k places back is the same as n - k places on.',
+        'So walk to the last runner, count on the way, and close the ring. After k whistles the gap has moved k places back. An arrow only leads forward along the ring, but k places back is the same as n − k places on.',
         'Walk that far from the old last runner. There the ring is cut open.',
       ],
-      right: 'Every whistle turns the runner before the last one into the last one, so the end of the line moves back by exactly one place on the ring. After k whistles it is k places back. In a ring of n places that is n - k steps on, with k as the remainder. If the remainder is 0, these are n steps, one whole round, and the ring is cut where it was closed.',
+      right: 'Every whistle turns the runner before the last one into the last one, so the end of the line moves back by exactly one place on the ring. After k whistles it is k places back. In a ring of n places that is n − k steps on, with k as the remainder. If the remainder is 0, these are n steps, one whole round, and the ring is cut where it was closed.',
       use: 'The one to remember: no memory, no special case, and the same work for one whistle and for a billion.',
       views: { ring: { type: 'graph', directed: true, label: 'the runners on a round track' } },
       *steps({ head: cells, k }) {
@@ -277,7 +277,7 @@ ListNode* turnList(ListNode* head, int k) {
         arrows.set(n - 1, 0)
         yield draw('close', n > 1 ? `Let the ${cells[n - 1]} lead to the ${cells[0]}. The ring is closed, and nobody is first or last any more.` : 'Let it lead to itself. A ring of one.', n - 1, { pair: [n - 1, 0] }, { paths: { now: [[n - 1, 0]] } })
         const steps = n - (k % n)
-        yield draw('steps', `${k >= n ? `${k} divided by ${n} leaves ${k % n}. ` : ''}The gap belongs ${k % n} ${k % n === 1 ? 'place' : 'places'} further back. Arrows only lead on, so go ${n} - ${k % n} = ${steps} on.`, n - 1, { now: [n - 1] }, { vars: { steps } })
+        yield draw('steps', `${k >= n ? `${k} divided by ${n} leaves ${k % n}. ` : ''}The gap belongs ${k % n} ${k % n === 1 ? 'place' : 'places'} further back. Arrows only lead on, so go ${n} − ${k % n} = ${steps} on.`, n - 1, { now: [n - 1] }, { vars: { steps } })
         let last = n - 1
         for (let i = 1; i <= steps; i++) {
           last = (last + 1) % n
@@ -422,11 +422,11 @@ function turnList(head, k) {
   mistakes: [
     { title: 'Counting from the wrong end', text: 'The last k runners go to the front, so the cut lies k places before the end. Whoever walks k places from the front sends the first ones to the back and turns the line the other way.', wrong: 'Cuts k places from the front instead of from the end', shows: { head: [1, 2, 3], k: 1 } },
     { title: 'Taking a large `k` for no whistle at all', text: 'With 3 runners and 7 whistles nobody is 7 places from the end. But the first six whistles only bring back the old line. Take the remainder of `k` divided by the number of runners first.', wrong: 'Does nothing when k is larger than the list', shows: { head: [1, 2], k: 3 } },
-    { title: 'Being off by one at the cut', text: 'From the old last node it is n - k steps to the new last one. From `head` it would be one less, because `head` is already one step further on. Mixing up the two starting points moves the cut.', wrong: 'Walks one step too few to the cut', shows: { head: [1, 2, 3, 4], k: 1 } },
+    { title: 'Being off by one at the cut', text: 'From the old last node it is n − k steps to the new last one. From `head` it would be one less, because `head` is already one step further on. Mixing up the two starting points moves the cut.', wrong: 'Walks one step too few to the cut', shows: { head: [1, 2, 3, 4], k: 1 } },
     { title: 'Leaving the ring closed', text: 'If the arrow of the new last node is not cut, the line has no end. Whoever reads it goes round for ever, and the tests only see a list that never stops.', wrong: 'Closes the ring and forgets to cut it open', shows: { head: [8, 3], k: 1 } },
   ],
   questions: [
-    { q: 'Why is it n - k steps and not k?', a: 'The gap moves back by k places, but the arrows lead only one way. On a clock, going back by 2 hours ends at the same mark as going on by 10. In a ring of n nodes it is k back or n - k on.' },
+    { q: 'Why is it n − k steps and not k?', a: 'The gap moves back by k places, but the arrows lead only one way. On a clock, going back by 2 hours ends at the same mark as going on by 10. In a ring of n nodes it is k back or n − k on.' },
     { q: 'What if the front runner should drop to the back instead?', a: 'Then the gap moves the other way, k places on. From the old last node walk k steps with k as the remainder, and cut there. It is the same ring and the same two arrows.' },
     { q: 'Is this not the same as turning an array?', a: 'The result is, the work is not. In an array each number has its place, so nearly all of them have to move. In a list the nodes stay where they are, and two arrows say it all.' },
     { q: 'Can I do it without closing a ring?', a: 'Yes. Let one walker go k steps ahead, then move two walkers together until the front one is at the end. The rear one stands at the cut. But a remainder of 0 then needs a line of its own.' },
