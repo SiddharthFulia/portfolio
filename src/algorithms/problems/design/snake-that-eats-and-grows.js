@@ -154,7 +154,7 @@ export default {
           out.push(body.length)
           yield draw(['step', eats ? 'eat' : 'tail', 'search', 'move'], `${way}: ${why} ${n ? `Comparing with ${n === 1 ? 'one cell' : n === 2 ? 'both cells' : `all ${n} cells`} finds nothing.` : 'No other cell is left to compare with.'}`, { good: [to] }, { now: body.map((_, i) => i).slice(0, n), good: [n] }, { answer: body.length })
         }
-        yield draw('begin', `All ${calls.length} moves are answered.`)
+        yield draw([], `All ${calls.length} moves are answered.`)
         return out
       },
       code: {
@@ -350,7 +350,7 @@ class Snake {
           out.push(body.length)
           yield draw(['ask', 'move'], `Is ${text(to)} in the set? No, so the head arrives. The cell goes into both, and the length is ${body.length}.`, { good: [to] }, { good: [body.length - 1] }, { good: [text(to)] }, { answer: body.length })
         }
-        yield draw('begin', `All ${calls.length} moves are answered, each with one look into the set at most.`)
+        yield draw([], `All ${calls.length} moves are answered, each with one look into the set at most.`)
         return out
       },
       code: {
@@ -564,7 +564,7 @@ class Snake {
           out.push(size)
           yield draw(['step', ...(eats ? ['eat'] : []), 'ask', 'move'], `${way}, move ${time}: ${bite}${ago === null ? `The head was never at ${text(at)}, so it is free.` : `${text(at)} was entered ${ago} moves ago, not less than the size ${size}. So it is free again.`} Write ${time} there.`, { good: [at] }, { answer: size })
         }
-        yield draw('begin', `All ${calls.length} moves are answered, and no cell was ever deleted.`)
+        yield draw([], `All ${calls.length} moves are answered, and no cell was ever deleted.`)
         return out
       },
       code: {

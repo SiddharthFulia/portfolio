@@ -103,14 +103,14 @@ export default {
           out.push(top)
           yield { at: least < numbers.length ? ['close', 'fill'] : 'close', say: least < numbers.length ? `${top} leaves. The last number, ${last}, fills the hole.` : `${top} leaves. It was the last in the list, so there is no hole to fill.`, vars: { answer: top }, numbers: { cells: numbers, tone: { kept: least < numbers.length ? [least] : [] } } }
         }
-        yield { at: 'begin', say: `All ${calls.length} calls are answered. ${numbers.length ? `In the store: ${numbers.length}.` : 'The store is empty again.'}`, vars: {}, numbers: { cells: numbers } }
+        yield { at: [], say: `All ${calls.length} calls are answered. ${numbers.length ? `In the store: ${numbers.length}.` : 'The store is empty again.'}`, vars: {}, numbers: { cells: numbers } }
         return out
       },
       code: {
         python: `
 class MinHeap:
     def __init__(self):
-        self.numbers = []                              #@ begin
+        self.numbers = []
 
     def add(self, x):
         self.numbers.append(x)                         #@ add
@@ -130,7 +130,7 @@ class MinHeap:
         js: `
 class MinHeap {
   constructor() {
-    this.numbers = [];                                 //@ begin
+    this.numbers = [];
   }
   add(x) {
     this.numbers.push(x);                              //@ add
@@ -152,7 +152,7 @@ class MinHeap {
 import java.util.*;
 
 class MinHeap {
-  private final List<Integer> numbers = new ArrayList<>();       //@ begin
+  private final List<Integer> numbers = new ArrayList<>();
 
   void add(int x) {
     numbers.add(x);                                              //@ add
@@ -175,7 +175,7 @@ class MinHeap {
 using namespace std;
 
 class MinHeap {
-  vector<int> numbers;                                 //@ begin
+  vector<int> numbers;
 
  public:
   void add(int x) {
@@ -223,14 +223,14 @@ class MinHeap {
           yield { at: 'take', say: `take: the smallest, ${numbers.at(-1)}, stands at the end. Remove it, the rest stays where it is.`, vars: { answer: numbers.at(-1) }, numbers: { cells: numbers, tone: { good: [numbers.length - 1] } } }
           out.push(numbers.pop())
         }
-        yield { at: 'begin', say: `All ${calls.length} calls are answered. ${numbers.length ? `In the store: ${numbers.length}.` : 'The store is empty again.'}`, vars: {}, numbers: { cells: numbers } }
+        yield { at: [], say: `All ${calls.length} calls are answered. ${numbers.length ? `In the store: ${numbers.length}.` : 'The store is empty again.'}`, vars: {}, numbers: { cells: numbers } }
         return out
       },
       code: {
         python: `
 class MinHeap:
     def __init__(self):
-        self.numbers = []                     #@ begin
+        self.numbers = []
 
     def add(self, x):
         low, high = 0, len(self.numbers)      #@ add
@@ -248,7 +248,7 @@ class MinHeap:
         js: `
 class MinHeap {
   constructor() {
-    this.numbers = [];                        //@ begin
+    this.numbers = [];
   }
   add(x) {
     let low = 0, high = this.numbers.length;  //@ add
@@ -271,7 +271,7 @@ class MinHeap {
 import java.util.*;
 
 class MinHeap {
-  private final List<Integer> numbers = new ArrayList<>();   //@ begin
+  private final List<Integer> numbers = new ArrayList<>();
 
   void add(int x) {
     int low = 0, high = numbers.size();                      //@ add
@@ -296,7 +296,7 @@ class MinHeap {
 using namespace std;
 
 class MinHeap {
-  vector<int> numbers;                                //@ begin
+  vector<int> numbers;
 
  public:
   void add(int x) {
@@ -372,14 +372,14 @@ class MinHeap {
             i = child
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered. ${heap.length ? `In the store: ${heap.length}.` : 'The store is empty again.'}`, {})
+        yield draw([], `All ${calls.length} calls are answered. ${heap.length ? `In the store: ${heap.length}.` : 'The store is empty again.'}`, {})
         return out
       },
       code: {
         python: `
 class MinHeap:
     def __init__(self):
-        self.heap = []                                     #@ begin
+        self.heap = []
 
     def add(self, x):
         heap = self.heap
@@ -410,7 +410,7 @@ class MinHeap:
         js: `
 class MinHeap {
   constructor() {
-    this.heap = [];                                        //@ begin
+    this.heap = [];
   }
   add(x) {
     const heap = this.heap;
@@ -445,7 +445,7 @@ class MinHeap {
 import java.util.*;
 
 class MinHeap {
-  private final List<Integer> heap = new ArrayList<>();                  //@ begin
+  private final List<Integer> heap = new ArrayList<>();
 
   void add(int x) {
     heap.add(x);                                                         //@ add
@@ -480,7 +480,7 @@ class MinHeap {
 using namespace std;
 
 class MinHeap {
-  vector<int> heap;                                        //@ begin
+  vector<int> heap;
 
  public:
   void add(int x) {

@@ -109,7 +109,7 @@ export default {
             ? draw('none', list.length ? `Nothing is left in front of it, so room ${room} had no price yet on day ${day}. The answer is -1.` : `ask ${room} on day ${day}: the room has no change at all. The answer is -1.`, room, { gone: range(0, list.length) }, { day, answer: -1 })
             : draw('found', `${i === list.length - 1 ? `ask ${room} on day ${day}: the` : 'The'} change of day ${list[i][0]} ${list[i][0] === day ? 'was on this very day, so its price holds already' : `is not later than day ${day}, and nothing newer counts`}. The answer is ${list[i][1]}.`, room, { gone: range(i + 1, list.length), good: [i] }, { day, answer: list[i][1] })
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`, calls.at(-1)[1])
+        yield draw([], `All ${calls.length} calls are answered.`, calls.at(-1)[1])
         return out
       },
       code: {
@@ -226,7 +226,7 @@ class PriceBook {
           out.push(low ? list[low - 1][1] : -1)
           yield draw('answer', low ? `Nothing is open any more. Just before the border stands day ${list[low - 1][0]}, so the price was ${list[low - 1][1]}.` : list.length ? `The border is at the very beginning: no change came early enough. The answer is -1.` : `ask ${room} on day ${day}: the room has no list. The answer is -1.`, room, low ? { good: [low - 1], gone: range(low, list.length) } : { gone: range(0, list.length) }, { day, low, high, answer: out.at(-1) })
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`, calls.at(-1)[1])
+        yield draw([], `All ${calls.length} calls are answered.`, calls.at(-1)[1])
         return out
       },
       code: {

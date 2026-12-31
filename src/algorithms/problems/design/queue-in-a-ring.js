@@ -103,7 +103,7 @@ export default {
           moves += line.length
           yield draw(line.length ? ['move', 'up'] : 'move', line.length ? `${line.length === 1 ? `The ${line[0]} moves` : `The other ${line.length} move`} up by one place, so that place 0 is taken again.` : 'It was the only one, so nobody has to move up.', { now: line.map((_, i) => i) })
         }
-        yield draw('begin', `All ${calls.length} calls are answered. ${moves === 1 ? 'Once a number' : `${moves} times a number`} had to move.`)
+        yield draw([], `All ${calls.length} calls are answered. ${moves === 1 ? 'Once a number' : `${moves} times a number`} had to move.`)
         return out
       },
       code: {
@@ -300,7 +300,7 @@ class RingQueue {
           size--
           yield draw('go-on', `Nobody moves. ${room === 1 ? 'With one place, the front stays at place 0.' : `Only the front goes on to place ${first}${first < old ? ', round the end of the list' : ''}, and place ${old} is free again.`}`)
         }
-        yield draw('begin', `All ${calls.length} calls are answered, and no number was ever moved.`)
+        yield draw([], `All ${calls.length} calls are answered, and no number was ever moved.`)
         return out
       },
       code: {

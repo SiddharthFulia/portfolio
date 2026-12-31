@@ -139,7 +139,7 @@ export default {
           }
         }
         pile = []
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -323,7 +323,7 @@ class Feed {
           }
         }
         found = []
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -516,7 +516,7 @@ class Feed {
         }
         heap = []
         found = []
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {

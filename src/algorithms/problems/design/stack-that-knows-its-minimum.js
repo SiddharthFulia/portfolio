@@ -93,14 +93,14 @@ export default {
             yield { at: 'min', say: `min: look at ${stack.length === 1 ? 'the only number' : `all ${stack.length} numbers`}. The smallest is ${least}.`, vars: { size: stack.length, min: least }, stack: { cells: stack, tone: { now: stack.map((_, i) => i), good: [stack.indexOf(least)] } } }
           }
         }
-        yield { at: 'begin', say: `All ${calls.length} calls are answered.${asked > 1 && looks > asked ? ` The ${asked} questions for the smallest took ${looks} looks, and each one began again from nothing.` : ''}`, vars: { size: stack.length }, stack: { cells: stack } }
+        yield { at: [], say: `All ${calls.length} calls are answered.${asked > 1 && looks > asked ? ` The ${asked} questions for the smallest took ${looks} looks, and each one began again from nothing.` : ''}`, vars: { size: stack.length }, stack: { cells: stack } }
         return out
       },
       code: {
         python: `
 class MinStack:
     def __init__(self):
-        self.numbers = []             #@ begin
+        self.numbers = []
 
     def push(self, x):
         self.numbers.append(x)        #@ push
@@ -114,7 +114,7 @@ class MinStack:
         js: `
 class MinStack {
   constructor() {
-    this.numbers = [];                //@ begin
+    this.numbers = [];
   }
   push(x) {
     this.numbers.push(x);             //@ push
@@ -135,7 +135,7 @@ class MinStack {
 import java.util.*;
 
 class MinStack {
-  private final List<Integer> numbers = new ArrayList<>();   //@ begin
+  private final List<Integer> numbers = new ArrayList<>();
 
   void push(int x) {
     numbers.add(x);                               //@ push
@@ -156,7 +156,7 @@ class MinStack {
 using namespace std;
 
 class MinStack {
-  vector<int> numbers;                            //@ begin
+  vector<int> numbers;
 
  public:
   void push(int x) {
@@ -212,15 +212,15 @@ class MinStack {
             yield draw('min', `min: the top note says ${least[least.length - 1]}. Nothing has to be searched.`, 'kept', 'now')
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered, and each one touched only the top of the two stacks.`, 'kept')
+        yield draw([], `All ${calls.length} calls are answered, and each one touched only the top of the two stacks.`, 'kept')
         return out
       },
       code: {
         python: `
 class MinStack:
     def __init__(self):
-        self.numbers = []                      #@ begin
-        self.least = []                        #@ begin
+        self.numbers = []
+        self.least = []
 
     def push(self, x):
         self.numbers.append(x)                 #@ push
@@ -239,8 +239,8 @@ class MinStack:
         js: `
 class MinStack {
   constructor() {
-    this.numbers = [];                                       //@ begin
-    this.least = [];                                         //@ begin
+    this.numbers = [];
+    this.least = [];
   }
   push(x) {
     const before = this.least[this.least.length - 1] ?? x;   //@ push
@@ -260,8 +260,8 @@ class MinStack {
 import java.util.*;
 
 class MinStack {
-  private final Deque<Integer> numbers = new ArrayDeque<>();   //@ begin
-  private final Deque<Integer> least = new ArrayDeque<>();     //@ begin
+  private final Deque<Integer> numbers = new ArrayDeque<>();
+  private final Deque<Integer> least = new ArrayDeque<>();
 
   void push(int x) {
     numbers.push(x);                                           //@ push
@@ -284,7 +284,7 @@ class MinStack {
 using namespace std;
 
 class MinStack {
-  vector<int> numbers, least;                                  //@ begin
+  vector<int> numbers, least;
 
  public:
   void push(int x) {

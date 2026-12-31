@@ -131,7 +131,7 @@ export default {
           if (last !== x) tickets[place] = last
           yield draw('fill', last === x ? `It is the last ticket anyway, so the list just becomes shorter.` : `The last ticket, ${last}, is written over it, and the list becomes one shorter.`, last === x ? {} : { good: [place] }, { place, answer: true })
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -277,7 +277,7 @@ class Drum {
             yield draw(['fill', 'forget'], last === x ? `Nobody has to move. The ${x} leaves the list and the map.` : `The ${last} moves to place ${at}, and the map notes this. Then the entry of the ${x} is deleted.`, last === x ? {} : { good: [at] }, last === x ? {} : { good: [last] }, { at, last, answer: true })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {

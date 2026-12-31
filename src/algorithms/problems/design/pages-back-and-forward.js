@@ -107,7 +107,7 @@ export default {
           }
           out.push(now)
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -275,7 +275,7 @@ class Reader {
             yield draw('forward', `forward ${x}: ${from + x > last ? `${from} + ${x} is beyond the end, so stop at place ${last}` : `from place ${from} to ${from} + ${x} = ${place}`}. There stands ${trail[place]}.`, { answer: trail[place] }, 'good')
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered, and no page was ever moved.`)
+        yield draw([], `All ${calls.length} calls are answered, and no page was ever moved.`)
         return out
       },
       code: {

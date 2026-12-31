@@ -135,7 +135,7 @@ export default {
           numbers = other
           other = []
         }
-        yield draw('begin', `All ${calls.length} calls are answered. ${moves === 1 ? 'Once a number was' : `${moves} times a number was`} moved from queue to queue.`)
+        yield draw([], `All ${calls.length} calls are answered. ${moves === 1 ? 'Once a number was' : `${moves} times a number was`} moved from queue to queue.`)
         return out
       },
       code: {
@@ -308,7 +308,7 @@ class QueueStack {
             yield draw('top', `top: the front is ${numbers[0]}. It stays.`, { now: [0] })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered. ${moves === 1 ? 'Once a number' : `${moves} times a number`} went from the front to the back.`)
+        yield draw([], `All ${calls.length} calls are answered. ${moves === 1 ? 'Once a number' : `${moves} times a number`} went from the front to the back.`)
         return out
       },
       code: {

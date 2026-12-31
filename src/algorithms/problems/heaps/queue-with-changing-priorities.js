@@ -120,14 +120,14 @@ export default {
           out.push(best[1])
           yield { at: 'take', say: `${best[1]} is called and leaves the map.`, vars: { answer: best[1] }, room: { pairs: room } }
         }
-        yield { at: 'begin', say: `All ${calls.length} calls are answered. ${room.size ? `Still in the room: ${words([...room.keys()])}.` : 'The room is empty.'}`, vars: {}, room: { pairs: room } }
+        yield { at: [], say: `All ${calls.length} calls are answered. ${room.size ? `Still in the room: ${words([...room.keys()])}.` : 'The room is empty.'}`, vars: {}, room: { pairs: room } }
         return out
       },
       code: {
         python: `
 class WaitingRoom:
     def __init__(self):
-        self.room = {}                                    #@ begin
+        self.room = {}
 
     def set(self, name, urgency):
         self.room[name] = urgency                         #@ set
@@ -144,7 +144,7 @@ class WaitingRoom:
         js: `
 class WaitingRoom {
   constructor() {
-    this.room = new Map();                                //@ begin
+    this.room = new Map();
   }
   set(name, urgency) {
     this.room.set(name, urgency);                         //@ set
@@ -166,7 +166,7 @@ class WaitingRoom {
 import java.util.*;
 
 class WaitingRoom {
-  private final Map<String, Integer> room = new HashMap<>();           //@ begin
+  private final Map<String, Integer> room = new HashMap<>();
 
   void set(String name, int urgency) {
     room.put(name, urgency);                              //@ set
@@ -193,7 +193,7 @@ class WaitingRoom {
 using namespace std;
 
 class WaitingRoom {
-  unordered_map<string, int> room;                        //@ begin
+  unordered_map<string, int> room;
 
  public:
   void set(const string& name, int urgency) {
@@ -258,7 +258,7 @@ class WaitingRoom {
           out.push(who)
           yield draw('take', `${who} is called. It leaves the heap and the map.`, { answer: who })
         }
-        yield draw('begin', `All ${calls.length} calls are answered. ${heap.length ? `${heap.length === 1 ? 'One entry is' : `${heap.length} entries are`} still in the heap${room.size ? '' : ', but nobody is in the room'}.` : 'Heap and map are empty.'}`, {})
+        yield draw([], `All ${calls.length} calls are answered. ${heap.length ? `${heap.length === 1 ? 'One entry is' : `${heap.length} entries are`} still in the heap${room.size ? '' : ', but nobody is in the room'}.` : 'Heap and map are empty.'}`, {})
         return out
       },
       code: {
@@ -267,8 +267,8 @@ import heapq
 
 class WaitingRoom:
     def __init__(self):
-        self.room = {}                                    #@ begin
-        self.heap = []                                    #@ begin
+        self.room = {}
+        self.heap = []
 
     def set(self, name, urgency):
         self.room[name] = urgency                         #@ set
@@ -285,8 +285,8 @@ class WaitingRoom:
         js: `
 class WaitingRoom {
   constructor() {
-    this.room = new Map();                                //@ begin
-    this.heap = [];                                       //@ begin
+    this.room = new Map();
+    this.heap = [];
   }
   set(name, urgency) {
     this.room.set(name, urgency);                         //@ set
@@ -344,8 +344,8 @@ class WaitingRoom {
     }
   }
 
-  private final Map<String, Integer> room = new HashMap<>();           //@ begin
-  private final PriorityQueue<Entry> heap = new PriorityQueue<>(       //@ begin
+  private final Map<String, Integer> room = new HashMap<>();
+  private final PriorityQueue<Entry> heap = new PriorityQueue<>(
       (a, b) -> a.urgency == b.urgency ? a.name.compareTo(b.name)
           : Integer.compare(b.urgency, a.urgency));
 
@@ -376,8 +376,8 @@ using namespace std;
 
 class WaitingRoom {
   using Entry = pair<int, string>;    // negative urgency, name: the smallest is next
-  unordered_map<string, int> room;                        //@ begin
-  priority_queue<Entry, vector<Entry>, greater<Entry>> heap;           //@ begin
+  unordered_map<string, int> room;
+  priority_queue<Entry, vector<Entry>, greater<Entry>> heap;
 
  public:
   void set(const string& name, int urgency) {
@@ -440,16 +440,16 @@ class WaitingRoom {
           const i = sink(heap, 0)
           yield draw('down', `The last one, ${last[1]}, fills the hole at the top${i ? ` and goes down to place ${i}, as others have to be called earlier` : ' and may stay there, nobody below has to be called earlier'}.`, { name: last[1], i }, { now: [i] }, { now: [last[1]] })
         }
-        yield draw('begin', `All ${calls.length} calls are answered. ${heap.length ? `Still in the heap: ${words(heap.map((x) => x[1]))}.` : 'Heap and places are empty.'}`, {})
+        yield draw([], `All ${calls.length} calls are answered. ${heap.length ? `Still in the heap: ${words(heap.map((x) => x[1]))}.` : 'Heap and places are empty.'}`, {})
         return out
       },
       code: {
         python: `
 class WaitingRoom:
     def __init__(self):
-        self.heap = []        # names, the most urgent first           #@ begin
-        self.urgency = {}                                 #@ begin
-        self.place = {}                                   #@ begin
+        self.heap = []        # names, the most urgent first
+        self.urgency = {}
+        self.place = {}
 
     def set(self, name, urgency):
         if name not in self.place:
@@ -498,9 +498,9 @@ class WaitingRoom:
         js: `
 class WaitingRoom {
   constructor() {
-    this.heap = [];           // names, the most urgent first          //@ begin
-    this.urgency = new Map();                             //@ begin
-    this.place = new Map();                               //@ begin
+    this.heap = [];           // names, the most urgent first
+    this.urgency = new Map();
+    this.place = new Map();
   }
   set(name, urgency) {
     if (!this.place.has(name)) this.put(name, this.heap.length);       //@ set
@@ -551,9 +551,9 @@ class WaitingRoom {
 import java.util.*;
 
 class WaitingRoom {
-  private final List<String> heap = new ArrayList<>();                 //@ begin
-  private final Map<String, Integer> urgency = new HashMap<>();        //@ begin
-  private final Map<String, Integer> place = new HashMap<>();          //@ begin
+  private final List<String> heap = new ArrayList<>();
+  private final Map<String, Integer> urgency = new HashMap<>();
+  private final Map<String, Integer> place = new HashMap<>();
 
   void set(String name, int level) {
     if (!place.containsKey(name)) {
@@ -616,8 +616,8 @@ class WaitingRoom {
 using namespace std;
 
 class WaitingRoom {
-  vector<string> heap;        // names, the most urgent first          //@ begin
-  unordered_map<string, int> urgency, place;              //@ begin
+  vector<string> heap;        // names, the most urgent first
+  unordered_map<string, int> urgency, place;
 
  public:
   void set(const string& name, int level) {

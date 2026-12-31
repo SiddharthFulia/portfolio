@@ -109,7 +109,7 @@ export default {
             out.push(most)
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -249,7 +249,7 @@ class Belt {
             yield draw('ask', `heaviest: ${old ? `the top note says ${old}` : 'the second stack is empty'}, and newest is ${newest}. The answer is ${most}.`, {}, { kept: top(second) }, { answer: most })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -433,7 +433,7 @@ class Belt {
             yield draw('ask', `heaviest: read the front of the second queue. The answer is ${hopes[0]}.`, {}, { good: [0] }, { answer: hopes[0] })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {

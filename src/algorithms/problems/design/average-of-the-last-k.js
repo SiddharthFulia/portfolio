@@ -88,7 +88,7 @@ export default {
           out.push([sum, part.length])
           yield draw('sum', part.length > 1 ? `Add up the last ${part.length}: ${part.length < 7 ? `${part.map((y, i) => (i ? signed(y) : y)).join(' + ')} = ${sum}` : `the sum is ${sum}`}. The average is ${share(sum, part.length)}.` : `Only this one counts. The sum is ${sum}.`, { gone: range(0, first), now: range(first, all.length) }, { first, sum, count: part.length })
         }
-        yield draw('begin', `All ${calls.length} numbers are answered.`)
+        yield draw([], `All ${calls.length} numbers are answered.`)
         return out
       },
       code: {
@@ -196,7 +196,7 @@ class LastValues {
           out.push([sum, queue.length])
           yield draw('answer', `The answer is ${sum} and ${queue.length}. ${queue.length < k ? `Fewer than ${k} have come, so nobody has to leave yet.` : `The average is ${share(sum, queue.length)}.`}`, { kept: range(0, queue.length) }, { count: queue.length })
         }
-        yield draw('begin', `All ${calls.length} numbers are answered.`)
+        yield draw([], `All ${calls.length} numbers are answered.`)
         return out
       },
       code: {
@@ -311,7 +311,7 @@ class LastValues {
           out.push([sum, count])
           yield draw(['write', 'answer'], `Take ${old} off the sum, add ${x}, and write it down: ${before} − ${signed(old)} + ${signed(x)} = ${sum}. ${count === 1 ? 'One number counts' : `${count} numbers count`}.`, { good: [place] }, { place }, { count })
         }
-        yield draw('begin', `All ${calls.length} numbers are answered. The list never had more than ${k === 1 ? 'one place' : `${k} places`}.`)
+        yield draw([], `All ${calls.length} numbers are answered. The list never had more than ${k === 1 ? 'one place' : `${k} places`}.`)
         return out
       },
       code: {

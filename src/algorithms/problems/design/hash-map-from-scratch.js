@@ -104,7 +104,7 @@ export default {
             yield draw('remove', i < pairs.length ? `The last pair, ${last[0]} with ${last[1]}, takes its place, so nothing else has to move.` : 'It stands at the end and can go without leaving a gap.', i < pairs.length ? { good: [last[0]] } : {})
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -287,7 +287,7 @@ class NumberMap {
             yield draw('remove', i < bucket.length ? `The last pair of the bucket, ${last[0]} with ${last[1]}, takes its place.` : 'Take the pair out of its bucket. No other bucket is touched.', i < bucket.length ? { good: [[b, i]] } : {})
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {

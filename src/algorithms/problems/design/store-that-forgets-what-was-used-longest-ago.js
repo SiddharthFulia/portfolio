@@ -114,7 +114,7 @@ export default {
           pairs.push([key, value])
           yield draw('add', i >= 0 ? `It gets the value ${value} and stands at the end, because a change is a use.` : full ? `Now there is room, and the pair ${key}: ${value} joins at the end.` : `put ${key}: there is room, so the pair ${key}: ${value} joins at the end.`, { good: [key] })
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -294,7 +294,7 @@ class RecentStore {
           map.set(key, value)
           yield draw('add', before === undefined ? `${full ? `Now ${key}` : `put ${key}: it`} comes in with the value ${value}, as the newest key.` : `put ${key}: the key is there. Take it out and put it in again with ${value}, then it is the newest.`, { good: [key] })
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -439,7 +439,7 @@ class RecentStore {
           nodes.push([key, value])
           yield draw(['add', 'last'], `${full ? 'Now make' : `put ${key}: make`} a node ${key}: ${value}, note it in the map and link it in at the end.`, { good: [nodes.length - 1] }, { good: [key] })
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {

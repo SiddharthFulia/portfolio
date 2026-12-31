@@ -98,14 +98,14 @@ export default {
           out.push(answer)
           if (!answer) yield draw(verb, `${words.length ? 'The list is at its end and nothing fitted' : `${verb} ${x}: the list is empty`}. The answer is false.`, call, {}, 'bad', false)
         }
-        yield { at: 'begin', say: `All ${calls.length === 1 ? 'calls are' : `${calls.length} calls are`} answered. The list holds ${words.length} ${words.length === 1 ? 'word' : 'words'}.`, vars: {}, words: { cells: words } }
+        yield { at: [], say: `All ${calls.length === 1 ? 'calls are' : `${calls.length} calls are`} answered. The list holds ${words.length} ${words.length === 1 ? 'word' : 'words'}.`, vars: {}, words: { cells: words } }
         return out
       },
       code: {
         python: `
 class WordStore:
     def __init__(self):
-        self.words = []                                 #@ begin
+        self.words = []
 
     def add(self, word):
         if word not in self.words:                      #@ add
@@ -120,7 +120,7 @@ class WordStore:
         js: `
 class WordStore {
   constructor() {
-    this.words = [];                                    //@ begin
+    this.words = [];
   }
   add(word) {
     if (!this.words.includes(word)) this.words.push(word);   //@ add
@@ -137,7 +137,7 @@ class WordStore {
 import java.util.*;
 
 class WordStore {
-  private final List<String> words = new ArrayList<>();     //@ begin
+  private final List<String> words = new ArrayList<>();
 
   void add(String word) {
     if (!words.contains(word)) words.add(word);             //@ add
@@ -161,7 +161,7 @@ class WordStore {
 using namespace std;
 
 class WordStore {
-  vector<string> words;                                     //@ begin
+  vector<string> words;
 
  public:
   void add(const string& word) {

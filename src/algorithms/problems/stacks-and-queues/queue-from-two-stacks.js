@@ -106,7 +106,7 @@ export default {
             yield draw('first', `first: the top is ${line.at(-1)}. It stays.`, { now: top(line) })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered. Numbers were moved ${moves} times from stack to stack.`)
+        yield draw([], `All ${calls.length} calls are answered. Numbers were moved ${moves} times from stack to stack.`)
         return out
       },
       code: {
@@ -249,7 +249,7 @@ class StackQueue {
             yield draw('first', `first: the top of the exit is ${exit.at(-1)}. It stays.`, {}, { now: top(exit) })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered. ${moves === 1 ? 'Only one number was' : `${moves} times a number was`} moved from stack to stack.`)
+        yield draw([], `All ${calls.length} calls are answered. ${moves === 1 ? 'Only one number was' : `${moves} times a number was`} moved from stack to stack.`)
         return out
       },
       code: {

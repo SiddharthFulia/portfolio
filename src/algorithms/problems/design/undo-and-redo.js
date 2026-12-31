@@ -116,7 +116,7 @@ export default {
             yield draw(can ? [verb, verb === 'undo' ? 'back' : 'forth'] : [verb, `no-${verb}`], can ? `${verb}: ${verb === 'undo' ? `count goes down to ${count}. The change stays in the list, but it does not count any more.` : `count goes up to ${count}, and the next change is valid again.`}` : `${verb}: ${verb === 'undo' ? 'count is 0, so there is nothing to take back' : 'no change stands behind count, so there is nothing to repeat'}. The answer is false.`, can ? { [verb === 'undo' ? 'bad' : 'good']: [verb === 'undo' ? count : count - 1], ...(verb === 'undo' ? { gone: range(count + 1, list.length) } : {}) } : {}, { answer: can })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -300,7 +300,7 @@ class Sheet {
             yield draw(verb, verb === 'undo' ? `undo: the top note says that cell ${change.cell} ${change.old < 0 ? 'was empty' : `held ${change.old}`} before the ${change.value} came. ${change.old < 0 ? 'Empty it again' : `Write the ${change.old} back`}, and keep the note for redo.` : `redo: the top note says ${change.value} into cell ${change.cell}. Write it again, and lay the note back.`, { good: [change.cell] }, verb === 'redo' ? { good: top(done) } : {}, verb === 'undo' ? { good: top(undone) } : {}, { answer: true })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {

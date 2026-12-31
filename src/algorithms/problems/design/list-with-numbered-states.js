@@ -242,7 +242,7 @@ class LampBoard {
               : draw('found', `look ${a} ${b}: ${p === b ? 'the note stands right in this row' : `the last change before that is in row ${p}`}. The answer is ${notes[p].get(a)}.`, { good: [[p, a]], gone: range(p + 1, b + 1).map((i) => [i, a]) }, { answer: notes[p].get(a) })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -392,7 +392,7 @@ class LampBoard {
             yield draw('answer', low ? `The last one that fits holds from photo ${at[low - 1]}, with the level ${level}. That is the answer.` : at.length ? `No note is old enough. Lamp ${a} was still off on photo ${b}, so the answer is 0.` : `look ${a} ${b}: lamp ${a} has no notes at all. It was never on, so the answer is 0.`, low ? { good: [[at[low - 1], a]] } : {}, { answer: level })
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
