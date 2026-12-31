@@ -11,7 +11,7 @@ export default {
   task: [
     'Many people enter their bookings for one room into a list, in any order, and some of them overlap. When is the room in use?',
     'You get the bookings as a list of `intervals`. Each is a pair `[from, to]` with `from ≤ to`, and both ends belong to it.',
-    'Join all intervals that overlap or touch, so that no two of the result have a point in common, and together they cover exactly the same points as before. Return them ordered by where they begin.',
+    'Join all intervals that overlap or touch, so that no two of the result have a point in common, and together they cover exactly the same points as before. Return them ordered by where they begin. 2 to 5 and 5 to 8 touch and become one. 1 to 4 and 5 to 8 stay two, because nothing covers the time between 4 and 5.',
   ],
   call: {
     name: 'mergeIntervals',
@@ -72,12 +72,13 @@ export default {
         'When all kept ones are checked, put the grown interval into the list. In the end sort the list by its beginnings.',
         'The more bookings stand apart, the longer the kept list gets, and each new one is compared with all of it. For 20,000 bookings that is up to 200 million comparisons.',
       ],
-      right: 'The kept intervals never overlap each other. A new one swallows exactly those that it touches. It can only grow over what it touches, so an interval that was passed without contact cannot be touched after the growth, or it would have overlapped a kept neighbour before.',
+      right: 'The kept intervals never overlap each other. A new one swallows exactly those that it touches. The grown interval is made only of the new one and the kept ones it swallowed. A kept one that was passed touches none of these: the new one was compared with it, and the kept ones are all separate.',
       use: 'When intervals arrive one by one and there are few of them.',
       views: { all: { type: 'intervals', label: 'given' }, kept: { type: 'intervals', label: 'kept so far' } },
       *steps({ intervals }) {
         const low = Math.min(...intervals.flat()), high = Math.max(...intervals.flat())
         let kept = [], looks = 0
+        const each = []
         const draw = (at, say, i, [a, b] = [], tone = {}) => ({
           at, say, vars: a === undefined ? {} : { from: a, to: b },
           all: { bars: intervals, tone: i === undefined ? {} : { now: [i], gone: intervals.map((_, k) => k).filter((k) => k < i) } },
@@ -89,13 +90,14 @@ export default {
           const touch = kept.map((_, k) => k).filter((k) => kept[k][0] <= b && a <= kept[k][1])
           const seen = kept.length
           looks += seen
+          if (seen) each.push(seen)
           if (touch.length) yield draw('take', `${a} to ${b} meets ${touch.map((k) => kept[k].join(' to ')).join(' and ')}.`, i, [a, b], { pair: touch })
           for (const k of touch) { a = Math.min(a, kept[k][0]); b = Math.max(b, kept[k][1]) }
           kept = [...kept.filter((_, k) => !touch.includes(k)), [a, b]]
           yield draw(touch.length ? 'keep' : ['take', 'keep'], touch.length ? `Together they reach from ${a} to ${b}. Keep that instead.` : seen ? `${a} to ${b} meets none of the ${seen > 1 ? `${seen} ` : ''}kept ones. Keep it as well.` : `${a} to ${b} is the first one. Keep it as it is.`, i, [a, b], { good: [kept.length - 1] })
         }
         kept.sort((x, y) => x[0] - y[0])
-        yield draw('end', `Sorted by their beginnings: ${kept.length} separate ${kept.length === 1 ? 'interval' : 'intervals'}.${looks > 1 ? ` That took ${looks} comparisons, because nobody could tell which of the kept ones a new one would meet.` : ''}`, undefined, undefined, { good: kept.map((_, k) => k) })
+        yield draw('end', `Sorted by their beginnings: ${kept.length} separate ${kept.length === 1 ? 'interval' : 'intervals'}.${looks > 1 ? ` That took ${each.length < 8 ? `${each.join(' + ')} = ` : ''}${looks} comparisons, because a new one may meet any of the kept ones.` : ''}`, undefined, undefined, { good: kept.map((_, k) => k) })
         return kept
       },
       code: {
@@ -189,7 +191,7 @@ vector<vector<int>> mergeIntervals(const vector<vector<int>>& intervals) {
       cost: 'Sorting is the expensive part. The walk afterwards looks at each interval once.',
       idea: [
         'Sort the intervals by where they begin. Now anything that can overlap stands close together.',
-        'Walk through them and compare each one only with the last interval of the result. If it begins before that one ends, stretch the end as far as needed. If not, it opens a new interval.',
+        'Walk through them and compare each one only with the last interval of the result. If it begins behind the end of that one, it opens a new interval. If not, the two belong together, and the larger of the two ends counts.',
       ],
       right: 'After sorting, no later interval begins before the current one. So once an interval begins behind the end of the last result, all others do as well, and that result is finished. It never has to be looked at again.',
       use: 'The usual choice. The same sweep also counts gaps, finds free time or the busiest moment.',
@@ -202,7 +204,7 @@ vector<vector<int>> mergeIntervals(const vector<vector<int>>& intervals) {
           all: { bars: list, tone: i === undefined ? {} : { gone: list.map((_, k) => k).filter((k) => k < i), now: [i], ...(later ? { pair: list.map((_, k) => k).filter((k) => k > i) } : {}) }, at: { end: end ?? null } },
           result: { bars: result, row: result.map(() => 0), tone },
         })
-        yield draw('sort', 'Sort the bookings by where they begin. From now on none that comes later begins earlier.')
+        yield draw('sort', 'Sort the bookings by where they begin. From now on each one begins at the same time as the one before it, or later.')
         for (let i = 0; i < list.length; i++) {
           const [a, b] = list[i], last = result[result.length - 1]
           if (!last || a > last[1]) {
