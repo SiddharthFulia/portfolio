@@ -4,8 +4,9 @@
 // reason, and fails when a game writes a key that is on neither list.
 //
 //   isSave(key)           is it progress?
-//   gameOf(key)           whose: the slug of a game, 'chess', 'algorithms', or 'runner'
-//                         for the Hand Runner, as the server calls it
+//   gameOf(key)           whose: the slug of a game, 'chess', 'algorithms', play-<id> for
+//                         a game with other people, or 'runner' for the Hand Runner,
+//                         as the server calls it
 //   mergeSave(key, a, b)  one value out of two, written as in localStorage, null for
 //                         none. Any order gives the same, twice changes nothing, the
 //                         result is never worse than either, and it never throws
@@ -87,7 +88,9 @@ const BETTER = [
   // what the frame, the puzzles and the tasks write for every game
   ['codex.<slug>.best', more],
   ['arcade.<slug>.best', more],
-  ['codex.<slug>.time', more], // seconds played
+  // Seconds played (likes/usePlayed.js); a game with other people is play-<id>. Of two
+  // devices the longer time stays: added up, what both have in common would count twice.
+  ['codex.<slug>.time', more],
   ['codex.<slug>.times', times], // lib/player/times.js
   ['codex.<slug>.tasks', union],
   [`codex.<slug>.best.${MODES}`, less],

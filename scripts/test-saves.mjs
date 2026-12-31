@@ -38,7 +38,7 @@ const seconds = (raw) => { const x = obj(raw); return x.puzzle || x.cells ? { fa
 const KEYS = [
   ['codex.tetris.best', 'tetris', number(9999), high, ['0', '12.5']],
   ['arcade.icy.best', 'icy-tower', number(9999), high],
-  ['codex.wordle.time', 'wordle', number(99999), high],
+  ['codex.wordle.time', 'wordle', number(99999), high], ['codex.play-tin-tanks.time', 'play-tin-tanks', number(99999), high], ['codex.hand-runner.time', 'runner', number(99999), high],
   ['codex.golf.times', 'golf', () => js({ ...(upTo(1) ? { 'Easy|1': { time: 1 + upTo(90000), moves: 1 + upTo(50) } } : {}), ...(upTo(1) ? { 'Hard|2': { strokes: 1 + upTo(9), stars: upTo(3), points: upTo(900) } } : {}) }),
     (raw) => Object.assign({}, ...Object.entries(obj(raw)).map(([at, r]) => ({ ...flat({ time: r?.time, moves: r?.moves, strokes: r?.strokes }, -1, at), ...flat({ points: r?.points, stars: r?.stars, streak: r?.streak }, 1, at) }))), ['{"Easy|1":null}', '{"Easy|1":{"time":"soon"}}']],
   ['codex.powder.tasks', 'powder', () => js([...new Set(listOf(4, () => one(['fire', 'rain', 'oil'])))]), inList],
@@ -106,7 +106,7 @@ const covered = PATTERNS.filter((p) => KEYS.some(([key]) => new RegExp(p).test(k
 ok('every line of the list is tested', covered === PATTERNS.length, `${covered} of ${PATTERNS.length}`)
 
 /* ── What is not progress ────────────────────────────── */
-for (const key of ['codex.sound', 'codex.recent', 'codex.tetris.difficulty', 'codex.tetris.custom', 'codex.kakuro.coach', 'codex.board.on', 'codex.board.sent', 'arcade.wordle.hard', 'sid-play-key', 'sid-chess-pieces', 'sid-player', 'sid-guest', 'algo-draft:two-sum:python', 'xcodex.tetris.best', 'codex.tetris.best2', 'codex.Tetris.best', ''])
+for (const key of ['codex.likes', 'codex.likes.key', 'codex.sound', 'codex.recent', 'codex.tetris.difficulty', 'codex.tetris.custom', 'codex.kakuro.coach', 'codex.board.on', 'codex.board.sent', 'arcade.wordle.hard', 'sid-play-key', 'sid-chess-pieces', 'sid-player', 'sid-guest', 'algo-draft:two-sum:python', 'xcodex.tetris.best', 'codex.tetris.best2', 'codex.Tetris.best', ''])
   ok(`${key || '(no name)'} is not progress`, !isSave(key) && gameOf(key) === null && mergeSave(key, '1', '2') === '1')
 // What may end, fall or be changed on purpose must not come back out of an older copy.
 const FALLS = /\.game$|\.seen\.|\.levels$|^linerider-(levels|track)$|streak(-|$)|\.city\.|-v1$|-slot-|-state$|^algo-progress$/

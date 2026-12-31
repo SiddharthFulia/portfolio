@@ -11,6 +11,8 @@ export const LEFT_OUT = {
   'codex.*.coach': 'whether the first steps were shown on this device',
   'codex.*.known': 'whether the controls were shown on this device',
   'codex.recent': 'the games opened last in this browser, visits and not results',
+  'codex.likes': 'the hearts pressed in this browser, the server has them too',
+  'codex.likes.key': 'the key of this browser for its hearts, sent as X-Client-Key only',
   'codex.sound': 'sound on or off',
   'codex.checkers.board': 'the look of the board',
   'codex.connect-four.warn': 'a help switched on or off',
