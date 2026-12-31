@@ -17,6 +17,8 @@ import { Arrive, Roll } from "../motion";
 import Marquee from "../ui/Marquee";
 import PourScroll from "../../effects/pour";
 import Kofi from "../../Kofi";
+import { knowsWorkbench } from "../../../lib/workbench";
+import OneOfAll from "./shelf";
 
 // After the page: the footer is in the first download, the button it needs is not.
 const LightsOut = lazy(() => import("../../effects/flashlight/LightsOut").catch(() => ({ default: () => null })));
@@ -59,13 +61,16 @@ function relatedRoutes(pathname) {
 const catOf = (route) => CATEGORIES.find((c) => c.id === route.cat);
 
 export default function MegaFooter() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
   const [copied, setCopied] = useState(false);
   const year = new Date().getFullYear();
 
   const related = useMemo(() => relatedRoutes(pathname), [pathname]);
+  // Decided when a page opens, so nothing changes under somebody who is on it.
+  // The home page has the whole list just above.
+  const firstTime = useMemo(() => pathname !== "/" && !knowsWorkbench(), [pathname]);
 
   const copy = async () => {
     try {
@@ -86,11 +91,13 @@ export default function MegaFooter() {
   const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   return (
+    <>
+    {firstTime && <OneOfAll key={pathname} pathname={pathname} search={search} />}
     <footer className="pour-foot relative isolate overflow-clip border-t border-line">
       <PourScroll />
       <Kofi />
       {/* ── Keep exploring ── */}
-      <div className="mx-auto max-w-container px-6 pt-20">
+      {!firstTime && <div className="mx-auto max-w-container px-6 pt-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow">Keep exploring</p>
@@ -121,7 +128,7 @@ export default function MegaFooter() {
           })}
         </div>
         </Arrive>
-      </div>
+      </div>}
 
       {/* ── Statement + email ── */}
       <div data-waterline className="mt-20 border-t border-line">
@@ -208,5 +215,6 @@ export default function MegaFooter() {
         </div>
       </div>
     </footer>
+    </>
   );
 }
