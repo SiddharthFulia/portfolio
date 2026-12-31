@@ -1,5 +1,7 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const sum = (list) => list.reduce((a, b) => a + b, 0)
+const named = (xs) => (xs.length < 2 ? `${xs[0]}` : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+const stages = (from, to) => (from === to ? `stage ${from}` : `stages ${from} to ${to}`)
 
 export default {
   rank: 101,
@@ -50,12 +52,12 @@ export default {
     *steps({ nums, questions }) {
       const wanted = questions.map(([a, b]) => sum(nums.slice(a, b + 1)))
       const draw = (say, n, span, tone = {}) => ({ say, nums: { cells: nums, tone, span: span ? { range: span } : {} }, answer: { cells: wanted.map((x, i) => (i < n ? x : '')), tone: n && span ? { good: [n - 1] } : {} } })
-      yield draw('You get a list that does not change, and four questions about it.', 0)
-      yield draw('The first asks for places 1 to 3: −1 + 4 + 2 = 5.', 1, [1, 3], { good: [1, 2, 3] })
-      yield draw('Both ends belong to it. 4 alone, only what lies between places 1 and 3, would be wrong.', 1, undefined, { bad: [2] })
-      yield draw('The second asks for places 0 to 5, the whole list: 9.', 2, [0, 5], { good: range(0, 6) })
-      yield draw('From 2 to 2 is allowed as well. That is one number, 4.', 3, [2, 2], { good: [2] })
-      yield draw('Places 3 to 4 make −3. Asked for are the answers in the order of the questions.', 4, [3, 4], { good: [3, 4] })
+      yield draw('A hike with six stages. The list says how many metres each one leads up or down, and there are four questions about it.', 0)
+      yield draw('The first asks for stages 1 to 3: −1 + 4 + 2 = 5. You are 5 metres higher after them.', 1, [1, 3], { good: [1, 2, 3] })
+      yield draw('Both ends belong to it. Stage 2 alone, only what lies between stages 1 and 3, would be wrong.', 1, undefined, { bad: [2] })
+      yield draw('The second asks for stages 0 to 5, the whole hike: 9.', 2, [0, 5], { good: range(0, 6) })
+      yield draw('From 2 to 2 is allowed as well. That is one stage, 4.', 3, [2, 2], { good: [2] })
+      yield draw('Stages 3 to 4 make −3, so you are lower than before. Asked for are the answers in the order of the questions.', 4, [3, 4], { good: [3, 4] })
     },
   },
   cases: [
@@ -80,23 +82,39 @@ export default {
       name: 'Add up again for each question',
       time: 'O(n · q)', space: 'O(1)',
       cost: 'With q questions: each may cover the whole list, and then all n numbers are added for it.',
-      idea: 'Take the questions one by one. For each, start with 0 and add all numbers from place `from` up to and including place `to`.',
+      idea: 'Take the questions one by one. For each, start with 0 and add all numbers from place `from` up to and including place `to`. Nothing is kept, so the next question begins at 0 again, even if it is about the same stages.',
       right: 'This is the question itself: each number of the range is added once, nothing else is. Whatever faster way you find has to give the same answers.',
       use: 'For a handful of questions. Preparing something only pays off when many questions follow.',
-      views: { nums: { type: 'row', label: 'nums' }, answer: { type: 'row', label: 'answers', index: false } },
+      views: { nums: { type: 'row', label: 'nums' }, often: { type: 'row', label: 'how often each stage was added', index: false }, answer: { type: 'row', label: 'answers', index: false } },
       *steps({ nums, questions }) {
-        const answer = Array(questions.length).fill('')
-        if (!questions.length) yield { at: 'end', say: 'There is no question, so there are no answers.', vars: {}, nums: { cells: nums }, answer: { cells: [] } }
+        const answer = Array(questions.length).fill(''), often = nums.map(() => 0)
+        if (!questions.length) yield { at: 'end', say: 'There is no question, so there are no answers.', vars: {}, nums: { cells: nums }, often: { cells: often }, answer: { cells: [] } }
         for (const [q, [from, to]] of questions.entries()) {
+          const here = range(from, to + 1), again = here.filter((i) => often[i])
           let total = 0
-          for (let i = from; i <= to; i++) {
-            total += nums[i]
-            yield { at: i === from ? ['next', 'add'] : 'add', say: i === from ? `Question ${q + 1}: places ${from} to ${to}. Begin with the ${nums[i]}.` : `Add ${nums[i]}. The sum is ${total}.`, vars: { from, to, total }, nums: { cells: nums, at: { i }, span: { range: [from, to] }, tone: { pair: range(from, i), now: [i] } }, answer: { cells: answer } }
+          if (!q) {
+            // The first question stage by stage, a long rest in one step
+            const alone = to - from < 4 ? to : from + 2
+            for (let i = from; i <= alone; i++) {
+              total += nums[i]
+              often[i]++
+              yield { at: i === from ? ['next', 'add'] : 'add', say: i === from ? `Question 1: ${stages(from, to)}. Begin with the ${nums[i]}.` : `Add ${nums[i]}. The sum is ${total}.`, vars: { from, to, total }, nums: { cells: nums, at: { i }, span: { range: [from, to] }, tone: { pair: range(from, i), now: [i] } }, often: { cells: [...often], tone: { now: [i] } }, answer: { cells: answer } }
+            }
+            const rest = range(alone + 1, to + 1)
+            for (const i of rest) often[i]++
+            total = sum(nums.slice(from, to + 1))
+            if (rest.length) yield { at: 'add', say: `The same for the other ${rest.length} stages. The sum is ${total}.`, vars: { from, to, total }, nums: { cells: nums, at: { i: to }, span: { range: [from, to] }, tone: { pair: range(from, alone + 1), now: rest } }, often: { cells: [...often], tone: { now: rest } }, answer: { cells: answer } }
+            answer[q] = total
+            yield { at: 'note', say: `Stage ${to} is the last one that belongs to it. The answer is ${total}.`, vars: { from, to, total }, nums: { cells: nums, span: { range: [from, to] }, tone: { good: here } }, answer: { cells: [...answer], tone: { good: [q] } } }
+            continue
           }
-          answer[q] = total
-          yield { at: 'note', say: `Place ${to} is the last one that belongs to it. The answer is ${total}.`, vars: { from, to, total }, nums: { cells: nums, span: { range: [from, to] }, tone: { good: range(from, to + 1) } }, answer: { cells: answer, tone: { good: [q] } } }
+          for (const i of here) often[i]++
+          total = answer[q] = sum(nums.slice(from, to + 1))
+          const before = !again.length ? 'None of these was added before.' : again.length === here.length ? (here.length > 1 ? 'All of them were added before.' : 'It was added before.') : `But ${again.length > 1 ? `stages ${named(again)} were` : `stage ${again[0]} was`} added before.`
+          yield { at: ['next', 'add', 'note'], say: `Question ${q + 1}: ${stages(from, to)}. Begin at 0 again${here.length > 1 ? `, and ${here.length > 2 ? `all ${here.length}` : 'both'} make ${total}` : ` and add the ${total}`}. ${before}`, vars: { from, to, total }, nums: { cells: nums, span: { range: [from, to] }, tone: { good: here } }, often: { cells: [...often], tone: { now: again } }, answer: { cells: [...answer], tone: { good: [q] } } }
         }
-        if (questions.length) yield { at: 'end', say: `All ${questions.length === 1 ? 'questions are' : `${questions.length} questions are`} answered.`, vars: {}, nums: { cells: nums }, answer: { cells: answer } }
+        const added = sum(often)
+        if (questions.length) yield { at: 'end', say: `${added} ${added > 1 ? 'additions' : 'addition'} for ${questions.length} ${questions.length > 1 ? 'questions' : 'question'} about ${nums.length} ${nums.length > 1 ? 'stages' : 'stage'}. With 100,000 of each it can be 10 billion.`, vars: {}, nums: { cells: nums }, often: { cells: [...often] }, answer: { cells: [...answer] } }
         return answer
       },
       code: {
@@ -170,16 +188,29 @@ vector<int> sumRanges(const vector<int>& nums, const vector<vector<int>>& questi
       use: 'Whenever many ranges of a list are asked for and the list stays as it is. When numbers change in between, take a Fenwick tree or a segment tree.',
       views: { nums: { type: 'row', label: 'nums' }, totals: { type: 'row', label: 'totals[i]: sum of the first i numbers' }, answer: { type: 'row', label: 'answers', index: false } },
       *steps({ nums, questions }) {
-        const totals = [0], answer = Array(questions.length).fill('')
-        yield { at: 'begin', say: 'The sum of the first 0 numbers is 0.', vars: {}, nums: { cells: nums }, totals: { cells: totals, tone: { now: [0] } }, answer: { cells: answer } }
+        const totals = [0], answer = Array(questions.length).fill(''), first = (k) => sum(nums.slice(0, k))
+        // Two bands from the start of the hike: what lies under both of them falls away
+        const bands = (from, to) => ({ cells: nums, span: { after: [0, to, 'now'], ...(from && { before: [0, from - 1, 'kept'] }) }, tone: { gone: range(0, from), good: range(from, to + 1) } })
+        const less = (x) => (x < 0 ? `(${x})` : x)
+        const one = questions.findIndex(([from]) => from > 0)
+        if (one >= 0) {
+          const [from, to] = questions[one], all = first(to + 1), front = first(from)
+          yield { at: [], say: `Take question ${one + 1}, ${stages(from, to)}. How high are you when stage ${to} is over? The first ${to + 1} stages make ${all}.`, vars: {}, nums: { cells: nums, span: { after: [0, to, 'now'] }, tone: { pair: range(0, to + 1) } }, totals: { cells: [] }, answer: { cells: answer } }
+          yield { at: [], say: `Before stage ${from} you were at ${front}. ${from > 1 ? `Stages 0 ${from > 2 ? 'to' : 'and'} ${from - 1} are` : 'Stage 0 is'} in both heights and ${from > 1 ? 'fall' : 'falls'} away: ${all} − ${less(front)} = ${all - front}. Only ${stages(from, to)} ${from === to ? 'is' : 'are'} left.`, vars: {}, nums: bands(from, to) }
+        }
+        yield { at: 'begin', say: `${one >= 0 ? 'So all you need is the height after every stage, noted down once.' : 'Note down the height after every stage, once.'} After 0 stages it is 0.`, vars: {}, nums: { cells: nums }, totals: { cells: [...totals], tone: { now: [0] } }, answer: { cells: answer } }
+        const alone = nums.length < 5 ? nums.length : 3
         for (let i = 0; i < nums.length; i++) {
           totals.push(totals[i] + nums[i])
-          yield { at: 'build', say: `${totals[i]} ${nums[i] < 0 ? '−' : '+'} ${Math.abs(nums[i])} = ${totals[i + 1]}. That is the sum of the first ${i ? `${i + 1} numbers` : 'number'}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { pair: range(0, i), now: [i] } }, totals: { cells: totals, tone: { pair: [i], now: [i + 1] } }, answer: { cells: answer } }
+          if (i >= alone) continue
+          yield { at: 'build', say: `${totals[i]} ${nums[i] < 0 ? '−' : '+'} ${Math.abs(nums[i])} = ${totals[i + 1]}. That is your height after ${i ? `${i + 1} stages` : '1 stage'}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { pair: range(0, i), now: [i] } }, totals: { cells: [...totals], tone: { pair: [i], now: [i + 1] } }, answer: { cells: answer } }
         }
+        if (alone < nums.length) yield { at: 'build', say: `The same for the other ${nums.length - alone} stages: ${named(totals.slice(alone + 1))}.`, vars: { i: nums.length - 1 }, nums: { cells: nums, at: { i: nums.length - 1 }, tone: { pair: range(0, alone), now: range(alone, nums.length) } }, totals: { cells: totals, tone: { pair: [alone], now: range(alone + 1, nums.length + 1) } }, answer: { cells: answer } }
         for (const [q, [from, to]] of questions.entries()) {
           answer[q] = totals[to + 1] - totals[from]
-          const less = totals[from] < 0 ? `(${totals[from]})` : totals[from]
-          yield { at: 'ask', say: `Places ${from} to ${to}: the first ${to + 1} make ${totals[to + 1]}, ${from ? `the ${from === 1 ? 'one' : from} before the range ${from === 1 ? 'makes' : 'make'} ${totals[from]}` : 'nothing stands before the range'}. ${totals[to + 1]} − ${less} = ${answer[q]}.`, vars: { from, to }, nums: { cells: nums, span: { range: [from, to] }, tone: { gone: range(0, from), good: range(from, to + 1) } }, totals: { cells: totals, at: { from, 'to + 1': to + 1 }, tone: { gone: [from], good: [to + 1] } }, answer: { cells: answer, tone: { good: [q] } } }
+          const marks = { from, 'to + 1': to + 1 }, name = stages(from, to)
+          yield { at: 'ask', say: `${name[0].toUpperCase()}${name.slice(1)}: after ${from === to ? 'it' : 'them'} you are at ${totals[to + 1]}, before at ${totals[from]}${from ? '' : ', the start'}. ${totals[to + 1]} − ${less(totals[from])} = ${answer[q]}.${from || questions.findIndex(([a]) => !a) !== q ? '' : ' That is what the 0 in front is for.'}`, vars: { from, to }, nums: bands(from, to), totals: { cells: totals, at: marks, tone: { gone: [from], good: [to + 1] } }, answer: { cells: [...answer], tone: { good: [q] } } }
+          if (q === Math.max(0, one)) yield { at: [], say: `Mind the left end. In \`totals[${from + 1}]\` stage ${from} is contained already: ${totals[to + 1]} − ${less(totals[from + 1])} = ${totals[to + 1] - totals[from + 1]} would lose it. So it has to be \`totals[${from}]\`.`, vars: { from, to }, nums: { ...bands(from, to), tone: { gone: range(0, from), bad: [from], good: range(from + 1, to + 1) } }, totals: { cells: totals, at: marks, tone: { gone: [from], bad: [from + 1], good: from < to ? [to + 1] : [] } } }
         }
         yield { at: 'end', say: questions.length ? 'Every question took one subtraction, short range or long.' : 'There is no question, so there are no answers.', vars: {}, nums: { cells: nums }, totals: { cells: totals }, answer: { cells: answer } }
         return answer
