@@ -94,7 +94,7 @@ export default {
           }
           yield draw('sides', `First check what is below ${cells[i]}, from ${[l, r].filter((k) => k !== null).map((k) => cells[k]).join(' and ')} on.`, { now: [i] })
           for (const k of [l, r]) if (k !== null && !(yield* check(k))) {
-            yield draw('sides', `A side of ${cells[i]} is out of balance. So it is false here too, without measuring.`, { now: [i] })
+            yield draw(['sides', 'no'], `A side of ${cells[i]} is out of balance. So it is false here too, without measuring.`, { now: [i] })
             return false
           }
           const left = tall(kids, l), right = tall(kids, r), ok = Math.abs(left - right) <= 1
@@ -103,7 +103,7 @@ export default {
           return ok
         }
         const answer = yield* check(0)
-        yield draw(answer ? 'compare' : 'sides', answer ? 'Every node is in balance. The answer is true.' : `The node ${cells[broken]} is out of balance. The answer is false.`)
+        yield draw(answer || broken === 0 ? 'compare' : ['sides', 'no'], answer ? 'Every node is in balance. The answer is true.' : `The node ${cells[broken]} is out of balance. The answer is false.`)
         return answer
       },
       code: {
@@ -117,7 +117,7 @@ def is_balanced(root):
     if not root:                                                   #@ empty
         return True                                                #@ empty
     if not is_balanced(root.left) or not is_balanced(root.right):  #@ sides
-        return False                                               #@ sides
+        return False                                               #@ no
     return abs(height(root.left) - height(root.right)) <= 1        #@ compare
 `,
         js: `
@@ -128,7 +128,7 @@ function height(node) {
 
 function isBalanced(root) {
   if (!root) return true;                                               //@ empty
-  if (!isBalanced(root.left) || !isBalanced(root.right)) return false;  //@ sides
+  if (!isBalanced(root.left) || !isBalanced(root.right)) return false;  //@ sides no
   return Math.abs(height(root.left) - height(root.right)) <= 1;         //@ compare
 }
 `,
@@ -141,7 +141,7 @@ class Solution {
 
   static boolean isBalanced(TreeNode root) {
     if (root == null) return true;                                        //@ empty
-    if (!isBalanced(root.left) || !isBalanced(root.right)) return false;  //@ sides
+    if (!isBalanced(root.left) || !isBalanced(root.right)) return false;  //@ sides no
     return Math.abs(height(root.left) - height(root.right)) <= 1;         //@ compare
   }
 }
@@ -158,7 +158,7 @@ int height(TreeNode* node) {
 
 bool isBalanced(TreeNode* root) {
   if (!root) return true;                                                 //@ empty
-  if (!isBalanced(root->left) || !isBalanced(root->right)) return false;  //@ sides
+  if (!isBalanced(root->left) || !isBalanced(root->right)) return false;  //@ sides no
   return abs(height(root->left) - height(root->right)) <= 1;              //@ compare
 }
 `,
@@ -191,13 +191,13 @@ bool isBalanced(TreeNode* root) {
             found[side] = yield* height(kids[i][side])
             if (found[side] < 0) {
               report[i] = -1
-              yield draw('stop', `${cells[i]} hears -1 from ${cells[kids[i][side]]}. It passes this on${side === 0 && r !== null ? ` and does not ask ${cells[r]} any more` : ''}.`)
+              yield draw(side === 0 ? 'stop' : 'apart', `${cells[i]} hears -1 from ${cells[kids[i][side]]}. It passes this on${side === 0 && r !== null ? ` and does not ask ${cells[r]} any more` : ''}.`)
               return -1
             }
           }
           const [left, right] = found, ok = Math.abs(left - right) <= 1
           report[i] = ok ? Math.max(left, right) + 1 : -1
-          yield draw(ok ? 'up' : 'stop', `${cells[i]} hears ${left} from the left and ${right} from the right. ${ok ? `In balance, so it reports its height ${report[i]}.` : 'The difference is too large, so it reports -1.'}`, {}, { left, right })
+          yield draw(ok ? 'up' : 'apart', `${cells[i]} hears ${left} from the left and ${right} from the right. ${ok ? `In balance, so it reports its height ${report[i]}.` : 'The difference is too large, so it reports -1.'}`, {}, { left, right })
           return report[i]
         }
         if (!cells.length) { yield draw(['empty', 'end'], 'An empty tree has the height 0. That is no fault, so the answer is true.'); return true }
@@ -215,8 +215,8 @@ def is_balanced(root):
         if left < 0:                            #@ stop
             return -1                           #@ stop
         right = height(node.right)              #@ down
-        if right < 0 or abs(left - right) > 1:  #@ stop
-            return -1                           #@ stop
+        if right < 0 or abs(left - right) > 1:  #@ apart
+            return -1                           #@ apart
         return max(left, right) + 1             #@ up
 
     return height(root) >= 0                    #@ end
@@ -228,7 +228,7 @@ function isBalanced(root) {
     const left = height(node.left);                          //@ down
     if (left < 0) return -1;                                 //@ stop
     const right = height(node.right);                        //@ down
-    if (right < 0 || Math.abs(left - right) > 1) return -1;  //@ stop
+    if (right < 0 || Math.abs(left - right) > 1) return -1;  //@ apart
     return Math.max(left, right) + 1;                        //@ up
   }
 
@@ -246,7 +246,7 @@ class Solution {
     int left = height(node.left);                            //@ down
     if (left < 0) return -1;                                 //@ stop
     int right = height(node.right);                          //@ down
-    if (right < 0 || Math.abs(left - right) > 1) return -1;  //@ stop
+    if (right < 0 || Math.abs(left - right) > 1) return -1;  //@ apart
     return Math.max(left, right) + 1;                        //@ up
   }
 }
@@ -261,7 +261,7 @@ int height(TreeNode* node) {
   int left = height(node->left);                      //@ down
   if (left < 0) return -1;                            //@ stop
   int right = height(node->right);                    //@ down
-  if (right < 0 || abs(left - right) > 1) return -1;  //@ stop
+  if (right < 0 || abs(left - right) > 1) return -1;  //@ apart
   return max(left, right) + 1;                        //@ up
 }
 

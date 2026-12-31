@@ -97,11 +97,11 @@ export default {
           let least = 0
           for (let i = 1; i < numbers.length; i++) if (numbers[i] < numbers[least]) least = i
           const top = numbers[least], n = numbers.length
-          yield { at: 'search', say: `take: look at ${n === 1 ? 'the only number' : `all ${n} numbers`}. The smallest is ${top}, at place ${least}.`, vars: { least }, numbers: { cells: numbers, at: { least }, tone: { now: range(0, n), good: [least] } } }
+          yield { at: least ? ['search', 'lower'] : 'search', say: `take: look at ${n === 1 ? 'the only number' : `all ${n} numbers`}. The smallest is ${top}, at place ${least}.`, vars: { least }, numbers: { cells: numbers, at: { least }, tone: { now: range(0, n), good: [least] } } }
           const last = numbers.pop()
           if (least < numbers.length) numbers[least] = last
           out.push(top)
-          yield { at: 'close', say: least < numbers.length ? `${top} leaves. The last number, ${last}, fills the hole.` : `${top} leaves. It was the last in the list, so there is no hole to fill.`, vars: { answer: top }, numbers: { cells: numbers, tone: { kept: least < numbers.length ? [least] : [] } } }
+          yield { at: least < numbers.length ? ['close', 'fill'] : 'close', say: least < numbers.length ? `${top} leaves. The last number, ${last}, fills the hole.` : `${top} leaves. It was the last in the list, so there is no hole to fill.`, vars: { answer: top }, numbers: { cells: numbers, tone: { kept: least < numbers.length ? [least] : [] } } }
         }
         yield { at: 'begin', say: `All ${calls.length} calls are answered. ${numbers.length ? `In the store: ${numbers.length}.` : 'The store is empty again.'}`, vars: {}, numbers: { cells: numbers } }
         return out
@@ -120,11 +120,11 @@ class MinHeap:
         least = 0                                      #@ search
         for i in range(1, len(numbers)):               #@ search
             if numbers[i] < numbers[least]:            #@ search
-                least = i                              #@ search
+                least = i                              #@ lower
         top = numbers[least]
         last = numbers.pop()                           #@ close
         if least < len(numbers):                       #@ close
-            numbers[least] = last                      #@ close
+            numbers[least] = last                      #@ fill
         return top                                     #@ close
 `,
         js: `
@@ -139,11 +139,11 @@ class MinHeap {
     const numbers = this.numbers;
     let least = 0;                                     //@ search
     for (let i = 1; i < numbers.length; i++) {         //@ search
-      if (numbers[i] < numbers[least]) least = i;      //@ search
+      if (numbers[i] < numbers[least]) least = i;      //@ search lower
     }
     const top = numbers[least];
     const last = numbers.pop();                        //@ close
-    if (least < numbers.length) numbers[least] = last; //@ close
+    if (least < numbers.length) numbers[least] = last; //@ close fill
     return top;                                        //@ close
   }
 }
@@ -161,11 +161,11 @@ class MinHeap {
   int take() {
     int least = 0;                                               //@ search
     for (int i = 1; i < numbers.size(); i++) {                   //@ search
-      if (numbers.get(i) < numbers.get(least)) least = i;        //@ search
+      if (numbers.get(i) < numbers.get(least)) least = i;        //@ search lower
     }
     int top = numbers.get(least);
     int last = numbers.remove(numbers.size() - 1);               //@ close
-    if (least < numbers.size()) numbers.set(least, last);        //@ close
+    if (least < numbers.size()) numbers.set(least, last);        //@ close fill
     return top;                                                  //@ close
   }
 }
@@ -185,10 +185,10 @@ class MinHeap {
   int take() {
     int least = 0;                                     //@ search
     for (int i = 1; i < (int)numbers.size(); i++) {    //@ search
-      if (numbers[i] < numbers[least]) least = i;      //@ search
+      if (numbers[i] < numbers[least]) least = i;      //@ search lower
     }
     int top = numbers[least];
-    numbers[least] = numbers.back();                   //@ close
+    numbers[least] = numbers.back();                   //@ close fill
     numbers.pop_back();                                //@ close
     return top;                                        //@ close
   }
@@ -357,7 +357,7 @@ class MinHeap {
             continue
           }
           const top = heap[0]
-          yield draw('top', `take: the smallest is on top, ${top}. ${heap.length > 1 ? `It leaves, and the last number, ${heap.at(-1)}, will fill its place.` : 'It leaves, and the store is empty.'}`, { answer: top }, { good: [0], pair: heap.length > 1 ? [heap.length - 1] : [] })
+          yield draw(['top', heap.length > 1 ? 'fill' : 'gone'], `take: the smallest is on top, ${top}. ${heap.length > 1 ? `It leaves, and the last number, ${heap.at(-1)}, will fill its place.` : 'It leaves, and the store is empty.'}`, { answer: top }, { good: [0], pair: heap.length > 1 ? [heap.length - 1] : [] })
           const last = heap.pop()
           out.push(top)
           if (!heap.length) continue
@@ -366,7 +366,7 @@ class MinHeap {
             const kids = [2 * i + 1, 2 * i + 2].filter((k) => k < heap.length), child = kids.length === 2 && heap[kids[1]] < heap[kids[0]] ? kids[1] : kids[0]
             if (child === undefined) { yield draw('stay', `${last} at place ${i} has nothing below it. The tree is in order again.`, { i }, { good: [i] }); break }
             if (heap[child] >= last) { yield draw('stay', `${last} at place ${i}: ${kids.map((k) => heap[k]).join(' and ')} below it ${kids.length > 1 ? 'are' : 'is'} not smaller. Here it stays.`, { i }, { good: [i], kept: kids }); break }
-            yield draw('smaller', `Below ${last} ${kids.length > 1 ? `stand ${kids.map((k) => heap[k]).join(' and ')}. The smaller one is ${heap[child]}, it may` : `stands ${heap[child]}, smaller than ${last}. It may`} stand on top of the others.`, { i, child }, { now: [i], bad: [child], kept: kids.filter((k) => k !== child) })
+            yield draw(child === 2 * i + 2 ? ['smaller', 'second'] : 'smaller', `Below ${last} ${kids.length > 1 ? `stand ${kids.map((k) => heap[k]).join(' and ')}. The smaller one is ${heap[child]}, it may` : `stands ${heap[child]}, smaller than ${last}. It may`} stand on top of the others.`, { i, child }, { now: [i], bad: [child], kept: kids.filter((k) => k !== child) })
             swap(i, child)
             yield draw('sink', `${last} and ${heap[i]} change places. ${last} is at place ${child} now.`, { i: child }, { now: [child], good: [i] })
             i = child
@@ -395,13 +395,13 @@ class MinHeap:
         top = heap[0]                                      #@ top
         last = heap.pop()                                  #@ top
         if not heap:                                       #@ top
-            return top                                     #@ top
-        heap[0] = last                                     #@ top
+            return top                                     #@ gone
+        heap[0] = last                                     #@ fill
         i = 0
         while True:
             child = 2 * i + 1                              #@ smaller
             if child + 1 < len(heap) and heap[child + 1] < heap[child]:   #@ smaller
-                child += 1                                 #@ smaller
+                child += 1                                 #@ second
             if child >= len(heap) or heap[child] >= heap[i]:   #@ stay
                 return top                                 #@ stay
             heap[i], heap[child] = heap[child], heap[i]    #@ sink
@@ -426,13 +426,13 @@ class MinHeap {
     const heap = this.heap;
     const top = heap[0];                                   //@ top
     const last = heap.pop();                               //@ top
-    if (heap.length === 0) return top;                     //@ top
-    heap[0] = last;                                        //@ top
+    if (heap.length === 0) return top;                     //@ top gone
+    heap[0] = last;                                        //@ fill
     let i = 0;
     while (true) {
       let child = 2 * i + 1;                               //@ smaller
       if (child + 1 < heap.length && heap[child + 1] < heap[child]) {   //@ smaller
-        child++;                                           //@ smaller
+        child++;                                           //@ second
       }
       if (child >= heap.length || heap[child] >= heap[i]) return top;   //@ stay
       [heap[i], heap[child]] = [heap[child], heap[i]];     //@ sink
@@ -459,13 +459,13 @@ class MinHeap {
   int take() {
     int top = heap.get(0);                                               //@ top
     int last = heap.remove(heap.size() - 1);                             //@ top
-    if (heap.isEmpty()) return top;                                      //@ top
-    heap.set(0, last);                                                   //@ top
+    if (heap.isEmpty()) return top;                                      //@ top gone
+    heap.set(0, last);                                                   //@ fill
     int i = 0;
     while (true) {
       int child = 2 * i + 1;                                             //@ smaller
       if (child + 1 < heap.size() && heap.get(child + 1) < heap.get(child)) {   //@ smaller
-        child++;                                                         //@ smaller
+        child++;                                                         //@ second
       }
       if (child >= heap.size() || heap.get(child) >= heap.get(i)) return top;   //@ stay
       Collections.swap(heap, i, child);                                  //@ sink
@@ -494,15 +494,15 @@ class MinHeap {
 
   int take() {
     int top = heap[0];                                     //@ top
-    heap[0] = heap.back();                                 //@ top
+    heap[0] = heap.back();                                 //@ top fill
     heap.pop_back();                                       //@ top
     int n = heap.size(), i = 0;
     while (true) {
       int child = 2 * i + 1;                               //@ smaller
       if (child + 1 < n && heap[child + 1] < heap[child]) {   //@ smaller
-        child++;                                           //@ smaller
+        child++;                                           //@ second
       }
-      if (child >= n || heap[child] >= heap[i]) return top;   //@ stay
+      if (child >= n || heap[child] >= heap[i]) return top;   //@ stay gone
       swap(heap[i], heap[child]);                          //@ sink
       i = child;                                           //@ sink
     }

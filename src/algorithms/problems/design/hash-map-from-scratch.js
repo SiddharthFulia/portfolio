@@ -86,7 +86,7 @@ export default {
         for (const [verb, key, value] of calls) {
           const i = pairs.findIndex(([k]) => k === key), before = pairs.map(([k]) => k)
           const looks = (k) => (k === 1 ? 'one look' : `${k} looks`)
-          yield draw('search', i >= 0 ? `${verb} ${key}: found after ${looks(i + 1)}.` : pairs.length ? `${verb} ${key}: not found, and that takes ${looks(pairs.length)}.` : `${verb} ${key}: there is nothing to look at yet.`, i >= 0 ? { gone: before.slice(0, i), now: [key] } : { gone: before })
+          yield draw(['search', i >= 0 ? 'found' : 'missing'], i >= 0 ? `${verb} ${key}: found after ${looks(i + 1)}.` : pairs.length ? `${verb} ${key}: not found, and that takes ${looks(pairs.length)}.` : `${verb} ${key}: there is nothing to look at yet.`, i >= 0 ? { gone: before.slice(0, i), now: [key] } : { gone: before })
           if (verb === 'get') {
             out.push(i < 0 ? -1 : pairs[i][1])
             yield draw('answer', i < 0 ? 'So the answer is -1.' : `The answer is its value, ${pairs[i][1]}.`, i < 0 ? {} : { good: [key] })
@@ -132,8 +132,8 @@ class NumberMap:
     def place_of(self, key):
         for i, pair in enumerate(self.pairs):    #@ search
             if pair[0] == key:                   #@ search
-                return i                         #@ search
-        return -1                                #@ search
+                return i                         #@ found
+        return -1                                #@ missing
 `,
         js: `
 class NumberMap {
@@ -157,9 +157,9 @@ class NumberMap {
   }
   placeOf(key) {
     for (let i = 0; i < this.pairs.length; i++) {   //@ search
-      if (this.pairs[i][0] === key) return i;    //@ search
+      if (this.pairs[i][0] === key) return i;    //@ search found
     }
-    return -1;                                   //@ search
+    return -1;                                   //@ missing
   }
 }
 `,
@@ -189,9 +189,9 @@ class NumberMap {
 
   private int placeOf(int key) {
     for (int i = 0; i < pairs.size(); i++) {     //@ search
-      if (pairs.get(i)[0] == key) return i;      //@ search
+      if (pairs.get(i)[0] == key) return i;      //@ search found
     }
-    return -1;                                   //@ search
+    return -1;                                   //@ missing
   }
 }
 `,
@@ -205,7 +205,7 @@ class NumberMap {
   vector<pair<int, int>> pairs;                  //@ begin
 
   auto placeOf(int key) {
-    return find_if(pairs.begin(), pairs.end(),   //@ search
+    return find_if(pairs.begin(), pairs.end(),   //@ search found missing
                    [&](auto& pair) { return pair.first == key; });   //@ search
   }
 
@@ -252,7 +252,7 @@ class NumberMap {
         for (const [verb, key, value] of calls) {
           const b = key % buckets.length, bucket = buckets[b], i = bucket.findIndex(([k]) => k === key)
           const inside = bucket.map((_, j) => [b, j])
-          yield draw(['bucket', 'search'], `${verb} ${key}: ${key} divided by ${buckets.length} has the remainder ${b}. ${i >= 0 ? `The key is in bucket ${b}.` : bucket.length ? `Bucket ${b} does not have this key.` : `Bucket ${b} is empty.`}`, i >= 0 ? { now: [[b, i]], gone: inside.slice(0, i) } : bucket.length ? { gone: inside } : { now: [[b, 0]] })
+          yield draw(['bucket', 'search', i >= 0 ? 'found' : 'missing'], `${verb} ${key}: ${key} divided by ${buckets.length} has the remainder ${b}. ${i >= 0 ? `The key is in bucket ${b}.` : bucket.length ? `Bucket ${b} does not have this key.` : `Bucket ${b} is empty.`}`, i >= 0 ? { now: [[b, i]], gone: inside.slice(0, i) } : bucket.length ? { gone: inside } : { now: [[b, 0]] })
           if (verb === 'get') {
             out.push(i < 0 ? -1 : bucket[i][1])
             yield draw('answer', i < 0 ? 'It can be nowhere else, so the answer is -1.' : `The answer is its value, ${bucket[i][1]}.`, i < 0 ? {} : { good: [[b, i]] })
@@ -321,8 +321,8 @@ class NumberMap:
     def place_in(self, bucket, key):
         for i, pair in enumerate(bucket):        #@ search
             if pair[0] == key:                   #@ search
-                return i                         #@ search
-        return -1                                #@ search
+                return i                         #@ found
+        return -1                                #@ missing
 
     def grow(self):
         old = self.buckets                       #@ grow
@@ -366,9 +366,9 @@ class NumberMap {
   }
   placeIn(bucket, key) {
     for (let i = 0; i < bucket.length; i++) {    //@ search
-      if (bucket[i][0] === key) return i;        //@ search
+      if (bucket[i][0] === key) return i;        //@ search found
     }
-    return -1;                                   //@ search
+    return -1;                                   //@ missing
   }
   grow() {
     const old = this.buckets;                    //@ grow
@@ -419,9 +419,9 @@ class NumberMap {
 
   private int placeIn(List<int[]> bucket, int key) {
     for (int i = 0; i < bucket.size(); i++) {    //@ search
-      if (bucket.get(i)[0] == key) return i;     //@ search
+      if (bucket.get(i)[0] == key) return i;     //@ search found
     }
-    return -1;                                   //@ search
+    return -1;                                   //@ missing
   }
 
   private void grow() {
@@ -456,7 +456,7 @@ class NumberMap {
   }
 
   auto placeIn(Bucket& bucket, int key) {
-    return find_if(bucket.begin(), bucket.end(),   //@ search
+    return find_if(bucket.begin(), bucket.end(),   //@ search found missing
                    [&](auto& pair) { return pair.first == key; });   //@ search
   }
 

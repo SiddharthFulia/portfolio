@@ -95,13 +95,13 @@ export default {
             yield draw('put', `put ${x}: place ${line.length - 1} is the first free one. The answer is true.`, { good: [line.length - 1] })
             continue
           }
-          if (!line.length) { out.push(-1); yield draw('empty', `${verb}: nobody is waiting. The answer is -1.`); continue }
+          if (!line.length) { out.push(-1); yield draw(`no-${verb}`, `${verb}: nobody is waiting. The answer is -1.`); continue }
           out.push(verb === 'back' ? line.at(-1) : line[0])
           if (verb !== 'take') { yield draw(verb, `${verb}: place ${verb === 'back' ? line.length - 1 : 0} has the ${out.at(-1)}. It stays there.`, { now: [verb === 'back' ? line.length - 1 : 0] }); continue }
           yield draw('take', `take: the ${line[0]} on place 0 leaves.`, { good: [0] })
           line.shift()
           moves += line.length
-          yield draw('move', line.length ? `${line.length === 1 ? `The ${line[0]} moves` : `The other ${line.length} move`} up by one place, so that place 0 is taken again.` : 'It was the only one, so nobody has to move up.', { now: line.map((_, i) => i) })
+          yield draw(line.length ? ['move', 'up'] : 'move', line.length ? `${line.length === 1 ? `The ${line[0]} moves` : `The other ${line.length} move`} up by one place, so that place 0 is taken again.` : 'It was the only one, so nobody has to move up.', { now: line.map((_, i) => i) })
         }
         yield draw('begin', `All ${calls.length} calls are answered. ${moves === 1 ? 'Once a number' : `${moves} times a number`} had to move.`)
         return out
@@ -121,22 +121,22 @@ class RingQueue:
         return True                              #@ put
 
     def take(self):
-        if self.size == 0:                       #@ empty
-            return -1                            #@ empty
+        if self.size == 0:                       #@ no-take
+            return -1                            #@ no-take
         x = self.places[0]                       #@ take
         for i in range(1, self.size):            #@ move
-            self.places[i - 1] = self.places[i]  #@ move
+            self.places[i - 1] = self.places[i]  #@ up
         self.size -= 1                           #@ move
         return x
 
     def front(self):
-        if self.size == 0:                       #@ empty
-            return -1                            #@ empty
+        if self.size == 0:                       #@ no-front
+            return -1                            #@ no-front
         return self.places[0]                    #@ front
 
     def back(self):
-        if self.size == 0:                       #@ empty
-            return -1                            #@ empty
+        if self.size == 0:                       #@ no-back
+            return -1                            #@ no-back
         return self.places[self.size - 1]        #@ back
 `,
         js: `
@@ -152,20 +152,20 @@ class RingQueue {
     return true;                                 //@ put
   }
   take() {
-    if (this.size === 0) return -1;              //@ empty
+    if (this.size === 0) return -1;              //@ no-take
     const x = this.places[0];                    //@ take
     for (let i = 1; i < this.size; i++) {        //@ move
-      this.places[i - 1] = this.places[i];       //@ move
+      this.places[i - 1] = this.places[i];       //@ up
     }
     this.size--;                                 //@ move
     return x;
   }
   front() {
-    if (this.size === 0) return -1;              //@ empty
+    if (this.size === 0) return -1;              //@ no-front
     return this.places[0];                       //@ front
   }
   back() {
-    if (this.size === 0) return -1;              //@ empty
+    if (this.size === 0) return -1;              //@ no-back
     return this.places[this.size - 1];           //@ back
   }
 }
@@ -187,22 +187,22 @@ class RingQueue {
   }
 
   int take() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-take
     int x = places[0];                           //@ take
     for (int i = 1; i < size; i++) {             //@ move
-      places[i - 1] = places[i];                 //@ move
+      places[i - 1] = places[i];                 //@ up
     }
     size--;                                      //@ move
     return x;
   }
 
   int front() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-front
     return places[0];                            //@ front
   }
 
   int back() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-back
     return places[size - 1];                     //@ back
   }
 }
@@ -226,22 +226,22 @@ class RingQueue {
   }
 
   int take() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-take
     int x = places[0];                           //@ take
     for (int i = 1; i < size; i++) {             //@ move
-      places[i - 1] = places[i];                 //@ move
+      places[i - 1] = places[i];                 //@ up
     }
     size--;                                      //@ move
     return x;
   }
 
   int front() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-front
     return places[0];                            //@ front
   }
 
   int back() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-back
     return places[size - 1];                     //@ back
   }
 };
@@ -284,7 +284,7 @@ class RingQueue {
             yield draw('put', say, { good: [to] })
             continue
           }
-          if (!size) { out.push(-1); yield draw('empty', `${verb}: the size is 0, so nobody is waiting. The answer is -1.`); continue }
+          if (!size) { out.push(-1); yield draw(`no-${verb}`, `${verb}: the size is 0, so nobody is waiting. The answer is -1.`); continue }
           const last = (first + size - 1) % room
           if (verb === 'front') { out.push(places[first]); yield draw('front', `front: place ${first} has the ${places[first]}. It stays there.`, { now: [first] }); continue }
           if (verb === 'back') {
@@ -320,21 +320,21 @@ class RingQueue:
         return True
 
     def take(self):
-        if self.size == 0:                       #@ empty
-            return -1                            #@ empty
+        if self.size == 0:                       #@ no-take
+            return -1                            #@ no-take
         x = self.places[self.first]              #@ take
         self.first = (self.first + 1) % len(self.places)   #@ go-on
         self.size -= 1                           #@ go-on
         return x
 
     def front(self):
-        if self.size == 0:                       #@ empty
-            return -1                            #@ empty
+        if self.size == 0:                       #@ no-front
+            return -1                            #@ no-front
         return self.places[self.first]           #@ front
 
     def back(self):
-        if self.size == 0:                       #@ empty
-            return -1                            #@ empty
+        if self.size == 0:                       #@ no-back
+            return -1                            #@ no-back
         last = (self.first + self.size - 1) % len(self.places)   #@ back
         return self.places[last]                 #@ back
 `,
@@ -353,18 +353,18 @@ class RingQueue {
     return true;
   }
   take() {
-    if (this.size === 0) return -1;              //@ empty
+    if (this.size === 0) return -1;              //@ no-take
     const x = this.places[this.first];           //@ take
     this.first = (this.first + 1) % this.places.length;   //@ go-on
     this.size--;                                 //@ go-on
     return x;
   }
   front() {
-    if (this.size === 0) return -1;              //@ empty
+    if (this.size === 0) return -1;              //@ no-front
     return this.places[this.first];              //@ front
   }
   back() {
-    if (this.size === 0) return -1;              //@ empty
+    if (this.size === 0) return -1;              //@ no-back
     const last = (this.first + this.size - 1) % this.places.length;   //@ back
     return this.places[last];                    //@ back
   }
@@ -388,7 +388,7 @@ class RingQueue {
   }
 
   int take() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-take
     int x = places[first];                       //@ take
     first = (first + 1) % places.length;         //@ go-on
     size--;                                      //@ go-on
@@ -396,12 +396,12 @@ class RingQueue {
   }
 
   int front() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-front
     return places[first];                        //@ front
   }
 
   int back() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-back
     int last = (first + size - 1) % places.length;   //@ back
     return places[last];                         //@ back
   }
@@ -429,7 +429,7 @@ class RingQueue {
 
   int take() {
     int room = places.size();
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-take
     int x = places[first];                       //@ take
     first = (first + 1) % room;                  //@ go-on
     size--;                                      //@ go-on
@@ -437,13 +437,13 @@ class RingQueue {
   }
 
   int front() {
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-front
     return places[first];                        //@ front
   }
 
   int back() {
     int room = places.size();
-    if (size == 0) return -1;                    //@ empty
+    if (size == 0) return -1;                    //@ no-back
     int last = (first + size - 1) % room;        //@ back
     return places[last];                         //@ back
   }

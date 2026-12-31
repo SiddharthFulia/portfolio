@@ -345,7 +345,7 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
       use: 'When all lists are in memory. It needs no heap, reads the values in a row and is often the fastest in practice. The merges of one round can also run side by side.',
       views: { lists: { type: 'grid', label: 'lists of this round', look: 'table' }, next: { type: 'grid', label: 'lists of the next round', look: 'table' } },
       *steps({ lists }) {
-        if (!lists.length) { yield { at: 'end', say: 'There is no list, so the result is empty.', vars: {}, lists: { rows: [] }, next: { rows: [] } }; return [] }
+        if (!lists.length) { yield { at: 'none', say: 'There is no list, so the result is empty.', vars: {}, lists: { rows: [] }, next: { rows: [] } }; return [] }
         const say1 = lists.length === 1 ? 'There is only one list, and it is sorted already.' : ''
         for (let round = 1; lists.length > 1; round++) {
           const next = [], done = []
@@ -381,8 +381,8 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
       code: {
         python: `
 def merge_lists(lists):
-    if not lists:                                        #@ end
-        return []                                        #@ end
+    if not lists:                                        #@ none
+        return []                                        #@ none
     while len(lists) > 1:                                #@ round
         merged = []                                      #@ round
         for i in range(0, len(lists), 2):                #@ round
@@ -407,7 +407,7 @@ def merge(a, b):
 `,
         js: `
 function mergeLists(lists) {
-  if (lists.length === 0) return [];                     //@ end
+  if (lists.length === 0) return [];                     //@ none
   while (lists.length > 1) {                             //@ round
     const merged = [];                                   //@ round
     for (let i = 0; i < lists.length; i += 2) {          //@ round
@@ -438,7 +438,7 @@ import java.util.*;
 
 class Solution {
   static int[] mergeLists(int[][] lists) {
-    if (lists.length == 0) return new int[0];            //@ end
+    if (lists.length == 0) return new int[0];            //@ none
     while (lists.length > 1) {                           //@ round
       int[][] merged = new int[(lists.length + 1) / 2][];   //@ round
       for (int i = 0; i < lists.length; i += 2) {        //@ round
@@ -481,7 +481,7 @@ vector<int> mergeTwo(const vector<int>& a, const vector<int>& b) {
 }
 
 vector<int> mergeLists(vector<vector<int>> lists) {
-  if (lists.empty()) return {};                          //@ end
+  if (lists.empty()) return {};                          //@ none
   while (lists.size() > 1) {                             //@ round
     vector<vector<int>> merged;                          //@ round
     for (size_t i = 0; i < lists.size(); i += 2) {       //@ round

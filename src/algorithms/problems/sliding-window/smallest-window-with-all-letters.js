@@ -100,7 +100,7 @@ export default {
           }
           const more = !best || piece.length < best.length
           if (more) best = piece
-          yield { at: ['run', 'keep'], say: `From place ${start}, “${piece}” is the first piece with everything. ${size(piece.length)}${more ? ', the shortest so far.' : `, not shorter than “${best}”.`}`, vars: { start, missing, best }, text: { cells: text, at: { start }, span: { piece: [start, end - 1] }, tone: { gone: span(0, start), [more ? 'good' : 'pair']: span(start, end) } } }
+          yield { at: more ? ['run', 'keep', 'best'] : ['run', 'keep'], say: `From place ${start}, “${piece}” is the first piece with everything. ${size(piece.length)}${more ? ', the shortest so far.' : `, not shorter than “${best}”.`}`, vars: { start, missing, best }, text: { cells: text, at: { start }, span: { piece: [start, end - 1] }, tone: { gone: span(0, start), [more ? 'good' : 'pair']: span(start, end) } } }
         }
         yield { at: 'end', say: best ? `Every start is tried. The shortest piece is “${best}”.` : 'No start leads to a piece with all letters. The answer is an empty text.', vars: { best }, text: { cells: text }, letters: { cells: letters } }
         return best
@@ -120,7 +120,7 @@ def smallest_window(text, letters):
             need[text[end]] -= 1                          #@ run
             if missing == 0:
                 if not best or end - start + 1 < len(best):   #@ keep
-                    best = text[start:end + 1]            #@ keep
+                    best = text[start:end + 1]            #@ best
                 break
     return best                                           #@ end
 `,
@@ -138,7 +138,7 @@ function smallestWindow(text, letters) {
       need.set(text[end], n - 1);                                     //@ run
       if (missing === 0) {
         if (!best || end - start + 1 < best.length) {                 //@ keep
-          best = text.slice(start, end + 1);                          //@ keep
+          best = text.slice(start, end + 1);                          //@ best
         }
         break;
       }
@@ -160,7 +160,7 @@ class Solution {
         if (need[text.charAt(end)]-- > 0) missing--;                  //@ run
         if (missing == 0) {
           if (best.isEmpty() || end - start + 1 < best.length()) {    //@ keep
-            best = text.substring(start, end + 1);                    //@ keep
+            best = text.substring(start, end + 1);                    //@ best
           }
           break;
         }
@@ -187,7 +187,7 @@ string smallestWindow(const string& text, const string& letters) {
       if (need[text[end]]-- > 0) missing--;                           //@ run
       if (missing == 0) {
         if (best.empty() || end - start + 1 < (int)best.size()) {     //@ keep
-          best = text.substr(start, end - start + 1);                 //@ keep
+          best = text.substr(start, end - start + 1);                 //@ best
         }
         break;
       }
@@ -397,17 +397,17 @@ string smallestWindow(const string& text, const string& letters) {
           const c = text[right], n = need.get(c) ?? 0, wanted = kinds.includes(c)
           if (n > 0) missing--
           need.set(c, n - 1)
-          yield draw('take', n > 0 ? `${c} comes in and is needed. ${missing ? `Still missing: ${missing}.` : 'Nothing is missing any more.'}` : wanted ? `Another ${c} comes in. There are enough of them, so it is to spare.${missing ? ` Still missing: ${missing}.` : ''}` : `${c} comes in. The word does not need it.${missing ? ` Still missing: ${missing}.` : ''}`, right, { [n > 0 ? 'good' : 'now']: [right] }, wanted ? { [n > 0 ? 'good' : 'now']: [c] } : {})
+          yield draw(n > 0 ? ['take', 'found'] : 'take', n > 0 ? `${c} comes in and is needed. ${missing ? `Still missing: ${missing}.` : 'Nothing is missing any more.'}` : wanted ? `Another ${c} comes in. There are enough of them, so it is to spare.${missing ? ` Still missing: ${missing}.` : ''}` : `${c} comes in. The word does not need it.${missing ? ` Still missing: ${missing}.` : ''}`, right, { [n > 0 ? 'good' : 'now']: [right] }, wanted ? { [n > 0 ? 'good' : 'now']: [c] } : {})
           while (missing === 0) {
             const piece = text.slice(left, right + 1), more = !best || piece.length < best.length
             if (more) best = piece
-            yield draw('keep', `“${piece}” holds everything. ${size(piece.length)}${more ? ', the shortest so far.' : `, no better than “${best}”.`} Can it do without ${text[left]} on the left?`, right, { [more ? 'good' : 'pair']: span(left, right + 1) }, {})
+            yield draw(more ? ['keep', 'best'] : 'keep', `“${piece}” holds everything. ${size(piece.length)}${more ? ', the shortest so far.' : `, no better than “${best}”.`} Can it do without ${text[left]} on the left?`, right, { [more ? 'good' : 'pair']: span(left, right + 1) }, {})
             const out = text[left], m = need.get(out)
             need.set(out, m + 1)
             if (m === 0) missing++
             left++
             const row = { cells: text, at: { left, right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } }
-            yield { at: 'drop', say: m === 0 ? `No. Without this ${out} one is missing, so the right end has to go on.` : `Yes. ${kinds.includes(out) ? `There was a ${out} to spare` : `The word does not need ${out}`}, and nothing is missing.`, vars: { left, right, missing, best }, text: row, need: { pairs: pairs(), tone: kinds.includes(out) ? { [m === 0 ? 'bad' : 'now']: [out] } : {} } }
+            yield { at: m === 0 ? ['drop', 'short'] : 'drop', say: m === 0 ? `No. Without this ${out} one is missing, so the right end has to go on.` : `Yes. ${kinds.includes(out) ? `There was a ${out} to spare` : `The word does not need ${out}`}, and nothing is missing.`, vars: { left, right, missing, best }, text: row, need: { pairs: pairs(), tone: kinds.includes(out) ? { [m === 0 ? 'bad' : 'now']: [out] } : {} } }
           }
         }
         yield { at: 'end', say: best ? `The text is through. The shortest window was “${best}”.` : 'The text is through and the window was never complete. The answer is an empty text.', vars: { best }, text: { cells: text }, need: { pairs: pairs() } }
@@ -422,14 +422,14 @@ def smallest_window(text, letters):
     left, start, size = 0, 0, len(text) + 1
     for right, c in enumerate(text):
         if need[c] > 0:                                  #@ take
-            missing -= 1                                 #@ take
+            missing -= 1                                 #@ found
         need[c] -= 1                                     #@ take
         while missing == 0:
             if right - left + 1 < size:                  #@ keep
-                start, size = left, right - left + 1     #@ keep
+                start, size = left, right - left + 1     #@ best
             need[text[left]] += 1                        #@ drop
             if need[text[left]] > 0:                     #@ drop
-                missing += 1                             #@ drop
+                missing += 1                             #@ short
             left += 1                                    #@ drop
     return text[start:start + size] if size <= len(text) else ""   #@ end
 `,
@@ -441,16 +441,16 @@ function smallestWindow(text, letters) {
   let left = 0, start = 0, size = text.length + 1;
   for (let right = 0; right < text.length; right++) {
     const n = need.get(text[right]) ?? 0;                         //@ take
-    if (n > 0) missing--;                                         //@ take
+    if (n > 0) missing--;                                         //@ take found
     need.set(text[right], n - 1);                                 //@ take
     while (missing === 0) {
       if (right - left + 1 < size) {                              //@ keep
-        start = left;                                             //@ keep
-        size = right - left + 1;                                  //@ keep
+        start = left;                                             //@ best
+        size = right - left + 1;                                  //@ best
       }
       const out = need.get(text[left]) + 1;                       //@ drop
       need.set(text[left], out);                                  //@ drop
-      if (out > 0) missing++;                                     //@ drop
+      if (out > 0) missing++;                                     //@ drop short
       left++;                                                     //@ drop
     }
   }
@@ -465,15 +465,15 @@ class Solution {
     int missing = letters.length();                               //@ count
     int left = 0, start = 0, size = text.length() + 1;
     for (int right = 0; right < text.length(); right++) {
-      if (need[text.charAt(right)] > 0) missing--;                //@ take
+      if (need[text.charAt(right)] > 0) missing--;                //@ take found
       need[text.charAt(right)]--;                                 //@ take
       while (missing == 0) {
         if (right - left + 1 < size) {                            //@ keep
-          start = left;                                           //@ keep
-          size = right - left + 1;                                //@ keep
+          start = left;                                           //@ best
+          size = right - left + 1;                                //@ best
         }
         need[text.charAt(left)]++;                                //@ drop
-        if (need[text.charAt(left)] > 0) missing++;               //@ drop
+        if (need[text.charAt(left)] > 0) missing++;               //@ drop short
         left++;                                                   //@ drop
       }
     }
@@ -492,15 +492,15 @@ string smallestWindow(const string& text, const string& letters) {
   int missing = letters.size(), n = text.size();                  //@ count
   int left = 0, start = 0, size = n + 1;
   for (int right = 0; right < n; right++) {
-    if (need[text[right]] > 0) missing--;                         //@ take
+    if (need[text[right]] > 0) missing--;                         //@ take found
     need[text[right]]--;                                          //@ take
     while (missing == 0) {
       if (right - left + 1 < size) {                              //@ keep
-        start = left;                                             //@ keep
-        size = right - left + 1;                                  //@ keep
+        start = left;                                             //@ best
+        size = right - left + 1;                                  //@ best
       }
       need[text[left]]++;                                         //@ drop
-      if (need[text[left]] > 0) missing++;                        //@ drop
+      if (need[text[left]] > 0) missing++;                        //@ drop short
       left++;                                                     //@ drop
     }
   }

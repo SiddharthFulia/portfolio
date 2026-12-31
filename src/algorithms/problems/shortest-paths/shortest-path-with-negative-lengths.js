@@ -260,7 +260,7 @@ vector<int> leastEnergy(int n, const vector<vector<int>>& roads, int start) {
             changed = true
             yield draw('better', `Round ${round}, road ${a} to ${b}: ${need[a]} ${plus(energy)} = ${need[b]}, ${before === NO_WAY ? `the first number for ${b}` : `less than ${before}`}.`, { round }, { pair: [a], good: [b] }, [[a, b]])
           }
-          yield draw('round', changed ? `Round ${round} is done. ${round === n - 1 ? 'More rounds than this are never needed.' : 'Some numbers changed, so one more round.'}` : `Round ${round} changes nothing, so no later round can. Stop.`, { round })
+          yield draw(changed ? 'round' : ['round', 'stop'], changed ? `Round ${round} is done. ${round === n - 1 ? 'More rounds than this are never needed.' : 'Some numbers changed, so one more round.'}` : `Round ${round} changes nothing, so no later round can. Stop.`, { round })
           if (!changed) break
         }
         const none = nodes.filter((x) => need[x] === NO_WAY)
@@ -280,7 +280,7 @@ def least_energy(n, roads, start):
                 need[b] = need[a] + energy       #@ better
                 changed = True
         if not changed:                          #@ round
-            break                                #@ round
+            break                                #@ stop
     return need                                  #@ end
 `,
         js: `
@@ -296,7 +296,7 @@ function leastEnergy(n, roads, start) {
         changed = true;
       }
     }
-    if (!changed) break;                         //@ round
+    if (!changed) break;                         //@ round stop
   }
   return need;                                   //@ end
 }
@@ -319,7 +319,7 @@ class Solution {
           changed = true;
         }
       }
-      if (!changed) break;                       //@ round
+      if (!changed) break;                       //@ round stop
     }
     return need;                                 //@ end
   }
@@ -342,7 +342,7 @@ vector<int> leastEnergy(int n, const vector<vector<int>>& roads, int start) {
         changed = true;
       }
     }
-    if (!changed) break;                         //@ round
+    if (!changed) break;                         //@ round stop
   }
   return need;                                   //@ end
 }

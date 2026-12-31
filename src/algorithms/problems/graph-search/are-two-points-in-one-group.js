@@ -109,7 +109,7 @@ export default {
             if (farm === b) { answer = true; break }
             const fresh = near[farm].filter((x, i) => !found.has(x) && near[farm].indexOf(x) === i)
             for (const other of fresh) { found.add(other); waiting.push(other) }
-            yield draw('visit', fresh.length ? `${farm} is not ${b}. Its lines lead to something new: ${list(fresh)}.` : near[farm].length ? `${farm} is not ${b}, and its lines lead to nothing new.` : `${farm} is not ${b}, and it has no lines.`, { good: [...found], pair: waiting, now: [farm] }, { now: fresh.map((x) => [farm, x]) }, waiting)
+            yield draw(fresh.length ? ['visit', 'new'] : 'visit', fresh.length ? `${farm} is not ${b}. Its lines lead to something new: ${list(fresh)}.` : near[farm].length ? `${farm} is not ${b}, and its lines lead to nothing new.` : `${farm} is not ${b}, and it has no lines.`, { good: [...found], pair: waiting, now: [farm] }, { now: fresh.map((x) => [farm, x]) }, waiting)
           }
           out.push(answer)
           yield draw(answer ? 'yes' : 'no', answer ? `${b} turns up. So ${a} can call ${b}: true.` : `Nothing is left to visit, and ${b} never turned up: false.`, answer ? { good: [...found] } : { good: [...found], bad: [b] }, {}, waiting, { answer })
@@ -135,8 +135,8 @@ class PhoneNet:
                 return True                    #@ yes
             for other in self.near[farm]:      #@ visit
                 if other not in found:         #@ visit
-                    found.add(other)           #@ visit
-                    waiting.append(other)      #@ visit
+                    found.add(other)           #@ new
+                    waiting.append(other)      #@ new
         return False                           #@ no
 `,
         js: `
@@ -158,8 +158,8 @@ class PhoneNet {
       if (farm === b) return true;             //@ yes
       for (const other of this.near[farm]) {   //@ visit
         if (!found.has(other)) {               //@ visit
-          found.add(other);                    //@ visit
-          waiting.push(other);                 //@ visit
+          found.add(other);                    //@ new
+          waiting.push(other);                 //@ new
         }
       }
     }
@@ -192,8 +192,8 @@ class PhoneNet {
       if (farm == b) return true;              //@ yes
       for (int other : near.get(farm)) {       //@ visit
         if (!found[other]) {                   //@ visit
-          found[other] = true;                 //@ visit
-          waiting.push(other);                 //@ visit
+          found[other] = true;                 //@ new
+          waiting.push(other);                 //@ new
         }
       }
     }
@@ -226,8 +226,8 @@ class PhoneNet {
       if (farm == b) return true;              //@ yes
       for (int other : near[farm]) {           //@ visit
         if (!found[other]) {                   //@ visit
-          found[other] = true;                 //@ visit
-          waiting.push_back(other);            //@ visit
+          found[other] = true;                 //@ new
+          waiting.push_back(other);            //@ new
         }
       }
     }
@@ -262,7 +262,7 @@ class PhoneNet {
           }
           edges.push([a, b])
           out.push(null)
-          yield draw('add', from === to ? `addLine(${a}, ${b}): both have the number ${to} already, so there is nothing to do.` : `addLine(${a}, ${b}): group ${from} has to become part of group ${to}.`, from === to ? { kept: [a, b] } : { now: [a, b] }, { now: [[a, b]] })
+          yield draw(from === to ? ['add', 'same'] : 'add', from === to ? `addLine(${a}, ${b}): both have the number ${to} already, so there is nothing to do.` : `addLine(${a}, ${b}): group ${from} has to become part of group ${to}.`, from === to ? { kept: [a, b] } : { now: [a, b] }, { now: [[a, b]] })
           if (from === to) continue
           const moved = nodes.filter((i) => group[i] === from)
           for (const i of moved) group[i] = to
@@ -279,7 +279,7 @@ class PhoneNet:
     def add_line(self, a, b):
         to, gone = self.group[a], self.group[b]   #@ add
         if to == gone:                         #@ add
-            return                             #@ add
+            return                             #@ same
         for farm in range(len(self.group)):    #@ write
             if self.group[farm] == gone:       #@ write
                 self.group[farm] = to          #@ write
@@ -295,7 +295,7 @@ class PhoneNet {
 
   addLine(a, b) {
     const group = this.group, to = group[a], gone = group[b];   //@ add
-    if (to === gone) return;                   //@ add
+    if (to === gone) return;                   //@ add same
     for (let farm = 0; farm < group.length; farm++) {   //@ write
       if (group[farm] === gone) group[farm] = to;   //@ write
     }
@@ -317,7 +317,7 @@ class PhoneNet {
 
   void addLine(int a, int b) {
     int to = group[a], gone = group[b];        //@ add
-    if (to == gone) return;                    //@ add
+    if (to == gone) return;                    //@ add same
     for (int farm = 0; farm < group.length; farm++) {   //@ write
       if (group[farm] == gone) group[farm] = to;   //@ write
     }
@@ -343,7 +343,7 @@ class PhoneNet {
 
   void addLine(int a, int b) {
     int to = group[a], gone = group[b];        //@ add
-    if (to == gone) return;                    //@ add
+    if (to == gone) return;                    //@ add same
     for (int& number : group) {                //@ write
       if (number == gone) number = to;         //@ write
     }
@@ -385,23 +385,23 @@ class PhoneNet {
         }
         yield draw('begin', 'Every farm is its own parent, so it is the top of a group of size 1.')
         for (const [verb, a, b] of calls) {
-          const [[ta, ma], [tb, mb]] = [climb(a), climb(b)], moved = [...ma, ...mb]
+          const [[ta, ma], [tb, mb]] = [climb(a), climb(b)], moved = [...ma, ...mb], way = a === ta && b === tb ? ['climb'] : ['climb', 'up']
           const up = `${a === ta ? `${a} is a top itself` : `The top of ${a} is ${ta}`}, ${b === tb ? `${b} ${a === ta ? 'too' : 'is a top itself'}` : `the top of ${b} is ${tb}`}.${moved.length ? ` On the way ${moved[0][0]} moves up and now hangs below ${moved[0][1]}.` : ''}`
           if (verb === 'canCall') {
-            yield draw(['climb', 'ask'], `canCall(${a}, ${b}): climb from both. ${up}`, { now: [a, b], pair: [ta, tb].filter((x) => x !== a && x !== b) })
+            yield draw([...way, 'ask'], `canCall(${a}, ${b}): climb from both. ${up}`, { now: [a, b], pair: [ta, tb].filter((x) => x !== a && x !== b) })
             out.push(ta === tb)
             yield draw('ask', ta === tb ? `Both ways end at ${ta}, so the two are in one group: true.` : `The ways end at different tops, ${ta} and ${tb}: false.`, ta === tb ? { good: [a, b, ta] } : { bad: [ta, tb] }, {}, { answer: ta === tb })
             continue
           }
           edges.push([a, b])
           out.push(null)
-          yield draw(['climb', 'add'], `addLine(${a}, ${b}): climb from both. ${up}`, { now: [a, b], pair: [ta, tb].filter((x) => x !== a && x !== b) }, { now: [[a, b]] })
-          if (ta === tb) { yield draw('add', `Both have the top ${ta}. They are in one group already, so nothing changes.`, { kept: [ta] }, { now: [[a, b]] }); continue }
+          yield draw([...way, 'add'], `addLine(${a}, ${b}): climb from both. ${up}`, { now: [a, b], pair: [ta, tb].filter((x) => x !== a && x !== b) }, { now: [[a, b]] })
+          if (ta === tb) { yield draw(['add', 'same'], `Both have the top ${ta}. They are in one group already, so nothing changes.`, { kept: [ta] }, { now: [[a, b]] }); continue }
           const [large, small] = size[ta] < size[tb] ? [tb, ta] : [ta, tb]
           const say = size[ta] === size[tb] ? `Both groups have size ${size[ta]}, so either top may go below the other. Hang ${small} below ${large}.` : `The group of ${small} is smaller, ${size[small]} against ${size[large]}. Hang ${small} below ${large}.`
           parent[small] = large
           size[large] += size[small]
-          yield draw('join', say, { good: [large, small] }, { now: [[a, b]] })
+          yield draw(large === tb ? ['join', 'swap'] : 'join', say, { good: [large, small] }, { now: [[a, b]] })
         }
         yield draw('ask', `All ${calls.length} calls are answered.`)
         return out
@@ -416,16 +416,16 @@ class PhoneNet:
     def top(self, farm):
         parent = self.parent
         while parent[farm] != farm:            #@ climb
-            parent[farm] = parent[parent[farm]]   #@ climb
-            farm = parent[farm]                #@ climb
+            parent[farm] = parent[parent[farm]]   #@ up
+            farm = parent[farm]                #@ up
         return farm                            #@ climb
 
     def add_line(self, a, b):
         a, b = self.top(a), self.top(b)        #@ add
         if a == b:                             #@ add
-            return                             #@ add
+            return                             #@ same
         if self.size[a] < self.size[b]:        #@ join
-            a, b = b, a                        #@ join
+            a, b = b, a                        #@ swap
         self.parent[b] = a                     #@ join
         self.size[a] += self.size[b]           #@ join
 
@@ -442,16 +442,16 @@ class PhoneNet {
   top(farm) {
     const parent = this.parent;
     while (parent[farm] !== farm) {            //@ climb
-      parent[farm] = parent[parent[farm]];     //@ climb
-      farm = parent[farm];                     //@ climb
+      parent[farm] = parent[parent[farm]];     //@ up
+      farm = parent[farm];                     //@ up
     }
     return farm;                               //@ climb
   }
 
   addLine(p, q) {
     let a = this.top(p), b = this.top(q);      //@ add
-    if (a === b) return;                       //@ add
-    if (this.size[a] < this.size[b]) [a, b] = [b, a];   //@ join
+    if (a === b) return;                       //@ add same
+    if (this.size[a] < this.size[b]) [a, b] = [b, a];   //@ join swap
     this.parent[b] = a;                        //@ join
     this.size[a] += this.size[b];              //@ join
   }
@@ -476,17 +476,17 @@ class PhoneNet {
 
   private int top(int farm) {
     while (parent[farm] != farm) {             //@ climb
-      parent[farm] = parent[parent[farm]];     //@ climb
-      farm = parent[farm];                     //@ climb
+      parent[farm] = parent[parent[farm]];     //@ up
+      farm = parent[farm];                     //@ up
     }
     return farm;                               //@ climb
   }
 
   void addLine(int p, int q) {
     int a = top(p), b = top(q);                //@ add
-    if (a == b) return;                        //@ add
+    if (a == b) return;                        //@ add same
     if (size[a] < size[b]) {                   //@ join
-      int t = a; a = b; b = t;                 //@ join
+      int t = a; a = b; b = t;                 //@ swap
     }
     parent[b] = a;                             //@ join
     size[a] += size[b];                        //@ join
@@ -508,8 +508,8 @@ class PhoneNet {
 
   int top(int farm) {
     while (parent[farm] != farm) {             //@ climb
-      parent[farm] = parent[parent[farm]];     //@ climb
-      farm = parent[farm];                     //@ climb
+      parent[farm] = parent[parent[farm]];     //@ up
+      farm = parent[farm];                     //@ up
     }
     return farm;                               //@ climb
   }
@@ -521,8 +521,8 @@ class PhoneNet {
 
   void addLine(int p, int q) {
     int a = top(p), b = top(q);                //@ add
-    if (a == b) return;                        //@ add
-    if (size[a] < size[b]) swap(a, b);         //@ join
+    if (a == b) return;                        //@ add same
+    if (size[a] < size[b]) swap(a, b);         //@ join swap
     parent[b] = a;                             //@ join
     size[a] += size[b];                        //@ join
   }

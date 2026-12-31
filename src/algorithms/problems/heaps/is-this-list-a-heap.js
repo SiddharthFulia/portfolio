@@ -178,7 +178,7 @@ bool isHeap(const vector<int>& values) {
           const kids = kidsOf(i, n), broken = kids.find((k) => values[k] < values[i])
           yield draw('look', `${values[i]} at place ${i}: directly below ${kids.length === 1 ? 'stands only' : 'stand'} ${words(kids.map((k) => values[k]))}, at ${kids.length === 1 ? 'place' : 'the places'} ${words(kids)}.`, { i, left: 2 * i + 1, right: 2 * i + 2 }, { kept: done, now: [i], pair: kids })
           if (broken !== undefined) {
-            yield draw('broken', `${values[i]} is larger than ${values[broken]}. One broken pair is enough: no heap, the answer is false.`, { i, left: 2 * i + 1, right: 2 * i + 2 }, { kept: done, now: [i], bad: [broken], good: kids.filter((k) => k < broken) })
+            yield draw(broken === kids[0] ? 'left' : 'right', `${values[i]} is larger than ${values[broken]}. One broken pair is enough: no heap, the answer is false.`, { i, left: 2 * i + 1, right: 2 * i + 2 }, { kept: done, now: [i], bad: [broken], good: kids.filter((k) => k < broken) })
             return false
           }
           yield draw('fine', `${values[i]} is not larger than ${kids.length === 1 ? 'it' : 'either of them'}. This place is in order.`, { i, left: 2 * i + 1, right: 2 * i + 2 }, { kept: done, good: [i, ...kids] })
@@ -194,10 +194,10 @@ def is_heap(values):
     i = 0
     while 2 * i + 1 < n:                                #@ look
         left, right = 2 * i + 1, 2 * i + 2              #@ look
-        if values[i] > values[left]:                    #@ broken
-            return False                                #@ broken
-        if right < n and values[i] > values[right]:     #@ broken
-            return False                                #@ broken
+        if values[i] > values[left]:                    #@ left
+            return False                                #@ left
+        if right < n and values[i] > values[right]:     #@ right
+            return False                                #@ right
         i += 1                                          #@ fine
     return True                                         #@ end
 `,
@@ -207,9 +207,9 @@ function isHeap(values) {
   let i = 0;
   while (2 * i + 1 < n) {                               //@ look
     const left = 2 * i + 1, right = 2 * i + 2;          //@ look
-    if (values[i] > values[left]) return false;         //@ broken
-    if (right < n && values[i] > values[right]) {       //@ broken
-      return false;                                     //@ broken
+    if (values[i] > values[left]) return false;         //@ left
+    if (right < n && values[i] > values[right]) {       //@ right
+      return false;                                     //@ right
     }
     i++;                                                //@ fine
   }
@@ -223,9 +223,9 @@ class Solution {
     int i = 0;
     while (2 * i + 1 < n) {                             //@ look
       int left = 2 * i + 1, right = 2 * i + 2;          //@ look
-      if (values[i] > values[left]) return false;       //@ broken
-      if (right < n && values[i] > values[right]) {     //@ broken
-        return false;                                   //@ broken
+      if (values[i] > values[left]) return false;       //@ left
+      if (right < n && values[i] > values[right]) {     //@ right
+        return false;                                   //@ right
       }
       i++;                                              //@ fine
     }
@@ -242,9 +242,9 @@ bool isHeap(const vector<int>& values) {
   int i = 0;
   while (2 * i + 1 < n) {                               //@ look
     int left = 2 * i + 1, right = 2 * i + 2;            //@ look
-    if (values[i] > values[left]) return false;         //@ broken
-    if (right < n && values[i] > values[right]) {       //@ broken
-      return false;                                     //@ broken
+    if (values[i] > values[left]) return false;         //@ left
+    if (right < n && values[i] > values[right]) {       //@ right
+      return false;                                     //@ right
     }
     i++;                                                //@ fine
   }

@@ -225,7 +225,7 @@ int mostRanges(const vector<vector<int>>& ranges) {
           const before = range(0, i).filter((j) => list[j][1] <= list[i][0]), top = Math.max(0, ...before.map((j) => best[j])), via = before.find((j) => best[j] === top)
           best.push(top + 1)
           record = Math.max(record, top + 1)
-          yield draw('look', via === undefined ? `${span(list[i])}: no other request ends by ${list[i][0]}. So it can only be the first one, number 1.` : `${span(list[i])}: ${before.length === 1 ? 'one request ends' : `${before.length} requests end`} by ${list[i][0]}. The best number among them is ${top}, plus this one makes ${top + 1}.`, { now: [i], pair: before.filter((j) => j !== via), ...(via === undefined ? {} : { good: [via] }) }, { now: [i], ...(via === undefined ? {} : { good: [via] }) }, { from: list[i][0], best: record })
+          yield draw(via === undefined ? 'look' : ['look', 'more'], via === undefined ? `${span(list[i])}: no other request ends by ${list[i][0]}. So it can only be the first one, number 1.` : `${span(list[i])}: ${before.length === 1 ? 'one request ends' : `${before.length} requests end`} by ${list[i][0]}. The best number among them is ${top}, plus this one makes ${top + 1}.`, { now: [i], pair: before.filter((j) => j !== via), ...(via === undefined ? {} : { good: [via] }) }, { now: [i], ...(via === undefined ? {} : { good: [via] }) }, { from: list[i][0], best: record })
         }
         yield draw('end', `The largest number in the row is the answer: ${record}.`, {}, { good: record ? [best.indexOf(record)] : [] }, { best: record })
         return record
@@ -239,7 +239,7 @@ def most_ranges(ranges):
         most = 0                                       #@ look
         for j in range(i):                             #@ look
             if ordered[j][1] <= start and best[j] > most:   #@ look
-                most = best[j]                         #@ look
+                most = best[j]                         #@ more
         best.append(most + 1)                          #@ look
     return max(best, default=0)                        #@ end
 `,
@@ -253,7 +253,7 @@ function mostRanges(ranges) {
     const from = sorted[i][0];                         //@ look
     let most = 0;                                      //@ look
     for (let j = 0; j < i; j++) {                      //@ look
-      if (ends[j] <= from && best[j] > most) most = best[j];   //@ look
+      if (ends[j] <= from && best[j] > most) most = best[j];   //@ look more
     }
     best.push(most + 1);                               //@ look
     answer = Math.max(answer, most + 1);
@@ -273,7 +273,7 @@ class Solution {
     for (int i = 0; i < sorted.length; i++) {          //@ look
       int from = sorted[i][0], most = 0;               //@ look
       for (int j = 0; j < i; j++) {                    //@ look
-        if (sorted[j][1] <= from && best[j] > most) most = best[j];   //@ look
+        if (sorted[j][1] <= from && best[j] > most) most = best[j];   //@ look more
       }
       best[i] = most + 1;                              //@ look
       answer = Math.max(answer, best[i]);
@@ -295,7 +295,7 @@ int mostRanges(vector<vector<int>> ranges) {
   for (int i = 0; i < n; i++) {                        //@ look
     int from = ranges[i][0], most = 0;                 //@ look
     for (int j = 0; j < i; j++) {                      //@ look
-      if (ranges[j][1] <= from && best[j] > most) most = best[j];   //@ look
+      if (ranges[j][1] <= from && best[j] > most) most = best[j];   //@ look more
     }
     best[i] = most + 1;                                //@ look
     answer = max(answer, best[i]);
