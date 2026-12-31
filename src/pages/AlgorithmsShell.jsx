@@ -1,73 +1,76 @@
-// Layout route for `/algorithms/:slug`.
+// The frame around the topic pages (/algorithms/problems/<topic>) and the lessons
+// (/algorithms/<lesson>): the list of all topics beside the page, a drawer where there
+// is no room for it.
 //
-// Before: every topic route (30 of them) mounted its own TopicShell,
-// which meant clicking a sidebar link unmounted + remounted the whole
-// shell — sidebar, hero, chip bar, everything — so the user saw a
-// visible flash / full-page-reload feel on every nav.
-//
-// After: one layout route wraps <TopicShell> around <Outlet />. The
-// sidebar stays mounted across nav; only the body swaps. Content is
-// cross-faded via framer-motion, keyed on the URL path, and respects
-// `prefers-reduced-motion`.
-//
-// Each topic page under /pages/algorithms/*.jsx now returns only the
-// body content — it no longer wraps its output in <TopicShell>.
-
-import { Suspense } from 'react'
-import { Outlet, useLocation, useMatch } from 'react-router-dom'
+// One layout route, so the list stays mounted while somebody goes from page to page:
+// it keeps its place, and only what is beside it changes.
+import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowLeft } from 'lucide-react'
 import TopicShell from '../components/algorithms/TopicShell'
 import { TOPICS_BY_SLUG } from '../components/algorithms/topics'
 import { PageBoot } from '../components/loaders'
+import useMedia from '../hooks/useMedia'
+import { homeOf } from '../algorithms/ui/topic/homes.js'
+import TopicDrawer from '../algorithms/ui/topic/TopicDrawer'
+import TopicList from '../algorithms/ui/topic/TopicList'
+import { topicOf } from '../algorithms/ui/topic/topics.js'
+import '../styles/bench.css'
+import '../algorithms/ui/library.css'
+import '../algorithms/ui/topic/topic.css'
+
+const NotFound = lazy(() => import('./NotFound'))
+
+// A lesson can belong to several topics: the one somebody comes from stays open.
+let lately = null
 
 export default function AlgorithmsShell() {
-  // Layout route sits at `/algorithms` (no :slug segment of its own), so
-  // useParams() would return {} here. Match the URL directly to extract
-  // the active slug — that keeps this component agnostic to how the
-  // child routes are registered in App.jsx.
-  const match = useMatch('/algorithms/:slug')
-  const slug = match?.params?.slug
-  const location = useLocation()
+  // The layout route has no address of its own, so the parts of it are read here.
+  const id = useMatch('/algorithms/problems/:topic')?.params.topic, slug = useMatch('/algorithms/:slug')?.params.slug
+  const { pathname } = useLocation()
   const reduce = useReducedMotion()
+  const beside = useMedia('(min-width: 1024px)')
+  const lesson = slug ? TOPICS_BY_SLUG[slug] : null
+  const topic = useMemo(() => (id ? topicOf(id) : lately?.topics.includes(slug) ? lately : homeOf(slug)), [id, slug])
+  useEffect(() => { if (topic) lately = topic }, [topic])
 
-  const topic = slug ? TOPICS_BY_SLUG[slug] : null
-
-  // We deliberately DO NOT use <AnimatePresence mode='wait'> here.
-  //
-  // The combination of AnimatePresence + Suspense + lazy <Outlet /> is a
-  // known framer-motion footgun: navigating from one lazy topic route to
-  // another cancels the exit animation mid-flight (because Suspense
-  // throws while the exit is still tweening), and the newly-mounted
-  // motion.div gets stuck at `opacity: 0` — the exact "blank page until
-  // hard refresh" symptom the user reported.
-  //
-  // Instead we render a plain keyed `motion.div` that only runs an
-  // `initial → animate` transition on mount. Each new pathname yields a
-  // new key, which unmounts the previous body and mounts a fresh one
-  // that fades in from opacity 0 → 1. No exit animation to interrupt,
-  // no Suspense race. Snappy, resilient.
+  if (!topic) return <Suspense fallback={<PageBoot />}><NotFound /></Suspense>
+  // No exit animation here, and no AnimatePresence: together with the lazy pages below
+  // it left new pages at opacity 0. What comes in fades in, that is all.
   return (
-    <TopicShell
-      slug={slug}
-      title={topic?.title || 'Algorithms'}
-      intro={topic?.summary}
-      complexityChip={topic?.complexity}
-    >
-      <Suspense fallback={<PageBoot />}>
-        {reduce ? (
-          <div className="topic-body"><Outlet /></div>
-        ) : (
-          <motion.div
-            key={location.pathname}
-            className="topic-body"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-          >
-            <Outlet />
-          </motion.div>
+    <div className="bench tp-frame page-top min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1" style={{ '--hue': topic.hue }}>
+      <div className="tp-cols">
+        {beside && (
+          <aside className="tp-side">
+            <Link to="/algorithms" className="tp-all"><ArrowLeft size={17} aria-hidden /> All topics</Link>
+            <TopicList topic={topic.id} lesson={lesson?.slug} keep />
+          </aside>
         )}
-      </Suspense>
-    </TopicShell>
+        <div className="tp-main">
+          {!beside && (
+            <div className="tp-over">
+              <Link to="/algorithms" className="tp-all"><ArrowLeft size={17} aria-hidden /> All topics</Link>
+              <TopicDrawer topic={topic.id} lesson={lesson?.slug} />
+            </div>
+          )}
+          {!lesson ? (
+            <Suspense fallback={<PageBoot />}><div key={pathname} className="page-fade-in"><Outlet /></div></Suspense>
+          ) : (
+            <TopicShell lesson={lesson} topic={topic}>
+              <Suspense fallback={<PageBoot />}>
+                {reduce ? (
+                  <div className="topic-body"><Outlet /></div>
+                ) : (
+                  <motion.div key={pathname} className="topic-body" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+                    <Outlet />
+                  </motion.div>
+                )}
+              </Suspense>
+            </TopicShell>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }

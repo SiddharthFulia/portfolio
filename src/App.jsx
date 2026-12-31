@@ -576,10 +576,11 @@ const App = () => {
               <Route path='floyd-warshall'   element={<AlgFloydWarshall   />} />
               <Route path='dijkstra-bellman' element={<AlgDijkstraBellman />} />
               <Route path='topological-sort' element={<AlgTopologicalSort />} />
+              {/* A topic with its problems shares the list of topics with the lessons. */}
+              <Route path='problems/:section' element={<AlgorithmSection />} />
             </Route>
             {/* The library: src/algorithms. Its problems share the level of the topics. */}
             <Route path='problems' element={<Navigate to='/algorithms' replace />} />
-            <Route path='problems/:section' element={<Suspense fallback={<PageBoot />}><AlgorithmSection /></Suspense>} />
             <Route path=':slug' element={<Suspense fallback={<PageBoot />}><AlgorithmProblem /></Suspense>} />
           </Route>
           {/* /creative merged into /lab. Old links redirect to the unified Lab. */}
