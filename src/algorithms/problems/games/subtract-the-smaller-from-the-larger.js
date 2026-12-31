@@ -124,7 +124,7 @@ export default {
           return false
         }
         const answer = yield* visit(length, width)
-        yield draw('begin', `${name(length, width)} is ${answer ? 'won' : 'lost'} for the one who begins, and that is Rosa. Return ${answer}.`, length, width, {}, [name(length, width)])
+        yield draw('end', `${name(length, width)} is ${answer ? 'won' : 'lost'} for the one who begins, and that is Rosa. Return ${answer}.`, length, width, {}, [name(length, width)])
         return answer
       },
       code: {
@@ -144,7 +144,7 @@ def can_rosa_win(length, width):
                     break
         return known[(a, b)]
 
-    return wins(length, width)                         #@ begin
+    return wins(length, width)                         #@ begin end
 `,
         js: `
 function canRosaWin(length, width) {
@@ -165,7 +165,7 @@ function canRosaWin(length, width) {
     return false;
   }
 
-  return wins(length, width);                          //@ begin
+  return wins(length, width);                          //@ begin end
 }
 `,
         java: `
@@ -173,7 +173,7 @@ import java.util.*;
 
 class Solution {
   static boolean canRosaWin(int length, int width) {
-    return wins(length, width, new HashMap<>());       //@ begin
+    return wins(length, width, new HashMap<>());       //@ begin end
   }
 
   static boolean wins(int a, int b, Map<String, Boolean> known) {
@@ -215,7 +215,7 @@ bool wins(int a, int b, map<pair<int, int>, bool>& known) {
 
 bool canRosaWin(int length, int width) {
   map<pair<int, int>, bool> known;
-  return wins(length, width, known);                   //@ begin
+  return wins(length, width, known);                   //@ begin end
 }
 `,
       },
@@ -267,7 +267,7 @@ bool canRosaWin(int length, int width) {
         }
         const small = name(b, rest), most = cells(at, flat, b, fit)
         const every = fit === 2 ? 'both squares' : `all ${fit} squares`
-        yield draw('choice', `${name(a, b)}: ${squares(fit)} fit, so ${winner} is the first who can choose. That is enough to win. What counts is the sheet that is left after ${every}: ${small}.`)
+        yield draw('forced', `${name(a, b)}: ${squares(fit)} fit, so ${winner} is the first who can choose. That is enough to win. What counts is the sheet that is left after ${every}: ${small}.`)
         // Who wins the small sheet?
         const wins = (x, y) => { let mine = true; while (x !== y && x < 2 * y) { [x, y] = [y, x - y]; mine = !mine } return mine }
         const good = wins(b, rest)
