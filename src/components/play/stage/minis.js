@@ -404,6 +404,63 @@ const MINIS = {
     // One stone closes the mill in the front row and opens it again.
     return { root: g, update(t) { const k = Math.min(1, Math.max(0, (t % 3) - 0.8) / 0.7), e = k * k * (3 - 2 * k); step.position.set(...spot([5, Math.floor(t / 3) % 2 ? 5 - 2 * e : 3 + 2 * e])) } }
   },
+
+  // Linen on a board, two rollers that go round in their own wet paint.
+  'wet-paint'() {
+    const g = new Group(), w = 0.6, d = 0.4, high = 0.02, PX = 2000, inks = ['#f04e1a', '#2f1fc4']
+    const loops = [[-0.112, 0.006, 0.128, 0.108, 0], [0.122, -0.004, 0.116, 0.112, 1.1]]
+    const spot = ([x, z, rx, rz, p], a) => { const k = 1 + 0.06 * sin(a * 3 + p); return [x + cos(a) * rx * k, z + sin(a) * rz * k] }
+    const [top, wet] = once('painted linen', () => {
+      const layers = inks.map((ink, n) => {
+        const c = document.createElement('canvas'), q = c.getContext('2d', PLAIN)
+        c.width = w * PX; c.height = d * PX
+        const way = (more, shift = 0) => { for (let i = 0; i < 260; i++) { const a = (i / 260) * PI * 2, [x, z] = spot(loops[n], a), r = 74 + 5 * sin(a * 9 + n) + 4 * sin(a * 23) + more; q.beginPath(); q.arc((x + w / 2) * PX, (z + d / 2) * PX + shift, r, 0, 7); q.fill() } }
+        q.fillStyle = new Color(ink).multiplyScalar(0.5).getStyle(); way(4, 3)
+        q.fillStyle = ink; way(0)
+        for (const [x, z, r] of n ? [[0.262, 0.15, 16], [0.03, -0.165, 11], [0.24, 0.17, 8]] : [[-0.262, -0.15, 17], [-0.02, 0.168, 12], [-0.245, -0.172, 8]]) { q.beginPath(); q.arc((x + w / 2) * PX, (z + d / 2) * PX, r, 0, 7); q.fill() }
+        q.globalCompositeOperation = 'source-atop'
+        if (n) { q.fillStyle = '#7468f2'; for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) { q.beginPath(); q.arc(i * 44 + (j % 2) * 22, j * 22, 8, 0, 7); q.fill() } } else { q.strokeStyle = '#bd3411'; q.lineWidth = 13; for (let x = -c.height; x < c.width; x += 46) { q.beginPath(); q.moveTo(x, c.height); q.lineTo(x + c.height, 0); q.stroke() } }
+        return c
+      })
+      const map = drawn(w * PX, d * PX, (q, W, H) => {
+        q.fillStyle = '#d3c2a2'; q.fillRect(0, 0, W, H)
+        q.globalAlpha = 0.12
+        for (let i = 0; i < W; i += 4) { q.fillStyle = i % 8 ? '#fff' : '#6b573a'; q.fillRect(i, 0, 1.5, H) }
+        for (let i = 0; i < H; i += 4) { q.fillStyle = i % 8 ? '#fff' : '#6b573a'; q.fillRect(0, i, W, 1.5) }
+        q.globalAlpha = 1
+        q.strokeStyle = '#e8bd55'; q.lineWidth = 26; q.strokeRect(24, 24, W - 48, H - 48)
+        layers.forEach((c) => q.drawImage(c, 0, 0))
+      })
+      const shines = drawn(w * PX, d * PX, (q, W, H) => { // red: how much lacquer, green: how rough
+        layers.forEach((c) => q.drawImage(c, 0, 0))
+        q.globalCompositeOperation = 'source-in'; q.fillStyle = '#ff3800'; q.fillRect(0, 0, W, H)
+        q.globalCompositeOperation = 'destination-over'; q.fillStyle = '#00f000'; q.fillRect(0, 0, W, H)
+      })
+      shines.colorSpace = ''
+      return [map, shines]
+    })
+    g.add(put(plate(w + 0.05, d + 0.05, high, 0.02, 0.005), stuff('#9c6b40', 0.6)))
+    g.add(put(topped(plate(w, d, 0.004, 0.006, 0.001), w, d), once('linen', () => new MeshPhysicalMaterial({ map: top, roughness: 1, roughnessMap: wet, clearcoat: 1, clearcoatMap: wet, clearcoatRoughness: 0.1, envMap: shine(), envMapIntensity: 0.28 })), 0, high))
+    const on = high + 0.004, steel = stuff('#c3c8d0', 0.3, { metalness: 0.8, envMap: shine() })
+    const rollers = loops.map((loop, n) => {
+      const r = new Group(), ink = stuff(inks[n], 0.2, { clearcoat: 1, envMap: shine() }), bend = new CatmullRomCurve3([[0, 0.013, 0.048], [0, 0.013, 0.053], [-0.03, 0.02, 0.05], [-0.034, 0.024, 0.01], [-0.05, 0.04, 0], [-0.085, 0.075, 0]].map((p) => new Vector3(...p)))
+      const sleeve = put(once('sleeve', () => new CylinderGeometry(0.0135, 0.0135, 0.078, 28).rotateX(PI / 2)), ink, 0, 0.0135)
+      const grip = put(once('grip', () => new CylinderGeometry(0.0075, 0.006, 0.07, 16).rotateZ(PI / 4)), stuff('#e7b768', 0.45), -0.106, 0.096)
+      r.add(sleeve, put(once('bow', () => new TubeGeometry(bend, 40, 0.0026, 8)), steel), grip)
+      g.add(r)
+      return { r, loop }
+    })
+    for (const n of [0, 1]) {
+      const s = n ? 1 : -1, x = s * 0.255, z = n ? -0.15 : 0.15
+      g.add(put(once('tin', () => new CylinderGeometry(0.027, 0.026, 0.05, 32)), steel, x, on + 0.025, z), put(once('band of the tin', () => new CylinderGeometry(0.0275, 0.0268, 0.022, 32)), stuff('#f3ecdf', 0.7), x, on + 0.027, z), put(once('paint in the tin', () => new CylinderGeometry(0.0245, 0.0245, 0.002, 32)), stuff(inks[n], 0.12, { clearcoat: 1, envMap: shine(), envMapIntensity: 0.28 }), x, on + 0.0502, z))
+      g.add(put(once('drip', () => plate(0.011, 0.003, 0.034, 0.0012, 0.0008)), stuff(inks[n], 0.2, { clearcoat: 1, envMap: shine() }), x, on + 0.017, z + 0.0275))
+    }
+    const wood = drawn(256, 128, (q, W, H) => { q.fillStyle = '#efe9dd'; q.fillRect(0, 0, W, H); q.fillStyle = '#8f8790'; q.font = '800 84px Arial'; q.textAlign = 'center'; q.fillText('4', W / 2, 96) })
+    g.add(put(topped(plate(0.092, 0.04, 0.032, 0.003, 0.0016), 0.092, 0.046), new MeshStandardMaterial({ map: wood, roughness: 0.75 }), -0.112, on, 0.006), put(plate(0.036, 0.09, 0.032, 0.003, 0.0016), stuff('#efe9dd', 0.75), 0.122, on, -0.004))
+    return { root: g, update(t) {
+      for (const { r, loop } of rollers) { const a = t * 0.75, [x, z] = spot(loop, a), [x2, z2] = spot(loop, a + 0.01); r.position.set(x, on, z); r.rotation.y = -Math.atan2(z2 - z, x2 - x) }
+    } }
+  },
 }
 
 const free = new Map() // models nobody shows at the moment
