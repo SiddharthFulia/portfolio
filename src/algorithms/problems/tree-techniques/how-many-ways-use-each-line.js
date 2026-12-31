@@ -89,6 +89,7 @@ export default {
     { name: 'A row, numbered from the middle outwards', in: { strings: [[0, 1], [2, 0], [1, 3], [4, 2], [3, 5]] } },
     { name: 'Child 0 at the far end', in: { strings: [[4, 2], [1, 3], [2, 1], [0, 4]] } },
     { name: 'Many children around a short row', in: { strings: [[0, 1], [1, 2], [2, 3], [2, 4], [2, 5], [6, 1]] } },
+    { name: 'One arm is longer than the others', in: { strings: [[0, 1], [0, 2], [1, 3], [0, 4], [1, 5], [4, 6]] } },
     { name: 'A row of thirty', in: { strings: range(0, 29).map((i) => [i + 1, i]) } },
     { name: 'Everybody has two further out', in: { strings: range(1, 31).map((i) => [(i - 1) >> 1, i]) } },
   ],
