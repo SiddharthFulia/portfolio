@@ -90,6 +90,7 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
   const soon = useRef(0) // a new list that is about to play
   const taken = useCallback(() => { untouched.current = false; clearTimeout(soon.current) }, [])
   const wanted = useRef(false) // Play was pressed before there were steps
+  const began = useRef(-1e9) // when it last started by itself
   const play  = useCallback(() => {
     taken()
     if (frameCount < 2 && latest.current.demo) { wanted.current = true; latest.current.demo(); return }
@@ -124,7 +125,7 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
       if (!untouched.current) return
       const { demo, count, play } = latest.current
       if (demo) demo()
-      else if (count > 1) play()
+      else if (count > 1) { play(); began.current = performance.now() }
     }, 900)
     return () => {
       clearTimeout(t)
@@ -142,7 +143,7 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
     const go = wanted.current || !still()
     wanted.current = false
     if (!go || added || latest.current.count < 2) return undefined
-    soon.current = setTimeout(() => { setI(0); iRef.current = 0; setPlaying(true) }, 220)
+    soon.current = setTimeout(() => { setI(0); iRef.current = 0; setPlaying(true); began.current = performance.now() }, 220)
     return () => clearTimeout(soon.current)
   }, [frames])
 
@@ -150,7 +151,8 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
   const says = useMemo(() => frames?.map((f) => f?.msg), [frames])
   // Spread these on <StepControls>. Buttons with nothing to step through are off.
   const controls = {
-    playing, onPlay: play, onPause: pause, onStep: step, onReset: () => { taken(); reset() }, speed, onSpeed: setSpeed,
+    // who aims at Play while it starts by itself does not want to stop it
+    playing, onPlay: play, onPause: () => { if (performance.now() - began.current > 500) pause() }, onStep: step, onReset: () => { taken(); reset() }, speed, onSpeed: setSpeed,
     canPlay: frameCount > 1 || Boolean(demo), canStepBack: i > 0, canStepNext: !atEnd,
     step: i, steps: frameCount, onSeek: goTo, says,
   }
@@ -166,7 +168,7 @@ export function linkEngines(...engines) {
       const open = engines.filter(e => !e.atEnd)
       ;(open.length ? open : engines).forEach(e => e.play())
     },
-    onPause: () => engines.forEach(e => e.pause()),
+    onPause: () => engines.forEach(e => e.controls.onPause()),
     onStep:  (dir) => engines.forEach(e => e.step(dir)),
     onReset: () => engines.forEach(e => e.controls.onReset()),
     speed: engines[0].speed,
