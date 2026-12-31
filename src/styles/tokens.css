@@ -482,9 +482,9 @@ html { overscroll-behavior-x: none; }
 @font-face {
   font-family: "Geist Mono Fallback";
   src: local("Courier New");
-  size-adjust: 110%;
-  ascent-override: 92%;
-  descent-override: 25%;
+  size-adjust: 100%; /* every letter is as wide as in Geist Mono */
+  ascent-override: 100.5%;
+  descent-override: 29.5%;
   line-gap-override: 0%;
 }
 @font-face {
