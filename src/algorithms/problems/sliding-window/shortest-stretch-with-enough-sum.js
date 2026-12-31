@@ -85,7 +85,7 @@ export default {
           while (end < n && sum < goal) sum += litres[end++]
           const took = end - start, enough = sum >= goal, more = enough && (!best || took < best)
           if (more) best = took
-          yield { at: enough ? ['add', 'reach'] : 'add', say: enough ? `From day ${start} on, ${took === 1 ? `the ${litres[start]} of that day alone ${litres[start] === goal ? 'reach' : 'pass'} the goal` : `${took > 6 ? `${took} days` : litres.slice(start, end).join(' + ')} make ${sum}`}. ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}` : `From day ${start} to the end there are only ${sum} litres. The goal of ${goal} is not reached.`, vars: { goal, start, sum, best }, litres: { cells: litres, at: { start }, span: { days: [start, end - 1] }, tone: { gone: span(0, start), [enough ? (more ? 'good' : 'pair') : 'bad']: span(start, end) } } }
+          yield { at: enough ? ['add', 'reach', ...(more ? ['best'] : [])] : 'add', say: enough ? `From day ${start} on, ${took === 1 ? `the ${litres[start]} of that day alone ${litres[start] === goal ? 'reach' : 'pass'} the goal` : `${took > 6 ? `${took} days` : litres.slice(start, end).join(' + ')} make ${sum}`}. ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}` : `From day ${start} to the end there are only ${sum} litres. The goal of ${goal} is not reached.`, vars: { goal, start, sum, best }, litres: { cells: litres, at: { start }, span: { days: [start, end - 1] }, tone: { gone: span(0, start), [enough ? (more ? 'good' : 'pair') : 'bad']: span(start, end) } } }
         }
         yield { at: 'end', say: best ? `Every first day is tried. The fewest days are ${best}.` : 'No first day leads to the goal. The answer is 0.', vars: { best }, litres: { cells: litres } }
         return best
@@ -101,7 +101,7 @@ def fewest_days(litres, goal):
             if total >= goal:                         #@ reach
                 took = end - start + 1                #@ reach
                 if best == 0 or took < best:          #@ reach
-                    best = took                       #@ reach
+                    best = took                       #@ best
                 break                                 #@ reach
     return best                                       #@ end
 `,
@@ -114,7 +114,7 @@ function fewestDays(litres, goal) {
       sum += litres[end];                             //@ add
       if (sum >= goal) {                              //@ reach
         const took = end - start + 1;                 //@ reach
-        if (best === 0 || took < best) best = took;   //@ reach
+        if (best === 0 || took < best) best = took;   //@ reach best
         break;                                        //@ reach
       }
     }
@@ -132,7 +132,7 @@ class Solution {
         sum += litres[end];                           //@ add
         if (sum >= goal) {                            //@ reach
           int took = end - start + 1;                 //@ reach
-          if (best == 0 || took < best) best = took;  //@ reach
+          if (best == 0 || took < best) best = took;  //@ reach best
           break;                                      //@ reach
         }
       }
@@ -153,7 +153,7 @@ int fewestDays(const vector<int>& litres, int goal) {
       sum += litres[end];                             //@ add
       if (sum >= goal) {                              //@ reach
         int took = end - start + 1;                   //@ reach
-        if (best == 0 || took < best) best = took;    //@ reach
+        if (best == 0 || took < best) best = took;    //@ reach best
         break;                                        //@ reach
       }
     }
@@ -196,7 +196,7 @@ int fewestDays(const vector<int>& litres, int goal) {
           }
           const took = lo - start, more = !best || took < best
           if (more) best = took
-          yield { at: 'keep', say: `${meter[lo]} is the first one that is enough. From day ${start} it takes ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}`, vars: { goal, start, need, best }, litres: { cells: litres, span: { days: [start, lo - 1] }, tone: { [more ? 'good' : 'pair']: span(start, lo) } }, meter: { cells: meter, at: { start }, tone: { now: [start], good: [lo] } } }
+          yield { at: more ? ['keep', 'best'] : 'keep', say: `${meter[lo]} is the first one that is enough. From day ${start} it takes ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`}`, vars: { goal, start, need, best }, litres: { cells: litres, span: { days: [start, lo - 1] }, tone: { [more ? 'good' : 'pair']: span(start, lo) } }, meter: { cells: meter, at: { start }, tone: { now: [start], good: [lo] } } }
         }
         yield { at: 'end', say: best ? `The fewest days are ${best}.` : 'No stretch reaches the goal. The answer is 0.', vars: { best }, litres: { cells: litres }, meter: { cells: meter } }
         return best
@@ -220,7 +220,7 @@ def fewest_days(litres, goal):
             else:
                 lo = mid + 1                      #@ right
         if best == 0 or lo - start < best:        #@ keep
-            best = lo - start                     #@ keep
+            best = lo - start                     #@ best
     return best                                   #@ end
 `,
         js: `
@@ -237,7 +237,7 @@ function fewestDays(litres, goal) {
       if (meter[mid] >= need) hi = mid;           //@ left
       else lo = mid + 1;                          //@ right
     }
-    if (best === 0 || lo - start < best) best = lo - start;   //@ keep
+    if (best === 0 || lo - start < best) best = lo - start;   //@ keep best
   }
   return best;                                    //@ end
 }
@@ -257,7 +257,7 @@ class Solution {
         if (meter[mid] >= need) hi = mid;                              //@ left
         else lo = mid + 1;                                             //@ right
       }
-      if (best == 0 || lo - start < best) best = lo - start;           //@ keep
+      if (best == 0 || lo - start < best) best = lo - start;           //@ keep best
     }
     return best;                                                       //@ end
   }
@@ -280,7 +280,7 @@ int fewestDays(const vector<int>& litres, int goal) {
       if (meter[mid] >= need) hi = mid;                                //@ left
       else lo = mid + 1;                                               //@ right
     }
-    if (best == 0 || lo - start < best) best = lo - start;             //@ keep
+    if (best == 0 || lo - start < best) best = lo - start;             //@ keep best
   }
   return best;                                                         //@ end
 }
@@ -309,7 +309,7 @@ int fewestDays(const vector<int>& litres, int goal) {
           while (sum >= goal) {
             const took = right - left + 1, more = !best || took < best
             if (more) best = took
-            yield draw('keep', `${sum} litres in ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`} Is day ${left} needed?`, right, { [more ? 'good' : 'pair']: span(left, right + 1) })
+            yield draw(more ? ['keep', 'best'] : 'keep', `${sum} litres in ${days(took)}${more ? ', the fewest so far.' : `. The best stays ${best}.`} Is day ${left} needed?`, right, { [more ? 'good' : 'pair']: span(left, right + 1) })
             const x = litres[left]
             sum -= x
             left++
@@ -328,7 +328,7 @@ def fewest_days(litres, goal):
         while total >= goal:
             took = right - left + 1                  #@ keep
             if best == 0 or took < best:             #@ keep
-                best = took                          #@ keep
+                best = took                          #@ best
             total -= litres[left]                    #@ drop
             left += 1                                #@ drop
     return best                                      #@ end
@@ -340,7 +340,7 @@ function fewestDays(litres, goal) {
     sum += litres[right];                            //@ add
     while (sum >= goal) {
       const took = right - left + 1;                 //@ keep
-      if (best === 0 || took < best) best = took;    //@ keep
+      if (best === 0 || took < best) best = took;    //@ keep best
       sum -= litres[left];                           //@ drop
       left++;                                        //@ drop
     }
@@ -356,7 +356,7 @@ class Solution {
       sum += litres[right];                          //@ add
       while (sum >= goal) {
         int took = right - left + 1;                 //@ keep
-        if (best == 0 || took < best) best = took;   //@ keep
+        if (best == 0 || took < best) best = took;   //@ keep best
         sum -= litres[left];                         //@ drop
         left++;                                      //@ drop
       }
@@ -375,7 +375,7 @@ int fewestDays(const vector<int>& litres, int goal) {
     sum += litres[right];                            //@ add
     while (sum >= goal) {
       int took = right - left + 1;                   //@ keep
-      if (best == 0 || took < best) best = took;     //@ keep
+      if (best == 0 || took < best) best = took;     //@ keep best
       sum -= litres[left];                           //@ drop
       left++;                                        //@ drop
     }

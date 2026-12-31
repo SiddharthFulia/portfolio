@@ -94,7 +94,7 @@ export default {
           for (const [i, word] of words.entries()) {
             const fits = word.startsWith(text)
             if (fits) count++
-            yield draw('compare', `${i ? '' : `Beginning ${text}: `}${word} ${fits ? `begins with ${text}. That makes ${count}` : word.length < text.length ? 'is too short for it' : `begins with ${word.slice(0, text.length)}, so it does not count`}.`, text, { count }, { good: [...good], gone: [...gone], now: [i] }, 'now')
+            yield draw(fits ? ['compare', 'match'] : 'compare', `${i ? '' : `Beginning ${text}: `}${word} ${fits ? `begins with ${text}. That makes ${count}` : word.length < text.length ? 'is too short for it' : `begins with ${word.slice(0, text.length)}, so it does not count`}.`, text, { count }, { good: [...good], gone: [...gone], now: [i] }, 'now')
             ;(fits ? good : gone).push(i)
           }
           counts.push(count)
@@ -110,7 +110,7 @@ def count_beginnings(words, beginnings):
         count = 0
         for word in words:
             if word.startswith(text):                   #@ compare
-                count += 1                              #@ compare
+                count += 1                              #@ match
         counts.append(count)                            #@ note
     return counts
 `,
@@ -120,7 +120,7 @@ function countBeginnings(words, beginnings) {
   for (const text of beginnings) {
     let count = 0;
     for (const word of words) {
-      if (word.startsWith(text)) count++;               //@ compare
+      if (word.startsWith(text)) count++;               //@ compare match
     }
     counts.push(count);                                 //@ note
   }
@@ -134,7 +134,7 @@ class Solution {
     for (int i = 0; i < beginnings.length; i++) {
       int count = 0;
       for (String word : words) {
-        if (word.startsWith(beginnings[i])) count++;        //@ compare
+        if (word.startsWith(beginnings[i])) count++;        //@ compare match
       }
       counts[i] = count;                                    //@ note
     }
@@ -152,7 +152,7 @@ vector<int> countBeginnings(const vector<string>& words, const vector<string>& b
   for (const string& text : beginnings) {
     int count = 0;
     for (const string& word : words) {
-      if (word.compare(0, text.size(), text) == 0) count++;   //@ compare
+      if (word.compare(0, text.size(), text) == 0) count++;   //@ compare match
     }
     counts.push_back(count);                                //@ note
   }

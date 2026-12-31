@@ -80,7 +80,7 @@ export default {
         for (let start = 0; start + k <= profit.length; start++) {
           const days = profit.slice(start, start + k), sum = total(days), more = sum > best
           best = Math.max(best, sum)
-          yield { at: ['sum', 'best'], say: `${k > 6 ? `The ${k} days from day ${start} on make ${sum}` : k === 1 ? `Day ${start} alone brings ${sum}` : `${plus(days)} = ${sum}`}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { start, sum, best }, profit: { cells: profit, at: { start }, span: { days: [start, start + k - 1] }, tone: { [more ? 'good' : 'pair']: span(start, start + k) } } }
+          yield { at: more ? ['sum', 'best', 'more'] : ['sum', 'best'], say: `${k > 6 ? `The ${k} days from day ${start} on make ${sum}` : k === 1 ? `Day ${start} alone brings ${sum}` : `${plus(days)} = ${sum}`}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { start, sum, best }, profit: { cells: profit, at: { start }, span: { days: [start, start + k - 1] }, tone: { [more ? 'good' : 'pair']: span(start, start + k) } } }
         }
         yield { at: 'end', say: `No other stretch of ${k} fits. The largest total is ${best}.`, vars: { best }, profit: { cells: profit } }
         return best
@@ -92,7 +92,7 @@ def best_days(profit, k):
     for start in range(len(profit) - k + 1):
         total = sum(profit[start:start + k])       #@ sum
         if best is None or total > best:           #@ best
-            best = total                           #@ best
+            best = total                           #@ more
     return best                                    #@ end
 `,
         js: `
@@ -101,7 +101,7 @@ function bestDays(profit, k) {
   for (let start = 0; start + k <= profit.length; start++) {
     let sum = 0;                                           //@ sum
     for (let i = start; i < start + k; i++) sum += profit[i];   //@ sum
-    if (sum > best) best = sum;                            //@ best
+    if (sum > best) best = sum;                            //@ best more
   }
   return best;                                             //@ end
 }
@@ -113,7 +113,7 @@ class Solution {
     for (int start = 0; start + k <= profit.length; start++) {
       int sum = 0;                                               //@ sum
       for (int i = start; i < start + k; i++) sum += profit[i];  //@ sum
-      best = Math.max(best, sum);                                //@ best
+      best = Math.max(best, sum);                                //@ best more
     }
     return best;                                                 //@ end
   }
@@ -130,7 +130,7 @@ int bestDays(const vector<int>& profit, int k) {
   for (int start = 0; start + k <= n; start++) {
     int sum = 0;                                                 //@ sum
     for (int i = start; i < start + k; i++) sum += profit[i];    //@ sum
-    best = max(best, sum);                                       //@ best
+    best = max(best, sum);                                       //@ best more
   }
   return best;                                                   //@ end
 }
@@ -157,7 +157,7 @@ int bestDays(const vector<int>& profit, int k) {
         for (let end = k; end <= n; end++) {
           const sum = totals[end] - totals[end - k], more = sum > best
           best = Math.max(best, sum)
-          yield { at: ['part', 'best'], say: `${k === 1 ? `Day ${end - 1}` : `Days ${end - k} to ${end - 1}`}: ${less(totals[end], totals[end - k])} = ${sum}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { k, end, sum, best }, profit: { cells: profit, span: { days: [end - k, end - 1] }, tone: { [more ? 'good' : 'pair']: span(end - k, end) } }, totals: { cells: totals, tone: { pair: [end - k], now: [end] } } }
+          yield { at: more ? ['part', 'best', 'more'] : ['part', 'best'], say: `${k === 1 ? `Day ${end - 1}` : `Days ${end - k} to ${end - 1}`}: ${less(totals[end], totals[end - k])} = ${sum}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { k, end, sum, best }, profit: { cells: profit, span: { days: [end - k, end - 1] }, tone: { [more ? 'good' : 'pair']: span(end - k, end) } }, totals: { cells: totals, tone: { pair: [end - k], now: [end] } } }
         }
         yield { at: 'end', say: `All stretches of ${k} are done. The largest total is ${best}.`, vars: { best }, profit: { cells: profit }, totals: { cells: totals } }
         return best
@@ -172,7 +172,7 @@ def best_days(profit, k):
     for end in range(k, len(totals)):
         part = totals[end] - totals[end - k]          #@ part
         if best is None or part > best:               #@ best
-            best = part                               #@ best
+            best = part                               #@ more
     return best                                       #@ end
 `,
         js: `
@@ -182,7 +182,7 @@ function bestDays(profit, k) {
   let best = -Infinity;
   for (let end = k; end < totals.length; end++) {
     const part = totals[end] - totals[end - k];       //@ part
-    best = Math.max(best, part);                      //@ best
+    best = Math.max(best, part);                      //@ best more
   }
   return best;                                        //@ end
 }
@@ -196,7 +196,7 @@ class Solution {
     int best = Integer.MIN_VALUE;
     for (int end = k; end <= n; end++) {
       int part = totals[end] - totals[end - k];                    //@ part
-      best = Math.max(best, part);                                 //@ best
+      best = Math.max(best, part);                                 //@ best more
     }
     return best;                                                   //@ end
   }
@@ -214,7 +214,7 @@ int bestDays(const vector<int>& profit, int k) {
   int best = INT_MIN;
   for (int end = k; end < (int)totals.size(); end++) {
     int part = totals[end] - totals[end - k];                      //@ part
-    best = max(best, part);                                        //@ best
+    best = max(best, part);                                        //@ best more
   }
   return best;                                                     //@ end
 }

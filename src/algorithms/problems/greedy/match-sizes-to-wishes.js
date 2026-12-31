@@ -87,7 +87,7 @@ export default {
           const fits = range(0, pieces.length).filter((i) => !taken.includes(i) && pieces[i] >= wishes[c])
           for (const i of fits) if (best < 0 || pieces[i] < pieces[best]) best = i
           const draw = (at, say, tone, own = 'now') => ({ at, say, vars: { wish: wishes[c], satisfied: happy.length }, wishes: { cells: wishes, tone: { kept: happy.filter((i) => i !== c), [own]: [c] } }, pieces: { cells: pieces, tone: { kept: taken.filter((i) => i !== best), ...tone } } })
-          yield draw('search', !fits.length ? `The child wants ${wishes[c]}. No piece in the box is that long any more.` : fits.length === 1 ? `The child wants ${wishes[c]}. Only the piece of ${pieces[best]} is long enough.` : `The child wants ${wishes[c]}. ${fits.length} pieces are long enough, and ${pieces[best]} is the shortest of them.`, { pair: fits })
+          yield draw(fits.length ? ['search', 'fit'] : 'search', !fits.length ? `The child wants ${wishes[c]}. No piece in the box is that long any more.` : fits.length === 1 ? `The child wants ${wishes[c]}. Only the piece of ${pieces[best]} is long enough.` : `The child wants ${wishes[c]}. ${fits.length} pieces are long enough, and ${pieces[best]} is the shortest of them.`, { pair: fits })
           if (best < 0) continue
           taken.push(best)
           happy.push(c)
@@ -105,8 +105,8 @@ def most_satisfied(wishes, pieces):
         best = -1                                 #@ search
         for i in range(len(pieces)):              #@ search
             if not taken[i] and pieces[i] >= wish:                  #@ search
-                if best < 0 or pieces[i] < pieces[best]:            #@ search
-                    best = i                      #@ search
+                if best < 0 or pieces[i] < pieces[best]:            #@ fit
+                    best = i                      #@ fit
         if best >= 0:
             taken[best] = True                    #@ give
             satisfied += 1                        #@ give
@@ -120,7 +120,7 @@ function mostSatisfied(wishes, pieces) {
     let best = -1;                                //@ search
     for (let i = 0; i < pieces.length; i++) {     //@ search
       if (!taken[i] && pieces[i] >= wish) {       //@ search
-        if (best < 0 || pieces[i] < pieces[best]) best = i;         //@ search
+        if (best < 0 || pieces[i] < pieces[best]) best = i;         //@ fit
       }
     }
     if (best >= 0) {
@@ -140,7 +140,7 @@ class Solution {
       int best = -1;                              //@ search
       for (int i = 0; i < pieces.length; i++) {   //@ search
         if (!taken[i] && pieces[i] >= wish) {     //@ search
-          if (best < 0 || pieces[i] < pieces[best]) best = i;       //@ search
+          if (best < 0 || pieces[i] < pieces[best]) best = i;       //@ fit
         }
       }
       if (best >= 0) {
@@ -163,7 +163,7 @@ int mostSatisfied(const vector<int>& wishes, const vector<int>& pieces) {
     int best = -1;                                //@ search
     for (int i = 0; i < m; i++) {                 //@ search
       if (!taken[i] && pieces[i] >= wish) {       //@ search
-        if (best < 0 || pieces[i] < pieces[best]) best = i;         //@ search
+        if (best < 0 || pieces[i] < pieces[best]) best = i;         //@ fit
       }
     }
     if (best >= 0) {

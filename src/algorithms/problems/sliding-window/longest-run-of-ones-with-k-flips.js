@@ -80,7 +80,7 @@ export default {
           while (end < n && used + (1 - lamps[end]) <= k) used += 1 - lamps[end++]
           const long = end - start, more = long > best, put = span(start, end).filter((i) => !lamps[i])
           best = Math.max(best, long)
-          yield { at: ['walk', 'best'], say: `From place ${start}: ${long ? `${lampsOf(long)} with ${used} ${used === 1 ? 'bulb' : 'bulbs'}` : 'this lamp is dead and there is no bulb'}. ${end === n ? 'The path ends here.' : long ? `Place ${end} would need one more.` : ''}${more ? ' The longest row so far.' : ` The best stays ${best}.`}`.replace('  ', ' '), vars: { start, used, best }, lamps: { cells: lamps, at: { start }, span: { row: [start, end - 1] }, tone: { gone: span(0, start), [more ? 'good' : 'pair']: span(start, end), now: put, bad: end < n ? [end] : [] } } }
+          yield { at: ['walk', ...(used ? ['bulb'] : []), ...(end < n ? ['stop'] : []), 'best'], say: `From place ${start}: ${long ? `${lampsOf(long)} with ${used} ${used === 1 ? 'bulb' : 'bulbs'}` : 'this lamp is dead and there is no bulb'}. ${end === n ? 'The path ends here.' : long ? `Place ${end} would need one more.` : ''}${more ? ' The longest row so far.' : ` The best stays ${best}.`}`.replace('  ', ' '), vars: { start, used, best }, lamps: { cells: lamps, at: { start }, span: { row: [start, end - 1] }, tone: { gone: span(0, start), [more ? 'good' : 'pair']: span(start, end), now: put, bad: end < n ? [end] : [] } } }
         }
         yield { at: 'end', say: `Every start is tried. The longest row has ${lampsOf(best)}.`, vars: { best }, lamps: { cells: lamps } }
         return best
@@ -95,8 +95,8 @@ def longest_lit(lamps, k):
         while end < len(lamps):                   #@ walk
             if lamps[end] == 0:                   #@ walk
                 if used == k:                     #@ walk
-                    break                         #@ walk
-                used += 1                         #@ walk
+                    break                         #@ stop
+                used += 1                         #@ bulb
             end += 1                              #@ walk
         best = max(best, end - start)             #@ best
     return best                                   #@ end
@@ -108,8 +108,8 @@ function longestLit(lamps, k) {
     let used = 0, end = start;
     while (end < lamps.length) {                  //@ walk
       if (lamps[end] === 0) {                     //@ walk
-        if (used === k) break;                    //@ walk
-        used++;                                   //@ walk
+        if (used === k) break;                    //@ walk stop
+        used++;                                   //@ bulb
       }
       end++;                                      //@ walk
     }
@@ -126,8 +126,8 @@ class Solution {
       int used = 0, end = start;
       while (end < lamps.length) {                //@ walk
         if (lamps[end] == 0) {                    //@ walk
-          if (used == k) break;                   //@ walk
-          used++;                                 //@ walk
+          if (used == k) break;                   //@ walk stop
+          used++;                                 //@ bulb
         }
         end++;                                    //@ walk
       }
@@ -148,8 +148,8 @@ int longestLit(const vector<int>& lamps, int k) {
     int used = 0, end = start;
     while (end < n) {                             //@ walk
       if (lamps[end] == 0) {                      //@ walk
-        if (used == k) break;                     //@ walk
-        used++;                                   //@ walk
+        if (used == k) break;                     //@ walk stop
+        used++;                                   //@ bulb
       }
       end++;                                      //@ walk
     }
@@ -279,12 +279,12 @@ int longestLit(const vector<int>& lamps, int k) {
         for (let right = 0; right < lamps.length; right++) {
           if (!lamps[right]) dead++
           if (dead > k) {
-            yield draw('take', `Place ${right} is dead. That makes ${dead} in the window, one more than there are bulbs.`, right, { pair: span(left, right).filter((i) => !lamps[i]), bad: [right] })
+            yield draw(['take', 'dead'], `Place ${right} is dead. That makes ${dead} in the window, one more than there are bulbs.`, right, { pair: span(left, right).filter((i) => !lamps[i]), bad: [right] })
             while (dead > k) {
               const works = lamps[left] === 1
               if (!works) dead--
               left++
-              yield { at: 'drop', say: works ? `Take place ${left - 1} off on the left. It works, so there are still ${dead} dead ones.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again and ${dead ? `${dead} ${dead === 1 ? 'is' : 'are'} left` : 'none is left'}.`, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
+              yield { at: works ? 'drop' : ['drop', 'free'], say: works ? `Take place ${left - 1} off on the left. It works, so there are still ${dead} dead ones.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again and ${dead ? `${dead} ${dead === 1 ? 'is' : 'are'} left` : 'none is left'}.`, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
             }
             best = Math.max(best, right - left + 1)
             yield draw('best', left > right ? `The window is empty now. The best stays ${best}.` : `The window is good again, with ${lampsOf(right - left + 1)}. The best is ${best}.`, right, { pair: span(left, right + 1) })
@@ -292,7 +292,7 @@ int longestLit(const vector<int>& lamps, int k) {
           }
           const long = right - left + 1, more = long > best
           best = Math.max(best, long)
-          yield draw(['take', 'best'], `Place ${right} ${lamps[right] ? 'works' : `is dead and gets a bulb, ${dead} of ${k} used`}. The window has ${lampsOf(long)}${more ? ', the longest so far.' : `, the best stays ${best}.`}`, right, more ? { good: span(left, right + 1) } : { now: [right] })
+          yield draw(lamps[right] ? ['take', 'best'] : ['take', 'dead', 'best'], `Place ${right} ${lamps[right] ? 'works' : `is dead and gets a bulb, ${dead} of ${k} used`}. The window has ${lampsOf(long)}${more ? ', the longest so far.' : `, the best stays ${best}.`}`, right, more ? { good: span(left, right + 1) } : { now: [right] })
         }
         yield { at: 'end', say: `The right end has passed the last lamp. The longest row has ${lampsOf(best)}.`, vars: { best }, lamps: { cells: lamps } }
         return best
@@ -303,10 +303,10 @@ def longest_lit(lamps, k):
     left = dead = best = 0                       #@ start
     for right, lamp in enumerate(lamps):
         if lamp == 0:                            #@ take
-            dead += 1                            #@ take
+            dead += 1                            #@ dead
         while dead > k:
             if lamps[left] == 0:                 #@ drop
-                dead -= 1                        #@ drop
+                dead -= 1                        #@ free
             left += 1                            #@ drop
         best = max(best, right - left + 1)       #@ best
     return best                                  #@ end
@@ -315,9 +315,9 @@ def longest_lit(lamps, k):
 function longestLit(lamps, k) {
   let left = 0, dead = 0, best = 0;              //@ start
   for (let right = 0; right < lamps.length; right++) {
-    if (lamps[right] === 0) dead++;              //@ take
+    if (lamps[right] === 0) dead++;              //@ take dead
     while (dead > k) {
-      if (lamps[left] === 0) dead--;             //@ drop
+      if (lamps[left] === 0) dead--;             //@ drop free
       left++;                                    //@ drop
     }
     best = Math.max(best, right - left + 1);     //@ best
@@ -330,9 +330,9 @@ class Solution {
   static int longestLit(int[] lamps, int k) {
     int left = 0, dead = 0, best = 0;            //@ start
     for (int right = 0; right < lamps.length; right++) {
-      if (lamps[right] == 0) dead++;             //@ take
+      if (lamps[right] == 0) dead++;             //@ take dead
       while (dead > k) {
-        if (lamps[left] == 0) dead--;            //@ drop
+        if (lamps[left] == 0) dead--;            //@ drop free
         left++;                                  //@ drop
       }
       best = Math.max(best, right - left + 1);   //@ best
@@ -349,9 +349,9 @@ using namespace std;
 int longestLit(const vector<int>& lamps, int k) {
   int left = 0, dead = 0, best = 0;              //@ start
   for (int right = 0; right < (int)lamps.size(); right++) {
-    if (lamps[right] == 0) dead++;               //@ take
+    if (lamps[right] == 0) dead++;               //@ take dead
     while (dead > k) {
-      if (lamps[left] == 0) dead--;              //@ drop
+      if (lamps[left] == 0) dead--;              //@ drop free
       left++;                                    //@ drop
     }
     best = max(best, right - left + 1);          //@ best

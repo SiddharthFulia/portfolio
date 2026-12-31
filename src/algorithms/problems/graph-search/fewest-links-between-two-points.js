@@ -106,8 +106,8 @@ export default {
             way.pop()
             return
           }
-          if (shown++ < 60) yield draw('go', way.length === 1 ? `${sender} has the note. Try all friends, one after the other.` : `${way.at(-2)} hands it to ${person}, who is not on the way yet.`, { now: [person] })
           const fresh = new Set(near[person].filter((x) => !way.includes(x)))
+          if (shown++ < 60) yield draw(fresh.size ? ['go', 'next'] : 'go', way.length === 1 ? `${sender} has the note. Try all friends, one after the other.` : `${way.at(-2)} hands it to ${person}, who is not on the way yet.`, { now: [person] })
           for (const other of fresh) yield* go(other)
           if (shown++ < 60) yield draw('back', fresh.size ? `All friends of ${person} are tried. Step back and set ${person} free.` : `${person} knows nobody who is not on the way. Step back.`, { bad: [person] })
           way.pop()
@@ -133,7 +133,7 @@ def fewest_handovers(n, friends, sender, receiver):
         best = n                               #@ go
         for other in near[person]:             #@ go
             if not on_way[other]:              #@ go
-                best = min(best, 1 + shortest(other))   #@ go
+                best = min(best, 1 + shortest(other))   #@ next
         on_way[person] = False                 #@ back
         return best                            #@ back
 
@@ -154,7 +154,7 @@ function fewestHandovers(n, friends, sender, receiver) {
     onWay[person] = true;                      //@ go
     let best = n;                              //@ go
     for (const other of near[person]) {        //@ go
-      if (!onWay[other]) best = Math.min(best, 1 + shortest(other));   //@ go
+      if (!onWay[other]) best = Math.min(best, 1 + shortest(other));   //@ go next
     }
     onWay[person] = false;                     //@ back
     return best;                               //@ back
@@ -189,7 +189,7 @@ class Solution {
     onWay[person] = true;                      //@ go
     int best = n;                              //@ go
     for (int other : near.get(person)) {       //@ go
-      if (!onWay[other]) best = Math.min(best, 1 + shortest(other, receiver, n));   //@ go
+      if (!onWay[other]) best = Math.min(best, 1 + shortest(other, receiver, n));   //@ go next
     }
     onWay[person] = false;                     //@ back
     return best;                               //@ back
@@ -209,7 +209,7 @@ int shortest(int person, int receiver, const Lists& near, vector<bool>& onWay) {
   int best = near.size();                      //@ go
   for (int other : near[person]) {             //@ go
     if (onWay[other]) continue;                //@ go
-    best = min(best, 1 + shortest(other, receiver, near, onWay));   //@ go
+    best = min(best, 1 + shortest(other, receiver, near, onWay));   //@ next
   }
   onWay[person] = false;                       //@ back
   return best;                                 //@ back
@@ -416,7 +416,7 @@ int fewestHandovers(int n, const vector<vector<int>>& friends, int sender, int r
           }
           const why = before.length === edge[1 - s].length ? 'Both rings are equally large, so take' : 'The smaller ring is on'
           edge[s] = next
-          yield draw(['pick', 'grow'], `Round ${rounds}: ${why} the side of the ${names[s]}. ${next.length ? `${list(next)} ${next.length === 1 ? 'joins' : 'join'} the circle.` : 'Nobody new is found there.'}`, { now: next }, { now: grown })
+          yield draw(next.length ? ['pick', 'grow', 'join'] : ['pick', 'grow'], `Round ${rounds}: ${why} the side of the ${names[s]}. ${next.length ? `${list(next)} ${next.length === 1 ? 'joins' : 'join'} the circle.` : 'Nobody new is found there.'}`, { now: next }, { now: grown })
         }
         yield draw('none', 'One of the two circles cannot grow any more, and they never touched. The answer is -1.', { bad: [sender, receiver] })
         return -1
@@ -444,8 +444,8 @@ def fewest_handovers(n, friends, sender, receiver):
                 if side[other] == 1 - me:      #@ meet
                     return rounds              #@ meet
                 if side[other] is None:        #@ grow
-                    side[other] = me           #@ grow
-                    grown.append(other)        #@ grow
+                    side[other] = me           #@ join
+                    grown.append(other)        #@ join
         ring[me] = grown                       #@ grow
 
     return -1                                  #@ none
@@ -472,8 +472,8 @@ function fewestHandovers(n, friends, sender, receiver) {
       for (const other of near[person]) {      //@ grow
         if (side[other] === 1 - me) return rounds;   //@ meet
         if (side[other] === null) {            //@ grow
-          side[other] = me;                    //@ grow
-          grown.push(other);                   //@ grow
+          side[other] = me;                    //@ join
+          grown.push(other);                   //@ join
         }
       }
     }
@@ -510,8 +510,8 @@ class Solution {
         for (int other : near.get(person)) {   //@ grow
           if (side[other] == 1 - me) return rounds;   //@ meet
           if (side[other] == -1) {             //@ grow
-            side[other] = me;                  //@ grow
-            grown.add(other);                  //@ grow
+            side[other] = me;                  //@ join
+            grown.add(other);                  //@ join
           }
         }
       }
@@ -547,8 +547,8 @@ int fewestHandovers(int n, const vector<vector<int>>& friends, int sender, int r
       for (int other : near[person]) {         //@ grow
         if (side[other] == 1 - me) return rounds;   //@ meet
         if (side[other] == -1) {               //@ grow
-          side[other] = me;                    //@ grow
-          grown.push_back(other);              //@ grow
+          side[other] = me;                    //@ join
+          grown.push_back(other);              //@ join
         }
       }
     }

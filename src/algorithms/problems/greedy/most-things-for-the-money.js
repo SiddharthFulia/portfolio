@@ -92,7 +92,7 @@ export default {
           if (list.length <= best) continue
           best = list.length
           record = list
-          yield { at: 'walk', say: list.length ? `Selection ${seen.n} buys ${plus(list.map((i) => prices[i]))}. With ${things(best)} it is the best so far.` : 'The first way leaves everything on the shelf: 0 things. That costs nothing and always works.', vars: { selection: seen.n, spent: costs(list), things: best }, prices: { cells: prices, tone: { good: list, gone: range(0, prices.length).filter((i) => !list.includes(i)) } }, best: { cells: record.map((i) => prices[i]), tone: { good: range(0, record.length) } } }
+          yield { at: list.length ? ['walk', 'buy'] : 'walk', say: list.length ? `Selection ${seen.n} buys ${plus(list.map((i) => prices[i]))}. With ${things(best)} it is the best so far.` : 'The first way leaves everything on the shelf: 0 things. That costs nothing and always works.', vars: { selection: seen.n, spent: costs(list), things: best }, prices: { cells: prices, tone: { good: list, gone: range(0, prices.length).filter((i) => !list.includes(i)) } }, best: { cells: record.map((i) => prices[i]), tone: { good: range(0, record.length) } } }
         }
         yield { at: 'end', say: `${all.length} ${all.length === 1 ? 'selection' : 'selections'} can be paid. None of them has more than ${things(best)}.`, vars: { selection: seen.n, spent: costs(record), things: best }, prices: { cells: prices, tone: { good: record } }, best: { cells: record.map((i) => prices[i]) } }
         return best
@@ -109,7 +109,7 @@ def most_things(prices, money):
             return 0
         most = best(i + 1, left)                  #@ walk
         if prices[i] <= left:                     #@ walk
-            most = max(most, 1 + best(i + 1, left - prices[i]))     #@ walk
+            most = max(most, 1 + best(i + 1, left - prices[i]))     #@ buy
         return most
 
     return best(0, money)                         #@ end
@@ -120,7 +120,7 @@ function mostThings(prices, money) {
     if (i === prices.length) return 0;
     let most = best(i + 1, left);                 //@ walk
     if (prices[i] <= left) {                      //@ walk
-      most = Math.max(most, 1 + best(i + 1, left - prices[i]));     //@ walk
+      most = Math.max(most, 1 + best(i + 1, left - prices[i]));     //@ buy
     }
     return most;
   }
@@ -137,7 +137,7 @@ class Solution {
     if (i == prices.length) return 0;
     int most = best(prices, i + 1, left);         //@ walk
     if (prices[i] <= left) {                      //@ walk
-      most = Math.max(most, 1 + best(prices, i + 1, left - prices[i]));   //@ walk
+      most = Math.max(most, 1 + best(prices, i + 1, left - prices[i]));   //@ buy
     }
     return most;
   }
@@ -152,7 +152,7 @@ int best(const vector<int>& prices, size_t i, int left) {
   if (i == prices.size()) return 0;
   int most = best(prices, i + 1, left);           //@ walk
   if (prices[i] <= left) {                        //@ walk
-    most = max(most, 1 + best(prices, i + 1, left - prices[i]));    //@ walk
+    most = max(most, 1 + best(prices, i + 1, left - prices[i]));    //@ buy
   }
   return most;
 }
@@ -292,7 +292,7 @@ int mostThings(const vector<int>& prices, int money) {
           i++
           yield draw('buy', `${sorted[i - 1]} can be paid: ${before} − ${sorted[i - 1]} leaves ${left}. That makes ${things(i)}.`, { kept: range(0, i - 1), good: [i - 1] })
         }
-        yield draw('end', i < sorted.length ? `${sorted[i]} is more than the ${left} you have left, and all behind it cost no less. The answer is ${i}.` : `Nothing is left on the shelf. The answer is ${i}.`, i < sorted.length ? { bad: [i] } : {})
+        yield draw(i < sorted.length ? ['stop', 'end'] : 'end', i < sorted.length ? `${sorted[i]} is more than the ${left} you have left, and all behind it cost no less. The answer is ${i}.` : `Nothing is left on the shelf. The answer is ${i}.`, i < sorted.length ? { bad: [i] } : {})
         return i
       },
       code: {
@@ -300,8 +300,8 @@ int mostThings(const vector<int>& prices, int money) {
 def most_things(prices, money):
     things = 0
     for price in sorted(prices):                  #@ sort
-        if price > money:                         #@ end
-            break                                 #@ end
+        if price > money:                         #@ stop
+            break                                 #@ stop
         money -= price                            #@ buy
         things += 1                               #@ buy
     return things                                 #@ end
@@ -311,7 +311,7 @@ function mostThings(prices, money) {
   const sorted = [...prices].sort((a, b) => a - b);         //@ sort
   let things = 0;
   for (const price of sorted) {
-    if (price > money) break;                     //@ end
+    if (price > money) break;                     //@ stop
     money -= price;                               //@ buy
     things++;                                     //@ buy
   }
@@ -327,7 +327,7 @@ class Solution {
     Arrays.sort(sorted);                          //@ sort
     int things = 0;
     for (int price : sorted) {
-      if (price > money) break;                   //@ end
+      if (price > money) break;                   //@ stop
       money -= price;                             //@ buy
       things++;                                   //@ buy
     }
@@ -344,7 +344,7 @@ int mostThings(vector<int> prices, int money) {
   sort(prices.begin(), prices.end());             //@ sort
   int things = 0;
   for (int price : prices) {
-    if (price > money) break;                     //@ end
+    if (price > money) break;                     //@ stop
     money -= price;                               //@ buy
     things++;                                     //@ buy
   }

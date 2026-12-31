@@ -103,14 +103,14 @@ export default {
           const houses = range(a, b + 1), found = houses.filter(isPrime)
           if (houses.length > 10) {
             out.push(found.length)
-            yield { at: ['test', 'done'], say: `The houses ${a} to ${b} are ${houses.length}. Testing each of them finds ${streets(found.length)}.`, vars: { first: a, last: b, count: found.length }, lists: asked(ranges, out, { good: [[i, 2]] }), houses: { cells: [] } }
+            yield { at: found.length ? ['test', 'prime', 'done'] : ['test', 'done'], say: `The houses ${a} to ${b} are ${houses.length}. Testing each of them finds ${streets(found.length)}.`, vars: { first: a, last: b, count: found.length }, lists: asked(ranges, out, { good: [[i, 2]] }), houses: { cells: [] } }
             continue
           }
           const at = (tone) => ({ cells: houses, tone })
           yield { at: 'begin', say: `List ${i + 1} goes from ${a} to ${b}. Test each of its ${houses.length === 1 ? 'houses, here only one' : `${houses.length} houses`}.`, vars: { first: a, last: b, count: 0 }, lists: asked(ranges, out, { now: [[i, 0], [i, 1]] }), houses: at({}) }
           const good = houses.map((_, j) => j).filter((j) => isPrime(houses[j])), bad = houses.map((_, j) => j).filter((j) => !isPrime(houses[j]))
           const no = bad.map((j) => houses[j]).filter((x) => x > 1).map((x) => { let d = 2; while (x % d) d++; return `${x} by ${d}` })
-          yield { at: 'test', say: `${no.length ? `Divisible are ${some(no)}.` : 'No house has a divisor.'}${a === 1 ? ' And 1 is no prime.' : ''} That leaves ${found.length ? some(found) : 'no house'}.`, vars: { first: a, last: b, count: found.length }, lists: asked(ranges, out, { now: [[i, 0], [i, 1]] }), houses: at({ good, gone: bad }) }
+          yield { at: found.length ? ['test', 'prime'] : 'test', say: `${no.length ? `Divisible are ${some(no)}.` : 'No house has a divisor.'}${a === 1 ? ' And 1 is no prime.' : ''} That leaves ${found.length ? some(found) : 'no house'}.`, vars: { first: a, last: b, count: found.length }, lists: asked(ranges, out, { now: [[i, 0], [i, 1]] }), houses: at({ good, gone: bad }) }
           out.push(found.length)
           yield { at: 'done', say: `So list ${i + 1} needs ${found.length} lamp${found.length === 1 ? '' : 's'}.${i + 1 < ranges.length ? ' The next list begins again with nothing known.' : ''}`, vars: { count: found.length }, lists: asked(ranges, out, { good: [[i, 2]] }), houses: at({ good }) }
         }
@@ -134,7 +134,7 @@ def count_lamps(ranges):
         count = 0                                #@ begin
         for house in range(first, last + 1):     #@ test
             if is_prime(house):                  #@ test
-                count += 1                       #@ test
+                count += 1                       #@ prime
         lamps.append(count)                      #@ done
     return lamps
 `,
@@ -152,7 +152,7 @@ function countLamps(ranges) {
   for (const [first, last] of ranges) {
     let count = 0;                               //@ begin
     for (let house = first; house <= last; house++) {   //@ test
-      if (isPrime(house)) count++;               //@ test
+      if (isPrime(house)) count++;               //@ test prime
     }
     lamps.push(count);                           //@ done
   }
@@ -174,7 +174,7 @@ class Solution {
     for (int i = 0; i < ranges.length; i++) {
       int count = 0;                             //@ begin
       for (int house = ranges[i][0]; house <= ranges[i][1]; house++) {   //@ test
-        if (isPrime(house)) count++;             //@ test
+        if (isPrime(house)) count++;             //@ test prime
       }
       lamps[i] = count;                          //@ done
     }
@@ -199,7 +199,7 @@ vector<int> countLamps(const vector<vector<int>>& ranges) {
   for (const auto& r : ranges) {
     int count = 0;                               //@ begin
     for (int house = r[0]; house <= r[1]; house++) {   //@ test
-      if (isPrime(house)) count++;               //@ test
+      if (isPrime(house)) count++;               //@ test prime
     }
     lamps.push_back(count);                      //@ done
   }

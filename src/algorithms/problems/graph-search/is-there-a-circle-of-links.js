@@ -283,7 +283,7 @@ bool hasRoundWalk(int n, const vector<vector<int>>& paths) {
               fresh.push(other)
             }
             const came = before[place] === place ? '' : ` You came from ${before[place]}, so skip that path.`
-            yield draw(fresh.length ? ['visit', 'mark'] : 'visit', `Visit ${place}.${came} ${fresh.length ? `Mark ${list(fresh)} and note ${place} there.` : 'No other path leads away.'}`, { now: [place] }, { now: fresh.map((x) => [place, x]) })
+            yield draw(['visit', ...(came ? ['skip'] : []), ...(fresh.length ? ['mark'] : [])], `Visit ${place}.${came} ${fresh.length ? `Mark ${list(fresh)} and note ${place} there.` : 'No other path leads away.'}`, { now: [place] }, { now: fresh.map((x) => [place, x]) })
             done.push(place)
           }
         }
@@ -308,7 +308,7 @@ def has_round_walk(n, paths):
             place = stack.pop()                #@ visit
             for other in near[place]:          #@ visit
                 if other == before[place]:     #@ visit
-                    continue                   #@ visit
+                    continue                   #@ skip
                 if before[other] is not None:  #@ round
                     return True                #@ round
                 before[other] = place          #@ mark
@@ -332,7 +332,7 @@ function hasRoundWalk(n, paths) {
     while (stack.length > 0) {
       const place = stack.pop();               //@ visit
       for (const other of near[place]) {       //@ visit
-        if (other === before[place]) continue; //@ visit
+        if (other === before[place]) continue; //@ visit skip
         if (before[other] !== null) return true;   //@ round
         before[other] = place;                 //@ mark
         stack.push(other);                     //@ mark
@@ -365,7 +365,7 @@ class Solution {
       while (!stack.isEmpty()) {
         int place = stack.pop();               //@ visit
         for (int other : near.get(place)) {    //@ visit
-          if (other == before[place]) continue;   //@ visit
+          if (other == before[place]) continue;   //@ visit skip
           if (before[other] != -1) return true;   //@ round
           before[other] = place;               //@ mark
           stack.push(other);                   //@ mark
@@ -397,7 +397,7 @@ bool hasRoundWalk(int n, const vector<vector<int>>& paths) {
       int place = stack.back();                //@ visit
       stack.pop_back();                        //@ visit
       for (int other : near[place]) {          //@ visit
-        if (other == before[place]) continue;  //@ visit
+        if (other == before[place]) continue;  //@ visit skip
         if (before[other] != -1) return true;  //@ round
         before[other] = place;                 //@ mark
         stack.push_back(other);                //@ mark
@@ -437,7 +437,7 @@ bool hasRoundWalk(int n, const vector<vector<int>>& paths) {
           const [large, small] = size[p] < size[q] ? [q, p] : [p, q], note = size[p] === size[q] ? 'Both are equally large' : `The part of ${small} is smaller`
           parent[small] = large
           size[large] += size[small]
-          yield draw('join', `Lay ${a}–${b}. It joins the parts of ${p} and ${q}. ${note}, so ${small} goes below ${large}.`, i + 1, { now: [a, b] }, { now: [[a, b]] })
+          yield draw(large === q ? ['join', 'swap'] : 'join', `Lay ${a}–${b}. It joins the parts of ${p} and ${q}. ${note}, so ${small} goes below ${large}.`, i + 1, { now: [a, b] }, { now: [[a, b]] })
         }
         yield draw('end', paths.length ? 'Each path joined two different parts. No round was closed: false.' : 'There are no paths, so there is no round: false.', paths.length)
         return false
@@ -459,7 +459,7 @@ def has_round_walk(n, paths):
         if a == b:                             #@ round
             return True                        #@ round
         if size[a] < size[b]:                  #@ join
-            a, b = b, a                        #@ join
+            a, b = b, a                        #@ swap
         parent[b] = a                          #@ join
         size[a] += size[b]                     #@ join
 
@@ -481,7 +481,7 @@ function hasRoundWalk(n, paths) {
   for (const [from, to] of paths) {
     let a = top(from), b = top(to);            //@ round
     if (a === b) return true;                  //@ round
-    if (size[a] < size[b]) [a, b] = [b, a];    //@ join
+    if (size[a] < size[b]) [a, b] = [b, a];    //@ join swap
     parent[b] = a;                             //@ join
     size[a] += size[b];                        //@ join
   }
@@ -502,7 +502,7 @@ class Solution {
       int a = top(parent, path[0]), b = top(parent, path[1]);   //@ round
       if (a == b) return true;                 //@ round
       if (size[a] < size[b]) {                 //@ join
-        int t = a; a = b; b = t;               //@ join
+        int t = a; a = b; b = t;               //@ swap
       }
       parent[b] = a;                           //@ join
       size[a] += size[b];                      //@ join
@@ -541,7 +541,7 @@ bool hasRoundWalk(int n, const vector<vector<int>>& paths) {
   for (const auto& path : paths) {
     int a = top(parent, path[0]), b = top(parent, path[1]);   //@ round
     if (a == b) return true;                   //@ round
-    if (size[a] < size[b]) swap(a, b);         //@ join
+    if (size[a] < size[b]) swap(a, b);         //@ join swap
     parent[b] = a;                             //@ join
     size[a] += size[b];                        //@ join
   }

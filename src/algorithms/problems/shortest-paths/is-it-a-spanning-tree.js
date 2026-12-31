@@ -100,7 +100,7 @@ export default {
         for (const [a, b] of cables) { near[a].push(b); near[b].push(a) }
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars: { lit: lit.length, ...vars }, graph: { nodes, edges: cables, tone: { good: lit, ...tone }, paths: { good: tree } }, waiting: { cells: waiting } })
         if (cables.length !== n - 1) {
-          yield draw('count', `${n} ${n === 1 ? 'lamp needs' : 'lamps need'} ${n - 1} ${n === 2 ? 'cable' : 'cables'}, but there ${cables.length === 1 ? 'is' : 'are'} ${cables.length}. ${cables.length < n - 1 ? 'Some lamp must stay dark.' : 'There must be a ring.'} The answer is -1.`, { bad: nodes })
+          yield draw(['count', 'no'], `${n} ${n === 1 ? 'lamp needs' : 'lamps need'} ${n - 1} ${n === 2 ? 'cable' : 'cables'}, but there ${cables.length === 1 ? 'is' : 'are'} ${cables.length}. ${cables.length < n - 1 ? 'Some lamp must stay dark.' : 'There must be a ring.'} The answer is -1.`, { bad: nodes })
           return -1
         }
         yield draw('count', `${n} ${n === 1 ? 'lamp needs' : 'lamps need'} ${n - 1} ${n === 2 ? 'cable' : 'cables'}, and that is how many there are. Now see whether all lamps get power.`)
@@ -112,14 +112,14 @@ export default {
           yield draw(fresh.length ? ['follow', 'light'] : 'follow', fresh.length ? `Follow the cables of ${lamp}. Now ${lamps(fresh)} ${fresh.length === 1 ? 'gets' : 'get'} power too.` : `The cables of ${lamp} lead to no new lamp.`, { pair: fresh, now: [lamp] })
         }
         const dark = nodes.filter((x) => !lit.includes(x)), metres = cables.reduce((s, c) => s + c[2], 0)
-        yield draw('end', dark.length ? `The walk is over, but ${lamps(dark)} ${dark.length === 1 ? 'is' : 'are'} dark. The answer is -1.` : `All ${n === 1 ? 'is lit' : `${n} lamps are lit`}. The plan is good, and its cables have ${metres} metres.`, { bad: dark }, dark.length ? {} : { metres })
+        yield draw(dark.length ? 'dark' : 'end', dark.length ? `The walk is over, but ${lamps(dark)} ${dark.length === 1 ? 'is' : 'are'} dark. The answer is -1.` : `All ${n === 1 ? 'is lit' : `${n} lamps are lit`}. The plan is good, and its cables have ${metres} metres.`, { bad: dark }, dark.length ? {} : { metres })
         return dark.length ? -1 : metres
       },
       code: {
         python: `
 def cable_for_plan(n, cables):
     if len(cables) != n - 1:                     #@ count
-        return -1                                #@ count
+        return -1                                #@ no
     near = [[] for _ in range(n)]
     for a, b, _ in cables:
         near[a].append(b)
@@ -133,13 +133,13 @@ def cable_for_plan(n, cables):
             if other not in lit:                 #@ light
                 lit.add(other)                   #@ light
                 waiting.append(other)            #@ light
-    if len(lit) < n:                             #@ end
-        return -1                                #@ end
+    if len(lit) < n:                             #@ dark
+        return -1                                #@ dark
     return sum(metres for _, _, metres in cables)   #@ end
 `,
         js: `
 function cableForPlan(n, cables) {
-  if (cables.length !== n - 1) return -1;        //@ count
+  if (cables.length !== n - 1) return -1;        //@ count no
   const near = Array.from({ length: n }, () => []);
   for (const [a, b] of cables) {
     near[a].push(b);
@@ -156,7 +156,7 @@ function cableForPlan(n, cables) {
       waiting.push(other);                       //@ light
     }
   }
-  if (lit.size < n) return -1;                   //@ end
+  if (lit.size < n) return -1;                   //@ dark
   return cables.reduce((sum, [, , metres]) => sum + metres, 0);   //@ end
 }
 `,
@@ -165,7 +165,7 @@ import java.util.*;
 
 class Solution {
   static int cableForPlan(int n, int[][] cables) {
-    if (cables.length != n - 1) return -1;       //@ count
+    if (cables.length != n - 1) return -1;       //@ count no
     List<List<Integer>> near = new ArrayList<>();
     for (int i = 0; i < n; i++) near.add(new ArrayList<>());
     int metres = 0;
@@ -189,7 +189,7 @@ class Solution {
         waiting.push(other);                     //@ light
       }
     }
-    return count < n ? -1 : metres;              //@ end
+    return count < n ? -1 : metres;              //@ dark end
   }
 }
 `,
@@ -198,7 +198,7 @@ class Solution {
 using namespace std;
 
 int cableForPlan(int n, const vector<vector<int>>& cables) {
-  if ((int)cables.size() != n - 1) return -1;    //@ count
+  if ((int)cables.size() != n - 1) return -1;    //@ count no
   vector<vector<int>> near(n);
   int metres = 0;
   for (const auto& cable : cables) {
@@ -221,7 +221,7 @@ int cableForPlan(int n, const vector<vector<int>>& cables) {
       waiting.push_back(other);                  //@ light
     }
   }
-  return count < n ? -1 : metres;                //@ end
+  return count < n ? -1 : metres;                //@ dark end
 }
 `,
       },
