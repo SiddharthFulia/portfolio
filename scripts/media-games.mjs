@@ -429,7 +429,7 @@ export const GAME_SHOTS = {
       play: (s, hand, n) => {
         hand.key('Space', s.waiting && n > 40 && s.pull < 27)
         const near = (left) => s.balls.some((b) => b.vy > 0 && b.y > 578 && b.y < 640 && (left ? b.x > 135 && b.x < 212 : b.x > 208 && b.x < 285))
-        for (const [key, left] of [['ArrowLeft', true], ['ArrowRight', false]]) { if (near(left)) (s.held ??= {})[key] = n + 9; hand.key(key, (s.held?.[key] ?? 0) > n) }
+        for (const [key, left] of [['ArrowLeft', true], ['ArrowRight', false]]) { if (near(left)) (s.until ??= {})[key] = n + 9; hand.key(key, (s.until?.[key] ?? 0) > n) }
       },
     },
   },
