@@ -332,6 +332,26 @@ if (isMain) {
   expect('a hand that was closed all the time', play((t) => [still(1, 'right', 0, 0, 0.1)], 4), '')
   expect('gone downwards out of the picture', play((t) => (t > 2.12 && t < 2.6 ? [] : [still(1, 'right', 0, -1.4 * (glide((t - 2) / 0.2) - glide((t - 2.6) / 0.3)))]), 5), 'slide')
 
+  // Slow hands. Afterwards the hand goes to every lane, and each one has to be right at once.
+  const line = (u) => clamp(u, 0, 1), name = (side) => (side < 0 ? 'left' : 'right')
+  const round = (t) => glide(t / 0.3) - glide((t - 1) / 0.3) - glide((t - 2) / 0.3) + glide((t - 3) / 0.3), ALL = 'lane 2, lane 1, lane 0, lane 1'
+  for (const side of [-1, 1]) for (const speed of [0.2, 0.4, 0.6]) for (const readings of [30, 12]) {
+    for (const far of [0.8, 1, 2]) for (const back of [0.35, far / speed]) {
+      const there = 2 + far / speed, home = there + 1.5 + back, go = back < 1 ? glide : line
+      expect(`carried ${far} to the ${name(side)} at ${speed} hands a second, held there, back in ${back.toFixed(1)} s, ${readings} readings`,
+        play((t) => [still(1, 'right', side * far * (line((t - 2) * speed / far) - go((t - there - 1.5) / back)) + round(t - home - 0.5), 0)], home + 5, 1 / readings), `lane ${1 + side}, lane 1, ${ALL}`)
+    }
+    const leant = 2 + 0.5 / speed
+    expect(`leans over by half a lane to the ${name(side)} at ${speed} and stays, ${readings} readings`,
+      play((t) => [still(1, 'right', side * 0.5 * line((t - 2) * speed / 0.5) + round(t - leant - 0.5), 0)], leant + 5, 1 / readings), ALL)
+  }
+  // The middle was taken a whole lane beside the real one. The hand alone cannot tell
+  // before it goes a lane further out than the outer one; from then on all is right.
+  for (const side of [-1, 1]) {
+    const beside = (t) => side * (1 - glide((t - 1.5) / 0.3) + glide((t - 2.5) / 0.3) - glide((t - 3.5) / 0.3) - glide((t - 4.5) / 0.3) + glide((t - 5.5) / 0.3)) + round(t - 6.5)
+    expect(`the middle was taken a lane too far to the ${name(side)}`, play((t) => [still(1, 'right', beside(t), 0)], 11), `lane ${1 - side}, lane 1, lane ${1 - side}, lane 1, ${ALL}`)
+  }
+
   {
     const steer = makeSteer()
     for (let t = 0; t < 1; t += 1 / 30) steer.read({ t, aspect: 16 / 9, hands: [still(1, 'left', -3.6, -1.6, 0.4), ...(t > 0.3 ? [still(2, 'right', 0, 0)] : [])] })
