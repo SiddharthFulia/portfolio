@@ -165,7 +165,7 @@ int differentCollections(const vector<int>& houses) {
       ],
       right: 'The entry further left stands for a longer stretch that contains the shorter one. So it has at least the same tools. If the newest house brings nothing new to an entry, it brings nothing new to any entry further left either. These collections do not change, and they were found before.',
       use: 'When you already have the two loops. It is the same program with one line more, the line that stops.',
-      views: { bits: { type: 'grid', label: 'tools from each start up to the newest house' }, found: { type: 'set', label: 'different collections' } },
+      views: { bits: { type: 'grid', label: 'from each start up to the newest house' }, found: { type: 'set', label: 'different collections' } },
       *steps({ houses }) {
         const width = widthOf(houses), n = houses.length, found = new Set(), together = [], line = (r) => range(0, width).map((c) => [r, c])
         const draw = (at, say, vars, tone, look) => ({ at, say, vars, bits: { rows: range(0, n).map((r) => (r < together.length ? bitsOf(together[r], width) : Array(width).fill(''))), top: worthOf(width), left: range(0, n).map((i) => `from ${i}`), tone }, found: { cells: found, tone: { good: look } } })

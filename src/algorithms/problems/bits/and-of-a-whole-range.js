@@ -46,7 +46,7 @@ export default {
     'Compare only the first and the last reading, from the left. As long as both have the same digits, nothing has changed there. What about all columns behind the first difference?',
   ],
   asks: {
-    views: { bits: { type: 'grid', label: 'one row for each reading, 1 is a lamp that is on' } },
+    views: { bits: { type: 'grid', label: 'one row for each reading, 1 is a lamp on' } },
     *steps({ first, last }) {
       const all = range(first, last + 1), column = (c) => all.map((_, r) => [r, c])
       const draw = (say, shown, tone) => ({ say, bits: { rows: all.map((x, r) => (r < shown || shown > 9 || (shown < 0 && r === all.length - 1) ? bitsOf(x, 5) : Array(5).fill(''))), top: worthOf(5), left: all, tone } })
