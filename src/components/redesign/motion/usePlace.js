@@ -30,6 +30,8 @@ export const returning = () => went || performance.getEntriesByType("navigation"
 const placeOf = (key) => (returning() ? read().find(([k]) => k === key)?.[1] : null) || [];
 /** How far down somebody is brought back to in this entry of the history. */
 export const backTo = (key) => placeOf(key)[1] || 0;
+/** The `data-stay` name that is held there. A page that draws its parts late draws this one at once. */
+export const heldIn = (key) => placeOf(key)[2]?.[0];
 
 /** A page can know better where it stands: inside `data-own-place` it puts itself in place. */
 const standsItself = (top) => { const own = document.querySelector("[data-own-place]"); return !!own && top < own.getBoundingClientRect().bottom + window.scrollY - window.innerHeight; };
