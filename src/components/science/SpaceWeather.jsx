@@ -9,6 +9,7 @@
 // Flares come from NOAA SWPC, storms and ejections from NASA DONKI.
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import useKind from '../../hooks/useKind'
 import { fetchFlares, fetchStorms, fetchCMEs, daysAgo, todayStr } from '../../api/nasa'
 import { ModuleHero, Stage, StageWait, FilterChips, FriendlyError, Notice, SectionHeader } from './ModuleShell'
 import { DrawnSun } from './drawn'
@@ -80,6 +81,7 @@ const FEEDS = {
     drawnSays: 'Gas streams off the Sun like this. A disc covers the Sun itself; the white circle is its size.',
   },
 }
+const FEED_KEYS = Object.keys(FEEDS)
 
 const timeOf = (date) => new Date(date).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 const dayOf = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -252,7 +254,7 @@ const SpaceWeather = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [failed, setFailed] = useState({}) // which of the three feeds didn't answer
-  const [tab, setTab] = useState('flares')
+  const [tab, setTab] = useKind(FEED_KEYS)
   const [day, setDay] = useState(null)       // index of the chosen bar
   const [regionId, setRegionId] = useState(null)
   const [updated, setUpdated] = useState(null)

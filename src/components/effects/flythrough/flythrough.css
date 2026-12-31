@@ -34,6 +34,7 @@ html[data-fly] .fly-world { pointer-events: auto; cursor: grab; }
   will-change: transform;
   pointer-events: auto;
 }
+.fly-stage .rail-dock { top: 0 !important; } /* on the runway, no longer under the header */
 /* Inherited properties restyle every tile's contents, so they wait until the
    take-off is over instead of costing it frames. */
 .fly-cruise [data-fly] { cursor: pointer; user-select: none; }

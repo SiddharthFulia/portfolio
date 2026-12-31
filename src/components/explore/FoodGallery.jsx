@@ -8,6 +8,7 @@
 //   GET  /search.php?s=<q>                      → search by name
 
 import { useState, useEffect, useRef } from 'react'
+import useKind from '../../hooks/useKind'
 import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
 import { Draw } from '../redesign/motion'
 import { Dialog, FilterChips, FriendlyError, Notice, SearchField, Stage, StageWait, dialogBox, dialogTitle } from '../science/ModuleShell'
@@ -22,6 +23,7 @@ const API = 'https://www.themealdb.com/api/json/v1/1'
 
 // Categories are stable: the featured 8 are written down here.
 const CATEGORIES = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian', 'Breakfast', 'Pork']
+const KINDS = ['Chicken', ...CATEGORIES.filter((c) => c !== 'Chicken')] // the first one is what the plain address shows
   .map((name) => ({ key: name, label: name }))
 
 const DOWN = { error: 'Recipe service is temporarily unavailable' }
@@ -165,7 +167,9 @@ function Recipe({ meal, failed, picture, name, onRetry, onClose }) {
 }
 
 const FoodGallery = () => {
-  const [category, setCategory] = useState('Chicken')
+  const [kind, setKind] = useKind(KINDS)
+  const [mixed, setMixed] = useState(false) // a handful of everything
+  const category = mixed ? null : kind
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [round, setRound] = useState(0)
@@ -193,8 +197,8 @@ const FoodGallery = () => {
   }
   useEffect(() => { serve() }, [])
 
-  const loadRandom = () => { setSearch(''); setQuery(''); setCategory(null); setRound(n => n + 1) }
-  const pickCategory = (cat) => { setCategory(cat); setSearch(''); setQuery('') }
+  const loadRandom = () => { setSearch(''); setQuery(''); setMixed(true); setRound(n => n + 1) }
+  const pickCategory = (cat) => { setKind(cat); setMixed(false); setSearch(''); setQuery('') }
 
   // Search-as-you-type: fire once the text settles for 400ms. Clearing
   // the input falls back to the active category list.

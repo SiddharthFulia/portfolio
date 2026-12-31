@@ -373,6 +373,15 @@
 
 /* ── The hub ── */
 .alg-anchor { scroll-margin-top: 104px; }
+/* The top of /algorithms. A low window has the search beside the heading and the text
+   in lines as wide as the page, so the levels still stand on the first screen. */
+@media (max-height: 480px), (max-width: 639px) and (max-height: 720px) { .alg-roomy { display: none; } }
+@media (min-width: 640px) and (max-width: 1159px) and (max-height: 480px) {
+  .alg-top.kind-top:has(.kind-search) { grid-template-columns: minmax(0, 1fr) 17rem; column-gap: 1.5rem; }
+  .alg-top.alg-top > h1 { grid-column: 1; font-size: 1.85rem; }
+  .alg-top > .kind-search { grid-area: 1 / 2; }
+  .alg-top > .kind-intro { grid-column: 1 / -1; max-width: none; }
+}
 .alg-found-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .alg-found-links a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-weight: 500; color: rgb(var(--ink-2-c)); transition: color 160ms; }
 .alg-found-links a:hover { color: rgb(var(--accent-words-c)); }

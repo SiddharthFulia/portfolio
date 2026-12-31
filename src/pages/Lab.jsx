@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { ArrowLeftOutlined, ArrowRightOutlined, CodeOutlined, SearchOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
+import { useNarrow } from '../hooks/useKind'
 import { Button, ButtonLink } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import CategoryRail from '../components/redesign/ui/CategoryRail'
+import KindRail from '../components/redesign/ui/KindRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import { Arrive } from '../components/redesign/motion'
@@ -230,8 +231,9 @@ const Lab = () => {
   const lenis = useLenis()
   // Category filter + which demo is open both survive reload via ?cat=&exp=.
   // `query` is transient search-box text and stays local — no URL noise.
-  const [activeCat, setActiveCat] = useQueryState('cat', 'all', { allowed: CAT_IDS })
+  const [namedCat, setNamedCat] = useQueryState('cat', 'all', { allowed: CAT_IDS })
   const [query, setQuery] = useState('')
+  const [activeCat, setActiveCat] = useNarrow(namedCat, setNamedCat, query) // a search looks through all of them
   // Opening a demo is a step in the history: Back closes it again.
   const [openId, setOpenId] = useQueryState('exp', null, { allowed: DEMO_IDS, parse: asIs, serialize: (v) => v ?? '', replace: false })
   const activeDemo = openId ? DEMOS.find((d) => d.id === openId) : null
@@ -275,7 +277,7 @@ const Lab = () => {
     <div className='bench relative isolate min-h-screen bg-bg pb-24 text-ink-1'>
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-sim)', 'var(--cat-eng)']} />
       <header className='relative isolate'>
-        <div className='mx-auto max-w-container px-4 pb-6 pt-28 sm:px-6 lg:px-8'>
+        <div className='mx-auto max-w-container px-4 pb-5 pt-28 sm:px-6 lg:px-8 [@media(max-height:480px)]:pt-24'>
           {activeDemo ? (
             <>
               <OpenDemo key={activeDemo.id} demo={activeDemo} onOpen={setOpenId} onClose={() => { setOpenId(null); setKit(null) }} kit={kit} onKit={setKit} />
@@ -286,19 +288,19 @@ const Lab = () => {
               <h1 ref={followText} className='text-h1'>
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
-              <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
+              <p className='mt-5 max-w-[34rem] text-body text-ink-2 [@media(max-height:480px)]:mt-1.5 [@media(max-height:480px)]:max-w-none [@media(max-height:480px)]:text-[15px]'>
                 {DEMOS.length} free demos to play with, no account needed. Most give you their code, for React, Next.js, Vue, Svelte and more.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
                 focusHue={CATEGORIES.find(c => c.id === activeCat)?.hue}
-                className='relative -mx-4 h-[240px] min-w-0 sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[110px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
+                className='relative -mx-4 h-[240px] min-w-0 max-lg:[@media(max-height:720px)]:h-[120px] max-lg:[@media(max-height:480px)]:hidden sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[18px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
               />
             </div>
           )}
 
           <Reveal delay={0.05} className={activeDemo ? 'mt-7' : 'mt-6'}>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
+            <div className='flex items-center gap-3 sm:gap-4'>
               <Input
                 size='large'
                 allowClear
@@ -311,13 +313,14 @@ const Lab = () => {
               />
               <CountLine count={filtered.length} total={DEMOS.length} unit={DEMO_UNIT} className='shrink-0' />
             </div>
-            <CategoryRail label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} className='mt-5' />
           </Reveal>
         </div>
       </header>
 
       {/* ── The demos, category by category ── */}
-      <div className='mx-auto max-w-container px-4 pt-8 sm:px-6 lg:px-8'>
+      <div className='mx-auto max-w-container px-4 sm:px-6 lg:px-8'>
+        <KindRail kind='filter' label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} />
+        <div className='kind-panel'>
         {groups.map((g) => (
           <section key={g.id} className='cv-auto-lg mb-16' aria-label={g.label}>
             <Reveal>
@@ -341,9 +344,10 @@ const Lab = () => {
         {filtered.length === 0 && (
           <div className='mo-rise grid min-h-[320px] place-content-center place-items-center gap-6 text-center'>
             <p className='text-h3 font-semibold'>{query ? <>Nothing here is called “{query}”.</> : 'Nothing in this category.'}</p>
-            <Button className='!min-h-[48px] !px-6' onClick={() => { setActiveCat('all'); setQuery('') }}>Show all demos</Button>
+            <Button className='!min-h-[48px] !px-6' onClick={() => { setNamedCat('all'); setQuery('') }}>Show all demos</Button>
           </div>
         )}
+        </div>
 
         {/* The longer, step-by-step ones live on their own hub. */}
         <Reveal>
