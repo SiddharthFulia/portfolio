@@ -4,7 +4,7 @@
 //
 //   <TopicDrawer topic="arrays" lesson="arrays" name="Topics" />
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, List, X } from 'lucide-react'
 import { Button } from '../../../components/ui'
@@ -12,11 +12,11 @@ import TopicList from './TopicList'
 
 export default function TopicDrawer({ topic, lesson, name = 'Topics' }) {
   const box = useRef(null)
-  const [open, setOpen] = useState(false), [there, setThere] = useState(false)
-  const show = () => { setThere(true); setOpen(true) }
+  const [open, setOpen] = useState(false), [there, setThere] = useState(false), [time, setTime] = useState(0)
+  // First the dialog, then a new list in it, which looks for its place in a box that has a height.
+  const show = () => { flushSync(() => setThere(true)); box.current.showModal(); setOpen(true); setTime(time + 1) }
   const close = () => box.current?.close()
 
-  useEffect(() => { if (open) box.current.showModal() }, [open])
   // The page behind it stays where it is. React listens to the wheel passively, which cannot stop it.
   useEffect(() => {
     const el = box.current
@@ -37,7 +37,7 @@ export default function TopicDrawer({ topic, lesson, name = 'Topics' }) {
               <Link to="/algorithms" onClick={close}><ArrowLeft size={17} aria-hidden /> All topics</Link>
               <Button variant="bare" className="tp-close" aria-label="Close the list" onClick={close}><X size={20} aria-hidden /></Button>
             </div>
-            {open && <TopicList topic={topic} lesson={lesson} onGo={close} />}
+            {time > 0 && <TopicList key={time} topic={topic} lesson={lesson} onGo={close} />}
           </div>
         </dialog>, document.body)}
     </>

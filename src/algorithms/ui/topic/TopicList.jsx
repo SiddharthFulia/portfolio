@@ -19,7 +19,9 @@ const STEP = { ArrowDown: 1, ArrowUp: -1 }
 const OVER = 46, UNDER = 40 // what covers its upper end (the name of the shelf) and its lower one (the fade)
 let kept = null // where the list beside the page was left, for the way back from a problem
 
-const topIn = (box, el) => el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
+// Measured in the list, not in the window: a shorter page moves the whole list for a moment.
+const below = (box, el) => el.getBoundingClientRect().top - box.getBoundingClientRect().top
+const topIn = (box, el) => below(box, el) + box.scrollTop
 function bring(box, el, glide) {
   const top = topIn(box, el), low = top + el.offsetHeight + UNDER - box.clientHeight
   const to = top - OVER < box.scrollTop ? top - OVER : low > box.scrollTop ? low : null
@@ -42,11 +44,11 @@ export default function TopicList({ topic, lesson, onGo, keep = false }) {
     // The lessons of the topic before are gone: what was pressed stays under the pointer.
     const p = pressed.current
     pressed.current = null
-    if (p?.el.isConnected) b.scrollTop += p.el.getBoundingClientRect().top - p.top
+    if (p?.el.isConnected) b.scrollTop += below(b, p.el) - p.top
     if (el) bring(b, el, true)
   }, [topic, lesson, keep])
 
-  const go = (e) => { pressed.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; onGo?.() }
+  const go = (e) => { pressed.current = { el: e.currentTarget, top: below(box.current, e.currentTarget) }; onGo?.() }
   const onKeyDown = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const all = [...box.current.querySelectorAll('a')], at = all.indexOf(document.activeElement)
