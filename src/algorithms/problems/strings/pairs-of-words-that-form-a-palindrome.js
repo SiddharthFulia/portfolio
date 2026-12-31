@@ -81,8 +81,8 @@ export default {
     {
       id: 'every-pair',
       name: 'Lay every two cards side by side',
-      time: 'O(n² · k)', space: 'O(1)', growth: false,
-      cost: 'n is the number of cards, k the number of letters on the longest one. There are n · (n - 1) ordered pairs, and each is read from both ends, which takes up to k comparisons.',
+      time: 'O(n² · k)', space: 'O(k)', growth: false,
+      cost: 'n is the number of cards, k the number of letters on the longest one. There are n · (n - 1) ordered pairs. Each is joined into one text and read from both ends, which takes up to k comparisons.',
       idea: [
         'Take every card as the left one and every other card as the right one. Compare the outer letters, then the next ones further in, until they meet in the middle.',
         'At the first two letters that differ the pair is out.',

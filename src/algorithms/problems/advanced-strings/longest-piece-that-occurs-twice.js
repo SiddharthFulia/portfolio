@@ -97,7 +97,7 @@ export default {
         for (let i = 0; i < n; i++) {
           const sizes = range(i + 1, n).map((j) => common(text, i, j)), most = Math.max(0, ...sizes), j = i + 1 + sizes.indexOf(most), more = most > best
           if (!most) {
-            yield { at: 'walk', say: i === n - 1 ? `Behind place ${i} there is no later place left.` : `Place ${i}: no ${text[i]} comes later, so every walk from here ends at once.`, vars: { i, best }, text: { cells: text, at: { i }, tone: { bad: [i] } }, under: { cells: [], tone: {} } }
+            yield { at: i === n - 1 ? 'later' : 'walk', say: i === n - 1 ? `Behind place ${i} there is no later place left.` : `Place ${i}: no ${text[i]} comes later, so every walk from here ends at once.`, vars: { i, best }, text: { cells: text, at: { i }, tone: { bad: [i] } }, under: { cells: [], tone: {} } }
             continue
           }
           if (more) { best = most; start = i }
@@ -114,7 +114,7 @@ def longest_repeat(text):
     n = len(text)
     best = start = 0                                      #@ begin
     for i in range(n):
-        for j in range(i + 1, n):
+        for j in range(i + 1, n):               #@ later
             size = 0
             while j + size < n and text[i + size] == text[j + size]:   #@ walk
                 size += 1
@@ -127,7 +127,7 @@ function longestRepeat(text) {
   const n = text.length;
   let best = 0, start = 0;                                //@ begin
   for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
+    for (let j = i + 1; j < n; j++) {           //@ later
       let size = 0;
       while (j + size < n && text[i + size] === text[j + size]) {   //@ walk
         size++;
@@ -147,7 +147,7 @@ class Solution {
     int n = text.length();
     int best = 0, start = 0;                              //@ begin
     for (int i = 0; i < n; i++) {
-      for (int j = i + 1; j < n; j++) {
+      for (int j = i + 1; j < n; j++) {         //@ later
         int size = 0;
         while (j + size < n && text.charAt(i + size) == text.charAt(j + size)) {   //@ walk
           size++;
@@ -170,7 +170,7 @@ string longestRepeat(const string& text) {
   int n = text.size();
   int best = 0, start = 0;                                //@ begin
   for (int i = 0; i < n; i++) {
-    for (int j = i + 1; j < n; j++) {
+    for (int j = i + 1; j < n; j++) {           //@ later
       int size = 0;
       while (j + size < n && text[i + size] == text[j + size]) {   //@ walk
         size++;
@@ -686,7 +686,7 @@ function longestRepeat(text) {
     { title: 'Taking the first in the dictionary', text: 'The sorted endings come in the order of letters, not of places. With several pieces of the best length, compare where they begin in the text and keep the smallest place.', wrong: 'Of equally long pieces returns the first in the dictionary', shows: { text: 'sees' } },
     { title: 'Comparing only with the start of the text', text: 'One walk with the Z function finds every place that looks like the beginning of the text. The longest repeat may begin anywhere, so that is not enough.', wrong: 'Looks only for the beginning of the text further on', shows: { text: 'kiwiwi' } },
     { title: 'Going for the most frequent piece', text: 'Twice is enough. A single letter often comes more often than any longer piece, but the question is about length, not about frequency.', wrong: 'Returns the piece that comes most often', shows: { text: 'nonsense' } },
-    { title: 'Fingerprints with a small prime', text: 'With 50,000 windows there are over a billion pairs. A prime near a billion then gives a false hit at about seven of ten lengths, and the search goes on with a length that does not work. Take a prime of 14 or 15 digits, or compare the letters at each hit.' },
+    { title: 'Fingerprints with a small prime', text: 'With 50,000 windows there are over a billion pairs. A prime near a billion then gives a false hit at about seven of ten lengths, and the search goes on with a length that does not work. Take a prime of 14 digits, or compare the letters at each hit.' },
   ],
   questions: [
     { q: 'What if the two places must not overlap?', a: 'Halve the length again. For a length L, look at each group of neighbouring lines that share at least L letters. If the smallest and the largest place in a group are L or more apart, there are two without overlap. If it works for L, it works for L − 1 too.' },

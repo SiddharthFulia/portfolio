@@ -4,7 +4,11 @@ const letters = (n) => (n === 1 ? '1 letter' : `${n} letters`)
 const shared = (a, b) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k }
 const longer = (a, b) => (a.length > b.length || (a.length === b.length && a < b) ? a : b)
 // The endings of all texts in dictionary order, equal ones in the order of the texts
-const allEndings = (texts) => texts.flatMap((text, t) => range(0, text.length).map((i) => ({ t, end: text.slice(i) }))).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : a.t - b.t))
+// In the order of the code: a sign that is smaller than every letter stands behind each text, and then the next text follows
+const allEndings = (texts) => {
+  const rest = (t) => texts.slice(t).map((x) => `${x}\u0001`).join('')
+  return texts.flatMap((text, t) => range(0, text.length).map((i) => ({ t, end: text.slice(i), key: rest(t).slice(i) }))).sort((a, b) => (a.key < b.key ? -1 : 1))
+}
 // The texts as lines of a grid, one letter in each cell
 const written = (texts, tone = {}) => { const most = Math.max(...texts.map((x) => x.length)); return { rows: texts.map((x) => [...x, ...Array(most - x.length).fill('')]), left: texts.map((_, t) => String(t + 1)), tone } }
 const cells = (t, at, size) => (at < 0 ? [] : range(at, at + size).map((c) => [t, c]))
@@ -81,7 +85,7 @@ export default {
       // The time holds L and S. With texts as short as the count of steps takes them, the parts of lower order still rule
       growth: false,
       time: 'O(L² · S)', space: 'O(L)',
-      cost: 'L is the number of letters in the first text, S in all texts together. The first text has about L² / 2 pieces, and looking for one of them can read all the others.',
+      cost: 'L is the number of letters in the first text, S in all texts together. The first text has about L² / 2 pieces, and looking for one of them can read all the others. With the same letter over and over, some languages need longer for such a search.',
       idea: 'What stands in all texts stands in the first one. So cut out its pieces, all of the greatest length first, then those one letter shorter, and so on. Look for each piece in every other text. As soon as a length has pieces that are nowhere missing, take the one that is first in the dictionary.',
       right: 'Every shared piece is a piece of the first text, so it is among those that are tried. The lengths go down, so the first length with a hit is the greatest. All pieces of this length are looked at before one is chosen.',
       use: 'For a few short texts. It is written in some lines with the search that every language has.',
@@ -111,13 +115,14 @@ export default {
 def longest_shared(texts):
     first, *others = texts                                #@ begin
     for size in range(len(first), 0, -1):
-        found = []
+        best = None
         for i in range(len(first) - size + 1):
             piece = first[i:i + size]                     #@ cut
             if all(piece in text for text in others):     #@ cut
-                found.append(piece)                       #@ take
-        if found:
-            return min(found)                             #@ end
+                if best is None or piece < best:
+                    best = piece                          #@ take
+        if best:
+            return best                                   #@ end
     return ""                                             #@ none
 `,
         js: `
@@ -352,7 +357,7 @@ string longestShared(const vector<string>& texts) {
         const front = (q, size) => range(0, size).map((c) => [q, c])
         let near = Array(k).fill(0), best = 0, where = 0
         const last = Array(k).fill(-1)
-        yield { at: ['join', 'sort'], say: `A shared piece begins an ending in each text. So put all endings into one dictionary, with the number of the text on the left.`, vars: {}, lines: grid(), near: table() }
+        yield { at: ['join', 'sort'], say: `A shared piece begins an ending in each text. So put all endings into one dictionary, the text’s number on the left. The signs between the texts are left out here.`, vars: {}, lines: grid(), near: table() }
         for (const [q, { t, end }] of lines.entries()) {
           near = near.map((x) => Math.min(x, same[q]))
           near[t] = end.length
@@ -364,7 +369,7 @@ string longestShared(const vector<string>& texts) {
             : least ? `${head}: the numbers of the others fall to ${same[q]} at most. The least is ${least}, so ${quote(end.slice(0, least))} is in every text. ${more ? 'The longest so far.' : least === best ? 'Not longer than the best.' : `Shorter than ${best}.`}`
               : same[q] ? `${head} shares ${letters(same[q])} with the line above. But ${last[gap] < 0 ? `text ${gap + 1} has had no line yet` : `the last line of text ${gap + 1} shares nothing with this one`}, so 0 for all.`
                 : `${head} shares nothing with the line above. So all others fall to 0, and a new block begins.`
-          yield { at: more ? ['near', 'keep'] : 'near', say, vars: { k: q, best }, lines: grid({ now: [[q, most]], good: least ? range(0, k).flatMap((x) => front(last[x], least)) : [], pair: [...range(0, k).filter((x) => x !== t).flatMap((x) => front(last[x], near[x]).slice(least)), ...front(q, Math.max(0, ...near.filter((_, x) => x !== t))).slice(least)] }), near: table({ now: [[0, t]], [least ? 'good' : 'bad']: near.flatMap((x, c) => (x === least && c !== t ? [[0, c]] : [])) }) }
+          yield { at: more ? ['near', 'keep'] : 'near', say, vars: { k: q + k, best }, lines: grid({ now: [[q, most]], good: least ? range(0, k).flatMap((x) => front(last[x], least)) : [], pair: [...range(0, k).filter((x) => x !== t).flatMap((x) => front(last[x], near[x]).slice(least)), ...front(q, Math.max(0, ...near.filter((_, x) => x !== t))).slice(least)] }), near: table({ now: [[0, t]], [least ? 'good' : 'bad']: near.flatMap((x, c) => (x === least && c !== t ? [[0, c]] : [])) }) }
         }
         const piece = lines[where].end.slice(0, best)
         near = near.map(() => '')
@@ -691,7 +696,7 @@ function longestShared([first, ...others]) {
   ],
   mistakes: [
     { title: 'Going from text to text', text: 'The longest piece of the first two texts may be missing in the third, and then its remains say nothing. The first two of “tonus”, “justone” and “bus” share “ton”, but all three share “us”. All texts have to be looked at together.', wrong: 'Shares the first two, then the result with the third', shows: { texts: ['tonus', 'justone', 'bus'] } },
-    { title: 'Counting lines and not texts', text: 'Three neighbouring lines that begin alike are not enough if two of them come from the same text. Every text has to have a line in the block.', wrong: 'Counts lines that begin alike, not the texts they come from', shows: { texts: ['oxox', 'xi'] } },
+    { title: 'Counting lines and not texts', text: 'With three texts, three neighbouring lines that begin alike are not enough if two of them come from the same text. Every text has to have a line in the block.', wrong: 'Counts lines that begin alike, not the texts they come from', shows: { texts: ['oxox', 'xi'] } },
     { title: 'Joining the texts without a border', text: 'If the texts are just joined, an ending runs on into the next text, and pieces appear that nobody wrote. Put a sign that is no letter behind each text, and let no count be longer than the rest of its own text.', wrong: 'Lets a piece run on into the next text', shows: { texts: ['ab', 'cbc'] } },
     { title: 'Forgetting which one is asked for', text: 'With several pieces of the best length the first in the dictionary is wanted. In the sorted lines that comes by itself: take a new piece only if it is really longer. If the pieces of the first text are tried from left to right, compare them.', wrong: 'Of equally long pieces returns the first one of the first text', shows: { texts: ['poem', 'mope'] } },
     { title: 'Looking only at the line above', text: 'With two texts it is enough to compare neighbours that come from different ones. With three or more the block may hold other lines in between, so each text needs its own number.' },

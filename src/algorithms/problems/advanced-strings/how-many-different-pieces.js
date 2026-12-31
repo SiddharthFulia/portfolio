@@ -99,7 +99,7 @@ export default {
           const again = twice ? all[all.findIndex((x, i) => all.indexOf(x) < i)] : ''
           yield { at: ['cut', 'add'], say: `Length ${length}: ${all.length === 1 ? 'only one piece fits, the whole text' : `${all.length} pieces, ${twice ? `but ${quote(again)}${twice > 1 ? ' and others have' : ' has'} been there before. ${fresh.length} ${fresh.length === 1 ? 'is' : 'are'} different` : 'all different'}`}. That makes ${count}.`, vars: { length, count }, text: { cells: text, span: { 'first piece': [0, length - 1] } }, pieces: { cells: all, tone: { good: fresh, gone: range(0, all.length).filter((i) => !fresh.includes(i)) } } }
         }
-        yield { at: 'end', say: `${count} different pieces. Nearly all letters were read many times, since each longer piece holds the shorter ones.`, vars: { count }, text: { cells: text, span: {} }, pieces: { cells: [] } }
+        yield { at: 'end', say: `${count} different pieces. Nearly all letters were read many times, since each longer piece holds the shorter ones.`, vars: { count }, text: { cells: text, span: {} }, pieces: { cells: [text] } }
         return count
       },
       code: {
@@ -194,7 +194,7 @@ int countPieces(const string& text) {
           const say = k === 0 ? `${quote(text.slice(i))}: nothing was there before, so this first piece is new.`
             : known ? `${quote(text.slice(i))} shares the most with ${quote(text.slice(order[partner]))}: ${known === 1 ? 'one letter' : `${known} letters`}. So ${known === 1 ? `${quote(text[i])} is` : `the first ${known} beginnings are`} known. New: ${beginnings(text, i, known + 1)}, that is ${fresh}.`
               : `${quote(text.slice(i))} shares nothing with the endings before. ${fresh === 2 ? 'Both' : `All ${fresh}`} beginnings are new: ${beginnings(text, i, 1)}.`
-          yield { at: ['same', 'known', 'new'], say, vars: { i, known, count }, lines: picture(text, order, numbers, { good: [...keep, ...part(k, known, n - i)], pair: [...part(k, 0, known), ...(known ? part(partner, 0, known) : [])], gone: faint }) }
+          yield { at: k ? ['same', 'known', 'new'] : 'new', say, vars: { i, known, count }, lines: picture(text, order, numbers, { good: [...keep, ...part(k, known, n - i)], pair: [...part(k, 0, known), ...(known ? part(partner, 0, known) : [])], gone: faint }) }
         }
         yield { at: 'end', say: `Each green letter stands for one piece: the line from its front up to this letter. ${count} green letters, so ${count} pieces.`, vars: { count }, lines: picture(text, order, [], { good: green, gone: seen }) }
         return count
@@ -556,12 +556,12 @@ function countPieces(text) {
     { title: 'Counting places instead of pieces', text: 'n letters can be cut in n(n + 1) / 2 ways. That is only the answer if no letter occurs twice. In “noon” there are 10 ways, but o and n come out twice each.', wrong: 'Counts a piece at every place where it stands', shows: { text: 'noon' } },
     { title: 'Looking at the next ending without sorting', text: 'The neighbour is the best partner only in dictionary order. In the order of the text “baba” stands next to “aba” and shares nothing with it. That it begins with all of “ba” is overlooked, so b and “ba” are counted twice.', wrong: 'Compares each ending only with the one a letter shorter', shows: { text: 'baba' } },
     { title: 'Taking “different” for “only once”', text: 'A piece that occurs twice still needs one stamp. Only the second one is saved. In “zzz” the pieces z and “zz” both occur twice or more, and still the answer is 3.', wrong: 'Counts only pieces that stand at a single place', shows: { text: 'zzz' } },
-    { title: 'Leaving letters out', text: 'A piece is a run of neighbours. “ka” is no piece of “kiwi”, and in “tea” the letters t and a do not form one either. With gaps allowed the numbers get much larger: that is another question, about selections.', wrong: 'Allows letters to be left out in between', shows: { text: 'tea' } },
+    { title: 'Leaving letters out', text: 'A piece is a run of neighbours. “kw” is no piece of “kiwi”, and in “tea” the letters t and a do not form one either. With gaps allowed the numbers get much larger: that is another question, about selections.', wrong: 'Allows letters to be left out in between', shows: { text: 'tea' } },
     { title: 'Keeping all pieces at once', text: 'A text of 20,000 letters has up to 200 million pieces with 6,700 letters on average. No memory holds them. The fast way never writes a piece down, it only counts how many begin in each line.' },
   ],
   questions: [
     { q: 'What is the largest number a text of n letters can reach?', a: 'n(n + 1) / 2, if all letters are different. With the letters a to z that works up to 26 letters. In longer texts some letter comes twice, and that is at least one piece less.' },
-    { q: 'What does this have to do with a tree of all endings?', a: 'Put all endings into a trie, a tree in which each step down is one letter. Every node then stands for one different piece. The sorted lines are this tree read from top to bottom, and each green letter is a node that was not there yet. The tree itself needs up to n² / 2 nodes.' },
+    { q: 'What does this have to do with a tree of all endings?', a: 'Put all endings into a trie, a tree in which each step down is one letter. Every node except the top one then stands for one different piece. The sorted lines are this tree read from top to bottom, and each green letter is a node that was not there yet. The tree itself needs up to n² / 2 nodes.' },
     { q: 'Is there a linear method?', a: 'Yes, the suffix automaton. It is a small network of at most 2n states that accepts every piece of the text. It grows letter by letter, and with each new letter it shows directly how many new pieces that letter brings.' },
     { q: 'How do I find the k-th piece in dictionary order?', a: 'Go through the sorted endings and subtract the number of new pieces of each line from k, until it would fall to zero or below. The piece is a beginning of this line, because the new pieces come in dictionary order.' },
     { q: 'What does the number tell about a text?', a: 'How much it repeats itself. If it is far below n(n + 1) / 2, long pieces occur again and again, and the text can be stored in little space.' },
