@@ -241,8 +241,8 @@ def count_lines(root, target):
         total = 0
         for value in reversed(way):        #@ back
             total += value
-            if total == target:
-                count += 1                 #@ back
+            if total == target:            #@ back
+                count += 1
         walk(node.left)
         walk(node.right)
         way.pop()                          #@ leave

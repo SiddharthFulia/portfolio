@@ -447,7 +447,7 @@ vector<int> chambersAt(TreeNode* root, int start, int k) {
             notes[i] = 0
             seen.push(...passed)
             const news = found.slice(had)
-            yield draw(['start', 'deep'], `Here is the ant. ${k === 0 ? 'It does not walk at all, so its own chamber is the answer.' : `First only downwards: ${news.length ? `exactly ${steps(k)} below it ${news.length === 1 ? 'lies' : 'lie'} ${listed(news)}` : `no chamber lies ${steps(k)} below it`}.`}`, { now: k ? [i] : [] }, { up: 0 })
+            yield draw(news.length || k === 0 ? ['start', 'deep'] : 'start', `Here is the ant. ${k === 0 ? 'It does not walk at all, so its own chamber is the answer.' : `First only downwards: ${news.length ? `exactly ${steps(k)} below it ${news.length === 1 ? 'lies' : 'lie'} ${listed(news)}` : `no chamber lies ${steps(k)} below it`}.`}`, { now: k ? [i] : [] }, { up: 0 })
             return 0
           }
           yield draw('search', way.length ? `${v} is not ${start}. ${kids[i].some((x) => x !== null) ? 'Look below it.' : 'Nothing is below it, so go back.'}` : `Where is the ant? ${v} at the top is not ${start}, so look on both sides below it.`, { now: [i] })

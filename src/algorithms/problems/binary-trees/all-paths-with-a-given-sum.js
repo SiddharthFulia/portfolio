@@ -414,8 +414,8 @@ def readings_of_length(root, pages):
             return                          #@ skip
         way.append(node.value)              #@ write
         rest -= node.value
-        if not node.left and not node.right and rest == 0:
-            found.append(way[:])            #@ fits
+        if not node.left and not node.right and rest == 0:    #@ fits
+            found.append(way[:])
         read(node.left, rest)               #@ down
         read(node.right, rest)              #@ down
         way.pop()                           #@ erase
@@ -457,8 +457,8 @@ class Solution {
     if (node == null || node.value > rest) return;         //@ skip
     way.add(node.value);                                   //@ write
     rest -= node.value;
-    if (node.left == null && node.right == null && rest == 0) {
-      found.add(new ArrayList<>(way));                     //@ fits
+    if (node.left == null && node.right == null && rest == 0) {   //@ fits
+      found.add(new ArrayList<>(way));
     }
     read(node.left, rest);                                 //@ down
     read(node.right, rest);                                //@ down
