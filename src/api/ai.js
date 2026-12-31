@@ -931,7 +931,7 @@ export async function adminWorkers() { try { const data = await get(ENDPOINTS.AD
 export async function adminPurgeQueue(queue) { try { const data = await post(ENDPOINTS.ADMIN_PURGE_QUEUE, { queue }, { timeout: 15000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminActivity(days = 14) { try { const data = await get(ENDPOINTS.ADMIN_ACTIVITY, { days }, { timeout: 20000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 // Settings → Scoreboards tab: what stands on the boards of the games.
-const settled = async (asked) => { try { const data = await asked; return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } };
+const settled = async (asked) => { try { const data = await asked; return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } };
 export const adminScoreboards = () => settled(get(ENDPOINTS.ADMIN_SCOREBOARDS, {}, { timeout: 10000 }));
 export const adminScoreboardLines = (params) => settled(get(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines`, params, { timeout: 10000 }));
 export const adminScoreboardRemove = (id) => settled(del(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines/${id}`, { timeout: 10000 }));
@@ -941,6 +941,9 @@ export const adminRoomMatches = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS
 export const adminRoomDays = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/days`, params, { timeout: 10000 }));
 export const adminRoomEnd = (id) => settled(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
 export const adminRoomName = (name) => settled(post(`${ENDPOINTS.ADMIN_ROOMS}/names`, { name }, { timeout: 10000 }));
+// How much each game is liked and played: Settings → Games.
+export const adminPlayCounts = (days) => settled(get(ENDPOINTS.ADMIN_PLAY_COUNTS, { days }, { timeout: 10000 }));
+export const adminPlayCount = (game, days) => settled(get(`${ENDPOINTS.ADMIN_PLAY_COUNTS}/${encodeURIComponent(game)}`, { days }, { timeout: 10000 }));
 // APIs Explorer (§75) — Settings → APIs tab.
 //   apiCatalog  → GET /api/api-catalog          — full endpoint catalog, unauthenticated
 //   apiUsage    → GET /api/admin/api-usage      — vault-gated aggregated metrics
