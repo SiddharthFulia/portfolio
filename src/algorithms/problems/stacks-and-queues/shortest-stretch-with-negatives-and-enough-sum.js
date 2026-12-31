@@ -184,18 +184,18 @@ int shortestClimb(const vector<int>& metres, int k) {
         'The heights on the list then rise from front to back. So the last post that is low enough can be found by halving.',
       ],
       right: 'Whatever is taken off has a better post behind it, which stays until an even better one comes. So for each end the best beginning is still on the list. Because the heights rise, all posts that are low enough stand at the front of the list, and the last of them is the nearest to the end.',
-      use: 'When the ends are asked for in any order, or when nothing may leave at the front, for example because k is a different one each time.',
+      use: 'When nothing may leave at the front, for example because k is a different one for each end.',
       views: { heights: { type: 'row', bars: true, label: 'height at each post, over the start' }, starts: { type: 'stack', label: 'posts that are useful as a beginning' } },
       *steps({ metres, k }) {
         const heights = heightsOf(metres), n = metres.length, starts = []
         let best = 0
         const draw = (at, say, end, tone = {}, look = {}) => ({ at, say, vars: { k, best: best || 'none' }, heights: { cells: heights, at: end === undefined ? {} : { end }, tone: { kept: starts.filter((x) => x !== end), ...(end !== undefined && { now: [end] }), gone: range(0, end ?? 0).filter((x) => !starts.includes(x)), ...tone } }, starts: { cells: starts, tone: look } })
-        yield draw('begin', 'First write down the height at every post. The list of beginnings is empty.')
+        yield draw('begin', 'The bars show the height at every post. The list of beginnings is empty.')
         for (let end = 0; end <= n; end++) {
           const h = heights[end], fit = starts.findLastIndex((x) => heights[x] <= h - k)
           if (starts.length) {
             const from = starts[fit]
-            if (fit >= 0) { const length = end - from, better = !best || length < best; if (better) best = length; yield draw(['search', 'hit'], `Post ${end} is ${h} high, so a beginning may be ${h - k} high at most. The last one on the list is post ${from}: ${km(length)}${better ? ', the shortest so far.' : '.'}`, end, { good: [from] }, { good: [fit] }) }
+            if (fit >= 0) { const length = end - from, better = !best || length < best; if (better) best = length; yield draw(['search', 'hit'], `Post ${end} is ${h} high, so a beginning may be ${h - k} high at most. The last post that low on the list is post ${from}: ${km(length)}${better ? ', the shortest so far.' : '.'}`, end, { good: [from] }, { good: [fit] }) }
           }
           const off = []
           while (starts.length && heights[starts.at(-1)] >= h) off.push(starts.pop())
@@ -307,7 +307,7 @@ int shortestClimb(const vector<int>& metres, int k) {
       id: 'queue-of-rising-beginnings',
       name: 'A queue of beginnings, used from both ends',
       time: 'O(n)', space: 'O(n)',
-      cost: 'Each post comes in once and leaves once, either at the front or at the back. There is nothing to search for any more.',
+      cost: 'Each post comes in once and leaves at most once, either at the front or at the back. There is nothing to search for any more.',
       idea: [
         'A window that moves along breaks here. It asks only whether it may drop its first kilometre. If a hill comes next, it stops, and does not see that a valley lies behind the hill.',
         'So keep the beginnings in a queue **without hills**. At the back a post leaves when a new one is not higher, as in the way before.',

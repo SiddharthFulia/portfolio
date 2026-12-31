@@ -189,7 +189,7 @@ int kthGap(const vector<int>& strengths, long long k) {
           }
         }
         const draw = (name, say, vars, tone, top) => ({ at: name, say, vars: { k, ...vars }, players: { cells: players, tone }, heap: { cells: heap.map(value), tone: top } })
-        yield draw('begin', `Sort the players. The closest stronger opponent now stands right behind each one. These ${games(n - 1)} go into the heap.`, { game: 0 }, {}, { now: [0] })
+        yield draw('begin', `Sort the players. The closest stronger opponent now stands right behind each one. These ${games(n - 1)} go into the heap. The order of equal ones differs by language.`, { game: 0 }, {}, { now: [0] })
         for (let game = 1; game < k; game++) {
           const [i, j] = heap[0], gap = value(heap[0])
           if (j + 1 < n) heap[0] = [i, j + 1]
@@ -516,7 +516,7 @@ function kthGap(strengths, k) {
     },
   ],
   mistakes: [
-    { title: 'Comparing neighbours only', text: 'The very smallest difference always stands between two neighbours of the sorted list. But already the second smallest can belong to two players with somebody between them, and n players have only n − 1 neighbouring pairs.', wrong: 'Looks only at neighbours in the sorted list', shows: { strengths: [1, 2, 3, 30], k: 3 } },
+    { title: 'Comparing neighbours only', text: 'The two smallest differences always stand between neighbours of the sorted list. But already the third can belong to two players with somebody between them, and n players have only n − 1 neighbouring pairs.', wrong: 'Looks only at neighbours in the sorted list', shows: { strengths: [1, 2, 3, 30], k: 3 } },
     { title: 'Merging equal differences', text: 'Three games with the difference 6 are three games. Whoever keeps each difference once skips places, and the answer comes out too large.', wrong: 'Counts games with the same difference only once', shows: { strengths: [2, 4, 6], k: 2 } },
     { title: 'Stopping when the count is exactly k', text: 'With the strengths 1, 2 and 40, a guess of 19 lets in one game, just like a guess of 1. The count fits, but no game is 19 apart. Keep the guess as `hi` and go on: the smallest guess that fits is a real difference.', wrong: 'Stops at the first guess with exactly k games', shows: { strengths: [1, 2, 40], k: 1 } },
     { title: 'Leaving out games at exactly the gap', text: 'The question is how many games are **at most** `gap` apart. So `left` moves on only while the difference is larger than `gap`. With `>=` all games with exactly this difference are missing, and the answer comes out too large.', wrong: 'Counts the games with a smaller difference only', shows: { strengths: [4, 7, 19], k: 1 } },

@@ -113,8 +113,7 @@ def smallest_once(letters):
         while to_see:
             limit -= 1
             to_see.discard(letters[limit])         #@ limit
-        choice = letters[start:limit + 1]
-        best = min(missing & set(choice))          #@ take
+        best = min(letters[i] for i in range(start, limit + 1) if letters[i] in missing)   #@ take
         start = letters.index(best, start) + 1
         missing.remove(best)
         word.append(best)
@@ -371,7 +370,7 @@ function smallestOnce(letters) {
   mistakes: [
     { title: 'Always keeping the first copy', text: 'The first copy of a large letter often stands too far in front. If the letter comes again, it is better to wait for the later one.', wrong: 'Keeps the first one of each kind', shows: { letters: 'baby' } },
     { title: 'Losing a letter', text: 'A larger letter may only leave if there is another one further right. Without this question it is gone for good, and the word is too short.', wrong: 'Lets larger letters leave that never come again', shows: { letters: 'cab' } },
-    { title: 'Replacing the old copy by the new one', text: 'The letters above the old copy are larger than it, otherwise it would have left by then. If the old copy goes, a larger letter moves to its place.', wrong: 'Takes the newer copy when a letter comes again', shows: { letters: 'anna' } },
+    { title: 'Replacing the old copy by the new one', text: 'The letter right above the old copy is larger than it, otherwise the old one would have left by then. If the old copy goes, the larger letter moves to its place.', wrong: 'Takes the newer copy when a letter comes again', shows: { letters: 'anna' } },
     { title: 'Asking only once', text: 'When the one on top has left, the next one lies on top, and it may be too large as well. So the question belongs in a loop.', wrong: 'Asks only the one on top', shows: { letters: 'dcbdabd' } },
   ],
   questions: [
