@@ -80,7 +80,7 @@ export default {
     { name: 'Turning round beside the way', in: { n: 5, roads: [[0, 1, 10], [1, 4, 10], [1, 2, 1], [4, 3, 6], [0, 3, 40]] } },
     { name: 'Longest roads', in: { n: 3, roads: [[0, 1, 100000], [1, 2, 100000]] } },
     { name: 'The better way is found late', in: { n: 5, roads: [[0, 4, 20], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 4, 4], [0, 2, 9]] } },
-    { name: 'The second number goes on', in: { n: 5, roads: [[0, 1, 3], [1, 2, 3], [0, 2, 7], [2, 3, 8], [3, 4, 9]] } },
+    { name: 'The second number goes on', in: { n: 5, roads: [[0, 1, 3], [1, 2, 3], [0, 2, 7], [2, 3, 4], [3, 4, 5]] } },
     { name: 'Two ways of 6 and one of 8', in: { n: 5, roads: [[0, 1, 3], [1, 4, 3], [0, 2, 2], [2, 4, 4], [0, 3, 5], [3, 4, 3]] } },
   ],
   large: [500, 10000],
@@ -753,7 +753,6 @@ function secondShortest(n, roads) {
     { title: 'Forbidding to turn round', text: 'A shortest way never visits a town twice, but the second shortest often does. Going to and fro on a short road costs only twice its length.', wrong: 'Never lets the van turn round', shows: { n: 3, roads: [[0, 1, 5], [1, 2, 5], [0, 2, 30]] } },
     { title: 'Handing on only the best number', text: 'The van may have made its detour long before the goal. Then each town after it has to pass on its second number as well, or the detour is forgotten.', wrong: 'Hands on only the best number of each town', shows: { n: 4, roads: [[0, 1, 5], [0, 1, 6], [1, 2, 5], [2, 3, 5]] } },
     { title: 'Turning round only on the best way', text: 'Driving to and fro on the shortest road of the best way gives a length that is longer, but not always the next one. The short road may lie beside the way, or another way is only a little longer.', wrong: 'Always turns round on the way of the painting', shows: { n: 3, roads: [[0, 2, 5], [0, 1, 1], [1, 2, 8]] } },
-    { title: 'Losing the old best', text: 'When a shorter length for a town turns up, the old one is not worthless: it is now the second. Move it down before you overwrite it.' },
   ],
   questions: [
     { q: 'Why not remove one road of the shortest way after the other?', a: 'That finds the best way that avoids some road of the shortest one. It is the right idea when no town may be visited twice, with the search repeated for each road. Here the van may turn round, and such ways would be missed.' },
