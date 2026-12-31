@@ -321,7 +321,7 @@ string textFromLast(const string& last) {
           const x = last[r]
           go[r] = next[x]
           shown[x] = ++next[x]
-          yield { at: 'go', say: `Line ${r} ends in ${x}. The next free line of the block of ${x} is ${go[r]}, so the arrow of line ${r} goes there.`, vars: { row: r }, lines: lines({ now: [[r, 1], [r, 2]], good: [[go[r], 0]] }, [[[r, 1], [go[r], 0]]]), next: table({ now: [[0, kinds.indexOf(x)]] }), text: row() }
+          yield { at: 'go', say: `Line ${r} ends in ${x}. The next free line of the block of ${x} is ${go[r]}, so the arrow goes there. After that the next free one is ${next[x]}.`, vars: { row: r }, lines: lines({ now: [[r, 1], [r, 2]], good: [[go[r], 0]] }, [[[r, 1], [go[r], 0]]]), next: table({ now: [[0, kinds.indexOf(x)]] }), text: row() }
         }
         let at = 0
         while (last[at] !== '$') {
