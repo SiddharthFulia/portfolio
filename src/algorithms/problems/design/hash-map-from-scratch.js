@@ -236,11 +236,11 @@ class NumberMap {
       id: 'buckets-by-remainder',
       name: 'Buckets by remainder, doubled when full',
       time: 'O(n)', space: 'O(n)',
-      cost: 'For n calls in total, as long as the keys spread well. There are never more pairs than buckets, so a bucket holds about one. Doubling moves every pair, but it happens so rarely that all moves together are fewer than 2n.',
+      cost: 'For n calls in total, as long as the keys spread well. There are never more pairs than buckets, so a bucket holds about one. Doubling moves every pair, but it happens so rarely that all moves together are at most about 2n.',
       idea: [
-        'Take many short lists instead of one long one. They are called buckets. Which bucket a key belongs to is worked out from the key itself: divide it by the number of buckets and take the remainder.',
+        'Take many short lists instead of one long one. They are called buckets. Which bucket a key belongs to is worked out from the key itself: divide it by the number of buckets and take the remainder. Working out a place from the key itself is called hashing, and that is where the hash map has its name from.',
         'So a call does not have to search everywhere. It goes straight to one bucket, and only the few pairs in there are looked at.',
-        'When there are more pairs than buckets, double the number of buckets. The remainders are different then, so each pair has to be put into its new bucket.',
+        'The code counts the pairs in `size`. When there are more of them than buckets, double the number of buckets. The remainders are different then, so each pair has to be put into its new bucket.',
       ],
       right: 'The same key always gives the same remainder, so a pair is looked for exactly where it was put. The only moment when the remainders change is the doubling, and there every pair moves to the bucket that belongs to it now.',
       use: 'Always. The maps of all four languages here work with buckets too, or with a close relative of them.',
@@ -255,7 +255,7 @@ class NumberMap {
           // The buckets that this call never touches are grey
           const others = buckets.flatMap((q, r) => (r === b ? [] : q.length ? q.map((_, j) => [r, j]) : [[r, 0]])), wrong = bucket.slice(0, i < 0 ? undefined : i)
           const inside = wrong.length === 0 ? (i < 0 ? `Bucket ${b} is empty.` : `The key is in bucket ${b}.`) : `Bucket ${b} holds ${wrong.length === 1 ? `the ${wrong[0][0]}, which is another key` : `${wrong.length} other keys`}${i < 0 ? '' : `, and behind ${wrong.length === 1 ? 'it' : 'them'} the ${key}`}.`
-          yield draw(['bucket', 'search', i >= 0 ? 'found' : 'missing'], `${verb} ${key}: ${key} divided by ${buckets.length} has the remainder ${b}. ${first ? `So the key itself names the only bucket to look into, number ${b}. It is empty.` : inside}`, { gone: others, bad: wrong.map((_, j) => [b, j]), now: i >= 0 || !bucket.length ? [[b, Math.max(i, 0)]] : [] })
+          yield draw(['bucket', 'search', i >= 0 ? 'found' : 'missing'], `${verb} ${key}: ${first && key < buckets.length ? `${buckets.length} does not fit into ${key} even once, so all of it is left over: the remainder is ${b}` : `${key} divided by ${buckets.length} has the remainder ${b}`}. ${first ? `So the key itself names the only bucket to look into, number ${b}. It is empty.` : inside}`, { gone: others, bad: wrong.map((_, j) => [b, j]), now: i >= 0 || !bucket.length ? [[b, Math.max(i, 0)]] : [] })
           first = false
           if (verb === 'get') {
             out.push(i < 0 ? -1 : bucket[i][1])
@@ -276,7 +276,7 @@ class NumberMap {
               const old = buckets
               buckets = Array.from({ length: 2 * old.length }, () => [])
               for (const pair of old.flat()) buckets[pair[0] % buckets.length].push(pair)
-              yield draw('grow', `${size} pairs are more than ${old.length} buckets, and full buckets are slow. Take ${buckets.length} buckets and divide every key by ${buckets.length} to find its new one.`, { kept: buckets.flatMap((q, r) => q.map((_, c) => [r, c])) })
+              yield draw('grow', `${size} pairs are more than ${old.length} buckets, and long buckets are slow to search. Take ${buckets.length} buckets and divide every key by ${buckets.length} to find its new one.`, { kept: buckets.flatMap((q, r) => q.map((_, c) => [r, c])) })
             }
           } else {
             out.push(null)
@@ -566,12 +566,12 @@ class NumberMap {
   mistakes: [
     { title: 'Doubling without moving the pairs', text: 'With 4 buckets the 7 lies in bucket 3. With 8 buckets it is looked for in bucket 7. If it did not move, it seems to be gone.', wrong: 'Doubles the buckets but leaves the pairs where they were', shows: { calls: [['put', 3, 30], ['put', 7, 70], ['put', 12, 5], ['put', 10, 1], ['put', 5, 9], ['get', 7]] } },
     { title: 'One pair for each bucket', text: 'Two different keys can leave the same remainder. If the second one overwrites the first, a pair is lost. Even with 64 buckets the keys 1 and 65 meet.', wrong: 'Keeps only one pair in each bucket', shows: { calls: [['put', 1, 10], ['put', 65, 20], ['get', 1]] } },
-    { title: 'Adding without looking first', text: 'Then a key can stand there twice. Reading still works if the newer pair comes first, but after `remove` the old value is back.', wrong: 'Adds a second pair for a key that is already there', shows: { calls: [['put', 6, 1], ['put', 6, 2], ['remove', 6], ['get', 6]] } },
+    { title: 'Adding without looking first', text: 'Then a key can stand there twice. Added at the end, the new pair is never found, because the old one comes first. Added at the front, reading works, but after `remove` the old value is back.', wrong: 'Adds a second pair for a key that is already there', shows: { calls: [['put', 6, 1], ['put', 6, 2], ['remove', 6], ['get', 6]] } },
     { title: 'Removing without having found anything', text: 'If the key is not there, `remove` has to stop before it touches the bucket. Otherwise the last pair in it disappears, which belongs to another key.' },
     { title: 'Mixing up 0 and nothing', text: 'In JavaScript and Python 0 counts as false. A test such as `value || -1` makes a missing key out of a pair with the value 0. Ask whether the pair was found, not what its value is.', wrong: 'Takes the value 0 for a missing key', shows: { calls: [['put', 8, 0], ['get', 8]] } },
   ],
   questions: [
-    { q: 'Doubling moves all pairs. Why is that not slow?', a: 'Because it gets rarer each time. After a doubling at 1,000 pairs, 1,000 new ones have to come before the next. Added up over all doublings, a pair is moved less than twice on average. A single `put` can still take long.' },
+    { q: 'Doubling moves all pairs. Why is that not slow?', a: 'Because it gets rarer each time. After a doubling at 1,000 pairs, 1,000 new ones have to come before the next. Added up over all doublings, that is about two moves for each pair at most. A single `put` can still take long.' },
     { q: 'Why double, and not add ten buckets each time?', a: 'With ten more each time, all pairs would move again after every ten new ones. For 100,000 pairs that adds up to 500 million moves.' },
     { q: 'What if a key can be negative?', a: 'Look up what the remainder does in your language. -3 divided by 4 leaves 1 in Python, but -3 in JavaScript, Java and C++, and there is no bucket with that number. There you add the number of buckets if the remainder is below 0.' },
     { q: 'How does a text become a key?', a: 'Its letters are turned into one large number, for example by multiplying by 31 and adding the code of the next letter, over and over. That number is called a hash, and the map got its name from it.' },
