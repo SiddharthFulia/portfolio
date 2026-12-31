@@ -87,7 +87,7 @@ export default {
         'If the ride has 0 minutes left, a selection is found. If the list is at its end before that, this way was wrong, and the last decision is changed.',
       ],
       right: 'Every selection is one row of decisions. The function leaves out only those that are already longer than the ride, and they can never fit again, since no episode is shorter than 1 minute. So if there is a selection that fits, it is found.',
-      use: 'For up to 20 or 25 episodes. It also works if the lengths are huge or no whole numbers, where a table is no help.',
+      use: 'For up to 20 or 25 episodes. It also works if the lengths are huge, where a table is no help. Turn lengths like 2.7 into whole tenths first, or rounding hides a sum that fits.',
       views: { episodes: { type: 'row', label: 'episodes in minutes', index: false } },
       *steps({ episodes, ride }) {
         const n = episodes.length
@@ -407,7 +407,7 @@ function fillsExactly(episodes, ride) {
     { q: 'How do I find out which episodes to hear?', a: 'With the table, go up from the last cell: if the cell above is marked too, skip the episode, otherwise take it and move that far to the left. With one row, note for each sum the episode that marked it first.' },
     { q: 'What is the difference to packing a bag?', a: 'There each item has a value besides its weight, and you look for the largest value. Here only the weight counts, and the question is whether it fits exactly. So a yes or no in each cell is enough instead of a number.' },
     { q: 'Can the row be made even smaller?', a: 'Yes. Each place needs only one bit, so the whole row fits into a few hundred machine words. For an episode the bits are shifted by its length and joined with the old ones. That treats 64 sums at once.' },
-    { q: 'What if numbers may be negative?', a: 'Then a sum can go below 0 and come back, and leaving out sums above the target is no longer right. Keep the reachable sums in a set, or move all places by the sum of the negative numbers.' },
+    { q: 'What if numbers may be negative?', a: 'Then a sum can go below 0 and come back, and leaving out sums above the target is no longer right. Keep the reachable sums in a set, or move all places by the sum of the negative numbers. With a single row, go from left to right for each negative number.' },
     { q: 'Is there a method that is fast for huge numbers too?', a: 'None is known that always is. The table grows with the target, and the selections grow with 2ⁿ. For about 40 numbers it helps to split the list in two halves, list the sums of each, and look for two that fit together.' },
   ],
   related: ['pack-a-bag-with-single-items', 'pay-with-the-fewest-coins'],

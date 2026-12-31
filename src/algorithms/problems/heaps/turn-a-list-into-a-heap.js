@@ -34,7 +34,7 @@ export default {
   ],
   limits: [
     { is: '0 to 50,000 numbers', so: 'Sorting takes about 800,000 comparisons. It can be done with less than 100,000, because a heap is less than a sorted list.' },
-    { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'Compare the numbers directly. A difference of two could leave the range of 32 bits.' },
+    { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'Compare the numbers directly. A difference of two can reach 2,000,000,000, which only just fits into 32 bits.' },
   ],
   hints: [
     'A sorted list fulfils the rule. But it also orders values that stand side by side, and nobody asks for that.',
@@ -145,7 +145,7 @@ vector<int> makeHeap(vector<int> nums) {
           size = i + 1
           const x = nums[i], first = nums[upFrom(i)]
           let at = i
-          yield draw('next', `Take in ${x} at place ${i}. Above it stands ${first}${x < first ? ', and that is larger.' : '. That is not larger, so it may stay.'}`, { i }, x < first ? { now: [i], bad: [upFrom(i)] } : { good: [i], kept: [upFrom(i)] })
+          yield draw(['next', 'look'], `Take in ${x} at place ${i}. Above it stands ${first}${x < first ? ', and that is larger.' : '. That is not larger, so it may stay.'}`, { i }, x < first ? { now: [i], bad: [upFrom(i)] } : { good: [i], kept: [upFrom(i)] })
           while (at > 0 && nums[at] < nums[upFrom(at)]) {
             const up = upFrom(at), old = nums[up]
             ;[nums[at], nums[up]] = [nums[up], nums[at]]
@@ -162,7 +162,7 @@ vector<int> makeHeap(vector<int> nums) {
 def make_heap(nums):
     for i in range(1, len(nums)):                      #@ next
         at = i                                         #@ next
-        while at > 0 and nums[at] < nums[(at - 1) // 2]:   #@ rise
+        while at > 0 and nums[at] < nums[(at - 1) // 2]:   #@ rise look
             up = (at - 1) // 2                         #@ rise
             nums[at], nums[up] = nums[up], nums[at]    #@ rise
             at = up                                    #@ rise
@@ -172,7 +172,7 @@ def make_heap(nums):
 function makeHeap(nums) {
   for (let i = 1; i < nums.length; i++) {              //@ next
     let at = i;                                        //@ next
-    while (at > 0 && nums[at] < nums[(at - 1) >> 1]) { //@ rise
+    while (at > 0 && nums[at] < nums[(at - 1) >> 1]) { //@ rise look
       const up = (at - 1) >> 1;                        //@ rise
       [nums[at], nums[up]] = [nums[up], nums[at]];     //@ rise
       at = up;                                         //@ rise
@@ -186,7 +186,7 @@ class Solution {
   static int[] makeHeap(int[] nums) {
     for (int i = 1; i < nums.length; i++) {            //@ next
       int at = i;                                      //@ next
-      while (at > 0 && nums[at] < nums[(at - 1) / 2]) {   //@ rise
+      while (at > 0 && nums[at] < nums[(at - 1) / 2]) {   //@ rise look
         int up = (at - 1) / 2;                         //@ rise
         int old = nums[up];                            //@ rise
         nums[up] = nums[at];                           //@ rise
@@ -206,7 +206,7 @@ using namespace std;
 vector<int> makeHeap(vector<int> nums) {
   for (int i = 1; i < (int)nums.size(); i++) {         //@ next
     int at = i;                                        //@ next
-    while (at > 0 && nums[at] < nums[(at - 1) / 2]) {  //@ rise
+    while (at > 0 && nums[at] < nums[(at - 1) / 2]) {  //@ rise look
       swap(nums[at], nums[(at - 1) / 2]);              //@ rise
       at = (at - 1) / 2;                               //@ rise
     }
@@ -220,7 +220,7 @@ vector<int> makeHeap(vector<int> nums) {
       id: 'sink-from-the-back',
       name: 'From the last parent back, let each value sink',
       time: 'O(n)', space: 'O(1)',
-      cost: 'Half of the values never move. A quarter sinks one level at most, an eighth two levels, and so on. All together that is less than n swaps.',
+      cost: 'Half of the values have nothing below them and never sink. A quarter sinks one level at most, an eighth two levels, and so on. All together that is less than n swaps.',
       idea: [
         'The values on the lowest level have nothing below them, so each of them is a small heap by itself. Start with the last value that has something below it, at place `n / 2 - 1`, and go from there to the front.',
         'Let each value **sink**: look for the smaller one of the two below. If it is smaller than the value itself, the two change places. Repeat this one level further down until nothing below is smaller.',

@@ -156,7 +156,7 @@ vector<int> byPopularity(const vector<int>& nums) {
       id: 'count-once-then-sort',
       name: 'Count once in a map, then sort the list',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'One walk fills the map. Then the sort makes about 17 comparisons for each of 100,000 numbers and looks up two counts for each comparison.',
+      cost: 'One walk fills the map. Then the sort makes about 17 comparisons for each of 100,000 numbers, and each comparison needs two counts. Python looks up the count only once for each number.',
       idea: [
         'Walk through the list once and keep a map from value to count. A number that is new gets 1, a known one gets one more.',
         'Now sort the list itself. To compare two numbers, look up their counts. The higher count goes first. If both counts are the same, the smaller number goes first.',

@@ -188,7 +188,7 @@ vector<int> lonelyCards(vector<int> row) {
         'When all cards are counted, go through the tally and take the two numbers that stand at 1.',
       ],
       right: 'At the end the tally says for each number how many cards have it. A number has no partner exactly when its count is 1. Before the end you cannot tell, because the partner may still come.',
-      use: 'The usual way. It also works when some cards are there three or four times, or when more than two are alone.',
+      use: 'The usual way. It also works when some cards are there three or four times, or when more than two are alone. In Java `lonely` then has to be a list, because the array has only two places.',
       views: { cards: { type: 'row', label: 'numbers on the cards' }, times: { type: 'map', label: 'number → how many cards' } },
       *steps({ cards }) {
         const times = new Map(), lonely = []
@@ -447,7 +447,7 @@ function lonelyCards(cards) {
     { q: 'Why does mix & -mix give the lowest switch that is on?', a: 'A computer makes the negative of a number by flipping all bits and adding 1. The added 1 runs through the lowest zeros and stops at the lowest 1. Only there do both numbers have a 1: for 10, which is 1010, the result is 0010.' },
     { q: 'Does it have to be the lowest one?', a: 'No, every switch that is on in `mix` tells the two apart. The lowest one is just the easiest to get. With another one the two results may come out in the other order.' },
     { q: 'What if three numbers have no partner?', a: 'Then this split is not enough. The XOR of all three can even be 0, as with 1, 2 and 3, and gives no clue at all. Count with a map in that case.' },
-    { q: 'Can sums do the same as XOR?', a: 'With more effort. The sum of all numbers minus twice the sum of the different ones gives you the sum of the two, and the squares give a second equation. But you need a set for the different numbers, and large types for the squares.' },
+    { q: 'Can sums do the same as XOR?', a: 'With more effort. Twice the sum of the different numbers minus the sum of all gives you the sum of the two, and the squares give a second equation in the same way. But you need a set for the different numbers, and large types for the squares.' },
   ],
   related: ['number-without-a-partner', 'lowest-one-of-a-number'],
 }

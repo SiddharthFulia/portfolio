@@ -52,7 +52,7 @@ export default {
       yield draw('Here it goes up to 3 and back down to 0. This row is valid.', '((()))', { good: range(0, 6) }, 1)
       yield draw('Three small steps up and down are fine too.', '()()()', { good: range(0, 6) }, 2)
       yield draw('This row has three of each, but the third bracket closes one that was never opened.', '())(()', { bad: [2] }, 2)
-      yield draw('Here one bracket stays open at the end. That does not count either.', '(()(()', { bad: [5] }, 2)
+      yield draw('Here two brackets stay open at the end. That does not count either.', '(()(()', { bad: [5] }, 2)
       yield draw('In all there are five valid rows. Return them in any order.', '()(())', { good: range(0, 6) }, 5)
     },
   },
@@ -231,7 +231,7 @@ vector<string> bracketRows(int pairs) {
             // From here on only one bracket is allowed at each place.
             const whole = row.padEnd(2 * pairs, ')'), rest = whole.length - row.length
             found.push(whole)
-            yield draw(['open', 'full'], `${back}Open pair ${pairs}, the last one. ${rest === 1 ? 'The last place has' : `The last ${rest} places have`} to close. ${whole} is finished.`, whole, opened, { good: range(0, whole.length) }, [whole])
+            yield draw(['open', 'close', 'full'], `${back}Open pair ${pairs}, the last one. ${rest === 1 ? 'The last place has' : `The last ${rest} places have`} to close. ${whole} is finished.`, whole, opened, { good: range(0, whole.length) }, [whole])
             return
           }
           if (row) {
@@ -476,7 +476,7 @@ function bracketRows(pairs) {
     },
   ],
   mistakes: [
-    { title: 'Counting without looking at the order', text: 'As many closing as opening brackets is not enough. In `())(()` the numbers are right, but the third bracket closes nothing. The count has to be right at every place, not only at the end. With two pairs nobody notices.', wrong: 'Counts the brackets, but not in which order they come', shows: { pairs: 3 } },
+    { title: 'Counting without looking at the order', text: 'As many closing as opening brackets is not enough, even if the row begins with `(` and ends with `)`. In `())(()` the numbers are right, but the third bracket closes nothing. The count has to be right at every place, not only at the end. With two pairs nobody notices.', wrong: 'Counts the brackets, but not in which order they come', shows: { pairs: 3 } },
     { title: 'Adding a pair only outside', text: 'From each shorter row you can make one with a pair around it, before it and behind it. Up to three pairs that finds everything. With four pairs `(())(())` is missing, because it is made of two rows with two pairs each.', wrong: 'Puts a pair around, before or behind the shorter rows', shows: { pairs: 4 } },
     { title: 'Finding rows more than once', text: 'A pair put into `()` at the front or inside gives `()()` and `(())`. With longer rows, different places give the same result: `()()()` comes twice. Either use a set, or build so that each row has one way only.', wrong: 'Inserts a pair everywhere and keeps the repeats', shows: { pairs: 3 } },
   ],

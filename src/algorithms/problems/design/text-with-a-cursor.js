@@ -269,10 +269,10 @@ class CursorText {
             yield draw('write', `write ${x}: put ${x.length === 1 ? 'it' : 'the letters one by one'} on the left stack. ${right.length ? `The ${letters(right.length)} on the right stay${right.length === 1 ? 's' : ''} where they are.`.replace('one letter on the right stays where they are', 'letter on the right stays where it is') : 'The right stack stays empty.'}`, { good: range(left.length - x.length, left.length) })
           } else if (verb === 'erase') {
             const gone = Math.min(x, left.length)
-            if (gone) yield draw('erase', `erase ${x}: take ${gone === 1 ? 'the top letter' : `${gone} letters`} off the left stack${gone < x ? ', there are no more' : ''}.`, { bad: range(left.length - gone, left.length) })
+            if (gone) yield draw(['erase', 'off'], `erase ${x}: take ${gone === 1 ? 'the top letter' : `${gone} letters`} off the left stack${gone < x ? ', there are no more' : ''}.`, { bad: range(left.length - gone, left.length) })
             left.length -= gone
             out.push(gone)
-            yield draw('erase', gone ? `No other letter was touched. The answer is ${gone}.` : `erase ${x}: the left stack is empty. The answer is 0.`, {}, { answer: gone })
+            yield draw(gone ? 'gone' : ['erase', 'gone'], gone ? `No other letter was touched. The answer is ${gone}.` : `erase ${x}: the left stack is empty. The answer is 0.`, {}, { answer: gone })
           } else if (verb === 'move') {
             out.push(null)
             const some = Math.min(Math.abs(x), x < 0 ? left.length : right.length), at = x < 0 ? 'left' : 'right', edge = some < Math.abs(x) ? ` Then the ${at} stack is empty, and the cursor stops.` : ''
@@ -305,8 +305,8 @@ class CursorText:
     def erase(self, count):
         gone = min(count, len(self.left))           #@ erase
         for _ in range(gone):                       #@ erase
-            self.left.pop()
-        return gone
+            self.left.pop()                         #@ off
+        return gone                                 #@ gone
 
     def move(self, steps):
         while steps < 0 and self.left:              #@ left
@@ -330,8 +330,8 @@ class CursorText {
   }
   erase(count) {
     const gone = Math.min(count, this.left.length);   //@ erase
-    for (let i = 0; i < gone; i++) this.left.pop();   //@ erase
-    return gone;
+    for (let i = 0; i < gone; i++) this.left.pop();     //@ erase off
+    return gone;                                        //@ gone
   }
   move(steps) {
     for (; steps < 0 && this.left.length; steps++) {    //@ left
@@ -357,8 +357,8 @@ class CursorText {
 
   int erase(int count) {
     int gone = Math.min(count, left.length());      //@ erase
-    left.setLength(left.length() - gone);           //@ erase
-    return gone;
+    left.setLength(left.length() - gone);                    //@ erase off
+    return gone;                                             //@ gone
   }
 
   void move(int steps) {
@@ -397,8 +397,8 @@ class CursorText {
 
   int erase(int count) {
     int gone = min(count, (int)left.size());        //@ erase
-    left.resize(left.size() - gone);                //@ erase
-    return gone;
+    left.resize(left.size() - gone);                //@ erase off
+    return gone;                                    //@ gone
   }
 
   void move(int steps) {

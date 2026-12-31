@@ -29,7 +29,7 @@ export default {
 
   task: [
     'You get the `root` of a binary tree with numbers. Return true if it is a search tree, otherwise false.',
-    'In a search tree the rule holds for every node: all values in the part on its left are smaller than its own, all values in the part on its right are larger. Equal values are not allowed. The empty tree counts as a search tree.',
+    'In a search tree the rule holds for every node: all values in the part on its left are smaller than its own, all values in the part on its right are larger. Equal values are not allowed. The empty tree counts as a search tree. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'isSearchTree',
@@ -491,7 +491,7 @@ function isSearchTree(root) {
   ],
   questions: [
     { q: 'What is a search tree good for?', a: 'You can find a value by going down once. At each node you know on which side it must be, so the other side can be left out. That only works if the rule holds everywhere, and this is what the task checks.' },
-    { q: 'Where should equal values go if they are allowed?', a: 'You have to agree on one side, mostly the right one, or keep a counter in each node. Then one of the two comparisons becomes “smaller or equal”. In this task equal values are not allowed at all.' },
+    { q: 'Where should equal values go if they are allowed?', a: 'You have to agree on one side, mostly the right one, or keep a counter in each node. Then one of the two comparisons in the first two ways becomes “smaller or equal”. Reading in order cannot check this: it sees two equal values in a row, but not on which side they hang.' },
     { q: 'Which way is better, the bounds or the reading in order?', a: 'Both look at every node once. The bounds follow the rule directly and are easy to remember. Reading in order needs only the value before and gives you the sorted values on the way.' },
     { q: 'Can the check stop early?', a: 'Yes, all three ways end at the first value that is in the wrong place. For a tree that is right, every node has to be seen, because the last one could be the mistake.' },
   ],

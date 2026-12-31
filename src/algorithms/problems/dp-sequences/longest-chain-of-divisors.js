@@ -74,7 +74,7 @@ export default {
       id: 'test-against-the-whole-set',
       name: 'Test each cup against the whole set',
       time: 'O(n · 2ⁿ)', space: 'O(n)',
-      cost: 'If each cup fills the next, every choice of cups is a set. For 30 cups that is a billion, and each new cup is compared with all chosen ones.',
+      cost: 'If each cup fills the next, every choice of cups is a set. With 18 cups, the most possible here, that is 262,143 sets, and 30 cups can give millions. Each new cup is compared with all chosen ones.',
       idea: [
         'Sort the cups by size and build sets from small to large. A cup may join if every cup already chosen fills it.',
         'After each new cup try all that come behind it in the same way, then take it out again and go on with the next one. Remember the largest set you have seen.',
@@ -505,7 +505,7 @@ function largestSet(cups) {
   questions: [
     { q: 'Why is it enough to test one pair for each new cup?', a: 'Dividing is passed on. If a divides b and b divides c, then c is a multiple of a multiple of a, so a divides c. In a set sorted by size every cup divides the next one, and so also all later ones.' },
     { q: 'How long can such a chain get?', a: 'Each number is at least twice the one before it. Up to 200,000 a chain that begins with 1 can double 17 times, to 131,072. So it has at most 18 numbers, however long the list is.' },
-    { q: 'What if a size may occur more than once?', a: 'Equal numbers divide each other, so all copies of a size may be in the same set. The way with sorting works as it is. In the table a size would need a count, and a cup would add its count and not 1.' },
+    { q: 'What if a size may occur more than once?', a: 'Equal numbers divide each other, so all copies of a size may be in the same set. The way with sorting works as it is. In the table each size needs a count. Its number starts with that count and not with 1, and an offer adds the count of the cup that gets it.' },
     { q: 'Where else does this shape of solution fit?', a: 'Wherever things can be put in an order and a rule between two of them is passed on: longer than, inside of, later than. Then only the last thing chosen matters for the next one, and one number for each thing is enough.' },
   ],
   related: ['longest-increasing-subsequence', 'longest-row-of-nested-cards', 'all-divisors-of-a-number', 'longest-selection-with-fixed-step'],

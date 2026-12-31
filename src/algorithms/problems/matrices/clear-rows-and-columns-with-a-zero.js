@@ -484,7 +484,7 @@ function shutPipes(litres) {
   questions: [
     { q: 'Why may the first cell of a row be overwritten with a note?', a: 'Because a note is written only if the row has a leak. Then this cell becomes 0 anyway, so the note is already its final value.' },
     { q: 'Can I mark cells with -1 instead?', a: 'Yes, if -1 can never be a real value. Mark all cells to be cleared that were not 0 before, and turn the marks into zeros at the end. But then each 0 writes its whole row and column again, which is slower.' },
-    { q: 'Is it possible with a single variable?', a: 'Yes. Let the corner be the note for row 0 and use a variable for column 0 only. Then the last walk has to go from the last row up to the first, so that the notes are read before they are cleared.' },
+    { q: 'Is it possible with a single variable?', a: 'Yes. Let the corner be the note for row 0 and use a variable for column 0 only. Then the last walk has to go from the last row up to the first, and in each row from right to left, so that the notes are read before they are cleared.' },
     { q: 'Does it matter whether I return a new grid or change the old one?', a: 'Not for the answer. If somebody else still needs the old numbers, work with a copy. The last way is worth it only when the grid may be changed.' },
   ],
   related: ['cells-that-live-and-die', 'turn-a-grid-by-a-quarter'],

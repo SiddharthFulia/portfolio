@@ -430,9 +430,9 @@ function machineOfEach(machines, minutes) {
   ],
   questions: [
     { q: 'Why does it pay to use the smallest number?', a: 'The work gathers in the first machines, and those with large numbers stand idle for long. They could be switched off. Whoever wants equal wear on all of them would choose the one that has been free the longest.' },
-    { q: 'Does the clock have to be kept from load to load?', a: 'It is good to have. If a load waited until minute 7, the next one cannot begin before 7 either, even if it came at minute 6. In the first way this comes out by itself, because all machines are running until then.' },
+    { q: 'Does the clock have to be kept from load to load?', a: 'Yes, with the two heaps it does. If a load waited until minute 7, the next one cannot begin before 7 either, even if it came at minute 6. In the first way this comes out by itself, because all machines are running until then.' },
     { q: 'Why are the free machines not kept in a sorted list?', a: 'Taking the smallest from it would be quick, but putting one back in its place could move thousands of others. In a heap both take only about as many steps as the tree has levels.' },
-    { q: 'What if some machines are better than others?', a: 'Then the free heap is sorted by quality first and by number only among equals. Nothing else changes, because the running heap only cares about the end.' },
+    { q: 'What if some machines are better than others?', a: 'Then the free heap is sorted by quality first and by number only among equals. The list it starts with has to be sorted that way too. The running heap stays as it is, it only cares about the end.' },
     { q: 'How do I find out how many machines are needed so that nobody waits?', a: 'Give each load a new machine when none is free, and count. That number is the largest crowd of loads that run at the same time.' },
   ],
   related: ['shortest-task-first', 'how-many-rooms-are-needed', 'build-a-min-heap'],

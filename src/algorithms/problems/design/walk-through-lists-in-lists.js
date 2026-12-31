@@ -133,10 +133,10 @@ export default {
           } else if (i < list.length) {
             out.push(list[i])
             i++
-            yield draw('next', `next: the card at place ${i - 1} is the ${list[i - 1]}.`, { good: [nodes[i - 1]], kept: nodes.slice(0, i - 1) }, { i, answer: list[i - 1] }, i - 1, i - 1)
+            yield draw(['next', 'card'], `next: the card at place ${i - 1} is the ${list[i - 1]}.`, { good: [nodes[i - 1]], kept: nodes.slice(0, i - 1) }, { i, answer: list[i - 1] }, i, i - 1)
           } else {
             out.push(-1)
-            yield draw('next', 'next: the list is finished. The answer is -1.', { kept: nodes }, { i, answer: -1 }, i)
+            yield draw(['next', 'none'], 'next: the list is finished. The answer is -1.', { kept: nodes }, { i, answer: -1 }, i)
           }
         }
         const left = list.length - i
@@ -161,9 +161,9 @@ class BoxWalk:
 
     def next(self):
         if self.i == len(self.cards):               #@ next
-            return -1
-        self.i += 1
-        return self.cards[self.i - 1]
+            return -1                               #@ none
+        self.i += 1                                 #@ card
+        return self.cards[self.i - 1]               #@ card
 
     def more(self):
         return self.i < len(self.cards)             #@ more
@@ -183,7 +183,7 @@ class BoxWalk {
     }
   }
   next() {
-    return this.i < this.cards.length ? this.cards[this.i++] : -1;   //@ next
+    return this.i < this.cards.length ? this.cards[this.i++] : -1;   //@ next card none
   }
   more() {
     return this.i < this.cards.length;              //@ more
@@ -212,7 +212,7 @@ class BoxWalk {
   }
 
   int next() {
-    return i < cards.size() ? cards.get(i++) : -1;   //@ next
+    return i < cards.size() ? cards.get(i++) : -1;  //@ next card none
   }
 
   boolean more() {
@@ -244,7 +244,7 @@ class BoxWalk {
   }
 
   int next() {
-    return i < cards.size() ? cards[i++] : -1;      //@ next
+    return i < cards.size() ? cards[i++] : -1;      //@ next card none
   }
 
   bool more() {
@@ -523,7 +523,7 @@ class BoxWalk {
     { title: 'Moving the bookmark too late', text: 'When you open an inner box, the bookmark of the outer one has to stand behind it already. Otherwise you come back, see the same box again and open it for ever.' },
   ],
   questions: [
-    { q: 'What does lazy mean here?', a: 'That work is done only when its result is needed. Making the object takes one step, and each call goes only as far as the next card. If nobody calls, nothing happens.' },
+    { q: 'What does lazy mean here?', a: 'That work is done only when its result is needed. Making the object opens no box, and each call goes only as far as the next card. If nobody calls, nothing happens.' },
     { q: 'One call can open many boxes. Is that still quick?', a: 'Over all calls together, yes. Each box is opened once and closed once, so n calls with all their boxes take about n steps. A single call can be longer if a lot of empty boxes lie in its way.' },
     { q: 'Why does the stack stay so small?', a: 'It holds one bookmark for every box that is open now, and those lie inside each other. With a million cards in boxes three deep it never has more than three entries. The written list would have a million.' },
     { q: 'Can I put the things themselves on the stack instead of bookmarks?', a: 'Yes. Put all things of a box on the stack, the last one first, and replace a box on top by what is in it. That is shorter to write. But a box with 10,000 things then puts 10,000 entries on the stack at once.' },

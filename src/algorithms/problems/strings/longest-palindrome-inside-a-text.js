@@ -310,7 +310,7 @@ string longestPalindrome(const string& text) {
             const draw = (at, say, tone) => ({ at, say, vars: { middle, gap, best }, text: { cells: text, at: { left: left < 0 ? null : left, right }, tone, span: { best: [from, from + best - 1] } } })
             while (equal()) {
               const piece = text.slice(left, right + 1)
-              yield draw(k ? 'grow' : ['middle', 'grow'], k ? `One step further out ${text[left]} and ${text[right]} are equal as well: “${piece}”.` : gap ? `The gap between ${x} and ${y}: the two are equal, so “${piece}” is a palindrome.` : `The ${x} at place ${middle}: on both sides of it stands ${text[left]}, so “${piece}” is a palindrome.`, { good: range(left, right + 1) })
+              yield draw(k ? ['look', 'grow'] : ['middle', 'look', 'grow'], k ? `One step further out ${text[left]} and ${text[right]} are equal as well: “${piece}”.` : gap ? `The gap between ${x} and ${y}: the two are equal, so “${piece}” is a palindrome.` : `The ${x} at place ${middle}: on both sides of it stands ${text[left]}, so “${piece}” is a palindrome.`, { good: range(left, right + 1) })
               left--
               right++
               k++
@@ -320,7 +320,7 @@ string longestPalindrome(const string& text) {
             const stop = out ? 'the text ends here' : `${text[left]} and ${text[right]} differ`
             const result = more ? ` ${letters(length)}, the longest so far.` : length && k ? ` ${letters(length)}, not more than ${old}.` : ''
             const say = k ? `Further out ${stop}, so “${text.slice(left + 1, right)}” is all.${result}` : gap ? `The gap between ${x} and ${y}: they differ, so nothing grows here.` : `The ${x} at place ${middle}: ${out ? 'there is no pair around it' : `${stop} beside it`}, so it stays alone.${result}`
-            yield draw([...(k ? ['grow'] : ['middle']), ...(more ? ['best'] : [])], say, { [length ? 'good' : 'kept']: range(left + 1, right), bad: out ? [] : [left, right] })
+            yield draw([...(k ? [] : ['middle']), 'look', ...(k || gap ? [] : ['grow']), ...(more ? ['best'] : [])], say, { [length ? 'good' : 'kept']: range(left + 1, right), bad: out ? [] : [left, right] })
           }
         }
         yield { at: 'end', say: `All middles are tried. The longest palindrome is “${text.slice(from, from + best)}”.`, vars: { best }, text: { cells: text, at: {}, tone: { good: range(from, from + best) }, span: { best: [from, from + best - 1] } } }
@@ -334,7 +334,7 @@ def longest_palindrome(text):
     for middle in range(n):
         for gap in (0, 1):
             left, right = middle, middle + gap          #@ middle
-            while left >= 0 and right < n and text[left] == text[right]:   #@ grow
+            while left >= 0 and right < n and text[left] == text[right]:   #@ look
                 left -= 1                               #@ grow
                 right += 1                              #@ grow
             length = right - left - 1
@@ -349,7 +349,7 @@ function longestPalindrome(text) {
   for (let middle = 0; middle < n; middle++) {
     for (let gap = 0; gap < 2; gap++) {
       let left = middle, right = middle + gap;          //@ middle
-      while (left >= 0 && right < n && text[left] === text[right]) {   //@ grow
+      while (left >= 0 && right < n && text[left] === text[right]) {   //@ look
         left--;                                         //@ grow
         right++;                                        //@ grow
       }
@@ -371,7 +371,7 @@ class Solution {
     for (int middle = 0; middle < n; middle++) {
       for (int gap = 0; gap < 2; gap++) {
         int left = middle, right = middle + gap;        //@ middle
-        while (left >= 0 && right < n && text.charAt(left) == text.charAt(right)) {   //@ grow
+        while (left >= 0 && right < n && text.charAt(left) == text.charAt(right)) {   //@ look
           left--;                                       //@ grow
           right++;                                      //@ grow
         }
@@ -396,7 +396,7 @@ string longestPalindrome(const string& text) {
   for (int middle = 0; middle < n; middle++) {
     for (int gap = 0; gap < 2; gap++) {
       int left = middle, right = middle + gap;          //@ middle
-      while (left >= 0 && right < n && text[left] == text[right]) {   //@ grow
+      while (left >= 0 && right < n && text[left] == text[right]) {   //@ look
         left--;                                         //@ grow
         right++;                                        //@ grow
       }

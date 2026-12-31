@@ -228,7 +228,7 @@ vector<vector<string>> groupWords(const vector<string>& words) {
         'A map from label to list does the rest. Look up the label, and you are in the right group at once, however many groups there are.',
       ],
       right: 'Sorting keeps all letters and only takes away their order. So two words get the same label exactly when they have the same letters equally often, which is the rule of the task. The map then keeps words with equal labels together and all others apart.',
-      use: 'The usual answer. For words of everyday length it is as fast as counting, and it works for any alphabet.',
+      use: 'The usual answer. For words of everyday length it is as fast as counting, and it works for any alphabet, as long as each letter is one character of the string (in C++, é is two).',
       views: { words: { type: 'row', label: 'words' }, groups: { type: 'map', label: 'groups: label → words' } },
       *steps({ words }) {
         const groups = new Map()
