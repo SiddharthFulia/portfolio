@@ -55,7 +55,8 @@ export function usePlayer(frames, { auto = false } = {}) {
     me.see?.disconnect()
     me.el = el
     if (!el) return
-    me.see = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '-22% 0px -22% 0px' })
+    // On a slow device several messages come together, the oldest first.
+    me.see = new IntersectionObserver((news) => setNear(news.at(-1).isIntersecting), { rootMargin: '-22% 0px -22% 0px' })
     me.see.observe(el)
   }, [me])
   useEffect(() => {
