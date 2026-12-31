@@ -2,7 +2,7 @@
 // It follows from the course alone, so everybody in a match runs through the same one.
 //
 //   const town = makeTown(course, { seed, length, fine })     fine: 0 to 3, how much there is of everything
-//   town.group    town.update(time, dt, x, z, back)    x, z: where the camera is, back: it looks back
+//   town.group    town.update(time, dt, x, z, back)    x, z: where the camera is, back: it looks back, who: whom it follows
 //   town.land(x, z, how)     somebody falls into an awning
 //   town.AIR                 the colour of the haze
 import {
@@ -163,7 +163,7 @@ export default function makeTown(course, { seed, length, fine = 3 }) {
 
   // ── the meshes ──
   const reach = SEEN[fine], solid = makeSolid(grain), parts = []
-  for (const [map, material] of [[piles, solid], [hangs, cloth.material]]) for (const [k, p] of map) { const m = p.mesh(material); if (m) { group.add(m); parts.push([m, (k + 0.5) * CHUNK]) } }
+  for (const [map, material] of [[piles, solid], [hangs, cloth.material]]) for (const [k, p] of map) { const m = p.mesh(material); if (m) { if (material !== solid) m.renderOrder = -1 - k * 0.01; group.add(m); parts.push([m, (k + 0.5) * CHUNK]) } }
   stock.build(makeSolid(grain, true), group)
   const m4 = new Matrix4(), q = new Quaternion(), pos = new Vector3(), big = new Vector3(), ink = new Color(), Y = new Vector3(0, 1, 0)
   {
@@ -251,7 +251,8 @@ export default function makeTown(course, { seed, length, fine = 3 }) {
     group,
     land(x, z, how = 1) { cloth.uniforms.uHit.value.set(x, z, 0, how); since = 0 },
     seen: reach,
-    update(time, dt, x, z, back) {
+    update(time, dt, x, z, back, who) {
+      cloth.uniforms.uWho.value.set(who.X, back ? 99 : who.Z)
       stock.update(z, back)
       for (const [m, d] of parts) m.visible = Math.abs(-z - d) < reach + CHUNK / 2
       since += dt

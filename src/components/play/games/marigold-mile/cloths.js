@@ -5,24 +5,27 @@
 //   c.sheet(x, y, z, w, h, print, { turn, folds, phase })    hangs down from y
 //   c.awning(x, y, z, w, d, print)                           lies, its middle at x and z
 //   c.flag(points, print)                                    three corners [x, y, z]
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial, Vector4 } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial, Vector2, Vector4 } from 'three'
 import { cell } from './prints'
 
 const TAU = Math.PI * 2
 
 export function makeClothStuff(map) {
-  const uniforms = { uTime: { value: 0 }, uHit: { value: new Vector4(0, 0, 9, 0) } }
-  const material = new MeshStandardMaterial({ map, roughness: 0.88, side: DoubleSide })
+  const uniforms = { uTime: { value: 0 }, uHit: { value: new Vector4(0, 0, 9, 0) }, uWho: { value: new Vector2(0, 99) } }
+  const material = new MeshStandardMaterial({ map, roughness: 0.88, side: DoubleSide, transparent: true })
+  // What hangs between the camera and the one it follows is seen through.
   const move = `
+    vSolid = 1.0;
     if (aSway.y < 0.0) { float r = distance(position.xz, uHit.xy); transformed.y += aSway.x * (0.03 * sin(uTime * 1.3 + position.x * 1.1 + position.z) - uHit.w * exp(-r * r * 0.8) * cos(uHit.z * 15.0) * exp(-uHit.z * 4.2)); }
-    else { float t = uTime * 1.5 + aSway.y; transformed += normal * aSway.x * (0.085 * sin(t + (position.x + position.z) * 1.4) + 0.03 * sin(t * 2.3 + position.y * 4.0)); transformed.y += aSway.x * 0.012 * sin(t * 1.7); }`
+    else { float t = uTime * 1.5 + aSway.y; transformed += normal * aSway.x * (0.085 * sin(t + (position.x + position.z) * 1.4) + 0.03 * sin(t * 2.3 + position.y * 4.0)); transformed.y += aSway.x * 0.012 * sin(t * 1.7);
+      vSolid = 1.0 - 0.8 * smoothstep(-0.3, 0.5, position.z - uWho.y) * (1.0 - smoothstep(1.0, 1.7, abs(position.x - uWho.x))) * step(position.y, 2.6); }`
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aSway; uniform float uTime; uniform vec4 uHit;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aSway; uniform float uTime; uniform vec4 uHit; uniform vec2 uWho; varying float vSolid;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${move}`)
     // The sun comes through thin cloth.
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.24, 0.20, 0.16);')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSolid;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = vSolid;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.24, 0.20, 0.16);')
   }
   material.customProgramCacheKey = () => 'marigold cloth'
   return { material, uniforms }
@@ -56,6 +59,9 @@ export default function makeCloths() {
       if (!at.length) return null
       const g = new BufferGeometry()
       for (const [name, list, n] of [['position', at, 3], ['normal', face, 3], ['uv', uv, 2], ['aSway', sway, 2]]) g.setAttribute(name, new BufferAttribute(new Float32Array(list), n))
+      // The far ones first, so that they are there behind one that is seen through.
+      const sides = Array.from({ length: at.length / 9 }, (_, i) => i * 3).sort((a, b) => at[a * 3 + 2] - at[b * 3 + 2])
+      g.setIndex(sides.flatMap((i) => [i, i + 1, i + 2]))
       const mesh = new Mesh(g, material)
       mesh.castShadow = mesh.receiveShadow = true
       return mesh

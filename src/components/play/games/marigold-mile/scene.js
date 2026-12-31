@@ -37,7 +37,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
 
   let course = null, town = null, gusts = null, time = 0, told = '', toldAt = 0, watching = me, started = false, counted = 9, homeAt = 0, wasPlace = 0, petals = 0, steps = 0, off = null, calmNow = calm.matches
   const shown = Array.from({ length: seats }, () => null), was = Array.from({ length: seats }, () => null), aside = Array(seats).fill(0), rests = Array(seats).fill(0)
-  const eye = new Vector3(0, 12, 14), look = new Vector3(0, 0, -40), spot = new Vector3(), lens = { shake: 0, wide: 0, set: false }
+  const eye = new Vector3(0, 12, 14), look = new Vector3(0, 0, -40), spot = new Vector3(), lens = { shake: 0, wide: 0, zoom: 0, set: false }
 
   function build(seed) {
     course = courseOf(seed)
@@ -104,7 +104,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
       aside[i] = lens.set ? toward(aside[i], room, 5, dt) : room
       rests[i] = p.time ? (lens.set ? Math.min(1, rests[i] + dt / 1.7) : 1) : 0
       const rest = ease(rests[i]), spot = places[i] - 1, X = mix((p.x - 1) * LANE + aside[i], HOME[spot], rest), Z = mix(-p.d, (spot > 4 ? 1.15 : 0) - LENGTH - 9.2, rest), down = sink(p), back = at.d - p.d
-      const clear = i === watching || p.on === 0 ? p.on : back > 0.7 && back < 9 && Math.abs(X - mix(eye.x, (at.x - 1) * LANE, 0.6)) < 1.15 ? mix(1, 0.16, clamp((back - 0.7) / 0.7)) : 1
+      const clear = i === watching || p.on === 0 || lens.back ? p.on : back > 0.7 && back < 9 && Math.abs(X - mix(eye.x, (at.x - 1) * LANE, 0.6)) < 1.15 ? 1 - clamp((back - 0.7) / 0.6) : 1
       p.X = X; p.Z = Z
       p.clear = clear
       people[i].show({ ...p, x: X, y: p.y + down, z: Z }, { dt, waits: step <= 0, home: !!p.time, first: places[i] === 1, floor: overRoof(p.d), clear })
@@ -122,7 +122,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     const texel = (2 * SPAN) / sun.shadow.mapSize.y / 0.86, zz = Math.round((eye.z - AHEAD) / texel) * texel
     sun.target.position.set(0, 0, zz)
     sun.position.set(SUN.x * 2.6, SUN.y * 2.6, zz + SUN.z * 2.6)
-    town.update(time, dt, eye.x, camera.position.z, lens.back)
+    town.update(time, dt, eye.x, camera.position.z, lens.back, at)
     gusts.update(time, dt)
     bits.step(dt)
     list.forEach((p, i) => label(p, i, z))
@@ -142,9 +142,9 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
       if (p.jumps !== b.jumps) { sounds.jump(near); if (seen) bits.burst(p.X, 0.06, p.Z, { n: 4, up: 0.9, speed: 0.9, size: 0.06, life: 0.4 }) }
       if (p.hits !== b.hits) {
         sounds.hit(p.by, near)
-        if (own && !calmNow) lens.shake = p.by === GAP ? 0.5 : 1
+        if (own && !calmNow) { lens.shake = p.by === GAP ? 0.5 : 1; lens.wide = -0.7 }
         if (p.by === GAP) town.land(p.X, p.Z, own ? 0.5 : 0.35)
-        else if (seen) bits.burst(p.X, p.by === WALL ? 1 : 0.5, p.Z - 0.4, { n: calmNow ? 6 : 16, colors: p.by === WALL ? DUST : p.by === 1 ? [...PETALS, '#b9603a'] : PAPER, up: 2.6, speed: 2.2, life: 0.8, size: 0.09, along: 2 })
+        else if (seen) bits.burst(p.X, p.by === WALL ? 1.1 : 0.6, p.Z + (p.by === WALL ? 0.35 : -0.2), { n: calmNow ? 8 : 26, colors: p.by === WALL ? DUST : p.by === 1 ? [...PETALS, '#b9603a'] : PAPER, up: 3.4, speed: 3.6, life: 0.95, size: 0.13, wide: 0.75, along: p.by === WALL ? 0 : 3 })
       } else if (b.y > 0.03 && p.y <= 0.03 && b.vy < -1) { sounds.land(near); if (seen) bits.burst(p.X, 0.05, p.Z, { n: 7, up: 1, speed: 1.5, size: 0.075, life: 0.45, wide: 0.25 }) }
       if (p.slide > b.slide + 10) sounds.slide(near)
       if (p.slide > 0 && p.y <= 0 && seen && Math.random() < 0.3) bits.burst(p.X, 0.04, p.Z + 0.35, { n: 1, up: 0.8, speed: 0.7, size: 0.07, life: 0.4 })
@@ -167,8 +167,9 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
 
   // ── the camera: behind and above, a little to the side of the way ──
   function film(p, step, dt) {
+    lens.zoom = toward(lens.zoom, lens.wide, 13, dt)
     const { w, h } = stage.size, shape = w / h, tall = clamp((1.25 - shape) / 0.7), X = p.X, Z = p.Z
-    const back = mix(5.7, 6.5, tall) + (p.v - 9) * 0.07 + 0.35 * lens.wide, high = mix(3.15, 4.0, tall)
+    const back = mix(5.7, 6.5, tall) + (p.v - 9) * 0.07 + 0.35 * lens.zoom, high = mix(3.15, 4.0, tall)
     const to = spot.set(X * mix(0.62, 0.86, tall), high + p.y * 0.22, Z + back), aimX = X * mix(0.74, 0.92, tall), aimY = 0.95 + p.y * 0.2, aimZ = Z - 7
     const quick = lens.set && Math.abs(eye.z - to.z) < 25 ? 1 : 0
     if (!quick) { eye.copy(to); look.set(aimX, aimY, aimZ) }
@@ -183,10 +184,10 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     // Home: around to the front, to see who else comes in.
     if (p.time && (me < 0 || watching === me)) {
       const k = calmNow ? (p.v < 2 ? 1 : 0) : ease((time - (homeAt || (homeAt = time)) - 0.75) / 1.5), a = k * Math.PI * 0.86, r = mix(back, mix(4.6, 6.4, tall), k)
-      if (k > 0) { c.x = mix(c.x, X, k) + Math.sin(a) * r; c.z = Z + Math.cos(a) * r; c.y = mix(eye.y, 1.9, k); lx = mix(lx, X * 0.8, k); ly = mix(ly, 1.0, k); lz = mix(lz, Z + 1.2, k) }
+      if (k > 0) { c.x = Math.max(-3.1, Math.min(3.1, mix(c.x, X, k) + Math.sin(a) * r)); c.z = Z + Math.cos(a) * r; c.y = mix(eye.y, 1.9, k); lx = mix(lx, X * 0.8, k); ly = mix(ly, 1.0, k); lz = mix(lz, Z + 1.2, k) }
     }
     if (lens.shake > 0.001) { const s = lens.shake * lens.shake * 0.12; c.x += Math.sin(time * 71) * s; c.y += Math.cos(time * 63) * s; lens.shake = Math.max(0, lens.shake - dt * 3) }
-    const fov = mix(50, 67, tall) + (shape > 1.9 ? -3 : 0) + (calmNow ? 0 : 5 * lens.wide)
+    const fov = mix(50, 67, tall) + (shape > 1.9 ? -3 : 0) + (calmNow ? 0 : 5 * lens.zoom)
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix() }
     camera.lookAt(lx, ly, lz)
     lens.back = lz > c.z
