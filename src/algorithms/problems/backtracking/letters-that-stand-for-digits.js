@@ -181,11 +181,11 @@ def letter_sum(first, second, total):
             a, b, c = map(number, words)                    #@ read
             zero = any(digit[word[0]] == 0 for word in words)
             return [a, b, c] if a + b == c and not zero else []   #@ check
-        for d in free:
+        for d in free:                                      #@ back
             digit[letters[i]] = d                           #@ give
             found = go(i + 1, [x for x in free if x != d])
             if found:
-                return found                                #@ back
+                return found
         return []
 
     return go(0, list(range(10)))                           #@ end
@@ -325,14 +325,14 @@ vector<int> letterSum(string first, string second, string total) {
       ],
       right: 'The column on the right depends only on its own letters and the carry, and nothing that comes later can repair it. So a branch is left only when it cannot become right. All other branches are followed to the last column, where no carry may be left over.',
       use: 'Whenever a rule can be checked piece by piece: check each piece as soon as its last part is known, and choose the order so that this happens early.',
-      views: { sum: { type: 'grid', label: 'the addition' }, tree: { type: 'tree', label: 'red: digits that do not fit' } },
+      views: { sum: { type: 'grid', label: 'the addition' }, tree: { type: 'tree', label: 'red: does not fit, with the rows saved' } },
       *steps({ first, second, total }) {
         const words = [first, second, total], k = lettersOf(words).length, width = Math.max(...words.map((w) => w.length)), rows = words.map((w) => w.padStart(width, '.')), heads = words.map((w) => w[0])
         const digit = { '.': 0 }, by = {}, carry = Array(width).fill(undefined), way = [0], gone = [], cut = [], tree = sprout()
         let given = 0, told = 0, furthest = 0
         const column = (x, look) => ({ [look]: rows.flatMap((w, r) => (w[x] && w[x] !== '.' ? [[r + 1, x]] : [])) })
         const picture = (tone) => sheet(words, { ...digit }, tone, [...carry])
-        const draw = (at, say, sum, look = 'now', extra = []) => ({ at, say, vars: { given }, sum, tree: tree.draw(way, { gone, bad: [...cut, ...extra], [look]: way.slice(1) }) })
+        const draw = (at, say, sum, look = 'now', count = given) => ({ at, say, vars: { given: count }, sum, tree: tree.draw(way, { gone, bad: cut, [look]: way.slice(1) }) })
         const loud = () => { const more = way.length > furthest; furthest = Math.max(furthest, way.length); return told++ < 45 || more }
         const put = (c, d) => { digit[c] = d; by[d] = c }
         const drop = (cs) => cs.forEach((c) => { delete by[digit[c]]; delete digit[c] })
@@ -359,21 +359,21 @@ vector<int> letterSum(string first, string second, string total) {
           zero: () => `${adds(f.x)} = ${f.count}, so ${f.c} would be 0 at the front of a number.`,
         })[f.why]()
         function* go({ x, row, count }, lead) {
-          const c = rows[row][x], free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => by[d] === undefined && (d || !heads.includes(c))), left = k + 1 - Object.keys(digit).length
+          const c = rows[row][x], free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => by[d] === undefined && (d || !heads.includes(c))), left = k + 1 - Object.keys(digit).length, unused = 10 - Object.keys(by).length
           let fails = []
           function* flush() {
             if (!fails.length) return
-            const ds = fails.map((f) => f.d), one = fails.length === 1, whys = new Set(fails.map((f) => `${f.why}${f.c ?? ''}`)), id = tree.add(way.at(-1), one ? `${c}=${ds[0]}` : inRow(ds) ? `${ds[0]}–${ds.at(-1)}` : ds.length > 2 ? `${ds.length}×` : ds.join(), ds.length * ways(free.length - 1, left - 1))
+            const ds = fails.map((f) => f.d), one = fails.length === 1, whys = new Set(fails.map((f) => `${f.why}${f.c ?? ''}`)), id = tree.add(way.at(-1), one ? `${c}=${ds[0]}` : inRow(ds) ? `${ds[0]}–${ds.at(-1)}` : ds.length > 2 ? `${ds.length}×` : ds.join(), ds.length * ways(unused - 1, left - 1))
             const f = fails[0], all = whys.size > 1 ? 'Each time a column does not fit, or a digit is taken.' : { left: 'Each time a 1 is left over at the front.', other: f.c === '.' ? 'The result has no digit for what comes out.' : `The column never ends with ${f.c}${digit[f.c] === undefined ? ' then' : ` = ${digit[f.c]}`}.`, taken: `Each time ${f.c} would get a digit that is taken.`, zero: `Each time ${f.c} would be 0 at the front.` }[f.why]
             cut.push(id)
-            if (loud()) yield draw(lead ? ['back', 'forced', 'fits'] : ['give', 'forced', 'fits'], `${lead}${c} = ${span(ds)}${one ? '.' : ':'} ${one ? f.say : all[0].toLowerCase() + all.slice(1)}`, one ? f.picture : picture({ bad: cellsWith(words, [c], 1) }))
+            if (loud()) yield draw(lead ? ['back', 'forced', 'fits'] : ['give', 'forced', 'fits'], `${lead}${c} = ${span(ds)}${one ? '.' : ':'} ${one ? f.say : all[0].toLowerCase() + all.slice(1)}`, one ? f.picture : picture({ bad: cellsWith(words, [c], 1) }), 'now', fails.at(-1).given)
             lead = ''; fails = []
           }
           for (const d of free) {
             put(c, d); given++
             const r = run(x, row, count)
             given += r.set.length
-            if (r.end === 'fail') { fails.push({ d, why: r.why, c: r.c, say: reason(r), picture: picture(column(r.x, 'bad')) }); drop([...r.set, c]); wipe(x); continue }
+            if (r.end === 'fail') { fails.push({ d, given, why: r.why, c: r.c, say: reason(r), picture: picture(column(r.x, 'bad')) }); drop([...r.set, c]); wipe(x); continue }
             const saved = Object.fromEntries([...r.set, c].map((q) => [q, digit[q]])), carries = [...carry]
             drop([...r.set, c]); wipe(x); yield* flush()
             Object.entries(saved).forEach(([q, v]) => put(q, v)); carries.forEach((v, i) => { carry[i] = v })
@@ -575,15 +575,15 @@ vector<int> letterSum(string first, string second, string total) {
       ],
       right: 'The sum of digit times weight is just another way to write first + second − total, so it is 0 exactly for the right additions. The most that is left is counted with 9 for every letter, which is never too little. So a branch is left only if it cannot get back to 0.',
       use: 'When parts of very different size have to add up to something exact. Place the large ones first: they decide, and the small ones cannot repair a mistake.',
-      views: { scale: { type: 'grid', label: 'weights, the heaviest first' }, tree: { type: 'tree', label: 'red: 0 is out of reach' } },
+      views: { scale: { type: 'grid', label: 'weights, the heaviest first' }, tree: { type: 'tree', label: 'red: 0 is out of reach, with the rows saved' } },
       *steps({ first, second, total }) {
         const words = [first, second, total], terms = {}, weight = {}
         words.forEach((w, i) => [...w].reverse().forEach((c, p) => { (terms[c] ??= []).push((i < 2 ? 1 : -1) * 10 ** p); weight[c] = (weight[c] ?? 0) + (i < 2 ? 1 : -1) * 10 ** p }))
         const letters = Object.keys(weight).sort((a, b) => Math.abs(weight[b]) - Math.abs(weight[a])), k = letters.length, heads = words.map((w) => w[0]), digit = {}, used = Array(10).fill(false)
         const way = [0], gone = [], cut = [], tree = sprout()
         let given = 0, told = 0, furthest = 0, sum = 0
-        const draw = (at, say, on, look = 'now') => ({
-          at, say, vars: { sum: show(sum), given },
+        const draw = (at, say, on, look = 'now', count = given) => ({
+          at, say, vars: { sum: show(sum), given: count },
           scale: { top: letters, left: ['weight', 'digit', 'makes'], rows: [letters.map((c) => show(weight[c])), letters.map((c) => digit[c] ?? ''), letters.map((c) => (digit[c] === undefined ? '' : show(digit[c] * weight[c])))], tone: { [look]: on.flatMap((c) => [0, 1, 2].map((r) => [r, letters.indexOf(c)])) } },
           tree: tree.draw(way, { gone, bad: cut, [look === 'good' ? 'good' : 'now']: way.slice(1) }),
         })
@@ -594,20 +594,20 @@ vector<int> letterSum(string first, string second, string total) {
         yield draw('sort', `Put the heaviest first: ${list(letters)}. Digit times weight, all added up, has to give 0.`, letters, 'pair')
         function* go(i, lead) {
           if (i === k) return true
-          const c = letters[i], start = sum, [low, high] = range(i + 1), free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !used[d] && (d || !heads.includes(c))), others = letters.slice(i + 1)
+          const c = letters[i], start = sum, [low, high] = range(i + 1), free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !used[d] && (d || !heads.includes(c))), others = letters.slice(i + 1), unused = used.filter((x) => !x).length
           let fails = []
           function* flush() {
             if (!fails.length) return
             const ds = fails.map((f) => f.d), below = fails[0].below, near = below ? Math.max(...fails.map((f) => f.now)) : Math.min(...fails.map((f) => f.now)), one = ds.length === 1
-            cut.push(tree.add(way.at(-1), one ? `${c}=${ds[0]}` : inRow(ds) ? `${ds[0]}–${ds.at(-1)}` : ds.length > 2 ? `${ds.length}×` : ds.join(), ds.length * ways(free.length - 1, others.length)))
+            cut.push(tree.add(way.at(-1), one ? `${c}=${ds[0]}` : inRow(ds) ? `${ds[0]}–${ds.at(-1)}` : ds.length > 2 ? `${ds.length}×` : ds.join(), ds.length * ways(unused - 1, others.length)))
             const rest = !others.length ? 'That is not 0.' : below ? (high ? `${list(others)} can add at most ${show(high)}. Never 0 again.` : `${list(others)} cannot add anything. Never 0 again.`) : low ? `${list(others)} can take away at most ${show(-low)}. Never 0 again.` : `${list(others)} cannot take anything away. Never 0 again.`
-            if (loud()) { digit[c] = one ? ds[0] : undefined; yield draw(['give', 'reach', 'back'], `${lead}${c} = ${span(ds)}: the sum is ${show(near)}${one ? '' : below ? ' or less' : ' or more'}. ${rest}`, [c], 'bad'); delete digit[c] }
+            if (loud()) { digit[c] = one ? ds[0] : undefined; yield draw(['give', 'reach', 'back'], `${lead}${c} = ${span(ds)}: the sum is ${show(near)}${one ? '' : below ? ' or less' : ' or more'}. ${rest}`, [c], 'bad', fails.at(-1).given); delete digit[c] }
             lead = ''; fails = []
           }
           for (const d of free) {
             const now = start + d * weight[c], below = now + high < 0
             given++
-            if (below || now + low > 0) { if (fails.length && fails[0].below !== below) yield* flush(); fails.push({ d, now, below }); continue }
+            if (below || now + low > 0) { if (fails.length && fails[0].below !== below) yield* flush(); fails.push({ d, now, below, given }); continue }
             yield* flush()
             digit[c] = d; used[d] = true; sum = now
             way.push(tree.add(way.at(-1), `${c}=${d}`))

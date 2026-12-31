@@ -14,6 +14,8 @@ function check(text) {
   return { at: -1, open }
 }
 const isValid = (text) => { const { at, open } = check(text); return at < 0 && !open }
+// The places of the brackets that stay open at the end
+const stayOpen = (text, places) => { const open = []; [...text].forEach((c, i) => { if (c === '(') open.push(places[i]); else if (c === ')') open.pop() }); return open }
 const verdict = (text, places) => { const { at, open } = check(text); return at > -1 ? `At place ${places ? places[at] : at} one more is closed than opened.` : open ? `${open} ${open === 1 ? 'stays' : 'stay'} open at the end.` : 'It is valid.' }
 // How many must go: closing ones without a partner before them, opening ones without one behind them
 function surplus(text) {
@@ -129,7 +131,7 @@ export default {
       id: 'one-less-each-time',
       name: 'Level by level, one bracket less each time',
       time: 'O(n² · 2ⁿ)', space: 'O(n · 2ⁿ)',
-      cost: 'There can be 2ⁿ different rows. From each one up to n shorter ones are made, with n signs to copy. For the 9 signs of the first example it checks 22 rows, for a row of 20 signs with 7 brackets too many 6,350.',
+      cost: 'There are at most 2ⁿ different rows. From each one up to n shorter ones are made, with n signs to copy. For the 9 signs of the first example it checks 22 rows, for a row of 20 signs with 7 brackets too many 6,350.',
       idea: [
         'Begin with the row itself. If it is valid, that is the answer. If not, take out one bracket, in every possible place, and collect the different rows that come out. That is level 1.',
         'If no row on a level is valid, take one more bracket out of each. As soon as one is valid, stop: all valid rows on this level are the answer.',
@@ -150,7 +152,7 @@ export default {
             checked++; i++
             const fine = isValid(text), { at } = check(text)
             ;(fine ? good : bad).push(text)
-            if (checked < 45 || fine) yield draw(fine ? 'valid' : at > -1 ? 'early' : 'valid', `${k ? `Level ${k}, row ${i} of ${level.size}` : 'The row as it is'}: ${name(text)}. ${verdict(text, places)}${fine ? ' Keep it.' : ''}`, places, fine ? { good: places } : { bad: at > -1 ? [places[at]] : places.filter((p) => row[p] === '(').slice(-1) }, { gone: bad, good, ...(fine ? {} : { now: [text] }) })
+            if (checked < 45 || fine) yield draw(fine ? 'valid' : at > -1 ? 'early' : 'valid', `${k ? `Level ${k}, row ${i} of ${level.size}` : 'The row as it is'}: ${name(text)}. ${verdict(text, places)}${fine ? ' Keep it.' : ''}`, places, fine ? { good: places } : { bad: at > -1 ? [places[at]] : stayOpen(text, places) }, { gone: bad, good, ...(fine ? {} : { now: [text] }) })
           }
           if (good.length) {
             yield draw('end', `${some(good.length, 'valid row')} on level ${k}, so ${k ? `${some(k, 'bracket')} must go` : 'nothing must go'}. ${some(checked, 'row')} ${checked === 1 ? 'was' : 'were'} checked. The next level is not needed.`, level.get(good[0]), { good: level.get(good[0]) }, { gone: bad, good })
@@ -304,12 +306,12 @@ vector<string> allRepairs(string row) {
         let told = 0, rows = 0
         const draw = (at, say, places, tone, left, look = 'now', fresh = []) => ({ at, say, vars: { 'left )': left.close, 'left (': left.open }, row: sheet(row, places, tone), tree: tree.draw(way, { kept: good, gone, bad: cut, [look]: way.slice(1) }), found: { cells: found.map(name), tone: { good: fresh.map(name) } } })
         yield draw('count', `Read once and count. ${must.close ? `${must.close} ) ${must.close === 1 ? 'comes' : 'come'} while nothing is open` : 'No ) comes too early'}, and ${must.open ? `${must.open} ( ${must.open === 1 ? 'stays' : 'stay'} open` : 'no ( stays open'}. ${must.close + must.open ? 'So many have to go.' : 'Nothing has to go.'}`, all, {}, must)
-        function* choose(places, from, left, lead) {
+        function* choose(places, from, left, lead, took = 'close') {
           if (!left.close && !left.open) {
             const text = places.map((p) => row[p]).join(''), fine = isValid(text), { at } = check(text)
             rows++
             if (fine) found.push(text)
-            if (told++ < 60 || fine) yield draw(['take', 'check', ...(fine ? ['note'] : [])], `${lead}Nothing more has to go. ${verdict(text, places)} ${fine ? `Note ${name(text)}.` : 'All for nothing.'}`, places, fine ? { good: places } : { bad: at > -1 ? [places[at]] : [] }, left, fine ? 'good' : 'now', fine ? [text] : [])
+            if (told++ < 60 || fine) yield draw([took, 'check', ...(fine ? ['note'] : [])], `${lead}Nothing more has to go. ${verdict(text, places)} ${fine ? `Note ${name(text)}.` : 'All for nothing.'}`, places, fine ? { good: places } : { bad: at > -1 ? [places[at]] : [] }, left, fine ? 'good' : 'now', fine ? [text] : [])
             return fine
           }
           const can = [], twins = []
@@ -319,12 +321,12 @@ vector<string> allRepairs(string row) {
             if (i > from && c === row[places[i - 1]]) { cut.push(tree.add(way.at(-1), places[i])); twins.push(places[i]); continue }
             can.push(i)
           }
-          if (lead || can.length) { if (told++ < 60) yield draw([lead ? 'take' : 'loop', ...(twins.length ? ['skip'] : [])], `${lead}${can.length ? `${lead ? 'Then' : 'The first one to go can be'} ${list(can.map((i) => places[i]), 'or')}${lead ? ' can go' : ''}.${twins.length ? ` ${twins.length > 2 ? `${twins.length} equal neighbours` : list(twins)} would give the same rows.` : ''}` : `No ${left.close ? ')' : '('} is left behind it. All for nothing.`}`, places, { pair: can.map((i) => places[i]) }, left) }
+          if (lead || can.length) { if (told++ < 60) yield draw([lead ? took : 'loop', ...(twins.length ? ['skip'] : [])], `${lead}${can.length ? `${lead ? 'Then' : 'The first one to go can be'} ${list(can.map((i) => places[i]), 'or')}${lead ? ' can go' : ''}.${twins.length ? ` ${twins.length > 2 ? `${twins.length} equal neighbours` : list(twins)} would give the same rows.` : ''}` : `No ${left.close ? ')' : '('} is left behind it. All for nothing.`}`, places, { pair: can.map((i) => places[i]) }, left) }
           let any = false, back = ''
           for (const i of can) {
             const p = places[i], rest = places.filter((_, x) => x !== i), closing = row[p] === ')'
             way.push(tree.add(way.at(-1), p))
-            const fine = yield* choose(rest, i, { close: left.close - (closing ? 1 : 0), open: left.open - (closing ? 0 : 1) }, `${back}Take out the ${row[p]} at ${p}. `)
+            const fine = yield* choose(rest, i, { close: left.close - (closing ? 1 : 0), open: left.open - (closing ? 0 : 1) }, `${back}Take out the ${row[p]} at ${p}. `, closing ? 'close' : 'open')
             ;(fine ? good : gone).push(way.pop())
             any ||= fine; back = `Put ${p} back. `
           }
@@ -357,9 +359,9 @@ def all_repairs(row):
                 continue                        #@ skip
             shorter = text[:i] + text[i + 1:]
             if text[i] == ")" and close > 0:
-                choose(shorter, i, close - 1, open_)   #@ take
+                choose(shorter, i, close - 1, open_)   #@ close
             if text[i] == "(" and open_ > 0:
-                choose(shorter, i, close, open_ - 1)
+                choose(shorter, i, close, open_ - 1)   //@ open
 
     close = open_ = 0
     for sign in row:
@@ -396,8 +398,8 @@ function allRepairs(row) {
     for (let i = start; i < text.length; i++) {   //@ loop
       if (i > start && text[i] === text[i - 1]) continue;   //@ skip
       const shorter = text.slice(0, i) + text.slice(i + 1);
-      if (text[i] === ')' && close > 0) choose(shorter, i, close - 1, open);   //@ take
-      if (text[i] === '(' && open > 0) choose(shorter, i, close, open - 1);
+      if (text[i] === ')' && close > 0) choose(shorter, i, close - 1, open);   //@ close
+      if (text[i] === '(' && open > 0) choose(shorter, i, close, open - 1);   //@ open
     }
   }
 
@@ -450,8 +452,8 @@ class Solution {
       char sign = text.charAt(i);
       if (i > start && sign == text.charAt(i - 1)) continue;   //@ skip
       String shorter = text.substring(0, i) + text.substring(i + 1);
-      if (sign == ')' && close > 0) choose(shorter, i, close - 1, open);   //@ take
-      if (sign == '(' && open > 0) choose(shorter, i, close, open - 1);
+      if (sign == ')' && close > 0) choose(shorter, i, close - 1, open);   //@ close
+      if (sign == '(' && open > 0) choose(shorter, i, close, open - 1);   //@ open
     }
   }
 }
@@ -481,8 +483,8 @@ void choose(const string& text, size_t start, int close, int open, vector<string
   for (size_t i = start; i < text.size(); i++) {   //@ loop
     if (i > start && text[i] == text[i - 1]) continue;   //@ skip
     string shorter = text.substr(0, i) + text.substr(i + 1);
-    if (text[i] == ')' && close > 0) choose(shorter, i, close - 1, open, found);   //@ take
-    if (text[i] == '(' && open > 0) choose(shorter, i, close, open - 1, found);
+    if (text[i] == ')' && close > 0) choose(shorter, i, close - 1, open, found);   //@ close
+    if (text[i] == '(' && open > 0) choose(shorter, i, close, open - 1, found);   //@ open
   }
 }
 

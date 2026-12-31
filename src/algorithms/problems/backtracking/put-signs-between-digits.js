@@ -310,7 +310,7 @@ vector<string> ticketRows(const string& digits, int target) {
             way.push(id); entered++
             const end = i === n - 1, hit = end && value === target
             if (hit) found.push(text)
-            const put = { '+': `Put a + before the ${digits[i]}.`, '-': `Change it to −.`, '*': 'Change it to ·.', '': `Take the sign away: ${state.number} and ${digits[i]} join to ${number}.` }[sign]
+            const put = { '+': `Put a + before the ${digits[i]}.`, '-': `Change the sign before the ${digits[i]} to −.`, '*': `Change the sign before the ${digits[i]} to ·.`, '': `Take the sign before the ${digits[i]} away: ${state.number} and ${digits[i]} join to ${number}.` }[sign]
             const why = { '+': `${state.factor === 1 ? num(state.number) : `${num(state.factor)} · ${state.number}`} is finished and goes into before.`, '-': 'The next product counts as negative.', '*': `The last product stays open: ${num(factor)} times something.`, '': 'It is still the same product.' }[sign]
             yield draw([{ '+': 'plus', '-': 'minus', '*': 'times', '': 'join' }[sign], ...(hit ? ['found'] : [])], end ? `${put} The end${/\D/.test(text) ? `: ${show(text)} = ${num(value)}` : ''}${hit ? ', the target. Note it down.' : `, not ${num(target)}.`}` : `${put} ${why}`, next, hit ? 'good' : 'now', hit)
             yield* go(i + 1, next)
@@ -726,7 +726,7 @@ function ticketRows(digits, target) {
     { title: 'Adding too early', text: 'Whoever keeps only the result so far has 8 after 3 + 5, and then · 8 gives 64. The 5 has to wait until it is clear that no times follows.', wrong: 'Works from left to right, whatever the sign', shows: { digits: '358', target: 43 } },
     { title: 'Letting 07 pass', text: 'Joining on to a 0 gives a number that begins with 0. The value is right, the way of writing is not allowed. A single 0 is fine.', wrong: 'Allows numbers that begin with 0', shows: { digits: '207', target: 14 } },
     { title: 'Forgetting to join', text: 'Nothing between two digits is a choice as well. Without it no number is ever larger than 9.', wrong: 'Never joins two digits', shows: { digits: '99', target: 99 } },
-    { title: 'Losing the minus', text: 'In 9 − 2 · 6 the whole product is taken away. If the last number is kept as 2 and not as −2, the correction goes the wrong way.', wrong: 'Loses the minus when a times follows', shows: { digits: '926', target: -3 } },
+    { title: 'Losing the minus', text: 'In 9 − 2 · 6 the whole product is taken away. If the factor is kept as 1 and not as −1, the product is added, and 21 comes out instead of −3.', wrong: 'Loses the minus when a times follows', shows: { digits: '926', target: -3 } },
   ],
   questions: [
     { q: 'Why not hand the finished row to the language and let it work it out?', a: 'JavaScript and Python can do that with `eval`. It runs whatever text it gets, so it is a habit to avoid, and it is slow. And it needs finished rows, so no branch could be cut off.' },

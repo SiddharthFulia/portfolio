@@ -106,8 +106,8 @@ export default {
     {
       id: 'every-placement',
       name: 'Put every crate on every cart',
-      time: 'O(kⁿ)', space: 'O(n)',
-      cost: 'k is the number of carts, n the number of crates. Each crate has k choices, so there are k · k · … · k placements with n factors. Seven crates on three carts make 2,187, sixteen crates on four carts more than 4 billion.',
+      time: 'O(k · kⁿ)', space: 'O(n + k)',
+      cost: 'k is the number of carts, n the number of crates. Each crate has k choices, so there are k · k · … · k placements with n factors, and each time k loads to compare. Seven crates on three carts make 2,187, sixteen crates on four carts more than 4 billion.',
       idea: [
         'Take the crates one by one. Put the first one on cart A and go on with the second. When the last crate has its place, compare the loads.',
         'If they are not all equal, take the last crate off and put it on the next cart. When it has been on every cart, take the one before it off as well, and so on.',
@@ -226,7 +226,7 @@ bool canBalance(const vector<int>& crates, int carts) {
       id: 'carts-alike',
       name: 'Heaviest first, and equal carts count once',
       time: 'O(kⁿ)', space: 'O(n + k)',
-      cost: 'With n crates and k carts the bound is as before, but far away. Of the 2,187 placements of the first sample this way tries the beginning of one. 16 crates on 4 carts took at most about 150,000 choices in our trials.',
+      cost: 'With n crates and k carts the bound is as before, but far away. Of the 2,187 placements of the first sample this way tries the beginning of one. The worst list of 16 crates for 4 carts that we found took about 1.1 million choices.',
       idea: [
         'Work out the share first: the weight of all crates divided by the number of carts. If that is no whole number, or one crate weighs more, the answer is no. And as soon as a cart would carry more than the share, that choice is dead.',
         'Begin with the heaviest crate. Heavy crates have few places, so a contradiction shows up after a few choices and not after all the small ones have been moved around.',
@@ -656,10 +656,10 @@ function canBalance(crates, carts) {
   ],
   questions: [
     { q: 'Why does it help to begin with the heaviest crate?', a: 'A heavy crate has few places where it fits, so few branches begin there. Small crates fit nearly everywhere. If they came first, every one of their placements would run into the same trouble with the heavy ones at the end.' },
-    { q: 'Which way should I choose for 16 crates?', a: 'Both quick ones take well under a second. The second needs hardly any memory and is short. The third has a guarantee: never more than 2ⁿ sets, however nasty the weights are.' },
+    { q: 'Which way should I choose for 16 crates?', a: 'Both quick ones mostly take well under a second. The second needs hardly any memory and is short. The third has a guarantee: never more than 2ⁿ sets, however nasty the weights are.' },
     { q: 'Why is it enough to know which crates are gone?', a: 'Add up their weight. Divided by the share it gives the number of full carts, and the remainder is what lies on the cart being loaded. So nothing else about the past can make a difference.' },
     { q: 'Is there a fast method for hundreds of crates?', a: 'None is known that always works. The question belongs to the NP-complete ones, already with three crates for each cart. In practice people take a rule that gets near to equal loads and then swap crates.' },
-    { q: 'How is this different from splitting into two equal halves?', a: 'With two groups one of them decides everything, and a table of reachable sums answers it. With three groups two of them have to be found that do not share a crate, and a table of sums cannot see that.' },
+    { q: 'How is this different from splitting into two equal halves?', a: 'With two groups one of them decides everything, and a table of reachable sums answers it. With three groups a table of single sums is not enough. It has to hold pairs of sums, and with every further cart it gets much larger.' },
   ],
   related: ['split-into-two-equal-sums', 'each-number-at-most-once', 'colour-a-map-with-k-colours'],
 }

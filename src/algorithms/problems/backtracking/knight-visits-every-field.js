@@ -171,7 +171,7 @@ export default {
       id: 'jump-and-take-back',
       name: 'Jump on, and take back what fails',
       time: 'O(8ⁿ)', space: 'O(n)',
-      cost: 'n is the number of fields. At each of them there are up to 8 jumps, so in the worst case 8 · 8 · … ways. On 3 by 4 fields it enters 62 fields for a walk of 12, on 5 by 5 from the corner 8,840, and on 8 by 8 it does not come to an end.',
+      cost: 'At each of the n fields there are up to 8 jumps, so in the worst case 8 · 8 · … ways. On 3 by 4 fields it enters 62 fields for a walk of 12. From row 0, column 0 it takes 8,840 on 5 by 5 and 8 million on 8 by 8, and from most other fields there far more.',
       idea: [
         'Write the number of the visit on the field, then try the eight jumps in a fixed order. For each one that leads to a free field, go there and continue in the same way.',
         'If no jump is left and fields are still free, the knight is stuck. Then wipe the number out, go back one field and try the next jump from there.',
@@ -280,7 +280,7 @@ vector<vector<int>> knightWalk(int rows, int cols, int row, int col) {
       id: 'no-field-left-behind',
       name: 'Turn round when a field is cut off',
       time: 'O(n · 8ⁿ)', space: 'O(n)',
-      cost: 'After each jump all free fields are looked at, 8 neighbours each. That makes a jump dearer, but there are far fewer: 22 instead of 62 on the small board, 38 instead of 8,840 on 5 by 5 from the corner.',
+      cost: 'After each jump all free fields are looked at, 8 neighbours each. That makes a jump dearer, but there are far fewer: 22 instead of 62 on the small board, 38 instead of 8,840 on 5 by 5 from row 0, column 0.',
       idea: [
         'The plain search only notices at the very end that a corner was left behind. But that was settled long before: at the moment when the last field next to this corner was used.',
         'So count after each jump, for every free field, how many ways lead to it: free fields one jump away, and the knight itself if it stands one jump away. With 0 ways the field is lost.',
@@ -480,7 +480,7 @@ vector<vector<int>> knightWalk(int rows, int cols, int row, int col) {
       id: 'fewest-ways-on',
       name: 'Go first where the fewest ways lead on',
       time: 'O(n · 8ⁿ)', space: 'O(n)',
-      cost: 'In theory the bound is the same. In practice it mostly walks straight through. On 5 by 5, 6 by 6 and 8 by 8 fields, wherever there is a walk, it has to step back from just one first field on each board.',
+      cost: 'In theory the bound is the same. On 5 by 5, 6 by 6 and 8 by 8 fields, wherever there is a walk, it has to step back from just one first field on each board. Where there is none it can take very long: on 7 by 7 from row 0, column 1 more than 16 million fields.',
       idea: [
         'Until now the order of the jumps was fixed. But the fields are not equal. A corner has two neighbours, a field in the middle of a large board has eight. Corners and edges get cut off first, the middle can wait.',
         'So before each jump, count for every field that can be reached how many ways lead on from there. Go to the one with the fewest. If that fails, take the next one.',
