@@ -67,7 +67,7 @@ export default {
     },
   },
   examples: [
-    { in: { joinsAt: [-1, 0, 1, 1, 3, 2, 0, 6, 1] }, out: [0, 1, 2, 2, 3, 4, 4, 5, 5], why: 'When station 5 opens beside station 2, you can ride 5, 2, 1, 3, 4: that is 4 tracks. Station 6 makes no ride longer, so the number stays 4. In the end the longest ride goes from station 4 to station 7 and has 5 tracks.' },
+    { in: { joinsAt: [-1, 0, 1, 1, 3, 2, 0, 6, 1] }, out: [0, 1, 2, 2, 3, 4, 4, 5, 5], why: 'When station 5 opens beside station 2, you can ride 5, 2, 1, 3, 4: that is 4 tracks. Station 6 makes no ride longer, so the number stays 4. In the end the longest ride has 5 tracks, for example from station 4 to station 7.' },
     { in: { joinsAt: [-1, 0, 1, 2, 3] }, out: [0, 1, 2, 3, 4], why: 'Each new station is joined to the last one. The line grows at its end, and the longest ride grows by 1 each time.' },
     { in: { joinsAt: [-1, 0, 0, 0, 0] }, out: [0, 1, 2, 2, 2], why: 'All stations are joined to station 0. From one of them to another it is always 2 tracks, no matter how many open.' },
   ],
@@ -255,12 +255,12 @@ vector<int> longestRides(const vector<int>& joinsAt) {
       cost: 'Two rides per opening, each at most as long as the way over station 0. Here h is the largest distance from station 0. If all 20,000 stand in one line, that is still about 200 million tracks.',
       idea: [
         'Remember the longest ride with its two ends, `a` and `b`. When a new station opens, measure to these two only. No other station is farther away from it than the farther one of these two.',
-        'If one of the two rides is longer than `longest`, it is the new longest one. The new station becomes one end, and the end to which this ride goes stays the other. If neither is longer, nothing changes.',
+        'If one of the two rides is longer than `longest`, it is the new longest one. The new station becomes the end `b`, and the old end to which this ride goes stays, as `a`. If both are equally far, either may stay. If neither is longer, nothing changes.',
         'The helper `tracks` measures from `x` to `y`. As long as they are different, the one with the larger number rides one track towards station 0. It opened later, so the smaller one cannot ride over it on its way to station 0. When both are at the same station, `count` holds the length of the way.',
       ],
       right: [
         'Why are two ends enough? Think of the middle of the longest ride. Its ends lie on different sides, so from the new station you reach at least one of them over the middle.',
-        'And beyond the middle nobody is farther away than this end, otherwise there would have been a longer ride before. So no station is farther from the new one than `a` or `b`.',
+        'And from the middle no station is farther away than this end, on whichever side, otherwise there would have been a longer ride before. A station on the new one’s own side is reached without the middle, which is shorter still. So no station is farther from the new one than `a` or `b`.',
         'It does not matter where the new station opens. It can make the ride longer even if it is not joined to one of the ends.',
       ],
       use: 'When the net spreads in all directions, so that no station is far from station 0. Then the rides are short, and nothing else has to be stored.',
@@ -279,7 +279,7 @@ vector<int> longestRides(const vector<int>& joinsAt) {
             const more = most > longest
             if (more) { a = toA >= toB ? a : b; b = i; longest = most }
             out.push(longest)
-            yield { at: more ? ['toA', 'toB', 'grow'] : ['toA', 'toB', 'keep'], say: `${opens} ${both} ${more ? `That is a new longest ride, with the ends ${a} and ${b}.` : `Neither is more than ${longest}, so nothing changes.`}`, vars: { i, a, b, longest }, net: draw(i + 1, { tone: { now: [i], kept: more ? [a] : ends }, paths: { pair: pairsOf(A), now: pairsOf(B) } }), rides: row({ [more ? 'good' : 'now']: [i] }) }
+            yield { at: more ? ['toA', 'toB', 'grow'] : ['toA', 'toB', 'keep'], say: `${opens} ${more && toA === toB ? `${both.slice(0, -1)}, so either may stay.` : both} ${more ? `That is a new longest ride, with the ends ${a} and ${b}.` : `Neither is more than ${longest}, so nothing changes.`}`, vars: { i, a, b, longest }, net: draw(i + 1, { tone: { now: [i], kept: more ? [a] : ends }, paths: { pair: pairsOf(A), now: pairsOf(B) } }), rides: row({ [more ? 'good' : 'now']: [i] }) }
             continue
           }
           if (walk === undefined) yield { at: ['toA', 'toB'], say: `${opens} ${both}`, vars: { i, a, b, longest }, net: look({ pair: pairsOf(A), now: pairsOf(B) }), rides: row({ now: [i] }) }
@@ -432,9 +432,9 @@ vector<int> longestRides(const vector<int>& joinsAt) {
       cost: 'With 20,000 stations a table has at most 15 jumps, and measuring takes about 30 of them. So all rides together need about a million small steps in place of 200 million.',
       idea: [
         'As before you keep the two ends `a` and `b` and measure from each new station to these two. Only the measuring gets quicker.',
-        '`depth` holds for each station how many tracks it is away from station 0. The ways from `x` and from `y` towards station 0 meet at some station `m`. From `x` to `m` it is the difference of the two depths, from `y` as well. Together: depth of `x` plus depth of `y`, minus twice the depth of `m`.',
+        '`depth` holds for each station how many tracks it is away from station 0. The ways from `x` and from `y` towards station 0 meet at some station `m`. From `x` to `m` it is depth of `x` minus depth of `m`, from `y` likewise. Together: depth of `x` plus depth of `y`, minus twice the depth of `m`.',
         'To find `m` quickly, each station has a small list `up`: where do you land after 1, 2, 4, 8 … tracks towards station 0? A new station puts its `jumps` together from the old ones, because a jump of 2 is a jump of 1 and one more from there.',
-        'The helper `meet` first lets the deeper one jump to the depth of the other. Then both jump together, the longest jumps first, but only if they land on different stations. After that `m` is one track farther on.',
+        'The helper `meet` first lets the deeper one jump to the depth of the other. If they are at the same station now, that is `m`. If not, both jump together, long jumps first, but only to different stations. Then `m` is one track farther on.',
       ],
       right: [
         'The ends are the same as in the way before, so the answers are the same. What is new is only how the tracks are counted.',
@@ -455,7 +455,7 @@ vector<int> longestRides(const vector<int>& joinsAt) {
           for (let j = 0; j < up[list[j]].length; j++) list.push(up[list[j]][j])
           up.push(list)
           const ends = [...new Set([a, b])], short = shown || i > 5
-          if (!short) yield { at: ['open', 'jumps'], say: `Station ${i} opens beside station ${p}, so its depth is ${depth[p]} + 1 = ${depth[i]}. ${list.length === 1 ? `Its only jump leads there.` : `A jump of ${2 ** (list.length - 1)} leads to station ${list.at(-1)}: ${list.length === 2 ? `1 to station ${p}, 1 more from there` : `${2 ** (list.length - 2)} to station ${list.at(-2)}, the same again from there`}.`}`, vars: { i, a, b, longest }, net: draw(i + 1, { notes: [...depth], tone: { now: [i], kept: ends }, paths: { now: [[i, p]] } }), table: table({ now: list.map((_, j) => [j, i]) }) }
+          if (!short) yield { at: ['open', 'jumps'], say: `Station ${i} opens beside station ${p}, so its depth is ${depth[p]} + 1 = ${depth[i]}. ${list.length === 1 ? `Its only jump leads there.` : `A jump of ${2 ** (list.length - 1)} leads to station ${list.at(-1)}: ${list.length === 2 ? `one track to station ${p}, and one more from there` : `${2 ** (list.length - 2)} tracks to station ${list.at(-2)}, and as many again from there`}.`}`, vars: { i, a, b, longest }, net: draw(i + 1, { notes: [...depth], tone: { now: [i], kept: ends }, paths: { now: [[i, p]] } }), table: table({ now: list.map((_, j) => [j, i]) }) }
           const one = between(joinsAt, i, a), two = between(joinsAt, i, b), toA = one.way.length - 1, toB = two.way.length - 1, most = Math.max(toA, toB), old = longest
           const sum = (end, r, d) => `To end ${end}${short ? ', meeting at' : ' the ways meet at'} ${r.meet}: ${depth[i]} + ${depth[end]} − 2 · ${depth[r.meet]} = ${d}.`
           // The first time that a jump of both is taken, the search for the meeting station is shown jump by jump
@@ -718,17 +718,17 @@ function longestRides(joinsAt) {
   ],
   mistakes: [
     { title: 'Waiting for a station at one of the ends', text: 'Several rides can be the longest at the same time, but you only remember one of them. A station beside another end makes the ride longer too. So always measure to both ends, wherever the new station opens.', wrong: 'Lets the ride grow only when the station joins one of the two ends', shows: { joinsAt: [-1, 0, 0, 0, 3] } },
-    { title: 'Thinking that each ride begins at station 0', text: 'Station 0 is only the oldest one. As soon as lines leave it in two directions, the longest ride goes through it and on.', wrong: 'Measures only from station 0', shows: { joinsAt: [-1, 0, 0] } },
-    { title: 'Adding two distances without looking where the ways meet', text: 'If both stations lie on the same branch, their ways to station 0 share a part. This part belongs to neither ride, so it has to be taken off twice.', wrong: 'Adds the two largest distances from station 0', shows: { joinsAt: [-1, 0, 1] } },
+    { title: 'Thinking that each ride begins at station 0', text: 'Station 0 is only the oldest one. As soon as lines leave it in two directions, a ride can go through it and on. It may be longer than any ride that begins there.', wrong: 'Measures only from station 0', shows: { joinsAt: [-1, 0, 0] } },
+    { title: 'Adding two distances without looking where the ways meet', text: 'If both stations lie on the same branch, their ways to station 0 share a part. This part does not belong to the ride between them, but it was counted twice, once from each side. So take it off twice.', wrong: 'Adds the two largest distances from station 0', shows: { joinsAt: [-1, 0, 1] } },
     { title: 'Keeping the wrong end', text: 'The new ride goes from the new station to the farther end. So this one has to stay, and the nearer one is forgotten.', wrong: 'Keeps the nearer one of the two ends', shows: { joinsAt: [-1, 0, 1, 2] } },
   ],
   questions: [
     { q: 'Can the longest ride grow by more than 1 at once?', a: 'No. A ride from the new station begins with the one track to its neighbour. The rest of it was there before, so it was not longer than the longest ride.' },
-    { q: 'Where is the middle of the net?', a: 'In the middle of the longest ride. When the ride grows, the middle moves half a track towards the new station: from a station to the middle of a track, and the next time on to the station behind it. When the ride stays, the middle stays too.' },
+    { q: 'Where is the middle of the net?', a: 'In the middle of the longest ride. When the ride grows, the middle moves half a track towards the new station: from a station to the middle of a track, and the next time to the station at that end of the track where the ride grew. That can be the old one again. When the ride stays, the middle stays too.' },
     { q: 'What if two rides are equally long?', a: 'Keep either of them. All longest rides go through the same middle, so for each new station the ends of one are as good as the ends of the other.' },
     { q: 'What if only the last number is wanted?', a: 'Then you need no jumps. Search from any station to the farthest one, and from there once more to the farthest one. This second distance is the longest ride of the finished net.' },
-    { q: 'What if stations are closed again?', a: 'If always the newest one closes, go back in the list of answers. If any outer station may close, two ends are not enough any more: with the end you also lose what you knew about the longest ride, and a larger structure is needed.' },
-    { q: 'What if the tracks have different lengths?', a: 'Let `depth` hold the length of the way in place of the number of tracks. All the rest stays, as long as no length is negative. Then the longest ride can grow by the whole length of the new track.' },
+    { q: 'What if stations are closed again?', a: 'If always the newest one closes, keep the two ends of every step beside its answer, and go back to them. If any outer station may close, two ends are not enough any more: with the end you also lose what you knew about the longest ride, and a larger structure is needed.' },
+    { q: 'What if the tracks have different lengths?', a: 'Keep `depth` for the jumps and store the length of the way to station 0 in a second list. Only `tracks` adds and subtracts these lengths. All the rest stays, as long as no length is negative. Then the longest ride can grow by the whole length of the new track.' },
   ],
   related: ['height-for-every-root', 'longest-way-in-a-tree-with-lengths', 'common-ancestor-for-many-pairs', 'distance-between-many-pairs', 'k-th-node-above'],
 }
