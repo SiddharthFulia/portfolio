@@ -37,7 +37,7 @@ const Block = memo(function Block({ rows, solved, start }) {
   useEffect(() => (on ? undefined : whenNear(box.current, () => setOn(true))), [on])
   return (
     <div ref={box} className="alg-rows" style={on ? undefined : { '--n': rows.length }}>
-      {on && rows.map((p) => <Row key={p.slug} p={p} done={!!solved[p.slug]} note={`${homeOf(p)} · ${p.level}`} />)}
+      {on && rows.map((p) => <Row key={p.slug} p={p} done={!!solved[p.slug]} note={`${homeOf(p)}\u00a0·\u00a0${p.level}`} />)}
     </div>
   )
 })

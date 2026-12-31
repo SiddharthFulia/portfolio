@@ -79,19 +79,19 @@ const texts = new WeakMap()
 function textsOf(p) {
   let t = texts.get(p)
   if (!t) {
-    const home = plain(`${SECTION_BY_ID[p.section].name} ${p.part?.title ?? ''}`), own = plain(`${p.title} ${p.also} ${p.tags.join(' ')} ${p.level}`)
-    texts.set(p, t = { title: plain(p.title), home, own, all: `${own} ${home}` })
+    const topic = plain(SECTION_BY_ID[p.section].name), home = `${topic} ${plain(p.part?.title ?? '')}`, own = plain(`${p.title} ${p.also} ${p.tags.join(' ')} ${p.level}`)
+    texts.set(p, t = { title: plain(p.title), topic, home, own, all: `${own} ${home}` })
   }
   return t
 }
 /** The problems for a search: named like it, in a topic or part named like it, then those that only have to do with it. */
 export function findProblems(list, query) {
-  const words = wordsOf(query), found = [[], [], [], [], []]
+  const words = wordsOf(query), found = [[], [], [], [], [], []]
   if (!words.length) return list
   const every = (text) => words.every((w) => has(text, w)), phrase = ` ${words.join(' ')}`
   for (const p of list) {
     const t = textsOf(p)
-    if (every(t.all)) found[` ${t.title}`.includes(phrase) ? 0 : every(t.home) ? 1 : has(t.title, words[0]) ? 2 : every(t.own) ? 3 : 4].push(p)
+    if (every(t.all)) found[` ${t.title}`.includes(phrase) ? 0 : every(t.topic) ? 1 : every(t.home) ? 2 : has(t.title, words[0]) ? 3 : every(t.own) ? 4 : 5].push(p)
   }
   return found.flat()
 }
