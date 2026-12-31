@@ -162,7 +162,8 @@ class Solution {
       }
     }
     for (int i = 0; i < rest.length(); i++) {
-      int j = free.indexOf(rest.substring(i, i + 1));   //@ search
+      String letter = rest.substring(i, i + 1);
+      int j = free.indexOf(letter);      //@ search
       if (j >= 0) {
         free.setCharAt(j, '-');          //@ found
         wrong++;                         //@ found

@@ -137,8 +137,7 @@ def cuts_at(wall, x):
             at += width
             if at >= x:
                 break
-        if at > x:                   #@ cut
-            cuts += 1                #@ cut
+        cuts += at > x               #@ cut
     return cuts
 `,
         js: `

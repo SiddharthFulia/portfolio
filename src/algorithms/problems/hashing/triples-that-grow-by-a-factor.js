@@ -224,7 +224,8 @@ function chimes(weights, r) {
     const left = before.get(w / r) ?? 0;         //@ left
     const right = after.get(w * r) ?? 0;         //@ right
     total += left * right;                       //@ add
-    before.set(w, (before.get(w) ?? 0) + 1);     //@ put
+    const same = before.get(w) ?? 0;
+    before.set(w, same + 1);                     //@ put
   }
   return total;                                  //@ end
 }
@@ -336,7 +337,8 @@ class Solution {
     long total = 0;                              //@ begin
     for (long w : weights) {
       total += pairs.getOrDefault(w, 0L);        //@ done
-      pairs.merge(w * r, singles.getOrDefault(w, 0L), Long::sum);   //@ pair
+      long ready = singles.getOrDefault(w, 0L);
+      pairs.merge(w * r, ready, Long::sum);      //@ pair
       singles.merge(w * r, 1L, Long::sum);       //@ single
     }
     return total;                                //@ end
