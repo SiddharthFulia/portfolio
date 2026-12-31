@@ -13,7 +13,7 @@ export function PdfPage({ pdf, at, shape = 0.707, turn = 0, onSize, label, class
   const [near, setNear] = useState(false);
   const [width, setWidth] = useState(0);
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "500px" });
+    const seen = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "500px" });
     const sized = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
     seen.observe(box.current); sized.observe(box.current);
     return () => { seen.disconnect(); sized.disconnect(); };

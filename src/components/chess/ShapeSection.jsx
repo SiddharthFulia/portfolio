@@ -35,7 +35,7 @@ export function LiveShape({ game, over, onOpen }) {
   const ownRef = useRef(null)
   const [seen, setSeen] = useState(false)
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.3 })
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect() } }, { threshold: 0.3 })
     io.observe(ref.current)
     return () => io.disconnect()
   }, [])
@@ -98,7 +98,7 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
   const [pick, setPick] = useState('immortal')
   const [started, setStarted] = useState(false)
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect() } }, { rootMargin: '250px' })
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: '250px' })
     io.observe(ref.current)
     return () => io.disconnect()
   }, [])

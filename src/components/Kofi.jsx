@@ -47,7 +47,7 @@ export default function Kofi() {
   const own = pathname === "/contact" || isPrivate(pathname); // the first has the large one
   useEffect(() => {
     if (own || near) return undefined;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "100% 0px" });
     io.observe(room.current);
     return () => io.disconnect();
   }, [own, near]);

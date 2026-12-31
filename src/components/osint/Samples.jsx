@@ -47,7 +47,7 @@ export default function Samples() {
   const root = useRef(null)
   const [near, setNear] = useState(false)
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect() } }, { rootMargin: '60px' })
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: '60px' })
     io.observe(root.current)
     return () => io.disconnect()
   }, [])

@@ -47,7 +47,7 @@ export default function useGenie() {
     if (!live || !section) return undefined;
     let gone = false;
     let timer = 0;
-    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) wake(); }, { rootMargin: NEAR });
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) wake(); }, { rootMargin: NEAR });
     const wake = () => {
       io.disconnect();
       clearTimeout(timer);

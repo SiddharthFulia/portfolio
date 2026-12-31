@@ -27,7 +27,7 @@ export default function MiniBoard({ fen, load, tail = 14, play = false, hoverRef
 
   useEffect(() => {
     const el = ref.current
-    const early = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); early.disconnect() } }, { rootMargin: '300px' })
+    const early = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); early.disconnect() } }, { rootMargin: '300px' })
     const seen = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.5 })
     early.observe(el); seen.observe(el)
     return () => { early.disconnect(); seen.disconnect() }

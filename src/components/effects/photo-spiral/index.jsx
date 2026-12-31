@@ -34,7 +34,7 @@ export default function PhotoSpiral() {
       window.addEventListener(type, () => { if (type !== 'scroll' || window.scrollY > 0) go(); }, { passive: true, signal: quit.signal });
     }
     // On a very tall window it is in view without any scroll.
-    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); });
+    const seen = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) go(); });
     seen.observe(room.current);
     quit.signal.addEventListener('abort', () => seen.disconnect());
     return () => quit.abort();

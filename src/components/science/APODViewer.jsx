@@ -112,7 +112,7 @@ const DaysBefore = ({ date, onPick }) => {
   const list = days.join()
 
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect() } }, { rootMargin: '300px 0px' })
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: '300px 0px' })
     io.observe(root.current)
     return () => io.disconnect()
   }, [])

@@ -42,8 +42,8 @@ export default function ChessCover({ className = "" }) {
       };
       timer = setTimeout(next, WAIT[0]);
     };
-    const io = new IntersectionObserver(([en]) => {
-      if (!en.isIntersecting) return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((en) => en.isIntersecting)) return;
       io.disconnect();
       timer = setTimeout(play, 1100); // after the card has landed
     }, { threshold: 0.6 });
