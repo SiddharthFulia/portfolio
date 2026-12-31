@@ -54,10 +54,10 @@
 @media (min-width: 640px) { .gt-shelf { --side: 1.5rem; } }
 @media (min-width: 1024px) { .gt-shelf { --side: 2rem; } }
 .gt-shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.gt-row { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(272px, 24vw, 300px); gap: 16px; margin: 0 calc(var(--out) * -1) 0 calc(var(--side) * -1); padding: 8px var(--out) 26px var(--side); margin-block: -8px -26px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--side) var(--out); scrollbar-width: none; }
+.gt-row { display: grid; grid-auto-flow: column; grid-auto-columns: 296px; gap: 16px; margin: 0 calc(var(--out) * -1) 0 calc(var(--side) * -1); padding: 8px var(--out) 26px var(--side); margin-block: -8px -26px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--side) var(--out); scrollbar-width: none; }
 .gt-row::-webkit-scrollbar { display: none; }
 .gt-row > li { scroll-snap-align: start; min-width: 0; }
-@media (max-width: 639px) { .gt-row { grid-auto-columns: min(80vw, 300px); gap: 12px; } }
+@media (max-width: 639px) { .gt-row { grid-auto-columns: min(80vw, 296px); gap: 12px; } }
 .gt-arrows { display: none; gap: 8px; }
 @media (hover: hover) and (pointer: fine) { .gt-arrows { display: flex; } }
 .gt-arrows .gt-arrow.gt-arrow { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; }
@@ -69,10 +69,9 @@
   .gt-row { margin-left: -14px; padding-left: 14px; scroll-padding-left: 14px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px); mask-image: linear-gradient(90deg, transparent, #000 14px); }
   .gt-arrows { margin-top: auto; margin-bottom: 6px; }
 }
-/* a low window: narrower tiles with flatter pictures */
+/* a low window: flatter pictures */
 @media (min-width: 1024px) and (max-height: 720px) {
-  .gt-row { grid-auto-columns: 268px; }
-  .gt-row .gt-view { aspect-ratio: 16 / 9; }
+  .gt-row .gt-view { aspect-ratio: 15 / 8; }
   .gt-row .gt-words { padding: 11px 14px 10px; }
   .gt-row .gt-facts { padding-top: 7px; }
   .gt-row .gt-way { min-height: 44px; padding-block: 4px; }
