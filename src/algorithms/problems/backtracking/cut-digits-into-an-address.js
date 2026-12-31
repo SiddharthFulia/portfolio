@@ -46,7 +46,7 @@ export default {
     gives: 'string[]',
   },
   examples: [
-    { in: { digits: '430165139' }, out: ['4.30.165.139', '43.0.165.139'], why: 'The last six digits have to be 165 and 139, or the numbers in front get too long. 43.01.65.139 has a zero in front, so it does not count.' },
+    { in: { digits: '430165139' }, out: ['4.30.165.139', '43.0.165.139'], why: 'The last two numbers have to be 165 and 139. If they took fewer digits, the first two would be left with a number above 255 or a zero in front. 43.01.65.139 has a zero in front, so it does not count.' },
     { in: { digits: '10203' }, out: ['1.0.20.3', '10.2.0.3'], why: 'A 0 may stand alone, but nothing may follow it in the same number. 1.02.0.3 is not allowed.' },
     { in: { digits: '9993' }, out: ['9.9.9.3'], why: 'Four digits for four numbers, so each gets one.' },
     { in: { digits: '256256256256' }, out: [], why: 'Twelve digits need three for each number, and 256 is one too many.' },
@@ -479,7 +479,7 @@ function possibleAddresses(digits) {
     { q: 'How can the time not depend on the length?', a: 'A row of more than 12 digits has no answer, and the search sees that at the first number: no length up to 3 leaves few enough digits. For all others there are at most 27 ways. So the work has a fixed upper bound.' },
     { q: 'How many addresses can one label have at most?', a: 'Up to 19, for example with eight ones. With fewer digits there are fewer places for the points, and with more digits the numbers have to be longer, which leaves less choice.' },
     { q: 'What does counting the rest save?', a: 'With 10 digits and a first number of one digit, exactly three digits remain for each of the others. The search knows that before it cuts, and does not run into rests that are too long at the very end.' },
-    { q: 'Can the same method cut other texts?', a: 'Yes, for example a date without points such as 1112026 into day, month and year. Only the check of a part and the allowed lengths change.' },
+    { q: 'Can the same method cut other texts?', a: 'Yes, for example a date without points such as 1112026 into day, month and year. Then there are three parts with other lengths and another check, and at the end you ask whether the month has that day.' },
   ],
   related: ['cut-a-word-into-palindromes', 'all-valid-rows-of-brackets', 'fill-a-number-puzzle'],
 }

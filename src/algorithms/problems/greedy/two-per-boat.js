@@ -80,7 +80,7 @@ export default {
         'Now look for the heaviest among the others who still fits. That uses the boat as well as possible. If nobody fits, the boat leaves with one person. Go on like this until the shore is empty.',
       ],
       right: 'Take any best plan and call the partner found here P. If P sits elsewhere in that plan, let P swap with the person who sits beside the heaviest. That person weighs no more than P, so the other boat does not get heavier, and the first one is allowed. If the heaviest sat alone, P moves over, and the other boat only gets lighter. The number of boats stays the same.',
-      use: 'For small groups, or when the boats should also be filled evenly rather than just be few.',
+      use: 'For small groups, or when the heaviest person should get the heaviest partner who still fits. The boats are few then, but not filled evenly.',
       views: { people: { type: 'row', label: 'people on the shore' }, boats: { type: 'grid', label: 'boats' } },
       *steps({ people, limit }) {
         const away = [], boats = []

@@ -80,7 +80,7 @@ export default {
       cost: 'On each of the d days all n exhibitions are looked at to find those that are open and not seen yet.',
       idea: [
         'Go from day to day. Look at all exhibitions that are open today and that you have not seen yet, and take the one whose last day comes first. The others are open at least as long, so they can wait better.',
-        'If nothing is open, the day is free. What closes without a visit is lost, but then every day up to that point was used for something that closed no later.',
+        'If nothing is open, the day is free. What closes without a visit is lost, but then every day on which it was open was used for something that closed no later.',
       ],
       right: [
         'Take any best plan. Say that today A closes first of all that are open, but the plan sees B. If A is not in the plan at all, put it in the place of B: just as many visits.',
@@ -99,7 +99,7 @@ export default {
           const open = all(list).filter((i) => !seen.includes(i) && list[i].first <= day && day <= list[i].last)
           if (!open.length) {
             const next = Math.min(end + 1, ...all(list).filter((i) => list[i].first > day).map((i) => list[i].first))
-            yield draw('look', `${lost}${next > day + 1 ? `Days ${day} to ${next - 1}` : `Day ${day}`}: nothing is open that you have not seen. ${next > day + 1 ? 'They stay' : 'It stays'} free.`, day)
+            yield draw(['open', 'found'], `${lost}${next > day + 1 ? `Days ${day} to ${next - 1}` : `Day ${day}`}: nothing is open that you have not seen. ${next > day + 1 ? 'They stay' : 'It stays'} free.`, day)
             day = next - 1
             continue
           }
@@ -120,10 +120,10 @@ def most_visits(shows):
     for day in range(1, max(last for _, last in shows) + 1):
         best = -1
         for i, (first, last) in enumerate(shows):
-            if not seen[i] and first <= day <= last:
+            if not seen[i] and first <= day <= last:         #@ open
                 if best < 0 or last < shows[best][1]:        #@ look
                     best = i
-        if best >= 0:
+        if best >= 0:                                        #@ found
             seen[best] = True                                #@ visit
             visits += 1                                      #@ visit
     return visits                                            #@ end
@@ -137,10 +137,10 @@ function mostVisits(shows) {
     let best = -1;
     for (let i = 0; i < shows.length; i++) {
       const [first, last] = shows[i];
-      if (seen[i] || day < first || day > last) continue;
+      if (seen[i] || day < first || day > last) continue;    //@ open
       if (best < 0 || last < shows[best][1]) best = i;       //@ look
     }
-    if (best >= 0) {
+    if (best >= 0) {                                         //@ found
       seen[best] = true;                                     //@ visit
       visits++;                                              //@ visit
     }
@@ -157,10 +157,10 @@ class Solution {
     for (int day = 1; day <= end; day++) {
       int best = -1;
       for (int i = 0; i < shows.length; i++) {
-        if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue;
+        if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue;   //@ open
         if (best < 0 || shows[i][1] < shows[best][1]) best = i;          //@ look
       }
-      if (best >= 0) {
+      if (best >= 0) {                                       //@ found
         seen[best] = true;                                   //@ visit
         visits++;                                            //@ visit
       }
@@ -181,10 +181,10 @@ int mostVisits(const vector<vector<int>>& shows) {
   for (int day = 1; day <= end; day++) {
     int best = -1;
     for (int i = 0; i < n; i++) {
-      if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue;
+      if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue;   //@ open
       if (best < 0 || shows[i][1] < shows[best][1]) best = i;            //@ look
     }
-    if (best >= 0) {
+    if (best >= 0) {                                         //@ found
       seen[best] = true;                                     //@ visit
       visits++;                                              //@ visit
     }
@@ -203,7 +203,7 @@ int mostVisits(const vector<vector<int>>& shows) {
         'The rule stays the same. But you need not look at all of them each day: sort by the first day, and put an exhibition into a **heap** on the day it opens. The heap always has the earliest last day on top, and that is the one to see.',
         'Before each visit, throw out what is on top but closed already. If the heap is empty, jump to the day on which the next one opens. That day lies ahead, because all that opened earlier have been in the heap. So free days cost nothing.',
       ],
-      right: 'On each day the heap holds all that have opened and not been seen. After the closed ones on top are gone, the one on top is open, and no other open one closes earlier. So it is the same choice as in the first solution. A day is skipped only when nothing is open on it.',
+      right: 'On each day the heap holds all that have opened and not been seen. After the closed ones on top are gone, the one on top is open, and no other open one closes earlier. So it is the same choice as in the first solution. A day is skipped only when nothing is open on it that you have not seen.',
       use: 'The usual way. With computers and urgent jobs in place of days and exhibitions it is known as "earliest deadline first".',
       views: { shows: { type: 'intervals', label: 'exhibitions, sorted by their first day' }, heap: { type: 'heap', label: 'open ones, with their last day' }, plan: { type: 'map', label: 'which day, which exhibition' } },
       *steps({ shows }) {

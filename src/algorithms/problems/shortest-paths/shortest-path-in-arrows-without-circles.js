@@ -229,7 +229,7 @@ vector<int> bestTimes(int n, const vector<vector<int>>& doors, int start) {
         'Then walk along the line once. For each room, pass its time on through all of its doors, and write down whatever is smaller than before. Rooms without a time pass nothing on.',
       ],
       right: 'When you come to a room in the line, every door into it lies to the left and has been tried, each with the final time of the room in front of it. So its own time is final as well, whether the seconds are negative or not. Nothing to the right can lead back to it. So one walk is enough, and no room is looked at again.',
-      use: 'Whenever arrows cannot lead back: plans, recipes, levels of a game. It is quicker than the way with a heap, which also breaks down with negative numbers.',
+      use: 'Whenever arrows cannot lead back: plans, recipes, levels of a game. It is quicker than always taking the nearest open room from a heap, and that way also breaks down with negative numbers.',
       views: { map: { type: 'graph', label: 'number: first the open doors, later the time', directed: true }, line: { type: 'grid', label: 'rooms in line: every door leads to the right' } },
       *steps({ n, doors, start }) {
         const next = rooms(n).map(() => []), open = Array(n).fill(0), line = [], time = Array(n).fill(NO_WAY), from = Array(n).fill(null)

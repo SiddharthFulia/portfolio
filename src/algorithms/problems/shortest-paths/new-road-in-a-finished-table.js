@@ -133,7 +133,7 @@ export default {
       ],
       right: 'Every old number stands for a real drive, so treating it as a road brings in nothing that is too quick. And every drive over old roads and the new one is a chain of such numbers. Allowing all towns as stops finds the quickest chain for each pair, so the new numbers are right.',
       use: 'When you have the three loops at hand and the table is small, or if a lot of new roads open at the same time: all of them can be written in first.',
-      views: { map: { type: 'graph', label: 'orange: the stop that is allowed now' }, table: { type: 'grid', label: 'quickest drives so far' } },
+      views: { map: { type: 'graph', label: 'orange: the new road, or the stop allowed now' }, table: { type: 'grid', label: 'quickest drives so far' } },
       *steps({ table, a, b, minutes }) {
         const n = table.length, next = copy(table), changed = []
         const draw = (at, say, vars, more, tone) => ({ at, say, vars, map: map(table, a, b, minutes, more), table: grid(next, tone) })
@@ -403,7 +403,7 @@ function withNewRoad(table, a, b, minutes) {
     { q: 'What if a road is closed?', a: 'Then the old table does not help enough. For a pair that used the road it tells nothing about the second best drive. You need the list of the other roads and have to work out those pairs anew.' },
     { q: 'Do I need the copy, or can I change the table in place?', a: 'In place works too. A number that has become smaller already is a real drive with the new road, so adding it up can never give less than the true minimum. With a copy it is easier to see that the answer is right.' },
     { q: 'Can I tell early that nothing will change?', a: 'Yes, by one comparison. If the road is not quicker than the old drive from `a` to `b`, any drive over it could take that old drive instead. Then the table stays as it is.' },
-    { q: 'What if the road leads in one direction only?', a: 'Then leave out the second sum and go through all pairs in both orders, as the way there and the way back are different numbers.' },
+    { q: 'What if the road leads in one direction only?', a: 'Then leave out the second sum, go through all pairs in both orders and write each result only into row `i`, column `j`. The way there and the way back are different numbers.' },
     { q: 'How does this lead to the three loops of the first solution?', a: 'There a town is added and not a road: for each pair you ask whether the new town helps as a stop. It is the same thought, done n times.' },
   ],
   related: ['shortest-paths-between-all-pairs', 'towns-with-few-neighbours-in-reach', 'route-behind-the-table'],

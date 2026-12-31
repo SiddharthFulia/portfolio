@@ -200,14 +200,15 @@ vector<vector<int>> allGroups(int n, int k) {
           const missing = k - group.length, last = n - missing + 1, fit = range(from, last)
           if (!group.length) yield draw(['limit', 'stop'], `The smallest number can be ${either(fit)}.${cut(missing) || ' One number is all that is needed.'}`, 'now')
           for (const x of fit) {
+            const back = x === from ? [] : ['back']
             const before = x === from ? `Take ${x}.` : missing === 1 ? `Step back: ${x - 1} goes out, ${x} comes in.` : `Below ${x - 1} all is tried: ${x - 1} goes out, ${x} comes in.`
             group.push(x)
             if (missing === 1) {
               groups.push([...group])
-              yield draw(['take', 'full'], `${before} The group is full, write down ${chip(group)}.`, 'good', [chip(group)])
+              yield draw([...back, 'take', 'full'], `${before} The group is full, write down ${chip(group)}.`, 'good', [chip(group)])
             } else {
               const next = range(x + 1, last + 1)
-              yield draw(['take', 'limit'], `${before} ${missing === 2 ? 'One number is' : `${big(WORDS[missing - 1])} are`} missing, ${next.length === 1 ? `only ${next[0]} fits next` : `${either(next)} can come next`}.${cut(missing - 1)}`, 'now')
+              yield draw([...back, 'take', 'limit'], `${before} ${missing === 2 ? 'One number is' : `${big(WORDS[missing - 1])} are`} missing, ${next.length === 1 ? `only ${next[0]} fits next` : `${either(next)} can come next`}.${cut(missing - 1)}`, 'now')
               yield* choose(x + 1)
             }
             done.add(at[chip(group)])
@@ -236,7 +237,7 @@ def all_groups(n, k):
         for x in range(start, last + 1):     #@ stop
             group.append(x)                  #@ take
             choose(x + 1)
-            group.pop()
+            group.pop()                      #@ back
 
     choose(1)
     return groups                            #@ end
@@ -256,7 +257,7 @@ function allGroups(n, k) {
     for (let x = from; x <= last; x++) {     //@ stop
       group.push(x);                         //@ take
       choose(x + 1);
-      group.pop();
+      group.pop();                           //@ back
     }
   }
 
@@ -285,7 +286,7 @@ class Solution {
     for (int x = from; x <= last; x++) {             //@ stop
       group.add(x);                                  //@ take
       choose(x + 1, n, k, group, groups);
-      group.remove(group.size() - 1);
+      group.remove(group.size() - 1);                //@ back
     }
   }
 }
@@ -304,7 +305,7 @@ void choose(int from, int n, int k, vector<int>& group, vector<vector<int>>& gro
   for (int x = from; x <= last; x++) {               //@ stop
     group.push_back(x);                              //@ take
     choose(x + 1, n, k, group, groups);
-    group.pop_back();
+    group.pop_back();                                //@ back
   }
 }
 
@@ -385,7 +386,7 @@ function allGroups(n, k) {
     { q: 'How many groups of k out of n are there?', a: 'Choose one after the other: n · (n − 1) · … with k factors. That counts each group once for every order of its members, so divide by k!. For 3 out of 4 it is 4 · 3 · 2 / 6 = 4. The result is written C(n, k) and read “n choose k”.' },
     { q: 'What is the difference between a combination and a permutation?', a: 'In a combination only who is in it counts, as with the cooks here. In a permutation the order counts as well, as with the first three places of a race. One combination of three things has 3 · 2 · 1 = 6 permutations.' },
     { q: 'Is the stop worth it?', a: 'It depends on k. For 5 out of 15 the search writes down 4,367 numbers instead of 4,943, hardly less. For 13 out of 15 it is 559 instead of 32,751. The larger the group, the earlier a beginning is lost.' },
-    { q: 'What if the things to choose from are not numbers?', a: 'Let the search choose places in the list instead of the things themselves. Places are the numbers from 0 to n − 1 and all different, so nothing else changes. When a group is full, put the things in for their places.' },
+    { q: 'What if the things to choose from are not numbers?', a: 'Let the search choose places in the list instead of the things themselves. Start at place 0 and stop at n − missing, one less than before, because the last place is n − 1. When a group is full, put the things in for their places.' },
     { q: 'Why is a copy of the group stored?', a: 'There is only one list `group`, and it goes on changing. If you store the list itself, all answers point to it, and in the end it is empty.' },
   ],
   related: ['all-selections-of-a-list', 'all-arrangements-of-a-list', 'numbers-that-add-up-to-a-target'],

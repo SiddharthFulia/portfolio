@@ -349,7 +349,7 @@ function longestWay(root) {
     { title: 'Handing the sum upwards', text: 'A way that uses both sides of a node cannot go on to the parent, or it would come through the node twice. Upwards goes only the longer side.', wrong: 'Hands both sides up as one height', shows: { root: [1, 2, null, 3, 4] } },
   ],
   questions: [
-    { q: 'Does the longest way always go through the root?', a: 'No. It does so only if the deepest parts hang on different sides of the root. In the first sample both ends lie below the left child, and the root has nothing to do with it.' },
+    { q: 'Does the longest way always go through the root?', a: 'No. It does so only if the heights of the two sides of the root add up to at least as much as at every other node. In the first sample both ends lie below the left child, and the root has nothing to do with it.' },
     { q: 'How do I get the way itself and not only its length?', a: 'Remember the node at which the best sum was found. From there go down on both sides, each time to the higher child. For that the heights have to be stored.' },
     { q: 'What if a node can have more than two children?', a: 'Then the two highest of all children count. Go through them once, keep the largest and the second largest height, and add these two.' },
     { q: 'Is there a way without heights?', a: 'Yes, for any tree: from some node look for the one farthest away. From that one look again for the farthest. The distance of the second search is the answer. You need to be able to go up as well.' },

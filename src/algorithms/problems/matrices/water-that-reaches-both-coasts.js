@@ -35,7 +35,7 @@ export default {
   examples: [
     { in: { heights: [[4, 4, 2, 2, 5], [4, 5, 5, 1, 4], [1, 3, 2, 5, 3], [4, 3, 7, 2, 7]] }, out: [[0, 4], [1, 1], [1, 2], [2, 1], [3, 0], [3, 1], [3, 2]], why: 'From row 1, column 2 the water runs up the map to a 2 at the lagoon. It can also run over level ground to the left and then down over 3 and 3 to the open sea.' },
     { in: { heights: [[6, 6, 6], [6, 1, 6], [6, 6, 6]] }, out: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]], why: 'The water in the middle stays in its hollow. On the level rim it can run around to both sides.' },
-    { in: { heights: [[1, 2, 3], [2, 3, 4]] }, out: [[0, 2], [1, 0], [1, 1], [1, 2]], why: 'The two cells at the upper left are lower than their neighbours, so their water reaches only the lagoon.' },
+    { in: { heights: [[1, 2, 3], [2, 3, 4]] }, out: [[0, 2], [1, 0], [1, 1], [1, 2]], why: 'From the 1 in the corner every way leads up, and from the 2 on its right water runs only to this 1. So the water of these two reaches only the lagoon.' },
   ],
   limits: [
     { is: '1 to 200 rows and 1 to 200 columns', so: 'That is up to 40,000 cells. If a walk over the whole island starts in each of them, it takes more than a billion steps.' },
@@ -494,7 +494,7 @@ function bothCoasts(heights) {
   mistakes: [
     { title: 'Leaving out level ground', text: 'Water runs to cells that are lower or just as high. With `<` in place of `<=` a whole level plain would have no outlet.', wrong: 'Lets water run only to lower cells, not over level ground', shows: { heights: [[2, 2, 2], [2, 2, 2], [2, 2, 2]] } },
     { title: 'Following only one stream', text: 'The question is where the water can get to. From a peak it runs down on all sides, not only to the lowest neighbour.', wrong: 'Follows the water only to the lowest neighbour', shows: { heights: [[9, 1, 9], [2, 5, 3], [9, 2, 9]] } },
-    { title: 'Comparing the wrong way round when climbing', text: 'Uphill the next cell has to be at least as high as the one you come from. Whoever copies the `<=` of the way down walks along the coast and finds almost nothing.' },
+    { title: 'Comparing the wrong way round when climbing', text: 'Uphill the next cell has to be at least as high as the one you come from. Whoever copies the `<=` of the way down walks downhill from the coast and gets wrong cells. In the first example even the hollow in row 1, column 3 is among them.' },
     { title: 'Forgetting the marks', text: 'On level ground two cells send their water to each other. Without a mark on visited cells the walk never ends.' },
     { title: 'Seeing two coasts where there are four edges', text: 'The lagoon has the upper and the left edge, the open sea the lower and the right one. All cells of both edges are starting points.', wrong: 'Forgets that the left and the right edge are coasts', shows: { heights: [[9, 9], [5, 9], [1, 9]] } },
   ],
@@ -502,7 +502,7 @@ function bothCoasts(heights) {
     { q: 'Why not store for each cell whether it reaches the coast, and reuse that?', a: 'On level ground this goes wrong. Two cells of the same height each wait for the result of the other, and one of them would be noted as “no” too early. From the coast upwards this cannot happen.' },
     { q: 'Do I need two grids of marks?', a: 'You can use one grid of numbers: the first walk adds 1, the second adds 2. Cells with 3 are the answer. The second walk must only look at its own mark.' },
     { q: 'Can I use a stack instead of the queue?', a: 'Yes. Only the set of reached cells counts here, not the order. With a function that calls itself take care: a way of climbing can be tens of thousands of cells long.' },
-    { q: 'What if there were three seas?', a: 'Do one walk of climbing for each sea and keep the cells that all walks have reached. The time grows with the number of seas, not with the number of cells times that number.' },
+    { q: 'What if there were three seas?', a: 'Do one walk of climbing for each sea and keep the cells that all walks have reached. The time is the number of cells times the number of seas, so each further sea costs one more walk.' },
   ],
   related: ['minutes-until-all-are-reached', 'fill-an-area-with-colour', 'count-the-islands', 'walk-a-graph-in-rings'],
 }

@@ -26,7 +26,7 @@ export default {
     { in: { horizon: [2, 5, 5, 3] }, out: 0, why: 'It goes up and it goes down, but in between it is flat. So there is no single top.' },
   ],
   limits: [
-    { is: '1 to 100,000 places', so: 'A new walk from every place may take billions of steps on long slopes. One walk through the row is enough.' },
+    { is: '1 to 100,000 places', so: 'A new walk from every place may take a billion steps on long slopes. One walk through the row is enough.' },
     { is: 'Heights from 0 to 10,000' },
   ],
   hints: [
@@ -467,7 +467,7 @@ function widestMountain(horizon) {
     { q: 'The second way has loops inside a loop. Why is it not O(n²)?', a: 'The inner loops run only for tops. The slope to the left of a top and the slope to the right of it belong to no other top on that side, so over the whole row each step is walked at most once from each direction.' },
     { q: 'Why does the one walk need no second look at a valley?', a: 'The counters count steps, not places. The first step of the new mountain leads out of the valley, so the valley belongs to it already. The `+ 1` in the width stands for that first place.' },
     { q: 'How do I also get where the mountain lies?', a: 'When a new best is found at place `i`, the mountain ends at `i` and begins at `i - up - down`. Store these two together with the width.' },
-    { q: 'What if flat stretches were allowed on the slopes?', a: 'Then a step up means not lower, and a step down not higher. A flat step after the top could belong to either side, so you would have to decide first which of the two the task wants.' },
+    { q: 'What if flat stretches were allowed on the slopes?', a: 'Then a flat step counts as up until the first real fall, and as down after it. At least one real step up and one real step down are still needed. A flat valley belongs to both mountains, so in the one walk `up` begins again with its flat steps, not with 0.' },
   ],
   related: ['shortest-stretch-to-sort', 'longest-rising-stretch', 'find-a-peak', 'rain-that-stays-between-the-bars'],
 }

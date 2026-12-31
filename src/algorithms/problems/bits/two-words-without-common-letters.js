@@ -197,7 +197,7 @@ int largestRug(const vector<string>& words) {
         'Now put the rows of two words below each other. `&` leaves a lamp on only where both rows have one, and that is a letter which both words have. If the result is 0, they have none in common.',
       ],
       right: 'A row says for every letter whether it occurs, and nothing else is needed for the question. `|` switches a lamp on that may be on already, so a letter that comes twice changes nothing. `&` compares all 26 columns at once, and it is 0 exactly when no column has two ones.',
-      use: 'Whenever small sets have to be compared often: letters, days of the week, numbers in a puzzle. Up to 64 possible members fit into one number.',
+      use: 'Whenever small sets have to be compared often: letters, days of the week, numbers in a puzzle. Up to 64 possible members fit into one number, in JavaScript up to 32.',
       views: { bits: { type: 'grid', label: 'one lamp for each letter that occurs' } },
       *steps({ words }) {
         const letters = lettersOf(words), n = words.length, blank = letters.map(() => ''), row = (w) => letters.map((x) => (w.includes(x) ? 1 : 0))
@@ -376,8 +376,8 @@ function largestRug(words) {
   ],
   questions: [
     { q: 'Why & and not ^ to compare two rows?', a: '`^` shows where the rows are different, and for two words that fit it is not 0. Asked for is a letter that is on in both, and just this column survives `&`.' },
-    { q: 'What if there are capital letters or other signs too?', a: 'Up to 64 different signs still fit into one number of 64 bits, one place for each. For more take several numbers or a ready bit set. If only few signs occur, number them in the order in which they come up.' },
-    { q: 'Can I avoid looking at every pair?', a: 'Often. Words with the same lamps are the same for this question, so keep only the longest one of them in a map. Or sort the words by length and stop a row as soon as the product cannot get larger than the best one.' },
+    { q: 'What if there are capital letters or other signs too?', a: 'Up to 64 different signs still fit into one number of 64 bits, one place for each. In JavaScript `&` sees only 32 places of a plain number, so take a BigInt there. For more take several numbers or a ready bit set. If only few signs occur, number them in the order in which they come up.' },
+    { q: 'Can I avoid looking at every pair?', a: 'Often. Words with the same lamps are the same for this question, so keep only the longest one of them in a map. Or sort the words by length, the longest first, and stop a row as soon as the product is not larger than the best one.' },
     { q: 'Is it safe that z is worth 33,554,432?', a: 'Yes. All 26 lamps together are 67,108,863, and an `int` goes up to more than 2 billion. In Python the numbers may be as long as you like.' },
     { q: 'How do I find words that use exactly the same letters?', a: 'Compare the rows for being equal: `rows[i] == rows[j]`. If it matters how often each letter comes, a row of lamps is not enough. Then sort the letters of the word or count them.' },
   ],

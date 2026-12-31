@@ -39,7 +39,7 @@ export default {
     },
   },
   examples: [
-    { in: { yard: ['*o.oo', '.o..o', '.ooo*'] }, out: 3, why: 'Two lanterns burn at the start, and their light comes from both ends. The dark ones farthest away are lit in minute 3: the one at the bottom, two steps from the left edge, and the one at the top right.' },
+    { in: { yard: ['*o.oo', '.o..o', '.ooo*'] }, out: 3, why: 'Two lanterns burn at the start, and their light comes from both ends. The dark ones farthest away are lit in minute 3: the second square from the left in the bottom row and the second from the right in the top row.' },
     { in: { yard: ['*o.o'] }, out: -1, why: 'The empty square cuts off the last lantern. Nobody ever lights it.' },
     { in: { yard: ['*.*'] }, out: 0, why: 'No lantern is dark, so there is nothing to wait for.' },
   ],

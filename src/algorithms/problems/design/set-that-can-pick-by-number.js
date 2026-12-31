@@ -480,7 +480,7 @@ class Drum {
   questions: [
     { q: 'Why does pick get the number and not roll it itself?', a: 'Because a random answer cannot be compared with an expected one. In a real program `pick` would roll the number itself, with `Math.floor(Math.random() * size)` or `randrange(size)`. Everything else stays as it is.' },
     { q: 'Why not draw from the set directly?', a: 'A set or a map has no places, so there is no way to jump to the r-th entry. You would have to walk through r of them, or copy all into a list first. Both take longer the more tickets there are.' },
-    { q: 'What if a ticket may be in the drum several times?', a: 'Then the map holds a set of places for each number. Taking one out picks any of its places. The moved ticket gets its old place removed from its set and the new one added.' },
+    { q: 'What if a ticket may be in the drum several times?', a: 'Then the map holds a set of places for each number. Taking one out takes any one place out of its set. If that is not the last place, the last ticket moves there, and in its set the new place replaces the old one.' },
     { q: 'How do I draw several different tickets?', a: 'Draw one, exchange it with the last, and roll the next number among those in front of it. So no ticket comes twice. With the map this works like taking out, and the drawn ones can be put back at the end.' },
     { q: 'What if some tickets should have a better chance?', a: 'Then equal places are not enough. Keep running sums of the weights and look for the rolled number with a binary search. If the weights change often, a tree over the sums does it in log n steps.' },
   ],

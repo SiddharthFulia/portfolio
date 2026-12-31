@@ -408,7 +408,7 @@ function possibleWords(digits) {
   ],
   questions: [
     { q: 'How many rows are there?', a: 'Multiply the number of letters over all keys pressed. 43 has 3 · 3 = 9, and 79 has 4 · 4 = 16. You can say this number without making a single row.' },
-    { q: 'Is there anything to cut off here?', a: 'Not in this task: each beginning can always be finished, so the search never runs into a dead end. That changes as soon as only certain words count. Then you ask after each letter whether any word begins like this, and leave the branch if none does.' },
+    { q: 'Is there anything to cut off here?', a: 'Not in this task: each beginning can always be finished, so the search never runs into a dead end. That changes as soon as only certain words count. Then you ask after each letter whether any word begins like this, and leave the branch if none does. At the end the whole row has to be a word itself, not only the beginning of one.' },
     { q: 'How did telephones guess the right word?', a: 'They went the other way round. Each word of a dictionary was turned into its digits once, and the words were stored under these digits. For 43 the phone looked up the entry and offered he, id and if, the most frequent one first.' },
     { q: 'Why does the search use so much less memory?', a: 'It finishes one word before it begins the next. At any moment only one path from the start to a letter is open, and that is as long as the digits. The first way holds a whole level at once.' },
     { q: 'What about an empty row of digits?', a: 'It is not allowed here. By the counting rule there is one result, the row without letters. Some programs return an empty list instead, so read the task before you decide.' },

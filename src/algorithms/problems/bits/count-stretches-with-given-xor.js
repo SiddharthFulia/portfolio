@@ -320,7 +320,7 @@ function countRuns(cues, wanted) {
   questions: [
     { q: 'Why is there no minus as with sums?', a: 'Because flipping the same lamps twice changes nothing. So the step that takes something away is the one that put it there. For sums you need plus and minus, for XOR a single operation is both.' },
     { q: 'How can I find the longest stretch instead of the number?', a: 'Keep in the map at which place each pattern came up first, and never overwrite it. The distance from the first `lamps ^ wanted` to the current place is the longest stretch that ends here.' },
-    { q: 'And the stretch with the largest XOR?', a: 'Then you do not know which pattern to look for. Put the earlier patterns into a tree that branches at each lamp, and from the highest lamp on go to the side that is different from the current pattern.' },
+    { q: 'And the stretch with the largest XOR?', a: 'Then you do not know which pattern to look for. Put the earlier patterns into a tree that branches at each lamp. From the highest lamp on go to the side that is different from the current pattern, if there is one, else to the other.' },
     { q: 'How large can the count get?', a: 'With 50,000 cues of 0 and nothing wanted on, every stretch counts: 50,000 · 50,001 / 2 is 1,250,025,000. That still fits into 32 bits. With 100,000 cues it would not.' },
   ],
   related: ['count-stretches-with-given-sum', 'xor-of-one-to-n'],

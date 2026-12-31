@@ -404,7 +404,7 @@ function waysToPay(stamps, target) {
     { q: 'What if I only want to know how many ways there are?', a: 'Then you do not have to list them. Keep a table with the number of ways for each sum from 0 to the target, and add one stamp value after the other. That takes target times n steps, even when there are billions of ways.' },
     { q: 'Why must no stamp have the value 0?', a: 'You could stick on any number of them without getting closer to the target. There would be endlessly many ways, and the search would never stop.' },
     { q: 'What if every stamp is there only once?', a: 'Pass on `i + 1` instead of `i`, so that the next choice begins behind the stamp just used. If two stamps have the same value, skip the second one when the first was not taken, or the same way comes twice.' },
-    { q: 'Do I have to sort the values?', a: 'Not for a right answer. Any fixed order works, because the rule is only never to go back. Sorting allows you to leave the loop at the first value that is too large, and that saves most of the work.' },
+    { q: 'Do I have to sort the values?', a: 'Not for a right answer. Any fixed order works, because the rule is only never to go back. Sorting allows you to leave the loop at the first value that is too large. That saves some looks at values, but the number of calls stays the same.' },
   ],
   related: ['all-selections-of-a-list', 'all-arrangements-of-a-list'],
 }

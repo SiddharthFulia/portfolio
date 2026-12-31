@@ -169,7 +169,7 @@ int longestLit(const vector<int>& lamps, int k) {
         'Forget the lamps that work and write down only the places of the dead ones. It is best to repair k of them that follow each other in this list, or there would be a dark gap in between.',
         'The row then reaches from the dead lamp before them to the dead lamp behind them, without these two. Its length is the difference of the two places, less one. Imagine a dead lamp at each end of the path, at the places −1 and n.',
       ],
-      right: 'A longest row that does not cover the whole path is bounded on both sides by dead lamps that stayed dark, or by the ends. Between them lie at most k dead lamps, and all of them were repaired. So the two bounds are at most k + 1 entries apart in the list, and every such pair of bounds is measured.',
+      right: 'A longest row that does not cover the whole path is bounded on both sides by dead lamps that stayed dark, or by the ends. Between them lie exactly k dead lamps, all of them repaired: with fewer, one more bulb would make the row longer. So the two bounds are exactly k + 1 entries apart in the list, and every such pair is measured.',
       use: 'When there are few dead lamps on a very long path, or when only their places are known in the first place.',
       views: { lamps: { type: 'row', label: 'lamps' }, dark: { type: 'row', label: 'places of the dead lamps, with both ends', index: false } },
       *steps({ lamps, k }) {
@@ -284,7 +284,7 @@ int longestLit(const vector<int>& lamps, int k) {
               const works = lamps[left] === 1
               if (!works) dead--
               left++
-              yield { at: works ? 'drop' : ['drop', 'free'], say: works ? `Take place ${left - 1} off on the left. It works, so there ${dead === 1 ? 'is still 1 dead one' : `are still ${dead} dead ones`}.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again and ${dead ? `${dead} ${dead === 1 ? 'is' : 'are'} left` : 'none is left'}.`, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left, right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
+              yield { at: works ? 'drop' : ['drop', 'free'], say: works ? `Take place ${left - 1} off on the left. It works, so there ${dead === 1 ? 'is still 1 dead one' : `are still ${dead} dead ones`}.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again. ${dead ? `${dead} dead ${dead === 1 ? 'one is' : 'ones are'}` : 'No dead one is'} left in the window.`, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left, right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
             }
             best = Math.max(best, right - left + 1)
             yield draw('best', left > right ? `The window is empty now. The best stays ${best}.` : `The window is good again, with ${lampsOf(right - left + 1)}. The best is ${best}.`, right, { pair: span(left, right + 1) })

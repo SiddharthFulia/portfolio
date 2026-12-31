@@ -228,7 +228,7 @@ int workOut(const vector<string>& row) {
         'The number on top came later, so it stands behind the sign and the other one before it. For `-` and `/` that makes a difference.',
       ],
       right: 'Each number on the stack stands for a finished piece of the row, in the order of the row. A sign directly follows its second piece, so this one is on top, and the first piece ends where the second begins, so it lies right below. When the row is read, there is one piece left, the whole row.',
-      use: 'Always. Pocket calculators work this way, and so do the machines on which programs in Python and Java run.',
+      use: 'Always. Some pocket calculators work this way, and so do the machines on which programs in Python and Java run.',
       views: { row: { type: 'row', label: 'row' }, numbers: { type: 'stack', label: 'finished numbers' } },
       *steps({ row }) {
         const numbers = []

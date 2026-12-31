@@ -62,7 +62,7 @@ export default {
       yield draw('Four numbers, three signs. From left to right: ((7 − 3) − 2) · 4 = 8. The sign that is worked out last is the dot.', 5, one)
       yield draw('Other brackets: (7 − 3) − (2 · 4) = −4. Now the second minus comes last.', 3, two)
       yield draw('And 7 − (3 − (2 · 4)) = 12. Here the first minus comes last.', 1, three)
-      yield draw('The other two ways give 3 and 24. That makes five results. The order in the list does not matter.', 1, three, { answer: '12, 3, -4, 24, 8' })
+      yield draw('Not drawn here: 7 − ((3 − 2) · 4) = 3 and (7 − (3 − 2)) · 4 = 24. That makes five results. The order in the list does not matter.', 1, three, { answer: '12, 3, -4, 24, 8' })
     },
   },
   cases: [
@@ -216,7 +216,7 @@ vector<long long> allResults(const string& line) {
       id: 'solve-each-part-once',
       name: 'Solve each part once and keep its results',
       time: 'O(4ⁿ)', space: 'O(4ⁿ)', growth: false,
-      cost: 'For 10 numbers 55 parts are solved in place of 19,683. But the numbers that are joined only fall from 26,928 to 9,891, as the answer alone has 4,862 of them. So it is about three times as fast, not 300 times.',
+      cost: 'For 10 numbers 55 parts are solved in place of 19,683. But the numbers that are joined only fall from 26,928 to 9,891, as the answer alone has 4,862 of them. So it is about seven times as fast, not 300 times.',
       idea: [
         'Whichever sign is chosen, the parts are always neighbours in the line. A line of 4 numbers has only 10 such parts, single numbers included. Yet the first solution makes 27 calls, so it solves many of them again.',
         'Keep the results of each part in a map, with the text of the part as the key. When a part is asked for that is already there, read its list instead of working it out.',
@@ -428,7 +428,7 @@ function allResults(line) {
   questions: [
     { q: 'How many ways are there?', a: 'For 1, 2, 3, 4, 5 numbers there are 1, 1, 2, 5 and 14 ways. These are the Catalan numbers. They also count the valid rows of brackets, and each one is less than four times the one before.' },
     { q: 'Why does the map save so little here?', a: 'It saves nearly all calls, but not the writing. The whole line of 10 numbers has 4,862 results, and each of them must be produced. If only the largest result were asked for, one or two numbers per part would do, and the map would change everything.' },
-    { q: 'What if only the largest and the smallest result are wanted?', a: 'Keep just these two for each part. The largest product may come from two negative numbers, so both are needed. That takes about n³ steps, and hundreds of numbers are no problem.' },
+    { q: 'What if only the largest and the smallest result are wanted?', a: 'Keep just these two for each part. The largest product may come from two negative numbers, so both are needed. That takes about n³ steps, so hundreds of numbers are quick. But from 15 numbers on the result can be too large for 64 bits, and you need a type for big numbers.' },
     { q: 'Can the lists be built without a function that calls itself?', a: 'Yes. Solve all single numbers first, then all parts of two numbers, then of three, up to the whole line. When a part is on its turn, its shorter parts are there.' },
     { q: 'Do the usual rules, dot before minus, play a role?', a: 'No. Brackets overrule them. The usual reading is one of the ways, so its result is in the list.' },
   ],

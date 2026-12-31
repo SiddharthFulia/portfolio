@@ -291,6 +291,7 @@ long long countWrongPairs(vector<int> nums) {
       idea: [
         'Walk from left to right. For each number the question is: how many of the numbers seen so far are larger? If we know how many are at most as large, a subtraction gives the rest.',
         'Replace each value by its rank among the different values, so that small places are enough. A Fenwick tree counts what was seen in blocks of ranks: block 4 covers the ranks 1 to 4, block 6 the ranks 5 and 6, block 3 only rank 3. So “how many up to rank r” is the sum of a few blocks.',
+        'Block r covers `r & -r` ranks. Take that off r to get to the next block to read, or add it to get to the next larger block that contains the rank as well.',
       ],
       right: 'Each wrong pair is counted once, at its later place: there the larger number has been seen already. Of the i numbers before place i, those with a rank up to the current one are smaller or equal, which is no wrong order. All others are larger, and each of them makes one wrong pair. Ranks keep the order of the values, so nothing changes by using them.',
       use: 'When the answer is wanted for every single number, or while numbers are still arriving in a known range.',
@@ -474,7 +475,7 @@ function countWrongPairs(nums) {
     { q: 'What does the number of wrong pairs tell me?', a: 'How far a list is from being sorted. It is 0 for a sorted list and n · (n − 1) / 2 for one that falls all the way. It is also exactly the number of swaps that bubble sort makes.' },
     { q: 'How can I compare two rankings with it?', a: 'Write down the places that the second ranking gives to the entries, in the order of the first ranking. The wrong pairs in that list are the pairs of entries on which the two rankings disagree.' },
     { q: 'Merge sort or Fenwick tree, which one is better?', a: 'Merge sort is shorter if you know it, and needs no ranks. The Fenwick tree tells for each single number how many larger ones stand before it, without extra work.' },
-    { q: 'Do I have to change the list to count?', a: 'No. Both merging solutions work on a copy, and the Fenwick tree only reads the numbers.' },
+    { q: 'Do I have to change the list to count?', a: 'No. The merging solution works on a copy, and the other two only read the numbers.' },
     { q: 'Can a wrong pair be repaired without making others?', a: 'Yes, if you swap two neighbours that are in the wrong order. That removes exactly this one pair and leaves all others as they are.' },
   ],
 }

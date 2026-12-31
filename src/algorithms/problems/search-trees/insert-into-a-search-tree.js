@@ -350,7 +350,7 @@ TreeNode* insertValue(TreeNode* root, int value) {
           const small = value < cells[node], s = small ? 0 : 1, next = kids[node][s], side = small ? 'left' : 'right'
           const sign = `${value} is ${small ? 'smaller' : 'larger'} than ${cells[node]}`
           if (next === null) {
-            yield draw(small ? 'hang-left' : 'hang-right', `${sign}, and on the ${side} there is nothing. This is the free place.`, { now: [node] }, node)
+            yield draw(small ? 'free-left' : 'free-right', `${sign}, and on the ${side} there is nothing. This is the free place.`, { now: [node] }, node)
             const i = kids[node][s] = leaf()
             yield draw(small ? 'hang-left' : 'hang-right', `Hang ${value} ${side} of ${cells[node]}. One arrow is new, all others are as before.`, { good: [i], now: [node] }, node)
             yield draw(small ? 'done-left' : 'done-right', `Return the root ${cells[0]}. Whoever holds it can reach every node.`, { good: [i, 0] })
@@ -369,12 +369,12 @@ def insert_value(root, value):
     node = root                                         #@ begin
     while True:
         if value < node.value:
-            if not node.left:
+            if not node.left:                           #@ free-left
                 node.left = TreeNode(value)             #@ hang-left
                 return root                             #@ done-left
             node = node.left                            #@ left
         else:
-            if not node.right:
+            if not node.right:                          #@ free-right
                 node.right = TreeNode(value)            #@ hang-right
                 return root                             #@ done-right
             node = node.right                           #@ right
@@ -385,13 +385,13 @@ function insertValue(root, value) {
   let node = root;                                      //@ begin
   while (true) {
     if (value < node.value) {
-      if (!node.left) {
+      if (!node.left) {                                 //@ free-left
         node.left = new TreeNode(value);                //@ hang-left
         return root;                                    //@ done-left
       }
       node = node.left;                                 //@ left
     } else {
-      if (!node.right) {
+      if (!node.right) {                                //@ free-right
         node.right = new TreeNode(value);               //@ hang-right
         return root;                                    //@ done-right
       }
@@ -407,13 +407,13 @@ class Solution {
     TreeNode node = root;                                   //@ begin
     while (true) {
       if (value < node.value) {
-        if (node.left == null) {
+        if (node.left == null) {                            //@ free-left
           node.left = new TreeNode(value);                  //@ hang-left
           return root;                                      //@ done-left
         }
         node = node.left;                                   //@ left
       } else {
-        if (node.right == null) {
+        if (node.right == null) {                           //@ free-right
           node.right = new TreeNode(value);                 //@ hang-right
           return root;                                      //@ done-right
         }
@@ -429,13 +429,13 @@ TreeNode* insertValue(TreeNode* root, int value) {
   TreeNode* node = root;                                    //@ begin
   while (true) {
     if (value < node->value) {
-      if (!node->left) {
+      if (!node->left) {                                    //@ free-left
         node->left = new TreeNode(value);                   //@ hang-left
         return root;                                        //@ done-left
       }
       node = node->left;                                    //@ left
     } else {
-      if (!node->right) {
+      if (!node->right) {                                   //@ free-right
         node->right = new TreeNode(value);                  //@ hang-right
         return root;                                        //@ done-right
       }

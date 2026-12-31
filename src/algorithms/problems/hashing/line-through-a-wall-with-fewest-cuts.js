@@ -402,8 +402,8 @@ function fewestCuts(wall) {
   ],
   questions: [
     { q: 'Why is it enough to look at joints?', a: 'Between two joints nothing changes: the groove cuts the same bricks if it moves a little to the left or right. Only at a joint can the number drop. And if there is no joint, all places are equally bad.' },
-    { q: 'How do I find the place, not only the number?', a: 'Remember the place `x` together with `most` whenever a count beats the best one so far. At the end you have the place where the groove should run.' },
-    { q: 'What if the rows were not equally wide?', a: 'Then a place could lie outside of some rows. In those rows no brick is cut, so you would have to count them as well: for each place the rows with a joint there and the rows that end before it.' },
+    { q: 'How do I find the place, not only the number?', a: 'Remember the place `x` together with `most` whenever a count beats the best one so far. At the end you have the place where the groove should run. If there is no joint at all, no count beats 0, and every place inside the wall is equally good.' },
+    { q: 'What if the rows were not equally wide?', a: 'Then a row that ends at a place or before it costs no brick there. So try the places of all joints and also the ends of the shorter rows. For each one count the rows with a joint there and the rows that end there or before it.' },
     { q: 'Could I sort the places instead?', a: 'Yes. Put the places of all joints into one list and sort it. Equal places then stand together, and the longest group gives the answer. That takes O(n log n) instead of O(n).' },
   ],
   related: ['longest-stretch-with-as-many-zeros-as-ones', 'sum-of-a-range-many-questions', 'count-equal-pairs', 'pairs-that-keep-their-distance'],
