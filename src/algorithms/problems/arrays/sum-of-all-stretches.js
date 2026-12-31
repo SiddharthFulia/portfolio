@@ -2,7 +2,7 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const adds = (list) => list.reduce((sum, x) => sum + x, 0)
 // The table of all trips: the row is the first section, the column the last one
 const empty = (n) => range(0, n).map(() => Array(n).fill(''))
-const heads = (n) => ({ top: range(0, n).map((i) => `last ${i}`), left: range(0, n).map((i) => `first ${i}`) })
+const heads = (n) => ({ top: range(0, n).map((i) => `to ${i}`), left: range(0, n).map((i) => `from ${i}`) })
 const trips = (n) => (n === 1 ? '1 trip' : `${n} trips`)
 
 export default {

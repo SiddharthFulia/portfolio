@@ -105,7 +105,7 @@ def most_fun(fun):
         least = fun[first]
         for last in range(first, len(fun)):
             total += fun[last]                        #@ try
-            least = min(least, fun[last])             #@ try
+            least = min(least, fun[last])
             worth = total if last == first else max(total, total - least)   #@ try
             if worth > best:
                 best = worth                          #@ best
@@ -118,7 +118,7 @@ function mostFun(fun) {
     let total = 0, least = fun[first];
     for (let last = first; last < fun.length; last++) {
       total += fun[last];                             //@ try
-      if (fun[last] < least) least = fun[last];       //@ try
+      if (fun[last] < least) least = fun[last];
       const worth = last > first && least < 0 ? total - least : total;   //@ try
       if (worth > best) {
         best = worth;                                 //@ best
@@ -136,7 +136,7 @@ class Solution {
       int total = 0, least = fun[first];
       for (int last = first; last < fun.length; last++) {
         total += fun[last];                           //@ try
-        least = Math.min(least, fun[last]);           //@ try
+        least = Math.min(least, fun[last]);
         int worth = last > first && least < 0 ? total - least : total;   //@ try
         if (worth > best) {
           best = worth;                               //@ best
@@ -159,7 +159,7 @@ int mostFun(const vector<int>& fun) {
     int total = 0, least = fun[first];
     for (int last = first; last < n; last++) {
       total += fun[last];                             //@ try
-      least = min(least, fun[last]);                  //@ try
+      least = min(least, fun[last]);
       int worth = last > first && least < 0 ? total - least : total;   //@ try
       if (worth > best) {
         best = worth;                                 //@ best

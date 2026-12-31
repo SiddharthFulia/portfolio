@@ -307,13 +307,13 @@ def longest_claim(sales):
 function longestClaim(sales) {
   const pile = [];
   for (let i = 0; i < sales.length; i++) {
-    if (!pile.length || sales[i] < sales[pile[pile.length - 1]]) {         //@ low
+    if (!pile.length || sales[i] < sales[pile.at(-1)]) {   //@ low
       pile.push(i);                                    //@ keep
     }
   }
   let best = 0;
   for (let j = sales.length - 1; j >= 0; j--) {
-    while (pile.length && sales[pile[pile.length - 1]] <= sales[j]) {      //@ end-at
+    while (pile.length && sales[pile.at(-1)] <= sales[j]) {       //@ end-at
       best = Math.max(best, j - pile.pop());           //@ match
     }
   }

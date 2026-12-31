@@ -114,7 +114,9 @@ function favourites(scoops) {
   for (const flavour of scoops) {
     let count = 0;
     for (let i = 0; i < n; i++) {
-      if (scoops[i] === flavour) count++;    //@ count
+      if (scoops[i] === flavour) {
+        count++;                             //@ count
+      }
     }
     if (3 * count > n && !found.includes(flavour)) {   //@ count
       found.push(flavour);                   //@ keep
