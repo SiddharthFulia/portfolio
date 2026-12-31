@@ -456,7 +456,7 @@ function canBeInOrder(row) {
   mistakes: [
     { title: 'Counting the blots', text: 'It is not enough that there are as many blots as missing partners. A blot can close only what stands before it and open only for what comes after it.', wrong: 'Only asks whether there are enough blots', shows: { row: '*(' } },
     { title: 'Deciding at the blot at once', text: 'When you come to a blot, you do not know yet what will be needed. If it closes a bracket now, a\u00a0) further right may find nothing. Keep all possibilities open.', wrong: 'Lets a blot close whenever something is open', shows: { row: '(*)' } },
-    { title: 'Leaving the lowest number at -1', text: 'A lowest number of -1 stands for a way of reading that has failed already. If it stays, the next\u00a0( brings it to 0, and a\u00a0( without a partner looks closed.', wrong: 'Leaves the lowest number below zero', shows: { row: '**(' } },
+    { title: 'Leaving the lowest number at -1', text: 'A lowest number of -1 stands for a way of reading that has failed already. If it stays, the next\u00a0( brings it to 0, and a\u00a0( without a partner looks closed.', wrong: 'Leaves the lowest number below zero', shows: { row: '(**(' } },
     { title: 'Forgetting the end', text: 'That no\u00a0) comes too early is only half of the rule. Every\u00a0( must be closed as well, so the lowest number has to be 0 when the row is over.', wrong: 'Does not look at what is still open at the end', shows: { row: '((*' } },
   ],
   questions: [

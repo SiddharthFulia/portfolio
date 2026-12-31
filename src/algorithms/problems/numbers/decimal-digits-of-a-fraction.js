@@ -55,7 +55,7 @@ export default {
     { in: { top: 1, bottom: 81 }, out: '0.(012345679)', why: 'The nine digits repeat right from the start. Look closely: the 8 is missing.' },
   ],
   limits: [
-    { is: 'top from 0 to 100,000, bottom from 1 to 100,000', so: 'The repeating part can be long: 1 / 99,989 has 99,988 digits in the bracket. No decimal type of a language holds that.' },
+    { is: 'top from 0 to 100,000, bottom from 1 to 100,000', so: 'The repeating part can be long: 1 / 99,989 has 99,988 digits in the bracket. An ordinary decimal number keeps only about 16 of them.' },
   ],
   hints: [
     'Divide by hand, as on paper. Which number decides alone about the next digit?',
@@ -329,10 +329,10 @@ string asDecimal(int top, int bottom) {
         while (other % 5 === 0) { other /= 5; fives++ }
         const ahead = Math.max(twos, fives), parts = (tone = {}) => ({ rows: [[twos, fives, other]], top: ['twos', 'fives', 'others'], tone })
         yield { at: 'begin', say: `${top} / ${bottom} is ${d.whole}, rest ${rests[0] * g}. So ${rests[0] * g} / ${bottom} comes after the point, and ${g > 1 ? `shortened that is ${rests[0]} / ${low}` : 'it cannot be shortened'}.`, vars: { rest: rests[0], text: `${d.whole}.` }, parts: { rows: [['', '', low]], top: ['twos', 'fives', 'others'] }, paper: paper(e, 0, { now: [[0, 0]] }) }
-        yield { at: 'ahead', say: `Take the twos and fives out of ${low}: there ${twos === 1 ? 'is one 2' : `are ${twos || 'no'} twos`} and ${fives === 1 ? 'one 5' : `${fives || 'no'} fives`}, and ${other} is left. So ${ahead === 1 ? '1 digit stands' : `${ahead || 'no'} digits stand`} in front.`, vars: { rest: rests[0], text: `${d.whole}.` }, parts: parts({ now: [[0, twos >= fives ? 0 : 1]] }), paper: paper(e, 0, { now: [[0, 0]] }) }
+        yield { at: ['take', 'ahead'], say: `Take the twos and fives out of ${low}: there ${twos === 1 ? 'is one 2' : `are ${twos || 'no'} twos`} and ${fives === 1 ? 'one 5' : `${fives || 'no'} fives`}, and ${other} is left. So ${ahead === 1 ? '1 digit stands' : `${ahead || 'no'} digits stand`} in front.`, vars: { rest: rests[0], text: `${d.whole}.` }, parts: parts({ now: [[0, twos >= fives ? 0 : 1]] }), paper: paper(e, 0, { now: [[0, 0]] }) }
         for (const i of stopsOf(n)) {
-          const front = i < ahead, next = rests[i + 1], far = i > 0 && !stopsOf(n).includes(i - 1), text = front ? `${d.whole}.${d.digits.slice(0, i + 1).join('')}` : `${d.whole}.${d.digits.slice(0, ahead).join('')}(${d.digits.slice(ahead, i + 1).join('')}`
-          yield { at: front ? 'front' : 'round', say: `${far ? 'So it goes on. ' : ''}${rests[i] * 10} / ${low} gives ${d.digits[i]}, rest ${next}. ${front ? (i + 1 < ahead ? 'This digit stands in front.' : other === 1 ? 'That was the last one.' : `That was the last one in front. Open the bracket and remember the ${next}.`) : next === rests[ahead] ? `The ${next} is back.` : `It is not the ${rests[ahead]} yet.`}`, vars: { rest: next, text: clip(text) }, parts: parts({ [front ? 'now' : 'gone']: [[0, twos >= fives ? 0 : 1]] }), paper: paper(e, i + 1, { now: [[0, i + 1]], pair: [[0, i], [1, i]], kept: both(ahead, i) }) }
+          const front = i < ahead, next = rests[i + 1], far = i > 0 && !stopsOf(n).includes(i - 1), opens = front && i + 1 === ahead && other > 1, text = front ? `${d.whole}.${d.digits.slice(0, i + 1).join('')}${opens ? '(' : ''}` : `${d.whole}.${d.digits.slice(0, ahead).join('')}(${d.digits.slice(ahead, i + 1).join('')}`
+          yield { at: opens ? ['front', 'open'] : front ? 'front' : 'round', say: `${far ? 'So it goes on. ' : ''}${rests[i] * 10} / ${low} gives ${d.digits[i]}, rest ${next}. ${front ? (i + 1 < ahead ? 'This digit stands in front.' : other === 1 ? 'That was the last one.' : `That was the last one in front. Open the bracket and remember the ${next}.`) : next === rests[ahead] ? `The ${next} is back.` : `It is not the ${rests[ahead]} yet.`}`, vars: { rest: next, text: clip(text) }, parts: parts({ [front ? 'now' : 'gone']: [[0, twos >= fives ? 0 : 1]] }), paper: paper(e, i + 1, { now: [[0, i + 1]], pair: [[0, i], [1, i]], kept: both(ahead, i) }) }
         }
         yield { at: 'end', say: other === 1 ? `Only twos and fives were in the bottom, so the digits end: “${clip(out)}”.` : `Close the bracket: “${clip(out)}”.`, vars: { rest: rests[n], text: clip(out) }, parts: parts(), paper: paper(e, n, { good: both(other === 1 ? 0 : ahead, n) }) }
         return out
@@ -349,17 +349,17 @@ def as_decimal(top, bottom):
     rest, bottom = rest // shared, bottom // shared
     twos = fives = 0
     other = bottom
-    while other % 2 == 0:
-        other, twos = other // 2, twos + 1
-    while other % 5 == 0:
-        other, fives = other // 5, fives + 1
+    while other % 2 == 0:                    #@ take
+        other, twos = other // 2, twos + 1   #@ take
+    while other % 5 == 0:                    #@ take
+        other, fives = other // 5, fives + 1 #@ take
     text = [str(whole), "."]
     for _ in range(max(twos, fives)):        #@ ahead
         text.append(str(rest * 10 // bottom))   #@ front
         rest = rest * 10 % bottom            #@ front
     if other > 1:
-        first = rest
-        text.append("(")
+        first = rest                         #@ open
+        text.append("(")                     #@ open
         while True:
             text.append(str(rest * 10 // bottom))   #@ round
             rest = rest * 10 % bottom        #@ round
@@ -378,8 +378,8 @@ function asDecimal(top, bottom) {
   rest /= a;
   bottom /= a;
   let other = bottom, twos = 0, fives = 0;
-  while (other % 2 === 0) { other /= 2; twos++; }
-  while (other % 5 === 0) { other /= 5; fives++; }
+  while (other % 2 === 0) { other /= 2; twos++; }   //@ take
+  while (other % 5 === 0) { other /= 5; fives++; }   //@ take
   text += ".";
   const ahead = Math.max(twos, fives);       //@ ahead
   for (let i = 0; i < ahead; i++) {
@@ -387,8 +387,8 @@ function asDecimal(top, bottom) {
     rest = (rest * 10) % bottom;             //@ front
   }
   if (other === 1) return text;              //@ end
-  const first = rest;
-  text += "(";
+  const first = rest;                        //@ open
+  text += "(";                               //@ open
   do {
     text += Math.floor((rest * 10) / bottom);   //@ round
     rest = (rest * 10) % bottom;             //@ round
@@ -407,8 +407,8 @@ class Solution {
     rest /= a;
     bottom /= a;
     int other = bottom, twos = 0, fives = 0;
-    while (other % 2 == 0) { other /= 2; twos++; }
-    while (other % 5 == 0) { other /= 5; fives++; }
+    while (other % 2 == 0) { other /= 2; twos++; }   //@ take
+    while (other % 5 == 0) { other /= 5; fives++; }   //@ take
     text.append('.');
     int ahead = Math.max(twos, fives);       //@ ahead
     for (int i = 0; i < ahead; i++) {
@@ -416,8 +416,8 @@ class Solution {
       rest = rest * 10 % bottom;             //@ front
     }
     if (other == 1) return text.toString();  //@ end
-    int first = rest;
-    text.append('(');
+    int first = rest;                        //@ open
+    text.append('(');                        //@ open
     do {
       text.append(rest * 10 / bottom);       //@ round
       rest = rest * 10 % bottom;             //@ round
@@ -440,8 +440,8 @@ string asDecimal(int top, int bottom) {
   rest /= a;
   bottom /= a;
   int other = bottom, twos = 0, fives = 0;
-  while (other % 2 == 0) { other /= 2; twos++; }
-  while (other % 5 == 0) { other /= 5; fives++; }
+  while (other % 2 == 0) { other /= 2; twos++; }   //@ take
+  while (other % 5 == 0) { other /= 5; fives++; }   //@ take
   text += '.';
   int ahead = max(twos, fives);              //@ ahead
   for (int i = 0; i < ahead; i++) {
@@ -449,8 +449,8 @@ string asDecimal(int top, int bottom) {
     rest = rest * 10 % bottom;               //@ front
   }
   if (other == 1) return text;               //@ end
-  int first = rest;
-  text += '(';
+  int first = rest;                          //@ open
+  text += '(';                               //@ open
   do {
     text += char('0' + rest * 10 / bottom);  //@ round
     rest = rest * 10 % bottom;               //@ round

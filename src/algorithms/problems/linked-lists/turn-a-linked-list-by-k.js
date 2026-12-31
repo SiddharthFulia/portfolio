@@ -90,9 +90,10 @@ export default {
           yield draw('walk', `Whistle ${turn}: walk along the arrows to the last runner, the ${cells[last]}. In front of it is the ${cells[before]}.`, { now: [last], pair: [before] })
           next[before] = null
           next[last] = head
-          yield draw('front', `The ${cells[last]} gets an arrow to the ${cells[head]} and leads now. The ${cells[before]} is the end of the line.`, { good: [last], pair: [before] })
+          const say = `The ${cells[last]} gets an arrow to the ${cells[head]} and leads now. The ${cells[before]} is the end of the line.`
           head = last; last = before
-          if (turn === 1 && turns > 1) yield draw([], 'Compare it with the picture before: one arrow is new and one is gone. The others are untouched.', { good: [head] })
+          yield draw('front', say, { good: [head], pair: [last] })
+          if (turn === 1 && turns > 1) yield draw([], 'Compare it with the picture before this whistle: one arrow is new and one is gone. The others are untouched.', { good: [head] })
         }
         const after = from(0, n).map((i) => cells[(head + i) % n])
         yield draw('end', n ? `No whistle is left. The ${cells[head]} leads, and along the arrows it reads ${after.join(', ')}.` : 'Return the empty line.', { good: from(0, n) })
@@ -103,7 +104,7 @@ export default {
 def turn_list(head, k):
     size, node = 0, head
     while node:                          #@ count
-        size, node = size + 1, node.next
+        size, node = size + 1, node.next #@ count
     for _ in range(k % size if size else 0):
         before = head
         while before.next.next:          #@ walk
@@ -298,7 +299,7 @@ def turn_list(head, k):
         return None                  #@ none
     node, size = head, 1
     while node.next:                 #@ count
-        node, size = node.next, size + 1
+        node, size = node.next, size + 1   #@ count
     node.next = head                 #@ close
     steps = size - k % size          #@ steps
     for _ in range(steps):

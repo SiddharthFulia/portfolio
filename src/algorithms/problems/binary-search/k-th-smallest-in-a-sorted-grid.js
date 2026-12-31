@@ -41,7 +41,7 @@ export default {
     { in: { heights: [[7, 7, 7], [7, 7, 8], [7, 8, 8]], k: 6 }, out: 7, why: 'Six squares are 7 high. The first six all go under at this height.' },
   ],
   limits: [
-    { is: 'A side of 1 to 300 squares', so: 'That makes up to 90,000 heights. Sorting all of them works, but it does not use that the grid is half sorted already.' },
+    { is: 'A side of 1 to 300 squares', so: 'That makes up to 90,000 heights. Sorting all of them works, but it hardly uses that the grid is half sorted already.' },
     { is: 'Heights from 0 to 1,000,000', so: 'The answer is one of about a million values. Halving this range takes 20 tries.' },
     { is: 'k from 1 to the number of squares', so: 'So the answer always exists: k = 1 is the top left corner, the last k the bottom right one.', met: ({ heights, k }) => k === heights.length ** 2 },
   ],
@@ -99,7 +99,7 @@ export default {
           yield draw(`Add row ${r} to the list: ${heights[r].join(', ')}. That makes ${list.length} ${list.length === 1 ? 'height' : 'heights'}.`, 'collect', { gone: range(0, r).flatMap((y) => range(0, n).map((c) => [y, c])), now: range(0, n).map((c) => [r, c]) }, { now: range(from, list.length).map(at) })
         }
         list.sort((a, b) => a - b)
-        yield draw('Sort the list. That each row was sorted already is of no use here.', 'sort', { gone: cellsOf(heights) }, { kept: range(0, list.length).map(at) })
+        yield draw('Sort the list. All heights take part, even those far behind the place we need.', 'sort', { gone: cellsOf(heights) }, { kept: range(0, list.length).map(at) })
         yield draw(`The ${nth(k)} smallest stands at place ${k - 1}. The answer is ${list[k - 1]}.`, 'done', { good: cellsOf(heights).filter(([r, c]) => heights[r][c] === list[k - 1]) }, { kept: range(0, k - 1).map(at), good: [at(k - 1)] })
         return list[k - 1]
       },
@@ -451,8 +451,8 @@ function kthHeight(heights, k) {
   ],
   questions: [
     { q: 'Why is the answer of the halving always a height from the grid?', a: 'It is the lowest level that covers at least k squares. If no square had this height, the level one centimetre lower would cover just as many, and then that would have been the answer.' },
-    { q: 'Which way is the best one?', a: 'For small k the heap: with k = 10 it looks at a handful of squares. For a large grid and any k the halving, because it does not depend on k. Sorting is fine for up to some thousand squares.' },
-    { q: 'Does it work if only the rows are sorted?', a: 'The heap does, it uses nothing but the rows. For the halving the walk along the edge no longer works, but you can count in each row by halving. One try then takes n log n steps instead of 2n.' },
+    { q: 'Which way is the best one?', a: 'For small k the heap: with k = 10 it takes the first square of each row and then only 9 more. For a large grid and any k the halving, because it does not depend on k. Sorting is fine for up to some thousand squares.' },
+    { q: 'Does it work if only the rows are sorted?', a: 'The heap does, but then the first squares must be put in order first, in Python with heapify. The short Python and JavaScript code relies on a rising first column. For the halving the walk along the edge no longer works, but you can count in each row by halving. One try then takes n log n steps instead of 2n.' },
     { q: 'What if the grid is not square?', a: 'All three ways stay the same with r rows and c columns. The walk begins in column c − 1 and takes at most r + c steps.' },
     { q: 'How do I find the k-th largest?', a: 'In a grid with N squares it is the smallest number N + 1 − k. Or turn everything around: start the heap in the last column, with the highest on top.' },
   ],

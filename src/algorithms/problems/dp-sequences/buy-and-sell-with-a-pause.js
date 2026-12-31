@@ -30,7 +30,7 @@ export default {
   },
   examples: [
     { in: { price: [1, 5, 8, 2, 7, 6] }, out: 9, why: 'Buy for 1 and sell for 5, one day early. Then the cellar is ready when the price is 2, and that barrel is sold for 7: 4 + 5 = 9.' },
-    { in: { price: [3, 6, 4, 9] }, out: 6, why: 'Keep the barrel from 3 to 9. Selling at 6 would bring 3 more in all, but the 4 comes on the day of airing.' },
+    { in: { price: [3, 6, 4, 9] }, out: 6, why: 'Keep the barrel from 3 to 9. Selling at 6 and buying again at 4 would make 3 + 5 = 8, but the 4 comes on the day of airing.' },
     { in: { price: [9, 6, 4] }, out: 0, why: 'The price only falls, so it is best to buy nothing.' },
   ],
   limits: [
@@ -418,7 +418,7 @@ function largestGain(price) {
     },
   ],
   mistakes: [
-    { title: 'Taking every rise', text: 'Without the airing the sum of all rises is right. With it, two rises that lie only one day apart get in each other’s way, and one has to become shorter.', wrong: 'Adds up every rise and forgets the airing', shows: { price: [1, 5, 2, 7] } },
+    { title: 'Taking every rise', text: 'Without the airing the sum of all rises is right. With it, two rises that lie only one day apart get in each other’s way. Either one of them is cut, or you keep the barrel over the dip, as here from 1 to 7.', wrong: 'Adds up every rise and forgets the airing', shows: { price: [1, 5, 2, 7] } },
     { title: 'Always waiting for the top', text: 'It can be worth giving away a little at the end of one rise in order to be ready for the next one. No rule for a single trade can see that.', wrong: 'Always sells at the top of a rise', shows: { price: [1, 5, 8, 2, 7] } },
     { title: 'Stopping after one trade', text: 'The largest difference is only the best single trade. Two smaller ones can bring more together.', wrong: 'Makes only the single best trade', shows: { price: [1, 6, 6, 2, 8] } },
     { title: 'Reading only one of the last numbers', text: 'The last sale may lie days back, then the largest gain stands under ready and not under sold. Compare both. Only full can be left out, for an unsold barrel has cost money.', wrong: 'Takes for granted that the last day is a sale', shows: { price: [2, 9, 5] } },

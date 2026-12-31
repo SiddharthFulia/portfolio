@@ -521,8 +521,8 @@ function hangIn(held, x) {
   questions: [
     { q: 'How do I walk round a ring exactly once?', a: 'There is no empty arrow that ends the loop. So remember where you began and stop when you are there again. The test must come after the first step, or the walk ends before it begins: that is what a do-while loop is for.' },
     { q: 'Why is the smallest key not given?', a: 'Often you only have a pointer to some node of the ring, for example in a timetable that starts again every morning. With the smallest key in hand the task would be an ordinary insertion into a sorted list.' },
-    { q: 'Can the place be found faster than in n steps?', a: 'Not on a linked ring, because you can only follow the arrows. In an array that is sorted and turned, a binary search finds the place in about log n steps.' },
-    { q: 'What if x is on the ring already?', a: 'Then it lands beside its equal: either right behind the held key, or in front of or behind the run of equal numbers. Read from the held key, the numbers are the same in each of these cases.' },
+    { q: 'Can the place be found faster than in n steps?', a: 'Not on a linked ring, because you can only follow the arrows. In an array that is sorted and turned, a binary search finds the place in about log n steps, as long as no number occurs twice.' },
+    { q: 'What if x is on the ring already?', a: 'Then it lands beside an equal one. If the held key has the number x itself, hang the new key behind it, because in front of it, it would be read last. Otherwise in front of and behind the run of equal numbers read the same.' },
   ],
   related: ['merge-two-sorted-linked-lists', 'turn-a-linked-list-by-k', 'find-a-number-in-a-turned-list'],
 }

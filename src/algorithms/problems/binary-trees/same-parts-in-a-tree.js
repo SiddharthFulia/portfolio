@@ -113,7 +113,7 @@ export default {
             : same.length === 1 ? `This ${cells[i]}${p.all(i).length > 1 ? ' with all that is on it' : ' alone'} is there already. The second time, so report ${cells[i]}.`
               : same.length ? `This ${cells[i]}${p.all(i).length > 1 ? ' with all that is on it' : ' alone'} again, for the ${same.length + 1}${same.length === 2 ? 'rd' : 'th'} time. It was reported before.`
                 : alike.length ? `Below this ${cells[i]} it looks different from the ${cells[i]} before. A new kind.` : `No earlier part begins with ${cells[i]}: a new kind.`
-          yield { at: same.length === 1 ? ['compare', 'report'] : 'compare', say, vars: { pairs }, tree: { cells, tone: { kept: done, ...(same.length ? { good: same.flatMap(p.all) } : { bad: alike }), now: p.all(i) } }, found: { cells: [...found], tone: same.length === 1 ? { good: [found.length - 1] } : {} } }
+          yield { at: !done.length ? 'each' : same.length === 1 ? ['compare', 'report'] : 'compare', say, vars: { pairs }, tree: { cells, tone: { kept: done, ...(same.length ? { good: same.flatMap(p.all) } : { bad: alike }), now: p.all(i) } }, found: { cells: [...found], tone: same.length === 1 ? { good: [found.length - 1] } : {} } }
           done.push(i)
         }
         yield { at: 'end', say: `${parts(done.length)} and ${pairs} ${pairs === 1 ? 'pair' : 'pairs'} compared. ${found.length ? `To be made in advance: ${found.join(', ')}.` : 'No part occurs twice.'}`, vars: { pairs }, tree: { cells, tone: { good: p.twice } }, found: { cells: [...found], tone: { good: found.map((_, k) => k) } } }
@@ -138,8 +138,8 @@ def parts_in_advance(root):
     collect(root)
     found = []
     for i, piece in enumerate(pieces):
-        earlier = 0
-        for j in range(i):
+        earlier = 0                                         #@ each
+        for j in range(i):                                  #@ each
             if same(pieces[j], piece):                      #@ compare
                 earlier += 1
         if earlier == 1:
@@ -163,8 +163,8 @@ function partsInAdvance(root) {
   collect(root);
   const found = [];
   for (let i = 0; i < pieces.length; i++) {
-    let earlier = 0;
-    for (let j = 0; j < i; j++) {
+    let earlier = 0;                                        //@ each
+    for (let j = 0; j < i; j++) {                           //@ each
       if (same(pieces[j], pieces[i])) earlier++;            //@ compare
     }
     if (earlier === 1) found.push(pieces[i].value);         //@ report
@@ -193,8 +193,8 @@ class Solution {
     collect(root, pieces);
     List<Integer> found = new ArrayList<>();
     for (int i = 0; i < pieces.size(); i++) {
-      int earlier = 0;
-      for (int j = 0; j < i; j++) {
+      int earlier = 0;                                      //@ each
+      for (int j = 0; j < i; j++) {                         //@ each
         if (same(pieces.get(j), pieces.get(i))) earlier++;  //@ compare
       }
       if (earlier == 1) found.add(pieces.get(i).value);     //@ report
@@ -224,8 +224,8 @@ vector<int> partsInAdvance(TreeNode* root) {
   collect(root, pieces);
   vector<int> found;
   for (size_t i = 0; i < pieces.size(); i++) {
-    int earlier = 0;
-    for (size_t j = 0; j < i; j++) {
+    int earlier = 0;                                        //@ each
+    for (size_t j = 0; j < i; j++) {                        //@ each
       if (same(pieces[j], pieces[i])) earlier++;            //@ compare
     }
     if (earlier == 1) found.push_back(pieces[i]->value);    //@ report

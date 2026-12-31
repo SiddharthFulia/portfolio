@@ -90,7 +90,7 @@ export default {
             yield draw('fits', x === 1 ? '1 is the picture as it is. It counts.' : `${x} is ${way.length > 1 ? way.join(' · ') : 'one of the buttons itself'}. Nothing else is left, so it is width number ${good.length + 1}.`, { good: spots([x]) }, { x, left: 1 })
             good.push(x)
           } else {
-            yield draw('undo', `${x}: ${way.length ? `take out ${way.join(' · ')}, and ${k} is left` : `neither 2 nor 3 nor 5 divides it`}. No button brings ${k}.`, { bad: spots([x]) }, { x, left: k })
+            yield draw([way.length ? 'undo' : 'test', 'left'], `${x}: ${way.length ? `take out ${way.join(' · ')}, and ${k} is left` : `neither 2 nor 3 nor 5 divides it`}. No button brings ${k}.`, { bad: spots([x]) }, { x, left: k })
             out.push(x)
           }
         }
@@ -101,9 +101,9 @@ export default {
         python: `
 def can_be_made(x):
     for factor in (2, 3, 5):
-        while x % factor == 0:
+        while x % factor == 0:               #@ test
             x //= factor                     #@ undo
-    return x == 1
+    return x == 1                            #@ left
 
 def copy_widths(n):
     widths = []
@@ -117,9 +117,9 @@ def copy_widths(n):
         js: `
 function canBeMade(x) {
   for (const factor of [2, 3, 5]) {
-    while (x % factor === 0) x /= factor;    //@ undo
+    while (x % factor === 0) x /= factor;    //@ undo test
   }
-  return x === 1;
+  return x === 1;                            //@ left
 }
 
 function copyWidths(n) {
@@ -134,9 +134,9 @@ function copyWidths(n) {
 class Solution {
   static boolean canBeMade(int x) {
     for (int factor : new int[] {2, 3, 5}) {
-      while (x % factor == 0) x /= factor;   //@ undo
+      while (x % factor == 0) x /= factor;   //@ undo test
     }
-    return x == 1;
+    return x == 1;                           //@ left
   }
 
   static int[] copyWidths(int n) {
@@ -155,9 +155,9 @@ using namespace std;
 
 bool canBeMade(int x) {
   for (int factor : {2, 3, 5}) {
-    while (x % factor == 0) x /= factor;     //@ undo
+    while (x % factor == 0) x /= factor;     //@ undo test
   }
-  return x == 1;
+  return x == 1;                             //@ left
 }
 
 vector<int> copyWidths(int n) {
@@ -449,7 +449,7 @@ function copyWidths(n) {
   mistakes: [
     { title: 'Moving only one pointer', text: 'The 6 is offered by the 2 and by the 3 at the same moment. If only one of the pointers moves on, the other one offers the 6 again, and it stands in the list twice. So use three separate `if`, not `else if`.', wrong: 'Moves only one pointer when two offers are equal', shows: { n: 10 } },
     { title: 'Asking only whether 2, 3 or 5 divides', text: '14 can be divided by 2, but the 7 in it comes from no button. All factors have to be 2, 3 or 5, not just one of them.', wrong: 'Takes every number that 2, 3 or 5 divides', shows: { n: 13 } },
-    { title: 'Making n widths and sorting them', text: 'The first widths you make are not the smallest ones. With ten numbers made in this order the 25 is in and the 8 is missing. A width is safe only when nothing smaller can still come.', wrong: 'Stops as soon as n widths were made, and sorts them', shows: { n: 10 } },
+    { title: 'Making n widths and sorting them', text: 'The first widths you make are not the smallest ones. If you press the buttons on the widths in the order in which they were made, the 25 is among the first ten and the 8 is missing. A width is safe only when nothing smaller can still come.', wrong: 'Stops as soon as n widths were made, and sorts them', shows: { n: 10 } },
     { title: 'Forgetting the 1', text: 'With no press at all the picture has a width of 1. It belongs to the list, and everything else is made from it.' },
     { title: 'A heap with 32-bit numbers', text: 'The widths of the answer fit into 32 bits, but the heap also holds products that are up to five times as large. In Java and C++ these need 64 bits, or they turn negative and come out first.' },
   ],

@@ -54,7 +54,7 @@ export default {
       yield draw('Jumps of 3 lead to 3, 6, 9, then over the 0 to 2, and so on. All 10 lamps get their turn, so the 3 counts.', 3, 'good')
       yield draw('With 4 the light is back at 0 after 5 jumps. The odd lamps stay dark, because 2 divides both the 4 and the 10.', 4, 'bad')
       yield draw('Jumps of 5 see only two lamps, because 5 divides both numbers. For 10 lamps the 1, 3, 7 and 9 count, that is 4 in all.', 5, 'bad')
-      yield draw(`With 18 lamps ${listed(fit)} have no factor above 1 in common with 18. Return how many these are: ${fit.length}.`, 7, 'good')
+      yield draw(`Jumps of 7 reach all 10 lamps too. With ${n} lamps the jumps ${listed(fit)} reach every lamp. Return how many these are: ${fit.length}.`, 7, 'good')
     },
   },
   cases: [
@@ -179,7 +179,7 @@ long long fullRounds(long long n) {
         'Look at a number that is divisible by exactly two of the primes, `p` and `q`. It is counted once in `n`, subtracted with the multiples of `p` and with those of `q`, and added back with the multiples of `p · q`. That is 1 - 1 - 1 + 1 = 0.',
         'It is the same with more primes: every new prime takes each entry that belongs to the number and adds one with the opposite sign, so together they are 0. Only numbers without any of the primes keep their single 1.',
       ],
-      use: 'When you do not count up to `n` itself but to some other bound. Then this way still works, the shorter one does not.',
+      use: 'When you count up to another bound `m` instead of `n`. Begin with `m` as the first part, take the primes from `n`, and round every part towards zero. The shorter way fails there.',
       views: { jumps: { type: 'grid', label: 'numbers from 1 to n' }, parts: { type: 'row', label: 'parts to add up', index: false } },
       *steps({ n }) {
         const rows = inRows(n), all = range(1, n + 1), parts = [n], primes = []

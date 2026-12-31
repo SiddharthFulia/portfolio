@@ -87,7 +87,7 @@ export default {
             const text = row.join(''), more = text > best, first = !best
             laid++
             if (more) { best = text; kept = [...row] }
-            yield { at: more ? ['read', 'better'] : 'read', say: first ? `The first row reads ${text}. It is the best one so far.` : more ? `${text} is more than all before. Keep it.` : `${text} is not more than ${best}.`, vars: { row: text, best }, row: { cells: row, tone: more ? { good: range(0, row.length) } : { gone: range(0, row.length) } }, best: { cells: kept, tone: { good: range(0, kept.length) } } }
+            yield { at: ['read', 'better'], say: first ? `The first row reads ${text}. It is the best one so far.` : more ? `${text} is more than all before. Keep it.` : `${text} is not more than ${best}.`, vars: { row: text, best }, row: { cells: row, tone: more ? { good: range(0, row.length) } : { gone: range(0, row.length) } }, best: { cells: kept, tone: { good: range(0, kept.length) } } }
             return
           }
           for (let i = 0; i < nums.length; i++) {
@@ -413,7 +413,7 @@ function largestRow(nums) {
   questions: [
     { q: 'Why may I compare two joined rows as text?', a: 'Because both have the same length: they consist of the same two plates. For texts of equal length, the first digit that differs decides, both for the text and for the number.' },
     { q: 'How do I know that the rule fits together for three plates?', a: 'A rule for sorting must not go in circles, such as a before b, b before c, c before a. Here each plate has a value of its own, the number 0.555… for a 5, and the rule compares these values. Values have no circles.' },
-    { q: 'What changes if the smallest number is asked for?', a: 'Turn the rule around: the plate goes first that is in front in the smaller row. If the result may not begin with a 0, choose the smallest plate that does not begin with one for the front, and put the zeros behind it.' },
+    { q: 'What changes if the smallest number is asked for?', a: 'Turn the rule around: the plate goes first that is in front in the smaller row. If the result may not begin with a 0, try each plate except 0 at the front, lay the others behind it by the turned rule, and keep the smallest row.' },
     { q: 'Is there one best order only?', a: 'Not always. 7 and 77 give 777 both ways, so either may go first. The number that comes out is the same, and only that is asked for.' },
     { q: 'What is the thought of exchanging neighbours good for?', a: 'It turns “the best of all orders” into a question about two things. If exchanging two neighbours affects only them, find out who goes first, and sort by that. Orders for jobs with waiting times are found in the same way.' },
   ],

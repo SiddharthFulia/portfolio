@@ -380,7 +380,7 @@ vector<int> orderJobs(int n, const vector<vector<int>>& rules) {
       ],
       right: 'Take any rule from a to b. When a is written down, b is there already: the walk either came to b from a, or b was finished before. The third possibility, that b is still open on the way, is a circle and ends the search. So in the list b always comes before a, and after reversing it a comes before b.',
       use: 'When you walk through the graph anyway, or only need the jobs that lead to one goal: start there and follow the rules backwards.',
-      views: { graph: { type: 'graph', label: 'jobs and rules', directed: true }, path: { type: 'stack', label: 'the way you came' }, order: { type: 'row', label: 'written down, the last job first', index: false } },
+      views: { graph: { type: 'graph', label: 'jobs and rules', directed: true }, path: { type: 'stack', label: 'the way you came' }, order: { type: 'row', label: 'written down', index: false } },
       *steps({ n, rules }) {
         const later = Array.from({ length: n }, () => []), state = Array(n).fill('new'), nodes = later.map((_, i) => i), order = [], path = [], used = []
         for (const [before, after] of rules) later[before].push(after)
@@ -417,7 +417,7 @@ vector<int> orderJobs(int n, const vector<vector<int>>& rules) {
           }
         }
         order.reverse()
-        yield { ...draw('end', 'Everything is written down, the last job first. Read it backwards and you have the order.'), order: { cells: order, tone: { good: nodes } } }
+        yield { ...draw('end', 'Everything was written down with the last job first. Now the list is turned round, and it reads from the first job to the last.'), order: { cells: order, tone: { good: nodes } } }
         return order
       },
       code: {

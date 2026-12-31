@@ -536,7 +536,7 @@ function foldersAbove(inside, questions) {
   questions: [
     { q: 'Why not store the whole way for each folder?', a: 'Then each question would be one look, but in a chain of 50,000 folders the ways together have more than a billion entries. The lists for 1, 2, 4, 8 steps need only 16 times n.' },
     { q: 'How many lists are needed?', a: 'As many as the largest k has digits in base two. For 50,000 that is 16, since 2 to the power of 16 is 65,536. A k that is not smaller than the number of folders always gives -1.' },
-    { q: 'Can it be done at once and without tables of n log n?', a: 'Yes. Cut the tree into long branches and store each as a list, twice as long upwards as the branch itself. One jump over a power of two and one look into such a list are enough. For most programs the simple table is quick enough.' },
+    { q: 'Can a question be answered in two looks?', a: 'Yes, but the table stays. Cut the tree into long branches and store each as a list, twice as long upwards as the branch itself. Then one jump from the table and one look into such a list are enough. For most programs the simple table is quick enough.' },
     { q: 'What if new folders are added?', a: 'The table can grow: a new folder fills its own column from the columns of the folders above it, that is one entry per list. The walk that answers everything at once has to be done again.' },
     { q: 'What is the difference to a common ancestor?', a: 'Here you know how far to go up, and look for the folder. With a common ancestor you look for how far to go. The same lists help: jump as long as the two ways are still apart.' },
   ],

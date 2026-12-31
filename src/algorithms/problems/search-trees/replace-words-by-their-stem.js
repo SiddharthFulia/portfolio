@@ -342,7 +342,7 @@ string shorten(vector<string>& stems, string text) {
           if (stopped) { yield draw('stop', `${intro}${stem}: on the way there is a mark already, after ${stem.slice(0, way.length)}. Every word that begins with ${stem} stops there, so ${stem} is not needed.`, { pair: way }, stem, undefined, { good: range(0, way.length), gone: range(way.length, stem.length) }); continue }
           ends.add(node)
           const under = below(node), had = stem.slice(0, old), news = stem.slice(old)
-          yield draw('add', `${intro}${stem}: ${old ? `${list(had)} ${old === 1 ? 'is' : 'are'} there already${fresh ? `, ${list(news)} ${fresh === 1 ? 'is' : 'are'} new` : ''}` : `${fresh === 1 ? `hang ${stem} below the root` : `hang ${list(stem)} below each other`}`}. The last one gets a mark, for an end.${under.length ? ' What hangs below it will never be reached.' : ''}`, { now: way, good: [node] }, stem)
+          yield draw([...(fresh ? ['add'] : []), 'step', 'mark'], `${intro}${stem}: ${old ? `${list(had)} ${old === 1 ? 'is' : 'are'} there already${fresh ? `, ${list(news)} ${fresh === 1 ? 'is' : 'are'} new` : ''}` : `${fresh === 1 ? `hang ${stem} below the root` : `hang ${list(stem)} below each other`}`}. The last one gets a mark, for an end.${under.length ? ' What hangs below it will never be reached.' : ''}`, { now: way, good: [node] }, stem)
         }
         for (const word of text.split(' ')) {
           const path = []
@@ -393,8 +393,8 @@ def add(root, stem):
             return                               #@ stop
         if letter not in node.next:
             node.next[letter] = Node()           #@ add
-        node = node.next[letter]
-    node.end = True                              #@ add
+        node = node.next[letter]                 #@ step
+    node.end = True                              #@ mark
 
 
 def cut(root, word):
@@ -421,9 +421,9 @@ function add(root, stem) {
     if (!node.next.has(letter)) {
       node.next.set(letter, { next: new Map(), end: false });   //@ add
     }
-    node = node.next.get(letter);
+    node = node.next.get(letter);                //@ step
   }
-  node.end = true;                               //@ add
+  node.end = true;                               //@ mark
 }
 
 function cut(root, word) {
@@ -458,9 +458,9 @@ class Solution {
       if (node.next[letter - 'a'] == null) {
         node.next[letter - 'a'] = new Node();    //@ add
       }
-      node = node.next[letter - 'a'];
+      node = node.next[letter - 'a'];            //@ step
     }
-    node.end = true;                             //@ add
+    node.end = true;                             //@ mark
   }
 
   static String cut(Node root, String word) {
@@ -491,9 +491,9 @@ void add(Node* root, const string& stem) {
     if (node->end) return;                       //@ stop
     Node*& child = node->next[letter - 'a'];
     if (!child) child = new Node();              //@ add
-    node = child;
+    node = child;                                //@ step
   }
-  node->end = true;                              //@ add
+  node->end = true;                              //@ mark
 }
 
 string cut(Node* root, const string& word) {
@@ -567,7 +567,7 @@ function shorten(stems, text) {
     { title: 'Making every beginning of a long word', text: 'A word with 100,000 letters has as many beginnings, and together they have five billion letters. Stop at the length of the longest stem.' },
   ],
   questions: [
-    { q: 'What changes if the longest stem is wanted?', a: 'Then do not stop at the first mark. Remember it and go on as long as there is a way. The last mark you have met is the longest stem. Routers find the way for an address like this.' },
+    { q: 'What changes if the longest stem is wanted?', a: 'Then store every stem in full: take the early return out of `add`. And do not stop at the first mark, but remember it and go on as long as there is a way. The last mark you have met is the longest stem. Routers find the way for an address like this.' },
     { q: 'Is the tree of letters always faster than the set?', a: 'No. With short stems the set reads only a few letters twice, and a look into it is quick. The tree gains when the stems are long, and it uses more memory: a node for each letter that is not shared.' },
     { q: 'Could I sort the stems instead?', a: 'Yes. In sorted order the shorter stem stands before the longer one with the same beginning. Throw away every stem that begins with the one kept before it. Then for each word only one is left to compare, the last one that is not larger, and halving finds it.' },
     { q: 'Do search engines shorten words like this?', a: 'They do something similar so that baker and bakers are found together. But they mostly use rules for endings and exceptions, not a list of beginnings, because too short a stem throws different words together.' },

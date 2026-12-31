@@ -66,7 +66,7 @@ export default {
       id: 'try-every-fence',
       name: 'Try every fence',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'A fence that is a zigzag already has the most selections: for 30 planks over two million, for 60 more than a million million.',
+      cost: 'A fence that is a zigzag already can have the most selections: for 30 planks over 20 million, for 60 over 200 million million.',
       idea: [
         'Begin with any plank. Then try each later plank as the next one, if the step to it goes the other way than the step before. After the first plank both directions are allowed.',
         'Go on from there in the same way until no plank fits any more, and remember the longest fence you have built.',
@@ -206,7 +206,7 @@ int mostPlanks(const vector<int>& planks) {
           down[i] = b < 0 ? 1 : up[b] + 1
           best = Math.max(best, up[i], down[i])
           const says = [a < 0 ? 'no plank before it is lower, so up is 1.' : `up from ${planks[a]}, which has down ${down[a]}: up is ${up[i]}.`, b < 0 ? 'None before it is higher, so down is 1.' : `Down from ${planks[b]}, which has up ${up[b]}: down is ${down[i]}.`]
-          yield draw(['up', ...(a < 0 ? [] : ['up-on']), 'down', ...(b < 0 ? [] : ['down-on'])], i ? `${planks[i]}: ${says.join(' ')}` : `${planks[0]} is the first plank. It stands alone, and both numbers are 1.`, { i, best }, { pair: [a, b].filter((j) => j >= 0), now: [i] }, { good: [i], pair: b < 0 ? [] : [b] }, { good: [i], pair: a < 0 ? [] : [a] })
+          yield draw(i ? ['up', ...(a < 0 ? [] : ['up-on']), 'down', ...(b < 0 ? [] : ['down-on'])] : 'begin', i ? `${planks[i]}: ${says.join(' ')}` : `${planks[0]} is the first plank. It stands alone, and both numbers are 1.`, { i, best }, { pair: [a, b].filter((j) => j >= 0), now: [i] }, { good: [i], pair: b < 0 ? [] : [b] }, { good: [i], pair: a < 0 ? [] : [a] })
         }
         yield draw('end', `The largest number in both rows is ${best}, so ${planksOf(best)} can stay.`, { best }, {}, { good: range(0, n).filter((i) => up[i] === best) }, { good: range(0, n).filter((i) => down[i] === best) })
         return best

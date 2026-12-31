@@ -235,13 +235,13 @@ int kthLargest(const vector<int>& nums, int k) {
       id: 'split-and-follow',
       name: 'Split around a number, follow one side',
       time: 'O(n)', space: 'O(n)',
-      cost: 'On average a round throws away a good part of the numbers, so all rounds together look at a few times n. A list built to fool the choice of the pivot would take n² steps, but none turns up by chance.',
+      cost: 'On average a round throws away a good part of the numbers, so all rounds together look at a few times n. But a list that rises and then falls has its largest number in the middle. Then each round drops only one number, and that can take n² steps.',
       idea: [
         'Pick any number of the list, the pivot, and split the rest: larger ones here, smaller ones there. Now you know its place from the top without having sorted anything. The code takes the number in the middle of the list.',
         'If at least `k` numbers are larger, the answer is one of them. If the larger and the equal ones together are fewer than `k`, the answer is among the smaller ones, and all the others are counted off from `k`. Otherwise it is the pivot itself.',
       ],
       right: 'From the top, all larger numbers come first, then those equal to the pivot, then the smaller ones. So the sizes of the three groups say in which one the k-th place lies. Going on with the smaller group, the numbers above it have used up their places, and `k` shrinks by exactly that many. The pivot itself always drops out, so every round has fewer numbers.',
-      use: 'For one `k` in a long list that fits into memory. The fastest of the three on average.',
+      use: 'For one `k` in a long list that fits into memory, when `k` is somewhere in the middle. On average its time hardly depends on `k`. For a small `k` the heap is faster.',
       views: { rest: { type: 'row', label: 'nums: the numbers still in play' } },
       *steps({ nums, k }) {
         for (;;) {

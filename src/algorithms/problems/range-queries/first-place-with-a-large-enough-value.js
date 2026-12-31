@@ -710,7 +710,7 @@ class HutTrail {
   questions: [
     { q: 'Why does the way up end so soon?', a: 'After a refusal the next part is at least as large as the last one. Of each size at most two are refused, then a part twice as large is taken. With 50,000 huts there are 17 sizes.' },
     { q: 'What if a group can also walk back and wants the last hut before it?', a: 'Turn everything round: begin at the start, go to the part that ends right before it, and on the way down ask the right half first.' },
-    { q: 'How do I find the first hut with a small number?', a: 'Store the smallest number of each part instead of the largest one, and refuse a part if its smallest number is too large. The rest stays as it is.' },
+    { q: 'How do I find the first hut with a small number?', a: 'Store the smallest number of each part, and refuse a part if its smallest number is too large. The empty places behind the last hut must then hold a very large number instead of 0, and so must the start value of `best` in way 2.' },
     { q: 'What if the group takes its beds at once?', a: 'Then each find is followed by a set with the beds that are left. That is one more way up, so the time stays O(log n) for each group.' },
     { q: 'Could I find the first place where a running total reaches x?', a: 'Yes, with sums instead of largest numbers. When a part is refused, its sum is subtracted from what is still missing. The page about the k-th number still in the row does that with counts.' },
   ],

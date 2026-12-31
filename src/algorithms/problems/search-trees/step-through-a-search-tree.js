@@ -255,7 +255,7 @@ class TreeWalker {
       idea: [
         'The tree itself knows the order. It is enough to remember the last value, call it `last`. The next one is the smallest value that is larger than `last`.',
         'To find it, walk down from the root. If a node is larger than `last`, it is a candidate, and something closer can only be on its left. If it is not larger, go to the right.',
-        'Before the first call `last` is -1, which is smaller than every result.',
+        'No value is below 0. So before the first call `last` is -1, which is smaller than all of them.',
       ],
       right: 'All values up to `last` were named already, all larger ones were not. So the smallest of the larger ones is the next in the order. The walk finds it, because each turn leaves out only values that are not larger than `last` or are further away than the candidate.',
       use: 'When no memory is to spare, or when the tree changes between the calls. A walker that holds nodes would get into trouble then, this one would not.',
@@ -413,7 +413,7 @@ class TreeWalker {
         '`hasMore` only asks whether the pile is empty.',
       ],
       right: 'On the pile lie the nodes whose left part is done or is lying above them, the smallest on top. When a node comes off, the values in its right part are larger than its own, but smaller than all that still wait below: they belong to the left part of those. So they go on top, and the one farthest to the left is on top of all. The pile is empty only when no value is left.',
-      use: 'The usual way, and the one behind the loops over sorted sets in the standard libraries. It does only as much work as you ask for.',
+      use: 'The usual way when a node does not know its parent. It does only as much work as you ask for. The sorted sets of C++ and Java need no pile, because their nodes keep an arrow to the parent.',
       views: { tree: { type: 'tree', label: 'tree' }, waiting: { type: 'stack', label: 'pile of waiting nodes' }, said: { type: 'row', label: 'named so far', index: false } },
       *steps({ root: cells, calls }) {
         const kids = kidsOf(cells), waiting = [], out = [], said = [], done = []
