@@ -204,7 +204,8 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     if (seen) {
       spot.set(p.X, p.y + people[i].height + 0.28, p.Z).project(camera)
       const half = (wides[i] ??= el.offsetWidth) / 2, x = Math.max(half + 6, Math.min(stage.size.w - half - 6, ((spot.x + 1) / 2) * stage.size.w)), y = ((1 - spot.y) / 2) * stage.size.h, room = named[i] ? 0 : 6
-      seen = spot.z < 1 && Math.abs(spot.x) < 0.96 && y > 74 && y < stage.size.h * 0.86 && !tags.some((t) => Math.abs(t.x - x) < t.half + half + room && Math.abs(t.y - y) < 22 + room)
+      const plate = homeAt && Math.abs(x - stage.size.w / 2) < half + 112 && y < stage.size.h * 0.17 + 150 // where the place is written
+      seen = spot.z < 1 && !plate && Math.abs(spot.x) < 0.96 && y > 74 && y < stage.size.h * 0.86 && !tags.some((t) => Math.abs(t.x - x) < t.half + half + room && Math.abs(t.y - y) < 22 + room)
       if (seen) tags.push({ x, y, half })
       el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${mix(1, 0.78, clamp(far / 45)).toFixed(3)})`
     }
