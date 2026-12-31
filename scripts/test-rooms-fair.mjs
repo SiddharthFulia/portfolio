@@ -11,6 +11,7 @@ import { Track } from '../src/components/play/shared/track.js'
 import makeClock from '../src/components/play/net/clock.js'
 import makeLive from '../src/components/play/net/live.js'
 import makePuckClock from '../src/components/play/games/glass-hockey/puckClock.js'
+import makeGlide from '../src/components/play/games/tin-tanks/glide.js'
 
 const [id = 'glass-hockey', duels = 200, far = 150, near = 20, trick = ''] = process.argv.slice(2)
 const { default: rules } = await import(`../src/components/play/shared/games/${id}.js`)
@@ -45,6 +46,18 @@ const SEEN = {
     }
     return { ...f.past, lights, ribbons: f.past.ribbons.map((r, i) => (i === me ? f.mine.ribbons[i] : r)) }
   },
+  // The floor as the page guesses it, the others where they were shown.
+  'wet-paint'(f, me) {
+    const mix = (a, b, k) => a + (b - a) * k
+    return { ...f.mine, people: f.next.people.map((q, i) => { const p = f.past.people[i]; return i === me ? f.mine.people[i] : { ...q, x: mix(p.x, q.x, f.k), y: mix(p.y, q.y, f.k) } }) }
+  },
+  // The marbles as the page guesses them, the other tanks on their springs.
+  'tin-tanks'(f, me, mind, now, live) {
+    const s = f.mine.round === f.next.round ? f.mine : f.next, told = live.newest.round === s.round ? live.newest : s, fence = rules.fence(s), glides = (mind.glides ??= s.tanks.map(makeGlide))
+    if (mind.round !== s.round) { mind.round = s.round; for (const g of glides) g.reset() }
+    return { ...s, tanks: s.tanks.map((q, i) => { if (i === me || !q.on) return q; const [x, y] = glides[i].at(s, fence, q, told.tanks[i], 0.016); return { ...q, x, y } }) }
+  },
+  'row-rush': (f, me) => ({ ...f.next, wells: f.next.wells.map((w, i) => (i === me ? f.mine.wells[i] : w)) }),
 }[id]
 
 function duel(seed, delays, level, tricky) {
