@@ -254,7 +254,7 @@ int dayOfEntry(int today, long long days) {
       ],
       right: 'Mondays have the numbers 0, 7, 14 and also -7, -14: all multiples of 7. Each number lies in exactly one row, at most six places to the right of a Monday, and that distance is the day of the week. A remainder below 0 is exactly 7 too small, since the Monday to the right is one row further than the one to the left. Adding 7 and dividing once more sets it right and leaves the others as they are.',
       use: 'Whenever something goes round: days, hours on a clock, places in a ring. Write the correction even if you expect no number below 0.',
-      views: { table: { type: 'grid', label: 'all days, one column for each day of the week' } },
+      views: { table: { type: 'grid', label: 'all days, one column for each weekday' } },
       *steps({ today, days: far }) {
         const place = today + far, row = Math.floor(place / 7), column = place - 7 * row, rest = place % 7 || 0
         // Rows from this week to that of the entry, at most five

@@ -5,12 +5,12 @@ const pairs = (n) => `${n} ${n === 1 ? 'pair' : 'pairs'}`
 const groupsOf = (n) => `${n} ${n === 1 ? 'group' : 'groups'}`
 const rows = (d) => (d === 1 ? 'a single file' : `rows of ${d}`)
 const two = (m) => (m * (m - 1)) / 2
-const COLS = 12 // columns that are drawn; for a larger parade only the row lengths that matter
+const COLS = 9 // columns that are drawn; for larger groups only the row lengths that some pair takes
 
+const lengthsOf = (sizes) => [...new Set(sizes.flatMap((a, i) => sizes.slice(i + 1).map((b) => common(a, b))))].sort((a, b) => a - b)
 const columnsFor = (sizes) => {
-  const top = Math.max(...sizes)
+  const top = Math.max(...sizes), used = lengthsOf(sizes)
   if (top <= COLS) return range(1, top + 1)
-  const used = [...new Set(sizes.flatMap((a, i) => sizes.slice(i + 1).map((b) => common(a, b))))].sort((a, b) => a - b)
   return used.length > COLS ? used.slice(-COLS) : used.length ? used : [1]
 }
 // One column for each row length, one row for each quantity
@@ -27,7 +27,7 @@ export default {
   about: 'For every number d, say how many pairs of a list have exactly d as their greatest common divisor.',
 
   task: [
-    'At a parade the groups march in rows. Two groups that walk together use the same row length, all rows are full, and nobody is left over. They always take the longest rows for which this works. A group of 12 and one of 8 walk in rows of 4: that makes three rows and two rows.',
+    'At a parade the groups march in rows. Two groups that walk together use the same row length, all rows are full, and nobody is left over. They always take the longest rows for which this works. A group of 12 and one of 8 can use rows of 1, 2 and 4, so they walk in rows of 4.',
     'You get the size of each group. For every row length `d` from 1 up to the largest group, count how many pairs of groups would walk in rows of `d`. Return these counts as a list: the first entry is for `d` = 1, the last one for the largest group.',
   ],
   call: {
@@ -36,7 +36,7 @@ export default {
     gives: 'long[]',
   },
   examples: [
-    { in: { sizes: [12, 8, 6, 12, 9] }, out: [1, 1, 3, 2, 0, 2, 0, 0, 0, 0, 0, 1], why: 'Rows of 12 suit only the two groups of 12. Rows of 3 are taken by three pairs: the 9 with each 12, and the 9 with the 6. All ten pairs are in the list once.' },
+    { in: { sizes: [8, 6, 4, 8, 3] }, out: [3, 3, 1, 2, 0, 0, 0, 1], why: 'Rows of 8 suit only the two groups of 8. Rows of 4 are taken by two pairs, the 4 with each 8. The 6 walks with the 3 in rows of 3. All ten pairs are in the list once.' },
     { in: { sizes: [4, 4, 4] }, out: [0, 0, 0, 3], why: 'All groups could also walk in pairs, but rows of 4 are longer. So nothing stands under the 2.' },
     { in: { sizes: [2, 3, 5] }, out: [3, 0, 0, 0, 0], why: 'No two of them have a row length above 1 in common. They walk one behind the other.' },
     { in: { sizes: [3] }, out: [0, 0, 0], why: 'One group makes no pair, but the list still has an entry for 1, 2 and 3.' },
@@ -53,13 +53,13 @@ export default {
   asks: {
     views: { sizes: { type: 'row', label: 'sizes of the groups' }, answer: { type: 'grid', label: 'pairs for each row length' } },
     *steps({ sizes }) {
-      const cols = range(1, 13), full = { 1: 1, 2: 1, 3: 3, 4: 2, 5: 0, 6: 2, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 1 }
+      const cols = range(1, 9), full = { 1: 3, 2: 3, 3: 1, 4: 2, 5: 0, 6: 0, 7: 0, 8: 1 }
       const draw = (tone, known, cells) => ({ sizes: { cells: sizes, tone }, answer: board(cols, [['pairs', known]], cells) })
       yield { say: 'Five groups wait for the parade. Any two of them could walk together, that makes ten pairs.', ...draw({}, {}, {}) }
-      yield { say: '12 and 8 could walk in rows of 1, 2 or 4. They take the longest, so this pair counts for the 4.', ...draw({ now: [0, 1] }, { 4: 1 }, { now: [[0, 3]] }) }
-      yield { say: 'The 8 and the other 12 walk in rows of 4 as well. That is the second pair for the 4.', ...draw({ now: [1, 3] }, { 4: 2 }, { now: [[0, 3]] }) }
-      yield { say: 'The two groups of 12 can use rows of 12. They do not count for the 4, although rows of 4 would work.', ...draw({ now: [0, 3] }, { 4: 2, 12: 1 }, { now: [[0, 11]] }) }
-      yield { say: 'Put every pair under its longest row length. Return all twelve counts, also those that are 0.', ...draw({}, full, { good: cols.map((d) => [0, d - 1]) }) }
+      yield { say: '8 and 4 could walk in rows of 1, 2 or 4. They take the longest, so this pair counts for the 4.', ...draw({ now: [0, 2] }, { 4: 1 }, { now: [[0, 3]] }) }
+      yield { say: 'The 4 and the other 8 walk in rows of 4 as well. That is the second pair for the 4.', ...draw({ now: [2, 3] }, { 4: 2 }, { now: [[0, 3]] }) }
+      yield { say: 'The two groups of 8 can use rows of 8. They do not count for the 4, although rows of 4 would work.', ...draw({ now: [0, 3] }, { 4: 2, 8: 1 }, { now: [[0, 7]] }) }
+      yield { say: 'Put every pair under its longest row length. Return all eight counts, also those that are 0.', ...draw({}, full, { good: cols.map((d) => [0, d - 1]) }) }
     },
   },
   cases: [
@@ -309,11 +309,11 @@ vector<long long> pairsByRowLength(vector<int> sizes) {
       use: 'The best way for many groups and for large sizes. It also works with triples: only the number of pairs from m groups has to be replaced.',
       views: { sizes: { type: 'row', label: 'sizes of the groups' }, board: { type: 'grid', label: 'filled from right to left' } },
       *steps({ sizes }) {
-        const top = Math.max(...sizes), cols = columnsFor(sizes), small = top <= COLS
+        const top = Math.max(...sizes), cols = columnsFor(sizes), small = top <= COLS, cut = !small && lengthsOf(sizes).length > COLS
         const can = {}, all = {}, best = {}
         const exact = (d) => sizes.reduce((n, a, i) => n + sizes.slice(i + 1).filter((b) => common(a, b) === d).length, 0)
         const draw = (tone, cells, arrows) => ({ sizes: { cells: sizes, tone }, board: board(cols, [['groups', can], ['could', all], ['longest', best]], cells, arrows) })
-        yield { at: 'start', say: `Begin with the longest rows${small ? `, ${rows(top)}, and go down to 1` : '. Only lengths that some pair takes are drawn'}. For each length look at its multiples.`, vars: {}, ...draw({}, {}) }
+        yield { at: 'start', say: `Begin with the longest rows${small ? `, ${rows(top)}, and go down to 1` : `. Only ${cut ? `the ${COLS} longest` : 'lengths'} that some pair takes are drawn`}. For each length look at its multiples.`, vars: {}, ...draw({}, {}) }
         for (const d of [...cols].reverse()) {
           const c = cols.indexOf(d), hit = sizes.flatMap((s, i) => (s % d ? [] : [i])), m = hit.length
           can[d] = m
@@ -329,7 +329,7 @@ vector<long long> pairsByRowLength(vector<int> sizes) {
           const seen = above.filter((x) => cols.includes(x))
           yield { at: ['longer', 'rest'], say: above.length ? `${above.length > 4 ? `At ${above.length} longer lengths stand ${two(m) - best[d]} of them` : `Longer rows are taken by ${listed(above.map((x) => `${exact(x)} (rows of ${x})`))}`}. ${two(m)} - ${two(m) - best[d]} = ${best[d]} ${best[d] === 1 ? 'pair keeps' : 'pairs keep'} the ${d}.` : `Nobody takes a longer multiple of ${d}, so ${two(m) === 1 ? 'this pair stays' : `all ${two(m)} stay`} at the ${d}.`, vars: { d, groups: m, pairs: best[d] }, ...draw({ now: hit }, { bad: seen.map((x) => [2, cols.indexOf(x)]), now: [[2, c]] }, seen.map((x) => [[2, cols.indexOf(x)], [2, c]])) }
         }
-        yield { at: 'end', say: `Every pair stands at its longest rows. The last line${small ? '' : ', with 0 for all lengths in between,'} is the answer.`, vars: {}, ...draw({}, { good: cols.map((_, c) => [2, c]) }) }
+        yield { at: 'end', say: cut ? 'The shorter lengths go on in the same way. The last line is the end of the answer.' : `Every pair stands at its longest rows. The last line${small ? '' : ', with 0 for all lengths in between,'} is the answer.`, vars: {}, ...draw({}, { good: cols.map((_, c) => [2, c]) }) }
         return range(1, top + 1).map(exact)
       },
       code: {

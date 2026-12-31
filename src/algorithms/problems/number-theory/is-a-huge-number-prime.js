@@ -219,7 +219,7 @@ bool isHugePrime(string digits) {
         'So a witness is proof that the number is not prime. If none is found, that is no proof. But for every other odd number at least three of four bases are witnesses. To miss them 20 times has a chance below one in a trillion.',
       ],
       use: 'For numbers of any size, also with hundreds of digits. There is no known list of bases for them, so they are drawn.',
-      views: { powers: { type: 'grid', label: 'what base to the power of each column leaves' } },
+      views: { powers: { type: 'grid', label: 'what the base leaves at each power' } },
       *steps({ digits }) {
         const n = Number(digits)
         if (n < 4 || n % 2 === 0) { yield { at: 'small', say: n < 4 ? `${n} is so small that you can say it at once: ${n < 2 ? 'not prime' : 'prime'}.` : `${n} is even and larger than 2, so it is not prime.`, vars: { n }, powers: { rows: [[n]], tone: { [n === 2 || n === 3 ? 'good' : 'bad']: [[0, 0]] } } }; return n === 2 || n === 3 }
@@ -390,7 +390,7 @@ bool isHugePrime(string digits) {
         'It is 318,665,857,834,031,151,167,461 and has 24 digits. So below it there is none, and for 18 digits the answer is certain and not only likely.',
       ],
       use: 'For every number that fits into 64 bits. It is always right, it takes the same time every time, and no random numbers are needed.',
-      views: { powers: { type: 'grid', label: 'what base to the power of each column leaves' } },
+      views: { powers: { type: 'grid', label: 'what the base leaves at each power' } },
       *steps({ digits }) {
         const n = Number(digits)
         if (n < 2) { yield { at: 'small', say: `${n} is smaller than 2, so it is no prime.`, vars: { n }, powers: { rows: [[n]], tone: { bad: [[0, 0]] } } }; return false }

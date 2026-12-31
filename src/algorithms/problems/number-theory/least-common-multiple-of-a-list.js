@@ -96,7 +96,7 @@ export default {
       ],
       right: 'The goal never jumps over the answer. While all rows are at most as long as the answer, a row that is too short gets boards only up to the goal, and the first of its ends that reaches the goal cannot lie past the answer, because the answer is one of its ends too. The goal grows in every round except the last, so the end comes.',
       use: 'To see what is asked, and for small numbers on paper.',
-      views: { rows: { type: 'intervals', label: 'one row for each length of board, in centimetres' } },
+      views: { rows: { type: 'intervals', label: 'one row of boards each, in centimetres' } },
       *steps({ boards }) {
         const rows = [...boards], shown = 60
         let goal = Math.max(...rows), count = 0, even = false

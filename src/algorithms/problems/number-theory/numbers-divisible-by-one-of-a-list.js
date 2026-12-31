@@ -181,7 +181,7 @@ long long postsWithRibbon(long long n, vector<int> every) {
         'Only one selection has no partner: the 6 all alone, because without it nobody would be left. It is added. So each post with a ribbon counts exactly 1, however many it has. A post without any is in no selection.',
       ],
       use: 'When the helpers are few and the numbers large. The same counting works for anything that can be counted for all of a selection at once.',
-      views: { table: { type: 'grid', label: 'how often each post with a ribbon is counted' } },
+      views: { table: { type: 'grid', label: 'how often each post is counted' } },
       *steps({ n, every }) {
         const seen = range(1, n + 1).filter((p) => every.some((d) => p % d === 0)), cols = seen.slice(0, MOST), masks = range(1, 2 ** every.length)
         const chosen = (m) => every.filter((_, i) => (m >> i) & 1), joined = (list) => list.reduce((x, d) => (x / common(x, d)) * d, 1)
@@ -311,7 +311,7 @@ long long postsWithRibbon(long long n, vector<int> every) {
       ],
       right: 'Each post with a ribbon has exactly one last ribbon, so it is counted once and at one place. Within a call only the posts that all chosen helpers visit are looked at, and among these the same rule holds: a post belongs to its last helper. Leaving out a branch loses nothing, because more helpers never meet at more posts.',
       use: 'The better way as soon as the numbers are not tiny. With large numbers most selections meet too far out and are never made.',
-      views: { road: { type: 'grid', label: 'posts from 1 to n' }, calls: { type: 'tree', label: 'the numbers at whose multiples helpers meet' } },
+      views: { road: { type: 'grid', label: 'posts from 1 to n' }, calls: { type: 'tree', label: 'where the helpers of a call meet' } },
       *steps({ n, every }) {
         const rows = inRows(n), cells = ['all'], kids = [[]], counted = [], done = [], cut = []
         let total = 0

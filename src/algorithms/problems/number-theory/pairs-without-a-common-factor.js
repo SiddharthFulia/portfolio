@@ -9,6 +9,8 @@ const primesOf = (x) => { const out = []; for (let p = 2; p * p <= x; p++) if (x
 const productsOf = (x) => primesOf(x).reduce((all, p) => [...all, ...all.map(([m, s]) => [m * p, -s])], [[1, 1]])
 const signOf = (d) => { const p = primesOf(d); return p.some((q) => d % (q * q) === 0) ? 0 : p.length % 2 ? -1 : 1 }
 
+const COLS = 9 // factors that are drawn at a time
+
 // Every two gears once: the cell of row i and column j, only above the diagonal
 const matrix = (teeth, cell, tone) => ({ rows: teeth.map((_, i) => teeth.map((_, j) => (j > i ? cell(i, j) : ''))), top: teeth.map(String), left: teeth.map(String), tone: { gone: teeth.flatMap((_, i) => range(0, i + 1).map((j) => [i, j])), ...tone } })
 
@@ -32,7 +34,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { teeth: [4, 6, 9, 5, 12, 10] }, out: 6, why: '4 and 9, 4 and 5, 6 and 5, 9 and 5, 9 and 10, 5 and 12. The other nine pairs share a 2, a 3 or a 5.' },
+    { in: { teeth: [4, 6, 9, 5, 6, 8] }, out: 7, why: 'The 5 fits all five others. 9 and 4 fit as well, and so do 9 and 8. The other eight pairs share a 2 or a 3.' },
     { in: { teeth: [6, 10, 15] }, out: 0, why: 'No number above 1 divides all three. But only two gears meet at a time, and they always share a 2, a 3 or a 5.' },
     { in: { teeth: [8, 9, 8] }, out: 2, why: 'Neither 8 nor 9 is prime, and still they share nothing. The two gears with 8 teeth share the 8.' },
     { in: { teeth: [1, 1, 5] }, out: 3, why: 'A wheel with one tooth has only the factor 1. It fits everything, also another one of its kind.' },
@@ -58,7 +60,7 @@ export default {
       yield { say: 'Nothing above 1 divides both 4 and 9. After 36 steps every tooth has met every other one. This pair counts.', vars: { factor: 1 }, ...draw({ good: at(4, 9) }, { good: [at(4, 9)] }) }
       const all = teeth.flatMap((_, i) => range(i + 1, teeth.length).map((j) => [i, j]))
       known.push(...all)
-      yield { say: 'In the whole table there are six cells with a 1. Return 6.', vars: { count: 6 }, ...draw({}, { good: all.filter(([i, j]) => g(i, j) === 1) }) }
+      yield { say: 'In the whole table there are seven cells with a 1. Return 7.', vars: { count: 7 }, ...draw({}, { good: all.filter(([i, j]) => g(i, j) === 1) }) }
     },
   },
   cases: [
@@ -347,12 +349,14 @@ long long goodPairs(vector<int> teeth) {
         const top = Math.max(...teeth), many = (d) => teeth.filter((t) => t % d === 0).length
         const shared = [...new Set(teeth.flatMap((a, i) => teeth.slice(i + 1).flatMap((b) => { const g = common(a, b), out = []; for (let d = 1; d * d <= g; d++) if (g % d === 0) out.push(d, g / d); return out })))].sort((a, b) => a - b)
         // Small gears: every factor. Large ones: only factors that at least two gears share and that have a sign.
-        const factors = top <= 12 ? range(1, top + 1) : [1, ...shared.filter((d) => d > 1 && (d <= 12 || signOf(d)))], cols = factors.slice(0, 12)
+        const factors = top <= COLS ? range(1, top + 1) : [1, ...shared.filter((d) => d > 1 && (d < 12 || signOf(d)))]
+        let cols = factors.slice(0, COLS)
         const balance = teeth.map(() => teeth.map(() => 0)), signs = {}
         let total = 0
         const draw = (cells, d) => ({ table: matrix(teeth, (i, j) => balance[i][j], cells), signs: { rows: [cols.map((f) => (f in signs ? signs[f] : ''))], top: cols, tone: { now: cols.includes(d) ? [[0, cols.indexOf(d)]] : [] } } })
         yield { at: 'start', say: `Every pair has a balance of 0. In the end it should be 1 for good pairs, and 0 for all others.`, vars: { total }, ...draw({}) }
-        for (const d of factors) {
+        for (const [at, d] of factors.entries()) {
+          if (at >= COLS) cols = factors.slice(at + 1 - COLS, at + 1)
           const s = (signs[d] = signOf(d)), m = many(d), hit = teeth.flatMap((a, i) => range(i + 1, teeth.length).filter((j) => a % d === 0 && teeth[j] % d === 0).map((j) => [i, j]))
           for (const [i, j] of hit) balance[i][j] += s
           total += s * hit.length
@@ -361,7 +365,7 @@ long long goodPairs(vector<int> teeth) {
           yield { at: ['sign', 'count'], say: `${first}. ${hit.length ? (s ? `${m} gears, ${pairs(hit.length)}: ${total - s * hit.length} ${s > 0 ? '+' : '-'} ${hit.length} = ${total}.` : `The sum stays ${total}.`) : `${m ? 'Only one gear is' : 'No gear is'} a multiple, so there is no pair.`}`, vars: { factor: d, gears: m, total }, ...draw({ now: hit }, d) }
         }
         const good = teeth.flatMap((a, i) => range(i + 1, teeth.length).filter((j) => common(a, teeth[j]) === 1).map((j) => [i, j]))
-        yield { at: 'end', say: `${top > 12 ? 'All other factors change nothing. ' : ''}The good pairs stand at 1 and all the others at 0. Together that is ${total}.`, vars: { total }, ...draw({ good }) }
+        yield { at: 'end', say: `${top > COLS ? 'All other factors change nothing. ' : ''}The good pairs stand at 1 and all the others at 0. Together that is ${total}.`, vars: { total }, ...draw({ good }) }
         return total
       },
       code: {
