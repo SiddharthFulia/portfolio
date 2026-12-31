@@ -255,7 +255,7 @@ vector<bool> canRide(int stations, int hours, const vector<vector<int>>& gondola
       id: 'hang-them-on-the-day',
       name: 'Hang the gondolas on parts of the day',
       time: 'O(n + (m log t + q) · log n)', space: 'O(n + m log t + q)',
-      cost: 't is the number of hours. A gondola hangs on at most 26 parts for 10,000 hours, and each time it is joined and undone once. A join or a question goes up at most 14 arrows.',
+      cost: 't is the number of hours. A gondola hangs on at most 24 parts for 10,000 hours, and each time it is joined and undone once. Each search for a top follows at most 13 arrows.',
       idea: [
         'Call the whole timetable the day. Cut it into halves, these into halves again, down to single hours. Hang each gondola on **the largest parts that it covers completely**. Then it hangs exactly once above each of its hours.',
         'So whatever runs in hour 5 hangs on the way from the whole day down to hour 5. Walk down there, join the stations of every gondola on the way and answer at the bottom. On the way back undo the joins, the last one first. No other join ever has to go.',
@@ -611,7 +611,7 @@ function canRide(stations, hours, gondolas, questions) {
   ],
   questions: [
     { q: 'Why does a way up to the top stay so short?', a: 'A top is only hung below another one if its group is not the larger. So every arrow on the way up leads into a group that is at least twice as large. With 10,000 stations that can happen 13 times at most.' },
-    { q: 'Why does a gondola hang on so few parts?', a: 'On each level at most two parts are needed, one at the left end of its time and one at the right end. Whatever lies between them is covered by larger parts. So with 14 levels below the whole day there are at most 26 of them.' },
+    { q: 'Why does a gondola hang on so few parts?', a: 'On each level at most two parts are needed, one at the left end of its time and one at the right end. Whatever lies between them is covered by larger parts. For 10,000 hours the day has 14 levels below it, and no gondola needs more than 24 parts.' },
     { q: 'What if the questions come live and nothing is known in advance?', a: 'Then this way is closed, for a gondola can only be hung up when its stop is known. There are structures that keep a forest of links and look for a replacement whenever one breaks. They are much longer to write.' },
     { q: 'What if the times are seconds of a whole year?', a: 'Only the moments of the questions matter. Sort them, and give each gondola the first and the last question that falls into its time. Then the day has as many hours as there are questions.' },
     { q: 'Could I go through the hours and undo each join when its gondola stops?', a: 'Only if it is the last one. Otherwise all later joins have to be undone too and made again. If gondolas that started long ago keep stopping, that is nearly everything, hour after hour.' },
