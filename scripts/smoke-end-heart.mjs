@@ -8,9 +8,12 @@ import { chromium } from 'playwright'
 
 const BASE = process.env.BASE_URL || 'http://localhost:4173'
 const root = new URL('../src/', import.meta.url)
+// Every sentence on a line that names a title, except the games' own names: they head the page, never the card.
+const names = new Set([...fs.readFileSync(new URL('components/arcade/gameRegistry.js', root), 'utf8').matchAll(/title: (['"])(.+?)\1/g)].map((m) => m[2]))
 const titles = new Set()
-for (const f of fs.readdirSync(root, { recursive: true }).map(String).filter((x) => /arcade|Runner/.test(x) && /\.jsx?$/.test(x)))
-  for (const [, , said] of fs.readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8').matchAll(/\b(?:title|says|head)(?:=\{?|: ?)[^\n]*?(['"`])((?:(?!\1).){3,48})\1/g)) if (/^[A-Z$]/.test(said) && !/[{}](?!\w)|[<>=;/]/.test(said.replace(/\$\{[^}]*\}/g, '88'))) titles.add(said.replace(/\$\{[^}]*\}/g, '88'))
+for (const f of fs.readdirSync(root, { recursive: true }).map(String).filter((x) => /arcade|Runner/.test(x) && /\.jsx?$/.test(x) && !/gameRegistry/.test(x)))
+  for (const line of fs.readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8').split('\n')) if (/\b(title|says|head)\b|CARDS/.test(line) && !/^\s*(\/\/|\*)/.test(line))
+    for (const [, , said] of line.matchAll(/(['"`])((?:(?!\1).){3,30})\1/g)) { const word = said.replace(/\$\{[^}]*\}/g, '88'); if (/^[A-Z8]/.test(word) && !/[{}<>=;/]/.test(word) && !names.has(word)) titles.add(word) }
 const SIZES = [[360, 640], [390, 844], [844, 390], [1366, 768], [1920, 1080]]
 const BOARDS = [[0, 0], [300, 420], [330, 560], [360, 660], [560, 370], [800, 300], [620, 520], [1000, 640]] // 0: as the page has it
 const LIKES = [0, 48, 4354, 12_800, 999_949]
