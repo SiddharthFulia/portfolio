@@ -1,6 +1,8 @@
 const P = 99991
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const choose = (n, k) => { if (k < 0 || k > n) return 0; let out = 1; for (let i = 1; i <= k; i++) out = (out * (n + 1 - i)) / i; return out }
+/** The sum behind it: 2 of 6 places are (6 · 5) / (2 · 1) */
+const sumFor = (n, k) => `(${range(0, k).map((i) => n - i).join(' · ')}) / (${range(0, k).map((i) => k - i).join(' · ')})`
 const spaced = (order) => [...order].join(' ')
 const leadsOf = (order) => { let lead = 0; return [...order].map((c) => (lead += c === 'L' ? 1 : -1)) }
 const firstTie = (order) => leadsOf(order).indexOf(0) + 1
@@ -43,7 +45,7 @@ export default {
   examples: [
     { in: { lake: 4, zoo: 2 }, out: 5, why: 'With L for the lake and Z for the zoo: LLLLZZ, LLLZLZ, LLLZZL, LLZLLZ and LLZLZL. The other 10 of the 15 orders have a tie somewhere.' },
     { in: { lake: 3, zoo: 1 }, out: 2, why: 'LLLZ and LLZL. In LZLL there is a tie after two slips, and ZLLL begins with the zoo.' },
-    { in: { lake: 5, zoo: 3 }, out: 14, why: 'There are 56 orders, and in a quarter of them the lake is never caught.' },
+    { in: { lake: 5, zoo: 3 }, out: 14, why: 'The 3 Z can take 3 of the 8 places in 8 · 7 · 6 / 6 = 56 ways. In a quarter of these orders the lake is never caught.' },
     { in: { lake: 2, zoo: 0 }, out: 1, why: 'There is only one order, LL.' },
   ],
   limits: [
@@ -290,27 +292,26 @@ int alwaysAhead(int lake, int zoo) {
       ],
       right: [
         'Swapping does not move the first tie. Before it the lead was above 0 all the time, and afterwards it is below 0 all the time, by the same amounts. So swapping a second time up to the first tie gives the old order back. Each bad order that begins with the lake has its own partner that begins with the zoo, and no partner is left over.',
-        'The number of ways to mix 4 L and 2 Z is the number of ways to choose the 2 places of the Z among 6. This is a product divided by another one. With rests, the division becomes a multiplication by the inverse, the divisor to the power of `P - 2`.',
+        'The number of ways to mix 4 L and 2 Z is the number of ways to choose the 2 places of the Z among 6: 6 · 5 one after the other, divided by the 2 · 1 orders of the same two. In the code `up` is the first product and `down` the second. With rests, the division becomes a multiplication by the inverse, the divisor to the power of `P - 2`.',
       ],
       use: 'When a walk goes up and down by one and must not touch a line. Rows of brackets that are closed in the right order are counted in the same way.',
       views: { walk: { type: 'grid', label: 'lead of the lake after each slip' } },
       *steps({ lake, zoo }) {
         const n = lake + zoo, every = choose(n, zoo), zooFirst = zoo ? choose(n - 1, lake) : 0
-        const one = zoo > 1 ? `LLZZ${'L'.repeat(lake - 2)}${'Z'.repeat(zoo - 2)}` : `LZ${'L'.repeat(lake - 1)}`, two = `Z${'L'.repeat(lake)}${'Z'.repeat(zoo - 1 > 0 ? zoo - 1 : 0)}`
-        const t1 = firstTie(one), t2 = firstTie(two), oneBack = swapped(one, t1), twoBack = swapped(two, t2)
-        const ahead = `L${'LZ'.repeat(zoo)}${'L'.repeat(lake - 1 - zoo)}`, leads = (zoo ? [one, two, oneBack, twoBack, ahead] : [ahead]).flatMap(leadsOf), high = Math.max(...leads), low = Math.min(0, ...leads)
+        const one = zoo > 1 ? `LLZZ${'L'.repeat(lake - 2)}${'Z'.repeat(zoo - 2)}` : `LZ${'L'.repeat(lake - 1)}`, t1 = firstTie(one), oneBack = swapped(one, t1)
+        const ahead = `L${'LZ'.repeat(zoo)}${'L'.repeat(lake - 1 - zoo)}`, leads = (zoo ? [one, oneBack, ahead] : [ahead]).flatMap(leadsOf), high = Math.max(...leads), low = Math.min(0, ...leads)
         const draw = (...walks) => ({ walk: board(walks, high, low, n) })
         if (zoo) {
           yield { at: [], say: `A bad order that begins with the lake: ${spaced(one)}. Each L goes one up, each Z one down. After ${t1} slips the walk is on the line of the tie for the first time.`, vars: {}, ...draw([one, 'pair', 0, t1 - 1], [one, '', t1], [one, 'bad', t1 - 1, t1 - 1]) }
           yield { at: [], say: `Up to there ${t1 / 2} L and ${t1 / 2} Z were read. Swap them: each L becomes a Z, each Z an L. That mirrors this part of the walk at the line of the tie.`, vars: {}, ...draw([one, 'pair', 0, t1 - 1], [one, '', t1], [oneBack, 'now', 0, t1 - 1]) }
           yield { at: [], say: `Behind the tie nothing changes. So the new order is made of the same slips: ${spaced(oneBack)}. And it begins with the zoo.`, vars: {}, ...draw([one, 'gone', 0, t1 - 1], [oneBack, 'now']) }
-          yield { at: [], say: `Now the way back. ${spaced(two)} begins with the zoo, so the lake is behind. But it wins in the end, so there must be a first tie, here after ${t2} slips.`, vars: {}, ...draw([two, 'pair', 0, t2 - 1], [two, '', t2], [two, 'bad', t2 - 1, t2 - 1]) }
-          yield { at: [], say: `Swap up to there, and it begins with the lake: ${spaced(twoBack)}. So the two kinds of bad orders go in pairs, one of each. There are as many of the one as of the other.`, vars: {}, ...draw([two, 'gone', 0, t2 - 1], [twoBack, 'now']) }
+          yield { at: [], say: `Now the way back. The lake is behind at first, but it wins in the end. So every order that begins with the zoo has a first tie, and here it comes after ${t1} slips again.`, vars: {}, ...draw([oneBack, 'pair', 0, t1 - 1], [oneBack, '', t1], [oneBack, 'bad', t1 - 1, t1 - 1]) }
+          yield { at: [], say: `Swap up to there once more, and the old order is back: ${spaced(one)}. So the bad orders go in pairs, one of each kind, and both kinds have the same number.`, vars: {}, ...draw([oneBack, 'gone', 0, t1 - 1], [one, 'now']) }
         }
-        yield { at: 'every', say: zoo ? `Now count. All orders: choose the ${zoo === 1 ? 'place of the Z' : `${zoo} places of the Z`} among ${n}. That is possible in ${every} ways.` : 'There is no Z at all, so there is only 1 order.', vars: { every }, ...draw([ahead, (slip) => (slip === 'Z' || !zoo ? 'now' : '')]) }
-        yield { at: 'first', say: zoo ? `Orders that begin with Z: the first slip is fixed. Mix the other ${n - 1}, with ${lake} L among them. ${zooFirst === 1 ? 'That is 1 way' : `These are ${zooFirst} ways`}.` : 'No order can begin with Z: 0.', vars: { every, zooFirst }, ...(zoo ? draw([two, (_, c) => (c ? '' : 'now')]) : draw([ahead, 'now'])) }
+        yield { at: 'every', say: zoo ? `Now count all orders. ${zoo === 1 ? `The Z can take any of the ${n} places, so these are ${every} ways.` : `The ${zoo} Z pick ${zoo} of the ${n} places, and the same ${zoo} can come in ${range(0, zoo).map((i) => zoo - i).join(' · ')} orders: ${sumFor(n, zoo)} = ${every} ways.`}` : 'There is no Z at all, so there is only 1 order.', vars: { every }, ...draw([ahead, (slip) => (slip === 'Z' || !zoo ? 'now' : '')]) }
+        yield { at: 'first', say: zoo ? `Orders that begin with Z: the first slip is fixed. ${zoo === 1 ? 'The others are all L, so that is 1 way.' : zoo === 2 ? `The other Z can take any of the ${n - 1} places left, so these are ${zooFirst} ways.` : `The other ${zoo - 1} Z take ${zoo - 1} of the ${n - 1} places left: ${sumFor(n - 1, zoo - 1)} = ${zooFirst} ways.`}` : 'No order can begin with Z: 0.', vars: { every, zooFirst }, ...(zoo ? draw([oneBack, (_, c) => (c ? '' : 'now')]) : draw([ahead, 'now'])) }
         const left = every - 2 * zooFirst
-        yield { at: 'end', say: `${every} - ${zooFirst} that begin with Z - ${zooFirst} that begin with L and come to a tie = ${left}. Always ahead in ${left} of ${every} orders, just as the final lead is ${lake - zoo} of ${n} votes.`, vars: { every, zooFirst, left }, ...draw([ahead, 'good']) }
+        yield { at: 'end', say: `${every} - ${zooFirst} that begin with Z - ${zooFirst} that begin with L and come to a tie = ${left}. So the lake is always ahead in ${left} of the ${every} orders.`, vars: { every, zooFirst, left }, ...draw([ahead, 'good']) }
         return left % P
       },
       code: {
