@@ -4,7 +4,7 @@ const triangles = (n) => `${n} ${n === 1 ? 'triangle' : 'triangles'}`
 
 // The longest stick, and below it the two others laid end to end
 const laid = (a, b, c, tone) => ({ bars: [[0, c, `${c}`], [0, a, `${a}`], [a, a + b, `${b}`]], row: [0, 1, 1], tone: { now: [0], [tone]: [1, 2] } })
-const LAID = { type: 'intervals', label: 'the longest, below it the other two end to end' }
+const LAID = { type: 'intervals', label: 'the longest, below it the other two' }
 
 export default {
   rank: 689,
@@ -46,7 +46,7 @@ export default {
       yield { say: 'Six sticks lie on the table. Three of them are to close to a triangle.', sticks: { cells: sticks } }
       yield { say: '7, 3 and 5: the two shorter ones make 8 and reach beyond the 7. So they can be bent up until their ends meet.', sticks: { cells: sticks, tone: { now: [0], good: [1, 3] } }, two: laid(3, 5, 7, 'good') }
       yield { say: '3, 4 and 8: the shorter ones make only 7. Their ends never meet.', sticks: { cells: sticks, tone: { now: [5], bad: [1, 4] } }, two: laid(3, 4, 8, 'bad') }
-      yield { say: '3, 5 and 8 is a near miss. Both sides are equally long, so the three lie flat on one line. That does not count.', sticks: { cells: sticks, tone: { now: [5], bad: [1, 3] } }, two: laid(3, 5, 8, 'bad') }
+      yield { say: '3, 5 and 8 is a near miss. Both sides are equally long, so they lie flat on one line. That does not count.', sticks: { cells: sticks, tone: { now: [5], bad: [1, 3] } }, two: laid(3, 5, 8, 'bad') }
       yield { say: 'How many choices of three close? Here it is 9 of the 20.', sticks: { cells: sticks }, two: laid(3, 5, 7, 'good') }
     },
   },

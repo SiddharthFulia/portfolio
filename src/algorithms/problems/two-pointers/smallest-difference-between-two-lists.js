@@ -168,7 +168,7 @@ int closestFit(const vector<int>& jars, const vector<int>& lids) {
       ],
       right: 'On the scale the lids to the right of the jar get further away with every step to the right, and so do those on the left to the left. So the nearest lid is always one of the two neighbours. Each jar gets its nearest lid, and the best of these is the best of all pairs.',
       use: 'When one list is much shorter than the other, or stays the same while single numbers come in one after another.',
-      views: { jars: { type: 'row', label: 'jars' }, lids: { type: 'row', label: 'lids, sorted' }, scale: { type: 'line', label: 'the lids on a scale, and the place of the jar' } },
+      views: { jars: { type: 'row', label: 'jars' }, lids: { type: 'row', label: 'lids, sorted' }, scale: { type: 'line', label: 'the lids on a scale, and the jar' } },
       *steps({ jars, lids }) {
         const s = inOrder(lids), all = [...jars, ...lids], from = Math.min(...all), to = Math.max(...all), points = [...new Set(s)]
         let best = Infinity

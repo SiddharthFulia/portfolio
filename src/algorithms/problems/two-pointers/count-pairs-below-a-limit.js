@@ -4,7 +4,7 @@ const pairsOf = (n) => `${n} ${n === 1 ? 'pair' : 'pairs'}`
 
 // The sums of all pairs: the shorter song on the left, the longer one above. Row i, column j - 1
 const table = (s) => ({ rows: s.slice(0, -1).map((a, i) => s.slice(1).map((b, j) => (j >= i ? a + b : ''))), left: s.slice(0, -1), top: s.slice(1) })
-const SUMS = { type: 'grid', label: 'sums: shorter song left, longer one above' }
+const SUMS = { type: 'grid', label: 'sums of the pairs' }
 
 export default {
   rank: 693,
@@ -170,7 +170,7 @@ long long pairsThatFit(const vector<int>& songs, int time) {
         const cells = shorter.slice(0, time)
         let count = 0
         const upTo = (x) => cells.map((c, k) => (k <= x ? c : ''))
-        yield { at: 'count', say: `For every number of seconds x we want to know how many songs are shorter than x. No song is shorter than ${time > 1 ? '0 or 1' : '0'}.`, vars: { count, time }, songs: { cells: songs }, shorter: { cells: upTo(1) } }
+        yield { at: 'count', say: `For each number of seconds x: how many songs are shorter than x? No song is shorter than ${time > 1 ? '0 or 1' : '0'}.`, vars: { count, time }, songs: { cells: songs }, shorter: { cells: upTo(1) } }
         const steps = range(2, time).filter((x) => many[x])
         for (const x of steps) yield { at: 'fill', say: `x = ${x}: ${many[x] === 1 ? `one song has the length ${x - 1}` : `${many[x]} songs have the length ${x - 1}`}. ${shorter[x - 1] ? `With the ${shorter[x - 1]} that ${shorter[x - 1] === 1 ? 'is' : 'are'} even shorter that makes ${shorter[x]}` : `None is even shorter, so that makes ${shorter[x]}`}.`, vars: { count, time }, songs: { cells: songs, tone: { pair: songs.flatMap((s, k) => (s === x - 1 ? [k] : [])) } }, shorter: { cells: upTo(x), at: { x }, tone: { now: [x] } } }
         yield { at: 'fill', say: `Where no song has exactly this length, the number stays the same. Now the table is ready.`, vars: { count, time }, songs: { cells: songs }, shorter: { cells } }

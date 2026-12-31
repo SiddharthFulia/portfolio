@@ -41,7 +41,7 @@ export default {
     *steps({ first, second }) {
       yield { say: 'Two records of pressed keys. # is the delete key, everything else is a letter.', first: { cells: first }, second: { cells: second } }
       yield { say: 'In the first record two # stand behind each other. They take away the t and then the o.', first: { cells: first, tone: { now: [3, 4], bad: [1, 2], good: [0, 5, 6] } }, second: { cells: second }, screens: { pairs: [['first', 'cat']] } }
-      yield { say: 'The second record begins with #. The screen is still empty, so nothing happens. This # is not saved up for the c.', first: { cells: first }, second: { cells: second, tone: { now: [0] } } }
+      yield { say: 'The second record begins with #. The screen is empty, so nothing happens. This # is not saved for later.', first: { cells: first }, second: { cells: second, tone: { now: [0] } } }
       yield { say: 'The other # takes away the b. What is left reads cat.', first: { cells: first }, second: { cells: second, tone: { gone: [0], now: [4], bad: [3], good: [1, 2, 5] } }, screens: { pairs: [['first', 'cat'], ['second', 'cat']] } }
       yield { say: 'The records differ, but both screens show the same. So the answer is true.', first: { cells: first, tone: { good: [0, 5, 6] } }, second: { cells: second, tone: { good: [1, 2, 5] } }, screens: { pairs: [['first', 'cat'], ['second', 'cat']], tone: { good: ['first', 'second'] } } }
     },

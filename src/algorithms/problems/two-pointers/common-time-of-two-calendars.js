@@ -1,6 +1,6 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const hours = ([a, b]) => `${a} to ${b}`
-const LANES = { type: 'intervals', label: 'hours: Mira above, Jon in the middle, both below' }
+const LANES = { type: 'intervals', label: 'hours of Mira, of Jon, of both' }
 
 // Three lanes on one axis: 0 for Mira, 1 for Jon, 2 for what they share
 function lanes(mira, jon, both, { m = {}, j = {}, now = [], at } = {}) {
@@ -337,7 +337,7 @@ vector<vector<int>> timeForBoth(const vector<vector<int>>& mira,
           const end = first ? m[1] : k[1]
           if (first) i++
           else j++
-          yield { at: first ? 'mira' : 'jon', say: `${say}${more ? ` ${first ? 'Jon’s' : m[1] === k[1] ? 'The other one' : 'Hers'} stays.` : ''}`, vars: { i, j }, day: lanes(mira, jon, both, { m: { gone: range(0, i), pair: i < mira.length ? [i] : [] }, j: { gone: range(0, j), pair: j < jon.length ? [j] : [] }, at: { end } }) }
+          yield { at: first ? 'mira' : 'jon', say: `${say}${more ? ` ${first ? 'Jon’s' : m[1] === k[1] ? 'The other one' : 'Hers'} stays.` : ''}`, vars: { i, j, start: from, end: to }, day: lanes(mira, jon, both, { m: { gone: range(0, i), pair: i < mira.length ? [i] : [] }, j: { gone: range(0, j), pair: j < jon.length ? [j] : [] }, at: { end } }) }
         }
         yield { at: 'end', say: `${i < mira.length || j < jon.length ? 'One list is used up, so the rest of the other finds no partner. ' : ''}The answer has ${both.length === 1 ? '1 range' : `${both.length} ranges`}.`, vars: { i, j }, day: lanes(mira, jon, both, { m: { gone: range(0, mira.length) }, j: { gone: range(0, jon.length) } }) }
         return both
