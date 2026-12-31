@@ -10,7 +10,7 @@ const TABLE = { type: 'grid', label: 'who likes which hat' }
 const table = (likes, tone = {}) => {
   const all = hatsOf(likes), last = all.indexOf(Object.values(tone).flat().at(-1)?.[1]), from = Math.max(0, Math.min(last - 2, all.length - 6)), hats = all.slice(from, from + 6)
   const at = ([i, hat]) => [i, hats.indexOf(hat)], seen = ([, hat]) => hats.includes(hat)
-  return { rows: likes.map((list) => hats.map((hat) => (list.includes(hat) ? hat : ''))), top: hats.map((hat) => `hat ${hat}`), left: likes.map((_, i) => PEOPLE[i]), tone: Object.fromEntries(Object.entries(tone).map(([look, pairs]) => [look, pairs.filter(seen).map(at)])) }
+  return { rows: likes.map((list) => hats.map((hat) => (list.includes(hat) ? hat : ''))), top: hats.map((hat) => (all.length > 6 ? hat : `hat ${hat}`)), left: likes.map((_, i) => PEOPLE[i]), tone: Object.fromEntries(Object.entries(tone).map(([look, pairs]) => [look, pairs.filter(seen).map(at)])) }
 }
 // All ways in which the people of a set wear hats up to a number, each as a list of [person, hat]
 const outfits = (likes, set, most) => {
@@ -107,7 +107,7 @@ export default {
         function* dress(i, way, path) {
           const gone = way.map(([, hat]) => hat), free = likes[i].filter((hat) => !gone.includes(hat)), lost = likes[i].filter((hat) => gone.includes(hat))
           if (!free.length) {
-            if (!quiet()) { told2++; yield draw('take', `${PEOPLE[i]} has no hat to choose from: ${spoken(lost)} ${lost.length > 1 ? 'are' : 'is'} gone already. Take the last hat back.`, way, 'pair', { bad: path }, { bad: lost.map((hat) => [i, hat]) }) }
+            if (!quiet()) { told2++; yield draw('gone', `${PEOPLE[i]} has no hat to choose from: ${spoken(lost)} ${lost.length > 1 ? 'are' : 'is'} gone already. Take the last hat back.`, way, 'pair', { bad: path }, { bad: lost.map((hat) => [i, hat]) }) }
             return
           }
           for (const hat of free) {
@@ -138,7 +138,7 @@ def ways_to_dress(likes):
             return 1                             #@ done
         ways = 0
         for hat in likes[i]:
-            if hat in gone:
+            if hat in gone:                      #@ gone
                 continue
             gone.add(hat)                        #@ take
             ways += dress(i + 1)
@@ -155,7 +155,7 @@ function waysToDress(likes) {
     if (i === likes.length) return 1;            //@ done
     let ways = 0;
     for (const hat of likes[i]) {
-      if (gone.has(hat)) continue;
+      if (gone.has(hat)) continue;               //@ gone
       gone.add(hat);                             //@ take
       ways += dress(i + 1);
       gone.delete(hat);
@@ -176,7 +176,7 @@ class Solution {
     if (i == likes.length) return 1;             //@ done
     long ways = 0;
     for (int hat : likes[i]) {
-      if (gone[hat]) continue;
+      if (gone[hat]) continue;                   //@ gone
       gone[hat] = true;                          //@ take
       ways += dress(likes, i + 1, gone);
       gone[hat] = false;
@@ -193,7 +193,7 @@ long long dress(vector<vector<int>>& likes, int i, vector<bool>& gone) {
   if (i == (int) likes.size()) return 1;         //@ done
   long long ways = 0;
   for (int hat : likes[i]) {
-    if (gone[hat]) continue;
+    if (gone[hat]) continue;                     //@ gone
     gone[hat] = true;                            //@ take
     ways += dress(likes, i + 1, gone);
     gone[hat] = false;
