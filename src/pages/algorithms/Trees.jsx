@@ -209,7 +209,8 @@ export default function Trees() {
     if (order === 'post') return postOrder(root)
     return levelOrder(root)
   }, [root, order])
-  const engine = useStepEngine({ frameCount: Math.max(1, visits.length) })
+  const visitFrames = useMemo(() => sayVisits(root, visits, order).map((msg) => ({ msg })), [root, visits, order])
+  const engine = useStepEngine({ frames: visitFrames, frameCount: Math.max(1, visits.length) })
   const currentIdx = Math.min(engine.i, visits.length - 1)
 
   const [parent, setParent] = useState('B')
@@ -234,8 +235,6 @@ export default function Trees() {
     setRoot(removeNode(root, v)); setNote(''); engine.reset()
   }
   const doReset = () => { NID = 100; setRoot(seedTree()); setNote(''); engine.reset() }
-
-  const visitFrames = useMemo(() => sayVisits(root, visits, order).map((msg) => ({ msg })), [root, visits, order])
 
   return (
     <>

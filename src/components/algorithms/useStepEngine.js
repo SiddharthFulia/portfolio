@@ -35,7 +35,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { still } from '../redesign/motion'
 
-export default function useStepEngine({ frames, frameCount = frames?.length ?? 0, demo, onFrame, initialSpeed = 1 } = {}) {
+// How long each step stays: long enough to read its sentence, as on the problem pages, but a
+// long list is through after a minute and a half. Lists that run side by side keep the same
+// step: `beside` is the length of the longest.
+const WHOLE = 90000
+function paceOf(frames, beside) {
+  if (beside || !frames?.some((f) => f?.msg)) { const one = Math.max(450, Math.min(1700, WHOLE / (beside || frames?.length || 1))); return () => one }
+  const waits = frames.map((f) => 600 + 28 * (f?.msg?.length ?? 0)), less = Math.min(1, WHOLE / waits.reduce((a, b) => a + b, 0))
+  return (i) => Math.max(450, waits[i] * less)
+}
+
+export default function useStepEngine({ frames, frameCount = frames?.length ?? 0, beside, demo, onFrame, initialSpeed = 1 } = {}) {
   const [i, setI] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(initialSpeed)
@@ -51,15 +61,15 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
     if (iRef.current >= frameCount) { setI(frameCount - 1); iRef.current = frameCount - 1 }
   }, [frameCount])
 
+  const pace = useMemo(() => paceOf(frames, beside), [frames, beside])
   // Play loop — rAF-based so it stays in sync with the display and pauses
   // when the tab is backgrounded.
   useEffect(() => {
     if (!playing) return
     if (frameCount === 0) { setPlaying(false); return }
-    const period = 500 / Math.max(0.1, speed)
     lastTickRef.current = performance.now()
     const tick = (now) => {
-      if (now - lastTickRef.current >= period) {
+      if (now - lastTickRef.current >= pace(iRef.current) / Math.max(0.1, speed)) {
         lastTickRef.current = now
         const next = iRef.current + 1
         if (next >= frameCount) {
@@ -73,7 +83,7 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
     }
     rafRef.current = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafRef.current)
-  }, [playing, speed, frameCount])
+  }, [playing, speed, frameCount, pace])
 
   const latest = useRef({})
   const untouched = useRef(true)
@@ -127,10 +137,11 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
   const seen = useRef(frames)
   useEffect(() => {
     if (seen.current === frames) return undefined
+    const added = iRef.current >= (seen.current?.length ?? Infinity) // goTo went to a step that has just been added
     seen.current = frames
     const go = wanted.current || !still()
     wanted.current = false
-    if (!go || latest.current.count < 2) return undefined
+    if (!go || added || latest.current.count < 2) return undefined
     soon.current = setTimeout(() => { setI(0); iRef.current = 0; setPlaying(true) }, 220)
     return () => clearTimeout(soon.current)
   }, [frames])

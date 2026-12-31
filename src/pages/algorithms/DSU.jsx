@@ -117,11 +117,13 @@ function layoutForest(parent) {
   return { positions, w: xCursor, h: Math.max(...positions.map(p => p.y)) + 30 }
 }
 
-function ForestSVG({ parent, rank, touch }) {
-  const { positions, w, h } = useMemo(() => layoutForest(parent), [parent])
+// `room`: the size of the largest forest of these steps, so that the drawing keeps its size.
+function ForestSVG({ parent, rank, touch, room }) {
+  const { positions, w: own } = useMemo(() => layoutForest(parent), [parent])
+  const { w, h } = room
   const byId = new Map(positions.map(p => [p.id, p]))
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="max-h-[380px] w-full">
+    <svg viewBox={`${(own - w) / 2} 0 ${w} ${h}`} className="max-h-[380px] w-full">
       {positions.map(p => {
         const par = parent[p.id]
         if (par === p.id) return null
@@ -189,6 +191,10 @@ export default function DSU() {
   }
 
   const activeLine = current?.line ?? -1
+  const room = useMemo(() => {
+    const all = frames.map((f) => layoutForest(f.parent))
+    return { w: Math.max(...all.map((x) => x.w)), h: Math.max(...all.map((x) => x.h)) }
+  }, [frames])
 
   const numSets = useMemo(() => new Set(current.parent?.map((_, i) => {
     let x = i; while (current.parent[x] !== x) x = current.parent[x]
@@ -199,7 +205,7 @@ export default function DSU() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <ForestSVG parent={current.parent || dsu.parent} rank={current.rank || dsu.rank} touch={current.touch} />
+          <ForestSVG parent={current.parent || dsu.parent} rank={current.rank || dsu.rank} touch={current.touch} room={room} />
           <Facts><Fact label="Elements">{N}</Fact><Fact label="Separate sets">{numSets}</Fact></Facts>
           <Now err={current?.err || current?.ok === false}>{current.msg}</Now>
         </VizPanel>

@@ -41,7 +41,7 @@ const TOMB = Symbol('tomb')
 
 const quote = (key) => `“${key}”`
 // The first step of everything: the key tells its place.
-const sayHash = (key, cap, name) => `${quote(key)} has the hash ${hashStr(key)}. Divided by ${cap} it leaves ${bucket(key, cap)}: ${name} ${bucket(key, cap)}.`
+const sayHash = (key, cap) => `${quote(key)} has the hash ${hashStr(key)}. Divided by ${cap} it leaves ${bucket(key, cap)}.`
 // `line` is the 0-indexed pseudocode line of insert(). The others have none.
 
 /* ---------- chaining ops ---------- */
@@ -49,7 +49,7 @@ const sayHash = (key, cap, name) => `${quote(key)} has the hash ${hashStr(key)}.
 function chainInsert(state, key, val) {
   const cap = state.cap
   const b = bucket(key, cap)
-  const frames = [{ ...state, line: 1, msg: sayHash(key, cap, 'bucket'), touch: b }]
+  const frames = [{ ...state, line: 1, msg: sayHash(key, cap), touch: b }]
   const table = state.table.map(chain => chain.map(e => ({ ...e })))
   const idx = table[b].findIndex(e => e.k === String(key))
   if (idx >= 0) {
@@ -64,7 +64,7 @@ function chainInsert(state, key, val) {
 }
 function chainGet(state, key) {
   const b = bucket(key, state.cap)
-  const frames = [{ ...state, msg: sayHash(key, state.cap, 'bucket'), touch: b }]
+  const frames = [{ ...state, msg: sayHash(key, state.cap), touch: b }]
   const idx = state.table[b].findIndex(e => e.k === String(key))
   if (idx < 0) frames.push({ ...state, msg: `It is not in the chain of bucket ${b}, so it is nowhere in the table.`, touch: b, err: true })
   else frames.push({ ...state, msg: `Found in bucket ${b}: ${quote(key)} has the value ${state.table[b][idx].v}.`, touch: b })
@@ -72,7 +72,7 @@ function chainGet(state, key) {
 }
 function chainDelete(state, key) {
   const b = bucket(key, state.cap)
-  const frames = [{ ...state, msg: sayHash(key, state.cap, 'bucket'), touch: b }]
+  const frames = [{ ...state, msg: sayHash(key, state.cap), touch: b }]
   const table = state.table.map(chain => chain.map(e => ({ ...e })))
   const idx = table[b].findIndex(e => e.k === String(key))
   if (idx < 0) {
@@ -90,7 +90,7 @@ function chainDelete(state, key) {
 function probeInsert(state, key, val) {
   const cap = state.cap
   const start = bucket(key, cap)
-  const frames = [{ ...state, line: 1, msg: sayHash(key, cap, 'slot'), touch: start }]
+  const frames = [{ ...state, line: 1, msg: sayHash(key, cap), touch: start }]
   const arr = state.arr.map(e => e && e !== TOMB ? { ...e } : e)
   let firstTomb = -1
   let i = start
@@ -129,7 +129,7 @@ function probeInsert(state, key, val) {
 function probeGet(state, key) {
   const cap = state.cap
   const start = bucket(key, cap)
-  const frames = [{ ...state, msg: sayHash(key, cap, 'slot'), touch: start }]
+  const frames = [{ ...state, msg: sayHash(key, cap), touch: start }]
   let i = start
   for (let step = 0; step < cap; step++) {
     const e = state.arr[i]
@@ -150,7 +150,7 @@ function probeGet(state, key) {
 function probeDelete(state, key) {
   const cap = state.cap
   const start = bucket(key, cap)
-  const frames = [{ ...state, msg: sayHash(key, cap, 'slot'), touch: start }]
+  const frames = [{ ...state, msg: sayHash(key, cap), touch: start }]
   const arr = state.arr.slice()
   let i = start
   for (let step = 0; step < cap; step++) {

@@ -223,8 +223,8 @@ export default function TopologicalSort() {
   const kahn = useMemo(() => kahnFrames(n, edges), [n, edges])
   const dfs = useMemo(() => dfsTopoFrames(n, edges), [n, edges])
 
-  const kEng = useStepEngine({ frames: kahn.frames })
-  const dEng = useStepEngine({ frames: dfs.frames })
+  const kEng = useStepEngine({ frames: kahn.frames, beside: Math.max(kahn.frames.length, dfs.frames.length) })
+  const dEng = useStepEngine({ frames: dfs.frames, beside: Math.max(kahn.frames.length, dfs.frames.length) })
 
   useEffect(() => { kEng.reset(); dEng.reset() /* eslint-disable-next-line */ }, [n, edges])
 

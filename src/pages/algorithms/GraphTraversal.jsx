@@ -161,8 +161,8 @@ export default function GraphTraversal() {
   const bfsAll = useMemo(() => bfsFrames(adj, start), [adj, start])
   const dfsAll = useMemo(() => dfsFrames(adj, start), [adj, start])
 
-  const bfsEng = useStepEngine({ frames: bfsAll })
-  const dfsEng = useStepEngine({ frames: dfsAll })
+  const bfsEng = useStepEngine({ frames: bfsAll, beside: Math.max(bfsAll.length, dfsAll.length) })
+  const dfsEng = useStepEngine({ frames: dfsAll, beside: Math.max(bfsAll.length, dfsAll.length) })
 
   useEffect(() => { bfsEng.reset(); dfsEng.reset() /* eslint-disable-next-line */ }, [adj, start])
 

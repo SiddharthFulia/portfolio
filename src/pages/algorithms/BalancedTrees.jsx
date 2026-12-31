@@ -133,7 +133,7 @@ function TreePanel({ root, kind, title, latest, room }) {
   const byNode = new Map(pos.map(p => [p.node, p]))
   const span = Math.max(...pos.map(p => p.x)) + 20
   const w = Math.max(220, room.nodes * 38)
-  const h = Math.max(120, room.levels * 52)
+  const h = Math.max(120, room.levels[kind] * 52)
   const edges = []
   const walk = (n) => {
     if (!n) return
@@ -182,9 +182,17 @@ export default function BalancedTrees() {
   const [inserts, setInserts] = useState([10, 20, 30, 40, 50, 25, 15, 5])
   const [nextVal, setNextVal] = useState('35')
 
+  const logFrames = useMemo(() => {
+    let a = null, r = null, s = null
+    return inserts.map((v, i) => {
+      a = avlInsert(a, v); r = rbInsert(r, v); s = splayInsert(s, v)
+      return { levels: { avl: heightOf(a), rb: heightOf(r), splay: heightOf(s) }, msg: inserts.indexOf(v) < i ? `${v} is there already. Only the splay tree moves it to the top.` : `Insert ${v}. Levels now: ${heightOf(a)} in the AVL tree, ${heightOf(r)} in the red-black one, ${heightOf(s)} in the splay tree.` }
+    })
+  }, [inserts])
+
   // Step engine walks through inserts sequentially — user can watch each one.
   // The trees are rebuilt from the sequence at every step, cheap for small N.
-  const engine = useStepEngine({ frames: inserts })
+  const engine = useStepEngine({ frames: logFrames })
   const stepInserts = useMemo(() => inserts.slice(0, engine.i + 1), [inserts, engine.i])
   const stepView = useMemo(() => {
     let a = null, r = null, s = null
@@ -202,15 +210,8 @@ export default function BalancedTrees() {
   }
   const doReset = () => { setInserts([10, 20, 30, 40, 50, 25, 15, 5]); setNote(''); engine.reset() }
 
-  const logFrames = useMemo(() => {
-    let a = null, r = null, s = null
-    return inserts.map((v, i) => {
-      a = avlInsert(a, v); r = rbInsert(r, v); s = splayInsert(s, v)
-      return { levels: Math.max(heightOf(a), heightOf(r), heightOf(s)), msg: inserts.indexOf(v) < i ? `${v} is there already. Only the splay tree moves it to the top.` : `Insert ${v}. Levels now: ${heightOf(a)} in the AVL tree, ${heightOf(r)} in the red-black one, ${heightOf(s)} in the splay tree.` }
-    })
-  }, [inserts])
 
-  const room = { nodes: new Set(inserts).size, levels: Math.max(...logFrames.map((f) => f.levels)) }
+  const room = { nodes: new Set(inserts).size, levels: Object.fromEntries(['avl', 'rb', 'splay'].map((k) => [k, Math.max(...logFrames.map((f) => f.levels[k]))])) }
 
   return (
     <>

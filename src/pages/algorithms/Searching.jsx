@@ -101,8 +101,8 @@ export default function Searching() {
   const linFrames = useFrames(linearSearch, arr, target)
   const binFrames = useFrames(binarySearch, arr, target)
 
-  const lin = useStepEngine({ frames: linFrames })
-  const bin = useStepEngine({ frames: binFrames })
+  const lin = useStepEngine({ frames: linFrames, beside: Math.max(linFrames.length, binFrames.length) })
+  const bin = useStepEngine({ frames: binFrames, beside: Math.max(linFrames.length, binFrames.length) })
 
   useEffect(() => { lin.reset(); bin.reset() /* eslint-disable-next-line */ }, [n, seed, target])
 

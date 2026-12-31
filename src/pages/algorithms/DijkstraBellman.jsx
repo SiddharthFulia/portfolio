@@ -95,7 +95,7 @@ function dijkstraFrames(n, edges, start) {
         dist[v] = dist[u] + w
         parent[v] = u
         heap.push({ id: v, key: dist[v] })
-        frames.push({ kind: 'relax', u, v, msg: `By way of ${u} it is only ${dist[v]} to ${v}.`, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 10 })
+        frames.push({ kind: 'relax', u, v, msg: `The way to ${v} is shorter by way of ${u}: ${dist[v]}.`, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 10 })
       }
     }
   }
@@ -115,7 +115,7 @@ function bellmanFordFrames(n, edges, start) {
         dist[e.to] = dist[e.from] + e.w
         parent[e.to] = e.from
         changed = true
-        frames.push({ kind: 'relax', iter, msg: `Round ${iter + 1}: by way of ${e.from} it is only ${dist[e.to]} to ${e.to}.`, u: e.from, v: e.to, w: e.w, dist: dist.slice(), parent: parent.slice(), line: 6 })
+        frames.push({ kind: 'relax', iter, msg: `Round ${iter + 1}: the way to ${e.to} is shorter by way of ${e.from}: ${dist[e.to]}.`, u: e.from, v: e.to, w: e.w, dist: dist.slice(), parent: parent.slice(), line: 6 })
       }
     }
     frames.push({ kind: 'iter-end', msg: changed ? `Round ${iter + 1} is over. It made ways shorter, so go on.` : `Round ${iter + 1} changed nothing, so that was the last one.`, iter, changed, dist: dist.slice(), parent: parent.slice(), line: 3 })
@@ -243,8 +243,8 @@ export default function DijkstraBellman() {
   const dj = useMemo(() => dijkstraFrames(n, edges, start), [n, edges, start])
   const bf = useMemo(() => bellmanFordFrames(n, edges, start), [n, edges, start])
 
-  const djEng = useStepEngine({ frames: dj.frames })
-  const bfEng = useStepEngine({ frames: bf.frames })
+  const djEng = useStepEngine({ frames: dj.frames, beside: Math.max(dj.frames.length, bf.frames.length) })
+  const bfEng = useStepEngine({ frames: bf.frames, beside: Math.max(dj.frames.length, bf.frames.length) })
 
   useEffect(() => { djEng.reset(); bfEng.reset() /* eslint-disable-next-line */ }, [n, edges, start])
 

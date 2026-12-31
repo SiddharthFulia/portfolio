@@ -157,18 +157,29 @@ function gapArrows(links, a, b) {
   return { next, prev: left && right ? '⇄' : right ? '→' : left ? '←' : '' }
 }
 
-function ListViz({ frame, doubly }) {
+const NODE = 'h-14 w-[72px] sm:h-[68px] sm:w-[100px]'
+// The room for the longest list of these steps, so that nothing below moves.
+function Room({ most }) {
+  return (
+    <div aria-hidden className="invisible col-start-1 row-start-1 flex flex-wrap items-center justify-center">
+      {Array.from({ length: most }, (_, i) => <div key={i} className="flex"><div className={NODE} />{i < most - 1 ? <span className="px-1 text-xl">→</span> : <span className="ml-2 font-mono text-sm">→ null</span>}</div>)}
+    </div>
+  )
+}
+
+function ListViz({ frame, doubly, most }) {
   if (!frame) return null
   const { links, order } = frame
   const list = order
     ? order.map(id => frame.nodes.find(n => n.id === id))
     : toArray(frame.nodes, links, frame.headId)
   const head = list.find(n => n.id === frame.headId)
-  const W = 100
   return (
     <div className="w-full min-h-[240px] flex flex-col items-center justify-center py-6">
-      {list.length === 0 && <div className="text-ink-3 text-sm">empty list — head → null</div>}
-      <div className="flex items-center gap-0 flex-wrap justify-center">
+      {list.length === 0 && <div className="text-ink-3 text-sm">The list is empty.</div>}
+      <div className="grid">
+      <Room most={most} />
+      <div className="col-start-1 row-start-1 flex flex-wrap content-start items-center justify-center gap-y-1">
         {list.length > 1 && links[list[0].id].next == null && (
           <div className="mr-2 font-mono text-sm text-ink-2">null ←</div>
         )}
@@ -180,10 +191,8 @@ function ListViz({ frame, doubly }) {
               <motion.div
                 layout
                 transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-                className="relative flex items-center justify-center rounded-2xl border-2 font-mono text-xl"
+                className={`relative flex items-center justify-center rounded-2xl border-2 font-mono text-xl ${NODE}`}
                 style={{
-                  width: W,
-                  height: 68,
                   background: isTouch ? 'var(--hot)' : 'var(--cell)',
                   borderColor: isTouch ? 'var(--accent)' : 'var(--cell-line)',
                   boxShadow: isTouch ? '0 0 22px rgba(251,191,36,0.45)' : 'none',
@@ -206,6 +215,7 @@ function ListViz({ frame, doubly }) {
         {list.length > 0 && links[list[list.length - 1].id].next == null && (
           <div className="ml-2 font-mono text-sm text-ink-2">→ null</div>
         )}
+      </div>
       </div>
       <Facts><Fact label="First">{head?.v ?? '–'}</Fact><Fact label="Last">{list[list.length - 1]?.v ?? '–'}</Fact><Fact label="Length">{list.length}</Fact></Facts>
     </div>
@@ -292,7 +302,7 @@ export default function LinkedLists() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <ListViz frame={current} doubly={doubly} />
+          <ListViz frame={current} doubly={doubly} most={Math.max(5, ...frames.map((f) => f.order?.length ?? f.nodes.length))} />
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
         </VizPanel>
 

@@ -177,8 +177,8 @@ export default function DPLIS() {
   const dp = useMemo(() => dpFrames(a), [a])
   const pat = useMemo(() => patienceFrames(a), [a])
 
-  const dpEng = useStepEngine({ frames: dp })
-  const patEng = useStepEngine({ frames: pat })
+  const dpEng = useStepEngine({ frames: dp, beside: Math.max(dp.length, pat.length) })
+  const patEng = useStepEngine({ frames: pat, beside: Math.max(dp.length, pat.length) })
 
   useEffect(() => { dpEng.reset(); patEng.reset() /* eslint-disable-next-line */ }, [a])
 

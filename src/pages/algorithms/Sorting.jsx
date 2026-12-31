@@ -315,6 +315,13 @@ export default function Sorting() {
   const races = useRace(base, running, raceSpeed)
   const order = Object.keys(ALGS).filter((k) => races[k]?.done).sort((a, b) => races[a].elapsed - races[b].elapsed)
 
+  // What the race shows at this moment, in words.
+  const settled = Object.keys(races).length > 0 && Object.values(races).every((r) => r.done || r.timedOut)
+  const nameOf = (k) => ALGS[k].name.replace(' Sort', '')
+  const sayRace = settled && order.length > 1 ? `${nameOf(order[0])} was first. It compared ${races[order[0]].frame.cmp ? `${races[order[0]].frame.cmp} times` : 'nothing at all'}, ${nameOf(order[order.length - 1])} ${races[order[order.length - 1]].frame.cmp} times.`
+    : order.length ? `${nameOf(order[0])} is through first.`
+    : `Five ways to sort the same ${n} numbers. Which one is first?`
+
   // The race starts when the page opens and again for every new array.
   const run = (wait) => { setRaced(null); return setTimeout(() => setRaced(base), wait) }
   const opened = useRef(false)
@@ -341,6 +348,7 @@ export default function Sorting() {
       <VisualiserSection>
         <VizPanel>
           {mode === 'race' ? (
+            <>
             <ul className='topic-race'>
               {Object.entries(ALGS).map(([key, meta]) => (
                 <Racer
@@ -349,6 +357,8 @@ export default function Sorting() {
                 />
               ))}
             </ul>
+            <Now>{sayRace}</Now>
+            </>
           ) : (
             <>
               <BarChart arr={cur.a} highlight={cur.hi || NONE} pivot={cur.pivot ?? null} color={ALGS[pick].color} height={320} />

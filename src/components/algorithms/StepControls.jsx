@@ -102,9 +102,9 @@ export default function StepControls({
         <Button className={side} onClick={onReset} icon={<ReloadOutlined />} title="Start over (R)" aria-label="Reset" />
         <Button className={`${side} font-mono`} onClick={() => onSpeed?.(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} title="Speed" aria-label={`Speed ${speed}, press to change`}>{speed}×</Button>
       </div>
-      {onSeek && steps > 1 && (
-        <div className="topic-track">
-          <Slider accent="amber" min={0} max={steps - 1} step={1} value={step} onChange={onSeek} tooltip={{ open: false }} ariaLabelForHandle="Step" />
+      {onSeek && (
+        <div className={`topic-track ${steps > 1 ? '' : 'invisible'}`}>
+          <Slider accent="amber" min={0} max={Math.max(1, steps - 1)} step={1} value={step} onChange={onSeek} tooltip={{ open: false }} ariaLabelForHandle="Step" />
           <span>{step + 1} of {steps}</span>
         </div>
       )}

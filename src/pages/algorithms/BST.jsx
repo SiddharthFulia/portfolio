@@ -13,7 +13,7 @@
 // the failure mode of a skewed BST here, and cover rotations in
 // /algorithms/balanced-trees. Every operation animates.)
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
@@ -142,15 +142,16 @@ function edges(root) {
 
 /* ---------- render ---------- */
 
-function TreeSVG({ root, current, path, title }) {
+// `room`: the levels and nodes of the largest tree of these steps, so that the drawing keeps its size.
+function TreeSVG({ root, current, path, title, room = { levels: 0, nodes: 0 } }) {
   if (!root) return <p className="grid min-h-[200px] place-items-center text-ink-2">The tree is empty. Insert a value.</p>
   const pos = layout(root)
   const ed = edges(root)
   const xs = pos.map(p => p.x)
   const span = Math.max(...xs) - Math.min(...xs) + 60
-  const w = Math.max(320, span)
+  const w = Math.max(320, span, (room.nodes - 1) * 44 + 60)
   const left = Math.min(...xs) - 30 - (w - span) / 2 // the tree stands in the middle
-  const h = Math.max(180, Math.max(...pos.map(p => p.y)) + 40)
+  const h = Math.max(180, Math.max(...pos.map(p => p.y)) + 40, room.levels * 60 + 10)
   const pathSet = new Set(path || [])
   return (
     <div>
@@ -231,6 +232,11 @@ export default function BST() {
     setFrames([{ msg: 'Back at the beginning.', path: [], current: null }]); engine.reset()
   }
 
+  const room = useMemo(() => {
+    const all = [root, ...frames.map((f) => f.root)].filter(Boolean), size = (n) => (n ? 1 + size(n.left) + size(n.right) : 0)
+    return { levels: Math.max(4, ...all.map(heightOf)), nodes: Math.max(8, ...all.map(size)) }
+  }, [root, frames])
+
   const sorted = [10, 20, 30, 40, 50, 60, 70]
   const skewed = buildSkewed(sorted)
   const balanced = buildBalanced(sorted)
@@ -243,7 +249,7 @@ export default function BST() {
             root={current && 'root' in current ? current.root : root}
             current={current?.current}
             path={current?.path}
-            
+            room={room}
           />
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
         </VizPanel>

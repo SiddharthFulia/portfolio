@@ -88,7 +88,7 @@ function StackViz({ frame, mode }) {
   return (
     <div className="w-full min-h-[340px] flex flex-col items-center justify-end py-4">
       <div className="relative flex w-56 max-w-full flex-col-reverse items-stretch rounded-b-3xl border-x-2 border-b-2 border-ink-1/25 bg-ink-1/[0.03] p-1.5" style={{ minHeight: 296 }}>
-        <AnimatePresence>
+        <AnimatePresence mode="popLayout">
           {stack.map((v, i) => {
             const isTop = i === stack.length - 1
             return (
@@ -115,9 +115,9 @@ function StackViz({ frame, mode }) {
           <div className="py-10 text-center text-base text-ink-2">Empty</div>
         )}
       </div>
-      {mode === 'brackets' && (
-        <div className="mt-5 max-w-full break-all text-center font-mono text-2xl tracking-wider text-ink-1">
-          {input.split('').map((c, i) => (
+      {/* its room is there from the start: the example that opens the page needs it */}
+        <div className="mt-5 min-h-[32px] max-w-full break-all text-center font-mono text-2xl tracking-wider text-ink-1">
+          {mode === 'brackets' && input.split('').map((c, i) => (
             <span
               key={i}
               className={`px-0.5 ${i === cursor ? 'bg-accent/30 text-ink-1 rounded' : ''}`}
@@ -126,7 +126,6 @@ function StackViz({ frame, mode }) {
             </span>
           ))}
         </div>
-      )}
       <Facts><Fact label="Height">{stack.length}</Fact><Fact label="On top">{stack[stack.length - 1] ?? '–'}</Fact></Facts>
     </div>
   )

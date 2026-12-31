@@ -61,7 +61,7 @@ function planKruskal(nodes, edges) {
   const mst = []
   let total = 0
   for (const [u, v, w] of sorted) {
-    frames.push({ mst: [...mst], candidate: [u, v, w], total, line: 4, msg: `The cheapest line not looked at yet is ${u}–${v}. It costs ${w}.` })
+    frames.push({ mst: [...mst], candidate: [u, v, w], total, line: 4, msg: `Of the lines not looked at yet, the one from ${u} to ${v} is the cheapest: ${w}.` })
     const merged = union(u, v)
     if (merged) {
       mst.push([u, v, w]); total += w
@@ -100,7 +100,7 @@ function planPrim(nodes, edges, start) {
       }
     }
     if (!best) break
-    frames.push({ inTree: new Set(inTree), mst: [...mst], candidate: [best.u, best.v, best.w], total, line: 4, msg: `The cheapest line that leads out is ${best.u}–${best.v}. It costs ${best.w}.` })
+    frames.push({ inTree: new Set(inTree), mst: [...mst], candidate: [best.u, best.v, best.w], total, line: 4, msg: `Of the lines that lead out, the one from ${best.u} to ${best.v} is the cheapest: ${best.w}.` })
     inTree.add(best.v)
     mst.push([best.u, best.v, best.w]); total += best.w
     frames.push({ inTree: new Set(inTree), mst: [...mst], added: [best.u, best.v, best.w], total, line: 6, msg: `Take it: ${best.v} belongs to the tree now.` })
