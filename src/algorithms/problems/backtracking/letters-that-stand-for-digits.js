@@ -885,7 +885,7 @@ function letterSum(first, second, total) {
     { title: 'Taking back only half', text: 'A digit that is taken back has to be free again for the letters after it. If it stays marked, all digits are soon used up.', wrong: 'Does not free a digit when it is taken back', shows: { first: 'TWO', second: 'TWO', total: 'WOOD' } },
   ],
   questions: [
-    { q: 'Can the carry be larger than 1?', a: 'Not with two numbers. The most a column can make is 9 + 9 + 1 = 19. With three numbers it can be 2, and with ten or more even 9. The method with columns works for these too, with one more row for each number.' },
+    { q: 'Can the carry be larger than 1?', a: 'Not with two numbers. The most a column can make is 9 + 9 + 1 = 19. With three numbers it can be 2, and with ten numbers even 9. The method with columns works for these too, with one more row for each number.' },
     { q: 'Why is the heaviest letter so often settled at once?', a: 'If the result is longer than both numbers, its first letter is a carry, so it can only be 1. On the scale one sees the same thing without thinking of carries: any other digit is so heavy that the rest cannot make up for it.' },
     { q: 'How do I find all solutions?', a: 'Do not stop at the first one. Note it, take the last digit back as after a mistake, and go on. A good puzzle has exactly one solution, and this is how its author checks that.' },
     { q: 'Does it work for more than ten letters?', a: 'Not with ordinary digits, since there are only ten. In a number system with 16 digits up to 16 letters are possible. The code stays the same, with 16 in place of 10.' },
