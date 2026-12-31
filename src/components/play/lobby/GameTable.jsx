@@ -201,7 +201,7 @@ export default function GameTable({ games = SHELF, label, children }) {
     </div>
   )
   return (
-    <section ref={box} className="gtb" aria-label={label} data-stay="play-table" data-few={few || undefined} style={{ '--n': n, '--broad': rows[0][0], '--mid': rows[1][0], '--slim': rows[2][0] }} {...by}>
+    <section ref={box} className="gtb" aria-label={label} data-stay="play-table" data-own-corner data-few={few || undefined} style={{ '--n': n, '--broad': rows[0][0], '--mid': rows[1][0], '--slim': rows[2][0] }} {...by}>
       <div className="gtb-head">{children}</div>
       {n > 1 && (
         <div className="gtb-others">
