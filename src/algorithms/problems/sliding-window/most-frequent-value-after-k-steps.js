@@ -63,7 +63,7 @@ export default {
     { name: 'No brick, all different', in: { towers: [3, 1, 2], k: 0 } },
     { name: 'The low ones win', in: { towers: [1, 2, 2, 3, 9, 9], k: 3 } },
     { name: 'The tall ones win', in: { towers: [1, 9, 5, 9, 8, 9], k: 5 } },
-    { name: 'Many bricks, one far too tall', in: { towers: [1, 1, 1, 1, 1000000000], k: 1000000000 } },
+    { name: 'Many bricks, one far too tall', in: { towers: [1, 1, 1, 1, 1, 1000000000], k: 1000000000 } },
     { name: 'One, two and three digits', in: { towers: [10, 9, 100, 11], k: 3 } },
     { name: 'Just enough for one', in: { towers: [1000000000, 1], k: 999999999 } },
   ],
