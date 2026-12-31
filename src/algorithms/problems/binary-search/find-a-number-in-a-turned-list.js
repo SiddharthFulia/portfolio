@@ -157,17 +157,17 @@ int findOnBelt(const vector<int>& nums, int target) {
         const draw = (at, say, vars, more = {}) => ({ at, say, vars: { target, lo, hi, ...vars }, nums: { cells: nums, ...more } })
         yield draw('begin', `First find the smallest number. It can be anywhere from place 0 to ${hi}. The last number, ${last}, is the one to compare with.`, {}, { at: { lo, hi }, tone: { pair: [n - 1] } })
         while (lo < hi) {
-          const middle = (lo + hi) >> 1, x = nums[middle], after = x > last, was = { lo, middle, hi }
+          const middle = (lo + hi) >> 1, x = nums[middle], after = x > last
           if (after) lo = middle + 1; else hi = middle
-          yield draw(after ? 'after' : 'before', after ? `${x} is larger than ${last}, so it stands before the drop. The smallest number comes later: lo moves to ${lo}.` : `${x} is not larger than ${last}, so there is no drop between them. The smallest is at place ${middle} or before it: hi moves to ${hi}.`, { middle }, { at: was, tone: { now: [middle], pair: middle === n - 1 ? [] : [n - 1], gone: outside(was.lo, was.hi, n - 1) } })
+          yield draw(after ? 'after' : 'before', after ? `${x} is larger than ${last}, so it stands before the drop. The smallest number comes later: lo moves to ${lo}.` : `${x} is not larger than ${last}, so there is no drop between them. The smallest is at place ${middle} or before it: hi moves to ${hi}.`, { middle }, { at: { lo, middle, hi }, tone: { now: [middle], pair: middle === n - 1 ? [] : [n - 1], gone: outside(lo, hi, n - 1).filter((i) => i !== middle) } })
         }
         const start = lo, second = target <= last
-        yield draw(['part', second ? 'from-there' : 'up-to-there'], `The smallest number is ${nums[start]}, at place ${start}. ${target} is ${second ? `at most ${last}, so it can only be from place ${start} on` : start ? `larger than ${last}, so it can only be before place ${start}` : `larger than ${last}, the largest of all`}.`, { start }, { at: { start }, tone: { kept: second ? range(start, n) : range(0, start) } })
         lo = second ? start : 0; hi = second ? n - 1 : start - 1
+        yield draw(['part', second ? 'from-there' : 'up-to-there'], `The smallest number is ${nums[start]}, at place ${start}. ${target} is ${second ? `at most ${last}, so it can only be from place ${start} on` : start ? `larger than ${last}, so it can only be before place ${start}` : `larger than ${last}, the largest of all`}.`, { start }, { at: { start }, tone: { kept: second ? range(start, n) : range(0, start) } })
         while (lo <= hi) {
-          const middle = (lo + hi) >> 1, x = nums[middle], hit = x === target, less = x < target, was = { lo, middle, hi }
+          const middle = (lo + hi) >> 1, x = nums[middle], hit = x === target, less = x < target
           if (!hit) { if (less) lo = middle + 1; else hi = middle - 1 }
-          yield draw(hit ? 'found' : less ? 'small' : 'large', hit ? `Place ${middle} holds ${target}. That is the answer.` : `Search in this part: ${x} in the middle is too ${less ? 'small' : 'large'}. Go on ${less ? 'to its right' : 'to its left'}.`, { start, middle }, { at: was, tone: { [hit ? 'good' : 'now']: [middle], gone: outside(was.lo, was.hi, n) } })
+          yield draw(hit ? 'found' : less ? 'small' : 'large', hit ? `Place ${middle} holds ${target}. That is the answer.` : `Search in this part: ${x} in the middle is too ${less ? 'small' : 'large'}. Go on ${less ? 'to its right' : 'to its left'}.`, { start, middle }, { at: { lo, middle, hi: hi < 0 ? null : hi }, tone: { [hit ? 'good' : 'now']: [middle], gone: outside(lo, hi, n).filter((i) => i !== middle) } })
           if (hit) return middle
         }
         yield draw('none', `No place is left in this part, and the other one cannot hold ${target}. The answer is -1.`, { start }, { tone: { gone: range(0, n) } })

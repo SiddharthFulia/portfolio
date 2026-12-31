@@ -192,7 +192,7 @@ int nearestSum(const vector<int>& cards, int goal) {
       cost: 'There are n · (n − 1) / 2 pairs, and each of them costs one binary search. The sorted copy takes n places.',
       idea: ['Put the cards in order. Choose two of them. What is missing up to the goal is then one exact number.', 'Search for that number among the cards behind the second one, by halving. If it is not there, the search ends at a gap, and only the two cards beside this gap can be closest.'],
       right: 'With two cards fixed, the sum is closest when the third card is closest to the missing number. In a sorted list that is one of the two neighbours of the place where the number would stand. As the third card is only taken from behind the second, every group comes up once, with its smallest cards held.',
-      use: 'When the two held cards follow other rules than the third. For the plain question the next way saves the search.',
+      use: 'When the two held cards follow other rules than the third. Then search the third among all cards allowed for it, not only behind the second. For the plain question the next way saves the search.',
       views: { sorted: { type: 'row', label: 'cards in order' }, sums: { type: 'line', label: 'sums' } },
       *steps({ cards, goal }) {
         const sorted = inOrder(cards), n = sorted.length, line = lineOf(cards, goal)

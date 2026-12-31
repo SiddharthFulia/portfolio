@@ -85,14 +85,14 @@ export default {
       use: 'For small crates, or when only one of the two lists is long and the other has two or three entries.',
       views: { jars: { type: 'row', label: 'jars' }, lids: { type: 'row', label: 'lids' }, scale: SCALE },
       *steps({ jars, lids }) {
-        let best = Infinity
+        let best = Infinity, pair = [0, 0]
         yield { at: 'begin', say: 'Compare every jar with every lid and keep the smallest difference.', vars: { best }, jars: { cells: jars }, lids: { cells: lids } }
         for (const [i, a] of jars.entries()) for (const [j, b] of lids.entries()) {
           const gap = Math.abs(a - b), better = gap < best
-          if (better) best = gap
+          if (better) { best = gap; pair = [i, j] }
           yield { at: better ? ['look', 'better'] : 'look', say: `Jar ${a}, lid ${b}: ${gap} apart. ${better ? 'That is the closest pair so far.' : `The best is still ${best}.`}`, vars: { gap, best }, jars: { cells: jars, tone: { [better ? 'good' : 'pair']: [i], gone: range(0, i) } }, lids: { cells: lids, tone: { [better ? 'good' : 'pair']: [j] } }, scale: scale(jars, lids, a, b, better ? 'good' : 'pair') }
         }
-        yield { at: 'end', say: `All pairs have been compared. The smallest difference is ${best}.`, vars: { best }, jars: { cells: jars }, lids: { cells: lids } }
+        yield { at: 'end', say: `All pairs have been compared. The smallest difference is ${best}.`, vars: { best }, jars: { cells: jars, tone: { good: [pair[0]] } }, lids: { cells: lids, tone: { good: [pair[1]] } }, scale: scale(jars, lids, jars[pair[0]], lids[pair[1]], 'good') }
         return best
       },
       code: {
@@ -172,7 +172,7 @@ int closestFit(const vector<int>& jars, const vector<int>& lids) {
       *steps({ jars, lids }) {
         const s = inOrder(lids), all = [...jars, ...lids], from = Math.min(...all), to = Math.max(...all), points = [...new Set(s)]
         let best = Infinity
-        yield { at: 'sort', say: 'Sort the lids. Now every jar has a place between two of them.', vars: { best }, jars: { cells: jars }, lids: { cells: s }, scale: { from, to, points } }
+        yield { at: 'sort', say: 'Sort the lids. Now every jar has a place among them, between two lids or at one of the ends.', vars: { best }, jars: { cells: jars }, lids: { cells: s }, scale: { from, to, points } }
         for (const [i, jar] of jars.entries()) {
           let place = 0
           while (place < s.length && s[place] < jar) place++
@@ -183,7 +183,7 @@ int closestFit(const vector<int>& jars, const vector<int>& lids) {
           const told = better ? `The best is now ${best}.` : `The best is still ${best}.`, hit = near.filter((k) => Math.abs(s[k] - jar) === gap), rest = near.filter((k) => !hit.includes(k))
           yield draw([...(place < s.length ? ['right'] : []), ...(place ? ['left'] : [])], `${near.length === 2 ? `The two lids are ${jar - s[place - 1]} and ${s[place] - jar} away.` : `Only the lid with ${s[near[0]]} is near, ${gap} away.`} ${told}`, { place, best }, { pair: rest, [better ? 'good' : 'pair']: better ? hit : near }, better ? { pair: rest.map((k) => s[k]), good: hit.map((k) => s[k]) } : { pair: near.map((k) => s[k]) })
         }
-        yield { at: 'end', say: `Every jar has met its two neighbours. The smallest difference is ${best}.`, vars: { best }, jars: { cells: jars }, lids: { cells: s }, scale: { from, to, points } }
+        yield { at: 'end', say: `Every jar has met the lids next to it. The smallest difference is ${best}.`, vars: { best }, jars: { cells: jars }, lids: { cells: s }, scale: { from, to, points } }
         return best
       },
       code: {
@@ -278,7 +278,7 @@ int closestFit(const vector<int>& jars, const vector<int>& lids) {
         'Now one of the two has to move on. If the larger one moved, it would only get larger and go further away. So it has to be the smaller one: it steps towards the other, or past it.',
         'Go on like this until one list is used up. The difference may grow on the way and shrink again later, so do not stop early. Only at 0 nothing better can come.',
       ],
-      right: 'Say the jar is the smaller one. The lids after the current one are wider still, so they are further away from this jar. The lids before it were left behind earlier, and that happened only after each of them had met its best jar. So this jar can go, and no closer pair goes with it. For a lid it is the same.',
+      right: 'Say the jar is the smaller one. The lids after the current one are wider still, so they are further away from this jar. Each lid before it was left behind at a jar at least as wide as that lid and not wider than this jar. So a pair at least as close has been noted already. This jar can go, and no closer pair goes with it. For a lid it is the same.',
       use: 'The way to go for two long lists, and all the more when they come sorted. Then the walk alone is left, without any extra memory.',
       views: { jars: { type: 'row', label: 'jars, sorted' }, lids: { type: 'row', label: 'lids, sorted' }, scale: SCALE },
       *steps({ jars, lids }) {

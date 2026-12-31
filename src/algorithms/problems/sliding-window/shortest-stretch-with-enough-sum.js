@@ -173,7 +173,7 @@ int fewestDays(const vector<int>& litres, int goal) {
         'The readings only go up, so they are sorted. For each first day, find the earliest reading that is large enough by halving.',
       ],
       right: 'The difference between two readings is exactly the rain between them. Because every day brings at least 1 litre, the readings rise from day to day. So if one of them is too small, all earlier ones are too, and half of them can be left out at each look.',
-      use: 'When the same list is asked for many different goals. The readings stay, and each question costs n · log n at most. Python (`bisect_left`) and C++ (`lower_bound`) have this search ready-made.',
+      use: 'When each question also names the first day. The readings stay, and such a question costs a single search of about log n looks. For many goals over all days, the next way is faster. Python (`bisect_left`) and C++ (`lower_bound`) have this search ready-made.',
       views: { litres: { type: 'row', label: 'litres' }, meter: { type: 'row', label: 'meter reading each morning' } },
       *steps({ litres, goal }) {
         const n = litres.length, meter = [0]

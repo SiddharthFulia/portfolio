@@ -388,7 +388,7 @@ class PriceBook {
   questions: [
     { q: 'What if the changes do not come in the order of time?', a: 'Then each one has to be put into its place in the list, which moves up everything behind it. If that happens often, a sorted tree is better: `TreeMap` in Java and `map` in C++ insert in log n steps and also find the last key that is not larger than a given one.' },
     { q: 'What if a price is changed twice on one day?', a: 'Then the later call should win. Compare with the last entry of the list, and if the day is the same, replace its price instead of appending.' },
-    { q: 'Is there a ready-made search for this?', a: 'Yes. `bisect_right` in Python and `upper_bound` in C++ return the border between entries that are not larger and those that are. The answer is the entry just before it.' },
+    { q: 'Is there a ready-made search for this?', a: 'Yes, `bisect_right` in Python and `upper_bound` in C++. The entries are pairs, so search for the day together with a price above all others. The answer is the entry just before the place they return.' },
     { q: 'Why one list for each room and not one for all?', a: 'In one common list, changes of other rooms would stand between those of the room you ask for. The nearest earlier entry could then belong to somebody else, and you would have to walk on.' },
     { q: 'How can old changes be thrown away?', a: 'If nobody asks for days before a certain one, everything before it may go, except the last change up to that day. That one still tells the price at the beginning of the time you keep.' },
   ],

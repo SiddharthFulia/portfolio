@@ -34,15 +34,15 @@ export default {
     'How far can you trust the old answer? Think of the place where the known stretch ends. Beyond it nothing has been read yet.',
   ],
   asks: {
-    views: { text: { type: 'row', label: 'text' }, start: { type: 'row', label: 'the text once more, moved along', index: false } },
+    views: { text: { type: 'row', label: 'text' }, start: { type: 'row', label: 'the text once more, moved along', index: false }, number: { type: 'row', label: 'how many letters agree' } },
     *steps({ text }) {
       const draw = (say, shift, upper = {}, lower = {}) => ({ say, text: { cells: text, tone: upper }, start: { cells: text.slice(0, text.length - shift), shift, tone: lower } })
       yield draw('You get a text. At place 0 it is compared with itself, and all 10 letters agree.', 0, { good: range(0, 10) }, { good: range(0, 10) })
       yield draw('Now from place 4 on. Three letters agree with the start, then o and a differ. The number is 3.', 4, { good: [4, 5, 6], bad: [7] }, { good: [0, 1, 2], bad: [3] })
-      yield draw('Behind the difference two more letters agree. They do not count, it is over at the first one that differs.', 4, { good: [4, 5, 6], bad: [7], gone: [8, 9] }, { good: [0, 1, 2], bad: [3], gone: [4, 5] })
+      yield draw('Behind the difference one more letter agrees. It does not count, it is over at the first one that differs.', 4, { good: [4, 5, 6], bad: [7], gone: [8, 9] }, { good: [0, 1, 2], bad: [3], gone: [4, 5] })
       yield draw('At place 1 stands o, but the text starts with c. The number is 0.', 1, { bad: [1] }, { bad: [0] })
       yield draw('From place 6 on four letters agree. There the text ends, so it is 4.', 6, { good: range(6, 10) }, { good: range(0, 4) })
-      yield { say: 'Asked for is the list with one number for each place.', text: { cells: text, tone: {} }, start: { cells: [10, 0, 1, 0, 3, 0, 4, 0, 1, 0], shift: 0, tone: { good: range(0, 10) } } }
+      yield { say: 'Asked for is the list with one number for each place.', text: { cells: text, tone: {} }, start: { cells: [] }, number: { cells: [10, 0, 1, 0, 3, 0, 4, 0, 1, 0], tone: { good: range(0, 10) } } }
     },
   },
   cases: [
@@ -178,7 +178,7 @@ vector<int> matchLengths(const string& text) {
           const known = right > left ? { known: [left, right - 1] } : {}
           let k = sure
           const ready = inside && match[twin] < right - i
-          if (inside) yield { at: 'twin', say: ready ? `Below place ${i} lies letter ${twin} of the beginning. What follows both is the same, so its number ${match[twin]} holds here too. Nothing is read.` : `Below place ${i} lies letter ${twin} of the beginning, with the number ${match[twin]}. That reaches the end of the known stretch: ${letters(sure)} ${sure === 1 ? 'is' : 'are'} certain, read on behind.`, vars: { i, left, right }, text: { cells: text, at: { i }, span: known, tone: { kept: range(i, i + sure), now: sure ? [] : [i] } }, copy: laid(left, right - left, { pair: sure ? range(twin, twin + sure) : [twin] }, { twin }), match: { cells: match, tone: { pair: [twin] } } }
+          if (inside) yield { at: 'twin', say: ready ? `Below place ${i} lies letter ${twin} of the beginning. What follows both is the same, so its number ${match[twin]} holds here too. Nothing new is read.` : `Below place ${i} lies letter ${twin} of the beginning, with the number ${match[twin]}. That reaches the end of the known stretch: ${letters(sure)} ${sure === 1 ? 'is' : 'are'} certain, read on behind.`, vars: { i, left, right }, text: { cells: text, at: { i }, span: known, tone: { kept: range(i, i + sure), now: sure ? [] : [i] } }, copy: laid(left, right - left, { pair: sure ? range(twin, twin + sure) : [twin] }, { twin }), match: { cells: match, tone: { pair: [twin] } } }
           while (i + k < n && text[k] === text[i + k]) k++
           match.push(k)
           const end = i + k === n, far = i + k > right, more = k - sure, stop = end ? 'the text ends' : `${text[i + k]} and ${text[k]} differ`
@@ -186,9 +186,9 @@ vector<int> matchLengths(const string& text) {
           const say = ready ? `Write ${k} below place ${i}. The stretch stays the one that reaches farthest.`
             : inside ? `Now the beginning lies below place ${i}. ${more ? `${letters(more)} more ${more === 1 ? 'agrees' : 'agree'}, then ${stop}` : `Behind the stretch ${stop}`}. Write ${k}.${far ? ' This stretch reaches farther than the old one, so keep it.' : ''}`
               : `Nothing is known about place ${i}, so lay the beginning below it. ${k ? `${letters(k)} ${k === 1 ? 'agrees' : 'agree'}, then ${stop}. Write ${k} and keep this stretch` : `${text[i]} and ${text[0]} differ. Write 0`}.`
-          yield { at: far && k ? ['compare', 'write', 'keep'] : ['compare', 'write'], say, vars: { i, left, right }, text: { cells: text, at: { i }, span: right > left ? { known: [left, right - 1] } : {}, tone: { good: range(i, i + k), bad: ready || end ? [] : [i + k] } }, copy: ready ? laid(left, right - left) : laid(i, end ? k : k + 1, { good: range(0, k), bad: end ? [] : [k] }), match: { cells: match, tone: { now: [i] } } }
+          yield { at: ['compare', ...(more ? ['more'] : []), 'write', ...(far ? ['keep'] : [])], say, vars: { i, left, right }, text: { cells: text, at: { i }, span: right > left ? { known: [left, right - 1] } : {}, tone: { good: range(i, i + k), bad: ready || end ? [] : [i + k] } }, copy: ready ? laid(left, right - left) : laid(i, end ? k : k + 1, { good: range(0, k), bad: end ? [] : [k] }), match: { cells: match, tone: { now: [i] } } }
         }
-        yield { at: 'end', say: 'Every place has its number. A letter that was found equal once was never compared a second time.', vars: {}, text: { cells: text, at: {}, span: {}, tone: {} }, copy: laid(0, 0), match: { cells: match, tone: { good: range(0, n) } } }
+        yield { at: 'end', say: 'Every place has its number. `right` only moved on, so all places together found no more equal pairs than the text has letters.', vars: {}, text: { cells: text, at: {}, span: {}, tone: {} }, copy: laid(0, 0), match: { cells: match, tone: { good: range(0, n) } } }
         return match
       },
       code: {
@@ -203,7 +203,7 @@ def match_lengths(text):
         if i < right:
             k = min(right - i, match[i - left])         #@ twin
         while i + k < n and text[k] == text[i + k]:     #@ compare
-            k += 1
+            k += 1                                      #@ more
         match[i] = k                                    #@ write
         if i + k > right:
             left, right = i, i + k                      #@ keep
@@ -218,7 +218,7 @@ function matchLengths(text) {
   for (let i = 1; i < n; i++) {
     let k = 0;
     if (i < right) k = Math.min(right - i, match[i - left]);   //@ twin
-    while (i + k < n && text[k] === text[i + k]) k++;   //@ compare
+    while (i + k < n && text[k] === text[i + k]) k++;   //@ compare more
     match[i] = k;                                       //@ write
     if (i + k > right) {
       left = i;                                         //@ keep
@@ -238,7 +238,7 @@ class Solution {
     for (int i = 1; i < n; i++) {
       int k = 0;
       if (i < right) k = Math.min(right - i, match[i - left]);   //@ twin
-      while (i + k < n && text.charAt(k) == text.charAt(i + k)) k++;   //@ compare
+      while (i + k < n && text.charAt(k) == text.charAt(i + k)) k++;   //@ compare more
       match[i] = k;                                     //@ write
       if (i + k > right) {
         left = i;                                       //@ keep
@@ -263,7 +263,7 @@ vector<int> matchLengths(const string& text) {
   for (int i = 1; i < n; i++) {
     int k = 0;
     if (i < right) k = min(right - i, match[i - left]);   //@ twin
-    while (i + k < n && text[k] == text[i + k]) k++;    //@ compare
+    while (i + k < n && text[k] == text[i + k]) k++;    //@ compare more
     match[i] = k;                                       //@ write
     if (i + k > right) {
       left = i;                                         //@ keep

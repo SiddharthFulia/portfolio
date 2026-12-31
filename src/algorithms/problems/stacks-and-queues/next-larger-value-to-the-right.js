@@ -79,7 +79,7 @@ export default {
           const passed = range(i + 1, j), found = j < n
           if (found) answer[i] = nums[j]
           yield {
-            at: found ? 'found' : 'look',
+            at: ['look', ...(passed.length ? ['pass'] : []), ...(found ? ['found'] : [])],
             say: found ? `${nums[i]} looks to the right${passed.length ? `, passes ${passed.map((k) => nums[k]).join(', ')}` : ''} and stops at ${nums[j]}, the first larger one.` : passed.length ? `Behind ${nums[i]} nothing is larger. That took ${passed.length === 1 ? 'one look' : `${passed.length} looks`}, and the answer stays -1.` : `Nothing stands behind ${nums[i]}, so the answer stays -1.`,
             vars: { i, j }, nums: { cells: nums, at: { i, j }, tone: { now: [i], gone: passed, good: found ? [j] : [] } }, answer: { cells: answer, tone: { [found ? 'good' : 'now']: [i] } },
           }
@@ -95,7 +95,7 @@ def next_larger(nums):
     for i in range(n):
         j = i + 1
         while j < n and nums[j] <= nums[i]:      #@ look
-            j += 1                               #@ look
+            j += 1                               #@ pass
         if j < n:                                #@ found
             answer[i] = nums[j]                  #@ found
     return answer                                #@ end
@@ -106,7 +106,7 @@ function nextLarger(nums) {
   const answer = Array(n).fill(-1);              //@ begin
   for (let i = 0; i < n; i++) {
     let j = i + 1;
-    while (j < n && nums[j] <= nums[i]) j++;     //@ look
+    while (j < n && nums[j] <= nums[i]) j++;     //@ look pass
     if (j < n) answer[i] = nums[j];              //@ found
   }
   return answer;                                 //@ end
@@ -122,7 +122,7 @@ class Solution {
     Arrays.fill(answer, -1);                     //@ begin
     for (int i = 0; i < n; i++) {
       int j = i + 1;
-      while (j < n && nums[j] <= nums[i]) j++;   //@ look
+      while (j < n && nums[j] <= nums[i]) j++;   //@ look pass
       if (j < n) answer[i] = nums[j];            //@ found
     }
     return answer;                               //@ end
@@ -138,7 +138,7 @@ vector<int> nextLarger(const vector<int>& nums) {
   vector<int> answer(n, -1);                     //@ begin
   for (int i = 0; i < n; i++) {
     int j = i + 1;
-    while (j < n && nums[j] <= nums[i]) j++;     //@ look
+    while (j < n && nums[j] <= nums[i]) j++;     //@ look pass
     if (j < n) answer[i] = nums[j];              //@ found
   }
   return answer;                                 //@ end
@@ -397,7 +397,7 @@ function nextLarger(nums) {
     { q: 'Why is it fast although a while loop stands inside a for loop?', a: 'Count the moves, not the loops. Each round of the inner loop takes one number off the stack, and every number was put on only once. So over the whole run the inner loop makes at most n rounds.' },
     { q: 'How do I get the distance instead of the number?', a: 'Write `i - k` as the answer, where `k` is the place that is taken off. This tells for example how many days you have to wait for a warmer one.' },
     { q: 'How do I find the next smaller number?', a: 'Turn the comparison round. Then the waiting numbers rise from bottom to top, and a new number ends the wait of all that are larger than it.' },
-    { q: 'Can I get the nearest larger number on the left as well?', a: 'Yes, in the same walk. When the smaller ones are gone and before the new number is put on, look at the top. If numbers equal to the new one are taken off too, the top is the nearest larger one on the left.' },
+    { q: 'Can I get the nearest larger number on the left as well?', a: 'Yes, in the same walk. When the smaller ones are gone and before the new number is put on, look at the top. If it is larger, it is the answer. If it is equal, take over the left answer of that place. If the stack is empty, it is -1.' },
     { q: 'What if the list is a ring and goes on at the beginning?', a: 'Walk through it twice and use the place modulo n. In the second round no number has to be put on the stack again, it only ends waits.' },
   ],
 }

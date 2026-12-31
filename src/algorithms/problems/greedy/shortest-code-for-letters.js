@@ -504,13 +504,13 @@ function shortestCodes(counts) {
   mistakes: [
     { title: 'Dividing from the top instead of joining from below', text: 'Cutting the sorted counts into two nearly equal parts, again and again, sounds just as good. With 14, 7, 6, 5 and 4 it gives 14 and 7 two bits each and needs 81 bits, one more than necessary. The cut at the top is made before anyone knows what it costs further down.', wrong: 'Splits the sorted counts into two halves of nearly equal sum', shows: { counts: [14, 7, 6, 5, 4] } },
     { title: 'Codes that begin other codes', text: 'The row 0, 1, 00, 01 is short, but the message 00 could mean the third sign once or the first one twice. In the tree a sign would stand in the middle of a way.', wrong: 'Hands out 0, 1, 00, 01, 10 by frequency', shows: { counts: [5, 3, 2] } },
-    { title: 'A long chain for every message', text: 'The codes 0, 10, 110 and 111 pay off only when each sign is about as frequent as all rarer ones together. With equal counts a flat tree is better.', wrong: 'Gives each rarer sign one bit more', shows: { counts: [5, 5, 5, 5] } },
+    { title: 'A long chain for every message', text: 'The codes 0, 10, 110 and 111 pay off only when the most frequent sign occurs more often than the two rarest together. With equal counts a flat tree is better.', wrong: 'Gives each rarer sign one bit more', shows: { counts: [5, 5, 5, 5] } },
     { title: 'Forgetting the single sign', text: 'With one sign there is no joint, so its way in the tree has no step and the code comes out empty. Return "0" in this case.', wrong: 'Gives a single sign an empty code', shows: { counts: [7] } },
   ],
   questions: [
     { q: 'How does the receiver know where a code ends?', a: 'It walks down the tree, one step for each bit. When it arrives at a sign, the code is over, and it starts again at the top. No pause between the codes is needed.' },
     { q: 'Does it matter which side gets the 0?', a: 'No. Swapping the two sides of a joint changes the codes but not their lengths. With equal counts even the lengths can differ from tree to tree, only the number of bits in all stays the same.' },
-    { q: 'What does the receiver have to know besides the bits?', a: 'The tree, or at least the length of each code. That has to be sent along or agreed on before. For very short messages this can cost more than the code saves.' },
+    { q: 'What does the receiver have to know besides the bits?', a: 'The tree. The length of each code is enough only if both sides build the codes from the lengths by the same rule. One of the two has to be sent along or agreed on before. For very short messages this can cost more than the code saves.' },
     { q: 'Is there any shorter way to write the message?', a: 'Not with one fixed code for each single sign. Methods that look at several signs at once, or that give a sign a fraction of a bit, can save more.' },
     { q: 'What is the link to joining ropes?', a: 'The number of bits is the sum of all joints, just as the ropes pay for each joint with their length. A sign is paid once for each joint above it, and that is the length of its code.' },
   ],

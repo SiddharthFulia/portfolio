@@ -439,10 +439,10 @@ function freeForAll(busy, day) {
     { title: 'Sorting by the ends', text: 'The test for a gap asks whether anybody who is still to come begins before this point. Only the order of the beginnings can answer that. In the order of the ends a long appointment comes late, although it began first.', wrong: 'Sorts the appointments by their ends', shows: { busy: [[1, 9], [3, 5]], day: 10 } },
   ],
   questions: [
-    { q: 'Is this not the same as merging the appointments?', a: 'The walk is a close relative, but no merged list is needed. What nobody is busy with shows up directly, and one number replaces the whole list. If you have the merged blocks already, the answer is the space between them.' },
+    { q: 'Is this not the same as merging the appointments?', a: 'The walk is a close relative, but no merged list is needed. What nobody is busy with shows up directly, and one number replaces the whole list. If you have the merged blocks already, the answer is the space before the first, between them and after the last.' },
     { q: 'Does it help that each calendar is sorted already?', a: 'A little. Put the next appointment of each person into a heap and take the earliest again and again. That costs `n log k` instead of `n log n`, and only k entries have to be in memory at the same time.' },
     { q: 'How do I find a time of at least two hours?', a: 'Keep only the stretches with `to - from >= 2`. If the earliest one is enough, stop as soon as you meet it.' },
-    { q: 'What if three of five people are enough?', a: 'Then one number is too little, you have to count how many are busy. Sort all beginnings and ends together, add 1 at a beginning, take 1 away at an end, and look for the times at which the count is 2 or less.' },
+    { q: 'What if three of five people are enough?', a: 'Then one number is too little, you have to count how many are busy. Sort all beginnings and ends together, at the same moment the ends first. Add 1 at a beginning, take 1 away at an end. Wanted are the times with a count of 2 or less, without stretches of length 0.' },
     { q: 'What if people live in different time zones?', a: 'Turn all times into the same zone before anything else. An appointment can then run over midnight, so cut it in two or let the day run on past 24.' },
   ],
   related: ['merge-overlapping-intervals', 'can-one-person-attend-everything', 'how-many-rooms-are-needed', 'many-sorted-lists-into-one'],

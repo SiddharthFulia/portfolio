@@ -168,7 +168,7 @@ int loneCard(const vector<int>& cards) {
         const draw = (at, say, vars, tone) => ({ at, say, vars, table: { rows, top, left: ['even', 'odd'], tone } })
         const left = (a, b) => ({ kept: columns(0, a), gone: columns(b + 1, all) })
         let lo = 0, hi = (n - 1) / 2
-        yield draw('begin', `Look for the card without a partner. ${all === 1 ? 'There is only one card, so there is only one column' : `Dealt into ${all} columns of two, it is at the top of one of them`}.`, { lo, hi }, {})
+        yield draw('begin', `Look for the card without a partner. ${all === 1 ? 'There is only one card, so there is only one column' : `Dealt into ${all} columns of two, it is at the top of one of them`}. lo, hi and middle number the columns, from 0.`, { lo, hi }, {})
         const torn = range(0, all).find((c) => cards[2 * c] !== cards[2 * c + 1])
         if (all > 1) yield draw('begin', `The single card shifts all pairs behind it by one. ${torn ? 'Violet columns are equal, red ones are not' : 'So no column is equal'}. Find the first ${torn ? 'red' : 'unequal'} one.`, { lo, hi }, { kept: columns(0, torn), bad: columns(torn, all) })
         while (lo < hi) {
@@ -290,7 +290,7 @@ function loneCard(cards) {
   questions: [
     { q: 'What is the trick with XOR 1?', a: 'For an even place `i`, `i ^ 1` is the next one, and for an odd place the one before. So `cards[i] == cards[i ^ 1]` compares every card with the partner it should have, wherever the middle falls. The search then needs no columns.' },
     { q: 'What if the cards are not sorted?', a: 'Then partners do not lie side by side, and halving has nothing to go by. XOR of all numbers still finds the single one in one walk, see the problem on the number without a partner.' },
-    { q: 'What if a number may be there four times?', a: 'That does no harm. Four cards are two pairs, they fill two whole columns. All that counts is that a single number is there an odd number of times.' },
+    { q: 'What if a number may be there four times?', a: 'Going from pair to pair still works, for four cards are two pairs. Halving does not: behind the single card they lie as one half, a whole column and one half. That column is equal and sends the search the wrong way.' },
     { q: 'Why does the search never read past the last card?', a: 'The middle is always smaller than `hi`, and `hi` is at most the last column. So the compared column is never the last one, which holds only one card.' },
     { q: 'How would I find a card that is there three times instead of once?', a: 'In the same way. Its first two cards still fill a column, the third one shifts everything behind it. The first column that differs begins with this third card.' },
   ],

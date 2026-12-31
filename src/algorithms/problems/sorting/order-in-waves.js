@@ -78,7 +78,7 @@ export default {
         'Each time the chosen plank changes places with the one that stands where it has to go. So no second list is needed.',
       ],
       right: 'A plank in a valley was the lowest of all that were left. The one behind it is one of those, so it cannot be lower. A plank on a top was the highest of all that were left, so the next one cannot be higher. So every step goes the right way.',
-      use: 'For a few planks, or when the waves are to be as high as possible.',
+      use: 'For a few planks, or when the first waves are to be the highest. Towards the end they get lower.',
       views: { row: { type: 'row', label: 'planks', bars: true } },
       *steps({ planks }) {
         const n = planks.length
@@ -237,7 +237,7 @@ vector<int> orderInWaves(vector<int> row) {
         'The step before was right already, and the swap has changed one of its ends. But it is not spoiled. It was meant to lead up to a plank, and the swap puts an even higher one there. Or it was meant to lead down, and now an even lower one stands there. So nobody has to go back.',
       ],
       right: 'Say the step from a up to b is right, and the next one should go down but leads from b to a higher c. After the swap the row reads a, c, b. From c down to b is right. And as c is higher than b, and b is not lower than a, the step from a to c goes up. For a step that should go up, the same is true with up and down exchanged. So after each look all steps so far are right.',
-      use: 'The best answer: shorter than the others, and it also works while the planks arrive one by one.',
+      use: 'The best answer: it needs the fewest comparisons, and it also works while the planks arrive one by one.',
       views: { row: { type: 'row', label: 'planks', bars: true } },
       *steps({ planks }) {
         const n = planks.length
@@ -364,7 +364,7 @@ function orderInWaves(planks) {
     { q: 'Why is this quicker than sorting?', a: 'A sorted list says for any two planks which one is lower. A wave says that only for neighbours. So little has to be known that one comparison for each step is enough.' },
     { q: 'What if equal neighbours are not allowed?', a: 'Then it is a harder problem, and for 5, 5, 5 there is no answer. Sort, and put the lower half into the valleys and the higher half onto the tops, both from high to low. So the middle values, which may be equal, end up far apart.' },
     { q: 'Can the planks be put up while they are still being delivered?', a: 'With the single walk, yes. Only the last plank of the row can still change. All planks before it are final, so keep one in your hand and put up the others.' },
-    { q: 'Do all three ways give the same fence?', a: 'No. The first one makes the highest waves, the second one small waves on a rising row. The third one stays closest to the given order.' },
+    { q: 'Do all three ways give the same fence?', a: 'No. The first one begins with the highest wave, and no step after it is higher than the one before. The second one makes small waves on a rising row. The third one mostly stays closest to the given order.' },
   ],
   related: ['three-simple-ways-to-sort', 'find-a-peak', 'sort-by-flipping-the-front'],
 }

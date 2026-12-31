@@ -82,7 +82,7 @@ export default {
         'For the ticket on which you arrive at stop `i`, look at all stops before it. Each one whose ticket is good for the way to `i` is a place where you might have bought it. Take the one with the smallest number, and add 1.',
       ],
       right: 'The last ticket was bought somewhere, at a stop j from which it reaches i. The tickets up to j must be as few as possible, or they could be exchanged for fewer. So the answer for i is `fewest[j]` + 1 for some j, and as all j are compared, the best one is among them. Buses only go forward, so all these entries are filled in already.',
-      use: 'When tickets have different prices, or when some stops are closed. The table can take such things in, the walk by zones cannot.',
+      use: 'When tickets have different prices. The table can take them in, the walk by zones cannot. Closed stops are no problem for either way: let them sell a 0.',
       views: { tickets: { type: 'row', label: 'tickets' }, fewest: { type: 'row', label: 'fewest: tickets needed to get to this stop' } },
       *steps({ tickets }) {
         const n = tickets.length, fewest = [0], from = []
@@ -176,7 +176,7 @@ int fewestTickets(const vector<int>& tickets) {
         'Walk through the current zone and note in `far` how far the best of its tickets goes. `zoneEnd` is the last stop of the zone. When the walk arrives there, everything up to `far` can be reached with one ticket more. That is the next zone.',
       ],
       right: 'Nobody has to decide where to get off. The zone holds every stop that `count` tickets can reach, so one of its tickets is the best to go on with, and `far` is where that one leads. A stop behind `far` cannot be reached with one more ticket, whatever you did before. A rule that decides at once can go wrong: riding as far as possible leads to stop 4 in the first example, and its ticket is good for one stop only.',
-      use: 'When all tickets cost the same and any earlier stop may be chosen. The usual answer.',
+      use: 'When all tickets cost the same. The usual answer.',
       views: { tickets: { type: 'row', label: 'tickets, with this zone and the next one' }, zones: { type: 'row', label: 'number of the zone each stop lies in', index: false } },
       *steps({ tickets }) {
         const n = tickets.length, zones = tickets.map(() => '')
@@ -331,7 +331,7 @@ function fewestTickets(tickets) {
   mistakes: [
     { title: 'Riding as far as possible each time', text: 'What counts is not where you get off but how far the next ticket leads from there. One stop earlier there may be a much better one.', wrong: 'Rides as far as each ticket allows', shows: { tickets: [2, 3, 1, 1, 0] } },
     { title: 'Looking for the largest number', text: 'A 3 at stop 1 leads to stop 4, a 2 at stop 3 leads to stop 5. Compare `i + tickets[i]`, the stop you get to, and not the number on the ticket.', wrong: 'Gets off where the largest number is sold', shows: { tickets: [3, 3, 0, 2, 1, 0] } },
-    { title: 'Letting the loop run up to the last stop', text: 'If a zone ends exactly on the last stop, the walk would open one more zone there and buy a ticket that nobody needs. Stop one place earlier.', wrong: 'Walks to the last stop itself and counts one zone too many', shows: { tickets: [1, 0] } },
+    { title: 'Letting the loop run up to the last stop', text: 'With a single stop, the walk would buy a ticket that nobody needs. Without the `break` that happens whenever a zone ends on the last stop. Stop one place earlier.', wrong: 'Walks to the last stop itself and counts one zone too many', shows: { tickets: [0] } },
     { title: 'Counting each time `far` grows', text: 'That a better ticket was seen does not mean that you buy it. Within a zone `far` may grow several times, and only one ticket is bought.', wrong: 'Buys a new ticket whenever one goes farther', shows: { tickets: [2, 2, 2, 0, 0] } },
   ],
   questions: [

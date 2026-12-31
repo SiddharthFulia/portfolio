@@ -292,7 +292,7 @@ vector<vector<string>> suggest(vector<string> words, const string& typed) {
             path.push(next); node = next
           }
           const full = path.length - took.length
-          yield draw(['insert', 'keep'], `Insert ${word}. ${full ? `${full === 1 ? `Node ${cells[path[0]]} has` : `The first ${full} nodes have`} three words already. ${full === path.length ? 'Nobody keeps it.' : 'The rest of the way keeps it.'}` : path.length === 1 ? 'Its node keeps it.' : 'Every node on its way keeps it.'}`, { good: took, gone: path.filter((i) => !took.includes(i)) }, word, { now: range(0, word.length) }, path[0])
+          yield draw(['insert', 'keep'], `Insert ${word}. ${full ? `${full === 1 ? `Node ${cells[path[0]]} has` : `The first ${full} nodes have`} three words already. ${full === path.length ? 'Nobody keeps it.' : 'The rest of the way keeps it.'}` : path.length === 1 ? 'Its node keeps it.' : 'Every node on its way keeps it.'}`, { now: [path[0]], good: took.filter((i) => i !== path[0]), gone: path.slice(1).filter((i) => !took.includes(i)) }, word, { now: range(0, word.length) }, path[0])
         }
         let node = 0
         const path = []
@@ -388,7 +388,7 @@ using namespace std;
 
 struct Node {
   Node* next[26] = {};
-  vector<string> kept;
+  vector<const string*> kept;
 };
 
 vector<vector<string>> suggest(vector<string> words, const string& typed) {
@@ -399,14 +399,15 @@ vector<vector<string>> suggest(vector<string> words, const string& typed) {
     for (char letter : word) {
       if (!node->next[letter - 'a']) node->next[letter - 'a'] = new Node();   //@ insert
       node = node->next[letter - 'a'];                      //@ insert
-      if (node->kept.size() < 3) node->kept.push_back(word);   //@ keep
+      if (node->kept.size() < 3) node->kept.push_back(&word);   //@ keep
     }
   }
   vector<vector<string>> answer;
   Node* node = root;
   for (char letter : typed) {
     if (node) node = node->next[letter - 'a'];              //@ step
-    answer.push_back(node ? node->kept : vector<string>()); //@ missing
+    answer.emplace_back();                                  //@ missing
+    if (node) for (const string* word : node->kept) answer.back().push_back(*word);
   }
   return answer;
 }
@@ -468,7 +469,7 @@ function suggest(words, typed) {
     { q: 'Why have the last two the same time, if the tree answers each letter in one step?', a: 'Because both sort the words once, and that costs most. What is left for the typing is small in both. The tree pays off when many people type into the same list: it is built once and never changes while they do.' },
     { q: 'How would I show the words that are bought most often?', a: 'Insert the words in this order instead of the alphabetical one. Each node keeps the first three that pass it, so these are the most popular ones for its beginning.' },
     { q: 'What if somebody deletes a letter?', a: 'With the tree, remember the nodes on the way and go back one. With the two ends keep the pair of places for each letter. Then nothing has to be searched again.' },
-    { q: 'Does the tree not need a lot of memory?', a: 'At most one node per letter of all words, and three references in each. If that is too much, take the sorted list with two searches by halves for each letter. It needs nothing more than the list.' },
+    { q: 'Does the tree not need a lot of memory?', a: 'At most one node per letter of all words. Each holds up to three words and its ways down, in Java and C++ 26 places. That is far more than the list. If it is too much, take the sorted list with two searches by halves for each letter.' },
   ],
   related: ['word-store-as-a-tree-of-letters', 'count-words-with-a-given-beginning'],
 }

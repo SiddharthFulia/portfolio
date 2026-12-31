@@ -25,7 +25,7 @@ export default {
     { in: { sleds: [-4, -1, 2, 6] }, out: [-4, -1, 2, 6], why: 'The first two glide to the left, the others to the right. They only get further apart.' },
   ],
   limits: [
-    { is: '0 to 50,000 sleds', so: 'Up to 25,000 meetings. If you search the row from the beginning after each of them, that is more than 600 million steps.' },
+    { is: '0 to 50,000 sleds', so: 'Up to 49,999 meetings. If you search the row from the beginning after each of them, that can be more than a billion steps.' },
     { is: 'Each weight from 1 to 1,000, so numbers from -1,000 to 1,000', so: 'There is no 0. The sign alone tells the direction.', met: ({ sleds }) => sleds.includes(-1000) && sleds.includes(1000) && sleds.includes(1) },
   ],
   hints: [
@@ -412,6 +412,6 @@ function whatIsLeft(sleds) {
     { q: 'Why is it O(n) although there is a loop inside a loop?', a: 'Each round of the inner loop takes a sled off the stack, and each sled is put there at most once. So all rounds together are at most n, however unevenly they are spread.' },
     { q: 'What does the answer always look like?', a: 'First come sleds that glide left, then sleds that glide right. One of the two parts can be empty. If a right one stood before a left one, those two would still have to meet.' },
     { q: 'What if the sleds were not equally fast?', a: 'Then one could catch up from behind, and the order in time would matter. You would work out when each pair of neighbours meets, keep these moments in a heap and always settle the earliest one.' },
-    { q: 'Can it be done without a second list?', a: 'Yes, if the input may be changed. The part of the row that you have already read is never needed again, so its front can hold the stack, with a variable that says how high it is.' },
+    { q: 'Can it be done without a second list?', a: 'Yes, if the input may be changed. The part already read is never needed again, so its front can hold the free ones and the stack on top of them. One variable says how high it is. If the top is negative, the stack is empty.' },
   ],
 }

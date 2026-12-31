@@ -177,7 +177,7 @@ long long waysToOpen(const vector<int>& a, const vector<int>& b,
         'Count once how often each number is on the last ring and keep that in a map. For each setting of the other three, look up the number that is needed. As often as it is there, so many ways are added.',
       ],
       right: 'Each setting of the first three rings needs exactly one number on the last. Every place where this number is engraved gives one way, and no other place does. So adding the amount from the map counts the same settings as turning the fourth ring would.',
-      use: 'When only three lists are large, or as a step on the way to the next idea.',
+      use: 'When the last list is long and the other three are short, or as a step on the way to the next idea.',
       views: { three: { type: 'grid', label: 'the three rings that are turned' }, amount: { type: 'map', label: 'amount: number on d → how often' } },
       *steps({ a, b, c, d }) {
         const amount = new Map()

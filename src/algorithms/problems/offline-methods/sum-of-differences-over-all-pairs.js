@@ -158,7 +158,7 @@ long long cableLength(const vector<int>& places) {
         'So its cables need not be measured one by one. If `i` lighthouses stand before it at places that add up to `before`, the new cables are `i · x − before` long together. Then add `x` to `before` and go on.',
       ],
       right: 'The cables to the places `p`, `q` and `r` have the lengths `x − p`, `x − q` and `x − r`. In the sum `x` is there three times, and `p + q + r` is taken away. That is true for any number of places. Every cable is counted at its right end, so exactly once.',
-      use: 'When the numbers come in sorted order, one after the other. With two Fenwick trees, one for the number and one for the sum of the smaller places, it works in any order.',
+      use: 'When the numbers come in sorted order, one after the other. For any order keep two Fenwick trees, for the number and the sum of the places. The smaller places count as above, the larger ones add their sum minus their number times `x`.',
       views: { cables: { type: 'intervals', label: 'the cables so far' }, places: { type: 'row', label: 'places, sorted', index: false } },
       *steps({ places }) {
         const sorted = rising(places), n = sorted.length, draw = cablesOf(sorted, pairsByEnd(n))
@@ -364,6 +364,6 @@ function cableLength(places) {
     { q: 'Can it be done without sorting?', a: 'Yes, because the places end at 1,000,000. Count how many lighthouses stand at each metre and walk along the coast once. On every metre the number on the left times the number on the right tells how many cables lie there. That is n steps for counting and one for each metre.' },
     { q: 'How do I get the average distance?', a: 'Divide the total by the number of pairs, n · (n − 1) / 2. This average is used to say how unequal numbers are, for example incomes.' },
     { q: 'Does it work for points on a map?', a: 'If the way follows streets that run at right angles, yes: do it once for the first coordinates and once for the second ones, and add both. For the straight distance there is no such split, because of the square root.' },
-    { q: 'What if the squares of the differences are asked for?', a: 'That is even shorter and needs no order. n times the sum of all squares minus the square of the sum gives the total over all pairs.' },
+    { q: 'What if the squares of the differences are asked for?', a: 'That is even shorter and needs no order. n times the sum of all squares minus the square of the sum gives the total over all pairs. With the limits here it can be too large for 64 bits.' },
   ],
 }

@@ -469,7 +469,7 @@ function printOrder(tasks) {
     { q: 'Can a long task wait forever?', a: 'Yes, if short ones keep coming in. That is the weak side of this rule. In practice a task often gains rank the longer it waits, so that its turn comes at some time.' },
     { q: 'Would it sometimes be better not to begin at once?', a: 'Yes. If a very short task comes in a minute, waiting for it may save time for all. But for that you have to know what will come, and a machine rarely does.' },
     { q: 'What if a running task may be interrupted?', a: 'Then something is decided at each arrival as well: if the new one needs less than what is left of the running one, they swap. The running one goes back into the heap with its remaining minutes.' },
-    { q: 'What changes with several printers?', a: 'You need a second heap for the printers, with the minute in which each is free again. The one that is free first takes the next task. The heap of waiting tasks stays as it is.' },
+    { q: 'What changes with several printers?', a: 'You need a second heap for the printers, with the minute in which each is free again. The one that is free first takes the next task. If its minute lies before the clock, the clock stays: it never goes back. The heap of waiting tasks stays as it is.' },
   ],
   related: ['shortest-total-waiting-time', 'tasks-with-a-pause-between-equal-ones', 'how-many-rooms-are-needed'],
 }

@@ -469,7 +469,7 @@ function shortPath(path) {
   ],
   questions: [
     { q: 'Why not cut out each name that is followed by two dots, all at once?', a: 'Because `/a/b/../..` has two double dots in a row. The second one belongs to a, which stands next to it only after b and the first one are gone. A single search and replace misses it.' },
-    { q: 'What changes for a path that does not begin with a slash?', a: 'It starts in a folder you do not know. Double dots at the beginning can then not be thrown away: `../a` is already short. Put them on the stack if it is empty or if another double dot lies on top.' },
+    { q: 'What changes for a path that does not begin with a slash?', a: 'It starts in a folder you do not know. Double dots at the beginning must stay: `../a` is already short. Put them on the stack if it is empty or if another double dot lies on top. The answer gets no slash in front, and an empty stack gives `.`.' },
     { q: 'Does the shortened path always lead to the same file?', a: 'In this task yes. On a real disk a folder can be a link to another place, and then `link/..` is not the folder in which the link lies. Programs that have to be exact ask the file system.' },
     { q: 'Where is this needed?', a: 'Wherever paths come from outside. A web server has to shorten an address before it checks whether it lies in the public folder. Otherwise `/public/../secret` would pass the check.' },
   ],

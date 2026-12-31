@@ -158,7 +158,7 @@ vector<int> speciesOnScreen(const vector<int>& birds, int k) {
         'Do not add 1 to each window of the block. Write +1 at its first window and −1 behind its last one. Adding these changes up from left to right gives all numbers of the screen.',
       ],
       right: 'Every species in a window has exactly one first bird there, so it is counted once and not twice. A bird is the first one just when the window contains it, but not the previous bird of its species. That is the block described, and at its two ends the sum goes up and down by 1.',
-      use: 'When all windows are asked for at the end anyway. The question “where was this value before?” also helps with ranges of any length, which no moving window can handle.',
+      use: 'When all windows are asked for at the end anyway. The question “where was this value before?” also helps with ranges of any length, for which a moving window would have to walk back and forth.',
       views: { birds: { type: 'row', label: 'species of each bird' }, change: { type: 'row', label: 'change at each window' }, screen: { type: 'row', label: 'what the screen shows' } },
       *steps({ birds, k }) {
         const n = birds.length, windows = n - k + 1, change = Array(windows + 1).fill(0), last = new Map(), empty = Array(windows).fill(null)
@@ -307,7 +307,7 @@ vector<int> speciesOnScreen(const vector<int>& birds, int k) {
           yield { at: ['take', 'drop'], say: `${comes} The ${old} at place ${out} goes, ${rest ? `${rest === 1 ? 'one' : rest} of its species ${rest === 1 ? 'is' : 'are'} left` : 'it was the last one. Its entry has to go too'}.`, vars: { i, k }, birds: { cells: birds, at: { i }, span: { window: [left, i] }, tone: { gone: range(0, out), bad: [out], now: [i], pair: range(left, i) } }, count: { pairs: count, tone: { now: [bird], bad: [old] } }, screen: { cells: screen } }
           if (!rest) count.delete(old)
           screen.push(count.size)
-          yield { at: rest ? 'show' : ['drop', 'show'], say: `The map has ${count.size} ${count.size === 1 ? 'entry' : 'entries'}, so the screen shows ${count.size}.`, vars: { i, k }, birds: { cells: birds, at: { i }, span: { window: [left, i] }, tone: { gone: range(0, left), good: range(left, i + 1) } }, count: { pairs: count, tone: { good: [...count.keys()] } }, screen: { cells: screen, tone: { good: [screen.length - 1] } } }
+          yield { at: rest ? 'show' : ['gone', 'show'], say: `The map has ${count.size} ${count.size === 1 ? 'entry' : 'entries'}, so the screen shows ${count.size}.`, vars: { i, k }, birds: { cells: birds, at: { i }, span: { window: [left, i] }, tone: { gone: range(0, left), good: range(left, i + 1) } }, count: { pairs: count, tone: { good: [...count.keys()] } }, screen: { cells: screen, tone: { good: [screen.length - 1] } } }
         }
         yield { at: 'end', say: `The last bird is noted. The screen has shown ${screen.length === 1 ? 'one number' : `${screen.length} numbers`}.`, vars: { k }, birds: { cells: birds }, count: { pairs: count }, screen: { cells: screen } }
         return screen
@@ -322,7 +322,7 @@ def species_on_screen(birds, k):
             old = birds[i - k]                     #@ drop
             count[old] -= 1                        #@ drop
             if count[old] == 0:                    #@ drop
-                del count[old]
+                del count[old]                     #@ gone
         if i >= k - 1:
             screen.append(len(count))              #@ show
     return screen                                  #@ end
@@ -335,7 +335,7 @@ function speciesOnScreen(birds, k) {
     if (i >= k) {
       const old = birds[i - k], rest = count.get(old) - 1;   //@ drop
       if (rest > 0) count.set(old, rest);          //@ drop
-      else count.delete(old);                      //@ drop
+      else count.delete(old);                      //@ gone
     }
     if (i >= k - 1) screen.push(count.size);       //@ show
   }
@@ -354,7 +354,7 @@ class Solution {
       if (i >= k) {
         int old = birds[i - k], rest = count.get(old) - 1;   //@ drop
         if (rest > 0) count.put(old, rest);        //@ drop
-        else count.remove(old);                    //@ drop
+        else count.remove(old);                    //@ gone
       }
       if (i >= k - 1) screen[i - k + 1] = count.size();   //@ show
     }
@@ -374,7 +374,7 @@ vector<int> speciesOnScreen(const vector<int>& birds, int k) {
     count[birds[i]]++;                             //@ take
     if (i >= k) {
       int old = birds[i - k];                      //@ drop
-      if (--count[old] == 0) count.erase(old);     //@ drop
+      if (--count[old] == 0) count.erase(old);     //@ drop gone
     }
     if (i >= k - 1) screen.push_back(count.size());   //@ show
   }

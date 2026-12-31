@@ -281,7 +281,7 @@ vector<int> cheapestMenus(const vector<int>& starters, const vector<int>& mains,
           if (j === 0 && i + 1 < n) { push(i + 1, 0); fresh.push([i + 1, 0]) }
           const names = fresh.map(([a, b]) => `${starters[a] + mains[b]} ${a === i ? 'to its right' : 'below it'}`)
           const text = names.length ? `${names.length > 1 ? 'Now' : 'Now only'} ${names.join(' and ')} may come next.` : j ? 'There is no menu to its right.' : 'It has no neighbour to the right and none below.'
-          yield draw(['take', ...(j + 1 < m ? ['right'] : []), ...(j === 0 && i + 1 < n ? ['below'] : [])], `Take the top, ${sum} = ${starters[i]} + ${mains[j]}, ${taken.length === 1 ? 'the cheapest of all' : `the ${kth(taken.length)} cheapest`}. ${text}${j && i + 1 < n ? ' The one below waits for its own left neighbour.' : ''}`, fresh, [[i, j]])
+          yield draw(['take', ...(j + 1 < m ? ['right'] : []), ...(j === 0 && i + 1 < n ? ['below'] : [])], `Take the top, ${sum} = ${starters[i]} + ${mains[j]}, ${taken.length === 1 ? 'the cheapest of all' : `the ${kth(taken.length)} cheapest`}. ${text}${j && i + 1 < n ? ' The one below comes in through its own left neighbour.' : ''}`, fresh, [[i, j]])
         }
         return taken
       },
