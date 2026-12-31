@@ -53,7 +53,7 @@ export default function View({ live, room, me }) {
       {o && own && (
         <div className="rush-words" style={plan.low ? at(plan.next.x, plan.next.y + plan.next.h + 10, { width: plan.next.w }) : undefined}>
           {own.place > 0
-            ? <p className="rush-sign" style={over(o.x + 4.5 * c, o.y - 1.02 * c)} data-new={own.sweep || undefined}><b>{nth(own.place)} of {live.seats}</b><span>{own.sweep ? 'Your cloth is full' : 'Practice'}</span></p>
+            ? <p className="rush-sign" style={over(o.x + 4.5 * c, Math.max(56, o.y - 1.02 * c))} data-new={own.sweep || undefined}><b>{nth(own.place)} of {live.seats}</b><span>{own.sweep ? 'Your cloth is full' : 'Practice'}</span></p>
             : own.aim >= 0 && <p className="rush-to" data-covered={own.covered.to || undefined} style={over(o.x - 0.5 * c, o.y - 0.98 * c, { '--of': COLORS[own.aim], maxWidth: plan.low ? 'none' : 4 * c })}><span>You send to</span><b key={own.aim}>{names[own.aim]}</b></p>}
           <p className="rush-rows" data-covered={own.covered.rows || undefined} style={over(o.x + 9.5 * c, o.y - 0.98 * c)}><b key={own.rows}>{own.rows}</b> {own.rows === 1 ? 'row' : 'rows'}</p>
           <p className="rush-time" style={over(plan.next.x + plan.next.w / 2, o.y + 18 * c)}>{clock(hud.time)}</p>
