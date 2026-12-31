@@ -194,7 +194,7 @@ function Grid({ state, p, mark, n }) {
   return (
     <div>
       <div
-        className='grid gap-1'
+        className='topic-sieve grid gap-1'
         // up to `cols` columns, fewer where a three-digit number would not fit
         style={{ gridTemplateColumns: `repeat(auto-fill, minmax(max(2rem, calc((100% - ${(cols - 1) * 0.25}rem) / ${cols} - 0.5px)), 1fr))` }}
       >

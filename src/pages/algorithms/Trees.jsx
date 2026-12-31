@@ -244,11 +244,11 @@ export default function Trees() {
           <div className="mt-3">
             <p className="mb-2 text-center text-sm text-ink-2">Visited so far</p>
             <div className="flex min-h-[36px] flex-wrap justify-center gap-1.5">
-              {visits.slice(0, currentIdx + 1).map((v, i) => (
+              {visits.map((v, i) => ( // those still to come have their room already
                 <motion.span
                   key={`${v.id}-${i}`}
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
+                  initial={false} aria-hidden={i > currentIdx}
+                  animate={i > currentIdx ? { scale: 0.6, opacity: 0 } : { scale: 1, opacity: 1 }}
                   className="rounded-lg bg-[color-mix(in_srgb,var(--cat-game)_18%,transparent)] px-2.5 py-1 font-mono text-base text-ink-1"
                 >
                   {v.v}

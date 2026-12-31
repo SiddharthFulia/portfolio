@@ -145,7 +145,7 @@ function TreePanel({ root, kind, title, latest, room }) {
   return (
     <div>
       <p className="mb-3 flex items-baseline justify-between"><b className="text-h3 font-semibold">{title}</b><span className="text-sm text-ink-2">{heightOf(root)} levels</span></p>
-      <svg viewBox={`${(span - w) / 2} -8 ${w} ${h + 8}`} className="max-h-[420px] w-full">
+      <svg viewBox={`${(span - w) / 2} -8 ${w} ${h + 8}`} className="max-h-[420px] w-full [@media(max-height:500px)]:max-h-[240px]">
         {edges.map((e, i) => (
           <line key={i} x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke="var(--edge)" strokeWidth={1.4} />
         ))}

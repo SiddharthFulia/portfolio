@@ -35,6 +35,15 @@
 .topic-track { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 14px; }
 .topic-track > :first-child { flex: 1; min-width: 0; }
 .topic-track > span { min-width: 7ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+/* Small phones: the whole drawing still stands above the buttons. */
+@media (max-width: 639px) and (max-height: 700px) {
+  .topic-race { gap: 10px; }
+  .topic-lap { height: 22px; }
+  .topic-numbers { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); }
+  .topic-numbers > .cell { height: 32px; font-size: 14px; }
+  .topic-sieve { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; gap: 3px; }
+  .topic-sieve > .cell { aspect-ratio: auto; height: 24px; font-size: 12px; }
+}
 @media (min-width: 640px) { .topic-race { gap: 28px; } .topic-lap { height: 76px; } .topic-player { padding: 16px 24px 10px; } .topic-fields { padding: 24px; } }
 
 /* Beside it where the page is wide enough, and on a phone held sideways. */
