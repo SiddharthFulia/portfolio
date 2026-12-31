@@ -5,7 +5,8 @@
 //   a.update(dt, pose)                every frame
 //   a.react('wave')                   one of REACTIONS, over whatever it does
 //   a.set(look)                       puts on something else, without a gap
-//   a.ready, a.here                   the body is modelled beside the page: a promise, and whether it is there
+//   a.ready, a.here                   the body is modelled beside the page: a promise, and whether it is there;
+//                                     until then a simple figure in the same colours moves in its place
 //   a.height, a.head                  how high it is, and the middle of its head
 //   a.lamp = 0.8                      light on this figure alone, from the camera's side
 //   a.dispose()
@@ -32,6 +33,7 @@ import { blend, clear, differ, makeRig, newPose } from '../../arcade/runner/rig'
 import { cleanLook } from '../shared/look.js'
 import * as own from './gestures'
 import { wear } from './outfit'
+import plain from './plain'
 
 const SOFT = { idle: 0.4, stand: 0.4, run: 0.16, jump: 0.09, slide: 0.13, land: 0.06, stumble: 0.12, sit: 0.35, fall: 0.12, cheer: 0.25, proud: 0.4, sad: 0.5, win: 0.3 }
 const REST = 0.9 // seconds of quiet between two little scenes of somebody who waits
@@ -49,7 +51,7 @@ export default function makeAvatar(given, { cheap = false, shadow = !cheap } = {
   root.add(rig)
 
   let J, st, bones, solve, spots, scenes, total          // of the person
-  let worn = null, mesh = null, hang = null, loose = []  // of the clothes
+  let worn = null, simple = null, mesh = null, hang = null, loose = []  // of the clothes
   let gone = false, asked = 0
   const next = newPose(), shown = newPose(), off = newPose(), act = newPose(), diff = newPose(), extra = { flip: 0, up: 0 }
   const calls = { phase: 0, speed: 0, st: null, J: null, t: 0, age: 0, side: 1 }
@@ -70,6 +72,24 @@ export default function makeAvatar(given, { cheap = false, shadow = !cheap } = {
   }
   function grow(n) { while (bones.length < n) { const b = new Bone(); b.matrixAutoUpdate = false; bones.push(b) } }
 
+  function show(geometry, bind) {
+    mesh?.skeleton.dispose()
+    rig.clear()
+    grow(bind.length)
+    bones.length = bind.length
+    mesh = new SkinnedMesh(geometry, skin.material)
+    mesh.castShadow = shadow
+    mesh.receiveShadow = true
+    mesh.frustumCulled = false // its bounds would have to follow every pose
+    mesh.bind(new Skeleton(bones, bind.map((m) => m.clone().invert())), new Matrix4())
+    rig.add(...bones, mesh)
+  }
+  function standIn() {
+    person(look.who)
+    simple = plain(look, J)
+    show(simple.geometry, simple.bind)
+  }
+
   // The old clothes stay on until the new ones are sewn.
   async function dress(to) {
     const mine = ++asked, fresh = wear(to, cheap)
@@ -78,20 +98,12 @@ export default function makeAvatar(given, { cheap = false, shadow = !cheap } = {
     if (!bones || look.who !== to.who || !mesh) { person(to.who); move = null }
     look = to
     J.round = round
-    if (mesh) { rig.remove(mesh, ...bones); mesh.skeleton.dispose() }
-    rig.clear()
-    grow(bind.length)
-    bones.length = bind.length
-    rig.add(...bones)
-    mesh = new SkinnedMesh(geometry, skin.material)
-    mesh.castShadow = shadow
-    mesh.receiveShadow = true
-    mesh.frustumCulled = false // its bounds would have to follow every pose
-    mesh.bind(new Skeleton(bones, bind.map((m) => m.clone().invert())), new Matrix4())
+    show(geometry, bind)
+    simple?.geometry.dispose()
+    simple = null
     // What the runners can lose in a crash stays on here.
     loose = flying.map(({ bone, anchor }) => ({ bone: bones[bone], anchor: bones[anchor], from: bind[anchor].clone().invert().multiply(bind[bone]) }))
     hang = strings.length ? makeCloth(strings, bind, bones, J) : null
-    rig.add(mesh)
     worn?.release()
     worn = fresh
     avatar.update(0, last)
@@ -157,7 +169,7 @@ export default function makeAvatar(given, { cheap = false, shadow = !cheap } = {
   const avatar = {
     root,
     get look() { return look },
-    get here() { return !!mesh },
+    get here() { return !!worn },
     get height() { return J ? J.high : 1.55 },
     get head() { return J ? J.skull[1] : 1.25 }, // the middle of it, when standing
     get spots() { return spots },
@@ -177,7 +189,7 @@ export default function makeAvatar(given, { cheap = false, shadow = !cheap } = {
       last = want
       now += dt
       doing += dt
-      if (!mesh) return
+      if (!mesh) standIn()
       const { move: asks = 'idle', speed = 0, t = 0, lean: toLean = 0, gaze } = want
       const kind = asks === 'land' ? 'run' : asks
       age += dt
@@ -232,6 +244,7 @@ export default function makeAvatar(given, { cheap = false, shadow = !cheap } = {
     dispose() {
       gone = true
       worn?.release()
+      simple?.geometry.dispose()
       mesh?.skeleton.dispose()
       skin.material.dispose()
       root.removeFromParent()

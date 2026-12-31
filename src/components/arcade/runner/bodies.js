@@ -2,8 +2,7 @@
 // is left. body(id) → a promise of { geometry, bind, strings, loose, tips, round }.
 import { BufferAttribute, BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three'
 
-const made = new Map(), waiting = new Map()
-let worker = null, broken = false
+const made = new Map()
 
 const Z = new Vector3(0, 0, 1), one = new Vector3(1, 1, 1)
 function unpack({ bind, strings, loose, tips, round, index, ...parts }) {
@@ -16,29 +15,35 @@ function unpack({ bind, strings, loose, tips, round, index, ...parts }) {
   }
 }
 
+// One body is half a second of work and more on a slow device, and a match needs up to
+// eight at once: a few workers share them, and one core stays free for the page.
+const MOST = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1))
+const jobs = [], busy = new Map() // what nobody has begun, and each worker with what it is at
+let broken = false
 const here = async (id) => { const { default: model } = await import('./people'); return model(id) }
 const fail = () => {
   broken = true
-  worker?.terminate()
-  worker = null
-  for (const [id, done] of waiting) here(id).then(done)
-  waiting.clear()
+  const left = [...busy.values(), ...jobs.splice(0)]
+  for (const worker of busy.keys()) worker.terminate()
+  busy.clear()
+  for (const { id, done } of left) here(id).then(done)
+}
+const next = (worker) => {
+  const job = jobs.shift()
+  if (!job) { busy.delete(worker); worker.terminate(); return }
+  busy.set(worker, job)
+  worker.postMessage(job.id)
+}
+const hire = () => {
+  const worker = new Worker(new URL('./bodies.worker.js', import.meta.url), { type: 'module' })
+  worker.onerror = fail
+  worker.onmessage = ({ data }) => { const { done } = busy.get(worker); next(worker); done(data.body) }
+  return worker
 }
 const ask = (id) => new Promise((done) => {
-  if (!worker && !broken) {
-    try {
-      worker = new Worker(new URL('./bodies.worker.js', import.meta.url), { type: 'module' })
-      worker.onerror = fail
-      worker.onmessage = ({ data }) => {
-        waiting.get(data.id)?.(data.body)
-        waiting.delete(data.id)
-        if (!waiting.size) { worker.terminate(); worker = null }
-      }
-    } catch { broken = true }
-  }
   if (broken) { here(id).then(done); return }
-  waiting.set(id, done)
-  worker.postMessage(id)
+  jobs.push({ id, done })
+  if (busy.size < MOST) try { next(hire()) } catch { fail() }
 })
 
 export default function body(id) {

@@ -30,6 +30,8 @@ export function Bust({ look, crop, className = '' }) {
         <path d="M42 56h16v14a8 8 0 0 1-16 0z" fill={c('skin')} />
         <ellipse cx="50" cy="40" rx="20" ry="22" fill={c('skin')} />
         <path d="M28 40c0-18 9-27 22-27s22 9 22 27c-3-11-9-15-22-15s-19 4-22 15z" fill={c('hair')} />
+        <g fill="#1d1418"><ellipse cx="42.5" cy="41" rx="2.5" ry="3.6" /><ellipse cx="57.5" cy="41" rx="2.5" ry="3.6" /></g>
+        <path d="M43.5 51c3.5 3.6 9.5 3.6 13 0" fill="none" stroke="#1d1418" strokeWidth="2" strokeLinecap="round" />
       </g>
     </svg>
   )
@@ -59,7 +61,7 @@ export default function Avatar({ look: given, size = 56, crop = 'bust', pose = S
 
   return (
     <span className={`relative inline-block shrink-0 ${className}`} style={{ height: size, aspectRatio: WIDE[crop] }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <Bust look={look} crop={crop} className={`transition-opacity duration-300 ${here ? 'opacity-0' : 'opacity-60'}`} />
+      <Bust look={look} crop={crop} className={`transition-opacity duration-300 ${here ? 'opacity-0' : ''}`} />
       <canvas ref={ref} className="absolute inset-0 h-full w-full transition-opacity duration-300" style={{ opacity: here ? 1 : 0 }} />
     </span>
   )
