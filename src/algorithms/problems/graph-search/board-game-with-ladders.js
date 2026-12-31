@@ -1,6 +1,7 @@
 const WIDE = 6
 const upTo = (n) => Array.from({ length: n }, (_, i) => i)
 const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : String(xs[0]))
+const aNumber = (k) => (/^8|^1[18]$/.test(k) ? `an ${k}` : `a ${k}`)
 const throwsOf = (k) => (k === 1 ? '1 throw' : `${k} throws`)
 // The way over the board: from the lowest row upwards, one row to the right, the next one to the left
 const spot = (n, field) => {
@@ -140,7 +141,7 @@ export default {
             if (!fresh.length && !better.length) { idle.push(field); continue }
             changed = true
             const k = best[field] + 1
-            const news = [fresh.length && `${list(fresh)} get${fresh.length > 1 ? '' : 's'} a ${k}`, better.length && `${list(better)} improve${better.length > 1 ? '' : 's'} to ${k}`].filter(Boolean).join(', ')
+            const news = [fresh.length && `${list(fresh)} get${fresh.length > 1 ? '' : 's'} ${aNumber(k)}`, better.length && `${list(better)} improve${better.length > 1 ? '' : 's'} to ${k}`].filter(Boolean).join(', ')
             yield { at: ['try', 'better'], say: `Round ${round}. ${quiet()}From ${field} with ${throwsOf(k - 1)}: ${news}.`, vars: { round }, board: board(jumps, { now: [field], pair: reach(jumps, field) }, taken), best: counts(best, { now: [field], good: fresh, pair: better }) }
             idle = []
           }
@@ -272,7 +273,7 @@ int fewestThrows(const vector<int>& jumps) {
             queue.push(end)
           }
           const text = taken.length ? ` ${taken.length > 2 ? `${taken.length} landings lead on by a ladder or slide` : taken.map((f) => `${f} leads on to ${jumps[f]}`).join(', ')}.` : ''
-          yield draw(['take', ...(fresh.length ? ['new'] : [])], `Take ${field}, reached with ${throwsOf(k - 1)}.${text} ${fresh.length ? `New: ${list(fresh)} get${fresh.length > 1 ? '' : 's'} a ${k}.` : 'All places you can get to from here have a number already.'}`, { now: [field], pair: reach(jumps, field) }, { now: [field], good: fresh }, taken)
+          yield draw(['take', ...(fresh.length ? ['new'] : [])], `Take ${field}, reached with ${throwsOf(k - 1)}.${text} ${fresh.length ? `New: ${list(fresh)} get${fresh.length > 1 ? '' : 's'} ${aNumber(k)}.` : 'All places you can get to from here have a number already.'}`, { now: [field], pair: reach(jumps, field) }, { now: [field], good: fresh }, taken)
           done.push(field)
         }
         yield { at: 'never', say: `The queue is empty and field ${n - 1} has no number. You can never get there: -1.`, board: board(jumps, { bad: [n - 1] }), best: counts(best, { kept: done, bad: [n - 1] }), queue: { cells: [], tone: {} } }
