@@ -13,7 +13,7 @@ export function useLookedAt(ref) {
   useEffect(() => {
     let there = true
     const tell = () => setOn(there && !document.hidden)
-    const sight = new IntersectionObserver(([e]) => { there = e.isIntersecting; tell() }, { rootMargin: '120px' })
+    const sight = new IntersectionObserver((entries) => { there = entries.at(-1).isIntersecting; tell() }, { rootMargin: '120px' })
     sight.observe(ref.current)
     document.addEventListener('visibilitychange', tell)
     return () => { sight.disconnect(); document.removeEventListener('visibilitychange', tell) }

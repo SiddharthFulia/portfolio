@@ -137,7 +137,7 @@ export function drawMatch(stage) {
     if (told.calm) { t = STILL; draw() } else if (seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick) }
   }
 
-  const sizes = new ResizeObserver(() => { measure(); draw() }), sight = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run() }), repaint = () => { colours(); draw() }
+  const sizes = new ResizeObserver(() => { measure(); draw() }), sight = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; run() }), repaint = () => { colours(); draw() }
   colours(); measure()
   sizes.observe(stage); sight.observe(stage)
   document.addEventListener('visibilitychange', run)
