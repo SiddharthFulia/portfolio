@@ -61,8 +61,10 @@
 @media (max-width: 639px) { .alg-next > span { display: none; } }
 
 /* ── The stage ── */
-.alg-stage { container-type: inline-size; min-width: 0; border-radius: 24px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
-.alg-ground { padding: 20px; border-radius: 24px 24px 0 0; }
+/* The drawing, then its words and buttons: fit.js chooses how they stand and knows these sizes.
+   The bar with the buttons stays at the lower edge of the screen as long as the stage is in view. */
+.alg-stage { --pad: 20px; --air: 10px; container-type: inline-size; min-width: 0; padding-bottom: 12px; scroll-margin-top: var(--nav-bottom); border-radius: 24px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
+.alg-ground { padding: var(--pad); border-bottom: 1px solid var(--line); border-radius: 24px 24px 0 0; }
 .alg-views { display: flex; flex-wrap: wrap; gap: 18px 24px; }
 .alg-view { flex: 1 1 100%; min-width: 0; }
 @media (min-width: 560px) { .alg-view[data-narrow] { flex: 1 1 240px; } }
@@ -70,8 +72,9 @@
 .alg-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
 .alg-legend li { display: inline-flex; align-items: center; gap: 7px; }
 .alg-legend i { width: 14px; height: 14px; border-radius: 4px; background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--rim); }
-.alg-below { padding: 18px 20px 12px; border-top: 1px solid var(--line); }
-.alg-say { display: grid; font-size: 1.0625rem; line-height: 1.5; }
+.alg-below { display: contents; }
+.alg-below > * { margin-inline: var(--pad); }
+.alg-say { display: grid; padding-top: 18px; font-size: 1.0625rem; line-height: 1.5; }
 .alg-say > p { grid-area: 1 / 1; }
 .alg-room { visibility: hidden; }
 .alg-vars { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -82,20 +85,27 @@
 .alg-vars [data-new] dt { color: inherit; }
 .alg-was { font-weight: 400; }
 .alg-vars [data-off] dd { font-weight: 400; color: rgb(var(--ink-2-c)); }
-.alg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.alg-below > .alg-controls { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; padding: var(--air) var(--pad) calc(var(--air) + env(safe-area-inset-bottom, 0px)); background: rgb(var(--surface-1-c)); }
 .alg-track { display: flex; flex: 1 1 120px; align-items: center; gap: 12px; min-width: 100px; }
 .alg-track > .ant-slider { flex: 1; }
 .alg-count { min-width: 58px; white-space: nowrap; font-family: var(--font-mono); font-size: 0.9375rem; text-align: right; color: rgb(var(--ink-2-c)); }
 @media (max-width: 559px) {
-  .alg-ground { padding: 12px; }
-  .alg-below { padding: 12px 12px 10px; }
+  .alg-stage { --pad: 12px; padding-bottom: 10px; }
+  .alg-say { padding-top: 12px; }
   .alg-label { margin-bottom: 4px; }
   .alg-vars { margin-top: 10px; }
   .alg-legend { margin-block: 14px 10px; }
-  .alg-more { padding-top: 4px; }
+  .alg-stage[data-tight] { --air: 6px; }
+  [data-tight] > .alg-ground { padding-inline: 12px; padding-block: 8px; }
+  [data-tight] .alg-label { margin-bottom: 2px; font-size: 0.875rem; line-height: 21px; }
+  [data-tight] .alg-views { row-gap: 14px; }
+  [data-tight] .alg-say { padding-top: 9px; font-size: 1rem; line-height: 1.4; }
+  /* A drawing that is too high even so: the sentence stays with the buttons, and the drawing passes above them. */
+  .alg-below > .alg-controls { margin-top: 0; }
+  [data-sheet] .alg-say { position: sticky; bottom: calc(48px + 2 * var(--air) + env(safe-area-inset-bottom, 0px)); z-index: 2; margin-inline: 0; padding: 10px var(--pad) 4px; border-top: 1px solid var(--line); margin-top: -1px; background: rgb(var(--surface-1-c)); }
 }
 @container (max-width: 519px) { /* where the count has no room beside the slider it stands over it */
-  .alg-controls { flex-wrap: nowrap; }
+  .alg-below > .alg-controls { flex-wrap: nowrap; }
   .alg-track { position: relative; min-width: 0; height: 48px; padding-top: 16px; }
   .alg-count { position: absolute; inset: 3px 0 auto; font-size: 0.875rem; line-height: 1.2; text-align: center; pointer-events: none; }
 }
@@ -113,26 +123,31 @@
   .alg-strip > div:not([data-on]) { visibility: hidden; }
   .alg-strip { position: relative; }
   .alg-strip[data-more]::after { content: 'and more lines'; position: absolute; right: 0; bottom: 0; padding: 1px 10px 3px; border-top-left-radius: 8px; background: color-mix(in srgb, rgb(var(--ink-1-c)) 12%, rgb(var(--surface-1-c))); color: rgb(var(--ink-2-c)); font-style: italic; }
-  .alg-sticky { position: sticky; bottom: 0; z-index: 2; margin: 12px -11px 0; padding: 10px 11px; background: rgb(var(--surface-1-c)); }
 }
-/* A phone held sideways: the drawing on the left, and beside it what is said and pressed, which stays in sight. */
+/* The words and buttons beside the drawing: on a phone held sideways, and where a drawing is too high for the screen. */
+.alg-stage[data-side] { --pad: 12px; --air: 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(282px, 41%); padding-bottom: 0; }
+.alg-stage[data-side] > .alg-ground { padding: 8px 12px; border-right: 1px solid var(--line); border-bottom: 0; border-radius: 24px 0 0 24px; }
+.alg-views[data-two], .alg-views[data-two] > div { display: grid; align-items: start; }
+.alg-views[data-two] { gap: 16px; }
+.alg-views[data-two] > div { gap: 18px; min-width: 0; }
+[data-side] .alg-views { gap: 8px 16px; }
+[data-side] .alg-views[data-two] > div { gap: 8px; }
+[data-side] .alg-label { margin-bottom: 2px; font-size: 0.875rem; line-height: 19px; }
+[data-side] > .alg-below { container-type: inline-size; position: sticky; top: var(--nav-bottom); display: block; align-self: start; padding-bottom: 4px; }
+[data-side] .alg-say { padding-top: 12px; }
+[data-side] .alg-was { display: none; }
+[data-side] .alg-controls { border-radius: 0 0 24px 0; }
+[data-side] .alg-controls .ant-btn { flex: none; min-width: 44px; }
+[data-side] .alg-legend { margin-block: 6px 10px; }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1099px) {
-  .alg-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(282px, 41%); }
-  .alg-stage.topic-stage > .alg-ground { padding: 8px 12px; border-right: 1px solid var(--line); border-radius: 24px 0 0 24px; }
-  .alg-views { gap: 8px 16px; }
-  .alg-views[data-two], .alg-views[data-two] > div { display: grid; align-items: start; }
-  .alg-views[data-two] > div { gap: 8px; min-width: 0; }
-  .alg-label { margin-bottom: 2px; font-size: 0.875rem; line-height: 19px; }
-  .alg-below { container-type: inline-size; position: sticky; top: 0; align-self: start; padding: 12px 12px 4px; border-top: 0; }
+  .alg-page > .alg-wrap { padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px)); } /* wide, but clear of a camera at the side */
+  .alg-stage { scroll-margin-top: 0; }
+  [data-side] > .alg-below { top: 0; }
   .alg-say { font-size: 0.9375rem; line-height: 1.4; }
   .alg-vars { gap: 6px; margin-top: 8px; }
   .alg-vars > div { padding: 3px 9px; font-size: 0.8125rem; }
   .alg-vars dd { min-width: 0 !important; }
-  .alg-was { display: none; }
   .alg-strip { max-height: calc(4.65em + 10px); margin-top: 8px; padding-block: 5px; font-size: 0.75rem; }
-  .alg-sticky { margin: 6px -12px 0; padding: 6px 12px; border-radius: 0 0 24px 0; }
-  .alg-controls .ant-btn { flex: none; min-width: 44px; }
-  .alg-legend { margin-block: 6px 10px; }
 }
 
 /* ── The drawing ── */

@@ -2,31 +2,49 @@
 // the variables, and the controls. The sentence is the live text for screen
 // readers; the drawing itself is hidden from them.
 //
+// Drawing, sentence and buttons are on the screen together: fit.js chooses how they
+// stand, and the buttons stay at the lower edge as long as the stage is in view.
+//
 //   <Stage player={usePlayer(frames)} views={approach.views} strip={…}>
 //     strip   shown under the sentence on small screens: the lines of code of the step
-import { useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ListOrdered, Pause, Play, RotateCcw } from 'lucide-react'
 import { Button, Slider } from '../../components/ui'
 import { still } from '../../components/redesign/motion'
 import { useMedia } from '../../components/swarm/lib/hooks'
 import Canvas, { useWidth } from '../scene/Canvas'
-import { LAYOUTS, NARROW, rowsOf } from '../scene/layouts'
+import { NARROW, rowsOf } from '../scene/layouts'
 import { word } from '../scene/words'
-import { SMALLEST, beside } from './beside'
+import { arrange, beside } from './fit'
 import Rich from './Rich'
 
 const TONES = { now: 'in focus', pair: 'belongs together', good: 'fits, or part of the answer', kept: 'done or kept', bad: 'does not fit', gone: 'left out' }
 const SPEEDS = [1, 1.5, 2, 0.5]
 
-// How much of the height a phone has left for the drawing: the bar, the values and
-// three lines of text have to stay in sight with it. Letters get no smaller than this.
-const REST = 292
-const fitting = (parts, width) => {
-  const rows = rowsOf(parts), tall = parts.reduce((sum, p) => sum + LAYOUTS[p.view.type].plan(p.states, width, p.view, p.view.type === 'row' ? rows : undefined).h + 46, 0)
-  return Math.max(SMALLEST, Math.min(1, (window.innerHeight - REST) / tall))
-}
 // Held sideways, a phone shows the drawing beside the rest (library.css has the same line).
 const SIDEWAYS = '(orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1099px)'
+
+// The width of the stage and the height that is there for it: of the screen with all bars of the browser
+// on it, so that nothing changes when they go, or of the pane it stands in. `bar` is what the navigation covers.
+function useSpace() {
+  const box = useRef(null), [space, setSpace] = useState(null)
+  useLayoutEffect(() => {
+    const look = () => {
+      const el = box.current, pane = el.closest('[data-work] .alg-asks'), rule = document.createElement('i')
+      rule.style.cssText = 'position:fixed;top:0;height:100svh;visibility:hidden'
+      document.body.append(rule)
+      const next = { wide: el.clientWidth, high: pane?.clientHeight ?? (rule.offsetHeight || window.innerHeight), bar: pane ? 0 : parseFloat(getComputedStyle(el).scrollMarginTop) || 0 }
+      rule.remove()
+      setSpace((old) => (old && Object.keys(next).every((k) => old[k] === next[k]) ? old : next))
+    }
+    const see = new ResizeObserver(look)
+    look()
+    see.observe(box.current)
+    window.addEventListener('resize', look)
+    return () => { see.disconnect(); window.removeEventListener('resize', look) }
+  }, [])
+  return [box, space]
+}
 
 function View({ view, states, state, ...look }) {
   const [box, width] = useWidth()
@@ -63,44 +81,53 @@ function valuesOf(frames) {
   })
 }
 
-export default function Stage({ player, views, strip, sticky = false }) {
+export default function Stage({ player, views, strip }) {
   const { frames, i, frame, last, playing, touched, speed } = player
   const [listed, setListed] = useState(false)
   const id = useId()
-  // On a phone the bar at the bottom has one row, and what is needed least stands below it.
-  const flat = useMedia(SIDEWAYS), narrow = useMedia('(max-width: 559px)'), small = flat || narrow
+  const flat = useMedia(SIDEWAYS), narrow = useMedia('(max-width: 559px)')
   const parts = useMemo(() => Object.entries(views).map(([name, view]) => ({ name, view, states: frames.map((f) => f.views[name]).filter(Boolean) })).filter((p) => p.states.length), [views, frames])
   const rows = useMemo(() => rowsOf(parts), [parts]), mates = useRef(new Set()).current
   const kin = parts.filter((p) => p.view.type === 'row').length > 1 ? { rows, mates } : {}
   const tones = useMemo(() => usedTones(frames), [frames])
   const values = useMemo(() => valuesOf(frames), [frames])
-  // Room for the longest sentence, so that nothing below it jumps.
-  const longest = useMemo(() => frames.reduce((a, f) => (f.say.length > a.length ? f.say : a), ''), [frames])
-  const [space, width] = useWidth()
-  const { scale, share, left } = useMemo(() => (!width || !small ? { scale: 1 } : flat ? beside(parts, width, window.innerHeight) : { scale: fitting(parts, width) }), [small, flat, width, parts])
+  // Room for the longest sentence, so that nothing below it jumps. One that is a little shorter may break into more lines.
+  const [longest, ...nearly] = useMemo(() => {
+    const all = [...new Set(frames.map((f) => f.say))].sort((a, b) => b.length - a.length)
+    return all.filter((say, n) => n < 8 && say.length > all[0].length - 45)
+  }, [frames])
+  const [box, space] = useSpace(), { place } = player
+  const here = useCallback((el) => { box.current = el; place(el) }, [box, place])
+  const { side, sheet, tight, low, scale, share, left } = useMemo(() => {
+    if (!space) return { side: flat, low: true, scale: 1 }
+    if (flat) return { side: true, low: true, ...beside(parts, space.wide - Math.max(282, space.wide * 0.41) - 25, space.high) }
+    return arrange(parts, { ...space, narrow, say: longest, chips: values.map((v) => v.name.length + v.room), tones: tones.map((t) => TONES[t].length) })
+  }, [space, flat, narrow, parts, longest, values, tones])
+  // Where the bar with the buttons is short it has one row, and what is needed least stands below it.
+  const small = side || narrow
   const ms = still() ? 0 : Math.min(420, 420 / speed)
-  const square = '!h-12 !w-12 !min-w-0 !p-0'
+  const square = '!h-12 !min-h-[44px] !w-12 !min-w-0 !p-0'
   const legend = tones.length > 0 && <ul className="alg-legend" aria-hidden>{tones.map((t) => <li key={t}><i data-tone={t} />{TONES[t]}</li>)}</ul>
   const more = (
     <>
       <Button className={square} onClick={player.restart} icon={<RotateCcw size={17} />} aria-label="Start over" title="Start over (R)" />
-      <Button className="!h-12 !min-w-[56px] !px-2 font-mono" onClick={() => player.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
+      <Button className="!h-12 !min-h-[44px] !min-w-[56px] !px-2 font-mono" onClick={() => player.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
     </>
   )
 
-  const draw = (list) => list.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} scale={scale} ms={ms} {...(p.view.type === 'row' && kin)} />)
+  const draw = (list) => space && list.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} scale={scale} ms={ms} {...(p.view.type === 'row' && kin)} />)
 
   return (
-    <div className="alg-stage topic-stage" ref={player.place}>
+    <div className="alg-stage topic-stage" ref={here} data-side={side || undefined} data-sheet={sheet || undefined} data-tight={tight || undefined}>
       <div className="alg-ground topic-viz">
-        <div ref={space} className="alg-views" data-two={left ? '' : undefined} style={left ? { gridTemplateColumns: `minmax(0, ${share}fr) minmax(0, ${1 - share}fr)` } : undefined}>
-          {left ? [true, false].map((here) => <div key={here ? 'left' : 'right'}>{draw(parts.filter((_, n) => left.includes(n) === here))}</div>) : draw(parts)}
+        <div className="alg-views" data-two={left ? '' : undefined} style={left ? { gridTemplateColumns: `minmax(0, ${share}fr) minmax(0, ${1 - share}fr)` } : undefined}>
+          {left ? [true, false].map((first) => <div key={first ? 'left' : 'right'}>{draw(parts.filter((_, n) => left.includes(n) === first))}</div>) : draw(parts)}
         </div>
-        {!small && legend}
+        {!low && legend}
       </div>
       <div className="alg-below">
         <div className="alg-say">
-          <p aria-hidden className="alg-room"><Rich>{longest}</Rich></p>
+          {[longest, ...nearly].map((say) => <p key={say} aria-hidden className="alg-room"><Rich>{say}</Rich></p>)}
           <p aria-live={touched && !playing ? 'polite' : 'off'}><span className="sr-only">Step {i + 1} of {last + 1}. </span><Rich>{frame.say}</Rich></p>
         </div>
         {values.length > 0 && (
@@ -114,9 +141,9 @@ export default function Stage({ player, views, strip, sticky = false }) {
           </dl>
         )}
         {strip}
-        <div className={`alg-controls ${sticky || flat ? 'alg-sticky' : ''}`} data-own-corner role="group" aria-label="Steps">
+        <div className="alg-controls" data-own-corner role="group" aria-label="Steps">
           <Button className={square} disabled={i === 0} onClick={() => player.go(-1)} icon={<ChevronLeft size={20} />} aria-label="Step back" title="Step back (left arrow)" />
-          <Button variant="primary" className={small ? square : '!h-12 !min-w-[104px] !px-4'} onClick={player.toggle} icon={playing ? <Pause size={18} /> : <Play size={18} />} aria-label={playing ? 'Pause' : 'Play'} title="Play and pause (space bar)">{small ? null : playing ? 'Pause' : 'Play'}</Button>
+          <Button variant="primary" className={small ? square : '!h-12 !min-h-[44px] !min-w-[104px] !px-4'} onClick={player.toggle} icon={playing ? <Pause size={18} /> : <Play size={18} />} aria-label={playing ? 'Pause' : 'Play'} title="Play and pause (space bar)">{small ? null : playing ? 'Pause' : 'Play'}</Button>
           <Button className={square} disabled={i === last} onClick={() => player.go(1)} icon={<ChevronRight size={20} />} aria-label="Step forward" title="Step forward (right arrow)" />
           <div className="alg-track">
             <Slider accent="amber" min={0} max={Math.max(1, last)} step={1} value={i} onChange={player.seek} tooltip={{ open: false }} ariaLabelForHandle="Step" />
@@ -128,7 +155,7 @@ export default function Stage({ player, views, strip, sticky = false }) {
           {small && more}
           <Button variant="subtle" className="!min-h-[44px] !px-2" icon={small ? undefined : <ListOrdered size={17} />} aria-expanded={listed} aria-controls={id} onClick={() => setListed(!listed)}>{listed ? 'Hide the text' : 'Read all steps as text'}</Button>
         </div>
-        {small && legend}
+        {low && legend}
         <ol id={id} hidden={!listed} className="alg-steps">
           {listed && frames.map((f, n) => <li key={n}><Button variant="bare" data-on={n === i || undefined} aria-current={n === i ? 'step' : undefined} onClick={() => player.seek(n)}><b>{n + 1}</b><span><Rich>{f.say}</Rich></span></Button></li>)}
         </ol>

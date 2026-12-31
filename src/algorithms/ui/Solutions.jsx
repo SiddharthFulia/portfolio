@@ -42,7 +42,7 @@ function Workbench({ problem, way, lang, onLang, onOpen }) {
     <div className="alg-bench">
       <div className="alg-both">
         <div className="alg-left">
-          <Stage player={player} views={way.views} sticky strip={<CodeStrip code={text} lang={shown} lit={lit} sets={sets} />} />
+          <Stage player={player} views={way.views} strip={<CodeStrip code={text} lang={shown} lit={lit} sets={sets} />} />
           <p className="alg-answer" data-on={player.i === player.last || undefined}>Answer <b>{spell(answer)}</b></p>
         </div>
         <div className="alg-right">
