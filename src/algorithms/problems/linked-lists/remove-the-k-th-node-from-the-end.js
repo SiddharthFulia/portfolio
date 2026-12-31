@@ -85,7 +85,7 @@ export default {
         const n = head.length, look = joined(head)
         const draw = (at, say, before, vars, tone, how = look) => ({ at, say, vars, list: { ...how, at: { before }, tone } })
         yield draw('count', `Walk along the list once and count: ${nodes(n)}.`, null, { n, k }, { kept: range(1, n + 1) })
-        yield draw('begin', `Number ${k} from the end has ${n - k === 0 ? 'no node' : nodes(n - k)} before it. Begin at the helper node.`, 0, { n, k }, { now: [0] })
+        yield draw('begin', `Number ${k} from the end has ${n - k === 0 ? 'no node' : nodes(n - k)} before it. Begin at the helper node: it stands before every node, even the first.`, 0, { n, k }, { now: [0] })
         for (let i = 1; i <= n - k; i++) yield draw('walk', `Step ${i} of ${n - k} leads to ${head[i - 1]}.`, i, { n, k }, { now: [i] })
         const cut = n - k + 1
         yield draw('cut', `The node behind is ${head[cut - 1]}, the one to go. Let the arrow skip it${cut < n ? ` and lead to ${head[cut]}` : ', so that it leads nowhere'}.`, cut - 1, { n, k }, { gone: [cut], now: [cut - 1] }, joined(head, cut))
@@ -168,10 +168,10 @@ ListNode* removeFromEnd(ListNode* head, int k) {
         let front = 0, rear = 0
         const name = (i) => (i ? head[i - 1] : 'the helper node')
         const draw = (at, say, tone, how = look, places = { rear, front }) => ({ at, say, vars: { k }, list: { ...how, at: places, tone } })
-        yield draw('begin', `Both walkers stand on the helper node. The front one is to be ${steps(k)} ahead.`, { now: [0] })
+        yield draw('begin', `Both walkers stand on the helper node. It is there so that even the first node has a node before it. Front is to be ${steps(k)} ahead.`, { now: [0] })
         for (let i = 1; i <= k; i++) { front++; yield draw(['ahead', 'step'], `Front takes step ${i} of ${k} and stands on ${name(front)}.`, { kept: [rear], now: [front] }) }
-        if (front === n) yield draw('walk', `Front is on the last node already. So nobody has to walk on.`, { kept: [rear], now: [front] })
-        while (front < n) { front++; rear++; yield draw(['walk', 'together'], `Both take one step: rear to ${name(rear)}, front to ${name(front)}.${front === n ? ' That is the last node.' : ''}`, { kept: [rear], now: [front] }) }
+        if (front === n) yield draw('walk', `Front is on the last node already, so nobody has to walk on. The first node is to go, and only the helper node stands before it.`, { kept: [rear], now: [front] })
+        while (front < n) { front++; rear++; yield draw(['walk', 'together'], `Both take one step: rear to ${name(rear)}, front to ${name(front)}.${rear === 1 ? ` From now on the distance stays ${k}.${front < n ? ` When front is on the last node, rear is ${k} before it.` : ''}` : ''}${front === n ? ` That is the last node, and rear is ${k} before it, so the next one is the one to go.` : ''}`, { kept: [rear], now: [front] }) }
         const cut = rear + 1
         yield draw('cut', `Behind ${name(rear)} stands ${name(cut)}, number ${k} from the end. The arrow skips it${cut < n ? ` and leads to ${name(cut + 1)}` : ''}.`, { gone: [cut], now: [rear] }, joined(head, cut))
         const left = head.filter((_, i) => i !== cut - 1)
