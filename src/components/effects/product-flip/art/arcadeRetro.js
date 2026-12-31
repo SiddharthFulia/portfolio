@@ -1,6 +1,7 @@
 // Label art: Arcade and Retro packs. bits = scenery pieces, art = the label.
 // Each label shows the place and the hero of the game as it looks in src/pages/arcade.
-import { box, dot, oval, poly, line, arc, shape, star, field, pair, put, petals, specks, frill } from './brush'
+import { box, dot, oval, poly, line, arc, shape, star, field, pair, put, specks, frill } from './brush'
+import { beacon } from './shared'
 
 /* ── the hall with the bricks of glass ── */
 const brick = (k) => (c, p) => { box(c, p[k], -1, -0.5, 2, 1, 0.14); box(c, `${p.hi}66`, -0.84, -0.36, 1.68, 0.2, 0.1) }
@@ -30,7 +31,6 @@ const dart = (c, p) => {
 
 /* ── the bay at night ── */
 const rocket = (c, p) => { poly(c, p.c, [-0.2, 0.6, 0.2, 0.6, 0, 1.2]); pair((s) => poly(c, p.a, [s * 0.2, 0.05, s * 0.56, 0.66, s * 0.16, 0.6])); shape(c, p.hi, (k) => { k.moveTo(0, -1); k.quadraticCurveTo(0.42, -0.4, 0.24, 0.62); k.lineTo(-0.24, 0.62); k.quadraticCurveTo(-0.42, -0.4, 0, -1) }); shape(c, p.a, (k) => { k.moveTo(0, -1); k.quadraticCurveTo(0.24, -0.7, 0.27, -0.42); k.lineTo(-0.27, -0.42); k.quadraticCurveTo(-0.24, -0.7, 0, -1) }) }
-const beacon = (c, p) => { poly(c, p.hi, [-0.28, 1, -0.17, -0.5, 0.17, -0.5, 0.28, 1]); poly(c, p.a, [-0.2, -0.1, 0.2, -0.1, 0.225, 0.22, -0.225, 0.22]); poly(c, p.a, [-0.25, 0.56, 0.25, 0.56, 0.28, 0.9, -0.28, 0.9]); box(c, p.c, -0.14, -0.78, 0.28, 0.28); poly(c, p.a, [-0.24, -0.76, 0, -1, 0.24, -0.76]); box(c, p.ink, -0.25, -0.53, 0.5, 0.08) }
 const wheel = (c, p) => { line(c, p.c, 0.1, [-0.42, 1, 0, 0, 0.42, 1]); arc(c, p.c, 0.11, 0, 0, 0.78); for (let i = 0; i < 8; i++) { const t = (i * Math.PI) / 4, x = Math.cos(t) * 0.78, y = Math.sin(t) * 0.78; line(c, p.c, 0.05, [0, 0, x, y]); dot(c, i % 2 ? p.a : p.hi, x, y, 0.16) } }
 
 /* ── across the river, home to the lotus ── */
@@ -130,7 +130,7 @@ export default {
       for (const [x0, y0, x1, y1] of [[2, -4, 14, 16], [98, -4, 82, 15]]) { line(c, `${p.a}99`, 2.4, [x0, y0, x1, y1]); put(c, { ...p, hi: p.a }, rocket, x1, y1, 7, Math.atan2(y1 - y0, x1 - x0) + 1.57) }
       star(c, p.a, 50, 14, 13, 11, 0.62); star(c, p.c, 50, 14, 9, 11, 0.6); dot(c, p.hi, 50, 14, 3.4); line(c, `${p.hi}aa`, 1.8, [47, 50, 48.6, 40]); put(c, p, rocket, 49.4, 33, 7.4, 0.08)
       for (const [x, y, w] of [[24, 45, 7], [31, 39, 7], [58, 42, 7], [65, 46, 6]]) { box(c, p.d, x, y, w, 14); for (const v of [3, 7]) box(c, p.c, x + 1.6, y + v, 1.4, 1.6) } shape(c, p.d, (k) => k.arc(47, 56, 7, Math.PI, 0))
-      put(c, p, beacon, 13, 41, 17); put(c, p, wheel, 84, 42, 14.5); box(c, p.ink, 0, 56, 100, 8); for (const [x, col] of [[13, p.a], [32, p.c], [62, p.c], [84, p.c]]) box(c, `${col}99`, x - 4, 58, 8, 1.2, 0.6)
+      put(c, p, beacon(), 13, 41, 17); put(c, p, wheel, 84, 42, 14.5); box(c, p.ink, 0, 56, 100, 8); for (const [x, col] of [[13, p.a], [32, p.c], [62, p.c], [84, p.c]]) box(c, `${col}99`, x - 4, 58, 8, 1.2, 0.6)
     },
   },
   frogger: {
@@ -159,7 +159,7 @@ export default {
         line(c, p.b, 1.7, [x - 3, y - 12, x, y, x - 3, y + 12]); dot(c, p.ink, x, y, 8.2); dot(c, i % 2 ? '#ff9b2e' : p.a, x, y, 7)
       }
       pair((s) => line(c, p.b, 1.4, [64, 27 + s * 4, 71, 27 + s * 7, 74, 27 + s * 12])); dot(c, p.ink, 62, 27, 9.4); dot(c, p.a, 62, 27, 8.2); pair((s) => { dot(c, p.hi, 65, 27 + s * 3.7, 3); dot(c, p.ink, 66, 27 + s * 3.5, 1.5) })
-      put(c, p, beetle, 44, 53.5, 8)
+      put(c, p, beetle, 33, 52, 8.4)
     },
   },
   tempest: {
