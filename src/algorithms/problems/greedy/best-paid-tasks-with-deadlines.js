@@ -324,7 +324,7 @@ int mostMoney(vector<vector<int>> repairs) {
       id: 'throw-out-the-cheapest',
       name: 'By last day, and throw out the cheapest',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'Each repair goes into the heap once and comes out at most once, each time in log n steps. No list of days is needed.',
+      cost: 'Sorting by the last day, and at most two moves in the heap for every repair. A list of the days, with its long searches, is not needed any more.',
       idea: [
         'Go through the repairs by their **last day** and take in every one for the time being. Only one thing is checked: up to day 4 there are four days, so among the repairs that must be ready by then at most four can be done.',
         'If there is one too many, one has to go again, and it is the one that pays least. A heap with the smallest pay on top always has it at hand. It does not matter that it was taken in long ago.',
