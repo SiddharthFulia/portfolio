@@ -426,7 +426,7 @@ class LampRow {
       ],
       right: 'For a single lamp only one thing matters: is it flipped an even or an odd number of times? The order makes no difference, so no switch has to wait for another one or be handed on. Each part knows about its own switch and those below, and the way down passes all others. Together that is every flip that concerns the lamp.',
       use: 'When there are many lamps and many calls. Marks that stay in place work whenever the order of the changes does not matter, for additions too.',
-      views: { parts: { type: 'intervals', label: 'stored count of each part, * turns all below it' }, real: REAL },
+      views: { parts: { type: 'intervals', label: 'stored count, * turns all below it' }, real: REAL },
       *steps({ lamps: given, calls }) {
         const n = given.length, real = [...given], out = []
         let size = 1
