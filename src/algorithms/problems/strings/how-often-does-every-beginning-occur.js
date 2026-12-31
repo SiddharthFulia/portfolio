@@ -408,5 +408,5 @@ function countBeginnings(text) {
     { q: 'Can the numbers grow again further to the right?', a: 'No. Wherever a longer beginning stands, the shorter ones stand at the same place. So each number is at most as large as the one before it. That is a good check for an answer.' },
     { q: 'How many copies are there in total?', a: 'Add up the list. This is the number of all places and lengths at which the text agrees with its own front, so also the sum of what the second way reads. For n equal letters it is n · (n + 1) / 2.' },
   ],
-  related: ['longest-border-of-every-beginning', 'how-often-does-a-word-occur', 'is-the-text-one-piece-repeated'],
+  related: ['longest-border-of-every-beginning', 'how-often-does-a-word-occur', 'smallest-period-of-every-beginning'],
 }
