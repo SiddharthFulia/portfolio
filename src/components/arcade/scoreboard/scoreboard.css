@@ -165,6 +165,8 @@
   .game-bar > div:has(> button:nth-of-type(5)) > div:has(> h1) { margin-left: -14px; }
   .game-bar > div:has(> button:nth-of-type(5)) > button { margin-left: -6px; }
 }
+/* A phone held sideways: the kind of game gives way, so that the name stays on one line. */
+@media (min-width: 640px) and (max-width: 767px) { .game-bar > div:has(> button:nth-of-type(5)) > .game-bar-kind { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .bw, .bw::backdrop, .bw-bones { animation: none; }
