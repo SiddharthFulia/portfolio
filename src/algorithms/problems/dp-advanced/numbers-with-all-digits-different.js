@@ -85,14 +85,14 @@ export default {
       ],
       right: 'Each number is tested by laying it, exactly as the task says. The box is full again before every number, because the plates are laid one at a time.',
       use: 'For n up to some million. Look at the hundreds in the picture: all of them give the same count. There must be a way to know it without testing.',
-      views: { box: BOX, hundreds: { type: 'grid', label: 'how many in each hundred, a row per thousand' } },
+      views: { box: BOX, hundreds: { type: 'grid', label: 'count per hundred, a row per thousand' } },
       *steps({ n }) {
         const rows = []
         let count = 0
-        const draw = (at, say, x, marks = {}) => { const { good, bad } = needs(x); return { at, say, vars: { number: x, count }, box: box({ [bad.length ? 'kept' : 'good']: good, bad }), hundreds: { rows: rows.length ? rows.slice(-5) : [Array(10).fill('')], top: range(0, 10).map((h) => `_${h}`), tone: marks } } }
+        const draw = (at, say, x, marks = {}, soFar = count) => { const { good, bad } = needs(x); return { at, say, vars: { number: x, count: soFar }, box: box({ [bad.length ? 'kept' : 'good']: good, bad }), hundreds: { rows: rows.length ? rows.slice(-5) : [Array(10).fill('')], top: range(0, 10).map((h) => `_${h}`), tone: marks } } }
         yield draw('each', `Lay every number from 1 to ${n}, each time with a full box. The 1 is there.`, 1)
         const odd = [44, 22, 11].find((x) => x <= n)
-        if (odd) yield draw('twice', `For ${odd} the box has only one ${odd % 10}. It does not work.`, odd)
+        if (odd) yield draw('twice', `For ${odd} the box has only one ${odd % 10}. It does not work.`, odd, {}, counted(1, odd))
         let before = 0
         for (let h = 0; h * 100 <= n; h++) {
           const from = h * 100, to = Math.min(n, from + 99), sum = counted(from, to)

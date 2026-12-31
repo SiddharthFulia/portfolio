@@ -105,14 +105,14 @@ export default {
       ],
       right: 'Every number up to `n` is looked at once, and in each one every pair of neighbours. So the count says exactly what is asked for.',
       use: 'For small n, and to check the faster ways. Look at the counts while it runs: they repeat, and that is what the other ways make use of.',
-      views: { number: { type: 'row', label: 'the number that is tested', index: false }, tens: { type: 'grid', label: 'how many in each ten, one row for each hundred' } },
+      views: { number: { type: 'row', label: 'the number that is tested', index: false }, tens: { type: 'grid', label: 'count per ten, a row per hundred' } },
       *steps({ n }) {
         const rows = []
         let count = 0
-        const draw = (at, say, x, tone, marks = {}) => ({ at, say, vars: { count }, number: { cells: String(x), tone }, tens: { rows: rows.length ? rows.slice(-5) : [Array(10).fill('')], top: range(0, 10).map((t) => `${t}_`), tone: marks } })
+        const draw = (at, say, x, tone, marks = {}, soFar = count) => ({ at, say, vars: { count: soFar }, number: { cells: String(x), tone }, tens: { rows: rows.length ? rows.slice(-5) : [Array(10).fill('')], top: range(0, 10).map((t) => `${t}_`), tone: marks } })
         yield draw('each', `Go through all numbers from 1 to ${n}, and compare the digits that stand side by side.`, 1, { now: [0] })
-        if (n >= 10) yield draw('count', '10 can be stamped, 1 and 0 are different. Count it.', 10, { good: [0, 1] })
-        if (n >= 11) yield draw('equal', '11 is the first one that falls out.', 11, { bad: [0, 1] })
+        if (n >= 10) yield draw('count', '10 can be stamped, 1 and 0 are different. That makes 10.', 10, { good: [0, 1] }, {}, 10)
+        if (n >= 11) yield draw('equal', '11 is the first one that falls out.', 11, { bad: [0, 1] }, {}, 10)
         let before = 0
         for (let h = 0; h * 100 <= n; h++) {
           const from = h * 100, to = Math.min(n, from + 99), cells = range(0, 10).map((t) => (from + t * 10 > n ? '' : counted(from + t * 10, Math.min(n, from + t * 10 + 9)))), sum = counted(from, to), whole = to === from + 99
@@ -203,7 +203,7 @@ long long countBadges(long long n) {
       ],
       right: 'Compare a number with `n` from the left. At the first place where they differ, the smaller digit decides, and no later digit can change that. So the limit has to be watched on one single path only. Every other number leaves this path at exactly one place and is counted there. For what follows, only the last digit matters, so equal questions have equal answers.',
       use: 'For every question of the kind “how many numbers up to n have digits such that …”. Exchange what you remember of the digits already written, and the rest stays as it is.',
-      views: { tree: { type: 'tree', label: 'beginnings, below them how many numbers' }, known: { type: 'grid', label: 'known: last digit above, one row for each place' } },
+      views: { tree: { type: 'tree', label: 'beginnings, below them how many numbers' }, known: { type: 'grid', label: 'known: last digit above, row by place' } },
       *steps({ n }) {
         const digits = digitsOf(n), size = digits.length, nodes = treeOf(digits), cells = nodes.map(() => ''), notes = {}, tones = { pair: [], good: [], bad: [] }
         const memo = range(0, Math.max(1, size - 1)).map(() => Array(10).fill(''))

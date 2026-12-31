@@ -97,10 +97,10 @@ export default {
       *steps({ n, lucky }) {
         const rows = [], wins = (x) => sumOf(x) === lucky
         let count = 0
-        const draw = (at, say, x, tone, marks = {}) => ({ at, say, vars: { count }, ticket: { cells: String(x), tone: { [tone]: range(0, String(x).length) } }, tens: { rows: rows.length ? rows.slice(-5) : [Array(10).fill('')], top: range(0, 10).map((t) => `${t}_`), tone: marks } })
+        const draw = (at, say, x, tone, marks = {}, soFar = count) => ({ at, say, vars: { count: soFar }, ticket: { cells: String(x), tone: { [tone]: range(0, String(x).length) } }, tens: { rows: rows.length ? rows.slice(-5) : [Array(10).fill('')], top: range(0, 10).map((t) => `${t}_`), tone: marks } })
         yield draw('each', `Add up the digits of every ticket from 1 to ${n}. ${lucky} is wanted.`, 1, 'now')
         const odd = [17, 23, 12, 10].find((x) => x <= n && !wins(x))
-        if (odd) yield draw('add', `For example ${odd}: ${written(odd)}. That is not ${lucky}, so it does not win.`, odd, 'bad')
+        if (odd) yield draw('add', `For example ${odd}: ${written(odd)}. That is not ${lucky}, so it does not win.`, odd, 'bad', {}, range(1, odd).filter(wins).length)
         for (let h = 0; h * 100 <= n; h++) {
           const from = h * 100, to = Math.min(n, from + 99), found = range(Math.max(1, from), to + 1).filter(wins), cells = range(0, 10).map((t) => { const x = found.find((y) => Math.floor((y % 100) / 10) === t); return x === undefined ? '' : x % 10 })
           rows.push(cells); count += found.length
