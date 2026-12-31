@@ -102,5 +102,12 @@
   .pf-deck { grid-area: deck; margin: 14px 32px 0 28px; padding: 0; max-width: 380px; border-radius: 0; background: none; box-shadow: none; }
   .pf-clip.pf-clip { grid-area: clip; display: block; position: relative; z-index: 5; align-self: center; width: min((var(--tall) - 28px) * 1.6, 36vw, 410px); margin-right: max(14px, (var(--tall) - 256px) / 4); border-radius: 20px; box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.8); }
 }
+/* just broad enough for all three: the picture leaves room for the button to stay on one line */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .pf-info > .pf-swap { padding: 0 18px 0 20px; }
+  .pf-deck { margin: 14px 18px 0 20px; gap: 8px; }
+  .pf-play { padding-inline: 10px; }
+  .pf-clip.pf-clip { width: min((var(--tall) - 28px) * 1.6, 31vw); }
+}
 @media (prefers-reduced-motion: reduce) { .pf-swap { animation: none; } }
 html[data-tier="low"] .pf-swap { animation: none; }
