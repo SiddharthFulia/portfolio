@@ -352,6 +352,8 @@ const SPOILT = /is not as it was before the call/
 if ((!names.length && !changed) || flags.has('--loud')) {
   const kinds = [['int', 250000001, 250000000, false], ['long[]', [9000000000, 3], [9000000001, 3], false], ['double', 0.1 + 0.2, 0.3, true], ['double[]', [2], [2.001], false]]
   for (const [gives, got, want, right] of kinds) if (sameAnswer({ call: { gives } }, got, want) !== right) fail('fixture-answers', `${spell(got)} for ${spell(want)} as ${gives} has to be ${right ? 'right' : 'wrong'}`)
+  const store = { call: { takes: { calls: { type: 'calls' } }, does: { read: { gives: 'tree' }, size: { gives: 'int' } } } }, calls = [['read'], ['size']]
+  if (!sameAnswer(store, [[], 0], [null, 0], { calls }) || sameAnswer(store, [[], []], [[], null], { calls })) fail('fixture-answers', 'an empty tree out of a class is [] in one language and null in another, a missing number is not')
   const loops = [
     ['for (const x of a) if (x > 1) n++; else n += 2', 3], ['if (a) for (const x of a) n++; else n = -1', 3], ['if (!a) for (const x of a) n++; else n = -1', 0],
     ['for (const x of a)for (const y of a) n++', 12], ['for (const x of a) { n++ }', 3], ['for (const k in a)\n  // each one\n  n++', 3], ['let i = 0; while (i < 3) i++', 4], ['for (let i = 0; i < 3; i++) n++', 4],
