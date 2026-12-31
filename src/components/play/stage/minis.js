@@ -10,7 +10,7 @@ import {
 } from 'three'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import floorPicture from '../games/ribbon-arena/floor'
-import { shine } from './studio'
+import { PLAIN, shine } from './studio'
 
 const { sin, cos, PI, abs, hypot } = Math
 const known = new Map()
@@ -57,7 +57,7 @@ const turned = (points, n = 28) => new LatheGeometry(points.map(([r, y]) => new 
 const drawn = (w, h, draw) => {
   const c = document.createElement('canvas')
   c.width = w; c.height = h
-  draw(c.getContext('2d'), w, h)
+  draw(c.getContext('2d', PLAIN), w, h)
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
   t.anisotropy = 4
@@ -206,7 +206,7 @@ const MINIS = {
 
   // The arena: a floor of planks with a star, a rail with bulbs, satin and lights.
   'ribbon-arena'() {
-    const g = new Group(), R = 0.284, N = 56, ACROSS = 4, wide = 0.0165, floor = once('floor of the arena', () => floorPicture(1024))
+    const g = new Group(), R = 0.284, N = 56, ACROSS = 4, wide = 0.0165, floor = once('floor of the arena', () => floorPicture(1024, PLAIN))
     g.add(put(turned([[0, 0], [0.312, 0], [0.318, 0.006], [0.316, 0.022], [0.302, 0.03], [0, 0.03]], 72), stuff('#24131a', 0.45, { clearcoat: 0.5, envMap: shine() })))
     g.add(put(topped(new CylinderGeometry(R, R, 0.004, 80), R * 2, R * 2), new MeshStandardMaterial({ map: floor, roughness: 0.42, envMap: shine(), envMapIntensity: 0.5, emissive: '#ffffff', emissiveMap: floor, emissiveIntensity: 0.55 }), 0, 0.03))
     g.add(put(once('rail', () => new TorusGeometry(0.293, 0.0085, 14, 120).rotateX(PI / 2)), stuff('#d7a24e', 0.24, { metalness: 0.85, envMap: shine(), envMapIntensity: 1.7, emissive: '#5a3510', emissiveIntensity: 0.7 }), 0, 0.037))

@@ -9,12 +9,16 @@
 //
 // Nothing is drawn while a canvas is off the screen or the tab is in the background.
 // If the frames come late, each scene is drawn less often, the page stays smooth.
-// When the browser loses its graphics process, everything is drawn again by itself.
+// When the browser loses its graphics process, everything is drawn again by itself. What
+// is painted only once, finished pictures and textures, has to outlive that: with PLAIN it
+// lies in the page's own memory. A WebGL picture drawn there would take it away again, so
+// pictures are put in as bytes.
 import { ACESFilmicToneMapping, CanvasTexture, EquirectangularReflectionMapping, PCFSoftShadowMap, SRGBColorSpace, WebGLRenderer } from 'three'
 
 const KEPT = 90          // finished pictures
 const IDLE = 20_000      // ms after which the context is given back
 const SLOW = 23, FAST = 18 // ms between frames: draw less often above, more often below
+export const PLAIN = { willReadFrequently: true }
 const AGAIN = 500, TRIES = 8 // ms until the next try without a context, and tries for one picture
 
 let renderer = null, worked = false, broken = false, pause = 0, rest = 0, W = 0, H = 0
@@ -29,7 +33,7 @@ export function shine() {
   if (room) return room
   const c = document.createElement('canvas')
   c.width = 512; c.height = 256
-  const g = c.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, 256)
+  const g = c.getContext('2d', PLAIN), sky = g.createLinearGradient(0, 0, 0, 256)
   sky.addColorStop(0, '#6b5a78'); sky.addColorStop(0.5, '#3a3048'); sky.addColorStop(1, '#241a22')
   g.fillStyle = sky
   g.fillRect(0, 0, 512, 256)
@@ -52,6 +56,7 @@ function open() {
     return null
   }
   worked = true
+  renderer.debug.checkShaderErrors = false // a lost context has no log, and three stumbles over that
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
@@ -147,10 +152,17 @@ export function show(canvas, set, { live = false, onDraw } = {}) {
   }
 }
 
-const isEmpty = (c) => {
-  const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height)
-  for (let i = 3; i < data.length; i += 4) if (data[i]) return false
-  return true
+/** What is in this canvas, in one to keep; null when there is nothing in it. */
+function kept({ width, height }, g) {
+  const image = g.getImageData(0, 0, width, height), { data } = image
+  for (let i = 3; i < data.length; i += 4) {
+    if (!data[i]) continue
+    const c = document.createElement('canvas')
+    c.width = width; c.height = height
+    c.getContext('2d', PLAIN).putImageData(image, 0, 0)
+    return c
+  }
+  return null
 }
 
 function picture(key, w, h, makeSet) {
@@ -162,16 +174,13 @@ function picture(key, w, h, makeSet) {
     let left = TRIES
     const ask = () => { jobs.push(job); wake() }
     // The browser says some time later that a context is lost. Until then everything seems to
-    // work and nothing is drawn, so what came out is looked at. It lies in plain memory, which
-    // no graphics process can take away.
+    // work and nothing is drawn, so what came out is looked at.
     const job = () => {
-      const c = document.createElement('canvas')
-      c.getContext('2d', { willReadFrequently: true })
-      const good = paint(set, w, h, c) && !isEmpty(c)
+      const c = document.createElement('canvas'), good = paint(set, w, h, c) ? kept(c, c.getContext('2d')) : null
       if (!good && !broken && --left) { if (renderer) lost(); setTimeout(ask, AGAIN); return }
       set.dispose?.()
       sleepSoon()
-      if (good) ok(c); else no(new Error('no picture'))
+      if (good) ok(good); else no(new Error('no picture'))
     }
     ask()
   }))
@@ -181,16 +190,14 @@ function picture(key, w, h, makeSet) {
   return done
 }
 
-/** Puts it into the canvas, and once more when the canvas has lost what was in it. */
+/** Puts it into the canvas as soon as it is there. */
 export function photo(canvas, key, w, h, makeSet, onDraw) {
   let on = true
-  const put = () => picture(key, w, h, makeSet).then((c) => {
+  picture(key, w, h, makeSet).then((c) => {
     if (!on) return
     canvas.width = w; canvas.height = h
-    canvas.getContext('2d').drawImage(c, 0, 0)
+    canvas.getContext('2d', PLAIN).drawImage(c, 0, 0)
     onDraw?.()
   }, () => {})
-  canvas.addEventListener('contextrestored', put)
-  put()
-  return () => { on = false; canvas.removeEventListener('contextrestored', put) }
+  return () => { on = false }
 }

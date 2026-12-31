@@ -15,7 +15,7 @@ import {
 import makeAvatar from '../characters/avatar'
 import headAt from './headAt'
 import mini from './minis'
-import { shine } from './studio'
+import { PLAIN, shine } from './studio'
 
 const { sin, cos, PI, max, min, atan2, abs } = Math
 const SEAT = 0.5, TOP = 0.62 // heights
@@ -25,7 +25,7 @@ const once = (key, make) => { if (!known.has(key)) known.set(key, make()); retur
 const lathe = (points, n = 48) => new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), n)
 const mesh = (g, m, x = 0, y = 0, z = 0, cast = true) => { const o = new Mesh(g, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; return o }
 
-const drawn = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t }
+const drawn = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', PLAIN), w, h); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t }
 const wood = () => once('wood', () => drawn(512, 512, (g, w) => {
   g.fillStyle = '#8a5230'
   g.fillRect(0, 0, w, w)

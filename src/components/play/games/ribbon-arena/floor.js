@@ -5,8 +5,8 @@ const TAU = Math.PI * 2
 const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 
 // Rings of planks, each a little different, with a star of lighter wood in the middle.
-export default function floorPicture(size) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'), r = dice(41), R = size / 2
+export default function floorPicture(size, how) {
+  const c = document.createElement('canvas'), g = c.getContext('2d', how), r = dice(41), R = size / 2
   c.width = c.height = size
   g.translate(R, R)
   g.fillStyle = '#2a1a1e'

@@ -5,7 +5,7 @@
 import { AmbientLight, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, DynamicDrawUsage, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SpotLight, SRGBColorSpace, Vector3 } from 'three'
 import makeAvatar from '../characters/avatar'
 import headAt from './headAt'
-import { shine } from './studio'
+import { PLAIN, shine } from './studio'
 
 const { sin, cos, PI, max, min, floor } = Math
 const STEPS = [[0, 0.42], [-0.86, 0.28], [0.86, 0.17]], WIDE = 0.8, DEEP = 0.72
@@ -14,7 +14,7 @@ const TONES = ['#f2c14e', '#cfd4e2', '#d08a55'], PAPER = ['#ffb340', '#ff5d86', 
 const number = (n) => {
   const c = document.createElement('canvas')
   c.width = 256; c.height = 128
-  const g = c.getContext('2d')
+  const g = c.getContext('2d', PLAIN)
   g.fillStyle = '#ffffff'
   g.font = '600 92px Geist, system-ui, sans-serif'
   g.textAlign = 'center'
