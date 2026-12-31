@@ -52,7 +52,7 @@ export default {
 
   task: [
     'It is the morning after the carnival, and confetti lies in every street of the old town. A small sweeping machine has to drive along **each street at least once** and come back to where it began.',
-    'The town has `n` crossings, numbered from 0. An entry `[a, b, minutes]` in `streets` is a street between the crossings `a` and `b`. One drive along it takes so many minutes, in either direction, and a second drive takes just as long. From every crossing you can get to every other one.',
+    'The town has `n` crossings, numbered from 0. An entry `[a, b, minutes]` in `streets` is a street between the crossings `a` and `b`. One drive along it takes so many minutes, in either direction, and a second drive takes just as long. Two crossings are joined by at most one street. From every crossing you can get to every other one.',
     'Return the fewest minutes such a round can take. The start does not matter: a round is closed, so it can begin at any of its crossings.',
     'The drawings call crossing 0 A, crossing 1 B and so on. So nobody mixes them up with the minutes.',
   ],
@@ -77,7 +77,7 @@ export default {
   examples: [
     { in: { n: 6, streets: [[0, 1, 9], [0, 3, 4], [0, 4, 5], [1, 2, 2], [1, 5, 9], [2, 5, 2], [3, 4, 4], [4, 5, 2]] }, out: 46, why: 'All streets once are 37 minutes. In the round A, D, E, A, E, F, C, B, C, F, B, A the streets A–E, B–C and C–F are driven twice: 5 + 2 + 2 = 9 minutes more.' },
     { in: { n: 5, streets: [[0, 1, 3], [1, 2, 4], [2, 0, 6], [2, 3, 1], [3, 4, 5], [4, 2, 7]] }, out: 26, why: 'Two loops that touch at crossing C. The round A, B, C, D, E, C, A drives every street once, so nothing is added to the 26 minutes.' },
-    { in: { n: 4, streets: [[3, 0, 6], [3, 1, 2], [3, 2, 11]] }, out: 38, why: 'Three dead ends. Who drives into one has to come out again, so each street counts twice: 2 · 19 minutes.' },
+    { in: { n: 4, streets: [[3, 0, 6], [3, 1, 2], [3, 2, 11]] }, out: 38, why: 'Three dead ends. Who drives into one has to come out again, so each street counts twice: 2 · (6 + 2 + 11) = 38 minutes.' },
   ],
   limits: [
     { is: '2 to 100 crossings, 1 to 300 streets', so: 'Each street is driven once or twice. With 300 streets these are far more selections than anybody can try.' },
@@ -97,7 +97,7 @@ export default {
       const walked = (way, colour, twice = [], tone = {}) => ({ ...paint(twice, tone, 'pair', false), paths: { [colour]: pairsOf(way) } })
       yield draw('The old town has six crossings, A to F, and eight streets. The number at a street says how many minutes one drive takes.', paint([], {}, 'pair', false))
       yield draw('The machine begins at A and drives A, D, E, A, B, C, F, B. Now it is stuck: all three streets at B are swept.', walked(stuck, 'now', [], { bad: [1] }), stuck)
-      yield draw('And the street E–F is still full of confetti. So here no round can use every street just once.', { ...walked(stuck, 'now', [], { bad: [4, 5] }) }, stuck)
+      yield draw('The street E–F is still full. And B has three streets: one to come in, one to go out, one to come in again, and none to leave by. No round avoids that.', { ...walked(stuck, 'now', [], { bad: [4, 5] }) }, stuck)
       yield draw('A street may be driven twice, but a second drive takes its minutes again. This round drives A–E, B–C and C–F twice.', walked(full, 'good', [[0, 4], [1, 2], [2, 5]]), full)
       yield draw('Every street once is 37 minutes, and the second drives are 5 + 2 + 2 = 9 more. No round is shorter, so return 46.', walked(full, 'good', [[0, 4], [1, 2], [2, 5]]), full)
     },
@@ -139,7 +139,7 @@ export default {
       cost: 'Each of the m streets is driven once or twice, that makes 2ᵐ selections, and for each one all streets are looked at. With 20 streets there are already over a million selections.',
       idea: [
         'Whoever passes a crossing needs two drives, one to come and one to go. So in a round every crossing has an **even number of drives**.',
-        'It is enough, too. If the numbers are even everywhere, drive on until you are stuck. That can only happen where you began. If some drives are left over, they form more loops, and each loop can be put into the round where the two touch.',
+        'It is enough, too. If the numbers are even everywhere, drive on until you are stuck. That can only happen where you began: everywhere else the number is even, so after coming in there is always a drive left to go out. If some drives are left over, they form more loops, and each loop can be put into the round where the two touch.',
         'So try every selection of streets for a second drive. The bits of the number `chosen` say which ones it is. `drives` counts the drives at each crossing, and `total` the minutes. If all counts are even, the round exists, and `best` keeps the smallest sum.',
       ],
       right: 'A street is never needed three times: leave out two of these drives, and all counts stay even, while the street is still swept once. So each street is driven once or twice, and all such selections are tried. The cheapest one with even counts is the answer.',
@@ -157,7 +157,7 @@ export default {
           if (better) best = base + extra
           else if (more) { hidden++; continue }
           const names = twice.map(([a, b]) => link(a, b))
-          const what = !names.length ? 'No street twice' : names.length > 4 ? `${names.length} streets twice` : `${list(names)} twice`
+          const what = !names.length ? 'No street twice' : names.length > 5 ? `${names.length} streets twice` : `${list(names)} twice`
           const adds = !names.length ? `takes ${min(base)}` : `${twice.length === 1 ? '' : `${twice.length > 4 ? '' : `${twice.map((s) => s[2]).join(' + ')} = `}`}${min(extra)} more`
           yield { at: better ? ['count', 'better'] : 'count', say: `${what}: now every count is even. ${names.length ? 'That is' : 'It'} ${adds}${names.length ? `, together ${base + extra}` : ''}. ${better ? 'The best so far.' : `Not better than ${best}.`}`, vars: { sum: base + extra, best }, town: paint(twice, {}, better ? 'good' : 'bad') }
         }
@@ -295,12 +295,12 @@ int sweepingMinutes(int n, const vector<vector<int>>& streets) {
           const row = Math.min(rows.length, 7) - 1, used = some.flatMap(([x, y]) => pairsOf(way(x, y))).map(([x, y]) => link(Math.min(x, y), Math.max(x, y))), thrice = used.find((x, i) => used.indexOf(x) < i)
           yield state(`${list(some.map(([x, y]) => `${nameOf(x)} with ${nameOf(y)}`))}: ${some.length > 1 ? `${some.map(([x, y]) => dist[x][y]).join(' + ')} = ` : ''}${min(cost)}. ${better ? (count === 1 ? 'The first way to form pairs, so the best so far.' : 'That is better.') : thrice ? `Not better: ${thrice} would even be driven three times.` : 'Not better.'}`, better ? ['pairs', 'better'] : 'pairs', paint(some.flatMap(([x, y]) => pairsOf(way(x, y))), { good: odd }, better ? 'good' : 'bad'), { [better ? 'good' : 'bad']: upTo(some.length + 1).map((c) => [row, c]) }, best)
         }
-        const greedy = !winner.some(([x, y]) => x === near[0] && y === near[1])
-        if (greedy && works.length < 8) {
+        const rest = odd.filter((x) => !near.includes(x)), apart = dist[near[0]][near[1]]
+        if (rest.length === 2 && apart + dist[rest[0]][rest[1]] > best) {
           const row = Math.min(rows.length, 7) - 1, i = rows.length - 1 - works.findIndex((w) => w === winner)
-          yield state(`The nearest two are ${nameOf(near[0])} and ${nameOf(near[1])}, only ${min(dist[near[0]][near[1]])} apart. Pairing them is no good: the others are left, and those are far from each other.`, [], paint(pairsOf(way(...near)), { bad: odd.filter((x) => !near.includes(x)), pair: near }), { good: upTo(half + 1).map((c) => [row - i, c]) }, best)
+          yield state(`The nearest two are ${nameOf(near[0])} and ${nameOf(near[1])}, only ${min(apart)} apart. But pairing them leaves ${nameOf(rest[0])} and ${nameOf(rest[1])}, which are ${min(dist[rest[0]][rest[1]])} apart. That is ${apart + dist[rest[0]][rest[1]]} in all, more than ${best}.`, [], paint(pairsOf(way(...near)), { bad: rest, pair: near }), { good: upTo(half + 1).map((c) => [row - i, c]) }, best)
         }
-        yield state(`${works.length === 1 ? 'There is only one way to form pairs' : `The best of ${works.length} ways to form pairs adds ${min(best)}`}. So the shortest round takes ${base} + ${best} = ${min(base + best)}.`, 'end', paint(winner.flatMap(([x, y]) => pairsOf(way(x, y))), {}, 'good'), rows.length > 1 && works.length < 8 ? { good: upTo(half + 1).map((c) => [works.indexOf(winner), c]) } : {}, best)
+        yield state(`${works.length === 1 ? 'There is only one way to form pairs' : `The best of ${works.length} ways to form pairs adds ${min(best)}${works.length > 7 ? ', and no other way was shorter' : ''}`}. So the shortest round takes ${base} + ${best} = ${min(base + best)}.`, 'end', paint(winner.flatMap(([x, y]) => pairsOf(way(x, y))), {}, 'good'), rows.length > 1 && works.length < 8 ? { good: upTo(half + 1).map((c) => [works.indexOf(winner), c]) } : {}, best)
         return base + best
       },
       code: {
@@ -693,7 +693,7 @@ int sweepingMinutes(int n, const vector<vector<int>>& streets) {
     },
     {
       title: 'Taking the nearest pair first',
-      text: 'It looks thrifty, but it may leave two crossings that are far apart. Say A, B, C and D are odd and lie in a row, 5, 4 and 5 minutes apart. B and C are the nearest. Pairing them leaves A and D, 14 minutes apart, 18 in all. A with B and C with D is only 10.',
+      text: 'It looks thrifty, but it may leave two crossings that are far apart. Say A, B, C and D lie in a row, 5, 4 and 5 minutes apart, and B and C each have a third street, to E. Then all four are odd. B and C are the nearest. Pairing them leaves A and D, 14 minutes apart, 18 in all. A with B and C with D is only 10.',
       wrong: 'Always pairs the two odd crossings that are nearest to each other',
       shows: { n: 5, streets: [[0, 1, 5], [1, 2, 4], [2, 3, 5], [1, 4, 6], [4, 2, 6]] },
     },
@@ -713,7 +713,7 @@ int sweepingMinutes(int n, const vector<vector<int>>& streets) {
   questions: [
     { q: 'Why is this called the Chinese postman problem?', a: 'The mathematician Guan Meigu from China wrote about it in 1960. He asked how a postman gets through all streets of his district on the shortest way. The name was given to it later, in other countries.' },
     { q: 'Why is the number of odd crossings always even?', a: 'Each street has two ends, so it adds 1 at two crossings. All counts together are twice the number of streets, an even number. If an odd number of them were odd, the sum would be odd. So nobody is left without a partner.' },
-    { q: 'What if the round need not end where it began?', a: 'Then two odd crossings may stay as they are, one as the start and one as the end. Leave out one pair: in the table, take the cheapest set that lacks exactly two odd crossings.' },
+    { q: 'What if the round need not end where it began?', a: 'Then two odd crossings may stay as they are, one as the start and one as the end. Put two helpers into the list `odd`, each 0 minutes away from every crossing and from each other. Whoever is paired with a helper is the start or the end.' },
     { q: 'How do I get the round itself and not only its minutes?', a: 'Note for each set which pair was added last. Then you know the pairs, and the shortest ways between them show which streets are driven twice. With these streets doubled every crossing is even, and a walk over every link exactly once is the round.' },
     { q: 'How does it differ from the round trip through all towns?', a: 'There every town has to be visited, here every street has to be driven. That sounds alike, but this one is far easier. Only the odd crossings cause work, and even with many of them there is a fast method. For the trip through all towns nobody knows one.' },
     { q: 'What about one-way streets?', a: 'If all streets are one-way, count at each crossing how many lead in and how many lead out. Where the numbers differ, streets have to be repeated, and that is a question of the cheapest flow. With both kinds of streets in one town no fast method is known.' },
