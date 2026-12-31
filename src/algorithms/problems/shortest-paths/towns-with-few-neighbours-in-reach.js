@@ -306,7 +306,10 @@ int quietestVillage(int n, const vector<vector<int>>& paths, int day) {
           if (!start) for (const x of inside) {
             const fresh = [], late = []
             for (const [y, km] of near[x]) if (far[x] + km < known[y]) { if (far[x] + km <= day) { known[y] = far[x] + km; fresh.push(y) } else if (!done.includes(y)) late.push(y) }
-            yield draw('take', `${x === start ? `Start in ${x}` : `The nearest one waiting is ${x}, ${known[x]} km: final`}. ${fresh.length ? `From there: ${list(fresh.map((y) => `${y} at ${known[y]} km`))}.` : ''}${late.length ? `${fresh.length ? ' ' : ''}${late.length === near[x].length ? 'All of its paths are' : `The way to ${list(late)} is`} too long for today.` : fresh.length ? '' : 'Nothing new from there.'}`, { start }, known, { good: [...done], now: [x], pair: fresh }, { good: done.filter((y) => from[y] !== null).map((y) => [from[y], y]), pair: fresh.map((y) => [x, y]) })
+            const onward = `${fresh.length ? `From there: ${list(fresh.map((y) => `${y} at ${known[y]} km`))}.` : ''}${late.length ? `${fresh.length ? ' ' : ''}${late.length === near[x].length ? 'All of its paths are' : `The way to ${list(late)} is`} too long for today.` : fresh.length ? '' : 'Nothing new from there.'}`
+            // Why it is final is said once in full, if there is room for it
+            const why = `${x} is the nearest one waiting, ${known[x]} km. Any other way to it leads over one farther away, so this is final. ${onward}`
+            yield draw('take', x === start ? `Start in ${x}. ${onward}` : done.length === 1 && why.length <= 170 ? why : `The nearest one waiting is ${x}, ${known[x]} km: final. ${onward}`, { start }, known, { good: [...done], now: [x], pair: fresh }, { good: done.filter((y) => from[y] !== null).map((y) => [from[y], y]), pair: fresh.map((y) => [x, y]) })
             done.push(x)
           }
           const reach = inside.filter((x) => x !== start)
