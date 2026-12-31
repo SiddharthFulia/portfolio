@@ -547,6 +547,79 @@ const MINIS = {
       last.visible = k < 4
     } }
   },
+
+  // Two roofs of an old town, an awning between them, washing, kites, and somebody who leaps across.
+  'marigold-mile'() {
+    const g = new Group(), cream = stuff('#f3e4c8', 0.8), brass = stuff('#c9a25c', 0.5), clay = stuff('#b9603a', 0.7), leaf = stuff('#4f7f3c', 0.8)
+    const front = (coat, band, door, n) => once(`front ${coat} ${n}`, () => drawn(512, 300, (c, W, H) => {
+      c.fillStyle = coat; c.fillRect(0, 0, W, H)
+      for (let i = 0; i < 26; i++) { const x = (i * 197.3) % W, y = (i * 83.1) % H, r = 24 + ((i * 31) % 60), f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, i % 2 ? '#ffffff2e' : '#5a2a1c22'); f.addColorStop(1, '#ffffff00'); c.fillStyle = f; c.fillRect(x - r, y - r, r * 2, r * 2) }
+      c.fillStyle = band; c.fillRect(0, H - 54, W, 54)
+      const arch = (x, y, w, h, color) => { c.fillStyle = color; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x - w / 2, y - h + w / 2); c.arc(x, y - h + w / 2, w / 2, PI, 0); c.lineTo(x + w / 2, y); c.fill() }
+      for (let i = 0; i < n; i++) {
+        const x = (W * (i + 0.5)) / n, way = i === (n >> 1)
+        arch(x, way ? H : H - 78, way ? 96 : 78, way ? 212 : 148, '#f6ead2')
+        arch(x, way ? H : H - 86, way ? 72 : 56, way ? 196 : 128, way ? door : '#2b2036')
+        if (way) { c.fillStyle = '#00000040'; c.fillRect(x - 2, H - 160, 4, 160); c.fillStyle = '#f2c25a'; for (const o of [-10, 10]) { c.beginPath(); c.arc(x + o, H - 78, 6, 0, 7); c.fill() } } else { c.fillStyle = i % 2 ? '#ffcf7a' : door; c.fillRect(x - 28, H - 86 - 60, 56, 60); c.fillStyle = '#2b2036'; for (let k = 0; k < 5; k++) c.fillRect(x - 28, H - 142 + k * 12, 56, 4) }
+      }
+    }))
+    const house = (x, z, w, d, h, coat, band, door, floor, n, open = 0) => {
+      const wall = stuff('#ffffff', 0.85, { map: front(coat, band, door, n) }), roof = stuff(floor, 0.8)
+      g.add(put(new BoxGeometry(w, h, d), [wall, wall, roof, roof, wall, wall], x, 0.018 + h / 2, z))
+      const y = 0.018 + h, rim = (rx, rz, rw, rd) => g.add(put(plate(rw, rd, 0.024, 0.002, 0.002), cream, rx, y - 0.004, rz))
+      rim(x, z - d / 2, w + 0.012, 0.011); rim(x, z + d / 2, w + 0.012, 0.011)
+      for (const o of [-1, 1]) if (o !== open) rim(x + (o * w) / 2, z, 0.011, d + 0.012)
+      return y
+    }
+    g.add(put(plate(0.62, 0.42, 0.018, 0.05, 0.006), stuff('#5a3322', 0.4, { clearcoat: 0.6, envMap: shine() })), put(plate(0.585, 0.385, 0.004, 0.036, 0.0015), stuff('#d9bd90', 0.95), 0, 0.016))
+    const left = house(-0.16, 0.045, 0.21, 0.2, 0.13, '#e07a5f', '#2d6f7c', '#1f6f86', '#a04c36', 3, 1), right = house(0.155, 0.045, 0.22, 0.2, 0.13, '#66b0a8', '#a8433f', '#8a3040', '#e6d3ae', 3, -1)
+    const tall = house(-0.02, -0.125, 0.2, 0.1, 0.2, '#e9b14f', '#8a3a5c', '#335aa0', '#d9b98d', 3)
+    house(-0.225, -0.125, 0.14, 0.1, 0.155, '#d0707f', '#5a3a6c', '#2c8a72', '#a9805e', 2); house(0.195, -0.125, 0.17, 0.1, 0.165, '#7d9ccb', '#f0dcc0', '#7a2f3c', '#c07048', 3)
+
+    // the awning in between, a line with washing, a tank, flowers
+    const stripes = once('awning', () => drawn(128, 8, (c) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff4e0' : '#d23c3c'; c.fillRect(i * 16, 0, 16, 8) } }))
+    const sail = once('sail', () => { const b = new BoxGeometry(0.108, 0.003, 0.16, 12, 1, 1), p = b.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 0.022 * cos((p.getX(i) / 0.108) * PI)); b.computeVertexNormals(); return b })
+    const across = stuff('#ffffff', 0.85, { map: stripes })
+    g.add(put(sail, across, 0, 0.108, 0.045))
+    const pole = (x, y, z, h, r = 0.0032) => put(new CylinderGeometry(r, r, h, 8).translate(0, h / 2, 0), brass, x, y, z)
+    g.add(pole(0.095, right, -0.02, 0.082), pole(0.235, right, -0.02, 0.082), put(new CylinderGeometry(0.0008, 0.0008, 0.14, 4).rotateZ(PI / 2), cream, 0.165, right + 0.077, -0.02))
+    const cloth = once('cloth', () => { const b = new BoxGeometry(0.036, 0.05, 0.0015, 8, 2, 1), p = b.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 0.003 * sin(p.getX(i) * 330)); b.computeVertexNormals(); return b })
+    ;[['#e5387a', 0.122], ['#ffc53a', 0.165], ['#3b63c4', 0.208]].forEach(([color, x]) => g.add(put(cloth, stuff(color, 0.85), x, right + 0.051, -0.02)))
+    const tank = once('tank', () => turned([[0, 0], [0.024, 0], [0.026, 0.004], [0.026, 0.03], [0.02, 0.038], [0.009, 0.041], [0.009, 0.045], [0, 0.046]], 24))
+    g.add(put(tank, stuff('#20506b', 0.35), -0.225, left, -0.012), put(tank, stuff('#2b2f38', 0.35), 0.03, tall, -0.125))
+    const pot = once('pot', () => turned([[0, 0], [0.008, 0], [0.012, 0.016], [0.0135, 0.017], [0.0135, 0.02], [0, 0.02]], 14)), ball = once('leaves', () => new SphereGeometry(0.012, 10, 8))
+    const pots = [[-0.24, left, 0.115], [0.24, right, 0.115], [-0.05, 0.02, 0.17], [0.05, 0.02, 0.17]]
+    g.add(many(pot, clay, pots), many(ball, leaf, pots.map(([x, y, z]) => [x, y + 0.026, z])), many(ball, stuff('#ffb52e', 0.7), pots.flatMap(([x, y, z]) => [[x - 0.007, y + 0.035, z + 0.006, 0, 0.5], [x + 0.008, y + 0.034, z + 0.004, 0, 0.45], [x, y + 0.037, z - 0.006, 0, 0.45]])))
+
+    // two kites on bent wires
+    const kite = (x, z, top, a, b, size, lean) => {
+      const k = new Group(), shape = new Shape([[0, 0.62], [0.46, 0], [0, -0.62], [-0.46, 0]].map(([u, v]) => new Vector2(u * size, v * size))), half = new Shape([[0, 0.62], [0.46, 0], [0, -0.62]].map(([u, v]) => new Vector2(u * size, v * size)))
+      k.add(put(new ExtrudeGeometry(shape, { depth: 0.0016, bevelEnabled: false }), stuff(a, 0.7)), put(new ExtrudeGeometry(half, { depth: 0.0026, bevelEnabled: false }).translate(0, 0, -0.0005), stuff(b, 0.7)))
+      for (let i = 0; i < 3; i++) { const bow = put(ball, stuff([a, b, '#fff4e0'][i], 0.7), (i % 2 ? 0.006 : -0.006), -size * 0.62 - 0.014 - i * 0.016, 0); bow.scale.set(0.7, 0.4, 0.3); k.add(bow) }
+      k.add(put(new CylinderGeometry(0.0007, 0.0007, 0.056, 4).translate(0, -size * 0.62 - 0.028, 0), stuff('#5a4a50', 0.5)))
+      const wire = put(new TubeGeometry(new CatmullRomCurve3([new Vector3(x, top, z), new Vector3(x + lean * 0.3, top + 0.09, z), new Vector3(x + lean, top + 0.165, z + 0.004)]), 20, 0.0012, 6), stuff('#5a4a50', 0.5))
+      k.position.set(x + lean, top + 0.165, z + 0.006)
+      g.add(wire, k)
+      return k
+    }
+    const kites = [kite(-0.235, -0.12, 0.17, '#e5387a', '#ffd23f', 0.082, 0.02), kite(0.2, -0.12, 0.18, '#1b9e8c', '#fff4e0', 0.07, 0.035)]
+
+    // the one who runs: a peg with a scarf
+    const who = new Group(), peg = once('peg', () => turned([[0, 0], [0.0165, 0], [0.0175, 0.005], [0.012, 0.022], [0.0095, 0.038], [0.0115, 0.043], [0, 0.044]], 24))
+    const scarf = put(once('scarf', () => { const b = new BoxGeometry(0.036, 0.009, 0.0025, 10, 1, 1).translate(-0.024, 0, 0), p = b.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 0.004 * sin(p.getX(i) * 190)); b.computeVertexNormals(); return b }), stuff('#ffc53a', 0.7), 0, 0.04, 0)
+    who.add(put(peg, stuff('#3d3fb0', 0.3, { clearcoat: 1, envMap: shine() })), put(once('peg head', () => new SphereGeometry(0.0155, 22, 16)), stuff('#e9b48a', 0.45), 0, 0.055, 0), put(once('peg hair', () => new SphereGeometry(0.0166, 22, 12, 0, PI * 2, 0, PI * 0.5).rotateZ(0.35)), stuff('#3a1f1a', 0.6), 0, 0.0565, 0), put(once('peg scarf', () => new TorusGeometry(0.0105, 0.0042, 8, 20).rotateX(PI / 2)), scarf.material, 0, 0.041, 0), scarf)
+    who.scale.setScalar(1.25)
+    g.add(who)
+    return {
+      root: g, update(t) {
+        // There and back: a run-up, a leap over the awning, a short stop.
+        const way = (t / 2.6) % 2, back = way > 1, k = Math.min(1, (back ? way - 1 : way) / 0.8), u = k * k * (3 - 2 * k), x = (back ? 1 - u * 2 : u * 2 - 1) * 0.17, over = Math.max(0, 1 - (x / 0.085) ** 2)
+        who.position.set(x, left + 0.075 * over + (k < 1 && !over ? 0.004 * abs(sin(k * 26)) : 0), 0.075)
+        who.rotation.set(0, back ? PI : 0, (back ? 1 : -1) * 0.22 * sin(Math.min(1, k) * PI))
+        kites.forEach((o, i) => { o.rotation.set(0.1 * sin(t * 1.3 + i), 0.35 * sin(t * 0.9 + i * 2), (i ? -0.25 : 0.2) + 0.12 * sin(t * 1.7 + i)) })
+      },
+    }
+  },
 }
 
 const free = new Map() // models nobody shows at the moment
@@ -576,7 +649,7 @@ export function makeMini(game, day) {
   return {
     scene, camera, ready: null,
     fit(aspect) {
-      const d = (FLAT.has(game) ? 1.55 : 1.95) / Math.min(1, aspect / 1.25), high = STANDS.has(game) ? 0.2 : game === 'thin-floor' ? 0.14 : 0.03
+      const d = (FLAT.has(game) ? 1.55 : 1.95) / Math.min(1, aspect / 1.25), high = STANDS.has(game) ? 0.2 : game === 'thin-floor' || game === 'marigold-mile' ? 0.14 : 0.03
       camera.aspect = aspect
       camera.position.set(0, high + d * 0.46, d * 0.89)
       camera.lookAt(0, high, 0)
