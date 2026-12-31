@@ -108,7 +108,7 @@ export default {
       id: 'link-all-nodes-anew',
       name: 'Keep a sorted row and link all nodes anew',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'After each arrival all nodes so far get new neighbours, for n values about n²/2 of them. Finding the place in the row costs just as much.',
+      cost: 'After each arrival all nodes so far get new neighbours, for n values about n²/2 of them. Finding the places, each from the end of the row, costs at most as much again.',
       idea: [
         'Keep all nodes in a row in rising order. A new value is pushed into its place in the row.',
         'Then build the tree from the row: the middle node goes on top, the left half becomes the left side, the right half the right side, and so on.',
@@ -602,7 +602,7 @@ function insertAll(values) {
   questions: [
     { q: 'Why not collect all values, sort them once and build the tree at the end?', a: 'If nobody searches in between, do exactly that. It is shorter and just as fast, and the tests here accept it, because they only see the last tree. The turns are for a tree that is used while it grows.' },
     { q: 'How many turns can one insertion cause?', a: 'At most two, at a single node. After them this branch is as deep as before the insertion, so all nodes above are balanced again. With deletions it is different: there each level may need turns.' },
-    { q: 'What is the difference to a red-black tree?', a: 'That one allows a side to be up to twice as deep as the other. It turns less often when values come and go, but searches may take a few more steps. The idea of turning is the same.' },
+    { q: 'What is the difference to a red-black tree?', a: 'That one allows a side to have twice as many levels as the other, and even one more. It turns less often when values come and go, but searches may take a few more steps. The idea of turning is the same.' },
     { q: 'Do I have to write this myself?', a: 'Rarely. Java has TreeMap and C++ has std::map, both balanced. In Python and JavaScript a sorted list or a sorted list of blocks is usually enough. Turns are worth knowing because they explain what these do.' },
     { q: 'How deep can such a tree get?', a: 'For 10,000 values at most 18 levels, while 14 is the lowest possible. The bound comes from the thinnest balanced trees: each needs the node counts of the two before it plus one, much like the Fibonacci numbers.' },
   ],

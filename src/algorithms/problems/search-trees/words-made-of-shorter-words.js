@@ -88,7 +88,7 @@ export default {
       name: 'Try all cuts of every word',
       time: 'O(n · 2ᵏ)', space: 'O(n · k)',
       growth: false,
-      cost: 'k is the number of letters in the longest word. Between them are k - 1 gaps, each can be cut or not. In a word such as aaaa…b with the pieces a, aa and aaa nearly all of these ways are tried.',
+      cost: 'k is the number of letters in the longest word. Between them are k - 1 gaps, each can be cut or not. In a word such as aaaa…b with the pieces a, aa, aaa and so on, up to the longest, all of these ways are tried.',
       idea: [
         'Put the words into a hash set. Then take each word and look for a piece at its front that is in the set.',
         'Cut it off and ask the same question for the rest. If nothing is left, the word is a compound. If no piece leads to the end, go back and take a longer piece before it.',

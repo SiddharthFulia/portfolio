@@ -107,7 +107,7 @@ export default {
       id: 'check-each-branch',
       name: 'Check the branch of every node',
       time: 'O(n · h)', space: 'O(h)',
-      cost: 'One check can look at the whole branch. So a node is looked at once for each node above it whose branch has a fault, and that can be all h levels.',
+      cost: 'One check can look at the whole branch. A node can be looked at again for each node above it whose branch has a fault, and that can be all h levels.',
       idea: [
         'Start at the root and check its branch. On the way down carry two borders: each number has to lie between them. Going left, the node becomes the upper border, going right, it becomes the lower one.',
         'If all numbers keep to their borders, the branch is in order. Count its nodes. Nothing below it can be larger, so do not look further down there.',
@@ -405,7 +405,7 @@ int largestBranch(TreeNode* root) {
           const last = row.length ? root[row.at(-1)] : null, breaks = last !== null && x <= last
           if (breaks) start = row.length
           row.push(i)
-          yield { at: breaks ? ['fall', 'read'] : 'read', say: last === null ? `The leftmost number is ${x}. The first rising stretch begins at place 0.` : breaks ? `Read ${x}. It is not larger than ${last}, so a new rising stretch begins here, at place ${start}.` : `Read ${x}. It is larger than ${last}, the row goes on rising.`, vars: { start, best }, tree: { cells: root, kids, tone: { kept: [...read], now: [i] } }, row: { cells: cells(), at: { start }, tone: { now: [row.length - 1] } } }
+          yield { at: ['read', 'compare', ...(breaks ? ['fall'] : [])], say: last === null ? `The leftmost number is ${x}. The first rising stretch begins at place 0.` : breaks ? `Read ${x}. It is not larger than ${last}, so a new rising stretch begins here, at place ${start}.` : `Read ${x}. It is larger than ${last}, the row goes on rising.`, vars: { start, best }, tree: { cells: root, kids, tone: { kept: [...read], now: [i] } }, row: { cells: cells(), at: { start }, tone: { now: [row.length - 1] } } }
           read.push(i)
           yield* visit(r)
           const end = row.length - 1, size = end - begin + 1, rises = start <= begin, more = rises && size > best, branch = below(kids, i), places = branch.map((k) => row.indexOf(k))
@@ -429,7 +429,7 @@ def largest_branch(root):
             return
         begin = count
         visit(node.left)
-        if node.value <= last:
+        if node.value <= last:                   #@ compare
             start = count                        #@ fall
         last = node.value                        #@ read
         count += 1                               #@ read
@@ -447,7 +447,7 @@ function largestBranch(root) {
     if (!node) return;
     const begin = count;
     visit(node.left);
-    if (node.value <= last) start = count;       //@ fall
+    if (node.value <= last) start = count;       //@ fall compare
     last = node.value;                           //@ read
     count++;                                     //@ read
     visit(node.right);
@@ -474,7 +474,7 @@ class Solution {
     if (node == null) return;
     int begin = count;
     visit(node.left);
-    if (node.value <= last) start = count;       //@ fall
+    if (node.value <= last) start = count;       //@ fall compare
     last = node.value;                           //@ read
     count++;                                     //@ read
     visit(node.right);
@@ -495,7 +495,7 @@ struct Walk {
     if (!node) return;
     int begin = count;
     visit(node->left);
-    if (node->value <= last) start = count;      //@ fall
+    if (node->value <= last) start = count;      //@ fall compare
     last = node->value;                          //@ read
     count++;                                     //@ read
     visit(node->right);

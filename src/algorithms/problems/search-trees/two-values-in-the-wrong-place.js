@@ -126,7 +126,7 @@ export default {
         const sorted = [...values].sort((a, b) => a - b)
         yield { at: 'sort', say: 'Sort a copy of the values. It shows which number belongs to which node.', tree: { cells, kids, tone: {} }, sorted: { cells: sorted, tone: {} } }
         const odd = all.filter((i) => values[i] !== sorted[i])
-        yield { at: 'write', say: `Lay both rows side by side. They differ at places ${odd.join(' and ')}: ${odd.map((i) => `${values[i]} stands where ${sorted[i]} belongs`).join(', ')}.`, tree: { cells, kids, tone: { bad: odd.map((i) => order[i]) } }, read: { cells: values, tone: { bad: odd } }, sorted: { cells: sorted, tone: { good: odd } } }
+        yield { at: [], say: `Lay both rows side by side. They differ at places ${odd.join(' and ')}: ${odd.map((i) => `${values[i]} stands where ${sorted[i]} belongs`).join(', ')}.`, tree: { cells, kids, tone: { bad: odd.map((i) => order[i]) } }, read: { cells: values, tone: { bad: odd } }, sorted: { cells: sorted, tone: { good: odd } } }
         order.forEach((i, n) => { cells[i] = sorted[n] })
         yield { at: 'write', say: 'Write the sorted values into the nodes, from left to right. All but two get the number they already have.', tree: { cells, kids, tone: { good: odd.map((i) => order[i]) } }, read: { cells: sorted, tone: { good: odd } } }
         yield { at: 'done', say: 'Now the values rise from left to right, so this is a search tree again. No arrow was changed.', tree: { cells, kids, tone: { kept: order } } }
@@ -252,12 +252,12 @@ TreeNode* repairTree(TreeNode* root) {
             const again = first !== null
             if (!again) first = before
             second = node
-            yield draw(['take', 'fall'], again ? `It falls again, from ${cells[before]} to ${x}. This time the smaller one is wrong: ${x} came too late. So ${x} is second now.` : `Here it falls, from ${cells[before]} to ${x}. The larger one came too early, so ${cells[first]} is first. Note ${x} as second for now.`, { now: [], bad: marks() })
+            yield draw(['take', 'fall', ...(again ? [] : ['first'])], again ? `It falls again, from ${cells[before]} to ${x}. This time the smaller one is wrong: ${x} came too late. So ${x} is second now.` : `Here it falls, from ${cells[before]} to ${x}. The larger one came too early, so ${cells[first]} is first. Note ${x} as second for now.`, { now: [], bad: marks() })
           }
           before = node
           node = kids[node][1]
         }
-        yield draw('swap', `The walk is over. The larger number of the first fall is ${cells[first]}, the smaller one of the last fall is ${cells[second]}.`)
+        yield draw([], `The walk is over. The larger number of the first fall is ${cells[first]}, the smaller one of the last fall is ${cells[second]}.`)
         const [a, b] = [cells[first], cells[second]]
         cells[first] = b; cells[second] = a
         yield draw('swap', `Swap the two values. ${b} and ${a} are back in their places, and the row rises from the front to the end.`, { bad: [], good: marks() })
@@ -276,7 +276,7 @@ def repair_tree(root):
         node = waiting.pop()                    #@ take
         if before and before.value > node.value:
             if not first:
-                first = before                  #@ fall
+                first = before                  #@ first
             second = node                       #@ fall
         before = node                           #@ take
         node = node.right
@@ -294,7 +294,7 @@ function repairTree(root) {
     }
     node = waiting.pop();                              //@ take
     if (before && before.value > node.value) {
-      if (!first) first = before;                      //@ fall
+      if (!first) first = before;                      //@ fall first
       second = node;                                   //@ fall
     }
     before = node;                                     //@ take
@@ -318,7 +318,7 @@ class Solution {
       }
       node = waiting.pop();                            //@ take
       if (before != null && before.value > node.value) {
-        if (first == null) first = before;             //@ fall
+        if (first == null) first = before;             //@ fall first
         second = node;                                 //@ fall
       }
       before = node;                                   //@ take
@@ -347,7 +347,7 @@ TreeNode* repairTree(TreeNode* root) {
     node = waiting.back();                             //@ take
     waiting.pop_back();
     if (before && before->value > node->value) {
-      if (!first) first = before;                      //@ fall
+      if (!first) first = before;                      //@ fall first
       second = node;                                   //@ fall
     }
     before = node;                                     //@ take
@@ -391,7 +391,7 @@ TreeNode* repairTree(TreeNode* root) {
           const again = first !== null
           if (!again) first = old
           second = i
-          return [['fall'], again ? `It falls again, from ${cells[old]} to ${x}, so ${x} is second now.` : `It falls from ${cells[old]} to ${x}: ${cells[first]} is first, and ${x} is second for now.`]
+          return [again ? ['fall'] : ['fall', 'first'], again ? `It falls again, from ${cells[old]} to ${x}, so ${x} is second now.` : `It falls from ${cells[old]} to ${x}: ${cells[first]} is first, and ${x} is second for now.`]
         }
         while (node !== null) {
           const [l, r] = kids[node], here = node
@@ -436,7 +436,7 @@ def repair_tree(root):
             end.right = None                          #@ back
         if before and before.value > node.value:      #@ free
             if not first:
-                first = before                        #@ fall
+                first = before                        #@ first
             second = node                             #@ fall
         before = node                                 #@ free
         node = node.right                             #@ back free
@@ -458,7 +458,7 @@ function repairTree(root) {
       end.right = null;                                        //@ back
     }
     if (before && before.value > node.value) {                 //@ free
-      if (!first) first = before;                              //@ fall
+      if (!first) first = before;                              //@ fall first
       second = node;                                           //@ fall
     }
     before = node;                                             //@ free
@@ -484,7 +484,7 @@ class Solution {
         end.right = null;                                                  //@ back
       }
       if (before != null && before.value > node.value) {                   //@ free
-        if (first == null) first = before;                                 //@ fall
+        if (first == null) first = before;                                 //@ fall first
         second = node;                                                     //@ fall
       }
       before = node;                                                       //@ free
@@ -515,7 +515,7 @@ TreeNode* repairTree(TreeNode* root) {
       end->right = nullptr;                                       //@ back
     }
     if (before && before->value > node->value) {                  //@ free
-      if (!first) first = before;                                 //@ fall
+      if (!first) first = before;                                 //@ fall first
       second = node;                                              //@ fall
     }
     before = node;                                                //@ free
@@ -610,7 +610,7 @@ function repairTree(root) {
     { q: 'Why can there not be three falls?', a: 'Only the neighbours of the two wrong places can be out of order. In front of the larger number the row still rises, since it is larger than what stood there before. The same holds behind the smaller one. So two places are left.' },
     { q: 'Would it not be simpler to swap the nodes?', a: 'No. Then up to six arrows have to be changed, and there are special cases when one of the nodes hangs below the other. Swapping the values leaves the tree as it is.' },
     { q: 'What if more than two values are in the wrong place?', a: 'Then the falls do not tell enough. Read all values, sort them and write them back in order. That works for any number of mistakes and takes O(n log n).' },
-    { q: 'What do the borrowed arrows gain?', a: 'The memory for the pile. In a flat tree with 50,000 nodes that is only 16 entries, in a single long branch it would be all of them. The price is that the tree is changed for a while.' },
+    { q: 'What do the borrowed arrows gain?', a: 'The memory for the pile. In a flat tree with 50,000 nodes that is only 16 entries, in a single long branch to the left it would be all of them. The price is that the tree is changed for a while.' },
   ],
   related: ['is-it-a-search-tree', 'inorder-walk-of-a-tree', 'delete-from-a-search-tree'],
 }
