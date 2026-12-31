@@ -55,7 +55,7 @@ export const grid = {
       const v = [from.x + (dx / d) * from0, from.y + (dy / d) * from0, to.x - (dx / d) * to0, to.y - (dy / d) * to0, d > p.size * 1.8 ? 16 : 0]
       out.push({ k: `a${n}`, t: 'edge', tone: 'now', arrow: true, v })
       s.rows.forEach((cells, r) => cells.forEach((value, c) => {
-        if (word(value) === '' || p.look !== 'table' || [a, b].some((q) => q[0] === r && q[1] === c)) return
+        if (word(value) === '' || p.look === 'board' || (p.look === 'map' && '.#'.includes(value)) || [a, b].some((q) => q[0] === r && q[1] === c)) return
         if (passes(v, x(c) + p.size / 2, y(r) + p.tall / 2, textOf([r, c]), p.font * 0.7)) over.set(`${r},${c}`, { k: `o${r},${c}`, t: 'over', tone: tone(`${r},${c}`), size: p.font, text: word(value), v: [x(c) + p.size / 2, y(r) + p.tall / 2] })
       }))
     })
