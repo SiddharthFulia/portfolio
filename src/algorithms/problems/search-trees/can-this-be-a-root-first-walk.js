@@ -124,7 +124,7 @@ export default {
           }
           const x = values[i], behind = upTo(last + 1).slice(i + 1), tone = { gone: upTo(i), now: [i], pair: behind.filter((j) => values[j] < x && j !== fault), good: behind.filter((j) => values[j] > x) }
           if (larger !== null && last > larger) yield { at: 'larger', say: `${x}: the first larger number behind it is ${values[larger]}. From there on nothing smaller than ${x} may come.`, vars: { i, larger: true }, list: { cells: values, tone: { gone: upTo(i), now: [i], pair: tone.pair.filter((j) => j < larger), good: [larger] } } }
-          const rest = i === n - 1 ? 'Nothing stands behind it.' : larger === null ? 'All behind it are smaller. That is fine, its right side is empty.' : behind.length === tone.good.length ? 'All behind it are larger. That is fine, its left side is empty.' : 'First smaller ones, then only larger ones. That is fine.'
+          const rest = i === n - 1 ? 'nothing stands behind it.' : larger === null ? 'all behind it are smaller. That is fine, its right side is empty.' : behind.length === tone.good.length ? 'all behind it are larger. That is fine, its left side is empty.' : 'first smaller ones, then only larger ones. That is fine.'
           if (fault === null) { yield { at: 'next', say: `${x}: ${rest}`, vars: { i }, list: { cells: values, tone } }; continue }
           yield { at: 'fault', say: `${x}: after the larger ${values[larger]} comes the smaller ${values[fault]}. It belongs on the left of ${x}, but that side is over.`, vars: { i, larger: true }, list: { cells: values, tone: { ...tone, bad: [fault] } } }
           return false

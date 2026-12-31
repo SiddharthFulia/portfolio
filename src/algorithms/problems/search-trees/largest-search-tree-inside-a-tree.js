@@ -262,12 +262,12 @@ int largestBranch(TreeNode* root) {
       ],
       right: 'If the largest number on the left is smaller than the node, all on the left are. The same holds on the right with the smallest. Together with two sides that are in order this is all that the rule asks for. And if one side has a fault, no node above can be in order, which is what the special report brings about.',
       use: 'As the usual way for questions about branches: decide what a branch has to tell the node above, and one walk is enough.',
-      views: { tree: { type: 'tree', label: 'tree, below a node “size: smallest-largest”' } },
+      views: { tree: { type: 'tree', label: 'tree, below a node its smallest and largest' } },
       *steps({ root }) {
         const kids = kidsOf(root), told = {}, done = [], broken = []
         let best = 0
         const answer = (i) => (i === null ? { size: 0 } : told[i])
-        const shown = () => Object.fromEntries(Object.entries(told).filter(([, t]) => !t.used).map(([i, t]) => [i, t.size < 0 ? 'fault' : t.size === 1 ? `1: ${t.low}` : `${t.size}: ${t.low}-${t.high}`]))
+        const shown = () => Object.fromEntries(Object.entries(told).filter(([, t]) => !t.used).map(([i, t]) => [i, t.size < 0 ? 'fault' : t.size === 1 ? t.low : `${t.low}-${t.high}`]))
         const order = [], waiting = root.length ? [0] : []
         while (waiting.length) { const i = waiting.pop(); order.unshift(i); for (const k of kids[i]) if (k !== null) waiting.push(k) }
         if (!root.length) yield { at: 'empty', say: 'The tree is empty. Its report has size 0.', vars: { best }, tree: { cells: root, kids } }
@@ -282,7 +282,7 @@ int largestBranch(TreeNode* root) {
             best = Math.max(best, told[i].size)
           }
           const { size, low, high } = told[i], tests = [a.size ? `${a.high} < ${x}` : '', b.size ? `${x} < ${b.low}` : ''].filter(Boolean).join(' and ')
-          yield { at: why ? ['test', 'fault'] : ['test', 'report'], say: why ?? (sides.length ? `${tests}, so the branch of ${x} is in order. It reports ${nodes(size)}, from ${low} to ${high}.` : `${x} is a leaf. It reports 1 node, and ${x} is smallest and largest at once.`), vars: { best }, tree: { cells: root, kids, notes: shown(), tone: { kept: done.filter((k) => !broken.includes(k) && !sides.includes(k)), bad: broken.filter((k) => k !== i), pair: sides.filter((k) => !broken.includes(k)), now: [i] } } }
+          yield { at: why ? ['test', 'fault'] : ['test', 'report'], say: why ?? (sides.length ? `${tests}, so the branch of ${x} is in order. It reports ${nodes(size)}, from ${low} to ${high}.` : `${x} is a leaf. It reports 1 node, and ${x} is smallest and largest at once.`), vars: { size: Math.max(size, 0), best }, tree: { cells: root, kids, notes: shown(), tone: { kept: done.filter((k) => !broken.includes(k) && !sides.includes(k)), bad: broken.filter((k) => k !== i), pair: sides.filter((k) => !broken.includes(k)), now: [i] } } }
           done.push(i)
         }
         yield { at: 'done', say: `The root has its report. The largest size that came up without a fault was ${best}.`, vars: { best }, tree: { cells: root, kids, notes: {}, tone: { bad: broken, kept: done.filter((k) => !broken.includes(k)) } } }
