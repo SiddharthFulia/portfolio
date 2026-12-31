@@ -1,6 +1,6 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const words = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : String(list[0]))
-const less = (a, b) => a[0] < b[0]
+const less = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
 function rise(heap, i) {
   while (i > 0 && less(heap[i], heap[(i - 1) >> 1])) { const up = (i - 1) >> 1; [heap[i], heap[up]] = [heap[up], heap[i]]; i = up }
 }
@@ -205,7 +205,8 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
       time: 'O(N log k)', space: 'O(k)',
       cost: 'With N values in k lists: each value goes into the heap once and comes out once, and the heap never holds more than k entries.',
       idea: [
-        'Between two values of the result only a single front changes. So do not compare them all again, keep them in a heap with the smallest on top.',
+        'Between two values of the result only a single front changes. So do not compare them all again, keep them in a heap.',
+        'A heap is a tree in which no value is smaller than the one above it, so the smallest is on top. When a value goes in or out, only one way between the top and the bottom is put in order again, and all others stay untouched.',
         'Each entry carries its value, the number of its list and its place there. Take the top off, write its value into the result and put in the next value of the **same** list, if there is one.',
       ],
       right: 'The heap always holds exactly the fronts of all lists that are not used up. That is why its top is the smallest of all values left. Taking it breaks this for one list only, and the next value of that list repairs it.',
@@ -233,7 +234,7 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
             told = true
           }
         }
-        yield draw('end', `The heap is empty, so all ${result.length} ${result.length === 1 ? 'value is' : 'values are'} in the result.${most > 1 ? ` It never held more than ${most}. With 10,000 lists a new front finds its place in about 14 steps, not 10,000.` : ''}`, {}, {}, {})
+        yield draw('end', `The heap is empty, ${result.length === 1 ? 'the value is' : `all ${result.length} values are`} in the result.${most > 1 ? ` It never held more than ${most}. With 10,000 lists it has 14 levels, and no new front needs more steps than that.` : ''}`, {}, {}, {})
         return result
       },
       code: {
