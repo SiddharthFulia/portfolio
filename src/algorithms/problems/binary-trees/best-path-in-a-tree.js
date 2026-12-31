@@ -205,7 +205,7 @@ int bestPath(TreeNode* root) {
       id: 'arms-from-below',
       name: 'Hand up the best arm, note the best path',
       time: 'O(n)', space: 'O(h)',
-      cost: 'One walk with one addition and two comparisons at each place. The open calls reach as deep as the tree.',
+      cost: 'One walk with a few additions and comparisons at each place. The open calls reach as deep as the tree.',
       idea: [
         'Work from the leaves upwards. When a place has its turn, its children have already said what their best arms bring. An offer below 0 is replaced by 0: nobody has to go there.',
         'With these two numbers the place does two things. It adds both to its own value: that is the best path with its top here, and the largest such sum is noted.',

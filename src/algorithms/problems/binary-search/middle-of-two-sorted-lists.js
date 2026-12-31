@@ -84,7 +84,7 @@ export default {
         'Nothing has to be written down except the last number and the one before it. Stop as soon as the middle is reached.',
       ],
       right: 'Both lists are sorted, so the smallest number not yet taken is one of the two fronts. By taking the smaller front each time, the numbers come in the order of the merged list, and the one taken at the middle is the middle.',
-      use: 'For most real cases. It is short, needs no memory, and 100,000 steps pass in a moment. It also works when the numbers arrive one after the other.',
+      use: 'For most real cases. It is short, needs no memory, and 100,000 steps pass in a moment. It also works when the numbers arrive one after the other, as long as you know how many there will be.',
       views: { a: { type: 'row', label: 'a' }, b: { type: 'row', label: 'b' } },
       *steps({ a, b }) {
         const total = a.length + b.length, half = total >> 1
@@ -178,7 +178,7 @@ double middleValue(const vector<int>& a, const vector<int>& b) {
       id: 'drop-blocks',
       name: 'Drop blocks that come before the middle',
       time: 'O(log(n + m))', space: 'O(1)',
-      cost: 'About half of the numbers still to be passed go in each round. For 200,000 numbers that is 17 rounds, and twice as many when the count is even.',
+      cost: 'About half of the numbers still to be passed go in each round. That is about 17 rounds for 200,000 numbers. An even count asks for two numbers, so it takes twice as many.',
       idea: [
         'Ask a more general question: which number is the k-th in order? The middle is one such question, or two when the count is even.',
         'Look at the block of the next k / 2 numbers in each list and compare the last number of both blocks. The block with the smaller end lies completely before the k-th number. Drop it, and lower k by its length.',
@@ -202,7 +202,7 @@ double middleValue(const vector<int>& a, const vector<int>& b) {
             }
             const step = k >> 1, x = Math.min(i + step, a.length) - 1, y = Math.min(j + step, b.length) - 1, dropA = a[x] <= b[y]
             const size = dropA ? x + 1 - i : y + 1 - j
-            yield draw(dropA ? 'drop-a' : 'drop-b', `Wanted is number ${k} from here. Of the ends ${a[x]} and ${b[y]}, ${a[x] === b[y] ? 'which are equal, take the one in a' : `${dropA ? a[x] : b[y]} is smaller`}. ${size === 1 ? 'It goes' : `Its block of ${size} goes`}, and k becomes ${k - size}.`, { k }, i, j,
+            yield draw(dropA ? 'drop-a' : 'drop-b', `Wanted is number ${k} from here. Of the ends ${a[x]} and ${b[y]}, ${a[x] === b[y] ? 'which are equal, take the one in a' : `${dropA ? a[x] : b[y]} is smaller`}. ${size === 1 ? 'It goes' : `Its block of ${size} goes`}, and k becomes ${k - size}.`, { k: k - size }, i, j,
               { [dropA ? 'bad' : 'pair']: range(i, x + 1) }, { [dropA ? 'pair' : 'bad']: range(j, y + 1) })
             k -= size
             if (dropA) i = x + 1; else j = y + 1
