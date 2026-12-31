@@ -35,7 +35,7 @@ export default {
   limits: [
     { is: '1 to 100,000 steps', so: 'There are nearly 100,000 figures. Holding each one against all others would be 5 billion comparisons.' },
     { is: 'k between 1 and 9', so: 'A figure is short. Written with the digits 1 to 9 it is a number that fits into 32 bits.' },
-    { is: 'Nine kinds of steps, a to i', met: ({ dance }) => 'abcdefghi'.split('').every((c) => dance.includes(c)) },
+    { is: 'Nine kinds of steps, a to i', so: 'Few enough to give each kind a digit of its own, from 1 to 9.', met: ({ dance }) => 'abcdefghi'.split('').every((c) => dance.includes(c)) },
   ],
   hints: [
     'How many figures does a dance of 10 steps have when k is 3? Write them all down, one below the other, each beginning one step later.',
