@@ -105,7 +105,10 @@ export default {
     // Two large rings, and small ones that divide them, so that all together stay below 15 digits
     const a = r.int(n >> 1, n), b = r.int(n >> 1, n), small = range(1, 100).filter((d) => a % d === 0 || b % d === 0)
     const sizes = [a, b, ...r.list(8, () => r.pick(small))], t = r.int(0, roundOf(sizes) - 1)
-    return { sizes, shown: sizes.map((s) => t % s) }
+    if (n < 1e7) return { sizes, shown: sizes.map((s) => t % s) }
+    // The largest one is a fake: its last ring is as large as the first and stands one place further
+    sizes[9] = a
+    return { sizes, shown: sizes.map((s, i) => (i < 9 ? t : t + 1) % s) }
   },
   worst: (n) => ({ sizes: [n, n - 1 || 1], shown: [n - 1, Math.max(0, n - 2)] }),
 
@@ -216,9 +219,9 @@ long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
       idea: [
         'Set the rings one after the other. The ring of 4 shows the 1 after 1 tick, and then every 4 ticks. All other times are out, so from now on jump 4 ticks at once and look only at the second ring.',
         'As soon as both fit, the jumps get longer. Two rings of 4 and 6 are in the same position again after 12 ticks, their least common multiple. With jumps of 12 only the third ring still changes in a way that matters.',
-        'If a ring did not show its place after as many jumps as it has places, it never will. Then the photo is a fake.',
+        'The same number, 12, says when to give up. After 12 more ticks the ring of 6 is where the walk to it began. If the right place has not come by then, it never will, and the photo is a fake.',
       ],
-      right: 'All times at which the rings so far fit lie exactly one `step` apart, because `step` ticks bring them back to the same places and fewer do not. So the jumps leave out only times that are wrong anyway. The first hit is the smallest, since the walk begins at the smallest time for the rings before. The next ring turns by the same number of places with each jump, so after at most `size` jumps its places repeat.',
+      right: 'All times at which the rings so far fit lie exactly one `step` apart, because `step` ticks bring them back to the same places and fewer do not. So the jumps leave out only times that are wrong anyway. The first hit is the smallest, since the walk begins at the smallest time for the rings before. The next ring turns by the same number of places with each jump, so once all of them are back together, its places repeat.',
       use: 'When all rings are small, also if there are many. It is short and needs nothing but a greatest common divisor.',
       views: { line: { type: 'line', label: 'ticks at which all rings so far fit' }, ring: { type: 'grid', label: 'the ring that is being set' } },
       *steps({ sizes, shown }) {
@@ -255,13 +258,13 @@ from math import gcd
 def ticks_on_photo(sizes, shown):
     time, step = 0, 1
     for size, place in zip(sizes, shown):    #@ ring
-        jumps = 0
+        together = step // gcd(step, size) * size
+        end = time + together
         while time % size != place:
-            if jumps == size:
-                return -1                    #@ fake
             time += step                     #@ jump
-            jumps += 1
-        step = step // gcd(step, size) * size   #@ join
+            if time == end:
+                return -1                    #@ fake
+        step = together                      #@ join
     return time                              #@ end
 `,
         js: `
@@ -273,13 +276,12 @@ function ticksOnPhoto(sizes, shown) {
   let time = 0, step = 1;
   for (let i = 0; i < sizes.length; i++) {   //@ ring
     const size = sizes[i];
-    let jumps = 0;
+    const together = step / gcd(step, size) * size, end = time + together;
     while (time % size !== shown[i]) {
-      if (jumps === size) return -1;         //@ fake
       time += step;                          //@ jump
-      jumps++;
+      if (time === end) return -1;           //@ fake
     }
-    step = step / gcd(step, size) * size;    //@ join
+    step = together;                         //@ join
   }
   return time;                               //@ end
 }
@@ -293,13 +295,13 @@ class Solution {
   static long ticksOnPhoto(int[] sizes, int[] shown) {
     long time = 0, step = 1;
     for (int i = 0; i < sizes.length; i++) { //@ ring
-      int size = sizes[i], jumps = 0;
+      int size = sizes[i];
+      long together = step / gcd(step, size) * size, end = time + together;
       while (time % size != shown[i]) {
-        if (jumps == size) return -1;        //@ fake
         time += step;                        //@ jump
-        jumps++;
+        if (time == end) return -1;          //@ fake
       }
-      step = step / gcd(step, size) * size;  //@ join
+      step = together;                       //@ join
     }
     return time;                             //@ end
   }
@@ -313,13 +315,13 @@ using namespace std;
 long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
   long long time = 0, step = 1;
   for (size_t i = 0; i < sizes.size(); i++) {   //@ ring
-    long long size = sizes[i], jumps = 0;
+    long long size = sizes[i];
+    long long together = step / gcd(step, size) * size, end = time + together;
     while (time % size != shown[i]) {
-      if (jumps == size) return -1;          //@ fake
       time += step;                          //@ jump
-      jumps++;
+      if (time == end) return -1;            //@ fake
     }
-    step = step / gcd(step, size) * size;    //@ join
+    step = together;                         //@ join
   }
   return time;                               //@ end
 }
@@ -557,7 +559,7 @@ function ticksOnPhoto(sizes, shown) {
   ],
   mistakes: [
     { title: 'Jumps that are too long', text: 'Rings of 4 and 6 are back in the same position after 12 ticks, not only after 24. With jumps of 24 half of the fitting times are left out, and the answer found is too large or none at all.', wrong: 'Jumps by the product of the rings', shows: { sizes: [4, 6, 5], shown: [1, 5, 2] } },
-    { title: 'A fake is not noticed', text: 'Rings that share a factor can contradict each other. A loop that waits for the right place then runs for ever, or ends somewhere and returns a wrong time. After as many jumps as the ring has places it is certain.', wrong: 'Never says that a photo is a fake', shows: { sizes: [2, 4], shown: [0, 3] } },
+    { title: 'A fake is not noticed', text: 'Rings that share a factor can contradict each other. A loop that waits for the right place then runs for ever, or ends somewhere and returns a wrong time. Once the walk has gone a full round of all rings so far, it is certain.', wrong: 'Never says that a photo is a fake', shows: { sizes: [2, 4], shown: [0, 3] } },
     { title: 'Only the last ring sets the jump', text: 'After the second ring the jumps have to keep both rings in place. If you go on with the size of the last one, the first ring turns away again.', wrong: 'Forgets the earlier rings when it goes on', shows: { sizes: [3, 4, 5], shown: [2, 1, 1] } },
     { title: 'A difference below 0', text: 'When the ring shows 4 and the photo 1, the difference is -3. In Java, C++ and JavaScript its remainder is below 0 as well, and then the counter runs backwards. Add the size of the ring once.' },
   ],
