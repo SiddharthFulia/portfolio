@@ -5,6 +5,8 @@ const quote = (word) => `“${word}”`
 const cardsOf = (n) => (n === 1 ? '1 card' : `${n} cards`)
 // The longest palindrome at the end of a palindrome that is shorter than it
 const innerOf = (word) => range(1, word.length).map((k) => word.slice(k)).find(isMirror) ?? ''
+// The first sentence that is short enough to read in one go
+const brief = (...says) => says.find((s) => s.length <= 170) ?? says.at(-1)
 // A long word on a small card
 const short = (word) => (word.length > 6 ? `${word.slice(0, 2)}…${word.slice(-2)}` : word)
 
@@ -188,18 +190,22 @@ int countPalindromes(const string& text) {
       views: { text: { type: 'row', label: 'text' }, cards: { type: 'set', label: 'cards' } },
       *steps({ text }) {
         const n = text.length, cards = new Set()
-        let start = 0, told = false
+        let start = 0, told = false, stepped = false
         yield { at: 'begin', say: 'Wanted are all different palindromes. Read letter by letter: whatever is new after a letter has to end exactly there.', vars: {}, text: { cells: text }, cards: { cells: cards } }
         for (let end = 0; end < n; end++) {
-          const before = end ? text.slice(start, end) : '', first = Math.max(0, start - 1)
+          const before = end ? text.slice(start, end) : '', last = start, first = Math.max(0, start - 1)
           start = first
           while (!isMirror(text.slice(start, end + 1))) start++
           const word = text.slice(start, end + 1), fresh = !cards.has(word), x = text[end], late = range(end + 1, n)
           const how = end === 0 ? `The first letter is ${x}. Alone it is a palindrome.`
             : start === first && word.length === before.length + 2 ? `${x} comes, and before “${before}” stands ${x} too. So “${word}” is the longest palindrome at the end.`
               : `${x} comes. “${text.slice(first, end + 1)}” is no palindrome. Move the beginning to the right until one is found: “${word}”.`
+          // Say once where the search begins
+          const where = !stepped && last > 0 && start > first ? `${x} comes. The last one was “${before}” at place ${last}. So begin one place before it: “${text.slice(first, end + 1)}” is no palindrome. Further right “${word}” is one.` : how
+          if (where !== how) stepped = true
           cards.add(word)
-          yield { at: ['search', 'card'], say: `${how} ${fresh ? 'It is new.' : 'It has a card already.'}`, vars: { start, end }, text: { cells: text, span: { longest: [start, end] }, tone: { gone: late, [fresh ? 'good' : 'kept']: range(start, end + 1) } }, cards: { cells: cards, tone: { [fresh ? 'good' : 'kept']: [word] } } }
+          const found = fresh ? 'It is new.' : 'It has a card already.'
+          yield { at: ['search', 'card'], say: brief(`${where} ${found}`, `${how} ${found}`), vars: { start, end }, text: { cells: text, span: { longest: [start, end] }, tone: { gone: late, [fresh ? 'good' : 'kept']: range(start, end + 1) } }, cards: { cells: cards, tone: { [fresh ? 'good' : 'kept']: [word] } } }
           const inner = innerOf(word), k = inner.length
           if (fresh && k && (!told || k > 1)) {
             told = true
@@ -321,22 +327,33 @@ int countPalindromes(const string& text) {
         const tree = (tone = {}) => ({ cells: words.map(short), kids: kids.map((k) => [...k]), root: [...roots], tone: Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, list.filter((w) => number.has(w)).map((w) => number.get(w))])) })
         // `word` ends at place `end` of the text
         const row = (i, word, end, tone = {}) => ({ cells: text, span: word ? { longest: [end + 1 - word.length, end] } : {}, tone: { gone: range(i + 1, n), now: [i], ...tone } })
-        let at = ''
-        yield { at: 'begin', say: 'Wanted is the number of different palindromes, one card for each. Always keep the longest palindrome at the end of what was read.', vars: { cards: 0 }, text: { cells: text }, cards: tree() }
+        let at = '', told = false
+        yield { at: 'begin', say: 'One card for each palindrome. Always keep the longest one at the end of what was read. Two empty cards are there from the start, not drawn: length 0 and length -1.', vars: { cards: 0 }, text: { cells: text }, cards: tree() }
         for (let i = 0; i < n; i++) {
           const x = text[i]
           let word = at
           while (word && text[i - word.length - 1] !== x) {
             const front = i - word.length - 1, next = innerOf(word)
-            yield { at: 'search', say: `${x} comes. Before “${word}” stands ${front < 0 ? 'nothing' : `${text[front]}, not ${x}`}. ${next ? `Its card says: the next shorter palindrome at the end is “${next}”. Look before that.` : 'No shorter palindrome with a letter is left at the end.'}`, vars: { cards: words.length }, text: row(i, word, i - 1, front < 0 ? {} : { bad: [front] }), cards: tree({ now: [word], ...(next ? { pair: [next] } : {}) }) }
+            yield { at: 'search', say: `${x} comes. Before “${word}” stands ${front < 0 ? 'nothing' : `${text[front]}, not ${x}`}. ${next ? `Its card says: the next shorter palindrome at the end is “${next}”. Look before that.` : 'Its card says: next is the empty card, the one with length 0.'}`, vars: { cards: words.length }, text: row(i, word, i - 1, front < 0 ? {} : { bad: [front] }), cards: tree({ now: [word], ...(next ? { pair: [next] } : {}) }) }
             word = next
           }
           const twice = !word && i > 0 && text[i - 1] === x, full = word || twice ? x + word + x : x, fresh = !number.has(full)
           if (fresh) { number.set(full, words.length); words.push(full); kids.push([]); if (word) kids[number.get(word)].push(number.get(full)); else roots.push(number.get(full)) }
-          const why = word ? `${x} comes, and before “${word}” stands ${x} too. With ${x} on both sides it becomes “${full}”.` : twice ? `Right before the new ${x} stands another ${x}. Together they are “${full}”.` : `${i ? `So only ${x} alone is left` : `The first letter is ${x}`}, a palindrome with one letter.`
+          const why = word ? `${x} comes, and before “${word}” stands ${x} too. With ${x} on both sides it becomes “${full}”.` : twice ? `Before the new ${x} stands ${x} too, so the empty card fits: ${x} on both sides of nothing is “${full}”.`
+            : i ? `Before the new ${x} stands ${text[i - 1]}, so the empty card does not fit. Only the card with length -1 is left: -1 + 2 = 1, so ${x} alone.` : `The first letter is ${x}, a palindrome with one letter.`
           yield { at: fresh ? 'card' : 'go', say: `${why} ${fresh ? 'It gets a new card.' : 'It has a card already, so nothing is new.'}`, vars: { cards: words.length }, text: row(i, full, i, { now: [], [fresh ? 'good' : 'kept']: range(i + 1 - full.length, i + 1) }), cards: tree({ [fresh ? 'good' : 'kept']: [full] }) }
           const inner = innerOf(full), k = inner.length
-          if (fresh && k) yield { at: 'link', say: `Which shorter palindrome ends here? “${inner}”. The mirror shows it at the front, so it has a card. Note on the new card that “${inner}” is next.`, vars: { cards: words.length }, text: row(i, full, i, { now: [], pair: [...range(i + 1 - full.length, i + 1 - full.length + k), ...range(i + 1 - k, i + 1)] }), cards: tree({ good: [full], pair: [inner] }) }
+          if (fresh && k) {
+            // From the next shorter one of the old card on, the same search once more
+            const next = innerOf(word), front = text[i - next.length - 1], fits = front === x
+            const names = `The card of “${word}” names ${next ? `“${next}”` : 'the empty one'}.`
+            const how = !word ? `After the empty card only the one with length -1 is left, so “${x}” alone.`
+              : fits ? `${names} Before that ${next.length === 1 ? `${next} ` : ''}stands ${x} as well, so it is “${inner}”.`
+                : `${names} Before it stands ${front}, not ${x}${k > 1 ? `. Going on in the same way leads to “${inner}”.` : `${next ? ', and no other fits' : ''}, so only “${x}” alone is left.`}`
+            const has = told ? 'It has a card: note it.' : 'A mirror shows it in front, so it has a card: note it.'
+            told = true
+            yield { at: 'link', say: brief(`Which shorter one ends here too? ${how} ${has}`, `The next shorter one? ${how} ${has}`, `${how} ${has}`, `“${inner}” ends here too. ${has}`), vars: { cards: words.length }, text: row(i, full, i, { now: [], pair: [...range(i + 1 - full.length, i + 1 - full.length + k), ...range(i + 1 - k, i + 1)] }), cards: tree({ good: [full], pair: [inner] }) }
+          }
           at = full
         }
         yield { at: 'end', say: `The text is over. Count the cards, without the two empty ones from the start: ${words.length}.`, vars: { cards: words.length }, text: { cells: text, span: {}, tone: {} }, cards: tree({ good: [...words] }) }
