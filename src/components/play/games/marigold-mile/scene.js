@@ -124,7 +124,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     const texel = (2 * SPAN) / sun.shadow.mapSize.y / 0.86, zz = Math.round((eye.z - AHEAD) / texel) * texel
     sun.target.position.set(0, 0, zz)
     sun.position.set(SUN.x * 2.6, SUN.y * 2.6, zz + SUN.z * 2.6)
-    town.update(time, dt, eye.x, camera.position.z, lens.back, at)
+    town.update(time, dt, eye.x, camera.position.z, lens.back, at, zz)
     gusts.update(time, dt)
     bits.step(dt)
     tags.length = 0

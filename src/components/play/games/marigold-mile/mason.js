@@ -1,4 +1,5 @@
-// What the town is built with. Boxes are thrown on a pile, and the pile becomes one mesh.
+// What the town is built with. Boxes are thrown on a pile, and the pile becomes one mesh, of
+// which only what is near is drawn.
 // What there are many of, pots and leaves and poles, goes to the stock, which draws only
 // what is near enough. Lime, brick, wood, tiles and chalk are drawn by one material from
 // the place of a spot.
@@ -6,8 +7,8 @@
 //   const stock = makeStock(shapes), p = makePile(stock)
 //   p.box(x, y, z, w, h, d, '#e0a060', LIME, { soft: 0.03, turn: 0.2 })     x, z: its middle, y: its foot
 //   p.add('pot', [x, y, z, turn, sx, sy, sz, tilt, roll], '#fff', PAINT)
-//   p.mesh(material)       null when nothing was thrown on it
-import { BufferAttribute, BufferGeometry, Color, DataTexture, Euler, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, Quaternion, RepeatWrapping, Vector3 } from 'three'
+//   p.mesh(material)       makePart() of all of it
+import { BufferAttribute, BufferGeometry, Color, DataTexture, Euler, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshDepthMaterial, MeshStandardMaterial, Quaternion, RepeatWrapping, RGBADepthPacking, Vector3 } from 'three'
 
 export const PAINT = 0, LIME = 1, BRICK = 2, WOOD = 3, METAL = 4, LEAF = 5, LATTICE = 6, POLE = 7, GLOW = 8
 export const OXIDE = 10, TILES = 11, PAVED = 12, SCREED = 13
@@ -15,9 +16,32 @@ export const LANE = 1.9 // metres from the middle of a lane to the next
 
 export const dice = (seed) => { seed = (seed % 2147483646) + 1; return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 } }
 
+// Shadows of single and of repeated things need different programs. With a material for each
+// three.js doesn't have to look the program up again whenever the kind changes.
+const DARK = [0, 1].map(() => new MeshDepthMaterial({ depthPacking: RGBADepthPacking }))
+export const casts = (mesh) => { mesh.castShadow = mesh.receiveShadow = true; mesh.customDepthMaterial = DARK[mesh.isInstancedMesh ? 1 : 0]; return mesh }
+/** They outlive a scene: without this they would hold on to its renderer. */
+export const letGo = () => DARK.forEach((m) => m.dispose())
+
+/**
+ * A mesh over the whole way of which a part is drawn: a long one in the picture, a short one
+ * in the shadow. keys: where along z each piece begins, ascending; starts: its first index, and the end.
+ */
+export function makePart(mesh, keys, starts) {
+  const g = mesh.geometry, seen = [0, 0], dark = [0, 0]
+  const find = (v) => { let l = 0, h = keys.length; while (l < h) { const i = (l + h) >> 1; if (keys[i] < v) l = i + 1; else h = i } return starts[l] }
+  const put = (range, from, to) => { range[0] = find(from); range[1] = find(to) - range[0] }
+  casts(mesh).frustumCulled = false
+  // The shadows are drawn first, then the picture.
+  mesh.onBeforeRender = () => g.setDrawRange(...seen)
+  mesh.onAfterRender = () => g.setDrawRange(...dark)
+  return { mesh, show([a, b], [c, d]) { put(seen, a, b); put(dark, c, d); g.setDrawRange(...dark) } }
+}
+
 /** Boxes, all in one mesh. What is round goes to the stock, which has many of the same. */
 export function makePile(stock, fine = true) {
-  const at = [], face = [], ink = [], kind = [], list = [], c = new Color()
+  const at = [], face = [], ink = [], kind = [], list = [], boxes = [], c = new Color()
+  let long = 0 // metres, the longest of them
   const flat = (points, n, k) => { const i = kind.length; for (const p of points) { at.push(p[0], p[1], p[2]); face.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); ink.push(c.r, c.g, c.b); kind.push(k) } list.push(i, i + 1, i + 2); if (points.length > 3) list.push(i, i + 2, i + 3) }
   return {
     add: stock.add,
@@ -25,7 +49,9 @@ export function makePile(stock, fine = true) {
     box(x, y, z, w, h, d, color, k = PAINT, { soft = 0, turn = 0 } = {}) {
       c.set(color)
       if (!fine) soft = 0
-      const half = [w / 2, h / 2, d / 2], cos = Math.cos(turn), sin = Math.sin(turn), mid = y + h / 2
+      const half = [w / 2, h / 2, d / 2], cos = Math.cos(turn), sin = Math.sin(turn), mid = y + h / 2, deep = turn ? Math.hypot(w, d) : d
+      long = Math.max(long, deep)
+      boxes.push([z - deep / 2, list.length])
       const put = (points, n) => flat(points.map((v) => [x + v[0] * cos + v[2] * sin, mid + v[1], z - v[0] * sin + v[2] * cos]), [n[0] * cos + n[2] * sin, n[1], -n[0] * sin + n[2] * cos], k)
       for (let i = 0; i < 3; i++) for (const o of [-1, 1]) {
         const j = (i + 1) % 3, l = (i + 2) % 3, n = [0, 0, 0], v = (a, b) => { const r = [0, 0, 0]; r[i] = o * half[i]; r[j] = a * (half[j] - soft); r[l] = b * (half[l] - soft); return r }
@@ -45,16 +71,18 @@ export function makePile(stock, fine = true) {
       }
     },
     mesh(material) {
-      if (!kind.length) return null
-      const g = new BufferGeometry()
+      const g = new BufferGeometry(), index = new Uint32Array(list.length), starts = [], order = boxes.map(([z, from], i) => [z, from, boxes[i + 1]?.[1] ?? list.length]).sort((a, b) => a[0] - b[0])
+      let n = 0
+      for (const [, from, to] of order) { starts.push(n); for (let i = from; i < to; i++) index[n++] = list[i] }
+      starts.push(n)
       g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3))
       g.setAttribute('normal', new BufferAttribute(new Int8Array(face), 4, true))
       g.setAttribute('color', new BufferAttribute(new Float32Array(ink), 3))
       g.setAttribute('aKind', new BufferAttribute(new Float32Array(kind), 1))
-      g.setIndex(list)
-      const mesh = new Mesh(g, material)
-      mesh.castShadow = mesh.receiveShadow = true
-      return mesh
+      g.setIndex(new BufferAttribute(index, 1))
+      const part = makePart(new Mesh(g, material), order.map(([z]) => z), starts)
+      at.length = face.length = ink.length = kind.length = list.length = boxes.length = 0
+      return { ...part, show: ([a, b], [c, d]) => part.show([a - long, b], [c - long, d]) }
     },
   }
 }
@@ -63,8 +91,8 @@ const NEAR = 36, PAST = 10, STEP = 4 // metres
 /**
  * Everything of which there are many: pots, leaves, poles, tanks. Only what the camera can
  * see is given to the graphics card, simpler shapes for what is far, shadows for what is near.
- *   shapes: { pot: [near, far, reach, until, casts] }     two geometries, up to how many metres one
- *   sees it, up to how many it is the first of the two, and whether it throws a shadow
+ *   shapes: { pot: [near, far, reach, until, dark] }     two geometries, or null for the second, up
+ *   to how many metres one sees it, up to how many it is the first of the two, and whether it throws a shadow
  */
 export function makeStock(shapes) {
   const all = {}, c = new Color(), m = new Matrix4(), q = new Quaternion(), e = new Euler(), p = new Vector3(), s = new Vector3(), meshes = []
@@ -77,18 +105,17 @@ export function makeStock(shapes) {
     },
     build(material, group) {
       for (const [name, list] of Object.entries(all)) {
-        const [near, far, reach, until = NEAR, casts = true] = shapes[name], n = list.length
+        const [near, far, reach, until = NEAR, dark = true] = shapes[name], n = list.length
         list.sort((a, b) => a.d - b.d)
         const d = Float32Array.from(list, (o) => o.d), M = new Float32Array(n * 16), C = new Float32Array(n * 3), K = new Float32Array(n)
         list.forEach((o, i) => { M.set(o.m, i * 16); C.set(o.c, i * 3); K[i] = o.k })
-        for (const [g, from, to, dark] of [[near, -PAST, until, casts], [far, until, reach, false]]) {
+        for (const [g, from, to, throws] of far ? [[near, -PAST, until, dark], [far, until, reach, false]] : [[near, -PAST, reach, dark]]) {
           let most = 1
           for (let i = 0, k = 0; i < n; i++) { while (k < n && d[k] - d[i] < to - from + 1) k++; most = Math.max(most, k - i) }
           const geometry = g.clone(), mesh = new InstancedMesh(geometry, material, most), kind = new InstancedBufferAttribute(new Float32Array(most), 1)
           mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(most * 3), 3)
           geometry.setAttribute('aKind', kind)
-          mesh.castShadow = dark
-          mesh.receiveShadow = true
+          casts(mesh).castShadow = throws
           mesh.frustumCulled = false
           group.add(mesh)
           meshes.push({ mesh, kind, from, to, d, M, C, K, most })

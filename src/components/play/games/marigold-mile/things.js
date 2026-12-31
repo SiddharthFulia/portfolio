@@ -14,13 +14,13 @@ const rod = (n) => new CylinderGeometry(1, 1, 1, n).translate(0, 0.5, 0), roll =
 export const makeShapes = () => ({
   pot: [turned(POT, 14), turned([[0.105, 0], [0.175, 0.21], [0.175, 0.245], [0, 0.22]], 7), 130],
   ball: [new IcosahedronGeometry(1, 1), new IcosahedronGeometry(1, 0), 95, 16, false],
-  round: [new SphereGeometry(1, 12, 8), new OctahedronGeometry(1, 0), 60],
+  round: [new SphereGeometry(1, 12, 8), new OctahedronGeometry(1, 0), 60, 24, false],
   rod: [rod(9), rod(4), 150],
   tank: [turned(TANK, 22), turned([[0.72, 0], [0.75, 0.99], [0.55, 1.27], [0.3, 1.36], [0, 1.4]], 10), 300],
   roll: [roll(16), roll(7), 130],
   bolster: [new CapsuleGeometry(0.085, 1.1, 4, 12).rotateZ(Math.PI / 2), new CapsuleGeometry(0.085, 1.1, 1, 6).rotateZ(Math.PI / 2), 90],
   leg: [turned([[0, 0], [0.028, 0], [0.034, 0.06], [0.022, 0.1], [0.04, 0.2], [0.045, 0.3], [0.03, 0.34], [0, 0.35]], 8), rod(4).scale(0.036, 0.35, 0.036), 90],
-  slab: [new BoxGeometry(1, 1, 1), new BoxGeometry(1, 1, 1), 300],
+  slab: [new BoxGeometry(1, 1, 1), null, 300],
   ring: [new TorusGeometry(1, 0.12, 5, 14), new TorusGeometry(1, 0.12, 3, 6), 50, 20, false],
   arch: [arch(16), arch(6), 130],
 })

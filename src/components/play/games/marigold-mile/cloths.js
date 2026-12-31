@@ -6,6 +6,7 @@
 //   c.awning(x, y, z, w, d, print)                           lies, its middle at x and z
 //   c.flag(points, print)                                    three corners [x, y, z]
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial, Vector2, Vector4 } from 'three'
+import { makePart } from './mason'
 import { cell } from './prints'
 
 const TAU = Math.PI * 2
@@ -56,15 +57,15 @@ export default function makeCloths() {
       corners.forEach(([x, y, z], i) => { at.push(x, y, z); face.push(0, 0, 1); uv.push(u0 + uw * [0.1, 0.9, 0.5][i], v0 + vh * [0.9, 0.9, 0.35][i]); sway.push(i === 2 ? 1.6 : 0, phase) })
     },
     mesh(material) {
-      if (!at.length) return null
       const g = new BufferGeometry()
       for (const [name, list, n] of [['position', at, 3], ['normal', face, 3], ['uv', uv, 2], ['aSway', sway, 2]]) g.setAttribute(name, new BufferAttribute(new Float32Array(list), n))
       // The far ones first, so that they are there behind one that is seen through.
       const sides = Array.from({ length: at.length / 9 }, (_, i) => i * 3).sort((a, b) => at[a * 3 + 2] - at[b * 3 + 2])
       g.setIndex(sides.flatMap((i) => [i, i + 1, i + 2]))
-      const mesh = new Mesh(g, material)
-      mesh.castShadow = mesh.receiveShadow = true
-      return mesh
+      const part = makePart(new Mesh(g, material), sides.map((i) => at[i * 3 + 2]), sides.map((_, i) => i * 3).concat(sides.length * 3))
+      part.mesh.renderOrder = -1
+      at.length = face.length = uv.length = sway.length = 0
+      return part
     },
   }
 }
