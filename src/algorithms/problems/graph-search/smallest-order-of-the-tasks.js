@@ -3,7 +3,7 @@ const upTo = (n) => Array.from({ length: n }, (_, i) => i)
 const factorial = (n) => (n < 2 ? 1 : n * factorial(n - 1))
 const count = (n) => n.toLocaleString('en-US')
 // The first sample as two lines, each read from left to right
-const spotsOf = (rules) => (JSON.stringify(rules) === '[[3,1],[4,0],[1,5],[2,4]]' ? [[2, 0], [1, 0.8], [0, 0], [0, 0.8], [1, 0], [2, 0.8]] : undefined)
+const spotsOf = (rules) => (JSON.stringify(rules) === '[[3,1],[4,0],[1,5],[2,4]]' ? [[2, 0], [1, 0.5], [0, 0], [0, 0.5], [1, 0], [2, 0.5]] : undefined)
 // How many scenes can be shot at all: fewer than n when the rules run in a circle
 function reachable(n, rules) {
   const later = Array.from({ length: n }, () => []), needs = Array(n).fill(0)
