@@ -167,8 +167,8 @@ export function createGenie(section, slots) {
   };
 
   const arrive = () => { near = true; measure(); kick(); paintAhead(); };
-  const io = new IntersectionObserver(([e]) => {
-    if (e.isIntersecting) arrive();
+  const io = new IntersectionObserver((entries) => {
+    if (entries.at(-1).isIntersecting) arrive();
     else { near = false; canvas.width = canvas.height = 1; canvas.style.display = "none"; }
   }, { rootMargin: "80% 0px" });
   // End, Home and links can land here before the observer has noticed

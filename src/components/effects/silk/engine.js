@@ -117,7 +117,7 @@ export async function hangSilk(sheet, hero, { onLost, gone }) {
   hang();
   cloth.gather();
 
-  const eyes = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); });
+  const eyes = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; run(); });
   eyes.observe(hero);
   document.addEventListener('visibilitychange', run, { signal });
   // The box grows with what is typed: the sheet is let out in the same frame.

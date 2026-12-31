@@ -72,7 +72,7 @@ export default function Stage({ onUnavailable }) {
 
     const ro = new ResizeObserver(size);
     ro.observe(canvas);
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); });
+    const io = new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; wake(); });
     io.observe(canvas);
     const mo = new MutationObserver(() => { palette = readPalette(canvas); if (!raf) draw(); });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

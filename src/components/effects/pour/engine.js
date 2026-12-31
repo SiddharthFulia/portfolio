@@ -269,7 +269,7 @@ export async function startPour({ foot, box, gone, onFail }) {
     if (on && !raf) { last = 0; lastScroll = scroll; raf = requestAnimationFrame(frame); }
     if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
   };
-  const watch = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; wake(); });
+  const watch = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; wake(); });
   watch.observe(foot);
   document.addEventListener('visibilitychange', wake);
   const lost = (e) => { e.preventDefault(); onFail(); };

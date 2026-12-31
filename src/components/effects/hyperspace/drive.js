@@ -141,8 +141,8 @@ export function mountTunnel({ stage, host, glow, words }, { still = false, onLos
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
     document.addEventListener('visibilitychange', onVisible);
-    io = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
+    io = new IntersectionObserver((entries) => {
+      onScreen = entries.at(-1).isIntersecting;
       if (onScreen) start(); else halt();
     });
     io.observe(stage);

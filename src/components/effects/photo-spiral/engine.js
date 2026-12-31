@@ -333,8 +333,8 @@ export function mount({ track, stage, host, link, name, words, scrim, glow, iris
   }
 
   const offTheme = onThemeChange((t) => { theme = t; recolour(); });
-  const io = new IntersectionObserver(([e]) => {
-    onScreen = e.isIntersecting;
+  const io = new IntersectionObserver((entries) => {
+    onScreen = entries.at(-1).isIntersecting;
     if (onScreen) { wake(); return; }
     halt(); uncover();
   });

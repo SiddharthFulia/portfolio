@@ -274,7 +274,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     if (inside && !past && run !== way) { say.moved(); p = 1; }
     if (gl && shape() !== was) Promise.all([need('house'), need('lounge'), need(here)]).catch(() => {});
   });
-  const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; past ||= !seen; wake(); });
+  const io = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; past ||= !seen; wake(); });
   document.addEventListener('visibilitychange', wake, { signal });
   window.addEventListener('pointermove', (e) => {
     if (!seen) return;

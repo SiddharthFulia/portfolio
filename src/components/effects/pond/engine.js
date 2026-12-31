@@ -230,7 +230,7 @@ export async function startPond({ root, box, gone, onFail }) {
   news.observe(root, { childList: true, subtree: true });
   const offTheme = onThemeChange(recolour);
   const onHide = () => { last = 0; if (!document.hidden) { wake(); byItself(900); } };
-  const watch = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; last = 0; wake(); if (seen) byItself(1500); });
+  const watch = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; last = 0; wake(); if (seen) byItself(1500); });
   watch.observe(root);
   const lost = (e) => { e.preventDefault(); onFail(); };
   canvas.addEventListener('webglcontextlost', lost);

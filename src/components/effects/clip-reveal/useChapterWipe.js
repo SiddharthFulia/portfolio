@@ -160,8 +160,8 @@ export default function useChapterWipe({ enabled, count, trackRef, pinRef, stage
       if (!raf && inView && !document.hidden) raf = requestAnimationFrame(tick);
     };
 
-    const io = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
+    const io = new IntersectionObserver((entries) => {
+      inView = entries.at(-1).isIntersecting;
       cancelAnimationFrame(raf);
       raf = 0; last = 0; v = 0; hold = null;
       // Start from wherever the page is now: closed when coming from above, on a

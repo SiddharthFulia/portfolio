@@ -19,10 +19,10 @@ export default function PourScroll() {
     if (calm) return undefined;
     const foot = layer.current.parentElement;
     let gone = false, run = 0, stop = null;
-    const near = new IntersectionObserver(async ([entry]) => {
+    const near = new IntersectionObserver(async (entries) => {
       const mine = ++run;
       stop?.(); stop = null;
-      if (!entry.isIntersecting) return;
+      if (!entries.at(-1).isIntersecting) return;
       const old = () => gone || mine !== run;
       try {
         const { startPour } = await import('./engine');

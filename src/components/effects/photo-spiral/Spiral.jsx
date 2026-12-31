@@ -66,8 +66,8 @@ export default function Spiral() {
       const resting = window.scrollY === 0 && track.current.getBoundingClientRect().top >= window.innerHeight;
       if (wanted && (!close || resting)) timer = setTimeout(leave, 2500);
     };
-    const near = new IntersectionObserver(([e]) => { close = e.isIntersecting; check(); }, { rootMargin: '100% 0px' });
-    const far = new IntersectionObserver(([e]) => { if (!e.isIntersecting) leave(); }, { rootMargin: '200% 0px' });
+    const near = new IntersectionObserver((entries) => { close = entries.at(-1).isIntersecting; check(); }, { rootMargin: '100% 0px' });
+    const far = new IntersectionObserver((entries) => { if (!entries.at(-1).isIntersecting) leave(); }, { rootMargin: '200% 0px' });
     const moves = ['wheel', 'touchmove', 'scroll'];
     near.observe(track.current); far.observe(track.current);
     moves.forEach((type) => window.addEventListener(type, check, { passive: true }));

@@ -393,8 +393,8 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
   })
   size.observe(shelf)
   size.observe(track.parentElement)
-  const eye = new IntersectionObserver(([entry]) => {
-    seen = entry.isIntersecting
+  const eye = new IntersectionObserver((entries) => {
+    seen = entries.at(-1).isIntersecting
     cancelAnimationFrame(raf)
     raf = 0; last = 0
     scrollAt = window.scrollY

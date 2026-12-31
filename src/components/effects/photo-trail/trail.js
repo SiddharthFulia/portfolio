@@ -78,8 +78,8 @@ export function layTrail(sheet, words) {
     clearTimeout(timer);
     if (shown && loaded && !drawn) { drawn = true; timer = setTimeout(draw, LANDING); }
   };
-  const eyes = new IntersectionObserver(([e]) => {
-    shown = e.isIntersecting;
+  const eyes = new IntersectionObserver((entries) => {
+    shown = entries.at(-1).isIntersecting;
     if (!shown && window.matchMedia('(hover: none)').matches) drawn = false;
     start();
   });

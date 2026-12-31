@@ -278,7 +278,8 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
   sizes.observe(slots[0]);
   sizes.observe(stage);
 
-  const seen = new IntersectionObserver(([entry]) => {
+  const seen = new IntersectionObserver((entries) => {
+    const entry = entries.at(-1);
     onScreen = entry.isIntersecting;
     central = entry.intersectionRatio >= 0.5;
     if (onScreen) {

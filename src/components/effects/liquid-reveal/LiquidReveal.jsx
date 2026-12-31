@@ -92,8 +92,8 @@ async function startLiquid(root, host, createLiquid, { onFail, floodAt, gone }) 
   // On touch there is no pointer to follow, so the sweep plays again on every return.
   auto = autoplay(root, liquid, { ready: refresh, shown: () => floodAt.current, again: matchMedia('(hover: none)').matches });
 
-  const io = new IntersectionObserver(([entry]) => {
-    seen = entry.isIntersecting;
+  const io = new IntersectionObserver((entries) => {
+    seen = entries.at(-1).isIntersecting;
     liquid.pause(!seen || document.hidden);
     if (!seen) liquid.leave();
     auto.see(seen && !document.hidden);

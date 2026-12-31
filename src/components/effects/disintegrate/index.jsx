@@ -92,7 +92,7 @@ export default function Disintegrate({ notes, children }) {
       return clamp((window.scrollY - from) / (to - from))
     }
     const wake = () => scene?.setRunning(onScreen && !document.hidden)
-    const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake() }, { rootMargin: '80px' })
+    const io = new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; wake() }, { rootMargin: '80px' })
     const ro = new ResizeObserver(measure)
     measure()
     io.observe(host.current); ro.observe(focus.current)

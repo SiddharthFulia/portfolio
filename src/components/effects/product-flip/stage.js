@@ -171,7 +171,7 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
     s.tumbleTo = clamp((window.scrollY - top - 24) / Math.min(H * 0.36, 300), 0, 1); wake()
   }
 
-  const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; last = 0; if (onScreen) { scroll(); wake() } }, { threshold: 0.02 })
+  const io = new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; last = 0; if (onScreen) { scroll(); wake() } }, { threshold: 0.02 })
   const ro = new ResizeObserver(measure)
   const on = [
     [window, 'pointermove', move], [window, 'keydown', key], [document, 'visibilitychange', wake],

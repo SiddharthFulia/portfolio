@@ -122,7 +122,7 @@ export async function startStage({ root, host, content, film, playing, live, gon
     open();
     plan(IDLE_FIRST);
   };
-  const io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; check(); });
+  const io = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; check(); });
   io.observe(root);
   document.addEventListener('visibilitychange', check);
 

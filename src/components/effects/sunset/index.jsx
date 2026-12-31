@@ -122,7 +122,7 @@ export default function SunsetSky({ sunset }) {
       last = 0
       if (sky && onScreen && !document.hidden) raf = requestAnimationFrame(frame)
     }
-    const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake() })
+    const seen = new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; wake() })
     const size = new ResizeObserver(() => { resize(); drawn = '' })
     const lost = (e) => { e.preventDefault(); setWeak(true) }
     const cancel = afterPaint(async () => {
