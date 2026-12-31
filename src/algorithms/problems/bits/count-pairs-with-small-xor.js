@@ -90,7 +90,7 @@ export default {
           pairs += fits.length
           yield {
             at: ['compare', ...(fits.length ? ['count'] : [])],
-            say: `${cards[i]} and the ${behind.length === 1 ? 'card' : `${behind.length} cards`} behind it: the ${behind.length === 1 ? 'difference is' : 'differences are'} ${found.join(', ')}. ${behind.length === 1 ? `That is ${fits.length ? '' : 'not '}less than ${limit}` : `${fits.length === 0 ? 'None' : fits.length} of these ${fits.length > 1 ? 'are' : 'is'} less than ${limit}`}. ${pairsOf(pairs)} so far.`,
+            say: `${cards[i]} and the ${behind.length === 1 ? 'card' : `${behind.length} cards`} behind it: the ${behind.length === 1 ? 'difference is' : 'differences are'} ${found.join(', ')}. ${behind.length === 1 ? `That is ${fits.length ? '' : 'not '}less than ${limit}` : `${['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][fits.length] ?? fits.length} of these ${fits.length > 1 ? 'are' : 'is'} less than ${limit}`}. So far ${pairsOf(pairs)}.`,
             vars: { limit, pairs }, cards: { cells: cards, tone: { gone: range(0, i), now: [i], good: fits } },
             differ: { rows: found.map((x) => [x, ...[...digits(x, width)].map(Number)]), top, left: behind.map((j) => `${cards[j]}`), tone: Object.fromEntries([['good', true], ['bad', false]].map(([tone, fit]) => [tone, found.flatMap((x, k) => ((x < limit) === fit ? [[k, 0], ...[...digits(x, width)].flatMap((d, c) => (d === '1' ? [[k, c + 1]] : []))] : []))])) },
           }
@@ -164,12 +164,12 @@ int sameHand(const vector<int>& cards, int limit) {
       cost: 'b is the number of places, 20 here. Each card goes down twice, once to count and once to be put in. The tree gets at most b new nodes for each card.',
       idea: [
         'Put the cards into a tree of digits, the highest place first. At every node `next` tells where the digits 0 and 1 lead, and `size` how many cards went through. Node 1 is the top. Node 0 stays empty: ways that no card has taken lead there.',
-        'For each card let the limit lead the way, from the highest place down. `p` is the place, and `digit` what the card has there. If the limit has a 0, a difference at this place would be too much: go on with the same digit.',
+        'For each card let the limit lead the way, from the highest place down. `p` counts the places from the right, from 0 on: the place worth 4 is `p` = 2. `digit` is what the card has there. If the limit has a 0, a difference at this place would be too much: go on with the same digit.',
         'If the limit has a 1, all cards in the branch with the same digit count. The limit is ahead by this place, and the places below cannot make up for it. **So add `size` at once and do not enter this branch.** The others now differ here just as the limit asks, so go on with them.',
         'Put a card in only after its walk. Then it meets only earlier cards, and each pair counts once.',
       ],
       right: 'On the way down, the difference has the same digits as the limit so far. A difference is smaller than the limit when at the first place where the two are not the same, the limit has the 1. The walk counts exactly there. If it comes to the end, the difference is the limit itself, and that does not count.',
-      use: 'When cards come in one after the other, or when each question has another limit: the tree stays the same, only the walk changes.',
+      use: 'When cards come in one after the other, or when each new card has a limit of its own: the tree stays the same, only the walk changes.',
       views: { tree: { type: 'tree', label: 'digits of the cards, ×2 = two cards' }, cards: { type: 'row', label: 'cards' } },
       *steps({ cards, limit }) {
         const width = widthOf(cards, limit), aim = digits(limit, width), worth = worthOf(width)
@@ -227,12 +227,12 @@ int sameHand(const vector<int>& cards, int limit) {
               const turn = aim[c] === '1', same = turn ? whole[[...aim.slice(0, c)].filter((d) => d === '1').length] : way[c], w = worth[c]
               const on = way.slice(0, c + 1), stop = way[c] === undefined, last = c === width - 1
               if (!turn) {
-                yield draw('same', `Place ${w}: the limit has a 0, and ${sofar ? `${sofar} + ${w}` : `a difference of ${w}`} would be too much. ${last ? `The same digit makes exactly ${limit}, and that is not less.` : stop ? `No card has the same digit, ${own[c]}, so the walk ends.` : `Go down by the same digit, ${own[c]}.`}`, { good: seen, now: on }, row)
+                yield draw('same', `Place ${w}: the limit has a 0${sofar ? `. The difference is ${sofar} already, and ${sofar} + ${w}` : `, and a difference of ${w}`} would be too much. ${last ? `The same digit makes exactly ${limit}, and that is not less.` : stop ? `No card has the same digit, ${own[c]}, so the walk ends.` : `Go down by the same digit, ${own[c]}.`}`, { good: seen, now: on }, row)
               } else {
                 const n = same === undefined ? 0 : size[same]
                 pairs += n
                 seen.push(...below(same))
-                yield draw(['all', 'other'], `Place ${w}: the limit has a 1. ${n ? `${n === 1 ? '1 card has' : `${n} cards have`} the same digit, ${own[c]}. ${last ? `The difference is ${sofar}` : `With the places below ${n === 1 ? 'it differs' : 'they differ'} by at most ${sofar + w - 1}`}, so count ${n === 1 ? 'it' : 'all'}.` : `No card has the same digit, ${own[c]}.`} ${last ? `The other digit makes ${limit}, not less.` : stop ? 'Nobody has the other digit, so the walk ends.' : 'Go on by the other digit.'}`, { good: [...seen], now: on }, row)
+                yield draw(['all', 'other'], `Place ${w}: the limit has a 1. ${n ? `The branch with the same digit holds ${cardsOf(n)}. ${last ? `The difference is ${sofar}` : `${n === 1 ? 'It differs' : 'They differ'} by at most ${sofar + w - 1}`}, so count ${n === 1 ? 'it' : 'all'}.` : `No card has the same digit, ${own[c]}.`} ${last ? `The other digit makes ${limit}, not less.` : stop ? 'Nobody has the other digit, so the walk ends.' : `The other digit makes ${sofar + w}: go on there.`}`, { good: [...seen], now: on }, row)
                 sofar += w
               }
               if (stop) break
@@ -242,7 +242,7 @@ int sameHand(const vector<int>& cards, int limit) {
             pairs += sum
             const spots = whole.flatMap(below), fits = mates()
             const own2 = early ? put(card) : []
-            yield draw(['all', 'other', 'same', ...(early ? ['put'] : [])], !i ? `${card} is ${own}. The tree is still empty, so there is no partner. Put it in: each node on its way now holds one card.` : early && !sum ? `${card} is ${own}. No partner is in the tree yet. Put it in, with one card more for every node on its way.` : `${card} is ${own}. ${sum ? `${some.length > 1 ? 'Whole branches on its way hold' : 'One whole branch on its way holds'} ${some.length > 1 && some.length < 4 ? `${some.join(' + ')} = ` : ''}${cardsOf(sum)}` : 'No branch on its way counts'}. ${pairsOf(pairs)} so far.${early ? ` Then put ${card} in.` : ''}`, { good: spots, now: (early ? own2 : way).filter((k) => !spots.includes(k)) }, { tone: { kept: range(0, i).filter((j) => !fits.includes(j)), good: fits, now: [i] } })
+            yield draw(['all', 'other', 'same', ...(early ? ['put'] : [])], !i ? `${card} is ${own}. The tree is still empty, so there is no partner. Put it in: each node on its way now holds one card.` : early && !sum ? `${card} is ${own}. Its walk finds no partner${i === 1 ? ', and you will soon see how a walk goes' : ''}. Put it in, with one card more for every node on its way.` : `${card} is ${own}. ${sum ? `${some.length > 1 ? 'Whole branches on its way hold' : 'One whole branch on its way holds'} ${some.length > 1 && some.length < 4 ? `${some.join(' + ')} = ` : ''}${cardsOf(sum)}` : 'No branch on its way counts'}. So far ${pairsOf(pairs)}.${early ? ` Then put ${card} in.` : ''}`, { good: spots, now: (early ? own2 : way).filter((k) => !spots.includes(k)) }, { tone: { kept: range(0, i).filter((j) => !fits.includes(j)), good: fits, now: [i] } })
             if (early) continue
           }
           yield draw('put', `Put ${card} into the tree. Every node on its way holds one card more.`, { now: put(card) }, { tone: { kept: range(0, i), now: [i] } })
@@ -398,7 +398,7 @@ int sameHand(const vector<int>& cards, int limit) {
             const start = digits(card >> p, c + 1), mate = digits((card >> p) ^ wanted, c + 1), found = times.get(mate) ?? 0, mates = range(0, i).filter((j) => digits(cards[j] >> p, c + 1) === mate)
             pairs += found
             times.set(start, (times.get(start) ?? 0) + 1)
-            yield draw(['look', 'note'], `${card} ${p ? `begins with ${start}` : `is ${start}`}. ${wanted ? `A partner has to ${p ? 'begin with' : 'be'} ${i ? '' : `${start} ^ ${begin} = `}${mate}` : 'A partner has to begin in the same way'}. ${found ? `${found === 1 ? '1 earlier card does' : `${found} earlier cards do`}, so ${pairsOf(pairs)} now.`.replace(' does,', p ? ' does,' : ' is,').replace(' do,', p ? ' do,' : ' are,') : `No earlier card ${p ? 'does' : 'is'}.`}`, block, times, { gone: cut, now: front(i), good: mates.flatMap(front), kept: front(n) }, { now: [start], good: found && mate !== start ? [mate] : [] })
+            yield draw(['look', 'note'], `The card ${card} ${p ? `begins with the ${start.length === 1 ? 'digit' : 'digits'} ${start}` : `is ${start}`}. ${wanted ? `A partner has to ${p ? 'begin with' : 'be'} ${i ? '' : `${start} ^ ${begin} = `}${mate}` : i ? 'A partner has to begin in the same way' : `The block begins with ${begin}, so nothing may differ here: a partner has to begin in the same way`}. ${found ? `${found === 1 ? '1 earlier card does' : `${found} earlier cards do`}, so ${pairsOf(pairs)} now.`.replace(' does,', p ? ' does,' : ' is,').replace(' do,', p ? ' do,' : ' are,') : `No earlier card ${p ? 'does' : 'is'}.`}`, block, times, { gone: cut, now: front(i), good: mates.flatMap(front), kept: front(n) }, { now: [start], good: found && mate !== start ? [mate] : [] })
           }
         }
         yield draw('done', `Every block is done. ${pairsOf(pairs)} differ${pairs === 1 ? 's' : ''} by less than ${limit}.`, undefined, new Map(), {})
@@ -546,16 +546,16 @@ function sameHand(cards, limit) {
   ],
   mistakes: [
     { title: 'Counting the limit itself', text: 'The difference has to be less than the limit. A walk through the tree that comes to the end has found a difference equal to the limit. Nothing may be added there.', wrong: 'Counts a difference equal to the limit', shows: { cards: [14, 11], limit: 5 } },
-    { title: 'Taking the distance of the numbers', text: '7 and 8 are only 1 apart, but as cards they differ in all four marks. A small distance says nothing about the XOR, so sorting the cards and looking at neighbours does not help.', wrong: 'Subtracts the numbers in place of XOR', shows: { cards: [7, 8], limit: 5 } },
+    { title: 'Taking the distance of the numbers', text: '7 and 8 are only 1 apart, but as cards they differ in all four marks. A small distance does not mean a small XOR.', wrong: 'Subtracts the numbers in place of XOR', shows: { cards: [7, 8], limit: 5 } },
     { title: 'Stopping after the first branch', text: 'With the limit 5 the first branch holds the differences 0 to 3. The 4 is allowed too, and it is found only if the walk goes on in the other branch.', wrong: 'Counts only the first whole branch', shows: { cards: [12, 8], limit: 5 } },
     { title: 'Pairing a card with itself', text: 'A card differs from itself by 0, and 0 is always less than the limit. So first look for partners, and only then write the card down.' },
-    { title: 'Keeping the map for the next block', text: 'The two digits 10 at the front of 8 are the number 2, and so is the whole card 2. In one map for all blocks they would be mixed up. Each block has beginnings of its own length, so it needs an empty map.', wrong: 'Keeps one map for all blocks', shows: { cards: [6, 8], limit: 5 } },
+    { title: 'Keeping the map for the next block', text: 'In the first block the card 8 is written down with its beginning 10, which is the number 2. In the second block the card 6 looks for 6 ^ 4 = 2 and would find that entry, though there is no card 2. So each block needs an empty map.', wrong: 'Keeps one map for all blocks', shows: { cards: [6, 8], limit: 5 } },
   ],
   questions: [
-    { q: 'Can the cards be sorted into groups, one for each hand?', a: 'Not with this rule. In the first example 14 and 12 may be from the same hand, and 12 and 8 as well, but 14 and 8 differ by 6. So the pairs have to be counted, and no card belongs to one fixed group.' },
+    { q: 'Can the cards be sorted into groups, one for each hand?', a: 'Only if the limit is 1, 2, 4, 8 and so on: then all cards with the same beginning are one group. With 5 it does not work: 14 and 12 may be from the same hand, and 12 and 8 as well, but 14 and 8 differ by 6. So the pairs have to be counted.' },
     { q: 'How do I count the pairs with an XOR from 6 to 10?', a: 'Count twice and subtract. `sameHand(cards, 11)` counts all pairs up to 10, and `sameHand(cards, 6)` counts those up to 5. What is left is 6 to 10.' },
     { q: 'What is different from the search for the largest XOR?', a: 'There each card takes the other digit wherever it can and ends at one single partner. Here the limit says which digit to take, and many partners are counted without being visited. That is why the nodes need a counter.' },
-    { q: 'What if the limit is higher than every card?', a: 'Then its first 1 stands in front of all cards. In base two all of them have a 0 there, so all beginnings are the same, and the first block already holds every pair. The other blocks add nothing.' },
+    { q: 'What if the limit has more digits than every card?', a: 'Then all cards have a 0 where the limit has its first 1. So all beginnings are the same, and the first block already holds every pair. The other blocks add nothing.' },
   ],
   related: ['largest-xor-of-two-numbers', 'cuts-with-equal-xor-on-both-sides', 'two-words-without-common-letters'],
 }
