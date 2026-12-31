@@ -15,6 +15,9 @@ export const bakeWith = (paint) => (orders, seen) => { for (const [name, ...how]
 
 const shelf = new Map(), ROOM = 60
 
+/** The device has taken the memory of all canvases: what lies on the shelf is empty now. */
+export const clearShelf = () => shelf.clear()
+
 export default function makeBakery(start, paint, title) {
   const oven = makeThinker(start, bakeWith(paint))
   return {

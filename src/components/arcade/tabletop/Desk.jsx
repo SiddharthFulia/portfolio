@@ -18,20 +18,27 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fitBoard } from '../fitBoard'
 import useGameKeys from '../useGameKeys'
+import { clearShelf } from './bakery'
 import './tabletop.css'
 
 const WAYS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }
 
 export default function Desk({ box, spots, reach = 0.5, scene, make, state, can, near, find, onDown, onUp, start = 0, label, name, className = '', children }) {
   const canvas = useRef(null), held = useRef(null), cursor = useRef(start)
-  const [tells, setTells] = useState('')
+  const [tells, setTells] = useState(''), [lost, setLost] = useState(0)
 
   useLayoutEffect(() => {
     const s = make(canvas.current, box)
     scene.current = s
     return () => { s.close(); scene.current = null }
-  }, [make, box, scene])
-  useLayoutEffect(() => { scene.current.set(state) }, [state, scene])
+  }, [make, box, scene, lost])
+  useLayoutEffect(() => { scene.current.set(state) }, [state, scene, lost])
+  // A device short of memory may empty all canvases. Then the scene is made anew.
+  useEffect(() => {
+    const c = canvas.current, again = () => { clearShelf(); setLost((n) => n + 1) }
+    c.addEventListener('contextrestored', again)
+    return () => c.removeEventListener('contextrestored', again)
+  }, [])
 
   const spotAt = (x, y) => {
     if (find) return find(x, y)
