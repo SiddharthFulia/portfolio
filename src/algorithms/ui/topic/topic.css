@@ -69,7 +69,7 @@
 .tp-lesson { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.3; }
 .tp-lesson b { display: block; font-weight: 600; }
 .tp-lesson code { font-family: var(--font-mono); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
-.tp-lesson small { display: none; }
+.tp-lesson code { display: block; }
 @container tp (min-width: 820px) {
   .tp-head { grid-template-columns: minmax(0, 1fr) minmax(0, 390px); }
   .tp-head:has([data-n='3'], [data-n='4']) { grid-template-columns: minmax(0, 1fr) minmax(0, 500px); }
@@ -78,9 +78,7 @@
 @container tp (min-width: 560px) {
   .tp-learn:is([data-n='3'], [data-n='4']) { --two: 1fr 1fr; }
   .tp-learn:is([data-n='3'], [data-n='4']) a > svg { display: none; }
-  .tp-learn[data-n='1'] .tp-shot { width: 168px; }
-  .tp-lesson small { display: block; margin-top: 3px; font-size: 0.875rem; line-height: 1.45; color: rgb(var(--ink-2-c)); }
-  .tp-lesson small + code { display: none; }
+  .tp-learn[data-n='1'] .tp-shot { width: 112px; }
 }
 @container tp (min-width: 560px) and (max-width: 819px) { .tp-learn[data-n='2'] { --two: 1fr 1fr; } }
 .tp-learn ul { display: grid; grid-template-columns: var(--two, minmax(0, 1fr)); }
@@ -105,16 +103,13 @@
 @media (pointer: coarse) { .tp-choice > button, .tp-choice[data-small] > button { min-height: 44px; } }
 @container tp (max-width: 559px) {
   .tp-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .tp-choice > button { justify-content: space-between; min-width: 0; min-height: 46px; padding: 5px 12px; font-size: 0.875rem; }
-  .tp-choice[data-small] { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 2px; }
-  .tp-choice[data-small] > button { flex: none; gap: 5px; padding: 4px 9px; }
+  .tp-choice > button { justify-content: space-between; min-width: 0; min-height: 44px; padding: 4px 11px; font-size: 0.875rem; line-height: 1.2; text-wrap: balance; }
+  /* Four in one line from 360 px. How many there are at all stands in the row above. */
+  .tp-choice[data-small] { display: flex; justify-content: flex-start; width: 100%; gap: 0; }
+  .tp-choice[data-small] > button { flex: 1 0 auto; justify-content: center; gap: 5px; padding: 4px 6px; }
+  .tp-choice[data-small] > button:first-child > small { display: none; }
   .tp-choice[data-small] small { font-size: 0.8125rem; }
   .tp-choice i { margin-right: 5px; }
-}
-@container tp (max-width: 559px) {
-  .tp-head { gap: 14px; margin-bottom: 16px; }
-  .tp-intro { margin-top: 10px; font-size: 1rem; line-height: 1.5; }
-  .tp-learn h2 { margin-bottom: 6px; }
 }
 /* A phone held sideways: heading and lessons side by side, so that the parts are on the first screen. */
 @media (max-height: 480px) and (max-width: 1023px) {
@@ -128,8 +123,6 @@
     .tp-learn.tp-learn .tp-shot { width: 56px; }
     .tp-learn.tp-learn li { grid-column: auto; }
     .tp-learn.tp-learn a { min-height: 44px; }
-    .tp-lesson small { display: none; }
-    .tp-lesson small + code { display: block; }
   }
 }
 .tp-levels { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-top: 10px; }
@@ -147,16 +140,38 @@
 .tp-tally { margin-left: auto; font-size: 0.9375rem; white-space: nowrap; color: rgb(var(--ink-2-c)); }
 .tp-rows { overflow: hidden; border-radius: 18px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
 .tp-rows > li + li { border-top: 1px solid var(--line); }
-.tp-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 2px 14px; min-height: 58px; padding: 8px 16px; transition: background-color 160ms; }
+.tp-row { display: grid; grid-template-columns: 22px auto minmax(0, 1fr); align-items: center; gap: 3px 14px; min-height: 58px; padding: 8px 16px; transition: background-color 160ms; }
 .tp-row:hover { background: rgb(var(--ink-1-c) / 0.045); }
 .tp-row:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: -3px; border-radius: 18px; }
 .tp-row > .alg-mark { width: 20px; height: 20px; }
-.tp-name { min-width: 0; font-size: 1rem; line-height: 1.35; }
+.tp-name { grid-column: 2 / -1; min-width: 0; font-size: 1rem; line-height: 1.35; }
 .tp-name b { font-weight: 600; }
 .tp-name small { display: block; margin-top: 2px; font-size: 0.90625rem; line-height: 1.45; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
-.tp-row > .alg-level { grid-column: 2; font-size: 0.875rem; font-weight: 500; }
-.tp-row > code { grid-column: 2; font-family: var(--font-mono); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.tp-row > .alg-level { grid-column: 2; line-height: 1.4; font-size: 0.875rem; font-weight: 500; }
+.tp-row > code { font-family: var(--font-mono); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
 .tp-none { display: grid; justify-items: start; gap: 14px; padding-block: 28px; font-size: 1.0625rem; }
+
+/* On a phone everything above the problems is lower, so that the first of them is on the first screen. */
+@container tp (max-width: 559px) {
+  .tp-head { gap: 10px; margin-bottom: 12px; }
+  .tp-intro { margin-top: 6px; font-size: 0.9375rem; line-height: 1.45; }
+  .tp-learn h2 { margin-bottom: 4px; font-size: 0.875rem; }
+  .tp-learn ul { border-radius: 16px; }
+  .tp-learn:not([data-n='1']) { --two: minmax(0, 1fr) minmax(0, 1fr); }
+  .tp-learn:not([data-n='1']) a { gap: 9px; padding-right: 8px; }
+  .tp-learn:not([data-n='1']) a > svg { display: none; }
+  .tp-learn:not([data-n='1']) .tp-shot { width: 48px; border-radius: 10px; }
+  .tp-learn:not([data-n='1']) .tp-lesson { font-size: 0.875rem; line-height: 1.2; }
+  .tp-learn:not([data-n='1']) code { margin-top: 2px; font-size: 0.75rem; }
+  .tp-learn[data-n='3'] li:last-child { grid-column: 1 / -1; }
+  .tp-levels { margin-top: 6px; }
+  .tp-parts { margin-top: 12px; }
+  .tp-part { margin-bottom: 8px; }
+  .tp-part p { font-size: 0.875rem; line-height: 1.4; text-wrap: pretty; }
+  .tp-row { column-gap: 11px; padding: 8px 12px; }
+  .tp-name small { font-size: 0.875rem; line-height: 1.4; }
+}
+@media (max-width: 639px) { .tp-over { margin-bottom: 3px; } }
 
 /* ── A lesson: the way to its problems, and those that build on it ── */
 .tp-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
@@ -178,7 +193,7 @@
 
 @container tp (min-width: 560px) {
   .tp-row { grid-template-columns: 22px minmax(0, 1fr) 72px var(--cost, 6.25rem); column-gap: 16px; padding-inline: 18px; }
-  .tp-row > :is(.alg-level, code) { grid-column: auto; }
+  .tp-row > :is(.tp-name, .alg-level) { grid-column: auto; }
   .tp-row > code { text-align: right; font-size: 0.875rem; }
 }
 @container tp (min-width: 820px) { .tp-row { --cost: 8.75rem; } }
