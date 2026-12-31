@@ -13,7 +13,6 @@
 //   tags        — free-form tags used by the filter chip row
 //   complexity  — 1-liner Big-O for card chip (average case)
 //   summary     — one sentence, plain English, no jargon dump
-//   featured    — surface on the hub's Featured Picks row
 //   head        — title in the browser tab and in search results: the words people
 //                 type for it, under 60 characters
 //   about       — the sentence below it there: what the page has, under 155 characters
@@ -43,13 +42,13 @@ export const TOPICS = [
   { slug: 'trees',           title: 'Trees',                        category: 'Data Structures', tags: ['DS', 'Trees'],        complexity: 'O(log n)',      summary: 'Acyclic hierarchies — filesystems, DOM, syntax trees, decision structures.',
     head: 'Tree traversal: preorder, inorder, postorder, level order',
     about: 'Build a tree and watch the four traversals visit it node by node, with the order written out below. Code to run in five languages.' },
-  { slug: 'bst',             title: 'Binary Trees & BSTs',          category: 'Data Structures', tags: ['DS', 'Trees'],        complexity: 'O(log n) avg',  summary: 'Ordered binary trees with left < node < right — search, insert, delete in log time.', featured: true,
+  { slug: 'bst',             title: 'Binary Trees & BSTs',          category: 'Data Structures', tags: ['DS', 'Trees'],        complexity: 'O(log n) avg',  summary: 'Ordered binary trees with left < node < right — search, insert, delete in log time.',
     head: 'Binary Search Tree: insert, search and delete, step by step',
     about: 'Insert, search and delete, all three delete cases included, beside a tree that has gone lopsided. Code to run in five languages.' },
   { slug: 'balanced-trees',  title: 'Self-balancing Trees',         category: 'Data Structures', tags: ['DS', 'Trees'],        complexity: 'O(log n)',      summary: 'AVL, Red-Black, Splay — invariants that keep height bounded through rotations.',
     head: 'AVL, Red-Black and Splay trees compared, step by step',
     about: 'One insertion, three self-balancing trees side by side: AVL rotations, red-black colours and the splay. AVL code to run in five languages.' },
-  { slug: 'heaps',           title: 'Heaps',                        category: 'Data Structures', tags: ['DS', 'Trees'],        complexity: 'O(log n) push', summary: 'Priority queues via a partial-order tree — top-k, scheduling, Dijkstra.', featured: true,
+  { slug: 'heaps',           title: 'Heaps',                        category: 'Data Structures', tags: ['DS', 'Trees'],        complexity: 'O(log n) push', summary: 'Priority queues via a partial-order tree — top-k, scheduling, Dijkstra.',
     head: 'Binary Heap: insert and extract, as a tree and an array',
     about: 'Sift-up and sift-down step by step in a min-heap or max-heap, drawn as a tree and as the array behind it. Code to run in five languages.' },
   { slug: 'tries',           title: 'Tries',                        category: 'Data Structures', tags: ['DS', 'Strings'],      complexity: 'O(k) lookup',   summary: 'Prefix trees for strings — autocomplete, spell-check, IP routing.',
@@ -72,7 +71,7 @@ export const TOPICS = [
   { slug: 'divide-conquer',   title: 'Divide and Conquer',                 category: 'Algorithms',      tags: ['ALGO'],                complexity: 'O(n log n)',    summary: 'Split, solve, combine — the mental model behind mergesort, FFT, Karatsuba.',
     head: 'Divide and Conquer: closest pair of points, step by step',
     about: 'Follow the recursion tree as it splits the points, solves the halves and checks the strip between them. Code to run in five languages.' },
-  { slug: 'sorting',          title: 'Sorting',                            category: 'Algorithms',      tags: ['ALGO', 'Sorting'],     complexity: 'O(n log n)',    summary: 'Bubble, Counting, Quick, Merge, Radix — five sorts, five different tradeoffs.', featured: true,
+  { slug: 'sorting',          title: 'Sorting',                            category: 'Algorithms',      tags: ['ALGO', 'Sorting'],     complexity: 'O(n log n)',    summary: 'Bubble, Counting, Quick, Merge, Radix — five sorts, five different tradeoffs.',
     head: 'Sorting algorithms compared: bubble, quick, merge, radix',
     about: 'Race bubble, counting, quick, merge and radix sort on one array, or step through each with its pseudocode. Code to run in five languages.' },
   { slug: 'searching',        title: 'Searching',                          category: 'Algorithms',      tags: ['ALGO', 'Sorting'],     complexity: 'O(log n)',      summary: 'Linear vs binary — the moment sorted data starts paying dividends.',
@@ -81,7 +80,7 @@ export const TOPICS = [
   { slug: 'sieve',            title: 'Sieve of Eratosthenes',              category: 'Algorithms',      tags: ['ALGO', 'Math'],        complexity: 'O(n log log n)', summary: 'Cross out multiples, keep the primes — the fastest way to enumerate them under n.',
     head: 'Sieve of Eratosthenes: finding primes, step by step',
     about: 'Pick a limit and watch the multiples get crossed out until only primes are left. Why it is O(n log log n), and code to run in five languages.' },
-  { slug: 'kmp',              title: 'Knuth–Morris–Pratt',                 category: 'Algorithms',      tags: ['ALGO', 'Strings'],     complexity: 'O(n + m)',      summary: 'Substring search with a prefix table so we never re-scan matched characters.', featured: true,
+  { slug: 'kmp',              title: 'Knuth–Morris–Pratt',                 category: 'Algorithms',      tags: ['ALGO', 'Strings'],     complexity: 'O(n + m)',      summary: 'Substring search with a prefix table so we never re-scan matched characters.',
     head: 'KMP string matching: the prefix table, step by step',
     about: 'See how Knuth-Morris-Pratt uses the prefix table to slide the pattern without reading the text twice. Code to run in five languages.' },
   { slug: 'greedy-intervals', title: 'Greedy I — Non-overlapping Intervals', category: 'Algorithms',   tags: ['ALGO', 'Greedy'],      complexity: 'O(n log n)',    summary: 'Sort by end-time, pick greedily — provably optimal for max schedule.',
@@ -90,7 +89,7 @@ export const TOPICS = [
   { slug: 'greedy-knapsack',  title: 'Greedy II — Fractional Knapsack',    category: 'Algorithms',      tags: ['ALGO', 'Greedy'],      complexity: 'O(n log n)',    summary: 'Highest value/weight ratio wins — greedy is optimal when items are divisible.',
     head: 'Fractional Knapsack: the greedy solution, step by step',
     about: 'Take the best value per weight first and cut the last item. Why greedy works here and not for 0/1 knapsack. Code to run in five languages.' },
-  { slug: 'dp-knapsack',      title: 'DP I — 0/1 Knapsack',                category: 'Algorithms',      tags: ['ALGO', 'DP'],          complexity: 'O(nW)',         summary: 'Fill a knapsack of capacity W with items you must take whole — classic 2D DP.', featured: true,
+  { slug: 'dp-knapsack',      title: 'DP I — 0/1 Knapsack',                category: 'Algorithms',      tags: ['ALGO', 'DP'],          complexity: 'O(nW)',         summary: 'Fill a knapsack of capacity W with items you must take whole — classic 2D DP.',
     head: '0/1 Knapsack problem: the DP table, step by step',
     about: 'Watch the table fill cell by cell, then walk back through it to find the items you took. Code to run in C, C++, Python, Java and Rust.' },
   { slug: 'dp-lcs',           title: 'DP II — Longest Common Subsequence', category: 'Algorithms',      tags: ['ALGO', 'DP'],          complexity: 'O(nm)',         summary: 'Diff, spell-check, DNA alignment — LCS is the shape they all reduce to.',
@@ -108,7 +107,7 @@ export const TOPICS = [
   { slug: 'floyd-warshall',   title: 'Floyd–Warshall',                     category: 'Algorithms',      tags: ['ALGO', 'Graphs'],      complexity: 'O(V^3)',        summary: 'All-pairs shortest paths through a DP over intermediate vertices.',
     head: 'Floyd-Warshall: all-pairs shortest paths, step by step',
     about: 'Watch the distance matrix improve as each vertex is allowed as a stop on the way. Why it is O(V³), with code to run in five languages.' },
-  { slug: 'dijkstra-bellman', title: 'Dijkstra & Bellman–Ford',            category: 'Algorithms',      tags: ['ALGO', 'Graphs'],      complexity: 'O(E log V)',    summary: 'Single-source shortest paths — greedy vs relaxation, positive vs negative weights.', featured: true,
+  { slug: 'dijkstra-bellman', title: 'Dijkstra & Bellman–Ford',            category: 'Algorithms',      tags: ['ALGO', 'Graphs'],      complexity: 'O(E log V)',    summary: 'Single-source shortest paths — greedy vs relaxation, positive vs negative weights.',
     head: 'Dijkstra and Bellman-Ford shortest paths, step by step',
     about: 'Both on the same graph. Allow negative edges and see Dijkstra go wrong where Bellman-Ford does not. Code to run in five languages.' },
   { slug: 'topological-sort', title: 'Topological Sort',                   category: 'Algorithms',      tags: ['ALGO', 'Graphs'],      complexity: 'O(V + E)',      summary: 'Linear ordering of a DAG — build systems, course prerequisites, task graphs.',
@@ -117,10 +116,6 @@ export const TOPICS = [
 ]
 
 export const TOPICS_BY_SLUG = Object.fromEntries(TOPICS.map(t => [t.slug, t]))
-
-// Curated featured strip on the hub — 6 topics the user learns most from.
-// Falls back to the `.featured` flags on TOPICS in the same order they appear.
-export const FEATURED_SLUGS = TOPICS.filter(t => t.featured).map(t => t.slug)
 
 export const CATEGORIES = ['Data Structures', 'Algorithms']
 

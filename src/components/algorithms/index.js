@@ -11,7 +11,7 @@
 //   } from '../../components/algorithms'
 //
 // Topic catalog exports (for the hub / sidebar / chip bar):
-//   TOPICS, TOPICS_BY_SLUG, CATEGORIES, FILTERS, FEATURED_SLUGS
+//   TOPICS, TOPICS_BY_SLUG, CATEGORIES, FILTERS
 //
 // Tones (for pages that render their own cells / nodes):
 //   TONE, svgTone
@@ -61,5 +61,4 @@ export {
   TOPICS_BY_SLUG,
   CATEGORIES,
   FILTERS,
-  FEATURED_SLUGS,
 } from './topics'
