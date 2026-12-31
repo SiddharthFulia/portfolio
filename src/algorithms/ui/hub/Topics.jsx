@@ -40,22 +40,29 @@ const heads = (from, to, box) => { const a = [box.left, box.top - 40], b = [box.
 export default memo(function Topics({ done }) {
   const roomy = useMedia('(min-width: 1180px) and (hover: hover)'), two = useMedia('(min-width: 640px)'), three = useMedia('(min-width: 800px)')
   const [shown, setShown] = useState(FIRST), [played, setPlayed] = useState(false)
-  const from = useRef(null), later = useRef(0), look = useRef(null)
+  const from = useRef(null), later = useRef(0), waiting = useRef(null), look = useRef(null)
   const show = (id) => { if (id) { setShown(SECTION_BY_ID[id]); setPlayed(true) } }
+  const stop = () => { clearTimeout(later.current); waiting.current = null }
+  const wait = (id, ms) => { stop(); waiting.current = id; later.current = setTimeout(() => { stop(); show(id) }, ms) }
+  const toLook = (at) => from.current && look.current && heads(from.current, at, look.current.getBoundingClientRect())
   const over = (e) => {
     if (!roomy || e.pointerType === 'touch') return
-    const at = [e.clientX, e.clientY], id = e.target.closest('[data-topic]')?.dataset.topic
-    clearTimeout(later.current)
-    if (id && id !== shown.id) {
-      const scrolled = !e.movementX && !e.movementY // the page moved under a resting pointer
-      const wait = scrolled ? 160 : from.current && look.current && heads(from.current, at, look.current.getBoundingClientRect()) ? 260 : 0
-      if (wait) later.current = setTimeout(show, wait, id); else show(id)
-    }
+    const id = e.target.closest('[data-topic]')?.dataset.topic
+    stop()
+    if (!id || id === shown.id) return
+    if (!e.movementX && !e.movementY) wait(id, 160) // the page moved under a resting pointer
+    else if (toLook([e.clientX, e.clientY])) wait(id, 260)
+    else show(id)
   }
-  useEffect(() => () => clearTimeout(later.current), [])
+  const move = (e) => {
+    const at = [e.clientX, e.clientY]
+    if (waiting.current && toLook(at)) wait(waiting.current, 260) // still on its way, however slowly
+    from.current = at
+  }
+  useEffect(() => stop, [])
   return (
     <div className="tp-hub-index">
-      <div className="tp-hub-shelves" onPointerOver={over} onPointerMove={(e) => { from.current = [e.clientX, e.clientY] }} onPointerLeave={() => clearTimeout(later.current)} onFocus={(e) => roomy && e.target.matches(':focus-visible') && show(e.target.dataset.topic)} onKeyDown={moveIn}>
+      <div className="tp-hub-shelves" onPointerOver={over} onPointerMove={move} onPointerLeave={stop} onFocus={(e) => roomy && e.target.matches(':focus-visible') && show(e.target.dataset.topic)} onKeyDown={moveIn}>
         {COLUMNS[three ? 2 : two ? 1 : 0].map((column) => (
           <div key={column[0].id}>
             {column.map((f) => (
