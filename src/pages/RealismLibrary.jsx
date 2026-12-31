@@ -1,10 +1,9 @@
 // /ai/video/realism/library — Library of locally-stored realism renders.
 //
-// All saved videos live on the BE disk (data/realism-library/) — the
-// FE just lists them via /api/realism/list. Vault-aware: anonymous
-// users see only public renders, vault-unlocked users see both with
-// a fuchsia badge on private rows. Hover-preview tiles, size badge,
-// vault-gated delete.
+// All saved videos live on the BE disk (data/realism-library/). The list of
+// them (/api/realism/list) is for the Vault. Without it the page shows the
+// renders of this browser, from its own history, and asks for each by its id.
+// Hover-preview tiles, vault-gated delete.
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -36,7 +35,13 @@ function vaultHeaders() {
 function readHistory() {
   try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; }
 }
+// What is over is written down, so the server is asked once and not at every visit.
+function noteInHistory(jobId, more) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(readHistory().map((h) => (h.jobId === jobId ? { ...h, ...more } : h)))); } catch {}
+}
 
+const ASKED = 24;   // so many per visit, the newest; what is known already is not asked for
+const addressOf = (url) => (/^https?:/.test(url) ? url : `${BE_URL}${url}`);
 const fmtBytes = (b) => {
   if (!b && b !== 0) return "";
   if (b < 1024) return `${b} B`;
@@ -69,29 +74,42 @@ export default function RealismLibrary() {
   const fetchList = async () => {
     setRefreshing(true); setError(null);
     try {
-      const res = await fetch(`${BE_URL}/api/realism/list`, { headers: vaultHeaders() });
-      const body = await readAnswer(res);
-      if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
-      setItems(body?.data?.items || []);
+      let kept = [];
+      if (isUnlocked) {
+        const res = await fetch(`${BE_URL}/api/realism/list`, { headers: vaultHeaders() });
+        const body = await readAnswer(res);
+        if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
+        kept = body?.data?.items || [];
+      }
       // Show in-flight history entries whose jobId isn't yet on the
       // BE list, so the user can see the live render in progress.
-      const savedJobIds = new Set((body?.data?.items || []).map((i) => i.sourceJobId || i.id));
+      const savedJobIds = new Set(kept.map((i) => i.sourceJobId || i.id));
       const hist = readHistory();
       const pending = [];
-      await Promise.all(hist.map(async (h) => {
-        if (savedJobIds.has(h.jobId)) return;
-        // Probe AI Video status — if completed/failed we skip, if
-        // running we include it on the list as a placeholder.
+      const own = [];
+      const film = (h) => own.push({ ...h, id: h.jobId, sourceJobId: h.jobId, url: h.videoUrl });
+      const open = hist.filter((h) => !savedJobIds.has(h.jobId) && !h.failed && (!h.vault || isUnlocked));
+      open.filter((h) => h.videoUrl).forEach(film);
+      await Promise.all(open.filter((h) => !h.videoUrl).slice(0, ASKED).map(async (h) => {
+        // Probe AI Video status — if failed we skip, if running we include
+        // it on the list as a placeholder.
         try {
           const r = await fetch(`${BE_URL}/api/ai-video/status/${h.jobId}`, { headers: vaultHeaders() });
           const j = await r.json();
-          const row = j?.data || j;
-          if (row?.status && row.status !== "completed" && row.status !== "failed") {
+          const row = r.status === 404 ? { status: "failed" } : j?.data || j;   // 404: deleted
+          if (row?.status === "completed" && row.videoUrl) {
+            film({ ...h, videoUrl: row.videoUrl });
+            noteInHistory(h.jobId, { videoUrl: row.videoUrl });
+          } else if (row?.status === "failed") {
+            noteInHistory(h.jobId, { failed: true });
+          } else if (row?.status && row.status !== "completed") {
             pending.push({ ...h, status: row.status, progressMessage: row.progressMessage });
           }
         } catch {}
       }));
       setInFlight(pending);
+      // With the Vault open the list has them all, under their own ids.
+      setItems(isUnlocked ? kept : own.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")));
     } catch (e) { setError(plain(e.message)); }
     finally { setLoading(false); setRefreshing(false); }
   };
@@ -175,9 +193,9 @@ export default function RealismLibrary() {
               <Tile
                 key={it.id}
                 item={it}
-                onView={() => setViewing({ url: `${BE_URL}${it.url}`, title: it.title })}
+                onView={() => setViewing({ url: addressOf(it.url), title: it.title })}
                 onLogs={() => it.sourceJobId && navigate(`/ai/video/realism/job/${it.sourceJobId}`)}
-                onDelete={() => onDelete(it)}
+                onDelete={isUnlocked ? () => onDelete(it) : undefined}
               />
             ))}
           </div>
@@ -208,7 +226,7 @@ function PendingTile({ entry, onOpen }) {
 function Tile({ item, onView, onLogs, onDelete }) {
   const videoRef = useRef(null);
   const [ready, setReady] = useState(false);
-  const fullUrl   = `${BE_URL}${item.url}`;
+  const fullUrl   = addressOf(item.url);
 
   // #t: a file without a poster then shows a frame instead of black.
   const onEnter = () => { videoRef.current?.play().catch(() => {}); };
@@ -232,7 +250,7 @@ function Tile({ item, onView, onLogs, onDelete }) {
           {item.sourceJobId && <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={onLogs} title="Job page" aria-label="Job page" icon={<FileSearchOutlined />} />}
           <Button size="large" variant="subtle" className="!w-11 !px-0" title="Save MP4" aria-label="Save MP4" icon={<DownloadOutlined />}
             onClick={() => saveVideo(fullUrl, `${item.title || item.id}.mp4`).catch((e) => notice.error(e.message))} />
-          <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={onDelete} title="Delete" aria-label="Delete" icon={<DeleteOutlined />} />
+          {onDelete && <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={onDelete} title="Delete" aria-label="Delete" icon={<DeleteOutlined />} />}
         </div>
       </div>
     </article>

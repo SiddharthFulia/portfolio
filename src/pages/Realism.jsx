@@ -348,7 +348,7 @@ export default function Realism() {
       }),
     }).then((r) => r.json()).then((body) => {
       if (!body?.status) return show(`Not saved to the library: ${(body?.message || "the server had a problem").replace(/\.$/, "")}. Download it to keep it.`);
-      pushHistory({ ...meta, jobId: id, saved: true });
+      pushHistory({ ...meta, jobId: id, saved: true, ...(body.data?.vault ? { vault: true } : { videoUrl: url }) });
       show("Saved to library.");
     }).catch(() => show("Not saved to the library: can't reach the server. Download it to keep it."));
   };
