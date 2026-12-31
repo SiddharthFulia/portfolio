@@ -55,7 +55,7 @@ export default {
   limits: [
     { is: 'n from 1 to 1,000,000,000,000,000', so: 'Going through the sizes one by one would take weeks. Halved again and again, n is down to 1 after 49 times.' },
     { is: 'a from 1 to 1,000,000,000', so: 'With a = 1 the formula from school divides by 0. For a large a take its rest by m first.' },
-    { is: 'm from 1 to 90,000,000', so: 'It need not be prime, so not every division has a counterpart. Two rests multiply to 8.1 quadrillion at most, JavaScript is exact up to there.' },
+    { is: 'm from 1 to 90,000,000', so: 'It need not be prime, so a multiplication cannot always replace the division. Two rests multiply to 8.1 quadrillion at most, still exact in JavaScript.' },
   ],
   hints: [
     'With `a` = 3 the sums are 1, 4, 13, 40 and 121. How do you get from each of them to the next without knowing what it is made of?',
@@ -166,9 +166,9 @@ int bowsFromLastPack(int a, long long n, int m) {
       time: 'O(log n)', space: 'O(1)',
       cost: 'The power takes about 50 rounds of squaring. But it is a rest by m · (a - 1), so two of them multiply to a number of up to 34 digits.',
       idea: [
-        'Write the row down, and below it the same row times `a`. Each number moves one place on, so nearly everything stands in both rows. Take one from the other, and only two numbers stay: `a` to the power of `n`, minus 1. That is `a - 1` times the sum. So divide it by `a - 1`, and you have the formula from school.',
+        'Write the row down, and below it the same row times `a`. Each number moves one place on, so nearly everything stands in both rows. The lower row is `a` times the sum. Take the sum away once, and `a - 1` times the sum is left. In numbers it is `a` to the power of `n`, minus 1, for all others fall out. So divide that by `a - 1`, and you have the formula from school.',
         'The true power is far too long, only its rest can be had. And rests cannot be divided: 3 and 19 leave the same rest by 16. Take 1 away and halve them, and you get 1 and 9.',
-        'There is a way out. Before you divide by `a - 1`, use packs that are `a - 1` times as large. The division then makes ordinary packs of them, and full packs stay full packs.',
+        'There is a way out. Before you divide by `a - 1`, use packs that are `a - 1` times as large. The division then makes ordinary packs of them, and full packs stay full packs. If the power leaves 0, as 8 does by 4, one less is 3 and not -1. The last line of the code takes care of that.',
       ],
       right: 'Write the power minus 1 as `q` large packs and a rest `r`, so as `q · m · (a - 1) + r`. The number itself can be divided by `a - 1`, and so can the large packs, so `r` can too. After dividing it is `q · m + r / (a - 1)`. The first part are full packs, and the second is below `m`, because `r` was below `m · (a - 1)`. So it is the rest.',
       use: 'In Python, where whole numbers may be as long as they like. There it is five short lines. It needs a case of its own for a = 1.',
@@ -192,7 +192,9 @@ int bowsFromLastPack(int a, long long n, int m) {
           const start = `Now with rests by ${m}: the power leaves ${small}, ${small ? 'less 1 is' : 'and one less, the last of the pack before, is'} ${wrong}`
           const full = Math.floor((a ** n - 1) / m), lost = a ** n < 1e6 && full % part > 0
           yield { at: [], say: m === 1 ? 'With packs of 1 every rest is 0, so here dividing can do no harm. With larger packs it can.' : exact ? `${start}, divided by ${part} is ${half}.${half === sum ? ' That happens to be right here.' : ` But the right answer is ${sum}.`}` : `${start}. That cannot even be divided by ${part}.`, vars, rests: cut(1, { bad: [[0, 2]], now: [[0, 0], [0, 1]] }) }
-          yield { at: 'large', say: `${lost ? `${big(a ** n - 1)} has ${big(full)} full ${full === 1 ? 'pack' : 'packs'} of ${m}, and dividing ${big(full)} by ${part} does not come out even. Throwing ${full === 1 ? 'it' : 'them'} away lost a part of a pack.` : `Full packs of ${m} were thrown away before dividing. That is right only if their number can be divided by ${part}.`} So take packs of ${part} · ${m} = ${large}.`, vars: { ...vars, large }, rests: cut(1, { bad: [[0, 2]] }) }
+          const packs = Math.floor(full / part), over = full % part, bows = (over * m) / part
+          const bit = part === 2 ? (packs ? 'a half one' : 'half a pack') : `${over}/${part} of ${packs ? 'one' : 'a pack'}`
+          yield { at: 'large', say: `${lost && exact ? `${big(a ** n - 1)} has ${big(full)} full ${full === 1 ? 'pack' : 'packs'} of ${m}. ${big(full)} / ${part} is ${packs ? `${big(packs)} ${packs === 1 ? 'pack' : 'packs'} and ` : ''}${bit}. That bit is ${bows} ${bows === 1 ? 'bow' : 'bows'}, just what is missing from ${half} to ${sum}.` : lost ? `${big(a ** n - 1)} has ${big(full)} full ${full === 1 ? 'pack' : 'packs'} of ${m}, and dividing ${big(full)} by ${part} does not come out even. Throwing ${full === 1 ? 'it' : 'them'} away lost a part of a pack.` : `Full packs of ${m} were thrown away before dividing. That is right only if their number can be divided by ${part}.`} So take packs of ${part} · ${m} = ${large}.`, vars: { ...vars, large }, rests: cut(1, { bad: [[0, 2]] }) }
           yield { at: 'power', say: `By ${large} the power leaves ${rest}. When full packs of ${large} are divided by ${part}, they are full packs of ${m} and nothing is lost.`, vars: { ...vars, large, power: rest }, rests: cut(2, { gone: range(0, 3).map((c) => [0, c]), now: [[1, 0]] }) }
           yield { at: 'end', say: `${rest || large} - 1 = ${less}, and ${less} divided by ${part} is ${sum}. This is the rest of the sum by ${m}.`, vars: { ...vars, large, power: rest }, rests: cut(3, { gone: range(0, 3).map((c) => [0, c]), good: [[1, 2]] }) }
         } else yield { at: ['large', 'power', 'end'], say: `Dividing by 1 changes nothing, so here the rest by ${m} will do. The power leaves ${small}, and one less${small || m === 1 ? '' : ', the last of the pack before,'} is ${sum}.`, vars: { ...vars, large, power: rest }, rows: both({ good: [[1, wide]] }) }
@@ -253,11 +255,11 @@ int bowsFromLastPack(int a, long long n, int m) {
       cost: 'n is halved in each call. A quadrillion sizes make 50 calls with at most four multiplications each, and all of them fit into 64 bits.',
       idea: [
         'Take a nest with 4 sizes and 3 boxes in each. The upper half is 1 box with 3 in it. Now open one of the 9 boxes of the third size: again 1 box with 3 in it. So the lower half is nothing new, it is the upper half 9 more times.',
-        'So count only the upper half. If it has `sum` boxes, and the size after it would have `power` boxes, then twice the depth has `sum + power · sum` boxes. And the size after that would have `power · power`.',
-        'The upper half is counted in the same way, by its own upper half, down to a single box. If the depth is odd, one size is still missing after the doubling. Then put `a` such nests into one new large box: that is `1 + a · sum`.',
+        'So count only the upper half. If it has `half` boxes, and the size after it would have `step` boxes, then twice the depth has `half + step · half` boxes. That is `half · (1 + step)`. And the size after that would have `step · step`.',
+        'The upper half is counted in the same way, by its own upper half, down to a single box. If the depth is odd, one size is still missing after the doubling. Then put `a` such nests into one new large box. That makes `a` times as many boxes and 1 more. The size after it then has `a` times as many, too.',
         'All of this is adding and multiplying. No division is needed, so `m` may be any number.',
       ],
-      right: 'What is in a box depends only on how many sizes are still below it. So each box of the size after the upper half is the top of the same nest as the upper half itself, and there are `power` of them. Together with the upper half that is every box exactly once. With an odd depth the new box is the only one that was missing. Leaving out full packs after each step does no harm, as before.',
+      right: 'What is in a box depends only on how many sizes are still below it. So each box of the size after the upper half is the top of the same nest as the upper half itself, and there are `step` of them. Together with the upper half that is every box exactly once. With an odd depth the new box is the only one that was missing. Leaving out full packs after each step does no harm, as before.',
       use: 'The usual way, in every language. It has no special cases and needs no long numbers.',
       views: { nest: { type: 'tree', label: 'the nest, equal parts drawn as one circle' } },
       *steps({ a, n, m }) {
@@ -266,13 +268,13 @@ int bowsFromLastPack(int a, long long n, int m) {
         let deep = 1, sum = 1 % m, next = a % m
         yield { at: ['half', 'one'], say: n > 1 ? `${n} sizes are made from half as many, rounded down${depths.length > 2 ? ', and so on' : ''}: ${depths.slice().reverse().join(', ')}. So begin with 1 size, a single box.` : 'With one size there is a single box, and nothing to halve.', vars: { sizes: 1, sum, power: next }, nest: { cells: [n > 1 ? '' : sum], kids: [[]], tone: { now: [0] } } }
         for (const goal of depths.slice(1)) {
-          const count = power(a, deep), many = a ** deep, half = sum, step = next, product = half * (1 + step)
-          if (deep > 1) yield { at: 'half', say: `The nest with ${sizes(deep)} is known. Its number of boxes ${half === range(0, deep).reduce((s, i) => s + a ** i, 0) ? 'is' : 'leaves'} ${half}. One size more would add ${many === 1 ? 'one box' : `${count} boxes`} at the bottom${many === step ? '' : `, and that leaves ${step}`}.`, vars: { sizes: deep, sum, power: next }, nest: drawable(a, deep + 1) ? nest(a, deep + 1, deep) : star(half, 1, many) }
+          const count = power(a, deep), many = a ** deep, before = a ** Math.floor(deep / 2), half = sum, step = next, product = half * (1 + step)
+          if (deep > 1) yield { at: 'half', say: `The nest with ${sizes(deep)} is known. Its number of boxes ${half === range(0, deep).reduce((s, i) => s + a ** i, 0) ? 'is' : 'leaves'} ${half}. One size more would add ${many === 1 ? 'one box' : `${many < 1e6 ? `${big(before)} · ${big(before)}${deep % 2 ? ` · ${a}` : ''} = ` : ''}${count} boxes`} at the bottom${many === step ? '' : `, and that leaves ${step}`}.`, vars: { sizes: deep, sum, power: next }, nest: drawable(a, deep + 1) ? nest(a, deep + 1, deep) : star(half, 1, many) }
           deep *= 2
           sum = product % m
           next = (step * step) % m
           const each = many === 1 ? 'This box is' : many < 1e6 ? `Each of these ${count} boxes is` : 'Each box at the bottom is'
-          yield { at: 'double', say: `${deep > 2 ? `With ${deep} sizes ${each.toLowerCase()} the top of the same nest once more.` : `Two sizes are the box and the ${a === 1 ? 'one' : a} in it.`} That makes ${half} · (1 + ${step}) = ${big(product)}${by(product, m)}.`, vars: { sizes: deep, sum, power: next }, nest: deep === 2 ? nest(a, 2, 1) : star(half, half, many) }
+          yield { at: 'double', say: `${deep > 2 ? `With ${deep} sizes ${each.toLowerCase()} the top of the same nest once more` : `The upper half is 1 box, and ${a === 1 ? 'the same comes once more' : `${a} times the same comes`} below`}: ${half} + ${step} · ${half} = ${big(product)}${by(product, m)}.`, vars: { sizes: deep, sum, power: next }, nest: deep === 2 ? nest(a, 2, 1) : star(half, half, many) }
           if (goal > deep) {
             const old = sum, total = 1 + a * old
             deep++
@@ -422,7 +424,7 @@ function bowsFromLastPack(a, n, m) {
   ],
   mistakes: [
     { title: 'Dividing a rest', text: '3 to the power of 5 is 243 and leaves 3 by 16. Less 1 and halved, that is 1, but the right answer is 9. The 15 full packs that were left out cannot be halved into full packs. Either use larger packs before dividing, or do not divide at all.', wrong: 'Divides the rest of the power by a - 1', shows: { a: 3, n: 5, m: 16 } },
-    { title: 'Trusting an inverse for every m', text: 'By a prime `m` dividing is multiplying by an inverse. But 6 has none by 9, because both can be divided by 3: no multiple of 6 leaves 1. Even with a prime it fails when `a - 1` is a multiple of `m`.', wrong: 'Divides with an inverse as if m were prime', shows: { a: 7, n: 6, m: 9 } },
+    { title: 'Trusting an inverse for every m', text: 'By a prime `m` you can multiply by an inverse instead of dividing. With `a` = 7 you divide by 6, so the inverse is a number that leaves 1 by `m` when you take it 6 times. By 9 there is none: 6 and 9 can both be divided by 3, so 6 times a number leaves 0, 3 or 6. Even with a prime it fails when `a - 1` is a multiple of `m`.', wrong: 'Divides with an inverse as if m were prime', shows: { a: 7, n: 6, m: 9 } },
     { title: 'Losing a size on the way', text: 'Half of 5 is 2, and twice 2 is only 4. Without the step for odd depths the fifth size is never counted. Depths such as 4 or 8 come out right all the same, so test an odd one.', wrong: 'Forgets the missing size when the depth is odd', shows: { a: 3, n: 5, m: 16 } },
     { title: 'Going up to the power of n', text: 'There are `n` numbers, and the first one is 1. So the last one is `a` to the power of `n - 1`. In many books the sum goes up to the power of `n`, and that is one number more.', wrong: 'Counts one size too many', shows: { a: 2, n: 3, m: 10 } },
     { title: 'Forgetting a = 1', text: 'The formula from school then divides 0 by 0. All numbers in the row are 1, so the sum is `n`. The way with the halved nest does this by itself.' },
