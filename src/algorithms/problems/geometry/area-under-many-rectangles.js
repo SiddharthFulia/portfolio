@@ -2,7 +2,6 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const edges = (list) => [...new Set(list)].sort((a, b) => a - b)
 const metres = (n) => `${n} square ${n === 1 ? 'metre' : 'metres'}`
 const over = ([l, b, r, t], x, y) => l <= x && x < r && b <= y && y < t
-const most = (list) => list.reduce((a, b) => Math.max(a, b)), least = (list) => list.reduce((a, b) => Math.min(a, b))
 const cutsOf = (sheets) => ({ xs: edges(sheets.flatMap((s) => [s[0], s[2]])), ys: edges(sheets.flatMap((s) => [s[1], s[3]])) })
 // The ground from above, the highest row on top. A column goes from its x to the next one, a row from its y to the next one.
 // Each cell says how many sheets lie on it.
@@ -247,7 +246,7 @@ long long dryArea(const vector<vector<int>>& sheets) {
       use: 'For a few thousand rectangles. It needs no special structure, and it is a good first step to the third way.',
       views: { ground: { type: 'grid', label: 'number of sheets on each cell' }, strip: { type: 'intervals', label: 'sheets over this strip, from bottom to top' } },
       *steps({ sheets }) {
-        const cuts = cutsOf(sheets), { xs, ys } = cuts, sorted = range(0, sheets.length).sort((a, b) => sheets[a][1] - sheets[b][1])
+        const cuts = cutsOf(sheets), { xs } = cuts, sorted = range(0, sheets.length).sort((a, b) => sheets[a][1] - sheets[b][1])
         let area = 0
         yield { at: 'sort', say: `The upright edges are at x = ${xs.join(', ')}. They cut the ground into ${xs.length - 1} ${xs.length === 2 ? 'strip' : 'strips'}. Go through them from left to right.`, vars: { area }, ground: ground(sheets, cuts), strip: { bars: [], row: [] } }
         for (let c = 0; c + 1 < xs.length; c++) {
