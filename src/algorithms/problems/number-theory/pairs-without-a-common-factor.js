@@ -224,8 +224,11 @@ def good_pairs(teeth):
             while x % p == 0:
                 x //= p
             products += [(m * p, -sign) for m, sign in products]
+        fits = 0
         for m, sign in products:
-            total += sign * seen[m]          #@ ask
+            fits += sign * seen[m]           #@ ask
+        total += fits                        #@ add
+        for m, sign in products:
             seen[m] += 1                     #@ add
     return total                             #@ end
 `,
@@ -250,10 +253,12 @@ function goodPairs(teeth) {
         signs.push(-signs[i]);
       }
     }
-    for (let i = 0; i < products.length; i++) {
-      total += signs[i] * seen[products[i]]; //@ ask
-      seen[products[i]]++;                   //@ add
-    }
+    let fits = 0;
+    products.forEach((m, i) => {
+      fits += signs[i] * seen[m];            //@ ask
+    });
+    total += fits;                           //@ add
+    for (const m of products) seen[m]++;     //@ add
   }
   return total;                              //@ end
 }
@@ -284,10 +289,12 @@ class Solution {
         }
         k *= 2;
       }
+      int fits = 0;
       for (int i = 0; i < k; i++) {
-        total += signs[i] * seen[products[i]];   //@ ask
-        seen[products[i]]++;                 //@ add
+        fits += signs[i] * seen[products[i]];    //@ ask
       }
+      total += fits;                         //@ add
+      for (int i = 0; i < k; i++) seen[products[i]]++;   //@ add
     }
     return total;                            //@ end
   }
@@ -318,10 +325,12 @@ long long goodPairs(vector<int> teeth) {
         signs.push_back(-signs[i]);
       }
     }
+    int fits = 0;
     for (size_t i = 0; i < products.size(); i++) {
-      total += signs[i] * seen[products[i]]; //@ ask
-      seen[products[i]]++;                   //@ add
+      fits += signs[i] * seen[products[i]];  //@ ask
     }
+    total += fits;                           //@ add
+    for (int m : products) seen[m]++;        //@ add
   }
   return total;                              //@ end
 }
