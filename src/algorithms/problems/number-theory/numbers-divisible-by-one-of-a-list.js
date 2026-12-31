@@ -151,7 +151,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long postsWithRibbon(long long n, vector<int> every) {
+long long postsWithRibbon(long long n, const vector<int>& every) {
   long long found = 0;                       //@ start
   for (long long post = 1; post <= n; post++) {
     for (int d : every) {                    //@ ask
@@ -282,7 +282,7 @@ long long join(long long a, long long b, long long n) {
   return step > n / b ? n + 1 : step * b;
 }
 
-long long postsWithRibbon(long long n, vector<int> every) {
+long long postsWithRibbon(long long n, const vector<int>& every) {
   long long total = 0;                       //@ start
   int k = every.size();
   for (int chosen = 1; chosen < 1 << k; chosen++) {
@@ -409,7 +409,7 @@ long long common(long long a, long long b) {
   return b == 0 ? a : common(b, a % b);
 }
 
-long long visited(long long n, vector<int>& every, size_t start, long long multiple) {   //@ start
+long long visited(long long n, const vector<int>& every, size_t start, long long multiple) {   //@ start
   long long total = 0;
   for (size_t i = start; i < every.size(); i++) {
     long long step = multiple / common(multiple, every[i]);
@@ -420,7 +420,7 @@ long long visited(long long n, vector<int>& every, size_t start, long long multi
   return total;                              //@ end
 }
 
-long long postsWithRibbon(long long n, vector<int> every) {
+long long postsWithRibbon(long long n, const vector<int>& every) {
   return visited(n, every, 0, 1);
 }
 `,

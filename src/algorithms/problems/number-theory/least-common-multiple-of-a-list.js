@@ -320,7 +320,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long terraceLength(vector<int> boards) {
+long long terraceLength(const vector<int>& boards) {
   map<int, int> most;                  //@ start
   for (int board : boards) {
     int rest = board;                  //@ take
@@ -441,7 +441,7 @@ long long commonDivisor(long long a, long long b) {
   return a;
 }
 
-long long terraceLength(vector<int> boards) {
+long long terraceLength(const vector<int>& boards) {
   long long length = 1;
   for (int board : boards) {
     long long divisor = commonDivisor(length, board);   //@ divisor

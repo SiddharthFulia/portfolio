@@ -305,7 +305,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-int smallestFree(vector<int> tags) {
+int smallestFree(vector<int>& tags) {
   int n = tags.size();                          //@ homes
   for (int i = 0; i < n; i++) {
     int v = tags[i];                            //@ stay

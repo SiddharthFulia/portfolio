@@ -160,7 +160,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long countPassages(vector<int> notes, int low, int high) {
+long long countPassages(const vector<int>& notes, int low, int high) {
   long long count = 0;
   int n = notes.size();
   for (int start = 0; start < n; start++) {
@@ -253,7 +253,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long countPassages(vector<int> notes, int low, int high) {
+long long countPassages(const vector<int>& notes, int low, int high) {
   long long count = 0;
   int allowed = 0, noLow = 0, noHigh = 0, neither = 0;
   for (int note : notes) {
@@ -353,7 +353,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long countPassages(vector<int> notes, int low, int high) {
+long long countPassages(const vector<int>& notes, int low, int high) {
   int lastLow = -1, lastHigh = -1, wrong = -1;
   long long count = 0;
   for (int end = 0; end < (int)notes.size(); end++) {

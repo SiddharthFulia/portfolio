@@ -174,7 +174,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-bool canBeWalk(vector<int> values) {
+bool canBeWalk(const vector<int>& values) {
   for (size_t i = 0; i < values.size(); i++) {   //@ next
     bool larger = false;
     for (size_t j = i + 1; j < values.size(); j++) {
@@ -362,7 +362,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-bool canBeWalk(vector<int> values) {
+bool canBeWalk(vector<int>& values) {
   size_t size = 0;
   int floor = -1;
   for (int value : values) {

@@ -199,7 +199,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-TreeNode* drawTree(vector<int> values) {
+TreeNode* drawTree(const vector<int>& values) {
   TreeNode* root = nullptr;
   for (int value : values) {
     if (!root) {
@@ -330,7 +330,7 @@ TreeNode* build(const vector<int>& values, int first, int last) {
   return node;                                   //@ done
 }
 
-TreeNode* drawTree(vector<int> values) {
+TreeNode* drawTree(const vector<int>& values) {
   return build(values, 0, (int)values.size() - 1);
 }
 `,
@@ -437,7 +437,7 @@ TreeNode* part(const vector<int>& values, size_t& at, int limit) {
   return node;
 }
 
-TreeNode* drawTree(vector<int> values) {
+TreeNode* drawTree(const vector<int>& values) {
   size_t at = 0;
   return part(values, at, INT_MAX);
 }

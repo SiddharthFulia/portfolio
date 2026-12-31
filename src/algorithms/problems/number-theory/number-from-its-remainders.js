@@ -191,7 +191,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
+long long ticksOnPhoto(const vector<int>& sizes, const vector<int>& shown) {
   long long ticks = 0;                       //@ start
   while (true) {
     bool fits = true;
@@ -312,7 +312,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
+long long ticksOnPhoto(const vector<int>& sizes, const vector<int>& shown) {
   long long time = 0, step = 1;
   for (size_t i = 0; i < sizes.size(); i++) {   //@ ring
     long long size = sizes[i];
@@ -480,7 +480,7 @@ long long jumpsForOne(long long turn, long long size) {
   return (x % size + size) % size;
 }
 
-long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
+long long ticksOnPhoto(const vector<int>& sizes, const vector<int>& shown) {
   long long time = 0, step = 1;
   for (size_t i = 0; i < sizes.size(); i++) {
     long long size = sizes[i], g = gcd(step, size);

@@ -163,7 +163,7 @@ class Solution {
 #include <string>
 using namespace std;
 
-int longestValid(string text) {
+int longestValid(const string& text) {
   int n = text.size(), best = 0;                 //@ begin
   for (int start = 0; start < n; start++) {
     int count = 0;
@@ -551,7 +551,7 @@ int walk(Place at, Place end, char first) {
   return best;
 }
 
-int longestValid(string text) {
+int longestValid(const string& text) {
   return max(walk(text.begin(), text.end(), '('), walk(text.rbegin(), text.rend(), ')'));   //@ end
 }
 `,

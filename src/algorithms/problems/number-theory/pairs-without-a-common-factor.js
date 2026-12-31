@@ -157,7 +157,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long goodPairs(vector<int> teeth) {
+long long goodPairs(const vector<int>& teeth) {
   long long found = 0;                       //@ start
   for (size_t i = 0; i < teeth.size(); i++) {
     for (size_t j = i + 1; j < teeth.size(); j++) {

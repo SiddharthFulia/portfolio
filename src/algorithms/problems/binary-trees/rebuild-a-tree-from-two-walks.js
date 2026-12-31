@@ -214,7 +214,8 @@ class Solution {
 #include <vector>
 using namespace std;
 
-TreeNode* build(vector<int>& preorder, vector<int>& inorder, int p, int from, int to) {
+TreeNode* build(const vector<int>& preorder, const vector<int>& inorder,
+                int p, int from, int to) {
   if (from == to) return nullptr;                          //@ gap
   TreeNode* node = new TreeNode(preorder[p]);              //@ root
   int at = from;
@@ -225,7 +226,7 @@ TreeNode* build(vector<int>& preorder, vector<int>& inorder, int p, int from, in
   return node;
 }
 
-TreeNode* rebuildTree(vector<int> preorder, vector<int> inorder) {
+TreeNode* rebuildTree(const vector<int>& preorder, const vector<int>& inorder) {
   return build(preorder, inorder, 0, 0, preorder.size());  //@ end
 }
 `,
@@ -443,7 +444,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-TreeNode* rebuildTree(vector<int> preorder, vector<int> inorder) {
+TreeNode* rebuildTree(const vector<int>& preorder, const vector<int>& inorder) {
   if (preorder.empty()) return nullptr;
   TreeNode* root = new TreeNode(preorder[0]);                        //@ begin
   vector<TreeNode*> stack{root};                                     //@ begin
