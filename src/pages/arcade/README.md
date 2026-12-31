@@ -120,10 +120,30 @@ All persisted state uses the `codex.*` namespace:
 | `codex.<slug>.best`        | Best score (auto-tracked by shell) |
 | `codex.<slug>.difficulty`  | Last-picked difficulty mode string |
 | `codex.<slug>.custom`      | `{ key: value }` object for Custom mode |
+| `codex.<slug>.times`       | Best time and fewest moves of each level: `{ 'Easy\|3': { time: 42300, moves: 12 } }`, time in ms |
 | `codex.<slug>.*` (custom)  | Game-specific bespoke keys — please still prefix `codex.<slug>.` |
 
 Old `arcade.<slug>.*` entries are transparently migrated forward by
 `<GameShell>` on first read, so existing users don't lose progress.
+
+## Times
+
+A game with levels, or with one goal, records how long it took:
+
+```js
+import { clearedIn, timesOf } from '../../lib/player/times'
+
+const { text } = clearedIn('breakout', difficulty, level, ms) // level from 0, null without levels
+// '0:42.3, your best' or '0:47.2, 4.9 s over your best': for the card at the end
+<LevelMap parts={[{ levels: [{ time: timesOf('breakout', difficulty)[level + 1] }] }]} />
+```
+
+Time counts from the first move and rests while the game is paused or something
+lies over it. A game with a loop adds up its own frames, one without a clock
+takes `useTimePlayed.js`. Games played for points record nothing here. What ends
+on a scoreboard is said to the page by `useScoreboard.js`, times by `clearedIn`
+(the event `sid-result`, which stays in the browser).
+`scripts/test-times.mjs` and `scripts/test-times-browser.mjs` try it out.
 
 ## Migration checklist for existing games
 
