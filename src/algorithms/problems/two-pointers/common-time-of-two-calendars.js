@@ -363,10 +363,11 @@ function timeForBoth(mira, jon) {
   const both = [];
   let i = 0, j = 0;                                    //@ begin
   while (i < mira.length && j < jon.length) {
-    const start = Math.max(mira[i][0], jon[j][0]);     //@ share
-    const end = Math.min(mira[i][1], jon[j][1]);       //@ share
+    const a = mira[i], b = jon[j];
+    const start = Math.max(a[0], b[0]);                //@ share
+    const end = Math.min(a[1], b[1]);                  //@ share
     if (start < end) both.push([start, end]);          //@ found
-    if (mira[i][1] < jon[j][1]) i++;                   //@ mira
+    if (a[1] < b[1]) i++;                              //@ mira
     else j++;                                          //@ jon
   }
   return both;                                         //@ end
@@ -380,10 +381,11 @@ class Solution {
     List<int[]> both = new ArrayList<>();
     int i = 0, j = 0;                                       //@ begin
     while (i < mira.length && j < jon.length) {
-      int start = Math.max(mira[i][0], jon[j][0]);          //@ share
-      int end = Math.min(mira[i][1], jon[j][1]);            //@ share
+      int[] a = mira[i], b = jon[j];
+      int start = Math.max(a[0], b[0]);                     //@ share
+      int end = Math.min(a[1], b[1]);                       //@ share
       if (start < end) both.add(new int[]{start, end});     //@ found
-      if (mira[i][1] < jon[j][1]) i++;                      //@ mira
+      if (a[1] < b[1]) i++;                                 //@ mira
       else j++;                                             //@ jon
     }
     return both.toArray(new int[0][]);                      //@ end
@@ -400,10 +402,12 @@ vector<vector<int>> timeForBoth(const vector<vector<int>>& mira,
   vector<vector<int>> both;
   size_t i = 0, j = 0;                                 //@ begin
   while (i < mira.size() && j < jon.size()) {
-    int start = max(mira[i][0], jon[j][0]);            //@ share
-    int end = min(mira[i][1], jon[j][1]);              //@ share
+    const vector<int>& a = mira[i];
+    const vector<int>& b = jon[j];
+    int start = max(a[0], b[0]);                       //@ share
+    int end = min(a[1], b[1]);                         //@ share
     if (start < end) both.push_back({start, end});     //@ found
-    if (mira[i][1] < jon[j][1]) i++;                   //@ mira
+    if (a[1] < b[1]) i++;                              //@ mira
     else j++;                                          //@ jon
   }
   return both;                                         //@ end
