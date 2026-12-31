@@ -65,6 +65,7 @@ export default {
     { name: 'Long on board, but almost there', in: { trips: [[0, 5], [4, 8], [5, 7], [7, 9]], seats: 1 } },
     { name: 'A seat gets free at the same stop', in: { trips: [[0, 3], [1, 3], [3, 6], [3, 7]], seats: 2 } },
     { name: 'Two busy stretches', in: { trips: [[0, 2], [0, 3], [1, 4], [6, 8], [6, 9], [7, 10]], seats: 2 } },
+    { name: 'The next one to go is no neighbour', in: { trips: [[3, 9], [3, 4], [5, 6], [8, 10], [2, 7], [5, 9], [0, 2], [3, 5]], seats: 2 } },
     { name: 'The largest stops', in: { trips: [[0, 1000000], [999999, 1000000], [0, 1]], seats: 1000 } },
   ],
   large: [1000, 20000],
