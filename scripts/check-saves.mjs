@@ -7,59 +7,16 @@
 // algorithms it goes through everything they import, finds each
 // localStorage.setItem and works out the key, through constants, templates and
 // the functions that pass it on. A key has to match the list in
-// src/lib/player/saves.js (it goes along with the player) or LEFT_OUT below (it
-// stays with the browser). Fails when it is on neither, on both, or can't be read,
-// and when the server was given an older list (scripts/share-saves.mjs).
+// src/lib/player/saves.js (it goes along with the player) or the one in
+// saves-left-out.mjs (it stays with the browser). Fails when it is on neither,
+// on both, or can't be read, and when the server was given an older list
+// (scripts/share-saves.mjs).
 import { parse } from '@babel/parser'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gameOf, isSave, PATTERNS } from '../src/lib/player/saves.js'
-
-/** What stays with the browser, and why. * stands for one part of a name. */
-const LEFT_OUT = {
-  'codex.*.difficulty': 'the difficulty chosen last, a setting',
-  'arcade.*.difficulty': 'the same under its old name',
-  'codex.*.custom': 'the sliders of Custom, a setting',
-  'arcade.*.custom': 'the same under its old name',
-  'codex.*.figure': 'the figure one runs with, a choice of looks',
-  'codex.*.coach': 'whether the first steps were shown on this device',
-  'codex.*.known': 'whether the controls were shown on this device',
-  'codex.recent': 'the games opened last in this browser, visits and not results',
-  'codex.sound': 'sound on or off',
-  'codex.checkers.board': 'the look of the board',
-  'codex.connect-four.warn': 'a help switched on or off',
-  'arcade.wordle.hard': 'a rule switched on or off',
-  'codex.board.*': 'scoreboards: figure, on or off, what was sent, with a key of their own',
-  'sid-chess-board': 'the look of the board',
-  'sid-chess-pieces': 'the look of the pieces',
-  'sid-chess-theme': 'the look of the board, old name',
-  'sid-cg-pieceset': 'the look of the pieces, old name',
-  'sid-chess-autoq-*': 'turn a pawn into a queen without asking, a setting',
-  'sid-runner-difficulty': 'the difficulty chosen last, a setting',
-  'sid-runner-name': 'the name on the list of best runs',
-  'sid-runner-hand': 'how the camera is held on this device',
-  'algo-monaco-theme': 'the look of the editor',
-  'algo.code.*.*': 'typed code, up to any length: work, not progress',
-  'algo-draft:*:*': 'typed code, up to any length: work, not progress',
-  'play.lies.*': 'games for several: what was typed in a round, to go on after a reload',
-  'sid-play-characters': 'games for several: the figures of this browser',
-  'sid-play-key': 'games for several: the key of this browser',
-  'kofi-rest': 'when the line about Ko-fi may show again',
-  'perf.slow': 'that this device is slow',
-  'sid-hints': 'which hints for fingers were shown on this device',
-  'sid-theme': 'light or dark',
-  'sid-vault-token': 'the vault, nothing to do with players',
-  'sid-ytdl-key': 'the key to the downloads of this browser',
-  'sid-player': 'who is logged in here',
-  'sid-guest': 'the name of the guest in this browser',
-  'sid-moving': 'accounts: somebody else is about to play here',
-  'sid-leaving': 'accounts: logged out without a connection',
-  'sid-sync': 'accounts: what the account had last',
-  'sid-results': 'accounts: results on their way',
-  'sid-offered': 'accounts: when a guest was asked last',
-  'sid-aside:*': 'accounts: progress put aside for somebody',
-}
+import { LEFT_OUT } from './saves-left-out.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url)), src = join(root, 'src')
 const short = (file) => relative(root, file).replaceAll('\\', '/')
@@ -223,7 +180,7 @@ for (const k of Object.keys(LEFT_OUT)) for (const key of tries(k)) if (isSave(ke
 if (process.argv.includes('--all')) console.log(rows.join('\n'))
 if (wrong.length) {
   console.error([...new Set(wrong)].join('\n'))
-  console.error(`\n${wrong.length} keys need a decision: progress goes into src/lib/player/saves.js, the rest into LEFT_OUT of scripts/check-saves.mjs.`)
+  console.error(`\n${wrong.length} keys need a decision: progress goes into src/lib/player/saves.js, the rest into scripts/saves-left-out.mjs.`)
   process.exit(1)
 }
 if (JSON.stringify(JSON.parse(readFileSync(join(root, 'scripts/saves-shared.json'), 'utf8')).patterns) !== JSON.stringify(PATTERNS)) {
