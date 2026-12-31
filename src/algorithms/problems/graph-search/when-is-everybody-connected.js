@@ -82,6 +82,7 @@ export default {
     { name: 'Two groups that never meet', in: { n: 5, banks: [[0, 1, 5], [1, 2, 6], [2, 0, 7], [3, 4, 9]] } },
     { name: 'Late banks stand first in the list', in: { n: 4, banks: [[0, 1, 90], [2, 3, 80], [0, 2, 70], [1, 3, 20], [0, 3, 10], [1, 2, 60]] } },
     { name: 'Many rings before the last island', in: { n: 5, banks: [[0, 1, 1], [1, 2, 2], [0, 2, 3], [2, 3, 4], [0, 3, 5], [1, 3, 6], [3, 4, 40]] } },
+    { name: 'A ring closes before the last island', in: { n: 4, banks: [[0, 1, 1], [0, 2, 2], [1, 2, 3], [2, 3, 9]] } },
     { name: 'All in the first second', in: { n: 5, banks: [[4, 0, 1], [0, 3, 1], [3, 1, 1], [1, 2, 1]] } },
   ],
   large: [20000],
