@@ -96,6 +96,14 @@ export function mix(a, b, t) {
   return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`
 }
 
+// The number seal: the plastic, darkened just enough for its white number to have 4.5:1.
+const light = (hex) => { const [r, g, b] = rgb(hex).map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+export function sealFor(p) {
+  let t = 0, seal = p.shell
+  while (t < 1 && 1.05 / (light(seal) + 0.05) < 4.5) seal = mix(p.shell, p.ink, t += 0.02)
+  return seal
+}
+
 // The same drawing in shades of the stage colour, for the scenery.
 export function tonal(p, theme) {
   const base = p.stage[theme === 'light' ? 0 : 1]
