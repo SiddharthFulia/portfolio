@@ -96,13 +96,15 @@ export default {
       idea: [
         'Remember for each list how far it has been read. What stands at this place is its front.',
         'Compare the fronts of all lists, take the smallest over into the result and move on by one place in that list. Repeat until all lists are used up.',
+        'For every single value all fronts are looked at again, although only one of them has changed. With 10,000 lists and 50,000 values that is up to half a billion looks.',
       ],
       right: 'The lists are sorted, so behind a front there is nothing smaller. The smallest of the fronts is therefore the smallest of all values left, and it is the next one in the result.',
       use: 'Good for a handful of lists. With two lists it is the usual merge of merge sort.',
       views: { lists: { type: 'grid', label: 'lists', look: 'table' }, result: { type: 'row', label: 'result', index: false } },
       *steps({ lists }) {
         const at = lists.map(() => 0), result = [], left = lists.map((_, i) => i)
-        const draw = (mark, say, vars, tone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { kept: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])), ...tone } }, result: { cells: result, tone: { good: mark === 'take' ? [result.length - 1] : [] } } })
+        let looks = 0
+        const draw = (mark, say, vars, tone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { kept: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])).filter(([r, c]) => !tone.good?.some(([y, x]) => y === r && x === c)), ...tone } }, result: { cells: result, tone: { good: mark.includes('take') ? [result.length - 1] : [] } } })
         yield draw('begin', lists.length ? `${lists.length} ${lists.length === 1 ? 'list' : 'lists'}, none of them read yet. Each front is at place 0.` : 'There is no list, so there is nothing to merge.', {}, {})
         for (;;) {
           const open = left.filter((i) => at[i] < lists[i].length)
@@ -110,12 +112,17 @@ export default {
           let best = -1
           for (const i of open) if (best < 0 || lists[i][at[i]] < lists[best][at[best]]) best = i
           const x = lists[best][at[best]], fronts = open.map((i) => lists[i][at[i]])
-          yield draw('compare', open.length === 1 ? `Only list ${best} has values left. Its front is ${x}.` : `The fronts are ${words(fronts)}. The smallest is ${x}, in list ${best}.`, { best }, { now: open.filter((i) => i !== best).map((i) => [i, at[i]]), good: [[best, at[best]]] })
+          const all = open.length === 1 ? `Only list ${best} has values left. Its front is ${x}` : `The fronts are ${words(fronts)}. The smallest is ${x}, in list ${best}`
+          const tone = { now: open.filter((i) => i !== best).map((i) => [i, at[i]]), good: [[best, at[best]]] }, first = !looks
+          looks += open.length
+          if (first && open.length > 1) yield draw('compare', `${all}. Behind a front there is nothing smaller, so no other value has to be looked at.`, { best }, tone)
           result.push(x)
           at[best]++
-          yield draw('take', `${x} goes into the result. ${at[best] < lists[best].length ? `In list ${best} the front is ${lists[best][at[best]]} now.` : `List ${best} is used up.`}`, { best }, at[best] < lists[best].length ? { now: [[best, at[best]]] } : {})
+          const next = at[best] < lists[best].length
+          if (first && open.length > 1) yield draw('take', `${x} goes into the result. ${next ? `In list ${best} the front is ${lists[best][at[best]]} now.` : `List ${best} is used up.`}`, { best }, next ? { now: [[best, at[best]]] } : {})
+          else yield draw(['compare', 'take'], `${all}. Take it over.${next ? '' : ` ${open.length > 1 ? `List ${best}` : 'That list'} is used up now.`}`, { best }, tone)
         }
-        yield draw('end', `All lists are used up. The result has ${result.length} ${result.length === 1 ? 'value' : 'values'}.`, {}, {})
+        yield draw('end', `All lists are used up. The result has ${result.length} ${result.length === 1 ? 'value' : 'values'}${looks > result.length ? `, and it took ${looks} looks at a front` : ''}.`, {}, {})
         return result
       },
       code: {
@@ -206,24 +213,27 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
       views: { lists: { type: 'grid', label: 'lists', look: 'table' }, heap: { type: 'heap', label: 'heap of the fronts, as value: list' }, result: { type: 'row', label: 'result', index: false } },
       *steps({ lists }) {
         const at = lists.map(() => 0), heap = [], result = [], left = lists.map((_, i) => i)
-        const draw = (mark, say, vars, tone, heapTone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { kept: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])), ...tone } }, heap: { cells: heap.map(([x, i]) => `${x}: ${i}`), tone: heapTone }, result: { cells: result, tone: { good: mark === 'take' ? [result.length - 1] : [] } } })
+        let most = 0, told = false
+        const draw = (mark, say, vars, tone, heapTone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { kept: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])), ...tone } }, heap: { cells: heap.map(([x, i]) => `${x}: ${i}`), tone: heapTone }, result: { cells: result, tone: { good: mark.includes('take') ? [result.length - 1] : [] } } })
         lists.forEach((list, i) => { if (list.length) { heap.push([list[0], i]); rise(heap, heap.length - 1) } })
         yield draw('begin', heap.length ? `Put the front of every list into the heap. The smallest, ${heap[0][0]} of list ${heap[0][1]}, is on top.` : 'There is no value in any list, so the heap stays empty.', {}, { now: left.filter((i) => lists[i].length).map((i) => [i, 0]) }, { now: range(0, heap.length) })
+        most = heap.length
         while (heap.length) {
           const [x, i] = heap[0], last = heap.pop()
           if (heap.length) { heap[0] = last; sink(heap, 0) }
           result.push(x)
           at[i]++
           const more = at[i] < lists[i].length
-          yield draw('take', `Take ${x} off the top and into the result. It came from list ${i}${more ? '.' : ', and that one is used up now.'}`, { x, i, place: at[i] - 1 }, {}, {})
+          if (!more || !told) yield draw('take', `Take ${x} off the top and into the result. It came from list ${i}${more ? '.' : ', and that one is used up now.'}`, { x, i, place: at[i] - 1 }, {}, {})
           if (more) {
-            const next = lists[i][at[i]]
+            const next = lists[i][at[i]], others = heap.length
             heap.push([next, i])
             rise(heap, heap.length - 1)
-            yield draw('next', `The next value of list ${i} goes in: ${next}. On top is ${heap[0][0]} now.`, { x: next, i, place: at[i] }, { now: [[i, at[i]]] }, { now: [heap.findIndex((h) => h[1] === i)] })
+            yield draw(told ? ['take', 'next'] : 'next', told ? `Take ${x} off the top. It came from list ${i}, so the next value of that list goes in: ${next}. On top is ${heap[0][0]} now.` : `Only list ${i} has a new front, ${next}, and it goes in. ${others > 1 ? 'The other fronts are still the same, so nobody looks at them again.' : ''} On top is ${heap[0][0]} now.`.replace('  ', ' '), { x: next, i, place: at[i] }, { now: [[i, at[i]]] }, { now: [heap.findIndex((h) => h[1] === i)] })
+            told = true
           }
         }
-        yield draw('end', `The heap is empty, so all ${result.length} ${result.length === 1 ? 'value is' : 'values are'} in the result.`, {}, {}, {})
+        yield draw('end', `The heap is empty, so all ${result.length} ${result.length === 1 ? 'value is' : 'values are'} in the result.${most > 1 ? ` It never held more than ${most}. With 10,000 lists a new front finds its place in about 14 steps, not 10,000.` : ''}`, {}, {}, {})
         return result
       },
       code: {
@@ -347,9 +357,12 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
       *steps({ lists }) {
         if (!lists.length) { yield { at: 'none', say: 'There is no list, so the result is empty.', vars: {}, lists: { rows: [] }, next: { rows: [] } }; return [] }
         const say1 = lists.length === 1 ? 'There is only one list, and it is sorted already.' : ''
+        const many = lists.length
+        let rounds = 0
         for (let round = 1; lists.length > 1; round++) {
+          rounds = round
           const next = [], done = []
-          const draw = (at, say, tone, vars = {}) => ({ at, say, vars: { round, ...vars }, lists: { rows: lists, left: lists.map((_, i) => i), tone: { kept: done, ...tone } }, next: { rows: next, left: next.map((_, i) => i), tone: { good: at === 'smaller' || at === 'rest' ? next.length ? [[next.length - 1, next.at(-1).length - 1]].filter(([, c]) => c >= 0) : [] : [] } } })
+          const draw = (at, say, tone, vars = {}, fresh = 1) => ({ at, say, vars: { round, ...vars }, lists: { rows: lists, left: lists.map((_, i) => i), tone: { kept: done, ...tone } }, next: { rows: next, left: next.map((_, i) => i), tone: { good: at === 'smaller' || at === 'rest' ? range(Math.max(0, next.at(-1).length - fresh), next.at(-1).length).map((c) => [next.length - 1, c]) : [] } } })
           yield draw('round', `Round ${round}: ${lists.length} lists. ${lists.length === 2 ? 'Merge the two.' : `Merge them two by two${lists.length % 2 ? ', the last one has no partner' : ''}.`}`, {})
           for (let i = 0; i < lists.length; i += 2) {
             const a = lists[i], b = lists[i + 1]
@@ -358,24 +371,29 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
             next.push(out)
             let p = 0, q = 0
             while (p < a.length && q < b.length) {
-              const first = a[p] <= b[q], x = first ? a[p] : b[q], y = first ? b[q] : a[p], heads = [[i, p], [i + 1, q]]
-              out.push(x)
-              yield draw('smaller', x === y ? `Lists ${i} and ${i + 1}: ${x} against ${y}. They are equal, take the one of list ${i} first.` : p + q ? `Lists ${i} and ${i + 1}: ${x} is smaller than ${y}, so ${x} is next.` : `Lists ${i} and ${i + 1}: ${x} is smaller than ${y}, and behind ${y} there is nothing smaller either. So ${x} is next.`, { good: [heads[first ? 0 : 1]], now: [heads[first ? 1 : 0]] }, { p, q })
-              done.push(heads[first ? 0 : 1])
-              if (first) p++
-              else q++
+              // All values that one list may hand over in a row, before the other one is asked again
+              const first = a[p] <= b[q], y = first ? b[q] : a[p], [mine, k, row] = first ? [a, p, i] : [b, q, i + 1]
+              let end = k + 1
+              while (end < mine.length && (first ? mine[end] <= y : mine[end] < y)) end++
+              const run = mine.slice(k, end), cells = range(k, end).map((c) => [row, c]), even = run.at(-1) === y
+              out.push(...run)
+              const how = run.length === 1 ? 'is' : 'are', next = run.length === 1 ? `${run[0]} is next` : run.length === 2 ? 'both are next' : `all ${run.length} are next`
+              yield draw('smaller', even && run.length === 1 ? `Lists ${i} and ${i + 1}: ${run[0]} against ${y}. They are equal, take the one of list ${i} first.` : `Lists ${i} and ${i + 1}: ${words(run)} ${how} ${even ? 'not larger' : 'smaller'} than ${y}${p + q || round > 1 ? ', so' : `, and behind ${y} there is nothing smaller either. So`} ${next}.`, { good: cells, now: [first ? [i + 1, q] : [i, p]] }, { p, q }, run.length)
+              done.push(...cells)
+              if (first) p = end
+              else q = end
             }
             const from = p < a.length ? i : i + 1, rest = p < a.length ? range(p, a.length).map((c) => [i, c]) : range(q, b.length).map((c) => [i + 1, c])
             if (rest.length) {
               const values = rest.map(([r, c]) => lists[r][c])
               out.push(...values)
-              yield draw('rest', `List ${from === i ? i + 1 : i} ${out.length === values.length ? 'is empty' : 'is used up'}. The rest of list ${from} follows: ${words(values)}.`, { good: rest }, { p, q })
+              yield draw('rest', `List ${from === i ? i + 1 : i} ${out.length === values.length ? 'is empty' : 'is used up'}. The rest of list ${from} follows: ${words(values)}.`, { good: rest }, { p, q }, rest.length)
               done.push(...rest)
             } else yield draw('rest', `Both lists are empty, so the merged one is empty too.`, {}, { p, q })
           }
           lists = next
         }
-        yield { at: 'end', say: say1 || `One list is left, with ${lists[0].length} ${lists[0].length === 1 ? 'value' : 'values'}. That is the result.`, vars: {}, lists: { rows: lists, left: [0], tone: { good: lists[0].map((_, c) => [0, c]) } }, next: { rows: [] } }
+        yield { at: 'end', say: say1 || `One list is left, with ${lists[0].length} ${lists[0].length === 1 ? 'value' : 'values'}. That is the result.${rounds > 1 ? ` Each round halves the number of lists, so ${many} lists took ${rounds} rounds. 10,000 lists would take 14.` : ''}`, vars: {}, lists: { rows: lists, left: [0], tone: { good: lists[0].map((_, c) => [0, c]) } }, next: { rows: [] } }
         return lists[0]
       },
       code: {
