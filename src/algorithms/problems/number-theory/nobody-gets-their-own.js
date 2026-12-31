@@ -221,7 +221,7 @@ int nobodyHasOwn(int guests) {
           const who = choose(n, k), others = answers[n - k]
           rows[k] = [who, others, who * others]
           rest -= who * others
-          yield { at: 'take', say: k === n ? `${n === 1 ? 'The guest has' : `All ${n} have`} their own: that is 1 way. ${rest || 'None'} ${rest === 1 ? 'is' : 'are'} left.` : k === n - 1 ? `Exactly ${k} right cannot be. The last umbrella then belongs to the last guest, and it is right too. So still ${rest} ${rest === 1 ? 'is' : 'are'} left.` : `Exactly ${k} right: ${k === 1 ? `it can be any of the ${n}` : `there are ${who} choices who they are`}. The other ${n - k} ${n - k === 2 ? 'both' : 'all'} have a wrong one in ${ways(others)}. ${who} · ${others} = ${who * others}, so ${rest} ${rest === 1 ? 'is' : 'are'} left.`, vars: { m: n, left: rest }, ...draw({ now: [[k, 0], [k, 1], [k, 2]] }, { pair: [n - k] }) }
+          yield { at: 'take', say: k === n ? `${n === 1 ? 'The guest has' : `All ${n} have`} their own: that is 1 way. ${rest || 'None'} ${rest === 1 ? 'is' : 'are'} left.` : k === n - 1 ? `Exactly ${k} right cannot be. The last umbrella then belongs to the last guest, and it is right too. So still ${rest} ${rest === 1 ? 'is' : 'are'} left.` : `Exactly ${k} right: ${k === 1 ? `it can be any of the ${n}` : `${n} · ${n - 1}${range(2, k).map((i) => ` · ${n - i}`).join('')} / ${factorial(k)} = ${who} choices who they are`}. The other ${n - k} ${n - k === 2 ? 'both' : 'all'} have a wrong one in ${ways(others)}. ${who} · ${others} = ${who * others}, so ${rest} ${rest === 1 ? 'is' : 'are'} left.`, vars: { m: n, left: rest }, ...draw({ now: [[k, 0], [k, 1], [k, 2]] }, { pair: [n - k] }) }
         }
         rows[0] = ['', '', rest]
         answers.push(rest)
