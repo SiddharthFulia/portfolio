@@ -4,7 +4,8 @@
 // reason, and fails when a game writes a key that is on neither list.
 //
 //   isSave(key)           is it progress?
-//   gameOf(key)           whose: the slug of a game, 'chess', 'hand-runner' or 'algorithms'
+//   gameOf(key)           whose: the slug of a game, 'chess', 'algorithms', or 'runner'
+//                         for the Hand Runner, as the server calls it
 //   mergeSave(key, a, b)  one value out of two, written as in localStorage, null for
 //                         none. Any order gives the same, twice changes nothing, the
 //                         result is never worse than either, and it never throws
@@ -114,7 +115,7 @@ const BETTER = [
   ['sid-rts-best', more, 'mini-rts'],
   ['sid-snake-best', more, 'snake-ai'],
   ['sid-td-best', more, 'tower-defense'],
-  ['sid-runner-highscore', more, 'hand-runner'],
+  ['sid-runner-highscore', more, 'runner'],
 ]
 // These may also fall, end or begin again, all of it or a part: the level one was
 // in last, a line that is rubbed out, the list of puzzles that starts over.
@@ -145,7 +146,7 @@ const SAVES = LIST.map(([, merge, game, kind], i) => ({ match: new RegExp(PATTER
 const find = (key) => SAVES.find((s) => s.match.test(key))
 
 // Some of the oldest keys use a shorter name than the address of the game.
-const SHORT = { doodle: 'doodle-jump', icy: 'icy-tower', subway: 'subway-runner', temple: 'temple-runner' }
+const SHORT = { 'hand-runner': 'runner', doodle: 'doodle-jump', icy: 'icy-tower', subway: 'subway-runner', temple: 'temple-runner' }
 
 export const isSave = (key) => Boolean(find(key))
 export const onlyBetter = (key) => Boolean(find(key)?.better)

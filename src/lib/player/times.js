@@ -10,12 +10,12 @@
 //
 // `level` is counted from 1 as on the scoreboards, '' for a game without levels.
 // `value` is a time in milliseconds or a number, `seconds` how long it took.
-// Every result is also said to the page ('sid-result'); nothing is sent anywhere.
-// What a scoreboard reads is said by it (useScoreboard.js): such a result comes here
-// as `quiet`.
+// Every result is also said to the page ('sid-result'). Who is logged in finds it
+// in the account; for a guest nobody listens and nothing is sent. What a scoreboard
+// reads is said by it (useScoreboard.js): such a result comes here as `quiet`.
 import { clockOf } from '../../components/arcade/scoreboard/boards.js'
+import { LOWER } from './saves.js'
 
-const LOWER = ['time', 'moves', 'strokes'] // the smaller one is the better one
 const KEY = (game) => `codex.${game}.times`
 const CALLED = { 'hand-runner': 'runner' } // its name in the lists of the server
 const memory = {} // lasts for this visit, when storage is blocked
