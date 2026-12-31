@@ -33,7 +33,7 @@ const Block = memo(function Block({ rows, solved, start }) {
   const [on, setOn] = useState(start), box = useRef(null)
   useEffect(() => (on ? undefined : whenNear(box.current, () => setOn(true))), [on])
   return (
-    <div ref={box} className="alg-part" style={on ? undefined : { '--n': rows.length }}>
+    <div ref={box} className="alg-rows" style={on ? undefined : { '--n': rows.length }}>
       {on && rows.map((p) => <Row key={p.slug} p={p} done={!!solved[p.slug]} note={`${SECTION_BY_ID[p.section].title}, ${p.level}`} />)}
     </div>
   )
