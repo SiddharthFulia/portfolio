@@ -95,7 +95,7 @@ export default {
         for (const [r, row] of meadow.entries()) for (const [c, x] of row.entries()) {
           const near = living(meadow, r, c), n = near.length
           next[r][c] = rule(n, x)
-          yield { at: ['count', 'rule'], say: `${x ? 'The daisy in' : 'The empty plot in'} ${cell(r, c)} has ${number(n)} around it. ${verdict(x, n)}`, vars: { r, c, count: n }, meadow: { ...named(meadow), tone: { pair: around(meadow, r, c), good: near, now: [[r, c]] } }, next: { ...named(next), tone: { now: [[r, c]] } } }
+          yield { at: next[r][c] ? ['count', 'rule', 'alive'] : ['count', 'rule'], say: `${x ? 'The daisy in' : 'The empty plot in'} ${cell(r, c)} has ${number(n)} around it. ${verdict(x, n)}`, vars: { r, c, count: n }, meadow: { ...named(meadow), tone: { pair: around(meadow, r, c), good: near, now: [[r, c]] } }, next: { ...named(next), tone: { now: [[r, c]] } } }
         }
         yield { at: 'done', say: 'Every plot has its new value. The new grid is the answer.', vars: {}, meadow: named(meadow), next: { ...named(next), tone: { good: next.flatMap((row, r) => row.flatMap((x, c) => (x ? [[r, c]] : []))) } } }
         return next
@@ -112,7 +112,7 @@ def next_spring(meadow):
                 for x in range(max(c - 1, 0), min(c + 2, cols)):
                     count += meadow[y][x]               #@ count
             if count == 3 or (count == 2 and meadow[r][c] == 1):   #@ rule
-                result[r][c] = 1                        #@ rule
+                result[r][c] = 1                        #@ alive
     return result                                       #@ done
 `,
         js: `
@@ -128,7 +128,7 @@ function nextSpring(meadow) {
         }
       }
       if (count === 3 || (count === 2 && meadow[r][c] === 1)) {   //@ rule
-        result[r][c] = 1;                               //@ rule
+        result[r][c] = 1;                               //@ alive
       }
     }
   }
@@ -149,7 +149,7 @@ class Solution {
           }
         }
         if (count == 3 || (count == 2 && meadow[r][c] == 1)) {   //@ rule
-          result[r][c] = 1;                                 //@ rule
+          result[r][c] = 1;                                 //@ alive
         }
       }
     }
@@ -174,7 +174,7 @@ vector<vector<int>> nextSpring(const vector<vector<int>>& meadow) {
         }
       }
       if (count == 3 || (count == 2 && meadow[r][c] == 1)) {   //@ rule
-        result[r][c] = 1;                                   //@ rule
+        result[r][c] = 1;                                   //@ alive
       }
     }
   }

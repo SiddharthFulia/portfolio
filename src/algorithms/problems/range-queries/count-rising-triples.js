@@ -92,7 +92,7 @@ export default {
           for (const b of second) {
             const third = range(b + 1, n).filter((c) => people[c] > people[b])
             total += third.length
-            yield draw(['second', 'third'], `${people[a]}, then town ${b} with ${people[b]}. ${third.length ? `Larger ones behind it: ${both(third.map((c) => people[c]))}. That makes ${trips(third.length)}.` : `Nothing behind it is larger than ${people[b]}. No trip.`}`, { kept: [a], now: [b], good: third }, { a, b })
+            yield draw(third.length ? ['second', 'third', 'count'] : ['second', 'third'], `${people[a]}, then town ${b} with ${people[b]}. ${third.length ? `Larger ones behind it: ${both(third.map((c) => people[c]))}. That makes ${trips(third.length)}.` : `Nothing behind it is larger than ${people[b]}. No trip.`}`, { kept: [a], now: [b], good: third }, { a, b })
           }
         }
         yield draw('done', `Every town has been the first stop. In all there ${total === 1 ? 'is' : 'are'} ${trips(total)}.`, {})
@@ -108,7 +108,7 @@ def rising_trips(people):
                 continue
             for c in range(b + 1, n):
                 if people[c] > people[b]:               #@ third
-                    total += 1                          #@ third
+                    total += 1                          #@ count
     return total                                        #@ done
 `,
         js: `
@@ -119,7 +119,7 @@ function risingTrips(people) {
     for (let b = a + 1; b < n; b++) {
       if (people[b] <= people[a]) continue;             //@ second
       for (let c = b + 1; c < n; c++) {
-        if (people[c] > people[b]) total++;             //@ third
+        if (people[c] > people[b]) total++;             //@ third count
       }
     }
   }
@@ -135,7 +135,7 @@ class Solution {
       for (int b = a + 1; b < n; b++) {
         if (people[b] <= people[a]) continue;               //@ second
         for (int c = b + 1; c < n; c++) {
-          if (people[c] > people[b]) total++;               //@ third
+          if (people[c] > people[b]) total++;               //@ third count
         }
       }
     }
@@ -154,7 +154,7 @@ long long risingTrips(const vector<int>& people) {
     for (int b = a + 1; b < n; b++) {
       if (people[b] <= people[a]) continue;                 //@ second
       for (int c = b + 1; c < n; c++) {
-        if (people[c] > people[b]) total++;                 //@ third
+        if (people[c] > people[b]) total++;                 //@ third count
       }
     }
   }
@@ -184,7 +184,7 @@ long long risingTrips(const vector<int>& people) {
           const product = left.length * right.length
           total += product
           const before = left.length ? `Smaller before it: ${both(left.map((i) => people[i]))}` : 'Nothing smaller before it', after = right.length ? `Larger behind it: ${both(right.map((i) => people[i]))}` : 'Nothing larger behind it'
-          yield { at: ['smaller', 'larger', 'multiply'], say: `Town ${m} with ${people[m]} in the middle. ${before}. ${after}. ${product ? `Each goes with each: ${left.length} · ${right.length} = ${trips(product)}.` : `${left.length} · ${right.length} = 0 trips.`}`, vars: { smaller: left.length, larger: right.length, total }, people: { cells: people, at: { middle: m }, tone: { gone: range(0, n).filter((i) => i !== m && !left.includes(i) && !right.includes(i)), pair: left, now: [m], good: right } } }
+          yield { at: ['smaller', ...(left.length ? ['one-smaller'] : []), 'larger', ...(right.length ? ['one-larger'] : []), 'multiply'], say: `Town ${m} with ${people[m]} in the middle. ${before}. ${after}. ${product ? `Each goes with each: ${left.length} · ${right.length} = ${trips(product)}.` : `${left.length} · ${right.length} = 0 trips.`}`, vars: { smaller: left.length, larger: right.length, total }, people: { cells: people, at: { middle: m }, tone: { gone: range(0, n).filter((i) => i !== m && !left.includes(i) && !right.includes(i)), pair: left, now: [m], good: right } } }
         }
         yield { at: 'done', say: `Every town was the middle once. Together that makes ${trips(total)}.`, vars: { total }, people: { cells: people, at: {}, tone: {} } }
         return total
@@ -197,10 +197,10 @@ def rising_trips(people):
         smaller = larger = 0
         for i in range(middle):
             if people[i] < size:                        #@ smaller
-                smaller += 1                            #@ smaller
+                smaller += 1                            #@ one-smaller
         for i in range(middle + 1, len(people)):
             if people[i] > size:                        #@ larger
-                larger += 1                             #@ larger
+                larger += 1                             #@ one-larger
         total += smaller * larger                       #@ multiply
     return total                                        #@ done
 `,
@@ -212,10 +212,10 @@ function risingTrips(people) {
     const size = people[middle];
     let smaller = 0, larger = 0;
     for (let i = 0; i < middle; i++) {
-      if (people[i] < size) smaller++;                  //@ smaller
+      if (people[i] < size) smaller++;                  //@ smaller one-smaller
     }
     for (let i = middle + 1; i < n; i++) {
-      if (people[i] > size) larger++;                   //@ larger
+      if (people[i] > size) larger++;                   //@ larger one-larger
     }
     total += smaller * larger;                          //@ multiply
   }
@@ -231,10 +231,10 @@ class Solution {
       int size = people[middle];
       long smaller = 0, larger = 0;
       for (int i = 0; i < middle; i++) {
-        if (people[i] < size) smaller++;                    //@ smaller
+        if (people[i] < size) smaller++;                    //@ smaller one-smaller
       }
       for (int i = middle + 1; i < n; i++) {
-        if (people[i] > size) larger++;                     //@ larger
+        if (people[i] > size) larger++;                     //@ larger one-larger
       }
       total += smaller * larger;                            //@ multiply
     }
@@ -253,10 +253,10 @@ long long risingTrips(const vector<int>& people) {
     int size = people[middle];
     long long smaller = 0, larger = 0;
     for (int i = 0; i < middle; i++) {
-      if (people[i] < size) smaller++;                      //@ smaller
+      if (people[i] < size) smaller++;                      //@ smaller one-smaller
     }
     for (int i = middle + 1; i < n; i++) {
-      if (people[i] > size) larger++;                       //@ larger
+      if (people[i] > size) larger++;                       //@ larger one-larger
     }
     total += smaller * larger;                              //@ multiply
   }

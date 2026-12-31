@@ -104,7 +104,7 @@ export default {
             for (const [i, x] of belt.entries()) {
               const more = x > most
               if (more) most = x
-              yield draw('look', `${i ? '' : 'heaviest: begin in front. '}${more ? `${x} is the largest so far.` : `${x} is not larger than ${most}.`}${i === belt.length - 1 ? ` That was the last one, so the answer is ${most}.` : ''}`, { gone: range(0, i), [more ? 'good' : 'now']: [i] }, { most, ...(i === belt.length - 1 ? { answer: most } : {}) })
+              yield draw([...(i ? [] : ['zero']), 'look', ...(more ? ['more'] : [])], `${i ? '' : 'heaviest: begin in front. '}${more ? `${x} is the largest so far.` : `${x} is not larger than ${most}.`}${i === belt.length - 1 ? ` That was the last one, so the answer is ${most}.` : ''}`, { gone: range(0, i), [more ? 'good' : 'now']: [i] }, { most, ...(i === belt.length - 1 ? { answer: most } : {}) })
             }
             out.push(most)
           }
@@ -127,10 +127,10 @@ class Belt:
         return self.belt.popleft()               #@ unload
 
     def heaviest(self):
-        most = 0                                 #@ look
+        most = 0                                 #@ zero
         for kg in self.belt:                     #@ look
             if kg > most:                        #@ look
-                most = kg                        #@ look
+                most = kg                        #@ more
         return most
 `,
         js: `
@@ -146,9 +146,9 @@ class Belt {
     return this.belt[this.front++];              //@ unload
   }
   heaviest() {
-    let most = 0;                                //@ look
+    let most = 0;                                //@ zero
     for (let i = this.front; i < this.belt.length; i++) {   //@ look
-      if (this.belt[i] > most) most = this.belt[i];   //@ look
+      if (this.belt[i] > most) most = this.belt[i];   //@ look more
     }
     return most;
   }
@@ -169,8 +169,8 @@ class Belt {
   }
 
   int heaviest() {
-    int most = 0;                                //@ look
-    for (int kg : belt) most = Math.max(most, kg);   //@ look
+    int most = 0;                                //@ zero
+    for (int kg : belt) most = Math.max(most, kg);   //@ look more
     return most;
   }
 }
@@ -195,8 +195,8 @@ class Belt {
   }
 
   int heaviest() {
-    int most = 0;                                //@ look
-    for (int kg : belt) most = max(most, kg);    //@ look
+    int most = 0;                                //@ zero
+    for (int kg : belt) most = max(most, kg);    //@ look more
     return most;
   }
 };

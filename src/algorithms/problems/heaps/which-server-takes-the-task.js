@@ -116,7 +116,7 @@ export default {
           else {
             best = freeAt.indexOf(Math.min(...freeAt))
             const same = all.filter((m) => freeAt[m] === freeAt[best])
-            yield draw('wait', `Minute ${i}, load ${i} comes, but ${machines === 1 ? 'the machine is' : `all ${machines} are`} running. It waits until minute ${freeAt[best]}, ${same.length > 1 ? `when ${words(same)} are free, and takes ${best}` : `when machine ${best} is free`}.`, i, {}, { bad: all.filter((m) => m !== best), now: [best] })
+            yield draw(best ? ['wait', 'sooner'] : 'wait', `Minute ${i}, load ${i} comes, but ${machines === 1 ? 'the machine is' : `all ${machines} are`} running. It waits until minute ${freeAt[best]}, ${same.length > 1 ? `when ${words(same)} are free, and takes ${best}` : `when machine ${best} is free`}.`, i, {}, { bad: all.filter((m) => m !== best), now: [best] })
           }
           const start = Math.max(i, freeAt[best])
           freeAt[best] = start + need
@@ -139,7 +139,7 @@ def machine_of_each(machines, minutes):
                 best = m                                  #@ look
                 break
             if free_at[m] < free_at[best]:                #@ wait
-                best = m                                  #@ wait
+                best = m                                  #@ sooner
         free_at[best] = max(i, free_at[best]) + need      #@ run
         result.append(best)                               #@ run
     return result                                         #@ end
@@ -155,7 +155,7 @@ function machineOfEach(machines, minutes) {
         best = m;                                         //@ look
         break;
       }
-      if (freeAt[m] < freeAt[best]) best = m;             //@ wait
+      if (freeAt[m] < freeAt[best]) best = m;             //@ wait sooner
     }
     freeAt[best] = Math.max(i, freeAt[best]) + minutes[i];             //@ run
     result.push(best);                                    //@ run
@@ -175,7 +175,7 @@ class Solution {
           best = m;                                       //@ look
           break;
         }
-        if (freeAt[m] < freeAt[best]) best = m;           //@ wait
+        if (freeAt[m] < freeAt[best]) best = m;           //@ wait sooner
       }
       freeAt[best] = Math.max(i, freeAt[best]) + minutes[i];           //@ run
       result[i] = best;                                   //@ run
@@ -198,7 +198,7 @@ vector<int> machineOfEach(int machines, const vector<int>& minutes) {
         best = m;                                         //@ look
         break;
       }
-      if (freeAt[m] < freeAt[best]) best = m;             //@ wait
+      if (freeAt[m] < freeAt[best]) best = m;             //@ wait sooner
     }
     freeAt[best] = max(i, freeAt[best]) + minutes[i];     //@ run
     result.push_back(best);                               //@ run

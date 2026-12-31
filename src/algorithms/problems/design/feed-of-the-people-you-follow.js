@@ -308,7 +308,7 @@ class Feed {
               yield draw(counts ? ['walk', 'take'] : 'walk', `${i === notes.length - 1 ? `newest ${a}: begin at the end. ` : ''}${by === a ? `Note ${note} is their own, so take it.` : counts ? `Note ${note} is by member ${by}, whom ${a} follows. Take it.` : `Note ${note} is by member ${by}, a stranger to ${a}. Go on.`}`, { gone: range(i + 1, notes.length), [counts ? 'good' : 'bad']: [i] })
             }
             out.push([...found])
-            yield draw('answer', found.length === show ? `${show === 1 ? 'One note is' : `${show} notes are`} found, so stop. ${i >= 0 ? 'What stands further left is older.' : 'That was the first note anyway.'}` : notes.length ? `The beginning is reached with ${found.length === 1 ? 'one note' : `${found.length} notes`}. There are no more for ${a}.` : `newest ${a}: the list is empty, and so is the answer.`, { gone: range(0, i + 1) }, { answer: [...found] })
+            yield draw(found.length === show ? ['full', 'answer'] : 'answer', found.length === show ? `${show === 1 ? 'One note is' : `${show} notes are`} found, so stop. ${i >= 0 ? 'What stands further left is older.' : 'That was the first note anyway.'}` : notes.length ? `The beginning is reached with ${found.length === 1 ? 'one note' : `${found.length} notes`}. There are no more for ${a}.` : `newest ${a}: the list is empty, and so is the answer.`, { gone: range(0, i + 1) }, { answer: [...found] })
             continue
           }
           out.push(null)
@@ -350,8 +350,8 @@ class Feed:
         for by, note in reversed(self.notes):    #@ walk
             if by == person or by in mine:       #@ take
                 found.append(note)               #@ take
-                if len(found) == self.show:      #@ answer
-                    break                        #@ answer
+                if len(found) == self.show:      #@ full
+                    break                        #@ full
         return found                             #@ answer
 `,
         js: `
@@ -377,7 +377,7 @@ class Feed {
       const { by, note } = this.notes[i];        //@ walk
       if (by === person || mine.has(by)) {       //@ take
         found.push(note);                        //@ take
-        if (found.length === this.show) break;   //@ answer
+        if (found.length === this.show) break;   //@ full
       }
     }
     return found;                                //@ answer
@@ -411,7 +411,7 @@ class Feed {
   int[] newest(int person) {
     List<Integer> found = new ArrayList<>();
     Set<Integer> mine = follows.getOrDefault(person, Set.of());
-    for (int i = notes.size() - 1; i >= 0 && found.size() < show; i--) {   //@ walk
+    for (int i = notes.size() - 1; i >= 0 && found.size() < show; i--) {   //@ walk full
       int[] note = notes.get(i);                 //@ walk
       if (note[0] == person || mine.contains(note[0])) {   //@ take
         found.add(note[1]);                      //@ take
@@ -451,7 +451,7 @@ class Feed {
   vector<int> newest(int person) {
     vector<int> found;
     const set<int>& mine = follows[person];
-    for (int i = (int)notes.size() - 1; i >= 0 && (int)found.size() < show; i--) {   //@ walk
+    for (int i = (int)notes.size() - 1; i >= 0 && (int)found.size() < show; i--) {   //@ walk full
       auto [by, note] = notes[i];                //@ walk
       if (by == person || mine.count(by)) {      //@ take
         found.push_back(note);                   //@ take

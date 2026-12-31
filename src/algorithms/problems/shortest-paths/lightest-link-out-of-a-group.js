@@ -110,11 +110,11 @@ export default {
           const at = [lit.indexOf(a), lit.indexOf(b)], cost = at.map((x) => (x < 0 ? lit.length : x + 1)), places = at.filter((x) => x >= 0)
           reads += cost[0] + cost[1]
           const seen = `Cable ${i}: ${places.length ? [a, b].map((h, e) => (at[e] < 0 ? `${h} is not in the list` : `${h} stands at place ${at[e]}`)).join(', ') : `neither ${a} nor ${b} is in the list`}.`
-          if (places.length !== 1) { yield draw('look', `${seen} ${places.length ? 'Both have light already' : 'Both are dark'}, so it helps nobody.`, i, places); continue }
-          if (best >= 0 && price >= cables[best][2]) { yield draw('look', `${seen} It leads into the dark, but ${price === cables[best][2] ? `cable ${best} costs ${price} too and came first` : `${price} is more than ${cables[best][2]}`}.`, i, places); continue }
+          if (places.length !== 1) { yield draw(['look', 'skip'], `${seen} ${places.length ? 'Both have light already' : 'Both are dark'}, so it helps nobody.`, i, places); continue }
+          if (best >= 0 && price >= cables[best][2]) { yield draw(['look', 'price'], `${seen} It leads into the dark, but ${price === cables[best][2] ? `cable ${best} costs ${price} too and came first` : `${price} is more than ${cables[best][2]}`}.`, i, places); continue }
           const before = best < 0 ? null : cables[best][2]
           best = i
-          yield draw(['look', 'better'], `${seen} It leads into the dark for ${price}${before === null ? ', the first one that does' : `, cheaper than ${before}`}.`, undefined, places)
+          yield draw(['look', 'price', 'better'], `${seen} It leads into the dark for ${price}${before === null ? ', the first one that does' : `, cheaper than ${before}`}.`, undefined, places)
         }
         yield draw('end', best < 0 ? 'No cable leads from light into the dark. The answer is -1.' : `All cables are checked. Cable ${best} for ${cables[best][2]} is the cheapest. For that, ${reads} entries of the list were read.`)
         return best
@@ -125,8 +125,8 @@ def next_cable(n, cables, lit):
     best = -1                                     #@ begin
     for i, (a, b, price) in enumerate(cables):
         if (a in lit) == (b in lit):              #@ look
-            continue                              #@ look
-        if best < 0 or price < cables[best][2]:
+            continue                              #@ skip
+        if best < 0 or price < cables[best][2]:   #@ price
             best = i                              #@ better
     return best                                   #@ end
 `,
@@ -135,8 +135,8 @@ function nextCable(n, cables, lit) {
   let best = -1;                                  //@ begin
   for (let i = 0; i < cables.length; i++) {
     const [a, b, price] = cables[i];
-    if (lit.includes(a) === lit.includes(b)) continue;   //@ look
-    if (best < 0 || price < cables[best][2]) best = i;   //@ better
+    if (lit.includes(a) === lit.includes(b)) continue;   //@ look skip
+    if (best < 0 || price < cables[best][2]) best = i;   //@ price better
   }
   return best;                                    //@ end
 }
@@ -154,8 +154,8 @@ class Solution {
     int best = -1;                                //@ begin
     for (int i = 0; i < cables.length; i++) {
       int a = cables[i][0], b = cables[i][1], price = cables[i][2];
-      if (has(lit, a) == has(lit, b)) continue;   //@ look
-      if (best < 0 || price < cables[best][2]) best = i;   //@ better
+      if (has(lit, a) == has(lit, b)) continue;   //@ look skip
+      if (best < 0 || price < cables[best][2]) best = i;   //@ price better
     }
     return best;                                  //@ end
   }
@@ -176,8 +176,8 @@ int nextCable(int n, const vector<vector<int>>& cables, const vector<int>& lit) 
   int best = -1;                                  //@ begin
   for (int i = 0; i < (int)cables.size(); i++) {
     int a = cables[i][0], b = cables[i][1], price = cables[i][2];
-    if (has(lit, a) == has(lit, b)) continue;     //@ look
-    if (best < 0 || price < cables[best][2]) best = i;   //@ better
+    if (has(lit, a) == has(lit, b)) continue;     //@ look skip
+    if (best < 0 || price < cables[best][2]) best = i;   //@ price better
   }
   return best;                                    //@ end
 }
@@ -204,10 +204,10 @@ int nextCable(int n, const vector<vector<int>>& cables, const vector<int>& lit) 
         yield draw('mark', lit.length ? `One place for each house. ${list(lit)} ${lit.length === 1 ? 'has' : 'have'} light and ${lit.length === 1 ? 'gets' : 'get'} a 1.` : 'One place for each house. Nobody has light, so all marks are 0.', undefined, lit, {})
         for (const [i, [a, b, price]] of cables.entries()) {
           const seen = `Cable ${i} from ${a} to ${b}: the marks are ${light[a]} and ${light[b]}.`
-          if (light[a] === light[b]) { yield draw('look', `${seen} ${light[a] ? 'Both are lit already, so it would be wasted' : 'Both are dark, so no light can come from there'}.`, i, [a, b]); continue }
-          if (best >= 0 && price >= cables[best][2]) { yield draw('look', `${seen} It leads across, but ${price === cables[best][2] ? `cable ${best} costs ${price} too and has the smaller number` : `costs ${price}, and cable ${best} only ${cables[best][2]}`}.`, i, [a, b]); continue }
+          if (light[a] === light[b]) { yield draw(['look', 'skip'], `${seen} ${light[a] ? 'Both are lit already, so it would be wasted' : 'Both are dark, so no light can come from there'}.`, i, [a, b]); continue }
+          if (best >= 0 && price >= cables[best][2]) { yield draw(['look', 'price'], `${seen} It leads across, but ${price === cables[best][2] ? `cable ${best} costs ${price} too and has the smaller number` : `costs ${price}, and cable ${best} only ${cables[best][2]}`}.`, i, [a, b]); continue }
           best = i
-          yield draw(['look', 'better'], `${seen} It leads across, and ${price} is the cheapest price so far.`, undefined, [a, b])
+          yield draw(['look', 'price', 'better'], `${seen} It leads across, and ${price} is the cheapest price so far.`, undefined, [a, b])
         }
         yield draw('end', best < 0 ? 'No cable has different marks at its ends. The answer is -1.' : `Two looks for each cable were enough. The answer is cable ${best}, and house ${cables[best].slice(0, 2).find((h) => !light[h])} is the next one with light.`)
         return best
@@ -222,8 +222,8 @@ def next_cable(n, cables, lit):
     best = -1
     for i, (a, b, price) in enumerate(cables):
         if light[a] == light[b]:                  #@ look
-            continue                              #@ look
-        if best < 0 or price < cables[best][2]:
+            continue                              #@ skip
+        if best < 0 or price < cables[best][2]:   #@ price
             best = i                              #@ better
     return best                                   #@ end
 `,
@@ -235,8 +235,8 @@ function nextCable(n, cables, lit) {
   let best = -1;
   for (let i = 0; i < cables.length; i++) {
     const [a, b, price] = cables[i];
-    if (light[a] === light[b]) continue;          //@ look
-    if (best < 0 || price < cables[best][2]) best = i;   //@ better
+    if (light[a] === light[b]) continue;          //@ look skip
+    if (best < 0 || price < cables[best][2]) best = i;   //@ price better
   }
   return best;                                    //@ end
 }
@@ -250,8 +250,8 @@ class Solution {
     int best = -1;
     for (int i = 0; i < cables.length; i++) {
       int a = cables[i][0], b = cables[i][1], price = cables[i][2];
-      if (light[a] == light[b]) continue;         //@ look
-      if (best < 0 || price < cables[best][2]) best = i;   //@ better
+      if (light[a] == light[b]) continue;         //@ look skip
+      if (best < 0 || price < cables[best][2]) best = i;   //@ price better
     }
     return best;                                  //@ end
   }
@@ -268,8 +268,8 @@ int nextCable(int n, const vector<vector<int>>& cables, const vector<int>& lit) 
   int best = -1;
   for (int i = 0; i < (int)cables.size(); i++) {
     int a = cables[i][0], b = cables[i][1], price = cables[i][2];
-    if (light[a] == light[b]) continue;           //@ look
-    if (best < 0 || price < cables[best][2]) best = i;   //@ better
+    if (light[a] == light[b]) continue;           //@ look skip
+    if (best < 0 || price < cables[best][2]) best = i;   //@ price better
   }
   return best;                                    //@ end
 }

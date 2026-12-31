@@ -128,7 +128,7 @@ export default {
         for (const [q, km] of cars.entries()) {
           const fit = range(0, rules.length).filter((i) => holds(rules[i], km)), least = Math.min(...fit.map((i) => long(rules[i]))), best = fit.length ? least : -1, at = fit.find((i) => long(rules[i]) === best)
           answer[q] = best
-          yield { at: ['look', 'save'], say: `Car ${name(q)} at mark ${km}: ${rules.length === 1 ? 'one look' : `${rules.length} looks`}. ${!fit.length ? 'No rule holds here, so -1.' : fit.length === 1 ? `Only ${span(rules[at])} holds, ${best} km.` : `${words(fit.map((i) => span(rules[i])))} hold. The shortest one has ${best} km.`}`, vars: { km, best }, road: road(rules, { gone: range(0, rules.length).filter((i) => !fit.includes(i)), pair: fit.filter((i) => i !== at), good: at === undefined ? [] : [at] }, km), cars: table(cars, answer, { now: [q], good: [q] }) }
+          yield { at: fit.length ? ['look', 'shorter', 'save'] : ['look', 'save'], say: `Car ${name(q)} at mark ${km}: ${rules.length === 1 ? 'one look' : `${rules.length} looks`}. ${!fit.length ? 'No rule holds here, so -1.' : fit.length === 1 ? `Only ${span(rules[at])} holds, ${best} km.` : `${words(fit.map((i) => span(rules[i])))} hold. The shortest one has ${best} km.`}`, vars: { km, best }, road: road(rules, { gone: range(0, rules.length).filter((i) => !fit.includes(i)), pair: fit.filter((i) => i !== at), good: at === undefined ? [] : [at] }, km), cars: table(cars, answer, { now: [q], good: [q] }) }
         }
         yield { at: 'end', say: `${rules.length} × ${cars.length} = ${rules.length * cars.length} looks. Each car asked about all rules, although neighbours on the road mostly have the same ones.`, vars: {}, road: road(rules), cars: table(cars, answer, { good: range(0, cars.length) }) }
         return answer
@@ -141,7 +141,7 @@ def shortest_rule(rules, cars):
         best = -1
         for start, end in rules:
             if start <= km <= end and (best < 0 or end - start < best):   #@ look
-                best = end - start               #@ look
+                best = end - start               #@ shorter
         answer.append(best)                      #@ save
     return answer                                #@ end
 `,
@@ -152,7 +152,7 @@ function shortestRule(rules, cars) {
     let best = -1;
     for (const [from, to] of rules) {
       if (from <= km && km <= to && (best < 0 || to - from < best)) {   //@ look
-        best = to - from;                        //@ look
+        best = to - from;                        //@ shorter
       }
     }
     answer.push(best);                           //@ save
@@ -168,7 +168,7 @@ class Solution {
       int km = cars[q], best = -1;
       for (int[] r : rules) {
         if (r[0] <= km && km <= r[1] && (best < 0 || r[1] - r[0] < best)) {   //@ look
-          best = r[1] - r[0];                    //@ look
+          best = r[1] - r[0];                    //@ shorter
         }
       }
       answer[q] = best;                          //@ save
@@ -187,7 +187,7 @@ vector<int> shortestRule(const vector<vector<int>>& rules, const vector<int>& ca
     int best = -1;
     for (const vector<int>& r : rules) {
       if (r[0] <= km && km <= r[1] && (best < 0 || r[1] - r[0] < best)) {   //@ look
-        best = r[1] - r[0];                      //@ look
+        best = r[1] - r[0];                      //@ shorter
       }
     }
     answer.push_back(best);                      //@ save

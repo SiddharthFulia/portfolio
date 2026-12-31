@@ -207,7 +207,7 @@ bool canRise(const vector<int>& cards) {
           yield draw('walk', `${cards[i]} is not larger than ${cards[i - 1]}. These two cannot both stay, and taking out any other card leaves them as they are.`, { i }, { bad: [i - 1, i] })
           for (const [at, skip, other] of [['front', i - 1, i], ['back', i, i - 1]]) {
             const f = fallOf(skip)
-            if (!f) { yield draw(at, `Without the ${cards[skip]} the rest rises: ${range(0, n).filter((k) => k !== skip).map((k) => cards[k]).join(', ')}. The answer is true.`, { i }, { gone: [skip], good: range(0, n).filter((k) => k !== skip) }); return true }
+            if (!f) { yield draw(at === 'front' ? ['front', 'yes'] : at, `Without the ${cards[skip]} the rest rises: ${range(0, n).filter((k) => k !== skip).map((k) => cards[k]).join(', ')}. The answer is true.`, { i }, { gone: [skip], good: range(0, n).filter((k) => k !== skip) }); return true }
             yield draw(at, `Without the ${cards[skip]}, with the ${cards[other]}: ${cards[f[1]]} comes after ${cards[f[0]]}, so there is still a fall.${at === 'back' ? ' Neither of the two helps. The answer is false.' : ''}`, { i }, { gone: [skip], bad: f })
           }
           return false
@@ -231,7 +231,7 @@ def can_rise(cards):
     for i in range(1, len(cards)):
         if cards[i] <= cards[i - 1]:             #@ walk
             if rises(i - 1):                     #@ front
-                return True                      #@ front
+                return True                      #@ yes
             return rises(i)                      #@ back
     return True                                  #@ fine
 `,
@@ -249,7 +249,7 @@ function canRise(cards) {
 
   for (let i = 1; i < cards.length; i++) {
     if (cards[i] <= cards[i - 1]) {              //@ walk
-      if (rises(i - 1)) return true;             //@ front
+      if (rises(i - 1)) return true;             //@ front yes
       return rises(i);                           //@ back
     }
   }
@@ -261,7 +261,7 @@ class Solution {
   static boolean canRise(int[] cards) {
     for (int i = 1; i < cards.length; i++) {
       if (cards[i] <= cards[i - 1]) {            //@ walk
-        if (rises(cards, i - 1)) return true;    //@ front
+        if (rises(cards, i - 1)) return true;    //@ front yes
         return rises(cards, i);                  //@ back
       }
     }
@@ -296,7 +296,7 @@ bool rises(const vector<int>& cards, int skip) {
 bool canRise(const vector<int>& cards) {
   for (int i = 1; i < (int)cards.size(); i++) {
     if (cards[i] <= cards[i - 1]) {              //@ walk
-      if (rises(cards, i - 1)) return true;      //@ front
+      if (rises(cards, i - 1)) return true;      //@ front yes
       return rises(cards, i);                    //@ back
     }
   }

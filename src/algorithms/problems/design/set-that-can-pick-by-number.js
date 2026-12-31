@@ -112,20 +112,20 @@ export default {
           if (verb === 'add') {
             if (place >= 0) {
               out.push(false)
-              yield draw('search', `add ${x}: the search through the list meets a ${x} at place ${place}. Twice is not allowed, so the answer is false.`, { gone: seen, bad: [place] }, { answer: false })
+              yield draw(['inside', 'twice'], `add ${x}: the search through the list meets a ${x} at place ${place}. Twice is not allowed, so the answer is false.`, { gone: seen, bad: [place] }, { answer: false })
               continue
             }
             tickets.push(x)
             out.push(true)
-            yield draw(['search', 'add'], `add ${x}: ${FIRST[tickets.length - 1] ?? `it is compared with all ${tickets.length - 1} tickets, and none is the same. It goes to the end.`}`, { gone: seen, good: [tickets.length - 1] }, { answer: true })
+            yield draw(['inside', 'add'], `add ${x}: ${FIRST[tickets.length - 1] ?? `it is compared with all ${tickets.length - 1} tickets, and none is the same. It goes to the end.`}`, { gone: seen, good: [tickets.length - 1] }, { answer: true })
             continue
           }
           if (place < 0) {
             out.push(false)
-            yield draw('search', `remove ${x}: ${tickets.length ? 'the whole list is searched, and it is not there' : 'there is no ticket at all'}. The answer is false.`, { gone: seen }, { answer: false })
+            yield draw(['search', 'absent'], `remove ${x}: ${tickets.length ? 'the whole list is searched, and it is not there' : 'there is no ticket at all'}. The answer is false.`, { gone: seen }, { answer: false })
             continue
           }
-          yield draw('search', `remove ${x}: the search finds it at place ${place}.`, { gone: seen, bad: [place] }, { place })
+          yield draw(['search', 'place'], `remove ${x}: the search finds it at place ${place}.`, { gone: seen, bad: [place] }, { place })
           const last = tickets.pop()
           out.push(true)
           if (last !== x) tickets[place] = last
@@ -141,15 +141,15 @@ class Drum:
         self.tickets = []                        #@ begin
 
     def add(self, x):
-        if x in self.tickets:                    #@ search
-            return False                         #@ search
+        if x in self.tickets:                    #@ inside
+            return False                         #@ twice
         self.tickets.append(x)                   #@ add
         return True                              #@ add
 
     def remove(self, x):
         if x not in self.tickets:                #@ search
-            return False                         #@ search
-        place = self.tickets.index(x)            #@ search
+            return False                         #@ absent
+        place = self.tickets.index(x)            #@ place
         self.tickets[place] = self.tickets[-1]   #@ fill
         self.tickets.pop()                       #@ fill
         return True
@@ -163,13 +163,13 @@ class Drum {
     this.tickets = [];                           //@ begin
   }
   add(x) {
-    if (this.tickets.includes(x)) return false;  //@ search
+    if (this.tickets.includes(x)) return false;  //@ inside twice
     this.tickets.push(x);                        //@ add
     return true;                                 //@ add
   }
   remove(x) {
-    const place = this.tickets.indexOf(x);       //@ search
-    if (place < 0) return false;                 //@ search
+    const place = this.tickets.indexOf(x);       //@ search place
+    if (place < 0) return false;                 //@ search absent
     this.tickets[place] = this.tickets[this.tickets.length - 1];   //@ fill
     this.tickets.pop();                          //@ fill
     return true;
@@ -186,14 +186,14 @@ class Drum {
   private final List<Integer> tickets = new ArrayList<>();   //@ begin
 
   boolean add(int x) {
-    if (tickets.contains(x)) return false;       //@ search
+    if (tickets.contains(x)) return false;       //@ inside twice
     tickets.add(x);                              //@ add
     return true;                                 //@ add
   }
 
   boolean remove(int x) {
-    int place = tickets.indexOf(x);              //@ search
-    if (place < 0) return false;                 //@ search
+    int place = tickets.indexOf(x);              //@ search place
+    if (place < 0) return false;                 //@ search absent
     tickets.set(place, tickets.get(tickets.size() - 1));   //@ fill
     tickets.remove(tickets.size() - 1);          //@ fill
     return true;
@@ -214,14 +214,14 @@ class Drum {
 
  public:
   bool add(int x) {
-    if (find(tickets.begin(), tickets.end(), x) != tickets.end()) return false;   //@ search
+    if (find(tickets.begin(), tickets.end(), x) != tickets.end()) return false;   //@ inside twice
     tickets.push_back(x);                        //@ add
     return true;                                 //@ add
   }
 
   bool remove(int x) {
-    auto place = find(tickets.begin(), tickets.end(), x);   //@ search
-    if (place == tickets.end()) return false;    //@ search
+    auto place = find(tickets.begin(), tickets.end(), x);   //@ search place
+    if (place == tickets.end()) return false;    //@ search absent
     *place = tickets.back();                     //@ fill
     tickets.pop_back();                          //@ fill
     return true;

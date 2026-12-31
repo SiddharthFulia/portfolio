@@ -113,7 +113,7 @@ export default {
             if (can && verb === 'undo') count--
             else if (can) count++
             out.push(can)
-            yield draw(verb, can ? `${verb}: ${verb === 'undo' ? `count goes down to ${count}. The change stays in the list, but it does not count any more.` : `count goes up to ${count}, and the next change is valid again.`}` : `${verb}: ${verb === 'undo' ? 'count is 0, so there is nothing to take back' : 'no change stands behind count, so there is nothing to repeat'}. The answer is false.`, can ? { [verb === 'undo' ? 'bad' : 'good']: [verb === 'undo' ? count : count - 1], ...(verb === 'undo' ? { gone: range(count + 1, list.length) } : {}) } : {}, { answer: can })
+            yield draw(can ? [verb, verb === 'undo' ? 'back' : 'forth'] : [verb, `no-${verb}`], can ? `${verb}: ${verb === 'undo' ? `count goes down to ${count}. The change stays in the list, but it does not count any more.` : `count goes up to ${count}, and the next change is valid again.`}` : `${verb}: ${verb === 'undo' ? 'count is 0, so there is nothing to take back' : 'no change stands behind count, so there is nothing to repeat'}. The answer is false.`, can ? { [verb === 'undo' ? 'bad' : 'good']: [verb === 'undo' ? count : count - 1], ...(verb === 'undo' ? { gone: range(count + 1, list.length) } : {}) } : {}, { answer: can })
           }
         }
         yield draw('begin', `All ${calls.length} calls are answered.`)
@@ -139,14 +139,14 @@ class Sheet:
 
     def undo(self):
         if self.count == 0:                      #@ undo
-            return False                         #@ undo
-        self.count -= 1                          #@ undo
+            return False                         #@ no-undo
+        self.count -= 1                          #@ back
         return True
 
     def redo(self):
         if self.count == len(self.changes):      #@ redo
-            return False                         #@ redo
-        self.count += 1                          #@ redo
+            return False                         #@ no-redo
+        self.count += 1                          #@ forth
         return True
 `,
         js: `
@@ -169,13 +169,13 @@ class Sheet {
     return -1;                                   //@ none
   }
   undo() {
-    if (this.count === 0) return false;          //@ undo
-    this.count--;                                //@ undo
+    if (this.count === 0) return false;          //@ undo no-undo
+    this.count--;                                //@ back
     return true;
   }
   redo() {
-    if (this.count === this.changes.length) return false;   //@ redo
-    this.count++;                                //@ redo
+    if (this.count === this.changes.length) return false;   //@ redo no-redo
+    this.count++;                                //@ forth
     return true;
   }
 }
@@ -203,14 +203,14 @@ class Sheet {
   }
 
   boolean undo() {
-    if (count == 0) return false;                //@ undo
-    count--;                                     //@ undo
+    if (count == 0) return false;                //@ undo no-undo
+    count--;                                     //@ back
     return true;
   }
 
   boolean redo() {
-    if (count == changes.size()) return false;   //@ redo
-    count++;                                     //@ redo
+    if (count == changes.size()) return false;   //@ redo no-redo
+    count++;                                     //@ forth
     return true;
   }
 }
@@ -241,14 +241,14 @@ class Sheet {
   }
 
   bool undo() {
-    if (count == 0) return false;                //@ undo
-    count--;                                     //@ undo
+    if (count == 0) return false;                //@ undo no-undo
+    count--;                                     //@ back
     return true;
   }
 
   bool redo() {
-    if (count == (int)changes.size()) return false;   //@ redo
-    count++;                                     //@ redo
+    if (count == (int)changes.size()) return false;   //@ redo no-redo
+    count++;                                     //@ forth
     return true;
   }
 };

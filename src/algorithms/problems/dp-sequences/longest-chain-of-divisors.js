@@ -218,7 +218,7 @@ vector<int> largestSet(vector<int> cups) {
           best[i] = b < 0 ? 1 : best[b] + 1
           const first = fill.length > 1 ? `${sorted[i]}: ${spoken(fill.map((j) => sorted[j]))} fill it.` : `${sorted[i]}: only ${sorted[fill[0]]} fills it.`
           const why = b >= 0 && best[b] > 1 ? `What fills ${sorted[b]} fills ${sorted[i]} too, so all ${best[b]} cups of that set stay.` : `${b >= 0 && fill.length > 1 ? `Take ${sorted[b]}: ` : ''}1 cup and this one.`
-          yield draw(['look', 'write'], b < 0 ? `${sorted[i]}: ${i ? 'no smaller cup fills it' : 'nothing is smaller'}. It stands alone, 1 cup.` : `${first} ${why} ${best[b]} + 1 = ${best[i]}.`, { i, 'best[i]': best[i] }, { pair: fill, now: [i] }, { pair: fill, ...(b >= 0 && { kept: [b] }), good: [i] })
+          yield draw(b < 0 ? ['look', 'write'] : ['look', 'longer', 'write'], b < 0 ? `${sorted[i]}: ${i ? 'no smaller cup fills it' : 'nothing is smaller'}. It stands alone, 1 cup.` : `${first} ${why} ${best[b]} + 1 = ${best[i]}.`, { i, 'best[i]': best[i] }, { pair: fill, now: [i] }, { pair: fill, ...(b >= 0 && { kept: [b] }), good: [i] })
         }
         const most = Math.max(...best), chain = []
         for (let i = best.indexOf(most); i >= 0; i = before[i]) chain.push(i)
@@ -236,7 +236,7 @@ def largest_set(cups):
         most, link = 0, -1
         for j in range(i):
             if cup % cups[j] == 0 and best[j] > most:   #@ look
-                most, link = best[j], j              #@ look
+                most, link = best[j], j              #@ longer
         best.append(most + 1)                        #@ write
         before.append(link)
     chosen, i = [], best.index(max(best))            #@ walk
@@ -253,7 +253,7 @@ function largestSet(cups) {
     let most = 0, link = -1;
     for (let j = 0; j < i; j++) {
       if (sorted[i] % sorted[j] === 0 && best[j] > most) {   //@ look
-        most = best[j];                              //@ look
+        most = best[j];                              //@ longer
         link = j;
       }
     }
@@ -282,7 +282,7 @@ class Solution {
       before[i] = -1;
       for (int j = 0; j < i; j++) {
         if (sorted[i] % sorted[j] == 0 && best[j] > best[i]) {   //@ look
-          best[i] = best[j];                         //@ look
+          best[i] = best[j];                         //@ longer
           before[i] = j;
         }
       }
@@ -309,7 +309,7 @@ vector<int> largestSet(vector<int> cups) {
   for (int i = 0; i < n; i++) {
     for (int j = 0; j < i; j++) {
       if (cups[i] % cups[j] == 0 && best[j] > best[i]) {   //@ look
-        best[i] = best[j];                           //@ look
+        best[i] = best[j];                           //@ longer
         before[i] = j;
       }
     }
@@ -347,7 +347,7 @@ vector<int> largestSet(vector<int> cups) {
           for (const j of better) { best[j] = offer; before[j] = i }
           const walk = all < 1 ? `Twice ${cup} is beyond the largest cup, so ${cup} has nobody to go to.` : `The multiples of ${cup}: ${all > 3 ? `${2 * cup}, ${3 * cup}, … ${cup * (all + 1)}` : range(2, all + 2).map((k) => k * cup).join(', ')}.`
           const give = all < 1 ? '' : !hit.length ? ' No cup stands there.' : ` ${hit.length > 1 ? 'Cups stand' : 'A cup stands'} at ${spoken(hit.map((j) => sorted[j]))}, the offer is ${best[i]} + 1 = ${offer}.${better.length === hit.length ? '' : better.length ? ` It is better for ${spoken(better.map((j) => sorted[j]))}.` : ' It is no better.'}`
-          yield draw('hand', walk + give, { cup, 'best[cup]': best[i] }, i, hit)
+          yield draw(all < 1 ? 'hand' : better.length ? ['hand', 'offer', 'better'] : ['hand', 'offer'], walk + give, { cup, 'best[cup]': best[i] }, i, hit)
         }
         const most = Math.max(...best), chain = []
         for (let i = best.indexOf(most); i >= 0; i = before[i]) chain.push(i)
@@ -365,8 +365,8 @@ def largest_set(cups):
         if best[cup] == 0:
             continue
         for size in range(2 * cup, largest + 1, cup):   #@ hand
-            if best[size] and best[cup] + 1 > best[size]:   #@ hand
-                best[size] = best[cup] + 1           #@ hand
+            if best[size] and best[cup] + 1 > best[size]:   #@ offer
+                best[size] = best[cup] + 1           #@ better
                 before[size] = cup
     chosen, cup = [], best.index(max(best))          #@ walk
     while cup:
@@ -384,8 +384,8 @@ function largestSet(cups) {
     if (best[cup] === 0) continue;
     if (best[cup] > best[end]) end = cup;
     for (let size = 2 * cup; size <= largest; size += cup) {   //@ hand
-      if (best[size] > 0 && best[cup] + 1 > best[size]) {   //@ hand
-        best[size] = best[cup] + 1;                  //@ hand
+      if (best[size] > 0 && best[cup] + 1 > best[size]) {   //@ offer
+        best[size] = best[cup] + 1;                  //@ better
         before[size] = cup;
       }
     }
@@ -406,8 +406,8 @@ class Solution {
       if (best[cup] == 0) continue;
       if (best[cup] > best[end]) end = cup;
       for (int size = 2 * cup; size <= largest; size += cup) {   //@ hand
-        if (best[size] > 0 && best[cup] + 1 > best[size]) {   //@ hand
-          best[size] = best[cup] + 1;                //@ hand
+        if (best[size] > 0 && best[cup] + 1 > best[size]) {   //@ offer
+          best[size] = best[cup] + 1;                //@ better
           before[size] = cup;
         }
       }
@@ -432,8 +432,8 @@ vector<int> largestSet(const vector<int>& cups) {
     if (best[cup] == 0) continue;
     if (best[cup] > best[end]) end = cup;
     for (int size = 2 * cup; size <= largest; size += cup) {   //@ hand
-      if (best[size] > 0 && best[cup] + 1 > best[size]) {   //@ hand
-        best[size] = best[cup] + 1;                  //@ hand
+      if (best[size] > 0 && best[cup] + 1 > best[size]) {   //@ offer
+        best[size] = best[cup] + 1;                  //@ better
         before[size] = cup;
       }
     }

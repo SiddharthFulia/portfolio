@@ -253,7 +253,7 @@ int allConnected(int n, vector<vector<int>> banks) {
         const reached = (limit) => walk(0, banks.filter((x) => x[2] <= limit))
         if (last < 0 || reached(moments[last]).length < n) {
           upTo(last + 1).forEach((i) => no.add(i))
-          yield draw('all', 'Ask at the last moment first. Even with all banks dry some island is out of reach, so the answer is -1.', moments[last] ?? 0)
+          yield draw(['all', 'never'], 'Ask at the last moment first. Even with all banks dry some island is out of reach, so the answer is -1.', moments[last] ?? 0)
           return -1
         }
         yes.add(last)
@@ -297,7 +297,7 @@ def all_connected(n, banks):
 
     moments = sorted(second for _, _, second in banks)
     if not moments or not connected(moments[-1]):        #@ all
-        return -1                              #@ all
+        return -1                              #@ never
     low, high = 0, len(moments) - 1
     while low < high:
         mid = (low + high) // 2
@@ -327,7 +327,7 @@ function allConnected(n, banks) {
   }
 
   const moments = banks.map((bank) => bank[2]).sort((x, y) => x - y);
-  if (!moments.length || !connected(moments[moments.length - 1])) return -1;   //@ all
+  if (!moments.length || !connected(moments[moments.length - 1])) return -1;   //@ all never
   let low = 0, high = moments.length - 1;
   while (low < high) {
     const mid = (low + high) >> 1;
@@ -375,7 +375,7 @@ class Solution {
 
     Arrays.sort(moments);
     int low = 0, high = moments.length - 1;
-    if (high < 0 || !connected(n, moments[high])) return -1;   //@ all
+    if (high < 0 || !connected(n, moments[high])) return -1;   //@ all never
     while (low < high) {
       int mid = (low + high) / 2;
       if (connected(n, moments[mid])) {        //@ ask
@@ -421,7 +421,7 @@ int allConnected(int n, const vector<vector<int>>& banks) {
 
   sort(moments.begin(), moments.end());
   int low = 0, high = (int)moments.size() - 1;
-  if (high < 0 || !connected(near, moments[high])) return -1;   //@ all
+  if (high < 0 || !connected(near, moments[high])) return -1;   //@ all never
   while (low < high) {
     int mid = (low + high) / 2;
     if (connected(near, moments[mid])) {       //@ ask

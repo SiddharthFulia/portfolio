@@ -104,11 +104,11 @@ export default {
           const best = before.reduce((a, j) => (a === null || fewest[j] < fewest[a] ? j : a), null)
           fewest.push(best === null ? Infinity : fewest[best] + 1)
           if (best === null) yield draw('look', `${name} begins at ${from}. No plan without a gap reaches that far, so ${name} cannot be the last one.`, { now: [i] }, { bad: [name] })
-          else yield draw('look', `${name} begins at ${from}. ${words(before.map((j) => list[j].name))} ${before.length > 1 ? `last until then. The best of them, ${list[best].name}, needs` : 'lasts until then and needs'} ${fewest[best]}, so ${name} needs ${fewest[i]}.`, { now: [i], pair: before }, { good: [name], pair: before.map((j) => list[j].name) })
+          else yield draw(['look', 'better'], `${name} begins at ${from}. ${words(before.map((j) => list[j].name))} ${before.length > 1 ? `last until then. The best of them, ${list[best].name}, needs` : 'lasts until then and needs'} ${fewest[best]}, so ${name} needs ${fewest[i]}.`, { now: [i], pair: before }, { good: [name], pair: before.map((j) => list[j].name) })
         }
         const last = list.map((_, i) => i).filter((i) => list[i].to >= until && fewest[i] < Infinity), best = Math.min(...last.map((i) => fewest[i]))
         if (!last.length) { yield draw('end', `No plan without a gap lasts until ${until}. The answer is -1.`, { gone: list.map((_, i) => i) }); return -1 }
-        yield draw('end', `${words(last.map((i) => list[i].name))} ${last.length > 1 ? 'last' : 'lasts'} until ${until}. The smallest number there is ${best}, and that is the answer.`, { good: last }, { good: last.map((i) => list[i].name) })
+        yield draw(['end', 'least'], `${words(last.map((i) => list[i].name))} ${last.length > 1 ? 'last' : 'lasts'} until ${until}. The smallest number there is ${best}, and that is the answer.`, { good: last }, { good: last.map((i) => list[i].name) })
         return best
       },
       code: {
@@ -121,10 +121,10 @@ def fewest_shifts(shifts, until):
         count = 1 if start == 0 else none                    #@ first
         for j in range(i):                                   #@ look
             if shifts[j][1] >= start and fewest[j] + 1 < count:  #@ look
-                count = fewest[j] + 1                        #@ look
+                count = fewest[j] + 1                        #@ better
         fewest.append(count)
         if end >= until and count < best:                    #@ end
-            best = count                                     #@ end
+            best = count                                     #@ least
     return best if best < none else -1                       #@ end
 `,
         js: `
@@ -137,11 +137,11 @@ function fewestShifts(shifts, until) {
     let count = from === 0 ? 1 : none;                       //@ first
     for (let j = 0; j < i; j++) {                            //@ look
       if (sorted[j][1] >= from && fewest[j] + 1 < count) {   //@ look
-        count = fewest[j] + 1;                               //@ look
+        count = fewest[j] + 1;                               //@ better
       }
     }
     fewest.push(count);
-    if (to >= until && count < best) best = count;           //@ end
+    if (to >= until && count < best) best = count;           //@ end least
   }
   return best < none ? best : -1;                            //@ end
 }
@@ -160,11 +160,11 @@ class Solution {
       int count = from == 0 ? 1 : none;                      //@ first
       for (int j = 0; j < i; j++) {                          //@ look
         if (sorted[j][1] >= from && fewest[j] + 1 < count) { //@ look
-          count = fewest[j] + 1;                             //@ look
+          count = fewest[j] + 1;                             //@ better
         }
       }
       fewest[i] = count;
-      if (to >= until && count < best) best = count;         //@ end
+      if (to >= until && count < best) best = count;         //@ end least
     }
     return best < none ? best : -1;                          //@ end
   }
@@ -185,11 +185,11 @@ int fewestShifts(vector<vector<int>> shifts, int until) {
     int count = from == 0 ? 1 : none;                        //@ first
     for (int j = 0; j < i; j++) {                            //@ look
       if (shifts[j][1] >= from && fewest[j] + 1 < count) {   //@ look
-        count = fewest[j] + 1;                               //@ look
+        count = fewest[j] + 1;                               //@ better
       }
     }
     fewest[i] = count;
-    if (to >= until && count < best) best = count;           //@ end
+    if (to >= until && count < best) best = count;           //@ end least
   }
   return best < none ? best : -1;                            //@ end
 }

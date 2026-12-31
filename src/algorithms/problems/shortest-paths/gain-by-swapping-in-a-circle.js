@@ -130,7 +130,7 @@ export default {
           const k = way.length - 1, gain = x > 1.005, better = gain && (!best || k < best)
           if (better) best = k
           if (i > 11 && !better) continue
-          yield { at: 'closed', say: `Round ${way.join(', ')}: ${times(rates, way)} = ${short(x)}. ${gain ? `A gain with ${swaps(k)}${better ? ', the fewest so far' : `, but ${best} are enough`}.` : 'No gain.'}`, vars: { best }, map: map(rates, { tone: { [gain ? 'good' : 'bad']: way.slice(1) }, paths: { [gain ? 'good' : 'bad']: pairs(way) } }) }
+          yield { at: better ? ['closed', 'best'] : 'closed', say: `Round ${way.join(', ')}: ${times(rates, way)} = ${short(x)}. ${gain ? `A gain with ${swaps(k)}${better ? ', the fewest so far' : `, but ${best} are enough`}.` : 'No gain.'}`, vars: { best }, map: map(rates, { tone: { [gain ? 'good' : 'bad']: way.slice(1) }, paths: { [gain ? 'good' : 'bad']: pairs(way) } }) }
         }
         yield { at: 'end', say: `${found.length === 1 ? 'That was the only round' : `All ${found.length} rounds are tried`}. ${best ? `The fewest swaps with a gain are ${best}.` : 'None brings a gain: 0.'}`, vars: { best }, map: map(rates) }
         return best
@@ -150,7 +150,7 @@ def fewest_swaps(rates):
             after = grams * rates[at][other]
             if other == first and swaps > 0:
                 if after > 1.005 and (best == 0 or swaps + 1 < best):   #@ closed
-                    best = swaps + 1              #@ closed
+                    best = swaps + 1              #@ best
             elif not used[other]:
                 used[other] = True
                 go(first, other, after, swaps + 1)
@@ -171,7 +171,7 @@ function fewestSwaps(rates) {
       if (rates[at][other] === 0) continue;
       const after = grams * rates[at][other];
       if (other === first && swaps > 0) {
-        if (after > 1.005 && (best === 0 || swaps + 1 < best)) best = swaps + 1;   //@ closed
+        if (after > 1.005 && (best === 0 || swaps + 1 < best)) best = swaps + 1;   //@ closed best
       } else if (!used[other]) {
         used[other] = true;
         go(first, other, after, swaps + 1);
@@ -209,7 +209,7 @@ class Solution {
       if (rates[at][other] == 0) continue;
       double after = grams * rates[at][other];
       if (other == first && swaps > 0) {
-        if (after > 1.005 && (best == 0 || swaps + 1 < best)) best = swaps + 1;   //@ closed
+        if (after > 1.005 && (best == 0 || swaps + 1 < best)) best = swaps + 1;   //@ closed best
       } else if (!used[other]) {
         used[other] = true;
         go(first, other, after, swaps + 1);
@@ -229,7 +229,7 @@ void go(const vector<vector<double>>& rates, vector<bool>& used, int& best,
     if (rates[at][other] == 0) continue;
     double after = grams * rates[at][other];
     if (other == first && swaps > 0) {
-      if (after > 1.005 && (best == 0 || swaps + 1 < best)) best = swaps + 1;   //@ closed
+      if (after > 1.005 && (best == 0 || swaps + 1 < best)) best = swaps + 1;   //@ closed best
     } else if (!used[other]) {
       used[other] = true;
       go(rates, used, best, first, other, after, swaps + 1);
