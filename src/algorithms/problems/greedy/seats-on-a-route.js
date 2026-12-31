@@ -233,7 +233,7 @@ def fewest_turned_away(trips, seats):
     away = 0
     for start, stop in sorted(trips, key=lambda t: t[1]):    #@ sort
         best = -1
-        for s in range(seats):                               #@ seat
+        for s in range(seats):
             if empty_from[s] > start:                        #@ seat
                 continue
             if best < 0 or empty_from[s] > empty_from[best]: #@ seat
@@ -251,7 +251,7 @@ function fewestTurnedAway(trips, seats) {
   let away = 0;
   for (const [from, to] of sorted) {
     let best = -1;
-    for (let s = 0; s < seats; s++) {                        //@ seat
+    for (let s = 0; s < seats; s++) {
       if (emptyFrom[s] > from) continue;                     //@ seat
       if (best < 0 || emptyFrom[s] > emptyFrom[best]) best = s;   //@ seat
     }
@@ -272,7 +272,7 @@ class Solution {
     int away = 0;
     for (int[] trip : sorted) {
       int best = -1;
-      for (int s = 0; s < seats; s++) {                      //@ seat
+      for (int s = 0; s < seats; s++) {
         if (emptyFrom[s] > trip[0]) continue;                //@ seat
         if (best < 0 || emptyFrom[s] > emptyFrom[best]) best = s;   //@ seat
       }
@@ -295,7 +295,7 @@ int fewestTurnedAway(vector<vector<int>> trips, int seats) {
   int away = 0;
   for (const auto& trip : trips) {
     int best = -1;
-    for (int s = 0; s < seats; s++) {                        //@ seat
+    for (int s = 0; s < seats; s++) {
       if (emptyFrom[s] > trip[0]) continue;                  //@ seat
       if (best < 0 || emptyFrom[s] > emptyFrom[best]) best = s;   //@ seat
     }
