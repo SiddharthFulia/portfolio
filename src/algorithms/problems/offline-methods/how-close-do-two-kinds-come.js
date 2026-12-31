@@ -374,7 +374,7 @@ vector<int> howFar(const vector<int>& stalls, const vector<vector<int>>& wishes)
             yield draw('rare', `${guest(g)} wants ${first} and ${second}, both rare. Compare their few places as before, ${words(a)} with ${words(b)}: ${i} and ${j} are ${answer[g]} apart.`, { now: a, pair: b, good: [i, j] }, [g])
           } else {
             waiting.set(dish, [...(waiting.get(dish) ?? []), [g, dish === first ? second : first]])
-            yield draw('wait', `${guest(g)} wants ${first} and ${second}. Dish ${dish} is popular, so ${guest(g)} waits for the walk of ${dish}.`, { now: map.get(dish) }, [g])
+            yield draw(dish === first ? 'wait' : 'turned', `${guest(g)} wants ${first} and ${second}. Dish ${dish} is popular, so ${guest(g)} waits for the walk of ${dish}.`, { now: map.get(dish) }, [g])
           }
         }
         for (const [dish, guests] of waiting) {
@@ -430,7 +430,7 @@ def how_far(stalls, wishes):
         elif len(a) > many:
             waiting.setdefault(first, []).append((g, second))   #@ wait
         elif len(b) > many:
-            waiting.setdefault(second, []).append((g, first))   #@ wait
+            waiting.setdefault(second, []).append((g, first))   #@ turned
         else:
             answer[g] = nearest(a, b)                      #@ rare
     for dish, guests in waiting.items():
@@ -473,7 +473,7 @@ function howFar(stalls, wishes) {
     if (!a || !b) return;
     if (first === second) answer[g] = 0;                   //@ same
     else if (a.length > many) add(waiting, first, [g, second]);    //@ wait
-    else if (b.length > many) add(waiting, second, [g, first]);    //@ wait
+    else if (b.length > many) add(waiting, second, [g, first]);    //@ turned
     else answer[g] = nearest(a, b);                        //@ rare
   });
   for (const [dish, guests] of waiting) {
@@ -528,7 +528,7 @@ class Solution {
       } else if (a.size() > many) {
         waiting.computeIfAbsent(first, d -> new ArrayList<>()).add(new int[]{g, second});   //@ wait
       } else if (b.size() > many) {
-        waiting.computeIfAbsent(second, d -> new ArrayList<>()).add(new int[]{g, first});   //@ wait
+        waiting.computeIfAbsent(second, d -> new ArrayList<>()).add(new int[]{g, first});   //@ turned
       } else {
         answer[g] = nearest(a, b);                         //@ rare
       }
@@ -587,7 +587,7 @@ vector<int> howFar(const vector<int>& stalls, const vector<vector<int>>& wishes)
     const vector<int>&a = places[first], &b = places[second];
     if (first == second) answer[g] = 0;                    //@ same
     else if (a.size() > many) waiting[first].push_back({g, second});    //@ wait
-    else if (b.size() > many) waiting[second].push_back({g, first});    //@ wait
+    else if (b.size() > many) waiting[second].push_back({g, first});    //@ turned
     else answer[g] = nearest(a, b);                        //@ rare
   }
   for (auto& [dish, guests] : waiting) {
