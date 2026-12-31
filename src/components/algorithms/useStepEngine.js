@@ -40,7 +40,7 @@ import { still } from '../redesign/motion'
 // step: `beside` is the length of the longest.
 const WHOLE = 90000
 function paceOf(frames, beside) {
-  if (beside || !frames?.some((f) => f?.msg)) { const one = Math.max(450, Math.min(1700, WHOLE / (beside || frames?.length || 1))); return () => one }
+  if (beside || !frames?.some((f) => f?.msg)) { const one = Math.max(450, Math.min(beside ? 2600 : 1700, WHOLE / (beside || frames?.length || 1))); return () => one }
   const waits = frames.map((f) => 600 + 28 * (f?.msg?.length ?? 0)), less = Math.min(1, WHOLE / waits.reduce((a, b) => a + b, 0))
   return (i) => Math.max(450, waits[i] * less)
 }
