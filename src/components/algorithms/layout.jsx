@@ -205,7 +205,7 @@ export function Lane({ name, step, of }) {
   return (
     <p className="topic-lane mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
       <b className="text-h3 font-semibold">{name}</b>
-      <span className="text-sm text-ink-2">step {step + 1} of {of}</span>
+      <span className="text-sm tabular-nums text-ink-2">{`${step + 1}`.padStart(`${of}`.length, '\u2007')} of {of}</span>
     </p>
   )
 }
