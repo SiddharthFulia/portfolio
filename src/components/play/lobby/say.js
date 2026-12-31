@@ -16,7 +16,7 @@ export const optionsLine = (options) => Object.entries(options ?? {}).map(([k, v
 
 export const LEVELS = [{ key: 1, label: 'Gentle' }, { key: 2, label: 'Good' }, { key: 3, label: 'Strong' }]
 
-export const place = (n) => ['', 'First', 'Second', 'Third'][n] ?? `${n}th`
+export const place = (n) => ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'][n]
 export const inARow = (names) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 export const seatsLine = (n) => (n === 1 ? 'One free seat' : `${n} free seats`)
 
