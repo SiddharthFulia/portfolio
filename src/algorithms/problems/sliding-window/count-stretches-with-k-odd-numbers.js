@@ -286,7 +286,7 @@ long long countRuns(const vector<int>& socks, int k) {
       ],
       right: 'Every run with k single socks belongs to exactly one group, the k odd numbers it contains. Within a group, a run is fixed by its first and its last drawer. The first one can be moved without touching the last one, so all pairs occur, and their number is the product.',
       use: 'When the odd numbers are rare, or when you have their places already. The same thought helps wherever a few marks decide and everything between them is free.',
-      views: { socks: { type: 'row', label: 'socks in each drawer' }, odd: { type: 'row', label: 'places of the odd numbers, with both borders', index: false }, pairs: { type: 'grid', label: 'each start with each end: the runs, numbered' } },
+      views: { socks: { type: 'row', label: 'socks in each drawer' }, odd: { type: 'row', label: 'places of odd numbers and borders', index: false }, pairs: { type: 'grid', label: 'the runs, by start and end' } },
       *steps({ socks, k }) {
         const n = socks.length, odd = [-1]
         let total = 0
