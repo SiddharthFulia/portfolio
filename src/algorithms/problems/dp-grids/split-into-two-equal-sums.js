@@ -108,7 +108,7 @@ export default {
         const draw = (at, say, inside, upto, tone = {}, vars = {}) => ({ at, say, vars, things: { cells: weights, tone: { good: inside, gone: upTo(Math.min(upto, n)).filter((k) => !inside.includes(k)), now: tone.thing ?? [] } }, calls: { cells, kids, tone: { gone: [...dead], pair: tone.pair ?? [], [tone.how ?? 'now']: tone.id ?? [] } } })
         if (total % 2) {
           cells[0] = total
-          yield draw('half', `The total is ${total}, an odd number. Two equal halves would need half a kilo, so the answer is no.`, [], 0, { id: [0], how: 'bad' }, { total })
+          yield draw(['half', 'odd'], `The total is ${total}, an odd number. Two equal halves would need half a kilo, so the answer is no.`, [], 0, { id: [0], how: 'bad' }, { total })
           return false
         }
         yield draw('half', `${kilos(total)} in all, so ${half} have to go into the left bag. The rest is ${half} as well and goes to the right.`, [], 0, {}, { total, half })
@@ -152,24 +152,24 @@ export default {
         python: `
 def can_balance(weights):
     total = sum(weights)
-    if total % 2 == 1:
-        return False                                     #@ half
+    if total % 2 == 1:                                                   #@ half
+        return False                                                     #@ odd
 
     def fill(i, missing):
         if missing == 0:
-            return True                                  #@ full
+            return True                                                  #@ full
         if i == len(weights):
-            return False                                 #@ none
-        if weights[i] <= missing and fill(i + 1, missing - weights[i]):
-            return True                                  #@ left
-        return fill(i + 1, missing)                      #@ right
+            return False                                                 #@ none
+        if weights[i] <= missing and fill(i + 1, missing - weights[i]):  #@ left
+            return True
+        return fill(i + 1, missing)                                      #@ right
 
-    return fill(0, total // 2)                           #@ end
+    return fill(0, total // 2)                                           #@ end
 `,
         js: `
 function canBalance(weights) {
   const total = weights.reduce((sum, w) => sum + w, 0);
-  if (total % 2 === 1) return false;                     //@ half
+  if (total % 2 === 1) return false;                     //@ half odd
 
   function fill(i, missing) {
     if (missing === 0) return true;                      //@ full
@@ -185,7 +185,7 @@ class Solution {
   static boolean canBalance(int[] weights) {
     int total = 0;
     for (int w : weights) total += w;
-    if (total % 2 == 1) return false;                    //@ half
+    if (total % 2 == 1) return false;                    //@ half odd
     return fill(weights, 0, total / 2);                  //@ end
   }
 
@@ -211,7 +211,7 @@ bool fillBag(const vector<int>& weights, size_t i, int missing) {
 bool canBalance(const vector<int>& weights) {
   int total = 0;
   for (int w : weights) total += w;
-  if (total % 2 == 1) return false;                      //@ half
+  if (total % 2 == 1) return false;                      //@ half odd
   return fillBag(weights, 0, total / 2);                 //@ end
 }
 `,
@@ -233,7 +233,7 @@ bool canBalance(const vector<int>& weights) {
         const total = sumOf(weights), half = Math.floor(total / 2), n = weights.length, can = Array(half + 1).fill('')
         const draw = (at, say, vars, i, tone = {}, things = {}) => ({ at, say, vars, things: { cells: weights, tone: { gone: upTo(i), now: i < n && i >= 0 ? [i] : [], ...things } }, reach: { cells: can, tone } })
         if (total % 2) {
-          yield draw('half', `The total is ${total}, an odd number. It has no half in whole kilos, so return false.`, { total }, -1)
+          yield draw(['half', 'odd'], `The total is ${total}, an odd number. It has no half in whole kilos, so return false.`, { total }, -1)
           return false
         }
         yield draw('half', `${kilos(total)} in all, so the question is whether the left bag can weigh exactly ${half}. Then the right one does too.`, { total, half }, -1, { now: [half] })
@@ -259,8 +259,8 @@ bool canBalance(const vector<int>& weights) {
         python: `
 def can_balance(weights):
     total = sum(weights)
-    if total % 2 == 1:
-        return False                             #@ half
+    if total % 2 == 1:                           #@ half
+        return False                             #@ odd
     half = total // 2
     reach = {0}                                  #@ begin
     for w in weights:
@@ -274,7 +274,7 @@ def can_balance(weights):
         js: `
 function canBalance(weights) {
   const total = weights.reduce((sum, w) => sum + w, 0);
-  if (total % 2 === 1) return false;             //@ half
+  if (total % 2 === 1) return false;             //@ half odd
   const half = total / 2;
   let reach = new Set([0]);                      //@ begin
   for (const w of weights) {
@@ -294,7 +294,7 @@ class Solution {
   static boolean canBalance(int[] weights) {
     int total = 0;
     for (int w : weights) total += w;
-    if (total % 2 == 1) return false;            //@ half
+    if (total % 2 == 1) return false;            //@ half odd
     int half = total / 2;
     Set<Integer> reach = new HashSet<>();
     reach.add(0);                                //@ begin
@@ -317,7 +317,7 @@ using namespace std;
 bool canBalance(const vector<int>& weights) {
   int total = 0;
   for (int w : weights) total += w;
-  if (total % 2 == 1) return false;              //@ half
+  if (total % 2 == 1) return false;              //@ half odd
   int half = total / 2;
   unordered_set<int> reach = {0};                //@ begin
   for (int w : weights) {
@@ -350,7 +350,7 @@ bool canBalance(const vector<int>& weights) {
         const ones = (row) => all.filter((s) => row[s])
         const draw = (at, say, vars, tone = {}, below, toneBelow = {}) => ({ at, say, vars, reach: { cells: reach, tone }, ...(below && { moved: { cells: below, tone: toneBelow } }) })
         if (total % 2) {
-          yield draw('half', `The total is ${total}, an odd number, so two equal halves are not possible.`, { total }, {}, all.map(() => 0))
+          yield draw(['half', 'odd'], `The total is ${total}, an odd number, so two equal halves are not possible.`, { total }, {}, all.map(() => 0))
           return false
         }
         yield draw('half', `Half of ${total} is ${half}. At the end only place ${half} counts: is there a 1?`, { total, half }, { now: [half] })
@@ -368,8 +368,8 @@ bool canBalance(const vector<int>& weights) {
         python: `
 def can_balance(weights):
     total = sum(weights)
-    if total % 2 == 1:
-        return False                 #@ half
+    if total % 2 == 1:               #@ half
+        return False                 #@ odd
     reach = 1                        #@ begin
     for w in weights:
         moved = reach << w           #@ move
@@ -379,7 +379,7 @@ def can_balance(weights):
         js: `
 function canBalance(weights) {
   const total = weights.reduce((sum, w) => sum + w, 0);
-  if (total % 2 === 1) return false;     //@ half
+  if (total % 2 === 1) return false;     //@ half odd
   let reach = 1n;                        //@ begin
   for (const w of weights) {
     const moved = reach << BigInt(w);    //@ move
@@ -395,7 +395,7 @@ class Solution {
   static boolean canBalance(int[] weights) {
     int total = 0;
     for (int w : weights) total += w;
-    if (total % 2 == 1) return false;    //@ half
+    if (total % 2 == 1) return false;    //@ half odd
     BigInteger reach = BigInteger.ONE;   //@ begin
     for (int w : weights) {
       BigInteger moved = reach.shiftLeft(w);   //@ move
@@ -413,7 +413,7 @@ using namespace std;
 bool canBalance(const vector<int>& weights) {
   int total = 0;
   for (int w : weights) total += w;
-  if (total % 2 == 1) return false;      //@ half
+  if (total % 2 == 1) return false;      //@ half odd
   bitset<20001> reach;
   reach[0] = 1;                          //@ begin
   for (int w : weights) {

@@ -297,7 +297,7 @@ bool couldBe(const string& name, const string& label) {
           const hit = all.filter((c) => c && agree(sign, name[c - 1]))
           if (sign === '?' || !close || !hit.length) {
             set(r, all)
-            yield draw('letter', !hit.length ? `Row ${sign}: the name has no ${sign}, so no beginning of it can end here. Only no.`
+            yield draw(hit.length ? ['letter', 'diagonal'] : 'letter', !hit.length ? `Row ${sign}: the name has no ${sign}, so no beginning of it can end here. Only no.`
               : `Row ${sign}: ${sign === '?' ? 'any letter fits, so only the entry diagonally above decides' : `an entry is yes if the column says ${sign} and the entry diagonally above is yes`}. ${yes.length ? `That gives ${letters(yes.length).replace('letter', 'yes')}.`.replace('yess', 'times yes') : 'That is never the case.'}`, { r }, { good: yes.map(cell(r)), pair: yes.map((c) => [r - 1, c - 1]), gone: all.filter((c) => !full[r][c]).map(cell(r)) }, yes.map((c) => [[r - 1, c - 1], [r, c]]))
             continue
           }
@@ -306,7 +306,7 @@ bool couldBe(const string& name, const string& label) {
           yield draw('letter', `Row ${sign}: a label that ends with ${sign} fits no name that ends with another letter. These are all no.`, { r }, { gone: miss.map(cell(r)) })
           for (const c of hit) {
             set(r, [c])
-            yield draw('letter', `Row ${sign}, ${quoted(name.slice(0, c))}: ${sign} fits ${sign}. Before it ${before ? quoted(before) : 'the empty label'} has to fit ${c > 1 ? quoted(name.slice(0, c - 1)) : 'the empty name'}, and the entry diagonally above says ${full[r - 1][c - 1] ? 'yes' : 'no'}.`, { r, c }, { [full[r][c] ? 'good' : 'bad']: [[r, c]], pair: [[r - 1, c - 1]] }, [[[r - 1, c - 1], [r, c]]])
+            yield draw(['letter', 'diagonal'], `Row ${sign}, ${quoted(name.slice(0, c))}: ${sign} fits ${sign}. Before it ${before ? quoted(before) : 'the empty label'} has to fit ${c > 1 ? quoted(name.slice(0, c - 1)) : 'the empty name'}, and the entry diagonally above says ${full[r - 1][c - 1] ? 'yes' : 'no'}.`, { r, c }, { [full[r][c] ? 'good' : 'bad']: [[r, c]], pair: [[r - 1, c - 1]] }, [[[r - 1, c - 1], [r, c]]])
           }
         }
         const answer = full[m][n]
@@ -329,8 +329,8 @@ def could_be(name, label):
         for c in range(n + 1):
             if sign == "*":
                 row[c] = above[c] or (c > 0 and row[c - 1])   #@ star
-            elif c > 0 and (sign == "?" or sign == name[c - 1]):
-                row[c] = above[c - 1]                    #@ letter
+            elif c > 0 and (sign == "?" or sign == name[c - 1]):  #@ letter
+                row[c] = above[c - 1]                    #@ diagonal
         above = row
     return above[n]                                      #@ end
 `,
@@ -343,7 +343,7 @@ function couldBe(name, label) {
     const row = new Array(n + 1).fill(false);
     for (let c = 0; c <= n; c++) {
       if (sign === '*') row[c] = above[c] || (c > 0 && row[c - 1]);   //@ star
-      else if (c > 0 && (sign === '?' || sign === name[c - 1])) row[c] = above[c - 1];   //@ letter
+      else if (c > 0 && (sign === '?' || sign === name[c - 1])) row[c] = above[c - 1];   //@ letter diagonal
     }
     above = row;
   }
@@ -361,7 +361,7 @@ class Solution {
       for (int c = 0; c <= n; c++) {
         if (sign == '*') row[c] = above[c] || (c > 0 && row[c - 1]);   //@ star
         else if (c == 0) continue;
-        else if (sign == '?' || sign == name.charAt(c - 1)) row[c] = above[c - 1];   //@ letter
+        else if (sign == '?' || sign == name.charAt(c - 1)) row[c] = above[c - 1];   //@ letter diagonal
       }
       above = row;
     }
@@ -382,7 +382,7 @@ bool couldBe(const string& name, const string& label) {
     vector<bool> row(n + 1, false);
     for (int c = 0; c <= n; c++) {
       if (sign == '*') row[c] = above[c] || (c > 0 && row[c - 1]);   //@ star
-      else if (c > 0 && (sign == '?' || sign == name[c - 1])) row[c] = above[c - 1];   //@ letter
+      else if (c > 0 && (sign == '?' || sign == name[c - 1])) row[c] = above[c - 1];   //@ letter diagonal
     }
     above = row;
   }

@@ -93,7 +93,7 @@ export default {
         for (const [r, row] of plan.entries()) {
           const n = [...row].filter((x) => x === '1').length, old = most, before = best, tone = { kept: top(), pair: inRow(r, 0, row.length), now: inRow(r, row.length - n, row.length) }
           if (n > most) { most = n; best = r }
-          yield draw(n > old ? ['count', 'better'] : 'count', `Row ${r}: all ${seats(row.length).replace('all one seat', 'one seat')} looked at, ${guests(n)}. ${n > old ? (before < 0 ? 'The first row with guests is the best so far.' : `More than ${old}, so this is the best row now.`) : n === old && n ? `As many as in row ${before}, but not more. Row ${before} stays, it is nearer to the stage.` : before < 0 ? 'There is no best row yet.' : `Row ${before} with ${old} stays the best.`}`, tone, { r, count: n })
+          yield draw(['count', ...(n ? ['guest'] : []), ...(n > old ? ['better'] : [])], `Row ${r}: all ${seats(row.length).replace('all one seat', 'one seat')} looked at, ${guests(n)}. ${n > old ? (before < 0 ? 'The first row with guests is the best so far.' : `More than ${old}, so this is the best row now.`) : n === old && n ? `As many as in row ${before}, but not more. Row ${before} stays, it is nearer to the stage.` : before < 0 ? 'There is no best row yet.' : `Row ${before} with ${old} stays the best.`}`, tone, { r, count: n })
         }
         yield draw('done', best < 0 ? 'No row has a guest. The answer is -1.' : `All rows are counted. The fullest is row ${best} with ${guests(most)}.`, { good: top() })
         return best
@@ -105,8 +105,8 @@ def fullest_row(plan):
     for r, row in enumerate(plan):
         count = 0
         for seat in row:
-            if seat == "1":
-                count += 1                              #@ count
+            if seat == "1":                             #@ count
+                count += 1                              #@ guest
         if count > most:
             best, most = r, count                       #@ better
     return best                                         #@ done
@@ -117,7 +117,7 @@ function fullestRow(plan) {
   for (let r = 0; r < plan.length; r++) {
     let count = 0;
     for (const seat of plan[r]) {
-      if (seat === "1") count++;                        //@ count
+      if (seat === "1") count++;                        //@ count guest
     }
     if (count > most) {
       best = r;                                         //@ better
@@ -134,7 +134,7 @@ class Solution {
     for (int r = 0; r < plan.length; r++) {
       int count = 0;
       for (char seat : plan[r].toCharArray()) {
-        if (seat == '1') count++;                           //@ count
+        if (seat == '1') count++;                           //@ count guest
       }
       if (count > most) {
         best = r;                                           //@ better
@@ -155,7 +155,7 @@ int fullestRow(const vector<string>& plan) {
   for (int r = 0; r < (int)plan.size(); r++) {
     int count = 0;
     for (char seat : plan[r]) {
-      if (seat == '1') count++;                             //@ count
+      if (seat == '1') count++;                             //@ count guest
     }
     if (count > most) {
       best = r;                                             //@ better

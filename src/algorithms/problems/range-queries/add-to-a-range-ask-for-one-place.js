@@ -196,7 +196,7 @@ class Road {
             step[a] += cm
             yield draw('first', `${spoken(call)}: at metre ${a} the road now goes ${Math.abs(cm)} ${cm < 0 ? 'lower' : 'higher'}. The step there is ${minus(step[a])}. For the moment everything behind it moves too.`, { now: range(a, n) }, { now: [a] }, { cm })
             if (b + 1 < n) step[b + 1] -= cm
-            yield draw('behind', b + 1 < n ? `Behind metre ${b} it has to end. The step at ${b + 1} takes the ${Math.abs(cm)} back and is ${minus(step[b + 1])}. ${b > a ? 'All steps in between stayed the same.' : ''}`.trim() : `Metre ${b} is the last one, no step comes after it. So nothing has to be taken back.`, { now: range(a, b + 1) }, { now: [a, ...(b + 1 < n ? [b + 1] : [])], kept: range(a + 1, b + 1) }, { cm })
+            yield draw(b + 1 < n ? ['behind', 'back'] : 'behind', b + 1 < n ? `Behind metre ${b} it has to end. The step at ${b + 1} takes the ${Math.abs(cm)} back and is ${minus(step[b + 1])}. ${b > a ? 'All steps in between stayed the same.' : ''}`.trim() : `Metre ${b} is the last one, no step comes after it. So nothing has to be taken back.`, { now: range(a, b + 1) }, { now: [a, ...(b + 1 < n ? [b + 1] : [])], kept: range(a + 1, b + 1) }, { cm })
             out.push(null)
             continue
           }
@@ -220,8 +220,8 @@ class Road:
 
     def fill(self, first, last, cm):
         self.step[first] += cm              #@ first
-        if last + 1 < len(self.step):
-            self.step[last + 1] -= cm       #@ behind
+        if last + 1 < len(self.step):       #@ behind
+            self.step[last + 1] -= cm       #@ back
 
     def height(self, place):
         total = 0
@@ -236,7 +236,7 @@ class Road {
   }
   fill(first, last, cm) {
     this.step[first] += cm;                 //@ first
-    if (last + 1 < this.step.length) this.step[last + 1] -= cm;   //@ behind
+    if (last + 1 < this.step.length) this.step[last + 1] -= cm;   //@ behind back
   }
   height(place) {
     let total = 0;
@@ -255,7 +255,7 @@ class Road {
   }
   void fill(int first, int last, int cm) {
     step[first] += cm;                      //@ first
-    if (last + 1 < step.length) step[last + 1] -= cm;   //@ behind
+    if (last + 1 < step.length) step[last + 1] -= cm;   //@ behind back
   }
   int height(int place) {
     int total = 0;
@@ -276,7 +276,7 @@ class Road {
   }
   void fill(int first, int last, int cm) {
     step[first] += cm;                      //@ first
-    if (last + 1 < (int) step.size()) step[last + 1] -= cm;   //@ behind
+    if (last + 1 < (int) step.size()) step[last + 1] -= cm;   //@ behind back
   }
   int height(int place) {
     int total = 0;

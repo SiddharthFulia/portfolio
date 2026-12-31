@@ -89,7 +89,7 @@ export default {
         for (let c = width - 1; c >= width - top && Math.max(before, after) > 0; c--) {
           const [a, b] = [bitsOf(before, width)[c], bitsOf(after, width)[c]]
           if (a !== b) found++
-          yield draw(['compare', 'cut'], `The switch worth ${worth[c]}: ${a} before and ${b} after. ${a !== b ? `That is different, so count it: ${found}.` : `That is the same, so the count stays at ${found}.`}`, found, { good: pairs(differ), gone: pairs(same), now: pairs([c]) })
+          yield draw(a !== b ? ['compare', 'differ', 'cut'] : ['compare', 'cut'], `The switch worth ${worth[c]}: ${a} before and ${b} after. ${a !== b ? `That is different, so count it: ${found}.` : `That is the same, so the count stays at ${found}.`}`, found, { good: pairs(differ), gone: pairs(same), now: pairs([c]) })
           ;(a !== b ? differ : same).push(c)
         }
         yield draw('done', `${Math.max(before, after) ? 'Nothing is left of either number' : 'Both numbers are 0, so there is nothing to compare'}. The answer is ${found}.`, found, { good: pairs(differ), gone: pairs(same) })
@@ -100,8 +100,8 @@ export default {
 def switches_to_flip(before, after):
     count = 0                                 #@ begin
     while before > 0 or after > 0:
-        if before & 1 != after & 1:
-            count += 1                        #@ compare
+        if before & 1 != after & 1:           #@ compare
+            count += 1                        #@ differ
         before >>= 1                          #@ cut
         after >>= 1                           #@ cut
     return count                              #@ done
@@ -110,7 +110,7 @@ def switches_to_flip(before, after):
 function switchesToFlip(before, after) {
   let count = 0;                              //@ begin
   while (before > 0 || after > 0) {
-    if ((before & 1) !== (after & 1)) count++;   //@ compare
+    if ((before & 1) !== (after & 1)) count++;   //@ compare differ
     before >>= 1;                             //@ cut
     after >>= 1;                              //@ cut
   }
@@ -122,7 +122,7 @@ class Solution {
   static int switchesToFlip(int before, int after) {
     int count = 0;                            //@ begin
     while (before > 0 || after > 0) {
-      if ((before & 1) != (after & 1)) count++;   //@ compare
+      if ((before & 1) != (after & 1)) count++;   //@ compare differ
       before >>= 1;                           //@ cut
       after >>= 1;                            //@ cut
     }
@@ -134,7 +134,7 @@ class Solution {
 int switchesToFlip(int before, int after) {
   int count = 0;                              //@ begin
   while (before > 0 || after > 0) {
-    if ((before & 1) != (after & 1)) count++;   //@ compare
+    if ((before & 1) != (after & 1)) count++;   //@ compare differ
     before >>= 1;                             //@ cut
     after >>= 1;                              //@ cut
   }

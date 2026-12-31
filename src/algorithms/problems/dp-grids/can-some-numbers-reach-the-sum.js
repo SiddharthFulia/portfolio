@@ -284,7 +284,7 @@ bool fillsExactly(const vector<int>& episodes, int ride) {
           for (let s = ride; s >= x; s--) {
             const was = can[s], from = can[s - x]
             can[s] = was || from
-            yield draw(['look', 'mark'], was ? `${s} is marked already.` : from ? `${s} minutes: before this episode it would have to be ${s - x}, and that is marked. So mark ${s}.` : `${s} minutes: before this episode it would have to be ${s - x}, and that cannot be made.`, i, { length: x, total: s }, { pair: [s - x], [can[s] ? 'good' : 'bad']: [s] })
+            yield draw(from && !was ? ['look', 'mark'] : 'look', was ? `${s} is marked already.` : from ? `${s} minutes: before this episode it would have to be ${s - x}, and that is marked. So mark ${s}.` : `${s} minutes: before this episode it would have to be ${s - x}, and that cannot be made.`, i, { length: x, total: s }, { pair: [s - x], [can[s] ? 'good' : 'bad']: [s] })
           }
           if (can[ride]) { yield draw('full', `The place for ${ride} is marked, so the ride can be filled: true. The other episodes do not matter any more.`, i, {}, { good: [ride] }); return true }
         }
@@ -309,7 +309,7 @@ function fillsExactly(episodes, ride) {
   can[0] = true;                                         //@ begin
   for (const length of episodes) {                       //@ episode
     for (let total = ride; total >= length; total--) {   //@ look
-      if (can[total - length]) can[total] = true;        //@ mark
+      if (can[total - length]) can[total] = true;        //@ look mark
     }
     if (can[ride]) return true;                          //@ full
   }
@@ -323,7 +323,7 @@ class Solution {
     can[0] = true;                                       //@ begin
     for (int length : episodes) {                        //@ episode
       for (int total = ride; total >= length; total--) {   //@ look
-        if (can[total - length]) can[total] = true;      //@ mark
+        if (can[total - length]) can[total] = true;      //@ look mark
       }
       if (can[ride]) return true;                        //@ full
     }
@@ -340,7 +340,7 @@ bool fillsExactly(const vector<int>& episodes, int ride) {
   can[0] = true;                                         //@ begin
   for (int length : episodes) {                          //@ episode
     for (int total = ride; total >= length; total--) {   //@ look
-      if (can[total - length]) can[total] = true;        //@ mark
+      if (can[total - length]) can[total] = true;        //@ look mark
     }
     if (can[ride]) return true;                          //@ full
   }

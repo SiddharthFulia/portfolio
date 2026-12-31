@@ -545,7 +545,7 @@ class LockersInUse {
             for (let i = x - 1; i > 0; i -= lowest(i)) {
               total += cells[i]
               const rest = i - lowest(i)
-              yield draw('sum', `${i === x - 1 ? `smaller ${x}: all numbers up to ${i} are wanted. ` : ''}Cell ${i} covers ${cover(i)} and holds ${cells[i]}: total is ${total}. ${i} − ${lowest(i)} = ${rest}, ${rest ? `so ${names(1, rest)} ${rest === 1 ? 'is' : 'are'} still missing` : 'nothing is missing'}.`, { i, total }, { good, now: [i] })
+              yield draw(['sum', 'cell'], `${i === x - 1 ? `smaller ${x}: all numbers up to ${i} are wanted. ` : ''}Cell ${i} covers ${cover(i)} and holds ${cells[i]}: total is ${total}. ${i} − ${lowest(i)} = ${rest}, ${rest ? `so ${names(1, rest)} ${rest === 1 ? 'is' : 'are'} still missing` : 'nothing is missing'}.`, { i, total }, { good, now: [i] })
               good.push(i)
             }
             out.push(total)
@@ -593,9 +593,9 @@ class LockersInUse:
     def smaller(self, number):
         total = 0
         i = number - 1
-        while i > 0:
-            total += self.cells[i]                 #@ sum
-            i -= i & -i                            #@ sum
+        while i > 0:                               #@ sum
+            total += self.cells[i]                 #@ cell
+            i -= i & -i                            #@ cell
         return total                               #@ total
 
     def kth(self, k):
@@ -626,9 +626,9 @@ class LockersInUse {
   }
   smaller(number) {
     let total = 0, i = number - 1;
-    while (i > 0) {
-      total += this.cells[i];                      //@ sum
-      i -= i & -i;                                 //@ sum
+    while (i > 0) {                                //@ sum
+      total += this.cells[i];                      //@ cell
+      i -= i & -i;                                 //@ cell
     }
     return total;                                  //@ total
   }
@@ -667,9 +667,9 @@ class LockersInUse {
 
   int smaller(int number) {
     int total = 0, i = number - 1;
-    while (i > 0) {
-      total += cells[i];                           //@ sum
-      i -= i & -i;                                 //@ sum
+    while (i > 0) {                                //@ sum
+      total += cells[i];                           //@ cell
+      i -= i & -i;                                 //@ cell
     }
     return total;                                  //@ total
   }
@@ -711,9 +711,9 @@ class LockersInUse {
 
   int smaller(int number) {
     int total = 0, i = number - 1;
-    while (i > 0) {
-      total += cells[i];                           //@ sum
-      i -= i & -i;                                 //@ sum
+    while (i > 0) {                                //@ sum
+      total += cells[i];                           //@ cell
+      i -= i & -i;                                 //@ cell
     }
     return total;                                  //@ total
   }

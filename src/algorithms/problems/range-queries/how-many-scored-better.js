@@ -85,7 +85,7 @@ export default {
         for (const [i, p] of points.entries()) {
           const better = range(0, i).filter((j) => points[j] > p), rest = range(0, i).filter((j) => points[j] <= p)
           places[i] = better.length + 1
-          yield draw(['game', 'count', 'place'], i === 0 ? `Game 0 has ${p}. There is no game before it, so it is on place 1.` : `Game ${i} has ${p}. ${better.length ? `Before it ${better.length === 1 ? 'only ' : ''}${list(better.map((j) => points[j]))} ${better.length === 1 ? 'was' : 'were'} more, that is ${better.length} of ${i}` : `None of the ${i === 1 ? 'games' : `${i} games`} before it had more`}. Place ${better.length + 1}.`, { now: [[0, i]], bad: better.map((j) => [0, j]), kept: rest.map((j) => [0, j]), good: [[1, i]] }, { i, better: better.length })
+          yield draw(better.length ? ['game', 'count', 'more', 'place'] : ['game', 'count', 'place'], i === 0 ? `Game 0 has ${p}. There is no game before it, so it is on place 1.` : `Game ${i} has ${p}. ${better.length ? `Before it ${better.length === 1 ? 'only ' : ''}${list(better.map((j) => points[j]))} ${better.length === 1 ? 'was' : 'were'} more, that is ${better.length} of ${i}` : `None of the ${i === 1 ? 'games' : `${i} games`} before it had more`}. Place ${better.length + 1}.`, { now: [[0, i]], bad: better.map((j) => [0, j]), kept: rest.map((j) => [0, j]), good: [[1, i]] }, { i, better: better.length })
         }
         return places
       },
@@ -96,8 +96,8 @@ def places_shown(points):
     for i, p in enumerate(points):            #@ game
         better = 0
         for j in range(i):
-            if points[j] > p:
-                better += 1                   #@ count
+            if points[j] > p:                 #@ count
+                better += 1                   #@ more
         places.append(better + 1)             #@ place
     return places
 `,
@@ -107,7 +107,7 @@ function placesShown(points) {
   for (let i = 0; i < points.length; i++) {   //@ game
     let better = 0;
     for (let j = 0; j < i; j++) {
-      if (points[j] > points[i]) better++;    //@ count
+      if (points[j] > points[i]) better++;    //@ count more
     }
     places.push(better + 1);                  //@ place
   }
@@ -121,7 +121,7 @@ class Solution {
     for (int i = 0; i < points.length; i++) { //@ game
       int better = 0;
       for (int j = 0; j < i; j++) {
-        if (points[j] > points[i]) better++;  //@ count
+        if (points[j] > points[i]) better++;  //@ count more
       }
       places[i] = better + 1;                 //@ place
     }
@@ -138,7 +138,7 @@ vector<int> placesShown(const vector<int>& points) {
   for (size_t i = 0; i < points.size(); i++) {   //@ game
     int better = 0;
     for (size_t j = 0; j < i; j++) {
-      if (points[j] > points[i]) better++;    //@ count
+      if (points[j] > points[i]) better++;    //@ count more
     }
     places.push_back(better + 1);             //@ place
   }

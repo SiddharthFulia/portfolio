@@ -333,7 +333,7 @@ vector<vector<int>> copyCards(vector<vector<int>> cards) {
           const see = cards[c][2]
           if (see !== -1) cards[c][2] = cards[see][1]
           done.push([c, 2])
-          yield draw('see', see === -1 ? `The note on card ${c} is -1 and stays so.` : `The note on card ${c} names the old card ${see}. One step behind ${see} is its copy, card ${cards[see][1]}. Write that.`, { good: done, ...(see === -1 ? {} : { now: [[see, 1]] }) }, see === -1 ? { now: [c] } : { now: [c, way.indexOf(see)], good: [cards[see][1]] })
+          yield draw(see === -1 ? 'see' : ['see', 'write'], see === -1 ? `The note on card ${c} is -1 and stays so.` : `The note on card ${c} names the old card ${see}. One step behind ${see} is its copy, card ${cards[see][1]}. Write that.`, { good: done, ...(see === -1 ? {} : { now: [[see, 1]] }) }, see === -1 ? { now: [c] } : { now: [c, way.indexOf(see)], good: [cards[see][1]] })
         }
         for (let k = 0; k < n; k++) {
           const at = way[k], copy = cards[at][1], next = cards[copy][1]
@@ -355,8 +355,8 @@ def copy_cards(cards):
         cards[at][1] = len(cards) - 1                     #@ weave
         at = after
     for card in cards[n:]:
-        if card[2] != -1:
-            card[2] = cards[card[2]][1]                   #@ see
+        if card[2] != -1:                                 #@ see
+            card[2] = cards[card[2]][1]                   #@ write
     at = 0 if cards else -1
     while at != -1:
         copy = cards[cards[at][1]]
@@ -376,7 +376,7 @@ function copyCards(cards) {
   }
   for (let c = n; c < cards.length; c++) {
     const see = cards[c][2];
-    if (see !== -1) cards[c][2] = cards[see][1];    //@ see
+    if (see !== -1) cards[c][2] = cards[see][1];    //@ see write
   }
   for (let at = first, after; at !== -1; at = after) {
     const copy = cards[cards[at][1]];
@@ -401,7 +401,7 @@ class Solution {
     }
     for (int c = n; c < 2 * n; c++) {
       int see = all[c][2];
-      if (see != -1) all[c][2] = all[see][1];      //@ see
+      if (see != -1) all[c][2] = all[see][1];      //@ see write
     }
     for (int at = first, after; at != -1; at = after) {
       int[] copy = all[all[at][1]];
@@ -427,7 +427,7 @@ vector<vector<int>> copyCards(vector<vector<int>> cards) {
   }
   for (int c = n; c < 2 * n; c++) {
     int see = cards[c][2];
-    if (see != -1) cards[c][2] = cards[see][1];    //@ see
+    if (see != -1) cards[c][2] = cards[see][1];    //@ see write
   }
   for (int at = first, after; at != -1; at = after) {
     vector<int>& copy = cards[cards[at][1]];

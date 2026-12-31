@@ -367,7 +367,7 @@ vector<vector<int>> zigzag(TreeNode* root) {
             const node = waiting.shift(), place = back ? count - 1 - i : i, born = kids[node].filter((k) => k !== null)
             values[place] = cells[node]
             waiting.push(...born)
-            yield draw([back ? 'backward' : 'forward', 'children'], `${cells[node]} is ${count === 1 ? 'the only one of its row' : `number ${i} from the left`}${count === 1 ? '' : back ? `. Backwards that is place ${count} - 1 - ${i} = ${place}` : `, so it goes into place ${place}`}. ${born.length ? `${born.map((k) => cells[k]).join(' and ')} ${born.length === 1 ? 'gets' : 'get'} in line.` : 'It has no children.'}`, { row: n, count, i }, [node], place)
+            yield draw([back ? 'backward' : 'forward', ...(born.length ? ['children'] : [])], `${cells[node]} is ${count === 1 ? 'the only one of its row' : `number ${i} from the left`}${count === 1 ? '' : back ? `. Backwards that is place ${count} - 1 - ${i} = ${place}` : `, so it goes into place ${place}`}. ${born.length ? `${born.map((k) => cells[k]).join(' and ')} ${born.length === 1 ? 'gets' : 'get'} in line.` : 'It has no children.'}`, { row: n, count, i }, [node], place)
             done.push(node)
           }
           answer.push(values)

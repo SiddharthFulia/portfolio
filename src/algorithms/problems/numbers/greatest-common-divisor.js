@@ -234,7 +234,7 @@ long long longestPiece(long long a, long long b) {
         if (a % 2 || b % 2) yield { at: 'both', say: `${a} and ${b} are not both even, so 2 is not a common factor.`, ...draw() }
         while (a % 2 === 0 && b % 2 === 0) {
           a /= 2; b /= 2; twos *= 2
-          yield { at: 'both', say: `Both were even. Halve them to ${a} and ${b}, and keep in mind that the answer has the factor ${twos}.`, ...draw({ a: 'now', b: 'now' }) }
+          yield { at: ['both', 'halve'], say: `Both were even. Halve them to ${a} and ${b}, and keep in mind that the answer has the factor ${twos}.`, ...draw({ a: 'now', b: 'now' }) }
         }
         while (a !== b) {
           if (a % 2 === 0) { a /= 2; yield { at: 'first', say: `${a * 2} is even and ${b} is odd. So 2 is no common factor any more, and halving to ${a} loses nothing.`, ...draw({ a: 'now' }) } }
@@ -249,8 +249,8 @@ long long longestPiece(long long a, long long b) {
         python: `
 def longest_piece(a, b):
     twos = 1
-    while a % 2 == 0 and b % 2 == 0:
-        a, b, twos = a // 2, b // 2, twos * 2   #@ both
+    while a % 2 == 0 and b % 2 == 0:  #@ both
+        a, b, twos = a // 2, b // 2, twos * 2   #@ halve
     while a != b:
         if a % 2 == 0:
             a //= 2               #@ first
@@ -265,8 +265,8 @@ def longest_piece(a, b):
         js: `
 function longestPiece(a, b) {
   let twos = 1;
-  while (a % 2 === 0 && b % 2 === 0) {
-    a /= 2; b /= 2; twos *= 2;    //@ both
+  while (a % 2 === 0 && b % 2 === 0) {  //@ both
+    a /= 2; b /= 2; twos *= 2;    //@ halve
   }
   while (a !== b) {
     if (a % 2 === 0) a /= 2;      //@ first
@@ -281,8 +281,8 @@ function longestPiece(a, b) {
 class Solution {
   static long longestPiece(long a, long b) {
     long twos = 1;
-    while (a % 2 == 0 && b % 2 == 0) {
-      a /= 2; b /= 2; twos *= 2;  //@ both
+    while (a % 2 == 0 && b % 2 == 0) {  //@ both
+      a /= 2; b /= 2; twos *= 2;  //@ halve
     }
     while (a != b) {
       if (a % 2 == 0) a /= 2;     //@ first
@@ -297,8 +297,8 @@ class Solution {
         cpp: `
 long long longestPiece(long long a, long long b) {
   long long twos = 1;
-  while (a % 2 == 0 && b % 2 == 0) {
-    a /= 2; b /= 2; twos *= 2;    //@ both
+  while (a % 2 == 0 && b % 2 == 0) {  //@ both
+    a /= 2; b /= 2; twos *= 2;    //@ halve
   }
   while (a != b) {
     if (a % 2 == 0) a /= 2;       //@ first

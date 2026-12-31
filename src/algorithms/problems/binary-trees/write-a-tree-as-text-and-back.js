@@ -150,7 +150,7 @@ export default {
           if (verb === 'write') {
             const { words, spots } = wordsOf(cells)
             if (cells.length) yield { at: 'write', say: `write: ${cells[0]} comes first. Behind it follow the text of its left part and then the text of its right part.`, words: { cells: [words[0]], tone: { now: [0] } }, tree: { cells, tone: { now: [0] } } }
-            yield { at: ['write', 'dot'], say: cells.length ? 'Every part is written in the same way, and each gap becomes a dot. So the text is complete.' : 'write: the tree is empty. One dot is the whole text.', words: { cells: words, tone: { good: from(0, words.length) } }, tree: { cells, tone: { good: spots.filter((i) => i !== null) } } }
+            yield { at: cells.length ? ['write', 'dot'] : 'dot', say: cells.length ? 'Every part is written in the same way, and each gap becomes a dot. So the text is complete.' : 'write: the tree is empty. One dot is the whole text.', words: { cells: words, tone: { good: from(0, words.length) } }, tree: { cells, tone: { good: spots.filter((i) => i !== null) } } }
             out.push(words.join('/'))
             continue
           }

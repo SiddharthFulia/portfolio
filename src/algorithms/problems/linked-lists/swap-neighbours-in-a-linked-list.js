@@ -83,9 +83,9 @@ export default {
         for (let i = 0; i + 1 < n; i += 2) {
           [nodes[i], nodes[i + 1]] = [nodes[i + 1], nodes[i]]
           done.push(i, i + 1)
-          yield draw('swap', `Swap the places ${i} and ${i + 1}: first comes ${nodes[i]} now, then ${nodes[i + 1]}.`, { good: done, now: [i, i + 1] })
+          yield draw(['pairs', 'swap'], `Swap the places ${i} and ${i + 1}: first comes ${nodes[i]} now, then ${nodes[i + 1]}.`, { good: done, now: [i, i + 1] })
         }
-        if (n % 2) yield draw('swap', `Place ${n - 1} has no partner behind it. The ${nodes[n - 1]} stays.`, { good: done, now: [n - 1] })
+        if (n % 2) yield draw('pairs', `Place ${n - 1} has no partner behind it. The ${nodes[n - 1]} stays.`, { good: done, now: [n - 1] })
         if (n > 1) yield draw('link', `Now bend all arrows by the order in the array, from ${nodes[0]} to ${nodes[1]} and so on.`, { good: from(0, n) }, { line: { cells: nodes, next: chain(n), tone: { good: from(0, n) } } })
         yield draw('end', n ? `The first node of the new line is the one at place 0, the ${nodes[0]}.` : 'The new line is empty too.', { good: n ? [0] : [] }, { line: { cells: nodes, next: chain(n), tone: { good: n ? [0] : [] } } })
         return nodes
@@ -97,7 +97,7 @@ def swap_neighbours(head):
     while head:
         nodes.append(head)                                        #@ collect
         head = head.next                                          #@ collect
-    for i in range(0, len(nodes) - 1, 2):
+    for i in range(0, len(nodes) - 1, 2):                         #@ pairs
         nodes[i], nodes[i + 1] = nodes[i + 1], nodes[i]           #@ swap
     for i, node in enumerate(nodes):
         node.next = nodes[i + 1] if i + 1 < len(nodes) else None  #@ link
@@ -107,7 +107,7 @@ def swap_neighbours(head):
 function swapNeighbours(head) {
   const nodes = [];
   for (let node = head; node; node = node.next) nodes.push(node);  //@ collect
-  for (let i = 0; i + 1 < nodes.length; i += 2) {
+  for (let i = 0; i + 1 < nodes.length; i += 2) {                  //@ pairs
     [nodes[i], nodes[i + 1]] = [nodes[i + 1], nodes[i]];           //@ swap
   }
   for (let i = 0; i < nodes.length; i++) {
@@ -123,7 +123,7 @@ class Solution {
   static ListNode swapNeighbours(ListNode head) {
     List<ListNode> nodes = new ArrayList<>();
     for (ListNode node = head; node != null; node = node.next) nodes.add(node);  //@ collect
-    for (int i = 0; i + 1 < nodes.size(); i += 2) {
+    for (int i = 0; i + 1 < nodes.size(); i += 2) {                              //@ pairs
       Collections.swap(nodes, i, i + 1);                                         //@ swap
     }
     for (int i = 0; i < nodes.size(); i++) {
@@ -141,7 +141,7 @@ using namespace std;
 ListNode* swapNeighbours(ListNode* head) {
   vector<ListNode*> nodes;
   for (ListNode* node = head; node; node = node->next) nodes.push_back(node);  //@ collect
-  for (size_t i = 0; i + 1 < nodes.size(); i += 2) {
+  for (size_t i = 0; i + 1 < nodes.size(); i += 2) {                           //@ pairs
     swap(nodes[i], nodes[i + 1]);                                              //@ swap
   }
   for (size_t i = 0; i < nodes.size(); i++) {
