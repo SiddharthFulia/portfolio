@@ -279,11 +279,11 @@ ListNode* foldList(ListNode* head) {
       views: { flags: { type: 'list', label: 'the flags, when folded the back half below' } },
       *steps({ head: cells }) {
         const n = cells.length
-        if (!n) { yield { at: 'half', say: 'There is no flag, so return the empty list.', flags: { cells: [] } }; return [] }
+        if (!n) { yield { at: 'none', say: 'There is no flag, so return the empty list.', flags: { cells: [] } }; return [] }
         const next = chain(n)
         let slow = 0, fast = 0
         const flat = (at, say, places, tone = {}) => ({ at, say, flags: { cells, next, row: cells.map(() => 0), at: places, tone } })
-        yield flat('half', `The back half is needed from its end, so its arrows have to be turned. Where does it begin? slow takes one step at a time, fast two.`, { slow, fast })
+        yield flat('begin', `The back half is needed from its end, so its arrows have to be turned. Where does it begin? slow takes one step at a time, fast two.`, { slow, fast })
         while (fast + 2 < n) { slow++; fast += 2; yield flat('half', `slow is at ${cells[slow]}, fast at ${cells[fast]}.`, { slow, fast }) }
         const half = slow + 1, size = n - half
         next[slow] = null
@@ -306,9 +306,9 @@ ListNode* foldList(ListNode* head) {
       code: {
         python: `
 def fold_list(head):
-    if not head:
-        return None                                    #@ half
-    slow = fast = head                                 #@ half
+    if not head:                                       #@ none
+        return None                                    #@ none
+    slow = fast = head                                 #@ begin
     while fast.next and fast.next.next:
         slow, fast = slow.next, fast.next.next         #@ half
     node, back = slow.next, None                       #@ cut
@@ -324,8 +324,8 @@ def fold_list(head):
 `,
         js: `
 function foldList(head) {
-  if (!head) return null;             //@ half
-  let slow = head, fast = head;       //@ half
+  if (!head) return null;             //@ none
+  let slow = head, fast = head;       //@ begin
   while (fast.next && fast.next.next) {
     slow = slow.next;                 //@ half
     fast = fast.next.next;            //@ half
@@ -352,8 +352,8 @@ function foldList(head) {
         java: `
 class Solution {
   static ListNode foldList(ListNode head) {
-    if (head == null) return null;           //@ half
-    ListNode slow = head, fast = head;       //@ half
+    if (head == null) return null;           //@ none
+    ListNode slow = head, fast = head;       //@ begin
     while (fast.next != null && fast.next.next != null) {
       slow = slow.next;                      //@ half
       fast = fast.next.next;                 //@ half
@@ -380,8 +380,8 @@ class Solution {
 `,
         cpp: `
 ListNode* foldList(ListNode* head) {
-  if (!head) return nullptr;                     //@ half
-  ListNode *slow = head, *fast = head;           //@ half
+  if (!head) return nullptr;                     //@ none
+  ListNode *slow = head, *fast = head;           //@ begin
   while (fast->next && fast->next->next) {
     slow = slow->next;                           //@ half
     fast = fast->next->next;                     //@ half

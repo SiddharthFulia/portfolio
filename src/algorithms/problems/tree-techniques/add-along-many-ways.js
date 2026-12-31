@@ -124,7 +124,7 @@ export default {
           while (a !== b) {
             const v = Math.max(a, b), w = inward[v], other = Math.min(a, b)
             book[v] += count
-            yield draw('climb', `Walk from ${from} to ${to}: the ends are at ${a} and ${b}. The larger is ${v}. Add ${count} there and move on to ${w}.`, { kept: [...done], now: [v], pair: [other] }, { a, b, count })
+            yield draw(v === a ? 'climb' : 'climb-b', `Walk from ${from} to ${to}: the ends are at ${a} and ${b}. The larger is ${v}. Add ${count} there and move on to ${w}.`, { kept: [...done], now: [v], pair: [other] }, { a, b, count })
             done.push(v)
             if (a > b) a = w; else b = w
           }
@@ -144,7 +144,7 @@ def signatures(inward, walks):
                 book[a] += count              #@ climb
                 a = inward[a]
             else:
-                book[b] += count              #@ climb
+                book[b] += count              #@ climb-b
                 b = inward[b]
         book[a] += count                      #@ meet
     return book                               #@ end
@@ -158,7 +158,7 @@ function signatures(inward, walks) {
         book[a] += count;                     //@ climb
         a = inward[a];
       } else {
-        book[b] += count;                     //@ climb
+        book[b] += count;                     //@ climb-b
         b = inward[b];
       }
     }
@@ -178,7 +178,7 @@ class Solution {
           book[a] += count;                         //@ climb
           a = inward[a];
         } else {
-          book[b] += count;                         //@ climb
+          book[b] += count;                         //@ climb-b
           b = inward[b];
         }
       }
@@ -201,7 +201,7 @@ vector<int> signatures(const vector<int>& inward, const vector<vector<int>>& wal
         book[a] += count;                           //@ climb
         a = inward[a];
       } else {
-        book[b] += count;                           //@ climb
+        book[b] += count;                           //@ climb-b
         b = inward[b];
       }
     }
@@ -432,11 +432,11 @@ vector<int> signatures(const vector<int>& inward, const vector<vector<int>>& wal
         const draw = (at, say, tone, vars = {}) => ({ at, say, vars, tree: tree(tone, notes()) })
         yield draw('chain', chains.length === 1 ? 'All huts lie in one chain. The meeting hut is always the end with the smaller number.' : `Cut the tree into chains for quick jumps: ${chains.length > 4 ? `${chains.length} chains` : said(chains.map((c) => c.join('–')))}. No marks yet.`, { kept: chains[0] })
         for (const [from, to, count] of walks) {
-          const { all, meet } = wayOf(inward, from, to), jumps = []
+          const { all, meet } = wayOf(inward, from, to), jumps = [], arms = new Set()
           let a = from, b = to
-          while (head[a] !== head[b]) { if (head[a] > head[b]) { a = inward[head[a]]; jumps.push(a) } else { b = inward[head[b]]; jumps.push(b) } }
+          while (head[a] !== head[b]) { if (head[a] > head[b]) { a = inward[head[a]]; jumps.push(a); arms.add('jump') } else { b = inward[head[b]]; jumps.push(b); arms.add('jump-b') } }
           book[from] += count; book[to] += count
-          yield draw(jumps.length ? ['ends', 'jump'] : 'ends', `Walk from ${from} to ${to}, ${people(count)}: put +${count} at ${from === to ? `${from}, twice` : 'both ends'}. The two arms meet in hut ${meet}${jumps.length ? `, found with ${jumps.length === 1 ? 'one jump' : `${jumps.length} jumps`}` : ', in the same chain'}.`, { now: [from, to], pair: all.filter((v) => v !== from && v !== to) }, { a: from, b: to, count })
+          yield draw(['ends', ...arms], `Walk from ${from} to ${to}, ${people(count)}: put +${count} at ${from === to ? `${from}, twice` : 'both ends'}. The two arms meet in hut ${meet}${jumps.length ? `, found with ${jumps.length === 1 ? 'one jump' : `${jumps.length} jumps`}` : ', in the same chain'}.`, { now: [from, to], pair: all.filter((v) => v !== from && v !== to) }, { a: from, b: to, count })
           book[meet] -= count
           if (meet) book[inward[meet]] -= count
           yield draw(meet ? ['back', 'further'] : 'back', `In ${meet} both marks would count, so put −${count} there. ${meet ? `And from ${inward[meet]} on nobody of this group has signed, so −${count} there too.` : 'Nothing lies further in than 0, so that is all.'}`, { bad: meet ? [meet, inward[meet]] : [meet], pair: all.filter((v) => v !== meet) }, { a: from, b: to, count })
@@ -474,7 +474,7 @@ def signatures(inward, walks):
             if head[a] > head[b]:
                 a = inward[head[a]]           #@ jump
             else:
-                b = inward[head[b]]           #@ jump
+                b = inward[head[b]]           #@ jump-b
         meet = min(a, b)
         book[meet] -= count                   #@ back
         if meet > 0:
@@ -503,7 +503,7 @@ function signatures(inward, walks) {
     book[b] += count;                         //@ ends
     while (head[a] !== head[b]) {
       if (head[a] > head[b]) a = inward[head[a]];   //@ jump
-      else b = inward[head[b]];               //@ jump
+      else b = inward[head[b]];               //@ jump-b
     }
     const meet = Math.min(a, b);
     book[meet] -= count;                      //@ back
@@ -539,7 +539,7 @@ class Solution {
       book[b] += count;                             //@ ends
       while (head[a] != head[b]) {
         if (head[a] > head[b]) a = inward[head[a]];   //@ jump
-        else b = inward[head[b]];                   //@ jump
+        else b = inward[head[b]];                   //@ jump-b
       }
       int meet = Math.min(a, b);
       book[meet] -= count;                          //@ back
@@ -575,7 +575,7 @@ vector<int> signatures(const vector<int>& inward, const vector<vector<int>>& wal
     book[b] += count;                               //@ ends
     while (head[a] != head[b]) {
       if (head[a] > head[b]) a = inward[head[a]];   //@ jump
-      else b = inward[head[b]];                     //@ jump
+      else b = inward[head[b]];                     //@ jump-b
     }
     int meet = min(a, b);
     book[meet] -= count;                            //@ back

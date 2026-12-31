@@ -319,7 +319,7 @@ vector<int> photoRow(const vector<string>& won) {
             row.push(winner)
             const wait = [[0, i], [1, j]]
             if (wins) i++; else j++
-            yield draw('compare', `${i + j === 1 ? `Join ${left.join(', ')} with ${right.join(', ')}. ` : ''}At the front stand ${a} and ${b}. ${winner} has beaten ${other}, so ${winner} goes next.`, left, wins ? i - 1 : i, right, wins ? j : j - 1, row, { now: [winner], pair: [other] }, { now: [[winner, other]] }, wait)
+            yield draw(['compare', wins ? 'left' : 'right'], `${i + j === 1 ? `Join ${left.join(', ')} with ${right.join(', ')}. ` : ''}At the front stand ${a} and ${b}. ${winner} has beaten ${other}, so ${winner} goes next.`, left, wins ? i - 1 : i, right, wins ? j : j - 1, row, { now: [winner], pair: [other] }, { now: [[winner, other]] }, wait)
           }
           const rest = [...left.slice(i), ...right.slice(j)], from = row.at(-1)
           row.push(...rest)
@@ -343,10 +343,10 @@ def photo_row(won):
         i = j = 0
         while i < len(left) and j < len(right):
             if won[left[i]][right[j]] == "1":  #@ compare
-                row.append(left[i])            #@ compare
+                row.append(left[i])            #@ left
                 i += 1
             else:
-                row.append(right[j])           #@ compare
+                row.append(right[j])           #@ right
                 j += 1
         return row + left[i:] + right[j:]      #@ rest
 
@@ -363,7 +363,7 @@ function photoRow(won) {
     let i = 0, j = 0;
     while (i < left.length && j < right.length) {
       const wins = won[left[i]][right[j]] === '1';   //@ compare
-      row.push(wins ? left[i++] : right[j++]);   //@ compare
+      row.push(wins ? left[i++] : right[j++]); //@ left right
     }
     return [...row, ...left.slice(i), ...right.slice(j)];   //@ rest
   }
@@ -381,8 +381,8 @@ class Solution {
     int i = 0, j = 0;
     while (i < left.length && j < right.length) {
       boolean wins = won[left[i]].charAt(right[j]) == '1';   //@ compare
-      if (wins) row[i + j] = left[i++];        //@ compare
-      else row[i + j] = right[j++];            //@ compare
+      if (wins) row[i + j] = left[i++];        //@ left
+      else row[i + j] = right[j++];            //@ right
     }
     while (i < left.length) row[i + j] = left[i++];   //@ rest
     while (j < right.length) row[i + j] = right[j++];   //@ rest
@@ -408,7 +408,7 @@ vector<int> lineUp(int first, int last, const vector<string>& won) {
   size_t i = 0, j = 0;
   while (i < left.size() && j < right.size()) {
     bool wins = won[left[i]][right[j]] == '1'; //@ compare
-    row.push_back(wins ? left[i++] : right[j++]);   //@ compare
+    row.push_back(wins ? left[i++] : right[j++]);   //@ left right
   }
   row.insert(row.end(), left.begin() + i, left.end());   //@ rest
   row.insert(row.end(), right.begin() + j, right.end());   //@ rest

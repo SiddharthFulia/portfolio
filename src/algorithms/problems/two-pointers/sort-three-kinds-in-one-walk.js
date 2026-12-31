@@ -296,7 +296,7 @@ def sort_belt(belt):
         if belt[i] == 0:                                   #@ glass
             belt[i], belt[low] = belt[low], belt[i]        #@ glass
             low += 1
-            i += 1                                         #@ glass paper
+            i += 1                                         #@ glass
         elif belt[i] == 2:                                 #@ metal
             belt[i], belt[high] = belt[high], belt[i]      #@ metal
             high -= 1                                      #@ metal

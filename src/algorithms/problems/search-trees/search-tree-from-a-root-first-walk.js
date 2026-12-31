@@ -130,7 +130,7 @@ export default {
             way.push(kids[node][side])
           }
           const told = way.map((node, k) => `${turns[k] ? 'right' : 'left'} at ${values[node]}`), long = told.length > 5
-          yield { at: ['walk', 'hang'], say: `${x} goes ${long ? `${told.slice(0, 2).join(', ')} and so on, at last ${told.at(-1)}` : told.join(', ')}. There is a free place.`, vars: { value: x }, heard: { cells: values, tone: { kept: upTo(i), now: [i] } }, tree: { cells: values, kids, tone: { pair: way, now: [i] } } }
+          yield { at: ['walk', turns.at(-1) ? 'hang-right' : 'hang'], say: `${x} goes ${long ? `${told.slice(0, 2).join(', ')} and so on, at last ${told.at(-1)}` : told.join(', ')}. There is a free place.`, vars: { value: x }, heard: { cells: values, tone: { kept: upTo(i), now: [i] } }, tree: { cells: values, kids, tone: { pair: way, now: [i] } } }
         }
         if (values.length) yield { at: 'done', say: 'Every number has found its place. This is the tree on the board.', heard: { cells: values, tone: { good: upTo(values.length) } }, tree: { cells: values, kids, tone: { good: upTo(values.length) } } }
         return listOf(values, kids)
@@ -152,7 +152,7 @@ def draw_tree(values):
         if value < above.value:
             above.left = TreeNode(value)         #@ hang
         else:
-            above.right = TreeNode(value)        #@ hang
+            above.right = TreeNode(value)        #@ hang-right
     return root                                  #@ done
 `,
         js: `
@@ -169,7 +169,7 @@ function drawTree(values) {
       node = value < node.value ? node.left : node.right;   //@ walk
     }
     if (value < above.value) above.left = new TreeNode(value);   //@ hang
-    else above.right = new TreeNode(value);      //@ hang
+    else above.right = new TreeNode(value);      //@ hang-right
   }
   return root;                                   //@ done
 }
@@ -189,7 +189,7 @@ class Solution {
         node = value < node.value ? node.left : node.right;   //@ walk
       }
       if (value < above.value) above.left = new TreeNode(value);   //@ hang
-      else above.right = new TreeNode(value);    //@ hang
+      else above.right = new TreeNode(value);    //@ hang-right
     }
     return root;                                 //@ done
   }
@@ -212,7 +212,7 @@ TreeNode* drawTree(vector<int> values) {
       node = value < node->value ? node->left : node->right;   //@ walk
     }
     if (value < above->value) above->left = new TreeNode(value);   //@ hang
-    else above->right = new TreeNode(value);     //@ hang
+    else above->right = new TreeNode(value);     //@ hang-right
   }
   return root;                                   //@ done
 }

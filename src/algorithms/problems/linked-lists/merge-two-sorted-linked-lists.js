@@ -185,7 +185,7 @@ ListNode* mergeLists(ListNode* a, ListNode* b) {
           const say = cells[i] === cells[j] ? `Both heads are ${cells[i]}. Take the one of a.` : `${cells[node]} is smaller than ${cells[first ? j : i]}, so it comes first.`
           waiting.push(node)
           if (first) i++; else j++
-          yield draw('take', `${say} It waits for what follows.`, { kept: waiting.slice(0, -1), now: [node] })
+          yield draw(first ? 'take' : 'take-b', `${say} It waits for what follows.`, { kept: waiting.slice(0, -1), now: [node] })
         }
         const left = i < n ? upTo(n - i).map((k) => i + k) : upTo(end - j).map((k) => j + k)
         yield draw('rest', left.length ? `${i < n ? 'b' : 'a'} is empty. What is left of ${i < n ? 'a' : 'b'} stays as it is: ${left.map((k) => cells[k]).join(', ')}.` : 'Both lists are empty, so nothing has to be joined.', { kept: waiting, good: left })
@@ -193,7 +193,7 @@ ListNode* mergeLists(ListNode* a, ListNode* b) {
         while (waiting.length) {
           const node = waiting.pop()
           next[node] = done[0]
-          yield draw('join', `The arrow of ${cells[node]} goes to ${cells[done[0]]}, the first node of what came back.`, { kept: waiting, good: [node, ...done] })
+          yield draw(node < n ? 'join' : 'join-b', `The arrow of ${cells[node]} goes to ${cells[done[0]]}, the first node of what came back.`, { kept: waiting, good: [node, ...done] })
           done.unshift(node)
         }
         return done.map((k) => cells[k])
@@ -203,21 +203,21 @@ ListNode* mergeLists(ListNode* a, ListNode* b) {
 def merge_lists(a, b):
     if not a or not b:                   #@ rest
         return a or b                    #@ rest
-    if a.value <= b.value:               #@ take
+    if a.value <= b.value:               #@ take take-b
         a.next = merge_lists(a.next, b)  #@ take join
         return a                         #@ join
-    b.next = merge_lists(a, b.next)      #@ take join
-    return b                             #@ join
+    b.next = merge_lists(a, b.next)      #@ take-b join-b
+    return b                             #@ join-b
 `,
         js: `
 function mergeLists(a, b) {
   if (!a || !b) return a || b;       //@ rest
-  if (a.value <= b.value) {          //@ take
+  if (a.value <= b.value) {          //@ take take-b
     a.next = mergeLists(a.next, b);  //@ take join
     return a;                        //@ join
   }
-  b.next = mergeLists(a, b.next);    //@ take join
-  return b;                          //@ join
+  b.next = mergeLists(a, b.next);    //@ take-b join-b
+  return b;                          //@ join-b
 }
 `,
         java: `
@@ -225,24 +225,24 @@ class Solution {
   static ListNode mergeLists(ListNode a, ListNode b) {
     if (a == null) return b;           //@ rest
     if (b == null) return a;           //@ rest
-    if (a.value <= b.value) {          //@ take
+    if (a.value <= b.value) {          //@ take take-b
       a.next = mergeLists(a.next, b);  //@ take join
       return a;                        //@ join
     }
-    b.next = mergeLists(a, b.next);    //@ take join
-    return b;                          //@ join
+    b.next = mergeLists(a, b.next);    //@ take-b join-b
+    return b;                          //@ join-b
   }
 }
 `,
         cpp: `
 ListNode* mergeLists(ListNode* a, ListNode* b) {
   if (!a || !b) return a ? a : b;      //@ rest
-  if (a->value <= b->value) {          //@ take
+  if (a->value <= b->value) {          //@ take take-b
     a->next = mergeLists(a->next, b);  //@ take join
     return a;                          //@ join
   }
-  b->next = mergeLists(a, b->next);    //@ take join
-  return b;                            //@ join
+  b->next = mergeLists(a, b->next);    //@ take-b join-b
+  return b;                            //@ join-b
 }
 `,
       },

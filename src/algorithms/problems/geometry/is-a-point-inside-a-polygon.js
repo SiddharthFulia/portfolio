@@ -280,11 +280,11 @@ vector<int> insideFence(const vector<vector<int>>& corners,
               break
             }
             const up = b[1] > a[1], cuts = (a[1] > p[1]) !== (b[1] > p[1])
-            if (!cuts) yield { at: 'height', say: `${head}: ${a[1] > p[1] ? 'both ends are above' : 'no end is above'} the height ${p[1]}, so it does not pass through the view.`, vars: { rounds: sum }, ...draw(i, 'gone') }
-            else if ((t > 0) !== up) yield { at: ['height', up ? 'up' : 'down'], say: `${head}: it passes the height ${p[1]}, but behind you, on the left. It does not count.`, vars: { rounds: sum }, ...draw(i, 'gone') }
+            if (!cuts) yield { at: ['height', 'fall'], say: `${head}: ${a[1] > p[1] ? 'both ends are above' : 'no end is above'} the height ${p[1]}, so it does not pass through the view.`, vars: { rounds: sum }, ...draw(i, 'gone') }
+            else if ((t > 0) !== up) yield { at: up ? ['height', 'up'] : ['height', 'fall', 'down'], say: `${head}: it passes the height ${p[1]}, but behind you, on the left. It does not count.`, vars: { rounds: sum }, ...draw(i, 'gone') }
             else {
               sum += up ? 1 : -1; passes.push(up ? 1 : -1); side[i] = up ? 'good' : 'bad'
-              yield { at: up ? ['height', 'up', 'more'] : ['height', 'down', 'less'], say: `${head}: it passes through the view ${up ? 'upwards, count 1 more' : 'downwards, count 1 less'}. That makes ${sum}.`, vars: { rounds: sum }, ...draw() }
+              yield { at: up ? ['height', 'up', 'more'] : ['height', 'fall', 'down', 'less'], say: `${head}: it passes through the view ${up ? 'upwards, count 1 more' : 'downwards, count 1 less'}. That makes ${sum}.`, vars: { rounds: sum }, ...draw() }
             }
           }
           if (!hit) {
@@ -307,7 +307,7 @@ def inside_fence(corners, animals):
             if ay <= py < by:                #@ height
                 if turn > 0:                 #@ up
                     rounds += 1              #@ more
-            elif by <= py < ay:              #@ height
+            elif by <= py < ay:              #@ fall
                 if turn < 0:                 #@ down
                     rounds -= 1              #@ less
             ax, ay = bx, by
@@ -327,7 +327,7 @@ function insideFence(corners, animals) {
       }
       if (ay <= py && py < by) {             //@ height
         if (turn > 0) rounds++;              //@ up more
-      } else if (by <= py && py < ay) {      //@ height
+      } else if (by <= py && py < ay) {      //@ fall
         if (turn < 0) rounds--;              //@ down less
       }
       ax = bx;
@@ -350,7 +350,7 @@ class Solution {
       }
       if (ay <= py && py < by) {             //@ height
         if (turn > 0) rounds++;              //@ up more
-      } else if (by <= py && py < ay) {      //@ height
+      } else if (by <= py && py < ay) {      //@ fall
         if (turn < 0) rounds--;              //@ down less
       }
       ax = bx;
@@ -383,7 +383,7 @@ int place(const vector<vector<int>>& corners, long long px, long long py) {
     }
     if (ay <= py && py < by) {               //@ height
       if (turn > 0) rounds++;                //@ up more
-    } else if (by <= py && py < ay) {        //@ height
+    } else if (by <= py && py < ay) {        //@ fall
       if (turn < 0) rounds--;                //@ down less
     }
     ax = bx;

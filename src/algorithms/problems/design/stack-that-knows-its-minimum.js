@@ -198,7 +198,7 @@ class MinStack {
             stack.push(x)
             least.push(before === undefined ? x : Math.min(x, before))
             out.push(null)
-            yield draw('push', before === undefined ? `push ${x}: the first number is the smallest.` : x < before ? `push ${x}: smaller than ${before}, so the new note is ${x}.` : kept ? `push ${x}: not smaller than ${before}, so ${before} is noted again.` : `push ${x}: not smaller than ${before}, so ${before} is noted again. Nothing below the ${x} can change while it lies there, so its note stays true.`, 'good')
+            yield draw(['push', before === undefined ? 'first' : 'least'], before === undefined ? `push ${x}: the first number is the smallest.` : x < before ? `push ${x}: smaller than ${before}, so the new note is ${x}.` : kept ? `push ${x}: not smaller than ${before}, so ${before} is noted again.` : `push ${x}: not smaller than ${before}, so ${before} is noted again. Nothing below the ${x} can change while it lies there, so its note stays true.`, 'good')
             if (before !== undefined && x >= before) kept = true
           } else if (verb === 'pop') {
             const top = stack[stack.length - 1], note = least[least.length - 1], below = least[least.length - 2]
@@ -225,9 +225,9 @@ class MinStack:
     def push(self, x):
         self.numbers.append(x)                 #@ push
         if self.least:                         #@ push
-            self.least.append(min(x, self.least[-1]))   #@ push
+            self.least.append(min(x, self.least[-1]))   #@ least
         else:
-            self.least.append(x)               #@ push
+            self.least.append(x)               #@ first
 
     def pop(self):
         self.least.pop()                       #@ pop
@@ -245,7 +245,7 @@ class MinStack {
   push(x) {
     const before = this.least[this.least.length - 1] ?? x;   //@ push
     this.numbers.push(x);                                    //@ push
-    this.least.push(Math.min(x, before));                    //@ push
+    this.least.push(Math.min(x, before));                    //@ least first
   }
   pop() {
     this.least.pop();                                        //@ pop
@@ -265,7 +265,7 @@ class MinStack {
 
   void push(int x) {
     numbers.push(x);                                           //@ push
-    least.push(least.isEmpty() ? x : Math.min(x, least.peek()));   //@ push
+    least.push(least.isEmpty() ? x : Math.min(x, least.peek()));   //@ least first
   }
 
   int pop() {
@@ -289,7 +289,7 @@ class MinStack {
  public:
   void push(int x) {
     numbers.push_back(x);                                      //@ push
-    least.push_back(least.empty() ? x : std::min(x, least.back()));   //@ push
+    least.push_back(least.empty() ? x : std::min(x, least.back()));   //@ least first
   }
 
   int pop() {

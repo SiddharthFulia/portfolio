@@ -290,7 +290,7 @@ vector<int> priceList(vector<vector<int>> amounts, vector<int> shown, int p) {
         }
         if (count < n) {
           const open = known.flatMap((x, j) => (x ? [] : [FRUIT[j]]))
-          yield { at: 'end', say: `Only ${count} of ${n} lines are filled. ${open.length > 1 ? `The prices of ${open.slice(0, -1).join(', ')} and ${open.at(-1)}` : `The price of ${open[0]}`} can be anything, so more than one list fits.`, vars: vars() }
+          yield { at: 'many', say: `Only ${count} of ${n} lines are filled. ${open.length > 1 ? `The prices of ${open.slice(0, -1).join(', ')} and ${open.at(-1)}` : `The price of ${open[0]}`} can be anything, so more than one list fits.`, vars: vars() }
           return [-1]
         }
         yield { at: 'end', say: n > 1 ? `Each line has 1 piece of one fruit now, and the last column shows the prices: ${known.map((x) => x[n]).join(', ')}.` : `The line has 1 pear, and it shows the price: ${known[0][1]}.`, vars: vars(), table: { rows: known, top, left: known.map(() => ''), tone: { good: known.map((_, r) => [r, n]) } } }
@@ -325,7 +325,7 @@ def price_list(amounts, shown, p):
                 take_away(other, line, other[j])    #@ tidy
         known[j] = line                             #@ note
     if None in known:
-        return [-1]                                 #@ end
+        return [-1]                                 #@ many
     return [line[n] for line in known]              #@ end
 `,
         js: `
@@ -349,7 +349,7 @@ function priceList(amounts, shown, p) {
     }
     known[j] = line;                                   //@ note
   }
-  return known.includes(null) ? [-1] : known.map((line) => line[n]);   //@ end
+  return known.includes(null) ? [-1] : known.map((line) => line[n]);   //@ end many
 }
 
 function power(x, e, p) {
@@ -398,7 +398,7 @@ class Solution {
       known[j] = line;                                 //@ note
       count++;
     }
-    if (count < n) return new int[] {-1};              //@ end
+    if (count < n) return new int[] {-1};              //@ many
     int[] prices = new int[n];
     for (int j = 0; j < n; j++) prices[j] = (int) known[j][n];
     return prices;                                     //@ end
@@ -445,7 +445,7 @@ vector<int> priceList(vector<vector<int>> amounts, vector<int> shown, int p) {
     known[j] = line;                                   //@ note
     known_lines++;
   }
-  if (known_lines < n) return {-1};                    //@ end
+  if (known_lines < n) return {-1};                    //@ many
   vector<int> prices;
   for (auto& line : known) prices.push_back(line[n]);
   return prices;                                       //@ end

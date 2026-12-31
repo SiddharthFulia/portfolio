@@ -275,7 +275,7 @@ def fewest_shifts(n, rules):
                 for need in before[job]:       #@ open
                     if shift[need] == -1:      #@ circle
                         return -1              #@ circle
-                    if shift[need] == 0:       #@ open
+                    if shift[need] == 0:       #@ first
                         stack.append(need)     #@ first
             else:
                 latest = max((shift[need] for need in before[job]), default=0)   #@ number
@@ -301,7 +301,7 @@ function fewestShifts(n, rules) {
         shift[job] = -1;                       //@ open
         for (const need of before[job]) {      //@ open
           if (shift[need] === -1) return -1;   //@ circle
-          if (shift[need] === 0) stack.push(need);   //@ open first
+          if (shift[need] === 0) stack.push(need);   //@ first
         }
       } else {
         let latest = 0;                        //@ number
@@ -338,7 +338,7 @@ class Solution {
           shift[job] = -1;                     //@ open
           for (int need : before.get(job)) {   //@ open
             if (shift[need] == -1) return -1;  //@ circle
-            if (shift[need] == 0) stack.push(need);   //@ open first
+            if (shift[need] == 0) stack.push(need);   //@ first
           }
         } else {
           int latest = 0;                      //@ number
@@ -375,7 +375,7 @@ int fewestShifts(int n, const vector<vector<int>>& rules) {
         shift[job] = -1;                       //@ open
         for (int need : before[job]) {         //@ open
           if (shift[need] == -1) return -1;    //@ circle
-          if (shift[need] == 0) stack.push_back(need);   //@ open first
+          if (shift[need] == 0) stack.push_back(need);   //@ first
         }
       } else {
         int latest = 0;                        //@ number

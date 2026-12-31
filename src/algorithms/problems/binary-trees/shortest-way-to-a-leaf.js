@@ -89,16 +89,16 @@ export default {
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars, tree: { cells, tone: { pair: open, kept: done, ...tone }, notes: { ...notes } } })
         if (!cells.length) { yield draw('empty', 'There is no basin, so no ride either: 0.'); return 0 }
         function* ask(i) {
-          const below = kids[i].filter((k) => k !== null), v = cells[i]
+          const below = kids[i].filter((k) => k !== null), v = cells[i], only = kids[i][0] === null ? 'one' : 'other'
           const answer = function* (n, at, say, vars) { notes[i] = n; yield draw(at, say, { now: [i] }, vars); done.push(i); return n }
           if (!below.length) return yield* answer(1, 'leaf', `No tube leads on from ${v}. It is a pool, so the ride from here has 1 basin.`)
-          if (below.length === 1) { yield draw('one', `From ${v} only one tube leads on, to ${cells[below[0]]}. ${told ? 'Ask there.' : 'The empty side is not the end of a ride, so ask only there.'}`, { now: [i] }); told = true }
+          if (below.length === 1) { yield draw(only, `From ${v} only one tube leads on, to ${cells[below[0]]}. ${told ? 'Ask there.' : 'The empty side is not the end of a ride, so ask only there.'}`, { now: [i] }); told = true }
           else yield draw('down', i ? `From ${v} two tubes lead on. Ask both basins below it.` : `How long is the shortest ride from ${v}? Two tubes lead on, so ask ${cells[below[0]]} and ${cells[below[1]]} the same question.`, { now: [i] })
           open.push(i)
           const found = []
           for (const k of below) found.push(yield* ask(k))
           open.pop()
-          if (below.length === 1) return yield* answer(found[0] + 1, 'one', `${cells[below[0]]} says ${found[0]}. ${v} has no other tube, so it takes that and adds itself: ${found[0]} + 1 = ${found[0] + 1}.`)
+          if (below.length === 1) return yield* answer(found[0] + 1, only, `${cells[below[0]]} says ${found[0]}. ${v} has no other tube, so it takes that and adds itself: ${found[0]} + 1 = ${found[0] + 1}.`)
           const [left, right] = found, best = Math.min(left, right)
           return yield* answer(best + 1, 'both', `${left === right ? `Both sides below ${v} say ${left}` : `Below ${v} the left side says ${left}, the right side ${right}. The smaller one counts`}: ${best} + 1 = ${best + 1}.`, { left, right })
         }
@@ -114,7 +114,7 @@ def shortest_ride(root):
     if not root.left:
         return shortest_ride(root.right) + 1  #@ one
     if not root.right:
-        return shortest_ride(root.left) + 1   #@ one
+        return shortest_ride(root.left) + 1   #@ other
     left = shortest_ride(root.left)           #@ down
     right = shortest_ride(root.right)         #@ down
     return min(left, right) + 1               #@ both
@@ -124,7 +124,7 @@ function shortestRide(root) {
   if (!root) return 0;                                 //@ empty
   if (!root.left && !root.right) return 1;             //@ leaf
   if (!root.left) return shortestRide(root.right) + 1; //@ one
-  if (!root.right) return shortestRide(root.left) + 1; //@ one
+  if (!root.right) return shortestRide(root.left) + 1; //@ other
   const left = shortestRide(root.left);                //@ down
   const right = shortestRide(root.right);              //@ down
   return Math.min(left, right) + 1;                    //@ both
@@ -136,7 +136,7 @@ class Solution {
     if (root == null) return 0;                                //@ empty
     if (root.left == null && root.right == null) return 1;     //@ leaf
     if (root.left == null) return shortestRide(root.right) + 1; //@ one
-    if (root.right == null) return shortestRide(root.left) + 1; //@ one
+    if (root.right == null) return shortestRide(root.left) + 1;   //@ other
     int left = shortestRide(root.left);                        //@ down
     int right = shortestRide(root.right);                      //@ down
     return Math.min(left, right) + 1;                          //@ both
@@ -151,7 +151,7 @@ int shortestRide(TreeNode* root) {
   if (!root) return 0;                                   //@ empty
   if (!root->left && !root->right) return 1;             //@ leaf
   if (!root->left) return shortestRide(root->right) + 1; //@ one
-  if (!root->right) return shortestRide(root->left) + 1; //@ one
+  if (!root->right) return shortestRide(root->left) + 1; //@ other
   int left = shortestRide(root->left);                   //@ down
   int right = shortestRide(root->right);                 //@ down
   return min(left, right) + 1;                           //@ both

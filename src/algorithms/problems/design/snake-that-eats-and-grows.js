@@ -547,7 +547,7 @@ class Snake {
           if (!inside) {
             over = true
             out.push(-1)
-            yield draw(['step', 'crash'], `${way}: ${text(at)} does not exist on this field. That is a crash.`, {}, { answer: -1 })
+            yield draw(['step', 'wall'], `${way}: ${text(at)} does not exist on this field. That is a crash.`, {}, { answer: -1 })
             continue
           }
           const eats = same(at, food[eaten])
@@ -588,8 +588,8 @@ class Snake:
         self.col += STEP[way][1]                 #@ step
         self.time += 1                           #@ step
         if not (0 <= self.row < self.rows and 0 <= self.col < self.cols):
-            self.over = True                     #@ crash
-            return -1                            #@ crash
+            self.over = True                     #@ wall
+            return -1                            #@ wall
         if self.eaten < len(self.food) and self.food[self.eaten] == [self.row, self.col]:
             self.eaten += 1                      #@ eat
         size = self.eaten + 1
@@ -621,8 +621,8 @@ class Snake {
     this.time++;                                 //@ step
     const { row, col } = this, cell = row * this.cols + col;
     if (row < 0 || col < 0 || row >= this.rows || col >= this.cols) {
-      this.over = true;                          //@ crash
-      return -1;                                 //@ crash
+      this.over = true;                          //@ wall
+      return -1;                                 //@ wall
     }
     const next = this.food[this.eaten];
     if (next && next[0] === row && next[1] === col) {
@@ -666,8 +666,8 @@ class Snake {
     col += way == 'R' ? 1 : way == 'L' ? -1 : 0;   //@ step
     time++;                                      //@ step
     if (row < 0 || col < 0 || row >= rows || col >= cols) {
-      over = true;                               //@ crash
-      return -1;                                 //@ crash
+      over = true;                               //@ wall
+      return -1;                                 //@ wall
     }
     if (eaten < food.length && food[eaten][0] == row && food[eaten][1] == col) {
       eaten++;                                   //@ eat
@@ -708,8 +708,8 @@ class Snake {
     col += way == 'R' ? 1 : way == 'L' ? -1 : 0;   //@ step
     time++;                                      //@ step
     if (row < 0 || col < 0 || row >= rows || col >= cols) {
-      over = true;                               //@ crash
-      return -1;                                 //@ crash
+      over = true;                               //@ wall
+      return -1;                                 //@ wall
     }
     if (eaten < (int)food.size() && food[eaten][0] == row && food[eaten][1] == col) {
       eaten++;                                   //@ eat

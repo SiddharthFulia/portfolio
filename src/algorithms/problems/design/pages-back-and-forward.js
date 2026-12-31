@@ -264,7 +264,7 @@ class Reader {
             trail[place] = x
             last = place
             out.push(null)
-            yield draw('visit', old === undefined ? `visit ${x}: write it into place ${place}. This is the end now.` : `visit ${x}: write it over the ${old} at place ${place}. ${ahead ? `The trail ends here now, so the old way forward is gone.` : `The ${old} was out of date anyway.`}`, {}, 'good')
+            yield draw(['visit', old === undefined ? 'longer' : 'over'], old === undefined ? `visit ${x}: write it into place ${place}. This is the end now.` : `visit ${x}: write it over the ${old} at place ${place}. ${ahead ? `The trail ends here now, so the old way forward is gone.` : `The ${old} was out of date anyway.`}`, {}, 'good')
           } else if (verb === 'back') {
             place = Math.max(0, place - x)
             out.push(trail[place])
@@ -289,9 +289,9 @@ class Reader:
     def visit(self, page):
         self.place += 1                          #@ visit
         if self.place == len(self.trail):        #@ visit
-            self.trail.append(page)              #@ visit
-        else:                                    #@ visit
-            self.trail[self.place] = page        #@ visit
+            self.trail.append(page)              #@ longer
+        else:
+            self.trail[self.place] = page        #@ over
         self.last = self.place                   #@ visit
 
     def back(self, steps):
@@ -311,7 +311,7 @@ class Reader {
   }
   visit(page) {
     this.place++;                                //@ visit
-    this.trail[this.place] = page;               //@ visit
+    this.trail[this.place] = page;               //@ longer over
     this.last = this.place;                      //@ visit
   }
   back(steps) {
@@ -337,8 +337,8 @@ class Reader {
 
   void visit(int page) {
     place++;                                     //@ visit
-    if (place == trail.size()) trail.add(page);  //@ visit
-    else trail.set(place, page);                 //@ visit
+    if (place == trail.size()) trail.add(page);  //@ longer
+    else trail.set(place, page);                 //@ over
     last = place;                                //@ visit
   }
 
@@ -367,8 +367,8 @@ class Reader {
 
   void visit(int page) {
     place++;                                     //@ visit
-    if (place == (int)trail.size()) trail.push_back(page);   //@ visit
-    else trail[place] = page;                    //@ visit
+    if (place == (int)trail.size()) trail.push_back(page);   //@ longer
+    else trail[place] = page;                    //@ over
     last = place;                                //@ visit
   }
 

@@ -297,7 +297,7 @@ int lowestPrice(int n, const vector<vector<int>>& trains, int start, int goal,
           const fresh = used > changes ? [] : out[town].map(([b, price]) => [cost + price, b, used + 1, [...way, b]])
           fresh.forEach((x) => heap.put(x))
           const again = before === Infinity ? '' : ` Dearer than before, but with fewer trains than ${before}.`
-          yield draw(used > changes ? 'take' : ['take', 'add'], `${told}${again} ${used > changes ? 'No further train is allowed.' : fresh.length ? `New: ${fresh.map(([p, b]) => `${b} for ${p}`).join(', ')}.` : 'No train leaves from here.'}`, town, 'now', fresh, way)
+          yield draw(used > changes ? ['take', 'note'] : ['take', 'note', 'add'], `${told}${again} ${used > changes ? 'No further train is allowed.' : fresh.length ? `New: ${fresh.map(([p, b]) => `${b} for ${p}`).join(', ')}.` : 'No train leaves from here.'}`, town, 'now', fresh, way)
         }
         yield draw('end', 'The heap is empty, and the goal never came out. The answer is -1.')
         return -1
@@ -319,7 +319,7 @@ def lowest_price(n, trains, start, goal, changes):
             return cost                          #@ goal
         if used >= fewest[town]:                 #@ skip
             continue                             #@ skip
-        fewest[town] = used                      #@ take
+        fewest[town] = used                      #@ note
         if used <= changes:                      #@ add
             for other, price in out[town]:       #@ add
                 heapq.heappush(waiting, (cost + price, other, used + 1))   #@ add
@@ -336,7 +336,7 @@ function lowestPrice(n, trains, start, goal, changes) {
     const [cost, town, used] = takeSmallest(waiting);   //@ take
     if (town === goal) return cost;              //@ goal
     if (used >= fewest[town]) continue;          //@ skip
-    fewest[town] = used;                         //@ take
+    fewest[town] = used;                         //@ note
     if (used > changes) continue;                //@ add
     for (const [other, price] of out[town]) {    //@ add
       add(waiting, [cost + price, other, used + 1]);    //@ add
@@ -387,7 +387,7 @@ class Solution {
       int cost = next[0], town = next[1], used = next[2];   //@ take
       if (town == goal) return cost;             //@ goal
       if (used >= fewest[town]) continue;        //@ skip
-      fewest[town] = used;                       //@ take
+      fewest[town] = used;                       //@ note
       if (used > changes) continue;              //@ add
       for (int[] train : out.get(town)) {        //@ add
         waiting.add(new int[] {cost + train[2], train[1], used + 1});   //@ add
@@ -420,7 +420,7 @@ int lowestPrice(int n, const vector<vector<int>>& trains, int start, int goal,
     waiting.pop();                               //@ take
     if (town == goal) return cost;               //@ goal
     if (used >= fewest[town]) continue;          //@ skip
-    fewest[town] = used;                         //@ take
+    fewest[town] = used;                         //@ note
     if (used > changes) continue;                //@ add
     for (auto [other, price] : out[town]) {      //@ add
       waiting.push({cost + price, other, used + 1});   //@ add

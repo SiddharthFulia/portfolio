@@ -390,10 +390,10 @@ int lastMinute(int n, const vector<vector<int>>& messages, int first) {
           when[child] = minute
           if (from !== null) good.push([from, child])
           const told = `Minute ${minute}: ${child} hears it${from === null ? '' : ` from ${from}`}.`
-          if (knows.length === n) { yield draw(['take', 'all'], `${told} ${n === 1 ? 'There is nobody else' : 'That was the last child'}, so the answer is ${minute}.`, child); return minute }
+          if (knows.length === n) { yield draw(['take', 'know', 'all'], `${told} ${n === 1 ? 'There is nobody else' : 'That was the last child'}, so the answer is ${minute}.`, child); return minute }
           const fresh = out[child].filter(([b]) => !knows.includes(b)).map(([b, m]) => [minute + m, b, child])
           fresh.forEach((x) => heap.put(x))
-          yield draw(fresh.length ? ['take', 'write', 'send'] : ['take', 'write'], `${told} ${fresh.length ? `On the way now: ${fresh.map(([m, b]) => `to ${b}, read in minute ${m}`).join(', ')}.` : out[child].length ? 'All it writes to know it already.' : 'It writes to nobody.'}`, child, 'now', fresh)
+          yield draw(fresh.length ? ['take', 'know', 'write', 'send'] : ['take', 'know', 'write'], `${told} ${fresh.length ? `On the way now: ${fresh.map(([m, b]) => `to ${b}, read in minute ${m}`).join(', ')}.` : out[child].length ? 'All it writes to know it already.' : 'It writes to nobody.'}`, child, 'now', fresh)
         }
         const rest = nodes.filter((x) => !knows.includes(x))
         yield draw('end', `No message is on the way any more. ${list(rest)} never ${rest.length === 1 ? 'hears' : 'hear'} it, so the answer is -1.`)
@@ -415,8 +415,8 @@ def last_minute(n, messages, first):
         minute, child = heapq.heappop(waiting)   #@ take
         if knows[child]:                         #@ skip
             continue                             #@ skip
-        knows[child] = True                      #@ take
-        left -= 1                                #@ take
+        knows[child] = True                      #@ know
+        left -= 1                                #@ know
         if left == 0:                            #@ all
             return minute                        #@ all
         for other, minutes in out[child]:        #@ write
@@ -435,8 +435,8 @@ function lastMinute(n, messages, first) {
   while (waiting.length > 0) {
     const [minute, child] = takeSmallest(waiting);   //@ take
     if (knows[child]) continue;                  //@ skip
-    knows[child] = true;                         //@ take
-    left--;                                      //@ take
+    knows[child] = true;                         //@ know
+    left--;                                      //@ know
     if (left === 0) return minute;               //@ all
     for (const [other, minutes] of out[child]) { //@ write
       if (!knows[other]) add(waiting, [minute + minutes, other]);   //@ write send
@@ -486,8 +486,8 @@ class Solution {
       int[] next = waiting.poll();               //@ take
       int minute = next[0], child = next[1];     //@ take
       if (knows[child]) continue;                //@ skip
-      knows[child] = true;                       //@ take
-      left--;                                    //@ take
+      knows[child] = true;                       //@ know
+      left--;                                    //@ know
       if (left == 0) return minute;              //@ all
       for (int[] message : out.get(child)) {     //@ write
         if (knows[message[1]]) continue;         //@ write
@@ -518,8 +518,8 @@ int lastMinute(int n, const vector<vector<int>>& messages, int first) {
     auto [minute, child] = waiting.top();        //@ take
     waiting.pop();                               //@ take
     if (knows[child]) continue;                  //@ skip
-    knows[child] = true;                         //@ take
-    left--;                                      //@ take
+    knows[child] = true;                         //@ know
+    left--;                                      //@ know
     if (left == 0) return minute;                //@ all
     for (auto [other, minutes] : out[child]) {   //@ write
       if (!knows[other]) waiting.push({minute + minutes, other});   //@ write send

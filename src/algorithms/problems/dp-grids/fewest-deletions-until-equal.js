@@ -128,7 +128,7 @@ export default {
             yield draw(['same', 'off'], `${quoted(a)} and ${quoted(b)} were asked for before, but nobody wrote the ${notes[id]} down. So ${size[id]} calls are made once more.`, id, 'now', { bad: [id] })
           } else if (i === n || j === m) {
             notes[id] = i === n ? m - j : n - i
-            yield draw('empty', notes[id] ? `${i === n ? 'The first sign' : 'The second sign'} is at its end. ${quoted(a || b)} on the other one has to go off: ${notes[id]}.` : 'Both signs are at their end. Nothing has to go off: 0.', id, 'now', { good: [id] })
+            yield draw(i === n ? 'empty' : 'over', notes[id] ? `${i === n ? 'The first sign' : 'The second sign'} is at its end. ${quoted(a || b)} on the other one has to go off: ${notes[id]}.` : 'Both signs are at their end. Nothing has to go off: 0.', id, 'now', { good: [id] })
           } else if (first[i] === second[j]) {
             yield draw('same', `${quoted(a)} and ${quoted(b)} both begin with ${first[i]}.${again ? ' This pair was asked for before.' : ''} It stays on, on both signs. Look at the rest.`, id, 'good', { [again ? 'bad' : 'now']: [id] })
             waiting.push(id)
@@ -156,7 +156,7 @@ def fewest_off(first, second):
         if i == len(first):
             return len(second) - j                   #@ empty
         if j == len(second):
-            return len(first) - i                    #@ empty
+            return len(first) - i                    #@ over
         if first[i] == second[j]:
             return off(i + 1, j + 1)                 #@ same
         here = off(i + 1, j)                         #@ off
@@ -169,7 +169,7 @@ def fewest_off(first, second):
 function fewestOff(first, second) {
   function off(i, j) {
     if (i === first.length) return second.length - j;   //@ empty
-    if (j === second.length) return first.length - i;   //@ empty
+    if (j === second.length) return first.length - i;   //@ over
     if (first[i] === second[j]) return off(i + 1, j + 1);   //@ same
     const here = off(i + 1, j);                      //@ off
     const there = off(i, j + 1);                     //@ off
@@ -186,7 +186,7 @@ class Solution {
 
   static int off(String first, String second, int i, int j) {
     if (i == first.length()) return second.length() - j;   //@ empty
-    if (j == second.length()) return first.length() - i;   //@ empty
+    if (j == second.length()) return first.length() - i;   //@ over
     if (first.charAt(i) == second.charAt(j)) return off(first, second, i + 1, j + 1);   //@ same
     int here = off(first, second, i + 1, j);         //@ off
     int there = off(first, second, i, j + 1);        //@ off
@@ -201,7 +201,7 @@ using namespace std;
 
 int off(const string& first, const string& second, size_t i, size_t j) {
   if (i == first.size()) return second.size() - j;   //@ empty
-  if (j == second.size()) return first.size() - i;   //@ empty
+  if (j == second.size()) return first.size() - i;   //@ over
   if (first[i] == second[j]) return off(first, second, i + 1, j + 1);   //@ same
   int here = off(first, second, i + 1, j);           //@ off
   int there = off(first, second, i, j + 1);          //@ off
@@ -236,7 +236,7 @@ int fewestOff(const string& first, const string& second) {
           if (i === n || j === m) {
             const rest = i === n ? m - j : n - i
             rows[i][j] = rest
-            yield draw('empty', rest ? `One sign is at its end, ${quoted(first.slice(i) || second.slice(j))} is left on the other. All of it goes off: ${rest}.` : 'Both signs are at their end: 0.', i, j, 'now', { good: [[i, j]] })
+            yield draw(i === n ? 'empty' : 'over', rest ? `One sign is at its end, ${quoted(first.slice(i) || second.slice(j))} is left on the other. All of it goes off: ${rest}.` : 'Both signs are at their end: 0.', i, j, 'now', { good: [[i, j]] })
             return rest
           }
           if (rows[i][j] !== '' && rows[i][j] !== '?') {
@@ -268,7 +268,7 @@ def fewest_off(first, second):
         if i == len(first):
             return len(second) - j                   #@ empty
         if j == len(second):
-            return len(first) - i                    #@ empty
+            return len(first) - i                    #@ over
         if (i, j) in known:
             return known[i, j]                       #@ known
         if first[i] == second[j]:
@@ -285,7 +285,7 @@ function fewestOff(first, second) {
   const known = Array.from({ length: first.length }, () => []);
   function off(i, j) {
     if (i === first.length) return second.length - j;   //@ empty
-    if (j === second.length) return first.length - i;   //@ empty
+    if (j === second.length) return first.length - i;   //@ over
     if (known[i][j] !== undefined) return known[i][j];   //@ known
     let answer;
     if (first[i] === second[j]) {
@@ -308,7 +308,7 @@ class Solution {
 
   static int off(String first, String second, int i, int j, Integer[][] known) {
     if (i == first.length()) return second.length() - j;   //@ empty
-    if (j == second.length()) return first.length() - i;   //@ empty
+    if (j == second.length()) return first.length() - i;   //@ over
     if (known[i][j] != null) return known[i][j];     //@ known
     int answer;
     if (first.charAt(i) == second.charAt(j)) {
@@ -333,7 +333,7 @@ using Sheet = vector<vector<int>>;
 
 int off(const string& first, const string& second, size_t i, size_t j, Sheet& known) {
   if (i == first.size()) return second.size() - j;   //@ empty
-  if (j == second.size()) return first.size() - i;   //@ empty
+  if (j == second.size()) return first.size() - i;   //@ over
   if (known[i][j] >= 0) return known[i][j];          //@ known
   int answer;
   if (first[i] == second[j]) {

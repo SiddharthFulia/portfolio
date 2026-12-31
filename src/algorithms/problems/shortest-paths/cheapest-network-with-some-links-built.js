@@ -111,7 +111,7 @@ export default {
           const useful = offers.filter(([a, b]) => group[a] !== group[b])
           if (!useful.length) { yield draw(['look', 'none'], `No offer joins two different groups, but ${groups} groups are left. The answer is -1.`, {}, { bad: nodes.filter((x) => group[x] !== group[0]) }); return -1 }
           const [a, b, price] = useful.reduce((x, y) => (y[2] < x[2] ? y : x))
-          yield draw('look', `${useful.length} of ${many(offers.length, 'offer')} ${useful.length === 1 ? 'joins' : 'join'} two different groups. The cheapest is ${a}-${b} for ${price}.`, { now: [[a, b]], pair: useful.map(ends).filter(([x, y]) => x !== a || y !== b) }, { now: [a, b] })
+          yield draw(['look', 'pick'], `${useful.length} of ${many(offers.length, 'offer')} ${useful.length === 1 ? 'joins' : 'join'} two different groups. The cheapest is ${a}-${b} for ${price}.`, { now: [[a, b]], pair: useful.map(ends).filter(([x, y]) => x !== a || y !== b) }, { now: [a, b] })
           join(a, b)
           taken.push([a, b])
           total += price
@@ -140,7 +140,7 @@ def smallest_price(n, built, offers):
             if group[offer[0]] != group[offer[1]]]   #@ look
         if not useful:                           #@ none
             return -1                            #@ none
-        a, b, price = min(useful, key=lambda offer: offer[2])   #@ look
+        a, b, price = min(useful, key=lambda offer: offer[2])   #@ pick
         join(a, b)                               #@ take
         total += price                           #@ take
     return total                                 #@ end
@@ -162,7 +162,7 @@ function smallestPrice(n, built, offers) {
     let best = null;
     for (const offer of offers) {                //@ look
       if (group[offer[0]] === group[offer[1]]) continue;   //@ look
-      if (!best || offer[2] < best[2]) best = offer;       //@ look
+      if (!best || offer[2] < best[2]) best = offer;   //@ look pick
     }
     if (!best) return -1;                        //@ none
     join(best[0], best[1]);                      //@ take
@@ -194,7 +194,7 @@ class Solution {
       int[] best = null;
       for (int[] offer : offers) {               //@ look
         if (group[offer[0]] == group[offer[1]]) continue;    //@ look
-        if (best == null || offer[2] < best[2]) best = offer;   //@ look
+        if (best == null || offer[2] < best[2]) best = offer;   //@ look pick
       }
       if (best == null) return -1;               //@ none
       join(best[0], best[1]);                    //@ take
@@ -229,7 +229,7 @@ int smallestPrice(int n, const vector<vector<int>>& built,
     const vector<int>* best = nullptr;
     for (const auto& offer : offers) {           //@ look
       if (group[offer[0]] == group[offer[1]]) continue;     //@ look
-      if (!best || offer[2] < (*best)[2]) best = &offer;    //@ look
+      if (!best || offer[2] < (*best)[2]) best = &offer;   //@ look pick
     }
     if (!best) return -1;                        //@ none
     join(group, (*best)[0], (*best)[1]);         //@ take

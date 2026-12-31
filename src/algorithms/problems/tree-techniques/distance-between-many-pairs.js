@@ -481,7 +481,7 @@ vector<int> metresBetween(const vector<int>& back, const vector<int>& metres,
           while (head[a] !== head[b]) {
             const first = head[a] > head[b], x = first ? a : b, h = head[x], y = back[h], jumped = of(h).filter((i) => i <= x)
             if (first) a = y; else b = y
-            yield draw('jump', `Passage ${h} has the larger head, so passage ${head[first ? b : a]} cannot branch off from it and nobody meets there. Jump over ${jumped.length === 1 ? 'it' : `${jumped.length} chambers at once`} to its fork, chamber ${y}.`, { kept: jumped, now: [a, b] }, { a, b })
+            yield draw(first ? 'jump' : 'jump-y', `Passage ${h} has the larger head, so passage ${head[first ? b : a]} cannot branch off from it and nobody meets there. Jump over ${jumped.length === 1 ? 'it' : `${jumped.length} chambers at once`} to its fork, chamber ${y}.`, { kept: jumped, now: [a, b] }, { a, b })
           }
           const mid = Math.min(a, b), way = [...linesTo(back, a0, mid), ...linesTo(back, b0, mid)]
           yield draw('same', a === b ? `Both are in chamber ${mid} now. That is where the ways come together.` : `${a} and ${b} lie on the same main passage. The smaller number is nearer to the entrance, so they meet in ${mid}.`, { now: [a, b], good: [mid] }, { a, b, m: mid })
@@ -516,7 +516,7 @@ def metres_between(back, metres, pairs):
             if head[x] > head[y]:
                 x = back[head[x]]                     #@ jump
             else:
-                y = back[head[y]]                     #@ jump
+                y = back[head[y]]                     #@ jump-y
         m = min(x, y)                                 #@ same
         out.append(far[a] + far[b] - 2 * far[m])      #@ take-off
     return out
@@ -540,7 +540,7 @@ function metresBetween(back, metres, pairs) {
     let x = a, y = b;
     while (head[x] !== head[y]) {
       if (head[x] > head[y]) x = back[head[x]];       //@ jump
-      else y = back[head[y]];                         //@ jump
+      else y = back[head[y]];                                      //@ jump-y
     }
     const m = Math.min(x, y);                         //@ same
     return far[a] + far[b] - 2 * far[m];              //@ take-off
@@ -571,7 +571,7 @@ class Solution {
       int x = a, y = b;
       while (head[x] != head[y]) {
         if (head[x] > head[y]) x = back[head[x]];     //@ jump
-        else y = back[head[y]];                       //@ jump
+        else y = back[head[y]];                                      //@ jump-y
       }
       int m = Math.min(x, y);                         //@ same
       out[i] = far[a] + far[b] - 2 * far[m];          //@ take-off
@@ -605,7 +605,7 @@ vector<int> metresBetween(const vector<int>& back, const vector<int>& metres,
     int x = a, y = b;
     while (head[x] != head[y]) {
       if (head[x] > head[y]) x = back[head[x]];       //@ jump
-      else y = back[head[y]];                         //@ jump
+      else y = back[head[y]];                         //@ jump-y
     }
     int m = min(x, y);                                //@ same
     out.push_back(far[a] + far[b] - 2 * far[m]);      //@ take-off

@@ -360,7 +360,7 @@ long long joinCost(const vector<int>& lengths) {
         for (let j = 0; j < log.length; j++) {
           const { before, after, a, b, id } = log[j], isNew = (x) => x >= n, ins = [a, b].filter((x) => !isNew(x)).map((x) => order.indexOf(x)), outs = [a, b].filter(isNew).map((x) => before.second.indexOf(x))
           const fronts = before.second.length && before.i < n ? `In front lie ${sorted[before.i]} and ${long[before.second[0]]}, one in each row.` : before.second.length ? 'The first row is used up.' : 'The second row is still empty.'
-          yield draw('take', `${fronts} The two shortest of all are ${long[a]}${isNew(a) ? ' from the second row' : ''} and ${long[b]}${isNew(b) ? ' from the second row' : ''}.`, before, f.after(j, { now: [a, b] }), { now: ins }, { now: outs })
+          yield draw(['take', ...(ins.length ? ['old'] : []), ...(outs.length ? ['new'] : [])], `${fronts} The two shortest of all are ${long[a]}${isNew(a) ? ' from the second row' : ''} and ${long[b]}${isNew(b) ? ' from the second row' : ''}.`, before, f.after(j, { now: [a, b] }), { now: ins }, { now: outs })
           paid.push(long[id])
           yield draw('join', `The joint costs ${long[a]} + ${long[b]} = ${long[id]}. The new rope goes to the end of the second row${after.second.length > 1 ? `, and that stays sorted: ${long[id]} is not shorter than ${long[after.second.at(-2)]}` : ''}.`, after, f.after(j + 1, { good: [id], pair: [a, b] }), {}, { good: [after.second.length - 1] })
         }
@@ -378,8 +378,8 @@ def join_cost(lengths):
 
     def shortest():
         if not joined or (ropes and ropes[0] <= joined[0]):    #@ take
-            return ropes.popleft()                         #@ take
-        return joined.popleft()                            #@ take
+            return ropes.popleft()                         #@ old
+        return joined.popleft()                            #@ new
 
     for _ in range(len(lengths) - 1):
         length = shortest() + shortest()                   #@ join
@@ -395,8 +395,8 @@ function joinCost(lengths) {
   let cost = 0;                                            //@ sort
   const shortest = () =>
     j === joined.length || (i < ropes.length && ropes[i] <= joined[j])   //@ take
-      ? ropes[i++]                                         //@ take
-      : joined[j++];                                       //@ take
+      ? ropes[i++]                                         //@ old
+      : joined[j++];                                       //@ new
   for (let round = 1; round < ropes.length; round++) {
     const length = shortest() + shortest();                //@ join
     cost += length;                                        //@ join
@@ -419,9 +419,9 @@ class Solution {
       long length = 0;
       for (int k = 0; k < 2; k++) {
         if (front == back || (i < n && ropes[i] <= joined[front])) {   //@ take
-          length += ropes[i++];                            //@ take
+          length += ropes[i++];                            //@ old
         } else {
-          length += joined[front++];                       //@ take
+          length += joined[front++];                       //@ new
         }
       }
       cost += length;                                      //@ join
@@ -446,9 +446,9 @@ long long joinCost(vector<int> ropes) {
     long long length = 0;
     for (int k = 0; k < 2; k++) {
       if (joined.empty() || (i < ropes.size() && ropes[i] <= joined.front())) {   //@ take
-        length += ropes[i++];                              //@ take
+        length += ropes[i++];                              //@ old
       } else {
-        length += joined.front();                          //@ take
+        length += joined.front();                          //@ new
         joined.pop();
       }
     }

@@ -182,7 +182,7 @@ export default {
               yield draw('term', `A ${NAMES[sign]} begins a new term, ${terms.at(-1)}. It is not added yet, because a product may follow.`, tone, terms, { good: [last + 1] })
             } else {
               terms[last] = work(sign, a, b)
-              yield draw('product', `The ${NAMES[sign]} belongs to the term before it: ${a} ${sign === '*' ? '·' : '/'} ${b < 0 ? `(${b})` : b} is ${terms[last]}${sign === '/' && a % b ? ' without the part behind the point' : ''}.`, tone, terms, { good: [last] })
+              yield draw(sign === '*' ? 'product' : 'divide', `The ${NAMES[sign]} belongs to the term before it: ${a} ${sign === '*' ? '·' : '/'} ${b < 0 ? `(${b})` : b} is ${terms[last]}${sign === '/' && a % b ? ' without the part behind the point' : ''}.`, tone, terms, { good: [last] })
             }
           }
           const sum = terms.reduce((a, b) => a + b, 0)
@@ -223,8 +223,8 @@ def flat(parts):
             terms.append(b if sign == "+" else -b)   #@ term
         elif sign == "*":                        #@ product
             terms[-1] *= b                       #@ product
-        else:                                    #@ product
-            terms[-1] = divide(terms[-1], b)     #@ product
+        else:                                    #@ divide
+            terms[-1] = divide(terms[-1], b)     #@ divide
     return sum(terms)                            #@ add
 
 def divide(a, b):
@@ -251,8 +251,8 @@ function flat(parts) {
       terms.push(sign === "+" ? b : -b);         //@ term
     } else if (sign === "*") {                   //@ product
       terms[last] *= b;                          //@ product
-    } else {                                     //@ product
-      terms[last] = Math.trunc(terms[last] / b);   //@ product
+    } else {                                     //@ divide
+      terms[last] = Math.trunc(terms[last] / b); //@ divide
     }
   }
   return terms.reduce((sum, x) => sum + x, 0);   //@ add
@@ -286,8 +286,8 @@ class Solution {
         terms.add(sign.equals("+") ? b : -b);    //@ term
       } else if (sign.equals("*")) {             //@ product
         terms.set(last, terms.get(last) * b);    //@ product
-      } else {                                   //@ product
-        terms.set(last, terms.get(last) / b);    //@ product
+      } else {                                   //@ divide
+        terms.set(last, terms.get(last) / b);    //@ divide
       }
     }
     int sum = 0;                                 //@ add
@@ -314,8 +314,8 @@ int flat(const vector<Part>& parts, int from, int to) {
       terms.push_back(sign == '+' ? b : -b);     //@ term
     } else if (sign == '*') {                    //@ product
       terms.back() *= b;                         //@ product
-    } else {                                     //@ product
-      terms.back() /= b;                         //@ product
+    } else {                                     //@ divide
+      terms.back() /= b;                         //@ divide
     }
   }
   int sum = 0;                                   //@ add
@@ -597,7 +597,7 @@ int calculate(string text) {
         const top = (s) => [s.length - 1]
         function* join(i, why) {
           const sign = signs.at(-1), [a, b] = numbers.slice(-2), result = work(sign, a, b)
-          yield draw('join', `${why} ${a} ${nice(sign)} ${b < 0 ? `(${b})` : b} is ${result}${sign === '/' && a % b ? ', the rest is left out' : ''}.`, i, { pair: [numbers.length - 2, numbers.length - 1] }, { pair: top(signs) })
+          yield draw(['join', { '+': 'plus', '-': 'minus', '*': 'times', '/': 'divide' }[sign]], `${why} ${a} ${nice(sign)} ${b < 0 ? `(${b})` : b} is ${result}${sign === '/' && a % b ? ', the rest is left out' : ''}.`, i, { pair: [numbers.length - 2, numbers.length - 1] }, { pair: top(signs) })
           signs.pop()
           numbers.splice(-2, 2, result)
         }
@@ -652,14 +652,14 @@ def calculate(text):
 def join(numbers, signs):
     sign, b, a = signs.pop(), numbers.pop(), numbers.pop()   #@ join
     if sign == "+":
-        numbers.append(a + b)                    #@ join
+        numbers.append(a + b)                    #@ plus
     elif sign == "-":
-        numbers.append(a - b)                    #@ join
+        numbers.append(a - b)                    #@ minus
     elif sign == "*":
-        numbers.append(a * b)                    #@ join
+        numbers.append(a * b)                    #@ times
     else:
-        size = abs(a) // abs(b)
-        numbers.append(size if (a < 0) == (b < 0) else -size)
+        size = abs(a) // abs(b)                  #@ divide
+        numbers.append(size if (a < 0) == (b < 0) else -size)   #@ divide
 `,
         js: `
 const RANK = { "(": 0, "+": 1, "-": 1, "*": 2, "/": 2 };
@@ -685,10 +685,10 @@ function calculate(text) {
 
 function join(numbers, signs) {
   const sign = signs.pop(), b = numbers.pop(), a = numbers.pop();   //@ join
-  if (sign === "+") numbers.push(a + b);         //@ join
-  else if (sign === "-") numbers.push(a - b);    //@ join
-  else if (sign === "*") numbers.push(a * b);    //@ join
-  else numbers.push(Math.trunc(a / b));          //@ join
+  if (sign === "+") numbers.push(a + b);         //@ plus
+  else if (sign === "-") numbers.push(a - b);    //@ minus
+  else if (sign === "*") numbers.push(a * b);    //@ times
+  else numbers.push(Math.trunc(a / b));          //@ divide
 }
 `,
         java: `
@@ -727,10 +727,10 @@ class Solution {
   static void join(Deque<Integer> numbers, Deque<Character> signs) {
     char sign = signs.pop();                     //@ join
     int b = numbers.pop(), a = numbers.pop();    //@ join
-    if (sign == '+') numbers.push(a + b);        //@ join
-    else if (sign == '-') numbers.push(a - b);   //@ join
-    else if (sign == '*') numbers.push(a * b);   //@ join
-    else numbers.push(a / b);                    //@ join
+    if (sign == '+') numbers.push(a + b);        //@ plus
+    else if (sign == '-') numbers.push(a - b);   //@ minus
+    else if (sign == '*') numbers.push(a * b);   //@ times
+    else numbers.push(a / b);                    //@ divide
   }
 }
 `,
@@ -750,10 +750,10 @@ void join(vector<int>& numbers, vector<char>& signs) {
   int b = numbers.back();                        //@ join
   numbers.pop_back();
   int& a = numbers.back();                       //@ join
-  if (sign == '+') a += b;                       //@ join
-  else if (sign == '-') a -= b;                  //@ join
-  else if (sign == '*') a *= b;                  //@ join
-  else a /= b;                                   //@ join
+  if (sign == '+') a += b;                       //@ plus
+  else if (sign == '-') a -= b;                  //@ minus
+  else if (sign == '*') a *= b;                  //@ times
+  else a /= b;                                   //@ divide
 }
 
 int calculate(string text) {

@@ -118,7 +118,7 @@ export default {
       *steps({ n, banks }) {
         const nodes = upTo(n), pos = spotsOf(banks), rows = bySecond(banks)
         const draw = (at, say, k, tone = {}, now = []) => ({ at, say, sea: { nodes, edges: banks, pos, tone, paths: { now, gone: rows.slice(k).map(([a, b]) => [a, b]) } }, order: { cells: rows.map((x) => x[2]), tone: k ? { kept: upTo(k - 1), [at === 'yes' ? 'good' : 'now']: [k - 1] } : {} } })
-        if (n === 1) { yield draw('begin', 'There is only one island, so everybody is together from the start: 0.', 0, { good: [0] }); return 0 }
+        if (n === 1) { yield draw('alone', 'There is only one island, so everybody is together from the start: 0.', 0, { good: [0] }); return 0 }
         yield draw('begin', `Wanted is the first second at which all ${n} islands hang together. Sort the banks by the second in which they fall dry.`, 0)
         for (let k = 1; k <= rows.length; k++) {
           const [a, b, second] = rows[k - 1], seen = walk(0, rows.slice(0, k)), left = nodes.filter((x) => !seen.includes(x))
@@ -131,8 +131,8 @@ export default {
       code: {
         python: `
 def all_connected(n, banks):
-    if n == 1:
-        return 0                               #@ begin
+    if n == 1:                                 #@ alone
+        return 0                               #@ alone
     near = [[] for _ in range(n)]
     for a, b, second in sorted(banks, key=lambda bank: bank[2]):   #@ begin
         near[a].append(b)                      #@ dry
@@ -151,7 +151,7 @@ def all_connected(n, banks):
 `,
         js: `
 function allConnected(n, banks) {
-  if (n === 1) return 0;                       //@ begin
+  if (n === 1) return 0;                       //@ alone
   const near = Array.from({ length: n }, () => []);
   const order = [...banks].sort((x, y) => x[2] - y[2]);  //@ begin
   for (const [a, b, second] of order) {
@@ -172,7 +172,7 @@ import java.util.*;
 
 class Solution {
   static int allConnected(int n, int[][] banks) {
-    if (n == 1) return 0;                      //@ begin
+    if (n == 1) return 0;                      //@ alone
     List<List<Integer>> near = new ArrayList<>();
     for (int i = 0; i < n; i++) near.add(new ArrayList<>());
     int[][] order = banks.clone();
@@ -204,7 +204,7 @@ class Solution {
 using namespace std;
 
 int allConnected(int n, vector<vector<int>> banks) {
-  if (n == 1) return 0;                        //@ begin
+  if (n == 1) return 0;                        //@ alone
   vector<vector<int>> near(n);
   sort(banks.begin(), banks.end(),             //@ begin
        [](const auto& x, const auto& y) { return x[2] < y[2]; });

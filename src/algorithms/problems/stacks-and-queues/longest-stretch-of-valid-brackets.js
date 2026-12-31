@@ -462,7 +462,7 @@ int longestValid(string text) {
               yield draw('wall', `Place ${i}: more ${right ? 'closed than opened' : 'opened than closed'}. ${right ? 'This one has no partner to its left' : 'This one has no partner to its right'}, so begin anew ${right ? 'behind it' : 'on its left'}.`, opened, closed, { bad: [i] }, { i })
               opened = closed = 0
               from = right ? i + 1 : i - 1
-            } else yield draw('count', `Place ${i} ${text[i] === '(' ? 'opens' : 'closes'}: ${opened} opened, ${closed} closed. Seen from the ${side}, ${Math.abs(opened - closed) === 1 ? 'one is' : `${Math.abs(opened - closed)} are`} still without a partner.`, opened, closed, { now: part }, { i })
+            } else yield draw(['count', (text[i] === '(') === right ? 'ahead' : 'behind'], `Place ${i} ${text[i] === '(' ? 'opens' : 'closes'}: ${opened} opened, ${closed} closed. Seen from the ${side}, ${Math.abs(opened - closed) === 1 ? 'one is' : `${Math.abs(opened - closed)} are`} still without a partner.`, opened, closed, { now: part }, { i })
           }
         }
         best = most
@@ -478,9 +478,9 @@ def walk(brackets, first):
     ahead = behind = best = 0                    #@ begin
     for bracket in brackets:
         if bracket == first:                     #@ count
-            ahead += 1                           #@ count
-        else:                                    #@ count
-            behind += 1                          #@ count
+            ahead += 1                           #@ ahead
+        else:
+            behind += 1                          #@ behind
         if ahead == behind:                      #@ equal
             best = max(best, 2 * behind)         #@ equal
         elif behind > ahead:                     #@ wall
@@ -497,8 +497,8 @@ function walk(text, from, to, step) {
   const first = step > 0 ? "(" : ")";
   let ahead = 0, behind = 0, best = 0;           //@ begin
   for (let i = from; i !== to; i += step) {
-    if (text[i] === first) ahead++;              //@ count
-    else behind++;                               //@ count
+    if (text[i] === first) ahead++;              //@ count ahead
+    else behind++;                               //@ behind
     if (ahead === behind) {                      //@ equal
       best = Math.max(best, 2 * behind);         //@ equal
     } else if (behind > ahead) {                 //@ wall
@@ -519,8 +519,8 @@ class Solution {
     char first = step > 0 ? '(' : ')';
     int ahead = 0, behind = 0, best = 0;         //@ begin
     for (int i = from; i != to; i += step) {
-      if (text.charAt(i) == first) ahead++;      //@ count
-      else behind++;                             //@ count
+      if (text.charAt(i) == first) ahead++;      //@ count ahead
+      else behind++;                             //@ behind
       if (ahead == behind) {                     //@ equal
         best = Math.max(best, 2 * behind);       //@ equal
       } else if (behind > ahead) {               //@ wall
@@ -540,8 +540,8 @@ template <class Place>
 int walk(Place at, Place end, char first) {
   int ahead = 0, behind = 0, best = 0;           //@ begin
   for (; at != end; ++at) {
-    if (*at == first) ahead++;                   //@ count
-    else behind++;                               //@ count
+    if (*at == first) ahead++;                   //@ count ahead
+    else behind++;                               //@ behind
     if (ahead == behind) {                       //@ equal
       best = max(best, 2 * behind);              //@ equal
     } else if (behind > ahead) {                 //@ wall

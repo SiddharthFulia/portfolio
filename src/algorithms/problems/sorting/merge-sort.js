@@ -177,13 +177,13 @@ vector<int> sortByDistance(const vector<int>& nums) {
           while (i < middle && j < to) {
             const a = list[i], b = list[j], left = far(a) <= far(b), at = { i, j }, tone = { now: [i], pair: [j], gone: [...range(from, i), ...range(middle, j)] }
             merged.push(left ? a : b)
-            yield draw('take', far(a) === far(b) ? `${a} and ${b} are equally far from zero. Take ${a}, because the left piece stood first in the list.` : `Fronts ${a} and ${b}: ${left ? a : b} is nearer to zero, so it comes next.`, { span, at, tone }, { from, middle, to, i, j }, merged, { good: [merged.length - 1] })
+            yield draw(['take', left ? 'take-left' : 'take-right'], far(a) === far(b) ? `${a} and ${b} are equally far from zero. Take ${a}, because the left piece stood first in the list.` : `Fronts ${a} and ${b}: ${left ? a : b} is nearer to zero, so it comes next.`, { span, at, tone }, { from, middle, to, i, j }, merged, { good: [merged.length - 1] })
             if (left) i++; else j++
           }
           const rest = i < middle ? list.slice(i, middle) : list.slice(j, to), side = i < middle ? 'right' : 'left', old = merged.length
           const moved = i < middle ? range(i, middle) : range(j, to)
           merged.push(...rest)
-          yield draw('take', `The ${side} piece is used up. ${words(rest)} ${rest.length === 1 ? 'follows' : 'follow'} as ${rest.length === 1 ? 'it is' : 'they are'}.`, { span, tone: { now: moved, gone: range(from, to).filter((q) => !moved.includes(q)) } }, { from, middle, to }, merged, { good: range(old, merged.length) })
+          yield draw(['take', i < middle ? 'take-left' : 'take-right'], `The ${side} piece is used up. ${words(rest)} ${rest.length === 1 ? 'follows' : 'follow'} as ${rest.length === 1 ? 'it is' : 'they are'}.`, { span, tone: { now: moved, gone: range(from, to).filter((q) => !moved.includes(q)) } }, { from, middle, to }, merged, { good: range(old, merged.length) })
           merged.forEach((x, m) => { list[from + m] = x })
           yield draw('back', `Write ${words(merged)} back into the list. These ${merged.length} places are sorted now.`, { tone: { good: range(from, to) } }, { from, to }, merged)
         }
@@ -211,10 +211,10 @@ def merge(nums, start, middle, end):
     i, j = start, middle
     while i < middle or j < end:
         if j == end or (i < middle and abs(nums[i]) <= abs(nums[j])):   #@ take
-            merged.append(nums[i])                      #@ take
+            merged.append(nums[i])                      #@ take-left
             i += 1
         else:
-            merged.append(nums[j])                      #@ take
+            merged.append(nums[j])                      #@ take-right
             j += 1
     nums[start:end] = merged                            #@ back
 `,
@@ -238,9 +238,9 @@ function merge(list, from, middle, to) {
   let i = from, j = middle;
   while (i < middle || j < to) {
     if (j === to || (i < middle && Math.abs(list[i]) <= Math.abs(list[j]))) {   //@ take
-      merged.push(list[i++]);                           //@ take
+      merged.push(list[i++]);                           //@ take-left
     } else {
-      merged.push(list[j++]);                           //@ take
+      merged.push(list[j++]);                           //@ take-right
     }
   }
   for (const x of merged) list[from++] = x;             //@ back
@@ -267,9 +267,9 @@ class Solution {
     int i = from, j = middle;
     for (int m = 0; m < merged.length; m++) {
       if (j == to || (i < middle && Math.abs(list[i]) <= Math.abs(list[j]))) {   //@ take
-        merged[m] = list[i++];                          //@ take
+        merged[m] = list[i++];                          //@ take-left
       } else {
-        merged[m] = list[j++];                          //@ take
+        merged[m] = list[j++];                          //@ take-right
       }
     }
     for (int x : merged) list[from++] = x;              //@ back
@@ -286,9 +286,9 @@ void merge(vector<int>& list, int from, int middle, int to) {
   int i = from, j = middle;
   while (i < middle || j < to) {
     if (j == to || (i < middle && abs(list[i]) <= abs(list[j]))) {   //@ take
-      merged.push_back(list[i++]);                      //@ take
+      merged.push_back(list[i++]);                      //@ take-left
     } else {
-      merged.push_back(list[j++]);                      //@ take
+      merged.push_back(list[j++]);                      //@ take-right
     }
   }
   for (int x : merged) list[from++] = x;                //@ back

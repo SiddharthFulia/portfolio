@@ -353,7 +353,7 @@ TreeNode* insertValue(TreeNode* root, int value) {
             yield draw(small ? 'hang-left' : 'hang-right', `${sign}, and on the ${side} there is nothing. This is the free place.`, { now: [node] }, node)
             const i = kids[node][s] = leaf()
             yield draw(small ? 'hang-left' : 'hang-right', `Hang ${value} ${side} of ${cells[node]}. One arrow is new, all others are as before.`, { good: [i], now: [node] }, node)
-            yield draw('done', `Return the root ${cells[0]}. Whoever holds it can reach every node.`, { good: [i, 0] })
+            yield draw(small ? 'done-left' : 'done-right', `Return the root ${cells[0]}. Whoever holds it can reach every node.`, { good: [i, 0] })
             return levels(cells, kids)
           }
           path.push(node)
@@ -371,12 +371,12 @@ def insert_value(root, value):
         if value < node.value:
             if not node.left:
                 node.left = TreeNode(value)             #@ hang-left
-                return root                             #@ done
+                return root                             #@ done-left
             node = node.left                            #@ left
         else:
             if not node.right:
                 node.right = TreeNode(value)            #@ hang-right
-                return root                             #@ done
+                return root                             #@ done-right
             node = node.right                           #@ right
 `,
         js: `
@@ -387,13 +387,13 @@ function insertValue(root, value) {
     if (value < node.value) {
       if (!node.left) {
         node.left = new TreeNode(value);                //@ hang-left
-        return root;                                    //@ done
+        return root;                                    //@ done-left
       }
       node = node.left;                                 //@ left
     } else {
       if (!node.right) {
         node.right = new TreeNode(value);               //@ hang-right
-        return root;                                    //@ done
+        return root;                                    //@ done-right
       }
       node = node.right;                                //@ right
     }
@@ -409,13 +409,13 @@ class Solution {
       if (value < node.value) {
         if (node.left == null) {
           node.left = new TreeNode(value);                  //@ hang-left
-          return root;                                      //@ done
+          return root;                                      //@ done-left
         }
         node = node.left;                                   //@ left
       } else {
         if (node.right == null) {
           node.right = new TreeNode(value);                 //@ hang-right
-          return root;                                      //@ done
+          return root;                                      //@ done-right
         }
         node = node.right;                                  //@ right
       }
@@ -431,13 +431,13 @@ TreeNode* insertValue(TreeNode* root, int value) {
     if (value < node->value) {
       if (!node->left) {
         node->left = new TreeNode(value);                   //@ hang-left
-        return root;                                        //@ done
+        return root;                                        //@ done-left
       }
       node = node->left;                                    //@ left
     } else {
       if (!node->right) {
         node->right = new TreeNode(value);                  //@ hang-right
-        return root;                                        //@ done
+        return root;                                        //@ done-right
       }
       node = node->right;                                   //@ right
     }
