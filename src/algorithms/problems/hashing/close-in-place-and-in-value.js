@@ -95,7 +95,7 @@ export default {
       cost: 'Each of the n heights is compared with up to k before it. Nothing is stored. With k as large as the list these are all pairs.',
       idea: 'Go through the list. Compare each height with the one before it, then with the one before that, and so on, at most `k` places back. If a difference is at most `d`, the answer is `true`.',
       right: 'Of two places at most k apart, one comes later. When the walk stands there, the other one is among the k places it looks back to. So every pair that is close in place is compared, and no other.',
-      use: 'When k is small, up to about ten. Then nothing is faster.',
+      use: 'When k is small, up to about ten. It is the shortest solution and stores nothing.',
       views: { levels: { type: 'row', label: 'levels' } },
       *steps({ levels, k, d }) {
         yield { at: 'walk', say: `${levels[0]} is the first height, so there is nothing to look back to. From now on look back up to ${places(k)}.`, vars: { k, d }, levels: { cells: levels, at: { i: 0 }, tone: { now: [0] } } }
@@ -294,7 +294,7 @@ bool calmPair(const vector<int>& levels, int k, int d) {
       id: 'boxes',
       name: 'Boxes as wide as the difference allows',
       time: 'O(n)', space: 'O(k)',
-      cost: 'For each height one division, three looks into the map, one entry and one removal. The map never holds more than k + 1 boxes.',
+      cost: 'For each height at most two divisions, three looks into the map, one entry and one removal. The map never holds more than k + 1 boxes.',
       idea: [
         'Cut the scale into boxes, each `d + 1` numbers wide. With d = 2, box 0 takes 0 to 2, box 1 takes 3 to 5, and box -1 takes -3 to -1. The number of the box is the height divided by d + 1, always rounded down.',
         'Two heights in the same box differ by at most d. So if the box of a new height is taken, the answer is `true` at once. And therefore a box never has to hold more than one height.',
@@ -317,13 +317,13 @@ bool calmPair(const vector<int>& levels, int k, int d) {
           const box = boxOf(level), near = [box, box - 1, box + 1].filter((b) => boxes.has(b)), hit = near.find((b) => Math.abs(boxes.get(b) - level) <= d)
           if (hit !== undefined) {
             const other = boxes.get(hit)
-            yield { at: ['look', 'yes'], say: `${level} belongs into box ${box}. ${hit === box ? `The box is taken by ${other}` : `The box beside it, ${hit}, holds ${other}`}, and that is ${Math.abs(other - level)} apart. The answer is true.`, vars: { k, d, i, level, box }, levels: row(i, { now: [i], good: [levels.lastIndexOf(other, i - 1)] }), scale: draw(boxes, { kept: taken(hit, box), now: hit === box ? [] : [box], good: [hit] }, level), boxes: { pairs: boxes, tone: { good: [hit] } } }
+            yield { at: ['look', 'near', 'yes'], say: `${level} belongs into box ${box}. ${hit === box ? `The box is taken by ${other}` : `The box beside it, ${hit}, holds ${other}`}, and that is ${Math.abs(other - level)} apart. The answer is true.`, vars: { k, d, i, level, box }, levels: row(i, { now: [i], good: [levels.lastIndexOf(other, i - 1)] }), scale: draw(boxes, { kept: taken(hit, box), now: hit === box ? [] : [box], good: [hit] }, level), boxes: { pairs: boxes, tone: { good: [hit] } } }
             return true
           }
           const beside = near.length ? `${near.map((b) => `Box ${b} holds ${boxes.get(b)}, ${Math.abs(boxes.get(b) - level)} away`).join('. ')}: too far.` : 'The boxes beside it are empty too.'
           const held = new Map(boxes)
           boxes.set(box, level)
-          yield { at: ['look', 'put'], say: `${level} belongs into box ${box}, ${says(box)}. It is free. ${beside} Put ${level} in.`, vars: { k, d, i, level, box }, levels: row(i, { now: [i], gone: range(0, i - k) }), scale: draw(boxes, { kept: [...held.keys()].filter((b) => !near.includes(b)), now: [box], bad: near }, level), boxes: { pairs: boxes, tone: { now: [box], bad: near } } }
+          yield { at: near.length ? ['look', 'near', 'put'] : ['look', 'put'], say: `${level} belongs into box ${box}, ${says(box)}. It is free. ${beside} Put ${level} in.`, vars: { k, d, i, level, box }, levels: row(i, { now: [i], gone: range(0, i - k) }), scale: draw(boxes, { kept: [...held.keys()].filter((b) => !near.includes(b)), now: [box], bad: near }, level), boxes: { pairs: boxes, tone: { now: [box], bad: near } } }
         }
         yield { at: 'no', say: 'Every height found its box empty and nothing close beside it. The answer is false.', vars: { k, d }, levels: { cells: levels, tone: { gone: range(0, levels.length) } }, scale: draw(boxes, { kept: taken() }), boxes: { pairs: boxes } }
         return false
@@ -337,7 +337,7 @@ def calm_pair(levels, k, d):
             del boxes[levels[i - k - 1] // (d + 1)]    #@ drop
         box = level // (d + 1)                         #@ look
         for near in (box - 1, box, box + 1):           #@ look
-            if near in boxes and abs(boxes[near] - level) <= d:
+            if near in boxes and abs(boxes[near] - level) <= d:#@ near
                 return True                            #@ yes
         boxes[box] = level                             #@ put
     return False                                       #@ no
@@ -353,7 +353,7 @@ function calmPair(levels, k, d) {
     }
     const box = boxOf(level);                          //@ look
     for (let near = box - 1; near <= box + 1; near++) {   //@ look
-      if (boxes.has(near) && Math.abs(boxes.get(near) - level) <= d) {
+      if (boxes.has(near) && Math.abs(boxes.get(near) - level) <= d) {   //@ near
         return true;                                   //@ yes
       }
     }
@@ -376,7 +376,7 @@ class Solution {
       int box = Math.floorDiv(level, d + 1);           //@ look
       for (int near = box - 1; near <= box + 1; near++) {   //@ look
         Integer other = boxes.get(near);
-        if (other != null && Math.abs(other - level) <= d) {
+        if (other != null && Math.abs(other - level) <= d) {//@ near
           return true;                                 //@ yes
         }
       }
@@ -407,7 +407,7 @@ bool calmPair(const vector<int>& levels, int k, int d) {
     int box = boxOf(level, d + 1);                     //@ look
     for (int near = box - 1; near <= box + 1; near++) {   //@ look
       auto other = boxes.find(near);
-      if (other != boxes.end() && abs(other->second - level) <= d) {
+      if (other != boxes.end() && abs(other->second - level) <= d) {   //@ near
         return true;                                   //@ yes
       }
     }
@@ -481,7 +481,7 @@ function calmPair(levels, k, d) {
     { title: 'Dividing negative heights as usual', text: 'In Java, C++ and with `Math.trunc`, -2 divided by 3 is 0. So box 0 would take -2 to 2, and two heights in it could be 4 apart. The number has to be rounded down: `Math.floor`, `Math.floorDiv`, or `//` in Python.', wrong: 'Rounds towards zero, so box 0 is nearly twice as wide', shows: { levels: [-2, 2], k: 1, d: 2 } },
     { title: 'Forgetting that places count too', text: 'Sorting the whole list brings close values together, but then nobody knows how far apart they stood. A height that is more than k places back has to leave its box.', wrong: 'Never empties a box, so old heights still count', shows: { levels: [6, 20, 40, 6], k: 2, d: 1 } },
     { title: 'Trusting the neighbour box', text: 'In the same box every two heights are close. In neighbour boxes they may be, or they may lie at the two far ends. There the difference has to be checked.', wrong: 'Takes a height in the next box for close without checking', shows: { levels: [0, 5], k: 1, d: 2 } },
-    { title: 'Boxes that are d wide', text: 'With a width of d, the heights 0 and d would lie in different boxes, and with d = 0 you would divide by zero. The width has to be d + 1.' },
+    { title: 'Boxes that are d wide', text: 'With d = 0 you would divide by zero. And the heights 0 and d would lie in different boxes, so only the look at the neighbours would find them. A width of d + 1 is right for every d.' },
   ],
   questions: [
     { q: 'Why can a box not hold two heights?', a: 'Because the second one would already be the answer. Two heights in one box differ by at most d, and both are from the last k places. The walk ends at this moment.' },
