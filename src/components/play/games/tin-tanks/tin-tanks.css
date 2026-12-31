@@ -1,0 +1,39 @@
+.tin-tanks { position: absolute; inset: 0; overflow: hidden; background: #7d9a52; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tanks-scene { display: block; width: 100%; height: 100%; }
+@media (hover: hover) and (pointer: fine) { .tanks-scene { cursor: crosshair; } }
+.tanks-lost { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #33401f; color: #f4ead3; font-size: 15px; }
+.tanks-top { position: absolute; left: 0; right: 0; top: max(10px, env(safe-area-inset-top)); width: fit-content; margin-inline: auto; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px; max-width: calc(100% - 20px); padding: 6px 14px; border-radius: 12px; background: rgb(38 28 16 / .82); font-size: 14px; pointer-events: none; }
+.tanks-top b { font-weight: 650; }
+.tanks-score { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 7px; transition: opacity .3s; }
+.tanks-score.is-me { box-shadow: 0 0 0 2px rgb(255 255 255 / .85); }
+.tanks-score.is-out { opacity: .42; }
+.tanks-score i { width: 14px; height: 14px; margin-right: 3px; border-radius: 4px; background: var(--ink); }
+.tanks-score u { width: 9px; height: 9px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .55); }
+.tanks-score u.is-won { border-color: #ffd257; background: #ffd257; }
+.tanks-name { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 5px; max-width: 120px; padding: 1px 8px 2px 6px; border-radius: 6px; background: rgb(38 28 16 / .74); font-size: 12px; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .2s; will-change: transform; }
+.tanks-name i { flex: none; width: 9px; height: 9px; border-radius: 3px; }
+.tanks-map { --off: max(12px, env(safe-area-inset-left)); display: none; position: absolute; left: var(--off); bottom: max(12px, env(safe-area-inset-bottom)); width: 150px; height: auto; border-radius: 6px; border: 2px solid rgb(38 28 16 / .85); opacity: .94; pointer-events: none; }
+.is-near .tanks-map { display: block; }
+.tanks-map[data-side='right'] { left: auto; right: var(--off); animation: tanks-map-comes .3s; }
+.tanks-map[data-side='left'] { animation: tanks-map-back .3s; }
+@keyframes tanks-map-comes { from { opacity: 0; } }
+@keyframes tanks-map-back { from { opacity: 0; } }
+.tanks-hint { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: max-content; max-width: min(92%, 500px); margin: 0; padding: 12px 18px; border-radius: 14px; background: rgb(38 28 16 / .84); text-align: center; font-size: 16px; line-height: 1.45; pointer-events: none; }
+.tanks-hint span { display: block; margin-top: 4px; color: rgb(255 255 255 / .86); font-size: 15px; }
+.tanks-says { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); width: max-content; max-width: 92%; margin: 0; padding: 8px 24px 10px; border-radius: 16px; background: rgb(38 28 16 / .84); text-align: center; font-size: clamp(22px, 3.4vmin + 8px, 38px); font-weight: 750; line-height: 1.2; pointer-events: none; }
+.tanks-says:empty { display: none; }
+.tanks-closing { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; margin: 0; padding: 5px 13px; border-radius: 8px; background: #c9422f; font-size: 14px; font-weight: 650; pointer-events: none; }
+.tanks-stick { display: none; position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .75); background: rgb(38 28 16 / .24); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.tanks-stick i { position: absolute; left: 30px; top: 30px; width: 52px; height: 52px; border-radius: 50%; background: rgb(255 255 255 / .88); }
+.tanks-stick.is-aim i { background: #e8503c; border: 3px solid #fff; }
+.tanks-stick.is-held { opacity: 1; }
+.tin-tanks .for-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .tanks-stick { display: block; }
+  .tin-tanks .for-touch { display: block; }
+  .tin-tanks .for-keys { display: none; }
+  .tanks-hint { bottom: auto; top: 22%; }
+}
+@media (max-width: 640px) { .tanks-map { bottom: auto; top: 76px; width: 124px; } .tanks-says { top: 192px; } .tanks-top { gap: 5px 9px; padding: 5px 10px; font-size: 13px; } .tanks-top b { display: none; } }
+@media (max-height: 480px) { .tanks-map { --off: max(8px, env(safe-area-inset-left)); bottom: auto; top: 8px; width: 118px; } .tanks-top { max-width: calc(100% - 270px); padding: 3px 10px; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .tanks-score, .tanks-name, .tanks-stick { transition: none; } .tanks-map[data-side] { animation: none; } }
