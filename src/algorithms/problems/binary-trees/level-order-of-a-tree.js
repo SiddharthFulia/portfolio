@@ -67,7 +67,7 @@ export default {
       idea: [
         'In a queue wait all who have heard the news and not told it yet. At first that is the root alone: exactly the first level.',
         'Now one round. Count who is waiting **before** the first one leaves, because the queue grows while you work. Take out just that many, write down their values, and put their children at the back. Whoever waits then came in during this round, and that is exactly the next level. Go on until the queue is empty.',
-        'The JavaScript code does not count. It puts the children into a second list, `next`. That is the same border between this level and the next one.',
+        'In Python, `range(len(waiting))` reads the length only once, before the first one leaves: that is the counting. The JavaScript code does not count. It puts the children into a second list, `next`. That is the same border between this level and the next one.',
       ],
       right: 'Nodes leave the queue in the order in which they came. If a level stands there from left to right, its children are added from left to right as well, all of them behind the current level. So each round sees one complete level in the right order.',
       use: 'The natural choice for anything that is asked per level: the largest value of each, the last one, the average.',
@@ -209,10 +209,10 @@ vector<vector<int>> levels(TreeNode* root) {
       time: 'O(n)', space: 'O(h)',
       cost: 'Besides the answer only the open calls are in memory, one per level: h is the height of the tree.',
       idea: [
-        'Walk the tree down each branch, left before right, and carry the depth along. The value of a node belongs into the list with the number of its depth.',
+        'Walk the tree down each branch, left before right, and carry the depth along: how many steps a node is below the root. The root has 0, its children have 1. The value of a node belongs into the list with the number of its depth.',
         'If the list for this depth does not exist yet, the walk is the first to arrive there: add an empty one.',
       ],
-      right: 'The depth of a node is the number of its level, so each value lands in the right list. Of two nodes on the same level the left one is visited first, because the left side of every fork is finished before the right side begins.',
+      right: 'All nodes of one level have the same depth: 0 on the first level, 1 on the second, and so on. So each value lands in the right list. Of two nodes on the same level the left one is visited first, because the left side of every fork is finished before the right side begins.',
       use: 'Short to write, and it needs little memory for wide trees. Be careful with very deep trees, where the calls pile up.',
       views: { tree: { type: 'tree', label: 'tree' }, lists: { type: 'map', label: 'depth and its values' }, calls: { type: 'stack', label: 'open calls' } },
       *steps({ root: cells }) {
