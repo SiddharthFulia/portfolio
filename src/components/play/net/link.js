@@ -23,6 +23,7 @@ import { rulesOf } from './rules.js'
 
 const SEAT = 'sid-play-seat:'
 const WAITS = [300, 1000, 2000, 4000, 8000, 15000]
+const TICKET = 4000     // ms the way in may take
 const GREETING = 6000   // ms a new line has to stand, and as many again to say welcome, or the next one is tried
 const QUIET = 8         // pings in a row without a word from the server, one a second: the line is dead
 const PATIENCE = 30000  // ms a wish for a table waits for its answer
@@ -83,13 +84,16 @@ function beat() {
 /** The network is back, or somebody looks at the page again. Is the line still the one we know? */
 function doubt() { quiet = Math.max(quiet, QUIET >> 1); ping() }
 
+/** Each new try has more time, up to three times as much: on a very slow line the same short time would never do. */
+const patient = (ms) => ms * Math.min(3, 1 + tries)
+
 async function connect() {
   clearTimeout(again)
   if (socket || coming || !holders) return
   if (!tries) set({ line: 'connecting' })
   coming = true
   let mine, ws, why
-  try { mine = await ticket() } catch (err) { why = err }
+  try { mine = await ticket(patient(TICKET)) } catch (err) { why = err }
   coming = false
   if (!holders) return
   if (why) return retry(why.line)
@@ -98,7 +102,7 @@ async function connect() {
   refused = false
   ws.binaryType = 'arraybuffer'
   // One that never comes to stand, or stands and says nothing, would hold up all others for minutes.
-  const inTime = () => setTimeout(() => { if (ws === socket && !greeted) giveUp() }, GREETING)
+  const inTime = () => setTimeout(() => { if (ws === socket && !greeted) giveUp() }, patient(GREETING))
   let late = inTime()
   ws.onopen = () => {
     clearTimeout(late)

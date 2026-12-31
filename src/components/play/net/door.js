@@ -17,8 +17,8 @@ export function browserKey() {
 }
 
 /** Says whom a connection counts for. A new one every time: it is good for a minute. */
-export async function ticket() {
-  const res = await fetch(`${API}/api/rooms/ticket`, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
+export async function ticket(ms = 4000) {
+  const res = await fetch(`${API}/api/rooms/ticket`, { cache: 'no-store', signal: AbortSignal.timeout(ms) })
   if (!res.ok) throw Object.assign(new Error('no ticket'), { line: res.status === 429 ? 'busy' : undefined })
   return (await res.json()).data.ticket
 }
