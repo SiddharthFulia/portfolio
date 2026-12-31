@@ -39,10 +39,15 @@ const rounded = (w, d, r) => {
   s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y)
   return s
 }
+/** The star of two triangles, its points R away from the middle. */
+const star = (R) => new Shape(Array.from({ length: 12 }, (_, i) => { const a = (i * PI) / 6, r = i % 2 ? R : R / Math.sqrt(3); return new Vector2(cos(a) * r, sin(a) * r) }))
 /** A lying plate with rounded corners and soft edges, its top at h. */
 const plate = (w, d, h, r, soft = 0.006, holes) => {
   const s = new Shape(rounded(w - soft * 2, d - soft * 2, r).getPoints(10).slice(0, -1)) // the first point twice would tear the edge there
   if (holes) s.holes.push(...holes)
+  return lying(s, h, soft)
+}
+const lying = (s, h, soft) => {
   const g = new ExtrudeGeometry(s, { depth: Math.max(0.0005, h - soft * 2), bevelEnabled: true, bevelSize: soft, bevelThickness: soft, bevelSegments: 3, curveSegments: 10 })
   g.rotateX(-PI / 2)
   g.translate(0, soft, 0)
@@ -339,6 +344,66 @@ const MINIS = {
     g.add(many(man, ink, A), many(man, cream, B), jump)
     return { root: g, update(t) { const k = Math.min(1, Math.max(0, (t % 3) - 0.6) / 0.5), n = Math.floor(t / 3) % 2, e = k * k * (3 - 2 * k), u = n ? 1 - e : e, P = spot(1, 4), Q = spot(3, 2); jump.position.set(P[0] + (Q[0] - P[0]) * u, 0.035 + 0.07 * sin(PI * e), P[2] + (Q[2] - P[2]) * u) } }
   },
+
+  'chinese-checkers'() {
+    const g = new Group(), s = 0.0335, R = 9.15 * s, H = 0.03, W = 2 * R
+    // A hole is x, y, z with the sum 0; the star is all that lie in one of two large triangles.
+    const holes = []
+    for (let x = -8; x <= 8; x++) for (let z = -8; z <= 8; z++) if (Math.max(x, z, -x - z) <= 4 || Math.min(x, z, -x - z) >= -4) holes.push([x, z])
+    const spot = ([x, z], up = 0) => [(x + z / 2) * s, H + 0.0105 + up, z * Math.sqrt(0.75) * s]
+    const enamel = once('enamel of the star', () => drawn(1024, 1024, (c) => {
+      const k = 1024 / W, f = c.createRadialGradient(512, 512, 60, 512, 512, 520)
+      f.addColorStop(0, '#3563dc'); f.addColorStop(1, '#1b2f8f')
+      c.fillStyle = f; c.fillRect(0, 0, 1024, 1024)
+      c.strokeStyle = '#8fb2ff3d'; c.lineWidth = 2.5
+      for (const a of [0, PI / 3, -PI / 3]) for (let i = -8; i <= 8; i++) { const o = i * Math.sqrt(0.75) * s * k; c.save(); c.translate(512, 512); c.rotate(a); c.beginPath(); c.moveTo(-600, o); c.lineTo(600, o); c.stroke(); c.restore() }
+      for (const h of holes) {
+        const [x, , z] = spot(h), u = 512 + x * k, v = 512 + z * k, r = 0.0118 * k, cup = c.createRadialGradient(u, v - r * 0.5, 1, u, v, r)
+        cup.addColorStop(0, '#3a2208'); cup.addColorStop(0.62, '#8a5a1c'); cup.addColorStop(0.72, '#ffe09a'); cup.addColorStop(1, '#c98f35')
+        c.fillStyle = cup; c.beginPath(); c.arc(u, v, r, 0, 7); c.fill()
+      }
+    }))
+    g.add(put(lying(star(R), H, 0.007), stuff('#d7a24e', 0.26, { metalness: 0.8, envMap: shine(), envMapIntensity: 1.5, emissive: '#4a2c0c', emissiveIntensity: 0.6 })))
+    g.add(put(topped(lying(star(R - 0.02), 0.003, 0.0008), W, W), new MeshPhysicalMaterial({ map: enamel, roughness: 0.3, clearcoat: 0.8, envMap: shine() }), 0, H))
+    // Six players, each with one marble on its way. They lie so that the red one can jump over five of them in a row.
+    const tones = ['#ff4b62', '#ffc53d', '#3ecf74', '#38b6ff', '#a970ff', '#fff4e0'], left = [[-1, 5], [-3, 5], [-2, 5], [-4, 5], [-3, 6], [-1, 5]]
+    const out = [[3, -4], [-1, 1], [-1, 2], [0, -1], [1, -3]], way = [[0, 2], [-2, 2], [0, 0], [0, -2], [2, -4], [4, -4]].map((h) => spot(h))
+    const sixth = ([x, z], n) => (n ? sixth([-z, x + z], n - 1) : [x, z]) // turned by so many sixths
+    const home = tones.flatMap((color, n) => holes.filter(([x, z]) => z > 4 && (x !== left[n][0] || z !== left[n][1])).map((h) => [...spot(sixth(h, n)), 0, 1, color]))
+    const ball = once('marble', () => new SphereGeometry(0.0132, 24, 16)), glass = { clearcoat: 1, envMap: shine(), envMapIntensity: 1.3 }
+    const jump = put(ball, stuff(tones[0], 0.12, glass))
+    g.add(many(ball, stuff('#ffffff', 0.12, glass), [...home, ...out.map((h, i) => [...spot(h), 0, 1, tones[i + 1]])]), jump)
+    return { root: g, update(t) {
+      const k = Math.min(4.999, Math.max(0, (t % 4) - 0.8) / 0.36), f = Math.floor(t / 4) % 2 ? 5 - k : k, i = Math.min(4, Math.floor(f)), u = f - i, [a, b] = [way[i], way[i + 1]]
+      jump.position.set(a[0] + (b[0] - a[0]) * u, a[1] + 0.045 * sin(PI * u), a[2] + (b[2] - a[2]) * u)
+    } }
+  },
+
+  'nine-mens-morris'() {
+    const g = new Group(), s = 0.062, w = 0.47, H = 0.036
+    const slab = once('slab', () => drawn(1024, 1024, (c, W) => {
+      c.fillStyle = '#e3c594'; c.fillRect(0, 0, W, W)
+      for (let i = 0; i < 46; i++) { const x = (i * 397.7) % W, y = (i * 251.3) % W, r = 70 + ((i * 53) % 130), f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, i % 2 ? '#c4925f3a' : '#fff0cf42'); f.addColorStop(1, '#ffffff00'); c.fillStyle = f; c.fillRect(x - r, y - r, r * 2, r * 2) }
+      for (let i = 0; i < 2600; i++) { c.fillStyle = i % 3 ? '#7a552e26' : '#fff6e238'; const d = 2 + (i % 4); c.fillRect((i * 97.31) % W, (i * 57.97) % W, d, d) }
+      const at = (n) => W / 2 + ((n - 3) * s * W) / w, line = (pts) => { c.beginPath(); pts.forEach(([x, y]) => c.lineTo(at(x), at(y))); c.stroke() }
+      for (const [color, width] of [['#fff3d688', 23], ['#4c311a', 15]]) {
+        c.strokeStyle = color; c.lineWidth = width; c.lineJoin = 'round'
+        for (const o of [0, 1, 2]) line([[o, o], [6 - o, o], [6 - o, 6 - o], [o, 6 - o], [o, o], [6 - o, o]])
+        for (const p of [[[3, 0], [3, 2]], [[3, 4], [3, 6]], [[0, 3], [2, 3]], [[4, 3], [6, 3]]]) line(p)
+      }
+      for (const o of [0, 1, 2]) for (const x of [o, 3, 6 - o]) for (const y of [o, 3, 6 - o]) if (x !== 3 || y !== 3) { c.beginPath(); c.arc(at(x), at(y), 17, 0, 7); c.fillStyle = '#ffcf5e'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#6b4313'; c.stroke() }
+    }))
+    g.add(put(plate(w, w, H, 0.012, 0.008), stuff('#c79f6d', 0.92)))
+    g.add(put(topped(plate(w - 0.016, w - 0.016, 0.002, 0.008, 0.0006), w, w), new MeshStandardMaterial({ map: slab, roughness: 0.9 }), 0, H - 0.0005))
+    const stone = once('morris stone', () => turned([[0, 0], [0.013, 0], [0.0205, 0.004], [0.0235, 0.0095], [0.0215, 0.0155], [0.0145, 0.0195], [0.006, 0.021], [0, 0.0212]], 32))
+    const blue = stuff('#2c56d6', 0.22, { clearcoat: 1, envMap: shine() }), red = stuff('#ee5a26', 0.24, { clearcoat: 1, envMap: shine() })
+    const spot = ([x, y]) => [(x - 3) * s, H + 0.0015, (y - 3) * s], beside = (list) => list.map(([x, z]) => [x, 0, z])
+    const step = put(stone, blue)
+    g.add(many(stone, blue, [...[[1, 5], [3, 5], [6, 6], [5, 1], [2, 3], [3, 0]].map(spot), ...beside([[0.275, 0.13], [0.28, 0.075]])]))
+    g.add(many(stone, red, [...[[0, 0], [1, 1], [3, 1], [4, 2], [0, 6], [4, 4], [6, 0]].map(spot), ...beside([[-0.275, -0.12], [-0.282, -0.06]])]), step)
+    // One stone closes the mill in the front row and opens it again.
+    return { root: g, update(t) { const k = Math.min(1, Math.max(0, (t % 3) - 0.8) / 0.7), e = k * k * (3 - 2 * k); step.position.set(...spot([5, Math.floor(t / 3) % 2 ? 5 - 2 * e : 3 + 2 * e])) } }
+  },
 }
 
 const free = new Map() // models nobody shows at the moment
@@ -351,6 +416,7 @@ export default function mini(id) {
   return { ...m, release() { m.root.removeFromParent(); free.set(id, [...(free.get(id) ?? []), m]) } }
 }
 
+const FLAT = new Set(['chess', 'reversi', 'checkers', 'chinese-checkers', 'nine-mens-morris']) // looked at from nearer
 export function makeMini(game, day) {
   const scene = new Scene(), camera = new PerspectiveCamera(22, 1, 0.1, 10), thing = mini(game), floor = new Mesh(new CircleGeometry(0.7, 40).rotateX(-PI / 2), new ShadowMaterial({ opacity: day ? 0.2 : 0.45 }))
   const sun = new DirectionalLight('#ffe2b4', day ? 2.6 : 2.9), rim = new DirectionalLight('#ff86b4', day ? 0.8 : 1.8)
@@ -367,7 +433,7 @@ export function makeMini(game, day) {
   return {
     scene, camera, ready: null,
     fit(aspect) {
-      const d = (['chess', 'reversi', 'checkers'].includes(game) ? 1.55 : 1.95) / Math.min(1, aspect / 1.25), high = game === 'connect-four' ? 0.2 : game === 'thin-floor' ? 0.14 : 0.03
+      const d = (FLAT.has(game) ? 1.55 : 1.95) / Math.min(1, aspect / 1.25), high = game === 'connect-four' ? 0.2 : game === 'thin-floor' ? 0.14 : 0.03
       camera.aspect = aspect
       camera.position.set(0, high + d * 0.46, d * 0.89)
       camera.lookAt(0, high, 0)

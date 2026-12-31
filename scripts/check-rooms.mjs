@@ -1,5 +1,6 @@
 // The rules of the games for several people are the server's: src/components/play/shared
-// is a copy of sid-be/services/rooms/shared. Says no when somebody changed the copy.
+// is a copy of sid-be/services/rooms/shared. Says no when somebody changed the copy,
+// or when a game has no small model.
 //   node scripts/check-rooms.mjs
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -17,4 +18,13 @@ if (wrong.length) {
   console.error(`${DIR} is a copy, change it in the server's folder: ${wrong.join(', ')}`)
   process.exit(1)
 }
-console.log(`rooms: ${files.length} shared files are the server's`)
+
+// Every game has its small model, or its place on the shelf, in the dialog and on the table stays empty.
+const { GAMES } = await import(`../${DIR}/games/list.js`)
+const models = fs.readFileSync('src/components/play/stage/minis.js', 'utf8').split('const MINIS = {')[1].split(/\r?\n}/)[0]
+const made = [...models.matchAll(/^  '?([a-z-]+)'?\(\) \{/gm)].map((m) => m[1]), bare = Object.keys(GAMES).filter((id) => !made.includes(id))
+if (bare.length) {
+  console.error(`no small model in stage/minis.js: ${bare.join(', ')}`)
+  process.exit(1)
+}
+console.log(`rooms: ${files.length} shared files are the server's, ${made.length} games have their model`)
