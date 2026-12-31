@@ -256,7 +256,7 @@ vector<int> heapSort(vector<int> nums) {
       id: 'heap-inside-the-list',
       name: 'Let the list itself be the heap',
       time: 'O(n log n)', space: 'O(1)',
-      cost: 'Building the heap takes fewer than 2n comparisons for each kind of step. After that each of the n crates sinks at most log n levels, whatever the order was.',
+      cost: 'Building the heap takes fewer than 2n comparisons in all. After that each of the n crates sinks at most log n levels, whatever the order was.',
       idea: [
         'A heap needs no arrows, it can lie in a plain list: below place `i` stand the places `2i + 1` and `2i + 2`. This time the **largest** value is to be on top. Turn the list into such a heap first: from the last crate that has something below it back to the front, let each one sink until nothing below is heavier.',
         'Now the heaviest crate is at place 0 and belongs to the last place. Swap the two. The heap ends one place earlier from now on, and the crate that came to the top sinks to where it belongs. Repeat this until the heap is empty: it shrinks from the back, and the sorted part grows into the free places.',
@@ -501,7 +501,7 @@ function heapSort(nums) {
     { title: 'Stopping when the heap is built', text: 'A heap is not a sorted list. It only promises that nothing below a value is on the wrong side of it, and says nothing about neighbours. The second half, taking the top off again and again, does the sorting.', wrong: 'Takes a heap for a sorted list', shows: { nums: [1, 3, 2] } },
     { title: 'Forgetting that the heap gets shorter', text: 'If the sinking still looks at the whole list, it finds the heavy crates that were just placed at the back and brings them to the top again. Pass the current length on to `sink`.', wrong: 'Lets the placed crates take part in the heap again', shows: { nums: [1, 2] } },
     { title: 'Swapping with any heavier child', text: 'If the lighter of two heavier children goes up, it stands above its heavier sister, and the rule is broken right there. Always take the heavier of the two.', wrong: 'Swaps with the first heavier one, not with the heaviest', shows: { nums: [1, 2, 3] } },
-    { title: 'Building from the front', text: 'Sinking only works when both branches below are heaps already. From the front they are not: a heavy crate deep down can rise one level at most and never reaches the top.', wrong: 'Builds the heap from the front to the back', shows: { nums: [1, 2, 3, 9] } },
+    { title: 'Building from the front', text: 'Sinking only works when both branches below are heaps already. From the front they are not: the top sinks first and only once, so a heavy crate two or more levels down never reaches it.', wrong: 'Builds the heap from the front to the back', shows: { nums: [1, 2, 3, 9] } },
   ],
   questions: [
     { q: 'Why is the largest value on top and not the smallest?', a: 'Because the place that becomes free is the last one of the heap. The largest value belongs there. With the smallest on top you would need the free place in front, but there stands the heap itself. Such a heap sorts in falling order.' },

@@ -319,7 +319,7 @@ ListNode* sortList(ListNode* head) {
         const draw = (name, say, at, tone = {}, places) => ({ at: name, say, vars: { size }, list: { cells, next: cutAt(n, ends(at)), tone, at: places } })
         yield { at: 'count', say: n ? `${n > 1 ? `Two sorted pieces can be merged on one walk. So sorted pieces have to grow until one has all the letters. Count them: ${n}.` : 'Count the letters: 1. One alone is in order.'}` : 'There is no letter, so nothing has to be sorted.', vars: {}, list: { cells, next: chain(n), tone: { now: from(0, n) } } }
         for (; size < n; size *= 2) {
-          yield draw('size', size === 1 ? 'Each letter alone is a sorted piece of size 1. Merge neighbours two by two.' : `Now the pieces have up to ${size} letters, each sorted in itself. Begin again at the front.`, 0, { good: size === 1 ? [] : from(0, n) })
+          yield draw([size === 1 ? 'one' : 'size', 'round'], size === 1 ? 'Each letter alone is a sorted piece of size 1. Merge neighbours two by two.' : `Now the pieces have up to ${size} letters, each sorted in itself. Begin again at the front.`, 0, { good: size === 1 ? [] : from(0, n) })
           for (let at = 0; at < n; at += 2 * size) {
             const mid = Math.min(at + size, n), end = Math.min(at + 2 * size, n), a = cells.slice(at, mid), b = cells.slice(mid, end)
             yield draw('cut', b.length ? `Cut off ${a.join(', ')} and ${b.join(', ')}.` : `Cut off ${a.join(', ')}. No second piece is left to merge it with.`, at, { good: from(0, at), now: from(at, mid), pair: from(mid, end) }, { a: at, b: b.length ? mid : null })
@@ -359,8 +359,8 @@ def sort_list(head):
     count, node = 0, head
     while node:
         count, node = count + 1, node.next  #@ count
-    gate, size = ListNode(0, head), 1
-    while size < count:                     #@ size
+    gate, size = ListNode(0, head), 1       #@ one
+    while size < count:                     #@ round
         end, node = gate, gate.next
         while node:
             a = node
@@ -394,7 +394,7 @@ function sortList(head) {
   let count = 0;
   for (let node = head; node; node = node.next) count++;  //@ count
   const gate = new ListNode(0, head);
-  for (let size = 1; size < count; size *= 2) {           //@ size
+  for (let size = 1; size < count; size *= 2) {           //@ one round size
     let end = gate, node = gate.next;
     while (node) {
       const a = node;
@@ -431,7 +431,7 @@ class Solution {
     int count = 0;
     for (ListNode node = head; node != null; node = node.next) count++;  //@ count
     ListNode gate = new ListNode(0, head);
-    for (int size = 1; size < count; size *= 2) {                        //@ size
+    for (int size = 1; size < count; size *= 2) {                        //@ one round size
       ListNode end = gate, node = gate.next;
       while (node != null) {
         ListNode a = node;
@@ -468,7 +468,7 @@ ListNode* sortList(ListNode* head) {
   int count = 0;
   for (ListNode* node = head; node; node = node->next) count++;  //@ count
   ListNode gate(0, head);
-  for (int size = 1; size < count; size *= 2) {                  //@ size
+  for (int size = 1; size < count; size *= 2) {                  //@ one round size
     ListNode *end = &gate, *node = gate.next;
     while (node) {
       ListNode* a = node;

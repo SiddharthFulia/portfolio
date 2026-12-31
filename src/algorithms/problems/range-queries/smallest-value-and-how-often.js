@@ -239,7 +239,7 @@ class PetrolPrices {
       time: 'O(n · q)', space: 'O(n)',
       cost: 'The price is found in O(log n). But each of the k stations that have it costs its own way down, and if all prices are equal, k is the whole range.',
       idea: [
-        'A tree in which every part stores its lowest price tells quickly what the lowest price of a range is. How often it occurs, it does not know.',
+        'A tree in which every part stores its lowest price tells quickly what the lowest price of a range is. How often it occurs, it does not know. The tree lies in one list: part 1 is the whole way, and the halves of part i are 2i and 2i + 1.',
         'So go down once more, but only into parts that can hold this price: a part whose lowest price is higher is left out as a whole. Every single station that is reached counts 1.',
       ],
       right: 'A part whose lowest price is higher than the wanted one cannot have a station with it. All other parts that touch the range are opened, so no station is missed. And since the two halves of a part share no station, none is reached twice.',
@@ -518,7 +518,7 @@ class PetrolPrices {
           return { at, say, vars, parts: { bars: shown.map((i) => [start(i), start(i) + wide(i), start(i) >= n ? '' : wide(i) === 1 ? `${low[i]}` : `${low[i]} ×${many[i]}`]), row: shown.map(levelOf), tone: Object.fromEntries(Object.entries({ ...tone, gone: [...spare.filter((i) => !taken.has(i)), ...(tone.gone ?? [])] }).map(([t, l]) => [t, l.filter((i) => place.has(i)).map((i) => place.get(i))])), at: span ? { begins: span[0], ends: span[1] + 1 } : {} } }
         }
         const joined = (i) => { const l = 2 * i, r = l + 1; return low[r] === Infinity ? 'the right half is empty, take the left one' : low[l] === low[r] ? `both halves say ${low[l]}, so add the counts: ${many[l]} + ${many[r]} = ${many[i]}` : `${low[i]} is lower than ${Math.max(low[l], low[r])}. Take it with its count ${many[i]}, the ${low[l] < low[r] ? 'right' : 'left'} half does not matter` }
-        yield draw('build', 'At the bottom stands one price per station, each seen once.', {})
+        yield draw('base', 'At the bottom stands one price per station, each seen once.', {})
         for (let level = levelOf(size) - 1; level >= 0; level--) {
           bottom = level
           const here = range(2 ** level, 2 ** (level + 1)).filter((i) => start(i) < n), equal = here.find((i) => low[2 * i] === low[2 * i + 1])
@@ -568,8 +568,8 @@ class PetrolPrices:
         while self.size < len(prices):
             self.size *= 2
         spare = self.size - len(prices)
-        self.low = [0] * self.size + list(prices) + [float("inf")] * spare
-        self.times = [0] * self.size + [1] * len(prices) + [0] * spare
+        self.low = [0] * self.size + list(prices) + [float("inf")] * spare   #@ base
+        self.times = [0] * self.size + [1] * len(prices) + [0] * spare   #@ base
         for i in range(self.size - 1, 0, -1):
             self.join(i)                      #@ build
 
@@ -613,8 +613,8 @@ class PetrolPrices {
     this.low = Array(2 * this.size).fill(Infinity);
     this.times = Array(2 * this.size).fill(0);
     prices.forEach((x, i) => {
-      this.low[this.size + i] = x;
-      this.times[this.size + i] = 1;
+      this.low[this.size + i] = x;            //@ base
+      this.times[this.size + i] = 1;          //@ base
     });
     for (let i = this.size - 1; i > 0; i--) this.join(i);   //@ build
   }
@@ -669,8 +669,8 @@ class PetrolPrices {
     times = new int[2 * size];
     Arrays.fill(low, Integer.MAX_VALUE);
     for (int i = 0; i < prices.length; i++) {
-      low[size + i] = prices[i];
-      times[size + i] = 1;
+      low[size + i] = prices[i];              //@ base
+      times[size + i] = 1;                    //@ base
     }
     for (int i = size - 1; i > 0; i--) join(i);   //@ build
   }
@@ -752,8 +752,8 @@ class PetrolPrices {
     low.assign(2 * size, INT_MAX);
     times.assign(2 * size, 0);
     for (int i = 0; i < (int)prices.size(); i++) {
-      low[size + i] = prices[i];
-      times[size + i] = 1;
+      low[size + i] = prices[i];              //@ base
+      times[size + i] = 1;                    //@ base
     }
     for (int i = size - 1; i > 0; i--) join(i);   //@ build
   }

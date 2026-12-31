@@ -204,7 +204,7 @@ vector<int> cutTrain(const string& train) {
           const [a, b, c] = spans[k] ?? []
           if (k === spans.length || a > end) {
             parts.push(end - start + 1)
-            yield draw('cut', k === spans.length ? `No bar is left, so the last part is done at place ${end}. It has ${wagons(end - start + 1)}.` : `The bar of ${c} begins at ${a}, behind ${end}. No bar crosses this gap, so cut here. The part has ${wagons(end - start + 1)}.`, { start, end, parts }, { good: range(start, end + 1), gone: range(0, start) }, { gone: done.filter((i) => spans[i][1] < start), good: bars.splice(0), ...(k < spans.length && { now: [k] }) }, [start, end])
+            yield draw(k === spans.length ? 'last' : 'cut', k === spans.length ? `No bar is left, so the last part is done at place ${end}. It has ${wagons(end - start + 1)}.` : `The bar of ${c} begins at ${a}, behind ${end}. No bar crosses this gap, so cut here. The part has ${wagons(end - start + 1)}.`, { start, end, parts }, { good: range(start, end + 1), gone: range(0, start) }, { gone: done.filter((i) => spans[i][1] < start), good: bars.splice(0), ...(k < spans.length && { now: [k] }) }, [start, end])
             if (k === spans.length) break
             start = a
             end = b
@@ -213,7 +213,7 @@ vector<int> cutTrain(const string& train) {
           end = Math.max(end, b)
           bars.push(k)
           done.push(k)
-          yield draw('join', a === start ? `A part begins with the bar of ${c}: ${a === b ? `only the place ${a}` : `from ${a} to ${b}`}.` : end > old ? `The bar of ${c} begins at ${a}, inside the part, but ends at ${b}. The part has to reach up to ${b} now.` : `The bar of ${c} ${a === b ? `is only the place ${a}` : `goes from ${a} to ${b}`} and lies inside the part. Nothing changes.`, { start, end }, { gone: range(0, start), pair: range(a, b + 1).filter((i) => train[i] === c) }, { gone: done.filter((i) => spans[i][1] < start), pair: bars.filter((i) => i !== k), now: [k] }, [start, end])
+          yield draw(k && a === start ? ['new', 'join'] : 'join', a === start ? `A part begins with the bar of ${c}: ${a === b ? `only the place ${a}` : `from ${a} to ${b}`}.` : end > old ? `The bar of ${c} begins at ${a}, inside the part, but ends at ${b}. The part has to reach up to ${b} now.` : `The bar of ${c} ${a === b ? `is only the place ${a}` : `goes from ${a} to ${b}`} and lies inside the part. Nothing changes.`, { start, end }, { gone: range(0, start), pair: range(a, b + 1).filter((i) => train[i] === c) }, { gone: done.filter((i) => spans[i][1] < start), pair: bars.filter((i) => i !== k), now: [k] }, [start, end])
         }
         yield draw('end', `The parts have the lengths ${spoken(parts)}.`, { parts }, { good: range(0, train.length) }, {})
         return parts
@@ -230,9 +230,9 @@ def cut_train(train):
     for town in first:
         if first[town] > end:                    #@ cut
             parts.append(end - start + 1)        #@ cut
-            start = first[town]
+            start = first[town]                  #@ new
         end = max(end, last[town])               #@ join
-    parts.append(end - start + 1)                #@ cut
+    parts.append(end - start + 1)                #@ last
     return parts                                 #@ end
 `,
         js: `
@@ -247,11 +247,11 @@ function cutTrain(train) {
   for (const [town, begin] of first) {
     if (begin > end) {                           //@ cut
       parts.push(end - start + 1);               //@ cut
-      start = begin;
+      start = begin;                             //@ new
     }
     end = Math.max(end, last.get(town));         //@ join
   }
-  parts.push(end - start + 1);                   //@ cut
+  parts.push(end - start + 1);                   //@ last
   return parts;                                  //@ end
 }
 `,
@@ -270,11 +270,11 @@ class Solution {
     for (char town : first.keySet()) {
       if (first.get(town) > end) {               //@ cut
         parts.add(end - start + 1);              //@ cut
-        start = first.get(town);
+        start = first.get(town);                 //@ new
       }
       end = Math.max(end, last.get(town));       //@ join
     }
-    parts.add(end - start + 1);                  //@ cut
+    parts.add(end - start + 1);                  //@ last
     return parts.stream().mapToInt(x -> x).toArray();   //@ end
   }
 }
@@ -297,11 +297,11 @@ vector<int> cutTrain(const string& train) {
   for (auto [begin, town] : bars) {
     if (begin > end) {                           //@ cut
       parts.push_back(end - start + 1);          //@ cut
-      start = begin;
+      start = begin;                             //@ new
     }
     end = max(end, last[town - 'a']);            //@ join
   }
-  parts.push_back(end - start + 1);              //@ cut
+  parts.push_back(end - start + 1);              //@ last
   return parts;                                  //@ end
 }
 `,
@@ -322,7 +322,7 @@ vector<int> cutTrain(const string& train) {
       *steps({ train }) {
         const last = new Map(), parts = []
         for (let i = 0; i < train.length; i++) last.set(train[i], i)
-        const draw = (at, say, vars, start, end, tone, look = {}) => ({ at, say, vars, train: { cells: train, at: { i: vars.i ?? null }, span: { part: [start, end] }, tone: { gone: range(0, start), ...tone } }, last: { pairs: last, tone: look } })
+        const draw = (at, say, vars, start, end, tone, look = {}) => ({ at, say, vars: { ...vars, parts: [...parts] }, train: { cells: train, at: { i: vars.i ?? null }, span: { part: [start, end] }, tone: { gone: range(0, vars.i === undefined ? 0 : start), ...tone } }, last: { pairs: last, tone: look } })
         yield draw('note', `Where may the train be cut? Only where none of the letters before the cut comes again. So first note where each letter occurs for the last time.`, {}, 1, 0, {})
         let start = 0, end = 0
         for (let i = 0; i < train.length; i++) {
@@ -336,7 +336,7 @@ vector<int> cutTrain(const string& train) {
             start = i + 1
           }
         }
-        yield draw('end', `The whole train is cut. The parts have the lengths ${spoken(parts)}.`, { parts }, 1, 0, { good: range(0, train.length) })
+        yield draw('end', `The whole train is cut. The parts have the lengths ${spoken(parts)}.`, {}, 1, 0, { good: range(0, train.length) })
         return parts
       },
       code: {

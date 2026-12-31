@@ -77,7 +77,7 @@ export default {
     *steps({ n, roads, bakeries }) {
       const nearest = [4, 0, 3, 4, 6, 7, 0, 3]
       const draw = (say, way, look, known) => ({ say, map: map(n, roads, { tone: { kept: bakeries.filter((x) => !way.includes(x)), [look]: way }, paths: { [look]: pairs(way) } }), bread: { cells: nearest.map((x, i) => (known.includes(i) ? x : '')), tone: { [look === 'bad' ? 'now' : look]: way.slice(0, 1) } } })
-      yield draw('Eight villages. The two grey ones, 1 and 6, have a bakery. Wanted is for each village the way to the bakery that is nearest to it.', [], 'good', [])
+      yield draw('Eight villages. The two violet ones, 1 and 6, have a bakery. Wanted is for each village the way to the bakery that is nearest to it.', [], 'good', [])
       yield draw('From 2 it is 3 km to the bakery in 1, but 5 km to the one in 6. The nearer one counts: 3.', [2, 1], 'good', [2])
       yield draw('Village 5 has a road to the bakery in 6. It is 8 km long.', [5, 6], 'bad', [2])
       yield draw('But over 4 and 0 it is 1 + 2 + 4 = 7 km to the bakery in 1. So 5 gets 7. Only the length counts, not the number of roads.', [5, 4, 0, 1], 'good', [2, 5])
@@ -129,7 +129,7 @@ export default {
         for (const [i, bakery] of bakeries.entries()) {
           const { far, from } = reach(n, roads, bakery), there = places(n).filter((x) => far[x] < Infinity), tree = there.filter((x) => from[x] !== null).map((x) => [from[x], x])
           const less = there.filter((x) => far[x] < best[x])
-          if (i < 12) yield { at: 'search', say: `Go from the bakery in ${bakery} to all villages. ${there.length > 1 ? `The farthest it gets to is ${there.reduce((a, b) => (far[b] > far[a] ? b : a))}, with ${Math.max(...there.map((x) => far[x]))} km.` : 'But no road leads away from it.'}`, vars: { bakery }, map: map(n, roads, { notes: blank(far), tone: { now: [bakery], pair: there.filter((x) => x !== bakery) }, paths: { pair: tree } }), best: { cells: blank(best) } }
+          if (i < 12) yield { at: ['search', 'spread'], say: `Go from the bakery in ${bakery} to all villages. ${there.length > 1 ? `The farthest it gets to is ${there.reduce((a, b) => (far[b] > far[a] ? b : a))}, with ${Math.max(...there.map((x) => far[x]))} km.` : 'But no road leads away from it.'}`, vars: { bakery }, map: map(n, roads, { notes: blank(far), tone: { now: [bakery], pair: there.filter((x) => x !== bakery) }, paths: { pair: tree } }), best: { cells: blank(best) } }
           best = best.map((x, j) => Math.min(x, far[j]))
           if (i < 12) yield { at: 'compare', say: i === 0 ? `Nothing else is known, so write down all these numbers.` : less.length ? `Compare with what is written down. Nearer to ${bakery} ${less.length > 1 ? 'are' : 'is'} ${list(less)}. Write the smaller numbers there.` : `Compare with what is written down. No village is nearer to ${bakery}, so nothing changes.`, vars: { bakery }, map: map(n, roads, { notes: blank(far), tone: { now: [bakery], good: less.filter((x) => x !== bakery) } }), best: { cells: blank(best), tone: { good: less } } }
         }
@@ -152,14 +152,14 @@ def way_to_bread(n, roads, bakeries):
         far = [float("inf")] * n                   #@ search
         far[bakery] = 0                            #@ search
         waiting = [(0, bakery)]                    #@ search
-        while waiting:
-            d, village = heapq.heappop(waiting)
+        while waiting:                             #@ spread
+            d, village = heapq.heappop(waiting)    #@ spread
             if d > far[village]:
                 continue
-            for other, km in near[village]:
-                if d + km < far[other]:
-                    far[other] = d + km
-                    heapq.heappush(waiting, (d + km, other))
+            for other, km in near[village]:        #@ spread
+                if d + km < far[other]:            #@ spread
+                    far[other] = d + km            #@ spread
+                    heapq.heappush(waiting, (d + km, other))   #@ spread
         best = [min(x, y) for x, y in zip(best, far)]   #@ compare
     return [-1 if x == float("inf") else x for x in best]   #@ end
 `,
@@ -176,13 +176,13 @@ function wayToBread(n, roads, bakeries) {
     const far = Array(n).fill(Infinity);             //@ search
     far[bakery] = 0;                                 //@ search
     const waiting = [[0, bakery]];                   //@ search
-    while (waiting.length > 0) {
-      const [d, village] = takeSmallest(waiting);
+    while (waiting.length > 0) {                     //@ spread
+      const [d, village] = takeSmallest(waiting);    //@ spread
       if (d > far[village]) continue;
-      for (const [other, km] of near[village]) {
-        if (d + km < far[other]) {
-          far[other] = d + km;
-          add(waiting, [d + km, other]);
+      for (const [other, km] of near[village]) {     //@ spread
+        if (d + km < far[other]) {                   //@ spread
+          far[other] = d + km;                       //@ spread
+          add(waiting, [d + km, other]);             //@ spread
         }
       }
     }
@@ -236,14 +236,14 @@ class Solution {
       far[bakery] = 0;                               //@ search
       PriorityQueue<int[]> waiting = new PriorityQueue<>((x, y) -> x[0] - y[0]);
       waiting.add(new int[] {0, bakery});            //@ search
-      while (!waiting.isEmpty()) {
-        int[] next = waiting.poll();
-        int d = next[0], village = next[1];
+      while (!waiting.isEmpty()) {                   //@ spread
+        int[] next = waiting.poll();                 //@ spread
+        int d = next[0], village = next[1];          //@ spread
         if (d > far[village]) continue;
-        for (int[] road : near.get(village)) {
-          if (d + road[1] < far[road[0]]) {
-            far[road[0]] = d + road[1];
-            waiting.add(new int[] {d + road[1], road[0]});
+        for (int[] road : near.get(village)) {       //@ spread
+          if (d + road[1] < far[road[0]]) {          //@ spread
+            far[road[0]] = d + road[1];              //@ spread
+            waiting.add(new int[] {d + road[1], road[0]});   //@ spread
           }
         }
       }
@@ -277,14 +277,14 @@ vector<int> wayToBread(int n, const vector<vector<int>>& roads,
     far[bakery] = 0;                                 //@ search
     priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> waiting;
     waiting.push({0, bakery});                       //@ search
-    while (!waiting.empty()) {
-      auto [d, village] = waiting.top();
-      waiting.pop();
+    while (!waiting.empty()) {                       //@ spread
+      auto [d, village] = waiting.top();             //@ spread
+      waiting.pop();                                 //@ spread
       if (d > far[village]) continue;
-      for (auto [other, km] : near[village]) {
-        if (d + km < far[other]) {
-          far[other] = d + km;
-          waiting.push({d + km, other});
+      for (auto [other, km] : near[village]) {       //@ spread
+        if (d + km < far[other]) {                   //@ spread
+          far[other] = d + km;                       //@ spread
+          waiting.push({d + km, other});             //@ spread
         }
       }
     }
@@ -325,7 +325,7 @@ vector<int> wayToBread(int n, const vector<vector<int>>& roads,
             if (++shown <= 60) yield draw(a === p ? 'there' : 'back', `Round ${round}: ${a} has ${best[a]} km, the road to ${b} has ${km}. So ${b} gets ${best[b]}${before === Infinity ? '' : `, which is less than ${before}`}.`, { round }, [b], [a, b])
           }
           if (!changed) { yield draw('still', `Round ${round} changed nothing, so no village can learn a better way from a neighbour. All numbers are right.`, { round }); break }
-          yield draw('again', `Round ${round} is over and has changed ${changed === 1 ? 'a number' : `${changed} numbers`}. A neighbour may have asked too early, so go through all roads again.`, { round })
+          yield draw('again', `Round ${round} is over and has made ${changed === 1 ? 'one change' : `${changed} changes`}. A neighbour may have asked too early, so go through all roads again.`, { round })
         }
         const answer = best.map((x) => (x === Infinity ? -1 : x))
         yield { ...draw('end', `Return the numbers.${answer.includes(-1) ? ' Where there is still none, no bakery can be reached: -1.' : ''}`), map: map(n, roads, { notes: answer, tone: colours(bakeries, owner) }) }

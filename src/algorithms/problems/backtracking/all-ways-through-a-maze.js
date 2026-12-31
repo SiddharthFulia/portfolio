@@ -141,7 +141,7 @@ export default {
           round++
           const first = done.length ? `${either(done.map(spell), 'and')} ${done.length > 1 ? 'stand' : 'stands'} at the cheese and ${done.length > 1 ? 'go' : 'goes'} to the answer. ` : ''
           const rest = before ? `${stuck ? `${waysOf(stuck)} cannot go on and ${stuck > 1 ? 'disappear' : 'disappears'}. ` : ''}${longer.length ? `Longer copies: ${waysOf(longer.length)} of ${round} ${round === 1 ? 'step' : 'steps'}.` : 'Nothing is left to extend.'}` : ''
-          yield draw(done.length ? ['found', ...(longer.length ? ['copy'] : [])] : 'copy', (first + rest).trim().slice(0, 170), done)
+          yield draw(done.length ? ['found', ...(longer.length ? ['copy'] : [])] : longer.length ? 'copy' : ['try', 'next'], (first + rest).trim().slice(0, 170), done)
         }
         yield draw('end', `No unfinished way is left. ${found.length ? `${waysOf(found.length)} ${found.length > 1 ? 'lead' : 'leads'} to the cheese` : 'The cheese cannot be reached'}.`, found)
         return found
@@ -164,9 +164,9 @@ def ways_through(maze):
                 if not (0 <= y < rows and 0 <= x < cols) or maze[y][x] == "#":
                     continue
                 bit = 1 << (y * cols + x)
-                if not used & bit:
+                if not used & bit:                            #@ try
                     longer.append((text + letter, y, x, used | bit))   #@ copy
-        ways = longer
+        ways = longer                                         #@ next
     return found                                              #@ end
 `,
         js: `
@@ -185,10 +185,10 @@ function waysThrough(maze) {
       for (const [letter, down, right] of MOVES) {
         const y = r + down, x = c + right, bit = 1 << (y * cols + x);
         if (y < 0 || y === rows || x < 0 || x === cols || maze[y][x] === '#') continue;
-        if (!(used & bit)) longer.push([text + letter, y, x, used | bit]);   //@ copy
+        if (!(used & bit)) longer.push([text + letter, y, x, used | bit]);   //@ copy try
       }
     }
-    ways = longer;
+    ways = longer;                                            //@ next
   }
   return found;                                               //@ end
 }
@@ -226,12 +226,12 @@ class Solution {
           int y = way.r + down[m], x = way.c + right[m];
           if (y < 0 || y == rows || x < 0 || x == cols) continue;
           int bit = 1 << (y * cols + x);
-          if (maze[y].charAt(x) == '#' || (way.used & bit) != 0) continue;
+          if (maze[y].charAt(x) == '#' || (way.used & bit) != 0) continue;   //@ try
           String text = way.text + "RDLU".charAt(m);
           longer.add(new Way(text, y, x, way.used | bit));    //@ copy
         }
       }
-      ways = longer;
+      ways = longer;                                          //@ next
     }
     return found;                                             //@ end
   }
@@ -260,11 +260,11 @@ vector<string> waysThrough(const vector<string>& maze) {
         int y = way.r + down[m], x = way.c + right[m];
         if (y < 0 || y == rows || x < 0 || x == cols || maze[y][x] == '#') continue;
         int bit = 1 << (y * cols + x);
-        if (way.used & bit) continue;
+        if (way.used & bit) continue;                         //@ try
         longer.push_back({way.text + "RDLU"[m], y, x, way.used | bit});   //@ copy
       }
     }
-    ways = longer;
+    ways = longer;                                            //@ next
   }
   return found;                                               //@ end
 }
@@ -749,7 +749,7 @@ function waysThrough(maze) {
     { q: 'Why do I have to open the cells again?', a: 'Because closed means used on this way. The next way is another one, and it may use the same cell at another moment. In a search for one single way the cells can stay closed, since a cell that led nowhere will never lead anywhere.' },
     { q: 'How many ways can a small maze have?', a: 'From corner to corner, without walls: 12 in a room of 3 by 3 cells, 184 in 4 by 4 and 8,512 in 5 by 5. With 6 by 6 cells it is more than a million, and no list can hold that comfortably.' },
     { q: 'Can I count the ways without walking them all?', a: 'If the mouse may only go right and down, yes, a table does it. With all four directions a cell alone says too little, because it matters which cells are used already. There are cleverer methods that go row by row, but they are long.' },
-    { q: 'Is it worth spreading the light at every cell?', a: 'It costs up to 25 looks for each cell entered. In an open room most cells lead to the cheese anyway, and the plain search is quicker. With long dead ends, or a cheese behind a wall, it saves far more than it costs.' },
+    { q: 'Is it worth spreading the light at every cell?', a: 'It costs up to 25 looks for each cell entered. In an open room that is more than the dark cells would cost, so the plain search is quicker. With long dead ends, or a cheese behind a wall, it saves far more than it costs.' },
   ],
   related: ['shortest-way-through-a-maze', 'trace-a-word-in-a-grid', 'all-ways-through-arrows-without-circles', 'ways-through-a-grid'],
 }

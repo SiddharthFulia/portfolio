@@ -198,7 +198,7 @@ vector<int> hangCoats(const vector<int>& tickets, int hooks) {
       idea: [
         'Every walk that begins in the same group ends at the same free hook. So it is a waste to go past all coats again. Let each taken hook hold a note: go on there.',
         'At the start each hook points to itself, and that means it is free. When a coat is hung at h, its note becomes the next hook. A guest follows the notes until one points to itself.',
-        'To keep the ways short, each guest changes the notes on the way: instead of the next stop, a note then names the stop after that. So a long way is walked once and not again.',
+        'To keep the ways short, each guest changes the notes on the way: instead of the next stop, a note then names the stop after that. So a long way gets about half as long with every guest who walks it.',
       ],
       right: 'A note never jumps over a free hook: it names the next hook or a hook that was reached through taken ones only. So following the notes ends at the first free hook, the same one as the plain walk. Shortening a note leaves out a taken hook and nothing else.',
       use: 'When hardly any place stays free and nobody leaves. It is the trick for joining groups (union-find), here with groups in a ring. A hash table with free places does not need it.',

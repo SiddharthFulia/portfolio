@@ -368,7 +368,7 @@ int mostNights(const vector<int>& heights) {
             line[i] = p + 1
             const lower = p ? `${p === 1 ? 'One end is' : `${p} ends are`} lower, so a way of ${nights(p)} can go on to it` : ends.length > 1 || old !== undefined ? 'No end is lower, so a way can only begin here' : 'It is the first hut'
             const then = old === undefined ? `${h} goes behind ${p === 1 ? 'it' : 'them'}` : old === h ? `the end ${h} is known` : `${h} is a lower end than ${old} and takes its place`
-            yield draw(['find', 'put', 'write'], `${h}: ${lower}. ${side} is ${p + 1}, and ${p || old !== undefined ? then : 'it is the first end'}.`, { h, p }, { now: [[0, i]], good: [[r, i]], ...(r === 2 && { kept: range(0, n).map((c) => [1, c]) }) }, { pair: range(0, p), good: [p] })
+            yield draw(['find', 'put', old === undefined ? 'new' : 'over', 'write'], `${h}: ${lower}. ${side} is ${p + 1}, and ${p || old !== undefined ? then : 'it is the first end'}.`, { h, p }, { now: [[0, i]], good: [[r, i]], ...(r === 2 && { kept: range(0, n).map((c) => [1, c]) }) }, { pair: range(0, p), good: [p] })
           }
         }
         const sums = range(0, n).map((i) => up[i] + down[i] - 1), longest = Math.max(...sums), top = sums.indexOf(longest)
@@ -384,9 +384,9 @@ def rises(heights):
     for h in heights:
         p = bisect_left(ends, h)             #@ find
         if p == len(ends):                   #@ put
-            ends.append(h)
+            ends.append(h)                   #@ new
         else:
-            ends[p] = h                      #@ put
+            ends[p] = h                      #@ over
         nights.append(p + 1)                 #@ write
     return nights
 
@@ -405,7 +405,7 @@ function rises(heights) {
       if (ends[middle] < h) p = middle + 1;  //@ find
       else end = middle;
     }
-    ends[p] = h;                             //@ put
+    ends[p] = h;                             //@ put new over
     nights.push(p + 1);                      //@ write
   }
   return nights;
@@ -441,8 +441,8 @@ class Solution {
         if (ends[middle] < heights[i]) p = middle + 1;   //@ find
         else end = middle;
       }
-      ends[p] = heights[i];                  //@ put
-      if (p == count) count++;
+      ends[p] = heights[i];                  //@ put new over
+      if (p == count) count++;               //@ new
       nights[i] = p + 1;                     //@ write
     }
     return nights;
@@ -458,8 +458,8 @@ vector<int> rises(const vector<int>& heights) {
   vector<int> ends, nights;
   for (int h : heights) {
     int p = lower_bound(ends.begin(), ends.end(), h) - ends.begin();   //@ find
-    if (p == (int)ends.size()) ends.push_back(h);
-    else ends[p] = h;                        //@ put
+    if (p == (int)ends.size()) ends.push_back(h);   //@ put new
+    else ends[p] = h;                        //@ over
     nights.push_back(p + 1);                 //@ write
   }
   return nights;

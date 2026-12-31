@@ -428,7 +428,7 @@ function bestSounds(models, budgets) {
   ],
   questions: [
     { q: 'Which of the two fast ways is better?', a: 'Both take about the same time. The walk needs all budgets beforehand. The notes with the search answer one budget at a time, so they also serve a pupil who comes in tomorrow.' },
-    { q: 'Do I have to keep all models?', a: 'No. A model that is dearer than another one and sounds no better is never chosen. If you drop all of these, price and mark both rise along the list, and the search finds the answer without notes.' },
+    { q: 'Do I have to keep all models?', a: 'No. A model that costs as much as another one or more, and sounds no better, is not needed (of two equal ones keep one). Without these, price and mark both rise along the list, and the search finds the answer without notes.' },
     { q: 'How do I return the model instead of its mark?', a: 'Note the place of the best model so far instead of the mark, and compare the marks behind the places. Say beforehand which one shall win if two have the same mark, for example the cheaper one.' },
     { q: 'What if new models come in all the time?', a: 'Then keep a balanced search tree by price that holds only models which sound better than every cheaper one. A new model is put in if it is better than its cheaper neighbour, and dearer ones that are no better any more are taken out.' },
     { q: 'What if there is only one guitar of each model?', a: 'Then the pupils get in each other’s way, and it has to be said what counts: the sum of all marks, or as many pupils as possible with a guitar. That is a task of assigning, and it needs other methods.' },

@@ -121,7 +121,7 @@ export default {
           if (hit) { found.push(cells[i]); hits.push(i) }
           const last = cells[way[same - 1]]
           yield {
-            at: ['share', 'measure'], vars: { k, found },
+            at: ['share', 'measure', ...(hit ? ['hit'] : [])], vars: { k, found },
             say: `${cells[i]}: both ways ${same === way.length && same === goal.length ? 'are the same' : `are the same down to ${last}`}. ${up} up and ${down} down make ${up + down}${hit ? `, so ${cells[i]} counts.` : up + down < k ? ', too near.' : ', too far.'}`,
             tree: { cells, tone: { kept: done.filter((x) => !hits.includes(x)), pair: [...goal.slice(same - 1), ...way.slice(same - 1, -1)], good: hits, ...(hit ? {} : { bad: [i] }), now: hit ? [] : goal.slice(-1).filter((x) => x !== i) } },
             ant: { cells: names(goal), tone: { kept: common, pair: Array.from({ length: up }, (_, x) => same + x) } }, other: { cells: names(way), tone: { kept: common, [hit ? 'good' : 'bad']: Array.from({ length: down }, (_, x) => same + x) } },
@@ -158,7 +158,7 @@ def chambers_at(root, start, k):
             same += 1                                      #@ share
         tunnels = len(way) - same + len(ant) - same        #@ measure
         if tunnels == k:                                   #@ measure
-            found.append(node.value)
+            found.append(node.value)                       #@ hit
         walk(node.left)
         walk(node.right)
         way.pop()
@@ -184,7 +184,7 @@ function chambersAt(root, start, k) {
     let same = 0;
     while (same < way.length && way[same] === ant[same]) { same++; }  //@ share
     const tunnels = way.length - same + ant.length - same;            //@ measure
-    if (tunnels === k) found.push(node.value);             //@ measure
+    if (tunnels === k) found.push(node.value);             //@ measure hit
     walk(node.left);
     walk(node.right);
     way.pop();
@@ -224,7 +224,7 @@ class Solution {
     int same = 0, most = Math.min(way.size(), ant.size());
     while (same < most && way.get(same) == ant.get(same)) same++;     //@ share
     int tunnels = way.size() - same + ant.size() - same;   //@ measure
-    if (tunnels == k) found.add(node.value);               //@ measure
+    if (tunnels == k) found.add(node.value);               //@ measure hit
     walk(node.left, k);
     walk(node.right, k);
     way.remove(way.size() - 1);
@@ -251,7 +251,7 @@ void walk(TreeNode* node, int k, const vector<TreeNode*>& ant, vector<TreeNode*>
   size_t same = 0;
   while (same < way.size() && same < ant.size() && way[same] == ant[same]) same++;  //@ share
   int tunnels = way.size() - same + ant.size() - same;     //@ measure
-  if (tunnels == k) found.push_back(node->value);          //@ measure
+  if (tunnels == k) found.push_back(node->value);          //@ measure hit
   walk(node->left, k, ant, way, found);
   walk(node->right, k, ant, way, found);
   way.pop_back();
@@ -277,7 +277,7 @@ vector<int> chambersAt(TreeNode* root, int start, int k) {
         'Then spread out from the ant. Ring 0 is its own chamber. The next ring is made of all neighbours of the last one, except for the chamber from which you came. Ring `k` is the answer.',
       ],
       right: 'If ring 3 holds all chambers three tunnels away, then every way with a fourth tunnel goes on from one of them. Leaving out the chamber you came from forbids turning round and nothing else. In a tree there are no other ways to a chamber you have seen, so nobody turns up twice, and no list of visited chambers is needed.',
-      use: 'The way to think of it first. It works the same in every network once each point knows its neighbours.',
+      use: 'The way to think of it first. In a network with circles it works too, if you also keep a list of the points already visited.',
       views: { tree: { type: 'tree', label: 'the nest, below: tunnels from the ant' }, above: { type: 'map', label: 'above: chamber, the one above it' } },
       *steps({ root: cells, start, k }) {
         const kids = kidsOf(cells), above = new Map(), notes = {}, inner = []

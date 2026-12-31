@@ -363,7 +363,7 @@ vector<int> shortCode(const vector<vector<int>>& sticks) {
         'If that ball has a smaller number than `p`, pull it off at once, and look at the one above it in the same way. If it has a larger number, leave it. `p` will come to it.',
       ],
       right: 'All ends with numbers up to `p` are off, because `p` has passed there and took them. So when a ball below `p` becomes an end, it is the only one down there and the smallest of all. And if the new end is larger than `p`, going on upwards meets the smallest end first.',
-      use: 'The one to write. It needs neither a heap nor a second look at any number.',
+      use: 'The one to write. It needs no heap, and the place `p` never goes back.',
       views: { model: MODEL, places: { type: 'row', label: 'the numbers, blue: ends that wait' }, code: CODE },
       *steps({ sticks }) {
         const { tree, links, up, n } = model(sticks), left = links.map((l) => l.length), code = [], off = []

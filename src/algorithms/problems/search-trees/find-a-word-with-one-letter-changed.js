@@ -200,7 +200,7 @@ bool hasFit(const vector<string>& names, const string& badge) {
   return false;                                  //@ none
 }
 
-vector<bool> oneLetterOff(vector<string> names, vector<string> badges) {
+vector<bool> oneLetterOff(const vector<string>& names, const vector<string>& badges) {
   vector<bool> answer;
   for (const string& badge : badges) answer.push_back(hasFit(names, badge));
   return answer;
@@ -329,7 +329,7 @@ vector<bool> oneLetterOff(vector<string> names, vector<string> badges) {
       name: 'Walk down a tree of letters with one slip',
       time: 'O(n · k + q · v)', space: 'O(n · k)',
       growth: false,
-      cost: 'v is the number of nodes that one badge visits. After the slip only the right letters may follow, so there are at most 26 · k² of them. Only letters that occur in a name are tried, so mostly it is a handful.',
+      cost: 'v is the number of nodes that one badge visits. After the slip only the right letters may follow, so there are at most 26 · k² of them. Only letters that occur in a name are tried: with 5,000 names about 100 nodes if nothing fits, fewer if a name is found.',
       idea: [
         'Store the names in a tree of letters, a trie: names with the same beginning share their way, and a mark shows where a name ends.',
         'Go down with the letters of the badge. Once on the way you may slip and take another letter than the badge has. Remember in `slipped` whether that has happened.',

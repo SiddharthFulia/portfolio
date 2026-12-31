@@ -263,7 +263,7 @@ int countPalindromes(const string& text) {
       id: 'rings-around-a-middle',
       name: 'Count the rings around every middle',
       time: 'O(n²)', space: 'O(1)',
-      cost: 'There are 2n − 1 middles. Around each one the walk stops at the first pair that differs, so a text without many palindromes takes hardly more than n steps.',
+      cost: 'There are 2n − 1 middles. Around each one the walk stops at the first pair that differs, so a text without many palindromes takes only about 3n comparisons.',
       idea: [
         'Palindromes with the same middle lie inside each other: “o”, then “coc” and so on. Each has one letter more on both sides.',
         'So start at a middle and go outwards. As long as the two new letters are equal, there is one more palindrome, so add one. At the first pair that differs stop, because no larger one can follow.',
@@ -287,7 +287,7 @@ int countPalindromes(const string& text) {
             const found = range(0, rings).map((k) => `“${text.slice(middle - k, middle + gap + k + 1)}”`).slice(-3).join(', ')
             const stop = out ? 'Then the text ends' : `Then ${text[left]} and ${text[right]} differ`
             const say = rings ? `${where}: ${rings > 3 ? `${rings} palindromes, the largest are ${found}` : found}. ${stop}, so it is ${rings} from here and ${count} in all.` : `${where}: they differ at once, so nothing is added. It stays at ${count}.`
-            yield { at: rings ? ['middle', 'ring'] : 'middle', say, vars: { middle, gap, count }, text: { cells: text, at: { left: left < 0 ? null : left, right }, tone: { good: inner, bad: out ? [] : [left, right] } } }
+            yield { at: rings ? ['middle', 'look', 'ring'] : ['middle', 'look'], say, vars: { middle, gap, count }, text: { cells: text, at: { left: left < 0 ? null : left, right }, tone: { good: inner, bad: out ? [] : [left, right] } } }
           }
         }
         yield { at: 'end', say: `Every middle has had its turn. There are ${count} palindromes.`.replace('are 1 palindromes', 'is 1 palindrome'), vars: { count }, text: { cells: text, at: {}, tone: {} } }
@@ -301,7 +301,7 @@ def count_palindromes(text):
     for middle in range(n):
         for gap in (0, 1):
             left, right = middle, middle + gap                  #@ middle
-            while left >= 0 and right < n and text[left] == text[right]:   #@ ring
+            while left >= 0 and right < n and text[left] == text[right]:   #@ look
                 count += 1                                      #@ ring
                 left -= 1
                 right += 1
@@ -314,7 +314,7 @@ function countPalindromes(text) {
   for (let middle = 0; middle < n; middle++) {
     for (let gap = 0; gap < 2; gap++) {
       let left = middle, right = middle + gap;                  //@ middle
-      while (left >= 0 && right < n && text[left] === text[right]) {   //@ ring
+      while (left >= 0 && right < n && text[left] === text[right]) {   //@ look
         count++;                                                //@ ring
         left--;
         right++;
@@ -332,7 +332,7 @@ class Solution {
     for (int middle = 0; middle < n; middle++) {
       for (int gap = 0; gap < 2; gap++) {
         int left = middle, right = middle + gap;                //@ middle
-        while (left >= 0 && right < n && text.charAt(left) == text.charAt(right)) {   //@ ring
+        while (left >= 0 && right < n && text.charAt(left) == text.charAt(right)) {   //@ look
           count++;                                              //@ ring
           left--;
           right++;
@@ -353,7 +353,7 @@ int countPalindromes(const string& text) {
   for (int middle = 0; middle < n; middle++) {
     for (int gap = 0; gap < 2; gap++) {
       int left = middle, right = middle + gap;                  //@ middle
-      while (left >= 0 && right < n && text[left] == text[right]) {   //@ ring
+      while (left >= 0 && right < n && text[left] == text[right]) {   //@ look
         count++;                                                //@ ring
         left--;
         right++;
@@ -423,7 +423,7 @@ function countPalindromes(text) {
   mistakes: [
     { title: 'Putting the pieces into a set', text: 'A set keeps “dad” once, no matter how often it stands in the text. The task counts places, so “dad+dad” has two of them. Count while you walk and store nothing.', wrong: 'Counts equal palindromes only once', shows: { text: 'dad+dad' } },
     { title: 'Leaving out the gaps', text: 'A palindrome with an even number of letters has no letter in the middle. Whoever begins only at letters gets 4 for “anna” and misses “nn” and the whole word.', wrong: 'Goes outwards from letters only, never from a gap', shows: { text: 'anna' } },
-    { title: 'Adding one for each middle', text: 'The walk outwards finds a new palindrome with every step, not only at its end. “rotator” has four of them around its middle t.', wrong: 'Counts only the largest one around each middle', shows: { text: 'rotator' } },
+    { title: 'Adding one for each middle', text: 'The walk outwards finds a new palindrome with every step, not only at its end. “rotator” has four of them around its middle a.', wrong: 'Counts only the largest one around each middle', shows: { text: 'rotator' } },
     { title: 'Writing the row in the wrong direction', text: 'In the second way the entry of the next start has to be the old one, from the end before. If you go through the starts from right to left, it has been written over already. Then you need a second row.' },
   ],
   questions: [

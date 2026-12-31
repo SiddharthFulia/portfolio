@@ -223,8 +223,8 @@ vector<vector<int>> allRuns(int n, const vector<vector<int>>& slopes) {
     {
       id: 'one-way',
       name: 'Go down one way, then step back',
-      time: 'O(n · 2ⁿ)', space: 'O(n)',
-      cost: 'There can be 2ⁿ ways to walk, dead ends included, and each run is copied once when it is finished. Besides the answer only one way is kept.',
+      time: 'O(n · 2ⁿ)', space: 'O(n + m)',
+      cost: 'Up to 2ⁿ ways are walked, dead ends included, and each run is copied once when it is finished. Besides the answer the m slopes, sorted by their upper place, and one way are kept.',
       idea: [
         'You can only ski one run at a time, so one list is enough: `way`, the places from the top to where you are. Take a slope and put its end on the list. Then do the same from there.',
         'In the valley, write a copy of the list into the answer. When all slopes of a place have been tried, take it off the list again and go on in the place above, with its next slope. This going and taking back is called backtracking.',

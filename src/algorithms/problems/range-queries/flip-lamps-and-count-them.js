@@ -247,7 +247,7 @@ from math import ceil, sqrt
 class LampRow:
     def __init__(self, lamps):
         self.lamps, self.width = list(lamps), ceil(sqrt(len(lamps)))
-        self.on = [sum(lamps[i:i + self.width])
+        self.on = [sum(lamps[i:i + self.width])   #@ begin
                    for i in range(0, len(lamps), self.width)]   #@ begin
         self.turned = [0] * len(self.on)      #@ begin
 

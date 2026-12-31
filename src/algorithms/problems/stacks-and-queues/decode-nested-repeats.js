@@ -70,7 +70,7 @@ export default {
     { in: { text: '2[ab]3[c]' }, out: 'ababccc', why: 'Two pairs of brackets side by side. Each has its own number.' },
   ],
   limits: [
-    { is: 'A short form of 0 to 100,000 signs', so: 'Up to 25,000 pairs of brackets. Building the whole text anew for each of them is slow.' },
+    { is: 'A short form of 0 to 100,000 signs', so: 'Up to about 30,000 pairs of brackets. Building the whole text anew for each of them is slow.' },
     { is: 'An answer of at most 100,000 letters', so: 'The answer can be much longer than the short form. Below, L is the length of the longer one of the two.', met: ({ text }) => lengthOf(text) === MOST },
     { is: 'Each number between 2 and 1,000', so: 'Every pair of brackets at least doubles its inside, so never more than 16 stand inside each other.', met: ({ text }) => /(^|\D)2\[/.test(text) || /(^|\D)1000\[/.test(text) },
   ],
@@ -110,7 +110,7 @@ export default {
       id: 'from-the-inside',
       name: 'Write out the innermost brackets first',
       time: 'O(L²)', space: 'O(L)',
-      cost: 'Each round removes one pair of brackets and builds the whole text anew, up to L letters. There can be about L / 2 pairs.',
+      cost: 'Each round removes one pair of brackets and builds the whole text anew, up to L letters. There can be nearly L / 3 pairs.',
       idea: [
         'Look for the first closing bracket. The last opening bracket before it is its partner, and between the two there are only letters. So this part can be written out right away.',
         'Put the result in place of the number and the brackets. Then look for the first closing bracket again, until there is none.',
@@ -388,10 +388,10 @@ string writeOut(const string& text) {
             yield draw('digit', count > 9 ? `${c} is another digit of the same number, which is ${count} now.` : `${c} is a digit. The bracket that follows comes ${digit(text[i + 1]) ? 'at least ' : ''}${count === 1 ? 'once' : `${count} times`}.`, i)
           } else if (c === '[') {
             waiting.push([part, count])
-            const before = part
+            const before = part, times = count
             part = ''
-            yield draw('open', `[ opens. ${before ? `“${brief(before)}” has to wait` : 'Nothing was written before it on this level'}, and the ${count} is put aside with it. The inside begins empty.`, i, { good: [waiting.length - 1] })
             count = 0
+            yield draw('open', `[ opens. ${before ? `“${brief(before)}” has to wait` : 'Nothing was written before it on this level'}, and the ${times} is put aside with it. The inside begins empty.`, i, { good: [waiting.length - 1] })
           } else if (c === ']') {
             const [before, times] = waiting.at(-1), inside = part
             part = before + inside.repeat(times)
@@ -489,14 +489,14 @@ string writeOut(const string& text) {
     if (isdigit(c)) {
       count = count * 10 + c - '0';              //@ digit
     } else if (c == '[') {
-      waiting.push_back({part, count});          //@ open
+      waiting.push_back({move(part), count});    //@ open
       part = "";                                 //@ open
       count = 0;                                 //@ open
     } else if (c == ']') {
-      auto [before, times] = waiting.back();     //@ close
+      auto [before, times] = move(waiting.back());   //@ close
       waiting.pop_back();                        //@ close
       for (int k = 0; k < times; k++) before += part;   //@ close
-      part = before;                             //@ close
+      part = move(before);                       //@ close
     } else {
       part += c;                                 //@ letter
     }

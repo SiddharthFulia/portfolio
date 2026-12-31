@@ -413,14 +413,14 @@ function countStrips(roll) {
     { title: 'Starting from nothing after a hit', text: 'Strips may overlap. After the first complete strip its stickers are still needed: in “abca” the last three are complete too, and two of them were in the first strip.', wrong: 'Begins again with an empty strip after each hit', shows: { roll: 'abca' } },
     { title: 'Collecting the strips as texts', text: 'Different places make different strips, even with the same pictures. A set of texts throws the second one away, and it fills the memory on a long roll.', wrong: 'Counts strips that show the same pictures once', shows: { roll: 'bacbac' } },
     { title: 'Forgetting that places begin at 0', text: 'If the furthest picture lies at place 3, there are four starts and not three, because place 0 is one of them.', wrong: 'Forgets the strip that begins right at the furthest picture', shows: { roll: 'abc' } },
-    { title: 'Adding up in 32 bits', text: 'A roll of 100,000 stickers in turn has almost 5 billion complete strips. More than about 2.1 billion do not fit into an `int`. The places do, only the total needs `long`.' },
+    { title: 'Adding up in 32 bits', text: 'A roll of 100,000 stickers in turn has almost 5 billion complete strips. More than about 2.1 billion do not fit into an `int`. The places do, only the total needs `long`, in C++ `long long`.' },
   ],
   questions: [
     { q: 'Why does the order of the other two pictures not matter?', a: 'Because a strip has no gaps. When it reaches back to the picture that lies furthest away, it runs over everything in between, and there the other two were seen last.' },
     { q: 'How do I count the strips that lack at least one picture?', a: 'Take all n · (n + 1) / 2 strips and subtract the complete ones. The other way round works too: count what lacks something, then subtract.' },
     { q: 'What if there are 26 letters instead of three?', a: 'Then keep 26 last places. Looking for the smallest of them costs 26 steps for each letter of the text. If that is too much, use the window with a number for how many letters are still missing.' },
     { q: 'What if a strip needs two apples?', a: 'Then the last place of the apple is not enough, you need the last but one. Keep the last two places of the apples and take the older one into the comparison.' },
-    { q: 'How do I find the shortest complete strip?', a: 'For each last sticker the shortest one begins at the furthest picture, so its length is `place − smallest + 1`. Keep the smallest of these lengths instead of a sum.' },
+    { q: 'How do I find the shortest complete strip?', a: 'For each last sticker the shortest one begins at the furthest picture, so its length is `place − smallest + 1`. Skip the stickers at which `smallest` is still −1, and keep the smallest of the other lengths instead of a sum.' },
   ],
   related: ['smallest-window-with-all-letters', 'count-stretches-with-exactly-k-kinds', 'count-stretches-with-small-product'],
 }

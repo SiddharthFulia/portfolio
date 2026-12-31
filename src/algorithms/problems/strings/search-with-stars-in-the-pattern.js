@@ -309,7 +309,7 @@ bool hasPassage(const string& text, const string& pattern) {
       time: 'O(n + m)', space: 'O(m)',
       cost: 'n letters in the text, m signs in the pattern. `i` moves on with each letter and never back. `k` grows by one per letter at most, so it cannot fall back more often than that. The tables of all pieces together have m entries.',
       idea: [
-        'The choice stays the same. Only the search for a piece may read letters again and again, if the piece nearly fits. A table of borders for each piece stops that.',
+        'The choice stays the same. Only the search for a piece may read letters again and again, if the piece nearly fits. A table of borders for each piece stops that. It is filled in the same way: the piece is read against its own beginning.',
         '`k` letters of the piece fit up to here. If the next letter does not, `border` says how many of them can stay. When the piece is complete, take the next one with `k` = 0, because no letter may serve two pieces.',
       ],
       right: '`k` is always the longest beginning of the piece that ends at this letter and does not reach back into the piece before it. So the first letter at which k is the whole piece is the end of its first copy, exactly what the way before looks for.',
@@ -330,7 +330,7 @@ bool hasPassage(const string& text, const string& pattern) {
             const x = text[i]
             while (k && x !== part[k]) {
               const next = border[k - 1]
-              yield draw('back', `${x} is not ${part[k]}. ${next ? `Of “${part.slice(0, k)}” the end “${part.slice(0, next)}” can stay and is not read again.` : `Of “${part.slice(0, k)}” nothing can stay.`}`, part, border, { kept: range(0, k), bad: [k] }, { pair: [k - 1] })
+              yield draw('back', `${x} is not ${part[k]}. ${next ? `Of “${part.slice(0, k)}” the end “${part.slice(0, next)}” can stay and is not read again.` : `Of “${part.slice(0, k)}” nothing can stay.`}`, part, border, { kept: range(0, k), bad: [k] }, { pair: [k - 1] }, next)
               k = next
             }
             if (x !== part[k]) { yield draw('fit', `${x} is not ${part[0]}, the first letter of the piece. Read on.`, part, border, { bad: [0] }); i++; continue }

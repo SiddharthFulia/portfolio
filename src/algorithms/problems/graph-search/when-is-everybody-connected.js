@@ -438,8 +438,8 @@ int allConnected(int n, const vector<vector<int>>& banks) {
     {
       id: 'count-the-groups-down',
       name: 'Count the groups down to one',
-      time: 'O(n + m log m)', space: 'O(n)',
-      cost: 'Nearly all the time goes into sorting the m banks. After that each bank costs two short ways up to a top.',
+      time: 'O(n + m log m)', space: 'O(n + m)',
+      cost: 'Nearly all the time goes into sorting the m banks, and the sorted copy needs m places. After that each bank costs two short ways up to a top.',
       idea: [
         'At high tide each island is a group of its own, so there are n groups. A sandbank between two different groups joins them, and there is one group less. A bank inside a group changes nothing.',
         'So take the banks in their order and only count: `groups` begins at n and has to come down to 1. The bank that makes it 1 falls dry at the second you are looking for.',
