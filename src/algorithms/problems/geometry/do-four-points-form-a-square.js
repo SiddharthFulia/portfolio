@@ -321,7 +321,7 @@ bool isSquare(const vector<vector<int>>& stakes) {
 from itertools import combinations
 
 def is_square(stakes):
-    far = sorted((x - u) ** 2 + (y - v) ** 2
+    far = sorted((x - u) ** 2 + (y - v) ** 2   #@ measure
                  for (x, y), (u, v) in combinations(stakes, 2))   #@ measure
     if far[0] == 0 or far[0] != far[3]:      #@ sides
         return False
