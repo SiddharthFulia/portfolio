@@ -95,6 +95,14 @@ async function open(slug, { store = {}, peek } = {}, [width, height] = [1366, 76
     window.addEventListener('sid-result', (e) => window.__said.push(e.detail))
     const write = CanvasRenderingContext2D.prototype.fillText
     CanvasRenderingContext2D.prototype.fillText = function (words, ...more) { window.__words.add(String(words)); return write.call(this, words, ...more) }
+    // How many frames the board has drawn: on a busy PC it stands there before it draws.
+    let frame = 0, last = -1
+    window.__drawn = 0
+    requestAnimationFrame(function next() { frame++; requestAnimationFrame(next) })
+    for (const [kind, names] of [[CanvasRenderingContext2D, ['fillRect', 'fill', 'drawImage']], [WebGLRenderingContext, ['drawArrays', 'drawElements']], [WebGL2RenderingContext, ['drawArrays', 'drawElements']]]) for (const name of names) {
+      const draw = kind.prototype[name]
+      kind.prototype[name] = function (...given) { if (last !== frame && this.canvas.isConnected) { last = frame; window.__drawn++ } return draw.apply(this, given) }
+    }
     if (!sessionStorage.getItem('begun')) for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v)
     sessionStorage.setItem('begun', '1')
   }, { 'sid-theme': 'dark', ...store })
@@ -107,6 +115,7 @@ async function open(slug, { store = {}, peek } = {}, [width, height] = [1366, 76
   })
   await page.goto(`${BASE}/codex/${slug}`, { timeout: 60000 })
   await page.waitForSelector('.game-play > *', { state: 'attached', timeout: 60000 })
+  if (await page.locator('.game-play canvas').count()) await page.waitForFunction(() => window.__drawn > 5, null, { timeout: 20000 }).catch(() => {}) // some draw only what changes
   await wait(1500)
   return { page, ctx, asked }
 }
