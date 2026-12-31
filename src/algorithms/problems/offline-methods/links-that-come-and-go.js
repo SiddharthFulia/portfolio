@@ -254,8 +254,8 @@ vector<bool> canRide(int stations, int hours, const vector<vector<int>>& gondola
     {
       id: 'hang-them-on-the-day',
       name: 'Hang the gondolas on parts of the day',
-      time: 'O(n + t + (m log t + q) · log n)', space: 'O(n + t + m log t + q)',
-      cost: 't is the number of hours. A gondola hangs on at most 24 parts for 10,000 hours, and each time it is joined and undone once. Each search for a top follows at most 13 arrows.',
+      time: 'O(n + t + k · log t · log n)', space: 'O(n + t + k · log t)',
+      cost: 'k is the number of gondolas and questions together, t the number of hours. A gondola hangs on at most 24 parts for 10,000 hours, and each time it is joined and undone once. Each search for a top follows at most 13 arrows.',
       idea: [
         'Call the whole timetable the day. Cut it into halves, these into halves again, down to single hours. Hang each gondola on **the largest parts that it covers completely**. Then above each of its hours there is exactly one part on which it hangs.',
         'So whatever runs in hour 5 hangs on the way from the whole day down to hour 5. Walk down there, join the stations of every gondola on the way and answer at the bottom. On the way back undo the joins, the last one first. No other join ever has to go.',
