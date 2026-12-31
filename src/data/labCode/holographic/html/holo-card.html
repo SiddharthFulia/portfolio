@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holographic card</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; align-content: center; background: #0a0a0e; }
+
+  /* @include core/HoloCard.module.css */
+</style>
+</head>
+<body>
+
+<!-- A foil trading card that tilts and shines under the pointer. -->
+<div class="holder">
+  <article class="card">
+    <p class="top"><span>Legendary</span> <span>1 of 1</span></p>
+    <div class="seal" aria-hidden="true">N</div>
+    <h2 class="title">Night Owl</h2>
+    <p class="kind">Keeper of the late hours</p>
+    <dl class="stats">
+      <div style="--i: 0; --value: 97"><dt>Focus</dt> <dd>97</dd></div>
+      <div style="--i: 1; --value: 94"><dt>Night sight</dt> <dd>94</dd></div>
+      <div style="--i: 2; --value: 89"><dt>Hearing</dt> <dd>89</dd></div>
+      <div style="--i: 3; --value: 92"><dt>Patience</dt> <dd>92</dd></div>
+      <div style="--i: 4; --value: 41"><dt>Small talk</dt> <dd>41</dd></div>
+    </dl>
+  </article>
+</div>
+
+<script>
+  // The script only says where the pointer is. The CSS makes the tilt, the foil and the light of it.
+  for (const holder of document.querySelectorAll('.holder')) {
+    const move = ({ clientX, clientY }) => {
+      const { left, top, width, height } = holder.getBoundingClientRect()
+      holder.style.setProperty('--x', (clientX - left) / width)
+      holder.style.setProperty('--y', (clientY - top) / height)
+      holder.classList.add('held')
+    }
+    holder.addEventListener('pointerdown', move)
+    holder.addEventListener('pointermove', move)
+    holder.addEventListener('pointerleave', () => {
+      holder.classList.remove('held')
+      holder.removeAttribute('style')
+    })
+  }
+</script>
+</body>
+</html>

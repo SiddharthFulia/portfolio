@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { still } from '../redesign/motion'
-import { Act, Choice, Deck, Dial, Label, Legend } from './kit'
+import { Act, Choice, Deck, Dial, Label, Legend, useSettings } from './kit'
 
 const NODES = {
   A: { x: 350, y: 60 },
@@ -82,6 +82,7 @@ export default function GraphTraversal() {
   const [mode, setMode] = useState('bfs')
   const [running, setRunning] = useState(false)
   const [speed, setSpeed] = useState(600)
+  useSettings({ way: mode, start: startNode })
   const timerRef = useRef(null)
 
   const runTraversal = useCallback((type) => {
@@ -167,7 +168,7 @@ export default function GraphTraversal() {
               stroke={lit(a, b) ? '#f472b6' : '#3f4452'} strokeWidth={lit(a, b) ? 4 : 2.5} style={{ transition: 'stroke 0.4s' }} />
           ))}
           {Object.entries(NODES).map(([id, { x, y }]) => (
-            <g key={id} className="cursor-pointer" onClick={() => { if (!running) start(id) }}>
+            <g key={id} className="cursor-pointer" onClick={() => start(id)}>
               {id === startNode && <circle cx={x} cy={y} r={37} fill="none" stroke="#34d399" strokeWidth="3" />}
               {currentStep?.current === id && <circle cx={x} cy={y} r={44} fill="#fbbf24" opacity="0.22" />}
               <circle cx={x} cy={y} r={29} fill={look(id)[0]} stroke={look(id)[1]} strokeWidth="2.5" style={{ transition: 'fill 0.3s, stroke 0.3s' }} />

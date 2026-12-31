@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandelbrot set</title>
+<style>
+  body { margin: 0; background: #000; }
+
+  /* @include core/Mandelbrot.module.css */
+  .fractal { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- The Mandelbrot set. A click falls into it, a drag moves it. -->
+<div class="fractal">
+  <canvas id="canvas">The Mandelbrot set</canvas>
+  <div class="buttons">
+    <button type="button" id="zoom-in">Zoom in</button>
+    <button type="button" id="zoom-out">Zoom out</button>
+    <button type="button" id="start-again">Start again</button>
+  </div>
+</div>
+
+<script>
+  /* @include core/startMandelbrot.js */
+
+  const fractal = startMandelbrot(document.getElementById('canvas'))
+  const on = (id, press) => document.getElementById(id).addEventListener('click', press)
+  on('zoom-in', () => fractal.closer())
+  on('zoom-out', () => fractal.back())
+  on('start-again', () => fractal.home())
+</script>
+</body>
+</html>

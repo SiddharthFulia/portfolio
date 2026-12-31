@@ -58,7 +58,7 @@ const TITLES = {
   "/codex": `${COUNTS.codex} free browser games, no download`,
   "/simple-game": "Snake game code, explained line by line",
   "/osint": "Free OSINT tools: domain, IP, phone",
-  "/lab": `${COUNTS.lab} interactive web demos to play with`,
+  "/lab": `${COUNTS.lab} web demos to play with, and their code`,
   "/algorithms": "Algorithm visualizer with code",
   "/yt-dl": "YouTube downloader: MP4 up to 4K or MP3",
   "/science": "NASA photos, asteroids and the ISS live",
@@ -124,7 +124,7 @@ const ABOUT = {
   "/gesture-hammy": "A hamster with fifteen moods that reacts to your face, hands and arms. The camera picture stays on your device.",
   "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and best scores. No account needed.`,
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, without an account, and a directory of over 1,000 other OSINT tools.`,
-  "/lab": `${COUNTS.lab} free demos to play with, from northern lights to a SQL prompt. Everything runs in your browser, without an account.`,
+  "/lab": `${COUNTS.lab} free web demos to play with, no account needed. Most give you their code to copy: HTML, React, Next.js, Vue, Svelte, Angular, or Python, Java and C++.`,
   "/algorithms": `${COUNTS.algorithms} algorithms step by step, and practice problems with hints, tests and solutions in Python, JavaScript, Java and C++. Free, without an account.`,
   "/yt-dl": "Paste a YouTube link and save the video as an MP4, up to 4K, or only its sound as an MP3.",
 };
@@ -163,6 +163,7 @@ export function headFor(pathname, search = "") {
 // What is true of everything of a kind. It fills up a sentence that is short.
 const MORE = {
   Tool: (i) => `${i.where}.`,
+  "Lab demo": (i) => i.kits && `With its code to copy: ${i.kits}.`,
   Game: () => "A free game in the browser, no account needed.",
   Problem: () => "Solved step by step, with code.",
   Problems: () => "Problems to solve, with tests to run and solutions shown step by step.",

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Dial, useSettings } from './kit'
 
 const techStack = [
   { name: 'React', color: '#61DAFB' },
@@ -123,7 +124,7 @@ const TechCard = ({ name, color, onHover, onLeave }) => {
   )
 }
 
-const MarqueeRow = ({ items, direction = 'left', speed = 35 }) => {
+const MarqueeRow = ({ items, direction = 'left', speed = 35, gap }) => {
   const [paused, setPaused] = useState(false)
   // Duplicate enough times to guarantee seamless loop
   const repeated = [...items, ...items, ...items, ...items]
@@ -141,9 +142,9 @@ const MarqueeRow = ({ items, direction = 'left', speed = 35 }) => {
       <div
         style={{
           display: 'flex',
-          gap: '16px',
+          gap,
           // Trailing gap keeps the two halves equal, so the loop has no jump.
-          paddingRight: '16px',
+          paddingRight: gap,
           width: 'max-content',
           animation: `${direction === 'left' ? 'marquee-left' : 'marquee-right'} ${speed}s linear infinite`,
           animationPlayState: paused ? 'paused' : 'running',
@@ -164,7 +165,12 @@ const MarqueeRow = ({ items, direction = 'left', speed = 35 }) => {
 }
 
 const InfiniteMarquee = () => {
+  const [seconds, setSeconds] = useState(30)
+  const [gap, setGap] = useState(16)
+  useSettings({ seconds, gap })
+
   return (
+    <>
     <div
       style={{
         width: '100%',
@@ -199,10 +205,10 @@ const InfiniteMarquee = () => {
       />
 
       {/* Row 1: scrolls left */}
-      <MarqueeRow items={row1} direction="left" speed={30} />
+      <MarqueeRow items={row1} direction="left" speed={seconds} gap={gap} />
 
       {/* Row 2: scrolls right */}
-      <MarqueeRow items={row2} direction="right" speed={35} />
+      <MarqueeRow items={row2} direction="right" speed={seconds * 1.15} gap={gap} />
 
       {/* Bottom ambient glow */}
       <div
@@ -219,6 +225,11 @@ const InfiniteMarquee = () => {
         }}
       />
     </div>
+    <div className='mt-6 grid gap-x-10 gap-y-5 sm:grid-cols-2'>
+      <Dial label='One round' say={`${seconds} s`} min={5} max={80} value={seconds} onChange={setSeconds} />
+      <Dial label='Space between' say={`${gap} px`} min={0} max={60} value={gap} onChange={setGap} />
+    </div>
+    </>
   )
 }
 

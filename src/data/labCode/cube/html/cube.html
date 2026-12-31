@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; align-content: center; overflow: hidden; background: #0a0a0e; }
+
+  /* @include core/Cube.module.css */
+</style>
+</head>
+<body>
+
+<!-- A cube that turns by itself. Drag it and it spins on for a while. -->
+<div class="scene">
+  <div class="cube">
+    <!-- front, back, right, left, top, bottom -->
+    <div class="face" style="--from: #0d9488; --to: #06b6d4">React</div>
+    <div class="face" style="--from: #16a34a; --to: #4ade80">Node.js</div>
+    <div class="face" style="--from: #ca8a04; --to: #facc15">Python</div>
+    <div class="face" style="--from: #15803d; --to: #22c55e">MongoDB</div>
+    <div class="face" style="--from: #6366f1; --to: #a78bfa">Next.js</div>
+    <div class="face" style="--from: #0369a1; --to: #38bdf8">Docker</div>
+  </div>
+</div>
+
+<script>
+  /* @include core/startCube.js */
+
+  startCube(document.querySelector('.scene'), { speed: 18 }) // degrees a second
+</script>
+</body>
+</html>
