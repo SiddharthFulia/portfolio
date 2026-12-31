@@ -361,16 +361,12 @@
 @media (min-width: 900px) { .alg-why { grid-template-columns: 1fr 1fr; } }
 
 /* ── Practice sets ── */
-.alg-practice { display: grid; gap: 44px; }
-.alg-practice h3 { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; font-size: var(--fs-panel); }
-.alg-practice h3 .alg-level { font-size: 1.25rem; }
-.alg-tally { font-size: 1rem; font-weight: 400; white-space: nowrap; color: rgb(var(--ink-2-c)); }
 .alg-done { display: block; flex: 1; max-width: 220px; height: 5px; border-radius: 3px; background: linear-gradient(var(--cat-game), var(--cat-game)) 0 / calc(var(--part) * 100%) 100% no-repeat rgb(var(--ink-1-c) / 0.1); }
-.alg-practice ul, .alg-found, .alg-rows, .alg-related { display: grid; gap: 10px; }
+.alg-found, .alg-rows, .alg-related { display: grid; gap: 10px; }
 .alg-rows:empty { height: calc(var(--n) * var(--each, 86px) - 10px); border-radius: 16px; background: rgb(var(--surface-1-c) / 0.5); }
-@media (min-width: 768px) { .alg-practice ul, .alg-rows { grid-template-columns: 1fr 1fr; } }
-.alg-practice li, .alg-rows > *, .alg-related li { min-width: 0; }
-.alg-practice li, .alg-rows > * { content-visibility: auto; contain-intrinsic-size: auto 76px; }
+@media (min-width: 768px) { .alg-rows { grid-template-columns: 1fr 1fr; } }
+.alg-rows > *, .alg-related li { min-width: 0; }
+.alg-rows > * { content-visibility: auto; contain-intrinsic-size: auto 76px; }
 .alg-problem { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 14px; height: 100%; min-height: 60px; padding: 14px 18px; border-radius: 16px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 200ms; }
 .alg-problem:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .alg-problem-name { line-height: 1.35; }
@@ -430,7 +426,6 @@
 .alg-picture .alg-svg [data-tone='bad'] { --fill: var(--cell); --rim: var(--cell-line); }
 .alg-picture .alg-tip { fill: var(--hue); }
 .alg-picture .alg-name { fill: rgb(var(--ink-1-c)); }
-@media (min-width: 1024px) { .alg-head-wide { position: relative; min-height: 236px; padding-right: 440px; } .alg-head-wide > .alg-picture { position: absolute; top: 0; right: 0; width: 400px; height: 236px; padding: 22px 26px; border-radius: 24px; } }
 @media (max-width: 639px) {
   .alg-card { flex-direction: row; align-items: stretch; border-radius: 20px; }
   .alg-card .alg-picture { flex: 0 0 120px; justify-content: center; height: auto; min-height: 116px; padding: 0; overflow: hidden; }
