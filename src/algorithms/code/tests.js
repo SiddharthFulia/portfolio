@@ -6,6 +6,8 @@
 //   large     from `random` and `worst` with the sizes in `large`
 //
 // The numbers behind "random" are always the same, so a test that failed fails again.
+import { languageOf } from './languages.js'
+import { given } from './langs/shared.js'
 import { program } from './programs.js'
 import { ROOM, canMark, markOf } from './room.js'
 import { dice, sameAnswer } from './values.js'
@@ -34,26 +36,29 @@ function smaller({ call }, t, least = FEW, share = 0.6) {
   return { ...t, size, input, want: undefined, name: t.name.replace(/size .*/, `size ${size.toLocaleString('en-US')}`) }
 }
 
-// The public compiler service takes a program of 20 KB with all tests in it.
+// The public compiler service takes a program of 20 KB with all tests in it. A regular
+// input of any length is short in there (code/short.js), so the hardest one often keeps its size.
 const SOURCE = 19400
 // Where the size is the side of a grid, 40 is still 1,600 cells. Such inputs may get smaller than the others.
 const GRID = { letters: 1000, least: 8 }
-const letters = (t) => JSON.stringify(t.input).length
-/** The tests that fit into one program: large ones shrink until they do. */
+/** The tests that fit into one program: the one that takes most of it shrinks, until they do. */
 export function fitTests(lang, problem, code, tests) {
+  const calls = Object.keys(problem.call.takes).find((k) => problem.call.takes[k].type === 'calls'), known = new Map()
+  const lettersOf = ({ input }) => given(languageOf(lang), problem, input).join().length + (calls ? JSON.stringify(input[calls]).length : 0)
+  const letters = (t) => known.get(t) ?? known.set(t, lettersOf(t)).get(t)
+  // The inputs alone being too long is seen without writing the program.
+  const fits = (list) => list.reduce((sum, t) => sum + letters(t), 0) < SOURCE && new TextEncoder().encode(program(lang, problem, code, list.map((t) => t.input), { token: 'xyz' })).length <= SOURCE
+  const least = (t) => (t.size > FEW ? FEW : letters(t) > GRID.letters ? GRID.least : Infinity)
+  const longest = (some) => some.reduce((a, t) => (letters(t) > (a ? letters(a) : 0) ? t : a), null)
   let list = [...tests]
-  const size = () => new TextEncoder().encode(program(lang, problem, code, list.map((t) => t.input), { token: 'xyz' })).length
-  for (let round = 0; round < 90 && size() > SOURCE; round++) {
-    const top = list.reduce((a, t) => (t.size && t.size > (a?.size ?? FEW) ? t : a), null)
-    const grid = top ? null : list.reduce((a, t) => (t.size > GRID.least && letters(t) > (a ? letters(a) : GRID.letters) ? t : a), null)
-    if (grid) {
-      list = list.map((t) => (t === grid ? smaller(problem, t, GRID.least) : t))
-    } else if (top) {
-      list = list.map((t) => (t === top ? smaller(problem, t) : t))
-    } else if (list.length > problem.examples.length) list = list.slice(0, -1)
+  for (let round = 0; round < 150; round++) {
+    if (fits(list)) return list
+    const top = longest(list.filter((t) => t.size > least(t))), out = longest(list.filter((t) => t.group !== 'sample' && t.group !== 'own')) ?? list.at(-1)
+    if (top) list = list.map((t) => (t === top ? smaller(problem, t, least(t)) : t))
+    else if (list.length > problem.examples.length) list = list.filter((t) => t !== out)
     else return null
   }
-  return list
+  return null
 }
 
 // It also lets a program print no more than about 1,000 letters. A mark can stand for most

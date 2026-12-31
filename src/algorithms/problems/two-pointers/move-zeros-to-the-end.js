@@ -165,7 +165,7 @@ vector<int>& moveZeros(vector<int>& nums) {
       idea: ['Copy every number that is not 0 into a second list, in the order in which you meet them.', 'Then write that list back to the front of the first one and fill the rest with zeros.'],
       right: 'The second list grows only at its end, so the order of the numbers is kept. What is missing in length is exactly the number of zeros that were left out, and that many are filled in again.',
       use: 'When extra memory is free. It is hard to get wrong, and the next way grows out of it.',
-      views: { nums: { type: 'row', label: 'nums' }, others: { type: 'queue', label: 'others' } },
+      views: { nums: { type: 'row', label: 'nums' }, others: { type: 'items', label: 'others' } },
       *steps({ nums }) {
         const others = []
         for (let i = 0; i < nums.length; i++) {
