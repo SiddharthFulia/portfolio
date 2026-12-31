@@ -16,8 +16,8 @@
 export const PAGES = [
   { path: '/codex', label: 'Kinds of games', cards: '#codex-games [data-stay]', address: '#', stuck: true, search: ['Search games', 'ch'], old: ['/codex#codex-physics', 'Physics'] },
   { path: '/tools', label: 'Kinds of tools', cards: '.tl-shelf .tl-card', address: '#', stuck: true, own: 'All' },
-  { path: '/algorithms', label: 'Level', address: '?level=' },
-  { path: '/algorithms', label: 'Filter lessons', cards: '#lessons [data-stay]', address: '?kind=', stuck: true, deep: '#lessons', search: ['Search lessons', 'tree'] },
+  { path: '/algorithms?view=problems', label: 'Level', address: '&level=' },
+  { path: '/algorithms?view=lessons', label: 'Filter lessons', cards: '#lessons [data-stay]', address: '&kind=', stuck: true },
   { path: '/science', label: 'Kinds of feeds', cards: '#feeds [data-stay]', address: '#', stuck: true },
   { path: '/projects', label: 'Show projects', cards: '.kind-panel [data-fly="tile"]', address: '?type=', stuck: true },
   { path: '/osint', label: 'Kind of lookup', cards: '.osint-board .osint-key:not([data-key="more"])', address: '#', stuck: true, search: ['What do you want to look up?', 'example.com'] },

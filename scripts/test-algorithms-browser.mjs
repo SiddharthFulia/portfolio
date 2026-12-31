@@ -362,22 +362,27 @@ if (!names.length) {
   say(low >= 0 && under >= 0 && !(low < 60 && await up.isVisible()), `360 by 640: the bar of the player ends ${low} px above the edge, the values ${under} px above the bar, nothing lies on it`)
   await phone.context().close()
 
-  // The overview: problems and lessons each with their own filter
+  // The overview: the topics first, lessons and problems as views of their own
   const hub = await open()
-  await hub.goto(`${BASE}/algorithms`); await hub.waitForSelector('.alg-sections')
-  const lessons = () => hub.locator('#lessons a[href^="/algorithms/"]').count(), before = await lessons()
-  const cards = await hub.locator('.alg-sections > li').count(), counted = (await hub.locator('.alg-counts').allTextContents()).join(' ').match(/\d+/g).reduce((a, b) => a + +b, 0)
-  say(cards === new Set(all.map((x) => x.section)).size && counted === all.length, `${cards} sections with ${counted} problems by level`)
-  await hub.evaluate(() => document.querySelector('#problems').scrollIntoView()); await hub.waitForTimeout(900)
-  say(await hub.locator('.alg-sections .alg-picture svg').count() === cards, 'every section has its drawing')
+  await hub.goto(`${BASE}/algorithms`); await hub.waitForSelector('.tp-topic')
+  const topics = await hub.locator('.tp-topic').count(), counted = (await hub.locator('.tp-topic .tp-count').allTextContents()).reduce((n, t) => n + parseInt(t), 0), height = await hub.evaluate(() => innerHeight)
+  const starts = await hub.locator('.tp-shelf h2').evaluateAll((l) => l.map((h) => Math.round(h.getBoundingClientRect().top)))
+  say(topics === new Set(all.map((x) => x.section)).size && counted === all.length, `${topics} topics with ${counted} problems`)
+  say(starts.every((y) => y < height), `all ${starts.length} families begin on the first screen (${starts.join(', ')} of ${height} px)`)
+  await hub.getByLabel('Search topics, lessons and problems').fill('prefix sums'); await hub.waitForSelector('.tp-hit')
+  say(await hub.locator('.tp-hit').first().getAttribute('href') === '/algorithms/problems/arrays?part=prefix-sums', 'the search finds a part of a topic first')
+  await hub.goto(`${BASE}/algorithms?kind=trees#lessons`); await hub.waitForSelector('#lessons [data-stay]')
+  const lessons = await hub.locator('#lessons [data-stay]').count()
+  say(lessons > 0 && lessons === +(/, (\d+) lessons?$/.exec(await hub.locator('#lessons [aria-selected="true"], #lessons [aria-checked="true"]').getAttribute('aria-label')) ?? [])[1], `an old address leads to the ${lessons} lessons on trees`)
+  await hub.goto(`${BASE}/algorithms#problems`); await hub.waitForSelector('.alg-found')
   await hub.getByRole('radio', { name: /^Hard/ }).first().click(); await hub.waitForSelector('.alg-found')
   // Rows are drawn as somebody scrolls to them.
   const found = hub.locator('.alg-found .alg-problem'), wanted = all.filter((x) => x.level === 'hard').length
   for (let i = 0; i < 40 && await found.count() < wanted; i++) { await found.last().scrollIntoViewIfNeeded(); await hub.waitForTimeout(200) }
   const hard = await found.count(), others = (await found.allTextContents()).filter((t) => !/hard/i.test(t)).length
-  say(hard === wanted && !others && await lessons() === before, `the filter of the problems leaves ${hard} hard ones${others ? `, ${others} of them not hard` : ''} and does not touch the ${before} lessons`)
+  say(hard === wanted && !others, `the filter leaves ${hard} hard ones${others ? `, ${others} of them not hard` : ''}`)
   // The way back from a problem leads to the same list, and so does the address.
-  await hub.getByLabel('Search lessons and problems').fill('tree'); await hub.waitForTimeout(900)
+  await hub.getByLabel('Search topics, lessons and problems').fill('tree'); await hub.waitForTimeout(900)
   const left = await hub.locator('.alg-found .alg-problem').count(), where = hub.url()
   await hub.locator('.alg-found .alg-problem a, a.alg-problem').first().click(); await hub.waitForSelector('.alg-editor')
   await hub.goBack(); await hub.waitForSelector('.alg-found')
@@ -386,7 +391,7 @@ if (!names.length) {
   // Somebody who opens a hit while the address still waits for the end of the typing gets there, and Back finds the search.
   const thrown = []
   for (const wait of [0, 150, 300, 450]) {
-    await hub.goto(`${BASE}/algorithms`); await hub.getByLabel('Search lessons and problems').fill('tree')
+    await hub.goto(`${BASE}/algorithms`); await hub.getByLabel('Search topics, lessons and problems').fill('tree')
     await hub.waitForFunction(() => /tree/i.test(document.querySelector('.alg-found .alg-problem')?.textContent || '')); await hub.waitForTimeout(wait)
     await hub.locator('.alg-found .alg-problem a, .alg-found a.alg-problem').first().click(); await hub.waitForTimeout(1500)
     const opened = !new URL(hub.url()).pathname.endsWith('/algorithms'); if (opened) { await hub.goBack(); await hub.waitForTimeout(400) }
