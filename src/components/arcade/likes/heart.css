@@ -83,6 +83,11 @@
 @media (hover: hover) { .heart[data-look='card'] .heart-press:hover .heart-in { border-color: var(--heart); } }
 .heart-plays { position: absolute; bottom: 8px; right: 8px; padding: 3px 9px; font-size: 0.75rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
 
+/* ── The order of the games on /codex (order.jsx). It can stand there before the numbers do ── */
+.codex-order { display: flex; justify-content: flex-end; min-height: 56px; }
+.codex-order > * { width: 100%; max-width: 24rem; }
+.codex-order.codex-order + section { margin-top: 1.25rem; }
+
 @media (prefers-reduced-motion: reduce) {
   .heart .heart-press *, .heart-said { animation: none !important; transition: none !important; }
   .heart-press .heart-drawn.heart-drawn { transform: none; }

@@ -7,10 +7,6 @@
 .codex-kinds { margin-top: 2.25rem; }
 .codex-others { padding-top: 0.75rem; }
 .codex-together-name { font-size: clamp(1.125rem, 5.3vw, 1.375rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.022em; color: rgb(var(--ink-1-c)); }
-/* The order of the games. Its room is there before the numbers are, so nothing moves when they come. */
-.codex-order { display: flex; justify-content: flex-end; min-height: 56px; }
-.codex-order > * { width: 100%; max-width: 24rem; }
-.codex-order.codex-order + section { margin-top: 1.25rem; }
 .codex-all { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; color: rgb(var(--accent-words-c)); }
 .codex-all svg { transition: transform 200ms var(--ease-out); }
 .codex-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }

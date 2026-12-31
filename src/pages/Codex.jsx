@@ -23,7 +23,7 @@
 //      every game, sorted by kind. On a laptop the first two share a screen.
 //      A kind shows its own games and nothing else.
 //   Each card is a gameplay poster (MediaPoster `codex-<slug>`) with difficulty
-//   bars, est. time + personal best, and a heart over the picture. Once games have
+//   bars, est. time + personal best, and a heart over the picture. Once eight games have
 //   been played or liked, the list can also go by that (components/arcade/likes).
 //   With other people: all of those games, each with its two ways in to /play.
 //
@@ -278,7 +278,7 @@ function useWay(kind) {
 export default function Codex() {
   const { kind, setKind, query, search } = useKindAndSearch(KINDS, OLD_LINKS), lenis = useLenis()
   const shown = useDeferredValue(kind) // the row answers at once, the cards when they are built
-  const { order, setOrder, ready, inOrder } = useOrder()
+  const { inOrder, ...choice } = useOrder(PLAYABLE_GAMES)
   const [way, setWay] = useWay(kind), side = useDeferredValue(way), own = side === 'own'
   const ownStood = useRef(false) // what was once shown stays, only hidden
   ownStood.current ||= own
@@ -338,7 +338,7 @@ export default function Codex() {
       total: Math.max(total, games.length + soon.length),
     })),
   ]
-  const list = inOrder(sections.filter((s) => (shown === ALL || s.id === shown) && s.games.length + s.soon.length > 0))
+  const list = sections.filter((s) => (shown === ALL || s.id === shown) && s.games.length + s.soon.length > 0)
   const count = list.reduce((n, s) => n + s.games.length, together.length)
   const soonCount = list.reduce((n, s) => n + s.soon.length, 0)
 
@@ -435,8 +435,8 @@ export default function Codex() {
                 </div>
               ) : (
                 <div key={q ? 'found' : shown} className={`space-y-14 ${opening ? 'codex-kinds' : ''}`}>
-                  <div className="codex-order">{ready && <OrderChoice value={order} onChange={setOrder} />}</div>
-                  {list.map(({ cat, id, games, soon, total }) => (
+                  <OrderChoice {...choice} />
+                  {inOrder(list).map(({ cat, id, games, soon, total }) => (
                     <section key={cat} className={opening ? 'cv-auto-lg' : ''} aria-label={`${cat} games`}>
                       <Reveal className="mb-6">
                         <CategoryHead title={cat} count={games.length} total={total} unit={GAMES_UNIT} hue={CAT_HUES[cat]} about={CAT_BLURBS[cat]} />
