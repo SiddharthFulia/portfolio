@@ -296,6 +296,47 @@
   .mw-dial, .mw-dial svg { width: 76px; }
 }
 
+/* ── A low window: a phone on its side, a small laptop. The title is one line, and the
+   name stands between the keys and the view switch, so all of it is on the screen. ── */
+@media (max-height: 609px) and (min-width: 560px) {
+  .mw {
+    --line: clamp(1.75rem, 8.5svh, 3.25rem);
+    --h: clamp(104px, min((100svh - var(--nav-bottom) - var(--line) - var(--more) - 124px) / 1.09, 26vw), 520px);
+    --w: calc(var(--h) * 16 / 9);
+    --more: 0px;
+    --name: clamp(1.375rem, 7svh, 2.5rem);
+    --gap: min(39vw, 40rem);
+    --aside: 0;
+    min-height: 100svh;
+    padding-top: calc(var(--nav-bottom) + 8px);
+  }
+  .mw-title { margin-top: 0; }
+  .mw-title > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 18px; }
+  .mw-title h1 { font-size: var(--line); line-height: 1.1; }
+  .mw-title .mw-lead { margin-top: 0; }
+  .mw-title .mw-lead > span { display: none; }
+  .mw-stage { margin-top: auto; }
+  .drum { height: calc(var(--top) + var(--h) + 28px); }
+  .drum-open { height: 44px; }
+  .mw-hint { bottom: 0; }
+  .mw-names { height: 56px; margin-top: 4px; }
+  .mw-name { line-height: 56px; }
+  .mw-facts { display: none; }
+  /* The keys and the room for the switch stand in the line of the name. */
+  .mw-deck { grid-template-columns: auto auto; justify-content: space-between; margin-top: -56px; padding-top: 0; pointer-events: none; }
+  .mw-turn { grid-column: 1; gap: 14px; pointer-events: auto; }
+  .mw-room { grid-column: 2; }
+}
+@media (max-height: 609px) and (min-width: 560px) and (max-width: 740px) { .mw-dial { display: none; } }
+/* Wider and higher the sentence about the module takes that place, and the name stands above it. */
+@media (min-height: 480px) and (max-height: 609px) and (min-width: 960px) {
+  .mw { --more: calc(var(--name) * 1.16); }
+  .mw-names { height: calc(var(--name) * 1.16); }
+  .mw-name { line-height: 1.16; }
+  .mw-facts { display: grid; align-items: center; height: 56px; margin-top: 0; }
+  .mw-facts p { max-width: min(62ch, 100vw - 540px); font-size: 1rem; line-height: 1.4; }
+}
+
 /* ── The view switch: the same corner of the window in both layouts ── */
 .mp-switch { --low: clamp(16px, 3svh, 34px); position: sticky; bottom: var(--low); z-index: 20; display: flex; justify-content: flex-end; width: 100%; max-width: 1200px; height: 56px; margin: calc(-56px - var(--low)) auto var(--low); padding: 0 24px; pointer-events: none; }
 .mp-switch > * { pointer-events: auto; }
