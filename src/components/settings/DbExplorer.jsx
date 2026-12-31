@@ -283,6 +283,11 @@ export default function DbExplorer() {
 
   const selectedMeta = useMemo(() => tables.find(t => t.name === selected), [tables, selected])
 
+  // A long table can only be sorted by some columns and looked at up to a certain row. The
+  // server says which and how far; one that doesn't say so allows all of it.
+  const canSort = (name) => !rowsData?.sortable || rowsData.sortable.includes(name)
+  const reach = Math.min(rowsData?.total ?? 0, rowsData?.reach ?? Infinity)
+
   // ── Render ──────────────────────────────────────────────────
   return (
     <div className="space-y-4">
@@ -405,7 +410,7 @@ export default function DbExplorer() {
                         const active = orderBy === colName
                         return (
                           <th key={colName} className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider">
-                            <button
+                            {!canSort(colName) ? <span title="This table is too long to be sorted by this column">{colName}</span> : <button
                               type="button"
                               onClick={() => {
                                 if (orderBy === colName) {
@@ -417,7 +422,7 @@ export default function DbExplorer() {
                               className={active ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'hover:text-ink-1'}
                             >
                               {colName}{active ? (order === 'desc' ? ' ↓' : ' ↑') : ''}
-                            </button>
+                            </button>}
                           </th>
                         )
                       })}
@@ -445,12 +450,17 @@ export default function DbExplorer() {
 
             {/* Pagination */}
             {rowsData?.total > 0 && (
-              <div className="mt-3 flex justify-end">
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                {reach < rowsData.total && (
+                  <p className="text-xs text-ink-2">
+                    Only the first {reach.toLocaleString()} of {rowsData.total.toLocaleString()} rows can be looked at.{rowsData.sortable?.length ? ' Sort the other way round for the last ones.' : ''}
+                  </p>
+                )}
                 <Pagination
                   size="small"
                   current={page}
                   pageSize={pageSize}
-                  total={rowsData.total}
+                  total={reach}
                   showSizeChanger={false}
                   onChange={(p) => setPage(p)}
                 />
