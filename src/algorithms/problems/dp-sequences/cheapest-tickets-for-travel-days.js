@@ -230,7 +230,7 @@ int cheapestTickets(const vector<int>& days, const vector<int>& prices) {
         for (const [i, d] of days.entries()) {
           if (day < d) yield draw('home', `${day === d - 1 ? `Day ${day} is a day` : `Days ${day} to ${d - 1} are days`} at home. The total stays at ${total(d - 1)}.`, d - 1, d - 1, [], { kept: range(0, i) }, { now: range(Math.max(day, d - 42), d) })
           const sums = SIZES.map((size, t) => total(d - size) + prices[t]), low = Math.min(...sums), t = sums.indexOf(low)
-          yield draw(['travel', 'write'], `Day ${d}, a ticket ends here. ${SIZES.map((size, k) => `${called(size)}: ${total(d - size)} + ${prices[k]} = ${sums[k]}`).join('. ')}. The lowest is ${low}.`, d, d, SIZES.map((size, k) => [d, size, k + 1, `${called(size)}: ${sums[k]}`]), { now: [i], kept: range(0, i), pair: SIZES.map((_, k) => n + k).filter((_, k) => k !== t), good: [n + t] }, { good: [d], pair: SIZES.map((size) => d - size) }, d - SIZES[t])
+          yield draw(['travel', 'write'], `Day ${d}, a ticket ends here. ${SIZES.map((size, k) => `${k ? 'for' : 'For'} ${called(size)} ${total(d - size)} + ${prices[k]} = ${sums[k]}`).join(', ')}. The lowest is ${low}.`, d, d, SIZES.map((size, k) => [d, size, k + 1, `${called(size)}: ${sums[k]}`]), { now: [i], kept: range(0, i), pair: SIZES.map((_, k) => n + k).filter((_, k) => k !== t), good: [n + t] }, { good: [d], pair: SIZES.map((size) => d - size) }, d - SIZES[t])
           day = d + 1
         }
         const plan = []
@@ -341,7 +341,7 @@ int cheapestTickets(const vector<int>& days, const vector<int>& prices) {
           const sums = [cost[i] + prices[0], cost[week] + prices[1], cost[month] + prices[2]], low = Math.min(...sums), used = [i, week, month][sums.indexOf(low)]
           const moved = week > old ? `7 days back from ${d}, day ${days[old]} is too old, so \`week\` moves to ${days[week]}.` : month > oldMonth ? `Day ${days[oldMonth]} is too old for 30 days, so \`month\` moves on.` : `Today is day ${d}. The first travel day of these 7 days is ${week === i ? 'today' : `day ${days[week]}`}.`
           cost.push(low)
-          yield draw(week > old || month > oldMonth ? ['move', 'write'] : ['pay', 'write'], `${moved} ${cost[i]} + ${prices[0]}, ${cost[week]} + ${prices[1]} or ${cost[month]} + ${prices[2]}: the lowest is ${low}.`, i, { now: [i], pair: range(week, i), gone: range(0, Math.min(week, i)) }, { pair: [...new Set([i, week, month])].filter((k) => k !== used), kept: [used], good: [i + 1] })
+          yield draw(week > old || month > oldMonth ? ['move', 'write'] : ['pay', 'write'], `${moved} Of ${cost[i]} + ${prices[0]}, ${cost[week]} + ${prices[1]} and ${cost[month]} + ${prices[2]} the lowest is ${low}.`, i, { now: [i], pair: range(week, i), gone: range(0, Math.min(week, i)) }, { pair: [...new Set([i, week, month])].filter((k) => k !== used), kept: [used], good: [i + 1] })
         }
         yield draw('end', `The last entry pays for all ${n > 1 ? `${n} travel days` : 'of it'}: ${cost[n]}.`, null, { good: range(0, n) }, { good: [n] })
         return cost[n]

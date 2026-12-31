@@ -1,9 +1,11 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const spoken = (xs) => (xs.length < 2 ? xs.join() : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 const count = (n) => (n === 1 ? '1 wagon' : `${n} wagons`)
-const marks = (top, below = {}) => Object.fromEntries(['now', 'pair', 'good', 'bad', 'kept', 'gone'].map((t) => [t, [...(top[t] ?? []).map((i) => [0, i]), ...(below[t] ?? []).map((i) => [1, i])]]).filter(([, list]) => list.length))
-// Arrows from each wagon to the one before it in its train
-const links = (before, places = range(0, before.length)) => places.filter((i) => before[i] >= 0).map((i) => [[0, i], [0, before[i]]])
+const marks = (...rows) => Object.fromEntries(['now', 'pair', 'good', 'bad', 'kept', 'gone'].map((t) => [t, rows.flatMap((row, r) => (row[t] ?? []).map((i) => [r, i]))]).filter(([, list]) => list.length))
+// Arrows from these wagons to the one in front of each in its train
+const links = (before, places) => places.filter((i) => before[i] >= 0).map((i) => [[0, i], [0, before[i]]])
+// The notes about who is in front, as places in the list
+const notes = (before, n) => range(0, n).map((i) => (before[i] === undefined ? '' : before[i] < 0 ? '-' : before[i]))
 
 export default {
   rank: 514,
@@ -80,29 +82,29 @@ export default {
       ],
       right: 'The wagon in front was chosen when its own train was finished, and nothing in that train changes later. So one note for each wagon holds the whole train: the last wagon knows the one before it, that one knows the next, and so on to the front.',
       use: 'Up to a few thousand numbers. The note about where an answer came from works for every table of this kind.',
-      views: { wagons: { type: 'grid', label: 'each arrow leads to the wagon in front' } },
+      views: { wagons: { type: 'grid', label: 'before: place of the wagon in front' } },
       *steps({ wagons }) {
         const n = wagons.length, length = [], before = []
-        const draw = (at, say, vars, top, below, arrows = links(before)) => ({ at, say, vars, wagons: { rows: [wagons, range(0, n).map((i) => length[i] ?? '')], top: range(0, n), left: ['number', 'length'], tone: marks(top, below), arrows } })
+        const draw = (at, say, vars, top, below = {}, third = {}, from = []) => ({ at, say, vars, wagons: { rows: [wagons, range(0, n).map((i) => length[i] ?? ''), notes(before, n)], top: range(0, n), left: ['number', 'length', 'before'], tone: marks(top, below, third), arrows: links(before, from) } })
         for (const [i, w] of wagons.entries()) {
           const fits = range(0, i).filter((j) => wagons[j] < w), j = fits.reduce((a, b) => (a < 0 || length[b] > length[a] ? b : a), -1)
           before[i] = j
           length[i] = j < 0 ? 1 : length[j] + 1
-          yield draw(['look', 'link'], j < 0 ? `${i ? `No wagon in front of the ${w} has a smaller number` : `The ${w} is the first wagon`}. It begins a train of its own, length 1.` : `${fits.length === 1 ? `In front of the ${w} only the ${wagons[j]} is smaller. Its train has` : `Of the smaller ones in front of the ${w}, the ${wagons[j]} has the longest train,`} length ${length[j]}. Behind it the length is ${length[i]}.`, { i, j: j < 0 ? 'none' : j }, { now: [i], pair: j < 0 ? [] : [j], gone: range(0, i).filter((k) => wagons[k] >= w) }, { good: [i], pair: j < 0 ? [] : [j] })
+          yield draw(['look', 'link'], j < 0 ? `${i ? `No wagon in front of the ${w} has a smaller number` : `The ${w} is the first wagon`}. It begins a train of its own, length 1.` : `${fits.length === 1 ? `In front of the ${w} only the ${wagons[j]} is smaller. Its train has` : `Of the smaller ones in front of the ${w}, the ${wagons[j]} has the longest train,`} length ${length[j]}. Behind it the length is ${length[i]}.`, { i, j: j < 0 ? 'none' : j }, { now: [i], pair: j < 0 ? [] : [j], gone: range(0, i).filter((k) => wagons[k] >= w) }, { good: [i], pair: j < 0 ? [] : [j] }, { good: [i] }, [i])
         }
         const best = Math.max(...length), train = []
         let at = length.indexOf(best)
-        yield draw('last', `The greatest length is ${best}, first reached at the ${wagons[at]}. The train ends there. Now walk back along the arrows.`, { at }, { now: [at] }, { good: [at] })
+        yield draw('last', `The greatest length is ${best}, first reached at the ${wagons[at]}. The train ends there. Now walk back: the row \`before\` always says where to go next.`, { at }, { now: [at] }, { good: [at] })
         const places = []
         while (at >= 0) {
           places.unshift(at)
           train.push(wagons[at])
           const next = before[at]
-          if (next >= 0) yield draw('back', `Write down the ${wagons[at]}. In front of it stood the ${wagons[next]}.`, { at }, { good: places, now: [next] }, {}, links(before, places))
+          if (next >= 0) yield draw('back', `Write down the ${wagons[at]}. In front of it stood the wagon at place ${next}, the ${wagons[next]}.`, { at }, { good: places, now: [next] }, {}, { good: [at] }, places)
           at = next
         }
         train.reverse()
-        yield draw(['back', 'turn'], `${best > 1 ? `The ${train[0]} has nobody in front. Turned around, the train is` : 'The train has one wagon:'} ${spoken(train)}.`, {}, { good: places, gone: range(0, n).filter((k) => !places.includes(k)) }, {}, links(before, places))
+        yield draw(['back', 'turn'], `${best > 1 ? `The ${train[0]} has nobody in front. Turned around, the train is` : 'The train has one wagon:'} ${spoken(train)}.`, {}, { good: places, gone: range(0, n).filter((k) => !places.includes(k)) }, {}, {}, places)
         return train
       },
       code: {
@@ -216,16 +218,16 @@ vector<int> longestTrain(const vector<int>& wagons) {
       ],
       right: 'When wagon i goes in at position k, the entry before it is the end of a train with k wagons, it stands further in front, and its number is smaller. So the note is a proper neighbour, and it is never changed again, whatever happens to the list later. By following the notes from the last entry you get a train as long as the list.',
       use: 'The usual way for long lists. The notes work the same if equal numbers are allowed or if other things than numbers are compared.',
-      views: { wagons: { type: 'grid', label: 'each arrow leads to the wagon in front' }, ends: { type: 'row', label: 'ends: smallest last number for each length', index: false } },
+      views: { wagons: { type: 'grid', label: 'before: place of the wagon in front' }, ends: { type: 'row', label: 'ends: smallest last number for each length', index: false } },
       *steps({ wagons }) {
         const n = wagons.length, ends = [], before = []
-        const draw = (at, say, vars, top, tone = {}, arrows = links(before)) => ({ at, say, vars, wagons: { rows: [wagons], top: range(0, n), tone: marks(top), arrows }, ends: { cells: ends.map((i) => wagons[i]), tone } })
+        const draw = (at, say, vars, top, tone = {}, below = {}, from = []) => ({ at, say, vars, wagons: { rows: [wagons, notes(before, n)], top: range(0, n), left: ['number', 'before'], tone: marks(top, below), arrows: links(before, from) }, ends: { cells: ends.map((i) => wagons[i]), tone } })
         for (const [i, w] of wagons.entries()) {
           const k = ends.filter((j) => wagons[j] < w).length, old = ends[k], front = k ? ends[k - 1] : -1
           ends[k] = i
           before[i] = front
           const place = old === undefined ? i ? `The ${w} is larger than all of \`ends\`, so it goes behind them` : `The ${w} is the first entry of \`ends\`` : wagons[old] === w ? `The ${w} takes the place of the other ${w}` : `The ${w} takes the place of the ${wagons[old]}`
-          yield draw(['find', 'link'], `${place}. ${front < 0 ? 'Nobody stands in front of it there, so it begins a train.' : `In front of it stands the ${wagons[front]} now, so note that.`}`, { i, k }, { now: [i], pair: front < 0 ? [] : [front], gone: range(i + 1, n) }, { good: [k], pair: k ? [k - 1] : [] })
+          yield draw(['find', 'link'], `${place}. ${front < 0 ? 'Nobody stands in front of it there, so it begins a train.' : `In front of it stands the ${wagons[front]} now, so note that.`}`, { i, k }, { now: [i], pair: front < 0 ? [] : [front], gone: range(i + 1, n) }, { good: [k], pair: k ? [k - 1] : [] }, { good: [i] }, [i])
         }
         const list = ends.map((i) => wagons[i]), wrong = range(1, ends.length).filter((k) => ends[k] < ends[k - 1])
         yield draw('last', `${count(ends.length)} ${ends.length === 1 ? 'is' : 'are'} possible. ${wrong.length ? `But ${spoken(list)} is no train: the ${list[wrong[0]]} stands in front of the ${list[wrong[0] - 1]}.` : 'This time the list happens to be a train.'} Begin at the last entry.`, { at: ends.at(-1) }, { now: [ends.at(-1)], bad: wrong.length ? ends.slice(0, wrong[0]) : [] }, { now: [ends.length - 1], bad: wrong.length ? range(0, wrong[0]) : [] })
@@ -233,9 +235,9 @@ vector<int> longestTrain(const vector<int>& wagons) {
         for (let at = ends.at(-1); at >= 0; at = before[at]) {
           places.unshift(at)
           train.unshift(wagons[at])
-          if (before[at] >= 0) yield draw('back', `Write down the ${wagons[at]}. Its note says that the ${wagons[before[at]]} was in front.`, { at }, { good: places, now: [before[at]] }, {}, links(before, places))
+          if (before[at] >= 0) yield draw('back', `Write down the ${wagons[at]}. Its note leads to place ${before[at]}: the ${wagons[before[at]]} was in front.`, { at }, { good: places, now: [before[at]] }, {}, { good: [at] }, places)
         }
-        yield draw(['back', 'turn'], `${train.length > 1 ? `The ${train[0]} has nobody in front. Turned around, the train is` : 'The train has one wagon:'} ${spoken(train)}.`, {}, { good: places, gone: range(0, n).filter((i) => !places.includes(i)) }, {}, links(before, places))
+        yield draw(['back', 'turn'], `${train.length > 1 ? `The ${train[0]} has nobody in front. Turned around, the train is` : 'The train has one wagon:'} ${spoken(train)}.`, {}, { good: places, gone: range(0, n).filter((i) => !places.includes(i)) }, {}, {}, places)
         return train
       },
       code: {
