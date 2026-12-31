@@ -3,7 +3,7 @@ const upTo = (n) => Array.from({ length: n }, (_, i) => i)
 const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : String(xs[0]))
 const pairs = (way) => way.slice(1).map((x, i) => [way[i], x])
 const FIRST = '0,1,2,0,2,3,1,3,4,2,3,3,3,4,2,3,5,4,4,5,3,2,4,6'
-const map = (n, roads, more = {}) => ({ nodes: upTo(n), edges: roads, ...(String(roads) === FIRST ? { pos: [[0, 0.6], [0.95, 0], [0.8, 1.25], [1.9, 0.45], [3.05, 1.25], [3.05, 0]] } : {}), ...more })
+const map = (n, roads, more = {}) => ({ nodes: upTo(n), edges: roads, ...(String(roads) === FIRST ? { pos: [[0, 0.7], [0.8, 0], [0.7, 1.45], [1.65, 0.6], [2.6, 1.45], [2.6, 0]] } : {}), ...more })
 const nearOf = (n, roads) => { const near = upTo(n).map(() => []); for (const [a, b, l] of roads) { near[a].push([b, l]); near[b].push([a, l]) } return near }
 const both = (first, second) => first.map((d, i) => (d === FAR ? undefined : second[i] === FAR ? `${d}` : `${d} | ${second[i]}`))
 // Shortest distances from one town, and from where each one came
