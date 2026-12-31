@@ -213,7 +213,7 @@ int countTunes(string signs) {
       idea: [
         'Do not give the notes a fixed height yet. Only say which one is higher. Then a new last note can push itself in at every height: below all others, between any two, or above all. Those above it move up by one. The ups and downs before it stay as they are.',
         'For the next sign only one thing counts: where the last note stands among the others. Call `lower` the number of notes that are lower than it. All tunes with the same `lower` can go on in the same way, so count them together.',
-        'If the new note goes up, the old last note is one of its lower notes. If it goes down, the old one is not among them. So each new cell is the sum of the old cells on one side.',
+        'If the new note goes up, the old last note is one of its lower notes. If it goes down, the old one is not among them. So each new cell is the sum of the old cells on one side: for U those with fewer than `lower` notes below, for D those with `lower` or more.',
       ],
       right: 'Take the last note away from a tune and close the gap: a tune with one note less is left, and it follows the signs before. The other way round, this shorter tune and the number `lower` give back exactly one tune. So each tune is counted in one cell, and it comes from one cell of the row before.',
       use: 'When the rule for the next note is a different one, for example “at least two higher”. Then other cells are added up, but the table stays.',
@@ -241,8 +241,8 @@ int countTunes(string signs) {
             const from = sign === 'U' ? range(0, x) : range(x, m), parts = from.map((q) => rows[m - 1][q]), tune = tunes.find((t) => lowerOf(t) === x)
             shown[m] = longer(rows[m].slice(0, x + 1))
             const had = from.length === 1 ? x - (sign === 'U') : from.length === 2 ? `${from[0]} or ${from[1]}` : `${from[0]} to ${from.at(-1)}`
-            const old = sign === 'U' ? `The old last note is ${x === 1 ? 'this one' : 'one of them'}` : 'The old last note is higher'
-            const say = from.length ? `Sign ${sign}, ${m + 1} notes, ${x} lower${x ? ', blue' : ''}. ${old}, so it had ${had} lower. ${parts.length > 1 ? `${parts.join(' + ')} = ` : ''}${many(rows[m][x], 'tune')}.` : `Sign ${sign}, ${m + 1} notes, ${x} lower. Then the new note stands ${sign === 'U' ? 'below' : 'above'} all others, and it did not go ${WAY[sign]}. 0 tunes.`
+            const old = sign === 'U' ? `The old last note is ${x === 1 ? 'this one' : 'one of them'}, so it had ${had} lower` : x ? `The old last note is higher, so the blue ${x === 1 ? 'one was' : 'ones were'} below it too. Before, it had ${had} lower` : from.length > 1 ? `The old last note is higher, whatever it had before: ${had} lower` : `The old last note is higher. Before, it had ${had} lower`
+            const say = from.length ? `Sign ${sign}, ${m + 1} notes, ${x} lower${x ? ', blue' : ''}. ${old}. ${parts.length > 1 ? `${parts.join(' + ')} = ` : ''}${many(rows[m][x], 'tune')}.` : `Sign ${sign}, ${m + 1} notes, ${x} lower. Then the new note stands ${sign === 'U' ? 'below' : 'above'} all others, and it did not go ${WAY[sign]}. 0 tunes.`
             const drawn = tune ?? push(tunesOf(signs.slice(0, m - 1))[0], x)
             yield { at: [sign === 'U' ? 'up' : 'down', 'keep'], say, vars: { sign, lower: x }, tune: notes(drawn, tune ? { now: [m], pair: drawn.flatMap((y, i) => (y < drawn[m] ? [i] : [])) } : { bad: [m] }), table: table({ pair: from.map((q) => [m - 1, q]), good: [[m, x]] }) }
           }
@@ -347,7 +347,7 @@ int countTunes(string signs) {
         'So for U go from left to right: a cell is the cell before it, plus one number from the old row. In the tune the last note climbs by one place. All tunes that went up still do so, and those in which it has just passed the old last note are new.',
         'For D it is the same in the mirror: go from right to left, and let the last note sink by one place at a time.',
       ],
-      right: 'If the last note is above the old one, it stays above when it climbs. So no tune is lost on the way to the next cell. New are only the tunes in which the old last note is now right below the new one. There are as many as short tunes in which the old one had `lower - 1` lower notes, and that is one cell of the old row.',
+      right: 'If the last note is above the old one, it stays above when it climbs. So no tune is lost on the way to the next cell. New are only the tunes in which the old last note is now right below the new one. For U that means the old one had `lower - 1` lower notes, so the number stands in the old row, one place to the left. For D the new note stands right below the old one instead. Before, the old one had just as many lower notes, so that is the cell straight above.',
       use: 'The one to hand in. Whenever a cell adds up all cells on one side of the old row, one running sum in the right direction is enough.',
       views: { tune: TUNE, rows: { type: 'grid', label: 'tunes: old row above, new row below' } },
       *steps({ signs }) {
@@ -361,9 +361,14 @@ int countTunes(string signs) {
           for (const x of order) {
             const side = up ? x - 1 : x + 1, above = up ? x - 1 : x, first = x === order[0], done = up ? (c) => c <= x : (c) => c >= x
             const passed = up ? x > q : x <= q, now = up ? x === q + 1 : x === q, left = all[m][side], more = all[m - 1][above]
+            const fresh = tunesOf(signs.slice(0, m - 1)).find((t) => lowerOf(t) === above), hand = up ? 'left' : 'right'
+            const from = left ? `The ${left} from the ${hand} still ${left === 1 ? 'counts' : 'count'}` : `Nothing comes from the ${hand}`
+            const news = now ? `${from}. New: tunes where it just passed the old last note, as here. That one had ${q} lower before, so add column ${q}`
+              : passed ? `${from}, ${left === 1 ? 'it is the tune shown' : 'the tune shown is one of them'}. New: tunes where it just passed the old last note`
+              : `${from}. The tune shown does not count yet, its last note is ${up ? 'below' : 'above'} the old one. ${more ? `New: ${more === 1 ? 'another one,' : `${more} others, such as`} ${push(fresh, x).join(' ')}` : 'No other one is new'}`
             const say = first
               ? `Sign ${sign}, from ${up ? 'left to right' : 'right to left'}. The new note begins at the very ${up ? 'bottom' : 'top'}, next to the old last one, blue. So it did not go ${WAY[sign]}: 0.`
-              : `One place ${up ? 'up' : 'down'}. ${left ? `The ${left} from the ${up ? 'left' : 'right'} still ${left === 1 ? 'counts' : 'count'}` : `Nothing comes from the ${up ? 'left' : 'right'}`}. New: tunes in which it has just passed the old last note${now ? ', as here' : ''}. ${left} + ${more} = ${all[m][x]}.`
+              : `One place ${up ? 'up' : 'down'}. ${news}${now ? ':' : '.'} ${left} + ${more} = ${all[m][x]}.`
             yield { at: first ? [] : up ? 'up' : 'down', say, vars: { sign, lower: x }, tune: notes(push(base, x), { pair: [m - 1], [passed ? 'now' : 'bad']: [m] }), rows: rows(m, done, { ...(!first && { pair: [[1, side]], good: [[0, above]] }), now: [[1, x]] }, first ? [] : [[[1, side], [1, x]], [[0, above], [1, x]]]) }
           }
         }
