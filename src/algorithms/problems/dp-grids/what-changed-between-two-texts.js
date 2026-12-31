@@ -78,7 +78,7 @@ export default {
       yield { say: 'With the map out of the way, two lines meet: tent and rope were kept. Red lines were removed, green ones added.', lists: beside(input, '-=+=+') }
       yield { say: 'The map counts as removed at the top and added at the end. A kept line cannot jump over another kept one.', lists: beside(input, '-=+=+') }
       yield { say: 'Keeping the map instead is true as well, but then only 1 line stays and not 2. That is not wanted.', lists: beside(input, '+++=--') }
-      yield { say: 'Return the signs from top to bottom: -=+=+', lists: beside(input, '-=+=+') }
+      yield { say: 'Return -=+=+, the signs from top to bottom.', lists: beside(input, '-=+=+') }
     },
   },
   cases: [
@@ -105,8 +105,8 @@ export default {
     {
       id: 'remove-or-add',
       name: 'Try to remove and to add at each difference',
-      time: 'O(2^(n + m))', space: 'O(n + m)',
-      cost: 'n and m are the numbers of lines. At each difference the work splits into two, and with every step one of the texts gets only one line shorter.',
+      time: 'O(2^(n + m))', space: 'O((n + m)²)',
+      cost: 'n and m are the numbers of lines. At each difference the work splits into two, and only one text gets one line shorter. Each level keeps its own shorter lists or a first answer, so the space grows with the square.',
       idea: [
         'Compare the two first lines. If they are equal, keep them and go on behind them. If they differ, one of two things happened: the old line was removed, or the new line was added. Try both.',
         'For each possibility work out the best answer for what is left. Of the two answers take the shorter one: a kept line is one sign for two lines, so fewer signs mean more kept lines.',
@@ -118,7 +118,7 @@ export default {
         const { before, after } = input, n = before.length, m = after.length, seen = new Map()
         let tries = 0, top = null, shown = 0, quiet = 0
         const told = (signs) => `${lines(keptIn(signs))} kept, ${changes(signs.length - keptIn(signs))}`
-        yield { at: 'same', say: n && m ? 'Compare from the top. Equal lines are kept. If two lines differ, first try to remove the old one, later to add the new one.' : 'One of the texts is empty, so there is nothing to compare.', vars: {}, diff: beside(input, '') }
+        yield { at: n && m ? ['same', 'remove', 'add'] : 'same', say: n && m ? 'Compare from the top. Equal lines are kept. If two lines differ, first try to remove the old one, later to add the new one.' : 'One of the texts is empty, so there is nothing to compare.', vars: {}, diff: beside(input, '') }
         function* go(i, j, sofar) {
           const key = `${i},${j}`
           seen.set(key, (seen.get(key) ?? 0) + 1)
@@ -134,7 +134,7 @@ export default {
           return less.length <= more.length ? less : more
         }
         const answer = yield* go(0, 0, ''), most = Math.max(...seen.values())
-        yield { at: ['remove', 'add'], say: `${tries === 1 ? 'There was only one possibility.' : `Of ${tries} tries the best keeps ${lines(keptIn(answer))}.`}${quiet ? ` The other ${quiet} are not shown here.` : ''}${most > 1 ? ` The same two ends were compared up to ${most} times.` : ''}`, vars: { tries }, diff: beside(input, answer) }
+        yield { at: ['remove', 'add', 'pick'], say: `${tries === 1 ? 'There was only one possibility.' : `Of ${tries} tries the best keeps ${lines(keptIn(answer))}.`}${quiet ? ` The other ${quiet} are not shown here.` : ''}${most > 1 ? ` The same two ends came up as many as ${most} times.` : ''}`, vars: { tries }, diff: beside(input, answer) }
         return answer
       },
       code: {
@@ -146,7 +146,7 @@ def what_changed(before, after):
         return "=" + what_changed(before[1:], after[1:])   #@ same
     less = "-" + what_changed(before[1:], after)     #@ remove
     more = "+" + what_changed(before, after[1:])     #@ add
-    return less if len(less) <= len(more) else more
+    return less if len(less) <= len(more) else more  #@ pick
 `,
         js: `
 function whatChanged(before, after) {
@@ -158,7 +158,7 @@ function whatChanged(before, after) {
   }
   const less = '-' + whatChanged(before.slice(1), after);          //@ remove
   const more = '+' + whatChanged(before, after.slice(1));          //@ add
-  return less.length <= more.length ? less : more;
+  return less.length <= more.length ? less : more;                 //@ pick
 }
 `,
         java: `
@@ -174,7 +174,7 @@ class Solution {
     if (before[i].equals(after[j])) return "=" + best(before, after, i + 1, j + 1);   //@ same
     String less = "-" + best(before, after, i + 1, j);   //@ remove
     String more = "+" + best(before, after, i, j + 1);   //@ add
-    return less.length() <= more.length() ? less : more;
+    return less.length() <= more.length() ? less : more; //@ pick
   }
 }
 `,
@@ -190,7 +190,7 @@ string best(const vector<string>& before, const vector<string>& after, size_t i,
   if (before[i] == after[j]) return "=" + best(before, after, i + 1, j + 1);   //@ same
   string less = "-" + best(before, after, i + 1, j);   //@ remove
   string more = "+" + best(before, after, i, j + 1);   //@ add
-  return less.size() <= more.size() ? less : more;
+  return less.size() <= more.size() ? less : more;     //@ pick
 }
 
 string whatChanged(const vector<string>& before, const vector<string>& after) {
@@ -409,12 +409,12 @@ def what_changed(before, after):
         d += 1
 
     signs, i, k = "", n, n - m                       #@ corner
-    for far in reversed(rounds[:-1]):
-        gone = removed(far, k)
+    for far in reversed(rounds[:-1]):                #@ corner
+        gone = removed(far, k)                       #@ corner
         start = max(gone, added(far, k))
-        signs += "=" * (i - start) + ("-" if gone == start else "+")
-        i, k = (start - 1, k - 1) if gone == start else (start, k + 1)
-    return "=" * i + signs[::-1]
+        signs += "=" * (i - start) + ("-" if gone == start else "+")   #@ corner
+        i, k = (start - 1, k - 1) if gone == start else (start, k + 1)   #@ corner
+    return "=" * i + signs[::-1]                     #@ corner
 `,
         js: `
 function whatChanged(before, after) {
@@ -434,12 +434,12 @@ function whatChanged(before, after) {
   }
   let signs = '', i = n, k = n - m;                  //@ corner
   for (let d = rounds.length - 2; d >= 0; d--) {
-    const gone = removed(rounds[d], k), start = Math.max(gone, added(rounds[d], k));
-    signs = (gone === start ? '-' : '+') + '='.repeat(i - start) + signs;
-    i = gone === start ? start - 1 : start;
-    k += gone === start ? -1 : 1;
+    const gone = removed(rounds[d], k), start = Math.max(gone, added(rounds[d], k));   //@ corner
+    signs = (gone === start ? '-' : '+') + '='.repeat(i - start) + signs;   //@ corner
+    i = gone === start ? start - 1 : start;          //@ corner
+    k += gone === start ? -1 : 1;                    //@ corner
   }
-  return '='.repeat(i) + signs;
+  return '='.repeat(i) + signs;                      //@ corner
 }
 `,
         java: `
@@ -478,12 +478,12 @@ class Solution {
     StringBuilder signs = new StringBuilder();
     int i = n, k = n - m;                            //@ corner
     for (int d = rounds.size() - 2; d >= 0; d--) {
-      int gone = removed(rounds.get(d), k), start = Math.max(gone, added(rounds.get(d), k));
-      signs.append("=".repeat(i - start)).append(gone == start ? '-' : '+');
-      i = gone == start ? start - 1 : start;
-      k += gone == start ? -1 : 1;
+      int gone = removed(rounds.get(d), k), start = Math.max(gone, added(rounds.get(d), k));   //@ corner
+      signs.append("=".repeat(i - start)).append(gone == start ? '-' : '+');   //@ corner
+      i = gone == start ? start - 1 : start;         //@ corner
+      k += gone == start ? -1 : 1;                   //@ corner
     }
-    return "=".repeat(i) + signs.reverse();
+    return "=".repeat(i) + signs.reverse();          //@ corner
   }
 }
 `,
@@ -519,13 +519,13 @@ string whatChanged(const vector<string>& before, const vector<string>& after) {
   string signs;
   int i = n, k = n - m;                              //@ corner
   for (int d = (int) rounds.size() - 2; d >= 0; d--) {
-    int gone = removed(rounds[d], k), start = max(gone, added(rounds[d], k));
-    signs += string(i - start, '=') + (gone == start ? '-' : '+');
-    i = gone == start ? start - 1 : start;
-    k += gone == start ? -1 : 1;
+    int gone = removed(rounds[d], k), start = max(gone, added(rounds[d], k));   //@ corner
+    signs += string(i - start, '=') + (gone == start ? '-' : '+');   //@ corner
+    i = gone == start ? start - 1 : start;           //@ corner
+    k += gone == start ? -1 : 1;                     //@ corner
   }
   reverse(signs.begin(), signs.end());
-  return string(i, '=') + signs;
+  return string(i, '=') + signs;                     //@ corner
 }
 `,
       },

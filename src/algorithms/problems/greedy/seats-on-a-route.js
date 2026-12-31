@@ -80,13 +80,13 @@ export default {
       id: 'farthest-stays-home',
       name: 'Too full? Whoever rides farthest stays at home',
       time: 'O(n · c)', space: 'O(n)', growth: false,
-      cost: 'c is the number of seats. Each time somebody gets on, the list of those on board is read once, and it holds at most c + 1 people. Sorting comes on top.',
+      cost: 'c is the number of seats. Each time somebody gets on, the list of those on board is read two or three times, and it holds at most c + 1 people. Sorting comes on top.',
       idea: [
         'Let the bus run in your head. Take the people in the order in which they get on, and keep a list of those on board. Who has arrived leaves the list first.',
         'As long as there are enough seats, everybody rides. If there is one person too many, somebody on board has to stay at home. Choose the one who rides **farthest**, whoever that is: somebody who has just got on, or somebody who has been sitting there for a while.',
       ],
       right: [
-        'When it gets too full, every plan has to do without one of those on board. Say a plan turns away somebody else and keeps the one who rides farthest. Swap the two. Up to here the bus is just as full as before, and from here on the seat is free again at least as early. So the swap spoils nothing and costs nobody else the seat.',
+        'When it gets too full, every plan has to do without one of those on board. Say a plan turns away somebody else and keeps the one who rides farthest. Swap the two. Up to here everybody on board had a seat anyway, and from here on the seat is free again at least as early. So the swap spoils nothing and costs nobody else the seat.',
         'Nobody is turned away without need, because it only happens when there are more people than seats. Swap by swap every best plan turns into this one, with the same number.',
       ],
       use: 'When the bus is small. The list on board is short then, and the code is little more than the rule itself.',
@@ -199,7 +199,7 @@ int fewestTurnedAway(vector<vector<int>> trips, int seats) {
         'A seat fits if it is empty by the time the person gets on. If several fit, take the one that was used **until last**, so that it stands empty for the shortest time. If none fits, the person is turned away.',
       ],
       right: [
-        'With one seat this is the old rule for a hall: accept whoever is finished first, because nobody else leaves more of the day to the others. With several seats the same holds for each of them.',
+        'With one seat the rule is: accept whoever gets off first, because nobody else leaves more of the route to the others. With several seats the same holds for each of them.',
         'The choice of the seat matters too. Two seats are empty from stop 2 and from stop 6, and somebody gets on at 7. Give them the second one. Somebody who gets on at 3 can still have the first, but could not have used the second. So keeping the seat that is empty longer never costs anything.',
       ],
       use: 'When a plan is wanted that says who sits where. It is built on the way.',
@@ -329,7 +329,7 @@ int fewestTurnedAway(vector<vector<int>> trips, int seats) {
         const pop = () => { const top = heap[0], last = heap.pop(); if (!heap.length) return top; heap[0] = last; for (let i = 0; ;) { let kid = 2 * i + 1; if (kid + 1 < heap.length && more(kid + 1, kid)) kid++; if (kid >= heap.length || !more(kid, i)) return top; swap(i, kid); i = kid } }
         let aboard = 0, e = 0, stop = null
         const draw = (at, say, tone = {}, mark = {}) => ({
-          at, say, vars: { seats, aboard, away: tone.bad?.length ?? away.length },
+          at, say, vars: { seats, aboard: tone.bad?.length ? aboard - 1 : aboard, away: tone.bad?.length ?? away.length },
           trips: { bars: barsOf(list), tone: { bad: [...away], kept: [...done], pair: heap.filter((i) => !done.includes(i) && !Object.values(tone).flat().includes(i)), ...tone }, at: { stop } },
           heap: { cells: heap.map((i) => `${list[i].name} ${list[i].to}`), tone: { gone: heap.map((_, k) => k).filter((k) => done.includes(heap[k])), ...mark } },
         })
@@ -341,8 +341,8 @@ int fewestTurnedAway(vector<vector<int>> trips, int seats) {
           done.push(...off)
           push(i); aboard++
           const start = `Stop ${stop}: ${off.length ? `${words(off.map((k) => list[k].name))} got off, take away ${off.length}. ` : ''}${name} gets on, rides until ${to} and goes into the heap.`
-          if (aboard <= seats) { yield draw('on', `${start} On board: ${aboard}. That is not too many.`, { now: [i] }, { now: [heap.indexOf(i)] }); continue }
-          yield draw('on', `${start} On board: ${aboard}, one too many.`, { now: [i] }, { now: [heap.indexOf(i)] })
+          if (aboard <= seats) { yield draw(off.length ? ['on', 'off'] : 'on', `${start} On board: ${aboard}. That is not too many.`, { now: [i] }, { now: [heap.indexOf(i)] }); continue }
+          yield draw(off.length ? ['on', 'off'] : 'on', `${start} On board: ${aboard}, one too many.`, { now: [i] }, { now: [heap.indexOf(i)] })
           const top = heap[0]
           yield draw('away', `${list[top].name} is on top of the heap: nobody rides farther than ${list[top].to}. So without ${list[top].name} a seat is saved for the longest time. Turn ${list[top].name} away.`, { bad: [...away, top] }, { bad: [0] })
           pop(); aboard--; away.push(top)
@@ -362,13 +362,13 @@ def fewest_turned_away(trips, seats):
     aboard = away = e = 0
     for p in by_start:
         while trips[by_end[e]][1] <= trips[p][0]:            #@ on
-            aboard -= not sent_home[by_end[e]]
+            aboard -= not sent_home[by_end[e]]               #@ off
             e += 1
         heappush(heap, (-trips[p][1], p))                    #@ on
         aboard += 1                                          #@ on
         if aboard > seats:                                   #@ away
             sent_home[heappop(heap)[1]] = True               #@ away
-            aboard -= 1
+            aboard -= 1                                      #@ away
             away += 1                                        #@ away
     return away                                              #@ end
 `,
@@ -380,14 +380,14 @@ function fewestTurnedAway(trips, seats) {
   let aboard = 0, away = 0, e = 0;
   for (const p of byStart) {
     while (trips[byEnd[e]][1] <= trips[p][0]) {              //@ on
-      if (!sentHome[byEnd[e]]) aboard--;
+      if (!sentHome[byEnd[e]]) aboard--;                     //@ off
       e++;
     }
     push(heap, [trips[p][1], p]);                            //@ on
     aboard++;                                                //@ on
     if (aboard > seats) {                                    //@ away
       sentHome[pop(heap)[1]] = true;                         //@ away
-      aboard--;
+      aboard--;                                              //@ away
       away++;                                                //@ away
     }
   }
@@ -433,14 +433,14 @@ class Solution {
     int aboard = 0, away = 0, e = 0;
     for (int p : byStart) {
       while (trips[byEnd[e]][1] <= trips[p][0]) {            //@ on
-        if (!sentHome[byEnd[e]]) aboard--;
+        if (!sentHome[byEnd[e]]) aboard--;                   //@ off
         e++;
       }
       heap.add(p);                                           //@ on
       aboard++;                                              //@ on
       if (aboard > seats) {                                  //@ away
         sentHome[heap.poll()] = true;                        //@ away
-        aboard--;
+        aboard--;                                            //@ away
         away++;                                              //@ away
       }
     }
@@ -469,7 +469,7 @@ int fewestTurnedAway(const vector<vector<int>>& trips, int seats) {
   int aboard = 0, away = 0, e = 0;
   for (int p : byStart) {
     while (trips[byEnd[e]][1] <= trips[p][0]) {              //@ on
-      if (!sentHome[byEnd[e]]) aboard--;
+      if (!sentHome[byEnd[e]]) aboard--;                     //@ off
       e++;
     }
     heap.push({trips[p][1], p});                             //@ on
@@ -477,7 +477,7 @@ int fewestTurnedAway(const vector<vector<int>>& trips, int seats) {
     if (aboard > seats) {                                    //@ away
       sentHome[heap.top().second] = true;                    //@ away
       heap.pop();
-      aboard--;
+      aboard--;                                              //@ away
       away++;                                                //@ away
     }
   }

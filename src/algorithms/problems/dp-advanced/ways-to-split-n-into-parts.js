@@ -163,14 +163,14 @@ int waysToSplit(int chairs) {
       id: 'count-by-rows',
       name: 'Count by the number of rows',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For each number of rows up to n and each number of chairs up to n there is one sum. For 15,000 chairs these are about 113 million sums.',
+      cost: 'For each number of rows k there is one sum for every number of chairs from k up to n. For 15,000 chairs that makes about 113 million sums.',
       idea: [
         'Ask a sharper question: how many ways are there for n chairs in exactly k rows? Look at the last, shortest row. There are two cases.',
         'It has only one chair. Take it away: n - 1 chairs in k - 1 rows are left. Or it has at least two, and then all rows have. Take one chair from each row: n - k chairs are left, still in k rows.',
         'Both are smaller questions of the same kind. So the count for n and k is the sum of the two. Do this for one row, two rows, three rows and so on, and add up the counts for all chairs.',
       ],
       right: 'Each step can be undone in one way only: put the single chair back as a row of its own, or put one chair back into each row. So no way is lost and none is counted twice. The two cases exclude each other, because the shortest row has either one chair or more.',
-      use: 'When the number of rows matters too, or the longest row: turn the picture, and k rows become a longest row of k. Compared with the table for coins, each sum here has a meaning you can see.',
+      use: 'When the number of rows matters too, or the longest row: turn the picture, and k rows become a longest row of k. Compared with the table for coins in the questions below, each sum here has a meaning you can see.',
       views: { rows: { ...CHAIRS, label: 'red is taken away' }, table: { type: 'grid', label: 'ways, by number of chairs' }, list: { type: 'set', label: 'all chairs, this number of rows' } },
       *steps({ chairs: n }) {
         let old = range(0, n + 1).map((m) => (m ? 0 : 1))
@@ -194,12 +194,13 @@ int waysToSplit(int chairs) {
           const show = all[all.length >> 1]
           if (k > 4) {
             // From here on the picture would only get longer: one step for all that is left
+            if (k === 5) plain = show
+            if (k === n) yield { at: ['single', 'each', 'both', 'sum'], say: `${n > 5 ? `5 to ${n} rows go` : '5 rows go'} the same way: ${spoken(range(5, n + 1).map((q) => splits(n).filter((s) => s.length === q).length))}. That makes ${total[n]}.`, vars: { rows: k }, rows: seats([...plain]), table: table(old, now, k, { good: [[1, n], [2, n]] }), list: { cells: splits(n).filter((s) => s.length > 4).map((s) => s.join(' ')).slice(0, 6) } }
             old = now
-            if (k === n) yield { at: ['single', 'each', 'sum'], say: `${n > 5 ? `5 to ${n} rows go` : '5 rows go'} the same way: ${spoken(range(5, n + 1).map((q) => splits(n).filter((s) => s.length === q).length))}. That makes ${total[n]}.`, vars: { rows: k }, rows: seats([...plain]), table: table(Array(n + 1).fill(''), now, k, { good: [[1, n], [2, n]] }), list: { cells: splits(n).filter((s) => s.length > 4).map((s) => s.join(' ')).slice(0, 6) } }
             continue
           }
           plain = show
-          yield { at: detail ? 'sum' : ['single', 'each', 'sum'], say: k === 1 ? `One row: for each number of chairs there is one way. Add the counts to the last line.` : detail ? `${old[n - 1]} + ${now[n - k]} = ${many(now[n], 'way')} for ${k} rows. The other numbers of chairs in this line go the same way.` : `${k} rows: ${old[n - 1]} with a single chair at the end, ${k <= n - k ? now[n - k] : 0} without. That is ${now[n]}, and ${total[n]} so far.`, vars: { rows: k }, rows: seats(show, { good: cellsOf(show) }), table: table(old, now, k, { good: [[1, n], [2, n]], ...(k > 1 && { pair: [[0, n - 1], ...(n - k >= k ? [[1, n - k]] : [])] }) }), list: list({ good: text(all) }) }
+          yield { at: detail ? ['both', 'sum'] : ['single', 'each', 'both', 'sum'], say: k === 1 ? `One row: for each number of chairs there is one way. Add the counts to the last line.` : detail ? `${old[n - 1]} + ${now[n - k]} = ${many(now[n], 'way')} for ${k} rows. The other numbers of chairs in this line go the same way.` : `${k} rows: ${old[n - 1]} with a single chair at the end, ${k <= n - k ? now[n - k] : 0} without. That is ${now[n]}, and ${total[n]} so far.`, vars: { rows: k }, rows: seats(show, { good: cellsOf(show) }), table: table(old, now, k, { good: [[1, n], [2, n]], ...(k > 1 && { pair: [[0, n - 1], ...(n - k >= k ? [[1, n - k]] : [])] }) }), list: list({ good: text(all) }) }
           old = now
         }
         yield { at: 'end', say: `More than ${n} ${n === 1 ? 'row is' : 'rows are'} not possible. All counts for ${many(n, 'chair')} together give ${total[n]}.`, vars: { rows: n }, table: table(Array(n + 1).fill(''), old, n, { good: [[2, n]] }) }
@@ -215,7 +216,7 @@ def ways_to_split(chairs):
         for n in range(rows, chairs + 1):
             single = before[n - 1]               #@ single
             each = now[n - rows]                 #@ each
-            now[n] = (single + each) % 100_000
+            now[n] = (single + each) % 100_000   #@ both
         total += now[chairs]                     #@ sum
         before = now
     return total % 100_000                 #@ end
@@ -229,7 +230,7 @@ function waysToSplit(chairs) {
     for (let n = rows; n <= chairs; n++) {
       const single = before[n - 1];              //@ single
       const each = now[n - rows];                //@ each
-      now[n] = (single + each) % 100000;
+      now[n] = (single + each) % 100000;         //@ both
     }
     total = (total + now[chairs]) % 100000;  //@ sum
     before = now;
@@ -248,7 +249,7 @@ class Solution {
       for (int n = rows; n <= chairs; n++) {
         int single = before[n - 1];              //@ single
         int each = now[n - rows];                //@ each
-        now[n] = (single + each) % 100000;
+        now[n] = (single + each) % 100000;       //@ both
       }
       total = (total + now[chairs]) % 100000;   //@ sum
       before = now;
@@ -270,7 +271,7 @@ int waysToSplit(int chairs) {
     for (int n = rows; n <= chairs; n++) {
       int single = before[n - 1];                //@ single
       int each = now[n - rows];                  //@ each
-      now[n] = (single + each) % 100000;
+      now[n] = (single + each) % 100000;         //@ both
     }
     total = (total + now[chairs]) % 100000;  //@ sum
     before = now;
@@ -287,8 +288,8 @@ int waysToSplit(int chairs) {
       cost: 'For n chairs only the distances 1, 2, 5, 7, 12, 15 and so on up to n are needed. They grow like squares, so there are fewer than 2√n of them. For 15,000 chairs that is about 200 instead of 15,000.',
       idea: [
         'All ways for n chairs that have a row of 3 are as many as all ways for n - 3 chairs: take one such row away. The same goes for every length. Adding this up for all lengths counts too much, because 3 + 3 + 1 has a row of 3 and a row of 1 and comes twice.',
-        'So take back, for each two different lengths, the ways that have both. Then add the ways that have three given lengths, and so on. A set of different lengths with the sum s brings the count for n - s chairs: with plus if the set has one, three or five lengths, with minus if it has two or four.',
-        'Now look at all sets with the same sum. For 3 there are the set 3 with plus and the set 1, 2 with minus. They cancel. This happens nearly always. Only the sums 1, 2, 5, 7, 12, 15 keep one set too many: k · (3k - 1) / 2 and k · (3k + 1) / 2, with plus for odd k and minus for even k.',
+        'So take back, for each two different lengths, the ways that have both. Then add the ways that have three given lengths, and so on. A set of different lengths with the sum s brings the count for n - s chairs, at the distance s: with plus if the set has one, three or five lengths, with minus if it has two or four.',
+        'Now look at all sets with the same sum. For 3 there are the set 3 with plus and the set 1, 2 with minus. They cancel. This happens nearly always. Only the sums 1, 2, 5, 7, 12, 15 and so on keep one set too many: k · (3k - 1) / 2 and k · (3k + 1) / 2, with plus for odd k and minus for even k.',
       ],
       right: [
         'Take a way with three different lengths. It is added 3 times for one length, taken back 3 times for two and added once for all three: 3 - 3 + 1 = 1. The same comes out for any number of lengths. So each way counts exactly once.',
@@ -300,12 +301,12 @@ int waysToSplit(int chairs) {
         const ways = [1], left = Array(n + 1).fill('')
         const sign = (x) => (x > 0 ? '+' : x < 0 ? '-' : '0')
         const table = (tone = {}) => ({ rows: [range(0, n + 1).map((m) => ways[m] ?? ''), [...left]], top: range(0, n + 1), left: ['ways', 'sign'], tone })
-        yield { at: 'gaps', say: `Ways with a row of 1 are as many as all ways for one chair less. The set 1 brings plus at distance 1.`, vars: { distance: 1 }, sets: { cells: ['1'], tone: { good: ['1'] } }, ways: (left[1] = '+', { ...table({ good: [[1, 1]] }), rows: [Array(n + 1).fill(''), [...left]] }) }
+        yield { at: 'near', say: `Ways with a row of 1 are as many as all ways for one chair less. The set 1 brings plus at distance 1.`, vars: { distance: 1 }, sets: { cells: ['1'], tone: { good: ['1'] } }, ways: (left[1] = '+', { ...table({ good: [[1, 1]] }), rows: [Array(n + 1).fill(''), [...left]] }) }
         for (let s = 2; s <= n; s++) {
           const sets = splits(s).filter((x) => new Set(x).size === x.length), text = (xs) => xs.map((x) => x.join(' ')), plus = sets.filter((x) => x.length % 2), minus = sets.filter((x) => x.length % 2 === 0), rest = plus.length - minus.length
           left[s] = sign(rest)
           const say = s === 3 ? 'Sum 3: plus for a row of 3. Ways that have a row of 1 and one of 2 were added twice, so minus once for 1 and 2 together. They cancel.' : `Sum ${s}: ${many(plus.length, 'set')} with plus${minus.length ? `, ${minus.length} with minus because of an even number of lengths` : ''}. ${rest ? `One ${rest > 0 ? 'plus' : 'minus'} is left over` : 'They cancel'}.`
-          yield { at: 'gaps', say, vars: { distance: s }, sets: { cells: text(sets), tone: { good: text(plus), bad: text(minus) } }, ways: { ...table({ [rest > 0 ? 'good' : rest < 0 ? 'bad' : 'gone']: [[1, s]] }), rows: [Array(n + 1).fill(''), [...left]] } }
+          yield { at: rest ? (gapsUpTo(s).length % 2 ? 'near' : 'far') : [], say, vars: { distance: s }, sets: { cells: text(sets), tone: { good: text(plus), bad: text(minus) } }, ways: { ...table({ [rest > 0 ? 'good' : rest < 0 ? 'bad' : 'gone']: [[1, s]] }), rows: [Array(n + 1).fill(''), [...left]] } }
         }
         yield { at: 'start', say: 'Now count. For 0 chairs there is one way: no row at all.', vars: { chairs: 0 }, sets: { cells: gapsUpTo(n).map(([gap]) => `${gap}`), tone: { good: gapsUpTo(n).filter((g) => g[1] > 0).map(([gap]) => `${gap}`), bad: gapsUpTo(n).filter((g) => g[1] < 0).map(([gap]) => `${gap}`) } }, ways: table({ good: [[0, 0]] }) }
         for (let m = 1; m <= n; m++) {
@@ -325,8 +326,8 @@ def ways_to_split(chairs):
     k = 1
     while k * (3 * k - 1) // 2 <= chairs:
         sign = 1 if k % 2 == 1 else -1
-        gaps.append((k * (3 * k - 1) // 2, sign))   #@ gaps
-        gaps.append((k * (3 * k + 1) // 2, sign))   #@ gaps
+        gaps.append((k * (3 * k - 1) // 2, sign))   #@ near
+        gaps.append((k * (3 * k + 1) // 2, sign))   #@ far
         k += 1
     ways = [1]                                   #@ start
     for n in range(1, chairs + 1):
@@ -343,8 +344,8 @@ function waysToSplit(chairs) {
   const gaps = [];
   for (let k = 1; k * (3 * k - 1) / 2 <= chairs; k++) {
     const sign = k % 2 === 1 ? 1 : -1;
-    gaps.push([k * (3 * k - 1) / 2, sign]);      //@ gaps
-    gaps.push([k * (3 * k + 1) / 2, sign]);      //@ gaps
+    gaps.push([k * (3 * k - 1) / 2, sign]);      //@ near
+    gaps.push([k * (3 * k + 1) / 2, sign]);      //@ far
   }
   const ways = [1];                              //@ start
   for (let n = 1; n <= chairs; n++) {
@@ -367,8 +368,8 @@ class Solution {
     List<int[]> gaps = new ArrayList<>();
     for (int k = 1; k * (3 * k - 1) / 2 <= chairs; k++) {
       int sign = k % 2 == 1 ? 1 : -1;
-      gaps.add(new int[] {k * (3 * k - 1) / 2, sign});   //@ gaps
-      gaps.add(new int[] {k * (3 * k + 1) / 2, sign});   //@ gaps
+      gaps.add(new int[] {k * (3 * k - 1) / 2, sign});   //@ near
+      gaps.add(new int[] {k * (3 * k + 1) / 2, sign});   //@ far
     }
     long[] ways = new long[chairs + 1];
     ways[0] = 1;                                 //@ start
@@ -393,8 +394,8 @@ int waysToSplit(int chairs) {
   vector<pair<int, int>> gaps;
   for (int k = 1; k * (3 * k - 1) / 2 <= chairs; k++) {
     int sign = k % 2 == 1 ? 1 : -1;
-    gaps.push_back({k * (3 * k - 1) / 2, sign});   //@ gaps
-    gaps.push_back({k * (3 * k + 1) / 2, sign});   //@ gaps
+    gaps.push_back({k * (3 * k - 1) / 2, sign}); //@ near
+    gaps.push_back({k * (3 * k + 1) / 2, sign}); //@ far
   }
   vector<long long> ways(chairs + 1, 0);
   ways[0] = 1;                                   //@ start
@@ -475,7 +476,7 @@ function waysToSplit(chairs) {
   ],
   mistakes: [
     { title: 'Counting each order', text: 'If any length may follow any other, 1 + 2 and 2 + 1 are both found. Fix the order: no row may be longer than the one before it.', wrong: 'Counts other orders of the rows again', shows: { chairs: 3 } },
-    { title: 'Using each length only once', text: '2 + 2 is a way for 4 chairs. In a table over the lengths go through the chairs from small to large, so that a length can be used again.', wrong: 'Allows each length only once', shows: { chairs: 4 } },
+    { title: 'Using each length only once', text: '2 + 2 is a way for 4 chairs. If you take one length after the other and add ways[n - length] to ways[n], go through the chairs from small to large, so that a length can be used again.', wrong: 'Allows each length only once', shows: { chairs: 4 } },
     { title: 'Forgetting the signs', text: 'Up to 4 chairs only the distances 1 and 2 matter, and both have plus. The first minus comes at 5. So small tests do not show this mistake.', wrong: 'Adds at every distance and takes nothing back', shows: { chairs: 5 } },
     { title: 'A negative remainder', text: 'Behind a subtraction the sum can be below zero. In JavaScript, Java and C++ the sign `%` then gives a negative number, for the first time at 48 chairs. Add 100,000 in that case. Python does that by itself.' },
   ],

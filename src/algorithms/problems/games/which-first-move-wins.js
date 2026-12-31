@@ -85,7 +85,7 @@ export default {
         'The operation XOR, written `^`, does this test for all sizes at once: two equal groups cancel. What is left over in the end is 0 exactly if everything is in pairs.',
       ],
       right: 'Every allowed move is tried, so none can be forgotten. A move is written down only if the rest is lost for your grandmother, and that is what winning means. No other move can win, because from a position with a group that is alone she can always make pairs again.',
-      use: 'For small tins, and to check a faster solution. With a billion buttons in one tin it would never end.',
+      use: 'For small tins, and to check a faster solution. With 20,000 full tins it would run for years.',
       growth: false,
       views: { tins: { type: 'row', label: 'tins after the move' }, moves: { type: 'items', label: 'moves that win: [tin, take]' } },
       *steps({ tins }) {
@@ -302,8 +302,8 @@ vector<vector<int>> winningMoves(const vector<int>& tins) {
           if (tin > others) {
             take[i] = tin - others
             moves.push([i, tin - others])
-            yield draw(['others', 'found'], `Tin ${i}: take it out of the total, ${x} ^ ${tin} = ${others}, and that is what the others are worth. So leave ${others} and take ${buttons(tin - others)}.`, { x, others }, { now: cells(i, tin), pair: cells(n, x), good: [[i, groups.length], [i, groups.length + 1]] })
-          } else yield draw('others', `Tin ${i}: ${x} ^ ${tin} = ${others}. The others are worth ${others}, and that is ${others === tin ? 'what the tin holds already' : `more than the ${tin} in it`}. So no move here wins.`, { x, others }, { now: cells(i, tin), pair: cells(n, x), bad: [[i, groups.length]] })
+            yield draw(['others', 'compare', 'found'], `Tin ${i}: take it out of the total, ${x} ^ ${tin} = ${others}, and that is what the others are worth. So leave ${others} and take ${buttons(tin - others)}.`, { x, others }, { now: cells(i, tin), pair: cells(n, x), good: [[i, groups.length], [i, groups.length + 1]] })
+          } else yield draw(['others', 'compare'], `Tin ${i}: ${x} ^ ${tin} = ${others}. The others are worth ${others}, and that is ${others === tin ? 'what the tin holds already' : `more than the ${tin} in it`}. So no move here wins.`, { x, others }, { now: cells(i, tin), pair: cells(n, x), bad: [[i, groups.length]] })
         }
         yield draw('end', moves.length ? `${moves.length === 1 ? 'One tin has' : `${moves.length} tins have`} the largest group of x, and each gives one move. That number is always odd, otherwise the group would not be alone.` : 'x is 0, so nothing can be won. Return an empty list.', { x }, { good: moves.flatMap(([i]) => [[i, groups.length], [i, groups.length + 1]]) })
         return moves
@@ -317,7 +317,7 @@ def winning_moves(tins):
     moves = []
     for i, tin in enumerate(tins):
         others = x ^ tin                               #@ others
-        if tin > others:
+        if tin > others:                               #@ compare
             moves.append([i, tin - others])            #@ found
     return moves                                       #@ end
 `,
@@ -328,7 +328,7 @@ function winningMoves(tins) {
   const moves = [];
   for (let i = 0; i < tins.length; i++) {
     const others = x ^ tins[i];                        //@ others
-    if (tins[i] > others) moves.push([i, tins[i] - others]);   //@ found
+    if (tins[i] > others) moves.push([i, tins[i] - others]);   //@ found compare
   }
   return moves;                                        //@ end
 }
@@ -343,7 +343,7 @@ class Solution {
     List<int[]> moves = new ArrayList<>();
     for (int i = 0; i < tins.length; i++) {
       int others = x ^ tins[i];                        //@ others
-      if (tins[i] > others) moves.add(new int[] {i, tins[i] - others});   //@ found
+      if (tins[i] > others) moves.add(new int[] {i, tins[i] - others});   //@ found compare
     }
     return moves.toArray(new int[0][]);                //@ end
   }
@@ -359,7 +359,7 @@ vector<vector<int>> winningMoves(const vector<int>& tins) {
   vector<vector<int>> moves;
   for (int i = 0; i < (int)tins.size(); i++) {
     int others = x ^ tins[i];                          //@ others
-    if (tins[i] > others) moves.push_back({i, tins[i] - others});   //@ found
+    if (tins[i] > others) moves.push_back({i, tins[i] - others});   //@ found compare
   }
   return moves;                                        //@ end
 }
@@ -417,9 +417,9 @@ function winningMoves(tins) {
   ],
   mistakes: [
     { title: 'Taking x buttons away', text: 'x is not the number to take. It names the groups that change. In the tin with 6 and x = 3 the 2 goes out and a 1 comes in, so 5 stay and only 1 button is taken.', wrong: 'Takes x buttons out of every tin that has so many', shows: { tins: [3, 6, 4, 2] } },
-    { title: 'Being content with one move', text: 'If there is a winning move, there may be more: 1, 3 or 5, always an odd number. The largest group of x lies in an odd number of tins, and each of them has one.', wrong: 'Stops at the first tin with a winning move', shows: { tins: [2, 3, 2] } },
+    { title: 'Being content with one move', text: 'If there is a winning move, there may be more: 1, 3, 5 and so on, always an odd number. The largest group of x lies in an odd number of tins, and each of them has one.', wrong: 'Stops at the first tin with a winning move', shows: { tins: [2, 3, 2] } },
     { title: 'Mixing up what stays and what goes', text: '`x ^ tin` is the number of buttons that stay in the tin. Asked is how many you take out, so subtract it from what is there.', wrong: 'Lists how many buttons stay, not how many are taken', shows: { tins: [4, 9] } },
-    { title: 'Making two tins equal although there are more', text: 'That wins only when nothing else is left. With 6, 4 and 1 the 6 has to go down to 5, because 4 and 1 together are worth 5.', wrong: 'Always makes the largest tin equal to the second largest', shows: { tins: [6, 4, 1] } },
+    { title: 'Making two tins equal although there are more', text: 'That wins only when nothing else is left, or when the other tins cancel each other. With 6, 4 and 1 the 6 has to go down to 5, because 4 and 1 together are worth 5.', wrong: 'Always makes the largest tin equal to the second largest', shows: { tins: [6, 4, 1] } },
     { title: 'Forgetting that you cannot put buttons in', text: 'For every tin there is a number that would make things even, also for the 4 in the first sample: it would need 7. Only the check whether the tin holds more than that sorts out the moves that are possible.' },
   ],
   questions: [
