@@ -283,7 +283,7 @@ bool firstLaysLast(int tiles) {
         'Go up from 0. If a crate carries no mark when you come to it, no lost crate can be reached from there. So it is lost itself and passes on its marks. If it is marked won, there is nothing to do.',
       ],
       right: 'A crate is won exactly if a square leads to a lost one, and that lost one is smaller. So it was visited before and has set the mark. If no mark is there, there is no such square, and the crate is lost. That is the same rule, only written from the other end.',
-      use: 'When few positions are lost, as here. The same turn makes it possible to work out endgames in chess, from the lost positions backwards.',
+      use: 'When few positions are lost, as here. Then nearly all of the work falls away, because a won crate never has to look at the squares.',
       views: { wins: { type: 'grid', label: 'mark of each crate, in rows of five' } },
       *steps({ tiles }) {
         const wins = []
