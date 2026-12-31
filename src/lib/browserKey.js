@@ -5,7 +5,7 @@
 // that change it to this browser and to the owner only.
 
 const WORK = 'ytdl'   // named after the first pages that had it: downloads are found with it
-const KNOWN_BY_IT = /^\/api\/(audio|cinema|image-enhance|job-logs|lipsync|mesh|room|sentinel|ytdl)(\/|$)/
+const KNOWN_BY_IT = /^\/api\/(audio|cinema|image-enhance|job-logs|lipsync|mesh|room|sentinel|yt-dl)(\/|$)/
 const GOOD = /^[\w-]{24,100}$/          // what the server takes
 const slot = (part) => `sid-${part}-key`
 const held = {}   // when nothing can be stored, it lasts until the page is reloaded

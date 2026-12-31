@@ -22,7 +22,10 @@ test('made once and kept, and the one of the downloads is used on', async () => 
 
 test('sent where the server asks for it and nowhere else', async () => {
   const { browserKey, keyFor } = await fresh();
-  for (const path of ['/api/cinema', '/api/cinema/render/x/resume', '/api/lipsync/status/x', '/api/audio', '/api/image-enhance', '/api/job-logs/image/x', '/api/mesh/list', '/api/room/analyze', '/api/sentinel/recordings/x', '/api/ytdl']) assert.deepEqual(keyFor(path), { 'X-Client-Key': browserKey() }, path);
+  const { ENDPOINTS: E } = await import('../src/api/endpoints.js');
+  const asked = ['AUDIO', 'AUDIO_STATUS', 'CINEMA', 'CINEMA_LIST', 'CINEMA_RENDER', 'IMAGE_ENHANCE', 'IMAGE_ENHANCE_LIST', 'JOB_LOGS', 'LIPSYNC', 'LIPSYNC_STATUS', 'MESH_GENERATE', 'MESH_LIST', 'SENTINEL_RECORDINGS', 'SENTINEL_SESSIONS', 'YTDL', 'YTDL_LIST', 'YTDL_STATUS', 'YTDL_FILE'];
+  for (const name of asked) { assert.ok(E[name], name); for (const path of [E[name], `${E[name]}/x`]) assert.deepEqual(keyFor(path), { 'X-Client-Key': browserKey() }, name); }
+  assert.deepEqual(keyFor('/api/room/analyze'), { 'X-Client-Key': browserKey() });
   for (const path of ['/api/audiobooks', '/api/ai-video/list', '/api/groq', '/api/games/board', '/api/vault/login', 'https://elsewhere.example/api/cinema']) assert.deepEqual(keyFor(path), {}, path);
 });
 
