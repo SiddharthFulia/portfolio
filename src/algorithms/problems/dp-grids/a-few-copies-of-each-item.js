@@ -311,7 +311,7 @@ int worthOfLoad(const vector<vector<int>>& goods, int limit) {
               const top = line[0], more = j - top.j
               next = next.map((x, i) => (i === w ? { worth: top.value + j * worth, load: [...best[top.w].load, ...Array(more).fill(k)] } : x))
               if (lane.length === 1 && w < limit) continue
-              yield draw([...(less.length ? ['worse'] : []), ...(far.length ? ['far'] : []), 'write'], `${nameOf(k)}, limit ${w}: fair is ${best[w].worth} - ${j} · ${worth} = ${value}. The largest in the window is ${top.value}${more ? ` at limit ${top.w}` : ' itself'}, so ${more ? sacks(more) : 'no sack'} of ${nameOf(k)}. ${top.value} + ${j * worth} = ${top.value + j * worth}.`, { kilos, worth, j }, { now: [[0, w]], pair: line.slice(1).map((x) => [1, x.w]), gone: lane.filter((x) => x < w && !line.some((y) => y.w === x)).map((x) => [1, x]), good: [[1, top.w], [2, w]] }, [], w)
+              yield draw([...(less.length ? ['worse'] : []), ...(far.length ? ['far'] : []), 'write'], `${nameOf(k)}, limit ${w}: fair is ${best[w].worth} - ${j} · ${worth} = ${value}. The largest in the window is ${top.value}${more ? ` at limit ${top.w}` : ' itself'}, so ${more ? sacks(more) : 'no sack'} of ${nameOf(k)}. ${top.value} + ${j * worth} = ${top.value + j * worth}.`, { kilos, worth, rest, j }, { now: [[0, w]], pair: line.slice(1).map((x) => [1, x.w]), gone: lane.filter((x) => x < w && !line.some((y) => y.w === x)).map((x) => [1, x]), good: [[1, top.w], [2, w]] }, [], w)
             }
           }
           best = next.map((x, w) => x ?? best[w])
