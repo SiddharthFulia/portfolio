@@ -4,6 +4,7 @@
 //   makePodium([{ name, look, place }], { day })      place 1 may be shared; best first
 import { AmbientLight, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, DynamicDrawUsage, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SpotLight, SRGBColorSpace, Vector3 } from 'three'
 import makeAvatar from '../characters/avatar'
+import headAt from './headAt'
 import { shine } from './studio'
 
 const { sin, cos, PI, max, min, floor } = Math
@@ -87,7 +88,7 @@ export default function makePodium(people, { day = false } = {}) {
     spots(aspect) {
       set.fit(aspect)
       camera.updateMatrixWorld()
-      return guests.map((g) => { const p = at.set(g.x, g.avatar.root.position.y + g.avatar.height + 0.1, 0.05).project(camera); return { x: (p.x + 1) / 2, y: (1 - p.y) / 2 } })
+      return guests.map(({ avatar: { root, height } }) => headAt(at, camera, root.position.x, root.position.y + height + 0.1, root.position.z))
     },
     update(dt) {
       t += dt

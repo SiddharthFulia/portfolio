@@ -3,7 +3,7 @@
 //
 //   const t = makeTable({ game, seats, day, cheap })
 //   t.seat([{ name, look, bot, ready, here } | null, …])
-//   t.react(seat, 'wave')      t.spots(aspect) -> [{ x, y, foot }] parts of the picture, for the names
+//   t.react(seat, 'wave')      t.spots(aspect) -> [{ x, y, brow, half, foot }] for the names: headAt.js
 //   t.light(1)                 how bright the lamp burns, 0..1
 //   t.scene, t.camera, t.ready, t.update, t.fit, t.dispose for studio.js
 //
@@ -13,6 +13,7 @@ import {
   MeshPhysicalMaterial, MeshStandardMaterial, NormalBlending, PerspectiveCamera, PlaneGeometry, Scene, SpotLight, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3,
 } from 'three'
 import makeAvatar from '../characters/avatar'
+import headAt from './headAt'
 import mini from './minis'
 import { shine } from './studio'
 
@@ -201,8 +202,7 @@ export default function makeTable({ game, seats: n, day = false, cheap = n > 4 }
       set.fit(aspect)
       return places.map(({ x, z }, i) => {
         const high = guests[i]?.avatar.height ?? 1.3
-        v.set(x, SEAT + high * 0.68, z).project(camera)
-        const head = { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }
+        const head = headAt(v, camera, x, SEAT + high * 0.68, z)
         v.set(x, SEAT, z).project(camera)
         return { ...head, foot: (1 - v.y) / 2 }
       })
