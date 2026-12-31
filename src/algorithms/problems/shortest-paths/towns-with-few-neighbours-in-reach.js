@@ -92,7 +92,7 @@ export default {
     { name: 'The detour is shorter', in: { n: 5, paths: [[4, 0, 10], [4, 3, 2], [3, 2, 2], [2, 0, 2], [0, 1, 3], [1, 3, 9]], day: 6 } },
     { name: 'Everything is within reach', in: { n: 4, paths: [[0, 1, 100], [1, 2, 100], [2, 3, 100]], day: 1000 } },
     { name: 'A long way over many villages', in: { n: 6, paths: [[0, 3, 3], [5, 1, 1], [5, 4, 1], [0, 1, 3], [1, 2, 5]], day: 6 } },
-    { name: 'A chain with its ends inside', in: { n: 5, paths: [[2, 4, 3], [2, 1, 3], [0, 1, 6], [4, 3, 1]], day: 9 } },
+    { name: 'Several ways to the same village', in: { n: 7, paths: [[1, 3, 2], [4, 5, 3], [6, 5, 1], [6, 2, 1], [2, 0, 3], [4, 6, 6], [4, 0, 5], [5, 0, 8], [6, 1, 1], [3, 6, 4]], day: 11 } },
     { name: 'Long paths that nobody needs', in: { n: 4, paths: [[3, 2, 3], [0, 3, 1], [2, 1, 1], [2, 0, 6], [3, 1, 8]], day: 5 } },
     { name: 'A village in the middle', in: { n: 6, paths: [[5, 0, 2], [5, 1, 2], [5, 2, 2], [5, 3, 3], [5, 4, 3]], day: 4 } },
     { name: 'Two separate groups', in: { n: 6, paths: [[0, 1, 1], [1, 2, 1], [3, 4, 2], [4, 5, 2], [3, 5, 3]], day: 2 } },
@@ -700,6 +700,7 @@ function quietestVillage(n, paths, day) {
     { title: 'Choosing the wrong one of several', text: 'If you go through the villages from 0 on, compare with “less than or equal”. With “less than” the first of them stays, but the last one is asked for.', wrong: 'Takes the first of several villages', shows: { n: 2, paths: [[0, 1, 3]], day: 5 } },
     { title: 'Counting direct paths only', text: 'A village may have no path to another one, or a long one, and still be close to it over a third. Work out the shortest ways first, then count.', wrong: 'Counts only the direct paths', shows: { n: 5, paths: [[0, 1, 1], [2, 3, 1], [3, 4, 1]], day: 2 } },
     { title: 'Forgetting the last kilometre', text: 'A village that is exactly `day` kilometres away can still be reached on that day. So compare with “less than or equal” here too.', wrong: 'Leaves out what is exactly a day away', shows: { n: 3, paths: [[1, 2, 4]], day: 4 } },
+    { title: 'Counting a village twice', text: 'In the search with the heap, a village can wait there several times, first with a longer way and later with a shorter one. It counts only when it comes out with its best number. Older entries have to be passed over.' },
     { title: 'Putting the loops in the wrong order', text: 'In the table the loop for the stop `k` has to be the outermost one. On the inside, an entry is worked out once from parts that are not finished yet, and it is never looked at again.', wrong: 'Has the loop for the stop on the inside', shows: { n: 4, paths: [[3, 2, 1], [1, 3, 1], [1, 0, 2]], day: 6 } },
   ],
   questions: [
