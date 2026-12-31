@@ -134,7 +134,7 @@ export default function Play() {
         </section>
         <Link to="/codex" className="to-codex">
           <span className="text-panel text-ink-1">Nobody around?</span>
-          <span className="to-codex-go">{COUNTS.codex} games on your own <ArrowRight size={17} aria-hidden /></span>
+          <span className="to-codex-go">{COUNTS.alone} games on your own <ArrowRight size={17} aria-hidden /></span>
         </Link>
       </div>
 

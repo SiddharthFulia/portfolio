@@ -90,7 +90,7 @@ const FLAGSHIPS = [
     size: "wide",
     href: "/codex",
     slug: "codex",
-    blurb: `${COUNTS.codex} hand-coded browser games with rulebooks, difficulty modes and real AI opponents.`,
+    blurb: `${COUNTS.codex} hand-coded browser games: ${COUNTS.alone} on your own, with rulebooks and real AI opponents, and ${COUNTS.together} with other people.`,
     stack: ["React", "Canvas", "Minimax"],
   },
   {

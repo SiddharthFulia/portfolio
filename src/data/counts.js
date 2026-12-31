@@ -10,10 +10,14 @@ import { CHESS_MODES } from "./chessModes.js";
 import { LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
 import { OSINT_TOOLS } from "./osintTools.js";
+import { TOGETHER } from "./together.js";
 import { OWN_TOOLS } from "../tools/registry.js";
 
 export const COUNTS = {
-  codex: PLAYABLE_GAMES.length,
+  // all games of the Codex: those for one, and those with other people
+  codex: PLAYABLE_GAMES.length + TOGETHER.length,
+  alone: PLAYABLE_GAMES.length,
+  together: TOGETHER.length,
   lab: LAB_DEMOS.length,
   algorithms: TOPICS.length,
   science: SCIENCE_MODULES.length,

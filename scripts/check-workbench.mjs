@@ -24,6 +24,7 @@ import { KINDS } from '../src/data/audioStudio.js'
 import { CHESS_MODES, CHESS_PARTS } from '../src/data/chessModes.js'
 import { COLLECTIONS, COLLECTION_ITEMS, EXTRAS, countOf, withWords } from '../src/data/collections.js'
 import { COUNTS } from '../src/data/counts.js'
+import { TOGETHER } from '../src/data/together.js'
 import { HOME_HEAD, headFor } from '../src/data/heads.js'
 import { LAB_DEMOS } from '../src/data/labDemos.js'
 import { EXPLORE_MODULES, SCIENCE_MODULES } from '../src/data/modules.js'
@@ -153,6 +154,7 @@ const ids = (list) => list.map((i) => i.id)
 const without = (list, ...names) => list.filter((i) => !names.includes(i))
 same('lab demos', ids(LAB_DEMOS), keysOf('src/pages/Lab.jsx', 'COMPONENTS'))
 same('science modules', ids(SCIENCE_MODULES), keysOf('src/pages/ScienceModule.jsx', 'COMPONENTS'))
+same('games with other people', ids(TOGETHER), readdirSync(`${root}src/components/play/games`).filter((id) => existsSync(`${root}src/components/play/games/${id}/View.jsx`)))
 same('explore modules', ids(EXPLORE_MODULES), without(keysOf('src/pages/ExploreModule.jsx', 'COMPONENTS'), ...SECOND_NAMES.explore))
 same('lookup tools', ids(OSINT_TOOLS), Object.keys(TOOL_DEFAULTS))
 same('chess modes', ids(CHESS_MODES), keysOf('src/components/chess/variants.jsx', 'ICONS').concat([...read('src/components/chess/variants.jsx').matchAll(/(\w+): [A-Z]\w+,/g)].map((m) => m[1])))
@@ -182,7 +184,9 @@ for (const s of AI_STUDIOS) if (!hub.includes(`card("${s.id}")`)) fail(`the AI p
 const media = JSON.parse(read('public/media/manifest.json'))
 const card = (id) => existsSync(`${root}public/cards/${id}-400.webp`) && existsSync(`${root}public/cards/${id}-800.webp`)
 const inPublic = (file) => !!file && existsSync(`${root}public${file}`)
-const poster = (slug) => ['poster', 'thumb'].every((size) => !media[slug]?.[size] || (inPublic(media[slug][size].dark) && inPublic(media[slug][size].light)))
+/** A match has one picture for both themes: a game looks the same in both. */
+const twin = (slug, { dark, light }) => light ?? (slug.startsWith('play-') ? dark : null)
+const poster = (slug) => ['poster', 'thumb'].every((size) => !media[slug]?.[size] || (inPublic(media[slug][size].dark) && inPublic(twin(slug, media[slug][size]))))
 // A tool shows its icon: src/tools/icons/<shelf>.js
 const icons = new Set(OWN_TOOLS.filter((t) => new RegExp(`(?<![\\w-])${t.slug}"?:`).test(read(`src/tools/icons/${t.cat}.js`))).map((t) => t.slug))
 for (const what of outOfOrder()) fail(`src/tools/shelves.js: ${what}`)
@@ -195,10 +199,13 @@ for (const r of [...ROUTES, ...VAULT_PAGES]) {
   if (titles.has(title)) fail(`${r.path} and ${titles.get(title)} have the same title: ${title}`)
   titles.set(title, r.path)
 }
+const bare = []
 for (const r of everything) {
   if (!r.title || !r.blurb) fail(`${r.path} has no name or description`)
   if (!r.kind && !r.what) fail(`${r.path} has no plain words (what)`)
-  if (!r.vault && !picture(r, mediaSlug(r))) fail(`${r.path} has no picture`)
+  // a new game with other people shows an empty table until its match is filmed
+  if (r.kind === 'Together' && !media[r.media]) bare.push(r.title)
+  else if (!r.vault && !picture(r, mediaSlug(r))) fail(`${r.path} has no picture`)
   if (r.added && !(Date.parse(r.added) <= Date.now() + 864e5)) fail(`${r.path}: added is ${r.added}, which is no date or still to come`)
 }
 // Each thing has a picture of its own. Parts of a page (a chess mode, one lookup) show their page.
@@ -414,6 +421,7 @@ console.log(`${routes.length} routes in App.jsx: ${plain.length} in the Workbenc
 for (const [place, items] of places) console.log(`  ${String(items.length).padStart(3)}  ${place}`)
 console.log(`  ${listed.size} different addresses in the menu and its search, ${footer.size} in the footer, ${sitemapPaths().length} in the sitemap`)
 console.log(`  ${links} links and all counts read in ${files.length} files, ${things} things in the photo spiral`)
+if (bare.length) console.log(`  still without a picture of a match: ${bare.join(', ')}. Run scripts/play-media.mjs`)
 console.log(`  ${Object.keys(lists).length} lists for AI assistants, llms.txt with ${(frontSize / 1024).toFixed(1)} KB, ${new Set([...fields.keys(), ...Object.keys(OWN_ADDRESS)]).size} tools that a link can fill in, ${crawlers.length - 1} crawlers named in robots.txt`)
 if (process.argv.includes('--left-out')) {
   for (const [title, list] of [['No list', LEFT_OUT], ['Not in the footer', NOT_IN_FOOTER], ['Other counts', OTHER_COUNTS]]) {

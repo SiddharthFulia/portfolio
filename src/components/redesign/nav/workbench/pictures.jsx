@@ -19,6 +19,7 @@ const Icon = ({ of }) => <Suspense fallback={null}><ToolPicture slug={of} /></Su
 
 // The preview of a game is the game itself, framed as on its card.
 const gameView = (slug) => {
+  if (slug.startsWith("play-")) return [50, 50, 1]; // a match, filmed for this
   if (!slug.startsWith("codex-")) return null;
   const { poster: [left, top, width] } = cardFrame(slug.slice(6)) ?? { poster: [0, 0, 100] };
   const rest = 100 - width || 1;
