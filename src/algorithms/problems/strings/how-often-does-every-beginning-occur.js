@@ -43,7 +43,7 @@ export default {
     'The longest border of a beginning is a shorter beginning that stands at its end. Go from the longest to the shortest, and let each one hand its number on to its border.',
   ],
   asks: {
-    views: { text: { type: 'row', label: 'text' }, count: { type: 'row', label: 'how often the beginning up to here occurs', index: false } },
+    views: { text: { type: 'row', label: 'text' }, count: { type: 'row', label: 'copies of the beginning up to here', index: false } },
     *steps({ text }) {
       const out = [4, 2, 2, 1, 1, 1, 1, 1]
       const draw = (say, tone, known, line = {}) => ({ say, text: { cells: text, tone }, count: { cells: out.map((x, i) => (i < known ? x : '')), tone: line } })
@@ -87,7 +87,7 @@ export default {
       ],
       right: 'For each beginning all places are tried, so no copy is missed. Each place is tried once, so none is counted twice.',
       use: 'As a check for the other ways, or for a text of a few hundred letters.',
-      views: { text: { type: 'row', label: 'text' }, piece: { type: 'row', label: 'beginning', index: false }, count: { type: 'row', label: 'how often the beginning up to here occurs', index: false } },
+      views: { text: { type: 'row', label: 'text' }, piece: { type: 'row', label: 'beginning', index: false }, count: { type: 'row', label: 'copies of the beginning up to here', index: false } },
       *steps({ text }) {
         const n = text.length, count = []
         const row = () => range(0, n).map((i) => count[i] ?? '')
@@ -180,7 +180,7 @@ vector<int> countBeginnings(const string& text) {
       ],
       right: 'A beginning stands at place i exactly when all its letters agree there. Reading from the left, that is the case for all lengths up to the first difference, and for none behind it.',
       use: 'When the text rarely looks like its own front. Then each comparison ends after one or two letters, and this way is hard to beat.',
-      views: { text: { type: 'row', label: 'text' }, front: { type: 'row', label: 'the same text, moved to place i', index: false }, count: { type: 'row', label: 'how often the beginning up to here occurs', index: false } },
+      views: { text: { type: 'row', label: 'text' }, front: { type: 'row', label: 'the same text, moved to place i', index: false }, count: { type: 'row', label: 'copies of the beginning up to here', index: false } },
       *steps({ text }) {
         const n = text.length, count = Array(n).fill(0)
         yield { at: 'begin', say: 'All numbers begin at 0. Now go from place to place.', vars: {}, text: { cells: text, at: {} }, front: { cells: '' }, count: { cells: count } }
@@ -261,7 +261,7 @@ vector<int> countBeginnings(const string& text) {
       ],
       right: 'Take any copy of a beginning B, and read the text from the front up to the end of this copy. That is a beginning too, and it ends with B, so it is B itself or it hangs somewhere below B. Each beginning has one end, so it stands for one copy. The number of B is therefore the number of circles in its branch, with itself.',
       use: 'For long texts. The borders are quick to find, and the same handing on works for sums and largest values too.',
-      views: { text: { type: 'row', label: 'text' }, count: { type: 'row', label: 'how often the beginning up to here occurs', index: false }, tree: { type: 'tree', label: 'letters in the circle, how often below it' } },
+      views: { text: { type: 'row', label: 'text' }, count: { type: 'row', label: 'copies of the beginning up to here', index: false }, tree: { type: 'tree', label: 'letters in the circle, how often below it' } },
       *steps({ text }) {
         const n = text.length, border = bordersOf(text), count = [0, ...Array(n).fill(1)], kids = range(0, n + 1).map((v) => range(1, n + 1).filter((len) => border[len - 1] === v))
         const draw = (at, say, vars, tone, line, node, numbers = true) => ({ at, say, vars, text: { cells: text, tone }, count: { cells: numbers ? count.slice(1) : Array(n).fill(''), tone: line }, tree: { cells: range(0, n + 1), kids, root: 0, tone: node, notes: numbers ? Object.fromEntries(range(1, n + 1).map((v) => [v, String(count[v])])) : {} } })
