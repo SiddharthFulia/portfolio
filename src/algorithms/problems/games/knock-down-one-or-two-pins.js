@@ -111,7 +111,7 @@ export default {
       id: 'every-throw-to-the-end',
       name: 'Try every throw to the end',
       time: 'O(2ⁿ · n!)', space: 'O(n²)',
-      cost: 'n is the number of pins. Each turn has up to 2n throws, and there are up to n turns. For a row of 10 pins the program looks at 79,000 rows, for 12 pins at one and a half million.',
+      cost: 'n is the number of pins. Each turn has up to 2n throws, and there are up to n turns. For a row of 10 pins the program looks at about 79,000 rows, for 12 pins at one and a half million.',
       idea: [
         'Knock down each pin in turn, and each pair of neighbours. Every time ask the same question about the row that is left: does the one who throws next win there?',
         'If the answer is no for one of them, that is the throw to take: the other one stands before a lost row. If the answer is always yes, every throw helps the other one, and you have lost.',
@@ -227,13 +227,13 @@ bool nextOneWins(const string& pins) {
       time: 'O(n²)', space: 'O(n)',
       cost: 'n is the length of the longest row. For each length up to n every throw is tried once, about twice as many as there are pins. For 10,000 pins that adds up to 100 million throws.',
       idea: [
-        'How strong is a row? Measure it with a pile of stones beside it. In a turn you throw at the row, or take as many stones as you like, and the last thing taken wins. With one certain number of stones the one who begins loses. So many stones the row is **worth**. One pin is worth 1: you take one thing, the other one the other.',
-        'A throw at 3 pins leaves rows worth 0, 1 or 2. A pile of 3 stones can become the same: 0, 1 or 2. So 3 pins are worth 3. In general it is the **smallest number that no throw leaves**.',
-        'A throw into the middle leaves two rows. Two equal ones cancel, because you can copy each throw. For others use XOR, written `^`: write both numbers as sums of 1, 2, 4, 8 and so on, and strike out what stands in both. What is left over counts: `1 ^ 2 = 3`, `3 ^ 1 = 2`, `4 ^ 4 = 0`.',
-        'In the end put all rows together in the same way. If the result is 0, the one who throws next loses.',
+        'How strong is a row? Put a pile of stones beside it. In a turn you throw at the row or take any number of stones, and the last thing taken wins. With exactly one number of stones the one who begins loses: with more, you would take away the surplus. This number is what the row is **worth**. One pin is worth 1: each of you takes one thing.',
+        'A throw at 3 pins leaves rows worth 0, 1 or 2, and so does a turn at a pile of 3 stones. So 3 pins are worth 3. In general it is the **smallest number that no throw leaves**.',
+        'A throw into the middle leaves two rows. Equal ones cancel, because you can copy each throw. Others behave like piles as large as their numbers, and for piles XOR, written `^`, gives the worth of all together. Write both numbers as sums of 1, 2, 4, 8 and so on, and strike out what stands in both: `1 ^ 2 = 3`, `3 ^ 1 = 2`, `4 ^ 4 = 0`.',
+        'At the end put all rows together like this. If the result is 0, the one who throws next loses.',
       ],
       right: [
-        'Why is the smallest missing number the right one? Take 4 pins with 1 stone beside them. Your throw makes the pins worth 0, 2 or 3, but never 1. At 0 the other one takes the stone. At 2 or 3 they throw again, down to 1. If you take the stone, they knock down the middle two. So both sides are equal each time it is your turn, and at the end nothing is left for you.',
+        'Why is the smallest missing number the right one? Take 4 pins with 1 stone beside them. Your throw makes the pins worth 0, 2 or 3, but never 1. At 0 the other one takes the stone. At 2 or 3 the other one throws again, down to 1. If you take the stone, the other one knocks down the middle two. So both sides are equal each time it is your turn, and at the end nothing is left for you.',
         'So every row can be swapped for its pile. For piles the XOR decides: at 0 every move spoils the balance, and the next one can always repair it, because from the right pile you may take any number.',
       ],
       use: 'Whenever a move splits a game into parts that do not touch each other. Only the line that lists the throws changes.',
@@ -255,12 +255,12 @@ bool nextOneWins(const string& pins) {
           }
         }
         if (longest) yield draw([], 'Put a pile of stones beside a row. In a turn throw at the pins or take any number of stones. The last thing taken wins. What is a row worth in stones?', side(1, 1))
-        yield draw('start', longest ? 'One pin and one stone: you take one, the other one takes the other, and you have lost. They balance. So 1 pin will be worth 1, and no pin is worth 0.' : 'No pin stands, and nothing is worth 0.', side(longest ? 1 : 0, longest ? 1 : 0), { now: [[1, 0]] }, { length: 0 })
+        yield draw('start', longest ? 'One pin and one stone: you take one, the other one takes the other, and you have lost. They balance. So 1 pin will be worth 1. A row without pins is worth 0.' : 'No pin stands. A row without pins is worth 0.', side(longest ? 1 : 0, longest ? 1 : 0), { now: [[1, 0]] }, { length: 0 })
         for (let k = 1; k <= longest; k++) {
           const all = throwsAt(k), values = all.map(([a, b]) => known[a] ^ known[b]), last = all.length
           let missing = 0
           while (values.includes(missing)) missing++
-          if (k === 3) yield draw('throw', '3 pins. If the one in the middle falls, two single pins are left. They are equal, so every throw can be copied: together they are worth 0.', lines(k, { pair: [[1, 0], [1, 2], [1, wide]] }, 2), { pair: [[1, 1]] }, { length: k })
+          if (k === 3) yield draw('throw', '3 pins, mirror images left out. If the middle one falls, two single pins are left. They are equal, so every throw can be copied: together they are worth 0.', lines(k, { pair: [[1, 0], [1, 2], [1, wide]] }, 2), { pair: [[1, 1]] }, { length: k })
           if (k === 4) yield draw('throw', '4 pins. If the second one falls, rows of 1 and 2 are left, worth 1 and 2. The two numbers have nothing in common, so nothing is struck out: 1 ^ 2 = 3.', lines(k, { pair: [[1, 0], [1, 2], [1, 3], [1, wide]] }, 2), { pair: [[1, 1], [1, 2]] }, { length: k })
           known.push(missing)
           const what = spoken(values), small = k < 3 ? [1, 2].includes(k) : false
@@ -269,7 +269,10 @@ bool nextOneWins(const string& pins) {
             : k === 2 ? '2 pins: a throw leaves 1 pin or none, worth 1 or 0. A pile of 2 stones can become 1 or 0 as well. The smallest missing number is 2.'
             : `${k} pins: the throws leave rows worth ${what}. The smallest missing number is ${missing}, so ${k} pins are worth ${missing}${rows.includes(k) || missing === k ? '' : ''}.`,
           lines(k, { good: upTo(last).map((i) => [i, wide]) }), { now: [[1, k]] }, { length: k })
-          if (k === 4) yield draw([], 'Test it: 4 pins beside 1 stone. A throw leaves pins worth 3, 2 or 0, never 1. So the two sides differ, the other one makes them equal again, and you lose.', side(4, 1), { good: [[1, 4]] }, { length: k })
+          if (k === 4) {
+            yield draw([], 'Test it: 4 pins beside 1 stone. You throw, and the pins are worth 3, 2 or 0. The other one throws them back to 1, or takes the stone at 0. So you lose.', side(4, 1), { good: [[1, 4]] }, { length: k })
+            yield draw([], 'And if you take the stone first? Then the other one knocks down the middle two of the 4 pins. Two single pins are left, and you lose again.', side(4, 0, { bad: [[0, 1], [0, 2]] }), { good: [[1, 4]] }, { length: k })
+          }
         }
         const real = rows.filter(Boolean), x = real.reduce((a, k) => a ^ known[k], 0)
         const board = (end) => ({ top: heads, left: [...real.map((k) => `${k}`), 'XOR'], rows: [...real.map((k) => line(Array(k).fill('I'), known[k])), line([], x)], tone: end })
@@ -389,7 +392,7 @@ bool nextOneWins(const string& pins) {
       cost: 'n is the number of letters, t the longest row in the table. t is never more than 82, so the table takes a few thousand steps however long the text is. After that each row is looked at once.',
       idea: [
         'Write down the numbers one after the other: 0, 1, 2, 3, 1, 4, 3, 2, 1, 4, 2, 6 and so on. They look like chance. But work out more of them, and from 71 pins on they repeat: **the same twelve numbers, over and over**, without an exception.',
-        'So the numbers up to 82 are enough. From a longer row take off 12 pins, and again 12, until at most 82 are left. It is worth the same as before.',
+        'So the numbers up to 82 are enough. From a longer row take off 12 pins, and again 12, until at most 82 are left. It is worth the same as before. The code does this in one go: `71 + (length - 71) % 12`.',
         'The rest is as it was: read off the number of each row and put them together with XOR.',
       ],
       right: [
@@ -593,7 +596,7 @@ function nextOneWins(pins) {
     { q: 'How do I find a throw that wins?', a: 'Try each throw and work out the XOR of all rows after it. If it is 0, the throw is good. When the XOR is not 0 before, there is always at least one such throw.' },
     { q: 'What do the numbers mean when there are no stones in the game?', a: 'They only compare. Two groups of rows with the same number cancel each other, whatever they look like: 4 pins and 1 pin, 8 pins and 1 pin, or 3 pins on one side and rows of 1 and 2 on the other.' },
     { q: 'Do I need to know the game with piles of stones for this?', a: 'Only its result: there the one to move loses exactly when the XOR of all piles is 0. The page “Win a game with piles of stones” shows why, and it begins with two equal baskets.' },
-    { q: 'What if whoever knocks down the last pin loses?', a: 'Then the numbers do not help any more. Two single pins, for example, are now a win for the one who throws first: one falls, and the other one has to take the last. Equal rows no longer cancel each other.' },
+    { q: 'What if whoever knocks down the last pin loses?', a: 'Then the numbers do not help any more. Two single pins are now a win for the one who throws first: one falls, and the other one has to take the last. But two rows of 2 are still a loss, although both pairs have the number 0.' },
   ],
   related: ['piles-with-allowed-moves', 'piles-of-stones', 'take-a-square-number', 'which-first-move-wins'],
 }
