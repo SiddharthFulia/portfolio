@@ -14,7 +14,7 @@ export const grid = {
     const gap = look === 'board' ? 0 : look === 'map' ? 2 : 3
     const letters = Math.max(1, longest(states.flatMap((s) => s.rows.flat()))), least = Math.max(look === 'board' ? 30 : 26, letters * 7.6 + 8)
     const size = clamp((W - left - (cols - 1) * gap) / cols, least, Math.max(least, look === 'board' ? 52 : 44))
-    const tall = look === 'table' ? clamp(size, 28, 38) : size
+    const tall = look === 'table' ? clamp(size, 28, lines > 8 ? 34 : 38) : size
     const total = left + cols * size + (cols - 1) * gap
     // Names above narrow columns get a little smaller, so that they stay apart.
     const head = clamp((size + gap - 3) / (Math.max(1, longest(states.flatMap((s) => s.top ?? []))) * CHAR), 11, 13)
