@@ -8,6 +8,7 @@ import { Button } from '../../ui'
 import { SHELF } from '../games'
 import { cleanOptions, GAMES } from '../shared/games/list.js'
 import { Mini } from '../stage/Scene'
+import useFocusBack from '../useFocusBack'
 import { LEVELS, optionName, optionValue } from './say'
 import './lobby.css'
 
@@ -19,6 +20,7 @@ const Row = ({ label, value, onChange, options, cell = 92 }) => (
 )
 
 export default function OpenTable({ game: first, computer = false, busy, why, onOpen, onClose }) {
+  useFocusBack()
   const [game, setGame] = useState(first), g = GAMES[game]
   const [seats, setSeats] = useState(g.seats[0]), [options, setOptions] = useState(() => cleanOptions(game)), [door, setDoor] = useState(computer ? 'computer' : 'open'), [watch, setWatch] = useState(true), [level, setLevel] = useState(2)
   const pick = (id) => { setGame(id); setSeats(GAMES[id].seats[0]); setOptions(cleanOptions(id)) }

@@ -14,6 +14,7 @@ import { LIMITS } from '../shared/protocol.js'
 import { picture, show, works } from '../stage/studio'
 import Avatar, { Bust, useCalm } from './AvatarPicture'
 import { useRooms } from '../net/link'
+import useFocusBack from '../useFocusBack'
 import { isKept, mine, useMine } from './mine'
 import makePortrait from './portrait'
 import makeThing from './thing'
@@ -223,6 +224,7 @@ function Room({ onClose, needName }) {
 }
 
 export default function Maker({ open, onClose, needName = false }) {
+  useFocusBack()
   return (
     <Modal open={open} onCancel={onClose} footer={null} width={1060} rootClassName="dress-root" className="dress-modal" destroyOnHidden title={null} aria-label="Your character">
       <Room onClose={onClose} needName={needName} />
