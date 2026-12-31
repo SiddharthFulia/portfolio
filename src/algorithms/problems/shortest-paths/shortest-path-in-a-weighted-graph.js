@@ -1,3 +1,14 @@
+// How many rounds over all roads it takes until one changes nothing
+function rounds(n, roads, start) {
+  const distance = Array(n).fill(Infinity)
+  distance[start] = 0
+  for (let round = 1; ; round++) {
+    let changed = false
+    for (const [a, b, length] of roads) for (const [from, to] of [[a, b], [b, a]]) if (distance[from] + length < distance[to]) { distance[to] = distance[from] + length; changed = true }
+    if (!changed || round === n - 1) return round
+  }
+}
+
 export default {
   rank: 6,
   title: 'Shortest path with road lengths',
@@ -82,7 +93,7 @@ export default {
         'One improvement can make another possible, so repeat the round until nothing changes any more. In the worst case each round helps only one more town: 10,000 rounds over 20,000 roads are 200 million steps.',
       ],
       right: 'After k rounds the distance of each town is at most the length of the best way with k roads. A shortest way never visits a town twice, so it has at most n − 1 roads. After that many rounds everything is final.',
-      use: 'Short, needs no heap, and still works when some roads have a negative length, as long as there is no circle that gets shorter each time around.',
+      use: 'Short, and it needs no heap. On one-way roads it even works with negative lengths, as long as no circle gets shorter each time around. Here each road goes both ways, so a single negative one would be such a circle: to and fro without end.',
       views: { graph: { type: 'graph', label: 'towns and roads' }, table: { type: 'grid', label: 'best distance so far' } },
       *steps({ n, roads, start, goal }) {
         const distance = Array(n).fill(Infinity), by = [], nodes = distance.map((_, i) => i)
@@ -93,6 +104,7 @@ export default {
           table: { rows: [distance], top: nodes, tone: { [good ? 'good' : 'now']: (good ?? (road ? road.slice(0, 2) : [])).map((c) => [0, c]) } },
         })
         yield draw('begin', `Town ${start} has the distance 0. All others are unknown.`, {})
+        const turned = rounds(n, roads.slice().reverse(), start)
         for (let round = 1; round < n; round++) {
           let changed = false
           for (const road of roads) {
@@ -104,9 +116,9 @@ export default {
             distance[to] = distance[from] + length
             by[to] = [from, to]
             changed = true
-            yield draw(from === a ? 'better' : 'back', `Round ${round}: ${to} over ${from} takes ${distance[from]} + ${length} = ${distance[to]}, ${before === Infinity ? 'the first way there' : `less than ${before}`}.`, { round }, road, [to])
+            yield draw(from === a ? 'better' : 'back', `Round ${round}: to town ${to} by way of town ${from} it is ${distance[from]} + ${length} = ${distance[to]}, ${before === Infinity ? 'the first way there' : `less than ${before}`}.`, { round }, road, [to])
           }
-          yield draw(changed ? 'round' : ['round', 'stop'], changed ? `Round ${round} is over. Something changed, so ${round + 1 < n ? 'go through all roads once more' : 'this was the last round that can be needed'}.` : `Round ${round} changed nothing. All distances are final.`, { round, changed })
+          yield draw(changed ? 'round' : ['round', 'stop'], changed ? `Round ${round} is over. Something changed, so ${round + 1 < n ? 'go through all roads once more' : 'this was the last round that can be needed'}.` : `Round ${round} changed nothing. All distances are final.${turned > round ? ` The roads happened to stand in a good order. Read from the last to the first, they would need ${turned} rounds.` : ''}`, { round, changed })
           if (!changed) break
         }
         const answer = distance[goal] === Infinity ? -1 : distance[goal]
@@ -217,6 +229,7 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
       idea: [
         'Known as the algorithm of Dijkstra. Keep a heap of towns that can be reached, with the distance found so far. A heap always hands out its smallest entry, so out comes the nearest town. Its distance is final.',
         'Look at the roads that leave it. If a neighbour becomes nearer this way, write down the new distance and put the neighbour into the heap. Older entries of the same town stay there and are skipped when they come out.',
+        'In the code `near` lists for each town the roads that leave it, each with the neighbour and the length. In the heap the distance stands before the town, because the heap compares by it.',
       ],
       right: 'When the nearest town comes out of the heap, any other way to it would first have to pass a town that is still waiting, and that one is at least as far away. Since no road is shorter than 0, such a way cannot be shorter.',
       use: 'The standard for maps and networks. As soon as the goal comes out of the heap you can stop.',
@@ -473,7 +486,7 @@ function shortestPath(n, roads, start, goal) {
   ],
   mistakes: [
     { title: 'Stopping when the goal is first seen', text: 'The first way to the goal need not be the shortest. Its distance is final only when it comes out of the heap, not when it is put in.', wrong: 'Stops when the goal is first seen', shows: { n: 3, roads: [[0, 1, 9], [0, 2, 1], [2, 1, 1]], start: 0, goal: 1 } },
-    { title: 'Using it with negative lengths', text: 'Taking the nearest town first relies on roads never making a way shorter. With negative lengths use the rounds over all roads instead.' },
+    { title: 'Using it with negative lengths', text: 'Taking the nearest town first relies on roads never making a way shorter. On one-way roads with negative lengths use the rounds over all roads instead. A negative road that goes both ways has no shortest way at all: each time to and fro gets shorter.' },
     { title: 'Entering roads in one direction only', text: 'These roads work both ways, so each belongs into the lists of both towns.', wrong: 'Enters each road in one direction only', shows: { n: 2, roads: [[1, 0, 4]], start: 0, goal: 1 } },
     { title: 'Adding to an endless distance', text: 'In Java and C++ the largest number plus a length runs over and becomes negative. Use half of it as endless, or check first.' },
   ],
