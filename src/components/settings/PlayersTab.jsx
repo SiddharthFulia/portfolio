@@ -5,6 +5,9 @@
 //            search for the beginning of an ID or a name. The next ones come by scrolling.
 //   • Right: one player with the games, the best results and what is saved. On a narrow
 //            window it lies over the list.
+//
+// A player is asked for, chosen and deleted by the number of the account, `no`: an ID in an
+// address would stand in the log of the web server.
 import { memo, useMemo, useRef, useState } from 'react'
 import { Input, Modal } from 'antd'
 import { DownOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
@@ -25,6 +28,7 @@ import useChosen from './house/useChosen'
 import './house/house.css'
 
 const ORDERS = [{ key: 'new', label: 'Newest' }, { key: 'seen', label: 'Last here' }, { key: 'time', label: 'Longest played' }]
+const numberOf = (p) => p.no
 const FACT = { new: (p) => ago(p.createdAt), seen: (p) => ago(p.seenAt), time: (p) => (p.seconds ? spent(p.seconds) : 'not yet') }
 
 function Lead({ summary, onAgain }) {
@@ -60,7 +64,7 @@ function Lead({ summary, onAgain }) {
 
 const Row = memo(function Row({ player: p, sort, on, stop, onPick }) {
   return (
-    <Button variant="bare" role="option" aria-selected={on} tabIndex={stop ? 0 : -1} className="hs-row" onClick={() => onPick(p.id)}>
+    <Button variant="bare" role="option" aria-selected={on} tabIndex={stop ? 0 : -1} className="hs-row" onClick={() => onPick(p.no)}>
       <Face figure={p.figure} name={p.name} />
       <span className="hs-who"><b>{p.name}</b><span>{p.id}</span></span>
       <span className="hs-fact"><b>{FACT[sort](p)}</b><span>{p.games ? count(p.games, 'game', 'games') : 'no game'}</span></span>
@@ -142,8 +146,8 @@ function Saves({ saves }) {
   )
 }
 
-function Player({ id, known, onGone, onRemoved }) {
-  const { data, error, status, old, again } = useAnswer(id, () => adminPlayer(id))
+function Player({ no, known, onGone, onRemoved }) {
+  const { data, error, status, old, again } = useAnswer(no, () => adminPlayer(no))
   const p = old || !data ? known : { ...known, ...data.player }, there = !old && data
   const games = useMemo(() => byGame(there?.results ?? []), [there])
   if (!old && error && !data) return status === 404 ? <div className="hs-state"><p className="hs-state-head">This account is gone</p><p>It was deleted since the list was loaded.</p><Button size="large" className="!min-h-[44px]" onClick={onGone}>Take it off the list</Button></div> : <NoAnswer status={status} what="The players" onAgain={again} />
@@ -155,10 +159,10 @@ function Player({ id, known, onGone, onRemoved }) {
     content: `The account "${p.id}" goes, with its results${p.games ? ` in ${count(p.games, 'game', 'games')}` : ''} and everything that is saved. It can't be brought back, and ${p.name} isn't told.`,
     okText: `Delete ${p.name}`, okButtonProps: { danger: true, className: '!min-h-[44px]' }, cancelText: 'Keep the account', cancelButtonProps: { className: '!min-h-[44px]' }, focusable: { autoFocusButton: 'cancel' }, centered: true,
     onOk: async () => {
-      const { error: why, status: s } = await adminPlayerRemove(p.id)
+      const { error: why, status: s } = await adminPlayerRemove(no)
       if (why && s !== 404) { notice.error(why); return }
       notice.success(`${p.name} is deleted`)
-      onRemoved(p.id)
+      onRemoved(no)
     },
   })
   return (
@@ -176,7 +180,7 @@ function Player({ id, known, onGone, onRemoved }) {
       <h4>Games</h4>
       {!there ? <Bone className="h-56" /> : games.length ? <Games games={games} /> : <p className="hs-none">No result yet.</p>}
       <h4>Saved progress</h4>
-      {!there ? <Bone className="h-14" /> : <Saves key={id} saves={there.saves ?? []} />}
+      {!there ? <Bone className="h-14" /> : <Saves key={no} saves={there.saves ?? []} />}
       <div className="hs-last"><Button variant="danger" className="!min-h-[44px]" onClick={remove}>Delete this account</Button></div>
     </div>
   )
@@ -189,6 +193,7 @@ export default function PlayersTab() {
   const after = useRef(null) // where the next page begins, as the server said it
   const feed = useAutoLoad({
     key: `${sort}|${q}|${turn}`,
+    id: numberOf,
     load: async ({ count: here, signal }) => {
       const { data, error, status } = await adminPlayers({ q, sort, after: here ? after.current : undefined })
       if (error) return { error: status === 429 ? '429' : error }
@@ -202,8 +207,8 @@ export default function PlayersTab() {
   if (summary.data && !summary.data.accounts) return <div className="hs"><section className="hs-panel"><Nothing head="Nobody has an account yet">Whoever joins stands here from then on, with the games they play and their best results.</Nothing></section></div>
 
   // Beside a search stands somebody it has found, and not who was chosen before.
-  const { items } = feed, known = items.some((p) => p.id === chosen), first = wide && !feed.old ? items[0]?.id : null
-  const id = (wide && q && !feed.busy && !known ? first : chosen ?? first) ?? null, inList = items.some((p) => p.id === id)
+  const { items } = feed, known = items.some((p) => p.no === chosen), first = wide && !feed.old ? items[0]?.no : null
+  const no = (wide && q && !feed.busy && !known ? first : chosen ?? first) ?? null, inList = items.some((p) => p.no === no)
   const gone = (which) => { feed.remove(which); summary.again(); if (chosen) back() }
   return (
     <div className="hs">
@@ -216,12 +221,12 @@ export default function PlayersTab() {
           </div>
           <div className="hs-scroll" data-lenis-prevent={wide || undefined}>
             <AutoLoad feed={feed} role="listbox" aria-label="Players" onKeyDown={walk} unit={['player', 'players']} skeleton={<Bone className="h-10" />} empty={<p className="hs-none hs-center">{q ? `No ID and no name begins with "${q}".` : 'Nobody is on the list.'}</p>}>
-              {items.map((p, i) => <Row key={p.id} player={p} sort={sort} on={p.id === id} stop={inList ? p.id === id : !i} onPick={choose} />)}
+              {items.map((p, i) => <Row key={p.no} player={p} sort={sort} on={p.no === no} stop={inList ? p.no === no : !i} onPick={choose} />)}
             </AutoLoad>
           </div>
         </section>
         <Beside wide={wide} open={!!chosen} onBack={back} back="All players" label="The chosen player">
-          {id ? <Player key={id} id={id} known={items.find((p) => p.id === id)} onGone={() => gone(id)} onRemoved={gone} /> : wide && (feed.busy ? <div className="hs-card" aria-busy><Bone className="h-24" /><Bone className="mt-8 h-64" /></div> : <Nothing head="Nobody chosen" />)}
+          {no ? <Player key={no} no={no} known={items.find((p) => p.no === no)} onGone={() => gone(no)} onRemoved={gone} /> : wide && (feed.busy ? <div className="hs-card" aria-busy><Bone className="h-24" /><Bone className="mt-8 h-64" /></div> : <Nothing head="Nobody chosen" />)}
         </Beside>
       </div>
     </div>
