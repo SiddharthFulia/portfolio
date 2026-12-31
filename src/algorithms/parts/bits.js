@@ -1,7 +1,9 @@
 // The parts of this topic, see README.md.
 export default [
-  { id: 'bit-basics', title: 'Bit basics', about: 'Find, test or move the single bits of one number.', problems: ['is-it-a-power-of-two', 'lowest-one-of-a-number', 'turn-the-bits-of-a-number'] },
-  { id: 'counting-bits', title: 'Counting bits', about: 'Count the ones in base two: of one number, of many, or where two numbers differ.', problems: ['how-many-ones-in-base-two', 'in-how-many-bits-do-they-differ', 'ones-for-all-numbers-up-to-n'] },
+  { id: 'bit-basics', title: 'Bit basics', about: 'Find, test, move or carry the single bits of one number or two.', problems: ['is-it-a-power-of-two', 'lowest-one-of-a-number', 'turn-the-bits-of-a-number', 'add-without-a-plus-sign', 'next-number-with-as-many-ones'] },
+  { id: 'counting-bits', title: 'Counting bits', about: 'Count the ones in base two: of one number, of many, or where two numbers differ.', problems: ['how-many-ones-in-base-two', 'in-how-many-bits-do-they-differ', 'ones-for-all-numbers-up-to-n', 'bit-differences-over-all-pairs'] },
   { id: 'single-number', title: 'Single number', about: 'All values come several times, only one or two of them stand alone.', problems: ['number-without-a-partner', 'two-numbers-without-a-partner', 'one-value-among-triples'] },
-  { id: 'xor', title: 'XOR', about: 'Combine a range, a stretch or a pair of numbers: equal bits cancel out.', problems: ['xor-of-one-to-n', 'count-stretches-with-given-xor', 'largest-xor-of-two-numbers'] },
+  { id: 'xor', title: 'XOR', about: 'Combine a range, a stretch or a pair of numbers: equal bits cancel out.', problems: ['xor-of-one-to-n', 'count-stretches-with-given-xor', 'largest-xor-of-two-numbers', 'largest-xor-of-a-stretch', 'largest-xor-of-a-selection'] },
+  { id: 'and-or', title: 'AND and OR of ranges', about: 'Which ones stay in every number of a range, and which ones gather as it grows.', problems: ['and-of-a-whole-range', 'different-ors-of-all-stretches'] },
+  { id: 'bitmasks', title: 'Bitmasks and subsets', about: 'The ones of a number stand for a choice: list its parts, or compare two in one step.', problems: ['all-patterns-inside-a-pattern', 'two-words-without-common-letters'] },
 ]
