@@ -32,7 +32,7 @@ export default function KeepLine({ good, children }) {
     since.current = performance.now()
     // It counts as shown after a second in view.
     let t = 0
-    const io = new IntersectionObserver(([e]) => { clearTimeout(t); if (e.isIntersecting) t = setTimeout(() => { rest(1); io.disconnect() }, 1000) }, { threshold: 0.6 })
+    const io = new IntersectionObserver((all) => { clearTimeout(t); if (all.at(-1).isIntersecting) t = setTimeout(() => { rest(1); io.disconnect() }, 1000) }, { threshold: 0.6 })
     io.observe(here)
     return () => { clearTimeout(t); io.disconnect(); if (stands === here) stands = null }
   }, [on])
