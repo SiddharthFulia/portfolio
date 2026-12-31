@@ -2,7 +2,7 @@
 // frame and shows it; nothing in here decides anything.
 //
 //   const scene = makeScene(canvas, { live, looks, me, labels, map, top, onHud, onLost })     null without WebGL
-//   scene.want(steer)   scene.toFloor(px, py) → [x, y] in the rules' metres   scene.dispose()
+//   scene.ask(steer.read)   scene.toFloor(px, py) → [x, y] in the rules' metres   scene.dispose()
 import { CircleGeometry, Color, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
 import game from '../../shared/games/wet-paint.js'

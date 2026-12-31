@@ -2,7 +2,7 @@
 // every frame and shows it; nothing in here decides anything.
 //
 //   const scene = makeScene(canvas, { live, looks, me, labels, onHud, onLost })     null without WebGL
-//   scene.want(input)   scene.watch()  the next one to look at, when one is out   scene.dispose()
+//   scene.ask(steer.read)   scene.watch()  the next one to look at, when one is out   scene.dispose()
 import { Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
 import game from '../../shared/games/thin-floor.js'
