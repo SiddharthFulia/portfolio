@@ -543,7 +543,7 @@ class BrickTable {
             parent[y] = x
             size[x] += size[y]
             changes.push(y)
-            yield draw(['climb', 'hang'], `${said(call)}: the tops are ${equal ? `${x} and ${y}, with pieces of the same size` : `${x} and the smaller one, ${y}`}. The arrow of ${y} turns to ${x}. For the undo note ${y}.`, { now: [y], pair: [x] }, true)
+            yield draw('hang', `${said(call)}: the tops are ${equal ? `${x} and ${y}, with pieces of the same size` : `${x} and the smaller one, ${y}`}. The arrow of ${y} turns to ${x}. For the undo note ${y}.`, { now: [y], pair: [x] }, true)
             continue
           }
           if (!changes.length) { yield draw('empty', 'undo(): the stack is empty, so nothing happens.'); continue }
