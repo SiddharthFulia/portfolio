@@ -338,7 +338,7 @@ import java.util.*;
 class Solution {
   static String[] figuresThatReturn(String dance, int k) {
     Map<Integer, Integer> times = new HashMap<>();   //@ begin
-    List<String> found = new ArrayList<>();   //@ begin
+    List<String> found = new ArrayList<>();
     int top = 1, number = 0;
     for (int i = 1; i < k; i++) top *= 10;    //@ begin
     for (int i = 0; i < dance.length(); i++) {
@@ -362,7 +362,7 @@ using namespace std;
 
 vector<string> figuresThatReturn(const string& dance, int k) {
   unordered_map<int, int> times;              //@ begin
-  vector<string> found;                       //@ begin
+  vector<string> found;
   int top = 1, number = 0;
   for (int i = 1; i < k; i++) top *= 10;      //@ begin
   for (int i = 0; i < (int)dance.size(); i++) {
