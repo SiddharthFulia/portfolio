@@ -318,7 +318,7 @@ class Door {
           }
           while (k && x !== word[k]) {
             const next = border[k - 1]
-            yield draw('back', `${x} comes, not ${word[k]}. The ${k === 1 ? 'letter' : `${k} letters`} before it ${k === 1 ? 'was' : 'were'} “${word.slice(0, k)}”, the word says so. ${next ? `Its end “${word.slice(0, next)}” can stay: k falls to ${next}.` : 'Nothing of that can stay: k falls to 0.'}`, i, '–', { kept: range(0, k), bad: [k] }, { pair: [k - 1] })
+            yield draw('back', `${x} comes, not ${word[k]}. The ${k === 1 ? 'letter' : `${k} letters`} before it ${k === 1 ? 'was' : 'were'} “${word.slice(0, k)}”, the word says so. ${next ? `Its end “${word.slice(0, next)}” can stay: k falls to ${next}.` : 'Nothing of that can stay: k falls to 0.'}`, i, '–', { kept: range(0, k), bad: [k] }, { pair: [k - 1] }, next)
             k = next
           }
           out.push(x === word[k] && k + 1 === m)

@@ -200,7 +200,7 @@ bool isTurn(const string& word, const string& other) {
           const draw = (mark, say, up, low, line, now = k) => ({ at: mark, say, vars: { i, k: now }, double: { cells: double, at: { i }, tone: { gone: range(0, i - k), ...up } }, b: { cells: b, shift: i - k, tone: low }, border: { cells: border, tone: line } })
           while (k && x !== b[k]) {
             const next = border[k - 1]
-            yield draw('back', `Here ${b[k]} is needed, but this is ${x}. “${b.slice(0, k)}” fitted and has the border ${next}, ${next ? `so “${b.slice(0, next)}” still fits` : 'so nothing of it can stay'}.`, { kept: range(i - k, i), bad: [i] }, { kept: range(0, next), gone: range(next, k), bad: [k] }, { pair: [k - 1] })
+            yield draw('back', `Here ${b[k]} is needed, but this is ${x}. “${b.slice(0, k)}” fitted and has the border ${next}, ${next ? `so “${b.slice(0, next)}” still fits` : 'so nothing of it can stay'}.`, { kept: range(i - k, i), bad: [i] }, { kept: range(0, next), gone: range(next, k), bad: [k] }, { pair: [k - 1] }, next)
             k = next
           }
           if (x === b[k]) {

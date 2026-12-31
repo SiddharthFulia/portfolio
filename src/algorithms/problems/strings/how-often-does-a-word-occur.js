@@ -296,11 +296,11 @@ int countWord(const string& text, const string& word) {
           const draw = (at, say, tone, line) => ({ at, say, vars: { i, k, count }, text: { cells: text, at: { i }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + i - k)])) }, word: { cells: word, shift: i - k, tone }, border: table(line) })
           while (k && x !== word[k]) {
             const next = border[k - 1]
-            yield draw('back', `${x} does not fit, here the word has ${word[k]}. Of “${word.slice(0, k)}” ${next ? `the end “${word.slice(0, next)}” can stay, so k falls to ${next}` : 'nothing can stay, so k falls to 0'}.`, { kept: range(0, k), bad: [k] }, { pair: [k - 1] })
+            yield { ...draw('back', `${x} does not fit, here the word has ${word[k]}. Of “${word.slice(0, k)}” ${next ? `the end “${word.slice(0, next)}” can stay, so k falls to ${next}` : 'nothing can stay, so k falls to 0'}.`, { kept: range(0, k), bad: [k] }, { pair: [k - 1] }), vars: { i, k: next, count } }
             k = next
           }
           if (x !== word[k]) { yield draw('fit', `${x} is not the first letter of the word. Read on.`, { bad: [0] }); continue }
-          if (k + 1 < m) { yield draw(['fit', 'grow'], `${x} fits. ${k + 1 === 1 ? '1 letter' : `${k + 1} letters`} of the word end here.`, { kept: range(0, k), now: [k] }); k++; continue }
+          if (k + 1 < m) { yield { ...draw(['fit', 'grow'], `${x} fits. ${k ? `${k + 1} letters of the word end` : '1 letter of the word ends'} here.`, { kept: range(0, k), now: [k] }), vars: { i, k: k + 1, count } }; k++; continue }
           count++
           yield { ...draw(['fit', 'grow', 'hit'], `${x} fits, and the word is complete: copy number ${count}. ${whole ? `Its end “${word.slice(0, whole)}” may begin the next one, so k is ${whole} now and not 0.` : 'Its end begins no other copy, so k is 0 now.'}`, { good: range(0, m) }, { good: [m - 1] }), vars: { i, k: whole, count } }
           k = whole

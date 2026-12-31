@@ -304,7 +304,7 @@ vector<int> longestBorders(const string& word) {
           let fell = false
           while (k && x !== word[k]) {
             const next = border[k - 1]
-            yield { at: 'back', say: `${x} is not ${word[k]}, so “${word.slice(0, k)}” cannot grow. Its own border has ${letters(next)}, ${next ? `so try with “${word.slice(0, next)}”` : 'so nothing of it is left'}.`, vars: { i, k }, ...draw(i, k, { kept: range(i - k, i), bad: [i] }, { kept: range(0, k), bad: [k] }, { pair: [k - 1] }) }
+            yield { at: 'back', say: `${x} is not ${word[k]}, so “${word.slice(0, k)}” cannot grow. Its own border has ${letters(next)}, ${next ? `so try with “${word.slice(0, next)}”` : 'so nothing of it is left'}.`, vars: { i, k: next }, ...draw(i, k, { kept: range(i - k, i), bad: [i] }, { kept: range(0, k), bad: [k] }, { pair: [k - 1] }) }
             k = next
             fell = true
           }

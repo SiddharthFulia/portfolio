@@ -318,7 +318,7 @@ int mostCopies(const string& strip, const string& word) {
           const x = strip[i]
           while (k && x !== word[k]) {
             const next = border[k - 1]
-            yield draw('back', `${x} is not ${word[k]}. ${next ? `Of “${word.slice(0, k)}” the end “${word.slice(0, next)}” can stay and is not read again.` : `Of “${word.slice(0, k)}” nothing can stay.`}`, i, { kept: range(0, k), bad: [k] }, { pair: [k - 1] })
+            yield draw('back', `${x} is not ${word[k]}. ${next ? `Of “${word.slice(0, k)}” the end “${word.slice(0, next)}” can stay and is not read again.` : `Of “${word.slice(0, k)}” nothing can stay.`}`, i, { kept: range(0, k), bad: [k] }, { pair: [k - 1] }, next)
             k = next
           }
           if (x !== word[k]) { yield draw('fit', `${x} is not ${word[0]}, the first letter of the word. Read on.`, i, { bad: [0] }); continue }

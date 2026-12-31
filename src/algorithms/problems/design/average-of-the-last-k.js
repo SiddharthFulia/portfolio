@@ -189,7 +189,7 @@ class LastValues {
           yield draw('add', `${x} joins at the back. The sum goes from ${before} to ${sum}.`, { good: [queue.length - 1] })
           if (queue.length > k) {
             const old = queue[0]
-            yield draw('drop', `Now there are ${queue.length}, one too many. The oldest, ${old}, leaves in front, and the sum becomes ${sum} − ${signed(old)} = ${sum - old}.`, { bad: [0] })
+            yield draw('drop', `Now there are ${queue.length}, one too many. The oldest, ${old}, leaves in front, and the sum becomes ${sum} − ${signed(old)} = ${sum - old}.`, { bad: [0] }, { sum: sum - old })
             queue.shift()
             sum -= old
           }

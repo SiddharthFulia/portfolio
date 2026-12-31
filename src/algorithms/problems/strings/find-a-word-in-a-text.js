@@ -332,7 +332,7 @@ int findWord(const string& text, const string& word) {
           const draw = (mark, say, top, low, line, vars = { i, k }) => ({ at: mark, say, vars, text: { cells: text, at: { i }, tone: { gone: range(0, i - k), ...top } }, word: { cells: word, shift: i - k, tone: low }, border: table(line) })
           while (k && x !== word[k]) {
             const next = border[k - 1]
-            yield draw('back', `${x} does not fit, the word wants ${word[k]}. “${word.slice(0, k)}” fitted and has the border ${next}. ${next ? `So keep ${next}, and move the word.` : 'So nothing of it can be kept.'}`, { kept: range(i - k, i), bad: [i] }, { kept: range(0, next), gone: range(next, k), bad: [k] }, { pair: [k - 1] })
+            yield draw('back', `${x} does not fit, the word wants ${word[k]}. “${word.slice(0, k)}” fitted and has the border ${next}. ${next ? `So keep ${next}, and move the word.` : 'So nothing of it can be kept.'}`, { kept: range(i - k, i), bad: [i] }, { kept: range(0, next), gone: range(next, k), bad: [k] }, { pair: [k - 1] }, { i, k: next })
             k = next
           }
           if (x === word[k]) {
