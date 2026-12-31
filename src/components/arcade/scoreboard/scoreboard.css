@@ -137,7 +137,7 @@
   .game-overlay-in:has(.board-end) h2 { font-size: 2.125rem; }
   .game-overlay-in:has(.board-end) .nb-mark { width: 112px; }
 }
-@container (max-height: 560px) {
+@container (max-height: 600px) {
   .game-overlay-in:has(.board-end) .nb { flex-direction: row; gap: 10px; }
   .game-overlay-in:has(.board-end) .nb-mark { width: 60px; }
 }
