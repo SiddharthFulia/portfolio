@@ -111,7 +111,7 @@ export default {
           calls[length] = total - before
           yield draw(good ? ['try', 'won'] : 'lost', good
             ? `${metres(length)}: cut off ${good}, and ${length - good} ${length - good === 1 ? 'is' : 'are'} left. That is lost for the other one, so ${length} is won.`
-            : pieces.length ? `${metres(length)}: ${pieces.length > 1 ? `the pieces ${few(pieces)} leave` : 'only 1 fits and leaves'} ${few(pieces.map((d) => length - d))}. ${allWon(pieces)} won for the other one, so ${length} is lost.` : '1 metre: no shorter piece is left. Whoever has to cut here has lost.', length, good, 'good')
+            : pieces.length ? `${metres(length)}: ${pieces.length > 1 ? `the pieces ${few(pieces)} leave` : 'only 1 fits and leaves'} ${few(pieces.map((d) => length - d))}. ${allWon(pieces)} won for the other one, so ${length} is lost.` : '1 metre: no shorter piece is left. Whoever has to cut here has lost.', length, good || (pieces.at(-1) ?? 0), good ? 'good' : 'bad')
           open.pop()
           return known[length]
         }
@@ -278,7 +278,7 @@ bool firstCutsLast(int rope) {
       ],
       right: 'So whoever has an even rope cuts off 1 metre each time. The other one then always has an odd rope, and whatever they do, the next one is even again. The rope gets shorter with each cut, and at the end 1 metre is left. 1 is odd, so it is the other one who is stuck. If the rope is odd at the start, the second sailor does the same.',
       use: 'Whenever you can say why it holds. The way there is worth remembering: small cases, a list, a guess, and then a proof.',
-      views: { rope: { type: 'grid', label: 'the rope in pairs. Red: a metre without partner' } },
+      views: { rope: { type: 'grid', label: 'in pairs. Red: a metre without partner' } },
       *steps({ rope }) {
         const draw = (say, length, piece = 0) => ({ at: 'even', say, vars: { length }, rope: pairsOf(rope, length, piece) })
         const even = rope % 2 === 0

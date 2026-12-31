@@ -4,10 +4,9 @@ const few = (xs, most = 4) => (xs.length > most ? `${xs.slice(0, most - 1).join(
 const allOf = (xs) => (xs.length > 2 ? 'All of them are' : xs.length > 1 ? 'Both are' : 'That is')
 const squaresTo = (n) => { const out = []; for (let side = 1; side * side <= n; side++) out.push(side * side); return out }
 const winsOf = (n) => { const wins = []; for (let left = 0; left <= n; left++) wins[left] = squaresTo(left).some((s) => !wins[left - s]); return wins }
-// All numbers from 0 to n in rows of five: 13 stands in row 10, column +3
+// All numbers from 0 to n in rows of five, with names for the rows and columns: 13 stands in row 10, column +3
 const cell = (v) => [Math.floor(v / 5), v % 5]
 const fives = (n, text) => ({ rows: upTo(Math.floor(n / 5) + 1).map((r) => upTo(5).map((c) => (5 * r + c <= n ? text(5 * r + c) : ''))), top: ['+0', '+1', '+2', '+3', '+4'], left: upTo(Math.floor(n / 5) + 1).map((r) => 5 * r) })
-const marks = (wins) => (v) => (wins[v] === undefined ? '' : wins[v] ? 'won' : 'lost')
 const colours = (wins) => ({ good: upTo(wins.length).filter((v) => wins[v]).map(cell), bad: upTo(wins.length).filter((v) => wins[v] === false).map(cell) })
 
 export default {
@@ -119,7 +118,7 @@ export default {
           inside[left] = seen.map((n, v) => n - before[v])
           return known[left]
         }
-        yield draw('begin', `Can the one who begins win with ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}? Try each square, the small ones first. calls counts how many crates are looked at.`)
+        yield draw('begin', `Can the one who begins win with ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}? Try each square, the small ones first. In the table row ${5 * Math.floor(tiles / 5)} and column +${tiles % 5} stand for ${tiles}.`)
         yield* visit(tiles)
         yield draw('begin', `${tiles} is ${known[tiles] ? 'won' : 'lost'}, so return ${known[tiles]}. ${seen.reduce((a, b) => a + b, 0)} crates were looked at, but there are only ${tiles + 1} different ones.`)
         return known[tiles]
@@ -194,11 +193,11 @@ bool firstLaysLast(int tiles) {
       ],
       right: 'It is the same rule as before, applied once to each crate. Because the crates are taken in rising order, no mark is read before it is written. The columns of five play no part in the program: it works out each mark and does not trust the pattern.',
       use: 'The standard way for a game with one pile and any list of allowed moves. It also tells you which square to lay: one that leads to a lost crate.',
-      views: { wins: { type: 'grid', label: 'mark of each crate, in rows of five' } },
+      views: { wins: { type: 'grid', label: 'tiles in the crate. Green: won, red: lost' } },
       *steps({ tiles }) {
         const all = winsOf(tiles), wins = [false]
-        const draw = (at, say, left, look = [], arrows = []) => ({ at, say, vars: { left: left ?? tiles }, wins: { ...fives(tiles, marks(wins)), tone: { ...colours(wins), pair: look.map(cell), now: left === undefined ? [] : [cell(left)] }, arrows: arrows.map(([a, b]) => [cell(a), cell(b)]) } })
-        yield draw('begin', 'Row 10 and column +3 stand for a crate with 13 tiles. We mark each one for the player who has to move. 0 is lost, because the other one laid the last tile.', 0)
+        const draw = (at, say, left, look = [], arrows = []) => ({ at, say, vars: { left: left ?? tiles }, wins: { rows: fives(tiles, (v) => v).rows, tone: { ...colours(wins), pair: look.map(cell), now: left === undefined ? [] : [cell(left)] }, arrows: arrows.map(([a, b]) => [cell(a), cell(b)]) } })
+        yield draw('begin', 'Each field is a crate with so many tiles. We mark it for the player who has to move. 0 is lost, because the other one has laid the last tile.', 0)
         for (let left = 1; left <= tiles; left++) {
           const squares = squaresTo(left), good = squares.find((s) => !all[left - s])
           wins[left] = all[left]
@@ -284,10 +283,10 @@ bool firstLaysLast(int tiles) {
       ],
       right: 'A crate is won exactly if a square leads to a lost one, and that lost one is smaller. So it was visited before and has set the mark. If no mark is there, there is no such square, and the crate is lost. That is the same rule, only written from the other end.',
       use: 'When few positions are lost, as here. Then nearly all of the work falls away, because a won crate never has to look at the squares.',
-      views: { wins: { type: 'grid', label: 'mark of each crate, in rows of five' } },
+      views: { wins: { type: 'grid', label: 'tiles in the crate. Green: won, red: lost' } },
       *steps({ tiles }) {
         const wins = []
-        const draw = (at, say, left, arrows = [], fresh = []) => ({ at, say, vars: { left: left ?? (wins.length ? tiles : 0) }, wins: { ...fives(tiles, marks(wins)), tone: { ...colours(wins), pair: fresh.map(cell), now: left === undefined ? [] : [cell(left)] }, arrows: arrows.map(([a, b]) => [cell(a), cell(b)]) } })
+        const draw = (at, say, left, arrows = [], fresh = []) => ({ at, say, vars: { left: left ?? (wins.length ? tiles : 0) }, wins: { rows: fives(tiles, (v) => v).rows, tone: { ...colours(wins), pair: fresh.map(cell), now: left === undefined ? [] : [cell(left)] }, arrows: arrows.map(([a, b]) => [cell(a), cell(b)]) } })
         yield draw('begin', 'No crate carries a mark yet. We go up from 0. A crate without a mark when we come to it is lost, and it tells all those that can reach it.')
         let passed = []
         for (let left = 0; left <= tiles; left++) {
@@ -417,7 +416,7 @@ function firstLaysLast(tiles) {
   ],
   questions: [
     { q: 'Is there a formula for the lost numbers?', a: 'None is known. The list 0, 2, 5, 7, 10, 12, 15, 17, 20, 22, 34, 39, 44, 52 … has been studied for a long time, and it has to be worked out number by number.' },
-    { q: 'Do the lost numbers ever stop?', a: 'No. Say M were the largest one. Take a number one below a square, larger than M squared by a good deal, such as (M + 2)² − 1. The largest square that fits leaves 2M + 2, more than M, and smaller squares leave even more. So no move reaches a lost number, and this one would be lost as well.' },
+    { q: 'Do the lost numbers ever stop?', a: 'No. Say M were the largest one. Then look at (M + 2)² − 1, which is one below a square. The largest square that fits is (M + 1)². It leaves 2M + 2, which is more than M, and smaller squares leave even more. So no move reaches a lost number, and this one is lost as well, although it is larger than M.' },
     { q: 'Why is 25 the end of the pattern?', a: 'Because 25 is a square and a multiple of 5 at the same time. By the pattern it should be lost, but one move empties the crate. Then 27, 30 and 32 are won too, because 25 tiles lead from them to 2, 5 and 7.' },
     { q: 'How do I find the winning move?', a: 'Go through the squares that fit and take one that leaves a lost crate. With 13 tiles that is only the square of 1, because 12 is lost, while 4 and 9 are won for the other one.' },
     { q: 'What if there are several crates?', a: 'Then won and lost is not enough. Give each crate a number, the smallest one that no square leads to, and put these numbers together with XOR. If the result is 0, the one who has to move loses.' },
