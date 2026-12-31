@@ -458,7 +458,7 @@ function slowestRate(loads, hours) {
     { q: 'Can the range be smaller at the start?', a: 'Yes. All kilograms divided by all hours is a rate that can never be beaten, so `lo` may start just below it. That saves a few tries, no more.' },
     { q: 'How do I know that halving is allowed here?', a: 'Ask whether “enough” can ever turn back into “not enough” when the number grows. Here it cannot: a higher rate never makes a kind take longer. This single property is what the search needs, no list has to be sorted.' },
     { q: 'What if there are fewer hours than kinds?', a: 'Then there is no answer, however much goes in at once, because each kind takes an hour of its own. The task rules it out. Otherwise test for it first.' },
-    { q: 'What if the rate may be a decimal number?', a: 'The smallest rate is then some load divided by a whole number of hours. Handing out the spare hours gives it exactly if you leave out the rounding. Halving comes as close as you like, but needs a fixed number of rounds instead of the test for neighbours.' },
+    { q: 'What if the rate may be a decimal number?', a: 'The smallest rate is then some load divided by a whole number of hours. Handing out the spare hours gives it exactly if you leave out the rounding and the stop at rate 1. Halving comes as close as you like, but needs a fixed number of rounds instead of the test for neighbours.' },
   ],
   related: ['split-a-list-so-the-largest-part-is-small', 'largest-distance-between-k-places', 'first-yes-after-all-the-nos'],
 }

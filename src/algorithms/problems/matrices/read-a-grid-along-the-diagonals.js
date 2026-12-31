@@ -81,8 +81,8 @@ export default {
     {
       id: 'whole-grid-for-each-row',
       name: 'Look through the grid for each slanted row',
-      time: 'O(r · c · (r + c))', space: 'O(r · c)',
-      cost: 'With r rows and c columns there are r + c − 1 slanted rows. For each of them all r · c cells are looked at, and most of them do not belong to it.',
+      time: 'O(r · c · (r + c))', space: 'O(min(r, c))',
+      cost: 'With r rows and c columns there are r + c − 1 slanted rows. For each of them all r · c cells are looked at, and most of them do not belong to it. Beside the answer only the cells of one slanted row are kept.',
       idea: [
         'In a slanted row each cell lies one row higher and one column further right than the one before. So row plus column always gives the same sum. The first slanted row has the sum 0, the next one 1, and the cell at the lower right has the largest sum.',
         'Take one sum after the other, go through the whole grid and pick the cells with this sum. They are found from top to bottom. For an odd sum the needle goes upwards, so turn these around.',

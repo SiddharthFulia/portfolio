@@ -314,7 +314,7 @@ class Solution {
 }
 `,
         cpp: `
-#include <set>
+#include <unordered_set>
 #include <vector>
 using namespace std;
 
@@ -328,7 +328,7 @@ vector<int> paintHives(int n, const vector<vector<int>>& close) {
   for (const auto& pair : close) {
     int a = pair[0], b = pair[1];
     if (paint[a] != paint[b]) continue;        //@ fine
-    set<int> taken;
+    unordered_set<int> taken;
     for (int x : near[b]) taken.insert(paint[x]);   //@ mend
     int pot = 0;
     while (taken.count(pot)) pot++;            //@ mend
@@ -423,7 +423,7 @@ class Solution {
 }
 `,
         cpp: `
-#include <set>
+#include <unordered_set>
 #include <vector>
 using namespace std;
 
@@ -435,7 +435,7 @@ vector<int> paintHives(int n, const vector<vector<int>>& close) {
   }
   vector<int> paint(n, -1);                    //@ begin
   for (int hive = 0; hive < n; hive++) {
-    set<int> taken;
+    unordered_set<int> taken;
     for (int x : near[hive]) taken.insert(paint[x]);   //@ cross
     int pot = 0;
     while (taken.count(pot)) pot++;            //@ take
@@ -521,7 +521,7 @@ function paintHives(n, close) {
     },
   ],
   mistakes: [
-    { title: 'Not looking at the lines', text: 'Pots 0, 1, 2, 3 and then 0 again looks fair. But the numbers of the hives say nothing about where they stand, and two hives with the same pot may well be close.', wrong: 'Deals out the pots in turn', shows: { n: 4, close: [[0, 3], [1, 2], [0, 1]] } },
+    { title: 'Not looking at the lines', text: 'Pots 0, 1, 2 and then 0 again looks fair. But the numbers of the hives say nothing about where they stand, and two hives with the same pot may well be close, here 0 and 3.', wrong: 'Deals out the pots in turn', shows: { n: 4, close: [[0, 3], [1, 2], [0, 1]] } },
     { title: 'Leaving gaps', text: 'One more than the highest pot next door is always a new colour, but in a row of hives the number then grows and grows. Take the **smallest** pot that no neighbour uses, also if it lies below the others.', wrong: 'Always takes a pot above those of the neighbours', shows: { n: 4, close: [[0, 1], [1, 2], [2, 3]] } },
     { title: 'Mending one clash and making another', text: 'If you only look at the pair that clashes, the new paint can be that of a third hive. If the line to this one was checked before, nobody notices.', wrong: 'Repaints with the next pot without looking at the other neighbours', shows: { n: 3, close: [[1, 2], [0, 1]] } },
     { title: 'One pot too few', text: 'd pots are often enough, but not always. Three hives that all stand close to each other have two neighbours each and need three pots.', wrong: 'Uses only as many pots as there are neighbours', shows: { n: 3, close: [[0, 1], [1, 2], [2, 0]] } },

@@ -203,13 +203,16 @@ vector<int> whereTheyMeet(const vector<int>& flows, const vector<vector<int>>& p
           const [a0, b0] = [a, b]
           const draw = (at, say, tone = {}, marks = {}, vars = {}) => ({ at, say, vars: { a, b, ...vars }, tree: tree({ now: [a, b], ...tone }), up: grid(marks) })
           yield draw('pair', a === b ? `Both corks are in river ${a}.` : `River ${a} is ${depth[a]} from the sea, river ${b} is ${depth[b]}. ${depth[a] === depth[b] ? 'That is the same distance.' : 'The further one has to catch up first.'}`)
-          if (depth[a] < depth[b]) [a, b] = [b, a]
+          const turned = depth[a] < depth[b]
+          if (turned) [a, b] = [b, a]
           const rest = depth[a] - depth[b]
+          let first = true
           for (let j = 0; j < up.length; j++) {
             if (!((rest >> j) & 1)) continue
             const from = a
             a = up[j][a]
-            yield draw('level', `They differ by ${rest}, so a jump over ${2 ** j} is part of it. The cork in ${from} goes to ${a}.`, { kept: [from] }, { now: [[j, from]] }, { jump: 2 ** j })
+            yield draw(first && turned ? ['turn', 'level'] : 'level', `${first ? `${turned ? 'a and b change places, so that a is the further one. ' : ''}They differ` : 'At first they differed'} by ${rest}, so a jump over ${2 ** j} is part of it. The cork in ${from} goes to ${a}.`, { kept: [from] }, { now: [[j, from]] }, { jump: 2 ** j })
+            first = false
           }
           if (a !== b) {
             for (let j = up.length - 1; j >= 0; j--) {
@@ -242,8 +245,8 @@ def where_they_meet(flows, pairs):
 
     out = []
     for a, b in pairs:                                #@ pair
-        if depth[a] < depth[b]:
-            a, b = b, a
+        if depth[a] < depth[b]:                       #@ turn
+            a, b = b, a                               #@ turn
         rest = depth[a] - depth[b]
         for j in range(len(up)):
             if rest >> j & 1:                         #@ level
@@ -271,7 +274,7 @@ function whereTheyMeet(flows, pairs) {
   }
 
   return pairs.map(([a, b]) => {                      //@ pair
-    if (depth[a] < depth[b]) [a, b] = [b, a];
+    if (depth[a] < depth[b]) [a, b] = [b, a];         //@ turn
     const rest = depth[a] - depth[b];
     for (let j = 0; j < up.length; j++) {
       if ((rest >> j) & 1) a = up[j][a];              //@ level
@@ -316,7 +319,7 @@ class Solution {
   }
 
   static int meet(int a, int b, int[] flows, int[] depth, List<int[]> up) {
-    if (depth[a] < depth[b]) return meet(b, a, flows, depth, up);   //@ pair
+    if (depth[a] < depth[b]) return meet(b, a, flows, depth, up);   //@ pair turn
     int rest = depth[a] - depth[b];
     for (int j = 0; j < up.size(); j++) {
       if ((rest >> j & 1) == 1) a = up.get(j)[a];     //@ level
@@ -356,7 +359,7 @@ vector<int> whereTheyMeet(const vector<int>& flows, const vector<vector<int>>& p
   vector<int> out;
   for (const vector<int>& pair : pairs) {
     int a = pair[0], b = pair[1];                     //@ pair
-    if (depth[a] < depth[b]) swap(a, b);
+    if (depth[a] < depth[b]) swap(a, b);              //@ turn
     int rest = depth[a] - depth[b];
     for (size_t j = 0; j < up.size(); j++) {
       if (rest >> j & 1) a = up[j][a];                //@ level

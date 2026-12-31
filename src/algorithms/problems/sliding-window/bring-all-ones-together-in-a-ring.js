@@ -105,7 +105,7 @@ export default {
           const arc = arcOf(n, start, horses), wrong = arc.filter((i) => !ring[i]).length, better = wrong < best
           best = Math.min(best, wrong)
           inside.push(wrong)
-          yield { at: ['look', 'best'], say: `${horses ? `Places ${arc[0]}${horses > 1 ? ` to ${arc.at(-1)}` : ''}${horses > 1 && arc.at(-1) < start ? ', over the seam,' : ''} hold ${benches(wrong)}` : 'An empty stretch holds no bench'}${!wrong ? ', so nothing has to go out' : start ? `, so ${swaps(wrong)}` : `. ${wrong === 1 ? 'It goes' : 'Each one goes'} out with one swap, so ${swaps(wrong)}`}${better ? ', the fewest so far.' : `. The best stays ${best}.`}`, vars: { start, best }, ring: { ...circle(ring), tone: colours(ring, arc), paths: { now: links(arc) } }, inside: { cells: inside, tone: { [better ? 'good' : 'now']: [start] } } }
+          yield { at: wrong ? ['look', 'add', 'best'] : ['look', 'best'], say: `${horses ? `Places ${arc[0]}${horses > 1 ? ` to ${arc.at(-1)}` : ''}${horses > 1 && arc.at(-1) < start ? ', over the seam,' : ''} hold ${benches(wrong)}` : 'An empty stretch holds no bench'}${!wrong ? ', so nothing has to go out' : start ? `, so ${swaps(wrong)}` : `. ${wrong === 1 ? 'It goes' : 'Each one goes'} out with one swap, so ${swaps(wrong)}`}${better ? ', the fewest so far.' : `. The best stays ${best}.`}`, vars: { start, best }, ring: { ...circle(ring), tone: colours(ring, arc), paths: { now: links(arc) } }, inside: { cells: inside, tone: { [better ? 'good' : 'now']: [start] } } }
         }
         yield { at: 'end', say: `Every start has been tried. The stretch with the fewest benches needs ${swaps(best)}.`, vars: { best }, ring: circle(ring), inside: { cells: inside, tone: { good: range(0, n).filter((i) => inside[i] === best) } } }
         return best
@@ -119,7 +119,7 @@ def fewest_swaps(ring):
         benches = 0
         for k in range(horses):
             if ring[(start + k) % n] == 0:       #@ look
-                benches += 1
+                benches += 1                     #@ add
         best = min(best, benches)                #@ best
     return best                                  #@ end
 `,
@@ -131,7 +131,7 @@ function fewestSwaps(ring) {
   for (let start = 0; start < n; start++) {
     let benches = 0;
     for (let k = 0; k < horses; k++) {
-      if (ring[(start + k) % n] === 0) benches++;          //@ look
+      if (ring[(start + k) % n] === 0) benches++;          //@ look add
     }
     if (benches < best) best = benches;                    //@ best
   }
@@ -147,7 +147,7 @@ class Solution {
     for (int start = 0; start < n; start++) {
       int benches = 0;
       for (int k = 0; k < horses; k++) {
-        if (ring[(start + k) % n] == 0) benches++;         //@ look
+        if (ring[(start + k) % n] == 0) benches++;         //@ look add
       }
       best = Math.min(best, benches);                      //@ best
     }
@@ -167,7 +167,7 @@ int fewestSwaps(const vector<int>& ring) {
   for (int start = 0; start < n; start++) {
     int benches = 0;
     for (int k = 0; k < horses; k++) {
-      if (ring[(start + k) % n] == 0) benches++;           //@ look
+      if (ring[(start + k) % n] == 0) benches++;           //@ look add
     }
     best = min(best, benches);                             //@ best
   }
@@ -308,7 +308,7 @@ int fewestSwaps(const vector<int>& ring) {
           best = Math.min(best, missing)
           inside.push(missing)
           const change = missing < old ? `One bench less: ${missing}` : missing > old ? `One bench more: ${missing}` : `Still ${benches(missing)}`
-          yield { at: ['leave', 'enter', 'best'], say: `${out === into ? `Place ${out} goes out and comes in again, the window ${horses ? 'covers everything' : 'is empty'}.` : `Place ${out} goes out, ${name(out)}. Place ${into} comes in, ${name(into)}.`} ${change}${better ? ', the fewest so far.' : '.'}`, vars: { start, benches: missing, best }, ring: { ...circle(ring), tone: { ...colours(ring, arc), ...(out === into ? {} : { gone: [out] }) }, paths: { now: links(arc) } }, inside: { cells: inside, tone: { [better ? 'good' : 'now']: [start] } } }
+          yield { at: ['leave', ...(ring[out] ? [] : ['less']), 'enter', ...(ring[into] ? [] : ['more']), 'best'], say: `${out === into ? `Place ${out} goes out and comes in again, the window ${horses ? 'covers everything' : 'is empty'}.` : `Place ${out} goes out, ${name(out)}. Place ${into} comes in, ${name(into)}.`} ${change}${better ? ', the fewest so far.' : '.'}`, vars: { start, benches: missing, best }, ring: { ...circle(ring), tone: { ...colours(ring, arc), ...(out === into ? {} : { gone: [out] }) }, paths: { now: links(arc) } }, inside: { cells: inside, tone: { [better ? 'good' : 'now']: [start] } } }
         }
         yield { at: 'end', say: `The window has been once around. The fewest benches were ${best}, so the answer is ${swaps(best)}.`, vars: { best }, ring: circle(ring), inside: { cells: inside, tone: { good: range(0, n).filter((i) => inside[i] === best) } } }
         return best
@@ -321,10 +321,10 @@ def fewest_swaps(ring):
     best = benches                               #@ first
     for start in range(1, n):
         if ring[start - 1] == 0:                 #@ leave
-            benches -= 1
+            benches -= 1                         #@ less
         into = (start + horses - 1) % n
         if ring[into] == 0:                      #@ enter
-            benches += 1
+            benches += 1                         #@ more
         best = min(best, benches)                #@ best
     return best                                  #@ end
 `,
@@ -337,8 +337,8 @@ function fewestSwaps(ring) {
   let best = benches;                                      //@ first
   for (let start = 1; start < n; start++) {
     const into = (start + horses - 1) % n;
-    if (ring[start - 1] === 0) benches--;                  //@ leave
-    if (ring[into] === 0) benches++;                       //@ enter
+    if (ring[start - 1] === 0) benches--;                  //@ leave less
+    if (ring[into] === 0) benches++;                       //@ enter more
     best = Math.min(best, benches);                        //@ best
   }
   return best;                                             //@ end
@@ -353,8 +353,8 @@ class Solution {
     int best = benches;                                    //@ first
     for (int start = 1; start < n; start++) {
       int into = (start + horses - 1) % n;
-      if (ring[start - 1] == 0) benches--;                 //@ leave
-      if (ring[into] == 0) benches++;                      //@ enter
+      if (ring[start - 1] == 0) benches--;                 //@ leave less
+      if (ring[into] == 0) benches++;                      //@ enter more
       best = Math.min(best, benches);                      //@ best
     }
     return best;                                           //@ end
@@ -373,8 +373,8 @@ int fewestSwaps(const vector<int>& ring) {
   int best = benches;                                      //@ first
   for (int start = 1; start < n; start++) {
     int into = (start + horses - 1) % n;
-    if (ring[start - 1] == 0) benches--;                   //@ leave
-    if (ring[into] == 0) benches++;                        //@ enter
+    if (ring[start - 1] == 0) benches--;                   //@ leave less
+    if (ring[into] == 0) benches++;                        //@ enter more
     best = min(best, benches);                             //@ best
   }
   return best;                                             //@ end

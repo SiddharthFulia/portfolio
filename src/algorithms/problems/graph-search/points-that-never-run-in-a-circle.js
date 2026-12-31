@@ -429,14 +429,14 @@ vector<int> certainCups(int n, const vector<vector<int>>& tubes) {
     {
       id: 'backwards',
       name: 'Go backwards from the cups that rest',
-      time: 'O(n + m)', space: 'O(n + m)',
-      cost: 'Each certain cup is handled once, and each tube is crossed off at most once. There are no walks that lead nowhere.',
+      time: 'O(m + n log n)', space: 'O(n + m)',
+      cost: 'Each certain cup is handled once, and each tube is crossed off at most once. There are no walks that lead nowhere. Putting the answer in order at the end adds the n log n.',
       idea: [
         'Begin where nothing is in doubt: a cup without tubes is certain. Now look back at the cups that have a tube leading into it. This tube of theirs is settled, so cross it off.',
         'Write down for each cup how many of its tubes are still `unsettled`. When this number falls to 0, all tubes of the cup lead to certain cups, so it is certain too and its own news goes back in the same way.',
-        'When no more news comes in, the rest is bad. Each cup that is left has at least one tube to another one that is left.',
+        'When no more news comes in, the rest is bad. Each cup that is left has at least one tube to a cup that is left, perhaps to itself.',
       ],
-      right: 'A cup becomes certain only when each of its tubes leads to a certain cup, so from there every way ends. From a cup that is left over, the marble can always take the tube to another cup that is left over, again and again without end. So exactly the right cups are found.',
+      right: 'A cup becomes certain only when each of its tubes leads to a certain cup, so from there every way ends. From a cup that is left over, the marble can always take a tube to a cup that is left over, again and again without end. So exactly the right cups are found.',
       use: 'The shortest solution, and it needs no walk with going back. In general it finds everything that does not depend on a circle.',
       views: { run: { type: 'graph', label: 'number at a cup: tubes that are not settled yet', directed: true }, ready: { type: 'queue', label: 'certain, but the news is not passed on yet' } },
       *steps({ n, tubes }) {
@@ -456,7 +456,7 @@ vector<int> certainCups(int n, const vector<vector<int>>& tubes) {
           crossed.push(...now)
         }
         const answer = done.sort((a, b) => a - b), rest = cupsOf(n).filter((x) => !answer.includes(x))
-        yield { ...draw('end', rest.length ? `No more news. ${list(rest)} ${rest.length > 1 ? 'each have a tube to another one of them' : 'has a tube into itself'}, so the marble can run on there for ever. Certain: ${answer.length ? list(answer) : 'none'}.` : 'Every cup is certain. There is no circle in this run.'), run: run(n, tubes, { notes: unsettled, tone: { good: answer, bad: rest }, paths: { gone: crossed, bad: tubes.filter(([a, b]) => rest.includes(a) && rest.includes(b)) } }) }
+        yield { ...draw('end', rest.length ? `No more news. ${list(rest)} ${rest.length > 1 ? 'each have a tube to one of them' : 'has a tube into itself'}, so the marble can run on there for ever. Certain: ${answer.length ? list(answer) : 'none'}.` : 'Every cup is certain. There is no circle in this run.'), run: run(n, tubes, { notes: unsettled, tone: { good: answer, bad: rest }, paths: { gone: crossed, bad: tubes.filter(([a, b]) => rest.includes(a) && rest.includes(b)) } }) }
         return answer
       },
       code: {

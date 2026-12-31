@@ -482,7 +482,7 @@ function waysToEnd(steps, goal) {
     { q: 'Why may the ways on the same field be put together?', a: 'What happens later depends only on the field and on the numbers that are left. All ways that stand on the same field at the same time have the same future. So it is enough to know how many they are.' },
     { q: 'Where does the formula 2 · F = S + goal come from?', a: 'F is what goes forwards and B what goes backwards. F + B is the sum of all numbers, F − B is where the counter ends. If you add these two lines, B falls out and 2 · F is left.' },
     { q: 'Does the order of the numbers matter?', a: 'Not for the answer. The end is a sum, and a sum does not care about the order. Only the fields on the way are different.' },
-    { q: 'How do I get the ways themselves?', a: 'Follow both directions as in the first approach, but turn back wherever the table says that 0 ways lead to the goal. Then every step you take belongs to a real answer. There may be very many of them.' },
+    { q: 'How do I get the ways themselves?', a: 'First work out from the last number back, for each field, how many ways lead from it to the goal. Then follow both directions as in the first approach, and turn back where this number is 0. Every step then belongs to a real answer. There may be very many of them.' },
     { q: 'What if a number may also be left out?', a: 'Then each field sends its ways to three fields: forwards, backwards, and the field itself. The map can do that with one more line. The trick with the half no longer works, because the two groups do not hold all numbers any more.' },
   ],
   related: ['can-some-numbers-reach-the-sum', 'split-into-two-equal-sums', 'ways-to-pay-an-amount'],

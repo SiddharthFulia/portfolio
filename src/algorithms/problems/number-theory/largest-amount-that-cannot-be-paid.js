@@ -356,7 +356,7 @@ function lastGap(a, b) {
     { q: 'Why must the two coins have no common factor?', a: 'With coins of 4 and 6 only even prices can be paid. Every odd price is a gap, however large it is, so there is no last one. In the table it means that some columns never begin.' },
     { q: 'How many prices cannot be paid?', a: 'Exactly half of those from 0 to the last gap: `(a - 1) · (b - 1) / 2`. With 5 and 8 these are 14 of 28. Two prices that add up to 27 are always one that can be paid and one that cannot.' },
     { q: 'What about three kinds of coins?', a: 'There is no simple formula for three. The table still works: for each column look for the cheapest price made of the two larger coins. That is a search for shortest ways from column to column.' },
-    { q: 'How do I pay a price that is large enough?', a: 'Try 0, 1, 2 … large coins until the rest can be divided by the small coin. It takes less than `a` tries, because by then every column has come up once.' },
+    { q: 'How do I pay a price that is large enough?', a: 'Try 0, 1, 2 … large coins until the rest can be divided by the small coin. It takes at most `a` tries, with 0 to a − 1 large coins, because by then every column has come up once.' },
   ],
   related: ['pay-with-the-fewest-coins', 'common-divisor-as-a-sum', 'ways-to-pay-an-amount', 'change-with-friendly-coins'],
 }

@@ -241,17 +241,19 @@ vector<int> bowOrder(int players, long long evening) {
         })
         yield draw('before', `Before evening ${evening}, ${some(pass, 'evening')} ${pass === 1 ? 'has' : 'have'} to pass. ${players > 1 ? `Each number stands on the left for ${some(block, 'evening')}` : 'There is only one order anyway'}.`)
         for (let left = players - 1; left >= 0; left--) {
+          let small = left < players - 1 ? ['smaller'] : []   // the block was cut after the last place
           const index = Math.floor(pass / block), out = free.slice(0, index), rest = pass - index * block
           if (index) {
             for (const x of out) cut.push(add(x, block))
             skipped += index * block
-            yield draw('skip', `${index === 1 ? `One block of ${block} fits` : `${index} blocks of ${block} fit`} into ${pass}. So skip ${list(out)} without looking: ${some(index * block, 'evening')} pass${index * block === 1 ? 'es' : ''} at once.`, { bad: range(0, index) })
+            yield draw([...small, 'skip'], `${index === 1 ? `One block of ${block} fits` : `${index} blocks of ${block} fit`} into ${pass}. So skip ${list(out)} without looking: ${some(index * block, 'evening')} pass${index * block === 1 ? 'es' : ''} at once.`, { bad: range(0, index) })
+            small = []
           }
           const x = free[index]
           pass = rest
           way.push(add(x)); order.push(x)
           const say = left ? `${index ? '' : `Blocks of ${block} are too large to skip one. `}Take ${index ? 'the next one' : 'the first free number'}, ${x}. Still ${some(pass, 'evening')} to pass.` : `Only ${x} is ${index ? 'left' : 'free'}. ${skipped ? `The order is ${order.join(' ')}, and ${skipped === 1 ? '1 order was' : `${skipped} orders were`} never formed` : `The order is ${order.join(' ')}`}.`
-          yield draw(left ? ['take', 'smaller'] : 'take', say, { [left ? 'now' : 'good']: [index] }, left ? 'now' : 'good', left ? [order.length - 1] : range(0, players))
+          yield draw([...small, 'pass', 'take'], say, { [left ? 'now' : 'good']: [index] }, left ? 'now' : 'good', left ? [order.length - 1] : range(0, players))
           free = free.filter((y) => y !== x)
           if (left) block /= left
         }
@@ -268,7 +270,7 @@ def bow_order(players, evening):
     before = evening - 1                        #@ before
     for left in range(players - 1, -1, -1):
         index = before // block                 #@ skip
-        before %= block
+        before %= block                         #@ pass
         order.append(free.pop(index))           #@ take
         if left:
             block //= left                      #@ smaller
@@ -283,7 +285,7 @@ function bowOrder(players, evening) {
   let before = evening - 1;                     //@ before
   for (let left = players - 1; left >= 0; left--) {
     const index = Math.floor(before / block);   //@ skip
-    before %= block;
+    before %= block;                            //@ pass
     order.push(free.splice(index, 1)[0]);       //@ take
     if (left) block /= left;                    //@ smaller
   }
@@ -303,7 +305,7 @@ class Solution {
     long before = evening - 1;                  //@ before
     for (int left = players - 1; left >= 0; left--) {
       int index = (int) (before / block);       //@ skip
-      before %= block;
+      before %= block;                          //@ pass
       order[players - 1 - left] = free.remove(index);   //@ take
       if (left > 0) block /= left;              //@ smaller
     }
@@ -324,7 +326,7 @@ vector<int> bowOrder(int players, long long evening) {
   long long before = evening - 1;               //@ before
   for (int left = players - 1; left >= 0; left--) {
     int index = before / block;                 //@ skip
-    before %= block;
+    before %= block;                            //@ pass
     order.push_back(free[index]);               //@ take
     free.erase(free.begin() + index);
     if (left) block /= left;                    //@ smaller

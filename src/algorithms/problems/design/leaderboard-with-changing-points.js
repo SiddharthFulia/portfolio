@@ -401,7 +401,7 @@ class ClimbBoard {
         }
         const spanOf = (i) => (lowest(i) === 1 ? `${top + 1 - i}` : `${top + 1 - i} to ${top - i + lowest(i)}`)
         const upFrom = (p) => { const list = []; if (p) for (let i = top + 1 - p; i <= top; i += lowest(i)) list.push(i); return list }
-        yield draw('begin', 'Each bar stands for the points below it on the scale. “2, 8” means: 2 climbers with 8 points together. All are empty at first.', {}, {}, { top })
+        yield draw('begin', 'Each bar stands for the points below it on the scale, without the number at its left end. “2, 8” means: 2 climbers with 8 points together. All are empty at first.', {}, {}, { top })
         for (const [verb, who, by] of calls) {
           if (verb === 'best') {
             let at = 0, left = who, sum = 0, step = 1

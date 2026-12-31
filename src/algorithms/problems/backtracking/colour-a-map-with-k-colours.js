@@ -88,8 +88,8 @@ export default {
     {
       id: 'paint-all-then-check',
       name: 'Paint the whole plan, then check it',
-      time: 'O(m · kⁿ)', space: 'O(n)',
-      cost: 'm is the number of pairs in the list. n routes with k inks each make kⁿ plans: 243 for 5 routes and 3 inks, over 16 million for 12 routes and 4 inks. Each plan is checked pair by pair.',
+      time: 'O((n + m) · kⁿ)', space: 'O(n)',
+      cost: 'm is the number of pairs in the list. n routes with k inks each make kⁿ plans: 243 for 5 routes and 3 inks, over 16 million for 12 routes and 4 inks. Each plan is painted route by route and then checked pair by pair.',
       idea: [
         'Number the inks from 0 and write a plan as a row of digits, one for each route. Counting from 00000 up to 22222 in base 3 then goes through all plans for 5 routes and 3 inks.',
         'For each plan look at all pairs. If one of them has the same digit twice, the plan is bad. If none has, the answer is true.',
@@ -225,7 +225,7 @@ bool canBePrinted(int n, const vector<vector<int>>& shared, int k) {
         })
         const seen = (v) => holders(v).map((u) => `${u} (${INK[colour[u]]})`)
         const takenBy = (v) => new Set(holders(v).map((u) => colour[u]))
-        yield draw('begin', `Is there a plan with ${count(k, 'ink')}? Paint route by route. used counts the inks in use so far, tried counts how often we look at one.`, -1, 0, 'now')
+        yield draw('begin', `Is there a plan with ${count(k, 'ink')}? Paint route by route. used counts the inks on the routes before the current one, tried counts how often we look at one.`, -1, 0, 'now')
         function* paint(v, used) {
           if (v === n) {
             yield draw('done', `All ${n} routes are painted and no pair has the same ink. The answer is true, after looking at ${count(tried, 'ink')}.`, -1, used, 'now')

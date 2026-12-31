@@ -487,7 +487,7 @@ function postsWithRibbon(n, every) {
   questions: [
     { q: 'What is the inclusion-exclusion principle?', a: 'A way to count what lies in at least one of several groups. Add the sizes of the groups, take away what lies in two at once, add what lies in three at once, and so on with changing signs.' },
     { q: 'How do I count the numbers that none of the list divides?', a: 'Take the answer away from `n`. For the primes of a number that gives how many numbers share no factor with it.' },
-    { q: 'Can I leave out some numbers of the list?', a: 'Yes, every number that is a multiple of another one in the list. With a 3 there, the 9 adds nothing. That halves the number of selections each time and never changes the answer.' },
+    { q: 'Can I leave out some numbers of the list?', a: 'Yes, every number that is a multiple of a smaller one in the list, and of equal numbers all but one. With a 3 there, the 9 adds nothing. That halves the number of selections each time and never changes the answer.' },
     { q: 'What if the list has 100 numbers?', a: 'Then all selections are too many, unless the numbers are so large that few of them ever meet below `n`. The way with the last ribbon still works in that case. For a small `n`, marking the multiples in a list is better.' },
   ],
   related: ['count-numbers-without-common-factor', 'least-common-multiple-of-a-list', 'all-primes-up-to-n', 'how-many-divisors-has-every-number'],

@@ -86,7 +86,7 @@ export default {
         const seen = Array(tiles + 1).fill(0), known = [], open = [], inside = []
         const draw = (at, say, now) => {
           const tone = colours(known)
-          return { at, say, vars: { calls: seen.reduce((a, b) => a + b, 0) }, open: { cells: open.slice(-12), tone: { now: open.slice(-1) } }, seen: { ...fives(tiles, (v) => seen[v] || ''), tone: { ...tone, now: now === undefined ? [] : [cell(now)] } } }
+          return { at, say, vars: { calls: seen.reduce((a, b) => a + b, 0) }, open: { cells: open.slice(-16), tone: { now: open.slice(-1) } }, seen: { ...fives(tiles, (v) => seen[v] || ''), tone: { ...tone, now: now === undefined ? [] : [cell(now)] } } }
         }
         let down = true
         function* visit(left) {
@@ -102,7 +102,7 @@ export default {
           seen[left]++
           open.push(left)
           if (!left) {
-            if (tiles && down) { down = false; yield draw('try', `To answer for ${tiles} we ask what happens after a square of 1. That leads down to 0, and all of these crates wait.`) }
+            if (tiles && down) { down = false; yield draw('try', `To answer for ${tiles} we ask what happens after a square of 1. That leads down to 0, and all of these crates wait.${open.length > 16 ? ' Here you see the last 16.' : ''}`) }
             known[0] = false
             yield draw('empty', '0 tiles: nothing can be laid. The other one has laid the last tile, so 0 is lost for the one who has to move.', 0)
           } else {

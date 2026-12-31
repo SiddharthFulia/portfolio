@@ -111,8 +111,8 @@ export default {
     {
       id: 'roll-every-way',
       name: 'Roll down every single way',
-      time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'Each fork can double the number of ways, and every way is walked to its end. With 30 forks in a row there are a billion.',
+      time: 'O(2ᵐ)', space: 'O(n + m)',
+      cost: 'm is the number of tubes. Each fork can double the number of ways, and every way is walked to its end. With 30 forks in a row there are a billion. The lists of tubes take n + m places.',
       idea: [
         'Let the marble try everything. In each bowl take the first tube and follow it to the end, then come back and take the next one. Each time you arrive at the goal, count one more.',
         'As a function: the number of ways from a bowl is the sum of the numbers from all bowls its tubes lead to. The goal itself counts as one.',
