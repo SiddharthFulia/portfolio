@@ -40,7 +40,7 @@
 /* Beside it where the page is wide enough, and on a phone held sideways. */
 @media (min-width: 1280px) {
   .topic-stage:not(.topic-wide):has(> .topic-side) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
-  .topic-stage:not(.topic-wide) > .topic-viz:not(:only-child) { border-radius: 24px 0 0 24px; }
+  .topic-stage:not(.topic-wide) > .topic-viz:not(:only-child) { align-content: center; border-radius: 24px 0 0 24px; }
   .topic-stage:not(.topic-wide) > .topic-side { display: block; min-width: 0; border-left: 1px solid var(--line); }
   .topic-stage:not(.topic-wide) .topic-controls { display: block; position: sticky; top: 80px; }
   .topic-stage:not(.topic-wide) .topic-player { position: static; padding: 24px 24px 14px; border: 0; }

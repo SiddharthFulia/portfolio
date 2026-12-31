@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { Switch } from 'antd'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import Line from '../support/Line'
-import { useMedia } from '../swarm/lib/hooks'
+import useMedia from '../../hooks/useMedia'
 import StepControls, { SayPlace, longest } from './StepControls'
 import { TONE } from './tones'
 
@@ -56,7 +56,11 @@ export function VizPanel({ children, className = '' }) {
   )
 }
 
-export const Steps = ({ children }) => children
+// Buttons of a stage without single steps, such as a race. They stand where the step buttons would.
+export function Steps({ children }) {
+  const setPlace = useContext(SayPlace)?.setPlace
+  return <><div className="topic-say"><div ref={setPlace} /></div>{children}</>
+}
 
 export function ControlsPanel({ children }) {
   const all = Children.toArray(children), steps = all.filter((c) => c.type === StepControls || c.type === Steps)
@@ -185,7 +189,8 @@ export function Now({ name, of, children, err = false }) {
 // Two or three that run side by side. On a phone they share one place and you choose
 // which one you see. The steps go on for all of them, so you can change at any step.
 export function Sides({ names, children }) {
-  const one = useMedia('(max-width: 767px)'), [at, setAt] = useState(0), all = Children.toArray(children)
+  const all = Children.toArray(children), [at, setAt] = useState(0)
+  const one = useMedia(all.length > 2 ? '(max-width: 767px), (max-width: 1099px) and (max-height: 500px)' : '(max-width: 767px)')
   if (!one) return <div className={`grid gap-y-8 ${all.length > 2 ? 'grid-cols-3 gap-x-6' : 'grid-cols-2 gap-x-12'} [&>*]:min-w-0`}>{all}</div>
   return (
     <div className="topic-one">

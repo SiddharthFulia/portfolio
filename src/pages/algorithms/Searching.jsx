@@ -116,7 +116,7 @@ export default function Searching() {
       <VisualiserSection>
         <VizPanel>
           {(mode === 'race' || mode === 'linear') && (
-            <div className='mb-8'>
+            <div className='mb-8 [@media(max-height:500px)]:mb-3'>
               <p className='mb-3 flex flex-wrap items-baseline gap-x-3'><b className='text-h3 font-semibold'>One by one</b><span className='font-mono text-ink-2'>{looks(linCur?.steps ?? 0)}</span></p>
               <ArrayRow arr={arr} target={target} cur={linCur} kind='linear' />
               <Now name='One by one' of={linFrames}>{linCur?.msg}</Now>

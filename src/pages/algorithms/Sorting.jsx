@@ -276,6 +276,7 @@ const SAMPLES = {
 }
 const PLACES = ['1st', '2nd', '3rd', '4th', '5th']
 const NONE = []
+const RACE = [{ msg: 'Counting was first. It compared nothing at all, Bubble 19900 times.' }] // the longest sentence of the race
 
 // One algorithm in the race: its numbers on the left, its bars on the right.
 function Racer({ name, meta, state, place }) {
@@ -357,7 +358,7 @@ export default function Sorting() {
                 />
               ))}
             </ul>
-            <Now>{sayRace}</Now>
+            <Now of={RACE}>{sayRace}</Now>
             </>
           ) : (
             <>
