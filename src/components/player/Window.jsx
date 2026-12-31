@@ -1,0 +1,214 @@
+// The window of a player: who one is, joining, logging in, the way back without a
+// password. A native <dialog>, so the browser keeps the focus inside and gives it
+// back. The card beside the words fills in while somebody types.
+//
+//   <Window view="guest | join | login | recover | me | leave" dark onClose />
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Switch } from 'antd'
+import { Dices, X } from 'lucide-react'
+import { anotherName, join, login, logout, recover, useWho } from '../../lib/player/account'
+import { progressWords } from '../../lib/player/progress'
+import { cleanName } from '../play/shared/names.js'
+import { PEOPLE } from '../arcade/scoreboard/boards'
+import { Button, ButtonLink } from '../ui'
+import Card from './Card'
+import { asCode, Field, Figures } from './fields'
+import { CodeBack, CodeKeep } from './RestoreCode'
+import { TROUBLE } from './trouble'
+import './window.css'
+
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const ID = /^[a-z][a-z0-9._-]{2,19}$/
+// Said here before anything is sent; the server looks at everything again.
+const WHY = {
+  id: (f) => (ID.test(f.id.trim().toLowerCase()) ? '' : '3 to 20 letters or digits, and a letter first.'),
+  name: (f) => cleanName(f.name).why ?? '',
+  password: (f) => (f.password.length >= 8 ? '' : 'A password has at least 8 characters.'),
+  given: (f) => (f.password ? '' : 'Your password is missing.'),
+  code: (f) => (f.code.length === 24 ? '' : 'The code has five groups of four letters and digits.'),
+}
+
+/** Everything in this browser comes along, or it waits here. */
+function Along({ on, onChange }) {
+  const id = useId(), [words] = useState(progressWords)
+  if (!words) return null
+  return (
+    <div className="pw-along">
+      <label htmlFor={id}>Bring this browser’s progress along<span>{on ? words : 'It waits here until you log out.'}</span></label>
+      <Switch id={id} checked={on} onChange={onChange} />
+    </div>
+  )
+}
+
+export default function Window({ view: first, dark = false, onClose }) {
+  const me = useWho(), ref = useRef(null), id = useId()
+  const [view, setView] = useState(first), [busy, setBusy] = useState(false), [fault, setFault] = useState({})
+  const [f, setF] = useState(() => ({ id: me.trouble === 'out' ? me.id : '', name: me.name, password: '', code: '', figure: PEOPLE[Math.floor(Math.random() * PEOPLE.length)].id }))
+  const [along, setAlong] = useState(true), [got, setGot] = useState(null) // { player, code?, reload }
+  const locked = view === 'code' || view === 'in', again = me.trouble === 'out'
+
+  useLayoutEffect(() => { ref.current.showModal() }, [])
+  // Each view begins at its top. A field is ready for typing where that opens no keyboard over it.
+  useEffect(() => {
+    const all = ref.current.querySelector('.pw-in-all')
+    all.scrollTop = 0
+    ;((window.matchMedia('(hover: hover)').matches && all.querySelector('.pw-words input[name]')) || all).focus({ preventScroll: true })
+  }, [view])
+  const close = useCallback(() => {
+    const el = ref.current
+    if (!el) return
+    if (got?.reload) { window.location.reload(); return } // somebody else plays here now
+    const done = () => { el.close(); onClose() }
+    if (still()) { done(); return }
+    el.dataset.closing = ''
+    setTimeout(done, 170)
+  }, [got, onClose])
+  // A greeting, then the window goes by itself.
+  useEffect(() => {
+    if (view !== 'in') return undefined
+    const t = setTimeout(close, 1700)
+    return () => clearTimeout(t)
+  }, [view, close])
+
+  const go = (to) => { setFault({}); setView(to) }
+  const type = (field) => (value) => { setF((all) => ({ ...all, [field]: field === 'code' ? asCode(value) : value })); if (fault.field === field) setFault({}) }
+  const send = (act, checks) => async (e) => {
+    e.preventDefault()
+    if (busy) return
+    const [field, say] = checks.map((check) => [check === 'given' ? 'password' : check, WHY[check](f)]).find(([, why]) => why) ?? []
+    if (field) { setFault({ field, say }); e.currentTarget.querySelector(`[name="${field}"]`)?.focus(); return }
+    const form = e.currentTarget
+    setFault({}); setBusy(true)
+    const { data, say: no, field: where } = await act({ ...f, id: f.id.trim().toLowerCase(), name: f.name.trim() }, along)
+    setBusy(false)
+    if (!data) { setFault({ field: where, say: no }); requestAnimationFrame(() => form.querySelector(`[name="${where}"]`)?.focus()); return }
+    setF((all) => ({ ...all, password: '', code: '' }))
+    setGot(data)
+    setView(data.code ? 'code' : 'in')
+  }
+  const leave = async (anyway) => {
+    setBusy(true); setFault({})
+    const { left, waiting, say } = await logout(anyway)
+    if (left) return // the page loads afresh
+    setBusy(false)
+    if (waiting) setView('leave'); else setFault({ say })
+  }
+  useEffect(() => { if (first === 'leave') leave(false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const wrong = (field) => (fault.field === field ? fault.say : '')
+  const idField = <Field label="ID" name="id" value={f.id} onChange={type('id')} wrong={wrong('id')} hint={view === 'join' ? 'Only for logging in.' : ''} autoComplete="username" maxLength={40} />
+  const loose = fault.say && !['id', 'name', 'password', 'code', 'figure'].includes(fault.field) && <p role="alert" className="pw-fault">{fault.say}</p>
+  const player = got?.player
+  const card = player ? { ...player, kind: 'player' }
+    : view === 'join' ? { name: f.name.trim(), figure: f.figure }
+      : view === 'login' || view === 'recover' ? (again ? me : { name: '', figure: '' })
+        : me
+  const cardProps = { me: card, blank: view === 'join' ? 'Your name' : 'Your card', alive: Boolean(player) }
+
+  const views = {
+    guest: () => (
+      <>
+        <h2 id={`${id}-t`}>You play as a guest</h2>
+        <p>Every game is yours as it is. With an account your progress is there on every device you use.</p>
+        <Button variant="primary" size="large" block onClick={() => go('join')}>Keep my progress</Button>
+        <Button size="large" block onClick={() => go('login')}>Log in</Button>
+        <div className="pw-foot">
+          <Button variant="subtle" icon={<Dices size={18} aria-hidden="true" />} onClick={anotherName}>Another name</Button>
+          <ButtonLink variant="subtle" to="/player" onClick={onClose}>See my progress</ButtonLink>
+        </div>
+      </>
+    ),
+    join: () => (
+      <form onSubmit={send(join, ['name', 'id', 'password'])} noValidate>
+        <h2 id={`${id}-t`}>Keep your progress</h2>
+        <Field label="Your name" name="name" value={f.name} onChange={type('name')} wrong={wrong('name')} autoComplete="nickname" autoCapitalize="words" maxLength={20} />
+        <Figures value={f.figure} onChange={type('figure')} />
+        <div className="pw-two">{idField}<Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} hint="8 characters or more." autoComplete="new-password" maxLength={128} /></div>
+        <Along on={along} onChange={setAlong} />
+        {loose}
+        <Button variant="primary" size="large" block htmlType="submit" loading={busy}>Join</Button>
+        <p className="pw-kept">We keep your ID, name, figure, a scrambled form of your password and your progress, and you can delete it all at any time.</p>
+        <div className="pw-foot"><Button variant="subtle" onClick={() => go('login')}>I have an account</Button></div>
+      </form>
+    ),
+    login: () => (
+      <form onSubmit={send(login, ['id', 'given'])} noValidate>
+        <h2 id={`${id}-t`}>Welcome back</h2>
+        {again && <p>{TROUBLE.out}</p>}
+        {idField}
+        <Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} autoComplete="current-password" maxLength={128} />
+        {!again && <Along on={along} onChange={setAlong} />}
+        {loose}
+        <Button variant="primary" size="large" block htmlType="submit" loading={busy}>Log in</Button>
+        <div className="pw-foot">
+          <Button variant="subtle" onClick={() => go('recover')}>Password forgotten</Button>
+          {!again && <Button variant="subtle" onClick={() => go('join')}>I have no account yet</Button>}
+        </div>
+      </form>
+    ),
+    recover: () => (
+      <form onSubmit={send(recover, ['id', 'code', 'password'])} noValidate>
+        <h2 id={`${id}-t`}>With your restore code</h2>
+        <p>It was shown when you joined. With it you can set a new password.</p>
+        {idField}
+        <Field label="Restore code" name="code" value={f.code} onChange={type('code')} wrong={wrong('code')} autoComplete="off" placeholder="ABCD-EFGH-…" className="pw-mono" />
+        <Field label="New password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} hint="8 characters or more." autoComplete="new-password" maxLength={128} />
+        {!again && <Along on={along} onChange={setAlong} />}
+        {loose}
+        <Button variant="primary" size="large" block htmlType="submit" loading={busy}>Set the password and log in</Button>
+        <div className="pw-foot"><Button variant="subtle" onClick={() => go('login')}>Back</Button></div>
+      </form>
+    ),
+    code: () => (
+      <>
+        <h2 id={`${id}-t`}>Your restore code</h2>
+        <p>If you ever forget your password, this code is the only way back in. It is shown only now.</p>
+        <CodeKeep code={got.code} name={player.name} onDone={() => setView('in')} />
+      </>
+    ),
+    in: () => (
+      <div role="status" className="pw-in">
+        <h2 id={`${id}-t`}>Good to see you, <em>{player.name}</em></h2>
+      </div>
+    ),
+    me: () => (
+      <>
+        <h2 id={`${id}-t`}>You play as {me.name}</h2>
+        {me.trouble && <p>{TROUBLE[me.trouble]}</p>}
+        {loose}
+        {again ? <Button variant="primary" size="large" block onClick={() => go('login')}>Log in again</Button> : <ButtonLink variant="primary" size="large" block to="/player" onClick={onClose}>My card and my progress</ButtonLink>}
+        <Button size="large" block loading={busy} onClick={() => leave(false)}>Log out</Button>
+      </>
+    ),
+    leave: () => (busy && !fault.say ? <div role="status" className="pw-in"><h2 id={`${id}-t`}>Logging out</h2></div> : (
+      <>
+        <h2 id={`${id}-t`}>Not everything is in your account yet</h2>
+        <p>If you log out now, the rest stays in this browser. It goes into your account when you log in here again.</p>
+        {loose}
+        <Button variant="primary" size="large" block loading={busy} onClick={() => leave(false)}>Try once more</Button>
+        <Button size="large" block disabled={busy} onClick={() => leave(true)}>Log out all the same</Button>
+        <div className="pw-foot"><Button variant="subtle" disabled={busy} onClick={close}>Stay logged in</Button></div>
+      </>
+    )),
+  }
+
+  return createPortal(
+    <dialog
+      ref={ref} aria-labelledby={`${id}-t`} data-theme={dark ? 'dark' : undefined} data-lenis-prevent data-view={view} className="pw"
+      onKeyDown={(e) => e.stopPropagation()} onKeyUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} // a game under it hears nothing
+      onCancel={(e) => { e.preventDefault(); if (!locked && !busy) close() }}
+      onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current && ['guest', 'me'].includes(view)) close() }}
+    >
+      <div className="pw-in-all" tabIndex={-1}>
+        <div className="pw-side">
+          <Card {...cardProps} strip className="pw-low" />
+          <Card {...cardProps} className="pw-high" flipped={view === 'code'} back={got?.code ? <CodeBack code={got.code} /> : null} />
+        </div>
+        <div className="pw-words" key={view}>{views[view]()}</div>
+        {!locked && <Button variant="bare" className="pw-x" aria-label="Close" onClick={close}><X size={20} aria-hidden="true" /></Button>}
+      </div>
+    </dialog>,
+    document.body,
+  )
+}
