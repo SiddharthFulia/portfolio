@@ -73,12 +73,16 @@ export const plane = {
     const xs = all.map((q) => q[0]), ys = all.map((q) => q[1])
     const x = Math.min(...xs), y = Math.min(...ys), dx = Math.max(1, Math.max(...xs) - x), dy = Math.max(1, Math.max(...ys) - y)
     const H = clamp(W * 0.62, 220, 340), k = Math.min((W - 60) / dx, (H - 52) / dy)
-    const p = { w: W, h: H, x: (v) => W / 2 + (v - x - dx / 2) * k, y: (v) => H / 2 - (v - y - dy / 2) * k, named: new Map() }
-    const places = [...new Map(all.map((q) => [q.join(), q])).values()], lines = new Map()
-    for (const s of states) for (const [a, b] of [...(s.lines ?? []), ...cornersOf(s).map((i, n, list) => [i, list[(n + 1) % list.length]])]) { const ends = [s.points[a], s.points[b]]; lines.set(ends.join(), { t: 'edge', v: ends.flatMap((q) => [p.x(q[0]), p.y(q[1])]) }) }
-    const spots = places.map((q) => ({ x: p.x(q[0]), y: p.y(q[1]), r: 7, half: wide(q.join(', '), NAME) / 2 }))
-    beside(spots, [...lines.values()], { w: W, order: WAYS, size: NAME }).forEach(({ way }, i) => p.named.set(places[i].join(), way))
+    let named
+    // The side of each name is found when it is drawn first: who only asks for the height does not wait for it.
+    const p = { w: W, h: H, x: (v) => W / 2 + (v - x - dx / 2) * k, y: (v) => H / 2 - (v - y - dy / 2) * k, get named() { return (named ??= sides()) } }
     return p
+    function sides() {
+      const places = [...new Map(all.map((q) => [q.join(), q])).values()], lines = new Map()
+      for (const s of states) for (const [a, b] of [...(s.lines ?? []), ...cornersOf(s).map((i, n, list) => [i, list[(n + 1) % list.length]])]) { const ends = [s.points[a], s.points[b]]; lines.set(ends.join(), { t: 'edge', v: ends.flatMap((q) => [p.x(q[0]), p.y(q[1])]) }) }
+      const spots = places.map((q) => ({ x: p.x(q[0]), y: p.y(q[1]), r: 7, half: wide(q.join(', '), NAME) / 2 }))
+      return new Map(beside(spots, [...lines.values()], { w: W, order: WAYS, size: NAME }).map(({ way }, i) => [places[i].join(), way]))
+    }
   },
   draw(s, p) {
     const tone = tones(s.tone), at = (i) => [p.x(s.points[i][0]), p.y(s.points[i][1])]
