@@ -52,7 +52,7 @@ export default {
   ],
   limits: [
     { is: '1 to 50,000 legs', so: 'There are 1.25 billion stretches. Trying them all takes too long.' },
-    { is: 'Points and goal up to 1,000,000', so: 'That is 20 sights at most. So a counter for each sight costs only a few steps for every leg.' },
+    { is: 'Points and goal up to 1,000,000', so: 'That is 20 sights at most. So a counter for each sight costs at most 40 steps for every leg.' },
   ],
   hints: [
     'If a stretch is enough, is it worth looking at a longer one that begins with the same leg?',
@@ -67,7 +67,7 @@ export default {
       yield show('The first five legs show all four sights. 8 + 4 + 2 + 1 = 15 points, so this is enough. But it takes five legs.', { pair: range(0, 5).flatMap(ones) })
       yield show('The legs 4 and 5 have 8 and 9. That does not make 17: the castle counts only once. 9 points are not enough.', { pair: [[5, 4]], bad: [[4, 1], [5, 1]] })
       yield show('The legs 2 to 4 show church, bridge and castle. 4 + 2 + 8 = 14 points are enough, more than 13 does no harm.', { good: [2, 3, 4].flatMap(ones) })
-      yield show('Two legs are never enough. So return 3, the number of legs.', { good: [2, 3, 4].flatMap(ones) })
+      yield show('Two legs are not enough: 13 points need castle and church, and no two legs side by side show both. So return 3.', { good: [2, 3, 4].flatMap(ones) })
     },
   },
   cases: [
@@ -201,10 +201,10 @@ int fewestLegs(const vector<int>& legs, int goal) {
       cost: 'b is the number of sights, 20 here. Each leg is taken once and taken off at most once, and each time all b sights are looked at. That is at most 2 million steps for 50,000 legs.',
       idea: [
         'Take one leg after the other until there are enough points. Then ask whether the first leg was needed at all: take it off. As long as the points are still enough, the stretch has become shorter. If not, take the next leg at the end.',
-        'With a sum, taking off would be a minus. **OR cannot be undone like that.** If 15 points were seen and a leg with 5 goes, 10, 11, 14 or 15 may be left, and the 15 does not tell which. XOR always makes 10 of it: 15 ^ 5. In the first example that is wrong, because the church of leg 0 can be seen on the legs 1 and 2 too.',
-        'So count for each sight on how many legs of the stretch it is seen. `count[i]` is the counter of the sight worth `1 << i`, a 1 pushed `i` places to the left: 1, 2, 4, 8 and so on. A new leg adds 1 for each of its sights, a leg that goes takes 1 off. A sight brings its points when its counter leaves 0, and they are lost only when it is back at 0.',
+        'With a sum, taking off would be a minus. **OR cannot be undone like that.** If 15 points were seen and a leg with 5 goes, 10, 11, 14 or 15 may be left, and the 15 does not tell which. XOR, written `^`, looks like a way back. But it always leaves 10, even if another leg shows the same church.',
+        'So count for each sight on how many legs of the stretch it is seen. `count[i]` belongs to the sight worth `1 << i`: 1, 2, 4, 8 and so on. `legs[end] >> i & 1` is 1 if this leg shows it. A new leg adds 1 for each of its sights, a leg that goes takes 1 off. A sight brings its points when its counter leaves 0, and they are lost only when it is back at 0.',
       ],
-      right: 'A sight can be seen from the stretch exactly when its counter is not 0, so `points` is always right. When a leg is taken off at the beginning, the stretch from there to the present end was enough and has just been measured. Longer ones from the same leg cannot be better, so this leg is finished. And a stretch that is not enough does not become enough by losing legs, so then only a new leg can help.',
+      right: 'A sight can be seen from the stretch exactly when its counter is not 0, so `points` is always right. When a leg is taken off at the beginning, the stretch from there to the present end was enough and has just been measured. Longer ones from the same leg cannot be better. A shorter one was not enough, or the leg would have been taken off earlier. So this leg is finished. And a stretch that is not enough does not become enough by losing legs, so then only a new leg can help.',
       use: 'For runs of neighbours with an operation that has no way back, as long as counters can say what is left. The same counters help with AND: there a place is 1 if all legs of the stretch have it.',
       views: { bits: { type: 'grid', label: 'legs, below: how many show each sight' } },
       *steps({ legs, goal }) {
@@ -422,7 +422,7 @@ function fewestLegs(legs, goal) {
   ],
   mistakes: [
     { title: 'Adding up instead of combining', text: 'The castle brings its 8 points once, however often it comes into view. With + the legs 8 and 9 would make 17 points, but they show only castle and mill, and that is 9.', wrong: 'Adds the numbers up, so a sight counts again and again', shows: { legs: [4, 8, 9], goal: 13 } },
-    { title: 'Taking a leg off with XOR', text: 'XOR takes away everything the leg showed, also what another leg still shows. In 5, 4, 9 the church can be seen on the legs 0 and 1. When leg 0 goes, XOR removes it although leg 1 has it. And when leg 1 goes too, XOR brings it back, and now nobody sees it.', wrong: 'Takes a leg off with XOR, also what others still show', shows: { legs: [5, 4, 9], goal: 13 } },
+    { title: 'Taking a leg off with XOR', text: 'XOR takes away everything the leg showed, also what another leg still shows. In 5, 4, 9 the church can be seen on the legs 0 and 1. When leg 0 goes, XOR removes it although leg 1 has it. Then 8 points seem to be left instead of 13, and the stretch of 2 legs is missed.', wrong: 'Takes a leg off with XOR, also what others still show', shows: { legs: [5, 4, 9], goal: 13 } },
     { title: 'Waiting for exactly the goal', text: 'Points come in lumps of 1, 2, 4, 8, and the stretch often jumps over the goal. At least `goal` is asked for, so compare with >=.', wrong: 'Wants exactly the goal', shows: { legs: [4, 12, 3], goal: 10 } },
     { title: 'Taking off just one leg', text: 'After one leg is gone, the rest is often still enough. So ask again and again, until it is not: a `while`, not an `if`.', wrong: 'Takes only one leg off when it is enough', shows: { legs: [1, 2, 4, 8], goal: 8 } },
   ],
