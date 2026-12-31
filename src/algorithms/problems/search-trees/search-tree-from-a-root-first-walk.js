@@ -348,7 +348,7 @@ TreeNode* drawTree(vector<int> values) {
       ],
       right: 'The places have their turn in the order in which your friend passed them, so the next number belongs to this place or to a later one. If it belongs here, it keeps to the limit. If it belongs further on, it is on the right of some node whose left side we are still in, so it is larger than that node and breaks the limit. A lower limit is not needed: nothing too small can come up.',
       use: 'As the usual way for this list, also when the numbers arrive one at a time and you do not know what follows.',
-      views: { heard: { type: 'row', label: 'numbers as they were read' }, tree: { type: 'tree', label: 'tree so far, in blue where the limit comes from' } },
+      views: { heard: { type: 'row', label: 'numbers as they were read' }, tree: { type: 'tree', label: 'tree, in blue where the limit comes from' } },
       *steps({ values }) {
         const kids = values.map(() => [null, null])
         let at = 0

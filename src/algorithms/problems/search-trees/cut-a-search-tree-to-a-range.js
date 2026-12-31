@@ -531,5 +531,5 @@ function keepRange(root, first, last) {
     { q: 'Is it the same as deleting the values one by one?', a: 'Not with the usual deletion. When a node has two children, that one moves the next larger value up, and then some nodes are no longer below the same ones. Here a removed node always has one side that is lost, so this case never comes up.' },
     { q: 'What if I need the parts that were cut off?', a: 'Then the task is called a split: the same walk along an edge, but what is cut off is hung together to a second tree. Trees with priorities do their insertions and deletions with it.' },
   ],
-  related: ['delete-from-a-search-tree', 'sum-of-a-range-in-a-search-tree', 'is-it-a-search-tree'],
+  related: ['delete-from-a-search-tree', 'tree-from-keys-and-priorities', 'sum-of-a-range-in-a-search-tree', 'is-it-a-search-tree'],
 }
