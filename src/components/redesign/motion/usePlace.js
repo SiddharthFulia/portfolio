@@ -58,7 +58,8 @@ export default function usePlace(lenis) {
   useLayoutEffect(() => {
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
     const note = () => { y.current = window.scrollY; };
-    const mark = (e) => { held.current = heldBy(e.type === "click" ? e.target : null); };
+    // The scroll event comes with the next picture, and a busy page may draw none before the press.
+    const mark = (e) => { note(); held.current = heldBy(e.type === "click" ? e.target : null); };
     window.addEventListener("scroll", note, { passive: true });
     window.addEventListener("click", mark, true);
     window.addEventListener("popstate", mark, true);
@@ -74,7 +75,7 @@ export default function usePlace(lenis) {
       if (pathname !== "/") write(key, [address, Math.round(y.current), name && [name, Math.round(down - y.current)]]);
       held.current = null;
     };
-    const hide = () => { held.current = heldBy(); leave(); };
+    const hide = () => { y.current = window.scrollY; held.current = heldBy(); leave(); };
     window.addEventListener("pagehide", hide);
     // A page that only tidies its own address keeps the place it is being brought to
     if (!(samePage && kind === "REPLACE")) hold.current();
