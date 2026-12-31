@@ -49,6 +49,8 @@ import { pgnResult, reasonOf, resultOf, timeResult } from '../lib/chessResult'
 import { LOWEST, OWN_SCALE } from '../lib/chessBeginner'
 import { localPlay, localAnalyze, localBeginner, localEngineAwake } from '../lib/stockfishLocal'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import Heart from '../components/arcade/likes/Heart'
+import usePlayed from '../components/arcade/likes/usePlayed'
 
 const GameShape = lazy(() => import('../components/chess/shape/GameShape'))
 
@@ -229,6 +231,8 @@ export default function ChessPage() {
   const bothSides = !vsEngine
   const isPlayerTurn = bothSides || turnColor === playerColor
   const inProgress = history.length > 0 && !over
+  // A game that is played, not looked at: its time runs from the first press on the board.
+  usePlayed('chess', { status: over && !analyzing ? 'over' : inProgress && !analyzing && !past && topTab === 'play' ? 'playing' : 'ready', board: '.cg-wrap' })
   // Analysis may branch off from any earlier move; a game may not.
   const movableColor = past
     ? (analyzing ? shownTurn : null)
@@ -775,6 +779,7 @@ export default function ChessPage() {
       <div className="mx-auto max-w-[1320px]">
         <header className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2.5 lg:mb-2">
           <h1 className="text-[1.75rem] font-semibold leading-none tracking-tight">Chess</h1>
+          <Heart game="chess" title="Chess" className="-ml-2" />
           <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, with an engine or a friend. Free, without an account.</p>
           {topTab === 'play' && <VariantButton value={mode} onChange={pickVariant} className="ml-auto sm:order-last sm:ml-0 xl:hidden" />}
           <Segmented direct label="Section" options={TABS} value={topTab} onChange={setTopTab} className="max-sm:w-full sm:ml-auto sm:w-[404px]" />
