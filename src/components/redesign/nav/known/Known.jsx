@@ -30,7 +30,9 @@ export default function Known({ phone = false, open }) {
     const mine = window.matchMedia(`(${phone ? "max-width: 1023.98px" : "min-width: 1024px"})`);
     let here = true, timer = 0;
     const fetchIt = () => import("./Cards").then(({ default: Cards }) => {
-      if (here && mine.matches && !knowsWorkbench()) setCards({ Cards, toggle: spot.current.parentElement.querySelector("[aria-expanded]") });
+      // On the way to a page without a header, React takes the element away before it runs the clean-up below.
+      const header = spot.current?.parentElement;
+      if (here && header && mine.matches && !knowsWorkbench()) setCards({ Cards, toggle: header.querySelector("[aria-expanded]") });
     }, () => {});
     const idle = () => (window.requestIdleCallback ? requestIdleCallback(fetchIt, { timeout: 4000 }) : fetchIt());
     const start = () => { clearTimeout(timer); if (mine.matches) timer = setTimeout(idle, 1200); else setCards(null); };
