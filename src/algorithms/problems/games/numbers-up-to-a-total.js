@@ -83,7 +83,7 @@ export default {
       id: 'every-order-of-the-weights',
       name: 'Try the weights in every order',
       time: 'O(k!)', space: 'O(k)', growth: false,
-      cost: 'k is the number of weights. For 4 weights and 8 kilos these are 15 positions. For 10 weights and 50 kilos there are already 15,341, and each further weight multiplies the number again.',
+      cost: 'k is the number of weights. For 4 weights and 8 kilos these are 15 positions. For 10 weights and 50 kilos there are already 15,341, and for 13 weights 159,532.',
       idea: [
         'Put yourself in the place of the one whose turn it is. Take each weight that is still in the box. If the kilos are enough with it, the game is won.',
         'If they are not enough, the other one is at turn with one weight less. Then ask the same question for her. If she cannot win from there, the weight was a good one.',
@@ -128,7 +128,7 @@ export default {
             if (sum + w >= pumpkin) {
               tone[s.gain].push(i)
               yield draw('enough', first ? `${name}: ${s.whose}, and the same weights as in ${first}. Again ${s.who === 'You' ? 'you win' : 'she wins'} with the ${w}.`
-                : told.enough ? `${name}: ${kilos(sum)}, ${s.whose}. ${lost.length ? `${spoken(lost)} would help ${s.other}, but with` : 'With'} the ${w} ${s.gets} to ${sum + w}. ${s.win}.`
+                : told.enough ? `${name}: ${kilos(sum)}, ${s.whose}. ${lost.length ? `The ${spoken(lost)} would help ${s.other}, but with` : 'With'} the ${w} ${s.gets} to ${sum + w}. ${s.win}.`
                 : `${name}: ${sum ? `these are ${kilos(sum)}, and it is ${s.whose}` : `it is ${s.whose}`}. With the ${w} ${s.gets} to ${sum + w}, and the pumpkin has ${pumpkin}. ${s.win} from here.`, path, i, w)
               told.enough = true
               return true
@@ -291,7 +291,7 @@ bool canWinThePumpkin(int largest, int pumpkin) {
             if (set.includes(w)) continue
             if (sum + w >= pumpkin) {
               result[i] = true
-              yield draw(['enough', 'keep'], `${name}: ${sum ? `${kilos(sum)}, ` : ''}${s.whose}. ${lost.length ? `${spoken(lost)} would help ${s.other}, but with` : 'With'} the ${w} ${s.gets} to ${sum + w}. ${s.win}${told.enough ? '' : ', and we write that down'}.`, set, w)
+              yield draw(['enough', 'keep'], `${name}: ${sum ? `${kilos(sum)}, ` : ''}${s.whose}. ${lost.length ? `The ${spoken(lost)} would help ${s.other}, but with` : 'With'} the ${w} ${s.gets} to ${sum + w}. ${s.win}${told.enough ? '' : ', and we write that down'}.`, set, w)
               told.enough = true
               return true
             }
@@ -424,9 +424,10 @@ bool canWinThePumpkin(int largest, int pumpkin) {
       time: 'O(k · 2ᵏ)', space: 'O(2ᵏ)',
       cost: 'There are 2ᵏ numbers, and for each one all k digits are looked at. That is as much as before in the worst case. But a plain list replaces the texts and the calls, so each step is much faster.',
       idea: [
-        'A text of 0 and 1 is a **number in base two**. Let the last digit stand for the weight 1, the digit before it for the 2, and so on. Then 0011 means that 1 and 2 are gone, and its value is 3. So the numbers from 0 to 2ᵏ - 1 name all boxes, and a plain list can hold the results.',
+        'A text of 0 and 1 is a **number in base two**. Let the last digit stand for the weight 1, the digit before it for the 2, and so on. Then 0011 means that 1 and 2 are gone, the box called 1100 before, and its value is 3. So the numbers from 0 to 2ᵏ - 1 name all boxes, and a plain list can hold the results.',
         'Putting on a weight turns a 0 into a 1, and that makes the number larger. So begin with the largest number and **count down**. Then every result that is needed is already in the list.',
         'If the weights that are gone are heavy enough, the game is over. The other one has just put on the last weight, so whoever would be at turn has lost. In every other box a player wins if some weight leads to a lost one.',
+        'In the code `1 << i` stands for the weight `i + 1`. `gone & (1 << i)` is 0 as long as it is in the box, and adding `1 << i` takes it out.',
       ],
       right: 'Each number is worked out only from larger ones, and those come earlier. The first entry in the list, 0000, is the box in which nothing is gone, and that is the beginning of the game.',
       use: 'If k is close to 20 and time matters. The way before may be faster if only few boxes come up.',
@@ -625,10 +626,10 @@ function canWinThePumpkin(largest, pumpkin) {
   ],
   questions: [
     { q: 'Why is it not necessary to remember whose turn it is?', a: 'It follows from the number of weights that are gone. After an even number you are at turn, after an odd number she is. So one box can never come up for both of you.' },
-    { q: 'Is there a rule for who wins, without all this work?', a: 'Only for some pumpkins. With 16 weights you lose for 17, 33, 34, 38, 51 and 59 kilos, and there is no simple pattern in that. But one case is always the same: if the pumpkin has 1 kilo more than the heaviest weight, she can finish after any weight of yours.' },
+    { q: 'Is there a rule for who wins, without all this work?', a: 'Only for some pumpkins. With 16 weights and up to 60 kilos you lose for 17, 33, 34, 38, 51 and 59, and there is no simple pattern in that. But one case is always the same: if the pumpkin has 1 kilo more than the heaviest weight, she can finish after any weight of yours.' },
     { q: 'What if the pumpkin is as heavy as all weights together?', a: 'Then every weight is needed, and nobody has a real choice. With an odd number of weights you put on the last one and win, with an even number she does.' },
     { q: 'What if the weights have to match the pumpkin exactly?', a: 'Then a weight that makes them too heavy is not allowed. In the code `>=` becomes `==`, and heavier sums are skipped. The box can then have weights left and still allow no move, so decide first who wins in that case.' },
-    { q: 'How far can this go?', a: 'Each further weight doubles the number of boxes. 20 weights are about a million, which is fine. 30 weights are a billion, and that no longer fits into memory.' },
+    { q: 'How far can this go?', a: 'Each further weight doubles the number of boxes. 20 weights are about a million, which is fine. 30 weights are over a billion: a gigabyte with one byte for each box, and about 30 billion steps.' },
   ],
   related: ['take-one-to-k-stones', 'token-on-a-network-of-arrows', 'split-into-k-equal-groups', 'value-of-a-game-tree'],
 }
