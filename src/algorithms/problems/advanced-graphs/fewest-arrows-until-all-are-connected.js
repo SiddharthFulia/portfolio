@@ -343,10 +343,13 @@ int newPigeons(int islands, const vector<vector<int>>& pigeons) {
       cost: 'Two walks over all islands find the groups. One look at each pigeon shows which groups have a way in or out. Nothing has to be tried.',
       idea: [
         'Islands that can write to each other form a **group**. One new pigeon to any of them serves them all. A group that no pigeon from outside flies to needs a new one that flies in. A group that no pigeon leaves needs one that flies out.',
-        'Count both kinds. One new pigeon can take care of one of each kind, no more. So the **larger of the two numbers** is needed at least. That it is also enough is shown in the drawing.',
-        'To find the groups, walk along the arrows and note each island in `done` when nothing new is left behind it. Then go through `done` from the back and walk against the arrows: each walk collects one group. Why it does is told at “Groups in which everyone reaches everyone”. On the `stack`, `island + n` means “finished with this island”.',
+        'Count both kinds. One new pigeon can take care of one of each kind, no more. So the **larger of the two numbers** is needed at least. That it is also enough is shown in the drawing. If all islands are one group, nothing is needed.',
+        'To find the groups, walk along the arrows and note each island in `done` when nothing new is left behind it. Then go through `done` from the back and walk against the arrows: each walk collects one group. Why it does is told at “Groups in which everyone reaches everyone”. On the `stack`, `island + n` lies below all that is found from this island. When it comes out, the island is done.',
       ],
-      right: 'Join each group without a way in to one without a way out that it can write to, as many pairs as possible. New pigeons from the end of each way to the start of the next make one large circle. A start left over can write to the circle and an end left over is reached from it, or there would have been one more pair. So one pigeon from such an end to such a start hooks in both. That takes as many pigeons as the larger number says.',
+      right: [
+        'Call a group without a way in a start, and one without a way out an end. Every other group lies on a way from a start to an end. Join each start to an end that it can write to, as many pairs as possible. New pigeons from the end of each way to the start of the next make one large circle.',
+        'A start left over can write to some end. That end is in a pair already, or this would be one more, so it lies on the circle. In the same way an end left over is reached from the circle. So one pigeon from such an end to such a start hooks in both. That takes as many pigeons as the larger number says.',
+      ],
       use: 'When you want to know which pigeons to buy as well, or need the groups anyway.',
       views: { sea: { type: 'graph', label: 'violet: a way there is, green: new', directed: true }, into: { type: 'set', label: 'need one that flies in' }, out: { type: 'set', label: 'need one that flies out' } },
       *steps({ islands: n, pigeons }) {
@@ -360,12 +363,12 @@ int newPigeons(int islands, const vector<vector<int>>& pigeons) {
         large.forEach((g, i) => colour[['kept', 'pair', 'good'][i % 3]].push(...g))
         yield step('group', groups.length === 1 ? (n === 1 ? 'One island is a group by itself.' : 'Everybody can write to everybody, so all islands are one group.') : !large.length ? 'First find the groups. Nowhere can two islands write to each other in both directions, so each one is a group by itself.' : `First find the groups. ${list(large.map(named))} ${large.length === 1 ? 'is one: these' : 'are such groups, in each of them all'} can write to each other. ${large.flat().length < n ? 'Every other island is a group by itself.' : ''}`.trim(), colour, { into: false, out: false })
         if (groups.length === 1) { yield step('one', 'With a single group no new pigeon is needed. The answer is 0.', { good: upTo(n) }, { into: false, out: false }); return 0 }
-        yield step('ways', `No pigeon flies from outside to ${either(noIn.map(named))}. ${noIn.length === 1 ? 'So one new pigeon has' : 'Nobody else can write to them, so to each of them a new pigeon has'} to fly.`, { pair: noIn.flat() }, { out: false })
-        yield step('ways', `No pigeon flies out of ${either(noOut.map(named))}. ${noOut.length === 1 ? 'So one new pigeon has' : 'They cannot write to anybody else, so from each of them a new pigeon has'} to fly.`, { now: noOut.flat() })
+        yield step('ways', `No pigeon flies from outside to ${either(noIn.map(named))}. ${noIn.length === 1 ? 'Nobody else can write to it, so a new pigeon has to fly to it.' : 'Nobody else can write to them, so to each of them a new pigeon has to fly.'}`, { pair: noIn.flat() }, { out: false })
+        yield step('ways', `No pigeon flies out of ${either(noOut.map(named))}. ${noOut.length === 1 ? 'It cannot write to anybody else, so a new pigeon has to fly from it.' : 'They cannot write to anybody else, so from each of them a new pigeon has to fly.'}`, { now: noOut.flat() })
         const k = Math.max(noIn.length, noOut.length)
         yield step('end', `${Few(noIn.length)} ${noIn.length === 1 ? 'group needs' : 'groups need'} one that flies in, ${few(noOut.length)} ${noOut.length === 1 ? 'needs' : 'need'} one that flies out. A pigeon from an orange group to a blue one does both. So ${few(k)} ${k === 1 ? 'is' : 'are'} needed at least.`, { now: noOut.flat().filter((x) => !noIn.flat().includes(x)), pair: noIn.flat() })
         const kept = ways.flatMap((w) => w.steps), on = ways.flatMap((w) => [...w.from, ...w.to, ...w.steps.flat()])
-        yield step([], `${k === 1 ? 'Is it enough?' : `Are ${few(k)} enough?`} Some ways from blue to orange are there already: ${list(ways.slice(0, 3).map((w) => (w.from === w.to ? `${named(w.from)} alone` : `from ${named(w.from)} to ${named(w.to)}`)))}${ways.length > 3 ? ' and so on' : ''}. Now join them.`, { kept: on }, { kept })
+        yield step([], `${k === 1 ? 'Is it enough?' : `Are ${few(k)} enough?`} ${ways.every((w) => w.from === w.to) ? `${ways.length > 4 ? 'All groups' : list(ways.map((w) => named(w.from)))} are blue and orange at once, so each is a way by itself.` : `Some ways from blue to orange are there already: ${list(ways.slice(0, 3).map((w) => (w.from === w.to ? `${named(w.from)} alone` : `from ${named(w.from)} to ${named(w.to)}`)))}${ways.length > 3 ? ' and so on' : ''}.`} Now join them.`, { kept: on }, { kept })
         for (const f of fresh) {
           built.push(f.pair)
           served.out.add(f.out)
@@ -613,9 +616,9 @@ int newPigeons(int islands, const vector<vector<int>>& pigeons) {
       time: 'O(n + m)', space: 'O(n + m)',
       cost: 'Six walks at most, and each one visits every island and every pigeon once. For 50,000 islands and 100,000 pigeons that is less than a million steps.',
       idea: [
-        'You only need the two numbers, not the groups. Send a letter from island 0 to all it can get to. Then begin again at the next island that has no letter yet, until all have one. The islands you had to begin at are the ones that perhaps nobody can write to.',
+        'You only need the two numbers, not the groups. Send a letter from island 0 to all it can get to. Then begin again at the next island that has no letter yet, until all have one. The islands you had to begin at are the ones that perhaps nobody can write to, apart from those they can answer.',
         'Perhaps, for a later one may well be able to write to an earlier one. So **do it again with new letters, and take these islands in the opposite order**. Where you still have to begin, a new pigeon has to fly to.',
-        'With all arrows turned round, the same gives the number of those that need a pigeon out. In the code `begun` is one such round. It gets the `order` of the islands and returns those it had to begin at. `forth` holds the arrows as they are, `back` the same turned round.',
+        'With all arrows turned round, the same gives the number of those that need a pigeon out. If one start is enough both ways, 0 can write to all and all to 0: nothing is needed. In the code `begun` is one such round. It gets the `order` of the islands and returns those it had to begin at. `forth` holds the arrows as they are, `back` the same turned round.',
       ],
       right: 'Take a group G that nobody outside can write to. A letter only gets there if you begin in it, and one is enough for all of G. So in both rounds you begin exactly once in it. Every other island X on the list can be written to from such a group G. In the first round G came after X, or X would have had a letter already. So backwards G comes first, and X is crossed off.',
       use: 'When only the number counts. It is one short function, used again and again.',
@@ -654,7 +657,7 @@ int newPigeons(int islands, const vector<vector<int>>& pigeons) {
         yield step('in', result(left, order.length === 1, false), { good: left }, false, up(left), { good: left })
         // The same with the arrows turned round, told in short
         const others = begun(n, upTo(n), back), last = begun(n, [...others].reverse(), back), away = others.filter((x) => !last.includes(x))
-        yield step('turn', 'Now turn all arrows round. If nobody can write to an island now, then in truth it can write to nobody. So the same two rounds find those that need a pigeon out.', {}, true, [])
+        yield step('turn', 'Now turn all arrows round. A letter then runs back to those who could have sent it. So the same two rounds find the islands that need a pigeon out.', {}, true, [])
         yield step('start', `First round. This time you have to begin at ${list(others)}${others.length === 1 ? '. From there a letter gets to everybody' : ''}.`, { now: others }, true, others, { now: others })
         if (others.length > 1) yield step('skip', `Second round, ${others.at(-1)} first. ${away.length ? `When it is the turn of ${list([...away].reverse())}, ${away.length === 1 ? 'it has' : 'they have'} a letter already. So cross ${away.length === 1 ? 'it' : 'them'} off.` : 'Nobody on the list has a letter when it is their turn, so all of them stay.'}`, { good: last, bad: away }, true, others, { good: last, gone: away })
         vars.needOut = count.out = last.length
@@ -926,7 +929,7 @@ function newPigeons(islands, pigeons) {
   questions: [
     { q: 'Which pigeons do I have to buy?', a: 'First find ways from groups without a way in to groups without a way out, as many as you can without using a group twice. Join them to a circle. What is left over is hooked in, one end and one start with each pigeon. The second way shows this step by step.' },
     { q: 'Does it matter where in a group the pigeon sits?', a: 'No. Within a group every letter gets everywhere. That is why a group can be treated as if it were a single island.' },
-    { q: 'What if every pigeon could fly in both directions?', a: 'Then it is enough to hang the groups together, and that takes one link less than there are groups. With arrows it can be one more: 4 islands without any pigeon need 4 new ones and not 3, because the circle has to close.' },
+    { q: 'What if every pigeon could fly in both directions?', a: 'Then it is enough to hang the groups together, and that takes one link less than there are groups. With arrows it can be many more. If 0 has a pigeon to 1, to 2 and to 3, nothing is missing in both directions. As arrows three new ones are needed, for nobody can answer.' },
     { q: 'Why does the second round have to go backwards?', a: 'An island on the list has not been reached by any earlier one. So whoever can write to it comes later in the list. Backwards these come first. In the same order as before you would only begin at the same islands again.' },
     { q: 'Who found this out?', a: 'Kapali Eswaran and Robert Tarjan published it in 1976, in a paper on how to make networks safer by adding as few links as possible.' },
   ],
