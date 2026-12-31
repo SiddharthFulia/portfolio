@@ -4,6 +4,8 @@
 // is opened or a score is sent.
 import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sendScore } from '../../../api/scoreboard'
+import { tell } from '../../../lib/player/times.js'
+import useTimePlayed from '../useTimePlayed'
 import { BOARDS, KINDS, MODES } from './boards'
 import { figureFor, remember, useMine, wouldCount } from './mine'
 
@@ -23,26 +25,13 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
   // How long this round has been played, for the games that have no clock of their
   // own. A new round begins with its score at 0; a game may pass through 'ready' in
   // the middle of one. Where moves are counted it begins with the first.
-  const clock = useRef({ ms: 0, since: null, score: 0 }).current
-  useEffect(() => {
-    if (status !== 'playing' || rests || open) return undefined
-    const stop = () => { if (clock.since !== null) clock.ms += performance.now() - clock.since; clock.since = null }
-    const seen = () => { if (document.hidden) stop(); else clock.since ??= performance.now() }
-    seen()
-    document.addEventListener('visibilitychange', seen)
-    return () => { document.removeEventListener('visibilitychange', seen); stop() }
-  }, [status, rests, open, clock])
+  const clock = useTimePlayed(status === 'playing' && !rests && !open), before = useRef(0) // the score a moment ago
   useEffect(() => {
     const at = Number(result ? result.value : score) || 0
-    const begins = at === 0 ? status === 'ready' || clock.score > 0 : clock.score === 0 && KINDS[board?.kind]?.then
-    if (begins) {
-      clock.ms = 0
-      if (clock.since !== null) clock.since = performance.now()
-    }
-    clock.score = at
+    const begins = at === 0 ? status === 'ready' || before.current > 0 : before.current === 0 && KINDS[board?.kind]?.then
+    if (begins) clock.reset()
+    before.current = at
   }, [score, result?.value, status, clock, board]) // eslint-disable-line react-hooks/exhaustive-deps
-  // What has been played up to now, also while the clock still runs.
-  const played = useCallback(() => clock.ms + (clock.since === null ? 0 : performance.now() - clock.since), [clock])
 
   const ended = Boolean(board) && board.ends.includes(status)
   const got = board && result === undefined ? board.read({ score, numbers }) : result
@@ -54,9 +43,9 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
     setAnswer(null)
     if (value === null || !MODES.includes(mode.current)) { setRound(null); return }
     const { modes, kind } = board, picked = modes[0] ? mode.current : ''
-    const seconds = kind === 'time' ? Math.round(value / 1000) : Math.min(86400, took ?? Math.ceil(played() / 1000))
+    const seconds = kind === 'time' ? Math.round(value / 1000) : Math.min(86400, took ?? Math.ceil(clock.ms() / 1000))
     setRound(modes.includes(picked) && (value > 0 || kind === 'moves') ? { difficulty: picked, level: of, value, seconds } : null)
-  }, [ended, value, of, took, board, played])
+  }, [ended, value, of, took, board, clock])
 
   const entry = useMemo(() => round && { game: slug, ...round }, [slug, round])
   const fits = Boolean(entry) && !answer && wouldCount(board, entry, entry)
@@ -90,6 +79,21 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
     if (!ended) late()
     return () => { if (ended) setTimeout(late, 0) }
   }, [ended, put])
+
+  // Every result is said to the page as well, on a board or not: who is logged in
+  // finds it in the account (lib/player/times.js). As late as what is sent above.
+  const heard = useRef(null)
+  const say = useCallback(() => { if (heard.current) tell(heard.current); heard.current = null }, [])
+  useEffect(() => {
+    if (!entry) return undefined
+    heard.current = { ...entry, kind: board.kind }
+    const id = setTimeout(say, 500)
+    return () => clearTimeout(id)
+  }, [entry, board, say])
+  useEffect(() => {
+    if (!ended) say()
+    return () => { if (ended) setTimeout(say, 0) }
+  }, [ended, say])
 
   if (!board) return null
   return {
