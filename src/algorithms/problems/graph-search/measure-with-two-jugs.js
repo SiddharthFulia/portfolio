@@ -1,5 +1,6 @@
 const upTo = (n) => Array.from({ length: n }, (_, i) => i)
 const steps = (k) => (k === 1 ? '1 step' : `${k} steps`)
+const aNumber = (k) => (/^8|^1[18]$/.test(k) ? `an ${k}` : `a ${k}`)
 const litres = (k) => (k === 1 ? '1 litre' : `${k} litres`)
 // The two jugs lying on their side, one cell for each litre
 const jugsOf = (first, second, x, y, tone = {}) => ({
@@ -112,7 +113,7 @@ export default {
             fresh.push([p, q])
           }
           const text = fresh.map(([p, q]) => `${p}, ${q}`)
-          yield draw('look', `From ${x}, ${y} with ${steps(n)}, try all six. ${fresh.length ? `New: cell${fresh.length > 1 ? 's' : ''} ${text.length > 1 ? `${text.slice(0, -1).join(' and ')} and ${text.at(-1)}` : text[0]}, so ${fresh.length > 1 ? 'they get' : 'it gets'} a ${n + 1}.` : 'All of them lead to cells that have a number already.'}`, x, y, { now: [[x, y]], pair: fresh })
+          yield draw('look', `From ${x}, ${y} with ${steps(n)}, try all six. ${fresh.length ? `New: cell${fresh.length > 1 ? 's' : ''} ${text.length > 1 ? `${text.slice(0, -1).join(' and ')} and ${text.at(-1)}` : text[0]}, so ${fresh.length > 1 ? 'they get' : 'it gets'} ${aNumber(n + 1)}.` : 'All of them lead to cells that have a number already.'}`, x, y, { now: [[x, y]], pair: fresh })
           done.push([x, y])
         }
         yield draw('never', `The queue is empty. No cell with ${goal} can be reached, so the answer is -1. Only cells at the rim have a number: after each step one jug is full or empty.`, 0, 0)
