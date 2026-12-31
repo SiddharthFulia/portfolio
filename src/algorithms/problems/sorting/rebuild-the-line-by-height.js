@@ -93,7 +93,7 @@ export default {
       ],
       right: 'At every moment a number says how many tall flowers are still missing in front of that pot. So whoever comes next must have a 0. Suppose two pots have a 0 and the taller one went first. Then the smaller one would get a taller flower in front and could not have a 0. So it has to be the smallest, and there is never a choice.',
       use: 'For short rows, and because it is the way people solve it with real pots.',
-      views: { pots: { type: 'grid', label: 'pots: height above, still missing in front below' }, row: { type: 'row', label: 'the row, its front on the left', bars: true, index: false } },
+      views: { pots: { type: 'grid', label: 'pots: height above, missing below' }, row: { type: 'row', label: 'the row, its front on the left', bars: true, index: false } },
       *steps({ heights, before }) {
         const open = [...before], row = [], n = heights.length, placed = [], ids = []
         const pots = (tone = {}) => ({ rows: [heights, open.map((k, i) => (placed.includes(i) ? '' : k))], tone: Object.fromEntries(Object.entries({ gone: placed, ...tone }).map(([t, list]) => [t, list.flatMap((i) => [[0, i], [1, i]])])) })
