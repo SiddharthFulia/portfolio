@@ -52,6 +52,9 @@ export const ENDPOINTS = {
   // Runner game — hand-gesture endless runner
   GAMES_SCORES:         '/api/games/scores',
   GAMES_BOARD:          '/api/games/board',         // the scoreboards of all other games: GET, POST, DELETE
+  GAMES_COUNTS:         '/api/games/counts',        // likes, plays and time of every game
+  GAMES_LIKE:           '/api/games/like',
+  GAMES_PLAYED:         '/api/games/played',
   // Chess (Stockfish via BE)
   CHESS_BEST_MOVE:      '/api/chess/best-move',
   CHESS_ANALYZE:        '/api/chess/analyze',
