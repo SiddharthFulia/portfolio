@@ -60,13 +60,13 @@ export default {
     'From one step to the next, one person leaves the small group and one comes in. Which store gives you the smallest of a group without looking at everybody again?',
   ],
   asks: {
-    views: { now: { type: 'row', label: 'tickets as the people stand', bars: true }, done: { type: 'row', label: 'wanted', bars: true } },
+    views: { now: { type: 'row', label: 'tickets as the people stand', bars: true }, done: { type: 'row', label: 'the row afterwards', bars: true } },
     *steps({ tickets, k }) {
       const sorted = inOrder(tickets), draw = (say, tone = {}, end = {}, cells = []) => ({ say, vars: { k }, now: { cells: tickets, tone }, done: { cells, tone: end } })
       yield draw('Seven people in a row, each bar is a ticket number. They should stand from the smallest to the largest.')
       yield draw('In order, 11 is the second person. Now it stands at place 3 and belongs at place 1: two places away.', { now: [3] }, { good: [1] }, sorted)
       yield draw('17 stands at place 4 and belongs at place 6, two places away as well. Nobody is further away, that is what k = 2 promises.', { now: [4] }, { good: [6] }, sorted)
-      yield draw('Swapping neighbours in one walk is not enough: 11 would come only one place forward, and 12 would still stand before it.', { bad: [2, 3], pair: [0] }, {}, [10, 12, 11, 15, 14, 16, 17])
+      yield draw('Going along the row once and swapping wrong neighbours gives the row below. That is not enough: 12 still stands before 11.', { pair: [0, 3] }, { bad: [1, 2] }, [10, 12, 11, 15, 14, 16, 17])
       yield draw('Wanted is the whole row in order. How it gets there is up to you, but the promise saves work.', {}, { good: range(0, sorted.length) }, sorted)
     },
   },
