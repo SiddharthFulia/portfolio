@@ -47,7 +47,7 @@ export default {
       yield draw('Five cards lie in a row. One after the other is covered, and the rest is multiplied. The answer has one entry for each card.', {}, 0)
       yield draw('For place 0, cover the 3 and multiply all the others: 2 · −1 · 4 · 5 = −40.', { gone: [0], pair: [1, 2, 3, 4] }, 1, { good: [0] })
       yield draw('For place 1, cover the 2: 3 · −1 · 4 · 5 = −60.', { gone: [1], pair: [0, 2, 3, 4] }, 2, { good: [1] })
-      yield draw('The neighbours alone are not enough. For place 2, 2 · 4 = 8 is wrong, the 3 and the 5 belong to it.', { gone: [2], bad: [1, 3], pair: [0, 4] }, 2, { now: [2] })
+      yield draw('For place 2, cover the −1. Its two neighbours alone, 2 · 4 = 8, are not enough: the 3 and the 5 belong to it too.', { gone: [2], bad: [1, 3], pair: [0, 4] }, 2, { now: [2] })
       yield draw('3 · 2 · 4 · 5 = 120 is right. The last two places work the same way.', { gone: [2], pair: [0, 1, 3, 4] }, 5, { good: [2] })
       yield draw('It is tempting to multiply all cards, −120, and to divide by the covered one. But if a card shows 0, you would divide by 0, and that has no result.', {}, 5, {})
       yield draw('So dividing is not allowed. Asked for is this list.', {}, 5, { good: range(0, 5) })
@@ -191,7 +191,7 @@ vector<int> productOfOthers(const vector<int>& nums) {
           right[i] = right[i + 1] * nums[i + 1] || 0
           if (i && i < n - 2) continue
           const many = n > 3 && !i
-          yield { at: 'fromRight', say: many ? `Step by step one more card joins the right piece, up to the ${nums[1]}: ${named(right.slice(0, n - 2).reverse())}.` : `After place ${i} the ${nums[i + 1]} is new: ${right[i + 1]} · ${nums[i + 1]} = ${right[i]}.`, vars: { i }, nums: { cells: nums, tone: { gone: [i], now: [i + 1], pair: range(i + 2, n) }, span: { right: [i + 1, n - 1] } }, right: { cells: right, tone: { now: [many ? n - 2 : i + 1], good: many ? range(0, n - 2) : [i] } } }
+          yield { at: 'fromRight', say: many ? n < 6 ? `One more card each time. ${range(0, n - 2).reverse().map((k) => `Place ${k}: ${right[k + 1]} · ${nums[k + 1]} = ${right[k]}.`).join(' ')}` : `Step by step one more card joins the right piece, up to the ${nums[1]}: ${named(right.slice(0, n - 2).reverse())}.` : `After place ${i} the ${nums[i + 1]} is new: ${right[i + 1]} · ${nums[i + 1]} = ${right[i]}.`, vars: { i }, nums: { cells: nums, tone: { gone: [i], now: [i + 1], pair: range(i + 2, n) }, span: { right: [i + 1, n - 1] } }, right: { cells: right, tone: { now: [many ? n - 2 : i + 1], good: many ? range(0, n - 2) : [i] } } }
         }
         for (let i = 0; i < n; i++) {
           answer[i] = left[i] * right[i] || 0
@@ -285,7 +285,7 @@ vector<int> productOfOthers(const vector<int>& nums) {
       time: 'O(n)', space: 'O(1)',
       cost: 'Two walks through the list. Besides the answer itself there is only one running product.',
       idea: [
-        'The two lists of the last way are read only once each. So they do not have to exist at the same time.',
+        'The lists `left` and `right` of the way before are read only once each. So they do not have to exist at the same time.',
         'Write the left products straight into the answer. Then walk back from the end with a single number, the product of everything to the right, and multiply it onto each place. After a place is done, its own number joins the running product.',
       ],
       right: 'When the walk back comes to place `i`, the answer there still holds the product of all numbers before it, and the running product holds all numbers after it. The number at `i` joins only afterwards, so it is never part of its own entry.',
