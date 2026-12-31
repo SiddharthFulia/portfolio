@@ -73,7 +73,7 @@ export default {
       yield draw('Three joints are made: 0 to 1, 2 to 3, and then 1 to 2. Now four bricks hang together as one piece.', 3, { tone: { pair: [0, 1, 2, 3] } })
       yield draw('together(3, 0) is true. There is no joint between the two, but they hang together by way of 2 and 1.', 4, { tone: { good: [0, 3], pair: [1, 2] } }, [['3 and 0', true]])
       yield draw('undo() takes back the last joint, the one from 1 to 2. The other two stay.', 5, { tone: { now: [1, 2] } }, [['3 and 0', true]])
-      yield draw('plug(1, 0) makes a second joint between bricks that are together anyway. It changes no answer, but it is there.', 7, { tone: { now: [0, 1] }, paths: { now: [[1, 0]] } }, [['3 and 0', true], ['3 and 2', true]])
+      yield draw('together(3, 2) is still true. Then plug(1, 0) makes a second joint between bricks that are together anyway. It changes no answer, but it is there.', 7, { tone: { now: [0, 1] }, paths: { now: [[1, 0]] } }, [['3 and 0', true], ['3 and 2', true]])
       yield draw('So the next undo() takes this one back and nothing else. 2 and 3 are still together.', 9, { tone: { good: [2, 3] } }, [['3 and 0', true], ['3 and 2', true], ['2 and 3', true]])
       yield draw('One more undo() removes the joint 2 to 3, and together(2, 3) is false. Only the calls of `together` return something.', 11, { tone: { bad: [2, 3] } }, [['3 and 0', true], ['3 and 2', true], ['2 and 3', false]])
     },
@@ -153,7 +153,7 @@ class BrickTable:
 
     def undo(self):
         if self.joints:                          #@ undo
-            a, b = self.joints.pop()
+            a, b = self.joints.pop()             #@ off
             self.near[a].pop()                   #@ off
             self.near[b].pop()                   #@ off
 
@@ -181,7 +181,7 @@ class BrickTable {
 
   undo() {
     if (this.joints.length === 0) return;        //@ undo
-    const [a, b] = this.joints.pop();
+    const [a, b] = this.joints.pop();            //@ off
     this.near[a].pop();                          //@ off
     this.near[b].pop();                          //@ off
   }
@@ -220,7 +220,7 @@ class BrickTable {
 
   void undo() {
     if (joints.isEmpty()) return;                //@ undo
-    for (int brick : joints.pop()) {
+    for (int brick : joints.pop()) {             //@ off
       List<Integer> list = near.get(brick);
       list.remove(list.size() - 1);              //@ off
     }
@@ -264,7 +264,7 @@ class BrickTable {
   void undo() {
     if (joints.empty()) return;                  //@ undo
     auto [a, b] = joints.back();
-    joints.pop_back();
+    joints.pop_back();                           //@ off
     near[a].pop_back();                          //@ off
     near[b].pop_back();                          //@ off
   }
@@ -292,8 +292,8 @@ class BrickTable {
     {
       id: 'rename-the-smaller-piece',
       name: 'Rename the smaller piece, and rename it back',
-      time: 'O(n · q)', space: 'O(n + q)',
-      cost: 'A question is one comparison. A joint renames up to n / 2 bricks, and so does its undo. Whoever makes and undoes the same large joint all day pays this price each time.',
+      time: 'O(n · q)', space: 'O(n log n + q)',
+      cost: 'A question is one comparison. A joint renames up to n / 2 bricks, and so does its undo. Whoever makes and undoes the same large joint all day pays it each time. The old lists are kept, so a brick can stand in up to 15 of them.',
       idea: [
         'Every brick carries the name of its piece, and at the start each is a piece of its own. Two bricks are together if they carry the same name. When two pieces are plugged together, all bricks of the smaller one get the name of the larger one.',
         'For the undo a stack notes which name was given up for which. The members of the small piece are remembered in a list of their own, so they get their old name back. If a joint changed nothing, the stack gets an empty note, so that every `undo` finds exactly its own joint.',
@@ -794,7 +794,7 @@ class BrickTable {
   mistakes: [
     { title: 'Shortening the ways as usual', text: 'In the input below, the question lets 3 point straight at 0. The undo turns the arrow of 2 back, but 3 still points at 0. Suddenly 2 and 3 are apart, although their joint is there.', wrong: 'Shortens the ways and does not note it for the undo', shows: { n: 4, calls: [['plug', 0, 1], ['plug', 2, 3], ['plug', 0, 2], ['together', 3, 1], ['undo'], ['together', 2, 3]] } },
     { title: 'Forgetting the joints that change nothing', text: 'A joint inside one piece turns no arrow, but its undo will come. Put an empty note on the stack, or that undo takes back an older joint that was meant to stay.', wrong: 'Puts nothing on the stack for a joint inside one piece', shows: { n: 2, calls: [['plug', 0, 1], ['plug', 1, 0], ['undo'], ['together', 0, 1]] } },
-    { title: 'Undoing for one brick instead of its piece', text: 'With names for the pieces, a joint renames a whole piece. If only the brick from the call gets its old name back, the others of its piece are left behind.', wrong: 'Gives the old name back to one brick only', shows: { n: 3, calls: [['plug', 1, 2], ['plug', 0, 1], ['undo'], ['together', 1, 2]] } },
+    { title: 'Undoing for one brick instead of its piece', text: 'With names for the pieces, a joint renames a whole piece. If only the brick from the call gets its old name back, the others of its piece are left behind.', wrong: 'Gives the old name back to one brick only', shows: { n: 4, calls: [['plug', 0, 1], ['plug', 2, 3], ['plug', 1, 2], ['undo'], ['together', 2, 3]] } },
     { title: 'Reading undo as a switch', text: 'In some programs a second undo brings the change back. Here it goes one joint further into the past, as far as there are any.', wrong: 'Makes the joint again with the second undo', shows: { n: 3, calls: [['plug', 0, 1], ['plug', 1, 2], ['undo'], ['undo'], ['together', 0, 1]] } },
     { title: 'Forgetting the size', text: 'The answers stay right when the undo leaves the size of the upper piece too large. But then small pieces pass for large ones, tops are hung the wrong way round, and the ways slowly grow into chains.' },
   ],

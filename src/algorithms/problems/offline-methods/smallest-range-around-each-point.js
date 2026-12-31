@@ -381,7 +381,7 @@ vector<int> shortestRule(vector<vector<int>> rules, const vector<int>& cars) {
         }
         const draw = (at, say, more = {}) => ({ at, say, vars: more.vars ?? {}, road: road(rules, { kept: done, ...more.tone }), line: line(more.own, more.jump), cars: { rows: [answer], top: cars.map((_, c) => name(c)), left: ['answer'], tone: { good: (more.good ?? []).map((c) => [0, c]) } } })
         yield draw('sort', `Looked for: the shortest rule at each car. Take the rules by length, ${words(sorted.map((i) => long(rules[i])))}. The first one that reaches a car gives its final answer.`)
-        yield draw('sort', `The cars stand in line by their marks. In \`next\` every place points at itself, so all are open. Place ${q} behind the last car means that nobody is left.`, { jump: { now: range(0, q + 1) } })
+        yield draw('open', `The cars stand in line by their marks. In \`next\` every place points at itself, so all are open. Place ${q} behind the last car means that nobody is left.`, { jump: { now: range(0, q + 1) } })
         for (const r of sorted) {
           const [from, to] = rules[r], start = marks.findIndex((x) => x >= from), low = start < 0 ? q : start
           let i = find(low)
@@ -420,7 +420,7 @@ from bisect import bisect_left
 def shortest_rule(rules, cars):
     order = sorted(range(len(cars)), key=lambda q: cars[q])   #@ sort
     marks = [cars[q] for q in order]
-    next_open = list(range(len(cars) + 1))
+    next_open = list(range(len(cars) + 1))      #@ open
     answer = [-1] * len(cars)
 
     def find(i):
@@ -442,7 +442,7 @@ function shortestRule(rules, cars) {
   const order = cars.map((_, q) => q);
   order.sort((a, b) => cars[a] - cars[b]);       //@ sort
   const marks = order.map((q) => cars[q]), count = cars.length;
-  const next = Array.from({ length: count + 1 }, (_, i) => i);
+  const next = Array.from({ length: count + 1 }, (_, i) => i);   //@ open
   const answer = Array(count).fill(-1);
 
   function find(i) {
@@ -485,7 +485,7 @@ class Solution {
     int[] answer = new int[count];
     Arrays.fill(answer, -1);
     next = new int[count + 1];
-    for (int i = 0; i <= count; i++) next[i] = i;
+    for (int i = 0; i <= count; i++) next[i] = i;//@ open
 
     int[][] sorted = rules.clone();
     Arrays.sort(sorted, Comparator.comparingInt(r -> r[1] - r[0]));   //@ sort
@@ -525,7 +525,7 @@ vector<int> shortestRule(vector<vector<int>> rules, const vector<int>& cars) {
   int count = cars.size();
   vector<int> order(count), marks, answer(count, -1), next(count + 1);
   iota(order.begin(), order.end(), 0);
-  iota(next.begin(), next.end(), 0);
+  iota(next.begin(), next.end(), 0);             //@ open
   sort(order.begin(), order.end(), [&](int a, int b) { return cars[a] < cars[b]; });   //@ sort
   for (int q : order) marks.push_back(cars[q]);
   auto find = [&](int i) {

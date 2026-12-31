@@ -386,11 +386,11 @@ vector<int> favouriteWords(const vector<int>& said, const vector<vector<int>>& s
       id: 'winners-of-whole-blocks',
       name: 'Winners of whole blocks, rivals from the ends',
       time: 'O((n + q)√n)', space: 'O(n)',
-      cost: 'With blocks of √n places the table of winners is filled by √n walks over the list. A question looks at fewer than 2√n words at its ends, with one or two looks into a list of places for each.',
+      cost: 'With blocks of √n places the table of winners is filled by √n walks over the list. A question looks at fewer than 2√n words at its ends, and all together they take at most about two looks each into a list of places.',
       idea: [
         'Prepare a table: which word leads from block b to block c, and how often does it come there? One walk to the right from the beginning of each block fills it. Note besides, for each word, the list of its places.',
         'A question takes the winner of the whole blocks in its middle from the table. **Only this winner or a word from the two short ends can be the answer.** Anybody else has all his places in the middle, and there the winner is at least as good.',
-        'So test each word at the ends: does it come often enough to win? No counting is needed. From its place i go forward in its own list of places by as many as it needs to win. If that place still lies in the span, it leads, and maybe with one more. For the right end the same goes backwards.',
+        'So test each word at the ends: does it come often enough to win? No counting is needed. From its place i go forward in its own list of places by as many as it needs to win. If that place still lies in the span, it leads. Go on place by place while they lie inside, for it may lead with several more. For the right end the same goes backwards.',
       ],
       right: 'A word that is not at the ends has the same count in the span as in the middle. The winner of the middle has at least this count there and may only gain at the ends, and if both are level it has the smaller number. So nobody else can win. A word at the ends is counted fully where the span meets it first, at the left end from there on, at the right end from there back.',
       use: 'When the questions come one at a time and the list stays as it is. If all questions are known, the way before this one needs no table.',
@@ -424,7 +424,7 @@ vector<int> favouriteWords(const vector<int>& said, const vector<vector<int>>& s
           answer[q] = word
           yield draw('read', `Nobody else can win, so the answer to ${name(q)} is ${word}. It came ${often(times)}.`, { good: range(first, last + 1).filter((i) => said[i] === word) }, { good: [q], span }, { word, times })
         }
-        yield draw('end', 'Every question looked at the table once and at the words of its two ends. The middle was never counted again.', {}, { good: range(0, spans.length) })
+        yield draw('end', 'Every question looked at the table once at most, and at the words of its ends if it had any. The middle was never counted again.', {}, { good: range(0, spans.length) })
         return answer
       },
       code: {
