@@ -1,4 +1,5 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
+const spoken = (xs) => (xs.length < 2 ? xs.join() : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 
 export default {
   rank: 19,
@@ -11,7 +12,7 @@ export default {
   about: 'Say whether at least one value stands in a list more than once, without comparing all pairs.',
 
   task: [
-    'You get a list of whole numbers `nums`. Find out whether some value stands in it at two places or more.',
+    'At a party every guest thinks of a whole number and writes it on a slip. Did two of them think of the same one? The slips are the list `nums`. Find out whether some value stands in it at two places or more.',
     'Return `true` if there is such a value, and `false` if all numbers are different. A list with a single number has no repeat.',
   ],
   call: {
@@ -36,8 +37,8 @@ export default {
   asks: {
     views: { nums: { type: 'row', label: 'nums' } },
     *steps({ nums }) {
-      yield { say: `You get a list of ${nums.length} numbers in any order.`, nums: { cells: nums } }
-      yield { say: 'Does some value stand in it twice? The two copies may be far apart.', nums: { cells: nums } }
+      yield { say: `${nums.length} guests have handed in their slips, in any order.`, nums: { cells: nums } }
+      yield { say: 'Does some number come twice? The two slips may be far apart.', nums: { cells: nums } }
       yield { say: '2 and 3 are nearly the same, but only nearly. That is no repeat.', nums: { cells: nums, tone: { bad: [2, 6] } } }
       yield { say: 'The 9 at place 1 and the 9 at place 5 are equal. That is a repeat.', nums: { cells: nums, tone: { good: [1, 5] } } }
       yield { say: 'Asked for is only yes or no, not the value and not the places. Here the answer is true.', nums: { cells: nums, tone: { good: [1, 5] } } }
@@ -62,20 +63,25 @@ export default {
       name: 'Compare every pair',
       time: 'O(n²)', space: 'O(1)',
       cost: 'With n numbers there are n · (n − 1) / 2 pairs. When all numbers differ, each of these pairs is looked at.',
-      idea: 'Hold the first number and compare it with all numbers to its right. If none is equal, hold the second one, and so on. The first two equal numbers end the search with yes.',
+      idea: 'Hold the first number and compare it with all numbers to its right. If none is equal, hold the second one, and so on. The first two equal numbers end the search with yes. If 10,000 numbers are all different, that takes 49,995,000 comparisons.',
       right: 'Two equal numbers stand at two places. When the outer loop holds the left one, the inner loop runs over everything to its right and must meet the other one. If both loops end, every pair has been seen and none was equal.',
       use: 'Good for a few dozen numbers, or when there is no room for anything beside the list.',
       views: { nums: { type: 'row', label: 'nums' } },
       *steps({ nums }) {
         for (let i = 0; i < nums.length; i++) {
-          yield { at: 'hold', say: i ? `${nums[i - 1]} has no copy to its right, so it is done. Hold ${nums[i]} next.` : `Hold the first number, ${nums[0]}, and compare it with all to its right.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { gone: range(0, i), now: [i] } } }
-          for (let j = i + 1; j < nums.length; j++) {
-            if (nums[i] === nums[j]) {
-              yield { at: ['compare', 'found'], say: `${nums[i]} at place ${i} and ${nums[j]} at place ${j} are equal. One repeat is enough, so the answer is true.`, vars: { i, j }, nums: { cells: nums, at: { i, j }, tone: { gone: range(0, i), good: [i, j] } } }
-              return true
-            }
-            yield { at: 'compare', say: `${nums[j]} is not equal to ${nums[i]}.`, vars: { i, j }, nums: { cells: nums, at: { i, j }, tone: { gone: range(0, i), now: [i], bad: [j] } } }
-          }
+          const x = nums[i], later = range(i + 1, nums.length), copy = later.find((j) => nums[j] === x), others = later.filter((j) => copy === undefined || j < copy)
+          const draw = (at, say, js) => ({ at, say, vars: js.length === 1 ? { i, j: js[0] } : { i }, nums: { cells: nums, at: js.length === 1 ? { i, j: js[0] } : { i }, tone: { gone: range(0, i), now: [i], bad: js } } })
+          const them = (js) => (js.length > 5 ? `the next ${js.length} numbers` : spoken(js.map((j) => nums[j]))), none = (js) => (js.length > 2 ? 'none is equal' : js.length > 1 ? 'neither is equal' : 'not equal')
+          if (!i) {
+            // The first two comparisons one by one, after that all of the same number together
+            yield draw('hold', `Hold the first number, ${x}, and compare it with all to its right.`, [])
+            for (const j of others.slice(0, 2)) yield draw('compare', `${nums[j]} is not equal to ${x}.`, [j])
+            const rest = others.slice(2)
+            if (rest.length) yield draw('compare', `The same with ${them(rest)}: ${none(rest)}.`, rest)
+          } else if (later.length) yield draw(others.length ? ['hold', 'compare'] : 'hold', `${nums[i - 1]} has no copy to its right, so it is done. Hold ${x}${others.length ? ` and compare it with ${them(others)}: ${none(others)}` : ' next'}.`, others)
+          if (copy === undefined) continue
+          yield { at: ['compare', 'found'], say: `${nums[i]} at place ${i} and ${nums[copy]} at place ${copy} are equal. One repeat is enough, so the answer is true.`, vars: { i, j: copy }, nums: { cells: nums, at: { i, j: copy }, tone: { gone: range(0, i), good: [i, copy] } } }
+          return true
         }
         yield { at: 'none', say: 'Every pair has been compared and no two were equal. The answer is false.', nums: { cells: nums, tone: { gone: range(0, nums.length) } } }
         return false
@@ -219,14 +225,15 @@ bool hasRepeat(const vector<int>& nums) {
       views: { nums: { type: 'row', label: 'nums' }, seen: { type: 'set', label: 'seen' } },
       *steps({ nums }) {
         const seen = new Set()
-        yield { at: 'begin', say: 'Nothing has gone by yet, so the set is empty.', nums: { cells: nums }, seen: { cells: seen } }
+        yield { at: 'begin', say: 'No slip has been read yet, so the set is empty.', nums: { cells: nums }, seen: { cells: seen } }
         for (let i = 0; i < nums.length; i++) {
           const x = nums[i], known = seen.has(x)
           const before = nums.indexOf(x)
-          yield { at: known ? ['look', 'found'] : 'look', say: known ? `Is ${x} in the set? Yes, it went by at place ${before}. The answer is true.` : `Is ${x} in the set? No, so this is the first ${x}.`, vars: { x }, nums: { cells: nums, at: { x: i }, tone: { kept: range(0, i), ...(known ? { good: [before, i] } : { now: [i] }) } }, seen: { cells: seen, tone: { good: known ? [x] : [] } } }
+          // Asking and putting in are two steps for the first number, one for all others
+          if (known || !i) yield { at: known ? ['look', 'found'] : 'look', say: known ? `Is ${x} in the set? Yes, it went by at place ${before}. ${i > 2 ? `One look into the set, not one at each of the ${i} numbers before it. ` : ''}The answer is true.` : `Is ${x} in the set? No, so this is the first ${x}.`, vars: { x }, nums: { cells: nums, at: { x: i }, tone: { kept: range(0, i), ...(known ? { good: [before, i] } : { now: [i] }) } }, seen: { cells: seen, tone: { good: known ? [x] : [] } } }
           if (known) return true
           seen.add(x)
-          yield { at: 'add', say: `Put ${x} in, so that a later ${x} will be noticed.`, vars: { x }, nums: { cells: nums, at: { x: i }, tone: { kept: range(0, i + 1) } }, seen: { cells: seen, tone: { now: [x] } } }
+          yield { at: i ? ['look', 'add'] : 'add', say: i ? `Is ${x} in the set? No. Put it in${i === 1 ? `, so that a later ${x} will be noticed` : ''}.` : `Put ${x} in, so that a later ${x} will be noticed.`, vars: { x }, nums: { cells: nums, at: { x: i }, tone: i ? { kept: range(0, i), now: [i] } : { kept: [0] } }, seen: { cells: seen, tone: { now: [x] } } }
         }
         yield { at: 'none', say: 'The list is through, and no number was in the set when its turn came. The answer is false.', nums: { cells: nums, tone: { kept: range(0, nums.length) } }, seen: { cells: seen } }
         return false
