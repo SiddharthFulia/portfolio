@@ -177,6 +177,8 @@ export async function startPond({ root, box, gone, onFail }) {
     if (clock - stirred < CALM) raf = requestAnimationFrame(frame); else { last = 0; owed = 0; }
   };
   function wake() { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame); }
+  // Out of sight the water stands still at once, and goes on from there.
+  const rest = () => { cancelAnimationFrame(raf); raf = 0; last = 0; owed = 0; };
 
   /* ── The hand, the keys and the scroll ── */
   let alone = 0, left = ROUNDS;
@@ -230,7 +232,7 @@ export async function startPond({ root, box, gone, onFail }) {
   news.observe(root, { childList: true, subtree: true });
   const offTheme = onThemeChange(recolour);
   const onHide = () => { last = 0; if (!document.hidden) { wake(); byItself(900); } };
-  const watch = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; last = 0; wake(); if (seen) byItself(1500); });
+  const watch = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; if (!seen) return rest(); last = 0; wake(); byItself(1500); });
   watch.observe(root);
   const lost = (e) => { e.preventDefault(); onFail(); };
   canvas.addEventListener('webglcontextlost', lost);
