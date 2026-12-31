@@ -24,6 +24,8 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.ur
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173', { PYODIDE, COMPILERS, SHOTS } = process.env
 const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), panelOnly = process.argv.includes('--panel'), once = process.argv.includes('--once'), submitOnly = process.argv.includes('--submit')
 const all = await allProblems(), problems = panelOnly ? [] : all.filter((p) => !names.length || names.includes(p.slug))
+const strange = names.filter((n) => !all.some((p) => p.slug === n))
+if (strange.length) { console.log(`FAIL there is no such problem here: ${strange.join(', ')}`); process.exit(1) }
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const say = (ok, text) => { if (!ok) bad++; if (!ok || !names.length) console.log(`${ok ? '  ok ' : 'FAIL '} ${text}`) }
@@ -405,5 +407,5 @@ if (!names.length) {
 }
 await browser.close()
 if (COMPILERS) say(!tooLoud, `${tooLoud} programs printed more than ${KEPT} letters`)
-console.log(bad ? `\n${bad} thing(s) to mend.` : 'All right.')
+console.log(bad ? `\n${bad} thing(s) to mend.` : `All right. ${panelOnly ? 'The overview' : `${problems.length} pages`}.`)
 process.exit(bad ? 1 : 0)
