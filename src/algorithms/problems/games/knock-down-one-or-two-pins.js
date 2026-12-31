@@ -227,7 +227,7 @@ bool nextOneWins(const string& pins) {
       time: 'O(n²)', space: 'O(n)',
       cost: 'n is the length of the longest row. For each length up to n every throw is tried once, about twice as many as there are pins. For 10,000 pins that adds up to 100 million throws.',
       idea: [
-        'How strong is a row? Put a pile of stones beside it. In a turn you throw at the row or take any number of stones, and the last thing taken wins. With exactly one number of stones the one who begins loses: with more, you would take away the surplus. This number is what the row is **worth**. One pin is worth 1: each of you takes one thing.',
+        'How strong is a row? Put a pile of stones beside it. In a turn you throw at the row or take any number of stones, and the last thing taken wins. With exactly one number of stones the one who begins loses: with more, you would take away the surplus. This number is what the row is **worth**.',
         'A throw at 3 pins leaves rows worth 0, 1 or 2, and so does a turn at a pile of 3 stones. So 3 pins are worth 3. In general it is the **smallest number that no throw leaves**.',
         'A throw into the middle leaves two rows. Equal ones cancel, because you can copy each throw. Others behave like piles as large as their numbers, and for piles XOR, written `^`, gives the worth of all together. Write both numbers as sums of 1, 2, 4, 8 and so on, and strike out what stands in both: `1 ^ 2 = 3`, `3 ^ 1 = 2`, `4 ^ 4 = 0`.',
         'At the end put all rows together like this. If the result is 0, the one who throws next loses.',
