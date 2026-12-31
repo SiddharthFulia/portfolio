@@ -464,7 +464,7 @@ int allConnected(int n, const vector<vector<int>>& banks) {
           groups--
           used.push(k - 1)
           if (groups === 1) { yield draw(['tops', 'join', 'done'], `Second ${second}, bank ${a} – ${b}: tops ${x} and ${y}. Joining them leaves a single group, so the answer is ${second}.`, k, { good: nodes }, [[a, b]]); return second }
-          yield draw(['next', 'tops', 'join'], `Second ${second}, bank ${a} – ${b}: tops ${x} and ${y}, two groups. Let ${x} point to ${y}. One group less, ${groups} are left.`, k, { now: left, pair: right }, [[a, b]])
+          yield draw(['tops', 'join'], `Second ${second}, bank ${a} – ${b}: tops ${x} and ${y}, two groups. Let ${x} point to ${y}. One group less, ${groups} are left.`, k, { now: left, pair: right }, [[a, b]])
         }
         yield draw('never', `All banks are dry and ${groups} groups are left. They will never meet, so the answer is -1.`, rows.length, { bad: nodes })
         return -1
