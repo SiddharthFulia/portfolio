@@ -187,10 +187,10 @@ string writtenTwice(const string& text) {
       time: 'O(n log² n)', space: 'O(n)',
       cost: 'For length L there are about n / L posts. All lengths together make n + n/2 + n/3 + …, about n · log n pairs. Each pair takes two halvings of at most log n looks.',
       idea: [
-        'A piece of 3 letters and its copy cover 6 letters in a row. Put a post at every third place. These 6 letters always cover **two neighbouring posts**, one in the piece and one at the same spot of the copy.',
-        'Compare only neighbouring posts. If their letters differ, no piece of this length is doubled over them. If they are equal, find how far the letters agree to the left and to the right, the posts included. If both together reach the length, a doubled piece is found.',
-        'How many agree? Read the letters as digits, a as 01 and z as 26. The beginning “star” is 19,200,118 and “s” is 19. Take away 19 · 1,000,000, and 200,118 is left: “tar”, in one step. So write down the numbers of all beginnings. For long texts keep only their remainders by a large prime, the fingerprints.',
-        'Equal stretches have equal ones, and halving finds how far two agree. The code counts in base 31, with the factors in `power`.',
+        'A piece of 3 letters and its copy cover 6 letters. With a post at every third place they always cover **two neighbouring posts**, at the same spot of piece and copy.',
+        'Compare only neighbouring posts. If their letters are equal, find how far the text agrees to the left and to the right of them. If both together reach the length, the piece is found.',
+        'How far? Try half of the length. If the pieces are equal, try more, if not, less. To compare in one look, make them numbers, a as 01 and z as 26. Equal pieces have equal numbers. The beginning “star” is 19,200,118 and “s” is 19. Take away 19 · 1,000,000, and 200,118 is left: “tar”. So the numbers of all beginnings are enough.',
+        'In a long text they get thousands of digits. So keep only the remainders by a large prime, the fingerprints. Different pieces hardly ever share one. The code counts in base 31, there `power[count]` stands for the 1,000,000.',
       ],
       right: 'A doubled piece lies over two neighbouring posts, and all its letters agree with those one length further. So the letters that agree to the left and to the right of these posts make at least its length. If they make that much, a piece and its copy are there. Lengths go down and posts go from left to right, so the first hit is the one asked for. Two different stretches with the same fingerprint are the only danger, about one in a billion for each look.',
       use: 'For long texts. With 20,000 letters there are about 190,000 pairs of posts for all lengths together, and not 150 million comparisons.',
@@ -203,7 +203,7 @@ string writtenTwice(const string& text) {
           const posts = range(0, n).filter((i) => i % size === 0), vars = { L: size }
           const draw = (at, say, tone = {}, more = {}) => ({ at, say, vars: { ...vars, ...more }, text: { cells: text, tone }, copy: moved(text, size, Object.fromEntries(Object.entries(tone).map(([k, xs]) => [k, xs.map((i) => i - size).filter((i) => i >= 0)]))) })
           const from = Math.min(1, n - 2 * size), first = Math.ceil(from / size) * size
-          const step = draw('length', size === 1 ? 'Length 1: every place has a post. A letter and its copy are two equal letters side by side.' : `Length ${size}: posts at ${listed(posts)}. A piece and its copy have ${2 * size} letters, so they always cover two neighbours, here ${first} and ${first + size}.`, { pair: posts })
+          const step = draw('length', size === 1 ? 'Length 1: every place has a post. A letter and its copy are two equal letters side by side.' : `Length ${size}: posts at ${posts.length > 8 ? `${posts.slice(0, 3).join(', ')} … ${posts.at(-1)}` : listed(posts)}. A piece and its copy have ${2 * size} letters, so they always cover two neighbours. In the frame these are ${first} and ${first + size}.`, { pair: posts })
           if (size > 1) step.text.span = { [`${2 * size} letters`]: [from, from + 2 * size - 1] }
           yield step
           for (let p = 0; p + size < n; p += size) {
@@ -226,6 +226,18 @@ string writtenTwice(const string& text) {
             while (right < Math.min(n - q, size) && text[p + right] === text[q + right]) right++
             const stop = p - left - 1 >= 0 ? `, then ${text[p - left - 1]} and ${text[q - left - 1]} differ` : ', then the text begins'
             const end = right === size ? ', and more are not needed' : q + right < n ? `, then ${text[p + right]} and ${text[q + right]} differ` : ', then the text is over'
+            // The looks of the halving: the numbers of both pieces, the upper one first
+            const count = (a, b) => BigInt([...text.slice(a, b)].map((x) => String(x.charCodeAt(0) - 96).padStart(2, '0')).join('')).toLocaleString('en-US')
+            const looks = (most, back) => {
+              const out = []
+              for (let low = 0, high = most; low < high;) {
+                const c = (low + high + 1) >> 1, [one, two] = back ? [count(q - c, q), count(p - c, p)] : [count(q, q + c), count(p, p + c)]
+                out.push(`Try ${c}: ${one === two ? `${one} both times` : `${one} and ${two}`}.`)
+                if (one === two) low = c
+                else high = c - 1
+              }
+              return out.join(' ')
+            }
             const wall = [q - left - 1 >= size ? q - left - 1 : -1, right < size && q + right < n ? q + right : -1].filter((i) => i >= 0)
             const both = size === 1 ? '' : `Post ${q} lies above post ${p}, and both have ${text[p]}.`
             if (left + right < size) {
@@ -233,11 +245,13 @@ string writtenTwice(const string& text) {
               continue
             }
             if (size > 1) {
-              yield draw('left', `${both} To the left of them ${left ? `halving finds ${left === 1 ? '1 equal letter' : `${left} equal letters`}, ${quote(text.slice(p - left, p))}${stop}` : p ? `${text[p - 1]} and ${text[q - 1]} differ at once` : 'there is nothing'}.`, { now: [q], good: range(q - left, q), bad: wall.filter((i) => i < q) }, { left })
-              yield draw('right', `To the right, the posts included, halving finds ${right === 1 ? '1 equal letter' : `${right} equal letters`}, ${quote(text.slice(p, p + right))}${end}.`, { good: range(q - left, q + right), bad: wall }, { left, right })
+              const long = `${both} How many agree to the left? ${looks(Math.min(p, size), true)} So ${left ? `it is ${left}, ${quote(text.slice(p - left, p))}` : 'none'}.`
+              const wide = `How many agree to the right, the posts included? ${looks(Math.min(n - q, size), false)} So it is ${right}, ${quote(text.slice(p, p + right))}${right === size ? ', and more are not needed' : ''}.`
+              yield draw('left', p && long.length <= 170 ? long : `${both} To the left of them ${left ? `halving finds ${left === 1 ? '1 equal letter' : `${left} equal letters`}, ${quote(text.slice(p - left, p))}${stop}` : p ? `${text[p - 1]} and ${text[q - 1]} differ at once` : 'there is nothing'}.`, { now: [q], good: range(q - left, q), bad: wall.filter((i) => i < q) }, { left })
+              yield draw('right', wide.length <= 170 ? wide : `To the right, the posts included, halving finds ${right === 1 ? '1 equal letter' : `${right} equal letters`}, ${quote(text.slice(p, p + right))}${end}.`, { good: range(q - left, q + right), bad: wall }, { left, right })
             }
             const start = p - left, piece = text.slice(start, start + size)
-            yield { at: 'found', say: size === 1 ? `The places ${p} and ${q} both have ${text[p]}. That is a letter and its copy, the first ones from the left.` : `${left} + ${right} = ${left + right} equal letters in a row, and ${size} are needed. The piece begins ${left ? `${left} in front of post ${p}, at place ${start}` : `at post ${p}`}: ${quote(piece)}.`, vars: { ...vars, left, right }, ...found(text, start, size) }
+            yield { at: 'found', say: size === 1 ? `The places ${p} and ${q} both have ${text[p]}. That is a letter and its copy, the first ones from the left.` : `${left} + ${right} = ${left + right} equal letters in a row, and ${size} are needed. The piece begins ${left ? `${left} in front of post ${p}, at place ${start}` : `at post ${p}`}: ${quote(piece)}.${left + right === size + 1 ? ` The last one only says that ${quote(text.slice(start + 1, start + 1 + size))} is doubled too.` : ''}`, vars: { ...vars, left, right }, ...found(text, start, size) }
             yield { at: [], say: `Return ${quote(piece)}. ${pairs === 1 ? 'One pair of posts was' : `${pairs} pairs of posts were`} compared. In 20,000 letters it would be about 190,000, for all lengths together.`, vars: {}, ...found(text, start, size) }
             return piece
           }
@@ -475,7 +489,7 @@ function writtenTwice(text) {
     { q: 'Why is no doubled piece missed when the posts stand so far apart?', a: 'A piece of L letters and its copy cover 2 · L letters in a row, and among so many there are always two places that L divides. One lies in the piece, the other at the same spot of the copy. So their letters are equal, and the look to both sides finds the rest.' },
     { q: 'Why are there so few pairs of posts?', a: 'For length 1 every place has a post, for length 2 every second one, for length 100 only every hundredth. n + n/2 + n/3 + … grows hardly faster than n itself. With 20,000 letters it is about ten times n.' },
     { q: 'Is there a long text without any doubled piece?', a: 'With two kinds of letters no: after “aba” both a and b make a double. With three kinds yes, and it can go on without end. Axel Thue proved this in 1906. Such texts are the hardest ones here, because the search never ends early.' },
-    { q: 'Can it be done without the small risk of the fingerprints?', a: 'Yes. Sort all endings of the text and write down how many letters neighbours have in common. The smallest of these numbers between two endings says how far they agree. With a table for smallest numbers, that takes one step and no chance is involved.' },
+    { q: 'Can it be done without the small risk of the fingerprints?', a: 'Yes. Sort all endings of the text and write down how many letters neighbours have in common. The smallest of these numbers between two endings says how far they agree. With a table for smallest numbers, that takes one step and no chance is involved. This is the look to the right. For the look to the left do the same with the text turned round.' },
     { q: 'Where is this used?', a: 'In biology. When a cell copies its DNA, it sometimes slips like the copyist and writes a short piece twice or more. How often such pieces are repeated differs from person to person, so laboratories use them to tell people apart.' },
   ],
   related: ['longest-piece-that-occurs-twice', 'are-two-pieces-of-a-text-equal', 'is-the-text-one-piece-repeated', 'find-a-word-with-up-to-k-wrong-letters'],
