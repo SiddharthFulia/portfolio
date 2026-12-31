@@ -20,7 +20,7 @@ function look(mine) {
     ws.onmessage = ({ data }) => {
       if (typeof data !== 'string') return
       const m = JSON.parse(data)
-      if (m.t === 'hello') say('lobby', { on: true })
+      if (m.t === 'welcome') say('lobby', { on: true })
       else if (m.t === 'lobby') end(resolve, m.rooms)
       else if (m.t === 'no') end(reject, new Error(m.code))
     }
