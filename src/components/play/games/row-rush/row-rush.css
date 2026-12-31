@@ -11,7 +11,8 @@
 .rush-place { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; color: #ffe2b0; text-shadow: 0 2px 10px #000; }
 
 /* Over the rim, beside the place where the pieces come in. */
-.rush-to, .rush-rows { font-size: 12px; line-height: 1.15; }
+.rush-to, .rush-rows { font-size: 12px; line-height: 1.15; transition: opacity 0.14s; }
+.row-rush:not([data-low]) [data-covered] { opacity: 0; }
 .rush-to { display: grid; width: max-content; translate: 0 -100%; color: #e9d3bd; }
 .rush-to b { justify-self: start; max-width: 100%; margin-top: 2px; padding: 2px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 99px; font-size: 14px; color: #1c0f14; background: var(--of); animation: rush-tag 0.34s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .rush-rows { translate: -100% -100%; text-align: right; color: #e9d3bd; font-variant-numeric: tabular-nums; }

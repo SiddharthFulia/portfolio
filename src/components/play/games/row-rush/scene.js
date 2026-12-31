@@ -173,11 +173,17 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
     ctx.beginPath(); ctx.roundRect(to.x - to.c * 0.72, to.y - to.c * 0.95, 9 * to.c + to.c * 1.44, 18 * to.c + to.c * 1.95, to.c * 0.4); ctx.stroke()
   }
 
+  // What lies over the rim is in the way of the piece that comes in there.
+  function covered(own) {
+    const { TOP } = live.rules.look, xs = (live.rules.TURNS[own.kind]?.[own.turn] ?? []).filter(([, y]) => own.y + y < TOP).map(([x]) => own.x + x)
+    return { to: xs.some((x) => x < 3), rows: xs.some((x) => x > 7) }
+  }
+
   function tell(f, wells) {
     const own = me >= 0 ? wells[me] : null, { RISE } = live.rules.look
     const h = {
       left: wells.filter((w) => w.on && !w.place).length, time: Math.floor(Math.max(0, f.step) / 128), rises: f.step >= RISE,
-      own: own && { rows: own.rows, aim: own.aim === me ? -1 : own.aim, place: own.place, sweep: own.sweep, due: own.due.reduce((sum, d) => sum + d[0], 0) },
+      own: own && { rows: own.rows, aim: own.aim === me ? -1 : own.aim, place: own.place, sweep: own.sweep, due: own.due.reduce((sum, d) => sum + d[0], 0), covered: covered(own) },
       others: wells.map((w) => ({ place: w.place, on: w.on, aim: w.aim })),
     }
     const text = JSON.stringify(h)
