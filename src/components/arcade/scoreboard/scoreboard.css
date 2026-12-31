@@ -141,6 +141,12 @@
   .game-overlay-in:has(.board-end) .nb { flex-direction: row; gap: 10px; }
   .game-overlay-in:has(.board-end) .nb-mark { width: 60px; }
 }
+@container (min-height: 421px) and (max-height: 520px) {
+  .game-overlay-in:has(.board-end) { gap: 8px; padding-block: 10px 4px; }
+  .game-overlay-in:has(.board-end) h2 { font-size: 1.875rem; }
+  .board-end { gap: 2px; }
+  .board-end:has(.board-offer, .board-said:not(:empty)) { padding-top: 10px; }
+}
 @container (max-height: 420px) {
   .game-overlay-in:has(.board-end) { gap: 8px; max-width: 34rem; padding-block: 10px; }
   .board-end { flex-flow: row wrap; justify-content: center; gap: 2px 8px; }
@@ -148,6 +154,9 @@
   .board-end .board-sent { order: 1; flex: 1 1 100%; }
   .board-end:has(.board-offer, .board-said:not(:empty)) { padding-top: 8px; }
 }
+/* One question at a time where the card is low: the line about a coffee waits for a later result. */
+@container (max-height: 479px) { .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
+@container (max-height: 649px) { .nb ~ .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
 
 /* Five buttons in the title bar of a narrow phone: closer together, so that the
    whole title still fits beside them. */
