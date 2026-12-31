@@ -21,7 +21,7 @@ import { moreRooms } from './moreRooms'
 const BOX = 'rounded-lg border border-line bg-bg/60'
 const RED = 'text-sm text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] [overflow-wrap:anywhere]'
 const nameOf = (game) => GAMES[game]?.name ?? game
-const called = (p) => (p.bot && p.name !== 'Computer' ? `${p.name} (computer)` : p.name)
+const called = (p) => (p.bot && !/^Computer\b/.test(p.name) ? `${p.name} (computer)` : p.name)
 const when = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 const long = (s) => (s < 90 ? `${s} s` : `${Math.round(s / 60)} min`)
