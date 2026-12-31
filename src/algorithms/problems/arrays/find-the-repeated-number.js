@@ -1,4 +1,5 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
+const words = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : String(list[0]))
 
 // The places that are reached from place 0, drawn as a way that leads into a circle
 function trail(keys) {
@@ -98,13 +99,15 @@ export default {
       *steps({ keys }) {
         const n = keys.length
         for (let i = 0; i < n; i++) {
-          for (let j = i + 1; j < n; j++) {
-            const hit = keys[i] === keys[j]
-            yield { at: j === i + 1 ? ['hold', 'compare'] : 'compare', say: `${j === i + 1 ? `Hold the ${keys[i]} at place ${i}. ` : ''}Place ${j} has ${keys[j]}, ${hit ? 'the same number.' : 'another number.'}`, vars: { i, j }, keys: { cells: keys, at: { i, j }, tone: { gone: range(0, i), now: [i], ...(hit ? { good: [i, j] } : { pair: [j] }) } } }
-            if (hit) {
-              yield { at: 'found', say: `${keys[i]} hangs at place ${i} and at place ${j}. That is the answer.`, vars: { i, j }, keys: { cells: keys, tone: { good: [i, j] } } }
-              return keys[i]
-            }
+          // The first key is compared one by one, twice. After that the misses are told together
+          const match = keys.indexOf(keys[i], i + 1), hold = `Hold the ${keys[i]} at place ${i}. `, single = i ? 0 : 2, miss = range(i + 1, match < 0 ? n : match)
+          for (const j of miss.slice(0, single)) yield { at: j === i + 1 ? ['hold', 'compare'] : 'compare', say: `${j === i + 1 ? hold : ''}Place ${j} has ${keys[j]}, another number.`, vars: { i, j }, keys: { cells: keys, at: { i, j }, tone: { gone: range(0, i), now: [i], pair: [j] } } }
+          const rest = miss.slice(single), j = match
+          if (rest.length) yield { at: single ? 'compare' : ['hold', 'compare'], say: `${single ? '' : hold}${rest.length === 1 ? `Place ${rest[0]} has` : `Places ${rest[0]} to ${rest.at(-1)} have`} ${words(rest.map((k) => keys[k]))}, ${rest.length === 1 ? 'another number' : 'all other numbers'}.`, vars: { i, j: rest.at(-1) }, keys: { cells: keys, at: { i, j: rest.at(-1) }, tone: { gone: range(0, i), now: [i], pair: rest } } }
+          if (j > 0) {
+            yield { at: miss.length ? 'compare' : ['hold', 'compare'], say: `${miss.length ? '' : hold}Place ${j} has ${keys[j]}, the same number.`, vars: { i, j }, keys: { cells: keys, at: { i, j }, tone: { gone: range(0, i), now: [i], good: [i, j] } } }
+            yield { at: 'found', say: `${keys[i]} hangs at place ${i} and at place ${j}. That is the answer.`, vars: { i, j }, keys: { cells: keys, tone: { good: [i, j] } } }
+            return keys[i]
           }
         }
         return -1
@@ -257,12 +260,12 @@ int doubleKey(const vector<int>& keys) {
         yield { at: 'range', say: `${n + 1} keys, so the answer is one of the numbers from 1 to ${n}.`, vars: { lo, hi }, keys: { cells: keys }, values: values() }
         while (lo < hi) {
           const mid = Math.floor((lo + hi) / 2), low = keys.map((_, i) => i).filter((i) => keys[i] <= mid), more = low.length > mid
-          yield { at: ['mid', 'count'], say: `Cut after ${mid}. ${low.length} ${low.length === 1 ? 'key has' : 'keys have'} a number of at most ${mid}.`, vars: { lo, hi, mid, count: low.length }, keys: { cells: keys, tone: { now: low } }, values: values({ now: range(lo - 1, mid) }, { mid: mid - 1 }) }
-          const old = [lo, hi]
+          yield { at: ['mid', 'count'], say: `Cut after ${mid} and count ${lo > 1 || hi < n ? 'from 1 again' : 'the keys'}: ${low.length} ${low.length === 1 ? 'key has' : 'keys have'} a number ${mid > 1 ? `from 1 to ${mid}` : 'not larger than 1'}.`, vars: { lo, hi, mid, count: low.length }, keys: { cells: keys, tone: { now: low } }, values: values({ now: range(lo - 1, mid) }, { mid: mid - 1 }) }
+          const old = [lo, hi], rest = keys.filter((x) => x > mid && x <= hi).length, open = hi - mid
           if (more) hi = mid
           else lo = mid + 1
           const where = lo === hi ? `can only be ${lo}` : `lies between ${lo} and ${hi}`
-          yield { at: more ? 'lower' : 'upper', say: more ? `Without a double there could be at most ${mid}. So the double number ${where}.` : `${low.length} is not more than ${mid}, so no double is needed there. The double number ${where}.`, vars: { lo, hi, mid, count: low.length }, keys: { cells: keys, tone: more ? { pair: low } : { gone: low } }, values: values({ good: range(lo - 1, hi) }, old[0] === old[1] ? {} : { mid: mid - 1 }) }
+          yield { at: more ? 'lower' : 'upper', say: more ? `Without a double there could be at most ${mid}. So the double number ${where}.` : `That leaves ${rest} keys for ${open === 1 ? `the one number ${hi}` : `the ${open} numbers from ${mid + 1} to ${hi}`}. That is one too many at least, so the double number ${open === 1 ? 'is this one' : 'is one of these'}.`, vars: { lo, hi, mid, count: low.length }, keys: { cells: keys, tone: more ? { pair: low } : { gone: low } }, values: values({ good: range(lo - 1, hi) }, old[0] === old[1] ? {} : { mid: mid - 1 }) }
         }
         yield { at: 'one', say: `Only ${lo} is left. It is the double number.`, vars: { lo, hi }, keys: { cells: keys, tone: { good: keys.map((_, i) => i).filter((i) => keys[i] === lo) } }, values: values({ good: [lo - 1] }) }
         return lo
@@ -343,9 +346,9 @@ int doubleKey(const vector<int>& keys) {
       idea: [
         'Read the list as a map: from place `i` an arrow leads to place `keys[i]`. All numbers lie between 1 and n, so every arrow ends inside the list, and no arrow leads to place 0.',
         'Start at place 0 and follow the arrows. There are only so many places, so at some point you come to one you know, and from then on you walk in a circle. The place where the way enters the circle has two arrows leading to it: one from the way, one from the circle. Two arrows to the same place are two equal numbers.',
-        'So look for the entrance. First let a slow walker take one step at a time and a fast one two, until they meet inside the circle. Then put one of them back to place 0 and let both take single steps. They meet at the entrance.',
+        'So look for the entrance. First let a slow walker take one step at a time and a fast one two, until they meet inside the circle. They must meet: in the circle the fast one comes one place closer with each step, so it cannot jump over the slow one. Then put one of them back to place 0 and let both take single steps. They meet at the entrance.',
       ],
-      right: 'Say the way to the entrance has a steps and the walkers meet after s steps of the slow one. The fast one has done s more, and these are full rounds of the circle. So whoever stands at the entrance and walks s steps is back at the entrance. The walker from place 0 is there after a steps, and the other one, after s + a steps in all, is as well. Before the entrance they stand on different places, so they first meet there.',
+      right: 'Say the way to the entrance has `w` arrows, and the walkers meet when the slow one has followed `s`. The fast one has followed `s` more and stands on the same place, so `s` arrows are whole rounds of the circle. Now the slow one begins again at place 0, and after `w` arrows it is at the entrance. The fast one has followed `2s + w` by then: the way to the entrance and whole rounds, so it stands there too. Before that the slow one is not in the circle yet, so this is their first meeting.',
       use: 'When only a few numbers may be stored and the list may not be changed. The same walk finds the entrance of the circle in a linked list.',
       views: { keys: { type: 'row', label: 'keys: where the arrow of each place leads' }, map: { type: 'graph', directed: true, label: 'the arrows, followed from place 0' } },
       *steps({ keys }) {
@@ -367,7 +370,7 @@ int doubleKey(const vector<int>& keys) {
         const times = steps / round, arrows = (k) => `${k} ${k === 1 ? 'arrow' : 'arrows'}`
         yield { at: 'back', say: `They met at place ${met}, which need not be the entrance. Slow has followed ${arrows(steps)}, fast ${2 * steps}. The ${steps} more led back to the same place, so they are whole rounds: ${times === 1 ? 'one round' : `${times} rounds`} of ${round}.`, vars: { slow, fast }, ...draw({ good: [node(met)] }) }
         slow = 0
-        yield { at: 'back', say: `Put slow back to place 0. Fast is ${arrows(steps)} ahead now, whole rounds. So as soon as slow comes into the circle, both must stand on the same place.`, vars: { slow, fast }, ...draw({ now: [node(0)], pair: [node(fast)] }) }
+        yield { at: 'back', say: `Put slow back to place 0. Fast stays, ${2 * steps} arrows ahead, and that is ${2 * times} whole rounds. It keeps this lead, and inside the circle whole rounds ahead is the same place.`, vars: { slow, fast }, ...draw({ now: [node(0)], pair: [node(fast)] }) }
         while (slow !== fast) {
           slow = keys[slow]
           fast = keys[fast]
