@@ -45,7 +45,7 @@ export default {
 
   task: [
     'A search tree is drawn on a board in another room. On the left of a node all numbers are smaller, on its right all are larger. A friend reads it aloud to you: first the node on top, then everything on its left in the same way, then everything on its right in the same way.',
-    'You get the numbers as the list `values`, in the order in which you heard them. All are different, and your friend made no mistake. Build the tree and return its root. An empty list gives an empty tree.',
+    'You get the numbers as the list `values`, in the order in which you heard them. All are different, and your friend made no mistake. Build the tree and return its root. An empty list gives an empty tree. The answers below list the tree level by level, from left to right, and `null` stands for an empty place.',
   ],
   call: {
     name: 'drawTree',
@@ -64,7 +64,7 @@ export default {
   ],
   limits: [
     { is: '0 to 50,000 numbers', so: 'Every number has to find its place without a long walk through all that is already drawn.' },
-    { is: 'At most 500 levels', so: 'A recursion goes at most 500 calls deep. That is safe in all four languages.', met: ({ values }) => height(treeOf(values).kids) === 500 },
+    { is: 'At most 500 levels', so: 'A recursion goes at most 501 calls deep. That is safe in all four languages.', met: ({ values }) => height(treeOf(values).kids) === 500 },
     { is: 'Different numbers between 0 and 1,000,000,000' },
   ],
   hints: [
@@ -109,10 +109,10 @@ export default {
       id: 'insert-one-by-one',
       name: 'Insert the numbers one after the other',
       time: 'O(n · h)', space: 'O(1)',
-      cost: 'Each of the n numbers begins its search for a free place at the root and passes up to h nodes on the way. Besides the tree itself only a few variables are needed.',
+      cost: 'Each of the n numbers begins its search for a free place at the root and passes up to h nodes on the way. Here h is the number of levels. Besides the tree itself only a few variables are needed.',
       idea: [
         'Take the numbers in the order in which you heard them and insert each one into the tree as usual: go left if it is smaller, right if it is larger, until there is a free place.',
-        'This is not true for any order of insertion. But here every node was read before all that hang below it, so it is already there when they arrive.',
+        'Not every order of insertion gives the right tree. But here every node was read before all that hang below it, so it is already there when they arrive.',
       ],
       right: 'Look at any part of the tree on the board. Its top node was read before all others of this part. So it is the first of them to be inserted and gets the place on top, and the others are sent below it. That holds for every part, so each number ends where it hangs on the board.',
       use: 'When you have a function for inserting already, and the tree is not too deep.',
@@ -262,7 +262,7 @@ def draw_tree(values):
         low, high = first + 1, last + 1
         while low < high:
             middle = (low + high) // 2
-            if values[middle] < node.value:
+            if values[middle] < node.value:      #@ cut
                 low = middle + 1                 #@ cut
             else:
                 high = middle                    #@ cut
@@ -340,7 +340,7 @@ TreeNode* drawTree(vector<int> values) {
       id: 'read-up-to-a-limit',
       name: 'Read on until a number is too large',
       time: 'O(n)', space: 'O(h)',
-      cost: 'Each number is taken once, and each of the n + 1 places that stay empty costs one comparison. So there are 2n + 1 calls, of which at most h are open at a time.',
+      cost: 'Each number is taken once, and each of the n + 1 places that stay empty costs one comparison. So there are 2n + 1 calls. At most h + 1 are open at a time, with h levels.',
       idea: [
         'Go through the tree in the same order as your friend, and ask at each place: does the next number of the list belong here? If so, take it. If not, the place stays empty, and the next place is asked.',
         'The answer needs one `limit`. On the left of a node all must be smaller than the node itself, so its number is the new limit. On its right the limit from above goes on.',
@@ -520,7 +520,7 @@ function drawTree(values) {
     { q: 'Why is one list enough here, while other trees need two?', a: 'In any binary tree you cannot see from the root-first list where the left side ends. In a search tree the values tell you: the left side ends where the numbers become larger than the root.' },
     { q: 'Would the list from left to right be enough as well?', a: 'No. Every search tree with the same numbers gives the same rising list from left to right. It says nothing about who was on top.' },
     { q: 'What if the list goes left, right, root?', a: 'Then read it from the back. The root stands last, before it the larger numbers and then the smaller ones. The same idea works with a lower limit instead of an upper one.' },
-    { q: 'How do I notice that a list is wrong?', a: 'In the last approach numbers are left over at the end or a number that is too small gets hung somewhere. It is easier to check before: once a number on the right of a node was read, nothing below that node may come.' },
+    { q: 'How do I notice that a list is wrong?', a: 'In the last approach no number is ever left over. One that is too small just gets hung into a right side, where it does not belong. It is easier to check before: once a number larger than a node was read after it, no number smaller than that node may follow.' },
     { q: 'Can it be done without recursion?', a: 'Yes, with a pile of the nodes that can still get a right child. A smaller number hangs on the left of the top one. For a larger one, take off all that are smaller, and hang it on the right of the last one taken off.' },
   ],
   related: ['rebuild-a-tree-from-two-walks', 'preorder-walk-of-a-tree', 'insert-into-a-search-tree', 'write-a-tree-as-text-and-back'],

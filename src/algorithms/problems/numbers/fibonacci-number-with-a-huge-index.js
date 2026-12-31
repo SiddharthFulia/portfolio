@@ -411,7 +411,7 @@ function displayAt(n, m) {
   mistakes: [
     { title: 'Counting the places from 1', text: 'Here the 0 has place 0 and the first 1 has place 1. If the row begins with 1 and 1, every answer is the one of the next place. Check it with `n` = 0, which must give 0.', wrong: 'Begins the row with 1 and 1', shows: { n: 0, m: 7 } },
     { title: 'Taking the rest only at the end', text: 'From place 79 on the numbers are longer than JavaScript can hold exactly, and from place 93 on they do not fit into 64 bits. Then the last digits are wrong. Take the rest after every sum.', },
-    { title: 'Making the place smaller with m', text: 'The rest may be taken of the numbers, but not of the place. Place 6 with `m` = 4 is not the same as place 2. The display does repeat after a while, but not after `m` places.', wrong: 'Takes the rest of the place as well', shows: { n: 6, m: 4 } },
+    { title: 'Making the place smaller with m', text: 'The rest may be taken of the numbers, but not of the place. Place 6 with `m` = 4 is not the same as place 2. The display does repeat after a while, but usually not after `m` places.', wrong: 'Takes the rest of the place as well', shows: { n: 6, m: 4 } },
     { title: 'A rest below 0', text: 'When `b` is a rest already, `2 · b - a` can be negative. In JavaScript, Java and C++ the rest of a negative number is negative too. Add `m` before you multiply. Python does it right by itself.' },
     { title: 'Products with 32 bits', text: 'Two rests below 50,000,000 have a product of up to 2.5 quadrillion. In Java and C++ `a` and `b` have to be 64-bit numbers, even if `m` and the answer fit into an `int`.' },
   ],

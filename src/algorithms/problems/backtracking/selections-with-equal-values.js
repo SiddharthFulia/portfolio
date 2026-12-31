@@ -94,15 +94,15 @@ export default {
       views: { row: { type: 'grid', label: 'the sorted cards, 1 means taken' }, seen: { type: 'set', label: 'different hands' } },
       *steps({ cards }) {
         const sorted = rising(cards), n = sorted.length, seen = new Map()
-        const bits = (mask) => (n ? sorted.map((_, i) => (mask >> i) & 1) : ['-'])
-        const draw = (at, say, mask, tone, chips = {}) => ({ at, say, vars: { mask }, row: { rows: [bits(mask)], top: n ? sorted : [''], left: [''], tone: { [tone]: n ? bits(mask).flatMap((b, c) => (b ? [[0, c]] : [])) : [] } }, seen: { cells: [...seen.keys()], tone: chips } })
+        const bits = (mask) => (n ? sorted.map((_, i) => (mask === null ? '-' : (mask >> i) & 1)) : ['-'])
+        const draw = (at, say, mask, tone, chips = {}) => ({ at, say, vars: { mask: mask ?? '-' }, row: { rows: [bits(mask)], top: n ? sorted : [''], left: [''], tone: { [tone]: n ? bits(mask).flatMap((b, c) => (b === 1 ? [[0, c]] : [])) : [] } }, seen: { cells: [...seen.keys()], tone: chips } })
         yield draw('sort', `${n ? `Lay the cards in order: ${sorted.join(', ')}. ` : 'There are no cards. '}Each one is taken or not, which makes ${2 ** n === 1 ? '1 way' : `${2 ** n} ways`}. mask counts through them.`, 0, 'now')
         for (let mask = 0; mask < 2 ** n; mask++) {
           const hand = sorted.filter((_, i) => (mask >> i) & 1), key = chip(hand), known = seen.has(key)
           seen.set(key, hand)
           yield draw(known ? 'pick' : ['pick', 'keep'], known ? `Way ${mask}: ${said(hand)} again, from other cards. The set has it already.` : `Way ${mask}: ${said(hand)}. This hand is new.`, mask, known ? 'bad' : 'good', { [known ? 'bad' : 'good']: [key] })
         }
-        yield draw('end', `${2 ** n === 1 ? '1 way' : `${2 ** n} ways`} tried, ${hands(seen.size)} left.${2 ** n > seen.size ? ` ${2 ** n - seen.size} of the ways brought nothing new.` : ' Nothing came twice.'}`, 0, 'now', { good: [...seen.keys()] })
+        yield draw('end', `${2 ** n === 1 ? '1 way' : `${2 ** n} ways`} tried, ${hands(seen.size)} left.${2 ** n > seen.size ? ` ${2 ** n - seen.size} of the ways brought nothing new.` : ' Nothing came twice.'}`, null, 'now', { good: [...seen.keys()] })
         return [...seen.values()]
       },
       code: {
@@ -290,7 +290,7 @@ vector<vector<int>> differentHands(const vector<int>& cards) {
         'Going on behind a card is something else: there an equal card makes the hand longer, and it is welcome.',
       ],
       right: 'Two equal cards A and B lie side by side, A on the left. Whatever can follow B can follow A as well, and behind A there is even one card more. So each hand that begins with B at this place has been found with A already. Every other card is tried, so no hand is lost.',
-      use: 'The usual way for all such searches: the same line keeps repeats out of arrangements, sums and groups. It needs no set and no comparing of finished hands.',
+      use: 'The usual way, for it needs no set and no comparing of finished hands. The same line keeps repeats out of sums and groups. For arrangements, skip an equal card only if its left twin is not in the hand.',
       views: { sorted: { type: 'row', label: 'sorted cards' }, tree: { type: 'tree', label: 'each circle is a hand: read the path down to it' } },
       *steps({ cards }) {
         const sorted = rising(cards), n = sorted.length, { cells, kids, at } = handTree(sorted)
@@ -302,7 +302,7 @@ vector<vector<int>> differentHands(const vector<int>& cards) {
           sorted: { cells: sorted, at: n ? { from } : {}, tone: { [tone]: [...path] } },
           tree: { cells, kids, tone: { [all ? 'good' : 'kept']: all ? [0, ...done] : [...done], gone: [...twins], [tone]: path.map((_, i) => at[path.slice(0, i + 1).join()]) } },
         })
-        yield draw('sort', `${n ? `Put the cards in order: ${sorted.join(', ')}. ` : 'There are no cards. '}hand is what we hold. The number from says at which place the next choice begins.`, 'now', 0)
+        yield draw('sort', `${n ? `Put the cards in order: ${sorted.join(', ')}. ` : 'There are no cards. '}hand is what we hold. The number from (start in Python) says at which place the next choice begins.`, 'now', 0)
         function* choose(from) {
           found.push(hand())
           const last = path.at(-1), rest = n - from

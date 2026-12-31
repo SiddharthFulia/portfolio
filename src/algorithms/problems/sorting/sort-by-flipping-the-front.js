@@ -343,7 +343,7 @@ vector<int> flipsToSort(vector<int> train) {
           const last = seen.length - 1
           if (place > 1) flips.push(place)
           flips.push(size)
-          yield { at: 'note', say: place > 1 ? `Wagon ${size} is at place ${place}. Note flip ${place}, which takes it to the front, and flip ${size}, which takes it home.` : `Wagon ${size} is in front. Note flip ${size}, which takes it home.`, ...show({ size, place }), wagons: given(size), path: path(seen, { good: [[0, last]] }) }
+          yield { at: place > 1 ? ['two', 'note'] : 'note', say: place > 1 ? `Wagon ${size} is at place ${place}. Note flip ${place}, which takes it to the front, and flip ${size}, which takes it home.` : `Wagon ${size} is in front. Note flip ${size}, which takes it home.`, ...show({ size, place }), wagons: given(size), path: path(seen, { good: [[0, last]] }) }
         }
         yield { at: 'end', say: `${times(flips.length)}${flips.length ? `: ${flips.join(', ')}` : ''}. No wagon has been moved to find that out.`, ...show(), wagons: given(), path: path(['']) }
         return flips
@@ -359,8 +359,8 @@ def flips_to_sort(wagons):
                 place = k + 1 - place            #@ follow
         if place == size:
             continue                             #@ home
-        if place > 1:
-            flips.append(place)
+        if place > 1:                            #@ two
+            flips.append(place)                  #@ two
         flips.append(size)                       #@ note
     return flips                                 #@ end
 `,
@@ -374,7 +374,7 @@ function flipsToSort(wagons) {
         place = k + 1 - place;                   //@ follow
     }
     if (place === size) continue;                //@ home
-    if (place > 1) flips.push(place);
+    if (place > 1) flips.push(place);            //@ two
     flips.push(size);                            //@ note
   }
   return flips;                                  //@ end
@@ -394,7 +394,7 @@ class Solution {
           place = k + 1 - place;                 //@ follow
       }
       if (place == size) continue;               //@ home
-      if (place > 1) flips.add(place);
+      if (place > 1) flips.add(place);           //@ two
       flips.add(size);                           //@ note
     }
     return flips;                                //@ end
@@ -415,7 +415,7 @@ vector<int> flipsToSort(const vector<int>& wagons) {
         place = k + 1 - place;                   //@ follow
     }
     if (place == size) continue;                 //@ home
-    if (place > 1) flips.push_back(place);
+    if (place > 1) flips.push_back(place);       //@ two
     flips.push_back(size);                       //@ note
   }
   return flips;                                  //@ end

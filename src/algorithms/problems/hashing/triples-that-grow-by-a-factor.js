@@ -278,7 +278,7 @@ long long chimes(const vector<int>& weights, int r) {
       id: 'waiting-pairs',
       name: 'Let bells and pairs wait for the next one',
       time: 'O(n)', space: 'O(n)',
-      cost: 'For each bell one look and two changes in the maps. Nothing has to be known about the bells that are still to come.',
+      cost: 'For each bell two looks and two changes in the maps, as before. But nothing has to be known about the bells that are still to come.',
       idea: [
         'Another way to see it: every bell waits for a heavier partner. A bell with weight 2 and r = 2 waits for a 4. Once the 4 comes, the two are a pair, and the pair waits for an 8.',
         'Keep two maps from the weight that is waited for to a number: `singles` for bells that wait for their second, `pairs` for pairs that wait for their third.',

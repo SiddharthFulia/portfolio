@@ -40,7 +40,7 @@ export default {
   },
   examples: [
     { in: { tents: [[2, 0], [1, 6], [0, 1], [9, 6], [4, 0], [3, 7], [6, 2]], k: 3 }, out: 25, why: 'The four tents at the bottom sing together, the two at the top left as well, and (9, 6) alone. The closest strangers are (6, 2) and (9, 6): 9 + 16 = 25.' },
-    { in: { tents: [[0, 0], [3, 0], [5, 0], [9, 0]], k: 2 }, out: 16, why: 'Cut at the widest place of the row, between 5 and 9. Two tents for each choir would only give 4.' },
+    { in: { tents: [[0, 0], [3, 0], [5, 0], [9, 0]], k: 2 }, out: 16, why: 'Cut at the widest place of the row, between 5 and 9. A cut in the middle, between 3 and 5, would only give 4.' },
     { in: { tents: [[1, 1], [2, 5], [6, 3]], k: 3 }, out: 17, why: 'Each choir gets a single tent. The closest two are (1, 1) and (2, 5): 1 + 16 = 17.' },
   ],
   limits: [
@@ -268,6 +268,7 @@ int widestGap(const vector<vector<int>>& tents, int k) {
       idea: [
         'Give every tent a choir of its own. That is the most cautious start, and there are n - k choirs too many.',
         'Which two should be joined? The two closest tents decide how good the division is, so get rid of exactly this pair: put both into the same choir. Then look for the next closest pair, and so on. A pair that is in one choir already changes nothing.',
+        'In `parent` each tent points to another tent of its choir. Following these pointers leads to one tent that stands for the whole choir, its `top`. Two tents sing together if they have the same `top`.',
         'When only `k` choirs are left, the next closest pair from two different choirs is the gap.',
       ],
       right: 'All pairs that are closer than the answer d ended up inside a choir. Now take any other division into k choirs. It must part two tents that are together here. Between these two there is a chain of joined pairs, and somewhere along the chain the choir changes. The two tents at this place are less than d apart, or just d, so the other division has no wider gap.',
@@ -654,7 +655,7 @@ function widestGap(tents, k) {
     { q: 'What is single-linkage clustering?', a: 'Clustering means finding groups in data without being told what they are. Single linkage always joins the two groups whose nearest members are closest together, which is what the second method does with the choirs.' },
     { q: 'What does this have to do with a spanning tree?', a: 'The pairs that are joined are the lines Kruskal would take for the cheapest network. He would go on until one group is left. Here you stop `k` - 1 lines earlier.' },
     { q: 'When does this way of grouping give odd results?', a: 'When single points form a bridge between two clumps. Then the clumps are joined into one long group, because only the nearest members count. If you want round groups of similar size, use a method that works with middles, such as k-means.' },
-    { q: 'How do I find a good number of groups?', a: 'Look at the sorted lengths of the ropes. Where one is much longer than the next shorter one, there is a natural place to cut: count the ropes above it and add 1.' },
+    { q: 'How do I find a good number of groups?', a: 'Look at the sorted lengths of the ropes. Where one is much longer than the next shorter one, cut it and all longer ones. Count these cuts and add 1.' },
   ],
   related: ['connect-points-on-a-map', 'cheapest-network-that-connects-all', 'largest-distance-between-k-places'],
 }

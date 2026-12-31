@@ -260,7 +260,7 @@ long long longestWalk(const vector<vector<int>>& kiosks) {
       idea: [
         'Mark all places from which a kiosk can be reached in 4 blocks or less. That is no circle but a square that stands on its tip. If you turn the map by 45 degrees, it stands upright. And in an upright square it is easy to say how far away something is: look how far across and how far up it is, and take the larger one.',
         'Turning is simple arithmetic: the place `(x, y)` moves to `(x + y, y - x)`. On the new map the walk between two kiosks is the larger one of the two differences.',
-        'So you only need the box around all kiosks on the new map. The walk of the two kiosks at its left and right edge is its width, the walk of those at its lower and upper edge its height. The larger of the two is the answer.',
+        'So you only need the box around all kiosks on the new map. No walk is longer than the larger side of this box, and the two kiosks at the ends of that side are exactly that far apart. So the larger of width and height is the answer.',
       ],
       right: 'With a across and b up, both without sign, the walk is a + b. On the new map the two differences are a + b and the difference of a and b, in one order or the other, and the larger one is always a + b. No two kiosks can be farther apart than the box is wide or high. And at each edge of the box there really is a kiosk, so this distance does occur.',
       use: 'Whenever ways run along streets, or along the rows and columns of a grid. The turned map turns questions about walks into questions about upright boxes.',

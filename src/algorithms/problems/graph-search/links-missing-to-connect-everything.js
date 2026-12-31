@@ -241,7 +241,7 @@ int bridgesToMove(int n, const vector<vector<int>>& bridges) {
       idea: [
         'Begin with no bridge at all: `n` houses, `n` groups. Then add the bridges one by one. A bridge between two groups makes them one, so the count goes down by 1. A bridge inside a group changes nothing, and that is a bridge you can spare.',
         'To see whether two houses are in one group, every house keeps a `parent`, another house of its group. Follow the parents and you come to the **top**, the one house that is its own parent. The same top means the same group.',
-        'To join two groups, make one top the parent of the other. While climbing, each house on the way is hung one step higher, so the next climb is shorter.',
+        'To join two groups, make one top the parent of the other. While climbing, every second house on the way is hung one step higher, so the next climb is shorter.',
       ],
       right: 'After each bridge the tops tell exactly what the bridges so far connect, and the count is the number of groups. So when all are added, one bridge less than groups is missing. It never fails for lack of bridges to spare: n - 1 or more in all, minus one for each time two groups became one, leaves at least that many.',
       use: 'The usual way for large networks. It needs nothing but the list of bridges, and it can also name the ones to take down: those that lead from a group to itself.',

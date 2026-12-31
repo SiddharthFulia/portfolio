@@ -107,13 +107,14 @@ export default {
       views: { net: { type: 'graph', label: 'the net, in blue the way to the lowest bead' }, deep: { type: 'row', bars: true, label: 'how deep each bead hangs' } },
       *steps({ strings }) {
         const links = linksOf(strings), show = net(strings), n = links.length
-        let best = 0
+        let best = 0, top = 0
         for (let start = 0; start < n; start++) {
           const { deep, from } = hangBy(links, start), low = lowest(deep), way = wayTo(from, low), better = deep[low] > best
-          best = Math.max(best, deep[low])
+          if (better) { best = deep[low]; top = start }
           yield { at: ['hang', 'best'], say: n === 1 ? 'There is only one bead. Nothing hangs below it.' : start === 0 ? `Hold each bead once, for one of them is an end of the longest way. Below bead 0 the lowest one is bead ${low}, at ${deep[low]}. Remember that.` : `Hold bead ${start}. Bead ${low} hangs lowest, at ${deep[low]}. ${better ? 'That is more than before.' : `Not more than ${best}.`}`, vars: { start, best }, net: show({ tone: { pair: beads(way), now: [start], [better ? 'good' : 'kept']: low === start ? [] : [low] }, paths: { pair: way } }), deep: { cells: deep, tone: { now: [start], [better ? 'good' : 'kept']: [low] } } }
         }
-        yield { at: 'end', say: `Every bead was held once. The greatest depth of all was ${best}.`, vars: { best }, net: show(), deep: { cells: hangBy(links, 0).deep, tone: {} } }
+        const { deep, from } = hangBy(links, top), low = lowest(deep), way = wayTo(from, low)
+        yield { at: 'end', say: `Every bead was held once. The greatest depth of all was ${best}, below bead ${top}.`, vars: { best }, net: show({ tone: { good: beads(way) }, paths: { good: way } }), deep: { cells: deep, tone: { good: [low] } } }
         return best
       },
       code: {
@@ -251,7 +252,7 @@ int longestWay(const vector<vector<int>>& strings) {
       id: 'two-longest-arms',
       name: 'Join the two longest arms at every bead',
       time: 'O(n)', space: 'O(n)',
-      cost: 'One walk notes the order of the beads, a second one goes back through it. Every string is looked at twice in each of them.',
+      cost: 'One walk notes the order of the beads and looks at every string twice, once from each end. A second one goes back through this order and uses every string once.',
       idea: [
         'Hold the net by bead 0. Every way has one bead that hangs highest. From there two arms lead down on different strings, or only one.',
         'Go through the beads from below. Each one hands the longest arm below it on to the bead above, made longer by the string between them.',

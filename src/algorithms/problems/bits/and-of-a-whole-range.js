@@ -341,7 +341,7 @@ function alwaysOn(first, last) {
   ],
   questions: [
     { q: 'What comes out for OR instead of AND?', a: 'Then ask which lamps were on at least once. The common beginning stays as it is, and behind it every lamp is on at some time, from the first difference on. So take the beginning and fill up with ones: from 18 to 23 that is 10111, or 23.' },
-    { q: 'And for XOR?', a: 'That is a different matter, because lamps go on and off again. There the numbers come in groups of four that cancel each other, so work out the XOR from 0 to n for both ends and combine the two.' },
+    { q: 'And for XOR?', a: 'That is a different matter, because lamps go on and off again. There the numbers come in groups of four that cancel each other, so work out the XOR from 0 to `last` and the one from 0 to `first - 1`, and combine the two.' },
     { q: 'When is the answer 0?', a: 'As soon as the last reading has more digits in base two than the first one. On the way the meter then passes a power of two, such as 8, and just before it is 7: the two have no lamp in common.' },
     { q: 'What has this to do with network addresses?', a: 'A network is a block of addresses that all begin with the same bits. The common beginning of the lowest and the highest address says how many bits belong to the network, and the rest numbers the devices in it.' },
     { q: 'Can I stop early when I go through all readings?', a: 'Yes, once nothing is left on, it stays that way. That helps often, but not when a high lamp stays on: from 1,073,741,824 to 2,147,483,647 there are a billion readings and the lamp in front never goes off.' },

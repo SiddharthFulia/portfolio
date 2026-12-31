@@ -365,7 +365,7 @@ int firstCircle(int n, const vector<vector<int>>& cables) {
       idea: [
         'Repainting tells every box of a group the news. Union-find tells a single one. Each box has a `parent`, a box of its own group, and the box at the top is its own parent. It stands for the whole group.',
         'To compare two boxes, climb from both to the top. Different tops are two groups: hang the top of the smaller one below the top of the larger one, and with this one change all boxes of both groups have the same top. If the tops are the same, the cable closes a circle.',
-        'On the way up each box is hung one place higher, below the parent of its parent. The next climb gets shorter by that.',
+        'On the way up every second box is hung one place higher, below the parent of its parent. The next climb gets shorter by that.',
       ],
       right: 'Two boxes have the same top exactly when there is a way between them. This holds at the start, and joining two tops brings together just the two groups that the cable connects. Moving a box higher in its own tree changes no top. So the first cable with two equal tops is the first one that closes a circle.',
       use: 'The standard whenever links arrive one by one and only the question “connected already?” counts. The same loop builds the cheapest network that connects everything.',

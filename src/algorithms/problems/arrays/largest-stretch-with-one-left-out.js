@@ -463,7 +463,7 @@ function mostFun(fun) {
     { q: 'How do I find out which episode was skipped?', a: 'Note with Bob’s total where his skip was, and change the note whenever he skips anew. When the best total changes to Bob’s, copy the note. Or use the way that joins both sides: there the skipped place is the loop variable.' },
     { q: 'Is the skipped number always negative?', a: 'If a skip helps at all, yes. Leaving out a positive number inside of a stretch only makes the total smaller. A 0 can be skipped or watched, it is the same.' },
     { q: 'Why is this called dynamic programming?', a: 'Because the best totals for the first i episodes are worked out from the best totals for one episode less, and are never worked out again. The table would have two rows, but only its last column is needed.' },
-    { q: 'Is it the same as removing a number from the list first?', a: 'Yes. You could take out each number once and look for the best plain stretch in what is left. That gives the same answer, but costs one walk for each number.' },
+    { q: 'Is it the same as removing a number from the list first?', a: 'Yes, if you try the whole list as well. Look for the best plain stretch in it, and then again with each number taken out once. That gives the same answer, but costs one walk for each number.' },
   ],
   related: ['largest-sum-of-a-stretch', 'largest-sum-in-a-ring', 'longest-run-of-ones-with-k-flips'],
 }

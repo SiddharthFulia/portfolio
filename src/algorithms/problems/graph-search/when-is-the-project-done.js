@@ -287,7 +287,7 @@ int projectDays(const vector<int>& days, const vector<vector<int>>& rules) {
           fresh.forEach(start)
           done.push(task)
           const told = [...new Set(less)].filter((t) => !fresh.includes(t))
-          yield draw(fresh.length ? ['jump', 'next'] : 'jump', `${done.length === 1 && running.length > fresh.length ? `Task ${task} ends first of all at work, so jump to day ${clock}.` : `Day ${clock}: task ${task} is finished.`} ${fresh.length ? `${list(fresh.map((t) => `Task ${t}`)).replace(/ Task/g, ' task')} waited only for this and ${fresh.length === 1 ? 'begins' : 'begin'} now.` : told.length ? `${list(told.map((t) => `Task ${t}`)).replace(/ Task/g, ' task')} still ${told.length === 1 ? 'has' : 'have'} to wait for others.` : 'Nobody waited for it.'}`, { now: [task] })
+          yield draw(['jump', ...(next[task].length ? ['less'] : []), ...(fresh.length ? ['next'] : [])], `${done.length === 1 && running.length > fresh.length ? `Task ${task} ends first of all at work, so jump to day ${clock}.` : `Day ${clock}: task ${task} is finished.`} ${fresh.length ? `${list(fresh.map((t) => `Task ${t}`)).replace(/ Task/g, ' task')} waited only for this and ${fresh.length === 1 ? 'begins' : 'begin'} now.` : told.length ? `${list(told.map((t) => `Task ${t}`)).replace(/ Task/g, ' task')} still ${told.length === 1 ? 'has' : 'have'} to wait for others.` : 'Nobody waited for it.'}`, { now: [task] })
         }
         yield draw('end', `Nobody is at work any more, and every task had its turn. The clock shows the answer: ${dayText(clock)}.`)
         return clock
@@ -310,7 +310,7 @@ def project_days(days, rules):
     while running:
         clock, task = heapq.heappop(running)   #@ jump
         for other in later[task]:
-            waits[other] -= 1                  #@ jump
+            waits[other] -= 1                  #@ less
             if waits[other] == 0:              #@ next
                 heapq.heappush(running, (clock + days[other], other))   #@ next
     return clock                               #@ end
@@ -334,7 +334,7 @@ function projectDays(days, rules) {
     const [end, task] = takeSmallest(running); //@ jump
     clock = end;                               //@ jump
     for (const other of later[task]) {
-      waits[other]--;
+      waits[other]--;                          //@ less
       if (waits[other] === 0) add(running, [clock + days[other], other]);   //@ next
     }
   }
@@ -388,7 +388,7 @@ class Solution {
       int[] first = running.poll();            //@ jump
       clock = first[0];                        //@ jump
       for (int other : later.get(first[1])) {
-        waits[other]--;
+        waits[other]--;                        //@ less
         if (waits[other] == 0) running.add(new int[] {clock + days[other], other});   //@ next
       }
     }
@@ -423,7 +423,7 @@ int projectDays(const vector<int>& days, const vector<vector<int>>& rules) {
     clock = running.top().first;               //@ jump
     running.pop();
     for (int other : later[task]) {
-      waits[other]--;
+      waits[other]--;                          //@ less
       if (waits[other] == 0) running.push({clock + days[other], other});   //@ next
     }
   }
@@ -464,7 +464,7 @@ int projectDays(const vector<int>& days, const vector<vector<int>>& rules) {
           done.push(task)
           const sum = begins[task] ? `${begins[task]} + ${days[task]} = ${end}` : `${end}`
           const told = [later.length ? ` Tell ${list(later)}: not before that day.` : '', kept.length ? ` ${kept.length === 1 ? `Task ${kept[0]} has` : `Tasks ${list(kept)} have`} heard a day at least as late, so nothing changes there.` : ''].join('')
-          yield draw([...(later2.length ? ['tell'] : ['turn']), ...(fresh.length ? ['next'] : [])], `Task ${task} ${done.length === 1 || !later2.length ? 'has heard from all its needs, so its end is certain' : 'has heard from all, its end is certain'}: ${sum}.${told || (longer ? ' Nobody waits for it. It is the latest end so far.' : ' Nobody waits for it.')}`, { now: [task] }, { now: later2.map((b) => [task, b]) })
+          yield draw(['turn', ...(later2.length ? ['tell'] : []), ...(fresh.length ? ['next'] : [])], `Task ${task} ${done.length === 1 || !later2.length ? 'has heard from all its needs, so its end is certain' : 'has heard from all, its end is certain'}: ${sum}.${told || (longer ? ' Nobody waits for it. It is the latest end so far.' : ' Nobody waits for it.')}`, { now: [task] }, { now: later2.map((b) => [task, b]) })
         }
         const chain = []
         for (let t = nodes.find((x) => begins[x] + days[x] === answer); t >= 0; t = from[t]) chain.unshift(t)

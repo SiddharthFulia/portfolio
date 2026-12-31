@@ -113,7 +113,7 @@ export default {
             told++
           }
           if (size < 2 || size === best && !puddle && r + size <= rows) { if (size < 2 || told > 13) continue }
-          if (told < 14) yield draw('wet', `${spot(r, c)}: side ${size} fits, ${puddle ? `but ${size + 1} by ${size + 1} would stand in the puddle at row ${puddle[0]}, column ${puddle[1]}` : 'and there is no room for more'}. The best stays ${best}.`, { good: square(r, c, size), bad: puddle ? [puddle] : [] }, { r, c, size })
+          if (told < 14) yield draw(puddle ? 'wet' : 'edge', `${spot(r, c)}: side ${size} fits, ${puddle ? `but ${size + 1} by ${size + 1} would stand in the puddle at row ${puddle[0]}, column ${puddle[1]}` : 'and there is no room for more'}. The best stays ${best}.`, { good: square(r, c, size), bad: puddle ? [puddle] : [] }, { r, c, size })
           else silent = true
           told++
         }
@@ -139,7 +139,7 @@ def largest_tent(ground):
     for r in range(rows):
         for c in range(cols):                    #@ corner
             size = 1
-            while r + size <= rows and c + size <= cols and is_dry(r, c, size):
+            while r + size <= rows and c + size <= cols and is_dry(r, c, size):   #@ edge
                 best = max(best, size)           #@ grow
                 size += 1                        #@ grow
     return best * best                           #@ end
@@ -161,7 +161,7 @@ function largestTent(ground) {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {             //@ corner
       let size = 1;
-      while (r + size <= rows && c + size <= cols && isDry(r, c, size)) {
+      while (r + size <= rows && c + size <= cols && isDry(r, c, size)) {   //@ edge
         if (size > best) best = size;            //@ grow
         size++;                                  //@ grow
       }
@@ -177,7 +177,7 @@ class Solution {
     for (int r = 0; r < rows; r++) {
       for (int c = 0; c < cols; c++) {           //@ corner
         int size = 1;
-        while (r + size <= rows && c + size <= cols && isDry(ground, r, c, size)) {
+        while (r + size <= rows && c + size <= cols && isDry(ground, r, c, size)) {   //@ edge
           best = Math.max(best, size);           //@ grow
           size++;                                //@ grow
         }
@@ -215,7 +215,7 @@ int largestTent(const vector<vector<int>>& ground) {
   for (int r = 0; r < rows; r++) {
     for (int c = 0; c < cols; c++) {             //@ corner
       int size = 1;
-      while (r + size <= rows && c + size <= cols && isDry(ground, r, c, size)) {
+      while (r + size <= rows && c + size <= cols && isDry(ground, r, c, size)) {   //@ edge
         best = max(best, size);                  //@ grow
         size++;                                  //@ grow
       }
@@ -356,8 +356,9 @@ int largestTent(const vector<vector<int>>& ground) {
         const draw = (at, say, vars, onGround = {}, inRow = {}) => ({ at, say, vars: { ...vars, best }, ground: { rows: ground, ...head, tone: onGround }, side: { cells: side, tone: inRow } })
         yield draw('begin', 'Before the first row there is no square anywhere, so all entries are 0. The first place is a border and stays 0.', {}, {}, { gone: [0], now: upTo(cols + 1).slice(1) })
         for (let r = 0; r < rows; r++) {
+          const whole = (at, say, tone) => draw(at, say, { row: r }, { now: upTo(cols).map((c) => [r, c]) }, { ...tone, gone: [0] }), all = upTo(cols + 1).slice(1)
           let corner = 0
-          if (told < 16) yield draw('row', r ? `Now row ${r}. The entries still belong to row ${r - 1}. They are written over from left to right, those with 0 or 1 without a word.` : 'Row 0: there is nothing above, so each dry piece gets a 1 and each puddle a 0.', { row: r }, { now: upTo(cols).map((c) => [r, c]) }, r ? { kept: upTo(cols + 1).slice(1), gone: [0] } : { gone: [0] })
+          if (r && told < 16) yield whole('row', `Now row ${r}. The entries still belong to row ${r - 1}. They are written over from left to right, those with 0 or 1 without a word.`, { kept: all })
           for (let c = 0; c < cols; c++) {
             const above = side[c + 1], left = side[c]
             side[c + 1] = ground[r][c] ? 1 + Math.min(above, left, corner) : 0
@@ -366,6 +367,7 @@ int largestTent(const vector<vector<int>>& ground) {
             if (k > 1 && told++ < 14) yield draw('dry', `${spot(r, c)}: here stood ${above} from above, on the left is ${left}, and ${corner} was remembered for the corner. The smallest plus 1 is ${k}. Now remember the ${above}.`, { row: r, column: c, above, left, corner }, { pair: square(r - k + 1, c - k + 1, k).filter(([a, b]) => a !== r || b !== c), good: [[r, c]] }, { kept: upTo(cols + 1).slice(c + 2), pair: [c], good: [c + 1], gone: c ? [0] : [] })
             corner = above
           }
+          if (!r) yield whole(['row', 'dry'], 'Row 0: there is nothing above, so each dry piece gets a 1 and each puddle a 0.', { good: all })
         }
         yield draw('end', best ? `The largest number that was written is ${best}. Return ${best} · ${best} = ${best * best}.` : 'Nothing but zeros was written. Return 0.', {}, { good: end ? square(end[0] - best + 1, end[1] - best + 1, best) : [] })
         return best * best

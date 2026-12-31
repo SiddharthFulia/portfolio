@@ -58,7 +58,7 @@ export default {
     'After each scene you need the smallest of those that are free now, and new ones keep joining. Which structure hands out the smallest again and again?',
   ],
   asks: {
-    views: { graph: { type: 'graph', label: 'a rule is an arrow: first this, later that', directed: true }, one: { type: 'row', label: 'one allowed order' }, other: { type: 'row', label: 'another allowed order' } },
+    views: { graph: { type: 'graph', label: 'a rule is an arrow: first this, later that', directed: true }, one: { type: 'row', label: 'one order' }, other: { type: 'row', label: 'another order' } },
     *steps({ n, rules }) {
       const nodes = upTo(n), pos = spotsOf(rules), first = [2, 4, 0, 3, 1, 5], best = [2, 3, 1, 4, 0, 5]
       const draw = (say, one, other, tone = {}, a = {}, b = {}, paths = {}) => ({ say, graph: { nodes, edges: rules, pos, tone, paths }, one: { cells: one, tone: a }, other: { cells: other, tone: b } })
@@ -229,7 +229,7 @@ vector<int> smallestOrder(int n, const vector<vector<int>>& rules) {
         'A scene is allowed when everything it needs has been shot: it is **free**. Keep a number for each scene, how many of its rules are still open. Go from scene 0 upwards until you meet one with the number 0. Write it down and lower the number of all that were waiting for it.',
       ],
       right: 'A scene that is not free cannot stand at this place, and all free ones with a larger number would make the order larger right here. No later place can make up for that. It is no dead end either: shooting a free scene blocks nobody, so the rest can still be finished. That is why no place ever has to be changed again.',
-      use: 'For a few hundred scenes, or when the scenes wait for each other so much that only few are ever left.',
+      use: 'For a few hundred scenes, when you want to do without a heap. The walks always add up to n · (n + 1) / 2 looks, whatever the rules are.',
       views: { graph: { type: 'graph', label: 'scenes and rules', directed: true }, needs: { type: 'row', label: 'for each scene: how many rules are open' }, order: { type: 'row', label: 'the order so far' } },
       *steps({ n, rules }) {
         const nodes = upTo(n), pos = spotsOf(rules), later = nodes.map(() => []), needs = Array(n).fill(0), order = [], crossed = []
@@ -271,8 +271,8 @@ def smallest_order(n, rules):
         scene = 0                              #@ take
         while done[scene] or needs[scene] > 0: #@ take
             scene += 1                         #@ take
-        done[scene] = True
-        order.append(scene)
+        done[scene] = True                     #@ take
+        order.append(scene)                    #@ take
         for other in later[scene]:             #@ cross
             needs[other] -= 1                  #@ cross
     return order                               #@ end
@@ -293,8 +293,8 @@ function smallestOrder(n, rules) {
     while (done[scene] || needs[scene] > 0) {  //@ take
       scene++;                                 //@ take
     }
-    done[scene] = true;
-    order.push(scene);
+    done[scene] = true;                        //@ take
+    order.push(scene);                         //@ take
     for (const other of later[scene]) {        //@ cross
       needs[other]--;                          //@ cross
     }
@@ -322,8 +322,8 @@ class Solution {
       while (done[scene] || needs[scene] > 0) {          //@ take
         scene++;                               //@ take
       }
-      done[scene] = true;
-      order[place] = scene;
+      done[scene] = true;                      //@ take
+      order[place] = scene;                    //@ take
       for (int other : later.get(scene)) {     //@ cross
         needs[other]--;                        //@ cross
       }
@@ -351,8 +351,8 @@ vector<int> smallestOrder(int n, const vector<vector<int>>& rules) {
     while (done[scene] || needs[scene] > 0) {  //@ take
       scene++;                                 //@ take
     }
-    done[scene] = true;
-    order.push_back(scene);
+    done[scene] = true;                        //@ take
+    order.push_back(scene);                    //@ take
     for (int other : later[scene]) {           //@ cross
       needs[other]--;                          //@ cross
     }

@@ -115,7 +115,7 @@ export default {
             yield draw('look', `look ${a} ${b}: read place ${a} in copy ${b}. The answer is ${photos[b][a]}.`, {}, { good: [[b, a]] }, { answer: photos[b][a] })
           }
         }
-        yield draw('begin', photos.length ? `All calls are answered. ${photos.length * lamps} levels were copied, and the pale ones were not needed.` : 'All calls are answered.')
+        yield draw([], photos.length ? `All calls are answered. ${photos.length * lamps} levels were copied, and the pale ones were not needed.` : 'All calls are answered.')
         return out
       },
       code: {

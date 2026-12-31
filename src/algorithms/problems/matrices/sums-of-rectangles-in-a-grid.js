@@ -62,7 +62,7 @@ export default {
       yield draw('The plot [1, 2, 3, 3] begins in row 1 and column 2 and ends in row 3 and column 3. These two trees are its corners.', { now: [[1, 2], [3, 3]] })
       yield draw('Everything between them belongs to it, the last row and the last column too: 0 + 3 + 7 + 1 + 2 + 8 = 21.', { good: block(1, 2, 3, 3) })
       yield draw('Trees outside do not count, even if they stand in the same row or column.', { good: block(1, 2, 3, 3), bad: [...block(0, 2, 0, 3), ...block(1, 0, 3, 1), ...block(1, 4, 3, 4)] })
-      yield draw('The plot [0, 1, 1, 4] shares a tree with the first one. That is allowed, each plot is added up by itself: 22.', { good: block(0, 1, 1, 4), now: [[1, 2], [1, 3]] })
+      yield draw('The plot [0, 1, 1, 4] shares two trees with the first one. That is allowed, each plot is added up by itself: 22.', { good: block(0, 1, 1, 4), now: [[1, 2], [1, 3]] })
       yield draw('The plot [2, 1, 2, 1] is one tree: 2. Return one total for each plot: 21, 22, 2.', { good: [[2, 1]] })
     },
   },

@@ -239,7 +239,7 @@ long long countBadges(long long n) {
             if (rest && !told) {
               told = true
               yield draw(['next', 'skip'], `${which} ${are} below ${front}${most}, so the number stays below ${n}, whatever follows. It is free: every digit may follow, except the last one again.`, free, marks)
-              yield draw('known', `${rest > 1 ? `Nine choices for each of the ${rest} places left, ${Array(rest).fill(9).join(' · ')} = ${each}` : 'One place is left, with nine choices'}${list.length > 1 ? `, for each of the ${list.length} beginnings` : ''}. The table keeps such answers for later.`, free, marks)
+              yield draw('keep', `${rest > 1 ? `Nine choices for each of the ${rest} places left, ${Array(rest).fill(9).join(' · ')} = ${each}` : 'One place is left, with nine choices'}${list.length > 1 ? `, for each of the ${list.length} beginnings` : ''}. The table keeps such answers for later.`, free, marks)
             } else if (rest) yield draw(['next', were === JSON.stringify(memo) ? 'known' : 'skip'], `${which} ${are} below ${front}${most} and so free. ${were === JSON.stringify(memo) ? 'The table knows the answer already' : `${many(rest, 'place')} left`}: ${each}${list.length > 1 ? ' for each' : ''}.`, free, marks)
             else yield draw(['next', 'end'], `${which} ${are} smaller than ${front}${most}, and all digits are written. That is ${many(list.length, 'number')}.`, free)
           }
@@ -279,8 +279,8 @@ def count_badges(n):
                 continue                                 #@ skip
             following = -1 if last < 0 and digit == 0 else digit
             total += ways(place + 1, following, on_limit and digit == most)   #@ next
-        if not on_limit:
-            known[place, last] = total
+        if not on_limit:                                 #@ keep
+            known[place, last] = total                   #@ keep
         return total
 
     return ways(0, -1, True)                             #@ start
@@ -302,7 +302,7 @@ function countBadges(n) {
       const following = last < 0 && digit === 0 ? -1 : digit;
       total += ways(place + 1, following, onLimit && digit === most);   //@ next
     }
-    if (!onLimit) known[place][last + 1] = total;
+    if (!onLimit) known[place][last + 1] = total;        //@ keep
     return total;
   }
 
@@ -329,7 +329,7 @@ class Solution {
       int following = last < 0 && digit == 0 ? -1 : digit;
       total += ways(digits, place + 1, following, onLimit && digit == most, known);   //@ next
     }
-    if (!onLimit) known[place][last + 1] = total;
+    if (!onLimit) known[place][last + 1] = total;        //@ keep
     return total;
   }
 }
@@ -354,7 +354,7 @@ long long ways(size_t place, int last, bool onLimit) {
     int following = last < 0 && digit == 0 ? -1 : digit;
     total += ways(place + 1, following, onLimit && digit == most);   //@ next
   }
-  if (!onLimit) known[place][last + 1] = total;
+  if (!onLimit) known[place][last + 1] = total;          //@ keep
   return total;
 }
 
@@ -374,7 +374,7 @@ long long countBadges(long long n) {
       idea: [
         'After any digit exactly nine others may follow. Number these nine from 1 to 9 in rising order and call the number a sign. After a 4 the digits 0, 1, 2, 3 have the signs 1 to 4, and 5 to 9 keep the signs 5 to 9.',
         'Now read `n` from the left as if it were written in nines: take the count so far times 9 and add the sign of the next digit. After each digit the count says how many badges there are up to the part of `n` read so far.',
-        'If `n` itself has two equal neighbours, take the sign of the digit just below. From there on every place counts full, with a 9.',
+        'If `n` itself has two equal neighbours, take the sign of the digit just below. If the digit is a 0, there is none below, so the sign is 0. From there on every place counts full, with a 9.',
       ],
       right: [
         'Suppose `count` badges go up to the beginning read so far, say 20 of them up to 21. A longer badge is a shorter one with an allowed digit behind it. Each of the 20 has nine such digits, except 21 itself: there only those up to the next digit of `n` count, and the sign says how many these are.',

@@ -135,7 +135,7 @@ export default {
       id: 'find-the-end',
       name: 'Search where the left part ends',
       time: 'O(n · h)', space: 'O(n)',
-      cost: 'For each node you walk over its left part to find its end. So a word is passed once for every level above it, up to h times.',
+      cost: 'For each node you walk over its left part to find its end. So a word is passed once for every node that has it in its left part, up to h times.',
       idea: [
         'Writing follows the rule: the word of the node, then the text of the left part, then the text of the right part. For a gap it is a dot.',
         'When reading, the first word is the root and the left part begins right behind it. To know where the right part begins, you have to find the end of the left one.',
@@ -170,7 +170,7 @@ export default {
             yield draw('count', `Count the open places from there: 1, then ${counts.join(', ')}. At 0 the left part is complete, so the right part begins at place ${end}.`, { now: [at], good: from(at + 1, end), pair: [end] }, { right: end, 'looks at words': looks }, { now: [known - 1] })
             todo.push([end, words[at], 1], [at + 1, words[at], 0])
           }
-          yield { at: 'node', say: `The tree is complete. To read ${words.length} words you had to look ${looks} times, because each search for an end passes words that are read again later.`, words: { cells: words, tone: { kept: from(0, words.length) } }, tree: sketch(t, known, { good: from(0, known) }) }
+          yield { at: 'full', say: `The tree is complete. To read ${words.length} words you had to look ${looks} times, because each search for an end passes words that are read again later.`, words: { cells: words, tone: { kept: from(0, words.length) } }, tree: sketch(t, known, { good: from(0, known) }) }
           out.push(level(t))
         }
         return out
@@ -202,7 +202,7 @@ class TreePost:
             right += 1                                                         #@ count
         node.left = self.build(words, at + 1)
         node.right = self.build(words, right)
-        return node
+        return node                                                            #@ full
 `,
         js: `
 class TreePost {
@@ -229,7 +229,7 @@ class TreePost {
     }
     node.left = this.build(words, at + 1);
     node.right = this.build(words, right);
-    return node;
+    return node;                                                                   //@ full
   }
 }
 `,
@@ -264,7 +264,7 @@ class TreePost {
     }
     node.left = build(words, at + 1);
     node.right = build(words, right);
-    return node;
+    return node;                                                         //@ full
   }
 }
 `,
@@ -292,7 +292,7 @@ class TreePost {
     }
     node->left = build(words, at + 1);
     node->right = build(words, right);
-    return node;
+    return node;                                                                       //@ full
   }
 
  public:
@@ -353,7 +353,7 @@ class TreePost {
             yield* build(me, 1)
           }
           yield* build(null, 0)
-          yield { at: 'node', say: `All ${words.length} words are read, each of them once. Where a part ends came out by itself.`, vars: { next }, words: { cells: words, tone: { kept: from(0, words.length) } }, tree: sketch(t, known, { good: from(0, known) }) }
+          yield { at: 'full', say: `All ${words.length} words are read, each of them once. Where a part ends came out by itself.`, vars: { next }, words: { cells: words, tone: { kept: from(0, words.length) } }, tree: sketch(t, known, { good: from(0, known) }) }
           out.push(level(t))
         }
         return out
@@ -388,7 +388,7 @@ class TreePost:
             node = TreeNode(int(word))     #@ node
             node.left = build()
             node.right = build()
-            return node
+            return node                    #@ full
 
         return build()
 `,
@@ -417,7 +417,7 @@ class TreePost {
       const node = new TreeNode(Number(word));  //@ node
       node.left = build();
       node.right = build();
-      return node;
+      return node;                              //@ full
     };
     return build();
   }
@@ -458,7 +458,7 @@ class TreePost {
     TreeNode node = new TreeNode(Integer.parseInt(word));  //@ node
     node.left = build(words);
     node.right = build(words);
-    return node;
+    return node;                                           //@ full
   }
 }
 `,
@@ -485,7 +485,7 @@ class TreePost {
     TreeNode* node = new TreeNode(stoi(word));  //@ node
     node->left = build(words);
     node->right = build(words);
-    return node;
+    return node;                                //@ full
   }
 
  public:

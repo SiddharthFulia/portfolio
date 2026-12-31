@@ -165,7 +165,7 @@ def stable_pairs(apprentices, workshops):
         if a == n:
             return stable()                    #@ check
         for w in range(n):
-            if owner[w] < 0:
+            if owner[w] < 0:                   #@ try
                 place[a] = w                   #@ try
                 owner[w] = a                   #@ try
                 if fill(a + 1):
@@ -339,19 +339,20 @@ vector<int> stablePairs(const vector<vector<int>>& apprentices,
           round++
           const free = upTo(n).filter((a) => place[a] < 0), asked = free.map((a) => [a, apprentices[a][next[a]]]), before = pairsOf(place)
           yield { at: 'ask', say: `Round ${round}. ${list(asked.map(([a, w]) => `${A(a)} asks ${W(w)}`))}. ${round === 1 ? 'That is the favourite of each.' : 'That is the next one in the list.'}`, vars: { round }, ...show({ pair: before, gone: [...gone], now: asked }) }
-          const told = new Map()
+          const told = new Map(), did = new Set(['answer'])
           for (const [a, w] of asked) {
             next[a]++
             const old = taken[w]
             if (!told.has(w)) told.set(w, { all: old >= 0 ? [old] : [] })
             told.get(w).all.push(a)
-            if (old >= 0 && rank[w][old] < rank[w][a]) { gone.push([a, w]); continue }
-            if (old >= 0) { place[old] = -1; gone.push([old, w]) }
+            if (old >= 0 && rank[w][old] < rank[w][a]) { gone.push([a, w]); did.add('stays'); continue }
+            if (old >= 0) { place[old] = -1; gone.push([old, w]); did.add('swap') }
             taken[w] = a
             place[a] = w
+            did.add('takes')
           }
           const words = [...told].map(([w, { all }]) => { const out = all.filter((a) => a !== taken[w]); return out.length ? `${W(w)} keeps ${A(taken[w])} and sends ${list(out.map(A))} away` : `${W(w)} was free and takes ${A(taken[w])}` })
-          yield { at: 'answer', say: `${words.some((x) => x.includes('sends')) ? 'Whoever stands further left is kept. ' : ''}${words.join('; ')}.`, vars: { round }, ...show({ pair: pairsOf(place), gone: [...gone] }) }
+          yield { at: [...did], say: `${words.some((x) => x.includes('sends')) ? 'Whoever stands further left is kept. ' : ''}${words.join('; ')}.`, vars: { round }, ...show({ pair: pairsOf(place), gone: [...gone] }) }
         }
         yield { at: 'done', say: `Everybody has a place. Whoever said no to an apprentice has somebody better, so no couple breaks up a pair. The answer is ${place.join(', ')}.`, vars: { round }, ...show({ good: pairsOf(place), gone }) }
         return place
@@ -369,11 +370,11 @@ def stable_pairs(apprentices, workshops):
             next_one[a] += 1                   #@ ask
             old = taken[w]
             if old >= 0 and workshops[w].index(old) < workshops[w].index(a):   #@ answer
-                continue
-            if old >= 0:
-                place[old] = -1                #@ answer
-            taken[w] = a                       #@ answer
-            place[a] = w
+                continue                       #@ stays
+            if old >= 0:                       #@ swap
+                place[old] = -1                #@ swap
+            taken[w] = a                       #@ takes
+            place[a] = w                       #@ takes
         free = [a for a in range(n) if place[a] < 0]
     return place                               #@ done
 `,
@@ -388,10 +389,10 @@ function stablePairs(apprentices, workshops) {
       const w = apprentices[a][next[a]];       //@ ask
       next[a]++;                               //@ ask
       const old = taken[w], names = workshops[w];
-      if (old >= 0 && names.indexOf(old) < names.indexOf(a)) continue;   //@ answer
-      if (old >= 0) place[old] = -1;           //@ answer
-      taken[w] = a;                            //@ answer
-      place[a] = w;
+      if (old >= 0 && names.indexOf(old) < names.indexOf(a)) continue;   //@ answer stays
+      if (old >= 0) place[old] = -1;           //@ swap
+      taken[w] = a;                            //@ takes
+      place[a] = w;                            //@ takes
     }
     free = [...place.keys()].filter((a) => place[a] < 0);
   }
@@ -421,10 +422,10 @@ class Solution {
         next[a]++;                             //@ ask
         int old = taken[w];
         int[] names = workshops[w];
-        if (old >= 0 && indexOf(names, old) < indexOf(names, a)) continue;   //@ answer
-        if (old >= 0) place[old] = -1;         //@ answer
-        taken[w] = a;                          //@ answer
-        place[a] = w;
+        if (old >= 0 && indexOf(names, old) < indexOf(names, a)) continue;   //@ answer stays
+        if (old >= 0) place[old] = -1;         //@ swap
+        taken[w] = a;                          //@ takes
+        place[a] = w;                          //@ takes
       }
       free.clear();
       for (int a = 0; a < n; a++) if (place[a] < 0) free.add(a);
@@ -454,10 +455,10 @@ vector<int> stablePairs(const vector<vector<int>>& apprentices,
       nextOne[a]++;                            //@ ask
       int old = taken[w];
       const auto& names = workshops[w];
-      if (old >= 0 && indexOf(names, old) < indexOf(names, a)) continue;   //@ answer
-      if (old >= 0) place[old] = -1;           //@ answer
-      taken[w] = a;                            //@ answer
-      place[a] = w;
+      if (old >= 0 && indexOf(names, old) < indexOf(names, a)) continue;   //@ answer stays
+      if (old >= 0) place[old] = -1;           //@ swap
+      taken[w] = a;                            //@ takes
+      place[a] = w;                            //@ takes
     }
     waiting.clear();
     for (int a = 0; a < n; a++) if (place[a] < 0) waiting.push_back(a);
@@ -689,7 +690,7 @@ function stablePairs(apprentices, workshops) {
     { title: 'Making the first yes final', text: 'If a workshop may not change its mind, a better apprentice who asks later is turned away, although both would like to have each other. The yes has to stay open until the end.', wrong: 'First come, first served', shows: { apprentices: [[0, 1], [0, 1]], workshops: [[1, 0], [1, 0]] } },
     { title: 'Mixing up list and rank', text: 'The list of a workshop says who stands at place i. The comparison needs the opposite: at which place somebody stands. Turn the list round first, or search in it.', wrong: 'Reads the list of a workshop as if it were a table of ranks', shows: { apprentices: [[0, 1, 2], [2, 1, 0], [0, 2, 1]], workshops: [[0, 1, 2], [1, 2, 0], [1, 2, 0]] } },
     { title: 'Changing without comparing', text: 'A workshop only gives up its apprentice for a better one. If it takes everybody who comes, it can lose its favourite, and exactly this couple breaks up the arrangement later.', wrong: 'The last one who asks always gets the place', shows: { apprentices: [[0, 1], [0, 1]], workshops: [[0, 1], [1, 0]] } },
-    { title: 'Aiming for the greatest happiness of all', text: 'Joining those who like each other best on average sounds fair. But stable means something else: there must not be a single couple that would both gain by leaving.', wrong: 'Joins those first whose two places in the lists have the smallest sum', shows: { apprentices: [[0, 2, 1], [0, 2, 1], [1, 0, 2]], workshops: [[2, 0, 1], [1, 0, 2], [0, 1, 2]] } },
+    { title: 'Aiming for the greatest happiness of all', text: 'Joining those who like each other best on average sounds fair. But stable means something else: there must not be a single couple that would both gain by leaving.', wrong: 'Joins those first whose two places in the lists have the smallest sum', shows: { apprentices: [[2, 1, 0], [1, 2, 0], [1, 0, 2]], workshops: [[2, 1, 0], [0, 2, 1], [2, 0, 1]] } },
   ],
   questions: [
     { q: 'Is the result fair to both sides?', a: 'No. The side that asks gets the best it can have in any stable arrangement, and the side that is asked gets the worst it can have in one. If the workshops ask instead, it is the other way round.' },

@@ -126,7 +126,7 @@ export default {
       id: 'try-and-go-back',
       name: 'Try it out and go back when stuck',
       time: 'O(m!)', space: 'O(n + m)',
-      cost: 'In the worst case the m paths are tried in every order that can be walked. Already with 20 paths this can take hours.',
+      cost: 'In the worst case the m paths are tried in every order that can be walked. With 20 paths this can already take minutes, and each further path makes it several times longer.',
       idea: [
         'Walk on over any path that was not used yet. If you are stuck before all paths are used, go back one step, set the last path free again, and try another one.',
         'If nothing works from this place, begin at the next one. If no place works, there is no route.',
@@ -184,7 +184,7 @@ def ranger_route(n, paths):
         if len(route) == len(paths) + 1:       #@ done
             return True                        #@ done
         for other, number in near[place]:      #@ go
-            if not used[number]:
+            if not used[number]:               #@ back
                 used[number] = True            #@ go
                 if go(other):
                     return True
