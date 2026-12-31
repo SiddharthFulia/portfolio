@@ -13,6 +13,7 @@
 // `frame` ({ poster, clip }, each [left, top, width] in percent of the picture)
 // brings one part close; give the box the picture's own proportions then.
 // `small` takes the little file when the manifest has one (`thumb`).
+// `now` draws it in the same frame: for one that takes the place of another.
 // If the manifest or slug is missing it falls back to a typographic tile
 // (or to `fallback`), so pages stay presentable before the capture script has
 // ever run.
@@ -65,7 +66,7 @@ function FallbackTile({ title, className }) {
 
 const closeUp = (f) => f && { left: `${(-100 * f[0]) / f[2]}%`, top: `${(-100 * f[1]) / f[2]}%`, width: `${1e4 / f[2]}%`, height: `${1e4 / f[2]}%`, maxWidth: "none" };
 
-export default function MediaPoster({ slug, alt = "", title, className = "", play = "hover", frame, small = false, fallback }) {
+export default function MediaPoster({ slug, alt = "", title, className = "", play = "hover", frame, small = false, now = false, fallback }) {
   const theme = useSiteTheme();
   const reduce = useReducedMotion();
   const { entry, ready } = useMediaEntry(slug);
@@ -119,8 +120,8 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
         <img
           src={poster}
           alt={alt || label}
-          loading="lazy"
-          decoding="async"
+          loading={now ? "eager" : "lazy"}
+          decoding={now ? "sync" : "async"}
           onError={() => setBroken((b) => [...b, poster])}
           className="absolute inset-0 h-full w-full object-cover"
           style={closeUp(frame?.poster)}
