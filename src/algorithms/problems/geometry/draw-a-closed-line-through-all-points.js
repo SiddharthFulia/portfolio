@@ -21,7 +21,7 @@ const before = (hooks) => (i, j) => hooks[i][0] - hooks[j][0] || hooks[i][1] - h
 // The chain so far as lines, closed or still open
 const chain = (order, closed, look = 'good') => [...order.slice(1).map((b, k) => [order[k], b, look]), ...(closed ? [[order.at(-1), order[0], look]] : [])]
 const has = (lines, a, b) => lines.some(([i, j]) => (i === a && j === b) || (i === b && j === a))
-const VIEWS = { hall: { type: 'plane', label: 'the hooks in the ceiling and the chain' }, order: { type: 'items', label: 'indices of the hooks, in the order of the chain' } }
+const VIEWS = { hall: { type: 'plane', label: 'the hooks in the ceiling and the chain' }, order: { type: 'items', label: 'hook indices in the order of the chain' } }
 
 export default {
   rank: 663,
