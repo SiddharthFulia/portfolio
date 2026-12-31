@@ -50,8 +50,8 @@ export default {
     *steps({ head: cells }) {
       const draw = (say, tone = {}, at, cut) => ({ say, list: { cells, next: [1, 2, cut ? 4 : 3, 4, null], row: cells.map((_, i) => (i === cut ? 1 : 0)), tone, at } })
       yield draw('Five nodes, and k is 2. The second node from the end is to go.')
-      yield draw('Count from the back: 5 is number 1, 3 is number 2.', { kept: [4], now: [3] })
-      yield draw('Not from the front. There the 1 would be number 2, and it stays.', { bad: [1], now: [3] })
+      yield draw('Count from the back: the node with the 5 is the first, the node with the 3 the second.', { kept: [4], now: [3] })
+      yield draw('Not from the front. There the second is the node with the 1, and it stays.', { bad: [1], now: [3] })
       yield draw('The arrow of 8 skips the 3 and leads to the 5. Nobody points at the 3 any more.', { gone: [3], pair: [2, 4] }, undefined, 3)
       yield draw('Return the first node of what is left: 6, 1, 8, 5.', { gone: [3], good: [0, 1, 2, 4] }, { answer: 0 }, 3)
     },
@@ -76,21 +76,21 @@ export default {
       cost: 'One walk of n steps to count and a second one of n - k steps. A few names are all that is stored.',
       idea: [
         'Walk along the list and count its nodes. With n nodes, exactly n - k of them stand before the one that is to go.',
-        'Put a helper node in front of the first node. From there n - k steps lead to the node before it. Let its arrow skip one node.',
+        'Put a helper node in front of the first node. It needs some value, so the code gives it a 0 that nobody ever reads. From there n - k steps lead to the node before it. Let its arrow skip one node.',
       ],
-      right: 'Node number k from the end has k - 1 nodes behind it, so n - k before it. Beginning at the helper node, n - k steps end on the last one of those, or on the helper itself when there are none. So a node to bend the arrow of exists in every case.',
+      right: 'Node number k from the end has k - 1 nodes after it, so n - k before it. Beginning at the helper node, n - k steps end on the last one of those, or on the helper itself when there are none. So a node to bend the arrow of exists in every case.',
       use: 'When the length is known or a second walk costs nothing. Most people get it right at the first try.',
       views: { list: { type: 'list', label: 'helper node, then the list' } },
       *steps({ head, k }) {
         const n = head.length, look = joined(head)
         const draw = (at, say, before, vars, tone, how = look) => ({ at, say, vars, list: { ...how, at: { before }, tone } })
         yield draw('count', `Walk along the list once and count: ${nodes(n)}.`, null, { n, k }, { kept: range(1, n + 1) })
-        yield draw('begin', `Number ${k} from the end has ${n - k === 0 ? 'no node' : nodes(n - k)} before it. Begin at the helper node: it stands before every node, even the first.`, 0, { n, k }, { now: [0] })
+        yield draw('begin', `${n} - ${k} = ${n - k}, so ${n - k === 0 ? 'no node stands' : `${nodes(n - k)} ${n - k === 1 ? 'stands' : 'stand'}`} before the one to go. Begin at the helper node: it stands before every node, even the first.`, 0, { n, k }, { now: [0] })
         for (let i = 1; i <= n - k; i++) yield draw('walk', `Step ${i} of ${n - k} leads to ${head[i - 1]}.`, i, { n, k }, { now: [i] })
         const cut = n - k + 1
-        yield draw('cut', `The node behind is ${head[cut - 1]}, the one to go. Let the arrow skip it${cut < n ? ` and lead to ${head[cut]}` : ', so that it leads nowhere'}.`, cut - 1, { n, k }, { gone: [cut], now: [cut - 1] }, joined(head, cut))
+        yield draw('cut', `The next node is ${head[cut - 1]}, the one to go. Let the arrow skip it${cut < n ? ` and lead to ${head[cut]}` : ', so that it leads nowhere'}.`, cut - 1, { n, k }, { gone: [cut], now: [cut - 1] }, joined(head, cut))
         const left = head.filter((_, i) => i !== cut - 1)
-        yield draw('end', left.length ? `Return the node behind the helper. The list reads ${left.join(', ')}.` : 'Behind the helper stands nothing. The answer is the empty list.', null, { n, k }, { gone: [cut], good: range(1, n + 1).filter((i) => i !== cut) }, joined(head, cut))
+        yield draw('end', left.length ? `Return the node after the helper. The list reads ${left.join(', ')}.` : 'Nothing comes after the helper. The answer is the empty list.', null, { n, k }, { gone: [cut], good: range(1, n + 1).filter((i) => i !== cut) }, joined(head, cut))
         return left
       },
       code: {
@@ -157,7 +157,7 @@ ListNode* removeFromEnd(ListNode* head, int k) {
       time: 'O(n)', space: 'O(1)',
       cost: 'The front walker sees each node once, the rear one stops k nodes earlier. The list is walked in a single pass.',
       idea: [
-        'Both walkers begin at a helper node in front of the list. Send the front one k steps ahead.',
+        'Both walkers begin at a helper node in front of the list. Its value, a 0, is never read. Send the front one k steps ahead.',
         'Then both go on at the same speed. When the front one stands on the last node, the rear one stands just before the node that is to go. Bend its arrow.',
       ],
       right: 'The distance between the two never changes after the start, it is k all the time. The last node is k steps from the node before the k-th last: one step to the k-th last itself and k - 1 more to the end. So when the front walker is on the last node, the rear one is where the arrow has to be bent. Thanks to the helper this place exists even for the first node.',
@@ -173,9 +173,9 @@ ListNode* removeFromEnd(ListNode* head, int k) {
         if (front === n) yield draw('walk', `Front is on the last node already, so nobody has to walk on. The first node is to go, and only the helper node stands before it.`, { kept: [rear], now: [front] })
         while (front < n) { front++; rear++; yield draw(['walk', 'together'], `Both take one step: rear to ${name(rear)}, front to ${name(front)}.${rear === 1 ? ` From now on the distance stays ${k}.${front < n ? ` When front is on the last node, rear is ${k} before it.` : ''}` : ''}${front === n ? ` That is the last node, and rear is ${k} before it, so the next one is the one to go.` : ''}`, { kept: [rear], now: [front] }) }
         const cut = rear + 1
-        yield draw('cut', `Behind ${name(rear)} stands ${name(cut)}, number ${k} from the end. The arrow skips it${cut < n ? ` and leads to ${name(cut + 1)}` : ''}.`, { gone: [cut], now: [rear] }, joined(head, cut))
+        yield draw('cut', `After ${name(rear)} comes ${name(cut)}, number ${k} from the end. The arrow skips it${cut < n ? ` and leads to ${name(cut + 1)}` : ''}.`, { gone: [cut], now: [rear] }, joined(head, cut))
         const left = head.filter((_, i) => i !== cut - 1)
-        yield draw('end', left.length ? `What stands behind the helper node is the answer: ${left.join(', ')}.` : 'The only node is gone. Behind the helper node stands nothing.', { gone: [cut], good: range(1, n + 1).filter((i) => i !== cut) }, joined(head, cut), {})
+        yield draw('end', left.length ? `What comes after the helper node is the answer: ${left.join(', ')}.` : 'The only node is gone. Nothing comes after the helper node.', { gone: [cut], good: range(1, n + 1).filter((i) => i !== cut) }, joined(head, cut), {})
         return left
       },
       code: {
@@ -291,7 +291,7 @@ function removeFromEnd(head, k) {
     { title: 'Forgetting that the first node can be the one', text: 'If both walkers begin at the first node, there is nobody before it whose arrow could skip it. A helper node in front makes this case like all others.', wrong: 'Has no node to bend when the first one is to go', shows: { head: [3, 8], k: 2 } },
     { title: 'Stopping one node too late', text: 'The front walker has to stop on the last node, not behind it. Otherwise the rear one already stands on the node that should go, and the one behind it is lost.', wrong: 'Lets the front walker run past the last node', shows: { head: [1, 2, 3], k: 2 } },
     { title: 'Counting from the wrong side', text: 'In a list of n nodes, number k from the end is number n - k + 1 from the front. Both are the same only in the very middle.', wrong: 'Counts from the front', shows: { head: [1, 2, 3], k: 1 } },
-    { title: 'Returning `head`', text: 'When the first node was taken out, `head` still names it. Return what stands behind the helper node.' },
+    { title: 'Returning `head`', text: 'When the first node was taken out, `head` still names it. Return what comes after the helper node.' },
   ],
   questions: [
     { q: 'Why do I need the node before the one that goes?', a: 'Because the arrow that leads to a node is stored in its predecessor. A node with single arrows does not know who points to it, so you have to come from the front.' },
