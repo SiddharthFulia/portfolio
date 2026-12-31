@@ -4,13 +4,17 @@
 //
 // Only what is really there is shown. Nobody there: the lamp burns over a table
 // where one sits oneself, beside a free seat.
+//
+// /play?game=chess opens with a table being set for it, ?game=chess&with=computer
+// with the computer on the other side (lobby/GameTile.jsx).
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Input } from 'antd'
-import { Link2, Shirt } from 'lucide-react'
+import { ArrowRight, Link2, Shirt } from 'lucide-react'
 import Avatar from '../components/play/characters/AvatarPicture'
 import { useMeInRooms, useMine } from '../components/play/characters/mine'
 import { SHELF } from '../components/play/games'
+import { GameWall } from '../components/play/lobby/GameShelf'
 import LineNote from '../components/play/lobby/LineNote'
 import OpenTable from '../components/play/lobby/OpenTable'
 import { canJoin, codeIn } from '../components/play/lobby/say'
@@ -19,10 +23,11 @@ import useName from '../components/play/lobby/useName'
 import { rooms, useRooms, useRoomsLine } from '../components/play/net/link'
 import { GAMES } from '../components/play/shared/games/list.js'
 import { PEOPLE } from '../components/play/shared/look.js'
-import { Mini, Table } from '../components/play/stage/Scene'
+import { Table } from '../components/play/stage/Scene'
 import { Arrive } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { Button } from '../components/ui'
+import { COUNTS } from '../data/counts'
 import '../components/play/lobby/lobby.css'
 
 const NO_LINE = 'There is no line to the rooms at the moment. We keep trying.'
@@ -42,25 +47,17 @@ function JoinBox({ onCode }) {
   )
 }
 
-/** A game on the shelf: press it and set the table. */
-function ShelfItem({ id, onPick }) {
-  const [near, setNear] = useState(false), { name, goal } = GAMES[id]
-  return (
-    <Button variant="bare" onClick={() => onPick(id)} onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)} className="spot spot-press !flex h-full w-full !items-stretch text-left">
-      <span className="spot-view !aspect-[3/2]"><Mini game={id} live={near} /></span>
-      <span className="spot-plate !block flex-1">
-        <span className="block font-semibold text-ink-1">{name}</span>
-        <span className="mt-0.5 block text-sm leading-snug text-ink-2">{goal}</span>
-      </span>
-    </Button>
-  )
+/** What an address or another page asks for: a table for this game. */
+function askedFor({ search, state }) {
+  const p = new URLSearchParams(search), game = p.get('game')
+  return state?.set ?? (SHELF.includes(game) ? { game, computer: p.get('with') === 'computer' } : null)
 }
 
 export default function Play() {
   useRoomsLine()
   useMeInRooms()
-  const { line, lobby, full, room, code, no } = useRooms(), { me } = useMine(), navigate = useNavigate(), { state: asked } = useLocation()
-  const [named, dressing, dress] = useName(), [setting, setSetting] = useState(asked?.set ?? null), [opening, setOpening] = useState(null), [why, setWhy] = useState('')
+  const { line, lobby, full, room, code, no } = useRooms(), { me } = useMine(), navigate = useNavigate(), at = useLocation()
+  const [named, dressing, dress] = useName(), [setting, setSetting] = useState(() => askedFor(at)), [opening, setOpening] = useState(null), [why, setWhy] = useState('')
 
   useEffect(() => { rooms.lobby(true); return () => rooms.lobby(false) }, [])
   useEffect(() => { if (opening && room) navigate(`/play/${code}`, { state: opening }) }, [opening, room, code, navigate])
@@ -68,7 +65,7 @@ export default function Play() {
   const stay = (say) => { setOpening(null); setWhy(say) }
   useEffect(() => { if (opening && no?.to === 'open') stay(no.say) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (opening && line !== 'on') stay(NO_LINE) }, [line]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (asked?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (at.search || at.state?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (what, then) => named(({ name, look }) => { rooms.me(name, look); setWhy(''); if (rooms.open(what)) setOpening(then); else stay(NO_LINE) })
   const set = useCallback((game, computer) => { setWhy(''); setSetting({ game, computer }) }, [])
@@ -76,6 +73,7 @@ export default function Play() {
   // A table everybody has left waits a minute for who comes back. That is nothing for the others.
   const on = line === 'on', tables = useMemo(() => [...(lobby ?? [])].filter((c) => SHELF.includes(c.game) && c.seats.some((s) => s && !s.bot)).sort((a, b) => canJoin(b) - canJoin(a)), [lobby])
   const [first, ...others] = tables, empty = on && lobby && !tables.length, waiting = tables.filter(canJoin).length
+  const waits = useMemo(() => tables.filter(canJoin).reduce((all, { game, id }) => ({ ...all, [game]: { n: (all[game]?.n ?? 0) + 1, to: all[game]?.to ?? `/play/${id}` } }), {}), [tables])
   const mySeat = useMemo(() => [{ name: me.name, look: me.look, here: true }, null], [me])
 
   return (
@@ -132,11 +130,12 @@ export default function Play() {
         )}
         <section className="pt-12">
           <h2 className="text-h2">What shall we play?</h2>
-          <p className="mt-1 text-sm text-ink-2">Take one from the shelf and the table is yours.</p>
-          <ul className="mt-5 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-4">
-            {SHELF.map((id) => <li key={id}><ShelfItem id={id} onPick={(g) => set(g, false)} /></li>)}
-          </ul>
+          <div className="mt-6"><GameWall onPick={set} waits={waits} as="h3" className="text-panel" /></div>
         </section>
+        <Link to="/codex" className="to-codex">
+          <span className="text-panel text-ink-1">Nobody around?</span>
+          <span className="to-codex-go">{COUNTS.codex} games on your own <ArrowRight size={17} aria-hidden /></span>
+        </Link>
       </div>
 
       {setting && <OpenTable {...setting} busy={!!opening} why={why} onOpen={open} onClose={() => setSetting(null)} />}
