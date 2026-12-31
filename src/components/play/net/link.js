@@ -187,7 +187,7 @@ export const rooms = {
   /** Who I am: for the next connection, and at once for this one. */
   me(name, look) { me = { name, look }; tellMe() },
   lobby(on) { lobbyWanted = on; if (!on) set({ lobby: null }); send('lobby', { on }) },
-  open: (room) => { place = null; return send('open', room) },
+  open(room) { place = null; set({ no: null }); return send('open', room) },
   join(code, { watch = false } = {}) {
     place = { code, watch }
     set({ left: null, no: null })
