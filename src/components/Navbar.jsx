@@ -168,7 +168,7 @@ const Navbar = () => {
         aria-label="Main"
         className="vt-navbar glass-surface flex w-full items-center justify-between gap-2 rounded-full px-2.5 sm:px-3 py-1.5"
       >
-      <NavLink to='/' aria-label="Siddharth Fulia, home" className="shrink-0 group flex items-center gap-2">
+      <NavLink to='/' aria-label="Siddharth Fulia, home" className="shrink-0 group flex min-h-[44px] min-w-[44px] items-center justify-center gap-2">
         <img
           src={LOGO_SRC}
           alt='Siddharth Fulia logo'
