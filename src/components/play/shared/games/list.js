@@ -34,6 +34,10 @@ export const GAMES = {
     name: 'Row Rush', kind: 'live', v: 1, goal: 'Weave whole rows, and two at once send grey wool to somebody else. The last loom wins.',
     seats: [2, 3, 4, 5, 6], hz: 32, options: {}, late: false, idle: 45,
   },
+  'marigold-mile': {
+    name: 'Marigold Mile', kind: 'live', v: 1, goal: 'Run, jump and slide over the roofs, and be the first at the marigold gate.',
+    seats: [4, 2, 3, 5, 6, 7, 8], hz: 32, options: {}, late: false, idle: 45,
+  },
   chess: {
     name: 'Chess', kind: 'turns', v: 1, goal: 'Check the king so that no move saves it.',
     seats: [2], options: { clock: ['5+3', '3+2', '10+5', '15+10'] }, late: false,
