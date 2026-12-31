@@ -5,7 +5,8 @@ import { word } from '../scene/words.js'
 
 export const SMALLEST = 0.82 // letters get no smaller than this
 const SCALES = [1, 0.94, 0.88, SMALLEST], GAP = 16
-const EVEN = [0.5, 0.58, 0.42, 0.66, 0.34], WIDE = [0.66, 0.58, 0.5, 0.42, 0.34]
+const MORE = [0.54, 0.46, 0.72, 0.28] // for the few that fit no other way
+const EVEN = [0.5, 0.58, 0.42, 0.66, 0.34, ...MORE], WIDE = [0.66, 0.58, 0.5, 0.42, 0.34, ...MORE]
 
 // What has words or numbers between its parts needs room for them, and its column gets as much as the other one can spare.
 function least({ view, states }) {
