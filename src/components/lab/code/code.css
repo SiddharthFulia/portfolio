@@ -1,0 +1,94 @@
+/* The code panel of the Lab (CodePanel.jsx). */
+.lc {
+  --lc-k: #c9b0ff; --lc-s: #93d7a8; --lc-n: #f6b23c; --lc-f: #86c5ff; --lc-t: #6fdcea; --lc-p: #f5abcb; --lc-v: #ffca8c;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 24px;
+  background: rgb(var(--surface-1-c));
+}
+[data-theme='light'] .lc {
+  --lc-k: #6d28d9; --lc-s: #166a39; --lc-n: #8f4f00; --lc-f: #1a57ad; --lc-t: #0c616e; --lc-p: #9b1f59; --lc-v: #874708;
+}
+
+.lc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.lc-acts { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.lc-copy { min-width: 148px; }
+
+.lc-code {
+  --gutter: calc(var(--digits, 2) * 1ch + 32px);
+  position: relative;
+  margin: 0;
+  height: min(60svh, 560px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: rgb(var(--bg-c));
+  color: rgb(var(--ink-1-c));
+  font: 14px/1.7 var(--font-mono);
+  font-variant-ligatures: none;
+  tab-size: 2;
+}
+.lc-code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lc-code code { display: block; width: max-content; min-width: 100%; padding: 14px 0; font: inherit; counter-reset: line; }
+
+/* The number is no text: it is neither marked nor copied. */
+.lc-line { position: relative; display: block; white-space: pre; padding-right: 24px; counter-increment: line; }
+.lc-line::before {
+  content: counter(line);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--gutter);
+  padding-right: 18px;
+  background: rgb(var(--bg-c));
+  color: rgb(var(--ink-3-c));
+  text-align: right;
+  cursor: pointer;
+}
+.lc-line:hover::before { color: rgb(var(--ink-1-c)); }
+.lc-code ::selection { background: rgb(var(--accent-c) / 0.3); color: currentcolor; }
+
+/* Wrapped: what goes on in the next row stands two characters in. */
+.lc-code[data-wrap] code { width: auto; }
+.lc-code[data-wrap] .lc-line {
+  --in: calc((var(--lead, 0) + 2) * 1ch);
+  padding-left: calc(var(--gutter) + var(--in));
+  text-indent: calc(-1 * var(--in));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lc-code[data-wrap] .lc-line::before { position: absolute; text-indent: 0; }
+
+.lc-line[data-fresh] { animation: lc-fresh 1.6s ease-out; }
+@keyframes lc-fresh { from { background: rgb(var(--accent-c) / 0.26); } }
+
+.lc-line [data-t='k'] { color: var(--lc-k); }
+.lc-line [data-t='s'] { color: var(--lc-s); }
+.lc-line [data-t='n'] { color: var(--lc-n); }
+.lc-line [data-t='f'] { color: var(--lc-f); }
+.lc-line [data-t='t'] { color: var(--lc-t); }
+.lc-line [data-t='p'] { color: var(--lc-p); }
+.lc-line [data-t='v'] { color: var(--lc-v); }
+.lc-line [data-t='c'] { color: rgb(var(--ink-3-c)); font-style: italic; }
+[data-theme='light'] .lc-line [data-t='c'] { color: #66646f; }
+
+.lc-wait { background: linear-gradient(100deg, rgb(var(--bg-c)) 40%, rgb(var(--surface-2-c)) 50%, rgb(var(--bg-c)) 60%) 0 0 / 300% 100%; animation: lc-wait 1.4s linear infinite; }
+@keyframes lc-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+.lc-foot { display: grid; gap: 8px; color: rgb(var(--ink-2-c)); font-size: 15px; line-height: 1.5; }
+.lc-use { margin: 0; overflow-x: auto; padding: 10px 14px; border-radius: 12px; background: rgb(var(--bg-c)); color: rgb(var(--ink-1-c)); font: 14px/1.6 var(--font-mono); }
+
+@media (max-width: 639px) {
+  .lc { padding: 12px; border-radius: 20px; }
+  .lc-acts { width: 100%; }
+  .lc-copy { flex: 1; order: -1; margin-right: 4px; }
+  .lc-use { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-line[data-fresh], .lc-wait { animation: none; }
+}

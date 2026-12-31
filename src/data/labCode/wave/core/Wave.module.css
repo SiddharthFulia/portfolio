@@ -1,0 +1,6 @@
+.wave {
+  display: block;
+  width: 100%;
+  height: min(70vh, 560px);
+  border-radius: 16px;
+}

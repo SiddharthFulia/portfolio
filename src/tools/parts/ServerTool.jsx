@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Play, Square, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui";
+import { finished } from "../../lib/finished";
 import { API, ServerError, fileUrl, toolbox, toolsKey } from "../work/online";
 import DropZone from "./DropZone";
 import Fields from "./Fields";
@@ -98,7 +99,7 @@ function Job({ job, onDrop }) {
             {job.status === "failed" && "Not done"}
           </span>
         </span>
-        {done && <Button variant="primary" href={`${fileUrl(job.url)}&download=1`} icon={<Download size={16} aria-hidden />}>Download</Button>}
+        {done && <Button variant="primary" href={`${fileUrl(job.url)}&download=1`} onClick={() => finished("tool")} icon={<Download size={16} aria-hidden />}>Download</Button>}
         {drop}
       </div>
       {/* No time is given: an export of the video editor goes first and nobody can say how long it takes */}

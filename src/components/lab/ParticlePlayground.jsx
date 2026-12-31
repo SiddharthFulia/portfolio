@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback } from 'react'
 import GestureHint from '../ui/GestureHint'
-import { Act, Choice, Deck, Dial, Screen, fit } from './kit'
+import { Act, Choice, Deck, Dial, Screen, fit, useSettings } from './kit'
 
 const MODES = [
   { name: 'Attract', desc: 'Gravity wells pull the particles in' },
@@ -84,6 +84,7 @@ const ParticlePlayground = () => {
   const [showConnections, setShowConnections] = useState(false)
 
   const palette = PALETTES[paletteIdx]
+  useSettings({ mode: mode.toLowerCase(), colors: palette.colors, limit: maxParticles, size: particleSize, gravity, lines: showConnections })
 
   const randomColor = useCallback(() => {
     return palette.colors[Math.floor(Math.random() * palette.colors.length)]

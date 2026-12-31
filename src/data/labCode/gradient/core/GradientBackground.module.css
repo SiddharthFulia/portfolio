@@ -1,0 +1,38 @@
+.box {
+  --gradient: linear-gradient(135deg, #6366f1, #ec4899, #f59e0b);
+  background: var(--gradient); /* these two lines are all a still gradient needs */
+
+  position: relative;
+  isolation: isolate; /* keeps the moving layer between the box and its content */
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 380px;
+  padding: 32px;
+  border-radius: 16px;
+  color: #fff;
+  font: 700 clamp(28px, 6vw, 48px) system-ui, sans-serif;
+  text-align: center;
+}
+
+/* CSS can't move from one gradient to another. So a second layer, twice as wide and high
+   as the box, holds the same gradient and wanders. Sliding a finished layer is cheap,
+   painting the gradient anew for every picture would not be. */
+@media (prefers-reduced-motion: no-preference) {
+  .moving::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    z-index: -1;
+    background: var(--gradient);
+    animation: wander 24s ease-in-out infinite;
+  }
+}
+
+/* A triangle and not a line: along its own stripes a gradient would seem to stand still.
+   The layer reaches a quarter of itself over each edge, so 24% never shows its end. */
+@keyframes wander {
+  0%, 100% { translate: -24% -16%; }
+  33% { translate: 24% -4%; }
+  67% { translate: -2% 24%; }
+}

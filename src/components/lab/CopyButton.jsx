@@ -12,12 +12,14 @@ const CopyButton = ({
   getText,
   label = 'Copy',
   copiedLabel = 'Copied',
+  failedLabel = 'Copying is blocked here',
   variant = 'tonal',
   className = '',
   onCopied,
   ...rest
 }) => {
-  const [copied, setCopied] = useState(false)
+  const [state, setState] = useState(null) // 'copied', 'failed' or nothing
+  const copied = state === 'copied'
   const timerRef = useRef(null)
 
   useEffect(() => () => clearTimeout(timerRef.current), [])
@@ -25,6 +27,7 @@ const CopyButton = ({
   const handleCopy = async () => {
     const value = typeof getText === 'function' ? getText() : text
     if (!value) return
+    let done = true
     try {
       await navigator.clipboard.writeText(value)
     } catch {
@@ -36,12 +39,12 @@ const CopyButton = ({
       ta.style.opacity = '0'
       document.body.appendChild(ta)
       ta.select()
-      try { document.execCommand('copy') } finally { ta.remove() }
+      try { done = document.execCommand('copy') } catch { done = false } finally { ta.remove() }
     }
-    setCopied(true)
+    setState(done ? 'copied' : 'failed')
     clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => setCopied(false), 1600)
-    onCopied?.(value)
+    timerRef.current = setTimeout(() => setState(null), 1600)
+    if (done) onCopied?.(value)
   }
 
   return (
@@ -74,7 +77,7 @@ const CopyButton = ({
       }
       {...rest}
     >
-      {copied ? copiedLabel : label}
+      {copied ? copiedLabel : state ? failedLabel : label}
     </Button>
   )
 }

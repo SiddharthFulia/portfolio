@@ -95,6 +95,8 @@ export const ENDPOINTS = {
   ADMIN_PURGE_QUEUE:    '/api/admin/queues/purge',
   ADMIN_ACTIVITY:       '/api/admin/activity',
   ADMIN_SCOREBOARDS:    '/api/admin/scoreboards',         // the boards of the games; /lines and /lines/:id below it
+  ADMIN_LAB_COPIES:     '/api/admin/lab-copies',   // ?weeks=12, copied Lab code by week
+  LAB_COPIES:           '/api/lab/copies',         // POST { demo, kit }
   // Database Explorer — Settings → Database tab
   ADMIN_DB_TABLES:      '/api/admin/db/tables',
   ADMIN_DB_TABLE:       '/api/admin/db/tables',   // /:name appended at call site

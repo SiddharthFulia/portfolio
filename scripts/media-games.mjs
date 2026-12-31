@@ -1145,6 +1145,30 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.score > 6500 && s.jumpH > 0.25 && s.coins.filter((c) => c.z < 9).length > 3,
     still: 122,
+    // A course that has everything: over it, under it, then magnet and shield at once.
+    how: {
+      seconds: 14,
+      lines: [[0, 'Left and right change the lane.'], [2, 'Up jumps over it, down slides under it.'], [5.9, 'Fetch the magnet and the shield.'], [9.1, 'Both at once: one pulls in coins, one takes a hit.']],
+      touch: ['Swipe left or right to change the lane.', 'Swipe up to jump over it, down to slide under it.', 'Fetch the magnet and the shield.', 'Both at once: one pulls in coins, one takes a hit.'],
+      from: (s) => s.distance > 7350,
+      play: (s, hand, n) => {
+        if (n === 90) hand.tap('Space')
+        if (!s.obstacles || n < 100) return
+        if (!s.dealt) {
+          let a = 12637
+          s.dealt = true
+          s.rand = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+        }
+        s.wait = Math.max(0, (s.wait ?? 0) - 1)
+        const near = s.obstacles.find((o) => o.lane === s.lane && o.z > 0.6 && o.z < 0.6 + s.speed * 0.02 * 0.22)
+        if (near && !(s.powers.shield > 0.4 && s.powers.magnet > 0)) { if (s.jumpH <= 0 && s.slide <= 0) hand.tap(near.type === 'low' ? 'ArrowUp' : 'ArrowDown'); return }
+        if (s.wait || s.jumpH > 0 || s.slide > 0) return
+        const gold = [...s.pickups, ...s.coins].filter((c) => c.z > 2 && c.z < 13).sort((a, b) => a.z - b.z)[0]
+        if (!gold || gold.lane === s.lane || !(gold.type || !(s.powers.magnet > 0))) return
+        const by = Math.sign(gold.lane - s.lane)
+        if (!s.obstacles.some((o) => o.lane === s.lane + by && o.z > -1 && o.z < 4)) { hand.tap(by > 0 ? 'ArrowRight' : 'ArrowLeft'); s.wait = 18 }
+      },
+    },
   },
   'temple-runner': {
     store: { ...MODE('temple-runner', 'Easy') },
@@ -1162,6 +1186,32 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.score > 5000 && s.height > 0.25,
     still: 2,
+    // A corner, under it, over it, then magnet and shield at once, and a knock that does nothing.
+    how: {
+      seconds: 14,
+      lines: [[0, 'Where the path turns, press that way.'], [2.8, 'Down slides under vines, up jumps over holes and rocks.'], [6, 'Magnet and shield last ten seconds each.'], [8.2, 'Both at once: one pulls in coins, one takes a hit.']],
+      touch: ['Where the path turns, swipe that way.', 'Swipe down under vines, up over holes and rocks.', 'Magnet and shield last ten seconds each.', 'Both at once: one pulls in coins, one takes a hit.'],
+      from: (s) => s.distance > 7330,
+      play: (s, hand, n) => {
+        if (n === 90) hand.tap('Space')
+        if (!s.obstacles || n < 100) return
+        if (!s.dealt) {
+          const deal = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+          s.dealt = true
+          s.rand = deal(7129); s.luck = deal(7130)
+          s.turnIn = 40 + s.rand() * 30; s.powerIn = 70 + s.luck() * 60
+        }
+        s.wait = Math.max(0, (s.wait ?? 0) - 1)
+        if (s.turnDir && s.turnIn < 3.6) { if (!s.wait) { hand.tap(s.turnDir > 0 ? 'ArrowRight' : 'ArrowLeft'); s.wait = 14 } return }
+        const near = s.obstacles.find((o) => o.lane === s.lane && o.z > 0.6 && o.z < 0.6 + s.pace * 0.24)
+        if (near && !(s.powers.shield > 0.4 && s.powers.magnet > 0)) { if (s.height <= 0 && s.slide <= 0) hand.tap(near.type === 'vine' ? 'ArrowDown' : 'ArrowUp'); return }
+        if (s.wait || s.height > 0 || s.slide > 0 || (s.turnDir && s.turnIn < 8)) return
+        const gold = [...s.charms, ...s.gems, ...s.coins].filter((c) => c.z > 2 && c.z < 14).sort((a, b) => a.z - b.z)[0]
+        if (!gold || gold.lane === s.lane || !(gold.type || !(s.powers.magnet > 0))) return
+        const by = Math.sign(gold.lane - s.lane)
+        if (!s.obstacles.some((o) => o.lane === s.lane + by && o.z > -1 && o.z < 4)) { hand.tap(by > 0 ? 'ArrowRight' : 'ArrowLeft'); s.wait = 18 }
+      },
+    },
   },
   'connect-four': {
     store: MODE('connect-four', 'Easy'),

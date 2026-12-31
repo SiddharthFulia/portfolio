@@ -1821,7 +1821,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
       <div className='relative mx-auto grid max-w-container grid-cols-1 gap-x-16 gap-y-10 px-4 pb-24 page-top sm:px-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr]'>
       <header className={topTab === '2D Editor' ? 'lg:col-span-7' : 'lg:col-span-12'}>
         <SplitHeading as='h1' text='Compile a *scannable* QR' className='text-title font-semibold text-ink-1' />
-        <p className='mt-3 max-w-xl text-body text-ink-2'>Bend its shapes, colours and pictures as far as you dare. A real reader checks it after every change.</p>
+        <p className='mt-3 max-w-xl text-body text-ink-2'>Design a QR code with your own shapes, colours and pictures. A real reader checks after every change that it still scans. Free, without an account.</p>
         <div className='mt-7'>
           <CategoryRail label='Ways to make a code' kind='tabs' panelId='qr-studio' value={topTab} onChange={setTopTab} options={STUDIOS} />
         </div>

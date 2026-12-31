@@ -361,7 +361,7 @@ long long twiceArea(const vector<Point>& corners) {
         const draw = (a, b, look) => {
           const points = [...corners], foot = (i) => { if (corners[i][1] === 0) return i; return points.push([corners[i][0], 0]) - 1 }
           const ends = [...new Set([a, b, foot(b), foot(a)])]
-          return { land: { points, lines: [...round(all).filter(([i]) => i !== a), [a, b, look]], ...(ends.length > 2 && look !== 'kept' ? { shape: ends } : {}), tone: { now: [a, b] } } }
+          return { land: { points, lines: [...round(all).filter(([i]) => i !== a), [a, b, look]], ...(ends.length > 2 && look !== 'kept' ? { shape: { of: ends, tone: look } } : {}), tone: { now: [a, b] } } }
         }
         yield { at: 'start', say: `Each border has a strip below it that reaches down to height 0. Begin with the border from the last stone, ${name(corners.at(-1))}, to the first.`, vars: { sum: 0 }, land: { points: corners, lines: round(all) } }
         let sum = 0
@@ -445,7 +445,7 @@ long long twiceArea(const vector<vector<int>>& corners) {
           const b = corners[i], c = corners[i + 1], t = turn(first, b, c) || 0
           sum += t
           const [x1, y1, x2, y2] = [b[0] - first[0], b[1] - first[1], c[0] - first[0], c[1] - first[1]]
-          yield { at: 'triangle', say: `${name(b)} to ${name(c)}: ${x1} · ${put(y2)} - ${put(y1)} · ${put(x2)} = ${t}. ${t ? `Your eyes turn ${t > 0 ? 'left' : 'right'}. The sum is ${sum}.` : `You look along the border, so there is no triangle.`}`, vars: { twice: t, sum }, land: { points: corners, lines: [...round(all).filter(([k]) => k !== i), [i, i + 1, t < 0 ? 'bad' : t ? 'good' : 'kept']], ...(t ? { shape: [0, i, i + 1] } : {}), tone: { now: [0], pair: [i, i + 1] } } }
+          yield { at: 'triangle', say: `${name(b)} to ${name(c)}: ${x1} · ${put(y2)} - ${put(y1)} · ${put(x2)} = ${t}. ${t ? `Your eyes turn ${t > 0 ? 'left' : 'right'}. The sum is ${sum}.` : `You look along the border, so there is no triangle.`}`, vars: { twice: t, sum }, land: { points: corners, lines: [...round(all).filter(([k]) => k !== i), [i, i + 1, t < 0 ? 'bad' : t ? 'good' : 'kept']], ...(t ? { shape: { of: [0, i, i + 1], tone: t < 0 ? 'bad' : 'good' } } : {}), tone: { now: [0], pair: [i, i + 1] } } }
         }
         yield { at: 'end', say: sum > 0 ? `The sum of all triangles is ${sum}. That is twice the area, so the land covers ${sum / 2} squares.` : `The sum is ${sum}, because the walk goes with the clock. Twice the area is ${-sum}.`, vars: { sum }, land: { points: corners, shape: all } }
         return Math.abs(sum)

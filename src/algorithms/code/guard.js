@@ -4,6 +4,7 @@
 //   while (a < b) {        while (__loop(3) && (a < b)) {
 //   for (;;) {             for (; __loop(7) ;) {
 //   for (const x of xs) {  for (const x of xs) {__loop(9);
+//   for (const x of xs) n++;   for (const x of xs) if (!__loop(9)) {} else n++;
 //
 // The text keeps its lines. With `calls`, functions with a body are counted as well.
 export function guard(code, { calls = false } = {}) {
@@ -28,7 +29,7 @@ export function guard(code, { calls = false } = {}) {
     if (code.startsWith('while', index)) { put.push([start + 1, `${call} && (`], [end, ')']); continue }
     const semis = []
     for (let i = start + 1, deep = 0; i < end; i++) { if (!solid(i)) continue; if ('([{'.includes(code[i])) deep++; else if (')]}'.includes(code[i])) deep--; else if (code[i] === ';' && !deep) semis.push(i) }
-    if (semis.length === 2) { if (code.slice(semis[0] + 1, semis[1]).trim()) put.push([semis[0] + 1, ` ${call} && (`], [semis[1], ')']); else put.push([semis[0] + 1, ` ${call}`]) } else { const body = code.slice(end + 1).match(/^\s*\{/); if (body) put.push([end + 1 + body[0].length, `${call};`]) }
+    if (semis.length === 2) { if (code.slice(semis[0] + 1, semis[1]).trim()) put.push([semis[0] + 1, ` ${call} && (`], [semis[1], ')']); else put.push([semis[0] + 1, ` ${call}`]) } else { const body = code.slice(end + 1).match(/^\s*\{/); put.push(body ? [end + 1 + body[0].length, `${call};`] : [end + 1, ` if (!${call}) {} else `]) }
   }
   if (calls) for (const m of code.matchAll(/(?:\)\s*(?:=>\s*)?|=>\s*)\{/g)) {
     if (!solid(m.index)) continue

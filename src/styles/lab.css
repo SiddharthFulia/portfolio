@@ -10,3 +10,21 @@
 .lab-ink::-webkit-color-swatch { border: 2px solid var(--line-strong); border-radius: 999px; }
 .lab-ink::-moz-color-swatch { border: 2px solid var(--line-strong); border-radius: 999px; }
 .lab-ink:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 999px; }
+
+/* With its code open a demo stands beside it on wide screens and may use more of
+   the window than the page does. The code stays in view while the demo scrolls. */
+@media (min-width: 1280px) {
+  .lab-beside {
+    --room: min(100vw - 64px, 1720px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+    width: var(--room);
+    margin-left: calc(50% - var(--room) / 2);
+  }
+  .lab-beside > .lc { position: sticky; top: 92px; order: 1; height: calc(100svh - 112px); min-height: 480px; }
+  .lab-beside .lc-code { flex: 1; height: auto; min-height: 200px; }
+  .lab-beside .lab-deck { grid-template-columns: minmax(0, 1fr); }
+  .lab-beside .lab-screen { height: 48svh; min-height: 340px; }
+}

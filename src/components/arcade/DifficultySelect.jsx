@@ -27,15 +27,19 @@
 //     A setting that can only be 0 or 1 is a switch; its value stays a number.
 //   • Below `lg` the panel is above the board and takes its room, so it folds
 //     away: open right after Custom is picked, closed when the page is opened.
+//   • On a phone held sideways there is no height to spare. The settings lie on
+//     the board beside the levels, a second press on Custom or one on the board
+//     puts them away.
 //   • Slider changes are debounced only visually; caller receives every
 //     update so games can live-tune where sensible.
 
-import { memo, useId, useState } from 'react'
+import { memo, useEffect, useId, useRef, useState } from 'react'
 import { Switch } from 'antd'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import Button from '../ui/Button'
 import Slider from '../ui/Slider'
+import useSideways from './useSideways'
 import useWide from './useWide'
 
 // Its sliders are dear to draw: not again with every point somebody scores.
@@ -48,34 +52,57 @@ export default memo(function DifficultySelect({
   onCustomChange,
 }) {
   const id = useId()
-  const wide = useWide()
+  const wide = useWide(), sideways = useSideways()
   const [open, setOpen] = useState(false)
+  const box = useRef(null)
   const setCustom = (key, v) => {
     if (!onCustomChange) return
     onCustomChange({ ...customValues, [key]: v })
   }
 
   const isCustom = value === 'Custom' && customSchema && Object.keys(customSchema).length > 0
+  const pick = (m) => {
+    if (sideways && isCustom && m === 'Custom') { setOpen(!open); return }
+    setOpen(m === 'Custom')
+    onChange?.(m)
+  }
+  const label = (m) => (sideways && isCustom && m === 'Custom'
+    ? { label: <span className="flex items-center gap-1">{m}<SlidersHorizontal size={13} aria-hidden="true" /></span>, name: `${m}, ${open ? 'close' : 'open'} your settings` }
+    : { label: m })
+
+  const overBoard = sideways && isCustom && open
+  useEffect(() => {
+    if (!overBoard) return
+    const away = (e) => { if (!box.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [overBoard])
 
   return (
-    <div className="w-full">
+    <div ref={box} className="w-full">
       <CategoryRail
         small
         cell={52}
         label="Difficulty"
         value={value}
-        onChange={(m) => { setOpen(m === 'Custom'); onChange?.(m) }}
-        options={modes.map((m) => ({ key: m, label: m }))}
+        onChange={pick}
+        options={modes.map((m) => ({ key: m, ...label(m) }))}
       />
 
-      {isCustom && !wide && (
+      {isCustom && !wide && !sideways && (
         <Button variant="subtle" className="mt-1 w-full !min-h-[44px]" aria-expanded={open} aria-controls={open ? `${id}-panel` : undefined} onClick={() => setOpen(!open)}>
           {open ? 'Close the settings' : 'Your settings'}
           <ChevronDown size={16} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
         </Button>
       )}
-      {isCustom && (wide || open) && (
-        <div id={`${id}-panel`} className="mt-3 rounded-xl glass-surface px-4 py-3 space-y-3 max-lg:mt-1">
+      {isCustom && (sideways ? open : wide || open) && (
+        <div id={`${id}-panel`} className="game-custom mt-3 rounded-xl glass-surface px-4 py-3 space-y-3 max-lg:mt-1">
+          {sideways && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold">Your settings</span>
+              <Button variant="subtle" className="-mr-2 !min-h-[44px] !w-[44px]" aria-label="Close the settings" onClick={() => setOpen(false)}><X size={18} aria-hidden="true" /></Button>
+            </div>
+          )}
           {Object.entries(customSchema).map(([key, spec]) => {
             const v = customValues[key] ?? spec.default
             if (spec.min === 0 && spec.max === 1 && (spec.step ?? 1) === 1) {

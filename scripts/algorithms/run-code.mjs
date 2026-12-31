@@ -13,7 +13,7 @@ import { guard } from '../../src/algorithms/code/guard.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
 import { expression, program, readPrinted, support } from '../../src/algorithms/code/programs.js'
 
-const LANES = Math.max(2, Math.min(12, availableParallelism() - 2))
+const LANES = +process.env.LANES || Math.max(2, Math.min(12, availableParallelism() - 2))
 const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, (i + 1) * n))
 const pool = async (jobs, work) => { const rest = [...jobs]; await Promise.all(Array.from({ length: LANES }, async () => { while (rest.length) await work(rest.shift()) })) }
 
@@ -21,13 +21,17 @@ const pool = async (jobs, work) => { const rest = [...jobs]; await Promise.all(A
 // Inside node:vm each look at a global name is slow: Math.abs in an inner loop took fifteen
 // times as long as in Chrome. Named once in the script itself they are as quick as there.
 const AT_HAND = 'const { Math, Number, String, Array, Object, Map, Set, JSON, BigInt } = globalThis'
+const HAS_CHANGED = (name) => `${name} is not as it was before the call`
 export function runJs(p, code, inputs, { ms = 3000 } = {}) {
   const box = vm.createContext({ console: { log() {} } })
   vm.runInContext(AT_HAND, box)
   try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
   return inputs.map((input) => {
-    const [first, value] = expression('js', p, input)
-    try { return { out: JSON.parse(vm.runInContext(`${first};JSON.stringify(plain(${value}))`, box, { timeout: ms })) } } catch (e) { return { error: String(e?.message ?? e) } }
+    const [first, value, other] = expression('js', p, input)
+    try {
+      const out = JSON.parse(vm.runInContext(`${first};JSON.stringify(plain(${value}))`, box, { timeout: ms })), changed = other && vm.runInContext(other, box, { timeout: ms })
+      return changed ? { error: HAS_CHANGED(changed) } : { out }
+    } catch (e) { return { error: String(e?.message ?? e) } }
   })
 }
 
@@ -45,7 +49,7 @@ const CHANCES = 25
 export function countWork(p, code, input) {
   const box = vm.createContext({ console: { log() {} } })
   vm.runInContext(COUNTED + `${support('js', p)}\n${guard(withoutMarks(code).text, { calls: true })}`, box)
-  const [first, value] = expression('js', p, input)
+  const [first, value] = expression('js', p, input, { apart: true })
   vm.runInContext(`var __value = () => { ${first}; __n = 0; ${value}; return __n }`, box)
   // A solution that rolls dice needs more work one time and less the next.
   const runs = /\bMath\.random\b/.test(code) ? CHANCES : 1
@@ -79,14 +83,15 @@ for job in jobs:
     except BaseException as e:
         results = [{"error": repr(e)}] * len(job["calls"])
         job["calls"] = []
-    for first, value in job["calls"]:
+    for first, value, *other in job["calls"]:
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 exec(first, space)
                 call = compile(value, "call", "eval") # reading a long input is not the work of the solution
                 begin = time.perf_counter()
                 out = space["plain"](eval(call, space))
-            results.append({"out": out, "ms": (time.perf_counter() - begin) * 1000})
+            took, changed = (time.perf_counter() - begin) * 1000, other and eval(other[0], space)
+            results.append({"error": changed + " is not as it was before the call"} if changed else {"out": out, "ms": took})
         except BaseException as e:
             results.append({"error": repr(e)})
     print(json.dumps(results), flush=True)
@@ -134,7 +139,7 @@ const ALL = 1e9
 const sorted = (text, jobs, results, silent) => {
   for (const part of text.replaceAll('\r', '').split(/^## /m).slice(1)) {
     const [n, ...rest] = part.split('\n'), job = jobs[+n], said = rest.join('\n').replace(/\n+$/, '\n'), read = readPrinted(said, job.inputs.length)
-    results.set(job.key, Object.assign(read.results.map((r) => r ?? { error: silent, late: true }), { printed: Buffer.byteLength(said), read }))
+    results.set(job.key, Object.assign(read.results.map((r) => (r?.changed ? { error: HAS_CHANGED(r.changed) } : r) ?? { error: silent, late: true }), { printed: Buffer.byteLength(said), read }))
   }
 }
 export async function runJava(jobs) {

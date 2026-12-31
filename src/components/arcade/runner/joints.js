@@ -1,7 +1,7 @@
 // The joints of a figure while it is modelled: standing, arms apart, in metres.
 // Front is -z, up is y, the right hand is at +x. [0] is left, [1] is right.
 export const BONES = [
-  'hips', 'belly', 'chest', 'neck', 'head', 'eyeL', 'eyeR', 'lidL', 'lidR', 'lowL', 'lowR', 'browL', 'browR', 'lipL', 'lipR', 'jaw',
+  'hips', 'belly', 'chest', 'neck', 'head', 'eyeL', 'eyeR', 'lidL', 'lidR', 'lowL', 'lowR', 'browL', 'browR', 'lipL', 'lipR', 'jaw', 'pinchL', 'pinchR', 'grit', 'howl',
   'armL', 'elbowL', 'foreL', 'handL', 'fingL', 'armR', 'elbowR', 'foreR', 'handR', 'fingR',
   'legL', 'kneeL', 'shinL', 'footL', 'toeL', 'legR', 'kneeR', 'shinR', 'footR', 'toeR', 'propL', 'propR',
 ]
@@ -49,6 +49,7 @@ export function joints(body) {
   J.eye = [-1, 1].map((s) => [s * 0.066 * hs, J.skull[1] - 0.008 * hs, J.skull[2] - 0.136 * hs])
   J.brow = [-1, 1].map((s) => [s * 0.07 * hs, J.skull[1] + b.brow * hs, J.skull[2] - 0.16 * hs])
   J.lip = [-1, 1].map((s) => [s * 0.045 * hs, J.skull[1] - 0.1 * hs, J.skull[2] - 0.15 * hs])
+  J.grit = [0, J.skull[1] - 0.113 * hs, J.skull[2] - 0.17 * hs]
   J.high = J.skull[1] + 0.21 * hs
   return J
 }
@@ -57,11 +58,12 @@ export function joints(body) {
 export function bindings(J) {
   const at = {}
   const put = (name, p, turn = 0, size = null) => { at[name] = [...p, turn, size] }
-  for (const n of ['hips', 'belly', 'chest', 'neck', 'head', 'jaw']) put(n, J[n])
+  for (const n of ['hips', 'belly', 'chest', 'neck', 'head', 'jaw', 'grit']) put(n, J[n])
+  put('howl', J.grit)
   for (let i = 0; i < 2; i++) {
     const s = S[i], arm = (i ? 1 : -1) * APART
     for (const n of ['eye', 'lid', 'low']) put(n + s, J.eye[i], 0, J.eyeSize)
-    put(`brow${s}`, J.brow[i]); put(`lip${s}`, J.lip[i])
+    put(`pinch${s}`, J.eye[i]); put(`brow${s}`, J.brow[i]); put(`lip${s}`, J.lip[i])
     put(`arm${s}`, J.sh[i], arm); put(`elbow${s}`, J.el[i], arm); put(`fore${s}`, J.el[i], arm); put(`hand${s}`, J.wr[i], arm)
     put(`fing${s}`, J.kn[i], arm); put(`prop${s}`, PROP)
     put(`leg${s}`, J.hip[i]); put(`knee${s}`, J.knee[i]); put(`shin${s}`, J.knee[i]); put(`foot${s}`, J.ank[i])

@@ -7,6 +7,7 @@
 
 import { useEffect, useRef } from 'react'
 import { Button } from '../ui'
+import Line from '../support/Line'
 import NewBest from './NewBest'
 import EndLine from './scoreboard/EndLine'
 
@@ -60,6 +61,7 @@ export default function GameOverlay({
           </div>
         ) : null}
         <EndLine />
+        {stats.length > 0 && <Line kind="game" ready />}
       </div>
     </div>
   )

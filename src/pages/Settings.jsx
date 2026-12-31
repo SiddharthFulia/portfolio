@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Modal, InputNumber, Select, Tabs, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
-import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeSandboxOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined } from '@ant-design/icons'
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area,
   XAxis, YAxis, Tooltip, CartesianGrid,
@@ -15,6 +15,7 @@ import AgentsTab from '../components/settings/AgentsTab'
 import ScoreboardsTab from '../components/settings/ScoreboardsTab'
 import DiskUsage from '../components/settings/DiskUsage'
 import ApisTab from '../components/settings/ApisTab'
+import LabCopies from '../components/settings/LabCopies'
 import BarList from '../components/settings/apis/charts/BarChart'
 import ChartLegend from '../components/settings/apis/charts/ChartLegend'
 import { fmtAxis } from '../components/settings/apis/charts/LineChart'
@@ -595,6 +596,8 @@ function VisualizeTab({ pollMs }) {
       {meshStats && (meshStats.byStatus || meshStats.byModel) && (
         <MeshDetailsCard meshStats={meshStats} />
       )}
+
+      <Card icon={<CodeOutlined />} title="Copied Lab code" accent="amber"><LabCopies /></Card>
 
       {nonEmpty.length === 0 ? (
         <Card icon={<DatabaseOutlined />} title="Activity" accent="cyan">

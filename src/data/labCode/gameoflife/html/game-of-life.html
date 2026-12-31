@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game of life</title>
+<style>
+  body { margin: 0; background: #0a0a0e; }
+
+  /* @include core/GameOfLife.module.css */
+  .life { max-width: 900px; margin: 0 auto; padding: 16px; }
+</style>
+</head>
+<body>
+
+<!-- The game of life. Draw cells with the pointer, press play and see what survives. -->
+<div class="life">
+  <canvas id="canvas">Board of the game of life</canvas>
+  <div class="buttons">
+    <button type="button" id="play">Play</button>
+    <button type="button" id="one-step">One step</button>
+    <button type="button" id="random">Random</button>
+    <button type="button" id="clear">Clear</button>
+  </div>
+</div>
+
+<script>
+  const settings = {
+    columns: 90,
+    rows: 68,
+    speed: 10, // generations a second
+    color: '#22d3ee',
+  }
+
+  /* @include core/startLife.js */
+
+  const board = startLife(document.getElementById('canvas'), settings)
+  const on = (id, press) => document.getElementById(id).addEventListener('click', press)
+  let playing = board.playing
+  function play(on) {
+    playing = on
+    board.play(on)
+    document.getElementById('play').textContent = playing ? 'Pause' : 'Play'
+  }
+  play(playing)
+  on('play', () => play(!playing))
+  on('one-step', () => {
+    play(false)
+    board.step()
+  })
+  on('random', () => board.shuffle())
+  on('clear', () => {
+    play(false)
+    board.clear()
+  })
+</script>
+</body>
+</html>

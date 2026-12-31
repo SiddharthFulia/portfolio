@@ -99,7 +99,7 @@ export default function SummarizerPage() {
   return (
     <Studio>
       <Heading title="Long read in, *short version* out"
-        intro="Paste an article, a chat or your notes. A few seconds later you have the point of it in two to five sentences." />
+        intro="Paste an article, a chat or your notes. A few seconds later you have the point of it in two to five sentences. Free, without an account." />
 
       <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-2 lg:gap-5">
         <section ref={sheet} className="st-panel sm-sheet" aria-labelledby="sum-in">

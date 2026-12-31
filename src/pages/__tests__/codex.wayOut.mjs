@@ -26,7 +26,7 @@ function course(game, seed, cfg, seconds, bonus, boost) {
   for (let f = 0; f < steps; f++) {
     if (game === 'temple' && s.turnDir && s.turnIn < temple.TURN_Z) { corners.push({ dir: s.turnDir, from: f, to: steps }); temple.steer(s, s.turnDir) }
     s.lane = -1 // nobody is there, so nothing is hit and nothing picked up
-    if (boost) { s.power = 'boost'; s.powerT = 9 }
+    if (boost) s.powers.boost = 9
     for (const e of game === 'subway' ? subway.step(s, STEP, cfg) : (temple.step(s, STEP, cfg), s.events.splice(0))) if (e.type === 'corner' && corners.length) corners.at(-1).to = f
     for (const o of s.obstacles) if (o.z <= 0.6 && o.z >= -0.6) (at[o.lane][f] ??= []).push(o.type)
   }
@@ -101,7 +101,7 @@ export function replay(game, seed, cfg, keys, { seconds = 600, bonus = 0 } = {})
       const key = keys[i][1]
       if (game === 'subway') { if (key === 'jump') subway.jump(s); else if (key === 'slide') subway.slide(s); else subway.changeLane(s, key) } else if (key === 'jump') temple.jump(s); else if (key === 'slide') temple.slide(s); else temple.steer(s, key)
     }
-    s.coins.length = 0; if (s.pickups) s.pickups.length = 0; else s.gems.length = 0 // they would change the pace
+    s.coins.length = 0; if (s.pickups) s.pickups.length = 0; else s.gems.length = s.charms.length = 0 // they would change the pace
     if (game === 'subway') subway.step(s, STEP, cfg); else { temple.step(s, STEP, cfg); s.events.length = 0; if (s.monkey) return f * STEP }
   }
   return s.alive ? seconds : f * STEP

@@ -10,6 +10,11 @@
 }
 @keyframes sr-place { 0% { opacity: 0; transform: translateY(14px); } 14%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 
+/* On a wide stage the track runs up to the middle of the picture: the rings stand in the corner. */
+@container stage (min-aspect-ratio: 1 / 1) {
+  .sr-canvas ~ .powers { justify-content: flex-start; padding-left: 14px; }
+}
+
 /* On a low phone the goal would stand on the runner's face: here it stays in the strip above. */
 @media (max-width: 1023px) and (min-height: 541px) and (max-height: 779px) {
   .game-stage:has(.sr-canvas) > .game-says { display: none; }

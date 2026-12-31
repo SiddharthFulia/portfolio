@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react'
 import { PlusOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import CopyButton from './CopyButton'
-import { Act, Choice, Deck, Dial, Ink } from './kit'
+import { Act, Choice, Deck, Dial, Ink, useSettings } from './kit'
 
 const PRESETS = [
   { name: 'Soft Lift', shadows: [{ x: 0, y: 10, blur: 30, spread: -5, color: '#00000040', inset: false }] },
@@ -27,7 +27,8 @@ const PRESETS = [
   ]},
 ]
 
-const cssOf = (shadows) => shadows.map((s) => `${s.inset ? 'inset ' : ''}${s.x}px ${s.y}px ${s.blur}px ${s.spread}px ${s.color}`).join(',\n    ')
+const layerOf = (s) => `${s.inset ? 'inset ' : ''}${s.x}px ${s.y}px ${s.blur}px ${s.spread}px ${s.color}`
+const cssOf = (shadows) => shadows.map(layerOf).join(',\n    ')
 
 const DEFAULT_SHADOW = { x: 0, y: 8, blur: 24, spread: 0, color: '#22d3ee60', inset: false }
 
@@ -63,6 +64,7 @@ const ShadowGenerator = () => {
   }
 
   const css = `box-shadow: ${getCSS()};`
+  useSettings({ shadows: shadows.map(layerOf), card: boxColor, behind: bgColor, corners: borderRadius, size: boxSize })
   const s = shadows[picked] ?? shadows[0]
   const set = (key) => (val) => updateShadow(picked, key, val)
   return (

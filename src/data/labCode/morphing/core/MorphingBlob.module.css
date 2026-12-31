@@ -1,0 +1,86 @@
+/* Only a property that is known to be a number can be animated from 0 to 360. */
+@property --hue {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* --colors and --turning, the same colours with their hue turned by --hue, come from the script. */
+.stage {
+  --hues: 36s;    /* one walk through all hues, 0s keeps the colours */
+  --size: 300px;
+  --seconds: 15s; /* one round through the six shapes */
+  display: grid;
+  place-items: center;
+  min-height: 500px;
+  overflow: hidden;
+  background: radial-gradient(#0a0a1a, #030308);
+  touch-action: pan-y; /* a finger moves the blob sideways and still scrolls the page */
+  animation: hues var(--hues) linear infinite;
+}
+.stage::before, .blob, .glass { grid-area: 1 / 1; } /* all in one place */
+
+/* The light around the blob: its colours, blurred. */
+.stage::before {
+  content: '';
+  width: calc(var(--size) * 1.3);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--colors));
+  filter: blur(60px);
+  opacity: 0.4;
+}
+
+/* Eight radii make the shape: four across, four down. Moving from one set to the
+   next is all the morphing there is. The pointer sets --x and --y (-0.5 to 0.5),
+   and the slow transition turns that into leaning. */
+.blob {
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+  overflow: hidden;
+  translate: calc(var(--x, 0) * 60px) calc(var(--y, 0) * 60px);
+  transition: translate 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: morph var(--seconds) ease-in-out infinite, breathe 6s ease-in-out infinite;
+}
+.blob::before {
+  content: '';
+  position: absolute;
+  inset: -21%; /* so its corners never show while it turns */
+  background: linear-gradient(var(--turning));
+  animation: turn 18s linear infinite;
+}
+
+.glass {
+  z-index: 1;
+  width: calc(var(--size) + 40px);
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.03);
+  backdrop-filter: blur(8px) saturate(1.4);
+}
+
+@keyframes morph {
+  0%, 100% { border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%; }
+  17% { border-radius: 50% 50% 30% 70% / 60% 40% 60% 40%; }
+  33% { border-radius: 70% 30% 50% 50% / 40% 60% 30% 70%; }
+  50% { border-radius: 40% 60% 60% 40% / 70% 30% 50% 50%; }
+  67% { border-radius: 60% 40% 30% 70% / 50% 50% 70% 30%; }
+  83% { border-radius: 35% 65% 45% 55% / 55% 45% 65% 35%; }
+}
+@keyframes breathe {
+  0%, 100% { scale: 0.96; }
+  50% { scale: 1.05; }
+}
+@keyframes turn {
+  to { rotate: 360deg; }
+}
+@keyframes hues {
+  to { --hue: 360; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob { translate: none; }
+  .stage, .blob, .blob::before { animation: none; }
+}

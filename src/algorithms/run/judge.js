@@ -2,7 +2,8 @@
 // how it went.
 //
 //   judge({ lang, problem, code, tests, onTest, onLoad, signal })
-//     → { tests: [{ ...test, status, got, want, long, ms, line, text, printed }], fault, stopped, passed }
+//     → { tests: [{ ...test, status, got, want, long, changed, ms, line, text, printed }], fault, stopped, passed }
+//     changed   the argument that should have stayed as it was: then the answer counts as wrong
 //     long   letters of a wrong answer that found no room in what the sandbox prints
 //
 // status  right · wrong · slow · error · loud (printed too much) · skipped
@@ -38,6 +39,7 @@ export async function judge({ lang, problem, code, tests, onTest, onLoad, signal
     if (!r) return { ...t, status: 'skipped' }
     const { text, value, fault, mark, ...rest } = r
     if (fault) return { ...t, ...rest, text, fault, status: fault === 'slow' || fault === 'ended' ? 'slow' : fault === 'loud' ? 'loud' : 'error' }
+    if (r.changed && value === undefined && text === undefined) return { ...t, ...rest, status: 'wrong' }
     if (mark !== undefined) {
       if (!canMark(problem)) return { ...t, ...rest, status: 'loud', fault: 'long' }
       if (t.want === undefined) return { ...t, ...rest, status: 'unknown' }
@@ -46,7 +48,7 @@ export async function judge({ lang, problem, code, tests, onTest, onLoad, signal
     }
     let got = value
     if (text !== undefined) try { got = JSON.parse(text) } catch { return { ...t, ...rest, status: 'error', fault: 'error', text: 'The answer could not be read' } }
-    return { ...t, ...rest, got, status: t.want === undefined ? 'unknown' : isRight(problem, { out: got }, t.want, t.input) ? 'right' : 'wrong' }
+    return { ...t, ...rest, got, status: t.want === undefined ? 'unknown' : isRight(problem, { out: got }, t.want, t.input) && !r.changed ? 'right' : 'wrong' }
   }
   const run = here ? runHere : runThere
   const out = await run({ lang, problem, code, inputs: list.map((t) => t.input), signal, onLoad, onTest: (i, r) => onTest?.(i, verdict(list[i], r), list.length) })

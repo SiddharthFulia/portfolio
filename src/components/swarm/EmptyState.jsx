@@ -35,7 +35,7 @@ export default function EmptyState({ onPick }) {
   return (
     <div className="sw-empty-state">
       <h2>What should we work on?</h2>
-      <p>One agent answers. When a job is big, it brings in specialists who work on the parts at the same time.</p>
+      <p>One agent answers. When a job is big, it brings in specialists who work on the parts at the same time. Free, without an account.</p>
       <ul>
         {STARTERS.map((s, i) => (
           <li key={s.title} style={{ '--i': i }}>

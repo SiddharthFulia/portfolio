@@ -47,10 +47,10 @@ const PAGES = [
   { path: "/tools", title: "Tools", blurb: `${COUNTS.tools} tools for PDFs, pictures, video, text, numbers and code. Most run inside your browser`, cat: "tool", primary: true, featured: true, drawer: "tools", keywords: "utilities converter calculator pdf image compress" },
   { path: "/codex", title: "Codex", tab: `Codex · ${COUNTS.codex} games`, blurb: `${COUNTS.codex} hand-built browser games`, cat: "tool", featured: true, drawer: "codex", keywords: "games arcade play" },
   { path: "/osint", title: "OSINT Hub", blurb: `${COUNTS.osint} live lookup tools and a directory of 1,000+ more`, cat: "tool" },
-  { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} browser-native demos`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects" },
+  { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} demos to play with, most with code to copy`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects code snippets copy react next vue svelte angular tailwind" },
   { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} lessons step by step, and problems to solve in your own code`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
   // Two older pages that belong with the algorithms; the menu keeps them in that drawer
-  { path: "/chess-classic", title: "Chess engine, visualized", what: "How it picks a move", blurb: "Watch a small engine search: move tree, scores and cut-offs", cat: "tool", inside: "algorithms", keywords: "minimax alpha beta" },
+  { path: "/chess-classic", title: "Chess engine, visualized", what: "How it picks a move", blurb: "Play a small engine and read how it picks a move: search, cut-offs and scores", cat: "tool", inside: "algorithms", keywords: "minimax alpha beta" },
   { path: "/simple-game", title: "Snake, line by line", what: "The game beside its code", blurb: "The game and its code side by side, one step at a time", cat: "tool", inside: "algorithms", keywords: "code python learn" },
   { path: "/yt-dl", title: "YouTube DL", blurb: "Paste a YouTube link, get the MP3 or MP4", cat: "tool", keywords: "youtube downloader download yt-dlp" },
 ];
