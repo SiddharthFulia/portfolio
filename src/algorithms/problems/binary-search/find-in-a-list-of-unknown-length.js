@@ -6,7 +6,7 @@ function archive(binders) {
   const asked = new Map(), ask = (place) => { asked.set(place, binders[place] ?? NOTHING); return binders[place] ?? Infinity }
   return { asked, ask }
 }
-const says = (binders, place) => (place < binders.length ? `At place ${place} stands ${binders[place]}` : `At place ${place} nothing stands any more`)
+const says = (binders, place) => (place < binders.length ? `At place ${place} stands ${binders[place]}` : `Place ${place} is empty`)
 
 export default {
   rank: 722,
@@ -46,7 +46,7 @@ export default {
     'If place 8 is not far enough, try 16 and not 9. In the end the binder lies in the last jump. How long is this jump, compared with the way before it?',
   ],
   asks: {
-    views: { answers: { type: 'map', label: 'answers from the cellar: place and number' } },
+    views: { answers: { type: 'map', label: 'answers: place and number' } },
     *steps({ wanted }) {
       const draw = (say, pairs, tone = {}, vars = {}) => ({ say, vars: { wanted, ...vars }, answers: { pairs, tone } })
       yield draw('You want to know where binder 46 stands. You cannot see the row, you can only ask for single places.', [])
@@ -89,7 +89,7 @@ export default {
       ],
       right: 'Every place is asked for in order, so the binder cannot be passed without being noticed. Behind the first larger number only larger ones follow, so stopping there misses nothing.',
       use: 'When the binder is known to stand near the front, or when the row can only be read from start to end, like a tape.',
-      views: { row: { type: 'line', label: 'places in the row, as far as you know them' }, answers: { type: 'map', label: 'answers: place and number' } },
+      views: { row: { type: 'line', label: 'the places asked so far' }, answers: { type: 'map', label: 'answers: place and number' } },
       *steps({ binders, wanted }) {
         const { asked, ask } = archive(binders), end = Math.max(1, binders.findIndex((x) => x >= wanted) < 0 ? binders.length : binders.findIndex((x) => x >= wanted))
         const draw = (at, say, vars, tone, places = {}) => ({ at, say, vars: { wanted, ...vars }, row: { from: 0, to: end, points: [...asked.keys()], at: places, tone }, answers: { pairs: [...asked], tone } })
@@ -180,7 +180,7 @@ int placeOfBinder(const vector<int>& binders, int wanted) {
       ],
       right: 'Binders stand without gaps, so all places before the end are taken and all behind it are empty. That is a question with first yes and then no, and halving finds the border. With the length known, the usual search does not miss a binder.',
       use: 'When you will look for many binders in the same row. The length is found once, and every later search costs only one round.',
-      views: { row: { type: 'line', label: 'places in the row, as far as you know them' }, answers: { type: 'map', label: 'answers: place and number' } },
+      views: { row: { type: 'line', label: 'the places asked so far' }, answers: { type: 'map', label: 'answers: place and number' } },
       *steps({ binders, wanted }) {
         const { asked, ask } = archive(binders)
         let far = 1
@@ -193,18 +193,18 @@ int placeOfBinder(const vector<int>& binders, int wanted) {
           const was = hi
           lo = hi
           hi *= 2
-          yield draw('double', `${says(binders, was)}. ${binders[was] === wanted ? 'That is the very one we want, but this search only looks for the end. It goes' : was === 1 ? `Which number it is does not matter yet, only that something stands there. The row goes` : 'The row goes'} on, so ask twice as far: ${hi}.`, { lo, hi }, { gone: others(was), now: [was] }, { place: was })
+          yield draw('double', `${says(binders, was)}. ${binders[was] === wanted ? 'That is the one we want, but this round only looks for the end. The row goes' : was === 1 ? `Which number it is does not matter yet. The row goes` : 'The row goes'} on, so ask twice as far: ${hi}.`, { lo, hi }, { gone: others(was), now: [was] }, { place: was })
         }
         yield draw('over', `${says(binders, hi)}. So the end lies ${lo < 0 ? 'before it' : `between ${lo} and ${hi}`}.`, { lo, hi }, { gone: others(hi), bad: [hi] }, { place: hi })
         while (hi - lo > 1) {
           const middle = (lo + hi) >> 1, there = ask(middle) !== Infinity
           if (there) lo = middle; else hi = middle
-          yield draw(there ? 'there' : 'empty', `${says(binders, middle)}. ${binders[middle] === wanted ? 'That is the very one we want, but nobody notices: this round only looks for the end. It comes later' : there ? 'The end comes later' : 'The end comes before it'}: ${there ? `lo = ${lo}` : `hi = ${hi}`}.`, { lo, hi, middle }, { gone: others(middle), [there ? 'now' : 'bad']: [middle] }, { middle })
+          yield draw(there ? 'there' : 'empty', `${says(binders, middle)}. ${binders[middle] === wanted ? 'That is the one we want, but this round only looks for the end. It comes later' : there ? 'The end comes later' : 'The end comes before it'}: ${there ? `lo = ${lo}` : `hi = ${hi}`}.`, { lo, hi, middle }, { gone: others(middle), [there ? 'now' : 'bad']: [middle] }, { middle })
         }
         const n = hi
         lo = 0
         hi = n - 1
-        yield draw('length', `Place ${n} is the first one without a binder, so the row has ${n}. That took ${questions(asked.size)}, and the search for ${wanted} only starts now.`, { lo, hi }, { gone: [...asked.keys()] }, {}, n ? [0, n - 1] : undefined)
+        yield draw('length', `Place ${n} is the first empty one, so the row has ${n}. That took ${questions(asked.size)}. Only now the search for ${wanted} starts.`, { lo, hi }, { gone: [...asked.keys()] }, {}, n ? [0, n - 1] : undefined)
         while (lo <= hi) {
           const middle = (lo + hi) >> 1, number = ask(middle), was = [lo, hi]
           if (number === wanted) { yield draw('found', `${says(binders, middle)}. The answer is ${middle}.`, { lo, hi, middle }, { gone: others(middle), good: [middle] }, { middle }, was); return middle }
@@ -353,7 +353,7 @@ int placeOfBinder(const vector<int>& binders, int wanted) {
       ],
       right: 'The numbers rise, and behind the end there is only “too large”. So one answer decides about all places on one side, no matter where the row ends. After doubling, everything up to the last place but one is too small, and the binder cannot stand behind the last one. The jump between them is no longer than the way before it, so halving it takes no more questions than the doubling did.',
       use: 'Whenever the end is unknown or far away: files that are still growing, numbers without an upper limit, long lists in which the wanted place is probably near the front.',
-      views: { row: { type: 'line', label: 'places in the row, as far as you know them' }, answers: { type: 'map', label: 'answers: place and number' } },
+      views: { row: { type: 'line', label: 'the places asked so far' }, answers: { type: 'map', label: 'answers: place and number' } },
       *steps({ binders, wanted }) {
         const { asked, ask } = archive(binders)
         let far = 1
@@ -368,7 +368,7 @@ int placeOfBinder(const vector<int>& binders, int wanted) {
           hi *= 2
           yield draw('double', `${says(binders, was)}, less than ${wanted}. All places up to ${was} are out: lo = ${lo}. Ask twice as far, for place ${hi}.`, { lo, hi }, { gone: others(was), now: [was] }, { place: was })
         }
-        yield draw('far', `${says(binders, hi)}. ${binders[hi] === undefined ? 'That is not a dead end: it says “too far”' : binders[hi] === wanted ? 'That is far enough' : `That is more than ${wanted}, so far enough`}. The binder can only stand at the places ${lo} to ${hi}.`, { lo, hi }, { gone: others(hi), [binders[hi] === wanted ? 'now' : 'bad']: [hi] }, { hi }, [lo, hi])
+        yield draw('far', `${says(binders, hi)}. ${binders[hi] === undefined ? 'That is no dead end: it says “too far”' : binders[hi] === wanted ? 'That is far enough' : `That is more than ${wanted}, so far enough`}. The binder can only stand at the places ${lo} to ${hi}.`, { lo, hi }, { gone: others(hi), [binders[hi] === wanted ? 'now' : 'bad']: [hi] }, { hi }, [lo, hi])
         while (lo <= hi) {
           const middle = (lo + hi) >> 1, number = ask(middle), was = [lo, hi]
           if (number === wanted) { yield draw('found', `${says(binders, middle)}, after ${questions(asked.size)}. The answer is ${middle}. Where the row ends, you still do not know.`, { lo, hi, middle }, { gone: others(middle), good: [middle] }, { middle }, was); return middle }

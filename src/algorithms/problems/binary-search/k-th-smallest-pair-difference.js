@@ -176,7 +176,7 @@ int kthGap(const vector<int>& strengths, long long k) {
       ],
       right: 'For one player the differences to the later ones never fall, because the players are sorted. So a game that is not in the heap yet is at least as uneven as the one of the same player that is in there. The top of the heap is therefore the closest of all games left, and the k-th one that comes up is the answer.',
       use: 'When k is small compared with the number of games, or when you want the first k games themselves, with both players.',
-      views: { players: { type: 'row', label: 'players, sorted by strength' }, heap: { type: 'heap', label: 'the next game of each player: difference' } },
+      views: { players: { type: 'row', label: 'players, sorted by strength' }, heap: { type: 'heap', label: 'next game of each player: difference' } },
       *steps({ strengths, k }) {
         const players = rising(strengths), n = players.length, value = ([i, j]) => players[j] - players[i], heap = range(0, n - 1).map((i) => [i, i + 1]).sort((a, b) => value(a) - value(b))
         const sink = () => {
@@ -313,13 +313,13 @@ int kthGap(const vector<int>& strengths, long long k) {
       ],
       right: 'Counting: every game belongs to its stronger player, so it is counted once, at the moment when `right` stands there. Nobody before `left` is near enough, everybody from `left` on is. Halving: a larger gap never lets in fewer games, so there is a smallest one that lets in at least k. One less lets in fewer than k. So some game has exactly this difference, and it is number k.',
       use: 'When there are far too many pairs to write down and k can be anything. It works for all questions of the kind “the k-th smallest of a huge number of values” if you can count how many are at most x.',
-      views: { gaps: { type: 'line', label: 'the difference we look for, between lo and hi' }, players: { type: 'row', index: false, label: 'players, sorted by strength' }, near: { type: 'row', index: false, label: 'how many weaker ones are near enough' } },
+      views: { gaps: { type: 'line', label: 'the answer: above lo, up to hi' }, players: { type: 'row', index: false, label: 'players, sorted by strength' }, near: { type: 'row', index: false, label: 'how many weaker ones are near enough' } },
       *steps({ strengths, k }) {
         const players = rising(strengths), n = players.length, none = Array(n).fill('')
         let lo = -1, hi = players[n - 1] - players[0], first = true
         const scale = { from: -1, to: hi }
         const range2 = (open) => ({ ...scale, at: { lo, hi }, points: [lo, hi], span: open ? { open: [lo, hi] } : {}, tone: { bad: [lo], good: [hi] } })
-        yield { at: 'begin', say: `Look for the difference in game ${k}. Sort the players. No game is -1 apart: lo. All ${games(pairsOf(n))} are at most ${hi} apart: hi.`, vars: { k, lo, hi }, gaps: range2(true), players: { cells: players }, near: { cells: none } }
+        yield { at: 'begin', say: `Look for the difference in game ${k}. Sort the players. lo: no game is -1 apart. hi: all ${pairsOf(n)} are at most ${hi} apart.`, vars: { k, lo, hi }, gaps: range2(true), players: { cells: players }, near: { cells: none } }
         while (hi - lo > 1) {
           const gap = Math.floor((lo + hi) / 2), near = [...none], was = { lo, hi }
           const guess = { ...scale, at: { gap }, points: [was.lo, gap, was.hi], span: { open: [was.lo, was.hi] }, tone: { bad: [was.lo], good: [was.hi], now: [gap] } }

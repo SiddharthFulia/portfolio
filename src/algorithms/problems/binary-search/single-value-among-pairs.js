@@ -89,11 +89,11 @@ export default {
       ],
       right: 'Partners lie side by side in the sorted list. As long as only complete pairs have passed, the next pair begins at the next even place, so it fills a whole column. The first column with two different cards therefore does not begin with a pair, and its upper card has no partner: the card before it belongs to a finished pair, and the one after it is different.',
       use: 'For short lists, or when the cards come in one after the other and you cannot jump to the middle.',
-      views: { table: { type: 'grid', label: 'cards in columns of two, their places above' } },
+      views: { table: { type: 'grid', label: 'columns of two, places above' } },
       *steps({ cards }) {
         const n = cards.length, rows = table(cards), top = heads(cards)
         const draw = (at, say, vars, tone) => ({ at, say, vars, table: { rows, top, left: ['even', 'odd'], tone } })
-        yield draw('begin', `Look for the card without a partner. Deal the ${n === 1 ? 'card' : `${n} cards`} into columns of two: an even place above, the odd one after it below.`, {}, {})
+        yield draw('begin', `Look for the card without a partner. Deal the ${n === 1 ? 'card' : `${n} cards`} into columns of two, an even place above an odd one.`, {}, {})
         for (let i = 0; i + 1 < n; i += 2) {
           const c = i / 2, same = cards[i] === cards[i + 1]
           if (!same) { yield draw(['look', 'found'], `Column ${i}: ${cards[i]} and ${cards[i + 1]} differ. All columns before it are pairs, so the upper card is alone. The answer is ${cards[i]}.`, { i }, { kept: columns(0, c), bad: [[1, c]], good: [[0, c]] }); return cards[i] }
@@ -162,20 +162,20 @@ int loneCard(const vector<int>& cards) {
       ],
       right: 'Before the single card there are only whole pairs, which is an even number of cards. So a pair there begins at an even place and fills a column. With the single card one more has passed, so every pair behind it begins at an odd place and lies in two columns. No column from there on can hold two equal cards. That is why one comparison speaks for all columns on one side.',
       use: 'Whenever the list is sorted and lies in memory. The same thought helps elsewhere: if something is missing or too many, all that follows is shifted by one, and you can see that at any place.',
-      views: { table: { type: 'grid', label: 'cards in columns of two, their places above' } },
+      views: { table: { type: 'grid', label: 'columns of two, places above' } },
       *steps({ cards }) {
         const n = cards.length, rows = table(cards), top = heads(cards), all = (n + 1) / 2
         const draw = (at, say, vars, tone) => ({ at, say, vars, table: { rows, top, left: ['even', 'odd'], tone } })
         const left = (a, b) => ({ kept: columns(0, a), gone: columns(b + 1, all) })
         let lo = 0, hi = (n - 1) / 2
-        yield draw('begin', `Look for the card without a partner. Deal the cards into columns of two. It can be at the top of any of the ${columnsOf(all)}.`, { lo, hi }, {})
+        yield draw('begin', `Look for the card without a partner. It is dealt into columns of two and lies at the top of ${all === 1 ? 'the only one' : `one of ${all}`}.`, { lo, hi }, {})
         const torn = range(0, all).find((c) => cards[2 * c] !== cards[2 * c + 1])
-        if (all > 1) yield draw('begin', `The single card takes up one place, so every pair behind it is torn: ${torn ? 'violet columns hold two equal cards, red ones do not' : 'no column holds two equal cards'}. We look for the first ${torn ? 'red' : 'torn'} one.`, { lo, hi }, { kept: columns(0, torn), bad: columns(torn, all) })
+        if (all > 1) yield draw('begin', `The single card shifts all pairs behind it by one. ${torn ? 'Violet columns are equal, red ones are not' : 'So no column is equal'}. Find the first ${torn ? 'red' : 'unequal'} one.`, { lo, hi }, { kept: columns(0, torn), bad: columns(torn, all) })
         while (lo < hi) {
           const middle = (lo + hi) >> 1, a = cards[2 * middle], b = cards[2 * middle + 1], same = a === b, was = [lo, hi]
           yield draw('look', `Take the middle of ${columnsOf(hi - lo + 1)}, the one with places ${2 * middle} and ${2 * middle + 1}. It holds ${a} and ${b}.`, { lo, hi, middle }, { ...left(...was), now: column(middle) })
           if (same) lo = middle + 1; else hi = middle
-          yield draw(same ? 'equal' : 'differ', same ? `Equal: this pair begins at an even place, so nothing is shifted yet. All columns up to here are pairs, and the single card comes later.` : `Different: the pairs are shifted by one here. So the single card is the ${a} or lies further left, and all columns to the right are out.`, { lo, hi, middle }, { ...left(lo, hi), ...(same ? { kept: columns(0, lo) } : { bad: [[1, middle]], now: [[0, middle]] }) })
+          yield draw(same ? 'equal' : 'differ', same ? `Equal: this pair begins at an even place, so nothing is shifted yet. The single card comes later.` : `Different: here the pairs are shifted already. So the single card is the ${a} or lies further left.`, { lo, hi, middle }, { ...left(lo, hi), ...(same ? { kept: columns(0, lo) } : { bad: [[1, middle]], now: [[0, middle]] }) })
         }
         yield draw('done', `One column is left. Its upper card has no partner: the answer is ${cards[2 * lo]}.`, { lo, hi }, { ...left(lo, hi), good: [[0, lo]] })
         return cards[2 * lo]

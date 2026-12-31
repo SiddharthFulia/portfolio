@@ -255,7 +255,7 @@ vector<int> nearestRents(const vector<int>& rents, int k, int wish) {
         while (lo < hi) {
           const middle = (lo + hi) >> 1, a = rents[middle], b = rents[middle + k], window = { window: [middle, middle + k - 1] }, bars = reach(wish, a, b)
           count++
-          yield draw('look', `Try start ${middle}. If the window moved on by one place, ${a} would leave and ${b} would come in. Compare just these two with ${wish}.`, { middle }, { span: window, tone: { now: [middle, middle + k] } }, bars, { now: [0, 1] })
+          yield draw('look', `Try start ${middle}. If the window moved on, ${a} would leave and ${b} would come in. Compare these two with ${wish}.`, { middle }, { span: window, tone: { now: [middle, middle + k] } }, bars, { now: [0, 1] })
           const pays = wish - a > b - wish, same = away(a, wish) === away(b, wish)
           if (pays) lo = middle + 1; else hi = middle
           const dist = same ? (pays ? `Both are below ${wish}, and ${b} is not lower than ${a}` : `Both are equally far, and the cheaper one may stay`) : `${a} is ${away(a, wish)} away, ${b} is ${away(b, wish)} away`

@@ -286,7 +286,7 @@ vector<int> placeOnSheet(const vector<vector<int>>& sheet, int minute) {
       ],
       right: 'Each full row holds as many photos as there are columns. So the quotient counts the full rows that lie before a photo, and the remainder counts the photos before it in its own row. Every number from 0 to r · c − 1 leads to exactly one cell. And because each row begins later than the one above ends, the minutes rise along these numbers, which is all that halving needs.',
       use: 'Whenever the rows are equally long and follow each other without overlapping. The division also helps with calendars, seats and pictures: anything that is one row, cut into lines.',
-      views: { film: { type: 'line', label: 'the uncut film: photo numbers' }, sheet: { type: 'grid', label: 'the sheet, each row with its first number' } },
+      views: { film: { type: 'line', label: 'the uncut film: photo numbers' }, sheet: { type: 'grid', label: 'the sheet, left the first photo number' } },
       *steps({ sheet, minute }) {
         const rows = sheet.length, cols = sheet[0].length, n = rows * cols, all = range(0, n)
         const draw = (at, say, vars, lo, hi, place, look = 'now') => {

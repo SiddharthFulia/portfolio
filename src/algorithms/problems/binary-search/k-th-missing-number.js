@@ -179,7 +179,7 @@ int kthMissing(const vector<int>& owned, int k) {
       ],
       right: 'After each sticker, `answer` is the k-th missing number for the stickers that are in the album so far. A new one at or before it leaves only k − 1 missing numbers up to there, so the k-th is the next number. This next one is free: all stickers put in so far are smaller than the new one, or equal to it.',
       use: 'When the list has to be read anyway, or arrives one number at a time. It is also the shortest solution to write down.',
-      views: { album: { type: 'grid', look: 'map', label: 'the album, filled one sticker at a time' } },
+      views: { album: { type: 'grid', look: 'map', label: 'the album, filled sticker by sticker' } },
       *steps({ owned, k }) {
         const rows = page(lastOf(owned, k)), last = rows.length * WIDE, have = []
         const draw = (at, say, answer, tone) => ({ at, say, vars: { k, answer }, album: { rows, tone: { kept: have.filter((x) => x <= last).map(field), ...tone } } })
@@ -256,7 +256,7 @@ int kthMissing(const vector<int>& owned, int k) {
       ],
       right: 'From one sticker to the next the number grows by at least 1, and the place by exactly 1. So the count of missing numbers never falls from left to right, and one look decides about a whole side. All stickers up to `lo` have fewer than k missing before them, so they lie before the answer. The one at `hi` has at least k before it, so it lies behind. That makes exactly `hi` stickers before the answer, and k missing numbers up to it: k + hi in all.',
       use: 'When the list lies in memory already, above all when the same list is asked for many different k. Then each question costs 17 looks instead of a whole walk.',
-      views: { owned: { type: 'row', label: 'stickers you have' }, before: { type: 'row', index: false, label: 'how many numbers are missing before each' } },
+      views: { owned: { type: 'row', label: 'stickers you have' }, before: { type: 'row', index: false, label: 'missing numbers before each' } },
       *steps({ owned, k }) {
         const n = owned.length, known = Array(n).fill('')
         let lo = -1, hi = n

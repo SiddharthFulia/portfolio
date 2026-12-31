@@ -2,7 +2,6 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const sum = (list) => list.reduce((a, b) => a + b, 0)
 const waffles = (n) => (n === 1 ? '1 waffle' : `${n} waffles`)
 const nth = (k) => `${k}${k % 10 === 1 && k % 100 !== 11 ? 'st' : k % 10 === 2 && k % 100 !== 12 ? 'nd' : k % 10 === 3 && k % 100 !== 13 ? 'rd' : 'th'}`
-const names = (n) => range(0, n).map((i) => `iron ${i}`)
 // Every waffle up to a moment as a bar in the line of its iron, with its number on this iron.
 // One that is cut off by the end of the picture has no number
 function plan(minutes, end) {
@@ -94,7 +93,7 @@ export default {
       ],
       right: 'Every iron always stands in the heap with its next waffle. All its later ones come after that. So the smallest minute in the heap is the earliest of all waffles that are not done yet, and the waffles leave the heap in the order in which they get ready.',
       use: 'When only a few pieces are wanted, or when you need to know which machine makes which piece.',
-      views: { irons: { type: 'intervals', label: 'ready waffles, and the next one of each iron' }, heap: { type: 'heap', label: 'when the next ones are done' } },
+      views: { irons: { type: 'intervals', label: 'ready waffles and the next ones' }, heap: { type: 'heap', label: 'when the next ones are done' } },
       *steps({ minutes, wanted }) {
         const n = minutes.length, heap = range(0, n).map((i) => [minutes[i], i]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
         const bars = [], row = [], ready = [], made = Array(n).fill(0), next = Array(n)
@@ -206,15 +205,15 @@ long long readyAt(const vector<int>& minutes, int wanted) {
       ],
       right: 'Ready waffles do not disappear, so the number never falls as time goes on. All minutes up to some point have too few, all from there on have enough, and one count tells on which side a guess lies. `lo` always has too few and `hi` always enough. When no minute is left between them, `hi` is the first one with enough. It does not matter that the number may jump past the wanted one: “at least” still turns from no to yes once.',
       use: 'When it is hard to calculate the answer, but easy to check a guess. How many pieces are wanted hardly matters: ten times as many cost only three or four guesses more.',
-      views: { irons: { type: 'intervals', label: 'waffles, each with its number on this iron' }, table: { type: 'grid', label: 'whole waffles that are ready by then' } },
+      views: { irons: { type: 'intervals', label: 'the waffles of each iron, numbered' }, table: { type: 'grid', label: 'for each iron: whole waffles by then' } },
       *steps({ minutes, wanted }) {
         const n = minutes.length, fastest = Math.min(...minutes)
         let lo = 0, hi = fastest * wanted
-        const { bars, row, done } = plan(minutes, hi), all = range(0, bars.length), top = names(n).map((x) => (n > 3 ? x.slice(-1) : x))
+        const { bars, row, done } = plan(minutes, hi), all = range(0, bars.length), top = range(0, n).map(String)
         const ready = (at) => all.filter((j) => done[j] <= at), inside = (at) => all.filter((j) => done[j] > at && bars[j][0] < at)
         const draw = (at, say, vars, moment, look, tone = {}, counts) => ({ at, say, vars: { wanted, lo, hi, ...vars }, irons: { bars, row, at: moment, tone: look }, table: { rows: [minutes, counts ?? Array(n).fill('')], top, left: ['minutes', 'ready'], tone } })
         const under = range(0, n).map((i) => [1, i])
-        yield draw('begin', `Look for the first minute with ${waffles(wanted)}. At minute 0 there are none: lo. ${n > 1 ? `The fastest iron alone needs ${wanted} · ${fastest} = ${hi} minutes` : `The iron needs ${wanted} · ${fastest} = ${hi} minutes`}: hi.`, {}, { lo, hi }, {})
+        yield draw('begin', `Look for the first minute with ${waffles(wanted)}. lo: at minute 0 there are none. hi: ${n > 1 ? 'the fastest iron alone' : 'the iron'} needs ${wanted} · ${fastest} = ${hi}.`, {}, { lo, hi }, {})
         while (hi - lo > 1) {
           const guess = Math.floor((lo + hi) / 2), counts = minutes.map((m) => Math.floor(guess / m)), count = sum(counts), enough = count >= wanted
           yield draw('count', `Guess minute ${guess}. Whole waffles before the line count, those that are cut do not. ${n > 1 ? `${counts.join(' + ')} = ${count}` : `That makes ${count}`}.`, { guess, count }, { guess }, { kept: ready(guess), bad: inside(guess) }, { now: under }, counts)
