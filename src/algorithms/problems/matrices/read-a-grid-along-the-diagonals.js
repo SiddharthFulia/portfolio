@@ -461,5 +461,5 @@ function stitchOrder(pattern) {
     { q: 'What about the diagonals that run the other way?', a: 'From the upper left to the lower right it is not the sum that stays the same, but column minus row. This number can be negative, so add `rows - 1` before you use it as the number of a drawer.' },
     { q: 'How long is the longest slanted row?', a: 'As long as the shorter side of the grid. The cells of a slanted row all lie in different rows and in different columns, so there cannot be more of them.' },
   ],
-  related: ['read-a-grid-in-a-spiral', 'turn-a-grid-by-a-quarter', 'longest-common-piece-of-two-texts'],
+  related: ['read-a-grid-in-a-spiral', 'same-value-along-every-diagonal', 'swap-rows-and-columns'],
 }

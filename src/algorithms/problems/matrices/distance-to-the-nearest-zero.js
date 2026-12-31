@@ -555,5 +555,5 @@ function cableLengths(hall) {
     { q: 'What if slanted steps are allowed?', a: 'If they count as one step, ask four neighbours per sweep instead of two: in the first one those above, on the left and at the two upper corners, in the second one the other four.' },
     { q: 'How do I find the way to the socket as well?', a: 'You need nothing more than the finished grid. From any square go to a neighbour whose number is smaller by 1, and repeat that until you stand on a 0.' },
   ],
-  related: ['minutes-until-all-are-reached', 'shortest-way-through-a-maze', 'largest-square-of-ones'],
+  related: ['minutes-until-all-are-reached', 'shortest-bridge-between-two-islands', 'shortest-way-through-a-maze', 'largest-square-of-ones'],
 }

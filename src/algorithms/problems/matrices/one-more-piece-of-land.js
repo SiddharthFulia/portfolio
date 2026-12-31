@@ -588,5 +588,5 @@ function largestAfterFilling(lake) {
     { q: 'What if two cells may be filled?', a: 'Then it gets much harder. The two can lie next to each other and make a bridge, so the best single cells do not help. Trying all pairs works only on small maps.' },
     { q: 'What if land is added again and again, and each time the largest island is asked for?', a: 'Then keep the islands in a union-find structure. A new cell joins the groups of its neighbours, and each group knows its size. Nothing has to be numbered anew.' },
   ],
-  related: ['size-of-the-largest-island', 'count-the-islands', 'largest-group-after-each-link', 'length-of-the-coast'],
+  related: ['size-of-the-largest-island', 'count-the-islands', 'shortest-bridge-between-two-islands', 'largest-group-after-each-link', 'length-of-the-coast'],
 }
