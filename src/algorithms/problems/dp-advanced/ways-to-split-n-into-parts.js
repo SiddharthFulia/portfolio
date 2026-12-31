@@ -23,7 +23,7 @@ export default {
 
   task: [
     'A hall is set up for a talk. There are `chairs` equal chairs, and they are put into rows. A row may have any length, and there may be any number of rows. All chairs are used.',
-    'In how many ways can this be done, if only the lengths of the rows count and not their order? So 4 + 2 + 1 and 2 + 1 + 4 are the same way, with the longest row in front. Return the number of ways as its remainder after dividing by 1,000,000,007.',
+    'In how many ways can this be done, if only the lengths of the rows count and not their order? So 4 + 2 + 1 and 2 + 1 + 4 are the same way, with the longest row in front. The number soon gets long, so return only its last five digits, as a number: the remainder after dividing by 100,000.',
   ],
   call: {
     name: 'waysToSplit',
@@ -37,7 +37,7 @@ export default {
     { in: { chairs: 9 }, out: 30, why: 'Two chairs more than in the first example, and already twice as many ways.' },
   ],
   limits: [
-    { is: 'chairs from 1 to 15,000', so: 'With 100 chairs there are 190,569,292 ways. They cannot be listed, only counted.' },
+    { is: 'chairs from 1 to 15,000', so: 'With 100 chairs there are 190,569,292 ways, and 69,292 is the answer. They cannot be listed, only counted.' },
   ],
   hints: [
     'List the ways for 5 chairs without a repeat. What do you have to decide first, so that no way comes twice?',
@@ -59,11 +59,14 @@ export default {
     { name: 'Two chairs', in: { chairs: 2 } },
     { name: 'Three chairs', in: { chairs: 3 } },
     { name: 'Five chairs', in: { chairs: 5 } },
-    { name: 'Six chairs', in: { chairs: 6 } },
+
     { name: 'A dozen', in: { chairs: 12 } },
     { name: 'Fifteen chairs', in: { chairs: 15 } },
     { name: 'Twenty-two chairs', in: { chairs: 22 } },
-    { name: 'Forty-five chairs', in: { chairs: 45 } },
+    { name: 'The first count with six digits', in: { chairs: 46 } },
+    { name: 'Forty-eight chairs', in: { chairs: 48 } },
+    { name: 'Fifty chairs', in: { chairs: 50 } },
+    { name: 'A deck of cards', in: { chairs: 52 } },
   ],
   large: [50, 15000],
   random: (r, n) => ({ chairs: n ? r.int(Math.ceil(n * 0.7), n) : r.int(1, 9) }),
@@ -105,7 +108,7 @@ def ways_to_split(chairs):
             count += fill(left - length, length)   #@ row
         return count
 
-    return fill(chairs, chairs) % 1_000_000_007   #@ end
+    return fill(chairs, chairs) % 100_000   #@ end
 `,
         js: `
 function waysToSplit(chairs) {
@@ -118,13 +121,13 @@ function waysToSplit(chairs) {
     return count;
   }
 
-  return fill(chairs, chairs) % 1000000007;      //@ end
+  return fill(chairs, chairs) % 100000;      //@ end
 }
 `,
         java: `
 class Solution {
   static int waysToSplit(int chairs) {
-    return (int) (fill(chairs, chairs) % 1000000007);   //@ end
+    return (int) (fill(chairs, chairs) % 100000);   //@ end
   }
 
   static long fill(int left, int longest) {
@@ -151,7 +154,7 @@ long long fill(int left, int longest) {
 }
 
 int waysToSplit(int chairs) {
-  return fill(chairs, chairs) % 1000000007;      //@ end
+  return fill(chairs, chairs) % 100000;      //@ end
 }
 `,
       },
@@ -212,10 +215,10 @@ def ways_to_split(chairs):
         for n in range(rows, chairs + 1):
             single = before[n - 1]               #@ single
             each = now[n - rows]                 #@ each
-            now[n] = (single + each) % 1_000_000_007
+            now[n] = (single + each) % 100_000
         total += now[chairs]                     #@ sum
         before = now
-    return total % 1_000_000_007                 #@ end
+    return total % 100_000                 #@ end
 `,
         js: `
 function waysToSplit(chairs) {
@@ -226,9 +229,9 @@ function waysToSplit(chairs) {
     for (let n = rows; n <= chairs; n++) {
       const single = before[n - 1];              //@ single
       const each = now[n - rows];                //@ each
-      now[n] = (single + each) % 1000000007;
+      now[n] = (single + each) % 100000;
     }
-    total = (total + now[chairs]) % 1000000007;  //@ sum
+    total = (total + now[chairs]) % 100000;  //@ sum
     before = now;
   }
   return total;                                  //@ end
@@ -245,9 +248,9 @@ class Solution {
       for (int n = rows; n <= chairs; n++) {
         int single = before[n - 1];              //@ single
         int each = now[n - rows];                //@ each
-        now[n] = (single + each) % 1000000007;
+        now[n] = (single + each) % 100000;
       }
-      total = (total + now[chairs]) % 1000000007;   //@ sum
+      total = (total + now[chairs]) % 100000;   //@ sum
       before = now;
     }
     return total;                                //@ end
@@ -267,9 +270,9 @@ int waysToSplit(int chairs) {
     for (int n = rows; n <= chairs; n++) {
       int single = before[n - 1];                //@ single
       int each = now[n - rows];                  //@ each
-      now[n] = (single + each) % 1000000007;
+      now[n] = (single + each) % 100000;
     }
-    total = (total + now[chairs]) % 1000000007;  //@ sum
+    total = (total + now[chairs]) % 100000;  //@ sum
     before = now;
   }
   return total;                                  //@ end
@@ -332,7 +335,7 @@ def ways_to_split(chairs):
             if gap > n:
                 break
             count += sign * ways[n - gap]        #@ add
-        ways.append(count % 1_000_000_007)       #@ keep
+        ways.append(count % 100_000)       #@ keep
     return ways[chairs]                          #@ end
 `,
         js: `
@@ -350,8 +353,8 @@ function waysToSplit(chairs) {
       if (gap > n) break;
       count += sign * ways[n - gap];             //@ add
     }
-    count %= 1000000007;
-    ways.push(count < 0 ? count + 1000000007 : count);   //@ keep
+    count %= 100000;
+    ways.push(count < 0 ? count + 100000 : count);   //@ keep
   }
   return ways[chairs];                           //@ end
 }
@@ -375,7 +378,7 @@ class Solution {
         if (gap[0] > n) break;
         count += gap[1] * ways[n - gap[0]];      //@ add
       }
-      ways[n] = Math.floorMod(count, 1000000007L);   //@ keep
+      ways[n] = Math.floorMod(count, 100000L);   //@ keep
     }
     return (int) ways[chairs];                   //@ end
   }
@@ -401,8 +404,8 @@ int waysToSplit(int chairs) {
       if (gap > n) break;
       count += sign * ways[n - gap];             //@ add
     }
-    count %= 1000000007;
-    ways[n] = count < 0 ? count + 1000000007 : count;   //@ keep
+    count %= 100000;
+    ways[n] = count < 0 ? count + 100000 : count;   //@ keep
   }
   return ways[chairs];                           //@ end
 }
@@ -417,7 +420,7 @@ int waysToSplit(int chairs) {
       js: `
 function waysToSplit(chairs) {
   let ways = 1;
-  for (let n = 1; n < chairs; n++) ways = ways * 2 % 1000000007;
+  for (let n = 1; n < chairs; n++) ways = ways * 2 % 100000;
   return ways;
 }
 `,
@@ -429,7 +432,7 @@ function waysToSplit(chairs) {
   const ways = Array(chairs + 1).fill(0);
   ways[0] = 1;
   for (let length = 1; length <= Math.min(chairs, 3000); length++) {
-    for (let n = chairs; n >= length; n--) ways[n] = (ways[n] + ways[n - length]) % 1000000007;
+    for (let n = chairs; n >= length; n--) ways[n] = (ways[n] + ways[n - length]) % 100000;
   }
   return ways[chairs];
 }
@@ -446,25 +449,26 @@ function waysToSplit(chairs) {
       count += ways[n - k * (3 * k - 1) / 2];
       if (k * (3 * k + 1) / 2 <= n) count += ways[n - k * (3 * k + 1) / 2];
     }
-    ways.push(count % 1000000007);
+    ways.push(count % 100000);
   }
   return ways[chairs];
 }
 `,
     },
     {
-      name: 'Takes one chair from each row only once',
+      name: 'Gives back a negative remainder',
       js: `
 function waysToSplit(chairs) {
-  let before = Array(chairs + 1).fill(0), total = 0;
-  before[0] = 1;
-  for (let rows = 1; rows <= chairs; rows++) {
-    const now = Array(chairs + 1).fill(0);
-    for (let n = rows; n <= chairs; n++) now[n] = (before[n - 1] + (n >= 2 * rows ? before[n - rows - 1] ?? 0 : 0)) % 1000000007;
-    total = (total + now[chairs]) % 1000000007;
-    before = now;
+  const ways = [1];
+  for (let n = 1; n <= chairs; n++) {
+    let count = 0;
+    for (let k = 1; k * (3 * k - 1) / 2 <= n; k++) {
+      const sign = k % 2 ? 1 : -1, near = k * (3 * k - 1) / 2, far = k * (3 * k + 1) / 2;
+      count += sign * ways[n - near] + (far <= n ? sign * ways[n - far] : 0);
+    }
+    ways.push(count % 100000);
   }
-  return total;
+  return ways[chairs];
 }
 `,
     },
@@ -473,7 +477,7 @@ function waysToSplit(chairs) {
     { title: 'Counting each order', text: 'If any length may follow any other, 1 + 2 and 2 + 1 are both found. Fix the order: no row may be longer than the one before it.', wrong: 'Counts other orders of the rows again', shows: { chairs: 3 } },
     { title: 'Using each length only once', text: '2 + 2 is a way for 4 chairs. In a table over the lengths go through the chairs from small to large, so that a length can be used again.', wrong: 'Allows each length only once', shows: { chairs: 4 } },
     { title: 'Forgetting the signs', text: 'Up to 4 chairs only the distances 1 and 2 matter, and both have plus. The first minus comes at 5. So small tests do not show this mistake.', wrong: 'Adds at every distance and takes nothing back', shows: { chairs: 5 } },
-    { title: 'A negative remainder', text: 'Behind a subtraction the sum can be below zero. In JavaScript, Java and C++ the sign `%` then gives a negative number. Add 1,000,000,007 in that case. Python does that by itself.' },
+    { title: 'A negative remainder', text: 'Behind a subtraction the sum can be below zero. In JavaScript, Java and C++ the sign `%` then gives a negative number, for the first time at 48 chairs. Add 100,000 in that case. Python does that by itself.' },
   ],
   questions: [
     { q: 'Why do nearly all sets cancel?', a: 'Draw a set of different lengths as rows, longest in front. Count how many rows, from the front on, go down in steps of one chair. If the shortest row has no more chairs than that, give its chairs to the front rows, one each. If it has more, take one chair from each of these rows and make a new shortest row. The sum stays, the number of rows changes by one, and the same rule leads back.' },

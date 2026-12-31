@@ -39,7 +39,7 @@ export default {
 
   task: [
     'A board has `rows` rows and `cols` columns of equal cells. A domino covers two cells that are side by side or one above the other. You want to cover every cell exactly once. No domino may stick out over the border.',
-    'Return in how many ways this can be done. Two ways are different if at least one cell shares its domino with another neighbour. So a filling and its mirror image count as two, unless they are the same. The number gets huge, so return its remainder after dividing by 1,000,000,007.',
+    'Return in how many ways this can be done. Two ways are different if at least one cell shares its domino with another neighbour. So a filling and its mirror image count as two, unless they are the same. The number gets huge, so return only its last five digits, as a number: the remainder after dividing by 100,000.',
   ],
   call: {
     name: 'countFillings',
@@ -84,7 +84,7 @@ export default {
     { name: 'One domino standing', in: { rows: 2, cols: 1 } },
     { name: 'One row, odd length', in: { rows: 1, cols: 5 } },
     { name: 'One long column', in: { rows: 30, cols: 1 } },
-    { name: 'Two by two', in: { rows: 2, cols: 2 } },
+    { name: 'A count with six digits', in: { rows: 6, cols: 8 } },
     { name: 'A square board', in: { rows: 4, cols: 4 } },
     { name: 'Five rows, four columns', in: { rows: 5, cols: 4 } },
     { name: 'Wider than high', in: { rows: 3, cols: 8 } },
@@ -156,7 +156,7 @@ def count_fillings(rows, cols):
             covered[row + 1][col] = False
         return ways
 
-    return fill(0) % 1_000_000_007               #@ start end
+    return fill(0) % 100_000               #@ start end
 `,
         js: `
 function countFillings(rows, cols) {
@@ -180,13 +180,13 @@ function countFillings(rows, cols) {
     return ways;
   }
 
-  return fill(0) % 1000000007;                   //@ start end
+  return fill(0) % 100000;                   //@ start end
 }
 `,
         java: `
 class Solution {
   static int countFillings(int rows, int cols) {
-    return (int) (fill(new boolean[rows][cols], 0) % 1000000007);   //@ start end
+    return (int) (fill(new boolean[rows][cols], 0) % 100000);   //@ start end
   }
 
   static long fill(boolean[][] covered, int cell) {
@@ -234,7 +234,7 @@ long long fill(vector<vector<bool>>& covered, int cell) {
 
 int countFillings(int rows, int cols) {
   vector<vector<bool>> covered(rows, vector<bool>(cols, false));
-  return fill(covered, 0) % 1000000007;          //@ start end
+  return fill(covered, 0) % 100000;          //@ start end
 }
 `,
       },
@@ -319,7 +319,7 @@ def count_fillings(rows, cols):
                 continue
             for below in range(size):
                 if above & below == 0 and even[above | below]:   #@ fits
-                    after[below] = (after[below] + ways[above]) % 1_000_000_007   #@ sum
+                    after[below] = (after[below] + ways[above]) % 100_000   #@ sum
         ways = after                             #@ next
     return ways[0]                               #@ end
 `,
@@ -346,7 +346,7 @@ function countFillings(rows, cols) {
       if (ways[above] === 0) continue;
       for (let below = 0; below < size; below++) {
         if ((above & below) === 0 && even[above | below]) {   //@ fits
-          after[below] = (after[below] + ways[above]) % 1000000007;   //@ sum
+          after[below] = (after[below] + ways[above]) % 100000;   //@ sum
         }
       }
     }
@@ -369,7 +369,7 @@ class Solution {
         if (ways[above] == 0) continue;
         for (int below = 0; below < size; below++) {
           if ((above & below) == 0 && even[above | below]) {   //@ fits
-            after[below] = (after[below] + ways[above]) % 1000000007;   //@ sum
+            after[below] = (after[below] + ways[above]) % 100000;   //@ sum
           }
         }
       }
@@ -415,7 +415,7 @@ int countFillings(int rows, int cols) {
       if (ways[above] == 0) continue;
       for (int below = 0; below < size; below++) {
         if ((above & below) == 0 && even[above | below]) {   //@ fits
-          after[below] = (after[below] + ways[above]) % 1000000007;   //@ sum
+          after[below] = (after[below] + ways[above]) % 100000;   //@ sum
         }
       }
     }
@@ -499,7 +499,7 @@ def count_fillings(rows, cols):
                         after[pattern | bit] += count   #@ upright
                     if col + 1 < cols and not pattern & beside:
                         after[pattern | beside] += count   #@ flat
-            ways = [count % 1_000_000_007 for count in after]   #@ next
+            ways = [count % 100_000 for count in after]   #@ next
     return ways[0]                               #@ end
 `,
         js: `
@@ -523,7 +523,7 @@ function countFillings(rows, cols) {
           }
         }
       }
-      ways = after.map((count) => count % 1000000007);   //@ next
+      ways = after.map((count) => count % 100000);   //@ next
     }
   }
   return ways[0];                                //@ end
@@ -540,7 +540,7 @@ class Solution {
         int bit = 1 << col, beside = 2 << col;
         long[] after = new long[size];
         for (int pattern = 0; pattern < size; pattern++) {
-          long count = ways[pattern] % 1000000007;
+          long count = ways[pattern] % 100000;
           if (count == 0) continue;
           if ((pattern & bit) != 0) {
             after[pattern ^ bit] += count;       //@ covered
@@ -554,7 +554,7 @@ class Solution {
         ways = after;                            //@ next
       }
     }
-    return (int) (ways[0] % 1000000007);         //@ end
+    return (int) (ways[0] % 100000);         //@ end
   }
 }
 `,
@@ -571,7 +571,7 @@ int countFillings(int rows, int cols) {
       int bit = 1 << col, beside = 2 << col;
       vector<long long> after(size, 0);
       for (int pattern = 0; pattern < size; pattern++) {
-        long long count = ways[pattern] % 1000000007;
+        long long count = ways[pattern] % 100000;
         if (count == 0) continue;
         if (pattern & bit) {
           after[pattern ^ bit] += count;         //@ covered
@@ -585,7 +585,7 @@ int countFillings(int rows, int cols) {
       ways = after;                              //@ next
     }
   }
-  return ways[0] % 1000000007;                   //@ end
+  return ways[0] % 100000;                   //@ end
 }
 `,
       },
@@ -603,10 +603,10 @@ function countFillings(rows, cols) {
     for (let cell = 0; cell < r * cols; cell++) {
       const bit = 1 << cell % cols, beside = bit << 1, after = Array(1 << cols).fill(0);
       ways.forEach((w, p) => {
-        if (p & bit) after[p ^ bit] = (after[p ^ bit] + w) % 1000000007;
+        if (p & bit) after[p ^ bit] = (after[p ^ bit] + w) % 100000;
         else {
-          after[p | bit] = (after[p | bit] + w) % 1000000007;
-          if (cell % cols + 1 < cols && !(p & beside)) after[p | beside] = (after[p | beside] + w) % 1000000007;
+          after[p | bit] = (after[p | bit] + w) % 100000;
+          if (cell % cols + 1 < cols && !(p & beside)) after[p | beside] = (after[p | beside] + w) % 100000;
         }
       });
       ways = after;
@@ -615,7 +615,7 @@ function countFillings(rows, cols) {
   }
   if (rows < 4) return count(rows);
   const half = Math.floor(rows / 2) - Math.floor(rows / 2) % 2;
-  return Number(BigInt(count(half)) * BigInt(count(rows - half)) % 1000000007n);
+  return count(half) * count(rows - half) % 100000;
 }
 `,
     },
@@ -629,7 +629,7 @@ function countFillings(rows, cols) {
     const after = Array(2 << cols).fill(0);
     ways.forEach((w, p) => {
       if (w === 0) return;
-      const put = (q) => { after[q >> 1] = (after[q >> 1] + w) % 1000000007; };
+      const put = (q) => { after[q >> 1] = (after[q >> 1] + w) % 100000; };
       if (p & 1) return put(p);
       if (cell + cols < rows * cols) put(p | 1 << cols);
       if (cell + 1 < rows * cols && !(p & 2)) put(p | 2);
@@ -649,15 +649,15 @@ function countFillings(rows, cols) {
   for (let cell = 0; cell < rows * cols; cell++) {
     const bit = 1 << cell % cols, beside = bit << 1, after = Array(1 << cols).fill(0);
     ways.forEach((w, p) => {
-      if (p & bit) after[p ^ bit] = (after[p ^ bit] + w) % 1000000007;
+      if (p & bit) after[p ^ bit] = (after[p ^ bit] + w) % 100000;
       else {
-        after[p | bit] = (after[p | bit] + w) % 1000000007;
-        if (cell % cols + 1 < cols && !(p & beside)) after[p | beside] = (after[p | beside] + w) % 1000000007;
+        after[p | bit] = (after[p | bit] + w) % 100000;
+        if (cell % cols + 1 < cols && !(p & beside)) after[p | beside] = (after[p | beside] + w) % 100000;
       }
     });
     ways = after;
   }
-  return ways.reduce((a, b) => (a + b) % 1000000007, 0);
+  return ways.reduce((a, b) => (a + b) % 100000, 0);
 }
 `,
     },
@@ -670,10 +670,10 @@ function countFillings(rows, cols) {
   for (let cell = 0; cell < rows * cols; cell++) {
     const bit = 1 << cell % cols, beside = bit << 1, after = Array(1 << cols).fill(0);
     ways.forEach((w, p) => {
-      if (p & bit) after[p ^ bit] = (after[p ^ bit] + w) % 1000000007;
+      if (p & bit) after[p ^ bit] = (after[p ^ bit] + w) % 100000;
       else {
-        after[p | bit] = (after[p | bit] + w) % 1000000007;
-        if (cell % cols + 1 < cols) after[p | beside] = (after[p | beside] + w) % 1000000007;
+        after[p | bit] = (after[p | bit] + w) % 100000;
+        if (cell % cols + 1 < cols) after[p | beside] = (after[p | beside] + w) % 100000;
       }
     });
     ways = after;

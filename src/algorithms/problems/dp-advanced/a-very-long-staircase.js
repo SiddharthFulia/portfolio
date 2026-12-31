@@ -66,7 +66,7 @@ export default {
     { name: 'The first count with eight digits', in: { kinds: [1, 1], stairs: 35 } },
     { name: 'More digits than a computer number', in: { kinds: [1, 2, 1], stairs: 150 } },
     { name: 'A power of two', in: { kinds: [1, 1, 1], stairs: 1024 } },
-    { name: 'All binary digits are 1', in: { kinds: [3, 0, 2, 1], stairs: 4095 } },
+    { name: 'All binary digits are 1', in: { kinds: [9, 8, 9, 9], stairs: 4095 } },
     { name: 'Long steps only', in: { kinds: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1], stairs: 300 } },
   ],
   large: [100000, 1000000000000000],

@@ -291,7 +291,7 @@ long long cheapestClimb(vector<int>& heights, int fee) {
         const bars = (list, tone = {}) => ({ bars: list.map((j, k) => { const a = Math.min(since[j], top), b = k + 1 < list.length ? Math.min(top, Math.max(a, since[list[k + 1]] - 1)) : top; return [Math.max(h[0], a), Math.max(h[0], a, b), `${h[j]}`] }), row: range(0, list.length), at: tone.at ?? {}, tone: Object.fromEntries(Object.entries(tone).filter(([k]) => k !== 'at').map(([k, js]) => [k, js.map((j) => list.indexOf(j)).filter((x) => x >= 0)])) })
         const table = (tone) => ({ rows: [h, [...shown]], left: ['height', 'best'], tone })
         const none = { rows: [Array(Math.max(1, n - 1)).fill(''), Array(Math.max(1, n - 1)).fill('')], left: ['from', 'from'] }
-        const duel = (a, b, i) => { const later = range(i + 1, n); return { rows: [a, b].map((j) => later.map((k) => from(j, k))), top: later.map((k) => `to ${h[k]}`), left: [`from ${h[a]}`, `from ${h[b]}`], tone: { good: later.map((k, c) => [from(b, k) <= from(a, k) ? 1 : 0, c]) } } }
+        const duel = (a, b, i) => { const later = range(i + 1, n); return { rows: [a, b].map((j) => later.map((k) => from(j, k))), top: later.map((k) => h[k]), left: [`from ${h[a]}`, `from ${h[b]}`], tone: { good: later.map((k, c) => [from(b, k) <= from(a, k) ? 1 : 0, c]) } } }
         shown[0] = 0
         yield { at: 'start', say: `You begin at ${h[0]}. So far this is the only start, for all heights.`, vars: { height: h[0] }, huts: table({ good: [[0, 0], [1, 0]] }), duel: none, parts: bars(starts, { good: [0] }) }
         for (let i = 1; i < n; i++) {
