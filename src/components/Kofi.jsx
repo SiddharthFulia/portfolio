@@ -9,6 +9,7 @@
 //   Line.jsx           one line after a result: a tool, a game, an algorithm
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { isPrivate } from "../data/routes";
 import { GlassEdge } from "./glass/GlassLens";
 import { rest } from "./support/when";
 import "./kofi.css";
@@ -26,7 +27,7 @@ export const Cup = ({ size = 20 }) => (
   </svg>
 );
 
-export const Support = ({ className = "" }) => (
+export const Support = ({ className = "" }) => !isPrivate(useLocation().pathname) && (
   <a {...toKofi} title="Buy me a coffee on Ko-fi" aria-label="Support this site: buy me a coffee on Ko-fi" className={`glass-btn kofi-btn ${className}`}>
     <Cup /><span className="max-xl:hidden">Support</span><GlassEdge /><span aria-hidden className="glass-reach lg:hidden" />
   </a>
@@ -43,7 +44,7 @@ export default function Kofi() {
   const { pathname } = useLocation();
   const [near, setNear] = useState(false);
   const room = useRef(null);
-  const own = pathname === "/contact"; // has the large one
+  const own = pathname === "/contact" || isPrivate(pathname); // the first has the large one
   useEffect(() => {
     if (own || near) return undefined;
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });

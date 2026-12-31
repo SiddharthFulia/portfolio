@@ -7,7 +7,7 @@
 // bottom bar (©, Mumbai clock, back-to-top, theme toggle).
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ROUTES, CATEGORIES, byCategory, featuredRoutes, toolRoutes } from "../../../data/routes";
+import { ROUTES, CATEGORIES, byCategory, featuredRoutes, isPrivate, toolRoutes } from "../../../data/routes";
 import { AI_HOME, isAIPath } from "../../../data/aiStudios";
 import { ROLE } from "../../../data/heads";
 import { useTheme } from "../../../hooks/useTheme";
@@ -72,7 +72,7 @@ export default function MegaFooter() {
   // The home page has the whole list just above.
   const [missing, setMissing] = useState(false);
   const noShelf = useCallback(() => setMissing(true), []);
-  const mayShow = useMemo(() => pathname !== "/" && !knowsWorkbench(), [pathname]);
+  const mayShow = useMemo(() => pathname !== "/" && !isPrivate(pathname) && !knowsWorkbench(), [pathname]);
   const firstTime = mayShow && !missing;
 
   const copy = async () => {

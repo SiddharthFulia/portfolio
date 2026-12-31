@@ -99,6 +99,8 @@ export const ALIASES = {
 };
 
 export const routeAt = (path) => ROUTES.find((r) => r.path === path) ?? VAULT_PAGES.find((r) => r.path === path);
+/** Only the owner comes here: nothing on these pages asks for support or shows a visitor around. */
+export const isPrivate = (pathname) => VAULT_PAGES.some(({ path }) => pathname === path || pathname.startsWith(`${path}/`));
 
 /** Poster slug: named on the route when the capture predates its URL, otherwise the path itself. */
 export const mediaSlug = (r) => r.media ?? (r.path.replace(/^\//, "").replace(/\//g, "-") || "home");
