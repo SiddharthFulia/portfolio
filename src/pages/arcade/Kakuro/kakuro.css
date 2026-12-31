@@ -86,4 +86,8 @@
 /* With the way to the scoreboard the paper is as long as what stands on it, and hangs into the open drawer. */
 .desk[data-theme='till'][data-over] .desk-slip:has(.board-chip) { align-self: start; height: max-content; padding-bottom: 14px; }
 .desk[data-theme='till'] .desk-slip .board-chip.ant-btn { margin: 0; }
+@container stage (max-width: 419px) and (max-height: 520px) {
+  .desk[data-theme='till'][data-over] .desk-slip:has(.board-chip) { gap: 0; padding-bottom: 7px; }
+  .desk[data-theme='till'] .desk-slip .board-chip.ant-btn { margin-top: -6px; }
+}
 @media (prefers-reduced-motion: reduce) { .desk[data-theme='till'] :is(.number-pad, .number-pad .ant-btn) { transition: none; } }
