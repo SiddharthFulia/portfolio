@@ -127,7 +127,7 @@ export default function Shelf({ pathname, search }) {
   useEffect(() => {
     const d = shelfDrawing({ stage: stage.current, canvas: canvas.current, card: card.current, home, calm });
     drawing.current = d;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); d.show(); io.disconnect(); } }, { threshold: calm ? 0 : 0.5 });
+    const io = new IntersectionObserver((news) => { if (news.some((e) => e.isIntersecting)) { setSeen(true); d.show(); io.disconnect(); } }, { threshold: calm ? 0 : 0.5 });
     io.observe(stage.current);
     return () => { d.end(); io.disconnect(); clearTimeout(wait.current); };
   }, [home, calm]);

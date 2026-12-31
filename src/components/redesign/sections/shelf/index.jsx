@@ -4,15 +4,18 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import "./room.css";
 
-const Shelf = lazy(() => import("./Shelf").catch(() => ({ default: () => null })));
+// Could it not be fetched, the page must not keep an empty room: it says so, and MegaFooter ends the page as usual.
+function Missing({ onMissing }) { useEffect(onMissing, [onMissing]); return null; }
+const Shelf = lazy(() => import("./Shelf").catch(() => ({ default: Missing })));
 
-export default function OneOfAll({ pathname, search }) {
+export default function OneOfAll({ pathname, search, onMissing }) {
   const room = useRef(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "100% 0px" });
+    // On a slow device "not yet" and "now" come in one bundle, and nothing after them.
+    const io = new IntersectionObserver((news) => { if (news.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "100% 0px" });
     io.observe(room.current);
     return () => io.disconnect();
   }, []);
-  return <div ref={room} className="one-room mx-auto max-w-container px-6">{near && <Suspense fallback={null}><Shelf pathname={pathname} search={search} /></Suspense>}</div>;
+  return <div ref={room} className="one-room mx-auto max-w-container px-6">{near && <Suspense fallback={null}><Shelf pathname={pathname} search={search} onMissing={onMissing} /></Suspense>}</div>;
 }

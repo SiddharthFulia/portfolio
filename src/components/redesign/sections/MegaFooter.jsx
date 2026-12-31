@@ -5,7 +5,7 @@
 // Sections: the panel to support the site (Kofi.jsx) → "Keep exploring" (3 related GlassCards + Surprise me) → statement
 // + copy-email → full sitemap (every tool by name, from data/routes.js) →
 // bottom bar (©, Mumbai clock, back-to-top, theme toggle).
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES, CATEGORIES, byCategory, featuredRoutes, toolRoutes } from "../../../data/routes";
 import { AI_HOME, isAIPath } from "../../../data/aiStudios";
@@ -70,7 +70,10 @@ export default function MegaFooter() {
   const related = useMemo(() => relatedRoutes(pathname), [pathname]);
   // Decided when a page opens, so nothing changes under somebody who is on it.
   // The home page has the whole list just above.
-  const firstTime = useMemo(() => pathname !== "/" && !knowsWorkbench(), [pathname]);
+  const [missing, setMissing] = useState(false);
+  const noShelf = useCallback(() => setMissing(true), []);
+  const mayShow = useMemo(() => pathname !== "/" && !knowsWorkbench(), [pathname]);
+  const firstTime = mayShow && !missing;
 
   const copy = async () => {
     try {
@@ -92,7 +95,7 @@ export default function MegaFooter() {
 
   return (
     <>
-    {firstTime && <OneOfAll key={pathname} pathname={pathname} search={search} />}
+    {firstTime && <OneOfAll key={pathname} pathname={pathname} search={search} onMissing={noShelf} />}
     <footer className="pour-foot relative isolate overflow-clip border-t border-line">
       <PourScroll />
       <Kofi />
