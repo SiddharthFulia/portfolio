@@ -48,11 +48,11 @@ export default {
   },
   examples: [
     { in: { swim: [1, 2, 3, 4, 5], bike: [2, 4, 1, 3, 5], run: [2, 3, 5, 1, 4] }, out: 4, why: 'Call the athletes V, W, X, Y and Z. V is ahead of W and of Z everywhere, W is ahead of Z everywhere, and so is Y. In the other six pairs each of the two is ahead somewhere.' },
-    { in: { swim: [3, 1, 2], bike: [3, 1, 2], run: [2, 1, 3] }, out: 2, why: 'The second athlete won every part, so both others were beaten clearly. These two have different orders in cycling and running.' },
+    { in: { swim: [3, 1, 2], bike: [3, 1, 2], run: [2, 1, 3] }, out: 2, why: 'The second athlete won every part, so both others were beaten clearly. Between these two it is no clear win: one swam and cycled better, the other one ran better.' },
     { in: { swim: [1, 2, 3], bike: [2, 3, 1], run: [3, 1, 2] }, out: 0, why: 'Everybody is ahead of everybody else somewhere.' },
   ],
   limits: [
-    { is: '1 to 50,000 athletes', so: 'They form 1,249,975,000 pairs, and nearly all of them can be clear wins.' },
+    { is: '1 to 50,000 athletes', so: 'They form 1,249,975,000 pairs, and if all three rankings are the same, each of them is a clear win.' },
     { is: 'Each place from 1 to 50,000 once in every ranking', so: 'There are no ties. Of two athletes one is always ahead, in each part.' },
   ],
   hints: [
@@ -189,10 +189,10 @@ long long clearWins(const vector<int>& swim, const vector<int>& bike,
         'Settle one ranking after the other. Line the athletes up by swimming and cut the line in the middle: everybody in the left half swam better than everybody in the right half. **So between the halves only cycling and running are left.** Pairs inside a half are counted by halving it again.',
         'Now go through both halves together in the order of cycling. Whoever came before was better on the bike.',
         'An athlete from the left half sets a mark at the place in running. One from the right half counts the marks at smaller places: these are the athletes who are ahead in all three.',
-        '`mark` and `marks_before` work on a Fenwick tree. That is a list of partial sums in which setting a mark and counting all marks before a place take about 16 steps each, not 50,000. How it does that has a page of its own.',
+        '`mark` and `marks_before` work on a Fenwick tree. That is a list of partial sums in which setting a mark and counting all marks before a place take at most 16 steps each, not 50,000. How it does that has a page of its own.',
       ],
       right: 'Two athletes are parted by exactly one cut, for in the end everybody stands alone. At this cut the better swimmer is on the left. The mark is there in time only if that athlete was also better on the bike, and it is counted only if its place in running is smaller too. So the pair is counted once if it is a clear win, and never otherwise.',
-      use: 'When you want to know for each athlete how many others are clearly better, or when places can be equal. Then only the comparisons change a little.',
+      use: 'When you want to know for each athlete how many others are clearly better, or when places can be equal. Then the sorting and the comparisons change a little.',
       views: { places: { type: 'grid', label: LABELS.places }, marks: { type: 'grid', label: 'marks at the places in running' } },
       *steps(input) {
         const { swim, bike, run } = input, n = swim.length, line = range(0, n).sort((a, b) => swim[a] - swim[b])
@@ -219,7 +219,7 @@ long long clearWins(const vector<int>& swim, const vector<int>& bike,
             count += better.length
             const tone = halves([1]), one = marked.length === 1, places = marked.map((i) => run[i])
             yield draw(fresh.length ? ['mark', 'count'] : 'count', !marked.length ? `Nobody from the left half was better on the bike than ${name(b)}, so there is no mark yet. Nothing to add.`
-              : `${words(marked.map(name))} ${one ? 'was' : 'were'} better on the bike than ${name(b)}, so there ${one ? `is a mark at ${name(marked[0])}’s place` : 'are marks at their places'} in running, ${words(places)}. ${name(b)} came ${nth(run[b])}: ${better.length ? `${small(better.length)} ${better.length === 1 ? 'mark is' : 'marks are'} before that. Add ${better.length}.` : 'no mark is before that.'}`,
+              : `${words(marked.map(name))} ${one ? 'was' : 'were'} better on the bike than ${name(b)}, so there ${one ? `is a mark at ${name(marked[0])}’s place` : 'are marks at their places'} in running, ${words(places)}. There ${name(b)} came ${nth(run[b])}: ${better.length ? `${small(better.length)} ${better.length === 1 ? 'mark is' : 'marks are'} before that. Add ${better.length}.` : 'no mark is before that.'}`,
               { ...tone, now: [[0, b], [1, b], [2, b]], good: all(better), pair: marked.filter((i) => !better.includes(i)).flatMap((i) => [[0, i], [1, i], [2, i]]) }, { good: better.map((i) => run[i]), now: [run[b]], kept: marked.filter((i) => !better.includes(i)).map((i) => run[i]) })
           }
           const plus = count - before, set = marked.length > 0
@@ -433,7 +433,7 @@ long long clearWins(const vector<int>& swim, const vector<int>& bike,
           }
           shown = range(0, P)
           yield draw([], `${P === 1 ? 'Any other pair would also have' : 'So it is with all pairs:'} 3 ticks or 1. Two of three rankings always agree, as only two athletes can be ahead. If the third says the same, all agree.`, { own: { good: clear.flatMap(col) } })
-          yield draw([], `So take away one tick for each pair: ${total} − ${P} = ${total - P}. A clear win has 2 left, any other pair has none. That makes ${total - P} / 2 = ${count}.`, { own: { good: clear.flatMap(col) } })
+          yield draw([], `The table has ${total} ${total === 1 ? 'tick' : 'ticks'}. Take away one for each pair, ${P} in all: ${total - P} ${total - P === 1 ? 'is' : 'are'} left. A clear win has 2 of them, any other pair none. That makes ${total - P} / 2 = ${count}.`, { own: { good: clear.flatMap(col) } })
         }
         for (const [k, [a, b]] of TWO.entries()) {
           line = range(0, n).sort((i, j) => lists[a][i] - lists[a][j])
@@ -451,7 +451,7 @@ long long clearWins(const vector<int>& swim, const vector<int>& bike,
           const cut = { pair: left.map((i) => [b, i]), now: right.map((i) => [b, i]) }, reads = (part) => part.map((i) => lists[b][i]).join(' ')
           yield draw('inside', `Cut the line in the middle${n < 4 ? '' : ' and count each half in the same way'}. On the left ${x === 0 ? 'no pair is' : inOrder(x)} in the right order, on the right ${x === 0 && y === 0 ? 'none either' : y === 0 ? 'none' : y}. Now both halves are sorted.`, { vars: was, tone: cut, own: { now: row } })
           const adds = right.map((i) => left.filter((j) => lists[b][j] < lists[b][i]).length), over = adds.reduce((s, z) => s + z, 0)
-          yield draw(['smaller', 'add'], `Across the cut, ${reads(left)} | ${reads(right)}: ${words(right.map((i, m) => `the ${lists[b][i]} has ${small(adds[m])}`))} of the left numbers below it. So ${x} + ${y} + ${over} = ${sum[0]} ${sum[0] === 1 ? 'tick' : 'ticks'}.`, { vars, tone: cut, own: { now: row } })
+          yield draw(['smaller', 'add'], `Across the cut, ${reads(left)} | ${reads(right)}: ${words(right.map((i, m) => `the ${lists[b][i]} has ${small(adds[m])}`))} of the left numbers below it: ${over}. With ${x} and ${y} from the halves that is ${sum[0]} ${sum[0] === 1 ? 'tick' : 'ticks'}.`, { vars, tone: cut, own: { now: row } })
         }
         line = range(0, n)
         yield draw('end', n > 1 ? `${sum.join(' + ')} = ${total} ticks, and ${P === 1 ? 'one pair' : `${P} pairs`}. (${total} − ${P}) / 2 = ${count}. No pair was looked at, and never all three rankings at once.` : 'So the answer is 0.', { vars: { ticks: total }, own: { good: clear.flatMap(col) } })
@@ -636,9 +636,9 @@ function clearWins(swim, bike, run) {
   questions: [
     { q: 'Why is there never a pair with two ticks?', a: 'Two ticks would mean that swim and bike agree, and bike and run agree, but swim and run do not. If two rankings both agree with the one for cycling, they also agree with each other. So the third tick comes by itself.' },
     { q: 'What if I want the number for each single athlete?', a: 'Then the ticks do not help, for they only give a total. Take the halves with the marks: what an athlete from the right half counts is the number of better ones from the left half. Add it up for each athlete over all cuts.' },
-    { q: 'What if athletes can share a place?', a: 'The ticks fail then, because in some pairs nobody is ahead. The way with the halves still works. Sort equal swimmers by cycling and running as well, and decide for each comparison whether equal counts.' },
-    { q: 'Could I put the athletes into a tree with two directions instead?', a: 'Yes, for example a Fenwick tree in which each cell holds a sorted list. It is about as fast, but it needs more room, and there is more to write. The halves need only the line itself and one simple tree.' },
-    { q: 'What about four rankings?', a: 'There a pair can stand two against two, so the ticks no longer tell the cases apart. Halving works again: settle the first ranking by a cut, and within it the second one by another cut. Each further ranking costs one more factor log n.' },
+    { q: 'What if athletes can share a place?', a: 'The ticks fail then, because in some pairs nobody is ahead. The way with the halves still works. If a shared place is no win, sort equal swimmers by cycling from the last to the first. Then nobody on the left who swam equally well was better on the bike.' },
+    { q: 'Could a tree do it without the halves?', a: 'Yes. Go through the athletes in the order of swimming and keep a Fenwick tree over the places in cycling, in which each cell is a small Fenwick tree over the places in running. It takes about as many steps, but more room and more code.' },
+    { q: 'What about four rankings?', a: 'There a pair without a clear win has 3 ticks, or only 2 if it stands two against two. So the sum of the ticks no longer tells how many wins there are. Halving works again: settle the first ranking by a cut, and within it the second one by another cut. Each further ranking costs one more factor log n.' },
   ],
   related: ['count-the-inversions', 'build-a-fenwick-tree', 'merge-sort', 'count-rising-triples'],
 }
