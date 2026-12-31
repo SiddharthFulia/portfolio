@@ -305,7 +305,7 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
           yield draw('back', `Go back from the end: the walk came to ${x} from ${way.at(-1)}.${way.at(-1) === end ? ` ${end} was the start, so the way is complete.` : ''}`, { good: way, now: [way.at(-1)] }, { good: way.slice(1).map((b, i) => [way[i], b]) }, two.depth, way, { good: way.map((_, i) => i), now: [way.length - 1] })
         }
         const mid = way.length >> 1, places = way.length % 2 ? [mid] : [mid - 1, mid], roots = places.map((i) => way[i])
-        yield draw('middle', way.length % 2 ? `${way.length === 1 ? 'The way is a single knot' : `${way.length} knots lie on the way, so there is one in the middle`}: ${roots[0]}. ${way.length === 1 ? 'It is its own middle.' : `Both ends are ${strings(mid)} away.`}` : `${way.length} knots lie on the way, an even number, so there are two in the middle: ${list(roots)}. From each the farther end is ${strings(mid)} away.`, { good: roots, kept: way.filter((x) => !roots.includes(x)) }, { kept: way.slice(1).map((b, i) => [way[i], b]) }, two.depth, way, { good: places })
+        yield draw(['middle', way.length % 2 ? 'one' : 'two'], way.length % 2 ? `${way.length === 1 ? 'The way is a single knot' : `${way.length} knots lie on the way, so there is one in the middle`}: ${roots[0]}. ${way.length === 1 ? 'It is its own middle.' : `Both ends are ${strings(mid)} away.`}` : `${way.length} knots lie on the way, an even number, so there are two in the middle: ${list(roots)}. From each the farther end is ${strings(mid)} away.`, { good: roots, kept: way.filter((x) => !roots.includes(x)) }, { kept: way.slice(1).map((b, i) => [way[i], b]) }, two.depth, way, { good: places })
         return roots
       },
       code: {
@@ -336,8 +336,8 @@ def lowest_roots(n, links):
 
     middle = len(way) // 2                     #@ middle
     if len(way) % 2 == 1:                      #@ middle
-        return [way[middle]]                   #@ middle
-    return [way[middle - 1], way[middle]]
+        return [way[middle]]                   #@ one
+    return [way[middle - 1], way[middle]]      #@ two
 `,
         js: `
 function lowestRoots(n, links) {
@@ -371,8 +371,8 @@ function lowestRoots(n, links) {
   }
 
   const middle = way.length >> 1;              //@ middle
-  if (way.length % 2 === 1) return [way[middle]];   //@ middle
-  return [way[middle - 1], way[middle]];
+  if (way.length % 2 === 1) return [way[middle]];   //@ middle one
+  return [way[middle - 1], way[middle]];       //@ two
 }
 `,
         java: `
@@ -416,8 +416,8 @@ class Solution {
     }
 
     int middle = way.size() / 2;               //@ middle
-    if (way.size() % 2 == 1) return new int[]{way.get(middle)};   //@ middle
-    return new int[]{way.get(middle - 1), way.get(middle)};
+    if (way.size() % 2 == 1) return new int[]{way.get(middle)};   //@ middle one
+    return new int[]{way.get(middle - 1), way.get(middle)};  //@ two
   }
 }
 `,
@@ -458,8 +458,8 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
   }
 
   int middle = way.size() / 2;                 //@ middle
-  if (way.size() % 2 == 1) return {way[middle]};   //@ middle
-  return {way[middle - 1], way[middle]};
+  if (way.size() % 2 == 1) return {way[middle]};   //@ middle one
+  return {way[middle - 1], way[middle]};       //@ two
 }
 `,
       },

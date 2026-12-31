@@ -132,7 +132,7 @@ export default {
             yield draw('gap', `${i === null ? 'The tree has a gap where the mirror image has' : 'The mirror image has a gap where the tree has'} the ${cells[x]}. So they are not equal: false.`, i === null ? {} : { bad: [i] }, j === null ? {} : { bad: [j] })
             return false
           }
-          if (cells[i] !== cells[j]) { yield draw('value', `The tree has ${cells[i]} here, the mirror image ${cells[j]}. One difference is enough: false.`, { bad: [i] }, { bad: [j] }); return false }
+          if (cells[i] !== cells[j]) { yield draw(['value', 'unlike'], `The tree has ${cells[i]} here, the mirror image ${cells[j]}. One difference is enough: false.`, { bad: [i] }, { bad: [j] }); return false }
           const leaf = kids[i].every((x) => x === null) && turned[j].every((x) => x === null)
           yield draw(leaf ? ['value', 'gap'] : 'value', `Both have ${cells[i]} at this place.${leaf ? ' Below it both have nothing.' : i ? ' Look at what hangs below.' : ' Go on with the left side, then the right one.'}`, { now: [i] }, { now: [j] })
           done.push(i); met.push(j)
@@ -157,7 +157,7 @@ def equal(a, b):
     if not a or not b:                  #@ gap
         return a is b                   #@ gap
     if a.value != b.value:              #@ value
-        return False                    #@ value
+        return False                    #@ unlike
     return equal(a.left, b.left) and equal(a.right, b.right)
 
 
@@ -175,7 +175,7 @@ function mirrored(node) {
 
 function equal(a, b) {
   if (!a || !b) return a === b;           //@ gap
-  if (a.value !== b.value) return false;  //@ value
+  if (a.value !== b.value) return false;  //@ value unlike
   return equal(a.left, b.left) && equal(a.right, b.right);
 }
 
@@ -195,7 +195,7 @@ class Solution {
 
   static boolean equal(TreeNode a, TreeNode b) {
     if (a == null || b == null) return a == b;  //@ gap
-    if (a.value != b.value) return false;       //@ value
+    if (a.value != b.value) return false;       //@ value unlike
     return equal(a.left, b.left) && equal(a.right, b.right);
   }
 
@@ -215,7 +215,7 @@ TreeNode* mirrored(TreeNode* node) {
 
 bool equal(TreeNode* a, TreeNode* b) {
   if (!a || !b) return a == b;                 //@ gap
-  if (a->value != b->value) return false;      //@ value
+  if (a->value != b->value) return false;      //@ value unlike
   return equal(a->left, b->left) && equal(a->right, b->right);
 }
 
@@ -246,7 +246,7 @@ bool isOwnMirror(TreeNode* root) {
         function* fits(a, b, where) {
           if (a === null && b === null) { if (where === 'root') yield draw('gap', 'Both sides are empty. Two gaps fit.', null, null); return true }
           if (a === null || b === null) { yield draw('gap', `${where === 'root' ? 'Below the root' : `In the ${where} pair`} the ${cells[a ?? b]} lies on a gap. It has no partner: false.`, a, b, { bad: [a ?? b] }); return false }
-          if (cells[a] !== cells[b]) { yield draw('value', `Here ${cells[a]} lies on ${cells[b]}. These two are not equal: false.`, a, b, { bad: [a, b] }); return false }
+          if (cells[a] !== cells[b]) { yield draw(['value', 'unlike'], `Here ${cells[a]} lies on ${cells[b]}. These two are not equal: false.`, a, b, { bad: [a, b] }); return false }
           const leaf = [...kids[a], ...kids[b]].every((x) => x === null)
           yield draw(leaf ? ['value', 'gap'] : 'value', `${where === 'root' ? 'The two children of the root are' : `The ${where} pair is`} ${cells[a]} and ${cells[b]}. They are equal${leaf ? ', and below them only gaps meet.' : '. Now their children: the outer pair, then the inner one.'}`, a, b, { pair: [a, b] })
           done.push(a, b)
@@ -262,7 +262,7 @@ def fits(a, b):
     if not a or not b:                                      #@ gap
         return a is b                                       #@ gap
     if a.value != b.value:                                  #@ value
-        return False                                        #@ value
+        return False                                        #@ unlike
     return fits(a.left, b.right) and fits(a.right, b.left)  #@ end
 
 
@@ -272,7 +272,7 @@ def is_own_mirror(root):
         js: `
 function fits(a, b) {
   if (!a || !b) return a === b;                           //@ gap
-  if (a.value !== b.value) return false;                  //@ value
+  if (a.value !== b.value) return false;                  //@ value unlike
   return fits(a.left, b.right) && fits(a.right, b.left);  //@ end
 }
 
@@ -284,7 +284,7 @@ function isOwnMirror(root) {
 class Solution {
   static boolean fits(TreeNode a, TreeNode b) {
     if (a == null || b == null) return a == b;              //@ gap
-    if (a.value != b.value) return false;                   //@ value
+    if (a.value != b.value) return false;                   //@ value unlike
     return fits(a.left, b.right) && fits(a.right, b.left);  //@ end
   }
 
@@ -296,7 +296,7 @@ class Solution {
         cpp: `
 bool fits(TreeNode* a, TreeNode* b) {
   if (!a || !b) return a == b;                                //@ gap
-  if (a->value != b->value) return false;                     //@ value
+  if (a->value != b->value) return false;                     //@ value unlike
   return fits(a->left, b->right) && fits(a->right, b->left);  //@ end
 }
 
@@ -329,8 +329,8 @@ bool isOwnMirror(TreeNode* root) {
         while (waiting.length) {
           const [a, b] = waiting[0]
           if (a === null && b === null) { yield draw('gap', 'Two gaps come out. They fit, and nothing hangs below them.', {}, { now: [0] }); waiting.shift(); continue }
-          if (a === null || b === null) { yield draw('gap', `A gap and the ${cells[a ?? b]} come out. A node without a partner: false.`, { bad: [a ?? b] }, { bad: [0] }); return false }
-          if (cells[a] !== cells[b]) { yield draw('value', `${cells[a]} and ${cells[b]} come out. They are not equal: false.`, { bad: [a, b] }, { bad: [0] }); return false }
+          if (a === null || b === null) { yield draw(['value', 'unlike'], `A gap and the ${cells[a ?? b]} come out. A node without a partner: false.`, { bad: [a ?? b] }, { bad: [0] }); return false }
+          if (cells[a] !== cells[b]) { yield draw(['value', 'unlike'], `${cells[a]} and ${cells[b]} come out. They are not equal: false.`, { bad: [a, b] }, { bad: [0] }); return false }
           yield draw('value', `${cells[a]} and ${cells[b]} come out. They are equal.`, { pair: [a, b] }, { now: [0] })
           waiting.shift()
           done.push(a, b)
@@ -347,8 +347,8 @@ def is_own_mirror(root):
     for a, b in waiting:
         if not a and not b:                              #@ gap
             continue                                     #@ gap
-        if not a or not b or a.value != b.value:         #@ gap value
-            return False
+        if not a or not b or a.value != b.value:         #@ value
+            return False                                 #@ unlike
         waiting.append((a.left, b.right))                #@ add
         waiting.append((a.right, b.left))                #@ add
     return True                                          #@ end
@@ -358,7 +358,7 @@ function isOwnMirror(root) {
   const waiting = root ? [[root.left, root.right]] : [];  //@ begin
   for (const [a, b] of waiting) {
     if (!a && !b) continue;                               //@ gap
-    if (!a || !b || a.value !== b.value) return false;    //@ gap value
+    if (!a || !b || a.value !== b.value) return false;    //@ value unlike
     waiting.push([a.left, b.right]);                      //@ add
     waiting.push([a.right, b.left]);                      //@ add
   }
@@ -376,7 +376,7 @@ class Solution {
       TreeNode[] pair = waiting.remove();
       TreeNode a = pair[0], b = pair[1];
       if (a == null && b == null) continue;                                //@ gap
-      if (a == null || b == null || a.value != b.value) return false;      //@ gap value
+      if (a == null || b == null || a.value != b.value) return false;      //@ value unlike
       waiting.add(new TreeNode[]{a.left, b.right});                        //@ add
       waiting.add(new TreeNode[]{a.right, b.left});                        //@ add
     }
@@ -396,7 +396,7 @@ bool isOwnMirror(TreeNode* root) {
     auto [a, b] = waiting.front();
     waiting.pop();
     if (!a && !b) continue;                              //@ gap
-    if (!a || !b || a->value != b->value) return false;  //@ gap value
+    if (!a || !b || a->value != b->value) return false;  //@ value unlike
     waiting.push({a->left, b->right});                   //@ add
     waiting.push({a->right, b->left});                   //@ add
   }

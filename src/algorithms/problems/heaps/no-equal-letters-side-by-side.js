@@ -360,7 +360,7 @@ string threadBeads(const string& word) {
         const draw = (at, say, tone = {}, mark = {}, vars = {}) => ({ at, say, vars, left: { pairs: counts, tone: { kept: done, ...tone } }, row: { cells: row, tone: mark } })
         yield draw('count', `Looked for is a row without equal neighbours. The most frequent letter is the hardest to place: ${most}, ${times(counts.get(most))}.`, { now: [most] }, {}, { most })
         yield draw('check', `Places with one place between them do not touch. Of the ${n} places ${half} are even${n > 1 ? `: ${words(even)}` : ''}.${counts.get(most) > half ? '' : ` The ${counts.get(most)} ${most} fit there.`}`, { now: [most] }, { pair: even }, { most })
-        if (counts.get(most) > half) { yield draw('check', `${counts.get(most)} ${most} are more than ${half}. However you thread them, two would touch. The answer is the empty text.`, { bad: [most] }, { bad: even }, { most }); return '' }
+        if (counts.get(most) > half) { yield draw(['check', 'no'], `${counts.get(most)} ${most} are more than ${half}. However you thread them, two would touch. The answer is the empty text.`, { bad: [most] }, { bad: even }, { most }); return '' }
         let place = 0
         for (const c of [most, ...[...counts.keys()].filter((x) => x !== most)]) {
           const mine = []
@@ -379,7 +379,7 @@ def thread_beads(word):
     counts = {letter: word.count(letter) for letter in sorted(set(word))}   #@ count
     most = max(counts, key=counts.get)                  #@ count
     if counts[most] > (n + 1) // 2:                     #@ check
-        return ""                                       #@ check
+        return ""                                       #@ no
     row = [""] * n
     place = 0
     for letter in [most] + [c for c in counts if c != most]:
@@ -400,7 +400,7 @@ function threadBeads(word) {
   for (const [letter, count] of counts) {               //@ count
     if (count > counts.get(most)) most = letter;
   }
-  if (counts.get(most) > (n + 1) >> 1) return '';       //@ check
+  if (counts.get(most) > (n + 1) >> 1) return '';       //@ check no
   const row = new Array(n);
   let place = 0;
   const thread = (letter) => {
@@ -422,7 +422,7 @@ class Solution {
     int[] counts = new int[26];
     for (char letter : word.toCharArray()) counts[letter - 'a']++;   //@ count
     for (int i = 0; i < 26; i++) if (counts[i] > counts[most]) most = i;   //@ count
-    if (counts[most] > (n + 1) / 2) return "";          //@ check
+    if (counts[most] > (n + 1) / 2) return "";          //@ check no
     char[] row = new char[n];
     for (int i = -1; i < 26; i++) {
       int letter = i < 0 ? most : i;
@@ -447,7 +447,7 @@ string threadBeads(const string& word) {
   vector<int> counts(26, 0);
   for (char letter : word) counts[letter - 'a']++;      //@ count
   for (int i = 0; i < 26; i++) if (counts[i] > counts[most]) most = i;   //@ count
-  if (counts[most] > (n + 1) / 2) return "";            //@ check
+  if (counts[most] > (n + 1) / 2) return "";            //@ check no
   string row(n, ' ');
   for (int i = -1; i < 26; i++) {
     int letter = i < 0 ? most : i;

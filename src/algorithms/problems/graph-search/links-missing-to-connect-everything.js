@@ -110,7 +110,7 @@ export default {
         const nodes = Array.from({ length: n }, (_, i) => i), shown = [...nodes], pos = spotsOf(bridges)
         const draw = (at, say, tone = {}, paths = {}, edges = bridges) => ({ at, say, camp: { nodes, edges, pos, tone, paths }, shown: { cells: shown, tone } })
         if (bridges.length < n - 1) {
-          yield draw('few', `Wanted is a way to connect ${n} houses. That takes at least ${n - 1} bridges, but there ${bridges.length === 1 ? 'is' : 'are'} only ${bridges.length}. So it is impossible: -1.`)
+          yield draw(['few', 'no'], `Wanted is a way to connect ${n} houses. That takes at least ${n - 1} bridges, but there ${bridges.length === 1 ? 'is' : 'are'} only ${bridges.length}. So it is impossible: -1.`)
           return -1
         }
         yield draw('few', `Wanted is the number of bridges to move. Each one ties at most one more house to the rest, so ${n} houses need ${n - 1}. There ${bridges.length === 1 ? 'is' : 'are'} ${bridges.length}, so it can be done.`)
@@ -141,7 +141,7 @@ export default {
         python: `
 def bridges_to_move(n, bridges):
     if len(bridges) < n - 1:                   #@ few
-        return -1                              #@ few
+        return -1                              #@ no
 
     shown = list(range(n))                     #@ begin
     changed = True
@@ -158,7 +158,7 @@ def bridges_to_move(n, bridges):
 `,
         js: `
 function bridgesToMove(n, bridges) {
-  if (bridges.length < n - 1) return -1;       //@ few
+  if (bridges.length < n - 1) return -1;       //@ few no
 
   const shown = Array.from({ length: n }, (_, house) => house);   //@ begin
   let changed = true;
@@ -180,7 +180,7 @@ function bridgesToMove(n, bridges) {
         java: `
 class Solution {
   static int bridgesToMove(int n, int[][] bridges) {
-    if (bridges.length < n - 1) return -1;     //@ few
+    if (bridges.length < n - 1) return -1;     //@ few no
 
     int[] shown = new int[n];                  //@ begin
     for (int house = 0; house < n; house++) shown[house] = house;   //@ begin
@@ -209,7 +209,7 @@ class Solution {
 using namespace std;
 
 int bridgesToMove(int n, const vector<vector<int>>& bridges) {
-  if ((int)bridges.size() < n - 1) return -1;  //@ few
+  if ((int)bridges.size() < n - 1) return -1;  //@ few no
 
   vector<int> shown(n);                        //@ begin
   for (int house = 0; house < n; house++) shown[house] = house;   //@ begin
@@ -254,7 +254,7 @@ int bridgesToMove(int n, const vector<vector<int>>& bridges) {
           camp: { nodes, edges: edges ?? bridges.slice(0, needed.length + spare.length + now.length), pos, tone, paths: paths ?? { good: needed.map((i) => bridges[i]), gone: spare.map((i) => bridges[i]), now } }, sets: { parent, tone },
         })
         if (bridges.length < n - 1) {
-          yield draw('few', `Wanted is a way to connect ${n} houses. That takes at least ${n - 1} bridges, but there ${bridges.length === 1 ? 'is' : 'are'} only ${bridges.length}. So it is impossible: -1.`)
+          yield draw(['few', 'no'], `Wanted is a way to connect ${n} houses. That takes at least ${n - 1} bridges, but there ${bridges.length === 1 ? 'is' : 'are'} only ${bridges.length}. So it is impossible: -1.`)
           return -1
         }
         yield draw('few', `Wanted is the number of bridges to move. Each one ties at most one more house to the rest, so ${n} houses need ${n - 1}. There ${bridges.length === 1 ? 'is' : 'are'} ${bridges.length}, so it can be done.`)
@@ -282,7 +282,7 @@ int bridgesToMove(int n, const vector<vector<int>>& bridges) {
         python: `
 def bridges_to_move(n, bridges):
     if len(bridges) < n - 1:                   #@ few
-        return -1                              #@ few
+        return -1                              #@ no
 
     parent = list(range(n))                    #@ begin
 
@@ -302,7 +302,7 @@ def bridges_to_move(n, bridges):
 `,
         js: `
 function bridgesToMove(n, bridges) {
-  if (bridges.length < n - 1) return -1;       //@ few
+  if (bridges.length < n - 1) return -1;       //@ few no
 
   const parent = Array.from({ length: n }, (_, house) => house);   //@ begin
 
@@ -338,7 +338,7 @@ class Solution {
   }
 
   static int bridgesToMove(int n, int[][] bridges) {
-    if (bridges.length < n - 1) return -1;     //@ few
+    if (bridges.length < n - 1) return -1;     //@ few no
 
     parent = new int[n];                       //@ begin
     for (int house = 0; house < n; house++) parent[house] = house;   //@ begin
@@ -368,7 +368,7 @@ int top(vector<int>& parent, int house) {
 }
 
 int bridgesToMove(int n, const vector<vector<int>>& bridges) {
-  if ((int)bridges.size() < n - 1) return -1;  //@ few
+  if ((int)bridges.size() < n - 1) return -1;  //@ few no
 
   vector<int> parent(n);                       //@ begin
   for (int house = 0; house < n; house++) parent[house] = house;   //@ begin

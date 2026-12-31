@@ -316,7 +316,7 @@ bool hasPathWithSum(TreeNode* root, int target) {
         while (todo.length) {
           const [i, sum] = todo.pop()
           if (kids[i].every((k) => k === null)) {
-            yield draw(['take', 'leaf'], `Take off ${cells[i]} with ${sum} coins. It is a leaf. ${sum === target ? 'The sum is right: true.' : `Wanted are ${target}, so go on.`}`, { sum }, sum === target ? { good: [i], pair: [] } : { bad: [i] })
+            yield draw(sum === target ? ['take', 'leaf', 'out'] : ['take', 'leaf'], `Take off ${cells[i]} with ${sum} coins. It is a leaf. ${sum === target ? 'The sum is right: true.' : `Wanted are ${target}, so go on.`}`, { sum }, sum === target ? { good: [i], pair: [] } : { bad: [i] })
             if (sum === target) return true
             done.push(i)
             continue
@@ -336,7 +336,7 @@ def has_path_with_sum(root, target):
     while todo:
         node, total = todo.pop()                                  #@ take
         if not node.left and not node.right and total == target:  #@ leaf
-            return True                                           #@ leaf
+            return True                                           #@ out
         if node.right:
             todo.append((node.right, total + node.right.value))   #@ push
         if node.left:
@@ -349,7 +349,7 @@ function hasPathWithSum(root, target) {
   while (todo.length) {
     const [node, sum] = todo.pop();                      //@ take
     const { left, right } = node;
-    if (!left && !right && sum === target) return true;  //@ leaf
+    if (!left && !right && sum === target) return true;  //@ leaf out
     if (right) todo.push([right, sum + right.value]);    //@ push
     if (left) todo.push([left, sum + left.value]);       //@ push
   }
@@ -367,7 +367,7 @@ class Solution {
     while (!todo.isEmpty()) {
       TreeNode node = todo.pop(), left = node.left, right = node.right;       //@ take
       int sum = sums.pop();                                                   //@ take
-      if (left == null && right == null && sum == target) return true;        //@ leaf
+      if (left == null && right == null && sum == target) return true;        //@ leaf out
       if (right != null) { todo.push(right); sums.push(sum + right.value); }  //@ push
       if (left != null) { todo.push(left); sums.push(sum + left.value); }     //@ push
     }
@@ -387,7 +387,7 @@ bool hasPathWithSum(TreeNode* root, int target) {
     auto [node, sum] = todo.back();                          //@ take
     todo.pop_back();                                         //@ take
     TreeNode *left = node->left, *right = node->right;
-    if (!left && !right && sum == target) return true;       //@ leaf
+    if (!left && !right && sum == target) return true;       //@ leaf out
     if (right) todo.push_back({right, sum + right->value});  //@ push
     if (left) todo.push_back({left, sum + left->value});     //@ push
   }

@@ -111,7 +111,7 @@ export default {
               gone.push(...good)
               best = stem
               good = [i]
-              yield draw('compare', `${word} begins with ${stem}. That is shorter than what we had, so best is ${stem}.`, {}, tone)
+              yield draw(['compare', 'shorter'], `${word} begins with ${stem}. That is shorter than what we had, so best is ${stem}.`, {}, tone)
               continue
             }
             const why = fits ? `${word} begins with ${stem}, but best is not longer: ${best} stays.` : same >= word.length ? `${stem} has more letters than ${word}. It cannot fit.` : `${stem} does not fit: letter ${same + 1} is ${word[same]} in the word and ${stem[same]} in the stem.`
@@ -131,7 +131,7 @@ def shorten(stems, text):
         best = word                                            #@ word
         for stem in stems:
             if len(stem) < len(best) and word.startswith(stem):   #@ compare
-                best = stem                                    #@ compare
+                best = stem                                    #@ shorter
         sent.append(best)                                      #@ take
     return " ".join(sent)
 `,
@@ -141,7 +141,7 @@ function shorten(stems, text) {
   for (const word of text.split(' ')) {
     let best = word;                                           //@ word
     for (const stem of stems) {
-      if (stem.length < best.length && word.startsWith(stem)) best = stem;   //@ compare
+      if (stem.length < best.length && word.startsWith(stem)) best = stem;   //@ compare shorter
     }
     sent.push(best);                                           //@ take
   }
@@ -157,7 +157,7 @@ class Solution {
     for (String word : text.split(" ")) {
       String best = word;                                      //@ word
       for (String stem : stems) {
-        if (stem.length() < best.length() && word.startsWith(stem)) best = stem;   //@ compare
+        if (stem.length() < best.length() && word.startsWith(stem)) best = stem;   //@ compare shorter
       }
       sent.add(best);                                          //@ take
     }
@@ -177,7 +177,7 @@ string shorten(vector<string>& stems, string text) {
   while (words >> word) {
     string best = word;                                        //@ word
     for (const string& stem : stems) {
-      if (stem.size() < best.size() && word.compare(0, stem.size(), stem) == 0) best = stem;   //@ compare
+      if (stem.size() < best.size() && word.compare(0, stem.size(), stem) == 0) best = stem;   //@ compare shorter
     }
     sent += (sent.empty() ? "" : " ") + best;                  //@ take
   }

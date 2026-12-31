@@ -93,7 +93,7 @@ export default {
           let i = board.length
           while (i > 0) {
             const other = board[i - 1], first = before(one, other), same = one[0] === other[0]
-            yield { at: same ? ['teams', 'points'] : 'teams', say: same ? `Both run for team ${one[0]}, so the points decide. ${one[1]} ${first ? `is more than ${other[1]}, so go up` : one[1] === other[1] ? 'is the same, so stay behind' : `is less than ${other[1]}, so stay behind`}.` : `Team ${one[0]} against team ${other[0]}: ${first ? 'the new one goes first' : 'stay behind'}${(first ? other[1] > one[1] : one[1] > other[1]) ? `, although ${Math.max(one[1], other[1])} are more points` : ''}. ${first ? 'So go up.' : 'Everybody above is in front too.'}`, vars: { i }, runners: table(runners, { gone: range(0, r), now: [r] }), board: table(board, first ? { pair: [i - 1] } : { kept: [i - 1] }) }
+            yield { at: ['teams', same ? 'points' : 'unlike'], say: same ? `Both run for team ${one[0]}, so the points decide. ${one[1]} ${first ? `is more than ${other[1]}, so go up` : one[1] === other[1] ? 'is the same, so stay behind' : `is less than ${other[1]}, so stay behind`}.` : `Team ${one[0]} against team ${other[0]}: ${first ? 'the new one goes first' : 'stay behind'}${(first ? other[1] > one[1] : one[1] > other[1]) ? `, although ${Math.max(one[1], other[1])} are more points` : ''}. ${first ? 'So go up.' : 'Everybody above is in front too.'}`, vars: { i }, runners: table(runners, { gone: range(0, r), now: [r] }), board: table(board, first ? { pair: [i - 1] } : { kept: [i - 1] }) }
             if (!first) break
             i--
           }
@@ -116,7 +116,7 @@ def sort_runners(runners):
 
 def goes_before(a, b):
     if a[0] != b[0]:                             #@ teams
-        return a[0] < b[0]                       #@ teams
+        return a[0] < b[0]                       #@ unlike
     return a[1] > b[1]                           #@ points
 `,
         js: `
@@ -134,7 +134,7 @@ function sortRunners(runners) {
 }
 
 function goesBefore(a, b) {
-  if (a[0] !== b[0]) return a[0] < b[0];         //@ teams
+  if (a[0] !== b[0]) return a[0] < b[0];         //@ teams unlike
   return a[1] > b[1];                            //@ points
 }
 `,
@@ -154,7 +154,7 @@ class Solution {
   }
 
   static boolean goesBefore(int[] a, int[] b) {
-    if (a[0] != b[0]) return a[0] < b[0];        //@ teams
+    if (a[0] != b[0]) return a[0] < b[0];        //@ teams unlike
     return a[1] > b[1];                          //@ points
   }
 }
@@ -164,7 +164,7 @@ class Solution {
 using namespace std;
 
 bool goesBefore(const vector<int>& a, const vector<int>& b) {
-  if (a[0] != b[0]) return a[0] < b[0];          //@ teams
+  if (a[0] != b[0]) return a[0] < b[0];          //@ teams unlike
   return a[1] > b[1];                            //@ points
 }
 

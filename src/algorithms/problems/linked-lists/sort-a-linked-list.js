@@ -186,8 +186,8 @@ ListNode* sortList(ListNode* head) {
           yield* sort(mid, b)
           const left = cells.slice(a, mid), right = cells.slice(mid, b)
           const whole = b - a === n && n > 3 // the last merge is shown letter by letter
-          if (whole) yield draw('merge', `Merge ${left.join(', ')} with ${right.join(', ')}. Both are in order, so the smallest letter of all is one of the two at the front.`, { now: [a], pair: [mid] }, { a, b: mid })
-          else yield draw('merge', `Merge ${left.join(', ')} with ${right.join(', ')}. ${left[0] === right[0] ? `Both begin with ${left[0]}, so take the one of the front half first.` : `The first ones are ${left[0]} and ${right[0]}, so take ${Math.min(left[0], right[0])} first.`}`, { now: from(a, mid), pair: from(mid, b) }, { a, b: mid })
+          if (whole) yield draw('compare', `Merge ${left.join(', ')} with ${right.join(', ')}. Both are in order, so the smallest letter of all is one of the two at the front.`, { now: [a], pair: [mid] }, { a, b: mid })
+          else yield draw(['compare', left[0] <= right[0] ? 'front' : 'back'], `Merge ${left.join(', ')} with ${right.join(', ')}. ${left[0] === right[0] ? `Both begin with ${left[0]}, so take the one of the front half first.` : `The first ones are ${left[0]} and ${right[0]}, so take ${Math.min(left[0], right[0])} first.`}`, { now: from(a, mid), pair: from(mid, b) }, { a, b: mid })
           let i = 0, j = 0
           const out = []
           while (i < left.length && j < right.length) {
@@ -196,7 +196,7 @@ ListNode* sortList(ListNode* head) {
             if (!whole) continue
             const l = left.slice(i), r = right.slice(j), d = out.length
             yield {
-              at: 'merge', say: x === y ? `In front are ${x} and ${y}. They are equal, so take the one of the front half.` : `In front are ${x} and ${y}. Take ${Math.min(x, y)}. All others are at least as large.`,
+              at: ['compare', front ? 'front' : 'back'], say: x === y ? `In front are ${x} and ${y}. They are equal, so take the one of the front half.` : `In front are ${x} and ${y}. Take ${Math.min(x, y)}. All others are at least as large.`,
               list: { cells: [...out, ...l, ...r], next: cutAt(n, new Set([d - 1, d + l.length - 1])), row: [...out.map(() => 0), ...l.map(() => 1), ...r.map(() => 2)], tone: { good: from(0, d), now: l.length ? [d] : [], pair: r.length ? [d + l.length] : [] } },
             }
           }
@@ -221,10 +221,10 @@ def sort_list(head):
     a, b = sort_list(head), sort_list(back)
     gate = end = ListNode(0)
     while a and b:
-        if a.value <= b.value:                  #@ merge
-            end.next, a = a, a.next             #@ merge
+        if a.value <= b.value:                  #@ compare
+            end.next, a = a, a.next             #@ front
         else:
-            end.next, b = b, b.next             #@ merge
+            end.next, b = b, b.next             #@ back
         end = end.next
     end.next = a or b                           #@ rest
     return gate.next                            #@ rest
@@ -243,8 +243,8 @@ function sortList(head) {
   const gate = new ListNode(0);
   let end = gate;
   while (a && b) {
-    if (a.value <= b.value) { end.next = a; a = a.next; }  //@ merge
-    else { end.next = b; b = b.next; }                     //@ merge
+    if (a.value <= b.value) { end.next = a; a = a.next; }  //@ compare front
+    else { end.next = b; b = b.next; }                     //@ back
     end = end.next;
   }
   end.next = a || b;                                       //@ rest
@@ -265,8 +265,8 @@ class Solution {
     ListNode a = sortList(head), b = sortList(back);
     ListNode gate = new ListNode(0), end = gate;
     while (a != null && b != null) {
-      if (a.value <= b.value) { end.next = a; a = a.next; }  //@ merge
-      else { end.next = b; b = b.next; }                     //@ merge
+      if (a.value <= b.value) { end.next = a; a = a.next; }  //@ compare front
+      else { end.next = b; b = b.next; }                     //@ back
       end = end.next;
     }
     end.next = a != null ? a : b;                            //@ rest
@@ -288,8 +288,8 @@ ListNode* sortList(ListNode* head) {
   ListNode gate(0);
   ListNode* end = &gate;
   while (a && b) {
-    if (a->value <= b->value) { end->next = a; a = a->next; }  //@ merge
-    else { end->next = b; b = b->next; }                       //@ merge
+    if (a->value <= b->value) { end->next = a; a = a->next; }  //@ compare front
+    else { end->next = b; b = b->next; }                       //@ back
     end = end->next;
   }
   end->next = a ? a : b;                                       //@ rest

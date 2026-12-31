@@ -264,7 +264,7 @@ bool isRightCopy(TreeNode* original, TreeNode* copy) {
           }
           const [x, y] = [original[a], copy[b]], fits = x === y
           const begin = up === undefined ? 'Is there a place where the trees differ? Put a finger on both roots' : `${where} stand`
-          yield draw('value', `${begin}${up === undefined ? ':' : ''} ${x} and ${y}. ${fits ? 'They are equal.' : 'The place is the same, the values are not.'}`, a, b, fits ? 'now' : 'bad')
+          yield draw(fits ? 'value' : ['value', 'unlike'], `${begin}${up === undefined ? ':' : ''} ${x} and ${y}. ${fits ? 'They are equal.' : 'The place is the same, the values are not.'}`, a, b, fits ? 'now' : 'bad')
           if (!fits) return false
           pairs++
           same[0].push(a); same[1].push(b)
@@ -289,14 +289,14 @@ def is_right_copy(original, copy):
     if not original or not copy:
         return not original and not copy                    #@ empty
     if original.value != copy.value:                        #@ value
-        return False                                        #@ value
+        return False                                        #@ unlike
     return (is_right_copy(original.left, copy.left)         #@ left
             and is_right_copy(original.right, copy.right))  #@ right
 `,
         js: `
 function isRightCopy(original, copy) {
   if (!original || !copy) return !original && !copy;   //@ empty
-  if (original.value !== copy.value) return false;     //@ value
+  if (original.value !== copy.value) return false;     //@ value unlike
   return isRightCopy(original.left, copy.left)         //@ left
       && isRightCopy(original.right, copy.right);      //@ right
 }
@@ -307,7 +307,7 @@ class Solution {
     if (original == null || copy == null) {
       return original == null && copy == null;       //@ empty
     }
-    if (original.value != copy.value) return false;  //@ value
+    if (original.value != copy.value) return false;  //@ value unlike
     return isRightCopy(original.left, copy.left)     //@ left
         && isRightCopy(original.right, copy.right);  //@ right
   }
@@ -316,7 +316,7 @@ class Solution {
         cpp: `
 bool isRightCopy(TreeNode* original, TreeNode* copy) {
   if (!original || !copy) return !original && !copy;   //@ empty
-  if (original->value != copy->value) return false;    //@ value
+  if (original->value != copy->value) return false;    //@ value unlike
   return isRightCopy(original->left, copy->left)       //@ left
       && isRightCopy(original->right, copy->right);    //@ right
 }

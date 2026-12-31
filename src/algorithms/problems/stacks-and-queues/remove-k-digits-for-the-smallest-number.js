@@ -188,7 +188,7 @@ string smallestNumber(string digits, int k) {
           const say = some.length === 1 ? `Place ${place}: every strike is used up, so the ${all[best]} stays.` : `Place ${place}: ${reason}it can be ${some.length > 6 ? `one of ${some.length} digits` : `${some.slice(0, -1).map((i) => all[i]).join(', ')} or ${all[last]}`}. The ${twin ? 'leftmost ' : ''}${all[best]} is the smallest.`
           taken.push(best)
           from = best + 1
-          yield draw(some.length === 1 ? ['window', 'take'] : ['window', 'choose', 'take'], say, { place, last }, { gone: range(0, start).filter((i) => !taken.includes(i)), pair: some.filter((i) => i !== best), good: [best], kept: taken.slice(0, -1) }, [start, last], place)
+          yield draw(some.length === 1 ? ['window', 'take'] : best === start ? ['window', 'choose', 'take'] : ['window', 'choose', 'lower', 'take'], say, { place, last }, { gone: range(0, start).filter((i) => !taken.includes(i)), pair: some.filter((i) => i !== best), good: [best], kept: taken.slice(0, -1) }, [start, last], place)
         }
         const rest = taken.map((i) => all[i]).join(''), result = number(rest)
         from = n
@@ -206,7 +206,7 @@ def smallest_number(digits, k):
         best = first
         for i in range(first + 1, last + 1):       #@ choose
             if digits[i] < digits[best]:           #@ choose
-                best = i                           #@ choose
+                best = i                           #@ lower
         kept.append(digits[best])                  #@ take
         first = best + 1
     return "".join(kept).lstrip("0") or "0"        #@ end
@@ -219,7 +219,7 @@ function smallestNumber(digits, k) {
     const last = k + place;                        //@ window
     let best = first;
     for (let i = first + 1; i <= last; i++) {      //@ choose
-      if (digits[i] < digits[best]) best = i;      //@ choose
+      if (digits[i] < digits[best]) best = i;      //@ choose lower
     }
     kept += digits[best];                          //@ take
     first = best + 1;
@@ -235,7 +235,7 @@ class Solution {
     for (int place = 0; place < keep; place++) {
       int last = k + place, best = first;          //@ window
       for (int i = first + 1; i <= last; i++) {    //@ choose
-        if (digits.charAt(i) < digits.charAt(best)) best = i;   //@ choose
+        if (digits.charAt(i) < digits.charAt(best)) best = i;   //@ choose lower
       }
       kept.append(digits.charAt(best));            //@ take
       first = best + 1;
@@ -256,7 +256,7 @@ string smallestNumber(string digits, int k) {
   for (int place = 0; place < keep; place++) {
     int last = k + place, best = first;            //@ window
     for (int i = first + 1; i <= last; i++) {      //@ choose
-      if (digits[i] < digits[best]) best = i;      //@ choose
+      if (digits[i] < digits[best]) best = i;      //@ choose lower
     }
     kept += digits[best];                          //@ take
     first = best + 1;
