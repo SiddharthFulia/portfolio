@@ -83,7 +83,7 @@ export const row = {
     cells.forEach((value, i) => {
       if (p.bars) {
         const h = Math.max(3, (value / p.high) * (p.tall - 4))
-        out.push({ k: ids[i], t: 'cell', tone: tone(i), v: [x(i), p.top + p.tall - h, p.cell, h] })
+        out.push({ k: ids[i], t: 'cell', round: h < 20 ? 3 : 8, tone: tone(i), v: [x(i), p.top + p.tall - h, p.cell, h] })
         out.push({ k: `v${ids[i]}`, t: 'text', text: word(value), size: 13, strong: true, v: [x(i) + p.cell / 2, p.top + p.tall - h - 7] })
       } else out.push({ k: ids[i], t: 'cell', text: word(value), size: p.size, tone: tone(i), v: [x(i), p.top, p.cell, p.tall] })
     })
