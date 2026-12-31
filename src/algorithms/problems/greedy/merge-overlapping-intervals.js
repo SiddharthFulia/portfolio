@@ -9,7 +9,8 @@ export default {
   about: 'Turn a pile of overlapping time ranges into the few separate ranges that cover the same time.',
 
   task: [
-    'You get a list of `intervals`. Each is a pair `[from, to]` with `from ≤ to`, and both ends belong to it.',
+    'Many people enter their bookings for one room into a list, in any order, and some of them overlap. When is the room in use?',
+    'You get the bookings as a list of `intervals`. Each is a pair `[from, to]` with `from ≤ to`, and both ends belong to it.',
     'Join all intervals that overlap or touch, so that no two of the result have a point in common, and together they cover exactly the same points as before. Return them ordered by where they begin.',
   ],
   call: {
@@ -39,12 +40,13 @@ export default {
     views: { given: { type: 'intervals', label: 'given' }, result: { type: 'intervals', label: 'wanted' } },
     *steps({ intervals }) {
       const wanted = [[1, 7], [9, 15], [18, 20]], draw = (say, tone, n) => ({ say, given: { bars: intervals, tone }, result: { bars: wanted.slice(0, n), row: [0, 0, 0].slice(0, n), tone: { good: n ? [n - 1] : [] } } })
-      yield draw('You get intervals in any order. Each covers everything from its beginning to its end.', {}, 0)
+      yield draw('Five bookings of a room, in any order. Each covers everything from its beginning to its end.', {}, 0)
       yield draw('1 to 4 and 3 to 7 overlap: both contain 3 and 4.', { pair: [1, 3] }, 0)
-      yield draw('Together they cover 1 to 7, so one interval is enough.', { good: [1, 3] }, 1)
+      yield draw('Together they cover 1 to 7. The room is in use all that time, so one interval is enough.', { good: [1, 3] }, 1)
       yield draw('9 to 13 does not join them. Between 7 and 9 there is a gap that nothing covers.', { bad: [0], gone: [1, 3] }, 1)
       yield draw('With 12 to 15 it does overlap. That makes 9 to 15.', { good: [0, 4], gone: [1, 3] }, 2)
-      yield draw('18 to 20 meets nobody and stays. Asked for are these three, ordered by their beginnings.', { good: [2], gone: [0, 1, 3, 4] }, 3)
+      yield { say: 'Careful, in another list: 3 to 5 lies inside 1 to 12. Together they make 1 to 12. The short one must not pull the end back.', given: { bars: [[1, 12], [3, 5]], tone: { pair: [0, 1] } }, result: { bars: [[1, 12]], row: [0], tone: { good: [0] } } }
+      yield draw('Back to the five. 18 to 20 meets nobody and stays. Asked for are these three, ordered by their beginnings.', { good: [2], gone: [0, 1, 3, 4] }, 3)
     },
   },
   cases: [
@@ -68,13 +70,14 @@ export default {
       idea: [
         'Keep a list of separate intervals. For each new interval, look at every kept one. If the two have a point in common, take the kept one out and let the new one grow over it.',
         'When all kept ones are checked, put the grown interval into the list. In the end sort the list by its beginnings.',
+        'The more bookings stand apart, the longer the kept list gets, and each new one is compared with all of it. For 20,000 bookings that is up to 200 million comparisons.',
       ],
       right: 'The kept intervals never overlap each other. A new one swallows exactly those that it touches. It can only grow over what it touches, so an interval that was passed without contact cannot be touched after the growth, or it would have overlapped a kept neighbour before.',
       use: 'When intervals arrive one by one and there are few of them.',
       views: { all: { type: 'intervals', label: 'given' }, kept: { type: 'intervals', label: 'kept so far' } },
       *steps({ intervals }) {
         const low = Math.min(...intervals.flat()), high = Math.max(...intervals.flat())
-        let kept = []
+        let kept = [], looks = 0
         const draw = (at, say, i, [a, b] = [], tone = {}) => ({
           at, say, vars: a === undefined ? {} : { from: a, to: b },
           all: { bars: intervals, tone: i === undefined ? {} : { now: [i], gone: intervals.map((_, k) => k).filter((k) => k < i) } },
@@ -84,13 +87,15 @@ export default {
         for (let i = 0; i < intervals.length; i++) {
           let [a, b] = intervals[i]
           const touch = kept.map((_, k) => k).filter((k) => kept[k][0] <= b && a <= kept[k][1])
-          yield draw('take', touch.length ? `${a} to ${b} meets ${touch.map((k) => kept[k].join(' to ')).join(' and ')}.` : `${a} to ${b} meets none of the kept intervals.`, i, [a, b], { pair: touch })
+          const seen = kept.length
+          looks += seen
+          if (touch.length) yield draw('take', `${a} to ${b} meets ${touch.map((k) => kept[k].join(' to ')).join(' and ')}.`, i, [a, b], { pair: touch })
           for (const k of touch) { a = Math.min(a, kept[k][0]); b = Math.max(b, kept[k][1]) }
           kept = [...kept.filter((_, k) => !touch.includes(k)), [a, b]]
-          yield draw('keep', touch.length ? `Together they reach from ${a} to ${b}. Keep that instead.` : `Keep it as it is.`, i, [a, b], { good: [kept.length - 1] })
+          yield draw(touch.length ? 'keep' : ['take', 'keep'], touch.length ? `Together they reach from ${a} to ${b}. Keep that instead.` : seen ? `${a} to ${b} meets none of the ${seen > 1 ? `${seen} ` : ''}kept ones. Keep it as well.` : `${a} to ${b} is the first one. Keep it as it is.`, i, [a, b], { good: [kept.length - 1] })
         }
         kept.sort((x, y) => x[0] - y[0])
-        yield draw('end', `Sorted by their beginnings: ${kept.length} separate ${kept.length === 1 ? 'interval' : 'intervals'}.`, undefined, undefined, { good: kept.map((_, k) => k) })
+        yield draw('end', `Sorted by their beginnings: ${kept.length} separate ${kept.length === 1 ? 'interval' : 'intervals'}.${looks > 1 ? ` That took ${looks} comparisons, because nobody could tell which of the kept ones a new one would meet.` : ''}`, undefined, undefined, { good: kept.map((_, k) => k) })
         return kept
       },
       code: {
@@ -191,27 +196,29 @@ vector<vector<int>> mergeIntervals(const vector<vector<int>>& intervals) {
       views: { all: { type: 'intervals', label: 'sorted by beginning' }, result: { type: 'intervals', label: 'result' } },
       *steps({ intervals }) {
         const list = [...intervals].sort((x, y) => x[0] - y[0]), result = []
-        const draw = (at, say, i, tone, end) => ({
+        let closed = false
+        const draw = (at, say, i, tone, end, later) => ({
           at, say, vars: end === undefined ? {} : { end },
-          all: { bars: list, tone: i === undefined ? {} : { gone: list.map((_, k) => k).filter((k) => k < i), now: [i] }, at: { end: end ?? null } },
+          all: { bars: list, tone: i === undefined ? {} : { gone: list.map((_, k) => k).filter((k) => k < i), now: [i], ...(later ? { pair: list.map((_, k) => k).filter((k) => k > i) } : {}) }, at: { end: end ?? null } },
           result: { bars: result, row: result.map(() => 0), tone },
         })
-        yield draw('sort', 'Sort the intervals by where they begin.')
+        yield draw('sort', 'Sort the bookings by where they begin. From now on none that comes later begins earlier.')
         for (let i = 0; i < list.length; i++) {
           const [a, b] = list[i], last = result[result.length - 1]
           if (!last || a > last[1]) {
-            const before = last?.[1]
+            const done = last && last.join(' to '), wait = i + 1 < list.length && !closed && last
             result.push([a, b])
-            yield draw('open', before === undefined ? `The first one, ${a} to ${b}, opens the result.` : `${a} lies behind the end ${before}. Open a new interval ${a} to ${b}.`, i, { now: [result.length - 1] }, b)
+            yield draw('open', !last ? `The first one, ${a} to ${b}, opens the result.` : wait ? `${a} lies behind the end ${last[1]}. All that are still to come begin at ${a} or later, so nobody can reach ${done} any more. That one is finished for good. Open ${a} to ${b}.` : `${a} lies behind the end ${last[1]}, so ${done} is finished. Open ${a} to ${b}.`, i, { now: [result.length - 1] }, b, wait)
+            if (last) closed = true
           } else if (b > last[1]) {
             const before = last[1]
             last[1] = b
             yield draw('stretch', `${a} is not behind the end ${before}, so they overlap. Stretch the end to ${b}.`, i, { good: [result.length - 1] }, b)
           } else {
-            yield draw('stretch', `${a} to ${b} ends before ${last[1]}. It is covered already.`, i, { kept: [result.length - 1] }, last[1])
+            yield draw('stretch', `${a} to ${b} ${b === last[1] ? `ends at ${b} as well` : `ends before ${last[1]}`}. It is covered already, so the end stays at ${last[1]}.`, i, { kept: [result.length - 1] }, last[1])
           }
         }
-        yield draw('end', `One walk was enough: ${result.length} separate ${result.length === 1 ? 'interval' : 'intervals'}.`, undefined, { good: result.map((_, k) => k) })
+        yield draw('end', `One walk was enough, because each booking had to be compared with a single number, the last end. The room is in use for ${result.length} separate ${result.length === 1 ? 'interval' : 'intervals'}.`, undefined, { good: result.map((_, k) => k) })
         return result
       },
       code: {
