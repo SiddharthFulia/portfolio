@@ -12,6 +12,7 @@ import { useMedia } from '../../components/swarm/lib/hooks'
 import Canvas, { useWidth } from '../scene/Canvas'
 import { LAYOUTS, NARROW, rowsOf } from '../scene/layouts'
 import { word } from '../scene/words'
+import { SMALLEST, beside } from './beside'
 import Rich from './Rich'
 
 const TONES = { now: 'in focus', pair: 'belongs together', good: 'fits, or part of the answer', kept: 'done or kept', bad: 'does not fit', gone: 'left out' }
@@ -19,19 +20,13 @@ const SPEEDS = [1, 1.5, 2, 0.5]
 
 // How much of the height a phone has left for the drawing: the bar, the values and
 // three lines of text have to stay in sight with it. Letters get no smaller than this.
-const REST = 292, SMALLEST = 0.82
+const REST = 292
 const fitting = (parts, width) => {
   const rows = rowsOf(parts), tall = parts.reduce((sum, p) => sum + LAYOUTS[p.view.type].plan(p.states, width, p.view, p.view.type === 'row' ? rows : undefined).h + 46, 0)
   return Math.max(SMALLEST, Math.min(1, (window.innerHeight - REST) / tall))
 }
 // Held sideways, a phone shows the drawing beside the rest (library.css has the same line).
-// Then it may take the whole height, less the edge and a label for each view.
 const SIDEWAYS = '(orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1099px)'
-const fittingBeside = (parts, width) => {
-  const rows = rowsOf(parts), room = window.innerHeight - 20 - parts.length * 29
-  const tall = (k) => parts.reduce((sum, p) => sum + LAYOUTS[p.view.type].plan(p.states, width / k, p.view, p.view.type === 'row' ? rows : undefined).h * k, 0)
-  return [1, 0.94, 0.88].find((k) => tall(k) <= room) ?? SMALLEST
-}
 
 function View({ view, states, state, ...look }) {
   const [box, width] = useWidth()
@@ -79,7 +74,7 @@ export default function Stage({ player, views, strip, sticky = false }) {
   // Room for the longest sentence, so that nothing below it jumps.
   const longest = useMemo(() => frames.reduce((a, f) => (f.say.length > a.length ? f.say : a), ''), [frames])
   const [space, width] = useWidth()
-  const scale = useMemo(() => (!width || !small ? 1 : flat ? fittingBeside(parts, width) : fitting(parts, width)), [small, flat, width, parts])
+  const { scale, share, left } = useMemo(() => (!width || !small ? { scale: 1 } : flat ? beside(parts, width, window.innerHeight) : { scale: fitting(parts, width) }), [small, flat, width, parts])
   const ms = still() ? 0 : Math.min(420, 420 / speed)
   const square = '!h-12 !w-12 !min-w-0 !p-0'
   const legend = tones.length > 0 && <ul className="alg-legend" aria-hidden>{tones.map((t) => <li key={t}><i data-tone={t} />{TONES[t]}</li>)}</ul>
@@ -90,10 +85,14 @@ export default function Stage({ player, views, strip, sticky = false }) {
     </>
   )
 
+  const draw = (list) => list.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} scale={scale} ms={ms} {...(p.view.type === 'row' && kin)} />)
+
   return (
     <div className="alg-stage topic-stage" ref={player.place}>
       <div className="alg-ground topic-viz">
-        <div ref={space} className="alg-views">{parts.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} scale={scale} ms={ms} {...(p.view.type === 'row' && kin)} />)}</div>
+        <div ref={space} className="alg-views" data-two={left ? '' : undefined} style={left ? { gridTemplateColumns: `minmax(0, ${share}fr) minmax(0, ${1 - share}fr)` } : undefined}>
+          {left ? [true, false].map((here) => <div key={here ? 'left' : 'right'}>{draw(parts.filter((_, n) => left.includes(n) === here))}</div>) : draw(parts)}
+        </div>
         {!small && legend}
       </div>
       <div className="alg-below">
