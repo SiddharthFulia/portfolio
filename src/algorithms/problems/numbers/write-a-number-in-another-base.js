@@ -9,8 +9,16 @@ const inBase = (n, base) => (n < 0 ? '-' : '') + (n ? '' : '0') + (() => { let o
 const canDraw = (n, base) => n > 0 && n <= 30 && base <= 6 && Math.ceil(n / base) <= 10
 function screws(n, base, size, packs, settled = 0) {
   const open = n - settled, tone = { pair: [], kept: [], now: [], gone: [], plain: [] }
-  for (const i of range(0, n)) tone[size === 0 ? 'plain' : i >= open ? 'gone' : i >= packs * size ? 'now' : Math.floor(i / size) % 2 ? 'kept' : 'pair'].push([i % base, Math.floor(i / base)])
+  // Loose packs in two colours in turn as well, so that two of them do not look like one
+  for (const i of range(0, n)) tone[size === 0 ? 'plain' : i >= open ? 'gone' : i >= packs * size ? (Math.floor((i - packs * size) / (size / base)) % 2 && size > base ? 'pair' : 'now') : Math.floor(i / size) % 2 ? 'kept' : 'pair'].push([i % base, Math.floor(i / base)])
   delete tone.plain
+  return { rows: range(0, base).map((r) => range(0, Math.ceil((n - r) / base)).map(() => '')), tone }
+}
+// The finished number: the packs of every place next to each other, the single pieces in orange
+function sorted(n, base) {
+  const tone = { pair: [], kept: [], now: [] }
+  let from = 0, pack = 0
+  for (let size = base ** Math.floor(Math.log(n) / Math.log(base) + 1e-9); size >= 1; size /= base) for (; from + size <= n; from += size, pack++) for (const i of range(from, from + size)) tone[size === 1 ? 'now' : pack % 2 ? 'kept' : 'pair'].push([i % base, Math.floor(i / base)])
   return { rows: range(0, base).map((r) => range(0, Math.ceil((n - r) / base)).map(() => '')), tone }
 }
 // The same as a table, for numbers that are too large for squares
@@ -110,7 +118,7 @@ export default {
           lines.push([before, `${d} · ${place}`, rest])
           yield { at: 'digit', say: `${place} goes into ${before} ${times(d)}. The digit is ${DIGITS[d]}${d > 9 ? `, which stands for ${d}` : ''}${i < size - 1 ? `, and ${rest} ${rest === 1 ? 'is' : 'are'} left` : ''}.`, vars: { place, rest }, screws: draw ? screws(before, base, place, d) : table(lines.slice(-4), { now: [[Math.min(lines.length, 4) - 1, 1]] }), places: places(digits, base, { now: [[0, i]], kept: row(range(0, i)) }) }
         }
-        yield { at: 'end', say: `All places have their digit. ${number} in base ${base} is “${sign}${text}”.`, vars: {}, places: places(digits, base, { good: row(range(0, size)) }) }
+        yield { at: 'end', say: `All places have their digit. ${number} in base ${base} is “${sign}${text}”.`, vars: { rest }, ...(draw && { screws: sorted(n, base) }), places: places(digits, base, { good: row(range(0, size)) }) }
         return sign + text
       },
       code: {
@@ -217,7 +225,7 @@ string inBase(long long number, int base) {
           size *= base
           rest = packs
         }
-        yield { at: 'end', say: `Nothing is left to pack. Read from the largest place, ${number} in base ${base} is “${sign}${out}”.`, vars: {}, places: places(digits, base, { good: row(range(0, out.length)) }) }
+        yield { at: 'end', say: `Nothing is left to pack. Read from the largest place, ${number} in base ${base} is “${sign}${out}”.`, vars: { rest }, ...(draw && { screws: sorted(n, base) }), places: places(digits, base, { good: row(range(0, out.length)) }) }
         return sign + out
       },
       code: {

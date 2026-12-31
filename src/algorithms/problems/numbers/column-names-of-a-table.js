@@ -194,7 +194,7 @@ string columnName(long long n) {
           rest = Math.floor(rest / 26)
           yield { at: 'letter', say: `${before} is ${rest} · 26 + ${k}. ${k ? `The letter with number ${k} is ${LETTERS[k]}, if A is 0.` : 'Number 0 is the letter A.'}`, vars: { rest, length }, name: { cells: [...cells], tone: { now: [i], kept: range(i + 1, length) } } }
         }
-        yield { at: 'end', say: `${length === 1 ? 'The letter is' : length === 2 ? 'Both letters are' : `All ${length} letters are`} there: ${cells.join('')}.`, vars: { length }, name: { cells: [...cells], tone: { good: range(0, length) } } }
+        yield { at: 'end', say: `${length === 1 ? 'The letter is' : length === 2 ? 'Both letters are' : `All ${length} letters are`} there: ${cells.join('')}.`, vars: { rest, length }, name: { cells: [...cells], tone: { good: range(0, length) } } }
         return cells.join('')
       },
       code: {
@@ -296,7 +296,7 @@ string columnName(long long n) {
           left = r
           yield { at: 'rows', say: r ? `${r === 1 ? '1 full row comes' : `${r} full rows come`} before it. So the part in front of ${cells.slice(i).join('')} is the name of column ${r}.` : 'No full row comes before it, so nothing stands in front.', vars: { n: r }, ...(r && { table: rowsOf26(r, { now: [r] }) }), name: { cells: [...cells], tone: { kept: range(i, total) } } }
         }
-        yield { at: 'end', say: `Column ${n} is called ${cells.join('')}.`, vars: {}, table: rowsOf26(n, { good: [n] }), name: { cells: [...cells], tone: { good: range(0, total) } } }
+        yield { at: 'end', say: `Column ${n} is called ${cells.join('')}.`, vars: { n: 0 }, table: rowsOf26(n, { good: [n] }), name: { cells: [...cells], tone: { good: range(0, total) } } }
         return cells.join('')
       },
       code: {

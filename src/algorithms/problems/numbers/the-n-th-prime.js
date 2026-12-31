@@ -94,7 +94,7 @@ export default {
           if (primes.length === n) break
         }
         const room = primes.at(-1)
-        yield { at: 'end', say: `Guest ${n} has a room, so the walk ends at ${room}. Every number up to it has been tested on its own.`, vars: { room, guest: n }, rooms: corridor(room, { gone: range(1, room).filter((x) => !primes.includes(x)), kept: primes.slice(0, -1), good: [room] }), guests: guests(primes, 'good') }
+        yield { at: 'end', say: `Guest ${n} has a room, so the walk ends at ${room}. Every number up to it has been tested on its own.`, vars: { n, room, guest: n }, rooms: corridor(room, { gone: range(1, room).filter((x) => !primes.includes(x)), kept: primes.slice(0, -1), good: [room] }), guests: guests(primes, 'good') }
         return room
       },
       code: {
@@ -197,10 +197,10 @@ int seaViewRoom(int n) {
             if (!standing[p]) continue
             const hit = range(p, Math.floor(end / p) + 1).map((k) => k * p).filter((x) => standing[x]), old = out()
             for (const x of hit) standing[x] = false
-            yield { at: 'cross', say: `${p} is standing, so it is prime. Cross out its multiples${p > 2 ? ' that are left' : ''}: ${some(hit)}.`, vars: { end, p }, rooms: corridor(end, { gone: old, bad: hit, now: [p] }) }
+            yield { at: 'cross', say: `${p} is standing, so it is prime. Cross out its multiples${p > 2 ? ' that are left' : ''}: ${some(hit)}.`, vars: { n, end, p }, rooms: corridor(end, { gone: old, bad: hit, now: [p] }) }
           }
           const primes = range(2, end + 1).filter((x) => standing[x]), enough = primes.length >= n
-          yield { at: enough ? ['count', 'found'] : 'count', say: enough ? `Now ${primes.length} rooms are standing, enough for ${n} ${n > 1 ? 'guests' : 'guest'}. Counted from the front, guest ${n} gets room ${primes[n - 1]}.` : `Only ${primes.length} rooms are standing, but there are ${n} guests. The end was too near.`, vars: { end, primes: primes.length }, rooms: corridor(end, { gone: out(), [enough ? 'kept' : 'pair']: enough ? primes.filter((_, i) => i !== n - 1) : primes, good: enough ? [primes[n - 1]] : [] }) }
+          yield { at: enough ? ['count', 'found'] : 'count', say: enough ? `Now ${primes.length} rooms are standing, enough for ${n} ${n > 1 ? 'guests' : 'guest'}. Counted from the front, guest ${n} gets room ${primes[n - 1]}.` : `Only ${primes.length} rooms are standing, but there are ${n} guests. The end was too near.`, vars: { n, end, primes: primes.length }, rooms: corridor(end, { gone: out(), [enough ? 'kept' : 'pair']: enough ? primes.filter((_, i) => i !== n - 1) : primes, good: enough ? [primes[n - 1]] : [] }) }
           if (enough) return primes[n - 1]
         }
       },
@@ -322,10 +322,10 @@ int seaViewRoom(int n) {
           if (primes.length === n) break
           const hit = p * p > end ? [] : range(p, Math.floor(end / p) + 1).map((k) => k * p).filter((x) => standing[x]), old = out()
           for (const x of hit) standing[x] = false
-          yield { at: hit.length ? ['count', 'cross'] : 'count', say: `${p} is standing: guest ${primes.length}. ${hit.length ? `Cross out ${hit.length > 6 ? `its multiples ${some(hit)}` : some(hit)}.` : primes.length > 1 && primes.at(-2) ** 2 > end ? 'Its multiples are gone already.' : `${p} · ${p} is behind the end, so there is nothing left to cross out.`}`, vars: { p, guest: primes.length }, rooms: corridor(end, { gone: old, bad: hit, kept: primes.slice(0, -1), now: [p] }) }
+          yield { at: hit.length ? ['count', 'cross'] : 'count', say: `${p} is standing: guest ${primes.length}. ${hit.length ? `Cross out ${hit.length > 6 ? `its multiples ${some(hit)}` : some(hit)}.` : primes.length > 1 && primes.at(-2) ** 2 > end ? 'Its multiples are gone already.' : `${p} · ${p} is behind the end, so there is nothing left to cross out.`}`, vars: { n, end, p, guest: primes.length }, rooms: corridor(end, { gone: old, bad: hit, kept: primes.slice(0, -1), now: [p] }) }
         }
         const room = primes.at(-1)
-        yield { at: ['count', 'found'], say: `${room} is standing: guest ${n}, and the search is over.${n > 5 ? ` ${end - room} of the ${end} rooms ${end - room === 1 ? 'was' : 'were'} not needed.` : ''}`, vars: { p: room, guest: n }, rooms: corridor(end, { gone: out(), kept: primes.slice(0, -1), good: [room] }) }
+        yield { at: ['count', 'found'], say: `${room} is standing: guest ${n}, and the search is over.${n > 5 ? ` ${end - room} of the ${end} rooms ${end - room === 1 ? 'was' : 'were'} not needed.` : ''}`, vars: { n, end, p: room, guest: n }, rooms: corridor(end, { gone: out(), kept: primes.slice(0, -1), good: [room] }) }
         return room
       },
       code: {
