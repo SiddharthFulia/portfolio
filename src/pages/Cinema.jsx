@@ -102,6 +102,11 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
         try { localStorage.removeItem(CINEMA_ACTIVE_KEY) } catch {}
         return
       }
+      // A plan somebody shared can be looked at; it is changed in the browser it was made in.
+      if (data.mine === false) {
+        if (projectIdFromUrl) navigate(`/ai/video/cinema/${encodeURIComponent(candidate)}`, { replace: true })
+        return
+      }
       setProject(data)
       setMasterPrompt(data.masterPrompt || '')
       // Stamp the URL if it wasn't already set, so refresh = resume.

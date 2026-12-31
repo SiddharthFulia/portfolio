@@ -98,7 +98,7 @@ function CinemaOutput({ job }) {
   }
 
   const page = `/ai/video/cinema/render/${encodeURIComponent(latestRender?.renderId || '')}`
-  const planner = job.projectId && (
+  const planner = job.projectId && job.mine !== false && (
     <Button size="large" variant={downloadHref ? undefined : 'primary'} icon={<EditOutlined />}
       onClick={() => navigate(`/ai/video?tab=cinema&p=${encodeURIComponent(job.projectId)}`)}>Open in the planner</Button>
   )
