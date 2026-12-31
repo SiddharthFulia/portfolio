@@ -25,6 +25,7 @@ export default function makeBoard(canvas, area, host) {
   const hands = { left: false, right: false, to: null, fire: false, go: false }
   let s, mode = 'ready', last = 0, raf = 0, scale = 0
   let since = 0       // frames since the last block fell
+  let won = null      // what became of the time of this level (lib/player/times.js)
   let ended = 0       // when the round was over: Enter begins again, but not by accident
   let dim = 0, flood = 0, stale = true, lit = -9
   let look = null     // what the rules do not know: how the paddle bends, who glows
@@ -123,7 +124,7 @@ export default function makeBoard(canvas, area, host) {
     },
     life() { sfx.death(); sfx.buzz(60); feel.knock(3); feel.hold(70); dim = 1; look.ball = 0 },
     over() { on.life(); sfx.buzz(120) },
-    clear() { since = 0; feel.hold(90); feel.knock(1.6); sfx.win(); host.current.onClear(s.level, starsNow(s)) },
+    clear() { since = 0; feel.hold(90); feel.knock(1.6); sfx.win(); won = host.current.onClear(s.level, starsNow(s), s.time * 1000) },
   }
   const tell = (what, ...more) => on[what](...more)
 
@@ -219,6 +220,10 @@ export default function makeBoard(canvas, area, host) {
       say(ctx, words, x, at + r + textSize(ctx, small) * 1.35, full ? '#fff3c4' : '#d6cfe6', small, 600)
       ctx.globalAlpha = 1
     })
+    if (!won || t < 56) return
+    ctx.globalAlpha = Math.min(1, (t - 56) / 10)
+    say(ctx, won.word, W / 2 + gap, y + big * 0.7 + r * 2 + textSize(ctx, small) * 2.9, '#fff3c4', small, 700)
+    ctx.globalAlpha = 1
   }
   const blockAt = (b, came, few) => {
     if (came <= 0) return

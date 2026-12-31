@@ -22,6 +22,7 @@ import useSound from '../../components/arcade/useSound'
 import makeBoard from './rope-cutter/board'
 import { drawFlower, drawPot } from './rope-cutter/flowers'
 import { SEASONS, seasonOf } from './rope-cutter/house'
+import { clearedIn, timesOf } from '../../lib/player/times'
 import { OLD_BEST, loadProgress, readBest, saveProgress } from './rope-cutter/progress'
 import { CUSTOM_SCHEMA, DIFFICULTIES, LEVELS } from './rope-cutter/rules'
 
@@ -59,11 +60,11 @@ function Pot({ level, heads }) {
   return <svg viewBox="0 0 100 128" aria-hidden="true"><foreignObject width="100" height="128"><canvas ref={ref} style={{ display: 'block', width: 100, height: 128 }} /></foreignObject></svg>
 }
 
-const mapOf = ({ open, got }) => SEASONS.map(({ name, hue, from }) => ({
+const mapOf = ({ open, got }, times) => SEASONS.map(({ name, hue, from }) => ({
   name, hue,
   levels: LEVELS.slice(from, from + 5).map((level, k) => {
     const i = from + k, done = got[i] !== undefined
-    return { name: level.name, art: <Pot level={i} heads={done ? got[i] + 1 : 0} />, locked: i >= open, done, note: got[i] ? count(got[i], 'drop') : undefined }
+    return { name: level.name, art: <Pot level={i} heads={done ? got[i] + 1 : 0} />, locked: i >= open, done, note: got[i] ? count(got[i], 'drop') : undefined, time: times[i + 1] }
   }),
 }))
 
@@ -75,6 +76,7 @@ export default function RopeCutter() {
   const [status, setStatus] = useState('playing') // playing | paused | over | won
   const [ui, setUi] = useState({ level: progress.last, score: 0, got: 0, caught: false, touched: false })
   const [best, setBest] = useState(readBest)
+  const [took, setTook] = useState('') // the time of the last flower
   const [map, setMap] = useState(false)
   const [room, setRoom] = useState(true) // for the hint on the board
   const [soundOn, toggleSound] = useSound()
@@ -91,7 +93,12 @@ export default function RopeCutter() {
     onShow: setUi,
     onNote: setRoom,
     onLevel: (i) => setProgress((p) => ({ ...p, open: Math.max(p.open, i + 1), last: i })),
-    onClear: (i, drops) => setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, i + 2)), got: { ...p.got, [i]: Math.max(p.got[i] ?? 0, drops) } })),
+    onClear: (i, drops, ms) => {
+      setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, i + 2)), got: { ...p.got, [i]: Math.max(p.got[i] ?? 0, drops) } }))
+      const time = clearedIn('rope-cutter', difficulty, i, ms)
+      setTook(time.text)
+      return time
+    },
     onAgain: () => (status === 'over' ? retry() : go(0)),
   }
   useEffect(() => { saveProgress(progress) }, [progress])
@@ -120,7 +127,7 @@ export default function RopeCutter() {
 
   const end = status === 'won' ? {
     title: done === ALL ? 'All fifteen are in bloom' : 'The last bulb has grown',
-    text: done === ALL ? `The sill is full, from the snowdrop to the canna. They got ${count(drops, 'drop')} of water.` : `${done} of ${ALL} flowers stand on the sill. The map shows which are missing.`,
+    text: `${done === ALL ? `The sill is full, from the snowdrop to the canna. They got ${count(drops, 'drop')} of water.` : `${done} of ${ALL} flowers stand on the sill. The map shows which are missing.`} The last one took ${took}.`,
     action: 'All levels', onAction: openMap, other: 'Again from level 1', onOther: () => go(0),
   } : {
     title: 'Past the pot',
@@ -158,7 +165,7 @@ export default function RopeCutter() {
       controls={CONTROLS}
       end={end}
       overlay={map ? (
-        <LevelMap parts={mapOf(progress)} here={level} summary={`${done} of ${ALL} in bloom`} onPick={go} onClose={() => setMap(false)} />
+        <LevelMap parts={mapOf(progress, timesOf('rope-cutter', difficulty))} here={level} summary={`${done} of ${ALL} in bloom`} onPick={go} onClose={() => setMap(false)} />
       ) : null}
     >
       <div ref={areaRef} className="stage-board touch-none select-none">
@@ -169,7 +176,7 @@ export default function RopeCutter() {
           </div>
         )}
       </div>
-      <p className="sr-only" role="status">{ui.caught ? `The ${name.toLowerCase()} grows, with ${count(ui.got, 'drop')} of water.` : ''}</p>
+      <p className="sr-only" role="status">{ui.caught ? `The ${name.toLowerCase()} grows, with ${count(ui.got, 'drop')} of water. ${took}.` : ''}</p>
     </GameShell>
   )
 }

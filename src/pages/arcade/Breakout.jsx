@@ -20,6 +20,7 @@ import useSound from '../../components/arcade/useSound'
 import makeBoard, { clock } from './breakout/board'
 import { HALLS } from './breakout/hall'
 import { LEVELS, PER_HALL, hallOf, timeFor } from './breakout/levels'
+import { clearedIn, timesOf } from '../../lib/player/times'
 import { allStars, loadProgress, saveProgress } from './breakout/progress'
 import { CUSTOM_SCHEMA, DIFFICULTIES } from './breakout/rules'
 
@@ -52,11 +53,11 @@ function Wall({ level }) {
 }
 const WALLS = LEVELS.map((_, i) => <Wall key={i} level={i} />)
 
-const mapOf = ({ open, stars }) => HALLS.map(({ name, hue }, h) => ({
+const mapOf = ({ open, stars }, times) => HALLS.map(({ name, hue }, h) => ({
   name, hue,
   levels: LEVELS.slice(h * PER_HALL, (h + 1) * PER_HALL).map((level, k) => {
     const i = h * PER_HALL + k
-    return { name: level.name, art: WALLS[i], locked: i >= open, done: stars[i] !== undefined, stars: stars[i] ?? 0 }
+    return { name: level.name, art: WALLS[i], locked: i >= open, done: stars[i] !== undefined, stars: stars[i] ?? 0, time: times[i + 1] }
   }),
 }))
 
@@ -67,6 +68,7 @@ export default function Breakout() {
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
   const [status, setStatus] = useState('ready') // ready | playing | paused | over | won
   const [ui, setUi] = useState({ level: progress.last, score: 0, lives: 3, stars: 3, time: 0, wait: false, first: true })
+  const [took, setTook] = useState('') // the time of the last level that was cleared
   const [map, setMap] = useState(false)
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
@@ -78,7 +80,12 @@ export default function Breakout() {
     onShow: setUi,
     onLevel: reach,
     onAgain: () => go(level),
-    onClear: (level, stars) => setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, level + 2)), stars: { ...p.stars, [level]: Math.max(p.stars[level] ?? 0, stars) } })),
+    onClear: (level, stars, ms) => {
+      setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, level + 2)), stars: { ...p.stars, [level]: Math.max(p.stars[level] ?? 0, stars) } }))
+      const time = clearedIn('breakout', difficulty, level, ms)
+      setTook(time.text)
+      return time
+    },
   }
   useEffect(() => { saveProgress(progress) }, [progress])
   const first = useRef(progress.last)
@@ -146,7 +153,7 @@ export default function Breakout() {
       controls={CONTROLS}
       end={end}
       overlay={map ? (
-        <LevelMap parts={mapOf(progress)} here={level} summary={<><Star size={18} aria-hidden="true" /> {allStars(progress)} of {ALL * 3} stars</>} onPick={go} onClose={() => setMap(false)} />
+        <LevelMap parts={mapOf(progress, timesOf('breakout', difficulty))} here={level} summary={<><Star size={18} aria-hidden="true" /> {allStars(progress)} of {ALL * 3} stars</>} onPick={go} onClose={() => setMap(false)} />
       ) : null}
     >
       <div ref={areaRef} className="stage-board touch-none">
@@ -159,7 +166,7 @@ export default function Breakout() {
             : <StartHint tap="Tap to launch" keys="Click or press Enter to launch" />}
         </div>
       )}
-      <p className="sr-only" role="status">{ui.cleared ? `Level ${level + 1} done, ${progress.stars[level] ?? 1} of 3 stars.` : ui.wait && !ui.first ? `${ui.lives === 1 ? '1 life' : `${ui.lives} lives`} left.` : ''}</p>
+      <p className="sr-only" role="status">{ui.cleared ? `Level ${level + 1} done, ${progress.stars[level] ?? 1} of 3 stars. ${took}.` : ui.wait && !ui.first ? `${ui.lives === 1 ? '1 life' : `${ui.lives} lives`} left.` : ''}</p>
     </GameShell>
   )
 }

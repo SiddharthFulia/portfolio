@@ -20,6 +20,7 @@ import useGameKeys from '../../components/arcade/useGameKeys'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './angry-slings/board'
 import { matterOf } from './angry-slings/parts'
+import { clearedIn, timesOf } from '../../lib/player/times'
 import { OLD_BEST, loadProgress, readBest, saveProgress } from './angry-slings/progress'
 import { CUSTOM_SCHEMA, DIFFICULTIES, GROUND_Y, LEVELS } from './angry-slings/rules'
 import { PLACES, placeOf } from './angry-slings/scene'
@@ -60,11 +61,11 @@ function Tower({ level }) {
 }
 const TOWERS = LEVELS.map((l, i) => <Tower key={i} level={l} />)
 
-const mapOf = ({ open, used }) => PLACES.map(({ name, hue, from }, p) => ({
+const mapOf = ({ open, used }, times) => PLACES.map(({ name, hue, from }, p) => ({
   name, hue,
   levels: LEVELS.slice(from, PLACES[p + 1]?.from).map((level, k) => {
     const i = from + k
-    return { name: level.name, art: TOWERS[i], locked: i >= open, done: used[i] !== undefined, note: used[i] ? count(used[i], 'stone') : undefined }
+    return { name: level.name, art: TOWERS[i], locked: i >= open, done: used[i] !== undefined, note: used[i] ? count(used[i], 'stone') : undefined, time: times[i + 1] }
   }),
 }))
 
@@ -76,6 +77,7 @@ export default function AngrySlings() {
   const [status, setStatus] = useState('playing') // playing | paused | over | won
   const [ui, setUi] = useState({ level: progress.last, score: 0, jars: 1, left: 3, thrown: 0, touched: false })
   const [best, setBest] = useState(readBest)
+  const [took, setTook] = useState('') // the time of the last tower
   const [map, setMap] = useState(false)
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
@@ -90,7 +92,12 @@ export default function AngrySlings() {
     onMode: setStatus,
     onShow: setUi,
     onLevel: (i) => setProgress((p) => ({ ...p, open: Math.max(p.open, i + 1), last: i })),
-    onClear: (i, stones) => setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, i + 2)), used: { ...p.used, [i]: Math.min(p.used[i] ?? 99, stones) } })),
+    onClear: (i, stones, ms) => {
+      setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, i + 2)), used: { ...p.used, [i]: Math.min(p.used[i] ?? 99, stones) } }))
+      const time = clearedIn('angry-slings', difficulty, i, ms)
+      setTook(time.text)
+      return time
+    },
     onAgain: () => (status === 'over' ? retry() : go(0)),
   }
   useEffect(() => { saveProgress(progress) }, [progress])
@@ -123,7 +130,7 @@ export default function AngrySlings() {
   const stones = Object.values(progress.used).reduce((a, b) => a + b, 0)
   const end = status === 'won' ? {
     title: 'The wood is full of light',
-    text: done === ALL ? `All ten towers are down. Your best throws took ${count(stones, 'stone')} together.` : `The last tower is down. ${count(ALL - done, 'tower')} before it still ${ALL - done === 1 ? 'stands' : 'stand'}.`,
+    text: `${done === ALL ? `All ten towers are down. Your best throws took ${count(stones, 'stone')} together.` : `The last tower is down. ${count(ALL - done, 'tower')} before it still ${ALL - done === 1 ? 'stands' : 'stand'}.`} It took ${took}.`,
     action: 'All levels', onAction: openMap, other: 'Again from level 1', onOther: () => go(0),
   } : {
     title: 'No stones left',
@@ -161,7 +168,7 @@ export default function AngrySlings() {
       controls={CONTROLS}
       end={end}
       overlay={map ? (
-        <LevelMap parts={mapOf(progress)} here={level} summary={`${done} of ${ALL} done`} onPick={go} onClose={() => setMap(false)} />
+        <LevelMap parts={mapOf(progress, timesOf('angry-slings', difficulty))} here={level} summary={`${done} of ${ALL} done`} onPick={go} onClose={() => setMap(false)} />
       ) : null}
     >
       <div ref={areaRef} className="stage-board touch-none select-none">

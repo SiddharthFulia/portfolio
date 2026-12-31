@@ -55,7 +55,7 @@ export default function makeBoard(canvas, area, host) {
   const load = (level) => {
     s = newLevel(level, host.current.cfg)
     look = {
-      t: 0, touched: look?.touched ?? false, trail: [], snips: [], turn: 0, grown: null, falls: 0, shook: 0, pick: null, light: calm.matches ? 0 : 1,
+      t: 0, touched: look?.touched ?? false, trail: [], snips: [], turn: 0, grown: null, falls: 0, moved: false, took: 0, shook: 0, pick: null, light: calm.matches ? 0 : 1,
       sill: LEVELS.map((_, i) => (host.current.got[i] === undefined ? 0 : host.current.got[i] + 1)),
       sign: { t: 0, title: LEVELS[level].name, text: `Level ${level + 1}`, life: 110 },
     }
@@ -71,6 +71,7 @@ export default function makeBoard(canvas, area, host) {
   /* ── What happened: seen and heard ───────────────── */
   const on = {
     cut(l) {
+      look.moved = true // from here on time counts
       const x = (l.a.x + l.b.x) / 2, y = (l.a.y + l.b.y) / 2, a = Math.atan2(l.b.y - l.a.y, l.b.x - l.a.x), pull = Math.hypot(s.bulb.x - s.bulb.px, s.bulb.y - s.bulb.py)
       strike('steel', 0.34, { size: 0.62 }); strike('steel', 0.2, { size: 0.9, delay: 0.035 })
       sfx.noise({ dur: 0.07, gain: 0.09, filterFreq: 2600, sweep: -1200, filter: 'bandpass' }); sfx.beep({ freq: 236 - l.k * 7, type: 'triangle', dur: 0.2, gain: 0.05 + Math.min(0.05, pull * 0.006), sweep: -90 }); sfx.buzz(14)
@@ -78,6 +79,7 @@ export default function makeBoard(canvas, area, host) {
       look.snips.push({ x, y, a: a + Math.PI / 2, t: 0 })
     },
     pop(b) {
+      look.moved = true
       sfx.noise({ dur: 0.05, gain: 0.08, filterFreq: 4200, filter: 'highpass' }); sfx.beep({ freq: 620, type: 'sine', dur: 0.09, gain: 0.08, sweep: 900 }); sfx.buzz(8)
       feel.ring(b.x, b.y, { color: '#ffffff', r: b.r * 1.5, life: 16, width: 2.6 }); feel.sparks(b.x, b.y, { color: ['#8fd6ef', '#d3a2e8', '#ffffff'], n: 16, speed: 2.6, size: 1.9, life: 24, fall: 0.08 })
     },
@@ -93,8 +95,7 @@ export default function makeBoard(canvas, area, host) {
       NOTES.slice(0, 3 + got).forEach((at, i) => strike('bell', 0.55, { at, delay: 0.42 + i * 0.11 }))
       knock(1.6); feel.sparks(s.pot[0], s.pot[1], { color: ['#5a3b22', '#8a6540', '#3a2415'], n: 26, speed: 3.2, size: 2.6, life: 34, fall: 0.14, dir: -Math.PI / 2, wide: 2.2 })
       feel.say(s.pot[0] + (s.pot[0] > 300 ? -96 : 96), s.pot[1] + 2, `+${(1000 + got * 500).toLocaleString()}`, { color: '#ffe7a3', size: Math.max(20, 18 * view.dot), life: 70 })
-      look.sign = { t: calm.matches ? 0 : -36, title: `${LEVELS[s.i].name} in bloom`, text: got ? `With ${got} ${got === 1 ? 'drop' : 'drops'} of water` : 'It grew without a drop', life: 200 }
-      host.current.onClear(s.i, got)
+      look.sign = { t: calm.matches ? 0 : -36, title: `${LEVELS[s.i].name} in bloom`, text: got ? `With ${got} ${got === 1 ? 'drop' : 'drops'} of water` : 'It grew without a drop', more: host.current.onClear(s.i, got, (look.took * 1000) / 60).text, life: 200 }
     },
     over(how) {
       if (how === 'lost') { look.falls = 1; strike('felt', 0.8, { size: 1.3 }); strike('wood', 0.3, { size: 1.6 }); sfx.buzz(30); if (view.bottom > H + 50) feel.sparks(s.bulb.x, H + 72, { color: ['#d18a48', '#8f4c22', '#d9c39a'], n: 14, speed: 2.4, size: 2.2, life: 30, fall: 0.12, dir: -Math.PI / 2, wide: 2.4 }); return }
@@ -130,6 +131,7 @@ export default function makeBoard(canvas, area, host) {
     if (s.cfg !== host.current.cfg) { s.cfg = host.current.cfg; note() }
     const free = feel.steps(gone), was = s
     if (mode === 'playing' && free) for (let i = 0; i < steps && s === was; i++) step(s, tell)
+    if (mode === 'playing' && look.moved && !s.caught) look.took += gone
     move(gone)
     draw(mode === 'playing' && free && !s.over ? due.part : 1)
     show()
@@ -165,11 +167,12 @@ export default function makeBoard(canvas, area, host) {
     ctx.save(); ctx.translate(x, y); drawPot(ctx, half); ctx.restore()
   }
   const drawSign = () => {
-    const { t, title, text, life } = look.sign
+    const { t, title, text, more, life } = look.sign
     if (t < 0 || t > life) return
     const big = Math.min(34 * view.dot, view.w * 0.08, view.h * 0.07), x = view.left + view.w / 2, y = view.top + Math.max(view.h * 0.2, 98 * view.dot)
     ctx.save(); ctx.globalAlpha = Math.min(1, calm.matches ? 1 : t / 12, (life - t) / 20); ctx.textAlign = 'center'; ctx.lineJoin = 'round'
-    for (const [words, size, dy, weight] of [[title, big, 0, 800], [text, Math.max(big * 0.5, 14 * view.dot), big * 0.86, 600]]) {
+    for (const [words, size, dy, weight] of [[title, big, 0, 800], [text, Math.max(big * 0.5, 14 * view.dot), big * 0.86, 600], [more, Math.max(big * 0.5, 14 * view.dot), big * 0.86 + Math.max(big * 0.62, 18 * view.dot), 700]]) {
+      if (!words) continue
       ctx.font = `${weight} ${textSize(ctx, size)}px Poppins, sans-serif`; ctx.lineWidth = size * 0.3; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.strokeText(words, x, y + dy); ctx.fillStyle = '#12463a'; ctx.fillText(words, x, y + dy)
     }
     ctx.restore()

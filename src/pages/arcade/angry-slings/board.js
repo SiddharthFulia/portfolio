@@ -46,7 +46,7 @@ export default function makeBoard(canvas, area, host) {
     s = newLevel(level, host.current.cfg)
     look = {
       t: 0, touched, free, chips: [], puffs: [], shards: [], lying: [], trail: [], slow: 0, beat: 0, shook: 0, hop: 99, dark: calm.matches ? 0 : 1,
-      pouch: { x: REST[0], y: REST[1], vx: 0, vy: 0 }, turn: 0, mood: { look: [1, 0], angry: 0, glad: 0, sad: 0, shut: 0 }, joy: 0, blink: 200, was: 0,
+      pouch: { x: REST[0], y: REST[1], vx: 0, vy: 0 }, turn: 0, mood: { look: [1, 0], angry: 0, glad: 0, sad: 0, shut: 0 }, joy: 0, blink: 200, was: 0, took: 0,
       sign: { t: 0, title: LEVELS[level].name, text: `Level ${level + 1}`, life: 130 },
     }
     aim = null
@@ -122,8 +122,7 @@ export default function makeBoard(canvas, area, host) {
       const n = left(s)
       look.joy = 160
       ;[523, 659, 784, 1046.5].forEach((at, i) => strike('bell', 0.6, { at, delay: 0.32 + i * 0.12 }))
-      look.sign = { t: calm.matches ? 0 : -26, title: s.i + 1 === LEVELS.length ? 'Every jar is open' : 'The light is out', text: bonus ? `${n} ${n === 1 ? 'stone' : 'stones'} left, ${bonus.toLocaleString()} points` : 'With the last stone', life: 200, good: true }
-      host.current.onClear(s.i, s.thrown)
+      look.sign = { t: calm.matches ? 0 : -26, title: s.i + 1 === LEVELS.length ? 'Every jar is open' : 'The light is out', text: bonus ? `${n} ${n === 1 ? 'stone' : 'stones'} left, ${bonus.toLocaleString()} points` : 'With the last stone', more: host.current.onClear(s.i, s.thrown, (look.took * 1000) / 60).text, life: 200, good: true }
     },
     gone(stone) {
       if (stone.y > GROUND_Y - stone.r - 2 && stone.x > -40 && stone.x < W + 40) look.lying.push({ kind: stone.kind, r: stone.r, x: stone.x, y: stone.y, vx: stone.vx, turn: look.turn })
@@ -229,6 +228,7 @@ export default function makeBoard(canvas, area, host) {
     let part = due.part
     // Right after a hard hit the wood runs at a third of its speed.
     if (mode === 'playing' && free) for (let i = 0; i < steps; i++) if (look.slow <= 0 || ++look.beat % 3 === 0) one()
+    if (mode === 'playing' && s.thrown && !s.done) look.took += gone // from the first stone on
     if (look.slow > 0) part = ((look.beat % 3) + part) / 3
     move(gone)
     const b = s.flying, v = b ? Math.hypot(b.vx, b.vy) : 0, rolling = Math.max(0, ...look.lying.map((r) => Math.abs(r.vx)))
@@ -280,12 +280,13 @@ export default function makeBoard(canvas, area, host) {
     for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + ((i + 0.5) / 10) * TAU; ctx.strokeStyle = 'rgba(4,14,18,0.6)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(SLING_X + aim.x, SLING_Y + aim.y, away, a - 0.25, a + 0.25); ctx.stroke(); ctx.strokeStyle = f >= (i + 0.4) / 10 ? (f > 0.85 ? '#ff8a5c' : '#ffd66b') : 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(SLING_X + aim.x, SLING_Y + aim.y, away, a - 0.22, a + 0.22); ctx.stroke() }
   }
   const drawSign = () => {
-    const { t, title, text, life, good } = look.sign
+    const { t, title, text, more, life, good } = look.sign
     if (t < 0 || t > life) return
     const fade = Math.min(1, calm.matches ? 1 : t / 14, (life - t) / 22), big = Math.min(38 * view.dot, view.w * 0.088, view.h * 0.075), x = view.left + view.w * (view.w > view.h * 1.2 ? 0.36 : 0.5), y = view.top + Math.max(view.h * 0.3, 98 * view.dot) - (calm.matches ? 0 : (1 - Math.min(1, t / 14)) ** 2 * 14)
     ctx.save(); ctx.globalAlpha = fade; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
     if (good) glow(ctx, x, y - big * 0.2, big * 5, '#ffc04a', 0.4)
-    for (const [words, size, dy, colour, weight] of [[title, big, 0, good ? '#ffe27a' : '#fdf6dc', 800], [text, Math.max(big * 0.5, 14 * view.dot), big * 0.86, '#fdf6dc', 600]]) {
+    for (const [words, size, dy, colour, weight] of [[title, big, 0, good ? '#ffe27a' : '#fdf6dc', 800], [text, Math.max(big * 0.5, 14 * view.dot), big * 0.86, '#fdf6dc', 600], [more, Math.max(big * 0.5, 14 * view.dot), big * 0.86 + Math.max(big * 0.62, 18 * view.dot), '#fdf6dc', 700]]) {
+      if (!words) continue
       ctx.font = `${weight} ${textSize(ctx, size)}px Poppins, sans-serif`; ctx.lineWidth = size * 0.24; ctx.strokeStyle = 'rgba(3,12,18,0.72)'; ctx.strokeText(words, x, y + dy); ctx.fillStyle = colour; ctx.fillText(words, x, y + dy)
     }
     ctx.restore()
