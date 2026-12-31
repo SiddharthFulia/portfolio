@@ -1,11 +1,12 @@
 // The wide Workbench (lg and up). Left: every tool by name, on shelves that
-// always fill the row. Right: a large picture of whatever you point at. Below:
-// six drawers with the tools, games, demos, topics and modules. Typing searches it all.
+// always fill the row. Right: a large picture of whatever you point at. Below,
+// always in view: six drawers with the tools, games, demos, topics and modules. Typing searches it all.
 import { useEffect, useRef, useState } from "react";
 import { SearchOutlined } from "@ant-design/icons";
 import { COLLECTION_ITEMS } from "../../../../data/collections";
 import { toolRoutes } from "../../../../data/routes";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
+import useMedia from "../../../../hooks/useMedia";
 import LightsOut from "../../../effects/flashlight/LightsOut";
 import { DrawerInside, Results } from "./covers";
 import { DrawerFront, Shelf, Tool, VaultLine, useIsHere } from "./parts";
@@ -45,6 +46,7 @@ export default function Bench({ onClose }) {
   const [shown, point] = usePointed(PICKS[0]);
   const lucky = useRef(null);
   const covered = !!(results || pulled);
+  const pictured = useMedia("(min-width: 1160px)"); // narrower, the names need its room (workbench.css)
 
   // Type straight away. Not on touch screens, where it would raise the keyboard.
   useEffect(() => {
@@ -69,6 +71,11 @@ export default function Bench({ onClose }) {
   };
   const offShelf = () => { delete glide.current?.dataset.on; };
   const dealOne = (el, now) => { lucky.current = deal(); point(lucky.current, el, now); };
+
+  // Below 540 px the shelves scroll: an arrow (workbench.css) says so until their end.
+  const shelves = useRef(null);
+  const tellMore = () => { const s = shelves.current; if (s) s.parentElement.toggleAttribute("data-more", s.scrollHeight - s.clientHeight - s.scrollTop > 12); };
+  useEffect(() => { const seen = new ResizeObserver(tellMore); seen.observe(shelves.current); return () => seen.disconnect(); }, []);
 
   const { entry } = shown;
   return (
@@ -99,7 +106,7 @@ export default function Bench({ onClose }) {
       </div>
 
       <div className="wb-left">
-        <div className="wb-shelves" inert={covered ? "" : undefined} data-covered={covered || undefined} onPointerLeave={offShelf} onBlur={offShelf}>
+        <div ref={shelves} onScroll={tellMore} className="wb-shelves" inert={covered ? "" : undefined} data-covered={covered || undefined} onPointerLeave={offShelf} onBlur={offShelf}>
           <span ref={glide} aria-hidden className="wb-glide" />
           {SHELVES.map((s) => <Shelf key={s.id} shelf={s} isHere={isHere} onPoint={onShelf} onClose={onClose} />)}
         </div>
@@ -107,7 +114,7 @@ export default function Bench({ onClose }) {
         {!results && pulled && <DrawerInside key={pulled.id} drawer={pulled} isHere={isHere} onPoint={point} onClose={onClose} onBack={back} />}
       </div>
 
-      <aside aria-label="Preview" className="wb-side" style={{ "--h": entry.kind ? pulled?.hue : undefined }}>
+      {pictured && <aside aria-label="Preview" className="wb-side" style={{ "--h": entry.kind ? pulled?.hue : undefined }}>
         <button type="button" tabIndex={-1} aria-hidden className="wb-stage-hit" onClick={() => open(entry)}>
           <Stage entry={entry} from={shown.from} />
         </button>
@@ -127,7 +134,7 @@ export default function Bench({ onClose }) {
             ))}
           </ul>
         </div>
-      </aside>
+      </aside>}
 
       <div className="wb-fronts">
         {DRAWERS.map((d) => (
