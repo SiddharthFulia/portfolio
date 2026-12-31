@@ -468,11 +468,11 @@ int countFillings(int rows, int cols) {
             if (!last) add(after, p | bit, count, up)
             if (detail && !last) yield draw('upright', `${name}, ${many(count, 'way')}: this cell is free. Stand a domino upright, and the cell below is covered: ${bits(p | bit, cols)}.`, i, up, {}, [{ now: [p] }, { good: [p | bit] }], new Map(after))
             if (flat) { add(after, p | bit << 1, count, side); taken += count }
-            if (detail && flat) yield draw('flat', `${name}${last ? '' : ' again'}: lay it flat. Now the next cell is covered: ${bits(p | bit << 1, cols)}.`, i, side, {}, [{ now: [p] }, { good: [p | bit << 1] }], new Map(after))
+            if (detail && flat) yield draw(['flat', 'lay'], `${name}${last ? '' : ' again'}: lay it flat. Now the next cell is covered: ${bits(p | bit << 1, cols)}.`, i, side, {}, [{ now: [p] }, { good: [p | bit << 1] }], new Map(after))
             else if (detail) yield draw('flat', `Flat does not work for ${name}, because ${col + 1 < cols ? 'the next cell is covered' : 'the board ends here'}.`, i, board, {}, [{ now: [p] }, {}], new Map(after))
             shown = [flat ? side : last ? board : up, []]
           }
-          if (!detail) yield draw(['covered', 'upright', 'flat'], `Row ${row + 1}, column ${col + 1}: covered in ${many(covered, 'way')}, free in ${open}. ${!open ? 'Go on.' : last ? `No row is below, so only a flat domino can help: ${taken ? `in ${taken}` : 'in none'} of the ${open}.` : `Where it is free, an upright domino fits in ${open === 1 ? 'this one' : `all ${open}`}, a flat one in ${taken || 'none'}.`}`, i, shown[0], {}, [{ now: order(ways).filter((p) => !(p & bit)), kept: order(ways).filter((p) => p & bit) }, { good: [...after.keys()] }], after)
+          if (!detail) yield draw(['covered', ...(open && !last ? ['upright'] : []), ...(taken ? ['flat', 'lay'] : [])], `Row ${row + 1}, column ${col + 1}: covered in ${many(covered, 'way')}, free in ${open}. ${!open ? 'Go on.' : last ? `No row is below, so only a flat domino can help: ${taken ? `in ${taken}` : 'in none'} of the ${open}.` : `Where it is free, an upright domino fits in ${open === 1 ? 'this one' : `all ${open}`}, a flat one in ${taken || 'none'}.`}`, i, shown[0], {}, [{ now: order(ways).filter((p) => !(p & bit)), kept: order(ways).filter((p) => p & bit) }, { good: [...after.keys()] }], after)
           ways = after; odd = 1 - odd
           if (ways.size && i === cols - 1 && rows > 1) yield draw('next', `The first row is done, and the edge is straight again. ${spoken(order(ways).map((p) => bits(p, cols)))} can come from it. All ways with the same pattern now go on together.`, i, ways.get(order(ways)[0]).board, { now: [], kept: range(0, cols).map((c) => [0, c]) }, [{ good: order(ways) }, {}])
         }
@@ -497,8 +497,8 @@ def count_fillings(rows, cols):
                 else:
                     if row + 1 < rows:
                         after[pattern | bit] += count   #@ upright
-                    if col + 1 < cols and not pattern & beside:
-                        after[pattern | beside] += count   #@ flat
+                    if col + 1 < cols and not pattern & beside:  #@ flat
+                        after[pattern | beside] += count   #@ lay
             ways = [count % 100_000 for count in after]   #@ next
     return ways[0]                               #@ end
 `,
@@ -518,8 +518,8 @@ function countFillings(rows, cols) {
           after[pattern ^ bit] += count;         //@ covered
         } else {
           if (row + 1 < rows) after[pattern | bit] += count;   //@ upright
-          if (col + 1 < cols && !(pattern & beside)) {
-            after[pattern | beside] += count;    //@ flat
+          if (col + 1 < cols && !(pattern & beside)) {  //@ flat
+            after[pattern | beside] += count;    //@ lay
           }
         }
       }
@@ -546,8 +546,8 @@ class Solution {
             after[pattern ^ bit] += count;       //@ covered
           } else {
             if (row + 1 < rows) after[pattern | bit] += count;   //@ upright
-            if (col + 1 < cols && (pattern & beside) == 0) {
-              after[pattern | beside] += count;  //@ flat
+            if (col + 1 < cols && (pattern & beside) == 0) {  //@ flat
+              after[pattern | beside] += count;  //@ lay
             }
           }
         }
@@ -577,8 +577,8 @@ int countFillings(int rows, int cols) {
           after[pattern ^ bit] += count;         //@ covered
         } else {
           if (row + 1 < rows) after[pattern | bit] += count;   //@ upright
-          if (col + 1 < cols && !(pattern & beside)) {
-            after[pattern | beside] += count;    //@ flat
+          if (col + 1 < cols && !(pattern & beside)) {  //@ flat
+            after[pattern | beside] += count;    //@ lay
           }
         }
       }

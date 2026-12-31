@@ -240,7 +240,7 @@ int fewestStops(int goal, int start, const vector<vector<int>>& stations) {
         yield draw('begin', `With 0 stops the bus gets to km ${start}. For more stops nothing is known yet.`, 0, { now: [0] })
         for (let i = 0; i < n; i++) {
           const [place, fuel] = stations[i], can = range(0, i + 1).filter((j) => reach[j] >= place)
-          if (!can.length) { yield draw('add', `The station at ${place} is out of reach for every number of stops. So it cannot be used, nor any after it.`, i, {}, { place, fuel }); continue }
+          if (!can.length) { yield draw('look', `The station at ${place} is out of reach for every number of stops. So it cannot be used, nor any after it.`, i, {}, { place, fuel }); continue }
           yield draw('look', `The station at km ${place} has ${fuel}. ${can.length === 1 ? 'Only a plan' : 'Plans'} with ${can.length > 1 ? stopsOf(words(can)) : stopsOf(can[0])} ${can.length > 1 ? 'get' : 'gets'} there: ${can.length > 1 ? 'they last' : 'it lasts'} until ${words(can.map((j) => reach[j]))}.`, i, { pair: can }, { place, fuel })
           const better = []
           for (let j = i; j >= 0; j--) if (reach[j] >= place && reach[j] + fuel > reach[j + 1]) { reach[j + 1] = reach[j] + fuel; better.unshift(j + 1) }

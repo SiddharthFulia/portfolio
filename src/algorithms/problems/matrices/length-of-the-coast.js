@@ -302,12 +302,12 @@ int coastLength(const vector<string>& map) {
         for (let r = 0; r < rows; r++) {
           const on = range(cols).filter((c) => isLand(map, r, c) && !isLand(map, r, c - 1))
           landings += on.length
-          yield { at: 'across', ...draw(tell(`Along row ${r}`, on.length), { pair: range(cols).filter((c) => isLand(map, r, c)).map((c) => at([r, c])) }, on.map((c) => [at([r, c - 1]), at([r, c])])) }
+          yield { at: on.length ? ['across', 'land-across'] : 'across', ...draw(tell(`Along row ${r}`, on.length), { pair: range(cols).filter((c) => isLand(map, r, c)).map((c) => at([r, c])) }, on.map((c) => [at([r, c - 1]), at([r, c])])) }
         }
         for (let c = 0; c < cols; c++) {
           const on = range(rows).filter((r) => isLand(map, r, c) && !isLand(map, r - 1, c))
           landings += on.length
-          yield { at: 'down', ...draw(tell(`Down column ${c}`, on.length), { pair: range(rows).filter((r) => isLand(map, r, c)).map((r) => at([r, c])) }, on.map((r) => [at([r - 1, c]), at([r, c])])) }
+          yield { at: on.length ? ['down', 'land-down'] : 'down', ...draw(tell(`Down column ${c}`, on.length), { pair: range(rows).filter((r) => isLand(map, r, c)).map((r) => at([r, c])) }, on.map((r) => [at([r - 1, c]), at([r, c])])) }
         }
         yield { at: 'end', ...draw(landings ? `${landings} landings and as many departures: the coast is 2 · ${landings} = ${2 * landings} long.` : 'Nobody has stepped onto land, so there is no coast.', { good: landIn(map).map(at) }) }
         return 2 * landings
@@ -320,14 +320,14 @@ def coast_length(map):
     for r in range(rows):
         before = "."
         for c in range(cols):
-            if map[r][c] == "#" and before == ".":
-                landings += 1                       #@ across
+            if map[r][c] == "#" and before == ".":  #@ across
+                landings += 1                       #@ land-across
             before = map[r][c]
     for c in range(cols):
         before = "."
         for r in range(rows):
-            if map[r][c] == "#" and before == ".":
-                landings += 1                       #@ down
+            if map[r][c] == "#" and before == ".":  #@ down
+                landings += 1                       #@ land-down
             before = map[r][c]
     return 2 * landings                             #@ end
 `,
@@ -338,14 +338,14 @@ function coastLength(map) {
   for (let r = 0; r < rows; r++) {
     let before = ".";
     for (let c = 0; c < cols; c++) {
-      if (map[r][c] === "#" && before === ".") landings++;   //@ across
+      if (map[r][c] === "#" && before === ".") landings++;   //@ across land-across
       before = map[r][c];
     }
   }
   for (let c = 0; c < cols; c++) {
     let before = ".";
     for (let r = 0; r < rows; r++) {
-      if (map[r][c] === "#" && before === ".") landings++;   //@ down
+      if (map[r][c] === "#" && before === ".") landings++;   //@ down land-down
       before = map[r][c];
     }
   }
@@ -360,14 +360,14 @@ class Solution {
     for (int r = 0; r < rows; r++) {
       char before = '.';
       for (int c = 0; c < cols; c++) {
-        if (map[r].charAt(c) == '#' && before == '.') landings++;   //@ across
+        if (map[r].charAt(c) == '#' && before == '.') landings++;   //@ across land-across
         before = map[r].charAt(c);
       }
     }
     for (int c = 0; c < cols; c++) {
       char before = '.';
       for (int r = 0; r < rows; r++) {
-        if (map[r].charAt(c) == '#' && before == '.') landings++;   //@ down
+        if (map[r].charAt(c) == '#' && before == '.') landings++;   //@ down land-down
         before = map[r].charAt(c);
       }
     }
@@ -386,14 +386,14 @@ int coastLength(const vector<string>& map) {
   for (int r = 0; r < rows; r++) {
     char before = '.';
     for (int c = 0; c < cols; c++) {
-      if (map[r][c] == '#' && before == '.') landings++;   //@ across
+      if (map[r][c] == '#' && before == '.') landings++;   //@ across land-across
       before = map[r][c];
     }
   }
   for (int c = 0; c < cols; c++) {
     char before = '.';
     for (int r = 0; r < rows; r++) {
-      if (map[r][c] == '#' && before == '.') landings++;   //@ down
+      if (map[r][c] == '#' && before == '.') landings++;   //@ down land-down
       before = map[r][c];
     }
   }

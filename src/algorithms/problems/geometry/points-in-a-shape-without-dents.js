@@ -456,7 +456,7 @@ vector<bool> hitsRoof(const Corners& corners, const Corners& drops) {
           if (before || after) {
             const i = before ? 1 : n - 1
             found.push(false)
-            yield { at: 'border', say: `${name(p)} lies ${before ? 'right of the first line, to corner 1' : `left of the last line, to corner ${n - 1}`}. There is no slice, so it falls past: false.`, vars: {}, roof: roof(input, found, { lines: [[0, i, 'bad']], shape: { of: [0, i, me], tone: 'bad' } }), left: { cells, tone: { bad: [i - 1] } }, found: end() }
+            yield { at: ['border', 'outside'], say: `${name(p)} lies ${before ? 'right of the first line, to corner 1' : `left of the last line, to corner ${n - 1}`}. There is no slice, so it falls past: false.`, vars: {}, roof: roof(input, found, { lines: [[0, i, 'bad']], shape: { of: [0, i, me], tone: 'bad' } }), left: { cells, tone: { bad: [i - 1] } }, found: end() }
             continue
           }
           let lo = 1, hi = n - 1
@@ -482,8 +482,8 @@ def hits_roof(corners, drops):
     n = len(corners)
 
     def hits(p):
-        if turn(tip, corners[1], p) < 0 or turn(tip, corners[n - 1], p) > 0:
-            return False                     #@ border
+        if turn(tip, corners[1], p) < 0 or turn(tip, corners[n - 1], p) > 0:  #@ border
+            return False                     #@ outside
         lo, hi = 1, n - 1
         while hi - lo > 1:
             mid = (lo + hi) // 2             #@ halve
@@ -503,8 +503,8 @@ function turn(a, b, p) {
 function hitsRoof(corners, drops) {
   const n = corners.length, tip = corners[0];     //@ fan
   return drops.map((p) => {
-    if (turn(tip, corners[1], p) < 0 || turn(tip, corners[n - 1], p) > 0) {
-      return false;                          //@ border
+    if (turn(tip, corners[1], p) < 0 || turn(tip, corners[n - 1], p) > 0) {  //@ border
+      return false;                          //@ outside
     }
     let lo = 1, hi = n - 1;
     while (hi - lo > 1) {
@@ -525,8 +525,8 @@ class Solution {
   static boolean hits(int[][] corners, int[] p) {
     int n = corners.length;
     int[] tip = corners[0];                  //@ fan
-    if (turn(tip, corners[1], p) < 0 || turn(tip, corners[n - 1], p) > 0) {
-      return false;                          //@ border
+    if (turn(tip, corners[1], p) < 0 || turn(tip, corners[n - 1], p) > 0) {  //@ border
+      return false;                          //@ outside
     }
     int lo = 1, hi = n - 1;
     while (hi - lo > 1) {
@@ -556,8 +556,8 @@ long long turn(const vector<int>& a, const vector<int>& b, const vector<int>& p)
 bool hits(const vector<vector<int>>& corners, const vector<int>& p) {
   int n = corners.size();
   const vector<int>& tip = corners[0];       //@ fan
-  if (turn(tip, corners[1], p) < 0 || turn(tip, corners[n - 1], p) > 0) {
-    return false;                            //@ border
+  if (turn(tip, corners[1], p) < 0 || turn(tip, corners[n - 1], p) > 0) {  //@ border
+    return false;                            //@ outside
   }
   int lo = 1, hi = n - 1;
   while (hi - lo > 1) {

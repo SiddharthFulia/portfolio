@@ -206,7 +206,7 @@ int mostPlanks(const vector<int>& planks) {
           down[i] = b < 0 ? 1 : up[b] + 1
           best = Math.max(best, up[i], down[i])
           const says = [a < 0 ? 'no plank before it is lower, so up is 1.' : `up from ${planks[a]}, which has down ${down[a]}: up is ${up[i]}.`, b < 0 ? 'None before it is higher, so down is 1.' : `Down from ${planks[b]}, which has up ${up[b]}: down is ${down[i]}.`]
-          yield draw(['up', 'down'], i ? `${planks[i]}: ${says.join(' ')}` : `${planks[0]} is the first plank. It stands alone, and both numbers are 1.`, { i, best }, { pair: [a, b].filter((j) => j >= 0), now: [i] }, { good: [i], pair: b < 0 ? [] : [b] }, { good: [i], pair: a < 0 ? [] : [a] })
+          yield draw(['up', ...(a < 0 ? [] : ['up-on']), 'down', ...(b < 0 ? [] : ['down-on'])], i ? `${planks[i]}: ${says.join(' ')}` : `${planks[0]} is the first plank. It stands alone, and both numbers are 1.`, { i, best }, { pair: [a, b].filter((j) => j >= 0), now: [i] }, { good: [i], pair: b < 0 ? [] : [b] }, { good: [i], pair: a < 0 ? [] : [a] })
         }
         yield draw('end', `The largest number in both rows is ${best}, so ${planksOf(best)} can stay.`, { best }, {}, { good: range(0, n).filter((i) => up[i] === best) }, { good: range(0, n).filter((i) => down[i] === best) })
         return best
@@ -218,10 +218,10 @@ def most_planks(planks):
     up, down = [1] * n, [1] * n                          #@ begin
     for i in range(n):
         for j in range(i):
-            if planks[j] < planks[i]:
-                up[i] = max(up[i], down[j] + 1)          #@ up
-            elif planks[j] > planks[i]:
-                down[i] = max(down[i], up[j] + 1)        #@ down
+            if planks[j] < planks[i]:                    #@ up
+                up[i] = max(up[i], down[j] + 1)          #@ up-on
+            elif planks[j] > planks[i]:                  #@ down
+                down[i] = max(down[i], up[j] + 1)        #@ down-on
         best = max(best, up[i], down[i])
     return best                                          #@ end
 `,
@@ -232,10 +232,10 @@ function mostPlanks(planks) {
   let best = 1;
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < i; j++) {
-      if (planks[j] < planks[i] && down[j] + 1 > up[i]) {
-        up[i] = down[j] + 1;                             //@ up
-      } else if (planks[j] > planks[i] && up[j] + 1 > down[i]) {
-        down[i] = up[j] + 1;                             //@ down
+      if (planks[j] < planks[i] && down[j] + 1 > up[i]) {  //@ up
+        up[i] = down[j] + 1;                             //@ up-on
+      } else if (planks[j] > planks[i] && up[j] + 1 > down[i]) {  //@ down
+        down[i] = up[j] + 1;                             //@ down-on
       }
     }
     best = Math.max(best, up[i], down[i]);
@@ -254,10 +254,10 @@ class Solution {
     Arrays.fill(down, 1);                                //@ begin
     for (int i = 0; i < n; i++) {
       for (int j = 0; j < i; j++) {
-        if (planks[j] < planks[i]) {
-          up[i] = Math.max(up[i], down[j] + 1);          //@ up
-        } else if (planks[j] > planks[i]) {
-          down[i] = Math.max(down[i], up[j] + 1);        //@ down
+        if (planks[j] < planks[i]) {                     //@ up
+          up[i] = Math.max(up[i], down[j] + 1);          //@ up-on
+        } else if (planks[j] > planks[i]) {              //@ down
+          down[i] = Math.max(down[i], up[j] + 1);        //@ down-on
         }
       }
       best = Math.max(best, Math.max(up[i], down[i]));
@@ -276,10 +276,10 @@ int mostPlanks(const vector<int>& planks) {
   vector<int> up(n, 1), down(n, 1);                      //@ begin
   for (int i = 0; i < n; i++) {
     for (int j = 0; j < i; j++) {
-      if (planks[j] < planks[i]) {
-        up[i] = max(up[i], down[j] + 1);                 //@ up
-      } else if (planks[j] > planks[i]) {
-        down[i] = max(down[i], up[j] + 1);               //@ down
+      if (planks[j] < planks[i]) {                       //@ up
+        up[i] = max(up[i], down[j] + 1);                 //@ up-on
+      } else if (planks[j] > planks[i]) {                //@ down
+        down[i] = max(down[i], up[j] + 1);               //@ down-on
       }
     }
     best = max({best, up[i], down[i]});

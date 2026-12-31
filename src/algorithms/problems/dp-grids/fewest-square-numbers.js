@@ -186,16 +186,16 @@ int fewestBlankets(int patches) {
         const lay = (sides, rest) => cloth([...sides.map((s, i) => ({ n: s * s, tone: TONES[i] })), { n: rest, tone: isSquare(rest) ? 'good' : 'now', lack: true }])
         const draw = (at, say, vars, sides, rest) => ({ at, say, vars, cloth: lay(sides, rest) })
         const lacks = (rest) => { const s = Math.ceil(Math.sqrt(rest)); return `${patch(s * s - rest)} short of ${s * s}` }
-        yield draw('one', isSquare(n) ? `One blanket? ${n} patches make a full square with a side of ${Math.sqrt(n)}. Return 1.` : `One blanket? Laid as a square, ${patch(n)} leave a gap: ${lacks(n)}. So one is not enough.`, { rest: n }, [], n)
+        yield draw(isSquare(n) ? ['one', 'yes-one'] : 'one', isSquare(n) ? `One blanket? ${n} patches make a full square with a side of ${Math.sqrt(n)}. Return 1.` : `One blanket? Laid as a square, ${patch(n)} leave a gap: ${lacks(n)}. So one is not enough.`, { rest: n }, [], n)
         if (isSquare(n)) return 1
         for (let a = 1; a * a < n; a++) {
           const rest = n - a * a
-          yield draw('two', isSquare(rest) ? `Two? ${a * a} and ${rest} patches: both are full squares. Return 2.` : `Two? Take ${a * a} away, ${rest} ${rest === 1 ? 'is' : 'are'} left. That is ${lacks(rest)}, no square.`, { a, rest }, [a], rest)
+          yield draw(isSquare(rest) ? ['two', 'yes-two'] : 'two', isSquare(rest) ? `Two? ${a * a} and ${rest} patches: both are full squares. Return 2.` : `Two? Take ${a * a} away, ${rest} ${rest === 1 ? 'is' : 'are'} left. That is ${lacks(rest)}, no square.`, { a, rest }, [a], rest)
           if (isSquare(rest)) return 2
         }
         for (let a = 1; a * a < n; a++) for (let b = a; a * a + b * b < n; b++) {
           const rest = n - a * a - b * b
-          yield draw(['first', 'three'], isSquare(rest) ? `Three? ${a * a}, ${b * b} and ${rest} patches: all three are full squares. Return 3.` : `Three? Without ${a * a} and ${b * b} there ${rest === 1 ? 'is' : 'are'} ${rest} left, ${lacks(rest)}.`, { a, b, rest }, [a, b], rest)
+          yield draw(isSquare(rest) ? ['first', 'three', 'yes-three'] : ['first', 'three'], isSquare(rest) ? `Three? ${a * a}, ${b * b} and ${rest} patches: all three are full squares. Return 3.` : `Three? Without ${a * a} and ${b * b} there ${rest === 1 ? 'is' : 'are'} ${rest} left, ${lacks(rest)}.`, { a, b, rest }, [a, b], rest)
           if (isSquare(rest)) return 3
         }
         yield { ...draw('four', `No choice of one, two or three was right. Four always are enough, here ${sum(sidesOf(n, table(n).side))}. Return 4.`, {}, [], n), cloth: blankets(sidesOf(n, table(n).side)) }
@@ -209,30 +209,30 @@ def fewest_blankets(patches):
     def square(x):
         return isqrt(x) ** 2 == x
 
-    if square(patches):
-        return 1                                     #@ one
+    if square(patches):                                #@ one
+        return 1                                       #@ yes-one
     top = isqrt(patches)
     for a in range(1, top + 1):
-        if square(patches - a * a):
-            return 2                                 #@ two
-    for a in range(1, top + 1):                      #@ first
+        if square(patches - a * a):                    #@ two
+            return 2                                   #@ yes-two
+    for a in range(1, top + 1):                        #@ first
         rest = patches - a * a
         for b in range(a, isqrt(rest) + 1):
-            if b * b < rest and square(rest - b * b):
-                return 3                             #@ three
-    return 4                                         #@ four
+            if b * b < rest and square(rest - b * b):  #@ three
+                return 3                               #@ yes-three
+    return 4                                           #@ four
 `,
         js: `
 function fewestBlankets(patches) {
   const square = (x) => Number.isInteger(Math.sqrt(x));
-  if (square(patches)) return 1;                     //@ one
+  if (square(patches)) return 1;                     //@ one yes-one
   for (let a = 1; a * a < patches; a++) {
-    if (square(patches - a * a)) return 2;           //@ two
+    if (square(patches - a * a)) return 2;           //@ two yes-two
   }
   for (let a = 1; a * a < patches; a++) {            //@ first
     const rest = patches - a * a;
     for (let b = a; b * b < rest; b++) {
-      if (square(rest - b * b)) return 3;            //@ three
+      if (square(rest - b * b)) return 3;            //@ three yes-three
     }
   }
   return 4;                                          //@ four
@@ -246,14 +246,14 @@ class Solution {
   }
 
   static int fewestBlankets(int patches) {
-    if (square(patches)) return 1;                   //@ one
+    if (square(patches)) return 1;                   //@ one yes-one
     for (int a = 1; a * a < patches; a++) {
-      if (square(patches - a * a)) return 2;         //@ two
+      if (square(patches - a * a)) return 2;         //@ two yes-two
     }
     for (int a = 1; a * a < patches; a++) {          //@ first
       int rest = patches - a * a;
       for (int b = a; b * b < rest; b++) {
-        if (square(rest - b * b)) return 3;          //@ three
+        if (square(rest - b * b)) return 3;          //@ three yes-three
       }
     }
     return 4;                                        //@ four
@@ -270,14 +270,14 @@ bool square(int x) {
 }
 
 int fewestBlankets(int patches) {
-  if (square(patches)) return 1;                     //@ one
+  if (square(patches)) return 1;                     //@ one yes-one
   for (int a = 1; a * a < patches; a++) {
-    if (square(patches - a * a)) return 2;           //@ two
+    if (square(patches - a * a)) return 2;           //@ two yes-two
   }
   for (int a = 1; a * a < patches; a++) {            //@ first
     int rest = patches - a * a;
     for (int b = a; b * b < rest; b++) {
-      if (square(rest - b * b)) return 3;            //@ three
+      if (square(rest - b * b)) return 3;            //@ three yes-three
     }
   }
   return 4;                                          //@ four
@@ -304,11 +304,11 @@ int fewestBlankets(int patches) {
         const marked = (k) => sums[k].map((r) => [k, r])
         const draw = (at, say, vars, tone) => ({ at, say, vars, ...(tone && { rests: rests(3, tone) }) })
         const lay = (sides, rest) => cloth([...sides.map((s) => ({ n: s * s, tone: 'pair' })), { n: rest, tone: isSquare(rest) ? 'good' : 'now', lack: true }])
-        yield { ...draw('one', isSquare(n) ? `One: ${n} patches make a full square. Return 1.` : `One: laid as a square, ${patch(n)} leave a gap. So one is not enough.`, { rest: n }), rests: rests(0), cloth: lay([], n) }
+        yield { ...draw(isSquare(n) ? ['one', 'yes-one'] : 'one', isSquare(n) ? `One: ${n} patches make a full square. Return 1.` : `One: laid as a square, ${patch(n)} leave a gap. So one is not enough.`, { rest: n }), rests: rests(0), cloth: lay([], n) }
         if (isSquare(n)) return 1
         for (let a = 1; a * a < n; a++) {
           const rest = n - a * a
-          yield { ...draw('two', `Two: take ${a * a} away, ${rest} ${rest === 1 ? 'is' : 'are'} left. ${isSquare(rest) ? 'That is a square too. Return 2.' : 'That is no square.'}`, { a, rest }), cloth: lay([a], rest) }
+          yield { ...draw(isSquare(rest) ? ['two', 'yes-two'] : 'two', `Two: take ${a * a} away, ${rest} ${rest === 1 ? 'is' : 'are'} left. ${isSquare(rest) ? 'That is a square too. Return 2.' : 'That is no square.'}`, { a, rest }), cloth: lay([a], rest) }
           if (isSquare(rest)) return 2
         }
         yield { ...draw('seven', 'Three or four? Do not try, look at rests. Divide 1, 4, 9, 16, 25 or any other square by 8: the rest is always 0, 1 or 4.', {}), rests: rests(1, { pair: marked(0) }), cloth: lay([], n) }
@@ -320,7 +320,7 @@ int fewestBlankets(int patches) {
           yield draw('halve', `${4 * m} can be divided by 4. Then three squares only work with even sides. Halve all sides: the question is the same for ${m}.`, { m }, { pair: marked(2), bad: [[2, 7]] })
         }
         const r = m % 8, all = sidesOf(n, table(n).side), four = r === 7
-        yield { ...draw(four ? 'seven' : 'end', four ? `${m} leaves the rest 7 by 8, and three squares never do that. So four: ${sum(all)} = ${n}. Return 4.` : `${m} leaves the rest ${r} by 8, not 7. So three are enough, and one or two were not: ${sum(all)} = ${n}. Return 3.`, { m, rest: r }, { [four ? 'bad' : 'good']: [[2, r]] }), cloth: blankets(all) }
+        yield { ...draw(four ? ['seven', 'four'] : 'end', four ? `${m} leaves the rest 7 by 8, and three squares never do that. So four: ${sum(all)} = ${n}. Return 4.` : `${m} leaves the rest ${r} by 8, not 7. So three are enough, and one or two were not: ${sum(all)} = ${n}. Return 3.`, { m, rest: r }, { [four ? 'bad' : 'good']: [[2, r]] }), cloth: blankets(all) }
         if (four) return 4
         return 3
       },
@@ -332,28 +332,28 @@ def fewest_blankets(patches):
     def square(x):
         return isqrt(x) ** 2 == x
 
-    if square(patches):
-        return 1                                     #@ one
+    if square(patches):                              #@ one
+        return 1                                     #@ yes-one
     for a in range(1, isqrt(patches) + 1):
-        if square(patches - a * a):
-            return 2                                 #@ two
+        if square(patches - a * a):                  #@ two
+            return 2                                 #@ yes-two
     m = patches
     while m % 4 == 0:
         m //= 4                                      #@ halve
-    if m % 8 == 7:
-        return 4                                     #@ seven
+    if m % 8 == 7:                                   #@ seven
+        return 4                                     #@ four
     return 3                                         #@ end
 `,
         js: `
 function fewestBlankets(patches) {
   const square = (x) => Number.isInteger(Math.sqrt(x));
-  if (square(patches)) return 1;                     //@ one
+  if (square(patches)) return 1;                     //@ one yes-one
   for (let a = 1; a * a < patches; a++) {
-    if (square(patches - a * a)) return 2;           //@ two
+    if (square(patches - a * a)) return 2;           //@ two yes-two
   }
   let m = patches;
   while (m % 4 === 0) m /= 4;                        //@ halve
-  if (m % 8 === 7) return 4;                         //@ seven
+  if (m % 8 === 7) return 4;                         //@ seven four
   return 3;                                          //@ end
 }
 `,
@@ -365,13 +365,13 @@ class Solution {
   }
 
   static int fewestBlankets(int patches) {
-    if (square(patches)) return 1;                   //@ one
+    if (square(patches)) return 1;                   //@ one yes-one
     for (int a = 1; a * a < patches; a++) {
-      if (square(patches - a * a)) return 2;         //@ two
+      if (square(patches - a * a)) return 2;         //@ two yes-two
     }
     int m = patches;
     while (m % 4 == 0) m /= 4;                       //@ halve
-    if (m % 8 == 7) return 4;                        //@ seven
+    if (m % 8 == 7) return 4;                        //@ seven four
     return 3;                                        //@ end
   }
 }
@@ -386,13 +386,13 @@ bool square(int x) {
 }
 
 int fewestBlankets(int patches) {
-  if (square(patches)) return 1;                     //@ one
+  if (square(patches)) return 1;                     //@ one yes-one
   for (int a = 1; a * a < patches; a++) {
-    if (square(patches - a * a)) return 2;           //@ two
+    if (square(patches - a * a)) return 2;           //@ two yes-two
   }
   int m = patches;
   while (m % 4 == 0) m /= 4;                         //@ halve
-  if (m % 8 == 7) return 4;                          //@ seven
+  if (m % 8 == 7) return 4;                          //@ seven four
   return 3;                                          //@ end
 }
 `,

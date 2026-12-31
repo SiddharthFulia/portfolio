@@ -107,7 +107,7 @@ export default {
         const { first, second, train } = input, n = first.length, m = second.length
         let shown = 0
         const draw = (at, say, from, tone, front, vars) => { shown++; return { at, say, vars: vars ?? { i: from.filter((t) => !t).length, j: from.filter((t) => t).length }, ...show(input, from, tone, front) } }
-        if (n + m !== train.length) { yield draw('length', `The tracks have ${n} + ${m} = ${n + m} wagons, the train has ${train.length}. That does not fit, so false.`, [], {}, {}); return false }
+        if (n + m !== train.length) { yield draw(['length', 'no-fit'], `The tracks have ${n} + ${m} = ${n + m} wagons, the train has ${train.length}. That does not fit, so false.`, [], {}, {}); return false }
         yield draw('length', `${n} + ${m} = ${train.length} wagons: the number fits. Now ask for each wagon of the train which track it came from.`, [])
         function* go(i, j, from) {
           const k = i + j
@@ -136,8 +136,8 @@ export default {
       code: {
         python: `
 def could_be_joined(first, second, train):
-    if len(first) + len(second) != len(train):
-        return False                                 #@ length
+    if len(first) + len(second) != len(train):       #@ length
+        return False                                 #@ no-fit
 
     def fits(i, j):
         if i + j == len(train):
@@ -154,7 +154,7 @@ def could_be_joined(first, second, train):
 `,
         js: `
 function couldBeJoined(first, second, train) {
-  if (first.length + second.length !== train.length) return false;   //@ length
+  if (first.length + second.length !== train.length) return false;   //@ length no-fit
   function fits(i, j) {
     if (i + j === train.length) return true;         //@ end
     if (first[i] === train[i + j]) {                 //@ stuck
@@ -171,7 +171,7 @@ function couldBeJoined(first, second, train) {
         java: `
 class Solution {
   static boolean couldBeJoined(String first, String second, String train) {
-    if (first.length() + second.length() != train.length()) return false;   //@ length
+    if (first.length() + second.length() != train.length()) return false;   //@ length no-fit
     return fits(first, second, train, 0, 0);         //@ end
   }
 
@@ -206,7 +206,7 @@ bool fits(const string& first, const string& second, const string& train,
 }
 
 bool couldBeJoined(const string& first, const string& second, const string& train) {
-  if (first.size() + second.size() != train.size()) return false;   //@ length
+  if (first.size() + second.size() != train.size()) return false;   //@ length no-fit
   return fits(first, second, train, 0, 0);           //@ end
 }
 `,

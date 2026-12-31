@@ -402,7 +402,7 @@ bool starterWins(const vector<int>& planks, const vector<int>& cuts) {
         yield draw('begin', `Every length gets a number. It says how many stones the plank is worth, and it follows from the numbers of the shorter planks.${first ? ` Those below ${first} are known.` : ''}`, first - 1)
         for (const length of lengths) {
           const to = unique(cuts.filter((c) => c <= length).map((c) => length - c)).sort((a, b) => b - a), have = to.map((l) => number[l]), g = number[length]
-          yield draw(['reach', 'missing'], !to.length ? `Length ${length}: no cut is possible, so no number is reached. The smallest missing one is 0.`
+          yield draw(g ? ['reach', 'missing', 'next'] : ['reach', 'missing'], !to.length ? `Length ${length}: no cut is possible, so no number is reached. The smallest missing one is 0.`
             : `Length ${length}: ${to.length > 1 ? 'cuts lead' : 'a cut leads'} to ${spoken(to)}, with the number${have.length > 1 ? 's' : ''} ${spoken(have)}. The smallest one missing is ${g}, so ${length} gets a ${g}.`, length, {}, { pair: to.filter((l) => l >= first).flatMap((l) => [[0, l - first], [1, l - first]]), now: [[0, length - first], [1, length - first]] }, sorted(unique(have)))
         }
         let x = 0
@@ -424,8 +424,8 @@ def starter_wins(planks, cuts):
     number = [0] * (longest + 1)                       #@ begin
     for length in range(longest + 1):
         reached = {number[length - cut] for cut in cuts if cut <= length}   #@ reach
-        while number[length] in reached:
-            number[length] += 1                        #@ missing
+        while number[length] in reached:               #@ missing
+            number[length] += 1                        #@ next
     x = 0
     for plank in planks:
         x ^= number[plank]                             #@ xor
@@ -441,7 +441,7 @@ function starterWins(planks, cuts) {
     for (const cut of cuts) {
       if (cut <= length) reached.add(number[length - cut]);   //@ reach
     }
-    while (reached.has(number[length])) number[length]++;   //@ missing
+    while (reached.has(number[length])) number[length]++;   //@ missing next
   }
   let x = 0;
   for (const plank of planks) x ^= number[plank];      //@ xor
@@ -459,7 +459,7 @@ class Solution {
       for (int cut : cuts) {
         if (cut <= length) reached[number[length - cut]] = true;   //@ reach
       }
-      while (reached[number[length]]) number[length]++;   //@ missing
+      while (reached[number[length]]) number[length]++;   //@ missing next
     }
     int x = 0;
     for (int plank : planks) x ^= number[plank];       //@ xor
@@ -480,7 +480,7 @@ bool starterWins(const vector<int>& planks, const vector<int>& cuts) {
     for (int cut : cuts) {
       if (cut <= length) reached[number[length - cut]] = true;   //@ reach
     }
-    while (reached[number[length]]) number[length]++;  //@ missing
+    while (reached[number[length]]) number[length]++;  //@ missing next
   }
   int x = 0;
   for (int plank : planks) x ^= number[plank];         //@ xor

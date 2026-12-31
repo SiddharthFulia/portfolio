@@ -105,7 +105,7 @@ export default {
           const others = upTo(n).filter((i) => !tour.includes(i))
           others.forEach((i) => left[i]++)
           found++
-          yield draw(['sum', 'count'], `${nameOf(tour)}: ${tour.length > 1 ? `${tour.map((i) => rooms[i]).join(' + ')} = ` : ''}${time}, a tour. ${others.length ? `It does not need ${spoken(others.map((i) => NAMES[i]))}, so ${others.length > 1 ? 'these rooms get' : 'this room gets'} one more.` : 'It needs every room, so nobody gets a tour more.'}`, { sum }, tour, 'good', others)
+          yield draw(others.length ? ['sum', 'count'] : 'sum', `${nameOf(tour)}: ${tour.length > 1 ? `${tour.map((i) => rooms[i]).join(' + ')} = ` : ''}${time}, a tour. ${others.length ? `It does not need ${spoken(others.map((i) => NAMES[i]))}, so ${others.length > 1 ? 'these rooms get' : 'this room gets'} one more.` : 'It needs every room, so nobody gets a tour more.'}`, { sum }, tour, 'good', others)
         }
         yield draw('end', `${brief ? `${missed} selections had another length. ` : ''}${found ? `${tours(found)[0].toUpperCase()}${tours(found).slice(1)} in all. Below each room stands how many of them are left without it.` : 'There is no tour of this length, with or without a closed room.'}`, {}, [], 'pair', upTo(n))
         return left

@@ -105,7 +105,7 @@ export default {
           const from = h * 100, to = Math.min(n, from + 99), found = range(Math.max(1, from), to + 1).filter(wins), cells = range(0, 10).map((t) => { const x = found.find((y) => Math.floor((y % 100) / 10) === t); return x === undefined ? '' : x % 10 })
           rows.push(cells); count += found.length
           const line = Math.min(rows.length, 5) - 1, shown = found.length > 4 ? `${found.slice(0, 3).join(', ')} and so on up to ${found.at(-1)}` : spoken(found)
-          yield draw(['add', 'count'], found.length ? `${Math.max(1, from)} to ${to}: ${shown}. ${many(found.length, 'winner')}${h ? `, ${count} so far` : ', at most one in every ten'}.` : `${Math.max(1, from)} to ${to}: no winner.`, found.at(-1) ?? to, found.length ? 'good' : 'bad', { good: cells.flatMap((c, t) => (c === '' ? [] : [[line, t]])) })
+          yield draw(found.length ? ['add', 'count'] : 'add', found.length ? `${Math.max(1, from)} to ${to}: ${shown}. ${many(found.length, 'winner')}${h ? `, ${count} so far` : ', at most one in every ten'}.` : `${Math.max(1, from)} to ${to}: no winner.`, found.at(-1) ?? to, found.length ? 'good' : 'bad', { good: cells.flatMap((c, t) => (c === '' ? [] : [[line, t]])) })
         }
         yield draw('end', `All tickets are tested. ${many(count, 'ticket')} ${count === 1 ? 'wins' : 'win'}.`, n, 'kept')
         return count

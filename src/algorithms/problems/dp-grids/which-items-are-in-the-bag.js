@@ -222,7 +222,7 @@ vector<int> packedGear(const Grid& gear, const Grid& table, int limit) {
         for (const [i, [kilos, worth]] of gear.entries()) {
           rows[i] = taken[i].map((yes) => (yes ? 'yes' : ''))
           const count = taken[i].filter(Boolean).length
-          yield draw(['pack', 'note'], `Thing ${i}: ${kg(kilos)}, worth ${worth}. ${count ? `For each limit where it makes the case worth more, note a yes: ${count === 1 ? 'only one' : count} here.` : 'It makes the case worth more for no limit, so there is no yes.'}`, { i, kilos, worth }, { good: upTo(limit + 1).filter((w) => taken[i][w]).map((w) => [i, w]) })
+          yield draw(count ? ['pack', 'note'] : 'pack', `Thing ${i}: ${kg(kilos)}, worth ${worth}. ${count ? `For each limit where it makes the case worth more, note a yes: ${count === 1 ? 'only one' : count} here.` : 'It makes the case worth more for no limit, so there is no yes.'}`, { i, kilos, worth }, { good: upTo(limit + 1).filter((w) => taken[i][w]).map((w) => [i, w]) })
         }
         let w = limit
         const packed = [], way = []

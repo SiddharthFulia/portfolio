@@ -95,7 +95,7 @@ export default {
         const been = Array(all.length).fill(0)
         let best = Infinity, count = 0
         const draw = (at, say, vars, path = [], tone = 'pair') => ({ at, say, vars, river: { ...base, tone: { [tone]: path }, paths: { [tone]: steps(path) } } })
-        yield draw(['left', 'right'], n > 1 ? `From each lock ask in both directions, first to the left. With ${n} rows that makes ${total} trips.` : 'There is only one row, so there is nothing to ask.', {}, [0])
+        yield draw(n > 1 ? ['left', 'right'] : 'last', n > 1 ? `From each lock ask in both directions, first to the left. With ${n} rows that makes ${total} trips.` : 'There is only one row, so there is nothing to ask.', {}, [0])
         function* go(r, c, path) {
           const now = [...path, id(r, c)]
           been[id(r, c)]++
