@@ -94,7 +94,7 @@ export default {
   cases: [
     { name: 'Both have one equal figure', in: { large: [6], small: [6] } },
     { name: 'The right number, but not alone', in: { large: [6, null, 2], small: [6] } },
-    { name: 'Equal figures in a row', in: { large: [1, 1, null, 1, null, 1, null, 1], small: [1, 1, null, 1] } },
+    { name: 'Equal figures in a row', in: { large: [1, 1, null, 1, null, 1, null, 1], small: [1, 1, null, 1, null, 1] } },
     { name: 'Only the last figure differs', in: { large: [7, 5, 4, 2, 8], small: [5, 2, 9] } },
     { name: 'Only a figure at the bottom', in: { large: [8, 6, 7, 5, 4], small: [4] } },
     { name: 'The parts lie apart', in: { large: [5, 9, 8, 2], small: [5, 2, 8] } },
