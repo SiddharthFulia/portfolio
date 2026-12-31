@@ -99,7 +99,8 @@ for job in jobs:
 export async function runPython(jobs) {
   const at = folder('py'), results = new Map()
   writeFileSync(`${at}/run.py`, PYTHON)
-  await pool(cut(jobs, Math.max(4, Math.ceil(jobs.length / LANES))).map((list, i) => [list, i]), async ([list, i]) => {
+  // Never more than 40 at once: all inputs of a third of the library no longer fit into one text.
+  await pool(cut(jobs, Math.min(40, Math.max(4, Math.ceil(jobs.length / LANES)))).map((list, i) => [list, i]), async ([list, i]) => {
     writeFileSync(`${at}/${i}.json`, JSON.stringify(list.map((j) => ({ key: j.key, code: `import json\n${support('python', j.p)}\n${withoutMarks(j.a.code.python).text}`, calls: j.inputs.map((x) => expression('python', j.p, x)) }))))
     const { out, err } = await start('python', ['-I', `${at}/run.py`, `${at}/${i}.json`], { env: { ...process.env, PYTHONIOENCODING: 'utf-8' } })
     for (const [, key, text] of out.matchAll(/^## (.+)\r?\n(\[.*\])?/gm)) results.set(key, text ? JSON.parse(text) : [{ error: `did not end within 20 seconds, or broke Python: ${err.slice(0, 200)}`, late: true }])
