@@ -64,7 +64,7 @@ export default {
       time: 'O(n²)', space: 'O(n)',
       cost: 'For each number all earlier ones are looked at. For 50,000 numbers that is more than a billion comparisons.',
       idea: [
-        'Trying every selection is hopeless: 50 numbers have more than a million billion of them. But most of them have the same end, and only the end decides what may follow.',
+        'Trying every selection is hopeless: 50 numbers have more than a million billion of them. But they can end at only 50 places, and only the end decides what may follow.',
         'So ask a smaller question for each place: how long is the best selection whose last number stands right here? It is one longer than the best selection that ends at an earlier, smaller number.',
         'Fill in these answers from left to right in a list `best`. The largest of them is the answer to the whole question.',
       ],
@@ -80,7 +80,7 @@ export default {
           if (fit.length) yield { at: 'look', say: `Which earlier numbers are smaller than ${nums[i]}? ${fit.map((k) => nums[k]).join(', ')}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { now: [i], pair: fit } }, best: { cells: best, at: { i }, tone: { pair: fit } } }
           from[i] = j
           best[i] = j === undefined ? 1 : best[j] + 1
-          yield { at: j === undefined ? ['look', 'write'] : 'write', say: j === undefined ? `${i ? 'No earlier number is' : 'There is no earlier number, so none is'} smaller than ${nums[i]}. It can only stand alone: best is 1.` : `The longest of them ends at ${nums[j]} with ${best[j]}. With ${nums[i]} it is ${best[i]}.`, vars: { i, 'best[i]': best[i] }, nums: { cells: nums, at: { i }, tone: { good: chain(i) } }, best: { cells: best, at: { i }, tone: { good: [i], pair: j === undefined ? [] : [j] } } }
+          yield { at: j === undefined ? ['look', 'write'] : 'write', say: j === undefined ? `${i ? 'No earlier number is' : 'There is no earlier number, so none is'} smaller than ${nums[i]}. It can only stand alone: best is 1.` : `The longest selection before it ends at ${nums[j]} and has length ${best[j]}. With the ${nums[i]} it has length ${best[i]}.`, vars: { i, 'best[i]': best[i] }, nums: { cells: nums, at: { i }, tone: { good: chain(i) } }, best: { cells: best, at: { i }, tone: { good: [i], pair: j === undefined ? [] : [j] } } }
         }
         const top = Math.max(...best), end = best.indexOf(top)
         yield { at: 'end', say: `The largest value is ${top}. One such selection: ${chain(end).reverse().map((k) => nums[k]).join(', ')}.`, vars: { longest: top }, nums: { cells: nums, tone: { good: chain(end) } }, best: { cells: best, tone: { good: [end] } } }
@@ -166,30 +166,41 @@ int longestRise(const vector<int>& nums) {
       use: 'For long lists, or when only the length is asked for. Note that `tails` itself is usually not a selection from the list.',
       views: { nums: { type: 'row', label: 'nums' }, tails: { type: 'row', label: 'tails: smallest end for each length' } },
       *steps({ nums }) {
-        const tails = []
-        const draw = (at, say, i, tone = {}, vars = {}, at2) => ({ at, say, vars, nums: { cells: nums, at: { i: i ?? null }, tone: i === undefined ? {} : { gone: nums.map((_, k) => k).filter((k) => k < i), now: [i] } }, tails: { cells: tails, tone, at: at2 ?? {} } })
+        // For each tail: where it stands in the list, and which number comes before it in its selection
+        const tails = [], ends = [], from = []
+        const chain = (i) => { const way = []; while (i !== undefined) { way.unshift(i); i = from[i] } return way }
+        const names = (way) => way.map((k) => nums[k]).join(', ')
+        const draw = (at, say, i, tone = {}, vars = {}, at2, way = []) => ({ at, say, vars, nums: { cells: nums, at: { i: i ?? null }, tone: i === undefined ? { good: way } : { gone: nums.map((_, k) => k).filter((k) => k < i && !way.includes(k)), good: way.filter((k) => k !== i), now: [i] } }, tails: { cells: tails, tone, at: at2 ?? {} } })
         yield draw('begin', `The list of tails is empty. ${plural(nums.length)} to go through.`)
+        // Long numbers would make too long a sentence, then a plainer one is told
+        const orShort = (say, plain) => (say.length > 170 ? plain : say)
         let swaps = 0, warned = false
         for (let i = 0; i < nums.length; i++) {
           const x = nums[i], place = smaller(tails, x), old = tails[place], more = old === undefined, inner = !more && old !== x && place < tails.length - 1
-          const search = `The first tail that is not smaller than ${x} is ${old}`
+          const search = `The first tail that is not smaller than ${x} is ${old}`, before = place ? chain(ends[place - 1]) : [], beside = ends[place]
+          from[i] = place ? ends[place - 1] : undefined
+          if (old !== x) ends[place] = i
+          const way = chain(ends[place])
           if (!more && old !== x && !swaps++) {
             yield draw('search', `${search}, at place ${place}.`, i, { kept: tails.map((_, k) => k).filter((k) => k < place), pair: [place] }, { x, place }, { place })
             tails[place] = x
-            yield draw('replace', `Put ${x} in its place. A selection with ${plural(place + 1)} can end with ${x} now, and more numbers can follow a ${x} than a ${old}.`, i, { good: [place] }, { x, place })
+            yield draw('replace', `Put ${x} in its place. A selection with ${plural(place + 1)} can end with ${x} now, and more numbers can follow a ${x} than a ${old}.`, i, { good: [place] }, { x, place }, undefined, way)
           } else {
             tails[place] = x
             yield draw(tails.length > 1 || i ? ['search', more ? 'append' : 'replace'] : 'append', more
-              ? `${tails.length > 1 ? `All tails are smaller than ${x}, so it can follow the last one. ` : ''}Append ${x}: a selection with ${plural(tails.length)} exists now.`
+              ? tails.length > 1
+                ? orShort(`All tails are smaller than ${x}. The last one, ${tails[place - 1]}, stands for ${before.length > 1 ? names(before) : `the ${names(before)} alone`}, and ${x} can follow it. So append ${x}: ${names(way)} has ${plural(tails.length)}.`, `All tails are smaller than ${x}, so it can follow the last one. Append ${x}: a selection with ${plural(tails.length)} exists now.`)
+                : `Append ${x}: a selection with ${plural(tails.length)} exists now.`
               : old === x ? `${x} is a tail already, at place ${place}. Nothing changes.`
-                : `${search}. Put ${x} there: length ${place + 1} now has the smaller end.`, i, { good: [place], kept: tails.map((_, k) => k).filter((k) => k < place) }, { x, place })
+                : !place ? `${search}. Put ${x} there: the ${x} alone ends lower than the ${old} alone.`
+                  : orShort(`${search}. The tail before it is ${tails[place - 1]}, and ${x} can follow it. So ${names(way)} ends lower than ${names([...chain(from[beside]), beside])} did. Put ${x} there.`, `${search}. Put ${x} there: it can follow the tail before it, and length ${place + 1} now has the smaller end.`), i, { good: [place], kept: tails.map((_, k) => k).filter((k) => k < place) }, { x, place }, undefined, way)
           }
           if (inner && !warned) {
             warned = true
-            yield draw('replace', `Careful: the tails now read ${tails.join(', ')}, and that is no selection. The ${x} came last. Each tail only says how low its own length can end.`, i, { bad: [place] }, { x, place })
+            yield draw('replace', `Careful: the tails now read ${tails.join(', ')}, and that is no selection: in the list the ${x} stands behind the others. A tail only says how low its length can end.`, i, { bad: [place] }, { x, place })
           }
         }
-        yield draw('end', `There ${tails.length === 1 ? 'is 1 tail' : `are ${tails.length} tails`}, so the longest selection has ${plural(tails.length)}.${warned ? ' Take only their number from here, not the tails themselves.' : ''}`, undefined, {}, { longest: tails.length })
+        yield draw('end', `There ${tails.length === 1 ? 'is 1 tail' : `are ${tails.length} tails`}, so the longest selection has ${plural(tails.length)}.${warned ? ' Take only their number from here, not the tails themselves.' : ''}`, undefined, {}, { longest: tails.length }, undefined, chain(ends[tails.length - 1]))
         return tails.length
       },
       code: {
