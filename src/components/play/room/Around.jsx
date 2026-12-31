@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, Plus, RotateCcw } from 'lucide-react'
 import { Button } from '../../ui'
+import Heart from '../../arcade/likes/Heart'
 import { rooms } from '../net/link'
 import { GAMES } from '../shared/games/list.js'
 import { Podium, Table } from '../stage/Scene'
@@ -42,6 +43,7 @@ export default function Around({ room, code, me, look, result, looks, away, noBo
         <header className="flex min-h-[48px] items-center gap-3">
           <Button className="!min-h-[44px]" icon={<ArrowLeft size={17} aria-hidden />} onClick={onLeave}>Lobby</Button>
           <h1 className="min-w-0 truncate text-panel text-ink-1">{ended ? headline(result, me) : g.name}</h1>
+          <Heart game={`play-${room.game}`} title={g.name} />
         </header>
 
         <div className="room-cols">

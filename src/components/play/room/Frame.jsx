@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Modal } from 'antd'
 import { LogOut, Volume2, VolumeX } from 'lucide-react'
 import useSound from '../../arcade/useSound'
+import usePlayed from '../../arcade/likes/usePlayed'
 import { Button } from '../../ui'
 import Avatar from '../characters/AvatarPicture'
 import { VIEWS } from '../games'
@@ -39,6 +40,8 @@ function Countdown({ at }) {
 export default function Frame({ room, me, live, table, look, away, bubbles, onEnd, onLeave }) {
   const g = GAMES[room.game], isLive = g.kind === 'live', View = VIEWS[room.game], playing = me >= 0 && room.status !== 'result', [sound, toggleSound] = useSound(), Speaker = sound ? Volume2 : VolumeX
   useEffect(() => { const { overflow } = document.documentElement.style; document.documentElement.style.overflow = 'hidden'; return () => { document.documentElement.style.overflow = overflow } }, [])
+  // One's own time only: for everybody's numbers the server counts the match itself.
+  usePlayed(`play-${room.game}`, { status: me < 0 ? 'watching' : room.status === 'result' ? 'over' : room.status, server: false, board: '.frame-game' })
   const leave = () => {
     if (!playing) { onLeave(); return }
     Modal.confirm({
