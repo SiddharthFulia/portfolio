@@ -63,9 +63,16 @@ export const EXTRAS = {
   "/algorithms": PROBLEM_PLACES,
 };
 
-/** Everything behind the drawers and the extras in one flat list, for searching. */
+const behind = Object.values(COLLECTIONS).flatMap((groups) => groups.flatMap((g) => g.items)).filter((i) => i.kind !== "Page");
+const together = (i) => i.kind === "Together";
+
+/**
+ * Everything behind the drawers and the extras in one flat list, for searching. Some
+ * board games are there twice: the one for one player starts at once, so it comes first.
+ */
 export const COLLECTION_ITEMS = [
-  ...Object.values(COLLECTIONS).flatMap((groups) => groups.flatMap((g) => g.items)).filter((i) => i.kind !== "Page"),
+  ...behind.filter((i) => !together(i)),
+  ...behind.filter(together),
   ...Object.values(EXTRAS).flat(),
 ];
 
