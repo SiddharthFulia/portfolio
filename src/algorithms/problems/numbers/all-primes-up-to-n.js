@@ -68,7 +68,7 @@ export default {
       name: 'Test each number for itself',
       time: 'O(n√n)', space: 'O(1)',
       cost: 'Each of the n numbers is divided by up to √n others. Besides the answer nothing is stored.',
-      idea: ['Go through the numbers from 2 to `n`. Try to divide each one by 2, 3, 4 and so on, up to its root. If no division comes out even, the number is prime and goes into the list.'],
+      idea: ['Go through the numbers from 2 to `n`. Try to divide each number `x` by `d` = 2, 3, 4 and so on, up to its square root. That is as long as `d * d` is not past `x`. If no division comes out even, the number is prime and goes into the list.'],
       right: 'Divisors come in pairs, and the smaller one of a pair is never above the root. So a number that survives all divisions up to its root has no divisor except 1 and itself. As the numbers come in rising order, so do the primes.',
       use: 'For a small `n`, or when the numbers to test do not begin at 2.',
       views: { numbers: { type: 'grid', label: 'numbers from 1 to n' } },
@@ -154,8 +154,8 @@ vector<int> primesUpTo(int n) {
     {
       id: 'only-primes-as-divisors',
       name: 'Divide only by the primes found so far',
-      time: 'O(n · k)', space: 'O(p)',
-      cost: 'k is the number of primes up to the root, 168 of them for a million. That makes 14 million divisions and not 68 million. The list holds the p primes found.',
+      time: 'O(n · k)', space: 'O(c)',
+      cost: 'k is the number of primes up to the root, 168 of them for a million. That makes 14 million divisions and not 68 million. The list holds all c primes that are found.',
       growth: false,
       idea: [
         'If 2 does not divide a number, then 4, 6 and 8 cannot do it either. A divisor that is not prime itself is never the first one to fit.',
@@ -178,7 +178,7 @@ vector<int> primesUpTo(int n) {
           const { tried, by } = test(x), next = primes.find((p) => p * p > x)
           yield {
             at: by ? 'look' : [primes.length > 1 ? 'past' : 'none', 'prime'],
-            say: by ? `${by} divides ${x}, so ${x} is out${tried.length > 1 ? `. Only ${tried.length} divisions were needed` : ''}.` : tried.length ? `${some(tried)} ${tried.length === 1 ? 'does' : 'do'} not divide ${x}. The next prime, ${next}, has its square ${next * next} past ${x}. ${x} is prime.` : `No prime has a square up to ${x}. There is nothing to try, so ${x} is prime.`,
+            say: by ? `${by} divides ${x}, so ${x} is out${tried.length > 1 ? `, after ${tried.length} divisions` : ''}.` : tried.length ? `${some(tried)} ${tried.length === 1 ? 'does' : 'do'} not divide ${x}. The next prime, ${next}, has its square ${next * next} past ${x}. ${x} is prime.` : `No prime has a square up to ${x}. There is nothing to try, so ${x} is prime.`,
             vars: { x, found: primes.length },
             numbers: board(n, { gone: out, good: primes, [by ? 'bad' : 'now']: [x] }), divisors: { cells: tried, tone: by ? { bad: [by] } : {} },
           }
@@ -281,30 +281,30 @@ vector<int> primesUpTo(int n) {
       id: 'cross-out-multiples',
       name: 'Cross out the multiples of each prime',
       time: 'O(n log log n)', space: 'O(n)',
-      cost: 'The prime p crosses out about n / p numbers. Added up over all primes that is hardly more than n itself: 2.1 million for a million numbers.',
+      cost: 'The prime p crosses out about n / p numbers. Added up over all primes that is only about twice n: 2.1 million for a million numbers. The factor grows very slowly with n, and that is what log log n stands for.',
       idea: [
-        'Do not ask each number for its divisors. Let the primes do the work: write down all numbers from 2 to `n`, and whenever one is still standing, it is prime. Then cross out everything that has it as a factor.',
-        'Begin crossing out at `p * p`. Smaller multiples of p, such as 3 · 7, have a smaller factor and are gone already. That is also why the whole walk may stop when `p * p` is past `n`.',
+        'Do not ask each number for its divisors. Let the primes do the work: write down all numbers from 2 to `n`, and whenever one is still standing, it is prime. Call this prime `p` and cross out all its multiples `m`, because they have it as a factor.',
+        'Begin crossing out at `p * p`. Smaller multiples have a smaller factor and are gone already: when 7 has its turn, 3 · 7 went with the 3. That is also why the whole walk may stop when `p * p` is past `n`.',
       ],
       right: 'A number that is crossed out has a factor, so it is not prime. And a number up to `n` that is not prime has a prime factor p with p · p not above it. When the walk came to p, it was still standing, and the number was crossed out as one of its multiples. So exactly the primes are left.',
       use: 'Whenever all primes up to a limit are needed, or many numbers below a limit have to be tested.',
       views: { numbers: { type: 'grid', label: 'numbers from 1 to n' } },
       *steps({ n }) {
         const standing = range(0, n + 1).map((x) => x >= 2), out = () => range(1, Math.max(1, n) + 1).filter((x) => !standing[x])
-        yield { at: 'begin', say: n < 2 ? 'There is no number from 2 on, so there is nothing to cross out.' : `At first all numbers from 2 to ${n} are standing. 1 is left out from the start.`, vars: { n }, numbers: board(n, { gone: [1] }) }
+        yield { at: 'begin', say: n < 2 ? 'There is no number from 2 on, so there is nothing to cross out.' : `At first all numbers from 2 to ${n} are standing. 1 does not count, the answer begins at 2.`, vars: { n }, numbers: board(n, { gone: [1] }) }
         let p = 2
         const done = []
-        let marks = 0
+        let marks = 0, again = 0
         for (; p * p <= n; p++) {
           if (!standing[p]) { yield { at: 'walk', say: `${p} is crossed out already, and all its multiples with it. Go on.`, vars: { n, p }, numbers: board(n, { gone: out(), kept: done, now: [p] }) }; continue }
           const hit = []
-          for (let m = p * p; m <= n; m += p) { if (standing[m]) hit.push(m); standing[m] = false; marks++ }
+          for (let m = p * p; m <= n; m += p) { if (standing[m]) hit.push(m); else again++; standing[m] = false; marks++ }
           const gone = range(2, p).map((x) => x * p)
           yield { at: 'cross', say: `${p} is still standing, so it is prime. ${gone.length ? `${some(gone)} ${gone.length > 1 ? 'are' : 'is'} gone already, so begin` : 'Begin'} at ${p} · ${p}. Newly crossed out: ${some(hit)}.`, vars: { n, p }, numbers: board(n, { gone: out(), kept: done, bad: hit, now: [p] }) }
           done.push(p)
         }
         const primes = range(2, n + 1).filter((x) => standing[x])
-        yield { at: 'end', say: primes.length ? `${p} · ${p} is ${p * p}, past ${n}. What is still standing is prime: ${primes.length} ${primes.length === 1 ? 'number' : 'numbers'}.${marks > 9 ? ` Nothing was divided, only ${marks} times a number was crossed out.` : ''}` : 'Nothing is standing. The list is empty.', vars: { n, p }, numbers: board(n, { gone: out(), good: primes }) }
+        yield { at: 'end', say: primes.length ? `${p} · ${p} is ${p * p}, past ${n}. What is still standing is prime: ${primes.length} ${primes.length === 1 ? 'number' : 'numbers'}.${marks > 9 ? ` Nothing was divided. ${marks} times a number was crossed out${again > 1 ? `, ${again} times one that was gone already` : ''}.` : ''}` : 'Nothing is standing. The list is empty.', vars: { n, p }, numbers: board(n, { gone: out(), good: primes }) }
         return primes
       },
       code: {
