@@ -631,5 +631,5 @@ function smallestOrder(n, rules) {
     { q: 'What happens when the rules run in a circle?', a: 'Then the heap runs empty before all tasks are written down, because those in the circle never become free. Compare the length of the order with n, and you know that no order exists.' },
     { q: 'Can the depth-first way give the smallest order too?', a: 'Not in general. It decides about the end of the order first, and there it cannot know which of the free tasks would be the smallest at the front. Counting open rules works from the front, which is the side that counts.' },
   ],
-  related: ['order-tasks-by-what-they-need', 'fewest-rounds-for-all-tasks', 'order-of-letters-from-sorted-words'],
+  related: ['which-tasks-can-start-now', 'order-tasks-by-what-they-need', 'fewest-rounds-for-all-tasks', 'order-of-letters-from-sorted-words'],
 }
