@@ -18,7 +18,7 @@ import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
   Field, TextInput, Now, MultiLangCode, ComplexityTable, RealWorldCard,
-  readInt,
+  readInt, usePhone, useSideways,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { BST_INSERT_CODE, BST_DELETE_CODE, BST_INSERT_SAMPLES, BST_DELETE_SAMPLES } from './code/BST'
@@ -144,6 +144,7 @@ function edges(root) {
 
 // `room`: the levels and nodes of the largest tree of these steps, so that the drawing keeps its size.
 function TreeSVG({ root, current, path, title, room = { levels: 0, nodes: 0 } }) {
+  const phone = usePhone(), big = useSideways() || phone
   if (!root) return <p className="grid min-h-[200px] place-items-center text-ink-2">The tree is empty. Insert a value.</p>
   const pos = layout(root)
   const ed = edges(root)
@@ -170,7 +171,7 @@ function TreeSVG({ root, current, path, title, room = { levels: 0, nodes: 0 } })
           return (
             <motion.g key={`${p.v}-${p.x}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
               <circle r={16} fill={t.fill} stroke={t.stroke} strokeWidth={2} />
-              <text y={4} textAnchor="middle" fontSize={11} fill={t.text} fontFamily="var(--font-mono)">{p.v}</text>
+              <text y={big ? 4.5 : 4} textAnchor="middle" fontSize={big ? 13 : 11} fill={t.text} fontFamily="var(--font-mono)">{p.v}</text>
             </motion.g>
           )
         })}

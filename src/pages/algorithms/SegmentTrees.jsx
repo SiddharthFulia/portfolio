@@ -17,7 +17,7 @@ import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
   Field, TextInput, Choice, Now, MultiLangCode, ComplexityTable, RealWorldCard,
-  readInt,
+  readInt, usePhone, useSideways,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { SEG_QUERY_CODE, SEG_UPDATE_CODE, SEG_QUERY_SAMPLES, SEG_UPDATE_SAMPLES } from './code/SegmentTrees'
@@ -115,12 +115,10 @@ function collectNodes(arr) {
   return nodes
 }
 
-function layout(arr) {
+function layout(arr, w, H) {
   const nodes = collectNodes(arr)
   const depths = new Map()
   for (const n of nodes) { if (!depths.has(n.depth)) depths.set(n.depth, []); depths.get(n.depth).push(n) }
-  const H = 62
-  const w = 480
   const positioned = []
   for (const [depth, list] of depths) {
     list.forEach((nd, idx) => {
@@ -131,7 +129,9 @@ function layout(arr) {
 }
 
 function SegSVG({ seg, arr, activeNode, take, skip }) {
-  const { positioned, w, h } = useMemo(() => layout(arr), [arr])
+  const phone = usePhone(), big = useSideways() || phone
+  const { positioned, w, h } = useMemo(() => layout(arr, phone ? 340 : 480, phone ? 52 : 62), [arr, phone])
+  const half = phone ? 20 : 24, size = (s) => (big ? Math.min(14, 66 / String(s).length) : 10)
   const byNode = new Map(positioned.map(p => [p.node, p]))
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
@@ -150,9 +150,9 @@ function SegSVG({ seg, arr, activeNode, take, skip }) {
                   : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
         return (
           <motion.g key={`n-${p.node}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
-            <rect x={-24} y={-14} width={48} height={28} rx={5} fill={tone.fill} stroke={tone.stroke} strokeWidth={1.5} />
-            <text y={-2} textAnchor="middle" fontSize={9} fill={tone.text} fontFamily="var(--font-mono)">[{p.lo},{p.hi}]</text>
-            <text y={9} textAnchor="middle" fontSize={10} fontWeight="bold" fill={tone.text} fontFamily="var(--font-mono)">{seg[p.node]}</text>
+            <rect x={-half} y={big ? -18 : -14} width={half * 2} height={big ? 36 : 28} rx={5} fill={tone.fill} stroke={tone.stroke} strokeWidth={1.5} />
+            <text y={big ? -4 : -2} textAnchor="middle" fontSize={big ? 12 : 9} fill={tone.text} fontFamily="var(--font-mono)">[{p.lo},{p.hi}]</text>
+            <text y={big ? 12 : 9} textAnchor="middle" fontSize={size(seg[p.node])} fontWeight="bold" fill={tone.text} fontFamily="var(--font-mono)">{seg[p.node]}</text>
           </motion.g>
         )
       })}

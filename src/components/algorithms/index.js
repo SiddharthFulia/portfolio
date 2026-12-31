@@ -36,6 +36,8 @@ export {
   Row,
   Steps,
   Sides,
+  usePhone,
+  useSideways,
 } from './layout'
 
 /* Transport + animation engine */

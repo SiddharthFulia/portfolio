@@ -15,7 +15,7 @@ import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
   Field, Choice, Now, Facts, Fact, MultiLangCode, ComplexityTable,
-  RealWorldCard,
+  RealWorldCard, usePhone,
 } from '../../components/algorithms'
 import { MST_KRUSKAL_CODE, MST_PRIM_CODE, MST_KRUSKAL_SAMPLES, MST_PRIM_SAMPLES } from './code/MST'
 
@@ -112,14 +112,14 @@ function planPrim(nodes, edges, start) {
 /* ---------- render ---------- */
 
 function GraphViz({ frame, algo }) {
-  const pts = nodeLayout(GRAPH.nodes)
+  const pts = nodeLayout(GRAPH.nodes), phone = usePhone()
   const pos = new Map(pts.map(p => [p.id, p]))
   const mstEdges = new Set((frame?.mst || []).map(([u, v]) => [u, v].sort().join('-')))
   const cand = frame?.candidate ? [frame.candidate[0], frame.candidate[1]].sort().join('-') : null
   const rej = frame?.rejected ? [frame.rejected[0], frame.rejected[1]].sort().join('-') : null
   const inTree = frame?.inTree instanceof Set ? frame.inTree : null
   return (
-    <svg viewBox="0 0 380 260" className="w-full">
+    <svg viewBox={phone ? '40 18 300 224' : '0 0 380 260'} className="w-full">
       {GRAPH.edges.map(([u, v, w], i) => {
         const p1 = pos.get(u), p2 = pos.get(v)
         const key = [u, v].sort().join('-')
@@ -133,7 +133,7 @@ function GraphViz({ frame, algo }) {
           <g key={i}>
             <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={stroke} strokeWidth={sw} strokeDasharray={isRej ? '4 4' : '0'} />
             <rect x={mx - 10} y={my - 8} width={20} height={16} rx={6} fill="rgb(var(--surface-1-c))" />
-            <text x={mx} y={my + 4} fontSize={11} textAnchor="middle" fill={inMst || isCand || isRej ? stroke : 'var(--cell-ink)'} fontFamily="var(--font-mono)">{w}</text>
+            <text x={mx} y={my + 4} fontSize={phone ? 12 : 11} textAnchor="middle" fill={inMst || isCand || isRej ? stroke : 'var(--cell-ink)'} fontFamily="var(--font-mono)">{w}</text>
           </g>
         )
       })}

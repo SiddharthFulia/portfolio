@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
-  RealWorldCard, lineMap, IntInput, SeedInput,
+  RealWorldCard, lineMap, IntInput, SeedInput, usePhone, useSideways,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -221,12 +221,13 @@ const activeLinesFor = lineMap(CODE, {
 
 // ─── Chart ───────────────────────────────────
 function RatioChart({ items, frame, capacity }) {
+  const phone = usePhone(), big = useSideways() || phone
   if (!items.length) return null
-  const W = 520
-  const H = 230
-  const pad = 64
-  const barW = (W - pad * 2) / items.length
-  const maxRatio = Math.max(...items.map(it => it.value / it.weight))
+  const W = phone ? 340 : 520
+  const H = phone ? 170 : 230
+  const pad = phone ? 68 : 64, end = phone ? 0 : pad
+  const barW = (W - pad - end) / items.length
+  const maxRatio = Math.max(...items.map(it => it.value / it.weight)), small = big ? 12 : 11
   return (
     <svg viewBox={`0 0 ${W} ${H + 78}`} className='w-full h-auto max-h-[420px]'>
       {items.map((it, i) => {
@@ -255,10 +256,10 @@ function RatioChart({ items, frame, capacity }) {
               stroke={isCur ? 'var(--cell-ink)' : 'none'}
               strokeWidth={isCur ? 1.5 : 0}
             />
-            <text x={pad + i * barW + barW / 2} y={H + 14} fontSize={11} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='var(--font-mono)'>
+            <text x={pad + i * barW + barW / 2} y={H + 14} fontSize={small} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='var(--font-mono)'>
               {it.value}
             </text>
-            <text x={pad + i * barW + barW / 2} y={H + 27} fontSize={11} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='var(--font-mono)'>
+            <text x={pad + i * barW + barW / 2} y={H + 27} fontSize={small} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='var(--font-mono)'>
               {it.weight}
             </text>
             <text x={pad + i * barW + barW / 2} y={H + 41} fontSize={12} textAnchor='middle' fill='rgb(var(--accent-c))' fontFamily='var(--font-mono)'>
@@ -268,14 +269,14 @@ function RatioChart({ items, frame, capacity }) {
         )
       })}
       {[['worth', 14], ['weighs', 27], ['per weight', 41]].map(([name, y]) => (
-        <text key={name} x={0} y={H + y} fontSize={11} fill='rgb(var(--ink-2-c))'>{name}</text>
+        <text key={name} x={0} y={H + y} fontSize={small} fill='rgb(var(--ink-2-c))'>{name}</text>
       ))}
       {/* Capacity bar */}
       <text x={0} y={H + 70} fontSize={12} fill='rgb(var(--ink-1-c))' fontFamily='var(--font-mono)'>
         Bag {frame?.used?.toFixed(1) || 0} of {capacity}
       </text>
-      <rect x={130} y={H + 61} width={W - 130 - pad} height={10} fill='var(--cell)' rx={5} />
-      <rect x={130} y={H + 61} width={Math.min(1, (frame?.used || 0) / capacity) * (W - 130 - pad)} height={10} fill='var(--cat-game)' rx={5} />
+      <rect x={130} y={H + 61} width={W - 130 - end} height={10} fill='var(--cell)' rx={5} />
+      <rect x={130} y={H + 61} width={Math.min(1, (frame?.used || 0) / capacity) * (W - 130 - end)} height={10} fill='var(--cat-game)' rx={5} />
     </svg>
   )
 }

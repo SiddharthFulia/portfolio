@@ -80,6 +80,11 @@ export function ControlsPanel({ children }) {
 const FieldName = createContext(undefined)
 export const useFieldName = () => useContext(FieldName)
 
+/** Upright phone: a drawing takes fewer units of width there, so that its text stays large enough to read. */
+export const usePhone = () => useMedia('(max-width: 639.98px)')
+/** A phone held sideways: the drawing keeps its width, only its text grows. */
+export const useSideways = () => useMedia('(min-width: 640px) and (max-width: 1099px) and (max-height: 500px)')
+
 //   quiet   the button beside the input already says what it does; the name is
 //           for screen readers only
 export function Field({ label, value, helper, quiet = false, children }) {

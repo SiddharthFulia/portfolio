@@ -16,7 +16,7 @@ import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
   Field, TextInput, Choice, Now, MultiLangCode, ComplexityTable, RealWorldCard,
-  readInt,
+  readInt, usePhone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { HEAP_INSERT_CODE, HEAP_EXTRACT_CODE, HEAP_INSERT_SAMPLES, HEAP_EXTRACT_SAMPLES } from './code/Heaps'
@@ -95,6 +95,7 @@ function heapPositions(arr) {
 }
 
 function HeapTree({ frame }) {
+  const phone = usePhone()
   if (!frame || frame.arr.length === 0) return <p className="grid min-h-[200px] place-items-center text-ink-2">The heap is empty. Insert a value.</p>
   const raw = heapPositions(frame.arr)
   const w = 340, h = Math.max(120, (Math.floor(Math.log2(frame.arr.length)) + 1) * 52 + 20)
@@ -119,8 +120,8 @@ function HeapTree({ frame }) {
         return (
           <motion.g key={`n-${p.i}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
             <circle r={15} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
-            <text y={4} textAnchor="middle" fontSize={11} fill={tone.text} fontFamily="var(--font-mono)">{frame.arr[p.i]}</text>
-            <text y={-19} textAnchor="middle" fontSize={10} fill="rgb(var(--ink-2-c))" fontFamily="var(--font-mono)">{p.i}</text>
+            <text y={phone ? 4.5 : 4} textAnchor="middle" fontSize={phone ? 13 : 11} fill={tone.text} fontFamily="var(--font-mono)">{frame.arr[p.i]}</text>
+            <text y={-19} textAnchor="middle" fontSize={phone ? 12 : 10} fill="rgb(var(--ink-2-c))" fontFamily="var(--font-mono)">{p.i}</text>
           </motion.g>
         )
       })}

@@ -19,7 +19,7 @@ import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
   Field, TextInput, Now, Facts, Fact, MultiLangCode, ComplexityTable,
-  RealWorldCard, readInt,
+  RealWorldCard, readInt, usePhone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { BIT_CODE, BIT_SAMPLES } from './code/FenwickTrees'
@@ -72,14 +72,14 @@ function BitChart({ bit, arr, activeSet, takeSet }) {
   // Each BIT index covers a range of the underlying array; draw that
   // range as a horizontal bar so it's obvious why the responsibilities
   // form a binary tree of ranges.
-  const n = arr.length
+  const n = arr.length, phone = usePhone()
   const bars = []
   for (let i = 1; i <= n; i++) {
     const lb = lowbit(i)
     const lo = i - lb, hi = i - 1
     bars.push({ i, lo, hi, val: bit[i], width: lb })
   }
-  const W = 460, H_ROW = 24
+  const W = phone ? 326 : 460, H_ROW = 24
   const cellW = W / n
   const yPos = (i) => {
     // Sort bars: higher lowbit = higher row so shorter bars sit at bottom.
@@ -91,8 +91,8 @@ function BitChart({ bit, arr, activeSet, takeSet }) {
       {/* index labels along the top */}
       {arr.map((v, i) => (
         <g key={`hdr-${i}`}>
-          <text x={i * cellW + cellW / 2 + 16} y={10} fontSize={11} textAnchor="middle" fill="rgb(var(--ink-2-c))" fontFamily="var(--font-mono)">{i}</text>
-          <text x={i * cellW + cellW / 2 + 16} y={bars.length * H_ROW + 32} fontSize={11} textAnchor="middle" fill="rgb(var(--ink-1-c))" fontFamily="var(--font-mono)">{v}</text>
+          <text x={i * cellW + cellW / 2 + 16} y={10} fontSize={phone ? 13 : 11} textAnchor="middle" fill="rgb(var(--ink-2-c))" fontFamily="var(--font-mono)">{i}</text>
+          <text x={i * cellW + cellW / 2 + 16} y={bars.length * H_ROW + 32} fontSize={phone ? 13 : 11} textAnchor="middle" fill="rgb(var(--ink-1-c))" fontFamily="var(--font-mono)">{v}</text>
         </g>
       ))}
       {bars.map((b) => {
@@ -106,7 +106,7 @@ function BitChart({ bit, arr, activeSet, takeSet }) {
         return (
           <motion.g key={`b-${b.i}`} initial={false} animate={{ y }} transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
             <rect x={x} width={w - 2} height={H_ROW - 4} fill={bg} stroke={stroke} rx={7} />
-            <text x={x + w / 2} y={H_ROW / 2 + 4} fontSize={12} textAnchor="middle" fill="var(--cell-ink)" fontFamily="var(--font-mono)">
+            <text x={x + w / 2} y={H_ROW / 2 + 4} fontSize={phone ? Math.min(13, (w - 6) / (`${b.i}: ${b.val}`.length * 0.6)) : 12} textAnchor="middle" fill="var(--cell-ink)" fontFamily="var(--font-mono)">
               {b.i}: {b.val}
             </text>
           </motion.g>

@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
-  RealWorldCard, lineMap, IntInput, SeedInput,
+  RealWorldCard, lineMap, IntInput, SeedInput, usePhone,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -203,10 +203,11 @@ const activeLinesFor = lineMap(CODE, {
 })
 
 function Timeline({ intervals, frame, span }) {
+  const phone = usePhone()
   if (!intervals.length) return null
   const H = 16
   const rowH = 22
-  const W = 400
+  const W = phone ? 340 : 400, size = phone ? 12 : 11
   const scale = (t) => (t / span) * (W - 20) + 10
   const rows = intervals.length
   return (
@@ -216,7 +217,7 @@ function Timeline({ intervals, frame, span }) {
       {Array.from({ length: span + 1 }, (_, i) => (
         <g key={i}>
           <line x1={scale(i)} x2={scale(i)} y1={rows * rowH + 6} y2={rows * rowH + 12} stroke='var(--edge)' />
-          {i % 5 === 0 && <text x={scale(i)} y={rows * rowH + 18} fontSize={10} textAnchor='middle' fill='rgb(var(--ink-2-c))'>{i}</text>}
+          {i % 5 === 0 && <text x={scale(i)} y={rows * rowH + 18} fontSize={phone ? 12 : 10} textAnchor='middle' fill='rgb(var(--ink-2-c))'>{i}</text>}
         </g>
       ))}
       {/* current-lastEnd marker */}
@@ -229,7 +230,7 @@ function Timeline({ intervals, frame, span }) {
         const fill = isAccepted ? 'var(--accent)' : isCur ? 'var(--rose)' : 'var(--cell-line)'
         // Short bars cannot hold their label: put it beside them.
         const label = `${iv.start} to ${iv.end}`
-        const labelW = label.length * 5.5 + 6
+        const labelW = label.length * (phone ? 7.2 : 5.5) + 6
         const x1 = scale(iv.start), x2 = scale(iv.end)
         const inside = x2 - x1 >= labelW
         const left = !inside && x2 + labelW > W
@@ -246,7 +247,7 @@ function Timeline({ intervals, frame, span }) {
             />
             <text
               x={inside ? x1 + 3 : left ? x1 - 3 : x2 + 3} y={r * rowH + 15}
-              textAnchor={left ? 'end' : 'start'} fontSize={11} fontFamily='var(--font-mono)'
+              textAnchor={left ? 'end' : 'start'} fontSize={size} fontFamily='var(--font-mono)'
               fill={inside && (isAccepted || isCur) ? 'var(--accent-ink)' : 'rgb(var(--ink-1-c))'}
             >
               {label}
