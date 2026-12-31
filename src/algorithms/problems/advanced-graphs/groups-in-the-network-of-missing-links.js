@@ -558,7 +558,7 @@ int countSongs(int whales, const vector<vector<int>>& ice) {
         const { iceTo, of } = sea(n, ice), way = [], old = []
         let waiting = upTo(n), songs = 0, heard = 0, met = 0
         const step = (at, say, whale, fresh, tone, line, marks = {}) => ({ at, say, vars: { songs, heard, ice: met }, sea: of(whale, fresh, way, tone), waiting: { cells: [...waiting], tone: marks }, line })
-        yield step('begin', `Nobody has been reached yet, so all ${inWords(n)} whales are on the list. Each look at one of them will count under heard or under ice.`.replace('all one whales are', 'the one whale is').replace('one of them', 'it'), null, [], {}, { cells: [] })
+        yield step('begin', n === 1 ? 'There is only one whale, and it is on the list.' : `Nobody has been reached yet, so all ${inWords(n)} whales are on the list. Each look at one of them will count under heard or under ice.`, null, [], {}, { cells: [] })
         while (waiting.length) {
           const start = waiting.pop(), line = [start]
           songs++
