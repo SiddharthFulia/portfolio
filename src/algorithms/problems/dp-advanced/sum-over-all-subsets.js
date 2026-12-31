@@ -173,11 +173,11 @@ vector<int> possibleOrders(vector<int>& orders) {
       *steps({ orders }) {
         const n = orders.length, sums = sumsOf(orders), shown = orders.map(() => '')
         let looks = 0
-        yield { at: 'start', say: 'Again one selection after the other. But this time go only to the corners that count.', vars: { looks }, cube: cube(orders), sums: row(shown) }
+        yield { at: 'start', say: 'Again one selection after the other. But this time go only to the corners that count. Plain counts everywhere, so every sum starts with it.', vars: { looks }, cube: cube(orders), sums: row(shown) }
         for (const have of upTo(n)) {
           const parts = partsOf(n, have)
           shown[have] = sums[have]; looks += parts.length
-          yield { at: ['add', 'step'], say: `${nameOf(have)}: ${parts.length > 1 ? `go to ${spoken(parts.map(nameOf))}. ${parts.map((p) => orders[p]).join(' + ')} = ${sums[have]}` : `only one corner counts, with ${sums[have]}`}. ${parts.length === 1 ? 'That was 1 look.' : `Only ${parts.length} looks.`.replace(`Only ${n} looks`, `${n} looks, nothing can be left out here`)}`, vars: { looks }, cube: cube(orders, { good: parts }), sums: row(shown, { good: [have] }) }
+          yield { at: have ? ['add', 'step'] : [], say: !have ? `plain: there is nothing to add, the sum is ${sums[0]} from the start. That was 1 look.` : `${nameOf(have)}: go to ${spoken(parts.map(nameOf))}. ${parts.map((p) => orders[p]).join(' + ')} = ${sums[have]}. ${`Only ${parts.length} looks.`.replace(`Only ${n} looks`, `${n} looks, nothing can be left out here`)}`, vars: { looks }, cube: cube(orders, { good: parts }), sums: row(shown, { good: [have] }) }
           if (have === 5) yield { at: 'step', say: 'With A and S at hand, how do you get from S to A? S is 4, and one less is 3, that is AN. You have no nuts, so & 5 crosses them out, and 1 is left: A.', vars: { looks }, cube: cube(orders, { pair: [4], bad: [3], good: [1] }), sums: row(shown) }
         }
         if (n === 8) yield { at: [], say: `Only ${looks} looks, not 64. Still, some work is done again and again: plain and A were added up for A, for AN, for AS and for ANS. Once should be enough.`, vars: { looks }, cube: cube(orders, { pair: [0, 1] }), sums: row(shown, { pair: [1, 3, 5, 7] }) }
@@ -209,11 +209,13 @@ function possibleOrders(orders) {
 }
 `,
         java: `
+import java.util.*;
+
 class Solution {
   static int[] possibleOrders(int[] orders) {
-    int[] sums = new int[orders.length];         //@ start
+    int[] sums = new int[orders.length];
+    Arrays.fill(sums, orders[0]);                //@ start
     for (int have = 0; have < orders.length; have++) {
-      sums[have] = orders[0];
       int part = have;
       while (part > 0) {
         sums[have] += orders[part];              //@ add
