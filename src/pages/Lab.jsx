@@ -367,7 +367,7 @@ const Lab = () => {
           <div className='flex flex-col items-start justify-between gap-6 rounded-3xl bg-surface-1 p-6 sm:flex-row sm:items-center sm:p-9'>
             <div>
               <h2 className='text-h2 font-semibold'>Every <span className='serif-accent text-grad'>algorithm</span>, step by step</h2>
-              <p className='mt-3 max-w-[54ch] text-body text-ink-2'>{COUNTS.algorithms} topics you can scrub back and forth, each with its code and its proof.</p>
+              <p className='mt-3 max-w-[54ch] text-body text-ink-2'>{COUNTS.algorithms} lessons you can scrub back and forth, each with its code and its proof.</p>
             </div>
             <ButtonLink to='/algorithms' className='!min-h-[48px] shrink-0 !px-6'>Open Algorithms</ButtonLink>
           </div>

@@ -38,7 +38,7 @@ const STACK = [
 const STATS = [
   { to: COUNTS.codex, label: "hand-coded games in Codex" },
   { to: COUNTS.lab, label: "interactive lab demos" },
-  { to: COUNTS.algorithms, label: "algorithm visualisers" },
+  { to: COUNTS.algorithms, label: "algorithm lessons" },
   { to: COUNTS.science, label: "live NASA modules" },
 ];
 

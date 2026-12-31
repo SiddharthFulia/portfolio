@@ -127,7 +127,7 @@ const ABOUT = {
   "/play": "Open a table, send the link and play together in the browser: air hockey, a floor that falls away, chess, Connect Four and more. No account needed.",
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, without an account, and a directory of over 1,000 other OSINT tools.`,
   "/lab": `${COUNTS.lab} free web demos to play with, no account needed. Most give you their code to copy: HTML, React, Next.js, Vue, Svelte, Angular, or Python, Java and C++.`,
-  "/algorithms": `${COUNTS.algorithms} algorithms step by step, and practice problems with hints, tests and solutions in Python, JavaScript, Java and C++. Free, without an account.`,
+  "/algorithms": `${COUNTS.algorithms} algorithm lessons step by step, and practice problems with hints, tests and solutions in Python, JavaScript, Java and C++. Free, without an account.`,
   "/yt-dl": "Paste a YouTube link and save the video as an MP4, up to 4K, or only its sound as an MP3.",
 };
 
