@@ -1,17 +1,18 @@
 // Thin Floor on the page: the scene fills its parent, over it the round, who still
 // stands, the names above the others, and on a phone the stick and two buttons.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowUp, Eye, Hand } from 'lucide-react'
 import Button from '../../../ui/Button'
 import useSound from '../../../arcade/useSound'
 import { anyLook } from '../../shared/look.js'
+import useScene from '../useScene'
 import makeScene from './scene'
 import makeSteer from './steer'
 import './thin-floor.css'
 
 export default function View({ live, room, me }) {
-  const area = useRef(null), canvas = useRef(null), labels = useRef([]), stick = useRef(null), knob = useRef(null), steer = useRef(null), scene = useRef(null)
-  const [hud, setHud] = useState(null), [lost, setLost] = useState(false)
+  const area = useRef(null), labels = useRef([]), stick = useRef(null), knob = useRef(null), steer = useRef(null), scene = useRef(null)
+  const [hud, setHud] = useState(null)
   useSound()
   // Who plays stays as it was at the start: a room may have free chairs, and somebody may leave on the way.
   const { names, looks } = useMemo(() => {
@@ -21,9 +22,9 @@ export default function View({ live, room, me }) {
     return { names: seats.map((s, i) => s?.name || `Seat ${i + 1}`), looks: seats.map((s) => s?.look || anyLook(dice)) }
   }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    const made = makeScene(canvas.current, { live, looks, me, labels: labels.current, onHud: setHud, onLost: () => setLost(true) })
-    if (!made) { setLost(true); return undefined }
+  const { canvas, turn, broken } = useScene((el, onLost) => {
+    const made = makeScene(el, { live, looks, me, labels: labels.current, onHud: setHud, onLost })
+    if (!made) return null
     scene.current = made
     if (me < 0) return () => made.dispose()
     const wish = makeSteer(area.current, {
@@ -41,7 +42,7 @@ export default function View({ live, room, me }) {
     return () => { cancelAnimationFrame(raf); wish.dispose(); made.dispose(); steer.current = scene.current = null }
   }, [live, looks, me])
 
-  if (lost) return <div className="floor-lost">Your browser stopped drawing the floor. Reload the page, or try another browser.</div>
+  if (broken) return <div className="floor-lost">Your browser stopped drawing the floor. Reload the page, or try another browser.</div>
   const holds = (bit) => ({
     onPointerDown: () => steer.current?.hold(bit, true), onPointerUp: () => steer.current?.hold(bit, false),
     onPointerCancel: () => steer.current?.hold(bit, false), onPointerLeave: () => steer.current?.hold(bit, false), onContextMenu: (e) => e.preventDefault(),
@@ -50,7 +51,7 @@ export default function View({ live, room, me }) {
   const says = !hud ? '' : hud.phase === 'ready' && hud.round > 1 ? `Round ${hud.round}` : hud.won === me && me >= 0 ? 'You are the last one standing' : hud.won >= 0 ? `${names[hud.won]} is the last one standing` : ''
   return (
     <div className="thin-floor" ref={area}>
-      <canvas ref={canvas} role="img" aria-label="The floor and everybody on it" />
+      <canvas key={turn} ref={canvas} role="img" aria-label="The floor and everybody on it" />
       {names.map((name, i) => <span key={i} className="floor-name" ref={(el) => { labels.current[i] = el }}>{name}</span>)}
       {hud && (
         <div className="floor-top">

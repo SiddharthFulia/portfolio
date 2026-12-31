@@ -1,8 +1,9 @@
 // Ribbon Arena on the page: the stage fills its parent, over it the time, who
 // leads, and the names above the ribbons.
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Bot, Zap } from 'lucide-react'
 import Button from '../../../ui/Button'
+import useScene from '../useScene'
 import { COLORS } from './ribbon'
 import makeScene from './scene'
 import './ribbon-arena.css'
@@ -10,26 +11,22 @@ import './ribbon-arena.css'
 const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`
 
 export default function View({ live, room, me }) {
-  const canvas = useRef(null), labels = useRef([]), scene = useRef(null)
-  const [hud, setHud] = useState(null), [plus, setPlus] = useState(0), [lost, setLost] = useState(false)
+  const labels = useRef([]), scene = useRef(null)
+  const [hud, setHud] = useState(null), [plus, setPlus] = useState(0)
   const names = room.seats.map((s, i) => ({ name: s?.name || `Seat ${i + 1}`, bot: s?.bot }))
 
-  useEffect(() => {
-    const made = makeScene(canvas.current, {
-      live, me, labels: labels.current,
-      onHud: (h) => (h.plus ? setPlus((n) => n + 1) : setHud(h)),
-      onLost: () => setLost(true),
-    })
-    if (!made) { setLost(true); return undefined }
+  const { canvas, turn, broken } = useScene((el, onLost) => {
+    const made = makeScene(el, { live, me, labels: labels.current, onHud: (h) => (h.plus ? setPlus((n) => n + 1) : setHud(h)), onLost })
+    if (!made) return null
     scene.current = made
     return () => { scene.current = null; made.dispose() }
   }, [live, me])
 
-  if (lost) return <div className="ribbon-lost">The picture could not be drawn here. Reload the page to try again.</div>
+  if (broken) return <div className="ribbon-lost">The picture could not be drawn here. Reload the page to try again.</div>
   const list = hud?.list.filter((p) => room.seats[p.seat] || p.points) ?? [], place = list.findIndex((p) => p.seat === me) + 1
   return (
     <div className="ribbon-arena">
-      <canvas ref={canvas} aria-label="Ribbon Arena" />
+      <canvas key={turn} ref={canvas} aria-label="Ribbon Arena" />
       {names.map((n, i) => (
         <span key={i} className="ribbon-name" ref={(el) => { labels.current[i] = el }} style={{ '--of': COLORS[i] }}>{n.bot ? <Bot size={12} aria-label="Computer" /> : null}{n.name}</span>
       ))}
