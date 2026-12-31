@@ -2,6 +2,8 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const quote = (s) => `“${s}”`
 const notes = (n) => (n === 1 ? '1 note' : `${n} notes`)
 const listed = (xs) => (xs.length < 2 ? xs.join() : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+// Notes read as digits, a as 1 and g as 7
+const count = (row, i, size) => Number([...row.slice(i, i + size)].map((x) => x.charCodeAt(0) - 96).join('')).toLocaleString('en-US')
 // The places inside of the theme where the piece has another note
 const wrongAt = (piece, theme, i) => range(0, theme.length).filter((j) => piece[i + j] !== theme[j])
 const VIEWS = { piece: { type: 'row', label: 'the piece' }, theme: { type: 'row', label: 'the theme, laid below it', index: false }, places: { type: 'set', label: 'places found' } }
@@ -206,12 +208,12 @@ vector<int> placesOfTheme(const string& piece, const string& theme, int k) {
       cost: 'For a theme of m notes. Each place takes at most k + 1 jumps, and a jump takes about log m looks. Two walks at the start prepare the fingerprints.',
       idea: [
         'The notes that agree decide nothing. Only the wrong ones count, and after k + 1 of them the place is out. So get from one wrong note to the next **without reading what lies between**.',
-        'For that you need a quick answer to one question: do these two stretches agree? Give each stretch a number, its fingerprint: read the notes as digits, and of the long number keep only the remainder by a large prime. Equal stretches have equal fingerprints. Write down once the fingerprints of all beginnings. Then that of any stretch comes from two of them in one step.',
-        'Now halve. Do the first half of the notes agree? If so, try a longer stretch, if not, a shorter one. After a few looks you know how many agree, and the next note is the wrong one. Step over it and jump again.',
-        'If the end of the theme is reached with at most k wrong notes, the place fits.',
+        'Do two stretches agree? Read the notes as digits, a as 1 and g as 7. The piece begins with “gagdgaf”, that is 7,174,716. Its first four notes are 7,174. Take away 7,174 · 1,000, and 716 is left: “gaf”, in one step. So write down the numbers of all beginnings once, and any stretch can be had from two of them.',
+        'In long texts keep only the remainders of these numbers by a large prime, the fingerprints. Equal stretches have equal ones. The code counts in base 31 and not 10, with the factors in `power`.',
+        'Now halve: try half of the notes, more if they agree, fewer if not. Soon you know how many agree, and the next note is wrong. Step over it and jump again. If the theme ends with at most k wrong notes, the place fits.',
       ],
       right: 'If the first 5 notes agree, the first 4 do too. So the answers run from yes to no exactly once, and halving finds this border. Behind it stands the first wrong note, and nothing in front of it was missed. Only one thing can go wrong: two different stretches with the same fingerprint. With a prime near a billion that is a chance of about one in a billion for each look, and here there are about a million looks at most.',
-      use: 'When the word is long and nearly fits at many places. A theme of 10,000 notes with 5 wrong ones takes 6 jumps of 14 looks, so 84 looks and not 10,000 notes.',
+      use: 'When the word is long and nearly fits at many places. A theme of 10,000 notes with 5 wrong ones takes 6 jumps. Halving 10,000 notes takes 14 looks, so that makes 84 looks for a place.',
       views: VIEWS,
       *steps({ piece, theme, k }) {
         const n = piece.length, m = theme.length, places = []
@@ -221,7 +223,7 @@ vector<int> placesOfTheme(const string& piece, const string& theme, int k) {
           piece: { cells: piece, tone: { good: good.map((x) => i + x), bad: bad.map((x) => i + x), now: now.map((x) => i + x) }, span: ask ? { equal: [i + ask[0], i + ask[1]] } : {} },
           theme: { cells: i === null ? '' : theme, shift: i ?? 0, tone: { good, bad, now } }, places: { cells: places, tone: { now: fresh ? [i] : [] } },
         })
-        yield draw('prints', `Wanted are the places with at most ${notes(k)} wrong. First write down the fingerprints of all beginnings. Then one look says whether two stretches agree.`, {}, null)
+        yield draw('prints', `Wanted are the places with at most ${notes(k)} wrong. Read the notes as digits, a as 1 and g as 7, and write down the numbers of all beginnings: ${range(1, Math.min(n, 3) + 1).map((c) => count(piece, 0, c)).join(', ')}${n > 3 ? ' …' : '.'}`, {}, null)
         if (m > n) yield draw('end', 'The theme is longer than the piece, so there is no place to try.', {}, null)
         for (let i = 0; i + m <= n; i++) {
           const good = [], bad = []
@@ -232,7 +234,7 @@ vector<int> placesOfTheme(const string& piece, const string& theme, int k) {
             while (low < high) {
               const size = (low + high + 1) >> 1, same = equal(i + j, j, size)
               looks++
-              if (!i && first) yield draw(['ask', same ? 'more' : 'less'], `${looks === 1 ? `Place ${i}. How many notes agree?` : 'Halve again.'} The first ${size === 1 ? 'one' : size}: ${same ? `the fingerprints are equal, so ${size === 1 ? 'this note agrees' : `all ${size} agree`}.` : 'the fingerprints differ, so a wrong note is among them.'}`, { i, low: same ? size : low, high: same ? high : size - 1 }, i, { good: range(0, same ? size : low), ask: [0, size - 1] })
+              if (!i && first) yield draw(['ask', same ? 'more' : 'less'], `${looks === 1 ? `Place ${i}: ${low} to ${high} notes can agree.` : `${low} to ${high} are possible now.`} Try ${size}: ${same ? `${count(piece, i, size)} above and below, so ${size === 1 ? 'the first one agrees' : `the first ${size} agree`}.` : `${count(piece, i, size)} above, ${count(theme, 0, size)} below. So ${size === 1 ? 'the first note is wrong' : 'a wrong note is among them'}.`}`, { i, low: same ? size : low, high: same ? high : size - 1 }, i, { good: range(0, same ? size : low), ask: [0, size - 1] })
               if (same) low = size
               else high = size - 1
             }
@@ -241,7 +243,7 @@ vector<int> placesOfTheme(const string& piece, const string& theme, int k) {
             const start = first ? `Place ${i}: ` : 'Step over it. ', run = low ? `${low === 1 ? '1 note agrees' : `${low} notes agree`}` : ''
             if (j === m) {
               places.push(i)
-              yield draw([first ? 'jump' : 'again', 'fits'], from === m ? `Behind it the theme is over. ${bad.length === 1 ? 'One wrong note' : `${bad.length} wrong notes`}, not more than ${k}: place ${i} fits.` : `${start}${low === 1 ? 'The last note agrees' : `The ${bad.length ? 'last ' : ''}${low} notes agree in one jump`}, and the theme is over. ${bad.length ? `${bad.length === 1 ? 'One wrong note' : `${bad.length} wrong notes`}, not more than ${k}: it fits.` : 'It fits without a wrong note.'}`, { i, wrong: bad.length }, i, { good, bad }, true)
+              yield draw([first ? 'jump' : 'again', 'fits'], from === m ? `Behind it the theme is over. ${bad.length === 1 ? 'One wrong note' : `${bad.length} wrong notes`}, not more than ${k}: place ${i} fits.` : `${start}${low === 1 ? `${first ? 'the' : 'The'} last note agrees` : `${first ? 'the' : 'The'} ${bad.length ? 'last ' : ''}${low} notes agree in one jump`}, and the theme is over. ${bad.length ? `${bad.length === 1 ? 'One wrong note' : `${bad.length} wrong notes`}, not more than ${k}: it fits.` : 'It fits without a wrong note.'}`, { i, wrong: bad.length }, i, { good, bad }, true)
               break
             }
             bad.push(j)
