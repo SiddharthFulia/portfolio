@@ -11,7 +11,7 @@ import { PEOPLE } from '../shared/look.js'
 export const PART = { stay: 0, skin: 1, hair: 2, brow: 3, lips: 4, top: 5, legs: 6, shoes: 7 }
 export const WEARS = { body: 0, hat: 1, bag: 2 }
 
-const FACE = new Set(BONES.map((name, i) => (/^(eye|lid|low|brow|lip|jaw|pinch|grit)/.test(name) ? i : -1)))
+const FACE = new Set(BONES.map((name, i) => (/^(eye|lid|low|brow|lip|jaw|pinch|grit|howl)/.test(name) ? i : -1)))
 
 // Lapels, linings and trims: they take a darker tone of the part they belong to.
 const TRIM = {

@@ -5,18 +5,10 @@
 // Hands go to spots in the figure's own space: front is -z, the right hand is [1].
 // `extra` is what the rig doesn't know: flip (a whole turn forwards or backwards,
 // about the hips) and up (off the ground).
-import { cheer, idle } from '../../arcade/runner/moves'
+import { clamp, ease, idle, key, lerp } from '../../arcade/runner/moves'
 
 const { cos, sin, PI, min, max, abs } = Math
 const TAU = PI * 2
-const clamp = (x, a = 0, b = 1) => min(b, max(a, x))
-const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x) }
-const lerp = (a, b, t) => a + (b - a) * t
-const key = (t, k) => {
-  if (t <= k[0]) return k[1]
-  for (let i = 2; i < k.length; i += 2) if (t < k[i]) return lerp(k[i - 1], k[i + 1], ease((t - k[i - 2]) / (k[i] - k[i - 2])))
-  return k[k.length - 1]
-}
 const hold = (r, x, y, z, more) => Object.assign(r, { hold: 1, hx: x, hy: y, hz: z }, more)
 const face = (p, more) => Object.assign(p.face, more)
 const body = (p, more) => Object.assign(p.body, more)
@@ -85,8 +77,26 @@ export const REACTS = {
 }
 
 // ── winning ─────────────────────────────────────────────────────────
+export function cheer(p, { age, J, st }) {
+  idle(p, { age, J, st })
+  const T = 0.86, n = Math.floor(age / T), t = (age % T) / T, h = 0.24 * max(0, sin(clamp((t - 0.24) / 0.58) * PI)), b = p.body
+  b.hy = h + key(t, [0, -0.1, 0.18, -0.14, 0.32, 0, 0.8, 0, 0.92, -0.11, 1, -0.1])
+  b.pitch = key(t, [0, 0.16, 0.18, 0.26, 0.4, -0.12, 0.8, 0, 1, 0.16])
+  b.hipPitch = b.pitch * 0.5
+  b.headPitch = -0.12
+  b.spin = st.jump === 'split' ? TAU * (ease((t - 0.2) / 0.6) + n) : 0
+  const fold = sin(clamp((t - 0.3) / 0.45) * PI)
+  for (let i = 0; i < 2; i++) {
+    const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i], lead = (n + i) % 2
+    l.y = h + (lead ? 0.17 : 0.05) * max(0, fold); l.z = -0.07 + (lead ? 0.12 : 0) * max(0, fold); l.pitch = 1.1 * max(0, fold); l.toe = 0
+    r.swing = key(t, [0, 0.9, 0.18, 0.2, 0.4, 2.75, 0.8, 2.4, 1, 0.9])
+    r.out = 0.4; r.elbow = key(t, [0, 1.6, 0.18, 1.3, 0.4, 0.35, 0.8, 0.8, 1, 1.6]); r.curl = 1; r.shrug = 0.6; r.twist = 0
+  }
+  Object.assign(p.face, { smile: 1, open: 0.65, lift: 0.7, lid: 0.95 })
+}
+
 export const WIN = {
-  hop: (p, c) => cheer(p, c),
+  hop: cheer,
 
   bow(p, { age: t, J }) {
     const u = t % 4.4, k = ease((u - 0.35) / 0.6) * (1 - ease((u - 1.9) / 0.7)), wide = ease(u / 0.4) * (1 - ease((u - 2.4) / 0.6)), after = ease((u - 2.7) / 0.3) * (1 - ease((u - 3.9) / 0.4))
