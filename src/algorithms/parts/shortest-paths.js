@@ -1,0 +1,11 @@
+// The parts of this topic, see README.md.
+export default [
+  { id: 'dijkstra', title: 'Dijkstra’s algorithm', about: 'Always go on from the nearest town, as long as no length is below zero.', problems: ['towns-within-a-distance', 'shortest-path-in-a-weighted-graph', 'when-has-everybody-heard-it', 'nearest-of-many-starts', 'count-the-shortest-ways'] },
+  { id: 'all-pairs', title: 'All pairs (Floyd–Warshall)', about: 'One table with an entry for every two points: fill it, check it, read it.', problems: ['does-the-table-of-distances-hold', 'route-with-a-stop-in-between', 'shortest-paths-between-all-pairs', 'new-road-in-a-finished-table', 'route-behind-the-table', 'who-can-reach-whom', 'whose-rank-is-certain'] },
+  { id: 'best-place', title: 'Best place in a network', about: 'Look at the distances from every town, then choose the one that suits best.', problems: ['widest-spread-and-best-centre', 'town-where-friends-meet', 'towns-with-few-neighbours-in-reach'] },
+  { id: 'minimum-spanning-tree', title: 'Minimum spanning tree', about: 'Connect points without closing a ring, mostly at the lowest price.', problems: ['is-it-a-spanning-tree', 'lightest-link-out-of-a-group', 'most-expensive-spanning-tree', 'cheapest-network-that-connects-all', 'cheapest-network-with-some-links-built', 'connect-points-on-a-map', 'well-or-pipe', 'k-groups-far-apart'] },
+  { id: 'negative-edges', title: 'Negative edges and cycles', about: 'A step can give something back, and a circle can even pay off.', problems: ['shortest-path-with-negative-lengths', 'shortest-path-in-arrows-without-circles', 'gain-by-swapping-in-a-circle', 'find-a-negative-circle', 'times-that-respect-all-distances'] },
+  { id: 'bottleneck-paths', title: 'Bottleneck paths', about: 'Only the worst piece of the way counts, not the sum of all.', problems: ['way-with-the-lowest-highest-step', 'widest-way'] },
+  { id: 'grid-paths', title: 'Grid paths and A*', about: 'Every cell is a point, and its neighbours are one step away.', problems: ['search-with-a-sense-of-direction', 'fewest-walls-to-break'] },
+  { id: 'extra-rules', title: 'Paths with extra rules', about: 'Few changes, free rides or second best: one number for each town is not enough.', problems: ['cheapest-way-with-few-stops', 'second-shortest-way', 'ticket-for-k-free-roads'] },
+]
