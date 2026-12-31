@@ -49,7 +49,7 @@ export default {
     valid({ berries, nuts }) { if ([...berries, ...nuts].some((p) => p.length !== 2)) return 'Every place needs exactly two numbers, x and y.' },
   },
   examples: [
-    { in: { berries: [[1, 5], [6, 3], [3, 2], [7, 0]], nuts: [[9, 3], [7, 5], [6, 8], [3, 6]] }, out: true, why: 'A cut from (0, 7) to (10, 2) leaves all blueberries below it and all nuts above. No level or upright cut would do.' },
+    { in: { berries: [[1, 5], [6, 3], [3, 2], [7, 0]], nuts: [[9, 3], [7, 5], [6, 8], [3, 6]] }, out: true, why: 'A cut from (0, 6) to (10, 2) leaves all blueberries below it and all nuts above. No level or upright cut would do.' },
     { in: { berries: [[1, 1], [7, 6]], nuts: [[2, 6], [8, 2]] }, out: false, why: 'The straight way between the berries crosses the one between the nuts. So every cut that parts the nuts from one berry leaves the other one with them.' },
     { in: { berries: [[0, 1], [6, 4]], nuts: [[4, 3], [2, 6]] }, out: false, why: 'The nut at (4, 3) lies exactly between the berries. A knife that parts them would have to touch it.' },
     { in: { berries: [[2, 2], [3, 3]], nuts: [[5, 5], [8, 8]] }, out: true, why: 'All four lie on one line, but not mixed. The cut goes across this line at (4, 4).' },
@@ -70,7 +70,7 @@ export default {
       yield { say: 'Four blueberries and four nuts lie on a cake. One straight cut is to part them.', cake: cake(berries, nuts) }
       yield { say: 'An upright cut does not work here. This one leaves the nut at (3, 6) with the berries, and the berry at (7, 0) with the nuts.', cake: show([5, 0], [5, 8], 'bad', { bad: [3, 7] }) }
       yield { say: 'A level cut fails as well. The berry at (1, 5) lies higher than the nut at (9, 3).', cake: show([0, 4], [10, 4], 'bad', { bad: [0, 4] }) }
-      yield { say: 'But a slanted cut parts them and touches nothing. One such cut is enough, so the answer is true.', cake: show([0, 7], [10, 2], 'good') }
+      yield { say: 'But a slanted cut parts them and touches nothing. One such cut is enough, so the answer is true.', cake: show([0, 6], [10, 2], 'good') }
     },
   },
   cases: [
@@ -115,7 +115,7 @@ export default {
       time: 'O(n³)', space: 'O(1)',
       cost: 'With n berries and n nuts there are n² lines, and each one is compared with up to 2n places.',
       idea: [
-        'If there is a good cut, move it sideways until it touches a berry. Then turn it around this berry until it touches a nut. During all this nothing has jumped over the knife. So among the lines through one berry and one nut there must be one that parts everything, except that some places may lie on the line itself.',
+        'If there is a good cut, move it sideways until it touches a berry. Then turn it around this berry. If another berry gets in the way, go on turning around that one, until the knife touches a nut. During all this nothing has jumped over the knife. So among the lines through one berry and one nut there must be one that parts everything, except that some places may lie on the line itself.',
         'So try them all. Look from the berry to the nut: all berries have to be on the left or on the line, all nuts on the right or on the line.',
         'On the line itself the order counts. First must come all berries, then all nuts. So no berry may lie beyond the berry you look from, and no nut before the nut you look at.',
       ],

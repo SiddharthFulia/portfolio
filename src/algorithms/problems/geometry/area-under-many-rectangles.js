@@ -372,11 +372,12 @@ long long dryArea(const vector<vector<int>>& sheets) {
         const cuts = cutsOf(sheets), { xs, ys } = cuts, nodes = []
         const build = (lo, hi) => { const i = nodes.push({ lo, hi, count: 0, length: 0, kids: [] }) - 1; if (hi - lo > 1) { const mid = (lo + hi) >> 1; nodes[i].kids = [build(lo, mid), build(mid, hi)] } return i }
         build(0, ys.length - 1)
-        const change = (i, a, b, by, hit, seen) => {
+        const change = (i, a, b, by, hit, seen, ran) => {
           const n = nodes[i]
           if (b <= n.lo || n.hi <= a) return
           seen.push(i)
-          if (a <= n.lo && n.hi <= b) { n.count += by; hit.push(i) } else n.kids.forEach((k) => change(k, a, b, by, hit, seen))
+          if (a <= n.lo && n.hi <= b) { n.count += by; hit.push(i) } else n.kids.forEach((k) => change(k, a, b, by, hit, seen, ran))
+          ran.add(n.count > 0 ? 'full' : n.kids.length ? 'sum' : 'bare')
           n.length = n.count > 0 ? ys[n.hi] - ys[n.lo] : n.kids.reduce((s, k) => s + nodes[k].length, 0)
         }
         const events = sheets.flatMap(([l, b, r, t], i) => [[l, 1, i, b, t], [r, -1, i, b, t]]).sort((p, q) => p[0] - q[0])
@@ -393,9 +394,9 @@ long long dryArea(const vector<vector<int>>& sheets) {
             yield { at: 'add', say: `Move the line from ${prev} to ${x}. The root says that a length of ${high} is covered here. ${x - prev} · ${high} = ${more}, so the area is ${area}.`, vars: { x, area }, ...draw(x, [prev, x]) }
           }
           prev = x
-          const hit = [], seen = []
-          change(0, ys.indexOf(b), ys.indexOf(t), by, hit, seen)
-          yield { at: ['note', 'length'], say: `At ${x} sheet ${i + 1} ${by > 0 ? 'begins' : 'ends'}, from ${b} to ${t}. ${hit.length === 1 ? 'One node makes' : `${hit.length} nodes make`} up this height: count ${by > 0 ? 'up' : 'down'} there. The root now says ${nodes[0].length}.`, vars: { x, area }, ...draw(x, null, hit, seen) }
+          const hit = [], seen = [], ran = new Set()
+          change(0, ys.indexOf(b), ys.indexOf(t), by, hit, seen, ran)
+          yield { at: ['note', ...ran], say: `At ${x} sheet ${i + 1} ${by > 0 ? 'begins' : 'ends'}, from ${b} to ${t}. ${hit.length === 1 ? 'One node makes' : `${hit.length} nodes make`} up this height: count ${by > 0 ? 'up' : 'down'} there. The root now says ${nodes[0].length}.`, vars: { x, area }, ...draw(x, null, hit, seen) }
         }
         yield { at: 'end', say: `The last sheet has ended, and nothing is covered any more. ${metres(area)} stay dry.`, vars: { area }, ...draw(Infinity) }
         return area
@@ -418,11 +419,11 @@ def dry_area(sheets):
             if b > mid:
                 change(2 * node + 1, mid, hi, a, b, by)
         if count[node] > 0:
-            length[node] = ys[hi] - ys[lo]   #@ length
+            length[node] = ys[hi] - ys[lo]   #@ full
         elif hi - lo == 1:
-            length[node] = 0
+            length[node] = 0                 #@ bare
         else:
-            length[node] = length[2 * node] + length[2 * node + 1]   #@ length
+            length[node] = length[2 * node] + length[2 * node + 1]   #@ sum
 
     events = []
     for left, bottom, right, top in sheets:
@@ -451,9 +452,9 @@ function dryArea(sheets) {
       if (a < mid) change(2 * node, lo, mid, a, b, by);
       if (b > mid) change(2 * node + 1, mid, hi, a, b, by);
     }
-    if (count[node] > 0) length[node] = ys[hi] - ys[lo];   //@ length
-    else if (hi - lo === 1) length[node] = 0;
-    else length[node] = length[2 * node] + length[2 * node + 1];   //@ length
+    if (count[node] > 0) length[node] = ys[hi] - ys[lo];   //@ full
+    else if (hi - lo === 1) length[node] = 0;//@ bare
+    else length[node] = length[2 * node] + length[2 * node + 1];   //@ sum
   }
 
   const events = [];
@@ -486,9 +487,9 @@ class Solution {
       if (a < mid) change(2 * node, lo, mid, a, b, by);
       if (b > mid) change(2 * node + 1, mid, hi, a, b, by);
     }
-    if (count[node] > 0) length[node] = ys[hi] - ys[lo];   //@ length
-    else if (hi - lo == 1) length[node] = 0;
-    else length[node] = length[2 * node] + length[2 * node + 1];   //@ length
+    if (count[node] > 0) length[node] = ys[hi] - ys[lo];   //@ full
+    else if (hi - lo == 1) length[node] = 0; //@ bare
+    else length[node] = length[2 * node] + length[2 * node + 1];   //@ sum
   }
 
   static long dryArea(int[][] sheets) {
@@ -536,9 +537,9 @@ struct Tree {
       if (a < mid) change(2 * node, lo, mid, a, b, by);
       if (b > mid) change(2 * node + 1, mid, hi, a, b, by);
     }
-    if (count[node] > 0) length[node] = ys[hi] - ys[lo];   //@ length
-    else if (hi - lo == 1) length[node] = 0;
-    else length[node] = length[2 * node] + length[2 * node + 1];   //@ length
+    if (count[node] > 0) length[node] = ys[hi] - ys[lo];   //@ full
+    else if (hi - lo == 1) length[node] = 0; //@ bare
+    else length[node] = length[2 * node] + length[2 * node + 1];   //@ sum
   }
 };
 
@@ -644,7 +645,7 @@ function dryArea(sheets) {
     { q: 'Why does the note not have to be handed down to the children?', a: 'Because each sheet is taken off at exactly the nodes where it was noted. A node above with a counter over 0 covers its whole stretch anyway, whatever the children say. When its counter is back at 0, their lengths are still right.' },
     { q: 'Does it matter which edge comes first if several have the same x?', a: 'Not for the area. Between them the line moves by 0, so nothing is added. The counters only have to be right once all edges at this x are done.' },
     { q: 'What if the sheets lie at a slant?', a: 'Then the covered length changes within a strip. One cuts the ground at all corners and at all crossings of edges as well. Between two such cuts the pieces are bounded by straight lines, and their areas can be added.' },
-    { q: 'Can I get the length of the outline in the same way?', a: 'Yes. Whenever a sheet comes or goes, the covered length at the root changes by some amount, and this is the length of upright outline at that place. Do the same in the other direction for the level parts.' },
+    { q: 'Can I get the length of the outline in the same way?', a: 'Yes. Whenever a sheet comes or goes, the covered length at the root changes by some amount, and this is the length of upright outline at that place. At the same x, sheets that begin must come first. Do the same in the other direction for the level parts.' },
     { q: 'How would I count places under at least two sheets?', a: 'Give each node a second length: the part covered twice or more. If its counter is 1, this is the part that the children cover once or more. If it is 2 or more, it is the whole stretch.' },
   ],
   related: ['area-under-two-rectangles', 'total-length-that-is-covered', 'range-sums-while-values-change', 'do-two-rectangles-overlap'],
