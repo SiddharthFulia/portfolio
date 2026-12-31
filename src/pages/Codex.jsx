@@ -253,7 +253,7 @@ function TogetherCard() {
       <MediaPoster slug="play" title="Play together" alt="People at a table with a game, under a lamp" className="aspect-[8/5] md:aspect-auto md:min-h-[240px]" play="inView" />
       <span className="flex min-w-0 flex-col justify-center p-5 sm:p-8">
         <span className="text-h2 text-ink-1">Play with other people</span>
-        <span className="mt-2 max-w-[48ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. {games.length} games for up to {Math.max(...games.flatMap((g) => g.seats))} players.</span>
+        <span className="mt-2 max-w-[48ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. {games.length}&nbsp;games for up to {Math.max(...games.flatMap((g) => g.seats))} players.</span>
         <span className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-accent">Take a seat <ArrowRight size={16} aria-hidden /></span>
       </span>
     </GlassCard>
