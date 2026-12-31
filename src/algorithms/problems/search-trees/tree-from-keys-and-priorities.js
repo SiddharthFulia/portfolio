@@ -238,7 +238,7 @@ TreeNode* busiestOnTop(vector<int> doors, vector<int> counts) {
           let node = i === root ? null : root, side = 0
           while (node !== null) { path.push(node); side = doors[i] < doors[node] ? 0 : 1; turns.push(`${side ? 'right' : 'left'} at ${doors[node]}`); node = kids[node][side] }
           if (path.length) kids[path.at(-1)][side] = i
-          yield { at: path.length ? ['next', 'down', 'hang'] : ['next', 'root'], say: path.length ? `Next is ${doors[i]} with ${counts[i]} visits. It goes ${and(turns)}. There is a free place.` : `${doors[i]} has the most visits, ${counts[i]}. It comes first and becomes the root.`, vars: { door: doors[i] }, ...show({ kept: [...done], now: [i] }, path) }
+          yield { at: path.length ? ['next', 'down', 'hang'] : ['next', 'root'], say: path.length ? `Next is ${doors[i]} with ${counts[i]} ${counts[i] === 1 ? 'visit' : 'visits'}. It goes ${and(turns)}. There is a free place.` : `${doors[i]} has the most visits, ${counts[i]}. It comes first and becomes the root.`, vars: { door: doors[i] }, ...show({ kept: [...done], now: [i] }, path) }
           done.push(i)
         }
         yield { at: 'done', say: n ? 'All rooms are in. Everyone hangs below rooms that came earlier, and those are busier.' : 'There are no rooms, so the tree is empty.', ...show({ good: done }) }
@@ -366,7 +366,7 @@ TreeNode* busiestOnTop(vector<int> doors, vector<int> counts) {
           if (above !== null) kids[above][1] = i
           edge.push(i)
           const moved = below(kids, last), say = !i ? `Room ${doors[i]} comes first. For now it is the whole tree.`
-            : !off.length ? `${doors[i]} has ${counts[i]} visits, fewer than ${doors[above]}. It becomes the right child of ${doors[above]}.`
+            : !off.length ? `${doors[i]} has ${counts[i]} ${counts[i] === 1 ? 'visit' : 'visits'}, fewer than ${doors[above]}. It becomes the right child of ${doors[above]}.`
               : `${doors[i]} has ${counts[i]} visits, more than ${and(off.map((k) => doors[k]))}. ${doors[last]} goes to its left${moved.length > 1 ? ' with all below it' : ''}. ${above === null ? `${doors[i]} is the new root.` : `${doors[i]} hangs on the right of ${doors[above]}.`}`
           yield { at: ['node', ...(off.length ? ['pass', 'left'] : []), ...(above === null ? [] : ['right'])], say, vars: { door: doors[i], passed: off.length }, visits: { cells: counts, tone: { now: [i], pair: edge.slice(0, -1), good: moved, kept: upTo(i).filter((k) => !edge.includes(k) && !moved.includes(k)) } }, tree: { cells: doors, kids: kids.map((k) => [...k]), root: edge[0], notes: notes(counts, upTo(i + 1)), tone: { now: [i], pair: edge.slice(0, -1), good: moved, kept: upTo(i).filter((k) => !edge.includes(k) && !moved.includes(k)) } } }
         }

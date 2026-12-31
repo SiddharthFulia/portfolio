@@ -145,7 +145,7 @@ export default {
         const range = Array.from({ length: place }, (_, i) => i), same = place === most
         const show = (at, say, bad) => ({ at, say, vars: same ? {} : { place }, first: { cells: first, tone: { good: range, bad: bad.filter((i) => i < first.length) } }, second: { cells: second, tone: { good: range, bad: bad.filter((i) => i < second.length) } } })
         const said = (x) => (x === '-' ? 'nothing' : x)
-        if (same) yield show('compare', `Both lists agree in all ${place} places, and a list with signs belongs to one tree only. The answer is true.`, [])
+        if (same) yield show('compare', `Both lists agree in ${place === 1 ? 'their only place' : `all ${place} places`}, and a list with signs belongs to one tree only. The answer is true.`, [])
         else {
           if (place) yield show('compare', `Now compare place by place. The first ${place === 1 ? 'place agrees' : `${place} places agree`}.`, [])
           yield show('compare', `At place ${place} the original has ${said(first[place])} and the copy has ${said(second[place])}. The trees differ there, so the answer is false.`, [place])

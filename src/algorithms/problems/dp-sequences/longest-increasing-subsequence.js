@@ -174,7 +174,7 @@ int longestRise(const vector<int>& nums) {
           tails[place] = x
           yield draw(old === undefined ? 'append' : 'replace', old === undefined ? `Append ${x}. A selection with ${plural(tails.length)} exists now.` : old === x ? `${x} stands there already, so nothing changes.` : `Put ${x} in the place of ${old}. ${place ? `Length ${place + 1} now ends lower.` : 'The best start is lower now.'}`, i, { good: [place] }, { x, place })
         }
-        yield draw('end', `There are ${tails.length} tails, so the longest selection has ${plural(tails.length)}.`, undefined, {}, { longest: tails.length })
+        yield draw('end', `There ${tails.length === 1 ? 'is 1 tail' : `are ${tails.length} tails`}, so the longest selection has ${plural(tails.length)}.`, undefined, {}, { longest: tails.length })
         return tails.length
       },
       code: {

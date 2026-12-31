@@ -169,7 +169,7 @@ bool backTooSoon(const vector<int>& songs, int k) {
           last.set(song, i)
           yield {
             at: ['look', 'note'],
-            say: old === undefined ? `${song} is not in the map. Note place ${i} for it.` : `${song} was last at place ${old}, which is ${i - old} places back and so far enough. From now on only place ${i} counts for it.`,
+            say: old === undefined ? `${song} is not in the map. Note place ${i} for it.` : `${song} was last at place ${old}, which is ${i - old} ${i - old === 1 ? 'place' : 'places'} back and so far enough. From now on only place ${i} counts for it.`,
             vars: { k, i, song }, songs: { cells: songs, at: { i }, tone: { now: [i], ...(old === undefined ? {} : { bad: [old] }) } }, last: { pairs: last, tone: { now: [song] } },
           }
         }

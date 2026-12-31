@@ -202,7 +202,7 @@ int waysToSplit(int chairs) {
           yield { at: detail ? 'sum' : ['single', 'each', 'sum'], say: k === 1 ? `One row: for each number of chairs there is one way. Add the counts to the last line.` : detail ? `${old[n - 1]} + ${now[n - k]} = ${many(now[n], 'way')} for ${k} rows. The other numbers of chairs in this line go the same way.` : `${k} rows: ${old[n - 1]} with a single chair at the end, ${k <= n - k ? now[n - k] : 0} without. That is ${now[n]}, and ${total[n]} so far.`, vars: { rows: k }, rows: seats(show, { good: cellsOf(show) }), table: table(old, now, k, { good: [[1, n], [2, n]], ...(k > 1 && { pair: [[0, n - 1], ...(n - k >= k ? [[1, n - k]] : [])] }) }), list: list({ good: text(all) }) }
           old = now
         }
-        yield { at: 'end', say: `More than ${n} rows are not possible. All counts for ${many(n, 'chair')} together give ${total[n]}.`, vars: { rows: n }, table: table(Array(n + 1).fill(''), old, n, { good: [[2, n]] }) }
+        yield { at: 'end', say: `More than ${n} ${n === 1 ? 'row is' : 'rows are'} not possible. All counts for ${many(n, 'chair')} together give ${total[n]}.`, vars: { rows: n }, table: table(Array(n + 1).fill(''), old, n, { good: [[2, n]] }) }
         return total[n]
       },
       code: {

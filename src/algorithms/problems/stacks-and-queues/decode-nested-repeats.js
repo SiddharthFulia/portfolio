@@ -385,7 +385,7 @@ string writeOut(const string& text) {
           const c = text[i]
           if (digit(c)) {
             count = count * 10 + Number(c)
-            yield draw('digit', count > 9 ? `${c} is another digit of the same number, which is ${count} now.` : `${c} is a digit. The bracket that follows comes ${digit(text[i + 1]) ? 'at least ' : ''}${count} times.`, i)
+            yield draw('digit', count > 9 ? `${c} is another digit of the same number, which is ${count} now.` : `${c} is a digit. The bracket that follows comes ${digit(text[i + 1]) ? 'at least ' : ''}${count === 1 ? 'once' : `${count} times`}.`, i)
           } else if (c === '[') {
             waiting.push([part, count])
             const before = part

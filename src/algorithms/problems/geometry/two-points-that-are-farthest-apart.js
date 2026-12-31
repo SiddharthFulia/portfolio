@@ -203,7 +203,7 @@ long long longestCall(const vector<vector<int>>& hikers) {
           if (more) { best = d; pair = [a, b] }
           yield { at: 'pair', say: `Corner ${name(points[a])}: of the corners after it, ${name(points[b])} is the farthest, ${sum(points[a], points[b])}. ${more ? 'The best so far.' : `Not more than ${best}.`}`, vars: { h: corners.length, best }, plain: { points, lines: lines([[a, b, 'now']], best ? [[...pair, 'good']] : [], round(corners, 'kept')), tone: { gone: rest, now: [a, b] } } }
         }
-        yield { at: 'end', say: `${corners.length} corners have only ${(corners.length * (corners.length - 1)) / 2} pairs instead of ${(n * (n - 1)) / 2}. The answer is ${best}.`, vars: { best }, plain: { points, lines: lines(best ? [[...pair, 'good']] : [], round(corners, 'kept')), tone: { gone: rest, good: pair } } }
+        yield { at: 'end', say: `${corners.length} corners have only ${(corners.length * (corners.length - 1)) / 2} ${corners.length === 2 ? 'pair' : 'pairs'} instead of ${(n * (n - 1)) / 2}. The answer is ${best}.`, vars: { best }, plain: { points, lines: lines(best ? [[...pair, 'good']] : [], round(corners, 'kept')), tone: { gone: rest, good: pair } } }
         return best
       },
       code: {

@@ -98,7 +98,7 @@ export default {
           const lost = closed.length ? `${words(closed.map((i) => list[i].name))} closed without a visit. ` : ''
           const open = all(list).filter((i) => !seen.includes(i) && list[i].first <= day && day <= list[i].last)
           if (!open.length) {
-            const next = Math.min(...all(list).filter((i) => list[i].first > day).map((i) => list[i].first))
+            const next = Math.min(end + 1, ...all(list).filter((i) => list[i].first > day).map((i) => list[i].first))
             yield draw('look', `${lost}${next > day + 1 ? `Days ${day} to ${next - 1}` : `Day ${day}`}: nothing is open that you have not seen. ${next > day + 1 ? 'They stay' : 'It stays'} free.`, day)
             day = next - 1
             continue

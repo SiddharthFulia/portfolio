@@ -306,7 +306,7 @@ vector<long long> toursLeft(const vector<int>& rooms, int time) {
           const grew = all.filter((s) => ways[s] !== old[s])
           yield draw('put', `Put in ${NAMES[i]}, ${mins(x)}. ${grew.length ? `Each old tour gets a twin that is ${x} longer. The coloured lengths grow.` : 'It is longer than every tour may be, so nothing changes.'}`, { x }, { good: grew.map((s) => [0, s]) }, [], { now: [[0, i]] })
         }
-        yield draw('put', `With all rooms open there are ${tours(ways[time])} of ${mins(time)}. The upper row stays now. For each closed room, the lower row takes one room out of it.`, {}, { good: [[0, time]] }, [], {}, time)
+        yield draw('put', `With all rooms open there ${ways[time] === 1 ? 'is' : 'are'} ${tours(ways[time])} of ${mins(time)}. The upper row stays now. For each closed room, the lower row takes one room out of it.`, {}, { good: [[0, time]] }, [], {}, time)
         for (const [i, x] of rooms.entries()) {
           const me = NAMES[i], shut = { gone: [[0, i]] }, low = Math.min(x, time + 1)
           name = `no ${me}`

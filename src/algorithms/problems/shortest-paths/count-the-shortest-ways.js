@@ -310,10 +310,10 @@ int shortestWays(int n, const vector<vector<int>>& streets) {
           const over = near[x].filter(([y, len]) => time[y] + len === time[x]).map(([y]) => y)
           const all = over.reduce((s, y) => s + ways[y], 0)
           ways[x] = all % M
-          yield draw('add', `${x} is reached in ${time[x]} minutes over ${list(over)}. ${over.length > 1 ? `Add their ways: ${over.map((y) => ways[y]).join(' + ')} = ${all}` : `So it has just as many ways, ${all}`}${all >= M ? `, remainder ${ways[x]}` : ''}.`, { x }, { good: counted.filter((y) => !over.includes(y)), pair: over, now: [x] }, { gone: dashed, pair: over.map((y) => [y, x]) }, { now: [[1, x]], pair: over.map((y) => [1, y]) })
+          yield draw('add', `${x} is reached in ${time[x]} ${time[x] === 1 ? 'minute' : 'minutes'} over ${list(over)}. ${over.length > 1 ? `Add their ways: ${over.map((y) => ways[y]).join(' + ')} = ${all}` : `So it has just as many ways, ${all}`}${all >= M ? `, remainder ${ways[x]}` : ''}.`, { x }, { good: counted.filter((y) => !over.includes(y)), pair: over, now: [x] }, { gone: dashed, pair: over.map((y) => [y, x]) }, { now: [[1, x]], pair: over.map((y) => [1, y]) })
           counted.push(x)
         }
-        yield draw('end', time[n - 1] < Infinity ? `${n - 1} is reached in ${time[n - 1]} minutes, and the number below is the answer: ${ways[n - 1]}.` : `${n - 1} never got a time, so no way leads there. The answer is 0.`, {}, time[n - 1] < Infinity ? { good: [n - 1] } : { bad: [n - 1] }, { gone: dashed }, time[n - 1] < Infinity ? { good: [[1, n - 1]] } : {})
+        yield draw('end', time[n - 1] < Infinity ? `${n - 1} is reached in ${time[n - 1]} ${time[n - 1] === 1 ? 'minute' : 'minutes'}, and the number below is the answer: ${ways[n - 1]}.` : `${n - 1} never got a time, so no way leads there. The answer is 0.`, {}, time[n - 1] < Infinity ? { good: [n - 1] } : { bad: [n - 1] }, { gone: dashed }, time[n - 1] < Infinity ? { good: [[1, n - 1]] } : {})
         return ways[n - 1]
       },
       code: {
@@ -494,12 +494,12 @@ int shortestWays(int n, const vector<vector<int>>& streets) {
         yield draw('begin', `Wanted is the number of shortest ways from 0 to ${n - 1}. At each crossing: the least minutes known so far, and the ways that take so long. Home has 0 minutes and 1 way.`, 0)
         while (heap.length) {
           const [t, x] = pop()
-          if (t > time[x]) { yield draw('old', `Out comes ${x} with ${t} minutes. That is an old entry, by now ${x} is reached in ${time[x]}. Skip it.`, x); continue }
+          if (t > time[x]) { yield draw('old', `Out comes ${x} with ${t} ${t === 1 ? 'minute' : 'minutes'}. That is an old entry, by now ${x} is reached in ${time[x]}. Skip it.`, x); continue }
           if (x === n - 1) {
             yield draw('end', `Out comes ${x}, the office, with ${t} minutes. All nearer crossings have added their ways, so the number is final: ${ways[x]}.`, x)
             return ways[x]
           }
-          yield draw('take', `${x} is the nearest one waiting, with ${t} minutes. What still waits is as far or farther, so it cannot add a way to ${x}: ${count(ways[x])}, final.`, x)
+          yield draw('take', `${x} is the nearest one waiting, with ${t} ${t === 1 ? 'minute' : 'minutes'}. What still waits is as far or farther, so it cannot add a way to ${x}: ${count(ways[x])}, final.`, x)
           for (const [y, len] of near[x]) {
             const now = t + len, old = time[y]
             if (now < old) {

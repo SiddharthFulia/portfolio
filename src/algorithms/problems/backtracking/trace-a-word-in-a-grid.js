@@ -393,7 +393,7 @@ bool canTrace(const vector<string>& grid, const string& word) {
         }
         const first = there.get(word[0]), last = there.get(word.at(-1))
         if (first > last) word = [...word].reverse().join('')
-        yield { at: first > last ? ['turn', 'flip'] : 'turn', say: first > last ? `There are ${first} tiles to begin with ${given[0]}, but only ${last} with ${given.at(-1)}. So search for the word from its end: ${word}.` : `Beginning at the end would not help: there are ${last} tiles with ${given.at(-1)} and ${first} with ${given[0]}. Keep the word as it is.`, vars: { word }, grid: { ...plain, tone: {} }, word: { cells: word, tone: { now: [0] } }, letters: table(names.length) }
+        yield { at: first > last ? ['turn', 'flip'] : 'turn', say: first > last ? `There are ${tiles(first)} to begin with ${given[0]}, but only ${last} with ${given.at(-1)}. So search for the word from its end: ${word}.` : `Beginning at the end would not help: there ${last === 1 ? 'is' : 'are'} ${tiles(last)} with ${given.at(-1)} and ${first} with ${given[0]}. Keep the word as it is.`, vars: { word }, grid: { ...plain, tone: {} }, word: { cells: word, tone: { now: [0] } }, letters: table(names.length) }
         return yield* walkAlong(grid, word, (at, say, way, look, k) => ({ at, say, vars: { word, k }, grid: { rows: tilesOf(grid), tone: { [look === 'good' ? 'good' : 'now']: way, ...(look === 'bad' ? { bad: way.slice(-1) } : {}) }, arrows: links(way) }, word: { cells: word, tone: { [look === 'good' ? 'good' : 'kept']: range(0, k) } } }))
       },
       code: {

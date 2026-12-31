@@ -331,7 +331,7 @@ long long countWays(int rows, int cols) {
         const right = cols - 1, down = rows - 1
         let count = 1
         const draw = (at, say, vars, k, tone) => { const all = orders(right, k), shown = all.length > 12 ? [...all.slice(0, 11), '…'] : all; return { at, say, vars, orders: { cells: right + k ? shown : [], tone: tone && right + k ? { [tone]: shown } : {} } } }
-        yield draw('begin', `Every way has ${right} times right and ${down} times down. ${right ? `Without the D there is one order: ${'R'.repeat(right)}.` : 'Without the D nothing is left to order: 1.'}`, { ways: 1 }, 0, 'pair')
+        yield draw('begin', `Every way goes right ${times(right)} and down ${times(down)}. ${right ? `Without the D there is one order: ${'R'.repeat(right)}.` : 'Without the D nothing is left to order: 1.'}`, { ways: 1 }, 0, 'pair')
         for (let k = 1; k <= down; k++) {
           const gaps = right + k, before = count
           count = before * gaps / k

@@ -118,7 +118,7 @@ export default {
             ? `First point behind ${first}. That is ${why === 'zero' ? 'a number with a zero in front' : why === 'large' ? 'larger than 255' : 'too long for a number up to 255'}, but the loops still try ${others} for the other two.`
             : `First point behind ${first}. The loops try ${others} for the other two points: ${fresh.length ? `${fresh.length} ${fresh.length === 1 ? 'is' : 'are'} right.` : 'none is right.'}`, { [why ? 'bad' : fresh.length ? 'good' : 'now']: upTo(a) }, fresh)
         }
-        yield draw('end', `${tried} ways tried, ${found.length} right.`, {}, [...found])
+        yield draw('end', `${tried} ${tried === 1 ? 'way' : 'ways'} tried, ${found.length} right.`, {}, [...found])
         return found
       },
       code: {

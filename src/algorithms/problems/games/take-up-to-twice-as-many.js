@@ -120,7 +120,7 @@ export default {
           yield draw(['try', 'rest'], `After ${few(gets.map((_, i) => i + 1), 'or')} plates the other one gets ${few(gets, 'or')}. ${least} is the least, so take ${x} and get ${rest[start]} − ${least} = ${most[id]} of the ${rest[start]} that are left.`, id, { good: upTo(n).slice(start, start + x) })
         }
         yield* visit(0)
-        yield draw('begin', `The one who begins gets ${most[0]} of the ${rest[0]}. The tree has ${nodes.length} places, and it would have thousands for 20 plates.`, 0)
+        yield draw('begin', `The one who begins gets ${most[0]} of the ${rest[0]}. The tree has ${nodes.length} ${nodes.length === 1 ? 'place' : 'places'}, and it would have thousands for 20 plates.`, 0)
         return most[0]
       },
       code: {

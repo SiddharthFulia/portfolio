@@ -174,7 +174,7 @@ int dayOfEntry(int today, long long days) {
         const back = far < 0, n = Math.abs(far), full = Math.floor(n / 7), rest = n % 7, rows = wayOf(n), lines = rest ? rows.length - 1 : rows.length
         const gone = range(0, lines).flatMap((r) => range(0, 7).map((c) => [r, c])), last = range(0, rest).map((c) => [rows.length - 1, c])
         let day = today
-        yield { at: 'rest', say: n ? `There are ${days(n)} to go ${back ? 'back' : 'ahead'} from ${NAMES[today]}. Lay them out in rows of seven.` : `The distance is 0. There is nothing to walk from ${NAMES[today]}.`, vars: { day }, way: { rows, tone: { now: [...gone, ...last] } }, week: round({ now: [day] }) }
+        yield { at: 'rest', say: n ? `There ${n === 1 ? 'is' : 'are'} ${days(n)} to go ${back ? 'back' : 'ahead'} from ${NAMES[today]}. ${n === 1 ? 'It begins the first row of seven' : 'Lay them out in rows of seven'}.` : `The distance is 0. There is nothing to walk from ${NAMES[today]}.`, vars: { day }, way: { rows, tone: { now: [...gone, ...last] } }, week: round({ now: [day] }) }
         if (full) yield { at: 'rest', say: `${full === 1 ? 'The full row is a week and ends' : `The ${full.toLocaleString('en-US')} full rows are weeks, and each ends`} on ${NAMES[today]} again. Take ${full === 1 ? 'it' : 'them'} out, ${rest ? `${days(rest)} ${rest === 1 ? 'is' : 'are'} left` : 'and nothing is left'}.`, vars: { day, rest }, way: { rows, tone: { gone, now: last } }, week: round({ now: [day] }, LINKS) }
         for (let i = 1; i <= rest; i++) {
           const old = day

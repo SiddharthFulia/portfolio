@@ -117,7 +117,7 @@ export default {
         }
         if (n > 1) yield* visit(1, n)
         total = calls(n)
-        yield draw(n > 1 ? 'begin' : ['begin', 'sure'], n > 1 ? `1 to ${n} costs ${cost[1][n]}, so return ${cost[1][n]}. That took ${total} calls, and there are only ${known.size} different ${known.size > 1 ? 'ranges' : 'range'} with more than one number.` : 'There is only one number, and naming it is free. Return 0.', 1, n)
+        yield draw(n > 1 ? 'begin' : ['begin', 'sure'], n > 1 ? `1 to ${n} costs ${cost[1][n]}, so return ${cost[1][n]}. That took ${total} calls, and there ${known.size > 1 ? `are only ${known.size} different ranges` : 'is only 1 range'} with more than one number.` : 'There is only one number, and naming it is free. Return 0.', 1, n)
         return cost[1][n]
       },
       code: {

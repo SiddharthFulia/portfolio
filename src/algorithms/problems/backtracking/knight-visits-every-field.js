@@ -506,7 +506,7 @@ vector<vector<int>> knightWalk(int rows, int cols, int row, int col) {
             const before = trail.length, tie = list.filter((x) => x[1] === n).length
             if (loud()) {
               told++
-              const why = list.length === 1 ? `Only ${name(q)} is in reach. Go there.` : i ? `So go to ${name(q)} now.` : `${names(list.map(([p, m]) => `${name(p)} has ${m}`))} ${list.reduce((s, x) => s + x[1], 0) === 1 && list.length === 1 ? 'way' : 'ways'} on. Go to ${name(q)}${tie > 1 ? ', the first of the lowest' : ''}.`
+              const why = list.length === 1 ? `Only ${name(q)} is in reach. Go there.` : i ? `So go to ${name(q)} now.` : `Ways on: ${names(list.map(([p, m]) => `${name(p)} has ${m}`))}. Go to ${name(q)}${tie > 1 ? ', the first of the lowest' : ''}.`
               yield draw([...marks, 'order', 'go'], `${lead}${i ? `Back to number ${before}. ` : ''}${why}`, { now: [last], pair: list.map((x) => x[0]) }, list, { good: [name(q)] })
             }
             trail.push(q); entered++

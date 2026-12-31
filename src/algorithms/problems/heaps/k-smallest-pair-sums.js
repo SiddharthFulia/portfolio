@@ -97,7 +97,7 @@ export default {
         }
         const sorted = rising([...all])
         yield draw('sort', `Sort all ${all.length} prices.`, starters.length, sorted)
-        yield draw('take', `The first ${k} are the answer.${all.length > k ? ` The other ${all.length - k} were worked out and sorted for nothing.` : ''}`, starters.length, sorted, { good: range(0, k), gone: range(k, all.length) })
+        yield draw('take', `The first ${k} are the answer.${all.length > k ? ` The other ${all.length - k === 1 ? 'one was' : `${all.length - k} were`} worked out and sorted for nothing.` : ''}`, starters.length, sorted, { good: range(0, k), gone: range(k, all.length) })
         return sorted.slice(0, k)
       },
       code: {

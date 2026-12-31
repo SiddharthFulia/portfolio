@@ -86,7 +86,7 @@ export default {
         for (let kind = 0; kind < 3; kind++) {
           const from = i
           for (let n = 0; n < counts[kind]; n++) belt[i++] = kind
-          yield { at: 'write', say: counts[kind] ? `Write ${counts[kind]} times a ${kind}, from place ${from} on.` : `There is no ${NAME[kind]}, so no ${kind} is written.`, vars: { kind, i }, belt: { cells: belt, tone: { kept: range(0, from), good: range(from, i) } }, counts: { pairs: pairs(), tone: { good: [kind] } } }
+          yield { at: 'write', say: counts[kind] ? counts[kind] === 1 ? `Write a single ${kind}, at place ${from}.` : `Write ${counts[kind]} times a ${kind}, from place ${from} on.` : `There is no ${NAME[kind]}, so no ${kind} is written.`, vars: { kind, i }, belt: { cells: belt, tone: { kept: range(0, from), good: range(from, i) } }, counts: { pairs: pairs(), tone: { good: [kind] } } }
         }
         yield { at: 'end', say: 'All places are written anew. The belt is in order.', vars: {}, belt: { cells: belt, tone: { kept: range(0, belt.length) } }, counts: { pairs: pairs() } }
         return belt

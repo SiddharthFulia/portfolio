@@ -269,7 +269,7 @@ long long lastGap(int a, int b) {
       *steps({ a, b }) {
         const all = range(0, a), last = (a - 1) * b, left = ['coins', 'price', 'column', 'gap']
         const draw = (tone, gaps) => ({ begins: { rows: [all, all.map((n) => n * b), all.map((n) => (n * b) % a), all.map((n) => (gaps && n * b >= a ? n * b - a : ''))], left, tone } })
-        yield { at: 'end', say: `In rows of ${a} there are ${a} ${a === 1 ? 'column' : 'columns'}. Take ${a === 1 ? 'no coin' : `0 to ${a - 1} coins`} of ${b} and look at the line “column”: ${a === 1 ? 'the only column is there' : 'every column comes exactly once'}.`, vars: { a, b }, ...draw({ pair: all.map((c) => [2, c]) }) }
+        yield { at: 'end', say: `In rows of ${a} there ${a === 1 ? 'is 1 column' : `are ${a} columns`}. Take ${a === 1 ? 'no coin' : `0 to ${a - 1} coins`} of ${b} and look at the line “column”: ${a === 1 ? 'the only column is there' : 'every column comes exactly once'}.`, vars: { a, b }, ...draw({ pair: all.map((c) => [2, c]) }) }
         yield { at: 'end', say: `${a === 1 ? 'More' : `${a}`} coins of ${b} bring nothing new. ${a} · ${b} is also ${b} · ${a}, and that is column 0 again.`, vars: { a, b }, ...draw({ now: [[2, 0]] }) }
         yield { at: 'end', say: `Each column begins at the price above it. The most expensive one is on the right: ${a - 1} · ${b} = ${last}. This column begins last.`, vars: { a, b }, ...draw({ now: [[1, a - 1], [2, a - 1]] }) }
         if (last >= a) yield { at: 'end', say: `The last gap of a column stands one row above its beginning, ${a} less than the price. The largest is the one on the right, ${last} - ${a} = ${last - a}.`, vars: { a, b }, ...draw({ bad: all.slice(0, -1).flatMap((n) => (n * b >= a ? [[3, n]] : [])), good: [[3, a - 1]] }, true) }

@@ -284,7 +284,7 @@ int longestLit(const vector<int>& lamps, int k) {
               const works = lamps[left] === 1
               if (!works) dead--
               left++
-              yield { at: works ? 'drop' : ['drop', 'free'], say: works ? `Take place ${left - 1} off on the left. It works, so there are still ${dead} dead ones.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again and ${dead ? `${dead} ${dead === 1 ? 'is' : 'are'} left` : 'none is left'}.`, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
+              yield { at: works ? 'drop' : ['drop', 'free'], say: works ? `Take place ${left - 1} off on the left. It works, so there ${dead === 1 ? 'is still 1 dead one' : `are still ${dead} dead ones`}.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again and ${dead ? `${dead} ${dead === 1 ? 'is' : 'are'} left` : 'none is left'}.`, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
             }
             best = Math.max(best, right - left + 1)
             yield draw('best', left > right ? `The window is empty now. The best stays ${best}.` : `The window is good again, with ${lampsOf(right - left + 1)}. The best is ${best}.`, right, { pair: span(left, right + 1) })
