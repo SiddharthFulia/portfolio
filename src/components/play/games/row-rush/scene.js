@@ -160,12 +160,13 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
     if (!aimAt) aimAt = [tx, ty]
     const near = calm() ? 1 : 1 - Math.exp(-dt / 90)
     aimAt[0] += (tx - aimAt[0]) * near; aimAt[1] += (ty - aimAt[1]) * near
-    const [sx, sy] = now.upright ? [from.x + from.c * 0.4, from.y - from.c * 0.72] : [from.x + 9.3 * from.c, from.y - from.c * 0.4], k = dpr
+    const [sx, sy] = now.upright ? [from.x + from.c * 3.9, from.y - from.c * 0.72] : [from.x + 9.3 * from.c, from.y - from.c * 0.4], k = dpr
+    const high = from.y - from.c * 0.98 - 46 * k       // over the words above the beam, not through them
     ctx.strokeStyle = 'rgb(10 4 8 / 0.5)'; ctx.lineWidth = 4 * k
     for (const pass of [0, 1]) {
       if (pass) { ctx.strokeStyle = from.color; ctx.lineWidth = 2 * k; ctx.setLineDash([7 * k, 4 * k]); ctx.lineDashOffset = calm() ? 0 : -t * 0.02 * k }
       ctx.beginPath(); ctx.moveTo(sx, sy)
-      if (now.upright) ctx.bezierCurveTo(sx, sy - from.c * 0.7, aimAt[0], aimAt[1] + from.c * 1.1, aimAt[0], aimAt[1]); else ctx.bezierCurveTo(sx + from.c * 1.6, sy - from.c * 1.1, aimAt[0] - from.c * 1.6, aimAt[1] - from.c * 1.1, aimAt[0], aimAt[1])
+      if (now.upright) ctx.bezierCurveTo(sx, high, aimAt[0], high, aimAt[0], aimAt[1]); else ctx.bezierCurveTo(sx + from.c * 1.6, sy - from.c * 1.1, aimAt[0] - from.c * 1.6, aimAt[1] - from.c * 1.1, aimAt[0], aimAt[1])
       ctx.stroke()
     }
     ctx.setLineDash([])
