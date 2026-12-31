@@ -100,7 +100,7 @@ export default {
     {
       id: 'read-at-the-end',
       name: 'Try every way, read it at the end',
-      time: 'O(k · r · c · 3ᵏ)', space: 'O(k)',
+      time: 'O(k · r · c · 3ᵏ)', space: 'O(r · c)',
       cost: 'r and c are the rows and columns, k is the length of the word. From each tile there are up to three ways on, since you come from the fourth. Every way is read once at its end, k letters long.',
       idea: [
         'Begin at every tile in turn. Go on to each neighbour that is not on the way yet, until the way is as long as the word. Then read the letters and compare.',
@@ -246,7 +246,7 @@ bool canTrace(const vector<string>& grid, const string& word) {
     {
       id: 'stop-at-a-wrong-letter',
       name: 'Stop at the first wrong letter',
-      time: 'O(r · c · 3ᵏ)', space: 'O(k)',
+      time: 'O(r · c · 3ᵏ)', space: 'O(r · c)',
       cost: 'With r rows, c columns and k letters the bound is almost as before, and a grid of equal letters really gets there. In a grid of mixed letters nearly every way ends after one or two hops.',
       idea: [
         'Compare the letter at every hop, not at the end. A tile is entered only if it holds the next letter of the word and is not on the way already.',

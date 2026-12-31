@@ -91,9 +91,9 @@ export default {
     {
       id: 'try-every-place',
       name: 'Try all three possibilities for each square',
-      time: 'O(k · 2ᵏ)', space: 'O(k)',
+      time: 'O(k · 2ᵏ)', space: 'O(s)',
       growth: false,
-      cost: 'k is the number of free squares. Of the three possibilities at a square, “right” and “down” also settle a second square, so there are at most 2ᵏ arrangements, each k decisions long.',
+      cost: 'k is the number of free squares, s that of all squares. Of the three possibilities at a square, “right” and “down” also settle a second square, so there are at most 2ᵏ arrangements, each k decisions long.',
       idea: [
         'Go through the squares in reading order. If a square is still free, there are three possibilities: a lounger that reaches to the right, one that reaches down, or the square stays empty. Try them one after another, and take each one back before the next.',
         'Even if all the squares that are left could be filled, two of them make one lounger. If that does not beat the best arrangement so far, go back at once.',
@@ -269,7 +269,7 @@ int mostLoungers(const vector<string>& roof) {
     {
       id: 'remember-what-sticks-out',
       name: 'Remember only what reaches into the next squares',
-      time: 'O(s · 2ʷ)', space: 'O(2ʷ)',
+      time: 'O(s · 2ʷ)', space: 'O(s + 2ʷ)',
       growth: false,
       cost: 's is the number of squares and w the width of the roof. For each square there are at most 2ʷ patterns, and each one leads to at most three new ones.',
       idea: [
@@ -438,9 +438,9 @@ int mostLoungers(const vector<string>& roof) {
     {
       id: 'two-colours-of-squares',
       name: 'Colour the squares and move loungers along',
-      time: 'O(k²)', space: 'O(k)',
+      time: 'O(k²)', space: 'O(s)',
       growth: false,
-      cost: 'k is the number of free squares. For every second square one search goes over the roof, and each square has at most four neighbours. The width does not matter any more.',
+      cost: 'k is the number of free squares, s that of all squares. For every second square one search goes over the roof, and each square has at most four neighbours. The width does not matter any more.',
       idea: [
         'Colour every second square violet, as on a chessboard. Two squares side by side always differ, so **every lounger covers one plain and one violet square**. The question becomes: for how many plain squares can you find a violet neighbour of their own?',
         'Go through the plain squares. If a violet neighbour is free, put a lounger there. If all are covered, look further: a lounger that stands in the way may keep its plain square and take another violet one. If that is covered as well, its lounger may move too, and so on.',

@@ -134,7 +134,7 @@ def one_answers_all(passes_to):
         js: `
 function oneAnswersAll(passesTo) {
   const n = passesTo.length;
-  if (passesTo.filter((p) => p < 0).length !== 1) return false;   //@ one
+  if (passesTo.reduce((ends, p) => ends + (p < 0), 0) !== 1) return false;   //@ one
   for (let start = 0; start < n; start++) {
     let v = start, passes = 0;                      //@ start
     while (passesTo[v] >= 0) {

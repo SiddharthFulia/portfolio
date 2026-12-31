@@ -97,7 +97,7 @@ export default {
     {
       id: 'every-choice',
       name: 'Try every choice of spots',
-      time: 'O(2ⁿ)', space: 'O(k)',
+      time: 'O(2ⁿ)', space: 'O(n)',
       cost: 'k is the number of anglers. Every way to choose k of the n spots is built up once. For 20 spots and 10 anglers these are 184,756 ways, for 40 and 20 about 137 billion.',
       idea: [
         'Sort the spots first. Then the closest pair of a choice is always a pair of neighbours in it, and nobody has to be compared with everybody.',

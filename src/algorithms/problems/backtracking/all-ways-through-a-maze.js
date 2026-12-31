@@ -274,8 +274,8 @@ vector<string> waysThrough(const vector<string>& maze) {
     {
       id: 'mark-and-free',
       name: 'Close the cell, go on, open it again',
-      time: 'O(k · 3ᵏ)', space: 'O(k)',
-      cost: 'With k free cells, at most 3 choices at each cell and up to k letters to copy for each way found. In 5 by 5 cells without a wall it enters 90,111 cells for 8,512 ways. Only one way is stored at a time.',
+      time: 'O(k · 3ᵏ)', space: 'O(r · c)',
+      cost: 'With k free cells, at most 3 choices at each cell and up to k letters to copy for each way found. In 5 by 5 cells without a wall it enters 90,111 cells for 8,512 ways. Only one way is stored, and a copy of the maze with r · c cells.',
       idea: [
         'One mouse, one maze, one way. When the mouse enters a cell, close it. Then try the neighbours that are free, one after the other, and for each go on in the same manner.',
         'When all neighbours have been tried, step back: take the last letter away and open the cell again. For the next way it is as free as before.',
@@ -449,9 +449,9 @@ vector<string> waysThrough(const vector<string>& maze) {
     {
       id: 'light-from-the-cheese',
       name: 'Enter only cells that still see the cheese',
-      time: 'O(k² · W)', space: 'O(k)',
+      time: 'O(k² · W)', space: 'O(r · c)',
       growth: false,
-      cost: 'W is the number of ways, k the number of free cells. Every cell the mouse enters lies on some way of the answer, so it enters at most k · W cells, and spreads the light over at most k cells each time.',
+      cost: 'W is the number of ways, k the number of free cells. Every cell the mouse enters lies on some way of the answer, so it enters at most k · W cells, and spreads the light over at most k cells each time. The copy of the maze has r · c cells.',
       idea: [
         'Each closed cell can cut the maze in two. If the cheese is on the other side, all running in here is in vain, however many cells there are.',
         'So before the mouse goes on, spread light from the cheese: over its free neighbours, their free neighbours and so on. Walls and the cells of the way let no light through. The mouse enters lit cells only.',
