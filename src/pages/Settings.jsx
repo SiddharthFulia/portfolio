@@ -355,7 +355,8 @@ function SettingsInner() {
           <p className="text-sm text-ink-2">
             Admin only — Sid's monitoring panel.
           </p>
-          {err && (
+          {/* Only where the page asks again: elsewhere nothing would ever clear it. */}
+          {err && (tab === 'overview' || tab === 'storage') && (
             isTransientNetError(err) ? (
               // Transient network blip — Oracle BE momentarily
               // unreachable, CORS preflight delayed, browser put
@@ -363,7 +364,7 @@ function SettingsInner() {
               // next poll tick recovers on its own.
               <p className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-xs mt-2 font-mono inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                Reconnecting to backend… (will resume on next successful poll)
+                Reconnecting to the server…
               </p>
             ) : (
               <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs mt-2 font-mono [overflow-wrap:anywhere]">{err}</p>
