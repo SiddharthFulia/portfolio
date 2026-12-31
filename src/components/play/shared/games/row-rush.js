@@ -288,7 +288,7 @@ export default {
   join() {},
   leave(s, seat) {
     const w = s.wells[seat];
-    if (isIn(w)) w.place = left(s);
+    if (isIn(w)) Object.assign(w, { place: left(s), made: w.rows });
     w.on = 0;
     s.wells.forEach((o, i) => { if (o.aim === seat) o.aim = nextAim(s, i, seat); });
   },
@@ -307,14 +307,17 @@ export default {
     if (!out.length) return;
     const place = left(s) - out.filter(isIn).length + 1;
     if (!s.ground) s.rise = Math.max(s.n + WARN, s.rise - SOONER * out.filter(isIn).length);
-    for (const w of out) Object.assign(w, { place: w.place || place, come: s.n + SWEEP, sweep: 1, streak: 0, due: [] });
+    // `made`: what it had when it went out. Rows of the practice after that don't count.
+    for (const w of out) Object.assign(w, { made: w.place ? w.made : w.rows, place: w.place || place, come: s.n + SWEEP, sweep: 1, streak: 0, due: [] });
     s.wells.forEach((w, i) => { if (!isIn(s.wells[w.aim])) w.aim = nextAim(s, i, w.aim); });
   },
 
+  /** Out of the match: they look on, or practise. */
+  isOut: (s, seat) => s.wells[seat].place > 0,
   over(s) {
     if (left(s) > 1) return null;
     const time = `${Math.floor(s.n / 7680)}:${String(Math.floor(s.n / 128) % 60).padStart(2, '0')}`;
-    return { places: s.wells.map((w, seat) => ({ seat, place: w.place || 1, score: w.rows })), note: `Last one standing after ${time}` };
+    return { places: s.wells.map((w, seat) => ({ seat, place: w.place || 1, score: w.made ?? w.rows })), note: `Last one standing after ${time}` };
   },
 
   bot(s, seat, mind) {
