@@ -58,6 +58,8 @@ const SEEN = {
     return { ...s, tanks: s.tanks.map((q, i) => { if (i === me || !q.on) return q; const [x, y] = glides[i].at(s, fence, q, told.tanks[i], 0.016); return { ...q, x, y } }) }
   },
   'row-rush': (f, me) => ({ ...f.next, wells: f.next.wells.map((w, i) => (i === me ? f.mine.wells[i] : w)) }),
+  // Everybody where the page guesses them to be by now.
+  'marigold-mile': (f) => f.mine,
 }[id]
 
 function duel(seed, delays, level, tricky) {
