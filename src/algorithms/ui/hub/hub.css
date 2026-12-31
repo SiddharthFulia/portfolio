@@ -77,6 +77,11 @@
 #problems.tp-hub-problems, .tp-hub-lessons { scroll-margin-top: 100vh; }
 
 /* ── Smaller windows ── */
+/* Two narrow cards beside each other: the time goes under the name, as on a phone. */
+@media (min-width: 768px) and (max-width: 999px) {
+  .tp-hub-problems .alg-problem { grid-template-columns: 24px minmax(0, 1fr); }
+  .tp-hub-problems .alg-problem > code { grid-column: 2; margin-top: -8px; }
+}
 @media (max-width: 999px) { .tp-hub-last { flex-basis: 100%; justify-content: flex-start; } }
 @media (max-width: 799px) {
   .tp-hub-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
