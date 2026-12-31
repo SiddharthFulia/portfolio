@@ -18,7 +18,9 @@
 
 .picture { overflow: hidden; aspect-ratio: 4 / 5; border-radius: 14px; }
 .picture > * { display: block; width: 100%; height: 100%; object-fit: cover; }
-.picture[data-wide] { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+.picture[data-wide] { grid-column: 1 / -1; }
+/* On a phone the wide ones stay tall, or the whole page would fit on the screen. */
+@media (min-width: 640px) { .picture[data-wide] { aspect-ratio: 16 / 9; } }
 
 /* Drawn pictures, to have something to open. Put your own <img> in their place. */
 .picture [data-art='dunes'] {

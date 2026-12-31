@@ -33,9 +33,10 @@ const ART = {
   `,
 }
 
-// `from` is for a picture that opens from a side of its own.
+// `from` is for a picture that opens from a side of its own. On a phone the wide
+// ones stay tall, or the whole page would fit on the screen.
 const Picture = ({ art, name, wide, from = '' }) => (
-  <div data-reveal={from} className={`${PICTURE} ${wide ? 'col-span-full aspect-video' : 'aspect-[4/5]'}`}>
+  <div data-reveal={from} className={`${PICTURE} aspect-[4/5] ${wide ? 'col-span-full sm:aspect-video' : ''}`}>
     <div role="img" aria-label={name} style={{ background: ART[art] }} />
   </div>
 )
