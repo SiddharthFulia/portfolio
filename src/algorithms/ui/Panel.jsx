@@ -26,6 +26,7 @@ const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and 
 const SENT = names(LANGUAGES.filter((l) => l.runs === 'server').map((l) => l.name))
 const RANK = { right: 1, unknown: 1, skipped: 2 } // what failed comes first in the list
 const SAYS = { right: 'Right', wrong: 'Wrong', slow: 'Too slow', error: 'Error', loud: 'Too much output', skipped: 'Not run', unknown: 'Ran' }
+const said = (t) => (t.changed ? 'Input changed' : SAYS[t.status])
 const cut = (text, n = 600) => (text.length > n ? `${text.slice(0, n)} … (${text.length.toLocaleString('en-US')} letters)` : text)
 const time = (ms) => (ms < 1 ? 'under 1 ms' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`)
 
@@ -52,6 +53,7 @@ const Detail = memo(function Detail({ test, problem, lang, printed = test.printe
     test.got !== undefined && ['Got', cut(spell(test.got))],
     test.got === undefined && test.long && ['Got', `${test.status === 'wrong' ? 'A different answer' : 'An answer'}, too long to show here (${test.long.toLocaleString('en-US')} letters)`],
     test.fault && ['What happened', faultSaid(test, lang)],
+    test.changed && ['What happened', `The input ${test.changed} is not as it was before the call. This task wants it unchanged.`],
     printed?.trim() && ['Printed', cut(printed.trimEnd(), 4000)],
   ].filter(Boolean)
   return (
@@ -67,7 +69,7 @@ function sum({ tests, fault, stopped, passed, all }, lang) {
   const right = tests.filter((t) => t.status === 'right').length, bad = tests.find((t) => !/^(right|unknown)$/.test(t.status))
   if (passed) return all ? `Solved. All ${tests.length} tests are right.` : `All ${tests.length} are right. Submit runs the other tests too.`
   if (!bad) return `${right} of ${tests.length} are right.`
-  return `${right} of ${tests.length} tests are right. “${bad.name}”: ${SAYS[bad.status].toLowerCase()}.`
+  return `${right} of ${tests.length} tests are right. “${bad.name}”: ${said(bad).toLowerCase()}.`
 }
 
 export default function Panel({ problem, lang, onLang, solved, given }) {
@@ -188,7 +190,7 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
               {run.tests.map((t, i) => (
                 <li key={t.name}>
                   <Button variant="bare" className="alg-test" data-status={t.status} data-on={i === shown || undefined} aria-pressed={i === shown} aria-controls={`${id}test`} onClick={() => setShown(i)}>
-                    <i aria-hidden /><span>{t.name}</span><small>{SAYS[t.status]}{t.ms !== undefined && t.status === 'right' ? `, ${time(t.ms)}` : ''}</small>
+                    <i aria-hidden /><span>{t.name}</span><small>{said(t)}{t.ms !== undefined && t.status === 'right' ? `, ${time(t.ms)}` : ''}</small>
                   </Button>
                   {!beside && i === shown && detail}
                 </li>

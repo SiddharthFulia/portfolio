@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Send } from "lucide-react";
 import CategoryRail from "../../components/redesign/ui/CategoryRail";
 import { still } from "../../components/redesign/motion";
+import Line from "../../components/support/Line";
 import { Button } from "../../components/ui";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { canMail, mailto } from "../../lib/mail";
@@ -14,7 +15,6 @@ import { TOOL_CATEGORIES, categoryAt } from "../categories";
 import { matchWish } from "../registry";
 import { ToolIcon } from "../ToolCard";
 import { MOST, keepDraft, readDraft, wishesLeft } from "./draft";
-import { Coffee } from "./parts";
 import Plan from "./Plan";
 import { post } from "./post";
 import { letter, onItsWay, sendWish } from "./send";
@@ -26,9 +26,9 @@ const HASTE = 3000; // ms: nobody has read and filled in the form by then
 
 // Each goes on with "send it as an email", except the one that only asks to wait.
 const WHY = {
-  keys: "This copy of the site cannot send mail. What you wrote is still here. You can",
+  keys: "This cannot be sent from here right now. What you wrote is still here. You can",
   failed: "It did not go through. What you wrote is still here. Try again, or",
-  silent: "The mail service has not answered, so it may not have arrived. What you wrote is still here. Try again, or",
+  silent: "No answer came back, so it may not have arrived. What you wrote is still here. Try again, or",
   trap: "This could not be sent from here. What you wrote is still here. You can",
   enough: "That is three today, and that is my limit for one day. Come back tomorrow, or",
   haste: "That was very quick. Wait a moment and press it again.",
@@ -165,7 +165,7 @@ export default function WishForm() {
           <h3 ref={done} tabIndex={-1} className="text-panel">Thank you. It is on its way to my inbox.</h3>
           <p>{sent.email ? `If I build it, I write to ${sent.email}.` : "You left no address, so I cannot write back. Look in here again now and then."}</p>
           {wishesLeft() > 0 ? <Button variant="secondary" className="!min-h-[48px] !px-5" onClick={next}>Ask for another tool</Button> : <p>That was the third one today. Tomorrow you can ask for more.</p>}
-          <Coffee />
+          <Line kind="wish" ready />
         </div>
       ) : (
         <form className="ws-side" data-scrolls onSubmit={submit} noValidate aria-label="Ask for a tool">
@@ -184,7 +184,7 @@ export default function WishForm() {
             <label htmlFor={`${id}-email`} className="tl-label"><span>Your email, if you want to hear back</span></label>
             <input ref={address} id={`${id}-email`} type="email" inputMode="email" autoComplete="email" className="tl-input" maxLength={200} value={draft.email} readOnly={busy} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" {...fault("email")} />
             {faultText("email")}
-            <p className="tl-hint ws-private">I get what you fill in here, the time and the name of this page, by email through EmailJS. Nothing else is sent.</p>
+            <p className="tl-hint ws-hear">If I build it, I write to you there.</p>
           </div>
           <div className="ws-trap" aria-hidden><label>Leave this empty<input ref={trap} name="website" tabIndex={-1} autoComplete="off" /></label></div>
           <div className="ws-foot">

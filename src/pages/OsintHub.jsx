@@ -35,7 +35,7 @@ const Samples = lazy(() => import('../components/osint/Samples'))
 const LOOKUP_UNIT = ['lookup', 'lookups']
 const VIEWS = [{ key: 'desk', label: 'Lookups', count: TOOLS.length }, { key: 'live', label: 'Live' }, { key: 'directory', label: 'Directory' }]
 const HEADS = {
-  desk: ['Start with a *clue*', 'Paste an address, a domain, a phone number or a name. The keys that can answer it light up.'],
+  desk: ['Start with a *clue*', 'Paste an address, a domain, a phone number or a name. The keys that can answer it light up. Free, without an account.'],
   live: ['Happening *right now*', 'Earthquakes, wildfires and the space station, as they are reported. The page asks again every half minute.'],
   directory: ['A thousand *more*', 'Places to look things up, sorted by the OSINT Framework. Each one opens on its own site.'],
 }

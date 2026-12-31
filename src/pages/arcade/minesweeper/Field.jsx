@@ -1,5 +1,5 @@
-// The frame around the cells. A board that is too large for the screen is moved
-// inside this frame: drag it, pinch it, use the buttons, or touch the small map,
+// The place around the cells. A board that is too large for the screen is moved
+// inside its frame: drag it, pinch it, use the buttons, or touch the small map,
 // which also shows at first sight how much more there is.
 //
 // The cell size is the CSS variable --cell on the frame. While two fingers are
@@ -7,19 +7,28 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
+import NewBest from '../../../components/arcade/NewBest'
+import StartHint from '../../../components/arcade/StartHint'
+import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import { Button } from '../../../components/ui'
-import { clampCell, GAP, keepUnder, layOut, MOUSE, TOUCH } from './view'
+import makePainter from './painter'
+import { Flags, Stone } from './Samples'
+import { clampCell, keepUnder, layOut, MOUSE, PAD, spread, TOUCH } from './view'
 
-const MAP = 112, MAP_BESIDE = 176 // px, the longer side of the map
+const MAP = 96, MAP_BESIDE = 176 // px, the longer side of the map
+const TOOLS = [['open', 2, 'Open'], ['flag', 'flag', 'Flag']].map(([key, what, name]) => ({ key, name, label: <span className="ms-tool"><Stone what={what} size={24} /><span>{name}</span></span> }))
 
 function useFit(ref, w, h) {
-  const [fit, setFit] = useState({ cell: 30, pan: false, side: false, width: 0, height: 0, touch: false })
+  const [fit, setFit] = useState({ board: '', cell: 30, pan: false, side: false, width: 0, height: 0, touch: false })
   useLayoutEffect(() => {
     const room = ref.current
     const measure = () => {
-      const touch = window.matchMedia('(pointer: coarse)').matches
+      const touch = window.matchMedia('(pointer: coarse)').matches, dots = window.devicePixelRatio || 1
       const edge = parseFloat(getComputedStyle(room).paddingTop) * 2
-      const next = { ...layOut({ w, h, width: room.clientWidth - edge, height: room.clientHeight - edge, touch }), touch }
+      const next = { board: `${w}x${h}`, ...layOut({ w, h, width: room.clientWidth - edge, height: room.clientHeight - edge, touch }), touch }
+      // Whole dots of the screen for each cell keep the numbers sharp.
+      next.cell = Math.floor(next.cell * dots) / dots
+      if (!next.pan) { next.width = spread(w, next.cell); next.height = spread(h, next.cell) }
       setFit((old) => (Object.keys(next).every((k) => old[k] === next[k]) ? old : next))
     }
     measure()
@@ -30,32 +39,26 @@ function useFit(ref, w, h) {
   return fit
 }
 
-// What to do, in the words of the device. Between the zoom buttons and the map
-// the line has to be short; beside the board there is room for a small picture
-// of each kind of cell.
-function Help({ fit, warn }) {
-  if (warn) return <p>{warn}</p>
-  const { touch } = fit
-  if (fit.pan) return <p>{touch ? 'Drag to move, pinch to zoom, hold to flag.' : 'Scroll to move. Right-click to flag, double-click a number to open the rest around it.'}</p>
-  if (!fit.side) return <p>{touch ? 'The first tap is always safe. Hold a cell to flag it, tap a number to open the rest around it.' : 'The first click is always safe. Right-click to flag, double-click a number to open the rest around it.'}</p>
+// What to do, in the words of the device. Beside the board there is room for a
+// small picture of each kind of cell; under it the line has to be short.
+function Help({ touch, side }) {
+  if (!side) return <p>{touch ? 'Holding a slab flags it too. Tap a number to open around it.' : 'The first click is always safe. Right-click to flag, double-click a number to open the rest around it.'}</p>
   return (
     <ul className="ms-how">
-      <li><i className="ms-cell" data-face="closed" /><span><b>{touch ? 'Tap' : 'Click'}</b> opens a cell. The first one is always safe.</span></li>
-      <li><i className="ms-cell" data-face="closed"><FlagIcon /></i><span><b>{touch ? 'Hold' : 'Right-click'}</b> sets a flag, then a question mark.</span></li>
-      <li><i className="ms-cell" data-face="open" data-n="2">2</i><span><b>{touch ? 'Tap a number' : 'Double-click a number'}</b> to open the rest around it, once its flags are set.</span></li>
+      <li><Stone what="slab" /><span><b>{touch ? 'Tap' : 'Click'}</b> lifts a slab. The first one is always safe.</span></li>
+      <li><Stone what="flag" /><span><b>{touch ? 'Hold' : 'Right-click'}</b> sets a flag, then a question mark.</span></li>
+      <li><Stone what={2} /><span><b>{touch ? 'Tap a number' : 'Double-click a number'}</b> to open the rest around it, once its flags are set.</span></li>
     </ul>
   )
 }
 
-// `result` stands beside or under the board when the game has ended. Until then
-// the same place holds the help, and on a board that is moved the zoom buttons
-// and the map.
-export default function Field({ w, h, open, flags, result, warn, children }) {
-  const stage = useRef(null)
-  const wrap = useRef(null)
-  const frame = useRef(null)
-  const map = useRef(null)
-  const view = useRef(null) // the box on the map
+// Beside or under the board stands the help, and on a board that is moved the
+// zoom buttons and the map. When the game has ended the result takes the place.
+export default function Field({ game, over, paused, time, record, onAgain, painter, tool, onTool, children }) {
+  const { size: { w, h, mines }, open, flags, status, logical } = game
+  const stage = useRef(null), ground = useRef(null), air = useRef(null), bed = useRef(null)
+  const wrap = useRef(null), frame = useRef(null)
+  const map = useRef(null), view = useRef(null) // the small map and the box on it
   const fit = useFit(stage, w, h)
   const [zoom, setZoom] = useState(null) // the player's own cell size
   const cell = fit.pan ? zoom ?? fit.cell : fit.cell
@@ -102,6 +105,14 @@ export default function Field({ w, h, open, flags, result, warn, children }) {
     apply(size, f.clientWidth / 2, f.clientHeight / 2)
     setZoom(size)
   }
+
+  // The picture under the cells.
+  useLayoutEffect(() => {
+    const own = painter.current = makePainter({ stage: stage.current, ground: ground.current, bed: bed.current, air: air.current, frame: frame.current })
+    return () => { own.stop(); painter.current = null }
+  }, [painter])
+  useLayoutEffect(() => { if (fit.board === `${w}x${h}`) painter.current.place({ w, h, cell }) }, [painter, w, h, cell, fit])
+  useLayoutEffect(() => { if (fit.board === `${w}x${h}`) painter.current.show(game) }, [painter, w, h, game, fit])
 
   // Two fingers. The browser keeps moving the board with one.
   useEffect(() => {
@@ -150,14 +161,14 @@ export default function Field({ w, h, open, flags, result, warn, children }) {
     const c = map.current
     if (!c) return
     const g = c.getContext('2d')
-    g.fillStyle = '#565c6e'
+    g.fillStyle = '#4b5850'
     g.fillRect(0, 0, c.width, c.height)
     for (let i = 0; i < open.length; i++) {
       const x = (i % w) * 4, y = Math.floor(i / w) * 4
-      if (open[i]) { g.fillStyle = '#141b27'; g.fillRect(x, y, 4, 4) } else if (flags[i] === 1) { g.fillStyle = '#fb4d6d'; g.fillRect(x, y, 3, 3) }
+      if (open[i]) { g.fillStyle = '#cfcec2'; g.fillRect(x, y, 4, 4) } else if (flags[i] === 1) { g.fillStyle = '#ff6a4a'; g.fillRect(x, y, 3, 3) }
     }
     follow()
-  }, [open, flags, w, fit.pan, result, follow])
+  }, [open, flags, w, fit.pan, over, follow])
 
   const jump = (e) => {
     if (e.type === 'pointermove' && !e.buttons) return
@@ -166,9 +177,15 @@ export default function Field({ w, h, open, flags, result, warn, children }) {
     f.scrollTop = ((e.clientY - r.top) / r.height) * f.scrollHeight - f.clientHeight / 2
   }
 
+  // The first game of a visit says how to begin; whoever has begun once knows.
+  const [begun, setBegun] = useState(false)
+  useEffect(() => { if (status !== 'ready') setBegun(true) }, [status])
+
   const long = (fit.side ? MAP_BESIDE : MAP) / Math.max(w, h)
+  const left = mines - flags.reduce((n, f) => n + (f === 1 ? 1 : 0), 0)
   return (
-    <div ref={stage} className="ms-stage" data-side={fit.side ? '' : undefined}>
+    <div ref={stage} className="ms-stage" data-side={fit.side ? '' : undefined} data-pan={fit.pan ? '' : undefined}>
+      <canvas ref={ground} className="ms-ground" aria-hidden="true" />
       <div className="stage-board" style={{ width: fit.width, height: fit.height }}>
         <div ref={wrap} className="ms-field">
           <div
@@ -176,22 +193,30 @@ export default function Field({ w, h, open, flags, result, warn, children }) {
             data-lenis-prevent={fit.pan ? '' : undefined}
             onScroll={fit.pan ? follow : undefined}
             className={`ms-frame ${fit.pan ? 'ms-pan' : ''}`}
-            style={{ '--cell': `${cell}px`, '--gap': `${GAP}px` }}
+            data-wait={paused ? '' : undefined}
+            style={{ '--cell': `${cell}px`, '--pad': `${PAD}px` }}
           >
-            {children}
+            <div className="ms-court"><canvas ref={bed} aria-hidden="true" />{children}</div>
           </div>
         </div>
       </div>
       <div className="ms-bar">
-        {result ? result : (
+        {over ? (
+          <div role="status" className="ms-result">
+            {record ? <NewBest row /> : <p>{status === 'won' ? `Cleared in ${time} s` : 'That was a mine'}</p>}
+            <Button variant="primary" onClick={onAgain}>{status === 'won' ? 'New board' : 'Try again'}</Button>
+          </div>
+        ) : (
           <>
+            {fit.side && !fit.touch && mines <= 60 && <Flags left={left} total={mines} />}
             {fit.pan && (
               <div className="ms-zoom">
                 <Button aria-label="Zoom out" disabled={cell <= limits.min} onClick={() => step(1 / 1.25)} icon={<Minus size={18} />} />
                 <Button aria-label="Zoom in" disabled={cell >= limits.max} onClick={() => step(1.25)} icon={<Plus size={18} />} />
               </div>
             )}
-            <div className="ms-help"><Help fit={fit} warn={warn} /></div>
+            {fit.touch && <CategoryRail label="What a tap does" value={tool} onChange={onTool} options={TOOLS} marks={false} small />}
+            {(!fit.pan || !fit.touch) && <div className="ms-help"><Help touch={fit.touch} side={fit.side} /></div>}
             {fit.pan && (
               <div
                 aria-hidden="true"
@@ -207,15 +232,9 @@ export default function Field({ w, h, open, flags, result, warn, children }) {
           </>
         )}
       </div>
+      <canvas ref={air} className="ms-air" aria-hidden="true" />
+      {fit.touch && !fit.side && status === 'ready' && !begun && <StartHint text="Hold a slab to flag it." tap="Tap any slab. The first is always safe." />}
+      {!logical && !over && <p role="status" key={open.length} className="ms-note">No board without guessing was found for this size, so you may have to guess.</p>}
     </div>
   )
 }
-
-export const FlagIcon = ({ wrong }) => (
-  <svg viewBox="0 0 24 24" className="ms-flag" aria-hidden="true">
-    <path d="M7 21h9" stroke="#e5e7eb" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M10 21V3" stroke="#e5e7eb" strokeWidth="2.2" strokeLinecap="round" />
-    <path d="M10 3.2 20 8l-10 4.8z" fill="#fb4d6d" stroke="#fecdd3" strokeWidth=".6" strokeLinejoin="round" />
-    {wrong && <path d="M4 4l16 16M20 4 4 20" stroke="#fde047" strokeWidth="2.6" strokeLinecap="round" />}
-  </svg>
-)

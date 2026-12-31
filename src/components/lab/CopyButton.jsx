@@ -69,7 +69,7 @@ const CopyButton = ({
             }`}
           />
           <CheckOutlined
-            className={`absolute !text-accent-emerald transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
+            className={`absolute ${variant === 'primary' ? '' : '!text-accent-emerald'} transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
               copied ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 rotate-[45deg]'
             }`}
           />

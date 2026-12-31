@@ -20,8 +20,7 @@ const LETTERS = [
 // until its delay is over.
 const LETTER = [
   'inline-block motion-reduce:[animation:none]',
-  '[animation:text-bounce_calc(var(--pace)*20)_ease-out_backwards]',
-  '[animation-delay:calc(var(--pace)*2*var(--i))]',
+  '[animation:text-bounce_calc(var(--pace)*20)_ease-out_calc(var(--pace)*2*var(--i))_backwards]',
 ].join(' ')
 
 export default function AnimatedText({

@@ -77,6 +77,16 @@ export function nextStep(deduce, p, cells, maxRounds = 12) {
   return null
 }
 
+export const wrongMarks = ({ answer }, cells) => cells.flatMap((v, i) => (v && v !== answer[i] ? [i] : []))
+
+// What Hint answers: { wrong } for marks that can't be right, else the next step.
+export function advise({ hint }, p, cells) {
+  const wrong = wrongMarks(p, cells)
+  if (wrong.length) return { wrong }
+  const step = hint(p, cells)
+  return { step, next: cells.map((v, i) => (step.cells.includes(i) ? step.value : v)) }
+}
+
 // Solves by logic alone. Every step is forced, so finishing proves that the
 // puzzle has exactly one solution. `trials` lists the rounds of each what-if.
 export function solveByLogic(deduce, p, start, maxRounds) {

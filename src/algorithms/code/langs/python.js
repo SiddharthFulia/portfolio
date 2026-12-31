@@ -1,7 +1,7 @@
 import { fieldsOf, given, inner, isClass, isNode, json, real, snake, some, typeOf, verbCall, verbs } from './shared.js'
 
-const TYPES = { int: 'int', long: 'int', double: 'float', bool: 'bool', string: 'str', char: 'str', tree: 'TreeNode | None', list: 'ListNode | None' }
-const EMPTY = { int: '0', long: '0', double: '0.0', bool: 'False', string: '""', char: '""', tree: 'None', list: 'None' }
+const TYPES = { int: 'int', long: 'int', double: 'float', bool: 'bool', string: 'str', char: 'str', tree: 'TreeNode | None', list: 'ListNode | None', ring: 'ListNode | None' }
+const EMPTY = { int: '0', long: '0', double: '0.0', bool: 'False', string: '""', char: '""', tree: 'None', list: 'None', ring: 'None' }
 const type = (t) => { const { base, depth } = typeOf(t); return 'list['.repeat(depth) + TYPES[base] + ']'.repeat(depth) }
 const blank = (t) => { const { base, depth } = typeOf(t); return depth ? '[]' : EMPTY[base] }
 
@@ -11,6 +11,7 @@ const self = {
   value(t, v) {
     const { base, depth } = typeOf(t)
     if (depth) return `[${v.map((x) => self.value(inner(t), x)).join(', ')}]`
+    if (base === 'ring') return `ring_of([${v.cells.join(', ')}], ${v.back ?? 'None'})`
     if (isNode(t)) return `${base}_of([${v.map((x) => x ?? 'None').join(', ')}])`
     return typeof v === 'boolean' ? (v ? 'True' : 'False') : v === null ? 'None' : base === 'double' ? real(v) : json(v)
   },
@@ -40,6 +41,14 @@ const self = {
         head = ListNode(v, head)
     return head
 `,
+    ringOf: `def ring_of(values, back):
+    nodes = [ListNode(v) for v in values]
+    for node, after in zip(nodes, nodes[1:]):
+        node.next = after
+    if back is not None:
+        nodes[-1].next = nodes[back]
+    return nodes[0] if nodes else None
+`,
     plain: `def plain(x):
     if type(x).__name__ == "ListNode":
         out = []
@@ -51,6 +60,8 @@ const self = {
         out, waiting = [], [x]
         for node in waiting:
             out.append(node.value if node else None)
+            if len(out) > 400000:
+                break
             if node:
                 waiting += [node.left, node.right]
         while out and out[-1] is None:
@@ -69,7 +80,7 @@ const self = {
       if (!isClass(problem)) return `print("Example ${i + 1}:", json.dumps(plain(${snake(problem.call.name)}(${args}))), " expected", ${json(json(wants[i]))})`
       return `it = ${problem.call.name}(${args})\nprint("Example ${i + 1}:", json.dumps(plain([${verbs(problem, input).map((v) => `it.${verbCall(self, problem, v, snake(v[0]))}`).join(', ')}])), " expected", ${json(json(wants[i]))})`
     })
-    return `${some(self, problem, ['tree', 'list'])}${code}\n\n\n# ── Runs the examples ──\nimport json\n\n${some(self, problem, ['treeOf', 'listOf', 'plain'])}\n${body.join('\n')}\n`
+    return `${some(self, problem, ['tree', 'list'])}${code}\n\n\n# ── Runs the examples ──\nimport json\n\n${some(self, problem, ['treeOf', 'listOf', 'ringOf', 'plain'])}\n${body.join('\n')}\n`
   },
   starter(problem) {
     const { call } = problem, list = (of) => of.map(([k, t]) => `${snake(k)}: ${type(t)}`).join(', ')

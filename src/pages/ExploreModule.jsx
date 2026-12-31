@@ -29,7 +29,7 @@ const META = {
   memes:     { title: 'Meme *generator*', hue: 'var(--cat-ai)', info: 'Type on a picture and take it with you.' },
   food:      FOOD,
   foodish:   FOOD,
-  dogs:      { title: 'Dog *explorer*', hue: 'var(--cat-ai)', info: 'Photos of more than a hundred breeds, sent in by the people who live with them.' },
+  dogs:      { title: 'Dog *explorer*', hue: 'var(--cat-ai)', info: 'Photos of more than a hundred breeds. The collection began with the Stanford Dogs data set.' },
   countries: { title: 'World *countries*', hue: 'var(--cat-game)', info: 'Touch the map to land somewhere, then walk from neighbour to neighbour.' },
   quotes:    { title: 'Quote *wall*', hue: 'var(--cat-eng)', info: 'Lines worth keeping. Mark the ones you like with a heart.' },
 }

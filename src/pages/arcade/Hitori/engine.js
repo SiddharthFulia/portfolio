@@ -12,8 +12,11 @@ export function read(text) {
   const n = Math.sqrt(text.length)
   return { n, nums: Array.from(text, (ch) => Number(ch) || ch.charCodeAt(0) - 96), answer: Array.from(text, (ch) => (Number(ch) ? KEPT : SHADED)) }
 }
+export const size = (mode) => BANK[mode].length
+// Puzzle no. `id` of a level as it stands in the bank.
+export const open = (mode, id) => read(BANK[mode][id])
 export function deal(mode, random = Math.random) {
-  const { n, nums, answer } = read(BANK[mode][pickFresh('hitori', mode, BANK[mode].length, random)])
+  const { n, nums, answer } = open(mode, pickFresh('hitori', mode, size(mode), random))
   const turn = Math.floor(random() * 8)
   // Which number is which makes no difference, so shuffle those too.
   const as = Array.from({ length: n }, (_, i) => i + 1)

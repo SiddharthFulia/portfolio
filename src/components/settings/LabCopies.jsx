@@ -10,7 +10,7 @@ import BarList from './apis/charts/BarChart'
 
 const WINDOWS = [4, 12, 26].map((n) => ({ key: n, label: `${n} weeks` }))
 const FILL = 'rgb(var(--accent-c))'
-const demoName = (id) => LAB_DEMOS.find((d) => d.id === id)?.label ?? id
+const demoName = (id) => LAB_DEMOS.find((d) => d.id === id)?.title ?? id
 const kitName = (id) => KITS.find((k) => k.id === id)?.name ?? id
 const dayName = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const copies = (n) => `${n.toLocaleString()} ${n === 1 ? 'copy' : 'copies'}`
@@ -49,7 +49,8 @@ export default function LabCopies() {
       columns: (data?.weeks ?? []).map((week) => ({ week, count: byWeek.get(week) ?? 0 })),
       demos: sumBy(rows, 'demo').map(({ id, value }) => {
         const [first] = sumBy(rows.filter((r) => r.demo === id), 'framework')
-        return { label: `${demoName(id)}, mostly ${kitName(first.id)}`, value }
+        const say = first.value === value ? `, ${kitName(first.id)}` : first.value * 2 > value ? `, mostly ${kitName(first.id)}` : ''
+        return { label: demoName(id) + say, value }
       }),
       kits: sumBy(rows, 'framework').map(({ id, value }) => ({ label: kitName(id), value })),
       total: rows.reduce((sum, r) => sum + r.count, 0),
