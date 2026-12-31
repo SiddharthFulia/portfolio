@@ -44,10 +44,12 @@ export default function Frame({ room, me, live, table, look, away, bubbles, onEn
       okText: 'Leave', okButtonProps: { danger: true }, cancelText: 'Stay', focusable: { autoFocusButton: 'cancel' }, centered: true, onOk: onLeave,
     })
   }
+  // After a press with the mouse the keys belong to the game again; who goes by keyboard stays on the button.
+  const letGo = (e) => { if (isLive && e.detail) e.target.closest?.('button')?.blur() }
   const gone = room.seats.filter((s) => s && away(s.pid) != null)
   return (
     <div className="frame room">
-      <header className="frame-bar">
+      <header className="frame-bar" onClick={letGo}>
         <Button variant="bare" className="frame-button" aria-label="Leave" title="Leave" onClick={leave}><LogOut size={19} aria-hidden /></Button>
         <h1 className="sr-only">{g.name}</h1>
         <div className="frame-people">
