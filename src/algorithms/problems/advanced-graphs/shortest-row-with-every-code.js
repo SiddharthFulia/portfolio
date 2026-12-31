@@ -108,7 +108,7 @@ export default {
         'The row starts with k − 1 times a. That is no loss: the next way shows that a shortest row can begin with any strokes you like.',
       ],
       right: 'Whenever a stroke is taken back, all ways to go on from there have been tried in vain. So no row is missed. The search stops as soon as all patterns are in `seen`, and then no stroke was wasted.',
-      use: 'To see where the trouble lies. If a is tried first everywhere, it seldom has to go back. With the drums tried in a shuffled order it was still searching after five million tries, with only 2 drums and patterns of 8 strokes.',
+      use: 'To see where the trouble lies. If a is tried first everywhere, it seldom has to go back. With the drums tried in a shuffled order, about half of 40 runs were still searching after five million tries, with only 2 drums and patterns of 8 strokes.',
       views: { row: { type: 'row', label: 'the row so far', index: false }, seen: { type: 'grid', label: 'all patterns' } },
       *steps({ drums, k }) {
         const { all, pat } = network(drums, k), row = Array(k - 1).fill(0), seen = new Set(), codeOf = (cells) => cells.reduce((c, x) => c * drums + x, 0)
@@ -260,7 +260,7 @@ string drumExercise(int drums, int k) {
         walk.push(0)
         done.push(0)
         yield state('begin', `${one ? 'Play' : `Begin at ${name(0)} and play`} a, the first free drum. That is the pattern ${pat(0)}. Put it on the walk, the list of patterns so far.`, { now: [0], tone: { now: [0] } }, [0])
-        let backs = 0
+        let backs = 0, begins = 0
         while (walk.length) {
           const point = to(walk.at(-1))
           if (used[point] < drums) {
@@ -269,11 +269,11 @@ string drumExercise(int drums, int k) {
             done.push(code)
             yield state('go', one ? `The next free drum is ${L[code % drums]}. Put it on the walk.` : point === to(code) ? `At ${name(point)} play ${L[code % drums]}: the pattern ${pat(code)}, and the point stays the same.` : `From ${name(point)} play ${L[code % drums]}: the pattern ${pat(code)}, and on to ${name(to(code))}.`, { now: [code], tone: { now: [to(code)] } }, [walk.length - 1])
           } else {
-            const off = []
-            while (walk.length && used[to(walk.at(-1))] === drums) { const code = walk.pop(); off.push(code); out.push(L[code % drums]) }
+            const off = [], follows = begins
+            while (walk.length && used[to(walk.at(-1))] === drums) { const code = walk.pop(); off.push(code); out.push(L[code % drums]); begins = code }
             backs++
             const free = walk.length > 0, letters = off.map((c) => L[c % drums])
-            const what = off.length === 1 ? (backs === 1 ? `So ${pat(off[0])} is the last pattern of the row. Take it off the walk and write down its last stroke, ${letters[0]}.` : `Take ${pat(off[0])} off the walk and write its last stroke, ${letters[0]}, in front.`) : `Take ${free ? `${off.length} patterns` : off.length === all ? 'all patterns' : `the last ${off.length}`} off the walk and write ${off.length > 6 ? 'their last strokes' : `the last strokes ${letters.join(', ')}`} in front, one by one.`
+            const what = off.length === 1 ? (backs === 1 ? `So nothing can follow ${pat(off[0])}: it ends the row. Take it off the walk and write down its last stroke, ${letters[0]}.` : `But the written end goes on from there, with ${pat(follows)}. So take ${pat(off[0])} off and write its last stroke, ${letters[0]}, in front.`) : `Take ${free ? `${off.length} patterns` : off.length === all ? 'all patterns' : `the last ${off.length}`} off the walk and write ${off.length > 6 ? 'their last strokes' : `the last strokes ${letters.join(', ')}`} in front, one by one.`
             yield state('back', `${done.length === all && !free ? 'Every pattern is used.' : `Nothing is free at ${name(point)}.`} ${what}${free ? ` At ${name(to(walk.at(-1)))} ${L[used[to(walk.at(-1))]]} is still free.` : ''}`, { good: off, tone: { bad: free ? [point] : [], ...(free ? { now: [to(walk.at(-1))] } : {}) } }, [], off.length)
           }
         }
@@ -377,7 +377,7 @@ string drumExercise(int drums, int k) {
         'One rule prevents that: **at every point, drum a goes last**. As long as another drum still gives a new pattern, take that one. Then the first row you play is already a right one.',
         '`left[point]` says how many drums are still free at a point. They are taken from the end of the alphabet: with 2 left it is b, with 1 left it is a. A point is a number as before, aa is 0, ab is 1, ba is 2, bb is 3.',
       ],
-      right: 'Each point has as many arrows in as out, so the walk can only end at the start, and then all arrows into the start are used. Each of them is the a of its own point, and there the a goes last. So these points are used up too, with all arrows that lead into them. Go on like this: from any point, playing a again and again leads to the start. So the argument reaches every point, and no arrow is left.',
+      right: 'Each point has as many arrows in as out, so the walk can only end at the start, and then all arrows into the start are used. Each of them is the a of its own point, and there the a goes last. So all arrows out of these points are used. The walk came in there as often as it went out, so all arrows into them are used as well. Go on like this: from any point, playing a again and again leads to the start. So the argument reaches every point, and no arrow is left.',
       use: 'The one to remember. It needs no walk to be kept, only a few lines, and you can even play by it with a pencil and a list of patterns.',
       views: { net: { type: 'graph', label: 'beside a point: its free drums', directed: true }, row: { type: 'row', label: 'the row', index: false } },
       *steps({ drums, k }) {
@@ -399,7 +399,7 @@ string drumExercise(int drums, int k) {
           const more = upTo(points).filter((p) => !sure.has(p) && last.includes(to(p * drums))), names = list(more.map(name)), first = last[0] === 0
           sure = new Set([...sure, ...more])
           const end = sure.size === points
-          yield state([], first ? `Apart from ${pat(0)} they come from ${names}. There they are drum a, and a goes last. So nothing is free at ${more.length === 1 ? names : 'these points'} either.${end ? ' No arrow is left out.' : ''}` : `In the same way all arrows into ${list(last.map(name))} are used, also the a of ${names}. So nothing is free there either.${end ? ' No arrow is left out.' : ''}`, { now: more.map((p) => p * drums), tone: { good: [...sure].filter((p) => !more.includes(p)), now: more } })
+          yield state([], first ? `Apart from ${pat(0)} they come from ${names}. There they are drum a, and a goes last. So nothing is free at ${more.length === 1 ? names : 'these points'} either.${end ? ' No arrow is left out.' : ''}` : `${drums === 2 && last.length === 1 ? 'Both' : 'All'} arrows out of ${list(last.map(name))} are used, so the walk came in as often, also by the a of ${names}. There a goes last too${end ? ', so no arrow is left out' : ''}.`, { now: more.map((p) => p * drums), tone: { good: [...sure].filter((p) => !more.includes(p)), now: more } })
           last = more
         }
         yield state('end', `The row is ready: ${row.length > 40 ? '' : `${row.join('')}, `}${patterns(all)} in ${strokes(row.length)}. Not one stroke was taken back.`, { good: done, tone: { good: upTo(points) } }, { good: upTo(row.length) })
@@ -544,7 +544,7 @@ string drumExercise(int drums, int k) {
     { q: 'What is such a row good for?', a: 'Think of a door lock with ten keys and a code of 4 digits that has no key to confirm. Trying the codes one by one takes 40,000 presses, one row with every code only 10,003. Printed on a strip, such a row also tells a reading head where it is: k neighbouring signs come up only once.' },
     { q: 'Does it have to be drum a that goes last?', a: 'No, any drum will do, but the start has to fit: with b as the last one begin with bb. If a goes last and you begin with bb, the walk is over after 4 of the 8 patterns.' },
     { q: 'How many shortest rows are there?', a: 'With two drums there are 16 for k = 3 and 256 for k = 4. They belong together in rings: a shortest row can be closed to a ring, and every place of the ring gives another beginning. The 16 rows are 2 rings with 8 beginnings each.' },
-    { q: 'Is the idea an old one?', a: 'Teachers of Indian verse know the made-up word yamatarajabhanasalagam. If you say it with its short and long syllables, its ten syllables contain all 8 patterns of three. Nobody seems to know how old it is. The general rule was written down in the 20th century.' },
+    { q: 'Is the idea an old one?', a: 'Teachers of Indian verse know the made-up word yamatarajabhanasalagam. If you say it with its short and long syllables, its ten syllables contain all 8 patterns of three. Nobody seems to know how old it is. The rule that one drum goes last was published in 1934.' },
   ],
   related: ['walk-over-every-link-once', 'can-it-be-drawn-in-one-stroke', 'shortest-tour-over-all-links'],
 }
