@@ -421,7 +421,7 @@ function stripesHold(floor) {
   ],
   questions: [
     { q: 'Why does nobody have to follow a whole stripe?', a: 'Because being equal is passed on. If the second tile equals the first and the third equals the second, the third equals the first as well. A chain of neighbours that are all equal has one single value.' },
-    { q: 'What if only one row at a time fits into memory?', a: 'Keep a copy of the row above and compare the new row with it, pushed by one. If not even a whole row fits, it also works in pieces: each piece has to overlap the one before it by one tile.' },
+    { q: 'What if the floor arrives row by row and is never stored?', a: 'Keep a copy of the row above and compare the new row with it, pushed by one. If not even a whole row fits, it also works in pieces: each piece has to overlap the one before it by one tile.' },
     { q: 'Where do grids like this appear?', a: 'Wherever a value depends only on the distance between two places. If the same small filter slides along a sound recording, the numbers in the table for it are equal along each diagonal. Such a table can be stored with its first row and its first column alone.' },
     { q: 'How many stripes does a floor have?', a: 'Rows plus columns minus 1. One begins at each tile of the first row and one at each tile of the first column, and the corner was counted twice.' },
     { q: 'Would it be enough to compare each row with the first one?', a: 'Yes, if you push it by the right number of tiles and also look after the stripes that begin in the first column. The comparison with the row above does both at once.' },

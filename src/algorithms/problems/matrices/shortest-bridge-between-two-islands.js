@@ -556,8 +556,8 @@ function bridgeLength(map) {
   ],
   questions: [
     { q: 'Does it matter from which island I start?', a: 'Not for the answer. For the work it can: a small island in a wide sea has to send out rings in all directions. The number of cells that are looked at is at most the whole map either way.' },
-    { q: 'Can I let rings grow around both islands at the same time?', a: 'Yes. Then they meet in the middle, and each side has to go only half as far. The bridge has as many floats as both ring numbers together at the place where they meet. Take turns with whole rings, and compare all meeting places of the last ring.' },
-    { q: 'What if there are more than two islands?', a: 'Joining two of them works the same way. If all of them are to be joined with as few floats as possible, it becomes the search for a spanning tree: the islands are points, and each bridge is a link with a price.' },
+    { q: 'Can I let rings grow around both islands at the same time?', a: 'Yes. Then they meet in the middle, and each side has to go only half as far. Where a cell of one ring lies next to a cell of the other, the bridge has as many floats as their two numbers together. Take turns with whole rings, and compare all the places where the last ring meets the other side.' },
+    { q: 'What if there are more than two islands?', a: 'If each bridge leads from one island to another, it becomes the search for the cheapest spanning tree: the islands are points, and every possible bridge is a link with a price. If bridges may also branch in the open water, it gets much harder, and no fast way is known for many islands.' },
     { q: 'What if some cells of water are deeper and cost more?', a: 'Then rings of equal number are no longer rings of equal cost. Always go on from the cell that is cheapest so far, with a heap in place of the list. That is Dijkstra\'s algorithm.' },
     { q: 'Why does the list not have to be sorted?', a: 'It is sorted by itself. First come all cells with 0. They add only cells with 1, and these add only cells with 2. A cell with a larger number never stands before one with a smaller number.' },
   ],
