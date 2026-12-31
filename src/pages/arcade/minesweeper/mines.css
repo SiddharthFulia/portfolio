@@ -53,6 +53,16 @@
 @container stage (max-width: 351px) {
   .ms-bar { flex-wrap: wrap; justify-content: space-between; }
 }
+/* A win that can go on the scoreboard: the words above, both buttons under them. view.js keeps 78px free for this. */
+@container stage (max-width: 600px) {
+  .ms-stage:not([data-side]):has(.ms-result .board-chip) { gap: 2px; }
+  .ms-stage:not([data-side]) .ms-result:has(.board-chip) { display: grid; grid-template-columns: auto auto; gap: 4px 8px; padding: 2px 8px; }
+  .ms-result:has(.board-chip) > :first-child { grid-column: 1 / -1; justify-self: center; font-size: 1rem; line-height: 1.15; }
+  .ms-stage:not([data-side]) .ms-result:has(.board-chip) .nb-mark { width: 24px; }
+  .ms-result:has(.board-chip) .nb-label { font-size: 0.9375rem; line-height: 1.2; }
+  .ms-result:has(.board-chip) .nb-was { display: none; }
+  .ms-result .board-chip.ant-btn { padding-inline: 8px; font-size: 0.8125rem; }
+}
 @container stage (max-height: 470px) { .ms-stage:not([data-side]) .rail + .ms-help { display: none; } }
 
 /* Beside it: a column, with the flags on top. */
