@@ -38,8 +38,9 @@ const ffmpeg = (args) => execFileSync(FFMPEG, ['-y', '-loglevel', 'error', ...ar
 const FPS = 30, LONG = 5, FADE = 0.4, [W, H] = [960, 600]
 
 // How a match gets to where it is worth seeing: the seats, the moves that are made
-// quickly, and the seconds before the camera starts. `sharp` films in more pixels, for
-// a game that is seen from far away and cut close.
+// quickly, and the seconds before the camera starts. `sharp` films a page so many times
+// as large, for a game that is seen from far away and cut close: Chrome films in the
+// pixels of the page, whatever the screen has.
 const MATCHES = {
   'glass-hockey': { seats: 2, wait: 6 },
   'thin-floor': { seats: 6, wait: 9 },
@@ -118,7 +119,7 @@ async function film() {
     for (let i = 1; i < seats; i++) {
       if (live) { host.say('bot', { add: 3 }); await sleep(160) } else { const p = await person(rules, i, tempo); people.push(p); p.say('join', { code: host.room.key }); await until(() => p.room, 8000, 'no seat for the next one') }
     }
-    const page = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: plan.sharp ?? 4 / 3, colorScheme: 'dark', serviceWorkers: 'block' })).newPage()
+    const big = plan.sharp ?? 1, page = await (await browser.newContext({ viewport: { width: W * big, height: H * big }, deviceScaleFactor: big > 1 ? 1 : 4 / 3, colorScheme: 'dark', serviceWorkers: 'block' })).newPage()
     await page.goto(`${BASE}/play/${host.room.key}?watch=1`)
     await page.locator('ul[aria-label="Seats"]').waitFor({ timeout: 30000 })
     await page.addStyleTag({ content: BARE })
