@@ -389,7 +389,7 @@ export default function ChessLive() {
                     onClose={() => setCardOpen(false)}
                     onShape={last > 1 ? () => setShapeOpen(true) : null}
                     onAgain={leave} againLabel="New match">
-                    {last > 0 && mySide && <p className="mt-3 text-[12.5px] text-[#cfc8df]">{notForLong() || 'The game is kept under Saved, in Live Matches.'}</p>}
+                    {last > 0 && match.saved != null && <p className="mt-3 text-[12.5px] text-[#cfc8df]">{match.saved ? notForLong() || 'The game is kept under Saved, in Live Matches.' : 'There was no room to keep this game under Saved.'}</p>}
                   </ResultCard>
                 )}
                 {shapeOpen && (
