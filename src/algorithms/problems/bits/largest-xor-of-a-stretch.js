@@ -33,7 +33,7 @@ export default {
     { in: { posts: [3, 3] }, out: 3, why: 'One of the posts alone. Both together switch everything off again.' },
   ],
   limits: [
-    { is: '1 to 50,000 posts', so: 'That makes up to 1.25 billion stretches. In a quick language that takes a second or two, in a slow one minutes.' },
+    { is: '1 to 50,000 posts', so: 'That makes up to 1.25 billion stretches. In a quick language that takes a second or two, in a slow one half a minute or more.' },
     { is: 'Numbers from 0 to 1,000,000,000', so: 'These are at most 30 lamps. It would be good to need only one round for each lamp.' },
   ],
   hints: [
@@ -414,7 +414,7 @@ function largestReading(posts) {
     { title: 'Leaving out posts in the middle', text: 'The train cannot jump over a post. With 5, 1 and 2 the posts 5 and 2 would give 7, but the 1 lies between them. Which numbers to choose freely is another question, with another answer.', wrong: 'Takes any posts, not only neighbours', shows: { posts: [5, 1, 2] } },
   ],
   questions: [
-    { q: 'How do I get the stretch itself, not only the number?', a: 'Put each reading on the heap together with its place in the list. In the end, any two readings from a pair of heaps that is left will do. The stretch begins after the earlier one and ends at the later one.' },
+    { q: 'How do I get the stretch itself, not only the number?', a: 'Put each reading on the heap together with its place in the list. In the end take a pair of heaps that is left, and any one reading from each of the two. The stretch begins after the earlier one and ends at the later one.' },
     { q: 'Can I use a tree of digits, as for two numbers?', a: 'Yes. Once you have the readings, it is the question of the two numbers with the largest XOR. Put each reading into the tree and go down by the other digit wherever you can. That is better when posts keep coming, because the tree can grow. The heaps need all readings at once.' },
     { q: 'How often is a reading looked at?', a: 'Once for each lamp. It lies on one heap only, and when this heap is split, it goes to one of the two parts. So the heaps get smaller, but all together they never hold more than n + 1 readings.' },
     { q: 'And if I want the smallest XOR of a stretch?', a: 'Sort the readings. The two that differ the least stand side by side then, so it is enough to compare neighbours. If two readings are equal, the posts between them cancel out and the answer is 0.' },

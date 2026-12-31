@@ -302,7 +302,7 @@ int mostPoints(const vector<int>& buttons) {
         const width = widthOf(buttons), worth = worthOf(width), keepers = Array(width).fill(0), blank = Array(width).fill('')
         const draw = (at, say, i, last, name, vars, tone) => ({ at, say, vars, buttons: { cells: buttons, at: i < buttons.length ? { new: i } : {}, tone: { kept: range(0, i), now: i < buttons.length ? [i] : [] } }, bits: { rows: [...keepers.map((x) => (x ? bitsOf(x, width) : blank)), last === null ? blank : bitsOf(last, width)], top: worth, left: [...worth.map((w) => `for ${w}`), name], tone } })
         const kept = (but) => keepers.flatMap((x, r) => (x && r !== but ? ones(x, width, r) : [])), high = (x) => width - x.toString(2).length
-        yield draw('begin', `${count(width, 'place')} are ready, one for each lamp. A button may stay at the place of its highest lamp.`, 0, null, 'new', {}, {})
+        yield draw('begin', `One place is ready for each lamp. The code has 30, and the ${width} needed here ${width === 1 ? 'is' : 'are'} drawn. A button may stay at the place of its highest lamp.`, 0, null, 'new', {}, {})
         for (const [i, button] of buttons.entries()) {
           let rest = button, flips = 0
           yield draw('take', `Button ${i + 1} comes with ${button}. Its highest lamp is ${worth[high(rest)]}, and this place is ${keepers[high(rest)] ? `taken by ${keepers[high(rest)]}` : 'free'}.`, i, rest, 'new', { rest }, { kept: kept(-1), now: ones(rest, width, width) })
@@ -474,7 +474,7 @@ function mostPoints(buttons) {
   mistakes: [
     { title: 'Deciding in the order of the list', text: 'Take 3, 5 and 2. Pressing 3 is good, and 5 makes 6 of it. Then 2 would make 4, so it is left out, and the result is 6. But 5 and 2 without the 3 make 7. A button that was good at first can be in the way later.', wrong: 'Presses a button whenever it brings more points', shows: { buttons: [3, 5, 2] } },
     { title: 'Stopping at two buttons', text: 'The largest XOR of two numbers is another question. Here you may take as many as you like, and 1, 2 and 4 make 7 only together.', wrong: 'Looks only at single buttons and pairs', shows: { buttons: [1, 2, 4] } },
-    { title: 'Throwing away what has no place', text: 'A button whose place is taken is not useless. 7 and 4 both have the highest lamp 4, but flipped by 7 the second one becomes 3, and that is a new keeper for the lamp 2.', wrong: 'Forgets a newcomer whose place is taken', shows: { buttons: [4, 7] } },
+    { title: 'Throwing away what has no place', text: 'A button whose place is taken is not useless. 4 and 7 both have the highest lamp 4, but flipped by 4 the 7 becomes 3, and that is a new keeper for the lamp 2.', wrong: 'Forgets a newcomer whose place is taken', shows: { buttons: [4, 7] } },
     { title: 'Believing that every lamp can be lit', text: 'A lamp may only come together with others. With 5 and 6 the lamp 4 goes off again when you press both, so 7 is out of reach.', wrong: 'Takes every lamp that some button flips', shows: { buttons: [5, 6] } },
   ],
   questions: [
