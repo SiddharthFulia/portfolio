@@ -1,3 +1,6 @@
+const list = (xs) => (xs.length < 2 ? `${xs[0]}` : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+const many = (n) => (n === 1 ? '1 group' : `${n} groups`)
+
 export default {
   rank: 2,
   title: 'Count the connected groups',
@@ -9,6 +12,7 @@ export default {
   about: 'Points and links between them: how many separate groups are there? With a walk, and with union-find.',
 
   task: [
+    'Children are out on a trip. Friends stay together, and so do friends of friends. How many groups does that make? Here each child is a point, and each friendship is a link.',
     'There are `n` points, numbered from 0 to `n - 1`, and a list of `links`. A link `[a, b]` connects the points `a` and `b` in both directions.',
     'Two points belong to the same group when you can get from one to the other over any number of links. A point without links is a group of its own. Return how many groups there are.',
   ],
@@ -44,11 +48,11 @@ export default {
     views: { graph: { type: 'graph', label: 'points and links' } },
     *steps({ n, links }) {
       const nodes = Array.from({ length: n }, (_, i) => i), draw = (say, tone = {}, paths = {}) => ({ say, graph: { nodes, edges: links, tone, paths } })
-      yield draw(`There are ${n} points, 0 to ${n - 1}, and ${links.length} links between them.`)
-      yield draw('A link works in both directions. From 0 you get to 1, and from there to 4.', { now: [0, 1, 4] }, { now: [[0, 1], [1, 4]] })
-      yield draw('So 0, 1 and 4 are one group. The link between 0 and 4 connects nothing new.', { good: [0, 1, 4] }, { good: [[0, 1], [1, 4]], gone: [[0, 4]] })
+      yield draw(`${n} children, 0 to ${n - 1}. Each of the ${links.length} links says that two of them are friends.`)
+      yield draw('0 stays with 1, and 1 stays with 4. So 0 and 4 would be together even without a link of their own.', { now: [0, 1, 4] }, { now: [[0, 1], [1, 4]] })
+      yield draw('So 0, 1 and 4 are one group. The link between 0 and 4 brings nobody new.', { good: [0, 1, 4] }, { good: [[0, 1], [1, 4]], gone: [[0, 4]] })
       yield draw('2, 3 and 5 are the second group. No link leads from it to the first.', { good: [0, 1, 4], pair: [2, 3, 5] }, { pair: [[2, 3], [3, 5]] })
-      yield draw('Point 6 has no link. It counts as a group too, all by itself.', { good: [0, 1, 4], pair: [2, 3, 5], kept: [6] })
+      yield draw('6 has no link. It counts as a group too, all by itself.', { good: [0, 1, 4], pair: [2, 3, 5], kept: [6] })
       yield draw('Asked for is only the number of groups: 3.', { good: [0, 1, 4], pair: [2, 3, 5], kept: [6] })
     },
   },
@@ -74,7 +78,7 @@ export default {
       time: 'O(n + m)', space: 'O(n + m)',
       cost: 'With m links: each point is entered once, and each link is looked at from both of its ends.',
       idea: [
-        'Write down for each point who its neighbours are. Then go through the points in order. A point that nobody has reached yet starts a new group.',
+        'Ask one child for its friends, then those for theirs, until nobody new turns up: that is one whole group. For this, write down for each point who its neighbours are. Then go through the points in order. A point that nobody has reached yet starts a new group.',
         'From there walk to every neighbour, to their neighbours, and so on, and mark all of them as reached. A stack holds the points whose neighbours are still to be looked at.',
       ],
       right: 'The walk from a point reaches exactly the points of its group: it follows every link, and it cannot leave the group because no link does. So each group is counted once, by its first point, and all its other points are already marked when their turn comes.',
@@ -85,18 +89,18 @@ export default {
         for (const [a, b] of links) { near[a].push(b); near[b].push(a) }
         const nodes = near.map((_, i) => i), done = [], waiting = [], reached = new Set(), used = []
         let groups = 0
-        const draw = (at, say, now) => ({
+        const draw = (at, say, now = []) => ({
           at, say, vars: { groups },
-          graph: { nodes, edges: links, tone: { good: done, kept: waiting, now: now === undefined ? [] : [now] }, paths: { good: used } },
+          graph: { nodes, edges: links, tone: { good: done, kept: waiting, now }, paths: { good: used } },
           waiting: { cells: waiting },
         })
-        yield draw('near', `${n} points and ${links.length} links. Nothing is reached yet.`)
+        yield draw('near', 'Note for each point which neighbours it has. Nobody is reached yet.')
         for (let start = 0; start < n; start++) {
           if (reached.has(start)) continue
           groups++
           reached.add(start)
           waiting.push(start)
-          yield draw('start', `Nobody has reached point ${start}. It starts group ${groups}.`, start)
+          yield draw('start', start ? `No walk has reached ${start}, so no link leads there from the groups before. It starts group ${groups}.` : `Begin with point ${start}. It starts group ${groups}.`, [start])
           while (waiting.length) {
             const point = waiting.pop(), fresh = [...new Set(near[point])].filter((x) => !reached.has(x))
             for (const other of fresh) {
@@ -104,11 +108,19 @@ export default {
               waiting.push(other)
               used.push([point, other])
             }
-            yield draw('visit', fresh.length ? `Take ${point} from the stack. New from here: ${fresh.join(', ')}.` : `Take ${point} from the stack. It leads to nothing new.`, point)
-            done.push(point)
+            if (fresh.length) {
+              yield draw('visit', `Take ${point} from the stack. New from here: ${list(fresh)}.`, [point])
+              done.push(point)
+              continue
+            }
+            // Points that lead to nothing new leave in one step
+            const out = [point]
+            while (waiting.length && near[waiting.at(-1)].every((x) => reached.has(x))) out.push(waiting.pop())
+            yield draw('visit', `Take ${list(out)} from the stack. ${out.length > 1 ? 'They lead' : 'It leads'} to nobody new.${waiting.length ? '' : ` The stack is empty, so group ${groups} is complete.`}`, out)
+            done.push(...out)
           }
         }
-        yield draw('end', `Every point is reached. There ${groups === 1 ? 'is 1 group' : `are ${groups} groups`}.`)
+        yield draw('end', `Every point is reached. There ${groups === 1 ? 'is' : 'are'} ${many(groups)}.`)
         return groups
       },
       code: {
@@ -235,44 +247,45 @@ int countGroups(int n, const vector<vector<int>>& links) {
       id: 'union-find',
       name: 'Join sets with union-find',
       time: 'O(n + m · α(n))', space: 'O(n)',
-      cost: 'α(n) is below 5 for any number of points you will ever meet, so a link costs a handful of steps on average.',
+      cost: 'α(n) is practically constant: it stays below 5 for any number of points you will ever meet. So a link costs a handful of steps on average.',
       idea: [
-        'Start with n groups of one point each. Every point has a parent, and the one at the top of a group, its own parent, stands for the whole group.',
-        'For each link, climb from both ends to the top. Different tops mean two groups become one: the top of the smaller group is hung below the top of the larger one, and the count goes down by one. The same top means the link changes nothing.',
+        'Start with n groups of one point each. Every point has a parent. The one at the top of a group is its own parent, and it speaks for the whole group. Each group has exactly **one top**, so there are as many groups as tops.',
+        'For each link, climb from both ends to the top and compare only these two. Different tops mean two groups become one: the top of the smaller group is hung below the top of the larger one. It is no top any more, so the count goes down by one. The same top means the link changes nothing.',
         'While climbing, each point is hung one level higher, below its grandparent. That keeps later climbs short.',
       ],
       right: 'After each link, two points have the same top exactly when the links read so far connect them: joining two tops puts just these two groups together, and nothing else moves between groups. The count starts at n and drops only when two groups really become one.',
-      use: 'When links arrive one after the other and you want the number of groups after each of them. It needs no list of neighbours.',
-      views: { graph: { type: 'graph', label: 'points and links' }, sets: { type: 'sets', label: 'parents: each colour is one group' } },
+      use: 'When links arrive one after the other and you want the number of groups after each of them. It needs no list of neighbours, and the walk would have to begin again after every link.',
+      views: { graph: { type: 'graph', label: 'points and links, the tops are marked' }, sets: { type: 'sets', label: 'parents: each colour is one group' } },
       *steps({ n, links }) {
         const parent = Array.from({ length: n }, (_, i) => i), size = Array(n).fill(1), nodes = [...parent], used = [], idle = []
         let groups = n
+        const tops = () => parent.filter((q, i) => q === i)
         const draw = (at, say, tone = {}, extra = {}, link) => ({
           at, say, vars: { groups, ...extra },
-          graph: { nodes, edges: links, tone: link ? { now: link } : {}, paths: { good: used, gone: idle, now: link ? [link] : [] } },
+          graph: { nodes, edges: links, tone: { good: tops() }, paths: { kept: used, gone: idle, now: link ? [link] : [] } },
           sets: { parent, notes: Object.fromEntries(parent.map((q, i) => [i, `size ${size[i]}`]).filter(([i]) => parent[i] === i)), tone },
         })
-        yield draw('start', `Every point is its own parent: ${n} ${n === 1 ? 'group' : 'groups'}.`)
-        for (const [a, b] of links) {
-          const tops = []
-          yield draw('link', `Next link: ${a} and ${b}. Climb from both to the top of their group.`, { now: [a, b] }, { a, b }, [a, b])
+        yield draw('start', `Every point is its own parent, so each is the top of a group of one. ${n} ${n === 1 ? 'top means' : 'tops mean'} ${many(n)}.`)
+        for (const [nr, [a, b]] of links.entries()) {
+          const found = []
+          yield draw('link', a === b ? `Next link: from ${a} to ${a}.` : nr ? `Next link: ${a} and ${b}. Who are their tops?` : `First link: ${a} and ${b}. Are they in one group already? A group has only one top, so compare the tops.`, { now: [a, b] }, { a, b }, [a, b])
           for (let x of [a, b]) {
             const from = x
             while (parent[x] !== x) {
               if (parent[parent[x]] !== parent[x]) {
                 const old = parent[x]
                 parent[x] = parent[old]
-                yield draw('climb', `${x} hangs below ${old}. Move it one level up, below ${parent[x]}.`, { now: [x], pair: [parent[x]] }, { a, b }, [a, b])
+                yield draw('climb', `${x} hangs below ${old}. Move it one level up, below ${parent[x]}. That keeps the next climb short.`, { now: [x], pair: [parent[x]] }, { a, b }, [a, b])
               }
               x = parent[x]
             }
-            tops.push(x)
-            if (from !== x) yield draw('climb', `The top above ${from} is ${x}.`, { now: [from], pair: [x] }, { a, b }, [a, b])
+            found.push(x)
+            if (from !== x) yield draw('climb', `${from} is no top itself. Climb: the top above it is ${x}.`, { now: [from], good: [x] }, { a, b }, [a, b])
           }
-          let [ra, rb] = tops
+          let [ra, rb] = found
           if (ra === rb) {
             idle.push([a, b])
-            yield draw('same', a === b ? `The link leads from ${a} to itself. Nothing changes.` : `${a} and ${b} have the same top ${ra}, so they are in one group already.`, { kept: [ra] }, { a, b }, [a, b])
+            yield draw('same', a === b ? `The link leads from ${a} to itself. Nothing changes.` : `${a} and ${b} have the same top ${ra}, so they are in one group already. No top is lost: still ${many(groups)}.`, { pair: [a, b], good: [ra] }, { a, b }, [a, b])
             continue
           }
           if (size[ra] < size[rb]) [ra, rb] = [rb, ra]
@@ -280,9 +293,9 @@ int countGroups(int n, const vector<vector<int>>& links) {
           size[ra] += size[rb]
           groups--
           used.push([a, b])
-          yield draw('join', `Two groups become one: ${rb} is hung below ${ra}. ${groups} ${groups === 1 ? 'group is' : 'groups are'} left.`, { good: [ra, rb] }, { a, b }, [a, b])
+          yield draw('join', `Different tops, ${ra} and ${rb}${used.length > 1 ? '.' : ': two groups become one.'} ${rb} is hung below ${ra} and is no top any more: ${groups + 1} - 1 = ${many(groups)}.`, { good: [ra], now: [rb] }, { a, b }, [a, b])
         }
-        yield draw('end', `All links are read. There ${groups === 1 ? 'is 1 group' : `are ${groups} groups`}.`)
+        yield draw('end', `All links are read. ${groups === 1 ? 'Only the top' : 'The tops'} ${groups > 9 ? '' : `${list(tops())} `}${groups === 1 ? 'is' : 'are'} left: ${many(groups)}.`)
         return groups
       },
       code: {
