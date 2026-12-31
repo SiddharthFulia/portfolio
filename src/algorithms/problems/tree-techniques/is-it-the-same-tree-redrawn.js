@@ -94,7 +94,7 @@ export default {
       yield { say: 'Two drawings with six atoms and five bonds each. The atoms are named A to F and P to U, and the names say nothing about who belongs to whom.', first: one(), second: two() }
       yield { say: 'Where an atom lies on the paper does not count. Only the bonds do: A hangs on B, and B also holds C and F.', first: one({ tone: { now: [0, 1, 2, 5] }, paths: { now: [[0, 1], [1, 2], [1, 5]] } }), second: two() }
       yield { say: 'Both have three atoms with 1 bond, two with 2 bonds and one with 3 bonds. But equal counts are not enough.', first: one({ notes: [1, 3, 2, 2, 1, 1] }), second: two({ notes: [2, 2, 1, 1, 3, 1] }) }
-      yield { say: 'B and T have 3 bonds, so B would have to lie on T. Two ends hang on B, but only one end hangs on T.', first: one({ tone: { now: [1], bad: [0, 5] } }), second: two({ tone: { now: [4], bad: [3] } }) }
+      yield { say: 'B and T have 3 bonds, so B would have to lie on T. Two atoms with a single bond hang on B, but only one on T.', first: one({ tone: { now: [1], bad: [0, 5] } }), second: two({ tone: { now: [4], bad: [3] } }) }
       yield { say: 'So the atoms cannot be laid on each other. These are two different molecules, return false.', first: one({ tone: { bad: [1] } }), second: two({ tone: { bad: [4] } }) }
     },
   },
@@ -131,7 +131,7 @@ export default {
       name: 'Lay the atoms on each other and try',
       time: 'O(n · 3ⁿ)', space: 'O(n)',
       growth: false,
-      cost: 'The first atom can lie on each of the n others. Next to the first atom there are up to 4 places, and later at most 3, because one bond is taken already. That can make about 3ⁿ ways to try.',
+      cost: 'The first atom can lie on each of the n others. A later one has at most 4 or 3 places. So 3ⁿ is a limit that is never reached: 11 atoms take some hundred tries, not 177,147. But with each further atom it is still about half as many again.',
       idea: [
         'Lay the first atom, A, on some atom of the other molecule. Then follow the bonds. Every other atom hangs on one that is laid already, so its partner has to be a free neighbour of that one’s partner.',
         '`order` is the order in which the atoms are laid, and `hangs` says on which earlier atom each one hangs. The function `lay` puts the next atom on a free neighbour. If that leads nowhere, it takes the atom back and tries another one. `partner` says where each atom lies, `used` which places are taken, and `near1` and `near2` hold the neighbours.',
@@ -166,7 +166,7 @@ export default {
             return true
           }
           const stuck = order[most.size], on = most.get(from[stuck])
-          yield { at: ['lay', 'back'], say: `Lay ${A(0)} on ${P(start)}. At best ${pairs.length === 1 ? 'it stays alone' : `it comes to ${list(pairs)}`}. Then ${A(stuck)} hangs on ${A(from[stuck])}, but next to ${P(on)} nothing is free.`, first: one({ notes, tone: { now: laid, bad: [stuck] }, paths: { now: links(first, laid) } }), second: two({ tone: { now: under.filter((x) => x !== on), bad: [on] }, paths: { now: links(second, under) } }) }
+          yield { at: ['lay', 'back'], say: `Lay ${A(0)} on ${P(start)}. ${pairs.length === 1 ? 'Nothing else fits' : `The farthest try: ${list(pairs)}`}. Then ${A(stuck)} hangs on ${A(from[stuck])}, but next to ${P(on)} nothing is free.`, first: one({ notes, tone: { now: laid, bad: [stuck] }, paths: { now: links(first, laid) } }), second: two({ tone: { now: under.filter((x) => x !== on), bad: [on] }, paths: { now: links(second, under) } }) }
         }
         yield { at: 'end', say: `${A(0)} was tried on all ${n} atoms, and it never worked out. These are two different molecules.`, first: one({ tone: { bad: [0] } }), second: two() }
         return false
@@ -363,10 +363,10 @@ bool sameMolecule(const vector<vector<int>>& first, const vector<vector<int>>& s
       cost: 'h is the height of the molecule when it hangs by its middle. Finding the middle takes n steps. An atom’s text is copied into every text above it, so each atom is written up to h times.',
       idea: [
         'A molecule has no top. So choose one that does not depend on the drawing: the **middle of its longest way**. From any atom walk to the farthest one, `far`, and from there to the farthest one again. These two are the ends of a longest `way`.',
-        'Now hang the molecule by that atom and describe it from below. An atom with nothing under it is `()`. Every other atom puts the texts of the atoms under it, `below`, into a pair of brackets. They are **sorted** first, so it does not matter who was drawn on the left.',
-        'If the longest way has an even number of atoms, two of them are in the middle. Then `hang` it by each and keep the smaller text. In `walk`, `from` (`come` in Python) says from where each atom was reached, and `order` in which order.',
+        'Now hang the molecule by that atom and describe it from below. An atom with nothing under it is `()`. Every other atom puts the texts of the atoms under it, `below`, into a pair of brackets. They are **sorted** first, `(` before `)`, so it does not matter who was drawn on the left.',
+        'If the longest way has an even number of atoms, two of them are in the middle. Then `hang` it by each and keep the smaller text. In `walk`, `from` (`come` in Python) says from where each atom was reached, and `order` in which order, so the last one is the farthest.',
       ],
-      right: 'All longest ways of a molecule cross in the same middle, so every drawing leads to the same top. From there equal molecules have equal texts, because sorting removes the order of the drawing. The other way round, a text shows exactly what hangs under what, so the molecule can be drawn again from it.',
+      right: 'All longest ways of a molecule cross in the same middle, so every drawing leads to the same top. From there equal molecules have equal texts, because sorting removes the order of the drawing. The other way round, a text shows exactly what hangs under what, so the molecule can be drawn again from it. Why is the farthest atom an end of a longest way? The middle has two equally long arms. From any start you get farthest through the middle and out on an arm you do not come from.',
       use: 'When you need a text that stands for the molecule, for example to look it up in a list with thousands of others.',
       views: { tree: { type: 'tree', label: 'the molecule, hung up' }, texts: { type: 'map', label: 'texts' } },
       *steps({ first, second }) {
@@ -609,7 +609,7 @@ bool sameMolecule(const vector<vector<int>>& first, const vector<vector<int>>& s
       idea: [
         'Take off all atoms with a single bond, the `ends`. Then other atoms have become ends. Take these off too, and so on. The last atom or the last two are the middle, so nobody has to look for it.',
         'Each atom that goes leaves a **number for its shape** with the atom that held it. That one collects them in its list `beside`. When its own turn comes, this list, sorted, decides its number: the same list gets the same number, a new list gets the next free one.',
-        'The table `shapes` with these numbers is shared by both molecules. `near` holds the neighbours of each atom, `left` says how many bonds it still has, `count` how many atoms are still there, and `following` are the ends of the next round. In the end compare only the numbers of the last atoms.',
+        'The table `shapes` with these numbers is shared by both molecules. `near` holds the neighbours of each atom, `left` says how many bonds it still has, 0 when it is gone, `count` how many atoms are still there, and `following` are the ends of the next round. In the end compare only the numbers of the last atoms.',
       ],
       right: 'Peeling does not depend on the drawing, so equal molecules end with equal numbers. The other way round, a number stands for one list only, and each number in that list again for one list. So from the last numbers the whole molecule can be built up again, and equal numbers mean equal molecules.',
       use: 'The one to write. The same trick with numbers in place of long texts helps wherever equal parts of trees have to be found.',
