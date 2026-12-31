@@ -299,7 +299,7 @@ vector<int> rebuildRow(const vector<int>& heights, const vector<int>& before) {
             if (many <= left) { skipped.push(2 * v); left -= many; told.push(many ? `${many} free on the left: skip ${many === 1 ? 'it' : 'them'}, ${left} to go.` : 'None free on the left: go right.'); v = 2 * v + 1 } else { told.push(`${many} free on the left, more than ${left}: go there.`); v *= 2 }
             path.push(v)
           }
-          yield draw('down', [`${h} leaves ${k === 0 ? 'no free place' : k === 1 ? 'one free place' : `${k} free places`} in front.`, ...told].join(' '), { height: h, number: k }, { kept: stand(), now: [v - size] }, { gone: skipped.filter((s) => s < 2 * size), pair: path.slice(0, -1), now: [v] })
+          yield draw(skipped.length ? ['down', 'skip'] : 'down', [`${h} leaves ${k === 0 ? 'no free place' : k === 1 ? 'one free place' : `${k} free places`} in front.`, ...told].join(' '), { height: h, number: k }, { kept: stand(), now: [v - size] }, { gone: skipped.filter((s) => s < 2 * size), pair: path.slice(0, -1), now: [v] })
           for (const u of path) free[u]--
           row[v - size] = h
           yield draw(['put', 'less'], `${h} takes place ${v - size} for good. ${path.length > 1 ? 'Every circle on the way has one free place less.' : 'No place is free any more.'}`, { height: h, number: k }, { kept: stand().filter((p) => p !== v - size), good: [v - size] }, { good: path })
@@ -324,8 +324,8 @@ def rebuild_row(heights, before):
             free[node] -= 1                      #@ less
             node *= 2
             if free[node] <= left:               #@ down
-                left -= free[node]               #@ down
-                node += 1                        #@ down
+                left -= free[node]               #@ skip
+                node += 1                        #@ skip
         free[node] = 0
         row[node - size] = heights[pot]          #@ put
     return row                                   #@ end
@@ -348,8 +348,8 @@ function rebuildRow(heights, before) {
       free[node]--;                              //@ less
       node *= 2;
       if (free[node] <= left) {                  //@ down
-        left -= free[node];                      //@ down
-        node++;                                  //@ down
+        left -= free[node];                      //@ skip
+        node++;                                  //@ skip
       }
     }
     free[node] = 0;
@@ -382,8 +382,8 @@ class Solution {
         free[node]--;                            //@ less
         node *= 2;
         if (free[node] <= left) {                //@ down
-          left -= free[node];                    //@ down
-          node++;                                //@ down
+          left -= free[node];                    //@ skip
+          node++;                                //@ skip
         }
       }
       free[node] = 0;
@@ -418,8 +418,8 @@ vector<int> rebuildRow(const vector<int>& heights, const vector<int>& before) {
       free[node]--;                              //@ less
       node *= 2;
       if (free[node] <= left) {                  //@ down
-        left -= free[node];                      //@ down
-        node++;                                  //@ down
+        left -= free[node];                      //@ skip
+        node++;                                  //@ skip
       }
     }
     free[node] = 0;

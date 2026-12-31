@@ -273,7 +273,7 @@ long long countHalved(const vector<int>& water) {
             count += j - middle
             const stop = j < to ? `${a} is not more than ${2 * list[j]}` : 'the right half is through', passed = list.slice(middle, j)
             const say = j > began ? `${a} is more than ${words(double.slice(began, j))}, so j moves on${j < to ? `. ${2 * list[j]} stops it` : ' to the end'}. ${passed.length === 1 ? `Only ${passed[0]} counts` : `${words(passed)} count`} with ${a}: ${count} in all.` : passed.length ? `${j < to ? `${stop[0].toUpperCase()}${stop.slice(1)}, so j stays` : 'j is at the end already'}. What it has passed counts for ${a} too: ${words(passed)}. ${count} in all.` : `${a} is not more than ${2 * list[j]}, so j stays at the front and nothing counts. Still ${count}.`
-            yield { at: ['walk', 'add'], say, vars: { count }, list: { cells: list, span, at: { i, j }, tone: { gone: range(from, i), now: [i], good: range(middle, j) } }, twice: { cells: double, tone: { good: range(middle, j) } } }
+            yield { at: j > began ? ['walk', 'on', 'add'] : ['walk', 'add'], say, vars: { count }, list: { cells: list, span, at: { i, j }, tone: { gone: range(from, i), now: [i], good: range(middle, j) } }, twice: { cells: double, tone: { good: range(middle, j) } } }
           }
           const merged = list.slice(from, to).sort((a, b) => a - b)
           merged.forEach((x, m) => { list[from + m] = x })
@@ -297,7 +297,7 @@ def sort_and_count(nums, start, end):
     j = middle
     for i in range(start, middle):
         while j < end and nums[i] > 2 * nums[j]:   #@ walk
-            j += 1                               #@ walk
+            j += 1                               #@ on
         count += j - middle                      #@ add
     # sorted() sees two sorted runs and only merges them
     nums[start:end] = sorted(nums[start:end])    #@ merge
@@ -313,7 +313,7 @@ function sortAndCount(list, from, to) {
   const middle = (from + to) >> 1;
   let count = sortAndCount(list, from, middle) + sortAndCount(list, middle, to);
   for (let i = from, j = middle; i < middle; i++) {
-    while (j < to && list[i] > 2 * list[j]) j++; //@ walk
+    while (j < to && list[i] > 2 * list[j]) j++; //@ walk on
     count += j - middle;                         //@ add
   }
   const merged = [];
@@ -336,7 +336,7 @@ class Solution {
     int middle = (from + to) / 2;
     long count = sortAndCount(list, from, middle) + sortAndCount(list, middle, to);
     for (int i = from, j = middle; i < middle; i++) {
-      while (j < to && list[i] > 2L * list[j]) j++;   //@ walk
+      while (j < to && list[i] > 2L * list[j]) j++;   //@ walk on
       count += j - middle;                       //@ add
     }
     int[] merged = new int[to - from];
@@ -360,7 +360,7 @@ long long sortAndCount(vector<int>& list, int from, int to) {
   int middle = (from + to) / 2;
   long long count = sortAndCount(list, from, middle) + sortAndCount(list, middle, to);
   for (int i = from, j = middle; i < middle; i++) {
-    while (j < to && list[i] > 2LL * list[j]) j++;   //@ walk
+    while (j < to && list[i] > 2LL * list[j]) j++;   //@ walk on
     count += j - middle;                         //@ add
   }
   auto start = list.begin();
