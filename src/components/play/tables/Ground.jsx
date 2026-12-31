@@ -2,7 +2,7 @@
 // beside the page; until it is there, plain wood lies in its place.
 import { useEffect, useRef } from 'react'
 import { useTheme } from '../../../hooks/useTheme'
-import makeBakery from '../../arcade/tabletop/bakery'
+import makeBakery, { clearShelf } from '../../arcade/tabletop/bakery'
 import * as paint from './paint'
 
 const FINE = 0.8 // pixels of the picture for one of the page; wood needs no more
@@ -26,10 +26,12 @@ export default function Ground({ mat }) {
         canvas.dataset.here = ''
       })
     }
+    const lost = () => { clearShelf(); order() } // the device has emptied all canvases
+    canvas.addEventListener('contextrestored', lost)
     const sizes = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(order, canvas.dataset.here === undefined ? 0 : 200) })
     sizes.observe(frame)
     sizes.observe(board)
-    return () => { clearTimeout(timer); sizes.disconnect(); bakery.close() }
+    return () => { clearTimeout(timer); canvas.removeEventListener('contextrestored', lost); sizes.disconnect(); bakery.close() }
   }, [day, colours])
 
   return <canvas ref={ref} className="tb-ground" aria-hidden="true" />
