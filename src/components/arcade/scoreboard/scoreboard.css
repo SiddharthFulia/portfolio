@@ -156,7 +156,7 @@
 }
 /* One question at a time where the card is low: the line about a coffee waits for a later result. */
 @container (max-height: 520px) { .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
-@container (max-height: 700px) { .board-end ~ .kofi-spot { margin-bottom: 0; } } /* clear of the edge of the card */
+@container (max-height: 700px) { .game-overlay .board-end ~ .kofi-spot { margin-bottom: 0; } } /* clear of the edge of the card */
 @container (max-height: 649px) { .nb ~ .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
 
 /* Five buttons in the title bar of a narrow phone: closer together, so that the
