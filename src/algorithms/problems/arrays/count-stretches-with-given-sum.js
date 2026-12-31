@@ -32,7 +32,7 @@ export default {
   ],
   limits: [
     { is: '0 to 100,000 numbers', so: 'There can be 5 billion stretches. If all numbers are 0 and so is the target, they all count, and the answer needs 64 bits.' },
-    { is: 'Each number between -1,000 and 1,000', so: 'With negative numbers a longer stretch can have a smaller sum. So a window that shrinks when its sum gets too large does not work.' },
+    { is: 'Each number between -1,000 and 1,000', so: 'With negative numbers a longer stretch can have a smaller sum. So moving the start on when the sum gets too large, a sliding window, does not work.' },
   ],
   hints: [
     'Write down the running total after each number, and a 0 in front of the first. How do you get the sum of a stretch from two of these totals?',
@@ -184,6 +184,7 @@ long long countStretches(const vector<int>& nums, int target) {
       *steps({ nums, target }) {
         const seen = new Map([[0, 1]]), totals = [0]
         let total = 0, count = 0, fromFront = false
+        const when = (p) => (p ? `after day ${p - 1}` : 'at the very start')
         // Two bands from the first day on: what lies under both of them falls away
         const bands = (from, to) => ({ cells: nums, span: { after: [0, to, 'now'], ...(from && { before: [0, from - 1, 'kept'] }) }, tone: { gone: range(0, from), good: range(from, to + 1) } })
         const after = [0]
@@ -191,11 +192,11 @@ long long countStretches(const vector<int>& nums, int target) {
         const end = range(0, nums.length).find((i) => after.slice(1, i + 1).includes(after[i + 1] - target))
         if (end !== undefined) {
           const all = after[end + 1], from = after.indexOf(all - target, 1)
-          yield { at: [], say: `Take one stretch that counts, ${days(from, end)}. After day ${end} the account is at ${all}. That is the sum of the first ${end + 1} days.`, vars: { target }, nums: { cells: nums, span: { after: [0, end, 'now'] }, tone: { pair: range(0, end + 1) } }, totals: { cells: [] }, seen: { pairs: [] } }
+          yield { at: [], say: `Take one stretch that counts, ${days(from, end)}. Let the account begin at 0. After day ${end} it is at ${all}, the sum of the first ${end + 1} days.`, vars: { target }, nums: { cells: nums, span: { after: [0, end, 'now'] }, tone: { pair: range(0, end + 1) } }, totals: { cells: [] }, seen: { pairs: [] } }
           yield { at: [], say: `Before day ${from} it was at ${all - target}. ${from > 1 ? `Days 0 ${from > 2 ? 'to' : 'and'} ${from - 1} are` : 'Day 0 is'} in both totals and ${from > 1 ? 'fall' : 'falls'} away. What is left is the stretch: ${all} − ${less(all - target)} = ${target}.`, vars: { target }, nums: bands(from, end) }
           yield { at: [], say: `Now turn it round. Stand on day ${end} with ${all} and ask: how often was the account at ${all} − ${less(target)} = ${all - target} before? Each time gives one stretch.`, vars: { target }, nums: bands(from, end) }
         }
-        yield { at: 'begin', say: `${end === undefined ? 'Note' : 'So note'} every total and how often it was there. Before the first day it is 0, and that counts as seen once.`, vars: { target, count, total }, nums: { cells: nums }, totals: { cells: totals, tone: { now: [0] } }, seen: { pairs: seen, tone: { now: [0] } } }
+        yield { at: 'begin', say: `${end === undefined ? 'Note' : 'So note'} every total and how often it was there. Before the first day count 0, seen once. What was in the account then does not matter, only differences count.`, vars: { target, count, total }, nums: { cells: nums }, totals: { cells: totals, tone: { now: [0] } }, seen: { pairs: seen, tone: { now: [0] } } }
         for (let i = 0; i < nums.length; i++) {
           total += nums[i]
           const need = total - target, hits = seen.get(need) ?? 0, starts = range(0, totals.length).filter((p) => totals[p] === need)
@@ -211,9 +212,9 @@ long long countStretches(const vector<int>& nums, int target) {
           }
           const front = starts[0] === 0 && !fromFront
           if (front) fromFront = true
-          const yes = front ? `Yes, ${hits > 1 ? `${hits} times, the first` : ''} at the very start. Only because that 0 was noted, ${days(0, i)} ${i ? 'are' : 'is'} found.`.replace('  ', ' ') : hits > 2 ? `Yes, ${hits} times, so ${hits} stretches end here.` : hits > 1 ? `Yes, 2 times. The first time gives ${days(starts[0], i)}.` : `Yes, once. That gives ${days(starts[0], i)}.`
+          const yes = front ? `Yes, ${hits > 1 ? `${hits} times, the first` : ''} at the very start. Only because that 0 was noted, ${days(0, i)} ${i ? 'are' : 'is'} found.`.replace('  ', ' ') : hits > 2 ? `Yes, ${hits} times, so ${hits} stretches end here.` : hits > 1 ? `Yes, twice, ${when(starts[0])} and ${when(starts[1])}. The first time gives ${days(starts[0], i)}.` : `Yes, ${when(starts[0])}. What came later is a stretch: ${days(starts[0], i)}.`
           yield { at: 'look', say: `${told} ${yes}`, vars: { target, count, total, need }, nums: bands(starts[0], i), totals: row, seen: { pairs: seen, tone: { good: [need] } } }
-          if (hits === 2) yield { at: 'look', say: `The second time gives ${days(starts[1], i)}. So the map has to say how often, not only whether.`, vars: { target, count, total, need }, nums: bands(starts[1], i) }
+          if (hits === 2) yield { at: 'look', say: `The second time, ${when(starts[1])}, gives ${days(starts[1], i)}. So the map has to say how often, not only whether.`, vars: { target, count, total, need }, nums: bands(starts[1], i) }
           seen.set(total, (seen.get(total) ?? 0) + 1)
           yield { at: 'store', say: seen.get(total) === 1 ? `Note the ${total} for the days to come.` : `The total ${total} was there before. Now it has been seen ${seen.get(total)} times.`, vars: { target, count, total }, nums: { cells: nums, tone: { kept: range(0, i + 1) } }, totals: { cells: totals, tone: { now: [i + 1] } }, seen: { pairs: seen, tone: { now: [total] } } }
         }
