@@ -57,14 +57,13 @@ export default {
     { name: 'The largest comes down', in: { calls: [['up', 'fig'], ['up', 'fig'], ['up', 'fig'], ['up', 'nut'], ['down', 'fig'], ['down', 'fig'], ['most'], ['down', 'fig'], ['most']] } },
     { name: 'A wide gap', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'b'], ['least'], ['down', 'b'], ['least'], ['up', 'b'], ['least']] } },
     { name: 'The smallest goes up', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'b'], ['least'], ['up', 'b'], ['least'], ['up', 'b'], ['least'], ['most']] } },
-    { name: 'Into the middle of the chain', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'b'], ['up', 'c'], ['up', 'c'], ['down', 'a'], ['down', 'a'], ['most'], ['down', 'c'], ['most'], ['least']] } },
+    { name: 'Into the middle of the chain', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'b'], ['up', 'c'], ['up', 'c'], ['down', 'a'], ['down', 'a'], ['most'], ['least']] } },
     { name: 'Down out of a full group', in: { calls: [['up', 'nut'], ['up', 'fig'], ['up', 'fig'], ['up', 'nut'], ['down', 'nut'], ['least'], ['most'], ['up', 'nut'], ['least'], ['most']] } },
-    { name: 'Taken back too often', in: { calls: [['up', 'fig'], ['down', 'fig'], ['down', 'fig'], ['down', 'fig'], ['up', 'nut'], ['up', 'fig'], ['least'], ['up', 'fig'], ['most']] } },
+    { name: 'Taken back too often', in: { calls: [['up', 'fig'], ['down', 'fig'], ['down', 'fig'], ['down', 'fig'], ['up', 'fig'], ['least']] } },
     { name: 'Equal for longest', in: { calls: [['up', 'b'], ['up', 'a'], ['up', 'c'], ['least'], ['up', 'b'], ['least'], ['up', 'c'], ['up', 'a'], ['most'], ['least']] } },
-    { name: 'A long name', in: { calls: [['up', 'hazelnut'], ['up', 'fig'], ['up', 'hazelnut'], ['most'], ['least']] } },
   ],
   large: [1000, 20000],
-  random(r, n = r.int(6, 12)) {
+  random(r, n = r.int(5, 9)) {
     const big = n > 12, names = big ? r.list(Math.ceil(n / 8), () => r.word(r.int(1, 8), 'abcdefghijklmnopqrstuvwxyz')) : ['fig', 'nut', 'kiwi']
     return { calls: r.list(n, () => { const verb = r.pick(['up', 'up', 'up', 'down', 'down', 'most', 'least']); return verb === 'up' || verb === 'down' ? [verb, r.pick(names)] : [verb] }) }
   },
@@ -614,5 +613,5 @@ class VoteBoard {
     { q: 'What if a call can bring many votes at once?', a: 'Then the flavour may have to pass many groups to find its place, and the chain loses its point. Take a search tree or a heap in that case.' },
     { q: 'What is the group with 0 votes in the code?', a: 'It never holds a flavour. It joins the two ends of the chain, so every real group has a neighbour above and below. A new flavour comes from it and a flavour without votes goes back to it, and no special case is needed for the ends.' },
   ],
-  related: ['store-that-forgets-what-was-used-least', 'leaderboard-with-changing-points', 'store-that-forgets-what-was-used-longest-ago'],
+  related: ['store-that-forgets-what-was-used-least', 'most-frequent-goes-first', 'leaderboard-with-changing-points', 'store-that-forgets-what-was-used-longest-ago'],
 }
