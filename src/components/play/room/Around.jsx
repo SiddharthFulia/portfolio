@@ -8,6 +8,7 @@ import { GAMES } from '../shared/games/list.js'
 import { Podium, Table } from '../stage/Scene'
 import { inWords, SayBar } from './Say'
 import Seats from './Seats'
+import useFreshStart from './freshStart'
 import { Asks, Invite, Rules } from './Side'
 import { YourView } from './Turn'
 import namePlaces from './namePlaces'
@@ -29,6 +30,7 @@ export default function Around({ room, code, me, look, result, looks, away, noBo
   const mine = room.seats[me], taken = room.seats.filter(Boolean).length, enough = g.late ? taken >= Math.min(...g.seats) : g.seats.includes(taken)
   const waitsFor = room.seats.filter((s) => s && !s.bot && !s.ready && s.pid !== room.you).map((s) => s.name), least = Math.min(...g.seats)
   const people = useMemo(() => ended && [...result.places].sort((a, b) => a.place - b.place).map((p) => ({ ...p, look: looks[p.seat] ?? room.seats[p.seat]?.look })), [ended, result]) // eslint-disable-line react-hooks/exhaustive-deps
+  useFreshStart(!!ended)
   const points = ended && people.some((p) => p.score) // a board game has a winner and no points
   const last = said.at(-1), tags = ended ? people : room.seats, places = spots?.length === tags.length && namePlaces(spots, stage.current.clientWidth, stage.current.clientHeight)
   const hint = me < 0 ? 'You are looking on. Take a free seat to play along.' : !enough ? (least > taken ? (room.isOpen ? 'One more has to sit down. Send the link, or wait who walks in.' : 'One more has to sit down. Send them the link.') : 'This game needs another number of players. Add one, or change the seats.') : mine?.ready ? (waitsFor.length ? `Waiting for ${waitsFor.join(' and ')}` : 'Here we go') : 'It begins when everybody is ready'
