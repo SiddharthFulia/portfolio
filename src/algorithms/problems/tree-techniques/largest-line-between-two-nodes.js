@@ -428,11 +428,11 @@ vector<int> longestStages(const vector<int>& back, const vector<int>& km,
       ],
       right: 'As long as the longest trail of the way is closed, a and b cannot be in one group. Once it is open, all others of the way are open too, since they are not longer. And on the way up to a leader `since` never gets smaller, for a well is put under another only once and later groups join over longer trails. So the last value passed belongs to the moment when the two came together.',
       use: 'When all trails are known at the beginning. It keeps only two numbers for each well, and it works for any network of trails, not only for a tree.',
-      views: { map: { type: 'graph', label: 'the wells, green: open trails' }, groups: { type: 'sets', label: 'groups, the leader on top' }, since: { type: 'row', label: 'since: km when a well was put under another' } },
+      views: { map: { type: 'graph', label: 'the wells, violet: open trails' }, groups: { type: 'sets', label: 'groups, the leader on top' }, since: { type: 'row', label: 'since: km when a well was put under another' } },
       *steps({ back, km, trips }) {
         const map = desert(back, km), n = back.length, above = range(0, n), size = Array(n).fill(1), since = Array(n).fill(0), open = [], out = []
         const lead = (v) => { while (above[v] !== v) v = above[v]; return v }
-        const draw = (at, say, tone, trails, vars = {}, marks = {}) => ({ at, say, vars, map: map(tone, trails), groups: { parent: [...above], tone: marks }, since: { cells: range(0, n).map((v) => (above[v] === v ? '' : since[v])), tone: marks.now ? { now: marks.now } : {} } })
+        const draw = (at, say, tone, trails, vars = {}, marks = {}) => ({ at, say, vars, map: map(tone, { ...trails, kept: open.filter((i) => !Object.values(trails).flat().includes(i)) }), groups: { parent: [...above], tone: marks }, since: { cells: range(0, n).map((v) => (above[v] === v ? '' : since[v])), tone: marks.now ? { now: marks.now } : {} } })
         yield draw('begin', `All trails are closed. Each of the ${n === 1 ? 'wells' : `${n} wells`} is a group of its own and its own leader.`, {}, {})
         const order = range(1, n).sort((x, y) => km[x] - km[y])
         for (const i of order) {
@@ -440,7 +440,7 @@ vector<int> longestStages(const vector<int>& back, const vector<int>& km,
           if (size[a] > size[b]) [a, b] = [b, a]
           above[a] = b; since[a] = km[i]; size[b] += size[a]
           open.push(i)
-          yield draw(['open', 'join'], `Open the trail ${back[i]}–${i} with ${km[i]} km. ${size[a] === 1 && size[b] === 2 ? `Wells ${a} and ${b} are a group now` : `The group of ${a} joins the one of ${b}`}. Put ${a} under ${b} and note ${km[i]} at ${a}.`, { now: [a], pair: [b] }, { good: open.filter((x) => x !== i), now: [i] }, {}, { now: [a], pair: [b] })
+          yield draw(['open', 'join'], `Open the trail ${back[i]}–${i} with ${km[i]} km. ${size[a] === 1 && size[b] === 2 ? `Wells ${a} and ${b} are a group now` : `The group of ${a} joins the one of ${b}`}. Put ${a} under ${b} and note ${km[i]} at ${a}.`, { now: [a], pair: [b] }, { now: [i] }, {}, { now: [a], pair: [b] })
         }
         for (const [from, to] of trips) {
           let a = from, b = to, longest = 0
