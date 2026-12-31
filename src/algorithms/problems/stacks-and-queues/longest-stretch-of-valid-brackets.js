@@ -40,7 +40,7 @@ export default {
   ],
   hints: [
     'Fix the place where the stretch begins and count how many brackets are open. When is the stretch valid, and when can no longer stretch from here ever be valid?',
-    'Every bracket without a partner is a wall: no valid stretch reaches across it. The answer is the longest distance between two walls.',
+    'Every bracket without a partner is a wall: no valid stretch reaches across it. The answer is the largest number of brackets between two neighbouring walls. The two ends of the text are walls too.',
     'A closing bracket finds its partner on a stack. If you keep places there and not letters, what does the place that is on top after the pair has gone tell you?',
   ],
   asks: {
@@ -184,7 +184,7 @@ int longestValid(string text) {
       id: 'stack-of-places',
       name: 'A stack of places, with the last wall below',
       time: 'O(n)', space: 'O(n)',
-      cost: 'Each place goes onto the stack once and leaves it at most once. If nothing is ever closed, all n places lie there.',
+      cost: 'Each place goes onto the stack at most once and leaves it at most once. If nothing is ever closed, all n places lie there.',
       idea: [
         'Every bracket without a partner is a wall. Keep the places of the open brackets on a stack, and at the very bottom the place of the last closing bracket without a partner. At the start that is -1, the place before the text.',
         'A closing bracket takes the top away. If something is left, everything after the new top is in order, up to here. The distance to it is the length of the valid stretch that ends here.',
@@ -227,7 +227,7 @@ def longest_valid(text):
         if bracket == "(":                       #@ open
             waiting.append(i)                    #@ open
             continue
-        waiting.pop()
+        waiting.pop()                            #@ wall close
         if not waiting:                          #@ wall
             waiting.append(i)                    #@ wall
         else:                                    #@ close
@@ -243,7 +243,7 @@ function longestValid(text) {
       waiting.push(i);                           //@ open
       continue;
     }
-    waiting.pop();
+    waiting.pop();                               //@ wall close
     if (waiting.length === 0) {                  //@ wall
       waiting.push(i);                           //@ wall
     } else {                                     //@ close
@@ -266,7 +266,7 @@ class Solution {
         waiting.push(i);                         //@ open
         continue;
       }
-      waiting.pop();
+      waiting.pop();                             //@ wall close
       if (waiting.isEmpty()) {                   //@ wall
         waiting.push(i);                         //@ wall
       } else {                                   //@ close
@@ -291,7 +291,7 @@ int longestValid(string text) {
       waiting.push_back(i);                      //@ open
       continue;
     }
-    waiting.pop_back();
+    waiting.pop_back();                          //@ wall close
     if (waiting.empty()) {                       //@ wall
       waiting.push_back(i);                      //@ wall
     } else {                                     //@ close
@@ -333,13 +333,14 @@ int longestValid(string text) {
             continue
           }
           ends[i] = inside + 2
-          yield draw('pair', `Place ${i} closes. ${inside ? `Jump over the ${inside} letters before it: at ${partner} stands` : `Right before it, at ${partner}, stands`} an opening bracket. ${inside} + 2 = ${ends[i]}.`, i, { pair: [partner, i], good: range(partner + 1, i) }, { now: [i], pair: i ? [i - 1] : [] })
           const before = partner ? ends[partner - 1] : 0
+          if (!before) best = Math.max(best, ends[i])
+          yield draw(before ? 'pair' : ['pair', 'best'], `Place ${i} closes. ${inside ? `Jump over the ${inside} letters before it: at ${partner} stands` : `Right before it, at ${partner}, stands`} an opening bracket. ${inside} + 2 = ${ends[i]}.`, i, { pair: [partner, i], good: range(partner + 1, i) }, { now: [i], pair: i ? [i - 1] : [] })
           if (before) {
             ends[i] += before
-            yield draw('join', `Just before ${partner} another valid stretch ends, with ${before} letters. Together that is ${ends[i]}.`, i, { good: range(i - ends[i] + 1, i + 1) }, { good: [i], pair: [partner - 1] })
+            best = Math.max(best, ends[i])
+            yield draw(['join', 'best'], `Just before ${partner} another valid stretch ends, with ${before} letters. Together that is ${ends[i]}.`, i, { good: range(i - ends[i] + 1, i + 1) }, { good: [i], pair: [partner - 1] })
           }
-          best = Math.max(best, ends[i])
         }
         yield draw('end', `The largest number in the lower row is ${best}.`, text.length, {}, { good: best ? [ends.indexOf(best)] : [] })
         return best
@@ -359,7 +360,7 @@ def longest_valid(text):
         ends[i] = inside + 2                     #@ pair
         if partner > 0:                          #@ join
             ends[i] += ends[partner - 1]         #@ join
-        best = max(best, ends[i])
+        best = max(best, ends[i])                #@ best
     return best                                  #@ end
 `,
         js: `
@@ -375,7 +376,7 @@ function longestValid(text) {
     if (partner > 0) {                           //@ join
       ends[i] += ends[partner - 1];              //@ join
     }
-    best = Math.max(best, ends[i]);
+    best = Math.max(best, ends[i]);              //@ best
   }
   return best;                                   //@ end
 }
@@ -394,7 +395,7 @@ class Solution {
       if (partner > 0) {                         //@ join
         ends[i] += ends[partner - 1];            //@ join
       }
-      best = Math.max(best, ends[i]);
+      best = Math.max(best, ends[i]);              //@ best
     }
     return best;                                 //@ end
   }
@@ -418,7 +419,7 @@ int longestValid(string text) {
     if (partner > 0) {                           //@ join
       ends[i] += ends[partner - 1];              //@ join
     }
-    best = max(best, ends[i]);
+    best = max(best, ends[i]);                   //@ best
   }
   return best;                                   //@ end
 }
@@ -440,29 +441,32 @@ int longestValid(string text) {
       views: { text: { type: 'row', label: 'text' } },
       *steps({ text }) {
         const n = text.length
-        let best = 0
+        let best = 0, most = 0
         const draw = (at, say, opened, closed, tone = {}, pointer = {}) => ({ at, say, vars: { opened, closed, best }, text: { cells: text, at: pointer, tone } })
         for (const right of [true, false]) {
           let opened = 0, closed = 0, from = right ? 0 : n - 1
           const side = right ? 'left' : 'right', reads = range(0, n)
           if (!right) reads.reverse()
-          yield draw('begin', right ? 'Count opened and closed brackets from the left. Whenever both numbers are equal, everything since the start is in order.' : 'Seen from the left, one bracket that never closes hides all stretches behind it. So count a second time, from the right.', 0, 0)
+          best = 0
+          yield draw('begin', right ? 'Count opened and closed brackets from the left. Whenever both numbers are equal, everything since the start is in order.' : 'Seen from the left, one bracket that never closes hides all stretches behind it. So count a second time, from the right, with a best of its own.', 0, 0)
           for (const i of reads) {
             if (text[i] === '(') opened++
             else closed++
             const part = right ? range(from, i + 1) : range(i, from + 1), wall = right ? closed > opened : opened > closed
             if (opened === closed) {
-              const more = 2 * closed > best
+              const more = 2 * closed > most
               best = Math.max(best, 2 * closed)
+              most = Math.max(most, best)
               yield draw('equal', `Place ${i}: ${opened} opened and ${closed} closed. Equal, so ${2 * closed} letters in a row are valid${more ? ', the most so far' : ''}.`, opened, closed, { good: part }, { i })
             } else if (wall) {
-              yield draw('wall', `Place ${i}: more ${right ? 'closed than opened' : 'opened than closed'}. ${right ? 'This one has no partner to its left' : 'This one has no partner to its right'}, so begin anew behind it.`, opened, closed, { bad: [i] }, { i })
+              yield draw('wall', `Place ${i}: more ${right ? 'closed than opened' : 'opened than closed'}. ${right ? 'This one has no partner to its left' : 'This one has no partner to its right'}, so begin anew ${right ? 'behind it' : 'on its left'}.`, opened, closed, { bad: [i] }, { i })
               opened = closed = 0
               from = right ? i + 1 : i - 1
             } else yield draw('count', `Place ${i} ${text[i] === '(' ? 'opens' : 'closes'}: ${opened} opened, ${closed} closed. Seen from the ${side}, ${Math.abs(opened - closed) === 1 ? 'one is' : `${Math.abs(opened - closed)} are`} still without a partner.`, opened, closed, { now: part }, { i })
           }
         }
-        yield draw('end', `Both walks are done. The longest valid stretch has ${best} letters.`, 0, 0)
+        best = most
+        yield draw('end', `Both walks are done, and the better result counts. The longest valid stretch has ${best} letters.`, 0, 0)
         return best
       },
       code: {
@@ -485,14 +489,15 @@ def walk(brackets, first):
 `,
         js: `
 function longestValid(text) {
-  const back = [...text].reverse();
-  return Math.max(walk(text, "("), walk(back, ")"));   //@ end
+  const n = text.length;
+  return Math.max(walk(text, 0, n, 1), walk(text, n - 1, -1, -1));   //@ end
 }
 
-function walk(brackets, first) {
+function walk(text, from, to, step) {
+  const first = step > 0 ? "(" : ")";
   let ahead = 0, behind = 0, best = 0;           //@ begin
-  for (const bracket of brackets) {
-    if (bracket === first) ahead++;              //@ count
+  for (let i = from; i !== to; i += step) {
+    if (text[i] === first) ahead++;              //@ count
     else behind++;                               //@ count
     if (ahead === behind) {                      //@ equal
       best = Math.max(best, 2 * behind);         //@ equal

@@ -170,7 +170,7 @@ long long totalStrength(const vector<int>& links) {
             const k = open.at(-1), below = open.at(-2) ?? -1, starts = k - below, ends = i - k, v = links[k]
             total += v * starts * ends
             const why = i === n ? `The chain is over, so the ${v} on top is done.` : links[i] === v ? `Another ${v} comes and counts all longer pieces.` : `${links[i]} is weaker than the ${v} on top.`
-            yield draw('count', `${why} That ${v} decides ${starts} · ${ends} = ${pieces(starts * ends)}: ${starts} ${starts === 1 ? 'place' : 'places'} to begin, ${ends} to end. + ${big(v * starts * ends)}`, { i, starts, ends }, { good: [k], pair: range(below + 1, i).filter((j) => j !== k), bad: [below, i].filter((j) => j >= 0 && j < n) }, [below + 1, i - 1], { good: [open.length - 1] })
+            yield draw('count', `${why} ${i < n && links[i] === v ? 'The one on top' : `That ${v}`} decides ${starts} · ${ends} = ${pieces(starts * ends)}: ${starts} ${starts === 1 ? 'place' : 'places'} to begin, ${ends} to end. + ${big(v * starts * ends)}`, { i, starts, ends }, { good: [k], pair: range(below + 1, i).filter((j) => j !== k), bad: [below, i].filter((j) => j >= 0 && j < n) }, [below + 1, i - 1], { good: [open.length - 1] })
             open.pop()
           }
           if (i === n) break
@@ -277,13 +277,15 @@ long long totalStrength(const vector<int>& links) {
           let count = 1, cut = 0
           for (let g = groups.length - 1; g >= 0 && groups[g][0] >= x; g--) { count += groups[g][1]; cut++ }
           const above = groups.slice(groups.length - cut).filter(([v]) => v > x).reduce((s, [, c]) => s + c, 0)
-          if (above) yield draw('cut', `The ${x} comes. ${above === 1 ? 'One piece carried more and is' : `${above} pieces carried more and are`} cut down to ${x}, because ${above === 1 ? 'it has' : 'they have'} the new link in ${above === 1 ? 'it' : 'them'}.`, i, { bad: range(i - count + 1, i).filter((j) => level()[j] > x), kept: range(0, i - count + 1) }, { bad: range(groups.length - cut, groups.length) })
-          for (; cut; cut--) { const [v, c] = groups.pop(); here -= v * c }
+          for (const [v, c] of groups.slice(groups.length - cut)) here -= v * c
+          const level0 = level(), grows = cut && !above
+          if (above) yield draw('cut', `The ${x} comes. ${above === 1 ? 'One piece carried more and is' : `${above} pieces carried more and are`} cut down to ${x}, because ${above === 1 ? 'it has' : 'they have'} the new link in ${above === 1 ? 'it' : 'them'}.`, i, { bad: range(i - count + 1, i).filter((j) => level0[j] > x), kept: range(0, i - count + 1) }, { bad: range(groups.length - cut, groups.length) })
+          groups.length -= cut
           groups.push([x, count])
           here += x * count
           total += here
           const row = level().slice(0, i + 1)
-          yield draw(['group', 'add'], `${above ? '' : i ? `The ${x} comes. No piece carried more, nothing is cut. ` : `The ${x} comes, a piece of its own. `}The pieces ending here carry ${row.length > 1 && row.length < 7 ? `${row.map(big).join(' + ')} = ` : ''}${big(here)}. The total is ${big(total)}.`, i, { good: range(i - count + 1, i + 1), kept: range(0, i - count + 1) }, { good: [groups.length - 1] })
+          yield draw(grows ? ['cut', 'group', 'add'] : ['group', 'add'], `${above ? '' : grows ? `The ${x} comes. No piece carried more, the group of ${x} grows. ` : i ? `The ${x} comes. No piece carried more, nothing is cut. ` : `The ${x} comes, a piece of its own. `}The pieces ending here carry ${row.length > 1 && row.length < 7 ? `${row.map(big).join(' + ')} = ` : ''}${big(here)}. The total is ${big(total)}.`, i, { good: range(i - count + 1, i + 1), kept: range(0, i - count + 1) }, { good: [groups.length - 1] })
         }
         yield draw('end', `The last link is done. The total of all pieces is ${big(total)}.`, undefined, {})
         return total
@@ -439,7 +441,7 @@ function totalStrength(links) {
     { q: 'Why are the places on the left and on the right multiplied?', a: 'Because the beginning and the end can be chosen freely of each other. With 3 places to begin and 2 to end there are 3 · 2 = 6 pieces, and each of them contains the link itself.' },
     { q: 'What is the sum of the largest values of all stretches?', a: 'The same with the comparison turned: a link then decides until a larger one comes. The sum of all differences between largest and smallest value is the one sum less the other.' },
     { q: 'Why do some versions ask for the remainder by a large prime?', a: 'So that the result fits into 32 bits whatever the values are. Here the sum stays below 2⁵³, so it is exact even in JavaScript, where numbers are stored as doubles.' },
-    { q: 'How can I check my program?', a: 'Two quick checks: if all n links have strength 1, the answer is the number of pieces, n · (n + 1) / 2. And if you turn the chain round, the sum must stay the same. The second one finds mistakes with equal links on one side.' },
+    { q: 'How can I check my program?', a: 'Two quick checks: if all n links have strength 1, the answer is the number of pieces, n · (n + 1) / 2. And if you turn the chain round, the sum must stay the same. The first one finds mistakes with equal links, the second one mostly finds a direction that was forgotten.' },
     { q: 'What has this to do with the largest rectangle?', a: 'The borders are the same: the nearest lower value on both sides. There you look for the largest product of height and width, here you add up height times the number of pieces.' },
   ],
   related: ['largest-rectangle-under-a-skyline', 'next-larger-value-to-the-right', 'largest-value-in-every-window'],

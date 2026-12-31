@@ -109,7 +109,7 @@ export default {
     { in: { text: '20-6-5' }, out: 9, why: 'From left to right: 14, then 9. Beginning at the right would give 19.' },
   ],
   limits: [
-    { is: '1 to 50,000 letters', so: 'Up to 12,500 brackets can lie inside each other. Going over the text again for each of them costs hundreds of millions of steps.' },
+    { is: '1 to 50,000 letters', so: 'Up to 24,999 brackets can lie inside each other. Going over the text again for each of them costs hundreds of millions of steps.' },
     { is: 'Each number between 0 and 9,999', so: 'A number can have several digits. Read on until the next sign.', met: ({ text }) => { const all = partsOf(text); return all.includes('0') && all.includes('9999') } },
     { is: 'Every result on the way fits into 32 bits', so: 'So `int` is enough, also for the products.', met: ({ text }) => [results(text)].flat().some((x) => x > 1999999999) },
   ],
@@ -160,7 +160,7 @@ export default {
       id: 'innermost-bracket-first',
       name: 'Work out the innermost bracket and replace it',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'Up to a quarter of n brackets. For each one the search for the first closing bracket starts at the front again, and what stands behind it moves up.',
+      cost: 'Up to n / 2 pairs of brackets. For each one the search for the first closing bracket starts at the front again, and what stands behind it moves up.',
       idea: [
         'Do it as on paper. The first closing bracket and the last opening one before it hold a part without any further brackets. Work this part out and write its result in place of the whole bracket. Go on until there is no bracket left.',
         'A part without brackets is a sum of terms. Go through it from left to right. After a plus or a minus a new term begins, and a minus makes it negative. After a `*` or `/` the last term changes. At the end add up all terms.',
@@ -352,10 +352,10 @@ int calculate(string text) {
       cost: 'Each letter is read once. An open bracket keeps three calls waiting, so the depth of the brackets decides how much memory is needed.',
       idea: [
         'Say the rules as sentences. A sum is a product, then any number of times a plus or minus with another product. A product is a value, then any number of times a `*` or `/` with another value. A value is a number, or a sum in brackets.',
-        'Each sentence becomes a function that reads its part of the text, moves on the common place `at` and returns the result. `sum` calls `product`, `product` calls `value`, and `value` calls `sum` again when it meets a bracket.',
+        'Each sentence becomes a function that reads its part of the text, moves on the common place `at` and returns the result. `sum` calls `product`, `product` calls `value`, and `value` calls `sum` again when it meets a bracket. In Python it is called `total`, because Python has a `sum` of its own.',
       ],
       right: 'A product is always finished before the sum goes on, because `sum` waits for `product` to return. So the ranks come out right by themselves. Signs of the same rank are taken in a loop from left to right, and each function stops at the first sign that does not belong to it and leaves it to the one that called.',
-      use: 'When the rules will grow: names, powers, a minus in front, functions such as max(a, b). Each new rule is one more line or function. With thousands of nested brackets the calls run out of memory, then take the next way.',
+      use: 'When the rules will grow: names, powers, a minus in front, functions such as max(a, b). Each new rule is one more line or function. With thousands of nested brackets the calls run out of memory, in Python with a few hundred already. Then take the next way.',
       views: { text: { type: 'row', label: 'text', index: false }, open: { type: 'stack', label: 'calls that wait, with what they have' } },
       *steps({ text }) {
         const parts = partsOf(text), open = []
@@ -477,7 +477,7 @@ function calculate(text) {
     return number;                               //@ number
   }
 
-  return sum();                                  //@ end
+  return sum() + 0;   // + 0 makes 0 out of -0   //@ end
 }
 `,
         java: `
@@ -680,7 +680,7 @@ function calculate(text) {
     }
   }
   while (signs.length) join(numbers, signs);
-  return numbers[0];                             //@ end
+  return numbers[0] + 0;   // + 0 makes 0 out of -0   //@ end
 }
 
 function join(numbers, signs) {
@@ -794,12 +794,12 @@ int calculate(string text) {
   mistakes: [
     { title: 'Working straight from left to right', text: 'A cheap pocket calculator does that and gets 20 for 2 + 3 · 4. A sign may only be worked out when the next one does not bind more strongly.', wrong: 'Gives all four signs the same rank', shows: { text: '2+3*4' } },
     { title: 'Letting equal ranks wait', text: 'With `>` in place of `>=` the minus on the stack waits for the next minus, and the text is worked out from the right. For 9 − 4 − 3 that gives 8 and not 2.', wrong: 'Works out signs of the same rank from right to left', shows: { text: '9-4-3' } },
-    { title: 'Rounding down below zero', text: 'Leaving out the part behind the point means going towards 0. `//` in Python and `Math.floor` go down, which differs as soon as one of the two numbers is negative.', wrong: 'Rounds down when a negative number is divided', shows: { text: '(1-8)/2' } },
+    { title: 'Rounding down below zero', text: 'Leaving out the part behind the point means going towards 0. `//` in Python and `Math.floor` go down, which differs when exactly one of the two numbers is negative and something is left over.', wrong: 'Rounds down when a negative number is divided', shows: { text: '(1-8)/2' } },
     { title: 'Reading only one digit', text: 'A number goes on until something that is no digit comes. Collect the digits first, then put the number on the stack once.', wrong: 'Takes every digit for a number of its own', shows: { text: '15-4' } },
     { title: 'Swapping the two numbers', text: 'The number on top is the right side of the sign, the one below it the left side. For plus and times this does not matter, for minus and division it does.' },
   ],
   questions: [
-    { q: 'How do I allow a minus in front, as in -5+2?', a: 'A minus where a number is expected is a sign with only one side. In the way with functions, `value` handles it: if it meets a minus, it reads the next value and returns it with the other sign. With stacks you can put a 0 onto the numbers first.' },
+    { q: 'How do I allow a minus in front, as in -5+2?', a: 'A minus where a number is expected is a sign with only one side. In the way with functions, `value` handles it: if it meets a minus, it reads the next value and returns it with the other sign. With stacks you can put a 0 onto the numbers first. That is enough at the beginning and right behind an opening bracket, but not in 3*-5.' },
     { q: 'What has this to do with postfix notation?', a: 'The way with two stacks is the shunting-yard algorithm. If you put out each number and each sign at the moment it is worked out, you get the same problem in postfix notation, which needs neither brackets nor ranks.' },
     { q: 'Where would powers fit in?', a: 'They get a rank above `*` and `/`. But 2^3^2 is worked out from the right. So for this sign the test has to be `>` and not `>=`, or its function calls itself for the right side.' },
     { q: 'Why not use eval?', a: 'eval runs any code that stands in the text, not only sums. For a text that comes from somebody else that is dangerous. And its division has other rules in some languages.' },
