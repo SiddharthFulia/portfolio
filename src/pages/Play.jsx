@@ -18,6 +18,7 @@ import { GameWall } from '../components/play/lobby/GameShelf'
 import LineNote from '../components/play/lobby/LineNote'
 import OpenTable from '../components/play/lobby/OpenTable'
 import { canJoin, codeIn } from '../components/play/lobby/say'
+import { useStepIn } from '../components/play/lobby/step'
 import TableCard from '../components/play/lobby/TableCard'
 import useName from '../components/play/lobby/useName'
 import { rooms, useRooms, useRoomsLine } from '../components/play/net/link'
@@ -56,6 +57,7 @@ function askedFor({ search, state }) {
 export default function Play() {
   useRoomsLine()
   useMeInRooms()
+  useStepIn()
   const { line, lobby, full, room, code, no } = useRooms(), { me } = useMine(), navigate = useNavigate(), at = useLocation()
   const [named, dressing, dress] = useName(), [setting, setSetting] = useState(() => askedFor(at)), [opening, setOpening] = useState(null), [why, setWhy] = useState('')
 

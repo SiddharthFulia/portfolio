@@ -6,6 +6,7 @@ import { prepareSfx } from '../components/arcade/sfx'
 import Avatar from '../components/play/characters/AvatarPicture'
 import { useMeInRooms, useMine } from '../components/play/characters/mine'
 import LineNote from '../components/play/lobby/LineNote'
+import { useStepOut } from '../components/play/lobby/step'
 import useName from '../components/play/lobby/useName'
 import { rooms, useRooms, useRoomsLine } from '../components/play/net/link'
 import Around from '../components/play/room/Around'
@@ -14,7 +15,7 @@ import Frame from '../components/play/room/Frame'
 import { useSaid } from '../components/play/room/Say'
 import { wish } from '../components/play/room/Side'
 import { GAMES } from '../components/play/shared/games/list.js'
-import { Button, ButtonLink } from '../components/ui'
+import { Button } from '../components/ui'
 import { notice } from '../lib/notice'
 import '../components/play/lobby/lobby.css'
 import '../components/play/room/room.css'
@@ -107,9 +108,9 @@ export default function PlayRoom() {
   // Already in the first moment after the end, so that the board stays the one it was.
   const ends = ending || (ran.current && room?.status === 'result')
 
-  const leave = () => { rooms.leave(); navigate('/play') }
-  const lobby = <ButtonLink to="/play" size="large" className="!min-h-[44px]">Back to the lobby</ButtonLink>
-  const fresh = (game) => <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => navigate('/play', { state: { set: { game, computer: true } } })}>Set a new table</Button>
+  const out = useStepOut(), leave = () => { rooms.leave(); out() }
+  const lobby = <Button size="large" className="!min-h-[44px]" onClick={leave}>Back to the lobby</Button>
+  const fresh = (game) => <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => navigate('/play', { replace: true, state: { set: { game, computer: true } } })}>Set a new table</Button>
   const again = <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Try again</Button>
 
   let view
