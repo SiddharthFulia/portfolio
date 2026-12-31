@@ -1,0 +1,52 @@
+.page {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 20px);
+  padding: clamp(20px, 5vw, 56px);
+  border-radius: 16px;
+  background: #0d0d14;
+  color: #f4f1ea;
+  font-family: system-ui, sans-serif;
+}
+.page h2 {
+  grid-column: 1 / -1;
+  margin: clamp(20px, 5vw, 48px) 0 8px;
+  font-size: clamp(34px, 7vw, 68px);
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.picture { overflow: hidden; aspect-ratio: 4 / 5; border-radius: 14px; }
+.picture > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.picture[data-wide] { grid-column: 1 / -1; }
+/* On a phone the wide ones stay tall, or the whole page would fit on the screen. */
+@media (min-width: 640px) { .picture[data-wide] { aspect-ratio: 16 / 9; } }
+
+/* Drawn pictures, to have something to open. Put your own <img> in their place. */
+.picture [data-art='dunes'] {
+  background:
+    radial-gradient(75% 52% at 12% 108%, #6b2417 99%, transparent),
+    radial-gradient(80% 58% at 92% 112%, #a8451f 99%, transparent),
+    radial-gradient(95% 58% at 48% 106%, #dd7f3c 99%, transparent),
+    radial-gradient(circle at 68% 34%, #fff4cf 8%, #ffe2a466 8.5% 14%, transparent 14.5%),
+    linear-gradient(#f0567a, #ffb27a 75%);
+}
+.picture [data-art='peaks'] {
+  background:
+    conic-gradient(from 138deg at 64% 24%, #6472a8 42deg, #f3f5ff 0 86deg, transparent 0),
+    conic-gradient(from 132deg at 20% 48%, #4b578c 48deg, #c3cbea 0 96deg, transparent 0),
+    linear-gradient(#4338ca, #f0a6e8);
+}
+.picture [data-art='hills'] {
+  background:
+    radial-gradient(90% 40% at 10% 104%, #14532d 99%, transparent),
+    radial-gradient(90% 52% at 100% 106%, #1f8a4c 99%, transparent),
+    radial-gradient(120% 56% at 30% 104%, #7bd389 99%, transparent),
+    linear-gradient(#38a3e0, #d9f3ff 70%);
+}
+.picture [data-art='sea'] {
+  background:
+    radial-gradient(circle at 50% 26%, #fbf6df 9%, #fbf6df2e 9.5% 17%, transparent 17.5%),
+    repeating-linear-gradient(#ffffff1f 0 2px, transparent 2px 13px) 0 100% / 100% 42% no-repeat,
+    linear-gradient(#0a1748, #2a5bb0 58%, #0d2c66 58%, #061234);
+}
