@@ -26,7 +26,7 @@ export default {
   about: 'Every walk follows level and upright streets. Turn the map by 45 degrees, and the farthest two points show themselves.',
 
   task: [
-    'In a city all streets run exactly from west to east or from south to north, one block apart. `kiosks` holds the places of the kiosks as `[x, y]`, each at a crossing. Whoever walks from one kiosk to another has to stay on the streets. From (1, 2) to (7, 8) that is 6 blocks across and 6 up, so 12 blocks.',
+    'In a city all streets run exactly from west to east or from south to north, one block apart. `kiosks` holds the places of the kiosks as `[x, y]`, each at a crossing. Whoever walks from one kiosk to another has to stay on the streets. From (2, 1) to (7, 8) that is 5 blocks across and 7 up, so 12 blocks.',
     'Return how many blocks the walk between the two kiosks takes that are farthest apart in this way. Several kiosks may stand at the same crossing. If there is only one kiosk, return 0.',
   ],
   call: {
@@ -36,7 +36,7 @@ export default {
     valid({ kiosks }) { if (kiosks.some((p) => p.length !== 2)) return 'Every kiosk needs exactly two numbers, x and y.' },
   },
   examples: [
-    { in: { kiosks: [[4, 4], [0, 5], [7, 8], [9, 3], [1, 2], [5, 1]] }, out: 12, why: 'From (1, 2) to (7, 8). As the crow flies (0, 5) and (9, 3) are farther apart, but there the walk has only 11 blocks.' },
+    { in: { kiosks: [[3, 4], [0, 5], [7, 8], [9, 3], [2, 1], [5, 1]] }, out: 12, why: 'From (2, 1) to (7, 8). As the crow flies (0, 5) and (9, 3) are farther apart, but there the walk has only 11 blocks.' },
     { in: { kiosks: [[7, 2], [0, 9], [3, 3], [6, 5]] }, out: 14, why: 'From (0, 9) down to (7, 2): 7 blocks across and 7 down.' },
     { in: { kiosks: [[5, 5], [5, 5]] }, out: 0, why: 'Both kiosks stand at the same crossing.' },
   ],
@@ -53,9 +53,9 @@ export default {
     views: { city: CITY },
     *steps({ kiosks }) {
       yield { say: 'Six kiosks in a city. All ways run along level and upright streets.', city: streets(kiosks) }
-      yield { say: 'From (4, 4) to (5, 1) you go 1 block across and 3 down. That is a walk of 4 blocks.', city: streets(kiosks, [0, 5], 'now', { now: [0, 5] }) }
+      yield { say: 'From (3, 4) to (5, 1) you go 2 blocks across and 3 down. That is a walk of 5 blocks.', city: streets(kiosks, [0, 5], 'now', { now: [0, 5] }) }
       yield { say: '(0, 5) and (9, 3) are the two with the longest straight line between them. But the walk has only 9 + 2 = 11 blocks.', city: streets(kiosks, [1, 3], 'bad', { bad: [1, 3] }) }
-      yield { say: 'From (1, 2) to (7, 8) it is 6 + 6 = 12 blocks. No other two are farther apart on foot, so the answer is 12.', city: streets(kiosks, [4, 2], 'good', { good: [2, 4] }) }
+      yield { say: 'From (2, 1) to (7, 8) it is 5 + 7 = 12 blocks. No other two are farther apart on foot, so the answer is 12.', city: streets(kiosks, [4, 2], 'good', { good: [2, 4] }) }
     },
   },
   cases: [
