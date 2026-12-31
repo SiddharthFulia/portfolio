@@ -1,0 +1,83 @@
+/* The card of a player (Card.jsx). All sizes follow its width, so it looks the
+   same at 300 px and at 460 px. */
+.pc {
+  --pc-1: #f6c667; --pc-2: #f0859a; --pc-3: #c77bea;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586;
+  perspective: 1400px;
+  color: #f7f3ec;
+}
+.pc[data-guest] { --pc-1: #d9d6e2; --pc-2: #a9a5b8; --pc-3: #8d89a0; }
+.pc-turning { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); transition: transform 0.25s ease-out; }
+.pc[data-flipped] .pc-turning { transform: rotateY(180deg); }
+.pc[data-flipped] .pc-turning, .pc[data-alive] .pc-turning { transition: transform 0.9s cubic-bezier(0.3, 0.9, 0.25, 1); }
+
+.pc-face {
+  position: absolute; inset: 0; overflow: hidden; isolation: isolate;
+  border-radius: 4.6cqw;
+  background:
+    radial-gradient(90% 120% at 88% 40%, color-mix(in srgb, var(--pc-2) 15%, transparent), transparent 62%),
+    radial-gradient(100% 130% at 0 0, #2b241d, transparent 58%),
+    linear-gradient(150deg, #17141a, #0c0b10 62%);
+  box-shadow: 0 1.1cqw 2.4cqw -0.8cqw rgb(0 0 0 / 0.5), 0 5.5cqw 9cqw -4.4cqw rgb(0 0 0 / 0.75), inset 0 0.25cqw 0.2cqw -0.1cqw rgb(255 255 255 / 0.42), inset 0 -0.3cqw 0.8cqw -0.3cqw rgb(255 255 255 / 0.16);
+  backface-visibility: hidden;
+}
+.pc[data-guest] .pc-face { background: radial-gradient(90% 120% at 88% 40%, rgb(255 255 255 / 0.07), transparent 62%), linear-gradient(150deg, #1d1b23, #121118 62%); }
+/* The rim: metal that catches the light at two corners. */
+.pc-face::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(130deg, color-mix(in srgb, var(--pc-1) 88%, white), rgb(255 255 255 / 0.12) 26%, rgb(255 255 255 / 0.07) 70%, color-mix(in srgb, var(--pc-3) 70%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.pc-back { transform: rotateY(180deg); }
+
+.pc-lines { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.pc-lines g { fill: none; stroke-width: 0.6; }
+.pc-waves { opacity: 0.13; }
+.pc-rose { opacity: 0.62; }
+.pc-turn { transform-origin: 0 0; animation: pc-turn 240s linear infinite; }
+.pc-turn-back { animation-direction: reverse; }
+@keyframes pc-turn { to { rotate: 360deg; } }
+
+.pc-medal {
+  position: absolute; left: 74.3%; top: 50%; display: grid; place-items: center;
+  width: 25.5cqw; aspect-ratio: 1; margin: -12.75cqw 0 0 -12.75cqw; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3a332f, #17141a 72%);
+  box-shadow: 0 0 0 0.55cqw #100e14, 0 0 0 0.85cqw color-mix(in srgb, var(--pc-1) 82%, transparent), 0 2cqw 4cqw rgb(0 0 0 / 0.6);
+}
+.pc-medal > .board-face { width: 100%; height: 100%; box-shadow: none; animation: pc-new 0.42s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.pc-letter { font: italic 400 17cqw/1 var(--font-serif); translate: -0.4cqw -0.6cqw; color: color-mix(in srgb, var(--pc-1) 72%, white); animation: pc-new 0.42s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes pc-new { from { opacity: 0; scale: 0.82; } }
+
+.pc-house { position: absolute; left: 6.6cqw; top: 5.2cqw; font: italic 400 8.6cqw/1 var(--font-serif); letter-spacing: -0.01em; background: linear-gradient(100deg, var(--pc-1), var(--pc-2) 62%, var(--pc-3)); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 0.12em 0.12em 0; }
+.pc-who { position: absolute; left: 6.8cqw; bottom: 5.8cqw; width: 53cqw; text-shadow: 0 0 1.4cqw rgb(0 0 0 / 0.8); }
+/* A long name gets smaller instead of a second line. */
+.pc-who b { display: block; font-size: min(8.4cqw, 84cqw / var(--long)); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; white-space: nowrap; }
+.pc-who b[data-blank] { color: rgb(255 255 255 / 0.42); }
+.pc-who span { display: block; margin-top: 1.1cqw; font-size: max(12px, 3.2cqw); line-height: 1.35; color: rgb(247 243 236 / 0.74); }
+
+/* The light under the pointer. */
+.pc-light { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; background: radial-gradient(48cqw circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--pc-1) 26%, transparent), transparent 68%); mix-blend-mode: screen; transition: opacity 0.3s; }
+@media (hover: hover) { .pc:hover .pc-light { opacity: 1; } }
+/* Once, when it becomes somebody's: a gleam runs over it. */
+.pc[data-alive] .pc-front::before { content: ""; position: absolute; inset: -20% -60%; z-index: 2; background: linear-gradient(108deg, transparent 42%, rgb(255 240 210 / 0.42) 50%, transparent 58%); animation: pc-gleam 1.25s 0.1s cubic-bezier(0.4, 0, 0.3, 1) both; }
+@keyframes pc-gleam { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+
+/* Low: name and figure beside each other, cut out of the middle of the card. */
+.pc[data-strip] { aspect-ratio: auto; height: 104px; }
+.pc[data-strip] .pc-face { border-radius: 18px; }
+.pc[data-strip] .pc-medal { left: auto; right: 24px; width: 72px; margin: -36px 0 0; }
+.pc[data-strip] .pc-letter { font-size: 48px; translate: -1px -2px; }
+.pc[data-strip] .pc-house { left: 18px; top: 13px; font-size: 24px; }
+.pc[data-strip] .pc-who { left: 18px; bottom: 12px; width: 62%; }
+.pc[data-strip] .pc-who b { font-size: min(22px, 260px / var(--long)); }
+.pc[data-strip] .pc-who span { margin-top: 1px; font-size: 12.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-turning, .pc[data-flipped] .pc-turning { transition: none; }
+  .pc-turn, .pc-medal > *, .pc[data-alive] .pc-front::before { animation: none; }
+}
+html[data-tier="low"] .pc-turn { animation: none; }
