@@ -944,7 +944,11 @@ export const adminRoomMatches = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS
 export const adminRoomDays = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/days`, params, { timeout: 10000 }));
 export const adminRoomEnd = (id) => settled(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
 export const adminRoomName = (name) => settled(post(`${ENDPOINTS.ADMIN_ROOMS}/names`, { name }, { timeout: 10000 }));
-// How much each game is liked and played: Settings → Games.
+// Accounts, and how much each game is liked and played: Settings → Players and Settings → Games.
+export const adminPlayers = (params) => settled(get(ENDPOINTS.ADMIN_PLAYERS, params, { timeout: 10000 }));
+export const adminPlayersSummary = () => settled(get(`${ENDPOINTS.ADMIN_PLAYERS}/summary`, {}, { timeout: 10000 }));
+export const adminPlayer = (id) => settled(get(`${ENDPOINTS.ADMIN_PLAYERS}/${encodeURIComponent(id)}`, {}, { timeout: 10000 }));
+export const adminPlayerRemove = (id) => settled(del(`${ENDPOINTS.ADMIN_PLAYERS}/${encodeURIComponent(id)}`, { timeout: 15000 }));
 export const adminPlayCounts = (days) => settled(get(ENDPOINTS.ADMIN_PLAY_COUNTS, { days }, { timeout: 10000 }));
 export const adminPlayCount = (game, days) => settled(get(`${ENDPOINTS.ADMIN_PLAY_COUNTS}/${encodeURIComponent(game)}`, { days }, { timeout: 10000 }));
 // The guide of all endpoints: Settings → APIs. `status` tells an older server (404) from one that is away (0).

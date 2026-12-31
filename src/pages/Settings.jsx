@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Modal, InputNumber, Select, Tabs, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
-import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined, PlayCircleOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined, IdcardOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area,
   XAxis, YAxis, Tooltip, CartesianGrid,
@@ -14,6 +14,7 @@ import KeepAliveTab from '../components/settings/KeepAliveTab'
 import RoomsTab from '../components/settings/RoomsTab'
 import AgentsTab from '../components/settings/AgentsTab'
 import ScoreboardsTab from '../components/settings/ScoreboardsTab'
+import PlayersTab from '../components/settings/PlayersTab'
 import GamesTab from '../components/settings/GamesTab'
 import DiskUsage from '../components/settings/DiskUsage'
 import ApisTab from '../components/settings/ApisTab'
@@ -76,6 +77,7 @@ const TABS = [
   { key: 'agents', label: withIcon(RobotOutlined, 'Agents') },
   { key: 'scoreboards', label: withIcon(TrophyOutlined, 'Scoreboards') },
   { key: 'rooms', label: withIcon(TeamOutlined, 'Rooms') },
+  { key: 'players', label: withIcon(IdcardOutlined, 'Players') },
   { key: 'games', label: withIcon(PlayCircleOutlined, 'Games') },
 ]
 
@@ -435,6 +437,7 @@ function SettingsInner() {
               key: 'rooms',
               children: <RoomsTab />,
             },
+            { key: 'players', children: <PlayersTab /> },
             { key: 'games', children: <GamesTab /> },
           ]}
         />

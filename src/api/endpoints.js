@@ -107,6 +107,7 @@ export const ENDPOINTS = {
   ADMIN_DB_ASK:         '/api/admin/db/ask',
   // APIs Explorer — Settings → APIs tab
   API_CATALOG:          '/api/api-catalog',        // public, unauthenticated
+  ADMIN_PLAYERS:        '/api/admin/players',      // accounts; /summary and /:id below it
   ADMIN_PLAY_COUNTS:    '/api/admin/play-counts',  // likes, plays and time of the games; /:game below it
   ADMIN_ROOMS:          '/api/admin/rooms',        // games with other people: rooms, /matches, /days, /names
   ADMIN_API_GUIDE:      '/api/admin/api-guide',    // every endpoint, by section, and who may call it
