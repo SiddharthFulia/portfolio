@@ -25,6 +25,7 @@ import { Level, Row } from '../algorithms/ui/Practice'
 import Rich, { Paragraphs } from '../algorithms/ui/Rich'
 import Solutions from '../algorithms/ui/Solutions'
 import Stage from '../algorithms/ui/Stage'
+import TopicDrawer from '../algorithms/ui/topic/TopicDrawer'
 import { usePlayer } from '../algorithms/ui/usePlayer'
 import { chooseLang, chooseWork, langNow, markOpened, useProgress, workNow } from '../algorithms/ui/progress'
 import { itemHead } from '../data/heads'
@@ -32,6 +33,7 @@ import { putHead } from '../lib/pageHead'
 import '../styles/bench.css'
 import '../styles/topics.css'
 import '../algorithms/ui/library.css'
+import '../algorithms/ui/topic/topic.css'
 
 const NotFound = lazy(() => import('./NotFound'))
 
@@ -64,7 +66,7 @@ const toPart = (id) => (e) => {
   el.focus({ preventScroll: true })
 }
 
-function Page({ problem, related, before, after }) {
+function Page({ problem, part, related, before, after }) {
   const { slug, title } = problem, section = SECTION_BY_ID[problem.section]
   const { solved } = useProgress()
   const [search, setSearch] = useSearchParams()
@@ -110,10 +112,14 @@ function Page({ problem, related, before, after }) {
     <div className="bench alg-page page-top min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1" data-work={work || undefined}>
       <div className="alg-wrap mx-auto max-w-[88rem] px-4 sm:px-6">
         <div className="alg-top">
-          <nav aria-label="Breadcrumb" className="alg-trail">
-            <Link to="/algorithms"><ArrowLeft size={17} aria-hidden /> All algorithms</Link>
-            <Link to={sectionPath(section.id)}>{work && <ArrowLeft size={17} aria-hidden />}{section.title}</Link>
-          </nav>
+          <div className="tp-crumbs">
+            <nav aria-label="Breadcrumb" className="alg-trail">
+              <Link to="/algorithms"><ArrowLeft size={17} aria-hidden /> All topics</Link>
+              <Link to={sectionPath(section.id)}>{section.name}</Link>
+              {part.id !== 'more' && <Link to={`${sectionPath(section.id)}?part=${part.id}`}>{part.title}</Link>}
+            </nav>
+            <TopicDrawer topic={section.id} name="Other topics" />
+          </div>
           <header className="alg-head">
             <h1 className="text-title xl:text-h1">{title.slice(0, cut)}<span className="serif-accent text-grad">{title.slice(cut)}</span></h1>
             <p className="mt-5 max-w-[60ch] text-body text-ink-2">{problem.about}</p>
@@ -125,7 +131,7 @@ function Page({ problem, related, before, after }) {
               <a href="#solutions" onClick={(e) => { if (!work) { toPart('solutions')(e); return } e.preventDefault(); show(false, 'solutions') }} className="alg-jump">To the solutions <ArrowDown size={17} aria-hidden /></a>
               {roomy && side}
               {work && (
-                <nav className="alg-near" aria-label={`More in ${section.title}`}>
+                <nav className="alg-near" aria-label={`More in ${section.name}`}>
                   {before && <Link to={pathOf(before.slug)} title={`Before this: ${before.title}`} aria-label={`Before this: ${before.title}`}><ArrowLeft size={19} aria-hidden /></Link>}
                   {after && <Link to={pathOf(after.slug)} title={`Next: ${after.title}`} aria-label={`Next: ${after.title}`}><ArrowRight size={19} aria-hidden /></Link>}
                 </nav>
@@ -191,7 +197,7 @@ function Page({ problem, related, before, after }) {
           </section>
 
           {(before || after) && (
-            <nav className="alg-next" aria-label={`More in ${section.title}`}>
+            <nav className="alg-next" aria-label={`More in ${section.name}`}>
               {before ? <Link to={pathOf(before.slug)}><ArrowLeft size={20} aria-hidden /><span><small>Before this</small>{before.title}</span></Link> : <span />}
               {after && <Link to={pathOf(after.slug)}><span><small>Next</small>{after.title}</span><ArrowRight size={20} aria-hidden /></Link>}
             </nav>
