@@ -32,7 +32,7 @@ export default memo(function Hits({ places, lessons }) {
       <Group title="Topics" all={places}>
         {({ key, s, part }) => (
           <li key={key}>
-            <Link to={part ? partPath(s.id, part.id) : sectionPath(s.id)} className="tp-hub-hit" style={{ '--hue': s.hue }}>
+            <Link to={part ? partPath(s.id, part.id) : sectionPath(s.id)} className="tp-hub-hit" data-stay={`hit-${key}`} style={{ '--hue': s.hue }}>
               <Sign id={s.id} />
               <span><b>{part ? part.title : s.name}</b><small>{part ? `${s.name}, ${many(part.count, 'problem')}` : many(BY_SECTION[s.id], 'problem')}</small></span>
             </Link>

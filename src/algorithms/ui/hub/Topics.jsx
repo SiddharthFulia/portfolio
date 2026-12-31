@@ -24,7 +24,7 @@ const COLUMNS = [1, 2, 3].map((n) => inColumns(n))
 const Topic = memo(function Topic({ s, done }) {
   const n = BY_SECTION[s.id]
   return (
-    <Link to={sectionPath(s.id)} className="tp-hub-topic" data-topic={s.id} style={{ '--hue': s.hue, '--done': done / n }}>
+    <Link to={sectionPath(s.id)} className="tp-hub-topic" data-topic={s.id} data-stay={`topic-${s.id}`} style={{ '--hue': s.hue, '--done': done / n }}>
       <Sign id={s.id} />
       <span className="tp-hub-name">{s.name}</span>
       <span className="tp-hub-count">{done > 0 && <><b>{done}</b><span aria-hidden>/</span><span className="sr-only"> of </span></>}{n}<span className="sr-only">{done > 0 ? ' solved' : n === 1 ? ' problem' : ' problems'}</span></span>
