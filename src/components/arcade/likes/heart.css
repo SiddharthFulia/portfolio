@@ -55,7 +55,9 @@
   .game-bar > div:has(> button:nth-of-type(5)) > button:disabled,
   .game-bar > div:has(> button:nth-of-type(5)):not(:has(> button:disabled)) > .heart { display: none; }
 }
-@media (min-width: 640px) and (max-width: 767px) { .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > .game-bar-kind { display: none; } }
+/* On a tablet the kind of game goes for it: a title in two lines would push the numbers
+   and the board of that game further down than in the others. */
+@media (max-width: 1023px) { .game-bar .game-bar-kind { display: none; } }
 
 /* ── In the corner of the end card, so that it needs no room of its own. The number stands
    under the heart: with 999.9K it is as wide as with 1, and the title keeps clear of it
