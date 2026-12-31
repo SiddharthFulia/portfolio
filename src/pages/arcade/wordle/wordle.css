@@ -73,6 +73,10 @@
 .wd-paper h2 { font: 800 clamp(1.6rem, 7.4cqw, 2.75rem) / 1.08 Poppins, sans-serif; letter-spacing: 0.01em; }
 .wd-paper p { margin-top: 4px; font-size: clamp(0.9375rem, 3cqw, 1.125rem); color: rgb(var(--ink-2-c)); }
 .wd-paper .nb-row { justify-content: center; }
+/* On the narrowest phones the whole sentence stays on its slip. */
+@container stage (max-width: 340px) { .wd-slip > span { padding-inline: 4px; font-size: 0.8125rem; white-space: nowrap; } }
+/* Under 320 px the machine is lower (places.js), and so are its buttons. */
+@container stage (max-height: 319px) { .wd-act > .wd-plate { min-height: 34px; } }
 /* Held sideways a phone has a low machine: the ticket keeps to three short lines. */
 @container stage (max-height: 400px) {
   .wd-paper { gap: 5px; padding: 6px 18px 7px 52px; }
