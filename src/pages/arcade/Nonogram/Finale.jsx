@@ -126,7 +126,7 @@ export default memo(function Finale({ puzzle }) {
       } else if (seen && now - before > 40) { before = now; whole((t - last) / 1000) }
     }
     frame = requestAnimationFrame(tick)
-    const eyesOn = new IntersectionObserver(([e]) => { seen = e.isIntersecting })
+    const eyesOn = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting })
     eyesOn.observe(canvas)
     return () => { cancelAnimationFrame(frame); eyesOn.disconnect() }
   }, [puzzle])

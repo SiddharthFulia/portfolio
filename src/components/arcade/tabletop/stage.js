@@ -55,7 +55,7 @@ export default function makeStage(canvas, box, { sized, draw }) {
   const sizes = new ResizeObserver(fit)
   sizes.observe(table)
   sizes.observe(board)
-  const sight = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) back() })
+  const sight = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; if (seen) back() })
   sight.observe(canvas)
   const back = () => { if (!document.hidden) { last = performance.now(); wake() } }
   document.addEventListener('visibilitychange', back)

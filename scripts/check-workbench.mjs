@@ -368,8 +368,7 @@ if (!read('public/robots.txt').includes(`${SITE}/llms.txt`)) fail('public/robots
 // ── What notices that something comes into view ──────────────────────
 // A slow device hands over several messages at once, the oldest first. Read the last one
 // (`entries.at(-1)`), or any of them (`entries.some(…)`) where something only starts once.
-const LATER = /^src\/(?:components|pages)\/arcade\// // others are at these: take a folder out once it is repaired
-for (const file of readdirSync(`${root}src`, { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`).filter((f) => /\.[jt]sx?$/.test(f) && !LATER.test(f))) {
+for (const file of readdirSync(`${root}src`, { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`).filter((f) => /\.[jt]sx?$/.test(f))) {
   if (/IntersectionObserver\((?:async )?(?:\(\[|\(?(\w+)\)? =>[^;]*?\b\1\[0\])/.test(read(file))) fail(`${file}: an IntersectionObserver reads only the first message, which is the oldest. Use entries.at(-1) or entries.some(…)`)
 }
 

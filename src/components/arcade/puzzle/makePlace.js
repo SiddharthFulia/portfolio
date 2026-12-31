@@ -55,7 +55,7 @@ export default function makePlace({ ground, top, board, side, still, live }) {
     draw(performance.now())
   }
 
-  const sizes = new ResizeObserver(measure), sight = new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) wake() })
+  const sizes = new ResizeObserver(measure), sight = new IntersectionObserver((entries) => { shown = entries.at(-1).isIntersecting; if (shown) wake() })
   for (const el of [host, board, side]) if (el) sizes.observe(el)
   sight.observe(host)
   calm.addEventListener('change', measure)
