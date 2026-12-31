@@ -99,7 +99,7 @@ function StackViz({ frame, mode }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -30, scale: 0.85 }}
                 transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-                className="my-1 rounded-xl border-2 py-2.5 text-center font-mono text-xl"
+                className="my-1 rounded-xl border-2 py-2.5 text-center font-mono text-xl [@media(max-height:500px)]:py-1"
                 style={{
                   background: isTop ? 'var(--hot)' : 'var(--cell)',
                   borderColor: isTop ? 'var(--accent)' : 'var(--cell-line)',

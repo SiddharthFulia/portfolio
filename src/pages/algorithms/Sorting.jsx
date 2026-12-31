@@ -282,7 +282,7 @@ const RACE = [{ msg: 'Counting was first. It compared nothing at all, Bubble 199
 function Racer({ name, meta, state, place }) {
   const { frame, elapsed, done, timedOut } = state
   return (
-    <li className='grid items-end gap-x-6 gap-y-1 sm:grid-cols-[180px_minmax(0,1fr)]'>
+    <li className='grid items-end gap-x-6 gap-y-1 sm:grid-cols-[216px_minmax(0,1fr)]'>
       <div className='max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3'>
         <p className='flex items-baseline justify-between gap-3'>
           <b className='text-h3 font-semibold'>{name}</b>
@@ -292,7 +292,7 @@ function Racer({ name, meta, state, place }) {
           {timedOut ? <span className={TONE.rose}>stopped after 5 s</span> : <span className='font-mono text-ink-1'>{(elapsed / 1000).toFixed(done ? 2 : 1)} s</span>}
           {meta.stable === 'yes' ? ', stable' : ', not stable'}
         </p>
-        <p className='text-sm text-ink-2 max-sm:w-full'><span className='font-mono'>{frame.cmp}</span> compared, <span className='font-mono'>{frame.swap}</span> moved</p>
+        <p className='text-sm text-ink-2 max-sm:w-full sm:whitespace-nowrap'><span className='font-mono'>{frame.cmp}</span> compared, <span className='font-mono'>{frame.swap}</span> moved</p>
       </div>
       <div className='topic-lap'>
         <BarChart arr={frame.a} highlight={frame.hi || NONE} color={meta.color} height='100%' />
