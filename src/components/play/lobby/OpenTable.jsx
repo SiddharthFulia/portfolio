@@ -58,7 +58,7 @@ export default function OpenTable({ game: first, computer = false, busy, line, w
             : <CategoryRail kind="toggle" label="Watching" value={watch ? 'watch' : null} onChange={() => setWatch(!watch)} options={[{ key: 'watch', label: watch ? 'Others may watch' : 'Nobody may watch' }]} small marks={false} />}
           <div className="open-table-go">
             <p role="alert" className={why ? 'mb-3 text-sm text-ink-1' : 'sr-only'}>{why}</p>
-            <p role="status" className={long ? 'mb-3 text-sm text-ink-1' : 'sr-only'}>{long && waitsFor(line)}</p>
+            <p role="status" className={long ? 'mb-3 text-balance text-sm text-ink-1' : 'sr-only'}>{long && waitsFor(line)}</p>
             <Button variant="primary" size="large" block loading={busy} className="!min-h-[48px]" onClick={open}>{door === 'computer' ? 'Sit down and play' : 'Open the table'}</Button>
           </div>
         </div>
