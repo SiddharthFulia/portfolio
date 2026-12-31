@@ -70,7 +70,7 @@ export default {
       name: 'Search when asked',
       time: 'O(n²)', space: 'O(n)',
       cost: 'For n calls in total. Putting on and taking off is quick, but each question for the smallest number looks at the whole stack.',
-      idea: 'Keep the numbers in a list. `push` appends to it and `pop` removes the last one. When `min` is called, walk through all numbers and return the smallest. With 50,000 numbers in the stack and 50,000 questions that makes 2.5 billion looks.',
+      idea: 'Keep the numbers in a list. `push` appends to it and `pop` removes the last one. When `min` is called, walk through all numbers and return the smallest. With 50,000 numbers in the stack and 50,000 questions that makes 2.5 billion looks. In Python, the `min(...)` inside the method is the function of the language. The method itself would be called with `self.min()`.',
       right: 'The list always holds exactly the numbers in the stack, in the order in which they came. Looking at all of them cannot miss the smallest.',
       use: 'If the smallest number is asked for rarely. Otherwise only good as a check for the faster way.',
       views: { stack: { type: 'stack', label: 'stack' } },
@@ -183,7 +183,7 @@ class MinStack {
       cost: 'For n calls in total: each call touches only the tops of the two stacks. The price is a second number for each one stored.',
       idea: [
         'The smallest number changes only when something is put on or taken off. So write it down at each push: beside every number lies the smallest one from the bottom up to here.',
-        'These notes form a second stack. `push` puts the smaller of the new number and the old note on it, `pop` removes the top of both, and `min` reads the top note.',
+        'These notes form a second stack. `push` puts the smaller of the new number and the old note on it, `pop` removes the top of both, and `min` reads the top note. In Python, the `min(...)` inside `push` is the function of the language, not the method of this class.',
       ],
       right: 'What lies below a number does not change while the number is there. So the note made at its push stays true until it leaves, and then the note below it is valid again, just as it was before.',
       use: 'Whenever the smallest or largest is asked for often. The same trick works for the greatest common divisor and other things that can be carried upwards.',
