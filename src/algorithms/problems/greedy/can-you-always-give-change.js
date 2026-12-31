@@ -112,7 +112,7 @@ export default {
           }
           boxes = [...ways.keys()].sort((a, b) => b - a); sum += note === 50 ? -40 : 10
           const n = boxes.length
-          yield draw('try', note === 10 ? `Passenger ${i + 1} pays with 10. Nothing to give back, each possible box gets a ten more.` : note === 20 ? `Passenger ${i + 1} pays with 20 and gets a ten back. ${n < before ? 'Boxes without a ten drop out. ' : ''}Each box has a ten less and a twenty more now.` : `Passenger ${i + 1} pays with 50 and gets 40 back. ${n > 1 ? `Depending on the notes you give, ${n} different boxes are possible now. Keep them all.` : 'There is only one box that can come out of it.'}`, i, { now: [i] }, note === 50 && n > 1 ? { pair: [...boxes] } : { now: [...boxes] })
+          yield draw(['try', { 10: 'ten', 20: 'twenty', 50: 'fifty' }[note]], note === 10 ? `Passenger ${i + 1} pays with 10. Nothing to give back, each possible box gets a ten more.` : note === 20 ? `Passenger ${i + 1} pays with 20 and gets a ten back. ${n < before ? 'Boxes without a ten drop out. ' : ''}Each box has a ten less and a twenty more now.` : `Passenger ${i + 1} pays with 50 and gets 40 back. ${n > 1 ? `Depending on the notes you give, ${n} different boxes are possible now. Keep them all.` : 'There is only one box that can come out of it.'}`, i, { now: [i] }, note === 50 && n > 1 ? { pair: [...boxes] } : { now: [...boxes] })
         }
         yield draw('end', `Everybody is served, and ${boxes.length > 1 ? `${boxes.length} boxes are` : 'one box is'} still possible. So it can be done, the answer is \`true\`.`, notes.length, { good: range(notes.length) }, { good: [...boxes] })
         return true
@@ -127,14 +127,14 @@ def can_serve_all(notes):
         for tens in boxes:                                   #@ try
             twenties = (total - 10 * tens) // 20
             if note == 10:
-                after.add(tens + 1)                          #@ try
+                after.add(tens + 1)                          #@ ten
             elif note == 20:
                 if tens > 0:
-                    after.add(tens - 1)                      #@ try
+                    after.add(tens - 1)                      #@ twenty
             else:
                 for use in range(3):
                     if twenties >= use and tens >= 4 - 2 * use:
-                        after.add(tens - 4 + 2 * use)        #@ try
+                        after.add(tens - 4 + 2 * use)        #@ fifty
         if not after:                                        #@ stuck
             return False                                     #@ stuck
         boxes = after
@@ -149,12 +149,12 @@ function canServeAll(notes) {
     for (const tens of boxes) {                              //@ try
       const twenties = (total - 10 * tens) / 20;
       if (note === 10) {
-        after.add(tens + 1);                                 //@ try
+        after.add(tens + 1);                                 //@ ten
       } else if (note === 20) {
-        if (tens > 0) after.add(tens - 1);                   //@ try
+        if (tens > 0) after.add(tens - 1);                   //@ twenty
       } else {
         for (let use = 0; use <= 2; use++) {
-          if (twenties >= use && tens >= 4 - 2 * use) after.add(tens - 4 + 2 * use);   //@ try
+          if (twenties >= use && tens >= 4 - 2 * use) after.add(tens - 4 + 2 * use);   //@ fifty
         }
       }
     }
@@ -177,12 +177,12 @@ class Solution {
       for (int tens : boxes) {                               //@ try
         int twenties = (total - 10 * tens) / 20;
         if (note == 10) {
-          after.add(tens + 1);                               //@ try
+          after.add(tens + 1);                               //@ ten
         } else if (note == 20) {
-          if (tens > 0) after.add(tens - 1);                 //@ try
+          if (tens > 0) after.add(tens - 1);                 //@ twenty
         } else {
           for (int use = 0; use <= 2; use++) {
-            if (twenties >= use && tens >= 4 - 2 * use) after.add(tens - 4 + 2 * use);   //@ try
+            if (twenties >= use && tens >= 4 - 2 * use) after.add(tens - 4 + 2 * use);   //@ fifty
           }
         }
       }
@@ -207,12 +207,12 @@ bool canServeAll(const vector<int>& notes) {
     for (int tens : boxes) {                                 //@ try
       int twenties = (total - 10 * tens) / 20;
       if (note == 10) {
-        after.insert(tens + 1);                              //@ try
+        after.insert(tens + 1);                              //@ ten
       } else if (note == 20) {
-        if (tens > 0) after.insert(tens - 1);                //@ try
+        if (tens > 0) after.insert(tens - 1);                //@ twenty
       } else {
         for (int use = 0; use <= 2; use++) {
-          if (twenties >= use && tens >= 4 - 2 * use) after.insert(tens - 4 + 2 * use);  //@ try
+          if (twenties >= use && tens >= 4 - 2 * use) after.insert(tens - 4 + 2 * use);  //@ fifty
         }
       }
     }
