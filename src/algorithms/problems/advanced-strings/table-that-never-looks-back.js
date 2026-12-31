@@ -383,5 +383,5 @@ function nextNumbers(signal, sounds) {
     { q: 'What if there are thousands of different letters?', a: 'Then store only the entries that are not 0. In each row one entry is for the wanted letter. Of all the others in the whole table at most n are not 0, however many letters there are.' },
     { q: 'Can one table listen for several words?', a: 'Yes. The rows then belong to the beginnings of all words together, and these form a tree of letters. The late dog leads from each node to a shorter beginning in the same tree. This is the method of Aho and Corasick.' },
   ],
-  related: ['longest-border-of-every-beginning', 'spot-a-word-in-a-stream', 'find-many-words-in-one-walk'],
+  related: ['longest-border-of-every-beginning', 'spot-a-word-in-a-stream', 'find-many-words-in-one-walk', 'how-many-texts-avoid-a-word'],
 }
