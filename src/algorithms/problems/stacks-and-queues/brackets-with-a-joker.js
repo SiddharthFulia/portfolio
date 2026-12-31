@@ -1,5 +1,5 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
-const SAY = { '(': 'a (', ')': 'a )', '': 'nothing' }
+const SAY = { '(': 'a\u00a0(', ')': 'a\u00a0)', '': 'nothing' }
 const listed = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`)
 const highest = (row) => [...row].reduce(([open, top], c) => { const now = Math.max(0, open + (c === ')' ? -1 : 1)); return [now, Math.max(top, now)] }, [0, 0])[1]
 
@@ -32,10 +32,10 @@ export default {
     gives: 'bool',
   },
   examples: [
-    { in: { row: '(*)(*))' }, out: true, why: 'Read the first blot as nothing and the second one as (. Then it says ()(()), and that is in order.' },
-    { in: { row: '(*)(' }, out: false, why: 'The blot could close a bracket, but it stands before the last (. Nothing can close that one.' },
+    { in: { row: '(*)(*))' }, out: true, why: 'Read the first blot as nothing and the second one as\u00a0(. Then it says ()(()), and that is in order.' },
+    { in: { row: '(*)(' }, out: false, why: 'The blot could close a bracket, but it stands before the last\u00a0(. Nothing can close that one.' },
     { in: { row: '((*' }, out: false, why: 'Two brackets are open and there is only one blot to close them.' },
-    { in: { row: '*)*' }, out: true, why: 'The first blot has to be a (. The second one can be nothing.' },
+    { in: { row: '*)*' }, out: true, why: 'The first blot has to be a\u00a0(. The second one can be nothing.' },
   ],
   limits: [
     { is: '0 to 20,000 signs', so: 'With 30 blots there are already more than 200,000 billion ways to read the row.' },
@@ -52,8 +52,8 @@ export default {
       const read = (a, b) => ['(', a, ')', '(', b, ')', ')'], draw = (say, cells, tone = {}, marks = {}) => ({ say, row: { cells: row, tone: marks }, read: { cells, tone } })
       yield draw('Seven signs were typed. At places 1 and 4 there is only a blot.', read('*', '*'), {}, { now: [1, 4] })
       yield draw('Each blot can hide an opening bracket, a closing one or nothing. You may choose for each of them.', read('*', '*'), { now: [1, 4] }, { now: [1, 4] })
-      yield draw('If both hide nothing, the last ) has no partner. This way of reading does not help.', read('', ''), { bad: [6], pair: [0, 2, 3, 5] }, { now: [1, 4] })
-      yield draw('If the second one hides a (, every bracket finds its partner: ()(()).', read('', '('), { good: [0, 2, 3, 4, 5, 6] }, { now: [1, 4] })
+      yield draw('If both hide nothing, the last\u00a0) has no partner. This way of reading does not help.', read('', ''), { bad: [6], pair: [0, 2, 3, 5] }, { now: [1, 4] })
+      yield draw('If the second one hides a\u00a0(, every bracket finds its partner: ()(()).', read('', '('), { good: [0, 2, 3, 4, 5, 6] }, { now: [1, 4] })
       yield draw('One way that works is enough, so the answer is true. It would be false only if every way failed.', read('', '('), { good: [0, 2, 3, 4, 5, 6] }, {})
     },
   },
@@ -66,7 +66,7 @@ export default {
     { name: 'All blots have to open', in: { row: '**))' } },
     { name: 'All blots have to close', in: { row: '((**' } },
     { name: 'Enough blots, but in the wrong place', in: { row: '**((' } },
-    { name: 'One ) too many', in: { row: '(*)))' } },
+    { name: 'One\u00a0) too many', in: { row: '(*)))' } },
     { name: 'No blot, everything in order', in: { row: '(()())' } },
   ],
   large: [1000, 20000],
@@ -89,7 +89,7 @@ export default {
         'Read from left to right and count how many brackets are open. At a blot, first take it for a `(` and read on. If that ends badly, go back to the blot and take it for a `)`. If that fails too, take it for nothing.',
         'A way of reading is given up as soon as the count falls below 0. It is good if the count is 0 at the end.',
       ],
-      right: 'Every blot gets each of its three meanings, together with all meanings of the later blots. So if any way of reading is in order, it is tried at some point. A way is only given up when a ) has no partner, and nothing further right could mend that.',
+      right: 'Every blot gets each of its three meanings, together with all meanings of the later blots. So if any way of reading is in order, it is tried at some point. A way is only given up when a\u00a0) has no partner, and nothing further right could mend that.',
       use: 'For rows with a handful of blots. It also gives you the way of reading, not only a yes or no.',
       views: { row: { type: 'row', label: 'on the paper' }, read: { type: 'row', label: 'this way of reading', index: false }, open: { type: 'row', label: 'open after each sign', index: false } },
       *steps({ row }) {
@@ -103,7 +103,7 @@ export default {
             tried++
             const fine = open === 0, what = blots.filter((b) => b < i).map((b) => SAY[cells[b]])
             const how = what.length ? `The ${what.length > 1 ? `blots are ${listed(what)}` : `blot is ${what[0]}`}` : 'Read as it is'
-            if (tried < 30 || fine) yield draw(open < 0 ? 'below' : 'end', open < 0 ? `${how}. At place ${i - 1} a ) finds nothing open. Go back and try the next meaning.` : fine ? `${how}. All brackets are closed at the end. The answer is true.` : `${how}. At the end ${open === 1 ? 'one is' : `${open} are`} still open. Go back and try the next meaning.`, cells.map((c, j) => (j < i ? c : '')), counts.map(String), fine ? { good: range(0, n).filter((j) => cells[j]) } : open < 0 ? { bad: [i - 1], pair: blots.filter((b) => b < i - 1) } : { pair: blots }, fine ? { good: [n - 1] } : { bad: [i - 1] })
+            if (tried < 30 || fine) yield draw(open < 0 ? 'below' : 'end', open < 0 ? `${how}. At place ${i - 1} a\u00a0) finds nothing open. Go back and try the next meaning.` : fine ? `${how}. All brackets are closed at the end. The answer is true.` : `${how}. At the end ${open === 1 ? 'one is' : `${open} are`} still open. Go back and try the next meaning.`, cells.map((c, j) => (j < i ? c : '')), counts.map(String), fine ? { good: range(0, n).filter((j) => cells[j]) } : open < 0 ? { bad: [i - 1], pair: blots.filter((b) => b < i - 1) } : { pair: blots }, fine ? { good: [n - 1] } : { bad: [i - 1] })
             return fine
           }
           for (const c of row[i] === '*' ? ['(', ')', ''] : [row[i]]) {
@@ -206,12 +206,12 @@ bool canBeInOrder(const string& row) {
           columns.push([...next].sort((a, b) => a - b))
           const now = columns[i + 1], cut = last.includes(0) && c === ')'
           if (!now.length) {
-            yield draw(c === ')' ? 'close' : 'open', 'Only 0 was possible, and a ) needs something open. Now no number is possible any more.', { bad: [[0, i]], kept: old(i) })
+            yield draw(c === ')' ? 'close' : 'open', 'Only 0 was possible, and a\u00a0) needs something open. Now no number is possible any more.', { bad: [[0, i]], kept: old(i) })
             yield draw('end', 'No way of reading gets further than this. The answer is false.', { kept: old(i + 1) })
             return false
           }
           const list = now.length > 5 ? `${now[0]} to ${now.at(-1)}` : listed(now)
-          yield draw(c === '(' ? 'open' : c === ')' ? 'close' : 'blot', c === '(' ? `A ( makes every number one larger. Possible ${now.length === 1 ? 'is' : 'are'} ${list}.` : c === ')' ? `A ) makes every number one smaller.${cut ? ' From 0 that is not allowed, so this one ends here.' : ''} Possible ${now.length === 1 ? 'is' : 'are'} ${list}.` : `A blot: from each number go one up, one down or stay.${last.includes(0) ? ' Below 0 is not allowed.' : ''} Possible are ${list}.`, { now: column(i + 1), kept: old(i + 1).filter(([open, k]) => !(cut && k === i && open === 0)), bad: cut ? [[0, i]] : [] })
+          yield draw(c === '(' ? 'open' : c === ')' ? 'close' : 'blot', c === '(' ? `A\u00a0( makes every number one larger. Possible ${now.length === 1 ? 'is' : 'are'} ${list}.` : c === ')' ? `A\u00a0) makes every number one smaller.${cut ? ' From 0 that is not allowed, so this one ends here.' : ''} Possible ${now.length === 1 ? 'is' : 'are'} ${list}.` : `A blot: from each number go one up, one down or stay.${last.includes(0) ? ' Below 0 is not allowed.' : ''} Possible are ${list}.`, { now: column(i + 1), kept: old(i + 1).filter(([open, k]) => !(cut && k === i && open === 0)), bad: cut ? [[0, i]] : [] })
         }
         const fine = columns[n].includes(0)
         yield draw('end', fine ? 'At the end 0 is possible: some way of reading closes everything. The answer is true.' : `At the end 0 is not possible. At least ${columns[n][0]} ${columns[n][0] === 1 ? 'stays' : 'stay'} open, so the answer is false.`, { kept: old(n + 1).filter(([open, c]) => c < n || !fine || open), [fine ? 'good' : 'bad']: fine ? [[0, n]] : column(n) })
@@ -321,13 +321,13 @@ bool canBeInOrder(const string& row) {
           low += c === '(' ? 1 : -1
           high += c === ')' ? -1 : 1
           if (high < 0) {
-            yield draw(['close', 'none'], 'The highest number was 0, and this ) needs something open. No way of reading is left, so the answer is false.', { bad: [[0, i]], kept: old(i) })
+            yield draw(['close', 'none'], 'The highest number was 0, and this\u00a0) needs something open. No way of reading is left, so the answer is false.', { bad: [[0, i]], kept: old(i) })
             return false
           }
           const cut = low < 0
           low = Math.max(low, 0)
           columns.push([low, high])
-          const what = c === '(' ? `A ( opens for certain. Both go up, to ${low} and ${high}.` : c === ')' ? `A ) closes for certain. The highest goes down to ${high}, ${cut ? 'the lowest cannot fall below 0 and stays there.' : `the lowest to ${low}.`}` : `The blot may open, so the highest goes up to ${high}. It may close, ${cut ? 'but the lowest is 0 already and stays there.' : `so the lowest goes down to ${low}.`}`
+          const what = c === '(' ? `A\u00a0( opens for certain. Both go up, to ${low} and ${high}.` : c === ')' ? `A\u00a0) closes for certain. The highest goes down to ${high}, ${cut ? 'the lowest cannot fall below 0 and stays there.' : `the lowest to ${low}.`}` : `The blot may open, so the highest goes up to ${high}. It may close, ${cut ? 'but the lowest is 0 already and stays there.' : `so the lowest goes down to ${low}.`}`
           yield draw([c === '(' ? 'open' : c === ')' ? 'close' : 'blot', ...(cut ? ['cut'] : [])], what, { now: ends(i + 1), kept: old(i + 1) })
         }
         const [low, high] = columns[n], fine = low === 0
@@ -454,14 +454,14 @@ function canBeInOrder(row) {
   ],
   mistakes: [
     { title: 'Counting the blots', text: 'It is not enough that there are as many blots as missing partners. A blot can close only what stands before it and open only for what comes after it.', wrong: 'Only asks whether there are enough blots', shows: { row: '*(' } },
-    { title: 'Deciding at the blot at once', text: 'When you come to a blot, you do not know yet what will be needed. If it closes a bracket now, a ) further right may find nothing. Keep all possibilities open.', wrong: 'Lets a blot close whenever something is open', shows: { row: '(*)' } },
-    { title: 'Leaving the lowest number at -1', text: 'A lowest number of -1 stands for a way of reading that has failed already. If it stays, the next ( brings it to 0, and a ( without a partner looks closed.', wrong: 'Leaves the lowest number below zero', shows: { row: '**(' } },
-    { title: 'Forgetting the end', text: 'That no ) comes too early is only half of the rule. Every ( must be closed as well, so the lowest number has to be 0 when the row is over.', wrong: 'Does not look at what is still open at the end', shows: { row: '((*' } },
+    { title: 'Deciding at the blot at once', text: 'When you come to a blot, you do not know yet what will be needed. If it closes a bracket now, a\u00a0) further right may find nothing. Keep all possibilities open.', wrong: 'Lets a blot close whenever something is open', shows: { row: '(*)' } },
+    { title: 'Leaving the lowest number at -1', text: 'A lowest number of -1 stands for a way of reading that has failed already. If it stays, the next\u00a0( brings it to 0, and a\u00a0( without a partner looks closed.', wrong: 'Leaves the lowest number below zero', shows: { row: '**(' } },
+    { title: 'Forgetting the end', text: 'That no\u00a0) comes too early is only half of the rule. Every\u00a0( must be closed as well, so the lowest number has to be 0 when the row is over.', wrong: 'Does not look at what is still open at the end', shows: { row: '((*' } },
   ],
   questions: [
     { q: 'Why is there never a gap between the lowest and the highest number?', a: 'It begins with 0 alone. A bracket moves all numbers by the same step, so no gap appears. A blot lets every number also go one up and one down, which only makes the band wider. And what is cut off lies below 0, at its lower end.' },
-    { q: 'How do I find out what each blot has to be?', a: 'Keep two stacks, one with the places of the (, one with the places of the blots. A ) takes a ( if there is one, otherwise a blot, which then is a (. At the end each ( that is left needs a blot further right, which then is a ). All other blots are nothing.' },
-    { q: 'Can it be done with two walks?', a: 'Yes. Read from the left and take every blot for a (: no ) may be without a partner. Then read from the right and take every blot for a ): no ( may be without one. If both walks go through, there is a way that works for both sides at once.' },
+    { q: 'How do I find out what each blot has to be?', a: 'Keep two stacks, one with the places of the\u00a0(, one with the places of the blots. A\u00a0) takes a\u00a0( if there is one, otherwise a blot, which then is a\u00a0(. At the end each\u00a0( that is left needs a blot further right, which then is a\u00a0). All other blots are nothing.' },
+    { q: 'Can it be done with two walks?', a: 'Yes. Read from the left and take every blot for a\u00a0(: no\u00a0) may be without a partner. Then read from the right and take every blot for a\u00a0): no\u00a0( may be without one. If both walks go through, there is a way that works for both sides at once.' },
     { q: 'What if a blot has to be a bracket and cannot be nothing?', a: 'Then the number changes by one at every sign, so the possible numbers are all even or all odd. Between two of them there is a gap of 2, but the two ends still say it all. Only the cut changes: from 0 a blot can only open, so the lowest goes to 1 there.' },
   ],
   related: ['are-the-brackets-closed-properly', 'fewest-brackets-to-add', 'match-with-star-and-question-mark'],

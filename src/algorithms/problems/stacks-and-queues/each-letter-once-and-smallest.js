@@ -98,7 +98,7 @@ export default {
           const c = letters[best], last = letters[limit]
           missing.delete(c); word.push(c); taken.push(best)
           const fair = range(start, limit + 1).filter((i) => i !== best && (missing.has(letters[i]) || letters[i] === c))
-          yield draw(['limit', 'take'], start === limit ? `${c} at place ${limit} does not come again behind it. So it has to be the next one.` : `${last} comes for the last time at place ${limit}. So choose from places ${start} to ${limit}. The smallest letter there is ${c}.`, { kept: taken.slice(0, -1), pair: fair, good: [best], gone: range(0, start).filter((i) => !taken.includes(i)) }, { span: { choice: [start, limit, 'pair'] } }, { good: [word.length - 1] })
+          yield draw(['limit', 'take'], start === limit ? `${c} at place ${limit} does not come again behind it. So it has to be the next one.` : `The last ${last} stands at place ${limit}. So choose from places ${start} to ${limit}. The smallest letter there is ${c}.`, { kept: taken.slice(0, -1), pair: fair, good: [best], gone: range(0, start).filter((i) => !taken.includes(i)) }, { span: { choice: [start, limit, 'pair'] } }, { good: [word.length - 1] })
           start = best + 1
         }
         if (n) yield draw('end', `No kind is missing any more. The word is “${word.join('')}”.`, { good: taken, gone: range(0, n).filter((i) => !taken.includes(i)) }, {}, { good: range(0, kinds) })
@@ -113,7 +113,8 @@ def smallest_once(letters):
         while to_see:
             limit -= 1
             to_see.discard(letters[limit])         #@ limit
-        best = min(x for x in letters[start:limit + 1] if x in missing)   #@ take
+        choice = letters[start:limit + 1]
+        best = min(missing & set(choice))          #@ take
         start = letters.index(best, start) + 1
         missing.remove(best)
         word.append(best)

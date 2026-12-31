@@ -17,13 +17,13 @@ export default {
   ],
   call: {
     name: 'fewestToAdd',
-    takes: { log: { type: 'string', label: 'Brackets', least: 0, upTo: 100000, most: 10, letters: '()', lettersSay: 'only the round brackets ( and )' } },
+    takes: { log: { type: 'string', label: 'Brackets', least: 0, upTo: 100000, most: 10, letters: '()', lettersSay: 'only the round brackets ( and\u00a0)' } },
     gives: 'int',
   },
   examples: [
-    { in: { log: '(())))(()(' }, out: 4, why: 'Two ) come when nobody is inside, so two ( are missing. At the end two visitors are still inside, so two ) are missing as well.' },
-    { in: { log: ')(' }, out: 2, why: 'One of each, but in the wrong order. With a ( in front and a ) at the end it becomes ()().' },
-    { in: { log: '((()' }, out: 2, why: 'Three come in and one goes out. Two ) are missing.' },
+    { in: { log: '(())))(()(' }, out: 4, why: 'Two\u00a0) come when nobody is inside, so two\u00a0( are missing. At the end two visitors are still inside, so two\u00a0) are missing as well.' },
+    { in: { log: ')(' }, out: 2, why: 'One of each, but in the wrong order. A\u00a0( in front and a\u00a0) at the end give both a partner.' },
+    { in: { log: '((()' }, out: 2, why: 'Three come in and one goes out. Two\u00a0) are missing.' },
     { in: { log: '(()())' }, out: 0, why: 'Every bracket has its partner already.' },
   ],
   limits: [
@@ -32,14 +32,14 @@ export default {
   ],
   hints: [
     'Read the row like a day in the museum. What do you know when somebody goes out although nobody is inside?',
-    'A ) that comes too early cannot be mended by anything that stands behind it. So you can count it at once and go on as if it were mended.',
+    'A\u00a0) that comes too early cannot be mended by anything that stands behind it. So you can count it at once and go on as if it were mended.',
     'What is left to do at the end of the row, if there are still visitors inside?',
   ],
   asks: {
     views: { log: { type: 'row', label: 'what the porter wrote' } },
     *steps({ log }) {
       const draw = (say, tone = {}, vars = {}) => ({ say, vars, log: { cells: log, tone } })
-      yield draw('Each ( is a visitor who comes in, each ) one who goes out. At the start and at the end of the day the museum is empty.')
+      yield draw('Each\u00a0( is a visitor who comes in, each\u00a0) one who goes out. At the start and at the end of the day the museum is empty.')
       yield draw('Here two come in and two go out again. These four brackets are in order.', { pair: [0, 1, 2, 3] })
       yield draw('Two more go out, but nobody is inside. Two\u00a0( must have been forgotten before them.', { gone: [0, 1, 2, 3], bad: [4, 5] })
       yield draw('Later three come in and only one goes out. Two\u00a0) must have been forgotten.', { gone: range(0, 6), pair: [7, 8], now: [6, 9] })
@@ -72,19 +72,19 @@ export default {
         'Where a `(` stands right before a `)`, somebody came in and went out, and nothing happened in between. This pair is complete and needs nothing. Cross it out and close the gap.',
         'Now other brackets have become neighbours, and among them there may be a new pair. Go on until no `(` stands right before a `)` any more. The brackets that are left are the ones without a partner.',
       ],
-      right: 'A pair that is crossed out changes nothing for the others: as many are inside after it as before it. In the rest no ( stands right before a ), so all ) come first and all ( behind them, like ))((. There no bracket can use another one. Each needs a partner that is written in, and a new bracket can be the partner of one only.',
+      right: 'A pair that is crossed out changes nothing for the others: as many are inside after it as before it. In the rest no\u00a0( stands right before a\u00a0), so all\u00a0) come first and all\u00a0( behind them, like ))((. There no bracket can use another one. Each needs a partner that is written in, and a new bracket can be the partner of one only.',
       use: 'To do it by hand with a pencil. And it shows what is left in the end: first closing brackets, then opening ones, never mixed.',
       views: { log: { type: 'row', label: 'what is not crossed out yet' } },
       *steps({ log }) {
-        yield { at: 'look', say: log ? 'Look for a ( with a ) right behind it. That is a visit from beginning to end.' : 'Nothing was written, so nothing is missing.', vars: {}, log: { cells: log } }
+        yield { at: 'look', say: log ? 'Look for a\u00a0( with a\u00a0) right behind it. That is a visit from beginning to end.' : 'Nothing was written, so nothing is missing.', vars: {}, log: { cells: log } }
         let at = log.indexOf('()'), pairs = 0
         while (at >= 0) {
           pairs++
-          yield { at: 'cross', say: `The ( at place ${at} and the ) behind it are a whole visit. Nothing is missing here, so cross them out.`, vars: { at, pairs }, log: { cells: log, at: { at }, tone: { gone: [at, at + 1] } } }
+          yield { at: 'cross', say: `The\u00a0( at place ${at} and the\u00a0) behind it are a whole visit. Nothing is missing here, so cross them out.`, vars: { at, pairs }, log: { cells: log, at: { at }, tone: { gone: [at, at + 1] } } }
           log = log.slice(0, at) + log.slice(at + 2)
           const joint = at > 0 && log[at - 1] === '(' && log[at] === ')'
           const next = log.indexOf('()')
-          yield { at: 'look', say: joint ? 'The gap closes, and a ( meets a ) that stood further away. They belong together too.' : next >= 0 ? 'The gap closes. Further on there is another pair.' : log ? 'The gap closes, and no ( stands right before a ) any more.' : 'The gap closes, and nothing is left.', vars: { at: next, pairs }, log: { cells: log, tone: next >= 0 ? { pair: [next, next + 1] } : {} } }
+          yield { at: 'look', say: joint ? 'The gap closes, and a\u00a0( meets a\u00a0) that stood further away. They belong together too.' : next >= 0 ? 'The gap closes. Further on there is another pair.' : log ? 'The gap closes, and no\u00a0( stands right before a\u00a0) any more.' : 'The gap closes, and nothing is left.', vars: { at: next, pairs }, log: { cells: log, tone: next >= 0 ? { pair: [next, next + 1] } : {} } }
           at = next
         }
         const early = [...log].filter((c) => c === ')').length, late = log.length - early
@@ -147,7 +147,7 @@ int fewestToAdd(string log) {
         'If a `)` comes when nobody is inside, this visitor must have come in unnoticed. Count one missing bracket. The number inside stays 0: the visitor came and is gone again.',
         'When the row is over, everybody who is still inside must have left as well. For each of them a `)` is missing.',
       ],
-      right: 'Up to a ) with nobody inside, more go out than came in. No bracket that stands further right can change that, so one ( has to be added before it, and one is enough. In the same way each visitor who is left at the end needs one ). The two counts never share a bracket, because one is made of ( and the other of ).',
+      right: 'Up to a\u00a0) with nobody inside, more go out than came in. No bracket that stands further right can change that, so one\u00a0( has to be added before it, and one is enough. In the same way each visitor who is left at the end needs one\u00a0). The two counts never share a bracket, because one is made of ( and the other of ).',
       use: 'Always, as long as there is only one kind of bracket. With several kinds the order inside matters, and then you need a real stack.',
       views: { log: { type: 'row', label: 'what the porter wrote' }, inside: { type: 'row', label: 'inside after each bracket', index: false }, missing: { type: 'row', label: 'missing so far', index: false } },
       *steps({ log }) {
@@ -172,7 +172,7 @@ int fewestToAdd(string log) {
             missing++
             early.push(i)
             at = 'early'; look = 'bad'
-            say = `One goes out, but nobody is inside. A ( must be missing before it. That makes ${missing} so far.`
+            say = `One goes out, but nobody is inside. A\u00a0( must be missing before it. That makes ${missing} so far.`
           }
           counts.push(inside)
           lost.push(missing)
@@ -297,14 +297,14 @@ function fewestToAdd(log) {
     },
   ],
   mistakes: [
-    { title: 'Comparing the two numbers', text: 'Five ( and five ) look complete. But a ( that comes too late does not help a ) that stood before it. Then both need a partner.', wrong: 'Only compares how many there are of each kind', shows: { log: '))((' } },
-    { title: 'Leaving the count below zero', text: 'When a ) comes too early, one ( is written in, and with it the count is back at 0. Whoever stays at -1 lets the next ( make up for it, although it comes too late.', wrong: 'Lets the count fall below zero', shows: { log: ')()' } },
-    { title: 'Stopping at the last bracket', text: 'After the last bracket the day is not over yet. Whoever is inside has to go out, and for that a ) is missing each time.', wrong: 'Forgets those who are still inside at the end', shows: { log: '(((' } },
+    { title: 'Comparing the two numbers', text: 'Five ( and five ) look complete. But a\u00a0( that comes too late does not help a\u00a0) that stood before it. Then both need a partner.', wrong: 'Only compares how many there are of each kind', shows: { log: '))((' } },
+    { title: 'Leaving the count below zero', text: 'When a\u00a0) comes too early, one\u00a0( is written in, and with it the count is back at 0. Whoever stays at -1 lets the next\u00a0( make up for it, although it comes too late.', wrong: 'Lets the count fall below zero', shows: { log: ')()' } },
+    { title: 'Stopping at the last bracket', text: 'After the last bracket the day is not over yet. Whoever is inside has to go out, and for that a\u00a0) is missing each time.', wrong: 'Forgets those who are still inside at the end', shows: { log: '(((' } },
     { title: 'Looking at neighbours only', text: 'A visit can begin and end while another visitor is inside. After a pair is crossed out you have to look again.', wrong: 'Crosses out neighbours only once', shows: { log: '((()))' } },
   ],
   questions: [
     { q: 'What if I may only take brackets out, not write them in?', a: 'The number is the same. A bracket without a partner either gets one or has to go, and both cost one step. So the fewest you must add are also the fewest you must remove. Only the rows that come out are different.' },
-    { q: 'Where do the missing brackets have to go?', a: 'A missing ( may stand anywhere before the ) that needs it, for example right before it or at the very front. A missing ) may stand at the very end. So )( can become ()() or (()), and both cost two brackets.' },
+    { q: 'Where do the missing brackets have to go?', a: 'A missing ( may stand anywhere before the\u00a0) that needs it, for example right before it or at the very front. A missing ) may stand at the very end. So )( can become ()() or (()), and both cost two brackets.' },
     { q: 'Why is no stack needed here?', a: 'A stack would hold only opening brackets, and all of them look the same. The one thing you ever ask it is whether something is on it. A number that says how many there are answers that as well.' },
     { q: 'What changes with square and curly brackets?', a: 'Then it matters which bracket is closed, and pairs may cross, as in ([)]. Counting each kind alone says 0 there, but the row is not in order. The fewest brackets to add are then found with a table over all stretches, not with counters.' },
   ],
