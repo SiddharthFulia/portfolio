@@ -1,5 +1,6 @@
 // How far somebody has come, kept in this browser: which levels are open, the
 // most drops of water each flower got, and the level played last.
+import saveLevels from '../../../components/arcade/saveLevels.js'
 import { LEVELS } from './rules.js'
 
 const KEY = 'codex.rope-cutter.levels'
@@ -19,4 +20,4 @@ export function loadProgress() {
     return { open, got, last: Number.isInteger(p.last) && p.last >= 0 && p.last < open ? p.last : 0 }
   } catch { return { open: 1, got: {}, last: 0 } }
 }
-export const saveProgress = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* private window */ } }
+export const saveProgress = (p) => saveLevels(KEY, p)

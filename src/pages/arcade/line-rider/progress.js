@@ -1,5 +1,6 @@
 // How far somebody has come, kept in this browser: which levels are open, the
 // stars of each, the last place and what was drawn there.
+import saveLevels from '../../../components/arcade/saveLevels.js'
 import { LEVELS } from './levels'
 
 const KEY = 'linerider-levels'
@@ -18,6 +19,6 @@ export function loadProgress() {
   } catch { return fresh() }
 }
 
-export const saveProgress = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* private mode */ } }
+export const saveProgress = (p) => saveLevels(KEY, p)
 
 export const allStars = ({ stars }) => Object.values(stars).reduce((n, s) => n + s, 0)

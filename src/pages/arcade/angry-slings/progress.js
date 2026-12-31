@@ -1,5 +1,6 @@
 // How far somebody has come, kept in this browser: which levels are open, the
 // fewest stones each took, and the level played last.
+import saveLevels from '../../../components/arcade/saveLevels.js'
 import { LEVELS } from './rules.js'
 
 const KEY = 'codex.angry-slings.levels'
@@ -24,4 +25,4 @@ export function loadProgress() {
     return { open, used, last: Number.isInteger(p.last) && p.last >= 0 && p.last < open ? p.last : 0 }
   } catch { return { open: 1, used: {}, last: 0 } }
 }
-export const saveProgress = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* private window */ } }
+export const saveProgress = (p) => saveLevels(KEY, p)

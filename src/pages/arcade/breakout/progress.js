@@ -1,6 +1,7 @@
 // How far somebody has come, kept in this browser: which levels are open, the
 // stars of each and the level played last.
 import { savedCustom } from '../../../components/arcade/savedMode'
+import saveLevels from '../../../components/arcade/saveLevels.js'
 import { LEVELS, hitsIn, rowsOf } from './levels.js'
 import { CUSTOM_SCHEMA } from './rules.js'
 
@@ -25,5 +26,5 @@ export function loadProgress() {
   } catch { return { open: 1, stars: {}, last: 0 } }
 }
 
-export const saveProgress = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* private mode */ } }
+export const saveProgress = (p) => saveLevels(KEY, p)
 export const allStars = ({ stars }) => Object.values(stars).reduce((n, s) => n + s, 0)
