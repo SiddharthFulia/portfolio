@@ -16,7 +16,7 @@ import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { moreFrom, relatedTo, toolAt, whereOf } from '../src/tools/registry.js'
 import { toolNotes } from './tool-notes.mjs'
 import { toolTexts } from './tool-text.mjs'
-import { problemText, problemsOn, sectionText } from './algorithms/text.mjs'
+import { problemText, problemsOn, sectionText, topicOf } from './algorithms/text.mjs'
 
 const src = (file) => new URL(`../src/${file}`, import.meta.url)
 const read = (file) => readFileSync(src(file), 'utf8').replaceAll('\r\n', '\n')
@@ -156,9 +156,9 @@ const TEXT = {
     const at = TOPICS.findIndex((t) => `/algorithms/${t.slug}` === item.path)
     const topic = TOPICS[at]
     const source = read(fileOf(topic.slug, 'algorithms'))
-    const problems = await problemsOn(topic.slug)
+    const problems = await problemsOn(topic.slug), home = await topicOf(topic.slug)
     const rows = value(source.match(/<ComplexityTable rows=\{(\[[\s\S]*?\n\s*\])\} \/>/)[1])
-    return p(topic.summary, ` ${topic.category}, `, maths(topic.complexity), '.')
+    return p(topic.summary, ` ${topic.category}, `, maths(topic.complexity), '.') + p(link(home.path, `${home.problems} problems in ${home.name}`))
       + section('How it works', await wordsIn(source, 'ExplanationBlock'))
       + section('What it costs', table(['Operation', 'Best', 'Average', 'Worst', 'Space'], rows.map((r) => [r.op ?? r.label, ...[r.best, r.avg ?? r.average, r.worst, r.space].map((x) => maths(x ?? ''))])))
       + section('Where you meet it', await wordsIn(source, 'RealWorldCard'))
@@ -183,9 +183,9 @@ const TEXT = {
   },
   Problems: async ({ item }) => {
     const t = await sectionText(item.path.split('/').at(-1))
+    // Not section(): a part may be called "More …", and is still what the page is about.
     return p(t.intro) + p('Lessons: ', ...inRow(t.topics))
-      + ['Easy', 'Medium', 'Hard'].map((level) => [level, t.problems.filter((x) => x.level === level)]).filter(([, of]) => of.length)
-        .map(([level, of]) => section(level, entries(of.map((x) => ({ ...x, blurb: `${x.about} Best time: ${x.time}.` }))))).join('')
+      + t.parts.map((part) => `<h2>${esc(part.title)}</h2>${p(part.about)}${entries(part.problems.map((x) => ({ ...x, blurb: `${x.about} ${x.level}. Best time: ${x.time}.` })))}`).join('')
       + section('More problems', entries(others(LIBRARY, item, 8)))
   },
   NASA: ({ item }) => section('More from Cosmos', nextAndRest(COLLECTIONS.science.flatMap((g) => g.items), item, 3)),
