@@ -163,7 +163,7 @@ export default function Canvas({ view, states, rows, mates, state, width, scale 
 
   // A drawing that is wider than the page follows what the step is about.
   const over = plan && plan.w * scale > width + 1
-  const me = useRef({ box: null, at: [] }).current
+  const me = useRef({ box: null, at: [], marked: [] }).current
   useEffect(() => {
     if (!over || !mates) return undefined
     const box = scroller.current
@@ -178,10 +178,14 @@ export default function Canvas({ view, states, rows, mates, state, width, scale 
   }, [mates, over, me])
   useEffect(() => {
     if (!over) return
-    me.at = shapes.filter((s) => (s.tone === 'now' || s.t === 'tag') && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
-    const all = mates ? [...mates] : [me], at = all.flatMap((m) => m.at)
+    const about = (is) => shapes.filter((s) => is(s) && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
+    me.at = about((s) => s.tone === 'now' || s.t === 'tag')
+    me.marked = ['bad', 'pair', 'good'].map((tone) => about((s) => s.tone === tone)).find((x) => x.length) ?? []
+    // Without a place in focus it is about what is marked, if that can be seen at once.
+    const all = mates ? [...mates] : [me], focus = all.flatMap((m) => m.at), at = focus.length ? focus : all.flatMap((m) => m.marked)
     if (!at.length) return
     const box = mates ? all[0].box : scroller.current, left = Math.min(...at) * scale, right = (Math.max(...at) + 50) * scale
+    if (!focus.length && right - left > box.clientWidth) return
     if (left < box.scrollLeft + 16 || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, (left + right) / 2 - box.clientWidth / 2), behavior: ms < 60 ? 'auto' : 'smooth' })
   }, [shapes, over, scale, ms, mates, me])
 
