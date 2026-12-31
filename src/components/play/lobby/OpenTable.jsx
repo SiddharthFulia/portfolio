@@ -26,7 +26,7 @@ const WAITS = {
   offline: 'You are offline. Your table opens as soon as you are back.',
   many: 'The rooms are open in too many tabs. Close one of the others in your network, then your table opens.',
 }
-const waitsFor = (line) => WAITS[line] ?? 'The rooms do not answer yet. Your table opens as soon as they do.'
+const waitsFor = (line) => WAITS[line] ?? 'Waiting for the rooms. Your table opens by itself.'
 
 export default function OpenTable({ game: first, computer = false, busy, line, why, onOpen, onClose }) {
   useFocusBack()
