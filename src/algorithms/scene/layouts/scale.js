@@ -59,7 +59,7 @@ export const line = {
     const tone = tones(s.tone), out = []
     Object.entries(s.span ?? {}).forEach(([name, [a, b, look]], n) => { if (b >= a) out.push({ k: `s-${name}`, t: 'band', text: name, tone: look ?? ['now', 'pair', 'kept'][n % 3], v: [p.on.at(a) - 7, p.y - 24, p.on.at(b) - p.on.at(a) + 14, 34] }) })
     out.push(...axis(p, p.y))
-    for (const x of s.points ?? []) out.push({ k: `p${x}`, t: 'node', tone: tone(x) ?? 'kept', v: [p.on.at(x), p.y, 7] })
+    for (const x of s.points ?? []) out.push({ k: `p${x}`, t: 'node', tone: tone(x), v: [p.on.at(x), p.y, 7] })
     return [...out, ...names(s, p, p.y + 24)]
   },
 }
