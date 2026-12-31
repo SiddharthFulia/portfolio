@@ -5,10 +5,14 @@
 //   BASE_URL=http://localhost:4173 node scripts/test-times-browser.mjs [slug …]
 //   SHOTS=some/folder …   also pictures of the card and of the levels, at three sizes
 //                         or at those of SIZES="320x568 740x360"
+//   KEYS=1 …              opens every game instead, and looks whether each key that
+//                         turns up in the browser is progress or left out on purpose
 //
 // Sokoban, Line Rider, Lights Out and Rush Hour are really solved. In the games on a
 // canvas the first move is real, and the end of the level is brought near by hand.
+import fs from 'node:fs'
 import { chromium } from 'playwright'
+import { mergeSave, isSave } from '../src/lib/player/saves.js'
 import { press } from '../src/pages/arcade/LightsOut/engine.js'
 import { solve as way, solved as out, start, unpack } from '../src/pages/arcade/RushHour/engine.js'
 import { LEVELS as PARKS } from '../src/pages/arcade/RushHour/levels.js'
@@ -17,6 +21,7 @@ import { solve as draw } from '../src/pages/arcade/line-rider/ride.js'
 import { parse } from '../src/pages/arcade/sokoban/engine.js'
 import { LEVELS as ROOMS } from '../src/pages/arcade/sokoban/levels.js'
 import findWay from '../src/pages/arcade/sokoban/solver.js'
+import { LEFT_OUT } from './saves-left-out.mjs'
 
 const BASE = process.env.BASE_URL || 'http://localhost:4173', SHOTS = process.env.SHOTS
 const SIZES = (process.env.SIZES || (SHOTS ? '1366x768 390x844 844x390' : '1366x768')).split(' ').map((s) => s.split('x').map(Number))
@@ -124,7 +129,29 @@ const words = (page) => page.evaluate(() => { const drawn = [...window.__words].
 const shoot = async (page, slug, what) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${slug}-${page.viewportSize().width}-${what}.png` }) }
 
 const wanted = process.argv.slice(2)
-for (const [slug, game] of Object.entries(GAMES)) for (const size of SIZES) {
+if (process.env.KEYS) {
+  // A key of either list. The names of what is left out: * is one part.
+  const left = Object.keys(LEFT_OUT).map((k) => new RegExp(`^${k.replace(/[.]/g, '\\.').replaceAll('*', '[^.:]+')}$`))
+  const all = [...fs.readFileSync(new URL('../src/components/arcade/gameRegistry.js', import.meta.url), 'utf8').matchAll(/slug: '([\w-]+)'/g)].map((m) => m[1])
+  const seen = new Map(), games = wanted.length ? [...wanted] : all
+  await Promise.all([0, 1].map(async () => {
+    while (games.length) {
+      const slug = games.shift(), { page, ctx } = await open(slug)
+      await page.locator('.game-stage').click({ position: { x: 200, y: 160 }, force: true }).catch(() => {})
+      for (const key of ['Enter', 'ArrowLeft', 'ArrowUp', 'Space', 'ArrowRight', '1', 'a', 'Enter']) { await page.keyboard.press(key); await wait(150) }
+      await wait(1500)
+      await page.goto(`${BASE}/robots.txt`) // what a game writes when one leaves
+      for (const [k, v] of await page.evaluate(() => Object.entries(localStorage))) seen.set(k, [slug, v])
+      await ctx.close()
+    }
+  }))
+  for (const [k, [slug, v]] of seen) {
+    const save = isSave(k), out = left.some((r) => r.test(k))
+    ok(`${k} (${slug}) is on one list`, save !== out, save ? 'both' : 'neither')
+    if (save) ok(`${k} stays as it is when merged with itself`, mergeSave(k, v, v) === v)
+  }
+  console.log(`${seen.size} keys turned up in the browser.`)
+} else for (const [slug, game] of Object.entries(GAMES)) for (const size of SIZES) {
   if (wanted.length && !wanted.includes(slug)) continue
   const { page, ctx, asked } = await open(slug, game, size), name = SHOTS ? `${slug} at ${size.join('x')}` : slug, best = []
   try { for (const round of game.once ? [1] : [1, 2]) {
