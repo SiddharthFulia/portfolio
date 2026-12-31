@@ -94,7 +94,7 @@ export default {
           const length = right - left - 1, end = left < 0 || right >= n
           out[m] = length
           const stop = end ? 'there is no letter left on one side' : `${text[left]} and ${text[right]} differ`
-          yield { at: ['grow', 'write'], say: `Middle ${m}, ${nameOf(text, m)}: ${length > 1 ? `grows to “${pieceOf(text, m, length)}”, then ${stop}` : length ? `it stays alone, ${stop}` : 'they differ, so nothing grows'}. Write ${length}.`, vars: { m, left, right }, text: { cells, at: { m }, tone: { good: covered(m, length), bad: end ? [] : [2 * left, 2 * right] } }, lengths: { cells: out, tone: { now: [m] } } }
+          yield { at: length ? ['grow', 'wider', 'write'] : ['grow', 'write'], say: `Middle ${m}, ${nameOf(text, m)}: ${length > 1 ? `grows to “${pieceOf(text, m, length)}”, then ${stop}` : length ? `it stays alone, ${stop}` : 'they differ, so nothing grows'}. Write ${length}.`, vars: { m, left, right }, text: { cells, at: { m }, tone: { good: covered(m, length), bad: end ? [] : [2 * left, 2 * right] } }, lengths: { cells: out, tone: { now: [m] } } }
         }
         yield { at: 'end', say: 'Every middle has its number, the list is complete.', vars: {}, text: { cells, at: {}, tone: {} }, lengths: { cells: out, tone: { good: range(0, 2 * n - 1) } } }
         return out
@@ -107,7 +107,7 @@ def mirror_lengths(text):
     for middle in range(2 * n - 1):
         left, right = middle // 2, (middle + 1) // 2
         while left >= 0 and right < n and text[left] == text[right]:   #@ grow
-            left -= 1                                       #@ grow
+            left -= 1                                       #@ wider
             right += 1
         lengths.append(right - left - 1)                    #@ write
     return lengths                                          #@ end
@@ -119,7 +119,7 @@ function mirrorLengths(text) {
   for (let middle = 0; middle < 2 * n - 1; middle++) {
     let left = middle >> 1, right = (middle + 1) >> 1;
     while (left >= 0 && right < n && text[left] === text[right]) {   //@ grow
-      left--;                                               //@ grow
+      left--;                                               //@ wider
       right++;
     }
     lengths.push(right - left - 1);                         //@ write
@@ -135,7 +135,7 @@ class Solution {
     for (int middle = 0; middle < 2 * n - 1; middle++) {
       int left = middle / 2, right = (middle + 1) / 2;
       while (left >= 0 && right < n && text.charAt(left) == text.charAt(right)) {   //@ grow
-        left--;                                             //@ grow
+        left--;                                             //@ wider
         right++;
       }
       lengths[middle] = right - left - 1;                   //@ write
@@ -155,7 +155,7 @@ vector<int> mirrorLengths(const string& text) {
   for (int middle = 0; middle < 2 * n - 1; middle++) {
     int left = middle / 2, right = (middle + 1) / 2;
     while (left >= 0 && right < n && text[left] == text[right]) {   //@ grow
-      left--;                                               //@ grow
+      left--;                                               //@ wider
       right++;
     }
     lengths.push_back(right - left - 1);                    //@ write

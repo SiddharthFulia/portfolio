@@ -97,7 +97,7 @@ export default {
           let left = 0, right = length - 1
           while (left < right && word[left] === word[right]) { left++; right-- }
           const good = left >= right, piece = word.slice(0, length), pairs = range(0, left).flatMap((k) => [k, length - 1 - k])
-          yield { at: 'test', say: good ? `“${piece}” ${length === 1 ? 'is a single letter, so it is its own mirror image' : 'reads the same from both sides'}. ${length === n ? 'It is the whole word already.' : 'All longer beginnings have failed, so this is the longest.'}` : `“${piece}”: ${left ? `${left === 1 ? 'the outer pair fits' : `${left} pairs fit`}, but then ` : ''}${word[left]} and ${word[right]} differ. Take one letter less.`, vars: { length }, word: { cells: word, span: { beginning: [0, length - 1] }, tone: good ? { good: range(0, length) } : { pair: pairs, bad: [left, right] } } }
+          yield { at: pairs.length ? ['test', 'fit'] : 'test', say: good ? `“${piece}” ${length === 1 ? 'is a single letter, so it is its own mirror image' : 'reads the same from both sides'}. ${length === n ? 'It is the whole word already.' : 'All longer beginnings have failed, so this is the longest.'}` : `“${piece}”: ${left ? `${left === 1 ? 'the outer pair fits' : `${left} pairs fit`}, but then ` : ''}${word[left]} and ${word[right]} differ. Take one letter less.`, vars: { length }, word: { cells: word, span: { beginning: [0, length - 1] }, tone: good ? { good: range(0, length) } : { pair: pairs, bad: [left, right] } } }
           if (good) {
             const rest = word.slice(length), answer = turned(rest) + word
             yield { at: 'end', say: rest ? `“${rest}” is left over. Write it backwards in front: “${answer}”.` : `Nothing is left over, so nothing is added: “${answer}”.`, vars: { length }, word: { cells: word, span: {}, tone: { good: range(0, length), now: range(length, n) } } }
@@ -113,7 +113,7 @@ def mirror_in_front(word):
     while True:
         left, right = 0, length - 1                     #@ test
         while left < right and word[left] == word[right]:   #@ test
-            left += 1                                   #@ test
+            left += 1                                   #@ fit
             right -= 1
         if left >= right:
             break
@@ -126,7 +126,7 @@ function mirrorInFront(word) {
   while (true) {
     let left = 0, right = length - 1;                   //@ test
     while (left < right && word[left] === word[right]) {   //@ test
-      left++;                                           //@ test
+      left++;                                           //@ fit
       right--;
     }
     if (left >= right) break;
@@ -143,7 +143,7 @@ class Solution {
     while (true) {
       int left = 0, right = length - 1;                 //@ test
       while (left < right && word.charAt(left) == word.charAt(right)) {   //@ test
-        left++;                                         //@ test
+        left++;                                         //@ fit
         right--;
       }
       if (left >= right) break;
@@ -163,7 +163,7 @@ string mirrorInFront(const string& word) {
   while (true) {
     int left = 0, right = length - 1;                   //@ test
     while (left < right && word[left] == word[right]) {   //@ test
-      left++;                                           //@ test
+      left++;                                           //@ fit
       right--;
     }
     if (left >= right) break;
@@ -334,7 +334,7 @@ string mirrorInFront(const string& word) {
             k = next
           }
           if (x === word[k]) {
-            yield { ...draw('fit', `${x} fits. The word from the right ends here with “${word.slice(0, k + 1)}”, the first ${k ? `${k + 1} letters` : 'letter'} of the word.`, { kept: range(0, k), now: [k] }), vars: { k: k + 1 } }
+            yield { ...draw(['fit', 'grow'], `${x} fits. The word from the right ends here with “${word.slice(0, k + 1)}”, the first ${k ? `${k + 1} letters` : 'letter'} of the word.`, { kept: range(0, k), now: [k] }), vars: { k: k + 1 } }
             k++
           } else yield draw('fit', `${x} is not the first letter of the word. Nothing fits here.`, { bad: [0] })
         }
@@ -359,7 +359,7 @@ def mirror_in_front(word):
         while k > 0 and letter != word[k]:              #@ back
             k = border[k - 1]                           #@ back
         if letter == word[k]:                           #@ fit
-            k += 1                                      #@ fit
+            k += 1                                      #@ grow
     return word[k:][::-1] + word                        #@ end
 `,
         js: `
@@ -376,7 +376,7 @@ function mirrorInFront(word) {
     while (k > 0 && word[i] !== word[k]) {              //@ back
       k = border[k - 1];                                //@ back
     }
-    if (word[i] === word[k]) k++;                       //@ fit
+    if (word[i] === word[k]) k++;                       //@ fit grow
   }
   const rest = [...word.slice(k)].reverse().join('');
   return rest + word;                                   //@ end
@@ -397,7 +397,7 @@ class Solution {
       while (k > 0 && word.charAt(i) != word.charAt(k)) {   //@ back
         k = border[k - 1];                              //@ back
       }
-      if (word.charAt(i) == word.charAt(k)) k++;        //@ fit
+      if (word.charAt(i) == word.charAt(k)) k++;        //@ fit grow
     }
     String rest = new StringBuilder(word.substring(k)).reverse().toString();
     return rest + word;                                 //@ end
@@ -422,7 +422,7 @@ string mirrorInFront(const string& word) {
     while (k > 0 && word[i] != word[k]) {               //@ back
       k = border[k - 1];                                //@ back
     }
-    if (word[i] == word[k]) k++;                        //@ fit
+    if (word[i] == word[k]) k++;                        //@ fit grow
   }
   string rest(word.rbegin(), word.rend() - k);
   return rest + word;                                   //@ end

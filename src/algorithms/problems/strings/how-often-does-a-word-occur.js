@@ -195,7 +195,7 @@ int countWord(const string& text, const string& word) {
           const say = x === '#' ? 'The sign # fits nowhere, so the number is 0. Now the text begins.'
             : fits ? `${x} ${tried.length ? `does not fit behind ${list}. It fits ` : 'fits '}${before ? `behind “${row.slice(0, before)}”` : 'as the first letter'}, so ${k}.${hit ? ` That is the whole word: copy number ${count}.` : ''}`
               : tried.length ? `${x} does not fit behind ${list}, and it is not the first letter. So 0.` : `${x} is not the first letter of the word, so 0.`
-          yield { at: tried.length ? hit ? ['back', 'number', 'hit'] : ['back', 'number'] : hit ? ['number', 'hit'] : 'number', say: say.length > 170 ? `${x} does not fit behind the ${tried.length} beginnings that end here. ${k ? `As the first letter it does, so ${k}.` : 'So 0.'}` : say, vars: { i, k, count }, row: { cells: row, at: { i }, tone: { [hit ? 'good' : 'pair']: [...range(0, k), ...range(i + 1 - k, i + 1)], ...(k ? {} : { bad: [i] }) } }, border: { cells: border, tone: { [hit ? 'good' : 'now']: [i] } } }
+          yield { at: [...(tried.length ? ['back'] : []), 'number', ...(fits ? ['fit'] : []), ...(hit ? ['hit'] : [])], say: say.length > 170 ? `${x} does not fit behind the ${tried.length} beginnings that end here. ${k ? `As the first letter it does, so ${k}.` : 'So 0.'}` : say, vars: { i, k, count }, row: { cells: row, at: { i }, tone: { [hit ? 'good' : 'pair']: [...range(0, k), ...range(i + 1 - k, i + 1)], ...(k ? {} : { bad: [i] }) } }, border: { cells: border, tone: { [hit ? 'good' : 'now']: [i] } } }
         }
         yield { at: 'end', say: `The number ${m} stands there ${count === 1 ? 'once' : `${count} times`}. So the answer is ${count}.`, vars: { count }, row: { cells: row, at: {}, tone: {} }, border: { cells: border, tone: { good: range(0, border.length).filter((i) => border[i] === m) } } }
         return count
@@ -210,7 +210,7 @@ def count_word(text, word):
         while k > 0 and row[i] != row[k]:           #@ back
             k = border[k - 1]                       #@ back
         if row[i] == row[k]:                        #@ number
-            k += 1                                  #@ number
+            k += 1                                  #@ fit
         border[i] = k
         if k == len(word):
             count += 1                              #@ hit
@@ -225,7 +225,7 @@ function countWord(text, word) {
     while (k > 0 && row[i] !== row[k]) {            //@ back
       k = border[k - 1];                            //@ back
     }
-    if (row[i] === row[k]) k++;                     //@ number
+    if (row[i] === row[k]) k++;                     //@ number fit
     border[i] = k;
     if (k === word.length) count++;                 //@ hit
   }
@@ -242,7 +242,7 @@ class Solution {
       while (k > 0 && row[i] != row[k]) {           //@ back
         k = border[k - 1];                          //@ back
       }
-      if (row[i] == row[k]) k++;                    //@ number
+      if (row[i] == row[k]) k++;                    //@ number fit
       border[i] = k;
       if (k == word.length()) count++;              //@ hit
     }
@@ -264,7 +264,7 @@ int countWord(const string& text, const string& word) {
     while (k > 0 && row[i] != row[k]) {             //@ back
       k = border[k - 1];                            //@ back
     }
-    if (row[i] == row[k]) k++;                      //@ number
+    if (row[i] == row[k]) k++;                      //@ number fit
     border[i] = k;
     if (k == m) count++;                            //@ hit
   }
@@ -300,9 +300,9 @@ int countWord(const string& text, const string& word) {
             k = next
           }
           if (x !== word[k]) { yield draw('fit', `${x} is not the first letter of the word. Read on.`, { bad: [0] }); continue }
-          if (k + 1 < m) { yield draw('fit', `${x} fits. ${k + 1 === 1 ? '1 letter' : `${k + 1} letters`} of the word end here.`, { kept: range(0, k), now: [k] }); k++; continue }
+          if (k + 1 < m) { yield draw(['fit', 'grow'], `${x} fits. ${k + 1 === 1 ? '1 letter' : `${k + 1} letters`} of the word end here.`, { kept: range(0, k), now: [k] }); k++; continue }
           count++
-          yield { ...draw(['fit', 'hit'], `${x} fits, and the word is complete: copy number ${count}. ${whole ? `Its end “${word.slice(0, whole)}” may begin the next one, so k is ${whole} now and not 0.` : 'Its end begins no other copy, so k is 0 now.'}`, { good: range(0, m) }, { good: [m - 1] }), vars: { i, k: whole, count } }
+          yield { ...draw(['fit', 'grow', 'hit'], `${x} fits, and the word is complete: copy number ${count}. ${whole ? `Its end “${word.slice(0, whole)}” may begin the next one, so k is ${whole} now and not 0.` : 'Its end begins no other copy, so k is 0 now.'}`, { good: range(0, m) }, { good: [m - 1] }), vars: { i, k: whole, count } }
           k = whole
         }
         yield { at: 'end', say: `The text is over. The word was complete ${count === 1 ? 'once' : `${count} times`}, so the answer is ${count}.`, vars: { count }, text: { cells: text, at: {}, tone: {} }, word: { cells: word, shift: 0, tone: {} }, border: table() }
@@ -325,7 +325,7 @@ def count_word(text, word):
         while k > 0 and letter != word[k]:          #@ back
             k = border[k - 1]                       #@ back
         if letter == word[k]:                       #@ fit
-            k += 1                                  #@ fit
+            k += 1                                  #@ grow
         if k == m:
             count += 1                              #@ hit
             k = border[m - 1]                       #@ hit
@@ -345,7 +345,7 @@ function countWord(text, word) {
     while (k > 0 && letter !== word[k]) {           //@ back
       k = border[k - 1];                            //@ back
     }
-    if (letter === word[k]) k++;                    //@ fit
+    if (letter === word[k]) k++;                    //@ fit grow
     if (k === m) {
       count++;                                      //@ hit
       k = border[m - 1];                            //@ hit
@@ -369,7 +369,7 @@ class Solution {
       while (k > 0 && letter != word.charAt(k)) {   //@ back
         k = border[k - 1];                          //@ back
       }
-      if (letter == word.charAt(k)) k++;            //@ fit
+      if (letter == word.charAt(k)) k++;            //@ fit grow
       if (k == m) {
         count++;                                    //@ hit
         k = border[m - 1];                          //@ hit
@@ -397,7 +397,7 @@ int countWord(const string& text, const string& word) {
     while (k > 0 && letter != word[k]) {            //@ back
       k = border[k - 1];                            //@ back
     }
-    if (letter == word[k]) k++;                     //@ fit
+    if (letter == word[k]) k++;                     //@ fit grow
     if (k == m) {
       count++;                                      //@ hit
       k = border[m - 1];                            //@ hit

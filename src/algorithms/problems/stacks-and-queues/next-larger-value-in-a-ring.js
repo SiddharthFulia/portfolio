@@ -196,7 +196,7 @@ vector<int> nextTaller(const vector<int>& heights) {
           const rest = top === undefined ? '' : top === at && !first ? `It is still searching itself.` : `The ${heights[top]} on top is ${heights[top] === h ? 'equal' : 'taller'}${waiting.length > 1 ? `, and those below it are no shorter. Nobody ${done.length ? 'else ' : ''}goes home.` : `, so nobody ${done.length ? 'else ' : ''}goes home.`}`
           if (first) waiting.push(at)
           const say = first ? `The group comes to the ${h}. ${[home, rest].filter(Boolean).join(' ')}${home || rest ? ' ' : 'Nobody is there to ask. '}The ${h} joins.` : `Second round, the ${h} again. ${[home, rest].filter(Boolean).join(' ')}`
-          yield draw(first ? (done.length ? ['answer', 'join'] : 'join') : 'answer', say, { i, at }, { now: [at], pair: waiting.filter((k) => k !== at), good: done }, first ? { now: [waiting.length - 1] } : {}, done, way)
+          yield draw(first ? (done.length ? ['answer', 'home', 'join'] : 'join') : done.length ? ['answer', 'home'] : 'answer', say, { i, at }, { now: [at], pair: waiting.filter((k) => k !== at), good: done }, first ? { now: [waiting.length - 1] } : {}, done, way)
         }
         yield draw('end', `Two rounds are enough: each tower has met all the others.`, {}, { bad: waiting }, {})
         return answer
@@ -210,7 +210,7 @@ def next_taller(heights):
     for i in range(2 * n):
         at = i % n
         while waiting and heights[waiting[-1]] < heights[at]:   #@ answer
-            answer[waiting.pop()] = heights[at]  #@ answer
+            answer[waiting.pop()] = heights[at]  #@ home
         if i < n:
             waiting.append(at)                   #@ join
     return answer                                #@ end
@@ -223,7 +223,7 @@ function nextTaller(heights) {
   for (let i = 0; i < 2 * n; i++) {
     const at = i % n;
     while (waiting.length && heights[waiting.at(-1)] < heights[at]) {   //@ answer
-      answer[waiting.pop()] = heights[at];       //@ answer
+      answer[waiting.pop()] = heights[at];       //@ home
     }
     if (i < n) waiting.push(at);                 //@ join
   }
@@ -242,7 +242,7 @@ class Solution {
     for (int i = 0; i < 2 * n; i++) {
       int at = i % n;
       while (!waiting.isEmpty() && heights[waiting.peek()] < heights[at]) {   //@ answer
-        answer[waiting.pop()] = heights[at];     //@ answer
+        answer[waiting.pop()] = heights[at];     //@ home
       }
       if (i < n) waiting.push(at);               //@ join
     }
@@ -260,8 +260,8 @@ vector<int> nextTaller(const vector<int>& heights) {
   for (int i = 0; i < 2 * n; i++) {
     int at = i % n;
     while (!waiting.empty() && heights[waiting.back()] < heights[at]) {   //@ answer
-      answer[waiting.back()] = heights[at];      //@ answer
-      waiting.pop_back();                        //@ answer
+      answer[waiting.back()] = heights[at];      //@ home
+      waiting.pop_back();                        //@ home
     }
     if (i < n) waiting.push_back(at);            //@ join
   }

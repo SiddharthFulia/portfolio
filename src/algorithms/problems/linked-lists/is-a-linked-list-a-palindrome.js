@@ -187,7 +187,7 @@ bool readsSameBothWays(ListNode* head) {
         const n = cells.length, next = chain(n), front = []
         let slow = 0, fast = 0
         const on = (i) => (i < n ? i : null)
-        const draw = (at, say, tone, mark = {}) => ({ at, say, list: { cells, next, at: at === 'push' || at === 'middle' ? { slow: on(slow), fast: on(fast) } : { slow: on(slow) }, tone }, front: { cells: front, tone: mark } })
+        const draw = (at, say, tone, mark = {}) => ({ at, say, list: { cells, next, at: ['push', 'middle'].includes([at].flat()[0]) ? { slow: on(slow), fast: on(fast) } : { slow: on(slow) }, tone }, front: { cells: front, tone: mark } })
         while (fast < n && fast + 1 < n) {
           const old = slow
           front.push(cells[slow])
@@ -196,7 +196,7 @@ bool readsSameBothWays(ListNode* head) {
         }
         if (fast < n) {
           slow++
-          yield draw('middle', `fast stands on the last bead, so the number is odd. slow steps over the ${cells[slow - 1]} in the middle.`, { kept: from(0, slow - 1), good: [slow - 1] })
+          yield draw(['middle', 'step'], `fast stands on the last bead, so the number is odd. slow steps over the ${cells[slow - 1]} in the middle.`, { kept: from(0, slow - 1), good: [slow - 1] })
         } else if (n) yield draw('middle', `fast has left the thread, so the number is even. slow is at the first bead of the back half, ${cells[slow]}.`, { kept: from(0, slow), now: [slow] })
         for (; slow < n; slow++) {
           const partner = n - 1 - slow, top = front.length - 1
@@ -220,7 +220,7 @@ def reads_same_both_ways(head):
         slow = slow.next               #@ push
         fast = fast.next.next          #@ push
     if fast:                           #@ middle
-        slow = slow.next               #@ middle
+        slow = slow.next               #@ step
     while slow:
         if front.pop() != slow.value:  #@ equal differ
             return False               #@ differ
@@ -236,7 +236,7 @@ function readsSameBothWays(head) {
     slow = slow.next;                              //@ push
     fast = fast.next.next;                         //@ push
   }
-  if (fast) slow = slow.next;                      //@ middle
+  if (fast) slow = slow.next;                      //@ middle step
   while (slow) {
     if (front.pop() !== slow.value) return false;  //@ equal differ
     slow = slow.next;                              //@ equal
@@ -256,7 +256,7 @@ class Solution {
       slow = slow.next;                             //@ push
       fast = fast.next.next;                        //@ push
     }
-    if (fast != null) slow = slow.next;             //@ middle
+    if (fast != null) slow = slow.next;             //@ middle step
     while (slow != null) {
       if (front.pop() != slow.value) return false;  //@ equal differ
       slow = slow.next;                             //@ equal
@@ -277,7 +277,7 @@ bool readsSameBothWays(ListNode* head) {
     slow = slow->next;                              //@ push
     fast = fast->next->next;                        //@ push
   }
-  if (fast) slow = slow->next;                      //@ middle
+  if (fast) slow = slow->next;                      //@ middle step
   while (slow) {
     if (front.back() != slow->value) return false;  //@ equal differ
     front.pop_back();                               //@ equal

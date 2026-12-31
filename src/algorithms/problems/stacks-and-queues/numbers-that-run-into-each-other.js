@@ -232,7 +232,7 @@ vector<int> whatIsLeft(vector<int> sleds) {
             free.push(sled)
             yield draw('free', `${won ? 'The stack is empty now' : `${sled} glides left, and the stack is empty`}. Nobody can stop ${won ? sled : 'it'} any more, it is free.`, i, { good: [i] })
           } else if (right.at(-1) === -sled) {
-            yield draw('last', `${won ? 'Next comes' : `${sled} meets the top,`} ${right.at(-1)}, which weighs the same. Both are taken off.`, i, { bad: [i, from.at(-1)] }, 'bad')
+            yield draw(['last', 'both'], `${won ? 'Next comes' : `${sled} meets the top,`} ${right.at(-1)}, which weighs the same. Both are taken off.`, i, { bad: [i, from.at(-1)] }, 'bad')
             right.pop()
             out.push(from.pop(), i)
           } else {
@@ -258,7 +258,7 @@ def what_is_left(sleds):
         if not right:                            #@ free
             free.append(sled)                    #@ free
         elif right[-1] == -sled:                 #@ last
-            right.pop()                          #@ last
+            right.pop()                          #@ both
     return free + right                          #@ end
 `,
         js: `
@@ -276,7 +276,7 @@ function whatIsLeft(sleds) {
     if (!right.length) {                         //@ free
       free.push(sled);                           //@ free
     } else if (right.at(-1) === -sled) {         //@ last
-      right.pop();                               //@ last
+      right.pop();                               //@ both
     }
   }
   return [...free, ...right];                    //@ end
@@ -300,7 +300,7 @@ class Solution {
       if (right.isEmpty()) {                     //@ free
         free.add(sled);                          //@ free
       } else if (right.peekLast() == -sled) {    //@ last
-        right.removeLast();                      //@ last
+        right.removeLast();                      //@ both
       }
     }
     free.addAll(right);                          //@ end
@@ -325,7 +325,7 @@ vector<int> whatIsLeft(vector<int> sleds) {
     if (right.empty()) {                         //@ free
       free.push_back(sled);                      //@ free
     } else if (right.back() == -sled) {          //@ last
-      right.pop_back();                          //@ last
+      right.pop_back();                          //@ both
     }
   }
   free.insert(free.end(), right.begin(), right.end());   //@ end

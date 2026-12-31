@@ -274,7 +274,7 @@ vector<int> heapSort(vector<int> nums) {
             const x = nums[i], kids = kidsOf(i, size), child = kids.length > 1 && nums[kids[1]] > nums[kids[0]] ? kids[1] : kids[0], below = kids.map((k) => nums[k]).join(' and ')
             if (!kids.length) { yield draw('stay', `${head}${x} at place ${i} has nothing of the heap below it. It stays there.`, { i }, { now: [i] }); return }
             if (nums[child] <= x) { yield draw('stay', `${head}Below ${x} ${kids.length > 1 ? `stand ${below}. Neither is` : `stands ${below}. It is not`} heavier, so ${x} stays at place i = ${i}.`, { i }, { now: [i], pair: kids }); return }
-            yield draw('larger', `${head}Below ${x} (i = ${i}) ${kids.length > 1 ? `stand ${below}. The heavier of them is ${nums[child]} (child = ${child}). It outweighs ${x} and` : `stands only ${below} (child = ${child}). It outweighs ${x} and`} has to go up.`, { i, child }, { now: [i], pair: kids, bad: [child] })
+            yield draw(child === kids[1] ? ['larger', 'right'] : 'larger', `${head}Below ${x} (i = ${i}) ${kids.length > 1 ? `stand ${below}. The heavier of them is ${nums[child]} (child = ${child}). It outweighs ${x} and` : `stands only ${below} (child = ${child}). It outweighs ${x} and`} has to go up.`, { i, child }, { now: [i], pair: kids, bad: [child] })
             swap(nums, i, child)
             yield draw('sink', `${nums[i]} and ${x} change places.${kids.length > 1 ? ` ${nums[i]} is not lighter than ${nums[kids.find((k) => k !== child)]} either, so that spot is right.` : ''} ${x} is at place ${child} now.`, { i: child }, { good: [i], now: [child] })
             if (!kidsOf(child, size).length) return
@@ -313,7 +313,7 @@ def sink(nums, i, size):
     while True:
         child = 2 * i + 1
         if child + 1 < size and nums[child + 1] > nums[child]:   #@ larger
-            child += 1                               #@ larger
+            child += 1                               #@ right
         if child >= size or nums[child] <= nums[i]:  #@ stay
             return                                   #@ stay
         nums[i], nums[child] = nums[child], nums[i]  #@ sink
@@ -336,7 +336,7 @@ function sink(nums, i, size) {
   while (true) {
     let child = 2 * i + 1;
     if (child + 1 < size && nums[child + 1] > nums[child]) {   //@ larger
-      child++;                                           //@ larger
+      child++;                                           //@ right
     }
     if (child >= size || nums[child] <= nums[i]) return; //@ stay
     [nums[i], nums[child]] = [nums[child], nums[i]];     //@ sink
@@ -362,7 +362,7 @@ class Solution {
     while (true) {
       int child = 2 * i + 1;
       if (child + 1 < size && nums[child + 1] > nums[child]) {   //@ larger
-        child++;                                         //@ larger
+        child++;                                         //@ right
       }
       if (child >= size || nums[child] <= nums[i]) return;   //@ stay
       swap(nums, i, child);                              //@ sink
@@ -386,7 +386,7 @@ void sink(vector<int>& nums, int i, int size) {
   while (true) {
     int child = 2 * i + 1;
     if (child + 1 < size && nums[child + 1] > nums[child]) {   //@ larger
-      child++;                                           //@ larger
+      child++;                                           //@ right
     }
     if (child >= size || nums[child] <= nums[i]) return; //@ stay
     swap(nums[i], nums[child]);                          //@ sink

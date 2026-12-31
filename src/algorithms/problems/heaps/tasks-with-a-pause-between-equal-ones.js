@@ -244,7 +244,7 @@ int fewestMinutes(const string& tasks, int pause) {
           const pick = pop(), had = left.get(pick)
           left.set(pick, had - 1); plan.push(pick)
           if (had > 1) line.push([pick, minute + pause + 1])
-          yield draw('do', `${back ? 'Now' : `Minute ${minute}:`} the top is ${pick} with ${had} left. Do it.${had > 1 ? ` It goes to the end of the line and is allowed again at minute ${minute + pause + 1}.` : ' That was the last one of its kind.'}`, { minute }, {}, { now: had > 1 ? [line.length - 1] : [] }, { now: [minute - 1] })
+          yield draw(had > 1 ? ['do', 'wait'] : 'do', `${back ? 'Now' : `Minute ${minute}:`} the top is ${pick} with ${had} left. Do it.${had > 1 ? ` It goes to the end of the line and is allowed again at minute ${minute + pause + 1}.` : ' That was the last one of its kind.'}`, { minute }, {}, { now: had > 1 ? [line.length - 1] : [] }, { now: [minute - 1] })
         }
         yield draw('end', `Heap and line are empty after ${minutes(plan.length)}. That is the answer.`, {}, {}, {}, { good: range(0, plan.length), bad: range(0, plan.length).filter((i) => plan[i] === REST) })
         return plan.length
@@ -266,7 +266,7 @@ def fewest_minutes(tasks, pause):
         if heap:                                           #@ minute
             left = heapq.heappop(heap) + 1                 #@ do
             if left < 0:                                   #@ do
-                line.append((minute + pause + 1, left))    #@ do
+                line.append((minute + pause + 1, left))    #@ wait
     return minute                                          #@ end
 `,
         js: `
@@ -282,7 +282,7 @@ function fewestMinutes(tasks, pause) {
     }
     if (heap.length) {                                     //@ minute
       const left = pop(heap) - 1;                          //@ do
-      if (left > 0) line.push([minute + pause + 1, left]); //@ do
+      if (left > 0) line.push([minute + pause + 1, left]); //@ do wait
     }
   }
   return minute;                                           //@ end
@@ -329,7 +329,7 @@ class Solution {
       }
       if (!heap.isEmpty()) {                                           //@ minute
         int left = heap.poll() - 1;                                    //@ do
-        if (left > 0) line.addLast(new int[] {minute + pause + 1, left});   //@ do
+        if (left > 0) line.addLast(new int[] {minute + pause + 1, left});   //@ do wait
       }
     }
     return minute;                                                     //@ end
@@ -359,7 +359,7 @@ int fewestMinutes(const string& tasks, int pause) {
     if (!heap.empty()) {                                   //@ minute
       int left = heap.top() - 1;                           //@ do
       heap.pop();
-      if (left > 0) line.push({minute + pause + 1, left}); //@ do
+      if (left > 0) line.push({minute + pause + 1, left}); //@ do wait
     }
   }
   return minute;                                           //@ end

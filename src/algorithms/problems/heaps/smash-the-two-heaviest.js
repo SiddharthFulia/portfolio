@@ -190,7 +190,7 @@ int lastBlock(vector<int> blocks) {
           if (!rest) { yield draw('put', `${heavy} and ${light} weigh the same, so both are gone.${heap.length ? ` The heaviest is ${heap[0]} now.` : ''}`, { now: heap.length ? [0] : [] }, { heavy, light }); continue }
           heap.push(rest)
           const at = rise(heap, heap.length - 1)
-          yield draw('put', heap.length === 1 ? `${heavy} − ${light} = ${rest} goes back in, and there is nobody else.` : at ? `${heavy} − ${light} = ${rest} goes back in at the end. Above it stands ${heap[(at - 1) >> 1]}, which is not lighter, so that is far enough. Nobody else is compared.` : `${heavy} − ${light} = ${rest} goes back in and rises to the top. It is still the heaviest.`, { good: [at] }, { heavy, light })
+          yield draw(['put', 'rest'], heap.length === 1 ? `${heavy} − ${light} = ${rest} goes back in, and there is nobody else.` : at ? `${heavy} − ${light} = ${rest} goes back in at the end. Above it stands ${heap[(at - 1) >> 1]}, which is not lighter, so that is far enough. Nobody else is compared.` : `${heavy} − ${light} = ${rest} goes back in and rises to the top. It is still the heaviest.`, { good: [at] }, { heavy, light })
         }
         yield draw('end', heap.length ? `Only one block is left. It weighs ${heap[0]}.` : 'No block is left, so the answer is 0.', { good: heap.length ? [0] : [] })
         return heap[0] ?? 0
@@ -206,7 +206,7 @@ def last_block(blocks):
         heavy = -heapq.heappop(heap)                  #@ take
         light = -heapq.heappop(heap)                  #@ take
         if heavy > light:                             #@ put
-            heapq.heappush(heap, -(heavy - light))    #@ put
+            heapq.heappush(heap, -(heavy - light))    #@ rest
     return -heap[0] if heap else 0                    #@ end
 `,
         js: `
@@ -216,7 +216,7 @@ function lastBlock(blocks) {
   while (heap.length > 1) {
     const heavy = pop(heap);                          //@ take
     const light = pop(heap);                          //@ take
-    if (heavy > light) push(heap, heavy - light);     //@ put
+    if (heavy > light) push(heap, heavy - light);     //@ put rest
   }
   return heap.length ? heap[0] : 0;                   //@ end
 }
@@ -254,7 +254,7 @@ class Solution {
     while (heap.size() > 1) {
       int heavy = heap.poll();                        //@ take
       int light = heap.poll();                        //@ take
-      if (heavy > light) heap.add(heavy - light);     //@ put
+      if (heavy > light) heap.add(heavy - light);     //@ put rest
     }
     return heap.isEmpty() ? 0 : heap.peek();          //@ end
   }
@@ -272,7 +272,7 @@ int lastBlock(const vector<int>& blocks) {
     heap.pop();
     int light = heap.top();                           //@ take
     heap.pop();
-    if (heavy > light) heap.push(heavy - light);      //@ put
+    if (heavy > light) heap.push(heavy - light);      //@ put rest
   }
   return heap.empty() ? 0 : heap.top();               //@ end
 }

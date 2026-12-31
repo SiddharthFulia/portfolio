@@ -262,7 +262,7 @@ vector<int> cheaperLater(const vector<int>& prices) {
           }
           merged.forEach((d, m) => { order[from + m] = d })
           const got = raised.filter(([, x]) => x)
-          yield { at: ['left', 'right'], say: got.length ? `${got.length > 3 ? `Before each of ${words(got.map(([d]) => prices[d]))}` : got.map(([d, x]) => `Before the ${prices[d]} of day ${d}, ${x === 1 ? 'one' : x} from the right ${x === 1 ? 'was' : 'were'} taken`).join('. ')}${got.length > 3 ? ` smaller ones from the right were taken: ${words(got.map(([, x]) => x))}` : ''}. Add that.` : 'The left ones are taken first, so nothing from the right was cheaper than they are.', vars: { from, to }, order: table({ good: range(from, to) }), answer: { cells: answer, tone: { good: got.map(([d]) => d) } } }
+          yield { at: got.length ? ['left', 'right', 'cheaper'] : ['left', 'right'], say: got.length ? `${got.length > 3 ? `Before each of ${words(got.map(([d]) => prices[d]))}` : got.map(([d, x]) => `Before the ${prices[d]} of day ${d}, ${x === 1 ? 'one' : x} from the right ${x === 1 ? 'was' : 'were'} taken`).join('. ')}${got.length > 3 ? ` smaller ones from the right were taken: ${words(got.map(([, x]) => x))}` : ''}. Add that.` : 'The left ones are taken first, so nothing from the right was cheaper than they are.', vars: { from, to }, order: table({ good: range(from, to) }), answer: { cells: answer, tone: { good: got.map(([d]) => d) } } }
         }
         yield* sort(0, n)
         yield { at: 'end', say: n > 1 ? 'The days are sorted by price, and each answer stands at its own day.' : 'That is the whole answer.', vars: {}, order: table(), answer: { cells: answer, tone: { good: range(0, n) } } }
@@ -281,8 +281,8 @@ def cheaper_later(prices):
         merged, j = [], 0
         for day in left:
             while j < len(right) and prices[right[j]] < prices[day]:   #@ right
-                merged.append(right[j])          #@ right
-                j += 1                           #@ right
+                merged.append(right[j])          #@ cheaper
+                j += 1                           #@ cheaper
             answer[day] += j                     #@ left
             merged.append(day)                   #@ left
         return merged + right[j:]
@@ -302,7 +302,7 @@ function cheaperLater(prices) {
     let j = 0;
     for (const day of left) {
       while (j < right.length && prices[right[j]] < prices[day]) {   //@ right
-        merged.push(right[j++]);                 //@ right
+        merged.push(right[j++]);                 //@ cheaper
       }
       answer[day] += j;                          //@ left
       merged.push(day);                          //@ left
@@ -333,7 +333,7 @@ class Solution {
     int j = middle, m = from;
     for (int i = from; i < middle; i++) {
       while (j < to && prices[days[j]] < prices[days[i]]) {   //@ right
-        merged[m++] = days[j++];                 //@ right
+        merged[m++] = days[j++];                 //@ cheaper
       }
       answer[days[i]] += j - middle;             //@ left
       merged[m++] = days[i];                     //@ left
@@ -356,7 +356,7 @@ vector<int> sortDays(const vector<int>& prices, vector<int> days, vector<int>& a
   size_t j = 0;
   for (int day : left) {
     while (j < right.size() && prices[right[j]] < prices[day]) {   //@ right
-      merged.push_back(right[j++]);              //@ right
+      merged.push_back(right[j++]);              //@ cheaper
     }
     answer[day] += j;                            //@ left
     merged.push_back(day);                       //@ left
@@ -396,7 +396,7 @@ vector<int> cheaperLater(const vector<int>& prices) {
           let less = 0
           for (let r = rank - 1; r > 0; r -= r & -r) { less += tree[r]; read.push(r) }
           answer[i] = less
-          yield { at: 'ask', say: read.length ? `${x} has rank ${rank}. ${read.length === 1 ? `Block ${read[0]} covers` : `Blocks ${words([...read].reverse())} cover`} all ranks below it and ${read.length === 1 ? 'says' : 'say'}: ${less === 1 ? '1 later day was' : `${less} later days were`} cheaper.` : `${x} has rank 1. No price is smaller, so the answer is 0.`, vars: { i, rank, less }, prices: { cells: prices, at: { i }, tone: { now: [i], pair: range(i + 1, n).filter((j) => prices[j] < x) } }, tree: table({ now: [[0, rank - 1]], pair: read.map((r) => [2, r - 1]) }), answer: { cells: answer, tone: { good: [i] } } }
+          yield { at: read.length ? ['ask', 'blocks'] : 'ask', say: read.length ? `${x} has rank ${rank}. ${read.length === 1 ? `Block ${read[0]} covers` : `Blocks ${words([...read].reverse())} cover`} all ranks below it and ${read.length === 1 ? 'says' : 'say'}: ${less === 1 ? '1 later day was' : `${less} later days were`} cheaper.` : `${x} has rank 1. No price is smaller, so the answer is 0.`, vars: { i, rank, less }, prices: { cells: prices, at: { i }, tone: { now: [i], pair: range(i + 1, n).filter((j) => prices[j] < x) } }, tree: table({ now: [[0, rank - 1]], pair: read.map((r) => [2, r - 1]) }), answer: { cells: answer, tone: { good: [i] } } }
           for (let r = rank; r <= m; r += r & -r) { tree[r]++; raise.push(r) }
           seen[rank - 1]++
           yield { at: 'add', say: `Now ${x} counts as a later day for all before it. Raise ${raise.length === 1 ? `block ${raise[0]}` : `the blocks ${words(raise)}`}, which contain${raise.length === 1 ? 's' : ''} rank ${rank}.`, vars: { i, rank }, tree: table({ now: [[1, rank - 1]], good: raise.map((r) => [2, r - 1]) }) }
@@ -413,7 +413,7 @@ def cheaper_later(prices):
     for i in range(len(prices) - 1, -1, -1):
         r = ranks[prices[i]] - 1                 #@ ask
         while r > 0:                             #@ ask
-            answer[i] += tree[r]                 #@ ask
+            answer[i] += tree[r]                 #@ blocks
             r -= r & -r
         r = ranks[prices[i]]                     #@ add
         while r < len(tree):                     #@ add
@@ -430,7 +430,7 @@ function cheaperLater(prices) {
   for (let i = prices.length - 1; i >= 0; i--) {
     const rank = ranks.get(prices[i]);
     for (let r = rank - 1; r > 0; r -= r & -r) {   //@ ask
-      answer[i] += tree[r];                      //@ ask
+      answer[i] += tree[r];                      //@ blocks
     }
     for (let r = rank; r < tree.length; r += r & -r) {   //@ add
       tree[r]++;                                 //@ add
@@ -450,7 +450,7 @@ class Solution {
     for (int i = prices.length - 1; i >= 0; i--) {
       int rank = Arrays.binarySearch(sorted, prices[i]) + 1;
       for (int r = rank - 1; r > 0; r -= r & -r) {   //@ ask
-        answer[i] += tree[r];                    //@ ask
+        answer[i] += tree[r];                    //@ blocks
       }
       for (int r = rank; r < tree.length; r += r & -r) {   //@ add
         tree[r]++;                               //@ add
@@ -475,7 +475,7 @@ vector<int> cheaperLater(const vector<int>& prices) {
     auto found = lower_bound(sorted.begin(), sorted.end(), prices[i]);
     int rank = found - sorted.begin() + 1;
     for (int r = rank - 1; r > 0; r -= r & -r) {   //@ ask
-      answer[i] += tree[r];                      //@ ask
+      answer[i] += tree[r];                      //@ blocks
     }
     for (int r = rank; r <= m; r += r & -r) {    //@ add
       tree[r]++;                                 //@ add
