@@ -138,7 +138,7 @@ export default {
           yield draw('most', `${min(left)}: ${can.length > 1 ? `the best of ${spoken(sums, 'and')} is` : `${sums[0]} makes`} ${best[left]} euros.`, { now: kids[id], good: [id] })
         }
         yield* fold(0)
-        yield draw('end', `${best[time]} euros after ${size[time]} ${size[time] === 1 ? 'call' : 'calls'}. ${again.length ? `There are only ${time + 1} different rests, from ${time} down to 0. The coloured ones were worked out more than once.` : ''}`.trim(), { pair: [...new Set(again)], good: [0] })
+        yield draw('end', `${best[time]} euros after ${size[time]} ${size[time] === 1 ? 'call' : 'calls'}. ${again.length ? `There are only ${time + 1} different rests, from ${time} down to 0. The blue ones were worked out more than once.` : ''}`.trim(), { pair: [...new Set(again)], good: [0] })
         return best[time]
       },
       code: {

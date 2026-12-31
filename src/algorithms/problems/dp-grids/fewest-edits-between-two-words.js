@@ -487,7 +487,7 @@ function fewestEdits(word, goal) {
   mistakes: [
     { title: 'Comparing place by place', text: 'One letter in front shifts all the others, and then every place looks wrong although one move is enough.', wrong: 'Compares place by place and adds the difference in length', shows: { word: 'late', goal: 'plate' } },
     { title: 'Forgetting to replace', text: 'Taking a letter away and putting another one in are two moves. Exchanging it is one. Without the diagonal neighbour the number gets too large.', wrong: 'Only deletes and inserts', shows: { word: 'cat', goal: 'cut' } },
-    { title: 'A shortcut over the common letters', text: 'It sounds right that every letter outside the longest common subsequence costs one move. But deleting in one place and inserting in another cannot be joined to one replacing.', wrong: 'Subtracts the longest common subsequence from the longer length', shows: { word: 'ab', goal: 'ba' } },
+    { title: 'A shortcut over the common letters', text: 'It sounds right to take the longer length and subtract the letters both words have in the same order. Here that gives 1. But deleting in one place and inserting in another cannot be joined to one replacing.', wrong: 'Subtracts the longest common subsequence from the longer length', shows: { word: 'ab', goal: 'ba' } },
     { title: 'Starting the table with zeros', text: 'That is right for common letters, not here. An empty word becomes a word of three letters only with three moves, so the edges count up.', wrong: 'Begins the first row and the first column with 0', shows: { word: '', goal: 'sun' } },
   ],
   questions: [

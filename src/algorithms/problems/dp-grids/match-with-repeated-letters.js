@@ -64,7 +64,7 @@ export default {
     { in: { chain: 'wgw', plan: 'w*' }, out: false, why: 'The star repeats the white bead. It does not stand for a green one.' },
   ],
   limits: [
-    { is: 'The chain has 1 to 1,000 beads, the plan 1 to 1,000 signs', so: 'So there are at most a million pairs of a rest of the chain and a rest of the plan.' },
+    { is: 'The chain has 1 to 1,000 beads, the plan 1 to 1,000 signs', so: 'So there are about a million pairs of a rest of the chain and a rest of the plan.' },
   ],
   hints: [
     'Read a letter and the star behind it as one part of the plan. What are the two things you can do when such a part is next?',
@@ -173,7 +173,7 @@ export default {
           yield draw(part[1] ? (how === 'with' ? ['more', 'none'] : 'none') : ['takes', 'one'], `${from}${say}${same}`, i, j, part[1] ? {} : { good: [i] }, { [part[1] ? 'now' : 'good']: [j] }, { now: [id], ...(twin !== undefined && { pair: [twin] }) })
         }
         if (full) yield draw('none', `There is no room for more calls in the drawing. ${answer ? 'One of the later ones reaches both ends' : 'They go on like this, and none of them reaches both ends'}.`, 0, 0)
-        yield draw('end', `${answer ? `The chain keeps to the plan. ${m < 6 ? meaning(chain, parts) : ''}` : 'Every way ends with a no, so the answer is false.'}${again.length ? ` The coloured calls were made twice.` : ''}`.trim(), 0, 0, {}, {}, { pair: [...new Set(again)] })
+        yield draw('end', `${answer ? `The chain keeps to the plan. ${m < 6 ? meaning(chain, parts) : ''}` : 'Every way ends with a no, so the answer is false.'}${again.length ? ` The calls in blue were made more than once.` : ''}`.trim(), 0, 0, {}, {}, { pair: [...new Set(again)] })
         return answer
       },
       code: {
@@ -254,7 +254,7 @@ bool chainFits(const string& chain, const string& plan) {
         'A part with a star takes no bead, then the entry above counts. Or it takes the bead of the column as its last one. For that the colour must be right, and the entry on the left must be yes, for there the same part has taken one bead less.',
       ],
       right: 'The last part is used for nothing, for one bead or for more. Nothing: the parts before have to describe the same beads. More: take the last bead away, and the same parts still describe the rest. That covers every number of repetitions, so no other entry has to be asked.',
-      use: 'When the time has to be certain. Going back through the table shows which beads each part took.',
+      use: 'When the time has to be certain. If you keep all rows, going back through them shows which beads each part took.',
       views: { fits: { type: 'grid', label: 'do the parts so far describe the beads so far' } },
       *steps({ chain, plan }) {
         const parts = partsOf(plan), n = chain.length, m = parts.length, all = upTo(n + 1), full = tableOf(chain, parts), rows = upTo(m + 1).map(() => Array(n + 1).fill(''))
@@ -285,12 +285,13 @@ bool chainFits(const string& chain, const string& plan) {
           if (more.length) left = true
           set(r, no)
           const stop = no.find((c) => c && full[r][c - 1] && !takes(part, chain[c - 1]))
-          if (close && no.length) yield draw('more', stop !== undefined && !refused ? `Column ${chain[stop - 1]}: the entry on the left is yes, but ${part} only repeats ${x} and cannot take a ${chain[stop - 1]}. So no. A star that takes everything would go on here.` : `The others in the row of ${called(parts, r - 1)} have a no above, and on the left a no or the wrong bead. So they are no.`, { r }, { [stop !== undefined && !refused ? 'bad' : 'gone']: stop !== undefined && !refused ? [[r, stop]] : no.map(cell(r)), pair: stop !== undefined && !refused ? [[r, stop - 1]] : [] })
+          const tests = [...(no.some((c) => c && !takes(part, chain[c - 1])) ? ['skip'] : []), ...(no.some((c) => c && takes(part, chain[c - 1])) ? ['more'] : [])]
+          if (close && no.length) yield draw(stop !== undefined && !refused ? 'skip' : tests.length ? tests : 'none', stop !== undefined && !refused ? `Column ${chain[stop - 1]}: the entry on the left is yes, but ${part} only repeats ${x} and cannot take a ${chain[stop - 1]}. So no. A star that takes everything would go on here.` : `The others in the row of ${called(parts, r - 1)} have a no above, and on the left a no or the wrong bead. So they are no.`, { r }, { [stop !== undefined && !refused ? 'bad' : 'gone']: stop !== undefined && !refused ? [[r, stop]] : no.map(cell(r)), pair: stop !== undefined && !refused ? [[r, stop - 1]] : [] })
           if (stop !== undefined) refused = true
         }
         const answer = full[m][n]
         yield draw('end', `The last entry is for the whole plan and the whole chain: ${answer ? 'yes, return true' : 'no, return false'}.`, {}, { [answer ? 'good' : 'bad']: [[m, n]] })
-        if (answer) yield draw('end', `The way back shows what each part took. ${m < 6 ? meaning(chain, parts) : 'Each step to the left is one bead, each step straight up a part that takes no more.'}`, {}, { good: readBack(chain, parts).way })
+        if (answer) yield draw('end', `With all rows kept, the way back shows what each part took. ${m < 6 ? meaning(chain, parts) : 'Each step to the left is one bead, each step straight up a part that takes no more.'}`, {}, { good: readBack(chain, parts).way })
         return answer
       },
       code: {
@@ -304,8 +305,8 @@ def chain_fits(chain, plan):
         star = j + 1 < len(plan) and plan[j + 1] == "*"
         row = above[:] if star else [False] * (n + 1)    #@ none
         for c in range(1, n + 1):
-            if x != "." and x != chain[c - 1]:
-                continue
+            if x != "." and x != chain[c - 1]:           #@ skip
+                continue                             #@ skip
             if star:
                 row[c] = row[c] or row[c - 1]            #@ more
             else:
@@ -323,7 +324,7 @@ function chainFits(chain, plan) {
     const star = plan[j + 1] === '*';
     const row = star ? [...above] : new Array(n + 1).fill(false);   //@ none
     for (let c = 1; c <= n; c++) {
-      if (plan[j] !== '.' && plan[j] !== chain[c - 1]) continue;
+      if (plan[j] !== '.' && plan[j] !== chain[c - 1]) continue;   //@ skip
       if (star) row[c] = row[c] || row[c - 1];           //@ more
       else row[c] = above[c - 1];                        //@ one
     }
@@ -344,7 +345,7 @@ class Solution {
       boolean star = j + 1 < plan.length() && plan.charAt(j + 1) == '*';
       boolean[] row = star ? above.clone() : new boolean[n + 1];   //@ none
       for (int c = 1; c <= n; c++) {
-        if (x != '.' && x != chain.charAt(c - 1)) continue;
+        if (x != '.' && x != chain.charAt(c - 1)) continue;   //@ skip
         if (star) row[c] = row[c] || row[c - 1];         //@ more
         else row[c] = above[c - 1];                      //@ one
       }
@@ -368,7 +369,7 @@ bool chainFits(const string& chain, const string& plan) {
     bool star = j + 1 < m && plan[j + 1] == '*';
     vector<bool> row = star ? above : vector<bool>(n + 1, false);   //@ none
     for (int c = 1; c <= n; c++) {
-      if (plan[j] != '.' && plan[j] != chain[c - 1]) continue;
+      if (plan[j] != '.' && plan[j] != chain[c - 1]) continue;   //@ skip
       if (star) row[c] = row[c] || row[c - 1];           //@ more
       else row[c] = above[c - 1];                        //@ one
     }

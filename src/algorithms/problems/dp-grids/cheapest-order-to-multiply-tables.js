@@ -43,7 +43,7 @@ export default {
     { in: { sizes: [7, 9] }, out: 0, why: 'There is only one table, so nothing has to be multiplied.' },
   ],
   limits: [
-    { is: '1 to 200 tables', so: 'The number of possible orders for 200 tables has 117 digits. But there are only 20,100 different parts of the row.', met: ({ sizes }) => sizes.length === 201 },
+    { is: '1 to 200 tables', so: 'For 200 tables the number of ways to set the brackets has 117 digits. But there are only 20,100 different parts of the row.', met: ({ sizes }) => sizes.length === 201 },
     { is: '1 to 100 rows and columns', so: 'One step costs a million at most, and 199 steps stay far below the limit of an `int`.' },
   ],
   hints: [
@@ -127,7 +127,7 @@ export default {
           yield draw('least', j - i < 3 ? `${name}: ${upTo(j - i).map((d) => `${cutAt(i, i + d, j)} costs ${sum(sizes, best, i, i + d, j)}`).join(', ')}. The lowest is ${best[i][j]}.` : `${name}: each split with its last multiplication costs ${spoken(prices)}. The lowest is ${best[i][j]}.`, i, j, { good: [id], now: kids[id] })
         }
         yield* ask(0)
-        yield draw('end', `The lowest price is ${best[0][n - 1]}. With the single tables that took ${3 ** (n - 1)} calls for only ${n * (n + 1) / 2} different parts of the row.${again.length ? ' The coloured ones were asked again.' : ''}`, 0, n - 1, { good: [0], pair: [...new Set(again)] })
+        yield draw('end', `The lowest price is ${best[0][n - 1]}. With the single tables that took ${3 ** (n - 1)} calls for only ${n * (n + 1) / 2} different parts of the row.${again.length ? ' The blue ones were asked more than once.' : ''}`, 0, n - 1, { good: [0], pair: [...new Set(again)] })
         return best[0][n - 1]
       },
       code: {
@@ -504,7 +504,7 @@ function leastWork(sizes) {
   mistakes: [
     { title: 'Going from left to right', text: 'The result is the same in every order, but the work is not. One narrow table in the middle can make all steps around it cheap, if they are done in the right order.', wrong: 'Multiplies from left to right', shows: { sizes: [5, 1, 4, 3] } },
     { title: 'Taking the cheapest step first', text: 'A cheap step can leave a table with many rows and columns, and every later step pays for that. What a step costs says nothing about what it leaves behind.', wrong: 'Always takes the cheapest next step', shows: { sizes: [2, 1, 5, 3] } },
-    { title: 'Removing the largest size first', text: 'This rule sounds clever and is often right, but not always. No rule that looks only at the next step is known to be right for every row.', wrong: 'Gets rid of the largest size first', shows: { sizes: [3, 9, 8, 1] } },
+    { title: 'Removing the largest size first', text: 'The rule: first multiply the two tables that share the largest size, so that it disappears. With three tables this is mostly right, but the longer the row, the more often it fails. No rule that looks only at the next step is known to be right for every row.', wrong: 'Gets rid of the largest size first', shows: { sizes: [3, 9, 8, 1] } },
     { title: 'Adding one table at a time', text: 'The last step may join two parts that both consist of several tables. So every place between i and j has to be tried, not only the first and the last one.', wrong: 'Only splits off the first or the last table', shows: { sizes: [5, 9, 1, 9, 5] } },
   ],
   questions: [

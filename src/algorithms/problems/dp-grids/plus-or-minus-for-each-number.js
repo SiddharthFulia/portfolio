@@ -124,7 +124,7 @@ export default {
         }
         const count = yield* ask(0, 0, 0)
         const fields = new Set([0]), all = upTo(n).reduce((s, i) => { const old = [...fields]; fields.clear(); for (const f of old) fields.add(f + steps[i]).add(f - steps[i]); return s + (i < n - 1 ? fields.size : 0) }, 1)
-        yield draw('end', `${ways(count)[0].toUpperCase()}${ways(count).slice(1)} to ${num(goal)}.${again.length ? ` ${2 ** n - 1} calls had a number to place, but there are only ${all} different questions. The coloured ones were asked again.` : ` ${2 ** n} different choices were looked at, one after the other.`}`, n, { pair: [...new Set(again)], good: [0] })
+        yield draw('end', `${ways(count)[0].toUpperCase()}${ways(count).slice(1)} to ${num(goal)}.${again.length ? ` ${2 ** n - 1} calls had a number to place, but there are only ${all} different questions. The blue ones were asked more than once.` : ` ${2 ** n} different choices were looked at, one after the other.`}`, n, { pair: [...new Set(again)], good: [0] })
         return count
       },
       code: {

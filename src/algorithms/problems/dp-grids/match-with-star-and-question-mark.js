@@ -165,7 +165,7 @@ export default {
               failed ||= !nodes[above].ok
               up = above
             }
-            const why = stop.bad ? (stop.i === n ? `Then no letter is left, but the label asks for ${label[stop.j] === '?' ? 'one more' : `one more, ${label[stop.j]}`}.` : `Then ${stop.j > j ? `${range(j, stop.j).map((k) => label[k]).join('')} fits, but ` : ''}the label says ${label[stop.j]} and the name ${name[stop.i]}.`)
+            const why = stop.bad ? (stop.i === n ? `Then ${stop.j > j ? `${quoted(label.slice(j, stop.j))} fits ${quoted(name.slice(i))}, and ` : ''}no letter is left, but the label asks for ${label[stop.j] === '?' ? 'one more' : `one more, ${label[stop.j]}`}.` : `Then ${stop.j > j ? `${range(j, stop.j).map((k) => label[k]).join('')} fits, but ` : ''}the label says ${label[stop.j]} and the name ${name[stop.i]}.`)
               : ok ? `Then ${stop.j > j ? `${quoted(label.slice(j, stop.j))} fits ${quoted(name.slice(i))}, and both are at their end` : 'both are at their end'}.` : `Then the label is at its end, but ${quoted(name.slice(stop.i))} is left.`
             yield draw([stop.bad ? 'stop' : 'last', ...(failed ? ['none'] : [])], `${from}${why} ${ok ? 'Yes.' : `No.${same}`}${failed && id ? ' All lengths of this star were tried.' : ''}`, { ...before, good: range(i, stop.i), bad: stop.bad && stop.i < n ? [stop.i] : [] }, { ...passed, good: read, bad: stop.bad ? [stop.j] : [] }, ok ? { good: [...done.good] } : tone)
             if (ok) break
@@ -173,7 +173,7 @@ export default {
         }
         if (full && !answer) yield draw('none', 'There is no room for more calls in the drawing. They go on like this, and none of them finds a way.')
         else if (full) yield draw('star', 'There is no room for more calls in the drawing. One of the later ones finds a way.')
-        yield draw('end', `${answer ? `The name fits. ${meaning(name, label)}` : 'No choice of lengths works, so the answer is false.'}${again.length ? ` ${calls} calls were made, and the coloured ones ask what was asked before.` : ''}`, {}, {}, { pair: [...new Set(again)].filter((id) => id <= last) })
+        yield draw('end', `${answer ? `The name fits. ${meaning(name, label)}` : 'No choice of lengths works, so the answer is false.'}${again.length ? ` ${calls} calls were made, and what the blue ones ask was asked more than once.` : ''}`, {}, {}, { pair: [...new Set(again)].filter((id) => id <= last) })
         return answer
       },
       code: {
@@ -258,15 +258,15 @@ bool couldBe(const string& name, const string& label) {
     {
       id: 'beginnings-of-label-and-name',
       name: 'A table for beginnings of label and name',
-      time: 'O(n · m)', space: 'O(n · m)', growth: false,
-      cost: 'n is the length of the name and m that of the label. There is one entry for each pair of beginnings, and none of them looks at more than two others. The length of a star no longer matters.',
+      time: 'O(n · m)', space: 'O(n)', growth: false,
+      cost: 'n is the length of the name and m that of the label. There is one entry for each pair of beginnings, and none of them looks at more than two others. The length of a star no longer matters. The code keeps only two rows at a time.',
       idea: [
         'One entry says yes or no: can this beginning of the label stand for this beginning of the name? The rows belong to the label, the columns to the name. The last entry is the answer.',
         'For a letter or a ? the last letter of the name has to fit, and everything before it has to fit as well. That is the entry diagonally above.',
         'A star has two possibilities. It hides nothing, then the label without it must fit already: the entry above. Or it hides at least the last letter, then it hid one letter less a column further left: the entry on the left.',
       ],
       right: 'A star that hides five letters is a star that hides four and then one more. So it is not necessary to look at all lengths, the entry on the left has them in it. Every other sign uses up exactly one letter, and therefore only the diagonal entry can lead to it.',
-      use: 'When you want a time that never gets out of hand, or when the table has to say what each star hides.',
+      use: 'When you want a time that never gets out of hand. If you keep all rows, they also say what each star hides.',
       views: { fits: { type: 'grid', label: 'can the label so far stand for the name so far' } },
       *steps({ name, label }) {
         const n = name.length, m = label.length, all = upTo(n + 1), full = tableOf(name, label), rows = upTo(m + 1).map(() => Array(n + 1).fill(''))
@@ -315,7 +315,7 @@ bool couldBe(const string& name, const string& label) {
           const way = [[0, 0]], got = pieces(name, label)
           let c = 0
           got.forEach((p, r) => { if (label[r] === '*') for (const k of upTo(p.length + 1)) way.push([r + 1, c + k]); else way.push([r + 1, c + 1]); c += p.length })
-          yield draw('end', `The way back shows what was on the label. ${meaning(name, label)}`, {}, { good: way })
+          yield draw('end', `With all rows kept, the way back shows what the label said. ${meaning(name, label)}`, {}, { good: way })
         }
         return answer
       },
@@ -615,7 +615,7 @@ function couldBe(name, label) {
   mistakes: [
     { title: 'Never going back', text: 'The first place at which the letter after the star fits need not be the right one. If it goes wrong later on, the star has to get longer and the comparison begins again behind it.', wrong: 'Ends each star at the first letter that fits, and never goes back', shows: { name: 'anna', label: '*na' } },
     { title: 'A star that has to hide something', text: 'The torn piece can have been empty. In the table this is the entry above, and it is the one that gets forgotten.', wrong: 'Lets a star hide at least one letter', shows: { name: 'pea', label: 'pe*a' } },
-    { title: 'Leaving letters over', text: 'The label has to stand for the whole name. If it is at its end and the name is not, that is a no, unless the last sign is a star.', wrong: 'Is content if the label fits a part of the name', shows: { name: 'peas', label: 'pea' } },
+    { title: 'Leaving letters over', text: 'The label has to stand for the whole name. If it is at its end and letters are left, this try has failed: go back to the last star and let it hide more. Without a star it is a no.', wrong: 'Is content if the label fits a part of the name', shows: { name: 'peas', label: 'pea' } },
     { title: 'Mixing up the two signs', text: 'A ? is one letter that cannot be read, not a letter that may be missing. Only the star can stand for nothing.', wrong: 'Allows a question mark for no letter at all', shows: { name: 'pea', label: 'pe?a' } },
   ],
   questions: [

@@ -39,7 +39,7 @@ export default {
   ],
   limits: [
     { is: 'The sign has 1 to 1,000 letters, the word 1 to 900', so: 'A table with a million entries is fine. The ways to switch 1,000 letters on or off are a number with 302 digits.' },
-    { is: 'The answer is at most 9,000,000,000,000,000', so: 'That needs a `long` in Java and C++. An `int` ends at about two thousand million.', met: ({ sign, word }) => waysFor(sign, word) > 1e14 },
+    { is: 'The answer is at most 9,000,000,000,000,000', so: 'That needs a `long` in Java and a `long long` in C++. An `int` ends at about two thousand million.', met: ({ sign, word }) => waysFor(sign, word) > 1e14 },
   ],
   hints: [
     'Look at the last letter of the sign. It is lit or it is dark. What is left to spell in each of the two cases?',
@@ -304,7 +304,8 @@ using namespace std;
 
 long long waysToRead(const string& sign, const string& word) {
   int n = sign.size(), m = word.size();
-  vector<vector<long long>> table(m + 1, vector<long long>(n + 1, 0));
+  // unsigned, because entries that lead nowhere may run over
+  vector<vector<unsigned long long>> table(m + 1, vector<unsigned long long>(n + 1, 0));
   table[0].assign(n + 1, 1);                             //@ begin
   for (int i = 1; i <= m; i++) {
     for (int j = 1; j <= n; j++) {
@@ -389,7 +390,8 @@ class Solution {
 using namespace std;
 
 long long waysToRead(const string& sign, const string& word) {
-  vector<long long> ways(word.size() + 1, 0);
+  // unsigned, because entries that lead nowhere may run over
+  vector<unsigned long long> ways(word.size() + 1, 0);
   ways[0] = 1;                                   //@ begin
   for (char x : sign) {                          //@ letter
     for (size_t k = word.size(); k > 0; k--) {

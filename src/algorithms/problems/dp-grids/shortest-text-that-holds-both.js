@@ -96,8 +96,8 @@ export default {
     {
       id: 'try-both-next-lamps',
       name: 'Try both letters for the next lamp',
-      time: 'O(2^(n + m))', space: 'O(n + m)',
-      cost: 'n and m are the lengths of the words. Wherever the next letters differ, the work splits into two, and only one of the words has got one letter shorter.',
+      time: 'O(2^(n + m))', space: 'O(n² + m²)',
+      cost: 'n and m are the lengths of the words. Wherever the next letters differ, the work splits into two, and only one of the words has got one letter shorter. Every open question keeps its own copy of both rests.',
       idea: [
         'Look at the first letters of both words. If they are equal, one lamp does for both. If not, the first lamp carries one of the two letters. Try both possibilities.',
         'For each one work out the shortest row for the letters that are still missing, and put the first lamp in front. The shorter row wins.',
@@ -108,7 +108,7 @@ export default {
       *steps({ day, night }) {
         const n = day.length, m = night.length, seen = new Map()
         let tries = 0, best = null, quiet = 0, shown = 0
-        yield { at: 'same', say: day[0] === night[0] ? `Both words begin with ${day[0]}, so one lamp is enough for it.` : `The first lamp is ${day[0]} or ${night[0]}. Try ${day[0]} first, and ${night[0]} later.`, vars: {}, sign: signOf([], []) }
+        yield { at: day[0] === night[0] ? 'same' : ['day', 'night'], say: day[0] === night[0] ? `Both words begin with ${day[0]}, so one lamp is enough for it.` : `The first lamp is ${day[0]} or ${night[0]}. Try ${day[0]} first, and ${night[0]} later.`, vars: {}, sign: signOf([], []) }
         function* go(i, j, letters, from) {
           const key = `${i},${j}`
           seen.set(key, (seen.get(key) ?? 0) + 1)
@@ -124,7 +124,7 @@ export default {
           return a.all.length <= b.all.length ? a : b
         }
         const { all, whose } = yield* go(0, 0, [], []), most = Math.max(...seen.values())
-        yield { at: ['day', 'night'], say: `${tries === 1 ? 'There was only one possibility' : `The shortest of ${tries} tries`}: “${all.join('')}” with ${lamps(all.length)}.${quiet ? ` ${quiet} of the tries are not shown here.` : ''}${most > 1 ? ` The same two ends came up as often as ${most} times.` : ''}`, vars: { tries }, sign: signOf(all, whose) }
+        yield { at: tries === 1 ? 'rest' : 'pick', say: `${tries === 1 ? 'There was only one possibility' : `The shortest of ${tries} tries`}: “${all.join('')}” with ${lamps(all.length)}.${quiet ? ` ${quiet} of the tries are not shown here.` : ''}${most > 1 ? ` The same two ends came up as often as ${most} times.` : ''}`, vars: { tries }, sign: signOf(all, whose) }
         return all.join('')
       },
       code: {
@@ -136,7 +136,7 @@ def shortest_sign(day, night):
         return day[0] + shortest_sign(day[1:], night[1:])   #@ same
     a = day[0] + shortest_sign(day[1:], night)       #@ day
     b = night[0] + shortest_sign(day, night[1:])     #@ night
-    return a if len(a) <= len(b) else b
+    return a if len(a) <= len(b) else b         //@ pick
 `,
         js: `
 function shortestSign(day, night) {
@@ -146,7 +146,7 @@ function shortestSign(day, night) {
   }
   const a = day[0] + shortestSign(day.slice(1), night);      //@ day
   const b = night[0] + shortestSign(day, night.slice(1));    //@ night
-  return a.length <= b.length ? a : b;
+  return a.length <= b.length ? a : b;          //@ pick
 }
 `,
         java: `
@@ -157,7 +157,7 @@ class Solution {
     if (d == n) return d + shortestSign(day.substring(1), night.substring(1));   //@ same
     String a = d + shortestSign(day.substring(1), night);   //@ day
     String b = n + shortestSign(day, night.substring(1));   //@ night
-    return a.length() <= b.length() ? a : b;
+    return a.length() <= b.length() ? a : b;    //@ pick
   }
 }
 `,
@@ -172,7 +172,7 @@ string shortestSign(const string& day, const string& night) {
   }
   string a = day[0] + shortestSign(day.substr(1), night);     //@ day
   string b = night[0] + shortestSign(day, night.substr(1));   //@ night
-  return a.size() <= b.size() ? a : b;
+  return a.size() <= b.size() ? a : b;          //@ pick
 }
 `,
       },
@@ -199,7 +199,7 @@ string shortestSign(const string& day, const string& night) {
           if (d === e) yield draw('same', `${quoted(day.slice(0, i))} and ${quoted(night.slice(0, j))} both end with ${d}. Take the row for the beginnings without it, ${rows[i - 1][j - 1] ? quoted(rows[i - 1][j - 1]) : 'still empty'}, and add one lamp for both.`, { i, j }, i, j, { pair: [[i - 1, j - 1]], good: [[i, j]] }, [[[i - 1, j - 1], [i, j]]])
           else {
             const up = rows[i - 1][j], back = rows[i][j - 1], first = up.length <= back.length
-            yield draw(['day', 'night'], `${quoted(day.slice(0, i))} and ${quoted(night.slice(0, j))}: the last lamp is ${d} or ${e}. “${up}” and ${d}, or “${back}” and ${e}. ${up.length === back.length ? 'Both are equally long, take the first' : 'The shorter one is'}: “${here}”.`, { i, j }, i, j, { pair: [[i - 1, j], [i, j - 1]], good: [[i, j]] }, [[first ? [i - 1, j] : [i, j - 1], [i, j]]])
+            yield draw(['compare', first ? 'day' : 'night'], `${quoted(day.slice(0, i))} and ${quoted(night.slice(0, j))}: the last lamp is ${d} or ${e}. “${up}” and ${d}, or “${back}” and ${e}. ${up.length === back.length ? 'Both are equally long, take the first' : 'The shorter one is'}: “${here}”.`, { i, j }, i, j, { pair: [[i - 1, j], [i, j - 1]], good: [[i, j]] }, [[first ? [i - 1, j] : [i, j - 1], [i, j]]])
           }
         }
         yield draw('end', `The last cell holds both whole words: “${rows[n][m]}” with ${lamps(rows[n][m].length)}.`, {}, n, m, { good: [[n, m]] })
@@ -214,7 +214,7 @@ def shortest_sign(day, night):
         for j, e in enumerate(night):
             if d == e:
                 row.append(best[j] + d)              #@ same
-            elif len(best[j + 1]) <= len(row[j]):
+            elif len(best[j + 1]) <= len(row[j]):   #@ compare
                 row.append(best[j + 1] + d)          #@ day
             else:
                 row.append(row[j] + e)               #@ night
@@ -228,7 +228,7 @@ function shortestSign(day, night) {
     const row = [day.slice(0, i + 1)];               //@ begin
     for (let j = 0; j < night.length; j++) {
       if (day[i] === night[j]) row.push(best[j] + day[i]);                       //@ same
-      else if (best[j + 1].length <= row[j].length) row.push(best[j + 1] + day[i]);   //@ day
+      else if (best[j + 1].length <= row[j].length) row.push(best[j + 1] + day[i]);   //@ compare day
       else row.push(row[j] + night[j]);              //@ night
     }
     best = row;
@@ -249,7 +249,7 @@ class Solution {
       for (int j = 0; j < m; j++) {
         char e = night.charAt(j);
         if (d == e) row[j + 1] = best[j] + d;        //@ same
-        else if (best[j + 1].length() <= row[j].length()) row[j + 1] = best[j + 1] + d;   //@ day
+        else if (best[j + 1].length() <= row[j].length()) row[j + 1] = best[j + 1] + d;   //@ compare day
         else row[j + 1] = row[j] + e;                //@ night
       }
       best = row;
@@ -272,7 +272,7 @@ string shortestSign(const string& day, const string& night) {
     row[0] = day.substr(0, i + 1);                   //@ begin
     for (int j = 0; j < m; j++) {
       if (day[i] == night[j]) row[j + 1] = best[j] + day[i];                          //@ same
-      else if (best[j + 1].size() <= row[j].size()) row[j + 1] = best[j + 1] + day[i];   //@ day
+      else if (best[j + 1].size() <= row[j].size()) row[j + 1] = best[j + 1] + day[i];   //@ compare day
       else row[j + 1] = row[j] + night[j];           //@ night
     }
     best = row;
@@ -493,9 +493,9 @@ function shortestSign(day, night) {
   questions: [
     { q: 'Can I know the length without building the row?', a: 'Yes, and two rows of numbers are enough for it. Another way is to count how many letters the words can share at most in the same order. Every shared letter saves one lamp, so the length is `n + m` minus that count.' },
     { q: 'Can I also begin with the common letters and weave the rest around them?', a: 'Yes. Take a longest common subsequence. For each of its letters write first what comes before it in the one word, then what comes before it in the other, and then the letter once. At the end add both rests.' },
-    { q: 'Is it the same as the shortest text in which both words stand in one piece?', a: 'No. There the letters of a word have to lie next to each other, so only the ends can overlap. For two words that is easier, for many words it becomes one of the hard problems.' },
+    { q: 'Is it the same as the shortest text in which both words stand in one piece?', a: 'No. There the letters of a word have to lie next to each other, so the words can only overlap at the ends, or one stands inside the other. For two words that is easier, for many words it becomes one of the hard problems.' },
     { q: 'What about three or more words?', a: 'For three words the table gets a third direction, and the time is the product of all three lengths. For any number of words no fast way is known. Joining two at a time gives a row that works, but often not a shortest one.' },
-    { q: 'How many shortest rows are there?', a: 'Often very many. Count them with a second table: where the letters are equal, take the number from the diagonal, otherwise add those of the neighbours with the smaller length. The same text can then still be reached on two ways only if the letters allow it.' },
+    { q: 'How many shortest rows are there?', a: 'Often very many. Count them with a second table: where the letters are equal, take the number from the diagonal, otherwise add those of the neighbours with the smaller length. No text is counted twice, because the two neighbours lead to different last letters.' },
   ],
   related: ['longest-common-subsequence', 'what-changed-between-two-texts', 'are-two-words-woven-into-a-third'],
 }

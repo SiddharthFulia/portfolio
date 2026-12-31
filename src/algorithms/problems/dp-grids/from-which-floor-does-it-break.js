@@ -82,8 +82,8 @@ export default {
     {
       id: 'try-every-first-floor',
       name: 'Think through every first floor',
-      time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'n is the number of floors. With two cups each floor more doubles the work, because all smaller houses are thought through again. With more cups it grows even faster.',
+      time: 'O(3ⁿ)', space: 'O(n)',
+      cost: 'n is the number of floors. With two cups each floor more doubles the work, because all smaller houses are thought through again. With many cups it is three times the work.',
       idea: [
         'Which floor should be the first? Think through all of them. If the cup breaks at floor `f`, there are `f - 1` floors left below and one cup less. If it survives, there are `floors - f` floors left above and all cups. Both are the same question for a smaller house.',
         'You cannot choose how the try ends, so count the worse of the two and add 1 for the try itself. The floor you can choose, so take the one where this number is smallest.',
@@ -284,7 +284,7 @@ int triesNeeded(int cups, int floors) {
         while (rows[t][cups] < floors) {
           rows.push([0, ...Array(cups).fill('')])
           left.push(tries(++t))
-          for (let c = 1; c <= cups; c++) {
+          for (let c = cups; c > 0; c--) {
             const low = rows[t - 1][c - 1], high = rows[t - 1][c], all = low + 1 + high, seen = Math.min(all, 16)
             rows[t][c] = all
             yield draw('grow', `${tries(t)}, ${many(c, 'cup')}. After a break ${many(low, 'floor')} can be settled, after a survival ${high}. With the floor of the try itself: ${low} + 1 + ${high} = ${all}.`, { tries: t, c }, { pair: [[t - 1, c - 1]], kept: [[t - 1, c]], good: [[t, c]] }, [[[t - 1, c - 1], [t, c]], [[t - 1, c], [t, c]]], from1(seen), split(low + 1, seen))
