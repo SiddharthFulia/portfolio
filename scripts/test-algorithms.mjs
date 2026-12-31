@@ -154,8 +154,8 @@ const LARGE = { simple: thorough ? 20000 : 1500, js: 500, python: 1500 }
 // its time runs again when the rest is done, alone, and the best run counts.
 const SERVICE = 1000 // letters: more were stopped by the real compiler service
 const RUNS = 3
-const largeRun = (p, way) => new Promise((done) => {
-  const got = [], w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, ms: way ? (thorough ? 3000 : 1500) : LARGE.simple } })
+const largeRun = (p, way, ms = way ? (thorough ? 3000 : 1500) : LARGE.simple) => new Promise((done) => {
+  const got = [], w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, ms } })
   w.on('message', (m) => { got[m.i] = m }); w.on('error', (e) => { got.error = String(e) }); w.on('exit', () => done(got))
 })
 // The approaches a time limit has stopped where their answer is needed
@@ -168,7 +168,8 @@ const MOST = LIMITS.answer * 2 / 3
 const faster = (a, b) => (b?.out !== undefined && !(a?.out !== undefined && a.ms <= b.ms) ? b : a)
 async function repeatLarge(p, tests, runs) {
   for (let n = 1; n < RUNS; n++) for (const way of stoppedIn(tests, runs)) {
-    const again = await largeRun(p, way)
+    // An approach that only has to prove the answer may take its time, the last one may not.
+    const again = await (way < p.approaches.length - 1 && thorough ? largeRun(p, way, LARGE.simple) : largeRun(p, way))
     runs[way] = tests.map((_, i) => faster(runs[way][i], again[i]))
   }
 }
