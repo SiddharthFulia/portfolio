@@ -190,8 +190,8 @@ bool isPainted(long long place) {
           jumps++
           arrows.push([spot(from), spot(place)])
           const back = `${from} − ${laid} = ${place}`
-          const say = jumps === 1
-            ? `So it is the copy of the stone ${laid} place${laid === 1 ? '' : 's'} before it: ${back}. One swap, so stone ${asked} is the opposite of stone ${place}.`
+          const say = asked === 1 ? 'One stone lay there when stone 1 was added. So stone 1 is the copy of stone 0, and one swap makes it the opposite.'
+            : jumps === 1 ? `So it is the copy of the stone ${laid} place${laid === 1 ? '' : 's'} before it: ${back}. One swap, so stone ${asked} is the opposite of stone ${place}.`
             : `Stone ${from} is a copy too, made when ${laid === 1 ? '1 stone' : `${laid} stones`} lay there. ${back}. After ${jumps} swaps stone ${asked} ${jumps % 2 ? 'is the opposite of' : 'looks like'} stone ${place}.`
           yield draw(halved ? ['half', 'jump'] : 'jump', say)
         }
@@ -276,7 +276,7 @@ bool isPainted(long long place) {
         'Look at the jumps of stone 37: they were 32, 4 and 1, and 32 + 4 + 1 is 37. The jumps are always different powers of two, and together they are the number of the stone.',
         'That is how a number is written in base two. 37 is 100101: it has a 1 at the places worth 32, 4 and 1. So there is one jump for each 1.',
         'So the stone is painted exactly when its number has an odd number of ones in base two. In which order they are counted does not matter.',
-        'The last place is the easiest to read. If `place` is odd, it is a 1, so change `painted`. Then divide by 2 and drop the remainder: all other places move one to the right.',
+        'The last digit is the easiest to read: it is a 1 when `place` is odd. Then change `painted`. After that divide `place` by 2 and drop the remainder, and all other digits move one to the right.',
       ],
       right: 'Each jump takes the largest power of two out of the number. In base two this removes the first 1 and leaves all other places as they are. So the number of jumps is the number of ones, and each of them is one swap, beginning with bare.',
       use: 'As the usual answer. Whether the number of ones is odd is called the parity of a number. It is also used to notice that a single bit was changed on the way through a cable.',
@@ -293,7 +293,7 @@ bool isPainted(long long place) {
           if (odd) { painted = !painted; ones++ }
           place = Math.floor(place / 2)
           after[c] = painted ? 'yes' : 'no'
-          yield draw(odd ? ['one', 'next'] : 'next', `${was} is ${odd ? `odd, so the last place is a 1: one swap, from ${word(!painted)} to ${word(painted)}` : `even, so the last place is a 0: no swap, it stays ${word(painted)}`}. ${place ? `Half of ${was}${odd ? ', rounded down,' : ''} is ${place}, go on with that.` : 'Nothing is left of the number.'}`, { [odd ? 'good' : 'bad']: [[0, c]], now: [[1, c]] })
+          yield draw(odd ? ['one', 'next'] : 'next', `${was} is ${odd ? `odd, so the last digit is a 1: one swap, from ${word(!painted)} to ${word(painted)}` : `even, so the last digit is a 0: no swap, it stays ${word(painted)}`}. ${place ? `Half of ${was}${odd ? ', rounded down,' : ''} is ${place}, go on with that.` : 'Nothing is left of the number.'}`, { [odd ? 'good' : 'bad']: [[0, c]], now: [[1, c]] })
         }
         yield draw('done', `${asked} has ${ones === 1 ? '1 one' : ones ? `${ones} ones` : 'no ones'} in base two, ${ones % 2 ? 'an odd number' : 'an even number'}. So stone ${asked} is ${word(painted)}. The answer is ${painted}.`, { good: all })
         return painted
@@ -360,7 +360,7 @@ function isPainted(place) {
 `,
     },
     {
-      name: 'Swaps at every place, also at a 0',
+      name: 'Swaps at every digit, also at a 0',
       js: `
 function isPainted(place) {
   let painted = false;
@@ -392,10 +392,10 @@ function isPainted(place) {
     },
   ],
   mistakes: [
-    { title: 'Swapping the last stone and not the whole row', text: 'If only the last stone is swapped each time, bare and painted take turns. But the whole row is copied, and that puts equal stones side by side: stones 1 and 2 are both painted.', wrong: 'Lets bare and painted take turns', shows: { place: 5 } },
-    { title: 'Counting the places and not the ones', text: 'A place with a 0 stands for a copy the stone did not come from. No jump belongs to it, so there is no swap.', wrong: 'Swaps at every place, also at a 0', shows: { place: 5 } },
-    { title: 'Beginning with stone 1', text: 'With numbers from 0 the copy of stone 5 is 5 + 32 = 37. If counting begins with 1, take away 1 first, otherwise every power of two is off.', wrong: 'Counts the stones from 1', shows: { place: 37 } },
-    { title: 'Using signs that work on 32 bits only', text: 'In JavaScript `place & 1` and `place >> 1` first cut the number down to 32 bits. Above about 4 billion the front ones are lost. `% 2` and `Math.floor(place / 2)` stay right.' },
+    { title: 'Swapping the last stone and not the whole row', text: 'If you only add the opposite of the last stone each time, bare and painted take turns. But the whole row is copied, and that puts equal stones side by side: stones 1 and 2 are both painted.', wrong: 'Lets bare and painted take turns', shows: { place: 5 } },
+    { title: 'Counting the digits and not the ones', text: 'A digit 0 stands for a copy the stone did not come from. No jump belongs to it, so there is no swap.', wrong: 'Swaps at every digit, also at a 0', shows: { place: 5 } },
+    { title: 'Beginning with stone 1', text: 'With numbers from 0 the copies begin exactly at the stones 1, 2, 4, 8 and so on. Counted from 1 they begin at 2, 3, 5, 9, so stone 4 would jump by 4 and not by 2. So take away 1 first.', wrong: 'Counts the stones from 1', shows: { place: 37 } },
+    { title: 'Using signs that work on 32 bits only', text: 'In JavaScript `place & 1` and `place >> 1` first cut the number down to 32 bits, and the first of these stands for the sign. From 2,147,483,648 on the answer can be wrong. `% 2` and `Math.floor(place / 2)` stay right.' },
   ],
   questions: [
     { q: 'What do the lines of the floor look like?', a: 'There are only two kinds. Every line is the first line, or the first line with every stone swapped. The number of a stone is 8 times its line plus its column, both counted from 0. In base two the last three places are the column, and the places before them are the line. So the ones of both are added up.' },
