@@ -594,7 +594,7 @@ function palindromeCuts(word) {
     { q: 'Is there always an answer?', a: 'Yes. A single letter reads the same from both ends, so cutting in every gap always works. That is why the list is never empty.' },
     { q: 'How many ways can there be?', a: 'A word of n letters has n − 1 gaps, each cut or not, so at most 2ⁿ⁻¹. All of them count when every letter is the same: “aaa” has four, and 14 times the same letter has 8,192.' },
     { q: 'What if I only want the fewest cuts?', a: 'Then do not list the ways. Work out for each beginning of the word how few pieces are enough: the best of all shorter beginnings with one palindrome behind them, plus one. That takes n² steps and no search.' },
-    { q: 'Why check a piece before the call and not at the end?', a: 'A bad piece stays bad, whatever comes behind it. With 14 letters and a bad first pair, 4,096 ways to cut the rest would be built and all thrown away. One look at the front saves them.' },
+    { q: 'Why check a piece before the call and not at the end?', a: 'A bad piece stays bad, whatever comes behind it. With 14 letters and a bad first pair, 2,048 ways to cut the rest would be built and all thrown away. One look at the front saves them.' },
     { q: 'Does the table make the search shorter?', a: 'No, the same pieces are tried. Only the check gets quicker: one look instead of comparing letter by letter. For short words you will not notice it, for long ones with many equal letters you will.' },
   ],
   related: ['all-selections-of-a-list', 'numbers-that-add-up-to-a-target', 'all-valid-rows-of-brackets'],

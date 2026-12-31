@@ -82,7 +82,7 @@ export default {
       views: { sentence: { type: 'row', label: 'sentence' }, words: { type: 'items', label: 'list of words' } },
       *steps({ sentence }) {
         const words = []
-        yield { at: 'begin', say: 'Look for the words from left to right and put them into a list. Once all are there, the list can be read backwards.', vars: {}, sentence: { cells: sentence }, words: { cells: words } }
+        yield { at: 'begin', say: 'Look for the words from left to right and put each new one at the front of a list. Once all are there, the list holds them in the opposite order.', vars: {}, sentence: { cells: sentence }, words: { cells: words } }
         let before = 0
         for (const [from, to, word] of wordsOf(sentence)) {
           words.unshift(word)

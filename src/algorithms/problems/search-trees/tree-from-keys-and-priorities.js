@@ -86,7 +86,7 @@ export default {
       yield { say: `Room ${doors[root]} has the most visits. So it has to be on top, where one look is enough to find it.`, visits: { cells: counts, tone: { now: [root] } }, rooms: { cells: doors, tone: { now: [root] } }, tree: { cells: doors, kids: empty, root, notes: all, tone: { now: [root] } } }
       yield { say: `Smaller doors belong on the left, larger ones on the right. On each side the busiest room is next: ${doors[l]} and ${doors[r]}.`, visits: { cells: counts, tone: { now: [l, r], kept: [root] }, span: { left: [0, root - 1, 'pair'], right: [root + 1, n - 1, 'good'] } }, rooms: { cells: doors, tone: { now: [l, r], kept: [root] } }, tree: { cells: doors, kids: top, root, notes: all, tone: { now: [l, r], kept: [root] } } }
       yield { say: 'It goes on like this until all rooms hang in the tree. This is the only tree that keeps both rules.', visits: { cells: counts, tone: { good: upTo(n) } }, rooms: { cells: doors, tone: { good: upTo(n) } }, tree: { cells: doors, kids, root, notes: all, tone: { good: upTo(n) } } }
-      yield { say: `Read across, the doors still rise. Read down, the visits fall: rare rooms like ${doors[leaf]} end up at the bottom.`, visits: { cells: counts, tone: { now: [leaf] } }, rooms: { cells: doors, tone: { now: [leaf] } }, tree: { cells: doors, kids, root, notes: all, tone: { now: [leaf] } } }
+      yield { say: `Read across, the doors still rise. Read down, the visits fall. So nothing can hang below ${doors[leaf]}, the room with the fewest visits.`, visits: { cells: counts, tone: { now: [leaf] } }, rooms: { cells: doors, tone: { now: [leaf] } }, tree: { cells: doors, kids, root, notes: all, tone: { now: [leaf] } } }
     },
   },
   cases: [
@@ -211,7 +211,7 @@ TreeNode* build(const vector<int>& doors, const vector<int>& counts, int first, 
   return node;
 }
 
-TreeNode* busiestOnTop(vector<int> doors, vector<int> counts) {
+TreeNode* busiestOnTop(const vector<int>& doors, const vector<int>& counts) {
   return build(doors, counts, 0, int(doors.size()) - 1);   //@ done
 }
 `,
@@ -366,8 +366,8 @@ TreeNode* busiestOnTop(vector<int> doors, vector<int> counts) {
           if (above !== null) kids[above][1] = i
           edge.push(i)
           const moved = below(kids, last), say = !i ? `Room ${doors[i]} comes first. For now it is the whole tree.`
-            : !off.length ? `${doors[i]} has ${counts[i]} ${counts[i] === 1 ? 'visit' : 'visits'}, fewer than ${doors[above]}. It becomes the right child of ${doors[above]}.`
-              : `${doors[i]} has ${counts[i]} visits, more than ${and(off.map((k) => doors[k]))}. ${doors[last]} goes to its left${moved.length > 1 ? ' with all below it' : ''}. ${above === null ? `${doors[i]} is the new root.` : `${doors[i]} hangs on the right of ${doors[above]}.`}`
+            : !off.length ? `${doors[i]} has ${counts[i]} ${counts[i] === 1 ? 'visit' : 'visits'}, fewer than room ${doors[above]}. It becomes the right child of ${doors[above]}.`
+              : `${doors[i]} has ${counts[i]} visits, more than ${off.length > 1 ? 'rooms' : 'room'} ${and(off.map((k) => doors[k]))}. ${doors[last]} goes to its left${moved.length > 1 ? ' with all below it' : ''}. ${above === null ? `${doors[i]} is the new root.` : `${doors[i]} hangs on the right of ${doors[above]}.`}`
           yield { at: ['node', ...(off.length ? ['pass', 'left'] : []), ...(above === null ? [] : ['right'])], say, vars: { door: doors[i], passed: off.length }, visits: { cells: counts, tone: { now: [i], pair: edge.slice(0, -1), good: moved, kept: upTo(i).filter((k) => !edge.includes(k) && !moved.includes(k)) } }, tree: { cells: doors, kids: kids.map((k) => [...k]), root: edge[0], notes: notes(counts, upTo(i + 1)), tone: { now: [i], pair: edge.slice(0, -1), good: moved, kept: upTo(i).filter((k) => !edge.includes(k) && !moved.includes(k)) } } }
         }
         yield { at: 'done', say: n ? `The end of the corridor is reached. The first room of the edge is the root: ${doors[edge[0]]}.` : 'There are no rooms, so the tree is empty.', visits: { cells: counts, tone: { good: upTo(n) } }, tree: { cells: doors, kids, root: edge[0] ?? null, notes: notes(counts, upTo(n)), tone: { good: upTo(n) } } }
@@ -428,7 +428,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-TreeNode* busiestOnTop(vector<int> doors, vector<int> counts) {
+TreeNode* busiestOnTop(const vector<int>& doors, const vector<int>& counts) {
   vector<pair<int, TreeNode*>> edge;
   for (size_t i = 0; i < doors.size(); i++) {
     TreeNode* node = new TreeNode(doors[i]);     //@ node

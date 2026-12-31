@@ -24,7 +24,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { homes: [18, 4, 30, 1, 6] }, out: 43, why: 'They meet at kilometre 6. The ways are 12, 2, 24, 5 and 0. At 12, the average, it would be 49.' },
+    { in: { homes: [18, 4, 30, 1, 6] }, out: 43, why: 'They meet at kilometre 6. The ways are 12, 2, 24, 5 and 0. At 12, close to the average of 11.8, it would be 49.' },
     { in: { homes: [10, 20, 40, 70] }, out: 80, why: 'Anywhere between 20 and 40 costs the same: at 20 it is 10 + 0 + 20 + 50, at 40 it is 30 + 20 + 0 + 30.' },
     { in: { homes: [25, 5, 5, 5] }, out: 20, why: 'Three live at the same place. Only the fourth has to walk.' },
   ],
@@ -42,7 +42,7 @@ export default {
     *steps({ homes }) {
       const at = (say, meet, tone, vars = {}) => ({ say, vars: meet === null ? {} : { meet, ...vars }, homes: { cells: homes }, ways: { cells: homes.map((x) => (meet === null ? null : Math.abs(x - meet))), tone: meet === null ? {} : { [tone]: range(0, 5) } }, road: { ...roadOf(homes), at: meet === null ? {} : { meet } } })
       yield at('Five friends live along one road, at the kilometres 1, 4, 6, 18 and 30.', null)
-      yield at('If they meet at 12, the average, they walk 6, 8, 18, 11 and 6 kilometres. Together that is 49.', 12, 'now', { total: 49 })
+      yield at('If they meet at 12, close to the average of 11.8, they walk 6, 8, 18, 11 and 6 kilometres. Together that is 49.', 12, 'now', { total: 49 })
       yield at('Halfway between the two outermost homes is no better. At 15 it is 52.', 15, 'bad', { total: 52 })
       yield at('At 6 the ways are 12, 2, 24, 5 and 0. That makes 43, and no place on the road costs less.', 6, 'good', { total: 43 })
       yield at('One friend walks 24 kilometres and another none. That it is unfair does not count, only the sum.', 6, 'pair', { total: 43 })
@@ -223,14 +223,14 @@ long long shortestTotalWay(vector<int> homes) {
       id: 'find-the-middle',
       name: 'Find the middle home by splitting',
       time: 'O(n)', space: 'O(n)',
-      cost: 'On average each split leaves a good deal less than the whole list, so all splits together take a few times n steps. With very bad luck it could be n², but that needs an order made for this purpose.',
+      cost: 'On average each split leaves a good deal less than the whole list, so all splits together take a few times n steps. A bad order makes it n². Homes that first rise and then fall are already enough for that.',
       idea: [
         'Only one home of the sorted order is needed, the one in the middle. So do not sort everything. Pick some home and split the others into those before it, those at the same place and those behind it.',
         'Counting the three groups tells in which of them the middle one is. Throw the other groups away and split again, until the middle one is the picked home itself. Then add up all ways to it.',
       ],
       right: 'The sorted order would be: first all before the picked home, then those at the same place, then all behind it. So the sizes of the groups say where place `k` falls, and in the group behind it is `k` less the two groups in front. The group gets smaller each time, because the picked home is never in the two outer ones. Meeting at the middle home is best, since as many friends live on its left as on its right, give or take one.',
       use: 'When the list is very long or only the middle is wanted. In C++ `nth_element` does it.',
-      views: { homes: { type: 'row', label: 'homes', index: false }, list: { type: 'row', label: 'still possible' }, groups: { type: 'map', label: 'before, same place, behind' } },
+      views: { homes: { type: 'row', label: 'homes', index: false }, list: { type: 'row', label: 'still possible, at the end the ways' }, groups: { type: 'map', label: 'before, same place, behind' } },
       *steps({ homes }) {
         let list = [...homes], k = homes.length >> 1, meet
         const text = (group) => (group.length ? group.join(', ') : 'none')
@@ -407,7 +407,7 @@ function shortestTotalWay(homes) {
     { title: 'Meeting at the average', text: 'The average makes the sum of the squared ways small, not the sum of the ways. One friend far out pulls it along: with homes at 1, 2 and 30 it is 11, and then two friends walk far for one.', wrong: 'Meets at the average', shows: { homes: [1, 2, 30] } },
     { title: 'Meeting halfway between the ends', text: 'That keeps the longest single way short, which is another question. Here it counts how many live on each side, not how far the outermost ones are apart.', wrong: 'Meets halfway between the two outermost homes', shows: { homes: [0, 0, 0, 10] } },
     { title: 'Taking the middle of an unsorted list', text: 'The middle one means the middle along the road. In a list without order, `homes[n / 2]` can be anybody, even the one who lives furthest out.', wrong: 'Takes the middle of the list without sorting it', shows: { homes: [3, 50, 4] } },
-    { title: 'Letting the sum run over', text: 'Two friends at -1,000,000,000 and 1,000,000,000 and a second such pair walk 4 billion kilometres. In Java and C++ the sum, and already the difference of two homes, has to be a 64-bit number.' },
+    { title: 'Letting the sum run over', text: 'Two friends at -1,000,000,000 and 1,000,000,000 and a second such pair walk 4 billion kilometres. In Java and C++ the sum has to be a 64-bit number. The difference of two homes is at most 2 billion and still fits into 32 bits.' },
   ],
   questions: [
     { q: 'What if the number of friends is even?', a: 'Then every place from the left one to the right one of the two in the middle is best, and all of them cost the same. Moving in between makes the way longer for one half and shorter for the other, by the same amount.' },

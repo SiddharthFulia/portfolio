@@ -34,7 +34,7 @@ export default {
   },
   examples: [
     { in: { text: 'stteaeaun', word: 'tea' }, out: 'sun', why: 'At first there is only one “tea”, at place 2. When it is gone, a t and “ea” come together and make the next one.' },
-    { in: { text: 'banana', word: 'ana' }, out: 'bna', why: '“ana” begins at place 1 and at place 3. The first one goes. Without its last a the second one is no copy any more.' },
+    { in: { text: 'banana', word: 'ana' }, out: 'bna', why: '“ana” begins at place 1 and at place 3. The first one goes, and with it the a at place 3. Without its first letter the second one is no copy any more.' },
     { in: { text: 'stream', word: 'tea' }, out: 'stream', why: 'The letters t, e and a are there in this order, but an r stands in between. That is no copy.' },
   ],
   limits: [
@@ -277,7 +277,7 @@ string removeWord(const string& text, const string& word) {
           const x = text[i]
           while (k && x !== word[k]) {
             const next = border[k - 1], low = { kept: range(0, k), bad: [k] }, high = { kept: range(kept.length - k, kept.length) }
-            const step = draw('back', `${x} comes, but after “${word.slice(0, k)}” the word goes on with ${word[k]}. ${next ? `Of these letters the last ${next === 1 ? 'one' : next} can stay: k falls to ${next}.` : 'None of these letters can stay: k falls to 0.'}`, i, high, low, { pair: [kept.length - 1] })
+            const step = { ...draw('back', `${x} comes, but after “${word.slice(0, k)}” the word goes on with ${word[k]}. ${next ? `Of these letters the last ${next === 1 ? 'one' : next} can stay: k falls to ${next}.` : 'None of these letters can stay: k falls to 0.'}`, i, high, low, { pair: [kept.length - 1] }), vars: { i, k: next } }
             k = next
             yield step
           }

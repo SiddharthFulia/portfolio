@@ -97,7 +97,7 @@ export default {
         let best = Infinity, plan = [], count = 0, shown = 0
         const draw = (at, say, tickets = [], tone = {}, look = {}) => { shown++; return { at, say, vars: { 'best so far': best }, plan: strip(days, tickets, tone), asked: { rows: [asked.map((x) => x || '')], top: days, left: ['asked'], tone: look } } }
         const mark = (chosen) => ({ pair: range(n, n + chosen.length) })
-        yield draw('cover', `Day ${days[n - 1]} is the last travel day, and some ticket covers it. Let it end there. It can be good for 1, 7 or 30 days.`, SIZES.map((size, t) => [days[n - 1], size, t + 1, called(size)]), { now: [n - 1], pair: range(n, n + 3) })
+        yield draw('last', `Day ${days[n - 1]} is the last travel day, and some ticket covers it. Let it end there. It can be good for 1, 7 or 30 days.`, SIZES.map((size, t) => [days[n - 1], size, t + 1, called(size)]), { now: [n - 1], pair: range(n, n + 3) })
         function* ask(left, chosen, total) {
           if (!left) {
             count++
@@ -126,8 +126,8 @@ def cheapest_tickets(days, prices):
     def cost(count):                      # of the first \`count\` travel days
         if count == 0:
             return 0                                 #@ none
-        last, best = days[count - 1], float('inf')
-        for length, price in zip((1, 7, 30), prices):
+        last, best = days[count - 1], float('inf')   #@ last
+        for length, price in zip((1, 7, 30), prices):   #@ last
             rest = count
             while rest > 0 and days[rest - 1] > last - length:
                 rest -= 1                            #@ cover
@@ -140,9 +140,9 @@ def cheapest_tickets(days, prices):
 function cheapestTickets(days, prices) {
   function cost(count) {                  // of the first \`count\` travel days
     if (count === 0) return 0;                       //@ none
-    const last = days[count - 1];
+    const last = days[count - 1];                    //@ last
     let best = Infinity;
-    [1, 7, 30].forEach((length, t) => {
+    [1, 7, 30].forEach((length, t) => {              //@ last
       let rest = count;
       while (rest > 0 && days[rest - 1] > last - length) rest--;   //@ cover
       best = Math.min(best, prices[t] + cost(rest));   //@ take
@@ -164,7 +164,7 @@ class Solution {
   // The cost of the first \`count\` travel days
   static int cost(int[] days, int[] prices, int count) {
     if (count == 0) return 0;                        //@ none
-    int last = days[count - 1], best = Integer.MAX_VALUE;
+    int last = days[count - 1], best = Integer.MAX_VALUE;   //@ last
     for (int t = 0; t < 3; t++) {
       int rest = count;
       while (rest > 0 && days[rest - 1] > last - LENGTHS[t]) rest--;   //@ cover
@@ -185,7 +185,7 @@ const int LENGTHS[] = {1, 7, 30};
 // The cost of the first \`count\` travel days
 int cost(const vector<int>& days, const vector<int>& prices, int count) {
   if (count == 0) return 0;                          //@ none
-  int last = days[count - 1], best = INT_MAX;
+  int last = days[count - 1], best = INT_MAX;        //@ last
   for (int t = 0; t < 3; t++) {
     int rest = count;
     while (rest > 0 && days[rest - 1] > last - LENGTHS[t]) rest--;   //@ cover

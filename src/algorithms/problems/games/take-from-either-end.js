@@ -428,7 +428,7 @@ function bestLead(values) {
     { q: 'Why is the lead of the other one subtracted?', a: 'After your move the other one is to move, and the lead counts from his side. If he is 8 ahead in the rest, you are 8 behind there. So a book worth 3 brings you 3 − 8 = −5 in all.' },
     { q: 'Can the first one ever lose with an even number of books?', a: 'No. He can always arrange to get all books at even places, or all at odd places, and take the better of the two sets. So his lead is at least 0. With an odd number there is no such safety.' },
     { q: 'How do I find the moves and not only the lead?', a: 'Keep the whole table. Start with the whole shelf and take the end whose calculation gave the larger number. Then go on with the part that is left, now for the other player.' },
-    { q: 'Is there a formula without a table?', a: 'For the lead with best play a faster method is known, but it is long and hard to prove. With 1,000 books the table needs about 500,000 small steps, and that takes a few milliseconds.' },
+    { q: 'Is there a formula without a table?', a: 'For the lead with best play a faster method is known, but it is long and hard to prove. With 1,000 books the table needs about 500,000 small steps, and that takes less than a tenth of a second.' },
     { q: 'What if each may take several books at once?', a: 'Then more moves have to be compared for each part, for example taking 1, 2 or 3 books from one side. The table stays the same, only the line that looks for the best move gets longer.' },
   ],
   related: ['take-one-to-k-stones', 'piles-of-stones'],

@@ -111,7 +111,7 @@ export default {
           if (out < 0) break
           yield { at: early ? 'early' : 'late', say: early ? `Nothing is open when the\u00a0) at place ${out} comes. It has no partner, so it goes.` : `The end is reached and ${open === 1 ? 'one is' : `${open} are`} still open. So a\u00a0( is too many. Take out the last one, at place ${out}.`, vars: { round, open }, text: { cells: text, at: { out }, tone: { bad: [out], kept: range(0, early ? out : 0) } } }
           text = text.slice(0, out) + text.slice(out + 1)
-          yield { at: 'begin', say: 'The gap closes. Read again from the front, because one mistake may hide another.', vars: { round }, text: { cells: text } }
+          yield { at: ['close', 'begin'], say: 'The gap closes. Read again from the front, because one mistake may hide another.', vars: { round }, text: { cells: text } }
         }
         yield { at: 'end', say: `${round > 1 ? 'This time nothing' : 'Nothing'} is wrong. The answer is ${text.length ? short(text) : 'an empty text'}.`, vars: { round }, text: { cells: text, tone: { good: range(0, text.length) } } }
         return text
@@ -133,7 +133,7 @@ def without_lonely(text):
             out = text.rfind("(")                  #@ late
         if out < 0:
             return text                            #@ end
-        text = text[:out] + text[out + 1:]
+        text = text[:out] + text[out + 1:]         #@ close
 `,
         js: `
 function withoutLonely(text) {
@@ -148,7 +148,7 @@ function withoutLonely(text) {
       out = text.lastIndexOf("(");                 //@ late
     }
     if (out < 0) return text;                      //@ end
-    text = text.slice(0, out) + text.slice(out + 1);
+    text = text.slice(0, out) + text.slice(out + 1);   //@ close
   }
 }
 `,
@@ -167,7 +167,7 @@ class Solution {
         out = text.lastIndexOf('(');               //@ late
       }
       if (out < 0) return text;                    //@ end
-      text = text.substring(0, out) + text.substring(out + 1);
+      text = text.substring(0, out) + text.substring(out + 1);   //@ close
     }
   }
 }
@@ -188,7 +188,7 @@ string withoutLonely(string text) {
       out = text.rfind('(');                       //@ late
     }
     if (out < 0) return text;                      //@ end
-    text.erase(out, 1);
+    text.erase(out, 1);                            //@ close
   }
 }
 `,

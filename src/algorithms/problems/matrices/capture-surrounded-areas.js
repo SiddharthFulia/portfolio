@@ -100,7 +100,7 @@ export default {
           if (exit) open.push(p); else { shut.push(p); next[p[0]][p[1]] = '#' }
           yield draw(exit ? ['walk', 'out'] : ['walk', 'freeze'], exit === p ? `Water at ${cell(p)}. It lies at the edge itself, so it stays open.` : exit ? `Water at ${cell(p)}. A walk from here comes to the edge at ${cell(exit)}, so the cell stays open.` : `Water at ${cell(p)}. ${patch.length === 1 ? 'It has ice on all four sides' : `A walk from here visits ${patch.length} cells, none of them at the edge`}. The cell freezes.`, { kept: open.filter((q) => q !== p), bad: shut.filter((q) => q !== p), pair: patch.slice(1), good: exit && exit !== p ? [exit] : [], now: [p] })
         }
-        yield { at: 'done', say: shut.length ? `Every cell of water was asked. ${count(shut.length, 'of them freezes', 'of them freeze')}.` : open.length ? 'Every cell of water was asked. All of them are connected with the open sea, so nothing freezes.' : 'There is no water on this map. It stays as it is.', vars: {}, sea: { ...named(next), tone: { good: open, now: shut } } }
+        yield { at: 'done', say: shut.length ? `Every cell of water was asked. ${count(shut.length, 'of them freezes', 'of them freeze')}.` : open.length ? 'Every cell of water was asked. All of them are connected with the open sea, so nothing freezes.' : 'There is no water on this map. It stays as it is.', vars: {}, sea: { ...named(next), tone: { kept: open, bad: shut } } }
         return next.map((row) => row.join(''))
       },
       code: {
@@ -248,7 +248,7 @@ vector<string> nextMorning(const vector<string>& sea) {
       ],
       right: 'Two cells get the same leader exactly if a chain of joins leads from one to the other, and joins are made only along the water. The sea is joined with the water at the edge and with nothing else. So a cell is in the group of the sea exactly if water leads from it to the edge.',
       use: 'Worth it when cells melt one after the other and you want to know the state after each change. For a single map the next way is shorter.',
-      views: { sea: { type: 'grid', label: 'water shows the leader of its group', look: 'map' } },
+      views: { sea: { type: 'grid', label: 'letter = leader, sea = in the group of the sea', look: 'map' } },
       *steps({ sea }) {
         const water = waterIn(sea), cols = sea[0].length, outside = sea.length * cols, id = ([r, c]) => r * cols + c, leader = range(0, outside + 1), size = Array(outside + 1).fill(1), letter = new Map(water.map((p, i) => [id(p), LETTERS[i % 52]]))
         const find = (a) => { while (leader[a] !== a) a = leader[a]; return a }
@@ -258,7 +258,7 @@ vector<string> nextMorning(const vector<string>& sea) {
         yield draw('begin', water.length ? `Each water cell begins as a group of its own and is its own leader. The letters stand for the leaders. One more member, the sea, has no cell.` : 'There is no water on this map, so there is nothing to join.')
         for (const p of water) {
           const near = nearWater(sea, p).filter(([y, x]) => y > p[0] || x > p[1]), edge = atEdge(sea, p), made = near.filter((q) => join(id(p), id(q))).length + (edge && join(id(p), outside) ? 1 : 0)
-          yield draw(edge ? (near.length ? ['edge', 'side'] : 'edge') : near.length ? 'side' : 'look', `Water at ${cell(p)}.${near.length ? ` Join it with the water ${near.map(([y]) => (y > p[0] ? 'below' : 'on its right')).join(' and ')}.` : ''}${edge ? ` It lies at the edge, so join it with the sea.` : ''}${!edge && !near.length ? ' There is no water on its right or below, and it is not at the edge. No join.' : made ? '' : ' They were in one group before, so nothing changes.'}`, { now: [p], pair: near })
+          yield draw(edge ? (near.length ? ['edge', 'side'] : 'edge') : near.length ? 'side' : ['look', 'none'], `Water at ${cell(p)}.${near.length ? ` Join it with the water ${near.map(([y]) => (y > p[0] ? 'below' : 'on its right')).join(' and ')}.` : ''}${edge ? ` It lies at the edge, so join it with the sea.` : ''}${!edge && !near.length ? ' There is no water on its right or below, and it is not at the edge. No join.' : made ? '' : ' They were in one group before, so nothing changes.'}`, { now: [p], pair: near })
         }
         const shut = water.filter((p) => label(p) !== 'sea')
         yield draw('ask', shut.length ? `Now ask every water cell for its leader. ${count(shut.length, 'cell is', 'cells are')} not in the group of the sea, so ${shut.length === 1 ? 'it freezes' : 'they freeze'}.` : `Now ask every water cell for its leader. ${water.length ? 'All of them are in the group of the sea, so nothing freezes.' : 'There is none, so the map stays as it is.'}`, { bad: shut })
@@ -294,11 +294,11 @@ def next_morning(sea):
             if sea[r][c] == "#":                        #@ look
                 continue
             me = r * cols + c
-            if c + 1 < cols and sea[r][c + 1] == ".":   #@ side
+            if c + 1 < cols and sea[r][c + 1] == ".":   #@ side none
                 join(me, me + 1)                        #@ side
-            if r + 1 < rows and sea[r + 1][c] == ".":   #@ side
+            if r + 1 < rows and sea[r + 1][c] == ".":   #@ side none
                 join(me, me + cols)                     #@ side
-            if r in (0, rows - 1) or c in (0, cols - 1):
+            if r in (0, rows - 1) or c in (0, cols - 1):   #@ none
                 join(me, outside)                       #@ edge
 
     result = [list(row) for row in sea]
@@ -336,9 +336,9 @@ function nextMorning(sea) {
     for (let c = 0; c < cols; c++) {
       if (sea[r][c] === "#") continue;                  //@ look
       const me = r * cols + c;
-      if (c + 1 < cols && sea[r][c + 1] === ".") join(me, me + 1);   //@ side
-      if (r + 1 < rows && sea[r + 1][c] === ".") join(me, me + cols);   //@ side
-      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) join(me, outside);   //@ edge
+      if (c + 1 < cols && sea[r][c + 1] === ".") join(me, me + 1);   //@ side none
+      if (r + 1 < rows && sea[r + 1][c] === ".") join(me, me + cols);   //@ side none
+      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) join(me, outside);   //@ edge none
     }
   }
 
@@ -365,9 +365,9 @@ class Solution {
       for (int c = 0; c < cols; c++) {
         if (sea[r].charAt(c) == '#') continue;              //@ look
         int me = r * cols + c;
-        if (c + 1 < cols && sea[r].charAt(c + 1) == '.') join(me, me + 1);   //@ side
-        if (r + 1 < rows && sea[r + 1].charAt(c) == '.') join(me, me + cols);   //@ side
-        if (r == 0 || r == rows - 1 || c == 0 || c == cols - 1) join(me, outside);   //@ edge
+        if (c + 1 < cols && sea[r].charAt(c + 1) == '.') join(me, me + 1);   //@ side none
+        if (r + 1 < rows && sea[r + 1].charAt(c) == '.') join(me, me + cols);   //@ side none
+        if (r == 0 || r == rows - 1 || c == 0 || c == cols - 1) join(me, outside);   //@ edge none
       }
     }
 
@@ -440,9 +440,9 @@ vector<string> nextMorning(const vector<string>& sea) {
     for (int c = 0; c < cols; c++) {
       if (sea[r][c] == '#') continue;                       //@ look
       int me = r * cols + c;
-      if (c + 1 < cols && sea[r][c + 1] == '.') groups.join(me, me + 1);   //@ side
-      if (r + 1 < rows && sea[r + 1][c] == '.') groups.join(me, me + cols);   //@ side
-      if (r == 0 || r == rows - 1 || c == 0 || c == cols - 1) groups.join(me, outside);   //@ edge
+      if (c + 1 < cols && sea[r][c + 1] == '.') groups.join(me, me + 1);   //@ side none
+      if (r + 1 < rows && sea[r + 1][c] == '.') groups.join(me, me + cols);   //@ side none
+      if (r == 0 || r == rows - 1 || c == 0 || c == cols - 1) groups.join(me, outside);   //@ edge none
     }
   }
 

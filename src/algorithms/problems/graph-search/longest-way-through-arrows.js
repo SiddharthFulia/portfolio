@@ -377,7 +377,7 @@ int mostSwaps(int n, const vector<vector<int>>& offers) {
           }
           best = Math.max(best, swapsTo[x])
           const fresh = [...new Set(next[x])].filter((y) => !open[y])
-          yield draw(next[x].length ? ['take', 'hand'] : 'take', next[x].length ? `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. ${grown.length ? `One more swap leads to ${list(grown)}: write ${k} there.` : ''}${grown.length && same.length ? ' ' : ''}${same.length ? `${list(same)} ${same.length > 1 ? 'have' : 'has'} as much already.` : ''}${fresh.length ? ` No other offer for ${list(fresh)} is open: ready.` : ''}` : `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. Nobody wants it, so here a chain ends.`, { thing: x, best }, [x], { now: next[x].map((y) => [x, y]) })
+          yield draw(next[x].length ? ['take', 'hand'] : 'take', next[x].length ? `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. ${grown.length ? `One more swap leads to ${list(grown)}: write ${k} there.` : ''}${grown.length && same.length ? ' ' : ''}${same.length ? `${list(same)} ${same.length > 1 ? 'have' : 'has'} as much already.` : ''}${fresh.length ? ` No open offer leads to ${list(fresh)} any more: ready.` : ''}` : `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. Nobody wants it, so here a chain ends.`, { thing: x, best }, [x], { now: next[x].map((y) => [x, y]) })
           done.push(x)
         }
         const way = [swapsTo.indexOf(best)]
@@ -556,7 +556,7 @@ function mostSwaps(n, offers) {
     { title: 'Stopping at the first way to a thing', text: 'Walking ring by ring finds the fewest swaps to each thing, not the most. A thing that was reached early may be reached again later with more swaps, so its number is not final at the first visit.', wrong: 'Keeps the number with which a thing is first reached', shows: { n: 3, offers: [[0, 2], [0, 1], [1, 2]] } },
     { title: 'Using the offers in any order', text: 'If an offer is looked at while the number of the thing you give is still too small, it passes on a number that is too small. Either repeat until nothing changes, or take the things in order.', wrong: 'Goes over the offers once, in the order of the list', shows: { n: 3, offers: [[1, 2], [0, 1]] } },
     { title: 'Counting things', text: 'A chain of five things has four swaps between them. Begin with 0 for a thing you already have, not with 1.', wrong: 'Counts the things in the chain instead of the swaps', shows: { n: 2, offers: [[0, 1]] } },
-    { title: 'Beginning with thing 0', text: 'The number of a thing is only a name. The best start is any thing that nobody offers something for, and there may be several of them.', wrong: 'Only begins with thing 0', shows: { n: 4, offers: [[0, 1], [3, 2], [2, 1]] } },
+    { title: 'Beginning with thing 0', text: 'The number of a thing is only a name. A longest chain always begins with a thing that no offer leads to, otherwise it could be longer. There may be several of them, so all have to be tried.', wrong: 'Only begins with thing 0', shows: { n: 4, offers: [[0, 1], [3, 2], [2, 1]] } },
   ],
   questions: [
     { q: 'Why is this easy without circles and hard with them?', a: 'Without circles the best chain to a thing never needs to know which things it has used. With circles it must, because no thing may appear twice, and then no way is known that is much better than trying everything.' },

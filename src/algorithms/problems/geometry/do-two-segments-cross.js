@@ -44,7 +44,7 @@ export default {
     { in: { a: [0, 2], b: [4, 2], c: [9, 2], d: [6, 2] }, out: false, why: 'Here they are on one line as well, but between (4, 2) and (6, 2) there is a gap.' },
   ],
   limits: [
-    { is: 'x and y from -30,000,000 to 30,000,000', so: 'The numbers of a turn stay below 7.2 quadrillion. JavaScript has them exactly, Java and C++ need 64 bits.' },
+    { is: 'x and y from -30,000,000 to 30,000,000', so: 'The solutions subtract two products. The result is at most 7.2 quadrillion. JavaScript has it exactly, Java and C++ need 64 bits.' },
   ],
   hints: [
     'Draw the tunnel on in both directions. Where do the two ends of the pipe have to lie so that the pipe reaches this line?',
@@ -243,7 +243,7 @@ bool doesItHit(const Point& a, const Point& b, const Point& c, const Point& d) {
       cost: 'Two comparisons of the reach and four signs, each from two multiplications. No division and no case for equal directions.',
       idea: [
         'First compare from where to where tunnel and pipe reach, in x and in y. If there is a gap in one of the two, they cannot meet.',
-        'Then draw the tunnel on in both directions and ask for each end of the pipe on which side of this line it lies. If both ends are on the same side, the pipe never gets to the line. Ask the same with the line of the pipe and the two ends of the tunnel. The sign of a difference of two products gives the side: 1 is left, -1 is right, and 0 is on the line.',
+        'Then draw the tunnel on in both directions and ask for each end of the pipe on which side of this line it lies. If both ends are on the same side, the pipe never gets to the line. Ask the same with the line of the pipe and the two ends of the tunnel. The sign of a difference of two products gives the side. Looking from the first end of the line to the second, 1 is left, -1 is right, and 0 is on the line.',
         'If nothing speaks against it, they meet. An end that lies on the line counts as on both sides, so the product of the two signs may be 0, but not 1.',
       ],
       right: 'If one of the tests says no, they really cannot meet. Now let all of them say yes. With different directions the two lines cross at one place. The ends of the pipe are not on the same side of the tunnel, so this place is on the pipe, and in the same way it is on the tunnel. With equal directions the signs only say yes if all four places are on one line. There the reach in x and y decides, and it has been compared already.',
@@ -407,7 +407,7 @@ function doesItHit(a, b, c, d) {
   mistakes: [
     { title: 'Asking only one of the two questions', text: 'The pipe can go through the line of the tunnel far behind the end of the tunnel. So the ends of the tunnel have to be tested against the line of the pipe as well.', wrong: 'Asks only whether the pipe gets to the line of the tunnel', shows: { a: [0, 0], b: [4, 4], c: [2, 9], d: [8, 3] } },
     { title: 'Forgetting the touch', text: 'If one end lies exactly on the other piece, its sign is 0 and so is the product. With `< 0` this hit gets lost. It has to be `<= 0`.', wrong: 'Does not count it when one only touches the other', shows: { a: [0, 5], b: [4, 3], c: [2, 0], d: [6, 6] } },
-    { title: 'Treating equal directions with one answer', text: 'Pieces with equal directions can lie side by side, one behind the other on the same line, or on top of each other. Only the last kind is a hit, so neither yes nor no is right for all.', wrong: 'Says no as soon as the directions are equal', shows: { a: [1, 2], b: [7, 5], c: [5, 4], d: [11, 7] } },
+    { title: 'Treating equal directions with one answer', text: 'Pieces with equal directions can lie side by side, on one line with a gap, or on one line with a place in common. Only the last kind is a hit, so neither yes nor no is right for all.', wrong: 'Says no as soon as the directions are equal', shows: { a: [1, 2], b: [7, 5], c: [5, 4], d: [11, 7] } },
     { title: 'Using slopes', text: 'An upright piece has no slope, because the division is by 0. And a slope of 4 to 5 is rounded, so the touch in this input looks like a tiny gap. Fractions with whole numbers avoid both.', wrong: 'Works with the slopes as decimal numbers', shows: { a: [0, 6], b: [9, 6], c: [4, 6], d: [9, 2] } },
     { title: 'Multiplying the two large numbers', text: 'To see whether two ends are on different sides, some multiply the two results themselves. Each can have 16 digits, and the product fits into no 64-bit number. In Java and C++ the sign is then left to chance. Multiply only the signs.' },
   ],
@@ -416,7 +416,7 @@ function doesItHit(a, b, c, d) {
     { q: 'Why is comparing the reach alone not enough?', a: 'Two slanted pieces can reach over the same range in x and in y and still pass each other, such as (0, 0) to (6, 6) and (4, 0) to (6, 2). The reach only tells you when a hit is impossible.' },
     { q: 'And why can the reach not be left out?', a: 'When all four places are on one line, all four signs are 0 and nothing speaks against a hit. Only the reach shows whether there is a gap between the two.' },
     { q: 'How do I test very many pieces against each other?', a: 'Not each with each. Sort the ends by x and move an upright line from left to right. It keeps the pieces it is just touching in their order from bottom to top, and only neighbours in this order have to be tested.' },
-    { q: 'What changes with larger coordinates?', a: 'Up to a billion the numbers of a turn stay below 8 quintillion, which still fits into 64 bits in Java and C++. In JavaScript they are no longer exact there, so take `BigInt`. Python has no such limit.' },
+    { q: 'What changes with larger coordinates?', a: 'Up to a billion the difference of the two products is at most 8 quintillion, which still fits into 64 bits in Java and C++. In JavaScript they are no longer exact there, so take `BigInt`. Python has no such limit.' },
   ],
   related: ['left-or-right-of-a-line', 'smallest-fence-around-points', 'has-a-polygon-a-dent'],
 }

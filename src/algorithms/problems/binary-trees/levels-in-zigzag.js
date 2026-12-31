@@ -224,7 +224,7 @@ vector<vector<int>> zigzag(TreeNode* root) {
             values.push(cells[node])
             below.push(...born)
             const two = born.map((k) => cells[k])
-            yield draw(born.length ? ['take', right ? 'to-right' : 'to-left'] : 'take', `Take ${cells[node]} off. ${two.length === 2 ? `This row runs to the ${right ? 'right' : 'left'}, so its ${right ? 'left' : 'right'} child ${two[0]} goes on first, then ${two[1]}.` : two.length ? `Its only child ${two[0]} goes onto the other pile.` : 'It has no children.'}`, [node], born.map((_, i) => from + i), values)
+            yield draw(born.length ? ['take', right ? 'to-right' : 'to-left', 'lay'] : 'take', `Take ${cells[node]} off. ${two.length === 2 ? `This row runs to the ${right ? 'right' : 'left'}, so its ${right ? 'left' : 'right'} child ${two[0]} goes on first, then ${two[1]}.` : two.length ? `Its only child ${two[0]} goes onto the other pile.` : 'It has no children.'}`, [node], born.map((_, i) => from + i), values)
             done.push(node)
           }
           answer.push(values)
@@ -253,7 +253,7 @@ def zigzag(root):
                 children = [node.left, node.right]   #@ to-right
             else:
                 children = [node.right, node.left]   #@ to-left
-            below.extend(child for child in children if child)
+            below.extend(child for child in children if child)   #@ lay
         answer.append(values)                    #@ swap
         current, below = below, current          #@ swap
     return answer                                #@ end
@@ -272,7 +272,7 @@ function zigzag(root) {
         ? [node.left, node.right]                      //@ to-right
         : [node.right, node.left];                     //@ to-left
       for (const child of children) {
-        if (child) below.push(child);
+        if (child) below.push(child);                  //@ lay
       }
     }
     answer.push(values);                               //@ swap
@@ -300,7 +300,7 @@ class Solution {
             ? new TreeNode[] {node.left, node.right}       //@ to-right
             : new TreeNode[] {node.right, node.left};      //@ to-left
         for (TreeNode child : children) {
-          if (child != null) below.push(child);
+          if (child != null) below.push(child);            //@ lay
         }
       }
       answer.add(values);                                  //@ swap
@@ -331,7 +331,7 @@ vector<vector<int>> zigzag(TreeNode* root) {
       vector<TreeNode*> children = {node->right, node->left};     //@ to-left
       if (toRight) children = {node->left, node->right};          //@ to-right
       for (TreeNode* child : children) {
-        if (child) below.push_back(child);
+        if (child) below.push_back(child);             //@ lay
       }
     }
     answer.push_back(values);                          //@ swap

@@ -110,7 +110,7 @@ export default {
           }
           const [kilos, pay] = parcels[i], leave = yield* from(i + 1, free, taken)
           if (kilos > free) {
-            yield draw('leave', `Could the parcel with ${kg(kilos)} have come along? Only ${free} ${are(free)} free, so no.`, taken, i, { free }, { bad: [i] })
+            yield draw(['leave', 'fits'], `Could the parcel with ${kg(kilos)} have come along? Only ${free} ${are(free)} free, so no.`, taken, i, { free }, { bad: [i] })
             return leave
           }
           yield draw('take', `Now take the parcel with ${kg(kilos)} instead. ${kg(free - kilos)} ${free - kilos === 1 ? 'stays' : 'stay'} free for those after it.`, [...taken, i], i, { free: free - kilos })
@@ -128,7 +128,7 @@ def best_ride(parcels, limit):
             return 0                                             #@ none
         kilos, pay = parcels[i]
         best = best_from(i + 1, free)                            #@ leave
-        if kilos <= free:
+        if kilos <= free:                                        #@ fits
             best = max(best, pay + best_from(i + 1, free - kilos))   #@ take
         return best
 
@@ -140,7 +140,7 @@ function bestRide(parcels, limit) {
     if (i === parcels.length) return 0;                          //@ none
     const [kilos, pay] = parcels[i];
     let best = bestFrom(i + 1, free);                            //@ leave
-    if (kilos <= free) best = Math.max(best, pay + bestFrom(i + 1, free - kilos));   //@ take
+    if (kilos <= free) best = Math.max(best, pay + bestFrom(i + 1, free - kilos));   //@ take fits
     return best;
   }
   return bestFrom(0, limit);                                     //@ ride
@@ -156,7 +156,7 @@ class Solution {
     if (i == parcels.length) return 0;                           //@ none
     int kilos = parcels[i][0], pay = parcels[i][1];
     int best = bestFrom(parcels, i + 1, free);                   //@ leave
-    if (kilos <= free) best = Math.max(best, pay + bestFrom(parcels, i + 1, free - kilos));   //@ take
+    if (kilos <= free) best = Math.max(best, pay + bestFrom(parcels, i + 1, free - kilos));   //@ take fits
     return best;
   }
 }
@@ -170,7 +170,7 @@ int bestFrom(const vector<vector<int>>& parcels, size_t i, int free) {
   if (i == parcels.size()) return 0;                             //@ none
   int kilos = parcels[i][0], pay = parcels[i][1];
   int best = bestFrom(parcels, i + 1, free);                     //@ leave
-  if (kilos <= free) best = max(best, pay + bestFrom(parcels, i + 1, free - kilos));   //@ take
+  if (kilos <= free) best = max(best, pay + bestFrom(parcels, i + 1, free - kilos));   //@ take fits
   return best;
 }
 

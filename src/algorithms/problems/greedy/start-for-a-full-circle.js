@@ -181,7 +181,7 @@ int findStart(const vector<int>& charge, const vector<int>& way) {
       ],
       right: 'Start at the lowest pier L. Up to the last pier the battery is the noted value minus the value at L, so it is not below 0. After the last pier the sum of all gains comes on top, which is 0 or more, so it stays that way. Any pier before the first lowest one has a higher value than L and runs out on the way there, so L has the smallest number.',
       use: 'When you like to see the whole round as one curve, or need to know how much is missing at the worst place.',
-      views: { gain: GAIN, arrive: { type: 'row', label: 'battery on arrival, started at 0' } },
+      views: { gain: GAIN, arrive: { type: 'row', label: 'battery on arrival' } },
       *steps({ charge, way }) {
         const n = charge.length, gain = gainOf({ charge, way }), seen = []
         let battery = 0, low = 0, start = 0
@@ -192,8 +192,8 @@ int findStart(const vector<int>& charge, const vector<int>& way) {
           const fresh = battery < low
           if (fresh) { low = battery; start = i }
           const text = !i ? 'Arrival at pier 0 counts as 0.' : `The gain of pier ${i - 1} is ${gain[i - 1]}, so you arrive at pier ${i} with ${battery}. ${fresh ? `That is the lowest so far, so ${i} is the new start.` : battery === low ? `Just as low as at pier ${start}, but ${start} is the smaller number.` : `Not lower than ${low}, so ${start} stays the start.`}`
+          yield draw([...(i ? ['walk'] : []), 'ask', ...(fresh ? ['low'] : [])], text, { now: [i], ...(i ? { pair: [i - 1] } : {}) }, { now: [i], ...(start !== i ? { kept: [start] } : {}) })
           battery += gain[i]
-          yield draw(fresh ? ['walk', 'low'] : 'walk', text, { now: [i], ...(i ? { pair: [i - 1] } : {}) }, { now: [i], ...(start !== i ? { kept: [start] } : {}) })
         }
         if (battery < 0) { yield draw(['check', 'no'], `The gain of pier ${n - 1} is ${gain[n - 1]}, and after the whole round the battery is at ${battery}. The piers give less than the round needs, so the answer is -1.`, { bad: range(0, n) }, {}); return -1 }
         yield draw('check', `The gain of pier ${n - 1} is ${gain[n - 1]}, and after the whole round the battery is at ${battery}, not below 0. So a full round is possible.`, { pair: [n - 1] }, { kept: [start] })
@@ -206,7 +206,7 @@ int findStart(const vector<int>& charge, const vector<int>& way) {
 def find_start(charge, way):
     battery = low = start = 0               #@ begin
     for i in range(len(charge)):
-        if battery < low:                   #@ low
+        if battery < low:                   #@ ask
             low, start = battery, i         #@ low
         battery += charge[i] - way[i]       #@ walk
     if battery < 0:                         #@ check
@@ -217,7 +217,7 @@ def find_start(charge, way):
 function findStart(charge, way) {
   let battery = 0, low = 0, start = 0;      //@ begin
   for (let i = 0; i < charge.length; i++) {
-    if (battery < low) {                    //@ low
+    if (battery < low) {                    //@ ask
       low = battery;                        //@ low
       start = i;                            //@ low
     }
@@ -232,7 +232,7 @@ class Solution {
   static int findStart(int[] charge, int[] way) {
     int battery = 0, low = 0, start = 0;    //@ begin
     for (int i = 0; i < charge.length; i++) {
-      if (battery < low) {                  //@ low
+      if (battery < low) {                  //@ ask
         low = battery;                      //@ low
         start = i;                          //@ low
       }
@@ -250,7 +250,7 @@ using namespace std;
 int findStart(const vector<int>& charge, const vector<int>& way) {
   int battery = 0, low = 0, start = 0;      //@ begin
   for (int i = 0; i < (int)charge.size(); i++) {
-    if (battery < low) {                    //@ low
+    if (battery < low) {                    //@ ask
       low = battery;                        //@ low
       start = i;                            //@ low
     }
