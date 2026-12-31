@@ -120,6 +120,8 @@
   .alg-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(282px, 41%); }
   .alg-stage.topic-stage > .alg-ground { padding: 8px 12px; border-right: 1px solid var(--line); border-radius: 24px 0 0 24px; }
   .alg-views { gap: 8px 16px; }
+  .alg-views[data-two], .alg-views[data-two] > div { display: grid; align-items: start; }
+  .alg-views[data-two] > div { gap: 8px; min-width: 0; }
   .alg-label { margin-bottom: 2px; font-size: 0.875rem; line-height: 19px; }
   .alg-below { container-type: inline-size; position: sticky; top: 0; align-self: start; padding: 12px 12px 4px; border-top: 0; }
   .alg-say { font-size: 0.9375rem; line-height: 1.4; }
