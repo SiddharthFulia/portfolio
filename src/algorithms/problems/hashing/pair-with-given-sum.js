@@ -1,4 +1,9 @@
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
+const spoken = (xs) => (xs.length < 2 ? xs.join() : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+// 8, 11, 18 and 80 begin with a vowel when they are spoken
+const a = (x) => `${/^(8|1[18]$|1[18]\d{3}$)/.test(x) ? 'an' : 'a'} ${x}`
+const less = (a, b) => `${a} − ${b < 0 ? `(${b})` : b}`
+const plus = (a, b) => `${a} + ${b < 0 ? `(${b})` : b}`
 
 export default {
   rank: 1,
@@ -10,7 +15,7 @@ export default {
   about: 'Find two numbers in a list that add up to a target, and say where they stand.',
 
   task: [
-    'You get a list of whole numbers `nums` and a number `target`. Find two different places in the list whose numbers add up to exactly `target`.',
+    'You walk past a row of market stalls. Each one has a single thing with its price, and you want to spend a voucher to the last cent on exactly two things. The prices are a list of whole numbers `nums`, the voucher is the number `target`. Find two different places in the list whose numbers add up to exactly `target`.',
     'Return the two places, counted from 0, in any order. If there are several such pairs, any of them is fine. If there is none, return an empty list.',
   ],
   call: {
@@ -38,9 +43,9 @@ export default {
   asks: {
     views: { nums: { type: 'row', label: 'nums' } },
     *steps({ nums, target }) {
-      yield { say: `You get a list of numbers and a target, here ${target}.`, vars: { target }, nums: { cells: nums } }
-      yield { say: `Two of the numbers have to add up to ${target}. 12 and 21 make 33, so they are not the ones.`, nums: { cells: nums, tone: { bad: [0, 3] } } }
-      yield { say: 'The two must stand at different places. Using the 12 twice is not allowed.', nums: { cells: nums, tone: { bad: [0] } } }
+      yield { say: `Six stalls, each with one price. You have a voucher for ${target} and want to use it up with two things.`, vars: { target }, nums: { cells: nums } }
+      yield { say: `12 and 21 make 33. That is more than the voucher, so these two do not fit.`, nums: { cells: nums, tone: { bad: [0, 3] } } }
+      yield { say: 'The two must stand at different places. There is only one 12, so you cannot buy it twice.', nums: { cells: nums, tone: { bad: [0] } } }
       yield { say: `9 and 16 make ${target}. That is the pair.`, nums: { cells: nums, tone: { good: [2, 5] } } }
       yield { say: 'Asked for are their places, not the numbers: 2 and 5. If no pair fits, the answer is an empty list.', nums: { cells: nums, at: { first: 2, second: 5 }, tone: { good: [2, 5] } } }
     },
@@ -72,20 +77,23 @@ export default {
       use: 'Fine for a few hundred numbers, and as the slow but certain check for a faster version.',
       views: { nums: { type: 'row', label: 'nums' } },
       *steps({ nums, target }) {
-        const gone = []
-        for (let i = 0; i < nums.length; i++) {
-          yield { at: 'first', say: i ? `No partner for place ${i - 1}. Hold place ${i} with ${nums[i]} next.` : `Hold place 0 with ${nums[0]} and look for a partner to its right.`, vars: { i, target }, nums: { cells: nums, at: { i }, tone: { gone: [...gone], now: [i] } } }
-          for (let j = i + 1; j < nums.length; j++) {
-            const sum = nums[i] + nums[j]
-            yield { at: 'second', say: `${nums[i]} + ${nums[j]} = ${sum}${sum === target ? ', the target.' : `, but ${target} is wanted.`}`, vars: { i, target, j, sum }, nums: { cells: nums, at: { i, j }, tone: { gone: [...gone], now: [i], pair: [j] } } }
-            if (sum === target) {
-              yield { at: 'found', say: `Places ${i} and ${j} are the answer.`, vars: { i, target, j, sum }, nums: { cells: nums, at: { i, j }, tone: { gone: [...gone], good: [i, j] } } }
-              return [i, j]
-            }
-          }
-          gone.push(i)
+        const n = nums.length
+        let sums = 0
+        yield { at: 'first', say: `Hold the ${nums[0]} and add each later number to it.`, vars: { target, i: 0 }, nums: { cells: nums, at: { i: 0 }, tone: { now: [0] } } }
+        for (let i = 0; i < n; i++) {
+          const later = range(i + 1, n), hit = later.find((j) => nums[i] + nums[j] === target), missed = later.filter((j) => hit === undefined || j < hit)
+          // The first two sums one by one, then all others of the same number in one step
+          for (const j of i ? [] : missed.slice(0, 2)) yield { at: 'second', say: `${plus(nums[i], nums[j])} = ${nums[i] + nums[j]}, but ${target} is wanted.`, vars: { target, i, j, sum: nums[i] + nums[j] }, nums: { cells: nums, at: { i, j }, tone: { now: [i], pair: [j] } } }
+          const rest = i ? missed : missed.slice(2), them = rest.length > 5 ? `the ${rest.length} numbers after it` : spoken(rest.map((j) => nums[j]))
+          if (rest.length) yield { at: i ? ['first', 'second'] : 'second', say: `${i ? `The ${nums[i - 1]} has met everybody. Now the ${nums[i]} with` : 'The same with'} ${them}: ${rest.length > 5 ? `no sum is ${target}` : `${rest.length > 1 ? 'the sums are' : 'the sum is'} ${spoken(rest.map((j) => nums[i] + nums[j]))}`}.`, vars: { target, i }, nums: { cells: nums, at: { i }, tone: { gone: range(0, i), now: [i], pair: rest } } }
+          sums += missed.length
+          if (hit === undefined) continue
+          sums++
+          yield { at: 'second', say: `${plus(nums[i], nums[hit])} = ${target}. That is the pair.`, vars: { target, i, j: hit, sum: target }, nums: { cells: nums, at: { i, j: hit }, tone: { gone: range(0, i), now: [i], pair: [hit] } } }
+          yield { at: 'found', say: `The answer is ${i} and ${hit}. It took ${sums === 1 ? '1 sum' : `${sums} sums`} for ${n} numbers. For 100,000 it can be 5 billion, because every number meets every other one.`, vars: { target, i, j: hit, sum: target }, nums: { cells: nums, at: { i, j: hit }, tone: { gone: range(0, i), good: [i, hit] } } }
+          return [i, hit]
         }
-        yield { at: 'none', say: `All pairs are tried and none gives ${target}. The answer is an empty list.`, vars: { target }, nums: { cells: nums, tone: { gone } } }
+        yield { at: 'none', say: `${sums === 1 ? 'The only pair does not give' : `All ${sums} pairs are tried and none gives`} ${target}. The answer is an empty list.`, vars: { target }, nums: { cells: nums, tone: { gone: range(0, n) } } }
         return []
       },
       code: {
@@ -145,28 +153,36 @@ vector<int> findPair(const vector<int>& nums, int target) {
       id: 'remember',
       name: 'Remember what was seen',
       time: 'O(n)', space: 'O(n)',
-      cost: 'One walk with one lookup per number. In the worst case every number ends up in the map.',
+      cost: 'One walk with one lookup per number: 100,000 lookups instead of 5 billion sums. In the worst case every number ends up in the map.',
       idea: [
-        'Walk through the list once. For each number you know at once which partner it needs: `target` minus the number. So the only question is whether that partner has already gone by.',
+        'Walk through the list once. For each number you know at once which partner it needs: `target` minus the number. So the only question is whether that partner has already gone by. If it comes later, that is no problem: then it needs this number and finds it.',
         'A hash map from number to place answers this in one step. If the partner is missing, put the number itself into the map and go on.',
       ],
       right: 'Take any pair that fits, and look at the moment the walk reaches its right one. The left one was put into the map before, so the lookup finds it, or an equal number that does as well. A number is stored only after its own lookup, so it can never be its own partner.',
       use: 'The usual choice when the list is not sorted and there is room for a map.',
-      views: { nums: { type: 'row', label: 'nums' }, seen: { type: 'map', label: 'seen: number → place' } },
+      views: { nums: { type: 'row', label: 'nums' }, needs: { type: 'row', label: 'the partner each one needs', index: false }, seen: { type: 'map', label: 'seen: number → place' } },
       *steps({ nums, target }) {
-        const seen = new Map()
-        yield { at: 'start', say: 'The map of numbers seen so far is empty.', vars: { target }, nums: { cells: nums }, seen: { pairs: seen } }
-        for (let i = 0; i < nums.length; i++) {
-          const need = target - nums[i]
-          yield { at: 'need', say: `${nums[i]} needs a partner of ${target} − ${nums[i]} = ${need}. Is ${need} in the map?`, vars: { target, i, need }, nums: { cells: nums, at: { i }, tone: { now: [i], kept: range(0, i) } }, seen: { pairs: seen, tone: { now: seen.has(need) ? [need] : [] } } }
-          if (seen.has(need)) {
-            yield { at: 'found', say: `Yes, ${need} was at place ${seen.get(need)}. The answer is ${seen.get(need)} and ${i}.`, vars: { target, i, need }, nums: { cells: nums, at: { i }, tone: { good: [seen.get(need), i] } }, seen: { pairs: seen, tone: { good: [need] } } }
-            return [seen.get(need), i]
+        const seen = new Map(), needs = nums.map(() => '')
+        const draw = (at, say, i, here = {}, look = {}, book = {}) => ({ at, say, vars: i === null ? { target } : { target, i, need: target - nums[i] }, nums: { cells: nums, at: i === null ? {} : { i }, tone: here }, needs: { cells: [...needs], tone: look }, seen: { pairs: seen, tone: book } })
+        yield draw('start', 'Take a notebook along, still empty. It is a hash map: ask it for a number, and it names the place in one step, however full it is.', null)
+        for (const [i, x] of nums.entries()) {
+          const need = target - x, place = seen.get(need), past = range(0, i), sum = `${x} needs ${less(target, x)} = ${need}`
+          needs[i] = need
+          if (place !== undefined) {
+            yield draw('need', `${sum}. Did ${a(need)} go by? This time the notebook says yes: at place ${place}.`, i, { now: [i], kept: past }, { now: [i] }, { now: [need] })
+            yield draw('found', `Look at place ${place}: the ${need} needs ${a(x)}, and here it is. One look into the notebook was enough, nothing was searched. The answer is ${place} and ${i}.`, i, { good: [place, i] }, { good: [place, i] }, { good: [need] })
+            return [place, i]
           }
-          seen.set(nums[i], i)
-          yield { at: 'store', say: `No. Remember that ${nums[i]} stands at place ${i}.`, vars: { target, i, need }, nums: { cells: nums, at: { i }, tone: { kept: range(0, i + 1) } }, seen: { pairs: seen, tone: { kept: [nums[i]] } } }
+          if (i === 0 || need === x) {
+            yield draw('need', need === x ? `${sum}, so a second ${x}. ${i ? 'None has gone by' : 'The notebook is empty'}. This ${x} is not in it yet, and that is right: it must not be its own partner.` : `${sum}. This one number and no other. So do not add up pairs, ask only: did ${a(need)} go by? The notebook is empty, so no.`, i, { now: [i], kept: past }, { now: [i] })
+            seen.set(x, i)
+            yield draw('store', `Now write down that ${x} stands at place ${i}. ${need === x ? 'Always look first and write afterwards.' : 'Always look first and write afterwards. Otherwise a single 6 would be its own partner when 12 is wanted.'}`, i, { kept: past.concat(i) }, {}, { kept: [x] })
+            continue
+          }
+          seen.set(x, i)
+          yield draw(['need', 'store'], i === 1 ? `${sum}. None went by, so write down the ${x}. Could ${a(need)} still come? Then it needs ${a(x)} and finds this one. So looking back is enough.` : `${sum}. None went by, so write down the ${x}.`, i, { now: [i], kept: past }, { now: [i] }, { kept: [x] })
         }
-        yield { at: 'none', say: `The list is through and no partner was found, so no pair adds up to ${target}.`, vars: { target }, nums: { cells: nums, tone: { gone: range(0, nums.length) } }, seen: { pairs: seen } }
+        yield draw('none', `Everybody was asked, and nobody found a partner in the notebook. So no pair adds up to ${target}, and the answer is an empty list.`, null, { gone: range(0, nums.length) })
         return []
       },
       code: {
@@ -246,18 +262,19 @@ vector<int> findPair(const vector<int>& nums, int target) {
         const order = nums.map((_, i) => i).sort((a, b) => nums[a] - nums[b])
         const sorted = order.map((i) => nums[i]), places = { cells: order }
         const out = (lo, hi) => order.map((_, i) => i).filter((i) => i < lo || i > hi)
-        yield { at: 'sort', say: 'Put the numbers in order and keep the old place of each.', vars: { target }, sorted: { cells: sorted }, places }
+        yield { at: 'sort', say: 'Put the numbers in order and keep the old place of each. Then begin with the smallest and the largest.', vars: { target }, sorted: { cells: sorted }, places }
         let lo = 0, hi = nums.length - 1
+        const told = new Set(), once = (key) => !told.has(key) && told.add(key)
         while (lo < hi) {
-          const sum = sorted[lo] + sorted[hi], vars = { target, lo, hi, sum }
+          const sum = sorted[lo] + sorted[hi], both = plus(sorted[lo], sorted[hi]), vars = { target, lo, hi, sum }
           const look = (tone) => ({ sorted: { cells: sorted, at: { lo, hi }, tone: { gone: out(lo, hi), ...tone } }, places })
           if (sum === target) {
-            yield { at: 'found', say: `${sorted[lo]} + ${sorted[hi]} = ${target}. In the list they stood at ${order[lo]} and ${order[hi]}.`, vars, ...look({ good: [lo, hi] }), places: { cells: order, tone: { good: [lo, hi] } } }
+            yield { at: 'found', say: `${both} = ${target}. In the list they stood at ${order[lo]} and ${order[hi]}.`, vars, ...look({ good: [lo, hi] }), places: { cells: order, tone: { good: [lo, hi] } } }
             return [order[lo], order[hi]]
           }
           yield sum < target
-            ? { at: 'small', say: `${sorted[lo]} + ${sorted[hi]} = ${sum} is too small. ${sorted[lo]} cannot reach ${target} with anyone, so the left end moves up.`, vars, ...look({ bad: [lo], now: [hi] }) }
-            : { at: 'large', say: `${sorted[lo]} + ${sorted[hi]} = ${sum} is too large. ${sorted[hi]} is too much for everyone, so the right end moves down.`, vars, ...look({ now: [lo], bad: [hi] }) }
+            ? { at: 'small', say: `${both} = ${sum} is too small. ${once('small') ? `${sorted[hi]} is the largest partner ${hi === nums.length - 1 ? 'there is' : 'that is left'}, so ${sorted[lo]} cannot reach ${target} with anyone. The left end moves up.` : `So ${sorted[lo]} drops out, and the left end moves up.`}`, vars, ...look({ bad: [lo], now: [hi] }) }
+            : { at: 'large', say: `${both} = ${sum} is too large. ${once('large') ? `${sorted[lo]} is the smallest partner ${lo ? 'that is left' : 'there is'}, so ${sorted[hi]} is too much for everyone. The right end moves down.` : `So ${sorted[hi]} drops out, and the right end moves down.`}`, vars, ...look({ now: [lo], bad: [hi] }) }
           if (sum < target) lo++
           else hi--
         }
