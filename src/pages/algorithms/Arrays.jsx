@@ -16,11 +16,11 @@
 //   - Capacity doubles (2, 4, 8, …) when length would exceed it, and
 //     we emit a "grow" frame so the amortised cost is visible.
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  Field, TextInput, Now, Facts, Fact, MultiLangCode, ComplexityTable,
   RealWorldCard, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -32,15 +32,16 @@ const INITIAL_CAP = 8
 /* ---------- frame planners ---------- */
 // Each function returns a list of "frames" — snapshots the engine
 // steps through. Every frame carries the array + capacity + which
-// slot is currently being touched + a human label.
+// slot is currently being touched + what happens, in words. `line` is the
+// 0-indexed pseudocode line of insert(); the other two have no code to light.
 
 function planAccess(arr, cap, index) {
-  const frames = [{ arr: [...arr], cap, touch: null, msg: `arr[${index}] — jump directly to the slot` }]
+  const frames = [{ arr: [...arr], cap, touch: null, msg: `Index ${index} leads straight to its slot, past all the others.` }]
   if (index < 0 || index >= arr.length) {
-    frames.push({ arr: [...arr], cap, touch: null, msg: `index ${index} out of bounds`, err: true })
+    frames.push({ arr: [...arr], cap, touch: null, msg: arr.length ? `There is no index ${index}. The last one is ${arr.length - 1}.` : 'The array is empty, so there is nothing to read.', err: true })
     return frames
   }
-  frames.push({ arr: [...arr], cap, touch: index, msg: `read arr[${index}] = ${arr[index]}` })
+  frames.push({ arr: [...arr], cap, touch: index, msg: `At index ${index} stands ${arr[index]}.` })
   return frames
 }
 
@@ -49,23 +50,23 @@ function planInsert(arr, cap, index, value) {
   const idx = index
   let curCap = cap
   if (idx < 0 || idx > a.length) {
-    return [{ arr: a, cap, touch: null, msg: `index ${idx} out of bounds (0 to ${a.length})`, err: true }]
+    return [{ arr: a, cap, touch: null, msg: `Index ${idx} does not work. It can be 0 to ${a.length}.`, err: true }]
   }
   const frames = []
-  frames.push({ arr: [...a], cap: curCap, touch: null, msg: `insert ${value} at index ${idx}` })
+  frames.push({ arr: [...a], cap: curCap, touch: null, line: 0, msg: `${value} is to stand at index ${idx}.` })
   // Grow?
   if (a.length + 1 > curCap) {
     const newCap = Math.max(1, curCap * 2)
-    frames.push({ arr: [...a], cap: newCap, touch: null, msg: `capacity ${curCap} full → double to ${newCap}`, grow: true })
+    frames.push({ arr: [...a], cap: newCap, touch: null, line: 2, msg: `All ${curCap} slots are taken, so the array moves to a place with ${newCap}.`, grow: true })
     curCap = newCap
   }
   // Shift right — one step per element for O(n) visualisation.
   for (let i = a.length; i > idx; i--) {
     a[i] = a[i - 1]
-    frames.push({ arr: [...a], cap: curCap, touch: i, msg: `shift arr[${i - 1}] → arr[${i}]` })
+    frames.push({ arr: [...a], cap: curCap, touch: i, line: 4, msg: `${a[i]} makes room: it moves from index ${i - 1} to ${i}.` })
   }
   a[idx] = value
-  frames.push({ arr: [...a], cap: curCap, touch: idx, msg: `plant arr[${idx}] = ${value}` })
+  frames.push({ arr: [...a], cap: curCap, touch: idx, line: 5, msg: `Now index ${idx} is free, so write ${value} there.` })
   return frames
 }
 
@@ -75,20 +76,20 @@ function planDelete(arr, cap, index) {
   if (a.length === 0 || index < 0 || index >= a.length) {
     return [{
       arr: [...a], cap, touch: null, err: true,
-      msg: a.length === 0 ? 'nothing to delete, the array is empty' : `index ${index} out of bounds (0 to ${a.length - 1})`,
+      msg: a.length === 0 ? 'The array is empty, so there is nothing to delete.' : `Index ${index} does not work. It can be 0 to ${a.length - 1}.`,
     }]
   }
-  frames.push({ arr: [...a], cap, touch: index, msg: `delete arr[${index}] (=${a[index]})` })
+  frames.push({ arr: [...a], cap, touch: index, msg: `${a[index]} at index ${index} is to go.` })
   a[index] = null
-  frames.push({ arr: [...a], cap, touch: index, msg: `hole at index ${index}` })
+  frames.push({ arr: [...a], cap, touch: index, msg: `That leaves a gap at index ${index}.` })
   // Shift left.
   for (let i = index; i < a.length - 1; i++) {
     a[i] = a[i + 1]
     a[i + 1] = null
-    frames.push({ arr: [...a], cap, touch: i, msg: `shift arr[${i + 1}] → arr[${i}]` })
+    frames.push({ arr: [...a], cap, touch: i, msg: `${a[i]} moves from index ${i + 1} to ${i}, into the gap.` })
   }
   a.pop()
-  frames.push({ arr: [...a], cap, touch: null, msg: `length--; done` })
+  frames.push({ arr: [...a], cap, touch: null, msg: `The gap is gone. ${a.length === 1 ? 'One number is' : `${a.length || 'No'} numbers are`} left.` })
   return frames
 }
 
@@ -158,23 +159,12 @@ export default function Arrays() {
   const [insertVal, setInsertVal] = useState('99')
   const [delIdx, setDelIdx] = useState('3')
   const [accessIdx, setAccessIdx] = useState('4')
-  const [frames, setFrames] = useState([{ arr: INITIAL, cap: INITIAL_CAP, touch: null, msg: 'ready' }])
-
-  const [op, setOp] = useState('insert')
+  const [frames, setFrames] = useState([{ arr: INITIAL, cap: INITIAL_CAP, touch: null, msg: 'Press Play for an example, or try it yourself.' }])
 
   const engine = useStepEngine({ frames, demo: () => runInsert() })
   const current = frames[engine.i]
 
-  // Match pseudocode line to frame semantics.
-  const activeLine = useMemo(() => {
-    // The snippet is insert(), so delete / access frames have no line.
-    if (op !== 'insert' || !current || current.err) return -1
-    if (current.grow) return 2
-    if (current.msg?.startsWith('shift')) return 4
-    if (current.msg?.startsWith('plant')) return 5
-    if (current.msg?.startsWith('insert ')) return 0
-    return -1
-  }, [current, op])
+  const activeLine = current?.line ?? -1
 
   const reject = (msg) => {
     setFrames([{ arr, cap, touch: null, msg, err: true }])
@@ -183,9 +173,8 @@ export default function Arrays() {
   const runInsert = () => {
     const v = readInt(insertVal)
     const i = readInt(insertIdx)
-    if (v === null) return reject('value must be a whole number from -9999 to 9999')
-    if (i === null) return reject('index must be a whole number')
-    setOp('insert')
+    if (v === null) return reject('The value must be a whole number from -9999 to 9999.')
+    if (i === null) return reject('The index must be a whole number.')
     const plan = planInsert(arr, cap, i, v)
     setFrames(plan)
     // Commit new state at end of animation.
@@ -196,8 +185,7 @@ export default function Arrays() {
   }
   const runDelete = () => {
     const i = readInt(delIdx)
-    if (i === null) return reject('index must be a whole number')
-    setOp('delete')
+    if (i === null) return reject('The index must be a whole number.')
     const plan = planDelete(arr, cap, i)
     setFrames(plan)
     const last = plan[plan.length - 1]
@@ -206,13 +194,11 @@ export default function Arrays() {
   }
   const runAccess = () => {
     const i = readInt(accessIdx)
-    if (i === null) return reject('index must be a whole number')
-    setOp('access')
+    if (i === null) return reject('The index must be a whole number.')
     setFrames(planAccess(arr, cap, i))
     engine.reset()
   }
   const runAppend = () => {
-    setOp('insert')
     const plan = planInsert(arr, cap, arr.length, Math.floor(Math.random() * 90) + 10)
     setFrames(plan)
     const last = plan[plan.length - 1]
@@ -222,7 +208,7 @@ export default function Arrays() {
   }
   const resetAll = () => {
     setArr(INITIAL); setCap(INITIAL_CAP)
-    setFrames([{ arr: INITIAL, cap: INITIAL_CAP, touch: null, msg: 'reset' }])
+    setFrames([{ arr: INITIAL, cap: INITIAL_CAP, touch: null, msg: 'Back at the beginning.' }])
     engine.reset()
   }
 
@@ -232,7 +218,6 @@ export default function Arrays() {
         <VizPanel>
           <ArrayViz frame={current} />
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

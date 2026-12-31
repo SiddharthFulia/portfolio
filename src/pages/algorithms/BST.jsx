@@ -13,11 +13,11 @@
 // the failure mode of a skewed BST here, and cover rotations in
 // /algorithms/balanced-trees. Every operation animates.)
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  Field, TextInput, Now, MultiLangCode, ComplexityTable, RealWorldCard,
   readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -46,7 +46,10 @@ function deleteBST(root, v) {
 }
 
 /* ---------- planners: emit a frame per step of the walk ---------- */
-// Every frame carries the tree as it stands at that step (`root`).
+// Every frame carries the tree as it stands at that step (`root`). `line` is the
+// 0-indexed pseudocode line; the search has none.
+const sayWay = (target, v) => (target < v ? `${target} is smaller than ${v}: go left.` : `${target} is larger than ${v}: go right.`)
+const NOT_THERE = (target, root) => (root ? `Nothing stands on that side, so ${target} is not in the tree.` : 'The tree is empty.')
 
 function planInsert(root, target) {
   const path = []
@@ -57,10 +60,10 @@ function planInsert(root, target) {
     else if (target > n.v) walk(n.right)
   }
   walk(root)
-  const frames = path.map((v, i) => ({ msg: `at ${v} — ${target < v ? 'go left' : target > v ? 'go right' : 'already in the tree, nothing to insert'}`, path: path.slice(0, i + 1), current: v, root }))
+  const frames = path.map((v, i) => ({ msg: v === target ? `${v} is there already, so nothing changes.` : sayWay(target, v), line: target < v ? 2 : target > v ? 3 : -1, path: path.slice(0, i + 1), current: v, root }))
   if (path[path.length - 1] === target) return { frames, next: root }
   const newRoot = insertBST(root, target)
-  frames.push({ msg: `insert ${target}`, path, current: target, root: newRoot })
+  frames.push({ msg: path.length ? `Here is a free place: ${target} moves in below ${path[path.length - 1]}.` : `The tree was empty, so ${target} is its root.`, line: 1, path, current: target, root: newRoot })
   return { frames, next: newRoot }
 }
 function planSearch(root, target) {
@@ -74,10 +77,10 @@ function planSearch(root, target) {
   }
   walk(root)
   const frames = path.map((v, i) => ({
-    msg: v === target ? `found ${target}` : `at ${v} — ${target < v ? 'go left' : 'go right'}`,
+    msg: v === target ? `Here is ${target}, found after ${i === 0 ? 'one look' : `${i + 1} looks`}.` : sayWay(target, v),
     path: path.slice(0, i + 1), current: v, root,
   }))
-  if (!found) frames.push({ msg: `${target} not in tree`, path, current: null, err: true, root })
+  if (!found) frames.push({ msg: NOT_THERE(target, root), path, current: null, err: true, root })
   return { frames, next: root }
 }
 function planDelete(root, target) {
@@ -92,19 +95,19 @@ function planDelete(root, target) {
     return n
   }
   const t = walk(root)
-  path.forEach((v, i) => frames.push({ msg: target === v ? `found ${v}` : `at ${v} — ${target < v ? 'go left' : 'go right'}`, path: path.slice(0, i + 1), current: v, root }))
+  path.forEach((v, i) => frames.push({ msg: target === v ? `Here is ${v}.` : sayWay(target, v), line: target < v ? 1 : target > v ? 2 : 3, path: path.slice(0, i + 1), current: v, root }))
   if (!t) {
-    frames.push({ msg: `${target} not present`, err: true, path, current: null, root })
+    frames.push({ msg: NOT_THERE(target, root), err: true, path, current: null, root })
     return { frames, next: root }
   }
-  if (!t.left && !t.right) frames.push({ msg: 'case 1: leaf → detach', path, current: target, root })
-  else if (!t.left || !t.right) frames.push({ msg: 'case 2: one child → hoist', path, current: target, root, oneChild: t.left ? 'left' : 'right' })
+  if (!t.left && !t.right) frames.push({ msg: `Nothing stands below ${target}, so it can simply go.`, line: 4, path, current: target, root })
+  else if (!t.left || !t.right) frames.push({ msg: `Only one node stands right below ${target}. It moves up into its place.`, line: t.left ? 5 : 4, path, current: target, root })
   else {
     const succ = minNode(t.right)
-    frames.push({ msg: `case 3: swap with in-order successor ${succ.v}`, path, current: target, root })
+    frames.push({ msg: `Two nodes stand right below ${target}. The next larger number, ${succ.v}, takes its place.`, line: 6, path, current: target, root })
   }
   const newRoot = deleteBST(root, target)
-  frames.push({ msg: `deleted ${target}`, path: path.slice(0, -1), current: null, root: newRoot })
+  frames.push({ msg: `${target} is gone, and every number is still where the search will look for it.`, line: 9, path: path.slice(0, -1), current: null, root: newRoot })
   return { frames, next: newRoot }
 }
 
@@ -194,7 +197,7 @@ function heightOf(n) { return n ? 1 + Math.max(heightOf(n.left), heightOf(n.righ
 export default function BST() {
   const [root, setRoot] = useState(() => [50, 30, 70, 20, 40, 60, 80].reduce((r, v) => insertBST(r, v), null))
   const [mode, setMode] = useState('insert')
-  const [frames, setFrames] = useState([{ msg: 'ready', path: [], current: null }])
+  const [frames, setFrames] = useState([{ msg: 'Press Play for an example, or try it yourself.', path: [], current: null }])
   const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
@@ -202,29 +205,10 @@ export default function BST() {
   const [searchVal, setSearchVal] = useState('60')
   const [delVal, setDelVal] = useState('30')
 
-  const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
-    if (mode === 'insert') {
-      if (current.msg.startsWith('insert')) return 1
-      if (current.msg.includes('go left')) return 2
-      if (current.msg.includes('go right')) return 3
-      return -1
-    }
-    if (mode === 'delete') {
-      if (current.msg.includes('go left')) return 1
-      if (current.msg.includes('go right')) return 2
-      if (current.msg.includes('found')) return 3
-      if (current.msg.includes('case 1')) return 4
-      if (current.msg.includes('case 2')) return current.oneChild === 'left' ? 5 : 4
-      if (current.msg.includes('case 3')) return 6
-      if (current.msg.includes('deleted')) return 9
-      return -1
-    }
-    return -1
-  }, [current, mode])
+  const activeLine = current?.line ?? -1
 
   const reject = () => {
-    setFrames([{ msg: 'type a whole number from -9999 to 9999', path: [], current: null, err: true, root }])
+    setFrames([{ msg: 'Type a whole number from -9999 to 9999.', path: [], current: null, err: true, root }])
     engine.reset()
   }
   const doInsert = () => {
@@ -244,7 +228,7 @@ export default function BST() {
   }
   const doReset = () => {
     setRoot([50, 30, 70, 20, 40, 60, 80].reduce((r, v) => insertBST(r, v), null))
-    setFrames([{ msg: 'reset', path: [], current: null }]); engine.reset()
+    setFrames([{ msg: 'Back at the beginning.', path: [], current: null }]); engine.reset()
   }
 
   const sorted = [10, 20, 30, 40, 50, 60, 70]
@@ -262,7 +246,6 @@ export default function BST() {
             
           />
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

@@ -185,7 +185,7 @@ export default function Tries() {
         <VizPanel>
           <TrieSVG root={root} walkPath={walk.path} activeIdx={activeIdx} />
           <Now err={!walk.matched}>
-            {!walk.matched ? `No word starts with "${typed}"` : exists ? `"${typed}" is a word` : `"${typed}" starts ${suggestions.length === 1 ? 'one word' : `${suggestions.length} words`}`}
+            {!walk.matched ? `No word begins with “${typed}”.` : exists ? `“${typed}” is a word.` : `${suggestions.length === 1 ? 'One word begins' : `${suggestions.length} words begin`} with “${typed}”.`}
           </Now>
           <div className="mt-3 flex min-h-[36px] flex-wrap justify-center gap-1.5">
             {suggestions.map(w => (

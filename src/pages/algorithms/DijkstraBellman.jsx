@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Toggle, Now, Lane, MultiLangCode, ComplexityTable,
   RealWorldCard, IntInput, SeedInput, TONE, fitBox,
 } from '../../components/algorithms'
@@ -89,17 +89,17 @@ function dijkstraFrames(n, edges, start) {
     const { id: u } = heap.shift()
     if (visited.has(u)) continue
     visited.add(u)
-    frames.push({ kind: 'extract', u, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 6 })
+    frames.push({ kind: 'extract', u, msg: u === start ? `Begin at ${u}. The way to itself is 0 long.` : `${u} is the nearest one left. Its way of ${dist[u]} is final.`, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 6 })
     for (const { to: v, w } of adj[u]) {
       if (dist[u] + w < dist[v]) {
         dist[v] = dist[u] + w
         parent[v] = u
         heap.push({ id: v, key: dist[v] })
-        frames.push({ kind: 'relax', u, v, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 10 })
+        frames.push({ kind: 'relax', u, v, msg: `By way of ${u} it is only ${dist[v]} to ${v}.`, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 10 })
       }
     }
   }
-  frames.push({ kind: 'done', dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 12 })
+  frames.push({ kind: 'done', msg: 'No node is left: every way is the shortest.', dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 12 })
   return { frames, dist }
 }
 
@@ -107,7 +107,7 @@ function dijkstraFrames(n, edges, start) {
 function bellmanFordFrames(n, edges, start) {
   const dist = new Array(n).fill(INF); dist[start] = 0
   const parent = new Array(n).fill(-1)
-  const frames = [{ kind: 'init', dist: dist.slice(), parent: parent.slice(), line: 2, iter: 0 }]
+  const frames = [{ kind: 'init', msg: `Begin at ${start}. No other way is known yet.`, dist: dist.slice(), parent: parent.slice(), line: 2, iter: 0 }]
   for (let iter = 0; iter < n - 1; iter++) {
     let changed = false
     for (const e of edges) {
@@ -115,10 +115,10 @@ function bellmanFordFrames(n, edges, start) {
         dist[e.to] = dist[e.from] + e.w
         parent[e.to] = e.from
         changed = true
-        frames.push({ kind: 'relax', iter, u: e.from, v: e.to, w: e.w, dist: dist.slice(), parent: parent.slice(), line: 6 })
+        frames.push({ kind: 'relax', iter, msg: `Round ${iter + 1}: by way of ${e.from} it is only ${dist[e.to]} to ${e.to}.`, u: e.from, v: e.to, w: e.w, dist: dist.slice(), parent: parent.slice(), line: 6 })
       }
     }
-    frames.push({ kind: 'iter-end', iter, changed, dist: dist.slice(), parent: parent.slice(), line: 3 })
+    frames.push({ kind: 'iter-end', msg: changed ? `Round ${iter + 1} is over. It made ways shorter, so go on.` : `Round ${iter + 1} changed nothing, so that was the last one.`, iter, changed, dist: dist.slice(), parent: parent.slice(), line: 3 })
     if (!changed) break
   }
   // Detect negative cycle
@@ -128,7 +128,7 @@ function bellmanFordFrames(n, edges, start) {
       negCycle = { u: e.from, v: e.to }; break
     }
   }
-  frames.push({ kind: 'done', dist: dist.slice(), parent: parent.slice(), line: negCycle ? 10 : 11, negCycle })
+  frames.push({ kind: 'done', msg: negCycle ? 'A loop gets cheaper every round: there is no shortest way.' : 'Every way is the shortest.', dist: dist.slice(), parent: parent.slice(), line: negCycle ? 10 : 11, negCycle })
   return { frames, dist, negCycle }
 }
 
@@ -259,23 +259,20 @@ export default function DijkstraBellman() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+          <Sides names={['Dijkstra', 'Bellman–Ford']}>
             <div>
               <Lane name='Dijkstra' step={djEng.i} of={dj.frames.length} />
               <GraphSVG nodes={nodes} edges={edges} frame={djF} tone='amber' />
               <Distances dist={djF.dist} />
+              <Now name='Dijkstra' of={dj.frames} err={!!disagreement}>{disagreement ? 'Wrong here: a negative weight came too late.' : djF.msg}</Now>
             </div>
             <div>
               <Lane name='Bellman–Ford' step={bfEng.i} of={bf.frames.length} />
               <GraphSVG nodes={nodes} edges={edges} frame={bfF} tone='cyan' />
               <Distances dist={bfF.dist} />
+              <Now name='Bellman–Ford' of={bf.frames} err={!!bfF.negCycle}>{bfF.msg}</Now>
             </div>
-          </div>
-          <Now err={!!disagreement || !!bfF.negCycle}>
-            {bfF.negCycle ? 'A loop that gets cheaper every round: there is no shortest way.'
-              : disagreement ? 'Dijkstra is wrong here: a negative weight came too late for it.'
-              : 'Shortest way from the start to every node'}
-          </Now>
+          </Sides>
         </VizPanel>
         <ControlsPanel>
           <StepControls {...linkEngines(djEng, bfEng)} />

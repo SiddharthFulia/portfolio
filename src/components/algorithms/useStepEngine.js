@@ -75,11 +75,14 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
     return () => cancelAnimationFrame(rafRef.current)
   }, [playing, speed, frameCount])
 
+  const latest = useRef({})
   const untouched = useRef(true)
   const soon = useRef(0) // a new list that is about to play
   const taken = useCallback(() => { untouched.current = false; clearTimeout(soon.current) }, [])
+  const wanted = useRef(false) // Play was pressed before there were steps
   const play  = useCallback(() => {
     taken()
+    if (frameCount < 2 && latest.current.demo) { wanted.current = true; latest.current.demo(); return }
     if (frameCount === 0) return
     if (iRef.current >= frameCount - 1) { setI(0); iRef.current = 0 }
     setPlaying(true)
@@ -100,7 +103,6 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
     setPlaying(false); setI(nxt); iRef.current = nxt
   }, [taken])
 
-  const latest = useRef(null)
   latest.current = { play, demo, count: frameCount }
   // On opening: the demo, or what is there. Whoever touches the page first wins.
   useEffect(() => {
@@ -126,7 +128,9 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
   useEffect(() => {
     if (seen.current === frames) return undefined
     seen.current = frames
-    if (still() || latest.current.count < 2) return undefined
+    const go = wanted.current || !still()
+    wanted.current = false
+    if (!go || latest.current.count < 2) return undefined
     soon.current = setTimeout(() => { setI(0); iRef.current = 0; setPlaying(true) }, 220)
     return () => clearTimeout(soon.current)
   }, [frames])
@@ -136,7 +140,7 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
   // Spread these on <StepControls>. Buttons with nothing to step through are off.
   const controls = {
     playing, onPlay: play, onPause: pause, onStep: step, onReset: () => { taken(); reset() }, speed, onSpeed: setSpeed,
-    canPlay: frameCount > 1, canStepBack: i > 0, canStepNext: !atEnd,
+    canPlay: frameCount > 1 || Boolean(demo), canStepBack: i > 0, canStepNext: !atEnd,
     step: i, steps: frameCount, onSeek: goTo, says,
   }
   return { i, playing, atEnd, play, pause, step, reset, goTo, speed, setSpeed, controls }

@@ -3,14 +3,16 @@
 //   VisualiserSection   the stage: a VizPanel and a ControlsPanel
 //   Steps               what moves the drawing, where it is not <StepControls>
 //   Field, TextInput, Choice, Toggle, FormNote   the controls
-//   Now, Facts, Fact, Legend, Chip, OperationLog what stands under the drawing
+//   Now, Facts, Fact, Legend, Chip what stands under the drawing
+//   Sides, Lane         two or three drawings that run side by side
 
-import { Children, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Children, createContext, useContext, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Switch } from 'antd'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import Line from '../support/Line'
-import StepControls, { SayPlace } from './StepControls'
+import { useMedia } from '../swarm/lib/hooks'
+import StepControls, { SayPlace, longest } from './StepControls'
 import { TONE } from './tones'
 
 /* ── Layout wrappers ─────────────────────────────────────── */
@@ -168,16 +170,35 @@ export function Chip({ tone = 'amber', children }) {
 }
 
 // What the current step does, in words. Stands with the step buttons, if there are any.
-export function Now({ children, err = false }) {
+//   name   whose words they are, where two run side by side
+//   of     all steps with their `msg`, if the step buttons do not know them: the longest gets its room from the start
+export function Now({ name, of, children, err = false }) {
   const place = useContext(SayPlace)?.place
-  if (place) return createPortal(<p className={err ? TONE.rose : undefined}>{children}</p>, place)
+  const rooms = useMemo(() => longest(of?.map((f) => f.msg)), [of])
+  if (place) {
+    const who = name && <b>{name}: </b>
+    return createPortal(<div className="topic-now">{rooms.map((s) => <p key={s} aria-hidden className="topic-room">{who}{s}</p>)}<p className={err ? TONE.rose : undefined}>{who}{children}</p></div>, place)
+  }
   return <p className={`mx-auto mt-5 min-h-[3.2em] max-w-[60ch] text-center text-body font-medium sm:min-h-[1.6em] ${err ? TONE.rose : 'text-ink-1'}`}>{children}</p>
 }
 
-// Heading of one of two algorithms that run side by side.
+// Two or three that run side by side. On a phone they share one place and you choose
+// which one you see. The steps go on for all of them, so you can change at any step.
+export function Sides({ names, children }) {
+  const one = useMedia('(max-width: 767px)'), [at, setAt] = useState(0), all = Children.toArray(children)
+  if (!one) return <div className={`grid gap-y-8 ${all.length > 2 ? 'grid-cols-3 gap-x-6' : 'grid-cols-2 gap-x-12'} [&>*]:min-w-0`}>{all}</div>
+  return (
+    <div className="topic-one">
+      <div className="mb-3"><Choice label="Shown" options={names.map((n, i) => [i, n])} value={at} onChange={setAt} cell={96} /></div>
+      {all[at]}
+    </div>
+  )
+}
+
+// Heading of one of the algorithms that run side by side.
 export function Lane({ name, step, of }) {
   return (
-    <p className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+    <p className="topic-lane mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
       <b className="text-h3 font-semibold">{name}</b>
       <span className="text-sm text-ink-2">step {step + 1} of {of}</span>
     </p>
@@ -215,60 +236,6 @@ export function Fact({ label, tone, children }) {
     <div className="min-w-0">
       <dt className="text-sm text-ink-2">{label}</dt>
       <dd className={`mt-0.5 break-words font-mono text-xl font-medium ${TONE[tone] ?? 'text-ink-1'}`}>{children}</dd>
-    </div>
-  )
-}
-
-
-/* ── OperationLog — scrolling frame message history ──────── */
-
-// Auto-scrolls the active row into view when `activeFrame` changes.
-// Used mostly under stack / linked-list / hash-table visualisers where
-// each step has a plain-English "what just happened" line.
-export function OperationLog({ frames = [], activeFrame = 0 }) {
-  const listRef = useRef(null)
-  const rowRefs = useRef({})
-
-  // Moves the list only: scrollIntoView would pull the whole page back here.
-  useEffect(() => {
-    const list = listRef.current
-    const row = rowRefs.current[activeFrame]
-    if (!row || !list) return
-    const top = row.offsetTop - list.offsetTop
-    if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) {
-      list.scrollTo({ top: top - list.clientHeight / 2, behavior: 'smooth' })
-    }
-  }, [activeFrame])
-
-  // One line says no more than the text under the drawing already does.
-  if (frames.length < 2) return null
-
-  return (
-    <div
-      ref={listRef}
-      className="topic-log mx-auto mt-5 max-w-[640px] overflow-y-auto rounded-2xl bg-bg/70 py-2 text-sm"
-      style={{ maxHeight: 190 }}
-      data-lenis-prevent
-      tabIndex={0}
-      role="log"
-      aria-label="What happened, step by step"
-    >
-      {frames.map((f, i) => {
-        const active = i === activeFrame
-        const err = f?.err === true || f?.ok === false
-        return (
-          <div
-            key={i}
-            ref={(el) => { rowRefs.current[i] = el }}
-            className={`flex items-baseline gap-3 px-4 py-1.5 transition-colors duration-150 ${
-              active ? 'bg-accent/10 font-medium text-ink-1' : err ? 'text-[color-mix(in_srgb,var(--rose)_70%,rgb(var(--ink-1-c)))]' : i < activeFrame ? 'text-ink-2' : 'text-ink-3'
-            }`}
-          >
-            <span className={`w-5 shrink-0 text-right ${active ? 'text-accent' : 'text-ink-3'}`}>{i + 1}</span>
-            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{f?.msg ?? ''}</span>
-          </div>
-        )
-      })}
     </div>
   )
 }

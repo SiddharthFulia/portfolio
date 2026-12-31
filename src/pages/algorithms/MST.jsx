@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, Choice, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  Field, Choice, Now, Facts, Fact, MultiLangCode, ComplexityTable,
   RealWorldCard,
 } from '../../components/algorithms'
 import { MST_KRUSKAL_CODE, MST_PRIM_CODE, MST_KRUSKAL_SAMPLES, MST_PRIM_SAMPLES } from './code/MST'
@@ -61,16 +61,16 @@ function planKruskal(nodes, edges) {
   const mst = []
   let total = 0
   for (const [u, v, w] of sorted) {
-    frames.push({ mst: [...mst], candidate: [u, v, w], total, msg: `consider ${u}-${v} (w=${w})` })
+    frames.push({ mst: [...mst], candidate: [u, v, w], total, line: 4, msg: `The cheapest line not looked at yet is ${u}–${v}. It costs ${w}.` })
     const merged = union(u, v)
     if (merged) {
       mst.push([u, v, w]); total += w
-      frames.push({ mst: [...mst], added: [u, v, w], total, msg: `accept ${u}-${v} — merges two components` })
+      frames.push({ mst: [...mst], added: [u, v, w], total, line: 7, msg: `${u} and ${v} were apart until now, so take it.` })
     } else {
-      frames.push({ mst: [...mst], rejected: [u, v, w], total, msg: `reject ${u}-${v} — would form a cycle` })
+      frames.push({ mst: [...mst], rejected: [u, v, w], total, line: 5, msg: `${u} and ${v} are joined already. It would close a ring, so leave it.` })
     }
     if (mst.length === nodes.length - 1) {
-      frames.push({ mst: [...mst], total, msg: `MST complete — total weight ${total}` })
+      frames.push({ mst: [...mst], total, line: 9, msg: `All nodes are joined. The cost is ${total}.` })
       break
     }
   }
@@ -89,7 +89,7 @@ function planPrim(nodes, edges, start) {
   const frames = []
   const mst = []
   let total = 0
-  frames.push({ inTree: new Set(inTree), mst: [...mst], msg: `start at ${start}` })
+  frames.push({ inTree: new Set(inTree), mst: [...mst], line: 1, msg: `Begin with ${start} alone.` })
   while (inTree.size < nodes.length) {
     // Find the cheapest edge crossing the tree boundary.
     let best = null
@@ -100,12 +100,12 @@ function planPrim(nodes, edges, start) {
       }
     }
     if (!best) break
-    frames.push({ inTree: new Set(inTree), mst: [...mst], candidate: [best.u, best.v, best.w], total, msg: `cheapest crossing edge: ${best.u}-${best.v} (w=${best.w})` })
+    frames.push({ inTree: new Set(inTree), mst: [...mst], candidate: [best.u, best.v, best.w], total, line: 4, msg: `The cheapest line that leads out is ${best.u}–${best.v}. It costs ${best.w}.` })
     inTree.add(best.v)
     mst.push([best.u, best.v, best.w]); total += best.w
-    frames.push({ inTree: new Set(inTree), mst: [...mst], added: [best.u, best.v, best.w], total, msg: `add ${best.u}-${best.v}; grow tree to ${best.v}` })
+    frames.push({ inTree: new Set(inTree), mst: [...mst], added: [best.u, best.v, best.w], total, line: 6, msg: `Take it: ${best.v} belongs to the tree now.` })
   }
-  frames.push({ inTree: new Set(inTree), mst: [...mst], total, msg: `MST complete — total weight ${total}` })
+  frames.push({ inTree: new Set(inTree), mst: [...mst], total, line: 7, msg: `All nodes are joined. The cost is ${total}.` })
   return { frames, mst, total }
 }
 
@@ -164,21 +164,7 @@ export default function MST() {
   const engine = useStepEngine({ frames: frames })
   const current = frames[engine.i]
 
-  const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
-    if (algo === 'kruskal') {
-      if (current.msg.startsWith('consider')) return 4
-      if (current.msg.startsWith('accept')) return 7
-      if (current.msg.startsWith('reject')) return 5
-      if (current.msg.startsWith('MST complete')) return 9
-      return -1
-    }
-    if (current.msg.startsWith('start at')) return 1
-    if (current.msg.startsWith('cheapest')) return 4
-    if (current.msg.startsWith('add')) return 6
-    if (current.msg.startsWith('MST complete')) return 7
-    return -1
-  }, [current, algo])
+  const activeLine = current?.line ?? -1
 
   const total = current?.total ?? 0
   const totalFinal = algo === 'kruskal' ? kr.total : pr.total
@@ -194,7 +180,6 @@ export default function MST() {
             <Fact label="Cost at the end">{totalFinal}</Fact>
           </Facts>
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

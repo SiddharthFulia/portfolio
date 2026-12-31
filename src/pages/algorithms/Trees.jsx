@@ -15,8 +15,8 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
-  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Choice, FormNote, OperationLog, MultiLangCode, ComplexityTable,
+  ExplanationBlock, Now, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Choice, FormNote, MultiLangCode, ComplexityTable,
   RealWorldCard,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -73,6 +73,20 @@ function levelOrder(root) {
     for (const c of n.children) q.push(c)
   }
   return out
+}
+
+// What stands below a node decides when it is visited.
+function sayVisits(root, visits, order) {
+  const known = new Map(), walk = (n, level) => { known.set(n.id, { kids: n.children.length, level }); n.children.forEach((c) => walk(c, level + 1)) }
+  if (root) walk(root, 1)
+  return visits.map(({ id, v }) => {
+    const { kids, level } = known.get(id)
+    if (order === 'level') return `Visit ${v}, on level ${level}.`
+    if (!kids) return `Visit ${v}. Nothing stands below it.`
+    if (order === 'pre') return `Visit ${v}, before anything below it.`
+    if (order === 'post') return `Visit ${v}: everything below it has been visited.`
+    return kids === 1 ? `Visit ${v}, before the one below it.` : `Visit ${v}, between the ones below it.`
+  })
 }
 
 /* ---------- layout ---------- */
@@ -221,7 +235,7 @@ export default function Trees() {
   }
   const doReset = () => { NID = 100; setRoot(seedTree()); setNote(''); engine.reset() }
 
-  const visitFrames = useMemo(() => visits.map((v, i) => ({ msg: `visit ${v.v}`, i })), [visits])
+  const visitFrames = useMemo(() => sayVisits(root, visits, order).map((msg) => ({ msg })), [root, visits, order])
 
   return (
     <>
@@ -243,7 +257,7 @@ export default function Trees() {
               ))}
             </div>
           </div>
-          <OperationLog frames={visitFrames} activeFrame={currentIdx} />
+          <Now of={visitFrames}>{visitFrames[currentIdx]?.msg}</Now>
         </VizPanel>
 
         <ControlsPanel>

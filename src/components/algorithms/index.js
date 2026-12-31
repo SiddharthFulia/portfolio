@@ -6,7 +6,7 @@
 //     ExplanationBlock, TeX,
 //     VisualiserSection, VizPanel, ControlsPanel,
 //     StepControls, useStepEngine,
-//     Field, TextInput, Chip, OperationLog,
+//     Field, TextInput, Chip,
 //     ComplexityTable, MultiLangCode, RealWorldCard,
 //   } from '../../components/algorithms'
 //
@@ -33,8 +33,8 @@ export {
   Chip,
   Lane,
   Row,
-  OperationLog,
   Steps,
+  Sides,
 } from './layout'
 
 /* Transport + animation engine */

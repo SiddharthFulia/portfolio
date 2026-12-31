@@ -21,14 +21,21 @@
 .topic-player { position: sticky; bottom: 0; z-index: 4; padding: 12px 16px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgb(var(--surface-1-c)); }
 .topic-player:last-child { border-radius: 0 0 24px 24px; }
 .topic-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px 40px; align-items: end; padding: 16px; border-top: 1px solid var(--line); }
-.topic-say { display: grid; margin-bottom: 10px; font-weight: 500; line-height: 1.5; color: rgb(var(--ink-1-c)); }
+.topic-say { display: grid; min-height: 3em; margin-bottom: 10px; font-weight: 500; line-height: 1.5; color: rgb(var(--ink-1-c)); }
 .topic-say > * { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
 .topic-say:not(:has(p)) { display: none; }
+.topic-say > div { display: grid; gap: 4px; align-content: start; }
+.topic-now { display: grid; min-width: 0; }
+.topic-now > * { grid-area: 1 / 1; min-width: 0; }
+.topic-say b { font-weight: 650; }
+.topic-one .topic-lane { display: none; }
 .topic-room { visibility: hidden; }
+.topic-race { display: grid; gap: 18px; }
+.topic-lap { height: 46px; }
 .topic-track { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 14px; }
 .topic-track > :first-child { flex: 1; min-width: 0; }
 .topic-track > span { min-width: 7ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
-@media (min-width: 640px) { .topic-player { padding: 16px 24px 10px; } .topic-fields { padding: 24px; } }
+@media (min-width: 640px) { .topic-race { gap: 28px; } .topic-lap { height: 76px; } .topic-player { padding: 16px 24px 10px; } .topic-fields { padding: 24px; } }
 
 /* Beside it where the page is wide enough, and on a phone held sideways. */
 @media (min-width: 1280px) {
@@ -43,6 +50,8 @@
   .topic-stage:has(> .topic-side) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 38%); }
   .topic-stage > .topic-viz { padding: 12px; }
   .topic-viz svg { max-height: calc(100svh - 36px); }
+  .topic-race { gap: 8px; }
+  .topic-lap { height: 60px; }
   .topic-stage > .topic-viz:not(:only-child) { border-radius: 24px 0 0 24px; }
   .topic-stage > .topic-side { display: block; min-width: 0; border-left: 1px solid var(--line); }
   .topic-controls { display: block; }

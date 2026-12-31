@@ -42,23 +42,23 @@ function hullFrames(points) {
   for (let i = 0; i < pts.length; i++) {
     while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pts[i]) <= 0) {
       const popped = lower.pop()
-      frames.push({ pts, hullLower: lower.slice(), hullUpper: [], cur: pts[i], popped, phase: 'lower-pop', line: 3, msg: 'right turn — pop' })
+      frames.push({ pts, hullLower: lower.slice(), hullUpper: [], cur: pts[i], popped, phase: 'lower-pop', line: 3, msg: 'The way turns right at the last point, so that point is no corner: take it out.' })
     }
     lower.push(pts[i])
-    frames.push({ pts, hullLower: lower.slice(), hullUpper: [], cur: pts[i], phase: 'lower-push', line: 4, msg: 'push to lower' })
+    frames.push({ pts, hullLower: lower.slice(), hullUpper: [], cur: pts[i], phase: 'lower-push', line: 4, msg: 'This point joins the lower chain for now.' })
   }
   const upper = []
   for (let i = pts.length - 1; i >= 0; i--) {
     while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pts[i]) <= 0) {
       const popped = upper.pop()
-      frames.push({ pts, hullLower: lower.slice(), hullUpper: upper.slice(), cur: pts[i], popped, phase: 'upper-pop', line: 7, msg: 'right turn — pop upper' })
+      frames.push({ pts, hullLower: lower.slice(), hullUpper: upper.slice(), cur: pts[i], popped, phase: 'upper-pop', line: 7, msg: 'The way turns right at the last point, so that point is no corner: take it out.' })
     }
     upper.push(pts[i])
-    frames.push({ pts, hullLower: lower.slice(), hullUpper: upper.slice(), cur: pts[i], phase: 'upper-push', line: 8, msg: 'push to upper' })
+    frames.push({ pts, hullLower: lower.slice(), hullUpper: upper.slice(), cur: pts[i], phase: 'upper-push', line: 8, msg: 'This point joins the upper chain for now.' })
   }
   // Concat (drop last of each — same as first of the other)
   const hull = lower.slice(0, -1).concat(upper.slice(0, -1))
-  frames.push({ pts, hullLower: lower.slice(), hullUpper: upper.slice(), hull, phase: 'done', line: 9, msg: `hull has ${hull.length} vertices` })
+  frames.push({ pts, hullLower: lower.slice(), hullUpper: upper.slice(), hull, phase: 'done', line: 9, msg: `The hull has ${hull.length} corners. No point lies outside.` })
   return { frames, hull }
 }
 

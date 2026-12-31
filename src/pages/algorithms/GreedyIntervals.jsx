@@ -40,7 +40,7 @@ function genIntervals(n, seed, span = 30) {
 function buildFrames(input) {
   const sorted = input.slice().sort((a, b) => a.end - b.end || a.start - b.start)
   const frames = []
-  frames.push({ kind: 'sort', sorted: sorted.slice(), accepted: [], msg: 'sorted by end time', line: 0 })
+  frames.push({ kind: 'sort', sorted: sorted.slice(), accepted: [], msg: 'Sort them by their end, the earliest first.', line: 0 })
   const accepted = []
   let lastEnd = -Infinity
   for (let i = 0; i < sorted.length; i++) {
@@ -48,12 +48,12 @@ function buildFrames(input) {
     if (iv.start >= lastEnd) {
       accepted.push(iv.id)
       lastEnd = iv.end
-      frames.push({ kind: 'accept', cur: i, accepted: accepted.slice(), lastEnd, sorted, msg: `accept [${iv.start}, ${iv.end})`, line: 3 })
+      frames.push({ kind: 'accept', cur: i, accepted: accepted.slice(), lastEnd, sorted, msg: accepted.length === 1 ? `${iv.start} to ${iv.end} ends first of all, so take it.` : `${iv.start} to ${iv.end} begins when the last one is over, so take it.`, line: 3 })
     } else {
-      frames.push({ kind: 'reject', cur: i, accepted: accepted.slice(), lastEnd, sorted, msg: `skip [${iv.start}, ${iv.end}) overlaps`, line: 5 })
+      frames.push({ kind: 'reject', cur: i, accepted: accepted.slice(), lastEnd, sorted, msg: `${iv.start} to ${iv.end} begins before ${lastEnd}, when it is still taken, so leave it.`, line: 5 })
     }
   }
-  frames.push({ kind: 'done', accepted: accepted.slice(), sorted, msg: `chose ${accepted.length}`, line: 6 })
+  frames.push({ kind: 'done', accepted: accepted.slice(), sorted, msg: `${accepted.length === 1 ? 'One fits' : `${accepted.length} fit`} in, and no other choice has more.`, line: 6 })
   return frames
 }
 

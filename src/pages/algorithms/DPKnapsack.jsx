@@ -42,7 +42,7 @@ function buildFrames(items, C) {
   const n = items.length
   const dp = Array.from({ length: n + 1 }, () => new Array(C + 1).fill(0))
   const frames = []
-  frames.push({ dp: dp.map(r => r.slice()), i: 0, w: 0, msg: 'row 0 = base case: 0 items → 0 value', phase: 'init', lineKey: 'init' })
+  frames.push({ dp: dp.map(r => r.slice()), i: 0, w: 0, msg: 'Without any item the value is 0, however much fits in.', phase: 'init', lineKey: 'init' })
   for (let i = 1; i <= n; i++) {
     for (let w = 0; w <= C; w++) {
       const it = items[i - 1]
@@ -56,7 +56,8 @@ function buildFrames(items, C) {
       frames.push({
         dp: dp.map(r => r.slice()),
         i, w,
-        msg: take ? `take item ${i}: v=${it.v}` : `skip item ${i}`,
+        msg: w < it.w ? `Item ${i} weighs ${it.w}, too much for ${w}: the value stays ${val}.`
+          : take ? `Room for ${w}: with item ${i} the value is ${val} instead of ${dp[i - 1][w]}.` : `Room for ${w}: item ${i} would not make more of it, so ${val} stays.`,
         phase: 'fill',
         lineKey: w >= it.w ? 'fit' : 'nofit',
         take, item: it,
@@ -71,7 +72,7 @@ function buildFrames(items, C) {
       taken.push(items[ci - 1].id)
       frames.push({
         dp: dp.map(r => r.slice()), i: ci, w: cw,
-        msg: `backtrack: took item ${ci}`,
+        msg: `Item ${ci} made this number larger, so it is in the bag.`,
         phase: 'back',
         lineKey: 'back-take',
         taken: taken.slice(),
@@ -80,7 +81,7 @@ function buildFrames(items, C) {
     } else {
       frames.push({
         dp: dp.map(r => r.slice()), i: ci, w: cw,
-        msg: `backtrack: skipped item ${ci}`,
+        msg: `The number is the same without item ${ci}, so it stays out.`,
         phase: 'back',
         lineKey: 'back-skip',
         taken: taken.slice(),
@@ -90,7 +91,7 @@ function buildFrames(items, C) {
   }
   frames.push({
     dp: dp.map(r => r.slice()), i: 0, w: 0,
-    msg: `answer = ${dp[n][C]}, items taken = [${taken.map(id => id + 1).join(', ')}]`,
+    msg: taken.length ? `The most is ${dp[n][C]}, with ${taken.length === 1 ? 'item' : 'items'} ${taken.map(id => id + 1).reverse().join(', ')}.` : 'Nothing fits in, so the value is 0.',
     phase: 'done', lineKey: 'done', taken: taken.slice(),
   })
   return { frames, dp, taken, answer: dp[n][C] }

@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  ExplanationBlock, Sides, Now, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Facts, Fact, Legend, Chip, Lane, MultiLangCode,
   ComplexityTable, RealWorldCard, IntInput, SeedInput,
 } from '../../components/algorithms'
@@ -45,14 +45,17 @@ function dpFrames(a) {
   const frames = []
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < i; j++) {
-      frames.push({ i, j, dp: dp.slice(), par: par.slice(), kind: 'check' })
+      const msg = a[j] > a[i] ? `${a[j]} is larger than ${a[i]}, so ${a[i]} cannot follow it.`
+        : dp[j] + 1 > dp[i] ? `${a[j]} is smaller, and a run of ${dp[j]} ends there. ${a[i]} can follow it.`
+        : `${a[j]} is smaller, but with ${a[i]} its run would only have ${dp[j] + 1}.`
+      frames.push({ i, j, dp: dp.slice(), par: par.slice(), kind: 'check', msg })
       if (a[j] < a[i] && dp[j] + 1 > dp[i]) {
         dp[i] = dp[j] + 1
         par[i] = j
-        frames.push({ i, j, dp: dp.slice(), par: par.slice(), kind: 'update' })
+        frames.push({ i, j, dp: dp.slice(), par: par.slice(), kind: 'update', msg: `So the longest run that ends at ${a[i]} has ${dp[i]} numbers now.` })
       }
     }
-    frames.push({ i, j: -1, dp: dp.slice(), par: par.slice(), kind: 'seal' })
+    frames.push({ i, j: -1, dp: dp.slice(), par: par.slice(), kind: 'seal', msg: dp[i] === 1 ? `${a[i]} follows nothing: its run is ${a[i]} alone.` : `${a[i]} is settled: its longest run has ${dp[i]} numbers.` })
   }
   // Reconstruct
   let best = 0
@@ -60,7 +63,7 @@ function dpFrames(a) {
   const path = []
   for (let cur = best; cur !== -1; cur = par[cur]) path.push(cur)
   path.reverse()
-  frames.push({ dp, par, kind: 'done', path, length: dp[best] })
+  frames.push({ dp, par, kind: 'done', path, length: dp[best], msg: `The longest run: ${path.map((i) => a[i]).join(', ')}.` })
   return frames
 }
 
@@ -87,12 +90,12 @@ function patienceFrames(a) {
       piles.push([x])
       tails.push(x)
       idxAt.push(i)
-      frames.push({ i, piles: piles.map(p => p.slice()), tails: tails.slice(), kind: 'new-pile' })
+      frames.push({ i, piles: piles.map(p => p.slice()), tails: tails.slice(), kind: 'new-pile', msg: i ? `${x} is larger than the top of every pile, so it begins a new one.` : `${x} begins the first pile.` })
     } else {
       piles[pileIdx].push(x)
       tails[pileIdx] = x
       idxAt[pileIdx] = i
-      frames.push({ i, piles: piles.map(p => p.slice()), tails: tails.slice(), kind: 'replace', pileIdx })
+      frames.push({ i, piles: piles.map(p => p.slice()), tails: tails.slice(), kind: 'replace', pileIdx, msg: `${x} goes on pile ${pileIdx + 1}, the first one with a larger number on top.` })
     }
   }
   const length = tails.length
@@ -101,7 +104,7 @@ function patienceFrames(a) {
   const path = []
   while (cur !== -1) { path.push(cur); cur = parentOfIdx[cur] }
   path.reverse()
-  frames.push({ piles: piles.map(p => p.slice()), tails: tails.slice(), kind: 'done', length, path })
+  frames.push({ piles: piles.map(p => p.slice()), tails: tails.slice(), kind: 'done', length, path, msg: `${length} piles, so the longest run has ${length} numbers.` })
   return frames
 }
 
@@ -135,7 +138,7 @@ function DPPanel({ a, frame }) {
   )
 }
 
-function PatiencePanel({ a, frame }) {
+function PatiencePanel({ a, frame, most }) {
   return (
     <div>
       <div className='grid grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1.5'>
@@ -152,7 +155,7 @@ function PatiencePanel({ a, frame }) {
           )
         })}
       </div>
-      <div className='mt-5 flex min-h-[230px] items-start gap-2'>
+      <div className='mt-5 flex items-start gap-2' style={{ minHeight: most * 40 + 16 }}>
         {(frame?.piles || []).map((pile, k) => (
           <div key={k} className='mo-pop min-w-0 max-w-[56px] flex-1 [&>*+*]:-mt-4'>
             {pile.map((c, m) => (
@@ -186,18 +189,20 @@ export default function DPLIS() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+          <Sides names={['Compare all', 'Piles of cards']}>
             <div>
               <Lane name='Compare all, n²' step={dpEng.i} of={dp.length} />
               <DPPanel a={a} frame={dpF} />
               <Facts><Fact label='Longest so far' tone='emerald'>{Math.max(1, ...(dpF?.dp || [1]))}</Fact></Facts>
+              <Now name='Compare all' of={dp}>{dpF?.msg}</Now>
             </div>
             <div>
               <Lane name='Piles of cards, n log n' step={patEng.i} of={pat.length} />
-              <PatiencePanel a={a} frame={patF} />
+              <PatiencePanel a={a} frame={patF} most={Math.max(...pat[pat.length - 1].piles.map((p) => p.length))} />
               <Facts><Fact label='Piles, the same length' tone='emerald'>{patF?.piles?.length || 0}</Fact></Facts>
+              <Now name='Piles' of={pat}>{patF?.msg}</Now>
             </div>
-          </div>
+          </Sides>
           <Legend>
             <Chip tone='rose'>number at hand</Chip>
             <Chip tone='cyan'>compared with</Chip>

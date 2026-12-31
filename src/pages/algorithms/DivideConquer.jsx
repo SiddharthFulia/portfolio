@@ -17,7 +17,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
   RealWorldCard, lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
@@ -58,7 +58,7 @@ function closestPairFrames(points) {
     const id = nextId++
     treeNodes.push({ id, parent, depth, lo, hi, kind: 'divide', best: null })
     const n = hi - lo
-    frames.push({ kind: 'divide', id, lo, hi, depth, msg: `divide [${lo}, ${hi})` })
+    frames.push({ kind: 'divide', id, lo, hi, depth, msg: n <= 3 ? `Only ${n} points here: that is few enough to compare them all.` : `${n} points, from left to right: split them into two halves.` })
 
     // Brute base
     if (n <= 3) {
@@ -67,12 +67,12 @@ function closestPairFrames(points) {
         for (let j = i + 1; j < hi; j++) {
           const d = dist(byX[i], byX[j])
           if (d < best.d) best = { d, a: byX[i], b: byX[j] }
-          frames.push({ kind: 'brute', id, i, j, best, msg: `brute-force check` })
+          frames.push({ kind: 'brute', id, i, j, best, msg: `This pair is ${d.toFixed(2)} apart.` })
         }
       }
       treeNodes[id].kind = 'leaf'
       treeNodes[id].best = best
-      frames.push({ kind: 'leaf-done', id, best, msg: `leaf best = ${best.d.toFixed(2)}` })
+      frames.push({ kind: 'leaf-done', id, best, msg: `The closest pair here is ${best.d.toFixed(2)} apart.` })
       return best
     }
 
@@ -81,7 +81,7 @@ function closestPairFrames(points) {
     const left = rec(lo, mid, depth + 1, id)
     const right = rec(mid, hi, depth + 1, id)
     let best = left.d < right.d ? left : right
-    frames.push({ kind: 'compare', id, best, msg: `left ${left.d.toFixed(2)} vs right ${right.d.toFixed(2)}` })
+    frames.push({ kind: 'compare', id, best, msg: `The closest on the left are ${left.d.toFixed(2)} apart, on the right ${right.d.toFixed(2)}.` })
 
     // Combine — build strip
     const strip = []
@@ -89,16 +89,16 @@ function closestPairFrames(points) {
       if (Math.abs(byX[i].x - midX) < best.d) strip.push(byX[i])
     }
     strip.sort((a, b) => a.y - b.y)
-    frames.push({ kind: 'strip', id, midX, delta: best.d, strip: strip.slice(), msg: `strip has ${strip.length} pts` })
+    frames.push({ kind: 'strip', id, midX, delta: best.d, strip: strip.slice(), msg: strip.length > 1 ? `A closer pair could cross the middle: ${strip.length} points lie near it.` : 'Too few points lie near the middle for a closer pair across it.' })
     for (let i = 0; i < strip.length; i++) {
       for (let j = i + 1; j < strip.length && strip[j].y - strip[i].y < best.d; j++) {
         const d = dist(strip[i], strip[j])
-        frames.push({ kind: 'strip-check', id, a: strip[i], b: strip[j], d, msg: `strip pair d=${d.toFixed(2)}` })
+        frames.push({ kind: 'strip-check', id, a: strip[i], b: strip[j], d, msg: `This pair near the middle is ${d.toFixed(2)} apart.` })
         if (d < best.d) best = { d, a: strip[i], b: strip[j] }
       }
     }
     treeNodes[id].best = best
-    frames.push({ kind: 'combine-done', id, best, msg: `combined best = ${best.d.toFixed(2)}` })
+    frames.push({ kind: 'combine-done', id, best, msg: `Both halves together: the closest pair is ${best.d.toFixed(2)} apart.` })
     return best
   }
 
@@ -533,16 +533,16 @@ export default function DivideConquer() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+          <Sides names={['The split', 'The points']}>
             <div>
-              <p className='mb-3 font-semibold'>How the work is split</p>
+              <p className='topic-lane mb-3 font-semibold'>How the work is split</p>
               <RecursionTree treeNodes={treeNodes} layout={layout} frame={frame} />
             </div>
             <div>
-              <p className='mb-3 font-semibold'>The points</p>
+              <p className='topic-lane mb-3 font-semibold'>The points</p>
               <PointCloud points={points} frame={frame} />
             </div>
-          </div>
+          </Sides>
           <Now>{frame?.msg}</Now>
           <Facts>
             <Fact label='Closest pair so far' tone='emerald'>{frame?.soFar ? frame.soFar.d.toFixed(3) : '–'}</Fact>

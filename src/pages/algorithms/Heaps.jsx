@@ -11,11 +11,11 @@
 // Correctness — both the sift-up and sift-down implementations are
 // straight from CLRS §6.
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Choice, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  Field, TextInput, Choice, Now, MultiLangCode, ComplexityTable, RealWorldCard,
   readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -23,20 +23,22 @@ import { HEAP_INSERT_CODE, HEAP_EXTRACT_CODE, HEAP_INSERT_SAMPLES, HEAP_EXTRACT_
 
 const MAX_SIZE = 15 // four full levels, the most the drawing fits
 const cmp = (a, b, isMin) => isMin ? a < b : a > b
+const before = (isMin) => isMin ? 'smaller' : 'larger'
+// `line` on each frame is the 0-indexed pseudocode line it shows.
 
 function planInsert(arr, v, isMin) {
   const frames = []
   const a = [...arr, v]
   let i = a.length - 1
-  frames.push({ arr: [...a], touch: i, msg: `append ${v} at index ${i}` })
+  frames.push({ arr: [...a], touch: i, line: 1, msg: `${v} takes the next free place, at the end.` })
   while (i > 0) {
     const p = (i - 1) >> 1
     if (cmp(a[i], a[p], isMin)) {
       [a[i], a[p]] = [a[p], a[i]]
-      frames.push({ arr: [...a], touch: p, swap: [i, p], msg: `swap up (${a[p]} <-> ${a[i]}); parent = ${p}` })
+      frames.push({ arr: [...a], touch: p, swap: [i, p], line: 4, msg: `${a[p]} is ${before(isMin)} than ${a[i]}, which stood above it, so the two swap.` })
       i = p
     } else {
-      frames.push({ arr: [...a], touch: i, msg: `heap property ok at ${i}` })
+      frames.push({ arr: [...a], touch: i, line: 3, msg: `${a[i]} is not ${before(isMin)} than ${a[p]} above it, so it stays here.` })
       break
     }
   }
@@ -44,18 +46,18 @@ function planInsert(arr, v, isMin) {
 }
 
 function planExtract(arr, isMin) {
-  if (arr.length === 0) return { frames: [{ arr: [], msg: 'empty heap', err: true }], next: [] }
+  if (arr.length === 0) return { frames: [{ arr: [], msg: 'The heap is empty.', err: true }], next: [] }
   const frames = []
   const a = [...arr]
   const root = a[0]
-  frames.push({ arr: [...a], touch: 0, msg: `extract ${isMin ? 'min' : 'max'} = ${root}` })
+  frames.push({ arr: [...a], touch: 0, line: 1, msg: `${root} is on top: the ${isMin ? 'smallest' : 'largest'} of all. Take it out.` })
   const last = a.pop()
   if (a.length === 0) {
-    frames.push({ arr: [], msg: 'heap now empty' })
+    frames.push({ arr: [], msg: 'The heap is empty now.' })
     return { frames, next: [] }
   }
   a[0] = last
-  frames.push({ arr: [...a], touch: 0, msg: `move last (${last}) to root` })
+  frames.push({ arr: [...a], touch: 0, line: 2, msg: `${last}, the last one, fills the gap on top.` })
   let i = 0
   while (true) {
     const l = 2 * i + 1, r = 2 * i + 2
@@ -63,11 +65,11 @@ function planExtract(arr, isMin) {
     if (l < a.length && cmp(a[l], a[best], isMin)) best = l
     if (r < a.length && cmp(a[r], a[best], isMin)) best = r
     if (best === i) {
-      frames.push({ arr: [...a], touch: i, msg: `heap property ok at ${i}` })
+      frames.push({ arr: [...a], touch: i, line: 8, msg: `Nothing below ${a[i]} is ${before(isMin)}, so it stays here.` })
       break
     }
     [a[i], a[best]] = [a[best], a[i]]
-    frames.push({ arr: [...a], touch: best, swap: [i, best], msg: `sift down (${a[best]} <-> ${a[i]})` })
+    frames.push({ arr: [...a], touch: best, swap: [i, best], line: 9, msg: `${a[i]} below was ${before(isMin)} than ${a[best]}, so the two swap.` })
     i = best
   }
   return { frames, next: a }
@@ -157,30 +159,17 @@ export default function Heaps() {
   const [isMin, setIsMin] = useState(true)
   const [arr, setArr] = useState([2, 5, 4, 15, 10, 9, 8, 22])
   const [insertVal, setInsertVal] = useState('3')
-  const [frames, setFrames] = useState([{ arr: [2, 5, 4, 15, 10, 9, 8, 22], msg: 'ready' }])
+  const [frames, setFrames] = useState([{ arr: [2, 5, 4, 15, 10, 9, 8, 22], msg: 'Press Play for an example, or try it yourself.' }])
   const [mode, setMode] = useState('insert')
   const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
-  const activeLine = useMemo(() => {
-    if (!current || !current.msg || current.err) return -1
-    if (mode === 'extract') {
-      if (current.msg.includes('extract')) return 1
-      if (current.msg.includes('move last')) return 2
-      if (current.msg.includes('sift down')) return 9
-      if (current.msg.includes('heap property ok')) return 8
-      return -1
-    }
-    if (current.msg.includes('append')) return 1
-    if (current.msg.includes('swap up')) return 4
-    if (current.msg.includes('heap property ok')) return 3
-    return -1
-  }, [current, mode])
+  const activeLine = current?.line ?? -1
 
   const doInsert = () => {
     const v = readInt(insertVal, -999, 9999)
-    const problem = v === null ? 'type a whole number from -999 to 9999'
-      : arr.length >= MAX_SIZE ? `the drawing holds up to ${MAX_SIZE} values — extract one first` : null
+    const problem = v === null ? 'Type a whole number from -999 to 9999.'
+      : arr.length >= MAX_SIZE ? `The drawing has room for ${MAX_SIZE} values. Take one out first.` : null
     if (problem) { setFrames([{ arr, msg: problem, err: true }]); engine.reset(); return }
     const { frames: f, next } = planInsert(arr, v, isMin)
     setFrames(f); setArr(next); setMode('insert'); engine.reset()
@@ -204,12 +193,12 @@ export default function Heaps() {
         i = best
       }
     }
-    setIsMin(next); setArr(a); setFrames([{ arr: a, msg: `heapified as ${next ? 'min' : 'max'}-heap` }]); engine.reset()
+    setIsMin(next); setArr(a); setFrames([{ arr: a, msg: `The same numbers, with the ${next ? 'smallest' : 'largest'} one on top now.` }]); engine.reset()
   }
   const doReset = () => {
     setIsMin(true)
     setArr([2, 5, 4, 15, 10, 9, 8, 22])
-    setFrames([{ arr: [2, 5, 4, 15, 10, 9, 8, 22], msg: 'reset' }])
+    setFrames([{ arr: [2, 5, 4, 15, 10, 9, 8, 22], msg: 'Back at the beginning.' }])
     engine.reset()
   }
 
@@ -223,7 +212,6 @@ export default function Heaps() {
             <HeapArrayStrip frame={current} />
           </div>
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

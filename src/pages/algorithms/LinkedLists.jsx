@@ -13,10 +13,10 @@
 //   - Doubly-linked delete correctly rewires both prev.next and
 //     next.prev; head/tail edges are handled explicitly.
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Choice, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  Field, TextInput, Choice, Now, Facts, Fact, MultiLangCode, ComplexityTable,
   RealWorldCard, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -46,8 +46,9 @@ function toArray(nodes, links, headId) {
   return out
 }
 
-function snap(nodes, links, headId, msg, touch) {
-  return { nodes: nodes.map(n => ({ ...n })), links: JSON.parse(JSON.stringify(links)), headId, msg, touch }
+// `line` is the 0-indexed pseudocode line of insertAt() or reverse(). Delete has none.
+function snap(nodes, links, headId, msg, touch, line) {
+  return { line, nodes: nodes.map(n => ({ ...n })), links: JSON.parse(JSON.stringify(links)), headId, msg, touch }
 }
 
 // `prev` pointers for a list that was only linked forwards so far.
@@ -60,19 +61,19 @@ function withPrev(nodes, links, headId) {
 function planInsert(nodes, links, headId, doubly, idx, value) {
   const length = toArray(nodes, links, headId).length
   if (idx < 0 || idx > length) {
-    return { frames: [{ ...snap(nodes, links, headId, `index ${idx} out of bounds (0 to ${length})`), err: true }], headId, nodes, links }
+    return { frames: [{ ...snap(nodes, links, headId, `Index ${idx} does not work. It can be 0 to ${length}.`), err: true }], headId, nodes, links }
   }
   const nn = mk(value)
   const newNodes = [...nodes, nn]
   const newLinks = { ...links, [nn.id]: { next: null, prev: null } }
   const frames = []
-  frames.push(snap(newNodes, newLinks, headId, `insert ${value} at index ${idx}`, nn.id))
+  frames.push(snap(newNodes, newLinks, headId, `${value} gets a node of its own. It is to stand at index ${idx}.`, nn.id, 0))
   const list = toArray(nodes, links, headId)
   if (idx <= 0 || list.length === 0) {
     // head insert
     newLinks[nn.id].next = headId
     if (doubly && headId != null) newLinks[headId] = { ...newLinks[headId], prev: nn.id }
-    frames.push(snap(newNodes, newLinks, nn.id, `new node → head`, nn.id))
+    frames.push(snap(newNodes, newLinks, nn.id, headId == null ? 'The list was empty, so the new node is its head.' : 'The new node points to the old head, and is the head from now on.', nn.id, 3))
     return { frames, headId: nn.id, nodes: newNodes, links: newLinks }
   }
   if (idx >= list.length) {
@@ -80,7 +81,7 @@ function planInsert(nodes, links, headId, doubly, idx, value) {
     const tail = list[list.length - 1]
     newLinks[tail.id] = { ...newLinks[tail.id], next: nn.id }
     if (doubly) newLinks[nn.id].prev = tail.id
-    frames.push(snap(newNodes, newLinks, headId, `tail.next → new node`, nn.id))
+    frames.push(snap(newNodes, newLinks, headId, `The last node, ${tail.v}, points to the new one now.`, nn.id, 9))
     return { frames, headId, nodes: newNodes, links: newLinks }
   }
   // middle: after list[idx-1], before list[idx]
@@ -92,7 +93,7 @@ function planInsert(nodes, links, headId, doubly, idx, value) {
     newLinks[nn.id].prev = before.id
     newLinks[after.id] = { ...newLinks[after.id], prev: nn.id }
   }
-  frames.push(snap(newNodes, newLinks, headId, `rewire before.next & new.next`, nn.id))
+  frames.push(snap(newNodes, newLinks, headId, `${before.v} points to ${value}, and ${value} points to ${after.v}. No other node has moved.`, nn.id, 9))
   return { frames, headId, nodes: newNodes, links: newLinks }
 }
 
@@ -100,35 +101,35 @@ function planDelete(nodes, links, headId, doubly, idx) {
   const list = toArray(nodes, links, headId)
   const frames = []
   if (idx < 0 || idx >= list.length) {
-    const msg = list.length === 0 ? 'nothing to delete, the list is empty' : `index ${idx} out of bounds (0 to ${list.length - 1})`
+    const msg = list.length === 0 ? 'The list is empty, so there is nothing to delete.' : `Index ${idx} does not work. It can be 0 to ${list.length - 1}.`
     return { frames: [{ ...snap(nodes, links, headId, msg), err: true }], headId, nodes, links }
   }
   const target = list[idx]
   const before = idx > 0 ? list[idx - 1] : null
   const after = list[idx + 1] || null
-  frames.push(snap(nodes, links, headId, `delete node ${target.v} at index ${idx}`, target.id))
+  frames.push(snap(nodes, links, headId, `${target.v} at index ${idx} is to go.`, target.id))
   const newLinks = JSON.parse(JSON.stringify(links))
   if (before) {
     newLinks[before.id].next = after?.id ?? null
     if (doubly && after) newLinks[after.id].prev = before.id
-    frames.push(snap(nodes, newLinks, headId, `before.next skips target`, before.id))
+    frames.push(snap(nodes, newLinks, headId, after ? `${before.v} points past it now, to ${after.v}.` : `${before.v} points to nothing now: it is the last one.`, before.id))
   } else {
     // deleting head
     if (doubly && after) newLinks[after.id].prev = null
-    frames.push(snap(nodes, newLinks, after?.id ?? null, `head → ${after?.v ?? 'null'}`, after?.id))
+    frames.push(snap(nodes, newLinks, after?.id ?? null, after ? `${after.v} is the head now.` : 'The list is empty now.', after?.id))
     const newNodes = nodes.filter(n => n.id !== target.id)
     delete newLinks[target.id]
     return { frames, headId: after?.id ?? null, nodes: newNodes, links: newLinks }
   }
   const newNodes = nodes.filter(n => n.id !== target.id)
   delete newLinks[target.id]
-  frames.push(snap(newNodes, newLinks, headId, `free target node`, before?.id))
+  frames.push(snap(newNodes, newLinks, headId, `${target.v} is out of the list, and no other node has moved.`, before?.id))
   return { frames, headId, nodes: newNodes, links: newLinks }
 }
 
 function planReverse(nodes, links, headId, doubly) {
   const frames = []
-  frames.push(snap(nodes, links, headId, `reverse — three-pointer walk`))
+  frames.push(snap(nodes, links, headId, 'Turn the arrows round, one node after the other.', undefined, 0))
   let prev = null
   let curr = headId
   const newLinks = JSON.parse(JSON.stringify(links))
@@ -139,11 +140,11 @@ function planReverse(nodes, links, headId, doubly) {
     const nxt = newLinks[curr].next
     newLinks[curr].next = prev
     if (doubly) newLinks[curr].prev = nxt
-    frames.push({ ...snap(nodes, newLinks, headId, `flip ${nodes.find(n => n.id === curr).v}.next → ${prev == null ? 'null' : nodes.find(n => n.id === prev).v}`, curr), order })
+    frames.push({ ...snap(nodes, newLinks, headId, `${nodes.find(n => n.id === curr).v} ${prev == null ? 'points to nothing: it will be the last one' : `points back to ${nodes.find(n => n.id === prev).v} now`}.`, curr, 5), order })
     prev = curr
     curr = nxt
   }
-  frames.push(snap(nodes, newLinks, prev, `head → ${prev == null ? 'null' : nodes.find(n => n.id === prev).v}`, prev))
+  frames.push(snap(nodes, newLinks, prev, prev == null ? 'The list is empty.' : `Every arrow is turned, and ${nodes.find(n => n.id === prev).v} is the head now.`, prev, 8))
   return { frames, headId: prev, nodes, links: newLinks }
 }
 
@@ -231,26 +232,12 @@ export default function LinkedLists() {
   const [insertVal, setInsertVal] = useState('42')
   const [delIdx, setDelIdx] = useState('2')
 
-  const [frames, setFrames] = useState([snap(nodes, links, headId, 'ready')])
+  const [frames, setFrames] = useState([snap(nodes, links, headId, 'Press Play for an example, or try it yourself.')])
   const [mode, setMode] = useState('insert') // insert | delete | reverse
   const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
-  const activeLine = useMemo(() => {
-    // The snippets are insertAt() and reverse(), so delete has no line.
-    if (!current || !current.msg || current.err || mode === 'delete') return -1
-    if (mode === 'reverse') {
-      if (current.msg.includes('three-pointer')) return 0
-      if (current.msg.includes('flip')) return 5
-      if (current.msg.includes('head →')) return 8
-      return -1
-    }
-    if (current.msg.includes('insert')) return 0
-    if (current.msg.includes('head')) return 3
-    if (current.msg.includes('rewire')) return 9
-    if (current.msg.includes('tail.next')) return 9
-    return -1
-  }, [current, mode])
+  const activeLine = current?.line ?? -1
 
   const commit = (plan) => {
     setFrames(plan.frames)
@@ -266,14 +253,14 @@ export default function LinkedLists() {
   }
   const doInsert = () => {
     const i = readInt(insertIdx), v = readInt(insertVal)
-    if (v === null) return reject('value must be a whole number from -9999 to 9999')
-    if (i === null) return reject('index must be a whole number')
+    if (v === null) return reject('The value must be a whole number from -9999 to 9999.')
+    if (i === null) return reject('The index must be a whole number.')
     setMode('insert')
     commit(planInsert(nodes, links, headId, doubly, i, v))
   }
   const doDelete = () => {
     const i = readInt(delIdx)
-    if (i === null) return reject('index must be a whole number')
+    if (i === null) return reject('The index must be a whole number.')
     setMode('delete')
     commit(planDelete(nodes, links, headId, doubly, i))
   }
@@ -282,7 +269,7 @@ export default function LinkedLists() {
     const ls = next ? withPrev(nodes, links, headId) : links
     setDoubly(next)
     setLinks(ls)
-    setFrames([snap(nodes, ls, headId, next ? 'doubly: every node also stores prev' : 'singly: next pointers only')])
+    setFrames([snap(nodes, ls, headId, next ? 'Now every node also knows the one before it.' : 'Now every node only knows the one after it.')])
     engine.reset()
   }
   const doReverse = () => {
@@ -297,7 +284,7 @@ export default function LinkedLists() {
       3:{next:4,prev:2}, 4:{next:null,prev:3},
     }
     setNodes(ns); setLinks(ls); setHeadId(1)
-    setFrames([snap(ns, ls, 1, 'reset')])
+    setFrames([snap(ns, ls, 1, 'Back at the beginning.')])
     engine.reset()
   }
 
@@ -307,7 +294,6 @@ export default function LinkedLists() {
         <VizPanel>
           <ListViz frame={current} doubly={doubly} />
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

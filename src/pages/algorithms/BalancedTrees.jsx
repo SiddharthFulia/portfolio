@@ -22,8 +22,8 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
-  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, FormNote, Legend, Chip, OperationLog, MultiLangCode, ComplexityTable,
+  ExplanationBlock, Sides, Now, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, FormNote, Legend, Chip, MultiLangCode, ComplexityTable,
   RealWorldCard, readInt, svgTone,
 } from '../../components/algorithms'
 import { AVL_CODE, AVL_SAMPLES } from './code/BalancedTrees'
@@ -126,13 +126,14 @@ function layout(root) {
 }
 function heightOf(n) { return n ? 1 + Math.max(heightOf(n.left), heightOf(n.right)) : 0 }
 
-function TreePanel({ root, kind, title, latest }) {
+// `room`: how many levels and nodes the trees will have at the end, so that the drawing keeps its size.
+function TreePanel({ root, kind, title, latest, room }) {
   if (!root) return <p className="text-ink-2">Empty</p>
   const pos = layout(root)
   const byNode = new Map(pos.map(p => [p.node, p]))
   const span = Math.max(...pos.map(p => p.x)) + 20
-  const w = Math.max(220, span)
-  const h = Math.max(120, Math.max(...pos.map(p => p.y)) + 30)
+  const w = Math.max(220, room.nodes * 38)
+  const h = Math.max(120, room.levels * 52)
   const edges = []
   const walk = (n) => {
     if (!n) return
@@ -201,27 +202,33 @@ export default function BalancedTrees() {
   }
   const doReset = () => { setInserts([10, 20, 30, 40, 50, 25, 15, 5]); setNote(''); engine.reset() }
 
-  const logFrames = inserts.map((v, i) => ({
-    msg: inserts.indexOf(v) < i ? `insert ${v} (already in the trees, only splay moves it)` : `insert ${v}`,
-  }))
+  const logFrames = useMemo(() => {
+    let a = null, r = null, s = null
+    return inserts.map((v, i) => {
+      a = avlInsert(a, v); r = rbInsert(r, v); s = splayInsert(s, v)
+      return { levels: Math.max(heightOf(a), heightOf(r), heightOf(s)), msg: inserts.indexOf(v) < i ? `${v} is there already. Only the splay tree moves it to the top.` : `Insert ${v}. Levels now: ${heightOf(a)} in the AVL tree, ${heightOf(r)} in the red-black one, ${heightOf(s)} in the splay tree.` }
+    })
+  }, [inserts])
+
+  const room = { nodes: new Set(inserts).size, levels: Math.max(...logFrames.map((f) => f.levels)) }
 
   return (
     <>
       <VisualiserSection wide>
         <VizPanel>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <Sides names={['AVL', 'Red-Black', 'Splay']}>
             <div className="min-w-0">
-              <TreePanel root={stepView.a} kind="avl" title="AVL" latest={stepView.latest} />
+              <TreePanel root={stepView.a} kind="avl" title="AVL" latest={stepView.latest} room={room} />
             </div>
             <div className="min-w-0">
-              <TreePanel root={stepView.r} kind="rb" title="Red-Black" latest={stepView.latest} />
+              <TreePanel root={stepView.r} kind="rb" title="Red-Black" latest={stepView.latest} room={room} />
             </div>
             <div className="min-w-0">
-              <TreePanel root={stepView.s} kind="splay" title="Splay" latest={stepView.latest} />
+              <TreePanel root={stepView.s} kind="splay" title="Splay" latest={stepView.latest} room={room} />
             </div>
-          </div>
+          </Sides>
           <Legend><Chip>just inserted</Chip><Chip tone="violet">balance on top of each AVL node</Chip><Chip tone="rose">red node</Chip></Legend>
-          <OperationLog frames={logFrames} activeFrame={engine.i} />
+          <Now of={logFrames}>{logFrames[engine.i]?.msg}</Now>
         </VizPanel>
         <ControlsPanel>
           <StepControls {...engine.controls} />

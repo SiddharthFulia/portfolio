@@ -46,7 +46,7 @@ function genGraph(n, density, seed) {
 function fwFrames(dist0) {
   const n = dist0.length
   const dist = dist0.map(r => r.slice())
-  const frames = [{ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'initial', phase: 'init' }]
+  const frames = [{ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'At first only the direct lines count.', phase: 'init' }]
   for (let k = 0; k < n; k++) {
     const changedThisK = new Set()
     for (let i = 0; i < n; i++) {
@@ -61,11 +61,11 @@ function fwFrames(dist0) {
       dist: dist.map(r => r.slice()),
       k,
       changed: changedThisK,
-      msg: `k = ${k} · ${changedThisK.size} cells updated`,
+      msg: changedThisK.size ? `By way of node ${k}: ${changedThisK.size === 1 ? 'one way gets' : `${changedThisK.size} ways get`} shorter.` : `By way of node ${k} nothing gets shorter.`,
       phase: 'fill',
     })
   }
-  frames.push({ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'done', phase: 'done' })
+  frames.push({ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'Every node has been tried as a stop: these are the shortest ways.', phase: 'done' })
   return frames
 }
 

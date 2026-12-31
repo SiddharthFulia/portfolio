@@ -17,15 +17,15 @@ import {
 function buildFrames(A, B) {
   const m = A.length, n = B.length
   const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0))
-  const frames = [{ dp: dp.map(r => r.slice()), i: 0, j: 0, phase: 'init', msg: 'base: empty prefix → 0', line: 0 }]
+  const frames = [{ dp: dp.map(r => r.slice()), i: 0, j: 0, phase: 'init', msg: 'A word without letters has nothing in common with the other: 0.', line: 0 }]
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
       if (A[i - 1] === B[j - 1]) {
         dp[i][j] = dp[i - 1][j - 1] + 1
-        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'diag', match: true, msg: `A[${i - 1}]='${A[i - 1]}' = B[${j - 1}]='${B[j - 1]}' → diag+1`, line: 4 })
+        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'diag', match: true, msg: `Both have ${A[i - 1]}: one more than before the two letters, so ${dp[i][j]}.`, line: 4 })
       } else {
         dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1])
-        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'max', match: false, msg: `A[${i - 1}]='${A[i - 1]}' ≠ B[${j - 1}]='${B[j - 1]}' → max(up, left)`, line: 6 })
+        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'max', match: false, msg: `${A[i - 1]} and ${B[j - 1]} differ: take the larger number from above or from the left, ${dp[i][j]}.`, line: 6 })
       }
     }
   }
@@ -35,18 +35,18 @@ function buildFrames(A, B) {
   while (i > 0 && j > 0) {
     if (A[i - 1] === B[j - 1]) {
       chosen.push({ char: A[i - 1], i, j })
-      frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'back', kind: 'diag', chosen: chosen.slice(), msg: `keep '${A[i - 1]}'`, line: 9 })
+      frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'back', kind: 'diag', chosen: chosen.slice(), msg: `Both words have ${A[i - 1]} here, so it belongs to the answer.`, line: 9 })
       i--; j--
     } else if (dp[i - 1][j] >= dp[i][j - 1]) {
-      frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'back', kind: 'up', chosen: chosen.slice(), msg: `go up`, line: 11 })
+      frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'back', kind: 'up', chosen: chosen.slice(), msg: 'This number came from above: go up.', line: 11 })
       i--
     } else {
-      frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'back', kind: 'left', chosen: chosen.slice(), msg: `go left`, line: 12 })
+      frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'back', kind: 'left', chosen: chosen.slice(), msg: 'This number came from the left: go left.', line: 12 })
       j--
     }
   }
   const lcs = chosen.map(c => c.char).reverse().join('')
-  frames.push({ dp: dp.map(r => r.slice()), i: 0, j: 0, phase: 'done', chosen: chosen.slice(), lcs, msg: `LCS = "${lcs}"`, line: 13 })
+  frames.push({ dp: dp.map(r => r.slice()), i: 0, j: 0, phase: 'done', chosen: chosen.slice(), lcs, msg: lcs ? `In the same order, both words have ${lcs}.` : 'The words have no letter in common.', line: 13 })
   return { frames, lcs, length: dp[m][n] }
 }
 

@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  Field, TextInput, Now, Facts, Fact, MultiLangCode, ComplexityTable,
   RealWorldCard, svgTone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -20,16 +20,16 @@ const CAP = 8
 function planEnq(state, v) {
   const frames = []
   const { cbuf, head, tail, size } = state
-  frames.push({ ...state, msg: `enqueue(${v})`, touch: tail, line: 0 })
+  frames.push({ ...state, msg: `${v} is to stand at the end of the queue.`, touch: tail, line: 0 })
   if (size >= CAP) {
-    frames.push({ ...state, msg: 'buffer full', err: true, line: 1 })
+    frames.push({ ...state, msg: `All ${CAP} slots are taken, so the queue is full.`, err: true, line: 1 })
     return { frames, next: state }
   }
   const buf = [...cbuf]
   buf[tail] = v
   const newTail = (tail + 1) % CAP
   const next = { cbuf: buf, head, tail: newTail, size: size + 1 }
-  frames.push({ ...next, msg: `store at buf[${tail}]; tail → ${newTail}`, touch: tail, line: 2 })
+  frames.push({ ...next, msg: `Write ${v} into slot ${tail}, the tail. The tail moves on to slot ${newTail}.`, touch: tail, line: 2 })
   return { frames, next }
 }
 
@@ -37,15 +37,15 @@ function planDeq(state) {
   const frames = []
   const { cbuf, head, tail, size } = state
   if (size === 0) {
-    frames.push({ ...state, msg: 'empty — nothing to dequeue', err: true, line: 7 })
+    frames.push({ ...state, msg: 'The queue is empty, so there is nothing to take.', err: true, line: 7 })
     return { frames, next: state }
   }
   const v = cbuf[head]
-  frames.push({ ...state, msg: `dequeue → ${v}`, touch: head, line: 8 })
+  frames.push({ ...state, msg: `Take ${v} out of slot ${head}, the head: it has waited longest.`, touch: head, line: 8 })
   const buf = [...cbuf]; buf[head] = null
   const newHead = (head + 1) % CAP
   const next = { cbuf: buf, head: newHead, tail, size: size - 1 }
-  frames.push({ ...next, msg: `clear buf[${head}]; head → ${newHead}`, touch: head, line: 9 })
+  frames.push({ ...next, msg: `Slot ${head} is free again, and the head moves on to slot ${newHead}.`, touch: head, line: 9 })
   return { frames, next }
 }
 
@@ -149,7 +149,7 @@ export default function Queues() {
   }))
   const [enqVal, setEnqVal] = useState('77')
   const [frames, setFrames] = useState(() => [{
-    cbuf: [11, 22, 33, null, null, null, null, null], head: 0, tail: 3, size: 3, msg: 'ready',
+    cbuf: [11, 22, 33, null, null, null, null, null], head: 0, tail: 3, size: 3, msg: 'Press Play for an example, or try it yourself.',
   }])
   const engine = useStepEngine({ frames, demo: () => doEnq() })
   const current = frames[engine.i]
@@ -158,7 +158,7 @@ export default function Queues() {
 
   const doEnq = () => {
     const v = enqVal.trim()
-    if (!v) { setFrames([{ ...state, msg: 'type a value to enqueue', err: true }]); engine.reset(); return }
+    if (!v) { setFrames([{ ...state, msg: 'Type a value first.', err: true }]); engine.reset(); return }
     const { frames: f, next } = planEnq(state, v)
     setFrames(f); setState(next); engine.reset()
   }
@@ -168,7 +168,7 @@ export default function Queues() {
   }
   const doReset = () => {
     const s = { cbuf: [11, 22, 33, null, null, null, null, null], head: 0, tail: 3, size: 3 }
-    setState(s); setFrames([{ ...s, msg: 'reset' }]); engine.reset()
+    setState(s); setFrames([{ ...s, msg: 'Back at the beginning.' }]); engine.reset()
   }
 
   return (
@@ -180,7 +180,6 @@ export default function Queues() {
             <LinearViz frame={current} />
           </div>
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

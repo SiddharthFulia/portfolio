@@ -17,7 +17,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  Field, TextInput, Now, Facts, Fact, MultiLangCode, ComplexityTable,
   RealWorldCard,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -29,7 +29,7 @@ const CAP = 10
 
 // `line` on each frame is the 0-indexed pseudocode line it shows.
 function planBracketMatch(input) {
-  const frames = [{ stack: [], msg: 'start — stack is empty', ok: true, input, line: 1 }]
+  const frames = [{ stack: [], msg: 'The stack is empty. Read the text from left to right.', ok: true, input, line: 1 }]
   const stack = []
   let ok = true
   let err = null
@@ -37,15 +37,15 @@ function planBracketMatch(input) {
     const c = input[i]
     if (OPEN[c]) {
       stack.push(c)
-      frames.push({ stack: [...stack], msg: `push '${c}' at index ${i}`, ok, cursor: i, input, line: 4 })
+      frames.push({ stack: [...stack], msg: `${c} opens something, so it goes on top of the stack.`, ok, cursor: i, input, line: 4 })
     } else if (CLOSE[c]) {
       const top = stack[stack.length - 1]
       if (top === CLOSE[c]) {
         stack.pop()
-        frames.push({ stack: [...stack], msg: `pop '${top}' — matches '${c}'`, ok, cursor: i, match: 'ok', input, line: 8 })
+        frames.push({ stack: [...stack], msg: `${c} closes the ${top} on top, so take that off.`, ok, cursor: i, match: 'ok', input, line: 8 })
       } else {
         ok = false
-        err = `mismatch at index ${i}: '${c}' vs top '${top ?? 'null'}'`
+        err = top ? `${c} does not fit ${top}, the last one that was opened.` : `${c} closes something, but nothing is open.`
         frames.push({ stack: [...stack], msg: err, ok: false, cursor: i, match: 'bad', input, line: 7 })
         break
       }
@@ -53,33 +53,33 @@ function planBracketMatch(input) {
   }
   if (ok && stack.length > 0) {
     ok = false
-    frames.push({ stack: [...stack], msg: `unbalanced — ${stack.length} opener(s) left`, ok: false, input, line: 9 })
+    frames.push({ stack: [...stack], msg: `The text is over, but ${stack.length === 1 ? 'one bracket is' : `${stack.length} brackets are`} still open.`, ok: false, input, line: 9 })
   } else if (ok) {
-    frames.push({ stack: [...stack], msg: 'balanced!', ok: true, input, line: 9 })
+    frames.push({ stack: [...stack], msg: 'The stack is empty again: every bracket has its partner.', ok: true, input, line: 9 })
   }
   return frames
 }
 
 function planPush(stack, v) {
-  if (stack.length === CAP) return [{ stack: [...stack], msg: `stack full (${CAP}) — push overflow`, ok: false, line: 1 }]
+  if (stack.length === CAP) return [{ stack: [...stack], msg: `The stack is full: ${CAP} is all it holds here.`, ok: false, line: 1 }]
   const s2 = [...stack, v]
   return [
-    { stack: [...stack], msg: `push(${v}) — new top`, line: 0 },
-    { stack: s2, msg: `top = ${v}, size = ${s2.length}`, cursor: s2.length - 1, line: 2 },
+    { stack: [...stack], msg: `${v} is to go on top.`, line: 0 },
+    { stack: s2, msg: `${v} is on top now. The stack holds ${s2.length}.`, cursor: s2.length - 1, line: 2 },
   ]
 }
 function planPop(stack) {
-  if (stack.length === 0) return [{ stack: [], msg: 'stack empty — pop underflow', ok: false, line: 6 }]
+  if (stack.length === 0) return [{ stack: [], msg: 'The stack is empty, so there is nothing to take.', ok: false, line: 6 }]
   const s2 = [...stack]
   const v = s2.pop()
   return [
-    { stack: [...stack], msg: `pop() — take top ${v}`, cursor: stack.length - 1, line: 5 },
-    { stack: s2, msg: `size = ${s2.length}`, line: 7 },
+    { stack: [...stack], msg: `Take ${v}, the one on top. The others are out of reach.`, cursor: stack.length - 1, line: 5 },
+    { stack: s2, msg: s2.length ? `${v} is gone, and ${s2[s2.length - 1]} is on top now.` : 'The stack is empty now.', line: 7 },
   ]
 }
 function planPeek(stack) {
-  if (stack.length === 0) return [{ stack: [], msg: 'stack empty — peek returns null' }]
-  return [{ stack: [...stack], msg: `peek() = ${stack[stack.length - 1]}`, cursor: stack.length - 1 }]
+  if (stack.length === 0) return [{ stack: [], msg: 'The stack is empty, so nothing is on top.' }]
+  return [{ stack: [...stack], msg: `On top is ${stack[stack.length - 1]}. It stays there.`, cursor: stack.length - 1 }]
 }
 
 function StackViz({ frame, mode }) {
@@ -137,7 +137,7 @@ export default function Stacks() {
   const [pushVal, setPushVal] = useState('99')
   const [brackets, setBrackets] = useState('({[()]})[]')
   const [mode, setMode] = useState('stack') // stack | brackets
-  const [frames, setFrames] = useState([{ stack: [12, 34, 55], msg: 'ready' }])
+  const [frames, setFrames] = useState([{ stack: [12, 34, 55], msg: 'Press Play for an example, or try it yourself.' }])
 
   const engine = useStepEngine({ frames, demo: () => doBracket() })
   const current = frames[engine.i]
@@ -146,7 +146,7 @@ export default function Stacks() {
 
   const doPush = () => {
     const v = pushVal.trim()
-    const plan = v ? planPush(stack, v) : [{ stack, msg: 'type a value to push', ok: false }]
+    const plan = v ? planPush(stack, v) : [{ stack, msg: 'Type a value first.', ok: false }]
     setStack(plan[plan.length - 1].stack)
     setFrames(plan); setMode('stack'); engine.reset()
   }
@@ -165,7 +165,7 @@ export default function Stacks() {
   }
   const doReset = () => {
     setStack([12, 34, 55])
-    setFrames([{ stack: [12, 34, 55], msg: 'reset' }])
+    setFrames([{ stack: [12, 34, 55], msg: 'Back at the beginning.' }])
     setMode('stack'); engine.reset()
   }
 
@@ -175,7 +175,6 @@ export default function Stacks() {
         <VizPanel>
           <StackViz frame={current} mode={mode} />
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

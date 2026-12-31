@@ -18,7 +18,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  Field, TextInput, Now, Facts, Fact, MultiLangCode, ComplexityTable,
   RealWorldCard, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -34,34 +34,35 @@ function buildBIT(arr) {
   return bit
 }
 
+// `line` on each frame is the 0-indexed pseudocode line it shows.
 function planUpdate(bit, arr, idx, delta) {
   const frames = []
   const n = arr.length
   const b = [...bit]
   const newArr = [...arr]; newArr[idx] += delta
   // Each frame keeps the tree as it stands at that step.
-  frames.push({ msg: `update index ${idx} by ${delta > 0 ? '+' : ''}${delta}`, touch: null, bit, arr })
+  frames.push({ line: 0, msg: `Index ${idx} changes by ${delta > 0 ? '+' : ''}${delta}. Every bar that contains it has to change too.`, touch: null, bit, arr })
   let i = idx + 1
   while (i <= n) {
     b[i] += delta
-    frames.push({ touch: i, msg: `bit[${i}] += ${delta}; jump +low(${i})=${lowbit(i)}`, jump: lowbit(i), bit: [...b], arr: newArr })
+    frames.push({ touch: i, line: 2, msg: `Bar ${i} contains it: ${b[i]} now. ${i + lowbit(i) <= n ? `The next one is ${i} + ${lowbit(i)} = ${i + lowbit(i)}.` : 'It was the last one.'}`, jump: lowbit(i), bit: [...b], arr: newArr })
     i += lowbit(i)
   }
-  frames.push({ msg: 'done', touch: null, bit: b, arr: newArr })
+  frames.push({ msg: 'All bars that contain it are right again.', touch: null, bit: b, arr: newArr })
   return { frames, newBit: b, newArr }
 }
 
-function planPrefix(bit, r) {
+function planPrefix(bit, r, first = `Add up everything from index 0 to ${r}.`) {
   const frames = []
-  frames.push({ msg: `prefix sum up to index ${r}`, touch: null })
+  frames.push({ line: 5, msg: first, touch: null })
   let sum = 0
   let i = r + 1
   while (i > 0) {
     sum += bit[i]
-    frames.push({ touch: i, msg: `sum += bit[${i}] (=${bit[i]}); i -= low(${i})=${lowbit(i)}`, jump: -lowbit(i), take: true })
+    frames.push({ touch: i, line: 8, msg: `Bar ${i} holds ${bit[i]}, for ${lowbit(i) === 1 ? 'one value' : `${lowbit(i)} values`}. So far ${sum}. ${i - lowbit(i) ? `Go on at ${i} − ${lowbit(i)} = ${i - lowbit(i)}.` : 'Nothing is left.'}`, jump: -lowbit(i), take: true })
     i -= lowbit(i)
   }
-  frames.push({ msg: `prefix[${r}] = ${sum}`, touch: null, result: sum })
+  frames.push({ line: 10, msg: `From index 0 to ${r} the sum is ${sum}.`, touch: null, result: sum })
   return { frames, result: sum }
 }
 
@@ -125,7 +126,7 @@ export default function FenwickTrees() {
   const [pr, setPr] = useState('5')
   const [rl, setRl] = useState('1')
   const [rr, setRr] = useState('5')
-  const [frames, setFrames] = useState([{ msg: 'ready' }])
+  const [frames, setFrames] = useState([{ msg: 'Press Play for an example, or try it yourself.' }])
   const [mode, setMode] = useState('update')
   const [pendingBit, setPendingBit] = useState(null)
   const [pendingArr, setPendingArr] = useState(null)
@@ -156,8 +157,8 @@ export default function FenwickTrees() {
 
   const doUpdate = () => {
     const i = readInt(ui, 0, last), d = readInt(ud)
-    if (i === null) return reject(`idx must be a whole number from 0 to ${last}`)
-    if (d === null) return reject('delta must be a whole number from -9999 to 9999')
+    if (i === null) return reject(`The index must be a whole number from 0 to ${last}.`)
+    if (d === null) return reject('The change must be a whole number from -9999 to 9999.')
     const { frames, newBit, newArr } = planUpdate(liveBit, liveArr, i, d)
     keep()
     setPendingBit(newBit); setPendingArr(newArr)
@@ -165,41 +166,29 @@ export default function FenwickTrees() {
   }
   const doPrefix = () => {
     const r = readInt(pr, 0, last)
-    if (r === null) return reject(`r must be a whole number from 0 to ${last}`)
+    if (r === null) return reject(`The end must be a whole number from 0 to ${last}.`)
     keep()
     show(planPrefix(liveBit, r).frames, 'prefix')
   }
   const doRange = () => {
     const l = readInt(rl, 0, last), r = readInt(rr, 0, last)
-    if (l === null || r === null || l > r) return reject(`the range must satisfy 0 ≤ l ≤ r ≤ ${last}`)
+    if (l === null || r === null || l > r) return reject(`Both ends lie between 0 and ${last}, the first one not behind the second.`)
     keep()
     // prefix(r) - prefix(l-1)
     const A = planPrefix(liveBit, r)
-    const B = l === 0 ? { frames: [], result: 0 } : planPrefix(liveBit, l - 1)
+    const B = l === 0 ? { frames: [], result: 0 } : planPrefix(liveBit, l - 1, `Too much: everything before index ${l} has to go again.`)
     show([
-      ...A.frames.map(f => ({ ...f, msg: `[prefix(r)] ${f.msg}` })),
-      ...B.frames.map(f => ({ ...f, msg: `[prefix(l-1)] ${f.msg}` })),
-      { msg: `range [${l}, ${r}] = ${A.result} - ${B.result} = ${A.result - B.result}`, result: A.result - B.result },
+      ...A.frames, ...B.frames,
+      { msg: `From index ${l} to ${r}: ${A.result} − ${B.result} = ${A.result - B.result}.`, result: A.result - B.result },
     ], 'range')
   }
-  const commit = () => { keep(); show([{ msg: 'update committed' }], mode) }
+  const commit = () => { keep(); show([{ msg: 'The change is kept.' }], mode) }
   const doReset = () => {
     setArr(INITIAL); setPendingBit(null); setPendingArr(null)
-    show([{ msg: 'reset' }], mode)
+    show([{ msg: 'Back at the beginning.' }], mode)
   }
 
-  const activeLine = useMemo(() => {
-    if (!current || !current.msg || current.err) return -1
-    if (mode === 'update') {
-      if (current.msg.startsWith('bit[')) return 2
-      if (current.msg.startsWith('update index')) return 0
-      return -1
-    }
-    if (current.msg.includes('sum +=')) return 8
-    if (current.msg.includes('prefix sum up')) return 5
-    if (current.msg.includes('prefix[')) return 10
-    return -1
-  }, [current, mode])
+  const activeLine = current?.line ?? -1
 
   return (
     <>
@@ -212,7 +201,6 @@ export default function FenwickTrees() {
             <Fact label="Result" tone="emerald">{current?.result ?? '–'}</Fact>
           </Facts>
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

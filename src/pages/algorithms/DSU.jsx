@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  Field, TextInput, Now, Facts, Fact, MultiLangCode, ComplexityTable,
   RealWorldCard, readInt, svgTone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -25,24 +25,26 @@ function makeDSU(n) {
   return { parent: Array.from({ length: n }, (_, i) => i), rank: Array(n).fill(0) }
 }
 
+// `line` on each frame is the 0-indexed pseudocode line it shows.
 function planFind(dsu, x) {
   const frames = []
   const parent = [...dsu.parent], rank = [...dsu.rank]
   const path = []
   let cur = x
   while (parent[cur] !== cur) {
-    frames.push({ parent: [...parent], rank: [...rank], touch: cur, msg: `at ${cur} — parent is ${parent[cur]}, walk up` })
+    frames.push({ parent: [...parent], rank: [...rank], touch: cur, line: 2, msg: `${cur} points up to ${parent[cur]}: go there.` })
     path.push(cur)
     cur = parent[cur]
   }
   const root = cur
-  frames.push({ parent: [...parent], rank: [...rank], touch: root, msg: `root of ${x} is ${root}` })
+  frames.push({ parent: [...parent], rank: [...rank], touch: root, line: 1, msg: root === x ? `${x} points to itself: it is a root.` : `${root} points to itself: it is the root of ${x}.` })
   // Path compression
   for (const p of path) {
+    if (parent[p] === root) continue
     parent[p] = root
-    frames.push({ parent: [...parent], rank: [...rank], touch: p, msg: `compress: parent[${p}] = ${root}` })
+    frames.push({ parent: [...parent], rank: [...rank], touch: p, line: 2, msg: `Let ${p} point straight to ${root}, so that the next search is shorter.` })
   }
-  frames.push({ parent: [...parent], rank: [...rank], touch: null, msg: `find(${x}) = ${root}` })
+  frames.push({ parent: [...parent], rank: [...rank], touch: null, msg: `${x} belongs to the set of ${root}.` })
   return { frames, root, next: { parent, rank } }
 }
 
@@ -50,13 +52,13 @@ function planUnion(dsu, a, b) {
   const frames = []
   // Find roots (with path compression happening in the plan).
   const A = planFind(dsu, a)
-  frames.push(...A.frames.map(f => ({ ...f, msg: `find(${a}): ${f.msg}` })))
+  frames.push(...A.frames)
   const dsu2 = A.next
   const B = planFind(dsu2, b)
-  frames.push(...B.frames.map(f => ({ ...f, msg: `find(${b}): ${f.msg}` })))
+  frames.push(...B.frames)
   const rA = A.root, rB = B.root
   if (rA === rB) {
-    frames.push({ ...B.frames[B.frames.length - 1], msg: `same set — nothing to union` })
+    frames.push({ ...B.frames[B.frames.length - 1], line: 7, msg: `${a} and ${b} have the same root, so they are together already.` })
     return { frames, next: B.next }
   }
   const parent = [...B.next.parent], rank = [...B.next.rank]
@@ -65,9 +67,9 @@ function planUnion(dsu, a, b) {
   else if (rank[rA] > rank[rB]) { winner = rA; loser = rB }
   else { winner = rA; loser = rB; rank[winner] += 1 }
   parent[loser] = winner
-  frames.push({ parent: [...parent], rank: [...rank], touch: loser, msg: `union: parent[${loser}] = ${winner}` })
+  frames.push({ parent: [...parent], rank: [...rank], touch: loser, line: 9, msg: `Two roots: let ${loser} point to ${winner}, and the two sets are one.` })
   if (rank[winner] > B.next.rank[winner]) {
-    frames.push({ parent: [...parent], rank: [...rank], touch: winner, msg: `rank[${winner}] → ${rank[winner]}` })
+    frames.push({ parent: [...parent], rank: [...rank], touch: winner, line: 10, msg: `Both trees had the same rank, so ${winner} gets rank ${rank[winner]}.` })
   }
   return { frames, next: { parent, rank } }
 }
@@ -160,42 +162,33 @@ export default function DSU() {
   })
   const [a, setA] = useState('6'); const [b, setB] = useState('0')
   const [fx, setFx] = useState('7')
-  const [frames, setFrames] = useState([{ ...dsu, msg: 'ready' }])
+  const [frames, setFrames] = useState([{ ...dsu, msg: 'Press Play for an example, or try it yourself.' }])
   const engine = useStepEngine({ frames, demo: () => doUnion() })
   const current = frames[engine.i] || dsu
 
   const readId = (text) => readInt(text, 0, N - 1)
   const reject = () => {
-    setFrames([{ ...dsu, msg: `elements are the whole numbers 0 to ${N - 1}`, err: true }]); engine.reset()
+    setFrames([{ ...dsu, msg: `The elements are the whole numbers from 0 to ${N - 1}.`, err: true }]); engine.reset()
   }
   const doUnion = () => {
     const x = readId(a), y = readId(b)
     if (x === null || y === null) return reject()
     const { frames: f, next } = planUnion(dsu, x, y)
-    setFrames([{ ...dsu, msg: `union(${x}, ${y})` }, ...f]); setDsu(next); engine.reset()
+    setFrames([{ ...dsu, msg: `Join the sets of ${x} and ${y}. First find both roots.` }, ...f]); setDsu(next); engine.reset()
   }
   const doFind = () => {
     const x = readId(fx)
     if (x === null) return reject()
     const { frames: f, next } = planFind(dsu, x)
-    setFrames([{ ...dsu, msg: `find(${x})` }, ...f]); setDsu(next); engine.reset()
+    setFrames([{ ...dsu, msg: `Which set does ${x} belong to?` }, ...f]); setDsu(next); engine.reset()
   }
   const doReset = () => {
     let state = makeDSU(N)
     for (const [x, y] of SEED_EDGES) { const { next } = planUnion(state, x, y); state = next }
-    setDsu(state); setFrames([{ ...state, msg: 'reset' }]); engine.reset()
+    setDsu(state); setFrames([{ ...state, msg: 'Back at the beginning.' }]); engine.reset()
   }
 
-  const activeLine = useMemo(() => {
-    if (!current.msg || current.err) return -1
-    if (current.msg.includes('walk up')) return 2
-    if (current.msg.includes('compress')) return 2
-    if (current.msg.includes('root of')) return 1
-    if (current.msg.includes('same set')) return 7
-    if (current.msg.startsWith('union:')) return 9
-    if (current.msg.startsWith('rank[')) return 10
-    return -1
-  }, [current])
+  const activeLine = current?.line ?? -1
 
   const numSets = useMemo(() => new Set(current.parent?.map((_, i) => {
     let x = i; while (current.parent[x] !== x) x = current.parent[x]
@@ -209,7 +202,6 @@ export default function DSU() {
           <ForestSVG parent={current.parent || dsu.parent} rank={current.rank || dsu.rank} touch={current.touch} />
           <Facts><Fact label="Elements">{N}</Fact><Fact label="Separate sets">{numSets}</Fact></Facts>
           <Now err={current?.err || current?.ok === false}>{current.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

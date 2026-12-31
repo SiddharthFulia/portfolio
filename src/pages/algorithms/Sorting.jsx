@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRightFilled } from '@ant-design/icons'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls, Steps,
+  ExplanationBlock, Now, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls, Steps,
   useStepEngine, Field, Choice, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
   RealWorldCard, IntInput, SeedInput, TONE,
 } from '../../components/algorithms'
@@ -59,12 +59,12 @@ function* bubbleSort(a) {
     let swapped = false
     for (let j = 0; j < n - i - 1; j++) {
       cmp++
-      yield { a: a.slice(), cmp, swap, line: 3, hi: [j, j + 1] }
+      yield { a: a.slice(), cmp, swap, line: 3, hi: [j, j + 1], msg: `Compare ${a[j]} and ${a[j + 1]}: ${a[j] > a[j + 1] ? 'the wrong way round' : 'nothing to do'}.` }
       if (a[j] > a[j + 1]) {
         [a[j], a[j + 1]] = [a[j + 1], a[j]]
         swap++
         swapped = true
-        yield { a: a.slice(), cmp, swap, line: 4, hi: [j, j + 1], swapped: [j, j + 1] }
+        yield { a: a.slice(), cmp, swap, line: 4, hi: [j, j + 1], swapped: [j, j + 1], msg: `Swap them, so ${a[j + 1]} is further right.` }
       }
     }
     if (!swapped) break
@@ -80,13 +80,13 @@ function* countingSort(a) {
   const count = new Array(max + 1).fill(0)
   for (let i = 0; i < n; i++) {
     count[a[i]]++
-    yield { a: a.slice(), cmp, swap, line: 2, hi: [i], count: count.slice() }
+    yield { a: a.slice(), cmp, swap, line: 2, hi: [i], count: count.slice(), msg: count[a[i]] === 1 ? `Count ${a[i]}: seen once.` : `Count ${a[i]}: seen ${count[a[i]]} times.` }
   }
   let out = 0
   for (let v = 0; v <= max; v++) {
     while (count[v] > 0) {
       a[out++] = v; count[v]--; swap++
-      yield { a: a.slice(), cmp, swap, line: 6, hi: [out - 1], count: count.slice() }
+      yield { a: a.slice(), cmp, swap, line: 6, hi: [out - 1], count: count.slice(), msg: `${v} is the smallest number left in the counts: write it at place ${out - 1}.` }
     }
   }
   return { a, cmp, swap }
@@ -101,15 +101,15 @@ function* quickSort(a) {
     let i = lo - 1
     for (let j = lo; j < hi; j++) {
       cmp++
-      yield { a: a.slice(), cmp, swap, line: 2, hi: [j, hi], pivot: hi }
+      yield { a: a.slice(), cmp, swap, line: 2, hi: [j, hi], pivot: hi, msg: `Compare ${a[j]} with the pivot ${pivot}.` }
       if (a[j] < pivot) {
         i++
         if (i !== j) { [a[i], a[j]] = [a[j], a[i]]; swap++ }
-        yield { a: a.slice(), cmp, swap, line: 2, hi: [i, j], pivot: hi }
+        yield { a: a.slice(), cmp, swap, line: 2, hi: [i, j], pivot: hi, msg: `${a[i]} is smaller, so it stands on the left side.` }
       }
     }
     [a[i + 1], a[hi]] = [a[hi], a[i + 1]]; swap++
-    yield { a: a.slice(), cmp, swap, line: 2, hi: [i + 1, hi], pivot: i + 1 }
+    yield { a: a.slice(), cmp, swap, line: 2, hi: [i + 1, hi], pivot: i + 1, msg: `The pivot ${pivot} goes between the smaller and the larger ones, and stays there.` }
     yield* rec(lo, i)
     yield* rec(i + 2, hi)
   }
@@ -129,7 +129,7 @@ function* mergeSort(a) {
     let i = lo, j = mid
     while (i < mid && j < hi) {
       cmp++
-      yield { a: a.slice(), cmp, swap, line: 5, hi: [i, j] }
+      yield { a: a.slice(), cmp, swap, line: 5, hi: [i, j], msg: `The two parts begin with ${a[i]} and ${a[j]}: ${Math.min(a[i], a[j])} goes first.` }
       if (a[i] <= a[j]) merged.push(a[i++])
       else merged.push(a[j++])
     }
@@ -137,7 +137,7 @@ function* mergeSort(a) {
     while (j < hi) merged.push(a[j++])
     for (let k = 0; k < merged.length; k++) {
       a[lo + k] = merged[k]; swap++
-      yield { a: a.slice(), cmp, swap, line: 5, hi: [lo + k] }
+      yield { a: a.slice(), cmp, swap, line: 5, hi: [lo + k], msg: `Write ${merged[k]} back at place ${lo + k}.` }
     }
   }
   yield* rec(0, a.length)
@@ -153,13 +153,13 @@ function* radixSort(a) {
     for (let i = 0; i < a.length; i++) {
       const digit = Math.floor(a[i] / exp) % 10
       buckets[digit].push(a[i])
-      yield { a: a.slice(), cmp, swap, line: 4, hi: [i], exp, digit }
+      yield { a: a.slice(), cmp, swap, line: 4, hi: [i], exp, digit, msg: `The ${exp === 1 ? 'last' : exp === 10 ? 'second last' : 'third last'} digit of ${a[i]} is ${digit}: into box ${digit}.` }
     }
     let k = 0
     for (let d = 0; d < 10; d++) {
       for (const v of buckets[d]) {
         a[k++] = v; swap++
-        yield { a: a.slice(), cmp, swap, line: 4, hi: [k - 1], exp }
+        yield { a: a.slice(), cmp, swap, line: 4, hi: [k - 1], exp, msg: `Take ${v} out of box ${d}.` }
       }
     }
   }
@@ -266,7 +266,7 @@ function record(pick, base) {
   const it = ALGS[pick].gen(base)
   let step
   while (!(step = it.next()).done) out.push(step.value)
-  out.push({ ...step.value, hi: [], line: -1 }) // sorted, nothing lit
+  out.push({ ...step.value, hi: [], line: -1, msg: 'All numbers are in order.' }) // nothing lit
   return out
 }
 
@@ -281,20 +281,20 @@ const NONE = []
 function Racer({ name, meta, state, place }) {
   const { frame, elapsed, done, timedOut } = state
   return (
-    <li className='grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6 gap-y-2 sm:grid-cols-[180px_minmax(0,1fr)]'>
-      <div>
+    <li className='grid items-end gap-x-6 gap-y-1 sm:grid-cols-[180px_minmax(0,1fr)]'>
+      <div className='max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3'>
         <p className='flex items-baseline justify-between gap-3'>
           <b className='text-h3 font-semibold'>{name}</b>
           {place >= 0 && <span className={`mo-pop text-h3 font-semibold ${place === 0 ? 'text-accent' : 'text-ink-2'}`}>{PLACES[place]}</span>}
         </p>
-        <p className='mt-1 text-sm text-ink-2'>
+        <p className='text-sm text-ink-2 max-sm:ml-auto sm:mt-1'>
           {timedOut ? <span className={TONE.rose}>stopped after 5 s</span> : <span className='font-mono text-ink-1'>{(elapsed / 1000).toFixed(done ? 2 : 1)} s</span>}
           {meta.stable === 'yes' ? ', stable' : ', not stable'}
         </p>
-        <p className='text-sm text-ink-2'><span className='font-mono'>{frame.cmp}</span> compared, <span className='font-mono'>{frame.swap}</span> moved</p>
+        <p className='text-sm text-ink-2 max-sm:w-full'><span className='font-mono'>{frame.cmp}</span> compared, <span className='font-mono'>{frame.swap}</span> moved</p>
       </div>
-      <div className='max-sm:col-span-2'>
-        <BarChart arr={frame.a} highlight={frame.hi || NONE} color={meta.color} height={76} />
+      <div className='topic-lap'>
+        <BarChart arr={frame.a} highlight={frame.hi || NONE} color={meta.color} height='100%' />
       </div>
     </li>
   )
@@ -341,7 +341,7 @@ export default function Sorting() {
       <VisualiserSection>
         <VizPanel>
           {mode === 'race' ? (
-            <ul className='space-y-7'>
+            <ul className='topic-race'>
               {Object.entries(ALGS).map(([key, meta]) => (
                 <Racer
                   key={key} name={meta.name.replace(' Sort', '')} meta={meta} place={order.indexOf(key)}
@@ -353,6 +353,7 @@ export default function Sorting() {
             <>
               <BarChart arr={cur.a} highlight={cur.hi || NONE} pivot={cur.pivot ?? null} color={ALGS[pick].color} height={320} />
               <Facts><Fact label='Compared'>{cur.cmp}</Fact><Fact label='Moved'>{cur.swap}</Fact></Facts>
+              <Now>{cur.msg}</Now>
               <Legend><Chip tone='rose'>looked at now</Chip>{pick === 'quick' && <Chip tone='amber'>pivot</Chip>}</Legend>
             </>
           )}

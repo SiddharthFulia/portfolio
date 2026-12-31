@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  ExplanationBlock, Sides, Now, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Lane, Row, MultiLangCode, ComplexityTable,
   RealWorldCard, IntInput, SeedInput, fitBox,
 } from '../../components/algorithms'
@@ -68,16 +68,16 @@ function bfsFrames(adj, start) {
     if (visited.has(u)) continue
     visited.add(u)
     order.push(u)
-    frames.push({ kind: 'visit', u, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 7 })
+    frames.push({ kind: 'visit', u, msg: order.length > 1 ? `Take ${u} from the front of the queue: it is visited now.` : `Start at ${u}: it is visited now.`, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 7 })
     for (const v of adj[u]) {
       if (!visited.has(v) && !q.includes(v)) {
         q.push(v)
         parent.set(v, u)
-        frames.push({ kind: 'enqueue', u, v, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 11 })
+        frames.push({ kind: 'enqueue', u, v, msg: `${v} is next to ${u} and new, so it waits at the end of the queue.`, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 11 })
       }
     }
   }
-  frames.push({ kind: 'done', visited: new Set(visited), q: [], order: order.slice(), parent, line: 12 })
+  frames.push({ kind: 'done', msg: 'The queue is empty: all nodes are visited, the near ones first.', visited: new Set(visited), q: [], order: order.slice(), parent, line: 12 })
   return frames
 }
 
@@ -93,17 +93,17 @@ function dfsFrames(adj, start) {
     if (visited.has(u)) continue
     visited.add(u)
     order.push(u)
-    frames.push({ kind: 'visit', u, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 8 })
+    frames.push({ kind: 'visit', u, msg: order.length > 1 ? `Take ${u} from the top of the stack: it is visited now.` : `Start at ${u}: it is visited now.`, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 8 })
     for (let k = adj[u].length - 1; k >= 0; k--) {
       const v = adj[u][k]
       if (!visited.has(v)) {
         stack.push(v)
         parent.set(v, u) // the latest push is the one that gets popped
-        frames.push({ kind: 'push', u, v, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 9 })
+        frames.push({ kind: 'push', u, v, msg: `${v} is next to ${u} and not visited, so it goes on top of the stack.`, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 9 })
       }
     }
   }
-  frames.push({ kind: 'done', visited: new Set(visited), stack: [], order: order.slice(), parent, line: 4 })
+  frames.push({ kind: 'done', msg: 'The stack is empty: all nodes are visited, one way to its end before the next.', visited: new Set(visited), stack: [], order: order.slice(), parent, line: 4 })
   return frames
 }
 
@@ -173,20 +173,22 @@ export default function GraphTraversal() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+          <Sides names={['Breadth first', 'Depth first']}>
             <div>
               <Lane name='Breadth first' step={bfsEng.i} of={bfsAll.length} />
               <GraphSVG nodes={nodes} adj={adj} frame={bfsF} tone='amber' />
               <Row label='Waiting in the queue' items={bfsF?.q} slots={n} tone='rose' />
               <Row label='Visited' items={bfsF?.order} slots={n} tone='emerald' />
+              <Now name='Breadth first' of={bfsAll}>{bfsF?.msg}</Now>
             </div>
             <div>
               <Lane name='Depth first' step={dfsEng.i} of={dfsAll.length} />
               <GraphSVG nodes={nodes} adj={adj} frame={dfsF} tone='cyan' />
               <Row label='Waiting on the stack' items={dfsF?.stack} slots={n} tone='rose' />
               <Row label='Visited' items={dfsF?.order} slots={n} tone='emerald' />
+              <Now name='Depth first' of={dfsAll}>{dfsF?.msg}</Now>
             </div>
-          </div>
+          </Sides>
         </VizPanel>
         <ControlsPanel>
           <StepControls {...linkEngines(bfsEng, dfsEng)} />

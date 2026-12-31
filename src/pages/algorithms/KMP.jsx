@@ -48,18 +48,18 @@ function buildSearchFrames(text, pat, pi) {
   let j = 0
   for (let i = 0; i < n; i++) {
     while (j > 0 && text[i] !== pat[j]) {
-      frames.push({ i, j, start: i - j, at: j, kind: 'jump', from: j, to: pi[j - 1], msg: `mismatch, jump π[${j - 1}] = ${pi[j - 1]}`, line: 3 })
+      frames.push({ i, j, start: i - j, at: j, kind: 'jump', from: j, to: pi[j - 1], msg: pi[j - 1] ? `${text[i]} is not ${pat[j]}. The first ${pi[j - 1] === 1 ? 'letter' : `${pi[j - 1]} letters`} of the pattern fit already, so push it up to there.` : `${text[i]} is not ${pat[j]}, and nothing of it can be kept: begin the pattern anew.`, line: 3 })
       j = pi[j - 1]
     }
     if (text[i] === pat[j]) {
       j++
-      frames.push({ i, j, start: i - j + 1, at: j - 1, kind: 'match-char', msg: `text[${i}] = pattern[${j - 1}]`, line: 5 })
+      frames.push({ i, j, start: i - j + 1, at: j - 1, kind: 'match-char', msg: `${text[i]} fits: ${j} of ${m} letters are right.`, line: 5 })
     } else {
-      frames.push({ i, j, start: i - j, at: j, kind: 'compare', msg: `text[${i}] ≠ pattern[${j}]`, line: 6 })
+      frames.push({ i, j, start: i - j, at: j, kind: 'compare', msg: `${text[i]} is not ${pat[j]}, so go on to the next letter of the text.`, line: 6 })
     }
     if (j === m) {
       matches.push(i - m + 1)
-      frames.push({ i, j, start: i - m + 1, at: null, kind: 'match', msg: `match at ${i - m + 1}`, line: 8 })
+      frames.push({ i, j, start: i - m + 1, at: null, kind: 'match', msg: `The whole pattern fits. It begins at place ${i - m + 1}.`, line: 8 })
       j = pi[j - 1]
     }
   }
@@ -380,7 +380,7 @@ export default function KMP() {
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [text, pat])
 
-  const f = frames[idx] || { i: 0, j: 0, start: 0, at: 0, msg: 'type a text and a pattern to start', kind: 'idle' }
+  const f = frames[idx] || { i: 0, j: 0, start: 0, at: 0, msg: 'Type a text and a pattern.', kind: 'idle' }
   const matchesSoFar = frames.slice(0, idx + 1).filter(x => x.kind === 'match').length
   const jumpTargetPi = f?.kind === 'jump' ? f.from - 1 : null
 

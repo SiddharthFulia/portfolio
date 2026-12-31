@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Choice, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  Field, TextInput, Choice, Now, MultiLangCode, ComplexityTable, RealWorldCard,
   readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -41,29 +41,33 @@ function build(arr, op) {
   return seg
 }
 
+const places = (lo, hi) => (lo === hi ? `index ${lo}` : `index ${lo} to ${hi}`)
+const NAMES = { [OP_SUM]: 'sum', [OP_MIN]: 'smallest' }
+
+// `line` on each frame is the 0-indexed pseudocode line it shows.
 function planQuery(seg, arr, op, ql, qh) {
   const frames = []
   const n = arr.length
   const push = (f) => frames.push({ ...f, seg, arr, range: { lo: ql, hi: qh } })
   function _q(node, lo, hi) {
-    push({ node, lo, hi, msg: `visit node ${node} [${lo},${hi}]` })
+    push({ node, lo, hi, line: 0, msg: `This node stands for ${places(lo, hi)}. Asked for: ${places(ql, qh)}.` })
     if (qh < lo || hi < ql) {
-      push({ node, lo, hi, msg: `disjoint — return identity`, skip: true })
+      push({ node, lo, hi, line: 2, msg: 'None of its places is asked for, so leave it out.', skip: true })
       return IDENTITY[op]
     }
     if (ql <= lo && hi <= qh) {
-      push({ node, lo, hi, msg: `fully inside — return ${seg[node]}`, take: true })
+      push({ node, lo, hi, line: 4, msg: lo === hi ? `It is asked for: take its ${seg[node]}.` : `All of them are asked for: take its ${seg[node]}, without a look below.`, take: true })
       return seg[node]
     }
     const mid = (lo + hi) >> 1
     const L = _q(node * 2, lo, mid)
     const R = _q(node * 2 + 1, mid + 1, hi)
-    const c = combine(op, L, R)
-    push({ node, lo, hi, msg: `combine left(${L}) with right(${R}) = ${c}`, take: false })
+    const c = combine(op, L, R), only = ql > mid ? 'right' : qh <= mid ? 'left' : ''
+    push({ node, lo, hi, line: 8, msg: only ? `${places(lo, hi)}: only the ${only} half counts, so ${c}.`.replace(/^i/, 'I') : op === OP_SUM ? `${places(lo, hi)}: ${L} + ${R} = ${c}.`.replace(/^i/, 'I') : `${places(lo, hi)}: the smaller one of ${L} and ${R} is ${c}.`.replace(/^i/, 'I'), take: false })
     return c
   }
   const result = _q(1, 0, n - 1)
-  push({ msg: `query [${ql}, ${qh}] = ${result}`, final: true, result })
+  push({ msg: op === OP_SUM ? `The sum of ${places(ql, qh)} is ${result}.` : `The smallest number of ${places(ql, qh)} is ${result}.`, final: true, result })
   return { frames, result }
 }
 
@@ -77,18 +81,18 @@ function planUpdate(seg, arr, op, idx, val) {
   let shown = arr
   const push = (f) => frames.push({ ...f, seg: [...newSeg], arr: shown })
   function _u(node, lo, hi) {
-    push({ node, lo, hi, msg: `visit node ${node} [${lo},${hi}]` })
+    push({ node, lo, hi, line: 0, msg: lo === hi ? `Here is index ${idx}.` : `This node stands for ${places(lo, hi)}. Index ${idx} is one of them.` })
     if (lo === hi) {
       newSeg[node] = val
       shown = newArr
-      push({ node, lo, hi, msg: `leaf — set to ${val}`, take: true })
+      push({ node, lo, hi, line: 2, msg: `It gets the new value ${val}.`, take: true })
       return
     }
     const mid = (lo + hi) >> 1
     if (idx <= mid) _u(node * 2, lo, mid)
     else _u(node * 2 + 1, mid + 1, hi)
     newSeg[node] = combine(op, newSeg[node * 2], newSeg[node * 2 + 1])
-    push({ node, lo, hi, msg: `recombine node ${node} = ${newSeg[node]}` })
+    push({ node, lo, hi, line: 7, msg: `On the way back up, ${places(lo, hi)} gets its new ${NAMES[op]}${op === OP_SUM ? '' : ' number'}: ${newSeg[node]}.` })
   }
   _u(1, 0, n - 1)
   return { frames, newSeg, newArr }
@@ -191,7 +195,7 @@ export default function SegmentTrees() {
   const [ui, setUi] = useState('3')
   const [uv, setUv] = useState('10')
   const [mode, setMode] = useState('query')
-  const [frames, setFrames] = useState([{ msg: 'ready' }])
+  const [frames, setFrames] = useState([{ msg: 'Press Play for an example, or try it yourself.' }])
   const engine = useStepEngine({ frames, demo: () => doQuery() })
   const current = frames[engine.i]
 
@@ -208,7 +212,7 @@ export default function SegmentTrees() {
   const doQuery = () => {
     const l = readInt(ql, 0, last), h = readInt(qh, 0, last)
     if (l === null || h === null || l > h) {
-      return show([{ msg: `the range must satisfy 0 ≤ ql ≤ qh ≤ ${last}`, err: true, seg: liveSeg, arr: liveArr }], 'query')
+      return show([{ msg: `Both ends lie between 0 and ${last}, the first one not behind the second.`, err: true, seg: liveSeg, arr: liveArr }], 'query')
     }
     keep()
     show(planQuery(liveSeg, liveArr, op, l, h).frames, 'query')
@@ -216,7 +220,7 @@ export default function SegmentTrees() {
   const doUpdate = () => {
     const i = readInt(ui, 0, last), v = readInt(uv)
     if (i === null || v === null) {
-      const msg = i === null ? `idx must be a whole number from 0 to ${last}` : 'val must be a whole number from -9999 to 9999'
+      const msg = i === null ? `The index must be a whole number from 0 to ${last}.` : 'The value must be a whole number from -9999 to 9999.'
       return show([{ msg, err: true, seg: liveSeg, arr: liveArr }], 'update')
     }
     const { frames, newSeg, newArr } = planUpdate(liveSeg, liveArr, op, i, v)
@@ -224,27 +228,14 @@ export default function SegmentTrees() {
     setPendingSeg(newSeg); setPendingArr(newArr)
     show(frames, 'update')
   }
-  const commit = () => { keep(); show([{ msg: 'update committed' }], mode) }
-  const pickOp = (next) => { keep(); setOp(next); show([{ msg: `tree rebuilt for range ${next}` }], mode) }
+  const commit = () => { keep(); show([{ msg: 'The new value is kept.' }], mode) }
+  const pickOp = (next) => { keep(); setOp(next); show([{ msg: next === OP_SUM ? 'Every node holds the sum of its places now.' : 'Every node holds the smallest number of its places now.' }], mode) }
   const doReset = () => {
     setArr(INITIAL); setPendingSeg(null); setPendingArr(null)
-    show([{ msg: 'reset' }], mode)
+    show([{ msg: 'Back at the beginning.' }], mode)
   }
 
-  const activeLine = useMemo(() => {
-    if (!current || !current.msg || current.err) return -1
-    if (mode === 'query') {
-      if (current.msg.includes('disjoint')) return 2
-      if (current.msg.includes('fully inside')) return 4
-      if (current.msg.includes('combine')) return 8
-      if (current.msg.includes('visit')) return 0
-      return -1
-    }
-    if (current.msg.includes('visit')) return 0
-    if (current.msg.includes('leaf')) return 2
-    if (current.msg.includes('recombine')) return 7
-    return -1
-  }, [current, mode])
+  const activeLine = current?.line ?? -1
 
   const takeSet = useMemo(() => {
     const s = new Set()
@@ -273,7 +264,6 @@ export default function SegmentTrees() {
             <ArrayStrip arr={current?.arr || arr} hi={current?.range} />
           </div>
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>

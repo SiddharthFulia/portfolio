@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { CloseOutlined } from '@ant-design/icons'
 import {
   ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
-  Field, TextInput, Choice, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  Field, TextInput, Choice, Now, MultiLangCode, ComplexityTable, RealWorldCard,
   TONE,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
@@ -39,44 +39,49 @@ function hashStr(s) {
 const bucket = (k, cap) => hashStr(k) % cap
 const TOMB = Symbol('tomb')
 
+const quote = (key) => `“${key}”`
+// The first step of everything: the key tells its place.
+const sayHash = (key, cap, name) => `${quote(key)} has the hash ${hashStr(key)}. Divided by ${cap} it leaves ${bucket(key, cap)}: ${name} ${bucket(key, cap)}.`
+// `line` is the 0-indexed pseudocode line of insert(). The others have none.
+
 /* ---------- chaining ops ---------- */
 
 function chainInsert(state, key, val) {
   const cap = state.cap
   const b = bucket(key, cap)
-  const frames = [{ ...state, msg: `hash("${key}") = ${hashStr(key)} → bucket ${b}`, touch: b }]
+  const frames = [{ ...state, line: 1, msg: sayHash(key, cap, 'bucket'), touch: b }]
   const table = state.table.map(chain => chain.map(e => ({ ...e })))
   const idx = table[b].findIndex(e => e.k === String(key))
   if (idx >= 0) {
     table[b][idx].v = val
-    frames.push({ ...state, table, msg: `update in bucket ${b}`, touch: b })
+    frames.push({ ...state, table, line: 3, msg: `${quote(key)} is there already, so it gets the new value.`, touch: b })
     return { frames, next: { ...state, table } }
   }
   table[b].push({ k: String(key), v: val })
   const next = { ...state, table, size: state.size + 1 }
-  frames.push({ ...next, msg: `append to chain at bucket ${b}`, touch: b })
+  frames.push({ ...next, line: 4, msg: table[b].length > 1 ? `Bucket ${b} is in use. ${quote(key)} goes to the end of its chain.` : `Bucket ${b} was empty: ${quote(key)} moves in.`, touch: b })
   return { frames, next }
 }
 function chainGet(state, key) {
   const b = bucket(key, state.cap)
-  const frames = [{ ...state, msg: `hash("${key}") → bucket ${b}`, touch: b }]
+  const frames = [{ ...state, msg: sayHash(key, state.cap, 'bucket'), touch: b }]
   const idx = state.table[b].findIndex(e => e.k === String(key))
-  if (idx < 0) frames.push({ ...state, msg: `bucket ${b} does not contain "${key}"`, touch: b, err: true })
-  else frames.push({ ...state, msg: `bucket ${b} → "${key}" = ${state.table[b][idx].v}`, touch: b })
+  if (idx < 0) frames.push({ ...state, msg: `It is not in the chain of bucket ${b}, so it is nowhere in the table.`, touch: b, err: true })
+  else frames.push({ ...state, msg: `Found in bucket ${b}: ${quote(key)} has the value ${state.table[b][idx].v}.`, touch: b })
   return { frames, next: state }
 }
 function chainDelete(state, key) {
   const b = bucket(key, state.cap)
-  const frames = [{ ...state, msg: `hash("${key}") → bucket ${b}`, touch: b }]
+  const frames = [{ ...state, msg: sayHash(key, state.cap, 'bucket'), touch: b }]
   const table = state.table.map(chain => chain.map(e => ({ ...e })))
   const idx = table[b].findIndex(e => e.k === String(key))
   if (idx < 0) {
-    frames.push({ ...state, msg: `"${key}" not found`, touch: b, err: true })
+    frames.push({ ...state, msg: `It is not in the chain of bucket ${b}, so there is nothing to delete.`, touch: b, err: true })
     return { frames, next: state }
   }
   table[b].splice(idx, 1)
   const next = { ...state, table, size: state.size - 1 }
-  frames.push({ ...next, msg: `removed from bucket ${b}`, touch: b })
+  frames.push({ ...next, msg: `${quote(key)} is taken out of the chain of bucket ${b}.`, touch: b })
   return { frames, next }
 }
 
@@ -85,7 +90,7 @@ function chainDelete(state, key) {
 function probeInsert(state, key, val) {
   const cap = state.cap
   const start = bucket(key, cap)
-  const frames = [{ ...state, msg: `hash("${key}") → slot ${start}`, touch: start }]
+  const frames = [{ ...state, line: 1, msg: sayHash(key, cap, 'slot'), touch: start }]
   const arr = state.arr.map(e => e && e !== TOMB ? { ...e } : e)
   let firstTomb = -1
   let i = start
@@ -95,19 +100,19 @@ function probeInsert(state, key, val) {
       const dst = firstTomb >= 0 ? firstTomb : i
       arr[dst] = { k: String(key), v: val }
       const next = { ...state, arr, size: state.size + 1 }
-      frames.push({ ...next, msg: `empty at ${i} → insert at ${dst}`, touch: dst })
+      frames.push({ ...next, line: 4, msg: dst === i ? `Slot ${i} is free: ${quote(key)} moves in.` : `Slot ${i} is free, so the key is new. It takes slot ${dst}, where one was deleted.`, touch: dst })
       return { frames, next }
     }
     if (e === TOMB) {
       if (firstTomb < 0) firstTomb = i
-      frames.push({ ...state, arr, msg: `slot ${i} tombstone — keep probing`, touch: i })
+      frames.push({ ...state, arr, line: 3, msg: `One was deleted at slot ${i}. The key may still stand further on.`, touch: i })
     } else if (e.k === String(key)) {
       arr[i] = { k: e.k, v: val }
       const next = { ...state, arr }
-      frames.push({ ...next, msg: `slot ${i} matches — update`, touch: i })
+      frames.push({ ...next, line: 4, msg: `${quote(key)} is there already, so it gets the new value.`, touch: i })
       return { frames, next }
     } else {
-      frames.push({ ...state, arr, msg: `slot ${i} occupied by "${e.k}" — probe next`, touch: i })
+      frames.push({ ...state, arr, line: 3, msg: `Slot ${i} is taken by ${quote(e.k)}. Try the next one.`, touch: i })
     }
     i = (i + 1) % cap
   }
@@ -115,55 +120,55 @@ function probeInsert(state, key, val) {
   if (firstTomb >= 0) {
     arr[firstTomb] = { k: String(key), v: val }
     const next = { ...state, arr, size: state.size + 1 }
-    frames.push({ ...next, msg: `no empty slot → reuse tombstone at ${firstTomb}`, touch: firstTomb })
+    frames.push({ ...next, line: 4, msg: `No slot is free, but one was deleted at slot ${firstTomb}: ${quote(key)} moves in there.`, touch: firstTomb })
     return { frames, next }
   }
-  frames.push({ ...state, msg: 'table full — rehash to make room', err: true })
+  frames.push({ ...state, msg: 'The table is full. It needs more slots first.', err: true })
   return { frames, next: state }
 }
 function probeGet(state, key) {
   const cap = state.cap
   const start = bucket(key, cap)
-  const frames = [{ ...state, msg: `hash("${key}") → slot ${start}`, touch: start }]
+  const frames = [{ ...state, msg: sayHash(key, cap, 'slot'), touch: start }]
   let i = start
   for (let step = 0; step < cap; step++) {
     const e = state.arr[i]
     if (e === undefined || e === null) {
-      frames.push({ ...state, msg: `slot ${i} empty → "${key}" not present`, touch: i, err: true })
+      frames.push({ ...state, msg: `Slot ${i} is free, so ${quote(key)} is not in the table.`, touch: i, err: true })
       return { frames, next: state }
     }
     if (e !== TOMB && e.k === String(key)) {
-      frames.push({ ...state, msg: `slot ${i} → "${key}" = ${e.v}`, touch: i })
+      frames.push({ ...state, msg: `Found at slot ${i}: ${quote(key)} has the value ${e.v}.`, touch: i })
       return { frames, next: state }
     }
-    frames.push({ ...state, msg: `slot ${i} — probe next`, touch: i })
+    frames.push({ ...state, msg: e === TOMB ? `One was deleted at slot ${i}. Look further.` : `At slot ${i} stands ${quote(e.k)}. Look at the next one.`, touch: i })
     i = (i + 1) % cap
   }
-  frames.push({ ...state, msg: `walked whole table → "${key}" not present`, err: true })
+  frames.push({ ...state, msg: `Every slot was looked at: ${quote(key)} is not there.`, err: true })
   return { frames, next: state }
 }
 function probeDelete(state, key) {
   const cap = state.cap
   const start = bucket(key, cap)
-  const frames = [{ ...state, msg: `hash("${key}") → slot ${start}`, touch: start }]
+  const frames = [{ ...state, msg: sayHash(key, cap, 'slot'), touch: start }]
   const arr = state.arr.slice()
   let i = start
   for (let step = 0; step < cap; step++) {
     const e = arr[i]
     if (e === undefined || e === null) {
-      frames.push({ ...state, msg: `slot ${i} empty → not found`, touch: i, err: true })
+      frames.push({ ...state, msg: `Slot ${i} is free, so ${quote(key)} is not in the table.`, touch: i, err: true })
       return { frames, next: state }
     }
     if (e !== TOMB && e.k === String(key)) {
       arr[i] = TOMB
       const next = { ...state, arr, size: state.size - 1 }
-      frames.push({ ...next, msg: `slot ${i} → tombstone`, touch: i })
+      frames.push({ ...next, msg: `${quote(key)} is gone. Its slot keeps a mark, so that no later search stops here.`, touch: i })
       return { frames, next }
     }
-    frames.push({ ...state, msg: e === TOMB ? `slot ${i} tombstone — keep probing` : `slot ${i} holds "${e.k}" — probe next`, touch: i })
+    frames.push({ ...state, msg: e === TOMB ? `One was deleted at slot ${i}. Look further.` : `At slot ${i} stands ${quote(e.k)}. Look at the next one.`, touch: i })
     i = (i + 1) % cap
   }
-  frames.push({ ...state, msg: `walked whole table → "${key}" not found`, err: true })
+  frames.push({ ...state, msg: `Every slot was looked at: ${quote(key)} is not there.`, err: true })
   return { frames, next: state }
 }
 
@@ -286,21 +291,11 @@ export default function HashTables() {
 
   const state = mode === 'chain' ? chain : probe
   const load = state.size / state.cap
-  const [frames, setFrames] = useState([{ ...state, msg: 'ready' }])
-  const [op, setOp] = useState('insert') // insert | get | delete
+  const [frames, setFrames] = useState([{ ...state, msg: 'Press Play for an example, or try it yourself.' }])
   const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
-  // The snippets are insert(), so get / delete frames have no line.
-  const activeLine = useMemo(() => {
-    if (op !== 'insert' || !current?.msg || current.err) return -1
-    const m = current.msg
-    if (m.startsWith('hash(')) return 1
-    if (mode === 'chain') return m.startsWith('update') ? 3 : m.startsWith('append') ? 4 : -1
-    if (m.includes('occupied') || m.includes('keep probing')) return 3
-    if (m.includes('insert at') || m.includes('reuse') || m.includes('update')) return 4
-    return -1
-  }, [current, mode, op])
+  const activeLine = current?.line ?? -1
 
   const commit = (frames, nextState) => {
     setFrames(frames)
@@ -310,13 +305,12 @@ export default function HashTables() {
   }
 
   const needKey = () => {
-    setFrames([{ ...state, msg: 'type a key first', err: true }])
+    setFrames([{ ...state, msg: 'Type a key first.', err: true }])
     engine.reset()
   }
   const doInsert = () => {
     const key = insertKey.trim(), val = insertVal.trim()
     if (!key) return needKey()
-    setOp('insert')
     if (mode === 'chain') {
       const { frames, next } = chainInsert(chain, key, val); commit(frames, next)
     } else {
@@ -326,7 +320,6 @@ export default function HashTables() {
   const doGet = () => {
     const key = getKey.trim()
     if (!key) return needKey()
-    setOp('get')
     if (mode === 'chain') {
       const { frames, next } = chainGet(chain, key); commit(frames, next)
     } else {
@@ -336,7 +329,6 @@ export default function HashTables() {
   const doDelete = () => {
     const key = delKey.trim()
     if (!key) return needKey()
-    setOp('delete')
     if (mode === 'chain') {
       const { frames, next } = chainDelete(chain, key); commit(frames, next)
     } else {
@@ -347,7 +339,7 @@ export default function HashTables() {
     const newCap = state.cap * 2
     const rehashed = mode === 'chain' ? rehashChain(chain, newCap) : rehashProbe(probe, newCap)
     if (mode === 'chain') setChain(rehashed); else setProbe(rehashed)
-    setFrames([{ ...rehashed, msg: `rehash → capacity ${newCap}` }])
+    setFrames([{ ...rehashed, msg: `The table has ${newCap} places now, and every key got its place anew.` }])
     engine.reset()
   }
 
@@ -359,7 +351,6 @@ export default function HashTables() {
             ? <ChainViz state={current} touch={current?.touch} />
             : <ProbeViz state={current} touch={current?.touch} />}
           <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
-          <OperationLog frames={frames} activeFrame={engine.i} />
         </VizPanel>
 
         <ControlsPanel>
@@ -367,7 +358,7 @@ export default function HashTables() {
           <Field label="When two keys share a slot">
             <Choice
               options={[['chain', 'Chain them'], ['probe', 'Next free slot']]} value={mode}
-              onChange={(k) => { setMode(k); setFrames([{ ...(k === 'chain' ? chain : probe), msg: 'ready' }]); engine.reset() }}
+              onChange={(k) => { setMode(k); setFrames([{ ...(k === 'chain' ? chain : probe), msg: 'Press Play for an example, or try it yourself.' }]); engine.reset() }}
             />
           </Field>
 

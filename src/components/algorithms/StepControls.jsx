@@ -21,6 +21,12 @@ import useThrough from './useThrough'
 // Where the words of the step (<Now>) stand: { place, setPlace } of the stage around.
 export const SayPlace = createContext(null)
 
+// The longest sentences, for the room they need. One that is a little shorter may break into more lines.
+export function longest(says) {
+  const all = [...new Set(says?.filter((s) => typeof s === 'string'))].sort((a, b) => b.length - a.length)
+  return all.filter((s, n) => n < 5 && s.length > all[0].length - 30)
+}
+
 const SPEEDS = [1, 2, 4, 0.25, 0.5]
 
 // Does the focused element need this key itself?
@@ -56,11 +62,7 @@ export default function StepControls({
   says,
 }) {
   const setPlace = useContext(SayPlace)?.setPlace
-  // One that is a little shorter than the longest may break into more lines.
-  const longest = useMemo(() => {
-    const all = [...new Set(says?.filter((s) => typeof s === 'string'))].sort((a, b) => b.length - a.length)
-    return all.filter((s, n) => n < 5 && s.length > all[0].length - 30)
-  }, [says])
+  const rooms = useMemo(() => longest(says), [says])
   const at = useThrough({ step, steps, playing })
   const togglePlay = () => (playing ? onPause?.() : onPlay?.())
 
@@ -85,7 +87,7 @@ export default function StepControls({
   return (
     <div ref={at} className="topic-transport">
       <div className="topic-say">
-        {longest.map((s) => <p key={s} aria-hidden className="topic-room">{s}</p>)}
+        {rooms.map((s) => <p key={s} aria-hidden className="topic-room">{s}</p>)}
         <div ref={setPlace} />
       </div>
       <div className="flex items-center gap-2">

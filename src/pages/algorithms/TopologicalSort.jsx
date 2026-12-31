@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Toggle, Now, Legend, Chip, Lane, Row, MultiLangCode,
   ComplexityTable, RealWorldCard, IntInput, SeedInput, fitBox,
 } from '../../components/algorithms'
@@ -99,19 +99,19 @@ function kahnFrames(n, edges) {
   const q = []
   for (let i = 0; i < n; i++) if (inDeg[i] === 0) q.push(i)
   const order = []
-  const frames = [{ kind: 'init', q: q.slice(), order: [], indeg: inDeg.slice(), line: 2 }]
+  const frames = [{ kind: 'init', msg: q.length ? `Nothing comes before ${q.join(', ')}, so ${q.length > 1 ? 'they are' : 'it is'} ready.` : 'Every node waits for another one, so none is ready.', q: q.slice(), order: [], indeg: inDeg.slice(), line: 2 }]
   while (q.length) {
     const u = q.shift()
     order.push(u)
-    frames.push({ kind: 'take', u, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: 6 })
+    frames.push({ kind: 'take', u, msg: `Take ${u}: it is next in the order.`, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: 6 })
     for (const v of adj[u]) {
       inDeg[v]--
       if (inDeg[v] === 0) q.push(v)
-      frames.push({ kind: 'decr', u, v, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: inDeg[v] === 0 ? 10 : 8 })
+      frames.push({ kind: 'decr', u, v, msg: inDeg[v] ? `${v} no longer waits for ${u}, but for ${inDeg[v]} more.` : `${v} waited only for ${u}. Now it is ready.`, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: inDeg[v] === 0 ? 10 : 8 })
     }
   }
   const hasCycle = order.length < n
-  frames.push({ kind: 'done', order: order.slice(), indeg: inDeg.slice(), hasCycle, line: hasCycle ? 12 : 13 })
+  frames.push({ kind: 'done', msg: hasCycle ? `${n - order.length} nodes wait for each other in a loop, so no order exists.` : 'Every node has its place in the order.', order: order.slice(), indeg: inDeg.slice(), hasCycle, line: hasCycle ? 12 : 13 })
   return { frames, order, hasCycle }
 }
 
@@ -126,18 +126,18 @@ function dfsTopoFrames(n, edges) {
   // Returns false as soon as a cycle turns up, like the code below.
   function dfs(u) {
     state[u] = 1
-    frames.push({ kind: 'enter', u, state: state.slice(), finished: finished.slice(), line: 11 })
+    frames.push({ kind: 'enter', u, msg: `Go to ${u} and follow its arrows.`, state: state.slice(), finished: finished.slice(), line: 11 })
     for (const v of adj[u]) {
       if (state[v] === 1) {
         hasCycle = true
-        frames.push({ kind: 'back-edge', u, v, state: state.slice(), finished: finished.slice(), line: 13 })
+        frames.push({ kind: 'back-edge', u, v, msg: `${u} leads back to ${v}, where we came from: a loop.`, state: state.slice(), finished: finished.slice(), line: 13 })
         return false
       }
       if (state[v] === 0 && !dfs(v)) return false
     }
     state[u] = 2
     finished.push(u)
-    frames.push({ kind: 'finish', u, state: state.slice(), finished: finished.slice(), line: 16 })
+    frames.push({ kind: 'finish', u, msg: `All that comes after ${u} is finished, so ${u} is too.`, state: state.slice(), finished: finished.slice(), line: 16 })
     return true
   }
 
@@ -145,7 +145,7 @@ function dfsTopoFrames(n, edges) {
     if (state[i] === 0 && !dfs(i)) break
   }
   const order = hasCycle ? [] : finished.slice().reverse()
-  frames.push({ kind: 'done', state: state.slice(), finished: finished.slice(), order, hasCycle, line: hasCycle ? 6 : 8 })
+  frames.push({ kind: 'done', msg: hasCycle ? 'There is a loop, so no order exists.' : 'Turn the list round: what was finished last comes first.', state: state.slice(), finished: finished.slice(), order, hasCycle, line: hasCycle ? 6 : 8 })
   return { frames, order, hasCycle }
 }
 
@@ -235,22 +235,22 @@ export default function TopologicalSort() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
-            <div className='min-w-0'>
+          <Sides names={['Kahn', 'Depth first']}>
+            <div>
               <Lane name='Kahn' step={kEng.i} of={kahn.frames.length} />
               <GraphSVG nodes={nodes} edges={edges} frame={kF} kahn={true} />
               <Row label='Ready' items={kF?.q} slots={n} tone='rose' />
               <Row label='Order' slots={n} items={kF?.order} tone='emerald' />
-              {kF?.hasCycle && <Now err>There is a loop, so no order exists.</Now>}
+              <Now name='Kahn' of={kahn.frames} err={!!kF?.hasCycle}>{kF?.msg}</Now>
             </div>
-            <div className='min-w-0'>
+            <div>
               <Lane name='Depth first' step={dEng.i} of={dfs.frames.length} />
               <GraphSVG nodes={nodes} edges={edges} frame={dF} kahn={false} />
               <Row label='Finished' slots={n} items={dF?.finished} tone='cyan' />
               <Row label='Order' slots={n} items={dF?.order} tone='emerald' />
-              {dF?.kind === 'back-edge' ? <Now err>{dF.u} leads back to {dF.v}: a loop</Now> : dF?.hasCycle && <Now err>There is a loop, so no order exists.</Now>}
+              <Now name='Depth first' of={dfs.frames} err={dF?.kind === 'back-edge' || !!dF?.hasCycle}>{dF?.msg}</Now>
             </div>
-          </div>
+          </Sides>
           <Legend>
             <Chip tone='amber'>current</Chip>
             <Chip tone='violet'>on the stack</Chip>

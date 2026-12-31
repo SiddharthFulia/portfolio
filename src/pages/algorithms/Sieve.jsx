@@ -31,22 +31,22 @@ function pntEstimate(n) {
 function buildSieve(n) {
   const state = new Array(n + 1).fill('pending')
   state[0] = state[1] = 'composite'
-  const frames = [{ state: state.slice(), msg: 'initial', p: null, phase: 'init' }]
+  const frames = [{ state: state.slice(), msg: 'At first every number from 2 on is a candidate.', p: null, phase: 'init' }]
 
   for (let p = 2; p * p <= n; p++) {
     if (state[p] === 'composite') continue
     state[p] = 'prime'
-    frames.push({ state: state.slice(), msg: `p = ${p} is prime`, p, phase: 'prime' })
+    frames.push({ state: state.slice(), msg: `${p} is not crossed out, so it is prime.`, p, phase: 'prime' })
     for (let m = p * p; m <= n; m += p) {
       if (state[m] !== 'prime') {
         state[m] = 'composite'
-        frames.push({ state: state.slice(), msg: `cross ${m} (multiple of ${p})`, p, mark: m, phase: 'cross' })
+        frames.push({ state: state.slice(), msg: `${m} is ${m / p} · ${p}, so cross it out.`, p, mark: m, phase: 'cross' })
       }
     }
   }
   // Any remaining "pending" are primes
   for (let i = 2; i <= n; i++) if (state[i] === 'pending') state[i] = 'prime'
-  frames.push({ state: state.slice(), msg: 'complete', p: null, phase: 'done' })
+  frames.push({ state: state.slice(), msg: 'Whatever is not crossed out is prime.', p: null, phase: 'done' })
   return frames
 }
 

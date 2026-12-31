@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  ExplanationBlock, Now, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Choice, MultiLangCode, ComplexityTable, RealWorldCard,
   IntInput, SeedInput,
 } from '../../components/algorithms'
@@ -32,16 +32,18 @@ function genSorted(n, seed) {
 // Every frame carries `steps`, the comparisons made so far, and `line`,
 // the 0-indexed pseudocode line it shows. The last frame is the result.
 
+const looks = (n) => (n === 1 ? 'one look' : `${n} looks`)
+
 // ─── Linear ─────────────────────────────────────────
 function* linearSearch(arr, target) {
   for (let i = 0; i < arr.length; i++) {
-    yield { i, steps: i + 1, line: 1 }
+    yield { i, steps: i + 1, line: 1, msg: `Look at place ${i}: ${arr[i]}${arr[i] === target ? '' : `, not ${target}`}.` }
     if (arr[i] === target) {
-      yield { i, steps: i + 1, line: 2, found: true, at: i }
+      yield { i, steps: i + 1, line: 2, found: true, at: i, msg: `${target} is at place ${i}, found after ${looks(i + 1)}.` }
       return
     }
   }
-  yield { steps: arr.length, line: 3, found: false }
+  yield { steps: arr.length, line: 3, found: false, msg: `Every place was looked at: ${target} is not there.` }
 }
 // ─── Binary ─────────────────────────────────────────
 function* binarySearch(arr, target) {
@@ -50,15 +52,15 @@ function* binarySearch(arr, target) {
   while (lo <= hi) {
     const mid = (lo + hi) >> 1
     steps++
-    yield { lo, hi, mid, steps, line: 3 }
+    yield { lo, hi, mid, steps, line: 3, msg: lo === hi ? `Only place ${mid} is left: ${arr[mid]}.` : `The middle of places ${lo} to ${hi} is place ${mid}: ${arr[mid]}.` }
     if (arr[mid] === target) {
-      yield { lo, hi, mid, steps, line: 4, found: true, at: mid }
+      yield { lo, hi, mid, steps, line: 4, found: true, at: mid, msg: `${target} is at place ${mid}, found after ${looks(steps)}.` }
       return
     }
-    if (arr[mid] < target) { lo = mid + 1; yield { lo, hi, mid, steps, line: 6 } }
-    else { hi = mid - 1; yield { lo, hi, mid, steps, line: 8 } }
+    if (arr[mid] < target) { lo = mid + 1; yield { lo, hi, mid, steps, line: 6, msg: `${arr[mid]} is smaller than ${target}, so everything up to place ${mid} can go.` } }
+    else { hi = mid - 1; yield { lo, hi, mid, steps, line: 8, msg: `${arr[mid]} is larger than ${target}, so everything from place ${mid} on can go.` } }
   }
-  yield { lo, hi, steps, line: 9, found: false }
+  yield { lo, hi, steps, line: 9, found: false, msg: `Nothing is left: ${target} is not there.` }
 }
 // ─── Row viz ─────────────────────────────────────────
 function ArrayRow({ arr, target, cur, kind }) {
@@ -80,15 +82,6 @@ function ArrayRow({ arr, target, cur, kind }) {
         )
       })}
     </div>
-  )
-}
-
-function Verdict({ cur }) {
-  if (cur?.found === undefined) return null
-  return (
-    <span className='ml-2 font-mono'>
-      {cur.found ? `found at index ${cur.at}` : 'not in the array'}
-    </span>
   )
 }
 
@@ -124,14 +117,16 @@ export default function Searching() {
         <VizPanel>
           {(mode === 'race' || mode === 'linear') && (
             <div className='mb-8'>
-              <p className='mb-3 flex flex-wrap items-baseline gap-x-3'><b className='text-h3 font-semibold'>One by one</b><span className='font-mono text-ink-2'>{linCur?.steps ?? 0} looks</span><Verdict cur={linCur} /></p>
+              <p className='mb-3 flex flex-wrap items-baseline gap-x-3'><b className='text-h3 font-semibold'>One by one</b><span className='font-mono text-ink-2'>{looks(linCur?.steps ?? 0)}</span></p>
               <ArrayRow arr={arr} target={target} cur={linCur} kind='linear' />
+              <Now name='One by one' of={linFrames}>{linCur?.msg}</Now>
             </div>
           )}
           {(mode === 'race' || mode === 'binary') && (
             <div className='mb-2'>
-              <p className='mb-3 flex flex-wrap items-baseline gap-x-3'><b className='text-h3 font-semibold'>Always the middle</b><span className='font-mono text-ink-2'>{binCur?.steps ?? 0} looks</span><Verdict cur={binCur} /></p>
+              <p className='mb-3 flex flex-wrap items-baseline gap-x-3'><b className='text-h3 font-semibold'>Always the middle</b><span className='font-mono text-ink-2'>{looks(binCur?.steps ?? 0)}</span></p>
               <ArrayRow arr={arr} target={target} cur={binCur} kind='binary' />
+              <Now name='The middle' of={binFrames}>{binCur?.msg}</Now>
             </div>
           )}
         </VizPanel>

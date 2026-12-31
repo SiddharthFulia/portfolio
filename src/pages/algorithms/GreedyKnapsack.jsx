@@ -40,7 +40,7 @@ function genItems(n, seed) {
 // ─── Frames ───────────────────────────────────
 function buildFrames(items, capacity) {
   const sorted = items.slice().sort((a, b) => (b.value / b.weight) - (a.value / a.weight))
-  const frames = [{ kind: 'sort', sorted: sorted.slice(), taken: {}, used: 0, gain: 0, line: 0 }]
+  const frames = [{ kind: 'sort', msg: 'Sort by value for each unit of weight, the best first.', sorted: sorted.slice(), taken: {}, used: 0, gain: 0, line: 0 }]
   const taken = {}
   let used = 0, gain = 0
   for (let i = 0; i < sorted.length; i++) {
@@ -49,7 +49,7 @@ function buildFrames(items, capacity) {
       taken[it.id] = 1
       used += it.weight
       gain += it.value
-      frames.push({ kind: 'whole', cur: i, taken: { ...taken }, used, gain, sorted, line: 4 })
+      frames.push({ kind: 'whole', msg: `Weight ${it.weight} fits in whole, for a value of ${it.value}. Room for ${capacity - used} is left.`, cur: i, taken: { ...taken }, used, gain, sorted, line: 4 })
     } else {
       const remaining = capacity - used
       if (remaining > 0) {
@@ -57,12 +57,12 @@ function buildFrames(items, capacity) {
         taken[it.id] = frac
         gain += it.value * frac
         used = capacity
-        frames.push({ kind: 'frac', cur: i, taken: { ...taken }, used, gain, sorted, frac, line: 6 })
+        frames.push({ kind: 'frac', msg: `Only ${Math.round(frac * 100)}% of this one still fits, so cut it and take that part.`, cur: i, taken: { ...taken }, used, gain, sorted, frac, line: 6 })
       }
       break
     }
   }
-  frames.push({ kind: 'done', taken, used, gain, sorted, line: 7 })
+  frames.push({ kind: 'done', msg: `The bag is worth ${gain.toFixed(2)}, and nothing can beat that.`, taken, used, gain, sorted, line: 7 })
   return frames
 }
 
@@ -300,7 +300,7 @@ export default function GreedyKnapsack() {
       <VisualiserSection>
         <VizPanel>
           <RatioChart items={rendered} frame={f} capacity={capacity} />
-          <Now>{f?.kind === 'frac' ? `Only ${Math.round(f.frac * 100)}% of this one still fits` : 'Best value per weight first'}</Now>
+          <Now>{f?.msg}</Now>
           <Facts><Fact label='Value in the bag' tone='emerald'>{f?.gain?.toFixed(2) || '0'}</Fact></Facts>
           <Legend>
             <Chip tone='amber'>current</Chip>
