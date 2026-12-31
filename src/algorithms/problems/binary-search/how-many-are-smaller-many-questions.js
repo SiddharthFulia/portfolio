@@ -83,7 +83,7 @@ export default {
         for (const [i, time] of asked.entries()) {
           const less = range(0, times.length).filter((j) => times[j] < time)
           answers.push(less.length)
-          yield { at: ['smaller', 'write'], say: `${time} is asked. ${times.length ? `Compare it with every time: ${!less.length ? 'none is smaller' : less.length === times.length && less.length > 1 ? 'all are smaller' : `${listed(less.map((j) => times[j]))} ${less.length === 1 ? 'is' : 'are'} smaller`}` : 'There is no time to compare it with'}. The answer is ${less.length}.`, vars: { time, count: less.length }, times: { cells: times, tone: { good: less, gone: range(0, times.length).filter((j) => times[j] >= time) } }, sheet: sheet(asked, answers, { now: [[0, i]], good: [[1, i]] }) }
+          yield { at: !times.length ? 'write' : less.length ? ['look', 'smaller', 'write'] : ['look', 'write'], say: `${time} is asked. ${times.length ? `Compare it with every time: ${!less.length ? 'none is smaller' : less.length === times.length && less.length > 1 ? 'all are smaller' : `${listed(less.map((j) => times[j]))} ${less.length === 1 ? 'is' : 'are'} smaller`}` : 'There is no time to compare it with'}. The answer is ${less.length}.`, vars: { time, count: less.length }, times: { cells: times, tone: { good: less, gone: range(0, times.length).filter((j) => times[j] >= time) } }, sheet: sheet(asked, answers, { now: [[0, i]], good: [[1, i]] }) }
         }
         yield { at: 'done', say: 'All questions are answered. Nothing was kept from one to the next, so every time was read again and again.', vars: {}, times: { cells: times }, sheet: sheet(asked, answers, { good: asked.map((_, i) => [1, i]) }) }
         return answers
@@ -95,7 +95,7 @@ def how_many_faster(times, asked):
     for time in asked:
         count = 0
         for other in times:
-            if other < time:
+            if other < time:                  #@ look
                 count += 1                    #@ smaller
         answers.append(count)                 #@ write
     return answers                            #@ done
@@ -106,7 +106,7 @@ function howManyFaster(times, asked) {
   for (const time of asked) {
     let count = 0;
     for (const other of times) {
-      if (other < time) count++;              //@ smaller
+      if (other < time) count++;              //@ look smaller
     }
     answers.push(count);                      //@ write
   }
@@ -120,7 +120,7 @@ class Solution {
     for (int i = 0; i < asked.length; i++) {
       int count = 0;
       for (int other : times) {
-        if (other < asked[i]) count++;        //@ smaller
+        if (other < asked[i]) count++;        //@ look smaller
       }
       answers[i] = count;                     //@ write
     }
@@ -137,7 +137,7 @@ vector<int> howManyFaster(const vector<int>& times, const vector<int>& asked) {
   for (int time : asked) {
     int count = 0;
     for (int other : times) {
-      if (other < time) count++;              //@ smaller
+      if (other < time) count++;              //@ look smaller
     }
     answers.push_back(count);                 //@ write
   }
@@ -271,7 +271,7 @@ vector<int> howManyFaster(vector<int> times, const vector<int>& asked) {
             yield draw(less ? 'right' : 'left', `${time} is asked. ${x} in the middle is ${less ? `smaller, and so are all before it: lo moves to ${lo}` : `${x === time ? 'equal, so' : ''}${x === time ? ' not smaller' : 'larger'}, and nothing from here on is smaller: hi moves to ${hi}`}.`, { time, lo, hi, middle }, { at: { lo, middle, hi }, tone: { gone: outside(was.lo, was.hi - 1, n), now: [middle], [less ? 'kept' : 'bad']: less ? range(was.lo, middle) : range(middle + 1, was.hi) } }, { now: [[0, i]] })
           }
           answers.push(lo)
-          yield draw('write', `lo and hi meet at place ${lo}: ${lo === 0 ? 'no time is' : lo === 1 ? 'only the one before it is' : `the ${lo} times before it are`} smaller than ${time}. The answer is ${lo}.`, { time, lo, hi }, { at: { lo }, tone: { good: range(0, lo) } }, { now: [[0, i]], good: [[1, i]] })
+          yield draw('write', `lo and hi meet at place ${lo}: ${lo === 0 ? 'no time is' : lo === 1 ? 'only the one before it is' : `the ${lo} times before it are`} smaller than ${time}. The answer is ${lo}.`, { time, lo, hi }, { at: { lo, hi }, tone: { good: range(0, lo) } }, { now: [[0, i]], good: [[1, i]] })
         }
         yield draw('done', `All questions are answered. The list was sorted only once.`, {}, { tone: {} }, { good: asked.map((_, i) => [1, i]) })
         return answers

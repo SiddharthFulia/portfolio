@@ -427,8 +427,8 @@ function neighbourLists(n, fences) {
   ],
   questions: [
     { q: 'Why not a table with a row and a column for each plot?', a: 'That is the adjacency matrix. It tells at once whether two plots are neighbours, but it needs n² cells, however few fences there are, and to list the neighbours you go through a whole row. It pays off when almost everybody is next to everybody.' },
-    { q: 'What if each link has a length or a price?', a: 'Then store pairs: into the list of `a` goes `b` together with the number. The rest stays the same, and Dijkstra can begin right away.' },
-    { q: 'What changes with arrows instead of fences?', a: 'An arrow from `a` to `b` is entered in the list of `a` only. If you also need to know who points at a plot, build a second set of lists with all arrows turned round.' },
+    { q: 'What if each link has a length or a price?', a: 'Then store pairs: into the list of `a` goes `b` together with the number. Where the lists are sorted, compare the pairs by their plot, in JavaScript with `(x, y) => x[0] - y[0]`. Then Dijkstra can begin right away.' },
+    { q: 'What changes with arrows instead of fences?', a: 'An arrow from `a` to `b` is entered in the list of `a` only. In the third solution enter it in the first list of `b` instead, because the second pass turns it round. If you also need to know who points at a plot, build a second set of lists with all arrows turned round.' },
     { q: 'How do I check quickly whether two plots are neighbours?', a: 'With sorted lists by halving, in about log n steps. Or keep a set for each plot instead of a list, then one lookup is enough. For most searches you never ask this question.' },
     { q: 'Can the lists be stored more tightly?', a: 'Yes. Put all of them into one long array, one behind the other, and note for each plot where its part begins. This is known as compressed sparse row, and large graphs are nearly always stored like this.' },
   ],

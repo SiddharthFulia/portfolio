@@ -363,7 +363,7 @@ function startNow(n, rules, done) {
   questions: [
     { q: 'Do I have to look at the needs of the needs?', a: 'No. A need that is finished had everything it needed, that is what the task says. And if it is not finished, the task has to wait anyway, whatever lies behind it.' },
     { q: 'How do I get from here to an order for all tasks?', a: 'Finish the tasks you have found, add them to `done` and ask again. When nothing is left, you have an order. That works, but reads all rules in each round. Counting the open needs of each task saves that.' },
-    { q: 'What if a task is finished every minute and I want the new list each time?', a: 'Keep a counter of open needs for each task. When a task is finished, lower the counter of all that wait for it. Whoever gets to 0 can begin. Then a change costs only as much as there are arrows.' },
+    { q: 'What if a task is finished every minute and I want the new list each time?', a: 'Keep a counter of open needs for each task. When a task is finished, lower the counter of all that wait for it. Whoever gets to 0 can begin. Then a change costs only as much as there are tasks that wait for the finished one.' },
     { q: 'What does it mean if the answer is empty?', a: 'Either everything is finished, or the tasks that are left wait for each other in a circle. Then no order exists, and the rules have to be changed.' },
     { q: 'Where is this used?', a: 'A build tool asks this question after each file that is finished, to keep all processors busy. Package managers and calendars for projects do the same.' },
   ],

@@ -27,7 +27,7 @@ export default {
     { in: { errors: [0, 3, 10] }, out: [0, 9, 100], why: 'Without negative numbers the squares are in order from the start.' },
   ],
   limits: [
-    { is: '1 to 100,000 boards', so: 'Sorting the squares anew takes about 17 rounds over the list. One round is enough if you use that the errors are sorted.' },
+    { is: '1 to 100,000 boards', so: 'Sorting the squares anew can take about 17 rounds over the list. One round is enough if you use that the errors are sorted.' },
     { is: 'Each error between -10,000 and 10,000', so: 'The largest square is 100,000,000 and fits into a 32-bit number.' },
   ],
   hints: [
@@ -65,7 +65,7 @@ export default {
       id: 'square-and-sort',
       name: 'Square everything, then sort',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'Squaring takes n steps, sorting n log n. The order the list came in is not used at all.',
+      cost: 'Squaring takes n steps, sorting up to n log n. The code makes no use of the order the list came in, only the sort of some languages notices it.',
       idea: ['Square each number and write the result into a new list. The signs are gone then.', 'As the squares are out of order now, sort them.'],
       right: 'The answer is meant to hold exactly the squares of all numbers, in rising order. The first step makes these squares, one for each number, and the second puts them into order without adding or losing any.',
       use: 'Short, and quick enough most of the time. Also the only way of the three if the list was not sorted.',
@@ -388,8 +388,8 @@ function penalties(errors) {
   questions: [
     { q: 'Why not fill the answer from the front?', a: 'Because the smallest square lies somewhere in the middle and has to be searched for. The largest one is always at one of the ends, so it is there without a search.' },
     { q: 'Can it be done without a second list?', a: 'Hardly in n steps. The place where a square belongs may still hold a number that is needed later. If memory matters more than time, square in place and sort in place.' },
-    { q: 'What if the list is not sorted?', a: 'Then the ends say nothing about the numbers between them. Square and sort, in any order.' },
-    { q: 'Does it work for other functions than the square?', a: 'For each one that falls first and then rises, such as the distance from a given number. If it is the other way round, first rising and then falling, the smallest value is at an end, and the answer is filled from the front.' },
+    { q: 'What if the list is not sorted?', a: 'Then the ends say nothing about the numbers between them. Square first and sort the squares afterwards, as in the first solution.' },
+    { q: 'Does it work for other functions than the square?', a: 'For each one that falls first and then rises, such as the distance from a given number. But compare the values of the function at both ends, not the numbers without their signs. If it is the other way round, first rising and then falling, the smallest value is at an end, and the answer is filled from the front.' },
   ],
   related: ['pair-sum-in-a-sorted-list', 'two-walls-that-hold-the-most-water', 'merge-sort'],
 }

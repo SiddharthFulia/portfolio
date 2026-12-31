@@ -99,13 +99,13 @@ export default {
       *steps({ factors: given, calls }) {
         const factors = [...given], out = []
         const draw = (at, say, vars, tone = {}, span, i) => ({ at, say, vars, factors: { cells: factors, tone, span: span ? { range: span } : {}, at: i === undefined ? {} : { i } } })
-        yield draw('begin', 'Keep the factors. Only their signs will matter.', {})
+        yield draw('begin', 'Keep the factors. Only their signs will matter.', { sign: 'none' })
         for (const [verb, a, b] of calls) {
           if (verb === 'set') {
             const old = factors[a]
             factors[a] = b
             out.push(null)
-            yield draw('set', `set ${a} ${neg(b)}: box ${a} had the factor ${neg(old)}, now it has ${neg(b)}.`, {}, { now: [a] })
+            yield draw('set', `set ${a} ${neg(b)}: box ${a} had the factor ${neg(old)}, now it has ${neg(b)}.`, { sign: 'none' }, { now: [a] })
             continue
           }
           let sign = 1, i = a
@@ -371,7 +371,7 @@ class SignalChain {
         'A new box gives its place a new sign, and the parts above follow. As soon as one of them keeps its sign, stop: from there on up nothing can be different.',
       ],
       right: 'The sign of a product is the product of the signs, in whatever groups you multiply. So each part is right if its two halves are right. A part only looks at these two signs. If a change leaves its sign as it was, the parts above get the same input as before and give the same result.',
-      use: 'When questions and new boxes come in turns. The same tree does it for every rule by which two pieces can be joined to one.',
+      use: 'When questions and new boxes come in turns. The same tree does it for every rule by which two pieces can be joined to one. If their order counts, collect the parts from the left and from the right end separately and join the two at the end.',
       views: { factors: FACTORS, parts: { type: 'intervals', label: 'sign of each part' } },
       *steps({ factors: given, calls }) {
         const factors = [...given], n = factors.length, out = []
@@ -385,7 +385,7 @@ class SignalChain {
           const taken = new Set(Object.values(tone).flat())
           return { at, say, vars, factors: { cells: factors, tone: f, span: span ? { range: span } : {} }, parts: { bars: all.map((i) => [start(i), start(i) + wide(i), start(i) < n ? mark(cells[i]) : '']), row: all.map(levelOf), tone: Object.fromEntries(Object.entries({ gone: spare.filter((i) => !taken.has(i)), ...tone }).map(([t, list]) => [t, list.map((i) => i - 1)])), at: span ? { begins: span[0], ends: span[1] + 1 } : {} } }
         }
-        yield draw('build', `Below stands the sign of each box. Every part above multiplies the two signs under it${size > n ? ', and empty places count as +' : ''}.`, {}, { good: range(1, size) })
+        yield draw('build', `Below stands the sign of each box. Every part above multiplies the two signs under it${size > n ? ', and empty places count as +' : ''}.`, { sign: 'none' }, { good: range(1, size) })
         for (const [verb, a, b] of calls) {
           if (verb === 'set') {
             let i = size + a, sign = Math.sign(b), head = `set ${a} ${neg(b)}: `

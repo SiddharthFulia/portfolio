@@ -326,7 +326,7 @@ function shortestRide(root) {
   ],
   mistakes: [
     { title: 'Taking a missing tube for the end', text: 'If you write the smaller of both sides plus 1 without a second thought, an empty side counts as a ride with 0 basins. The way then ends at the first basin with a single tube, although it goes on there.', wrong: 'Takes a missing tube for the end of a ride', shows: { root: [1, 2] } },
-    { title: 'Copying the solution for the longest way', text: 'For the depth of a tree you may ignore missing sides, because the larger number wins anyway. Here the smaller one wins, so changing `max` into `min` is not enough.', wrong: 'Gives the longest ride', shows: { root: [1, 2, 3, 4] } },
+    { title: 'Copying the solution for the longest way', text: 'For the depth of a tree you may ignore missing sides, because the larger number wins anyway. Here the smaller one wins, so changing `max` into `min` is not enough.', wrong: 'Gives the longest ride', shows: { root: [1, 2, 3, 4, null, null, 5, 6] } },
     { title: 'Counting the steps between the basins', text: 'A ride through three basins uses only two tubes. The first basin counts as well, so a slide that is nothing but one pool gives 1.', wrong: 'Counts the tubes, not the basins', shows: { root: [8] } },
     { title: 'Following the smaller side', text: 'Few basins do not mean a short ride: three of them can hang below each other. In the example the left side is three basins in a row. The right side has four, but its pool 5 lies one level higher.', wrong: 'Always takes the side with fewer basins', shows: { root: [1, 2, 3, 4, null, 5, 6, 7, null, null, null, 8] } },
   ],

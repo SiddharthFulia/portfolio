@@ -441,8 +441,8 @@ function longestChain(n, links) {
     { q: 'Can I do without the lists?', a: 'Yes. Sort the links by their first number and read them once. All links that lead to `a` begin with a smaller number, so they come before those that begin with `a`. Sorting makes it O(m log m), but the program gets shorter.' },
     { q: 'What if the numbers do not follow the time?', a: 'Then this walk gives wrong answers. Find an order first in which all arrows lead forwards, by a topological sort, and go through the points in that order. The rest stays the same.' },
     { q: 'Why does this not work with circles?', a: 'With a circle a chain could go round for ever and get longer each time. Here that cannot happen: every step leads to a larger number, and there are only n of them.' },
-    { q: 'What if each invention had a value, and the most valuable chain is wanted?', a: 'Then begin each number with the value of the invention, and hand on the sum instead of the length. Order, notes and way back are the same.' },
-    { q: 'How do I find all longest chains?', a: 'Keep every source that gives the best length, not only one. Then follow all notes back, for instance by a search in depth. There may be a great many of them, so it is often better to count them only.' },
+    { q: 'What if each invention had a value, and the most valuable chain is wanted?', a: 'Then begin each number with the value of the invention, and hand on the sum instead of the length. Order, notes and way back are the same. Only the Java code has to collect the chain in a list, because the largest number is no longer its length.' },
+    { q: 'How do I find all longest chains?', a: 'Keep every source that gives the best length, not only one. Then start at every invention that has the largest number and follow all its notes back, for instance by a search in depth. There may be a great many of them, so it is often better to count them only.' },
   ],
   related: ['longest-way-through-arrows', 'longest-increasing-subsequence', 'order-tasks-by-what-they-need', 'count-the-ways-through-arrows'],
 }

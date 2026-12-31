@@ -303,7 +303,7 @@ function isPalindrome(text) {
   questions: [
     { q: 'Is an empty text a palindrome?', a: 'Here it is. There is no pair of letters that differs, and that is what the check looks for. The same holds for a text that has nothing but signs in it.' },
     { q: 'Which of the two ways is faster?', a: 'Both read the text once, so they grow alike. Reading from both ends makes no copies and can stop at the first difference, which matters for long texts that are no palindromes.' },
-    { q: 'What about letters with accents or other alphabets?', a: 'The code here knows a to z and 0 to 9. For other languages you need the letter tests of the language, and you have to decide whether é and e are the same. Some signs are also stored as two units that must not be torn apart.' },
+    { q: 'What about letters with accents or other alphabets?', a: 'The JavaScript and C++ code knows only a to z and 0 to 9, while Python and Java count letters like é too. Use the letter tests of your language, and decide whether é and e are the same. Some signs are also stored as two units that must not be torn apart.' },
     { q: 'Does the letter in the middle need a check?', a: 'No. With an odd number of letters the middle one is compared with itself. That is why the loop may stop when both places are equal.' },
   ],
   related: ['pair-sum-in-a-sorted-list'],

@@ -372,16 +372,16 @@ function turnList(nums, k) {
     },
   ],
   mistakes: [
-    { title: 'Turning the wrong way', text: 'To the right means that the last numbers come to the front. Turning left by k is turning right by n − k, so the two only agree when k is half of the length.', wrong: 'Turns to the left', shows: { nums: [1, 2, 3], k: 1 } },
+    { title: 'Turning the wrong way', text: 'To the right means that the last numbers come to the front. For k from 1 to n − 1, turning left by k is turning right by n − k, so the two only agree when k is half of the length.', wrong: 'Turns to the left', shows: { nums: [1, 2, 3], k: 1 } },
     { title: 'Forgetting the remainder', text: 'With 3 numbers, k = 4 means one place. Without `k % n` a slice or an index runs past the list.', wrong: 'Forgets that k may be larger than the list', shows: { nums: [4, 7, 2], k: 4 } },
     { title: 'Writing into the list you still read from', text: 'Moving the first number to its new place destroys the one that stood there. Either write into a second list or swap.', wrong: 'Overwrites numbers that have not moved yet', shows: { nums: [1, 2, 3], k: 1 } },
     { title: 'Stopping after the first turn', text: 'Turning the whole list around brings the blocks to their sides, but the numbers in them stand in the wrong order. Both blocks need a turn of their own.', wrong: 'Leaves the two blocks back to front', shows: { nums: [1, 2, 3, 4], k: 2 } },
     { title: 'Dividing by the length 0', text: 'For an empty list `k % n` is a division by 0. Python and Java stop there, JavaScript goes on without a usable place. Return the empty list first.' },
   ],
   questions: [
-    { q: 'How do I turn a list to the left?', a: 'Turn it to the right by n − k places. With three turns you can also begin with the two blocks and turn the whole list around at the end.' },
+    { q: 'How do I turn a list to the left?', a: 'Take the remainder of k by n first, then turn it to the right by n − k places. With three turns you can also begin with the two blocks and turn the whole list around at the end.' },
     { q: 'Why does turning around three times work?', a: 'Turning the whole list around swaps the two blocks but reverses each of them. Reversing each block again repairs the order inside without moving the block.' },
     { q: 'Is there a way without any swaps?', a: 'Yes: carry one number to its new place, take the one that stood there, carry that on, and so on until you are back at the start. If n and k have a common divisor, several such rounds are needed. It moves each number once, but is easier to get wrong.' },
-    { q: 'Do I have to move anything at all?', a: 'Not if you only want to read. Keep the list and look at place `(i - k + n) % n` when somebody asks for place `i`. This is how a ring buffer works.' },
+    { q: 'Do I have to move anything at all?', a: 'Not if you only want to read. Keep the list, take the remainder of k by n once, and look at place `(i - k + n) % n` when somebody asks for place `i`. This is how a ring buffer works.' },
   ],
 }

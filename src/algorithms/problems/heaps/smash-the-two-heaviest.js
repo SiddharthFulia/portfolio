@@ -37,7 +37,7 @@ export default {
     { in: { blocks: [10, 4, 3] }, out: 3, why: '10 meets 4 and 6 stays. That is still the heaviest, so it also meets 3.' },
   ],
   limits: [
-    { is: '0 to 20,000 blocks', so: 'There are up to 19,999 rounds. Sorting 20,000 blocks anew in each of them is hundreds of millions of steps.' },
+    { is: '0 to 20,000 blocks', so: 'There are up to 19,999 rounds. Sorting 20,000 blocks anew in each of them can take billions of steps.' },
     { is: 'Each weight between 1 and 1,000,000', so: 'Weights only get smaller, so an `int` is always enough.' },
   ],
   hints: [

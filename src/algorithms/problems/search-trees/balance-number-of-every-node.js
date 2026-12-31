@@ -202,7 +202,7 @@ TreeNode* leanOfEachNode(TreeNode* root) {
         const report = function* (i) {
           if (i === null) return 0
           const [l, r] = kids[i], leaf = l === null && r === null
-          if (!leaf) yield { at: 'ask', say: `${root[i]} asks ${l === null ? 'its right side, on the left there is none' : r === null ? 'its left side' : 'its left side first, then the right one'}. Until then it waits.`, vars: {}, tree: { cells, kids, notes: told, tone: { kept: done, now: [i] } } }
+          if (!leaf) yield { at: l === null ? ['ask', 'other'] : 'ask', say: `${root[i]} asks ${l === null ? 'its right side, on the left there is none' : r === null ? 'its left side' : 'its left side first, then the right one'}. Until then it waits.`, vars: {}, tree: { cells, kids, notes: told, tone: { kept: done, now: [i] } } }
           const a = yield* report(l), b = yield* report(r), mine = 1 + Math.max(a, b)
           cells[i] = a - b
           yield { at: leaf ? ['empty', 'sign', 'report'] : ['sign', 'report'], say: leaf ? `Nothing hangs below ${root[i]}, so it writes 0 and reports 1 level: itself.` : `${root[i]} has heard ${a} from the left and ${b} from the right. It writes ${a} - ${b} = ${a - b} and reports ${levels(mine)}.`, vars: { left: a, right: b }, tree: { cells, kids, notes: { ...told, [i]: mine }, tone: { kept: done, pair: [l, r].filter((k) => k !== null), now: [i] } } }
@@ -221,7 +221,7 @@ def lean_of_each_node(root):
         if not node:
             return 0                             #@ empty
         left = report(node.left)                 #@ ask
-        right = report(node.right)
+        right = report(node.right)               #@ other
         node.value = left - right                #@ sign
         return 1 + max(left, right)              #@ report
 
@@ -237,7 +237,7 @@ function leanOfEachNode(root) {
 function report(node) {
   if (!node) return 0;                           //@ empty
   const left = report(node.left);                //@ ask
-  const right = report(node.right);
+  const right = report(node.right);              //@ other
   node.value = left - right;                     //@ sign
   return 1 + Math.max(left, right);              //@ report
 }
@@ -252,7 +252,7 @@ class Solution {
   static int report(TreeNode node) {
     if (node == null) return 0;                  //@ empty
     int left = report(node.left);                //@ ask
-    int right = report(node.right);
+    int right = report(node.right);              //@ other
     node.value = left - right;                   //@ sign
     return 1 + Math.max(left, right);            //@ report
   }
@@ -265,7 +265,7 @@ using namespace std;
 int report(TreeNode* node) {
   if (!node) return 0;                           //@ empty
   int left = report(node->left);                 //@ ask
-  int right = report(node->right);
+  int right = report(node->right);               //@ other
   node->value = left - right;                    //@ sign
   return 1 + max(left, right);                   //@ report
 }

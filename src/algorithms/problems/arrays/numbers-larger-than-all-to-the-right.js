@@ -266,7 +266,7 @@ vector<int> litTowers(const vector<int>& towers) {
         'You find the lit towers from right to left. The answer wants them from left to right, so turn the list round at the end.',
       ],
       right: 'A tower is higher than all towers in front of it exactly when it is higher than the highest of them. That one number stands for all of them, and when you walk from the lamp you always have it.',
-      use: 'Whenever the whole row is there from the beginning. It is the shortest way and the fastest one.',
+      use: 'Whenever the whole row is there from the beginning. It is the fastest way, and it remembers only one number.',
       views: { towers: { type: 'row', label: 'towers, the lamp is on the right', bars: true }, lit: { type: 'items', label: 'lit, in the order of the walk' } },
       *steps({ towers }) {
         const n = towers.length, lit = [], places = []
@@ -421,7 +421,7 @@ function litTowers(towers) {
     { q: 'Why does one number do from the right, but not from the left?', a: 'Seen from the right, everything that can block a tower has been passed already. Seen from the left, it is still to come. So from the left you have to keep all candidates, and that is the pile.' },
     { q: 'Why do the numbers of the answer always get smaller?', a: 'Each number in the answer is larger than everything behind it, and the next number of the answer stands behind it. So it has to be smaller.' },
     { q: 'What is a leader?', a: 'A short name for a number that is larger than all numbers to its right. The last number is always one, and so is the last copy of the maximum.' },
-    { q: 'Is this the same as the next larger value?', a: 'It is a part of it. The numbers without a larger or equal value behind them are the ones asked for here. To know the next larger value of every number you need the pile again.' },
+    { q: 'Is this the same as the next larger value?', a: 'It is a part of it. The numbers without a larger or equal value behind them are the ones asked for here. To know the next larger value of every number you need the pile again, but then take off only the smaller values. Equal ones stay on it.' },
   ],
   related: ['next-larger-value-to-the-right', 'best-day-to-buy-and-sell', 'second-largest-number'],
 }

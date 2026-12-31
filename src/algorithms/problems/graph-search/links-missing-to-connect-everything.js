@@ -244,7 +244,7 @@ int bridgesToMove(int n, const vector<vector<int>>& bridges) {
         'To join two groups, make one top the parent of the other. While climbing, every second house on the way is hung one step higher, so the next climb is shorter.',
       ],
       right: 'After each bridge the tops tell exactly what the bridges so far connect, and the count is the number of groups. So when all are added, one bridge less than groups is missing. It never fails for lack of bridges to spare: n - 1 or more in all, minus one for each time two groups became one, leaves at least that many.',
-      use: 'The usual way for large networks. It needs nothing but the list of bridges, and it can also name the ones to take down: those that lead from a group to itself.',
+      use: 'The usual way for large networks. It needs nothing but the list of bridges, and it can also name bridges to take down: of those that lead from a group to itself, take as many as the answer says.',
       views: { camp: { type: 'graph', label: 'the bridges added so far' }, sets: { type: 'sets', label: 'an arrow leads to the parent' } },
       *steps({ n, bridges }) {
         const parent = Array.from({ length: n }, (_, i) => i), nodes = [...parent], pos = spotsOf(bridges), needed = [], spare = []
@@ -261,9 +261,9 @@ int bridgesToMove(int n, const vector<vector<int>>& bridges) {
         yield draw('begin', `Now think all bridges away. Every house is its own parent and so the top of a group of its own: \`groups\` = ${n}.`)
         const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x] } return x }
         for (const [i, [a, b]] of bridges.entries()) {
-          const p = find(a), q = find(b), way = a === p && b === q ? 'both are tops' : `${a === p ? `${a} is a top itself` : `the top of ${a} is ${p}`}, ${b === q ? `${b} is one itself` : `the top of ${b} is ${q}`}`
+          const was = [...parent], p = find(a), q = find(b), higher = nodes.filter((x) => parent[x] !== was[x]), way = a === p && b === q ? 'both are tops' : `${a === p ? `${a} is a top itself` : `the top of ${a} is ${p}`}, ${b === q ? `${b} is one itself` : `the top of ${b} is ${q}`}`
           if (p === q) {
-            yield draw('same', `Bridge ${a} to ${b}: both have the top ${p}. You get from ${a} to ${b} without it, so nothing changes and this bridge can be spared.`, { bad: [a, b] }, [[a, b]])
+            yield draw('same', `Bridge ${a} to ${b}: both have the top ${p}. You get from ${a} to ${b} without it, so this bridge can be spared.${higher.length ? ` On the climb ${list(higher)} ${higher.length === 1 ? 'was' : 'were'} hung higher.` : ''}`, { bad: [a, b] }, [[a, b]])
             spare.push(i)
             continue
           }
@@ -446,7 +446,7 @@ function bridgesToMove(n, bridges) {
   questions: [
     { q: 'Why do n points need at least n - 1 links?', a: 'Without a link there are n groups. A link can turn two groups into one, so it lowers their number by 1 at most. To get from n down to 1 it takes n - 1 of them.' },
     { q: 'Why are there always enough links to spare?', a: 'Take g groups. Exactly n - g links did the work of joining, the others lie inside a group. With at least n - 1 links in all, no less than g - 1 are left over, and g - 1 is the number of gaps to close.' },
-    { q: 'What is a spanning tree?', a: 'A choice of links that just connects all points: n - 1 of them, without a circle. The links that join two groups in union-find form one, for each group of the network.' },
+    { q: 'What is a spanning tree?', a: 'A choice of links that just connects all points: n - 1 of them, without a circle. The links that join two groups in the second solution, which is called union-find, form one, for each group of the network.' },
     { q: 'Can I count the groups with a search instead?', a: 'Yes. Start at any house, mark all that can be reached, and start again at a house without a mark. The number of starts is the number of groups. It takes O(n + m) and a list of neighbours for each house.' },
   ],
   related: ['count-connected-groups', 'are-two-points-in-one-group', 'is-there-a-circle-of-links', 'cheapest-network-that-connects-all'],
