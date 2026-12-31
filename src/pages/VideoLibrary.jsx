@@ -1,10 +1,8 @@
 // /ai/video/edit/library — finished exports of this browser's projects
-// (components/editor/FinishedList.jsx), and below them the older saved
-// edits, which belong to everybody:
+// (components/editor/FinishedList.jsx), and below them the saved edits:
 //
-// - Anonymous: sees only public uploads (vault=0).
-// - Vault-unlocked: sees public + private rows + can delete (single +
-//   bulk).
+// - Anonymous: sees what was imported in this browser (lib/ownWork.js).
+// - Vault-unlocked: sees everything + can delete (single + bulk).
 // - Hover preview: each tile autoplays the MP4 muted on hover, falls
 //   back to the lazy-extracted poster jpg in the resting state.
 // - Bulk select via checkbox in tile corner → bottom action bar → POST
@@ -36,6 +34,7 @@ import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import EmptyState from "../components/redesign/studio/EmptyState";
 import FinishedList from "../components/editor/FinishedList";
 import { followText } from "../components/effects/follow-text";
+import { keepOwn, ownWork } from "../lib/ownWork";
 import { plain, readAnswer } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
@@ -82,10 +81,14 @@ export default function VideoLibrary() {
     setRefreshing(true);
     setError(null);
     try {
-      const res = await fetch(`${BE_URL}/api/edit/list`, { headers: vaultHeaders() });
-      const body = await readAnswer(res);
-      if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
-      const list = body?.data?.items || [];
+      // The server lists them for the Vault only.
+      let list = ownWork("edit");
+      if (isUnlocked) {
+        const res = await fetch(`${BE_URL}/api/edit/list`, { headers: vaultHeaders() });
+        const body = await readAnswer(res);
+        if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
+        list = body?.data?.items || [];
+      }
       setItems(list);
       // rows that are gone can't stay selected
       setSelected((s) => new Set(list.filter((it) => s.has(it.id)).map((it) => it.id)));
@@ -97,8 +100,8 @@ export default function VideoLibrary() {
     }
   };
 
-  // Re-fetch whenever vault state changes — anonymous → unlocked
-  // reveals private rows; unlocked → anonymous hides them.
+  // Re-fetch whenever vault state changes: unlocked shows everything,
+  // locked only what was imported here.
   useEffect(() => { fetchList(); /* eslint-disable-next-line */ }, [isUnlocked]);
 
   // Manual import path — any MP4 sitting on the user's machine
@@ -129,6 +132,7 @@ export default function VideoLibrary() {
       });
       const body = await readAnswer(res);
       if (!res.ok) throw new Error(body?.message || `Import failed: ${res.status}`);
+      if (!body?.data?.vault) keepOwn("edit", body?.data);
       notice.success(`Imported ${baseName}`);
       fetchList();
     } catch (err) {
@@ -157,7 +161,8 @@ export default function VideoLibrary() {
     else setSelected(new Set(items.map((it) => it.id)));
   };
 
-  // Silent vault gate — we do NOT prompt before the user has actually
+  // Deleting is offered with the Vault open. Silent gate for a login that ran
+  // out since then: we do NOT prompt before the user has actually
   // tried to delete something. Once they confirm the delete dialog,
   // if their token is missing/expired we open the login modal, wait
   // for unlock, then run the request. If they cancel the login modal
@@ -234,18 +239,16 @@ export default function VideoLibrary() {
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-ink-1">Saved edits</h2>
             <p className="mt-2 text-sm text-ink-2 flex items-center gap-3 flex-wrap">
-              <span>{total} total</span>
-              <span>·</span>
-              <span>{publicCount} public</span>
               {isUnlocked ? (
                 <>
+                  <span>{total} total</span>
+                  <span>·</span>
+                  <span>{publicCount} public</span>
                   <span>·</span>
                   <span className="text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">{vaultCount} private (vault)</span>
                 </>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">
-                  <LockOutlined /> Private ones are hidden until you unlock the vault
-                </span>
+                <span>Videos you import in this browser.</span>
               )}
             </p>
           </div>
@@ -279,7 +282,7 @@ export default function VideoLibrary() {
         </div>
 
         {/* Multi-select control row */}
-        {items.length > 0 && (
+        {isUnlocked && items.length > 0 && (
           <div className="mb-4 flex items-center gap-3 text-xs">
             <button
               onClick={toggleAll}
@@ -313,7 +316,7 @@ export default function VideoLibrary() {
           <EmptyState
             icon={<AppstoreOutlined />}
             title="No saved edits yet"
-            hint="Videos imported from a device appear here, visible to everybody who opens this page."
+            hint={isUnlocked ? "Videos imported from a device are kept here." : "Import one from your device and it is kept here."}
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -322,8 +325,8 @@ export default function VideoLibrary() {
                 key={it.id}
                 item={it}
                 selected={selected.has(it.id)}
-                onToggle={() => toggleOne(it.id)}
-                onDelete={() => deleteOne(it.id, it.title)}
+                onToggle={isUnlocked ? () => toggleOne(it.id) : undefined}
+                onDelete={isUnlocked ? () => deleteOne(it.id, it.title) : undefined}
                 onView={() => setViewing({ url: `${BE_URL}${it.url}`, title: it.title })}
               />
             ))}
@@ -414,7 +417,7 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
         </div>
 
         {/* Selection checkbox (bottom-left, doesn't overlap badges) */}
-        <button
+        {onToggle && <button
           onClick={(e) => { e.stopPropagation(); onToggle(); }}
           className={`absolute bottom-2 left-2 w-11 h-11 sm:w-8 sm:h-8 rounded-md grid place-items-center transition-[background-color,box-shadow,opacity] ${
             selected
@@ -424,7 +427,7 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
           aria-label={selected ? "Deselect" : "Select"}
         >
           {selected && <CheckOutlined className="text-ink-1 text-[12px]" />}
-        </button>
+        </button>}
       </div>
 
       {/* Footer */}
@@ -450,13 +453,13 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
             >
               <DownloadOutlined className="text-[12px]" />
             </button>
-            <button
+            {onDelete && <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
               title="Delete"
               className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-ink-1 hover:bg-accent-rose/20"
             >
               <DeleteOutlined className="text-[12px]" />
-            </button>
+            </button>}
           </div>
         </div>
       </div>
