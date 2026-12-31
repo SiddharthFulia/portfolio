@@ -166,15 +166,15 @@ ListNode* takeOut(ListNode* head, int x) {
       *steps({ head: cells, x }) {
         const n = cells.length, out = []
         let head = 0, at = null
-        const draw = (mark, say, tone = {}) => ({ at: mark, say, line: { cells, next: around(cells, out), at: { head: head < n ? head : null, at }, tone: { gone: out, ...tone } } })
-        if (!n) yield { ...draw('look', 'There is no clip, so there is nothing to take out.'), vars: { x } }
+        const draw = (mark, say, tone = {}) => ({ at: mark, say, vars: { x }, line: { cells, next: around(cells, out), at: { head: head < n ? head : null, at }, tone: { gone: out, ...tone } } })
+        if (!n) yield draw('look', 'There is no clip, so there is nothing to take out.')
         while (head < n && cells[head] === x) {
           out.push(head++)
-          yield { ...draw('top', head < n ? `The first clip has the colour ${x}. Nobody holds it, so just begin with the next one, the ${cells[head]}.` : `The first clip has the colour ${x}, and none comes behind it.`), vars: { x } }
+          yield draw('top', head < n ? `The first clip has the colour ${x}. Nobody holds it, so just begin with the next one, the ${cells[head]}.` : `The first clip has the colour ${x}, and none comes behind it.`)
         }
         if (head < n) {
           at = head
-          yield { ...draw('begin', `The first clip is a ${cells[head]} now, and it stays. Stand on it and look at the next one.`, { now: [at] }), vars: { x } }
+          yield draw('begin', `The first clip is a ${cells[head]} now, and it stays. Stand on it and look at the next one.`, { now: [at] })
           for (let i = head + 1; i < n; i++) {
             if (cells[i] === x) {
               out.push(i)
