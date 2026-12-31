@@ -113,6 +113,7 @@ export function fileToDataUrl(file) {
 }
 
 export async function uploadSourceImage(file) {
+  if (file.size > 25 * 1024 * 1024) return { data: null, error: 'That picture is too large. 25 MB is the most.' };
   try {
     const dataUrl = await fileToDataUrl(file);
     const data = await post(ENDPOINTS.AI_VIDEO_UPLOAD_IMAGE, { dataUrl }, { timeout: 60000 });

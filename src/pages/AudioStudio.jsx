@@ -32,7 +32,7 @@ const search = (input, option) => (option?.label ?? '').toLowerCase().includes(i
 // What the deck says while it waits for a file.
 const INVITES = {
   stt: true,
-  separate: { lanes: true, title: 'Drop a song', text: 'It comes back as four tracks: voice, drums, bass and the rest. Music videos work too, up to 100 MB.' },
+  separate: { lanes: true, title: 'Drop a song', text: 'It comes back as four tracks: voice, drums, bass and the rest. Music videos work too, up to 37 MB.' },
   'voice-clone': { title: 'Drop a recording of the voice', text: '6 to 30 seconds of one person speaking, without music. Up to 8 MB.' },
   'voice-sing': { title: 'Drop a recording of the voice', text: '6 to 30 seconds of one person speaking, without music. Up to 8 MB.' },
 }
@@ -143,7 +143,7 @@ export default function AudioStudio() {
   const isClone = kind === 'voice-clone' || kind === 'voice-sing'
   const listens = kind === 'stt' || kind === 'separate'
   const source = listens ? sttDataUrl : isClone ? vcRefDataUrl : ''
-  const cap = { stt: 25, separate: 100 }[kind] || 8
+  const cap = { stt: 25, separate: 37 }[kind] || 8
 
   const generate = async () => {
     if (!listens && !prompt.trim()) {
