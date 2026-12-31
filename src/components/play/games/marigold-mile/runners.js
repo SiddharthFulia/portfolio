@@ -4,7 +4,7 @@
 //   const who = makeRunner(look, { cheap, shadow, own })
 //   who.show({ x, y, z, v, vy, slide, ... }, { dt, waits, home, first, floor, clear })
 //   who.group, who.height, who.dispose()
-import { CircleGeometry, Group, Mesh, ShaderMaterial } from 'three'
+import { CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, RingGeometry, ShaderMaterial } from 'three'
 import makeAvatar from '../../characters/avatar.js'
 import game, { GAP } from '../../shared/games/marigold-mile.js'
 
@@ -21,6 +21,9 @@ export default function makeRunner(look, { cheap, shadow, own }) {
   const group = new Group(), avatar = makeAvatar(look, { cheap, shadow }), blob = new Mesh(new CircleGeometry(0.44, 24).rotateX(-Math.PI / 2), soft())
   blob.renderOrder = 2
   group.add(avatar.root, blob)
+  // Among eight of them one has to find the own figure at once.
+  const ring = own ? new Mesh(new RingGeometry(0.47, 0.55, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: new Color('#ffd873').multiplyScalar(1.3), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })) : null
+  if (ring) { ring.renderOrder = 3; group.add(ring) }
   group.visible = false // until somebody says where
   avatar.rim = '#ffd2a0'
   avatar.lamp = own ? 0.5 : 0.36
@@ -55,7 +58,8 @@ export default function makeRunner(look, { cheap, shadow, own }) {
       const near = clamp(1 - Math.max(0, p.y) / 1.8)
       blob.visible = floor
       if (floor) { blob.position.set(p.x, 0.012, p.z); blob.scale.setScalar(0.7 + 0.4 * near); blob.material.uniforms.uClear.value = (0.16 + 0.34 * near) * clear }
+      if (ring) { ring.visible = floor && !home; ring.position.set(p.x, 0.014, p.z); ring.material.opacity = 0.35 + 0.5 * near }
     },
-    dispose() { avatar.dispose() },
+    dispose() { avatar.dispose(); ring?.geometry.dispose(); ring?.material.dispose() },
   }
 }

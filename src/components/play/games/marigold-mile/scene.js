@@ -36,7 +36,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
   scene.add(bits.mesh, streaks.mesh, ...people.map((p) => p.group))
 
   let course = null, town = null, gusts = null, time = 0, told = '', toldAt = 0, watching = me, started = false, counted = 9, homeAt = 0, wasPlace = 0, petals = 0, steps = 0, off = null, calmNow = calm.matches
-  const shown = Array.from({ length: seats }, () => null), was = Array.from({ length: seats }, () => null), aside = Array(seats).fill(0), rests = Array(seats).fill(0)
+  const shown = Array.from({ length: seats }, () => null), was = Array.from({ length: seats }, () => null), aside = Array(seats).fill(0), rests = Array(seats).fill(0), named = Array(seats).fill(false), wides = [], tags = []
   const eye = new Vector3(0, 12, 14), look = new Vector3(0, 0, -40), spot = new Vector3(), lens = { shake: 0, wide: 0, zoom: 0, set: false }
 
   function build(seed) {
@@ -125,7 +125,8 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     town.update(time, dt, eye.x, camera.position.z, lens.back, at)
     gusts.update(time, dt)
     bits.step(dt)
-    list.forEach((p, i) => label(p, i, z))
+    tags.length = 0
+    list.map((_, i) => i).sort((a, b) => Math.abs(list[a].d - at.d) - Math.abs(list[b].d - at.d)).forEach((i) => label(list[i], i, z))
     if (now - toldAt > 60) { toldAt = now; tell(list, places, s, step, over) }
     lens.set = true
     if (!started && step > 0) { started = true; if (step < 128) sounds.go() }
@@ -194,6 +195,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     camera.updateMatrixWorld()
   }
 
+  // The nearest one's name comes first; a name that would lie on another one waits.
   function label(p, i, z) {
     const el = labels[i]
     if (!el) return
@@ -201,10 +203,12 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     let seen = i !== watching && p.clear > 0.6 && far > -3 && far < 60
     if (seen) {
       spot.set(p.X, p.y + people[i].height + 0.28, p.Z).project(camera)
-      const y = ((1 - spot.y) / 2) * stage.size.h
-      seen = spot.z < 1 && Math.abs(spot.x) < 0.96 && y > 74 && y < stage.size.h * 0.86
-      el.style.transform = `translate(${((spot.x + 1) / 2) * stage.size.w}px, ${y}px) translate(-50%, -100%) scale(${mix(1, 0.78, clamp(far / 45)).toFixed(3)})`
+      const x = ((spot.x + 1) / 2) * stage.size.w, y = ((1 - spot.y) / 2) * stage.size.h, half = (wides[i] ??= el.offsetWidth) / 2, room = named[i] ? 0 : 6
+      seen = spot.z < 1 && Math.abs(spot.x) < 0.96 && y > 74 && y < stage.size.h * 0.86 && !tags.some((t) => Math.abs(t.x - x) < t.half + half + room && Math.abs(t.y - y) < 22 + room)
+      if (seen) tags.push({ x, y, half })
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${mix(1, 0.78, clamp(far / 45)).toFixed(3)})`
     }
+    named[i] = seen
     el.style.opacity = seen ? 1 : 0
   }
 
