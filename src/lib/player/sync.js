@@ -1,0 +1,126 @@
+// Keeps the progress in this browser and the progress in the account the same.
+// Loaded only for somebody who is logged in. Nothing in here touches the browser
+// itself, so a test can run two devices against one account.
+//
+//   const sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter })
+//   await sync.run()        fetches, merges, sends     { ok, changed: [keys that are new here] } or { ok: false, why }
+//   await sync.push()       only sends
+//   sync.waiting()          what this browser has and the account doesn't
+//
+// For every key it remembers the value both sides had last ('sid-sync'). So it can
+// tell who has changed something: what only one side changed takes the place of the
+// old value, what both changed is merged. A value that can only get better is
+// merged in any case: a second tab may still hold an old one in its memory.
+import { RESULTS, SYNC } from './keys.js'
+
+const PART = 300_000        // characters in one request
+const LAST_BREATH = 55_000  // what a browser still sends for a page that is being closed
+const read = (raw) => { try { return JSON.parse(raw) } catch { return null } }
+
+export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (work) => work() }) {
+  const no = new Map() // key → { value, why }: the server didn't take it, so it isn't offered again before it changes
+  let changed = new Set()
+
+  // { key: [number of the version, value] }
+  const load = () => { const all = read(box.get(SYNC)); return all?.of === id && all.base ? all.base : {} }
+  const keep = (base) => { try { box.set(SYNC, JSON.stringify({ of: id, base })) } catch { /* no room: then everything is compared once more next time */ } }
+  const put = (key, value) => {
+    if (box.get(key) === value) return
+    if (value === null) box.drop(key); else box.set(key, value)
+    changed.add(key)
+  }
+
+  function waiting() {
+    const base = load(), out = []
+    for (const key of new Set([...box.keys().filter(isSave), ...Object.keys(base)])) {
+      const [rev, was] = base[key] ?? [0, null]
+      let value = box.get(key)
+      if (value === was) continue
+      if (onlyBetter(key)) {
+        const best = mergeSave(key, value, was)
+        if (best !== value) put(key, value = best)
+        if (value === was) continue
+      }
+      if (no.get(key)?.value !== value || !no.has(key)) out.push({ key, value, rev })
+    }
+    return out
+  }
+
+  /** Both have changed it. */
+  function meet(base, key, theirs) {
+    const mine = box.get(key)
+    put(key, mergeSave(key, mine, theirs.value))
+    if (theirs.value === null) delete base[key]; else base[key] = [theirs.rev, theirs.value]
+  }
+
+  async function push({ closing = false } = {}) {
+    let room = closing ? LAST_BREATH : Infinity
+    for (let round = 0; round < 6; round++) {
+      const all = waiting()
+      if (!all.length) return { ok: true }
+      while (all.length) {
+        const part = []
+        for (let size = 0; all.length && (!part.length || size + (all[0].value?.length ?? 0) < PART);) { size += all[0].value?.length ?? 0; part.push(all.shift()) }
+        const size = JSON.stringify(part).length
+        if (size > room) return { ok: false, why: 'LATER' }
+        room -= size
+        const { data, error } = await ask('saves', { method: 'PUT', body: { changes: part }, keepalive: closing })
+        if (error) return { ok: false, why: error }
+        const base = load()
+        for (const { key, value } of part) {
+          const rev = data.saved[key], theirs = data.conflicts[key]
+          if (theirs) meet(base, key, theirs)
+          else if (rev) base[key] = [rev, value]
+          else if (rev === 0) delete base[key] // it is gone on both sides
+          if (theirs || rev !== undefined) no.delete(key)
+          else no.set(key, { value, why: data.refused?.[key] })
+        }
+        keep(base)
+      }
+      if (closing) return { ok: true }
+    }
+    return { ok: !waiting().length, why: 'LATER' } // another device changes the same thing all the time
+  }
+
+  async function pull() {
+    no.clear() // there may be room again
+    // Taken before asking: what a game writes while the answer is on its way
+    // comes from its memory and is not a step forward.
+    const before = load(), had = Object.fromEntries(box.keys().filter(isSave).map((key) => [key, box.get(key)]))
+    const untouched = (key) => (had[key] ?? null) === (before[key]?.[1] ?? null)
+    const { data, error } = await ask('saves')
+    if (error) return { ok: false, why: error }
+    const base = load()
+    for (const [key, theirs] of Object.entries(data.saves)) {
+      if (!isSave(key) || theirs.rev === base[key]?.[0]) continue
+      if (untouched(key) && !onlyBetter(key)) { put(key, theirs.value); base[key] = [theirs.rev, theirs.value] } else meet(base, key, theirs)
+    }
+    for (const key of Object.keys(base)) {
+      if (Object.hasOwn(data.saves, key)) continue
+      if (untouched(key) && !onlyBetter(key)) put(key, null)
+      delete base[key]
+    }
+    keep(base)
+    return { ok: true }
+  }
+
+  async function results() {
+    const all = read(box.get(RESULTS))
+    if (!Array.isArray(all) || !all.length) return
+    const { error } = await ask('results', { method: 'PUT', body: { results: all.slice(0, 200) } })
+    if (error && error !== 'VALIDATION') return
+    const now = read(box.get(RESULTS)) ?? [], rest = now.slice(Math.min(200, all.length)) // more may have come in
+    if (rest.length) box.set(RESULTS, JSON.stringify(rest)); else box.drop(RESULTS)
+  }
+
+  const during = (work) => lock(async () => {
+    changed = new Set()
+    const done = await work()
+    return { ...done, changed: [...changed], full: [...no.values()].some(({ why }) => why === 'FULL') }
+  })
+  return {
+    waiting,
+    push: (how) => during(async () => { const done = await push(how); if (done.ok && !how?.closing) await results(); return done }),
+    run: () => during(async () => { const got = await pull(); if (!got.ok) return got; const done = await push(); if (done.ok) await results(); return done }),
+  }
+}

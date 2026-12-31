@@ -1,0 +1,164 @@
+// Everything about an account that touches progress: coming in, going out, and
+// keeping this browser and the account the same. account.js loads it when it is
+// needed, so a guest never does.
+//
+// A game that is open holds its progress in memory and writes it whenever it likes.
+// When somebody else plays from now on, that must not end up with them. So this tab
+// first stops writing (hold), then the progress changes hands, then the page loads
+// afresh. Other tabs do the same.
+import { ask, remember, trouble, who } from './account.js'
+import { LEAVING, MOVING, PLAYER, RESULTS } from './keys.js'
+import { makeMoves } from './moves.js'
+import { isSave, mergeSave, onlyBetter } from './saves.js'
+import { makeSync } from './sync.js'
+
+const EVERY = 30_000   // while something has changed
+const AGAIN = 60_000   // back in this tab after that long: another device may have been faster
+const PATIENCE = 8_000 // nobody waits longer than that for a window to close
+
+const { getItem, setItem, removeItem } = Storage.prototype
+const box = {
+  keys: () => Object.keys(localStorage),
+  get: (key) => getItem.call(localStorage, key),
+  set: (key, value) => setItem.call(localStorage, key, value),
+  drop: (key) => removeItem.call(localStorage, key),
+}
+const moves = makeMoves({ box, isSave, mergeSave })
+const lock = (work) => (navigator.locks ? navigator.locks.request('sid-sync', work) : work())
+
+/* ── This tab writes nothing any more ────────────────────────────────── */
+
+let held = false
+function hold(on = true) {
+  held = on
+  Storage.prototype.setItem = on ? function (key, value) { if (this !== localStorage) setItem.call(this, key, value) } : setItem
+  Storage.prototype.removeItem = on ? function (key) { if (this !== localStorage) removeItem.call(this, key) } : removeItem
+}
+const reload = () => {
+  hold()
+  if (location.pathname === '/player') window.scrollTo(0, 0) // another page now, so from the top
+  location.reload()
+}
+
+const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('sid-player') : null
+if (tabs) tabs.onmessage = () => { hold(); setTimeout(() => { if (held) { hold(false); check() } }, 3000) } // they changed their mind
+const others = () => { tabs?.postMessage('hold'); return new Promise((then) => { setTimeout(then, 150) }) }
+
+/** Another tab has changed who plays here. */
+export function changed() { reload() }
+function check() {
+  const me = who()
+  let there = null
+  try { there = JSON.parse(box.get(PLAYER))?.id ?? null } catch { /* broken counts as nobody */ }
+  if (there !== (me.kind === 'player' ? me.id : null)) reload()
+}
+
+/* ── Keeping the same ────────────────────────────────────────────────── */
+
+let sync = null, timer = 0, last = 0, busy = null
+
+// What a running game holds in its memory is older than what has just come in, and
+// it would write that over it. A best score can't get lost that way, a city can.
+function arrived({ changed: keys = [] }) {
+  if (!keys.length) return
+  window.dispatchEvent(new CustomEvent('sid-progress', { detail: keys }))
+  if (held || !document.querySelector('.game-shell') || !keys.some((key) => !onlyBetter(key))) return
+  const before = Number(sessionStorage.getItem('sid-fresh')) || 0
+  if (Date.now() - before < 20_000) return
+  sessionStorage.setItem('sid-fresh', String(Date.now()))
+  reload()
+}
+async function go(work) {
+  if (!sync || who().trouble === 'out') return { ok: false, why: 'LOGGED_OUT' }
+  const done = await work(sync).catch(() => ({ ok: false, why: 'AWAY' }))
+  if (done.why === 'LOGGED_OUT') trouble('out')
+  else if (done.why === 'AWAY') trouble('away')
+  else trouble(done.full ? 'full' : null)
+  arrived(done)
+  return done
+}
+const run = () => { last = Date.now(); return (busy ??= go((s) => s.run()).finally(() => { busy = null })) }
+/** What is new here goes to the account now. */
+export const send = () => (sync ? go((s) => s.push()) : Promise.resolve({ ok: true }))
+
+function start() {
+  const { id } = who()
+  sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock })
+  clearInterval(timer)
+  timer = setInterval(() => { if (!held && (sync.waiting().length || box.get(RESULTS) || who().trouble === 'away')) (who().trouble === 'away' ? run() : send()) }, EVERY)
+  return run()
+}
+document.addEventListener('visibilitychange', () => {
+  if (!sync || held) return
+  if (document.hidden) go((s) => s.push({ closing: true }))
+  else if (Date.now() - last > AGAIN) run()
+})
+window.addEventListener('online', () => { if (sync && !held) run() })
+
+export function result(line) {
+  let all = []
+  try { all = JSON.parse(box.get(RESULTS)) ?? [] } catch { /* broken: begin again */ }
+  try { box.set(RESULTS, JSON.stringify([...all, line].slice(-500))) } catch { /* no room */ }
+}
+
+/* ── Coming and going ────────────────────────────────────────────────── */
+
+/** True: the page has to load afresh when the window is done with (settle). */
+export async function enter(player, along) {
+  const me = who()
+  const same = me.kind === 'player' && me.id === player.id
+  if (box.get(LEAVING)) box.drop(LEAVING)
+  if (!same) {
+    if (me.kind === 'guest' && (along || !moves.has())) moves.join(player.id)
+    else {
+      await others()
+      if (!moves.swap({ leaves: me.id ?? 'guest', keep: me.id ?? 'guest', bring: player.id, player })) {
+        await ask('logout', { method: 'POST' })
+        return { error: 'NO_ROOM', say: 'This browser has no room left to put your progress aside. Nothing was changed.' }
+      }
+      hold()
+    }
+  }
+  remember(player)
+  await Promise.race([start(), new Promise((then) => { setTimeout(then, PATIENCE) })])
+  return { reload: held }
+}
+
+export async function leave(anyway) {
+  const { id } = who()
+  const done = await run()
+  const open = !done.ok || sync.waiting().length > 0
+  if (open && !anyway) return { waiting: true, why: done.why }
+  const gone = await ask('logout', { method: 'POST' })
+  if (gone.error && !anyway) return gone
+  await others()
+  if (!moves.swap({ leaves: id, keep: open ? id : null, bring: 'guest', player: null })) return { error: 'NO_ROOM', say: 'This browser has no room left. Nothing was changed, you are still logged in.' }
+  if (gone.error) box.set(LEAVING, '1')
+  box.drop(RESULTS)
+  reload()
+  return { left: true }
+}
+
+/** The account doesn't exist any more, and its progress goes with it. */
+export async function gone() {
+  await others()
+  moves.swap({ leaves: who().id, keep: null, bring: 'guest', player: null })
+  box.drop(RESULTS)
+  sessionStorage.setItem('sid-player-gone', '1')
+  reload()
+}
+
+export async function wake() {
+  if (box.get(MOVING)) { moves.finish(); reload(); return }
+  if (box.get(LEAVING) && who().kind === 'guest') {
+    const { error } = await ask('logout', { method: 'POST' })
+    if (!error) box.drop(LEAVING)
+  }
+  const me = who()
+  if (me.kind !== 'player') return
+  const { data, error } = await ask('me')
+  if (data && data.player?.id !== me.id) { trouble('out'); return }
+  if (data) remember(data.player)
+  if (error) trouble('away')
+  await start()
+}
