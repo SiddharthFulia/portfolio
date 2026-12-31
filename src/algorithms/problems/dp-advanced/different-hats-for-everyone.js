@@ -30,7 +30,7 @@ export default {
   about: 'Every actor names the hats that suit them, and no hat can be worn twice. Count the ways to dress them all, by asking the hats instead of the actors.',
 
   task: [
-    'In the wardrobe of a theatre up to 40 hats hang on hooks, numbered from 1 to 40. In the next play everybody on the stage wears one. `likes[i]` holds the numbers of the hats that suit person i.',
+    'In the wardrobe of a theatre up to 40 hats hang on hooks, numbered from 1 to 40. In the next play everybody on the stage wears one. `likes[i]` holds the numbers of the hats that suit person i. In the examples these people are called A, B, C and so on, in this order.',
     'In how many ways can everybody get a hat that suits them, with no hat given to two people? Two ways are different if at least one person wears another hat. Hats may be left over. If it cannot be done, return 0. The number can have 16 digits, so it needs 64 bits in Java and C++.',
   ],
   call: {
@@ -52,7 +52,7 @@ export default {
   ],
   hints: [
     'Dress one person after the other. What do you have to remember about the people who are ready, before the next one chooses?',
-    'Remembering the hats that are gone takes too many notes: 40 hats form a million million sets. Which side is smaller, the hats or the people?',
+    'Remembering the hats that are gone takes too many notes: with ten people and 40 hats there are hundreds of millions of such sets. Which side is smaller, the hats or the people?',
     'So go from hook to hook. Each hat stays there, or one person takes it who has none yet. All that counts for the next hook is who has a hat by now.',
   ],
   asks: {
@@ -124,7 +124,7 @@ export default {
           }
         }
         yield* dress(0, [], [0])
-        if (small && n === 3 && found > 1) yield draw([], 'What C can still take depends on which hats are gone. With 40 hats there are over a million million such sets. A table with a note for each of them is not possible.', [], 'pair', {}, { now: likes[2].map((hat) => [2, hat]) })
+        if (small && n === 3 && found > 1) yield draw([], 'What C can still take depends only on which hats are gone. A note for each such set would save work, but with ten people and 40 hats there are over 370 million sets.', [], 'pair', {}, { now: likes[2].map((hat) => [2, hat]) })
         yield draw('end', `${found ? `${quiet() ? 'And so on, until all' : 'All'} choices are tried. There ${found === 1 ? 'is 1 way' : `are ${found} ways`}` : 'No choice leads to the end. There is no way, so the answer is 0'}.`, [])
         return found
       },
@@ -216,7 +216,7 @@ long long waysToDress(vector<vector<int>>& likes) {
       idea: [
         'Turn the question round. Do not go from person to person, but from hook to hook. Each hat stays there, or exactly one person takes it who likes it and has none yet.',
         'What do you have to remember on the way? Not which hats are gone, for you never come back to a hook. Only who has a hat by now. Three people form 8 such sets, ten people 1,024, and it does not matter how many hats there are.',
-        'So keep for each set of people the number of ways to dress exactly these. A new hat makes a new row out of the old one: every number stays, and from each set without the person it is also added to the set with them.',
+        'So keep for each set of people the number of ways to dress exactly these. A new hat makes a new row out of the old one. Every number stays, for the case that nobody takes the hat. If B takes it, the number of AC is also added to ABC, and in the same way for every set without B.',
       ],
       right: [
         'In a way, each hat is worn by nobody or by one person. So going through the hats describes every way exactly once: for each hook there is one decision.',
@@ -230,17 +230,23 @@ long long waysToDress(vector<vector<int>>& likes) {
         const draw = (at, say, hat, tone = {}, look = {}, arrows = []) => ({ at, say, vars: hat === null ? {} : { hat }, likes: table(likes, tone), ways: { rows: [old, fresh], top: sets.map(named), left: ['old', 'new'], tone: Object.fromEntries(Object.entries(look).map(([k, list]) => [k, list])), arrows } })
         yield draw('start', `Go from hook to hook now. A cell counts the ways in which exactly these people have a hat. No hook is done yet: nobody has one, and that is 1 way.`, null, {}, { good: [[0, 0]] })
         if (n > 1) yield draw([], `In the code each set is a number: ${spoken([...PEOPLE.slice(0, n)].map((who, i) => (i ? `${who} ${2 ** i}` : `${who} counts 1`)))}. So ${named(n > 2 ? 5 : 3)} is ${n > 2 ? 5 : 3}. That is also the order of the cells, from 0 for nobody to ${2 ** n - 1} for everybody.`, null, {}, { now: [[0, n > 2 ? 5 : 3]] })
-        let explained = false
+        let explained = false, plain = false, alone = false
         for (const [k, hat] of hats.entries()) {
           const fans = fansOf(likes, hat)
           if (k) old = fresh
           fresh = [...old]
-          yield draw('stay', `Hat ${hat}. If nobody takes it, nothing changes, so every number is carried over. ${spoken(fans.map((i) => PEOPLE[i]))} like${fans.length > 1 ? '' : 's'} it.`, hat, { now: fans.map((i) => [i, hat]) }, { kept: sets.filter((s) => old[s]).map((s) => [1, s]) })
+          yield draw('stay', `Hat ${hat}. ${k ? 'The numbers are carried over again.' : 'If nobody takes it, nothing changes, so every number is carried over.'} ${spoken(fans.map((i) => PEOPLE[i]))} like${fans.length > 1 ? '' : 's'} it.`, hat, { now: fans.map((i) => [i, hat]) }, { kept: sets.filter((s) => old[s]).map((s) => [1, s]) })
           for (const i of fans) {
             const from = sets.filter((s) => !(s >> i & 1) && old[s])
+            // The first time that a number of the new row has grown already, although this person still starts from the old one
+            const grown = alone ? undefined : from.find((s) => s && fresh[s] !== old[s]), gets = (s, k) => `${named(s + 2 ** i)}${k ? '' : ' gets'} ${old[s]} more`
+            const how = grown !== undefined ? `Read the old row only: ${named(grown)} still says ${old[grown]} there, because nobody wears hat ${hat} yet. So ${spoken([grown, ...from.filter((s) => s !== grown)].slice(0, 4).map(gets))}.`
+              : `${plain ? 'In the same way' : `Go on from each set without ${PEOPLE[i]} that has a number:`} ${spoken(from.slice(0, 4).map(gets))}.`
+            if (grown !== undefined) alone = true
+            else if (from.length && (k || from.length > 1)) plain = true
             for (const s of from) fresh[s + 2 ** i] += old[s]
             fresh = [...fresh]
-            yield draw('take', from.length === 1 && from[0] === 0 && !k ? `${PEOPLE[i]} takes hat ${hat}. The 1 way for nobody becomes a way for ${PEOPLE[i]} alone.` : from.length ? `${PEOPLE[i]} takes hat ${hat}. That works from every set without ${PEOPLE[i]}: ${spoken(from.slice(0, 4).map((s) => `${named(s + 2 ** i)} gets ${old[s]} more`))}.` : `${PEOPLE[i]} could take hat ${hat}, but in every way so far ${PEOPLE[i]} has one.`, hat, { good: [[i, hat]] }, { pair: from.map((s) => [0, s]), good: from.map((s) => [1, s + 2 ** i]) }, from.map((s) => [[0, s], [1, s + 2 ** i]]))
+            yield draw('take', from.length === 1 && from[0] === 0 && !k ? `${PEOPLE[i]} takes hat ${hat}. The 1 way for nobody becomes a way for ${PEOPLE[i]} alone.` : from.length ? `${PEOPLE[i]} takes hat ${hat}. ${how}` : `${PEOPLE[i]} could take hat ${hat}, but in every way so far ${PEOPLE[i]} has one.`, hat, { good: [[i, hat]] }, { pair: from.map((s) => [0, s]), good: from.map((s) => [1, s + 2 ** i]) }, from.map((s) => [[0, s], [1, s + 2 ** i]]))
           }
           const two = sets.find((s) => fresh[s] === 2 && [...named(s)].length === 2 && outfits(likes, s, hat).length === 2)
           if (!explained && two && k < hats.length - 1) {
@@ -337,7 +343,7 @@ long long waysToDress(vector<vector<int>>& likes) {
       id: 'one-row-from-the-back',
       name: 'One row, filled from the back',
       time: 'O(h · p · 2ᵖ)', space: 'O(2ᵖ)',
-      cost: 'h is the number of hats and p the number of people. The steps are the same as before, but no row is copied, and a hat that suits nobody is skipped at once.',
+      cost: 'h is the number of hats and p the number of people. The steps are the same as before, but there is only one row, and nothing is copied.',
       idea: [
         'The old row is needed only while the new one is made. Can one row do both? For a hat, the cell ABC gets something from BC, AC and AB, always from a set with one person less.',
         'Such a set stands further to the front. So go from the last cell to the first: when a cell is worked out, all the cells it needs still have their old numbers.',
@@ -349,6 +355,8 @@ long long waysToDress(vector<vector<int>>& likes) {
         const n = likes.length, sets = upTo(2 ** n), hats = hatsOf(likes), row = sets.map((s) => (s ? 0 : 1))
         const draw = (at, say, hat, tone = {}, look = {}) => ({ at, say, vars: hat === null ? {} : { hat }, likes: table(likes, tone), ways: { rows: [row], top: sets.map(named), left: ['ways'], tone: Object.fromEntries(Object.entries(look).map(([k, list]) => [k, list.map((s) => [0, s])])) } })
         yield draw('start', 'One row only. At the start nobody has a hat, and that is 1 way.', null, {}, { good: [0] })
+        if (n > 1) yield draw([], `In the code everybody is a number: ${spoken(upTo(n).map((i) => `${PEOPLE[i]} ${2 ** i}`))}. Taking ${PEOPLE[n - 1]} out of ${named(2 ** (n - 1) + 1)} is ${2 ** (n - 1) + 1} - ${2 ** (n - 1)} = 1, the cell A. fans says who likes the hat.`, null, {}, { good: [2 ** (n - 1) + 1], pair: [1] })
+        let again = false
         for (const [k, hat] of hats.entries()) {
           const fans = fansOf(likes, hat), sums = []
           for (const have of [...sets].reverse()) {
@@ -360,7 +368,9 @@ long long waysToDress(vector<vector<int>>& likes) {
             if (k > 1 || n > 3) continue
             yield draw('add', `Hat ${hat}, cell ${named(have)}: ${had} as before, ${spoken(from.map((i, x) => `plus ${parts[x]} from ${named(have - 2 ** i) === '–' ? 'nobody' : named(have - 2 ** i)} when ${PEOPLE[i]} takes it`))}. That is ${sum}.`, hat, { good: from.map((i) => [i, hat]) }, { good: [have], pair: from.map((i) => have - 2 ** i) })
           }
-          if (k > 1 || n > 3) yield draw('add', sums.length ? `Hat ${hat}, from the back in the same way: ${spoken(sums.slice(0, 4).map(([have, , had, parts]) => `${named(have)} ${[had, ...parts].join(' + ')}`))}${sums.length > 4 ? ` and ${sums.length - 4} more` : ''}.` : `Hat ${hat} changes nothing, everybody who likes it has one already.`, hat, { good: fans.map((i) => [i, hat]) }, { good: sums.map(([have]) => have) })
+          const later = again
+          if (sums.length && (k > 1 || n > 3)) again = true
+          if (k > 1 || n > 3) yield draw('add', sums.length ? `Hat ${hat}, from the back in the same way${later ? '' : '. First the old number, then what is added'}: ${spoken(sums.slice(0, 4).map(([have, , had, parts]) => `${named(have)} ${[had, ...parts].join(' + ')}`))}${sums.length > 4 ? ` and ${sums.length - 4} more` : ''}.` : `Hat ${hat} changes nothing, everybody who likes it has one already.`, hat, { good: fans.map((i) => [i, hat]) }, { good: sums.map(([have]) => have) })
           else if (k === 1 && n > 1) yield draw([], 'Why from the back? Each cell reads only cells further to the front. Those are still as they were before this hat, so nobody in them wears it.', hat, { now: fans.map((i) => [i, hat]) })
         }
         yield draw('end', `The last cell stands for everybody. It says ${row.at(-1)}, and that is the answer.`, null, {}, { good: [sets.length - 1] })
@@ -509,7 +519,7 @@ function waysToDress(likes) {
     { q: 'How do I see which side the table should be about?', a: 'Ask for both sides what you would have to remember, and count the sets. Hats: 2⁴⁰, more than a million million. People: 2¹⁰, a thousand. The table goes over the smaller side and the walk along the larger one, never the other way round.' },
     { q: 'Why may I forget which hats are gone?', a: 'Because you visit each hook once. When you leave it, the matter of this hat is settled, and no later step asks for it again. Going from person to person, everybody could want any hat, so there you would have to know.' },
     { q: 'Does it matter in which order the hats come?', a: 'No. Every order gives the same answer, since a way is only a statement about who wears what. Hats that suit nobody can be left out altogether.' },
-    { q: 'What if there are more people than hats?', a: 'Then somebody goes without, and the answer is 0. The table finds that by itself: each hat dresses one person at most, so the last cell stays empty.' },
+    { q: 'What if there are more people than hats?', a: 'Then somebody goes without, and the answer is 0. The table finds that by itself: each hat dresses one person at most, so the last cell stays 0.' },
     { q: 'What if I only want to know whether it is possible at all?', a: 'Then you need no table over sets. Give each person a hat and, if it is taken, ask its owner to move on to another one. That works for thousands of people. Counting all ways is much harder than finding one.' },
   ],
   related: ['cheapest-way-to-share-jobs', 'fill-a-board-with-dominoes', 'heaviest-load-within-the-limit', 'place-n-queens'],
