@@ -35,7 +35,7 @@ export default {
 
   task: [
     'A story book is a binary tree of chapters. The story begins at the `root`, and at the end of a chapter you choose between at most two that follow. The value of a chapter says how many pages it has, at least 1. A chapter that nothing follows ends the story.',
-    'You want to read exactly `pages` pages, from the first chapter to an end. Return every way through the book that fits, each as the list of its page numbers from the first chapter on. The order of the ways does not matter. If none fits, or the book has no chapter, the answer is empty.',
+    'You want to read exactly `pages` pages, from the first chapter to an end. Return every way through the book that fits, each as the list of its page numbers from the first chapter on. The order of the ways does not matter. If none fits, or the book has no chapter, the answer is empty. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'readingsOfLength',

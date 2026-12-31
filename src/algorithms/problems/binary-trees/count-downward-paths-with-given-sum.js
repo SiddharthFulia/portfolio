@@ -31,7 +31,7 @@ export default {
 
   task: [
     'A firm is a binary tree: at the top the management, and below each department at most two others. The value of a node is the result of this month, a profit or a loss.',
-    'A **line** begins at any department and goes down from each one to one right below it. It may end anywhere and may be a single department, but it never goes up again. Return how many lines have a sum of exactly `target`. Without any department there are 0.',
+    'A **line** begins at any department and goes down from each one to one right below it. It may end anywhere and may be a single department, but it never goes up again. Return how many lines have a sum of exactly `target`. Without any department there are 0. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'countLines',

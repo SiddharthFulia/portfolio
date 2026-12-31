@@ -47,7 +47,7 @@ export default {
   task: [
     'A caretaker looks up the rooms of a long corridor in a search tree: smaller door numbers hang on the left, larger ones on the right. Rooms that are visited often should be found quickly. So no room may hang below one with fewer visits.',
     'You get the door numbers `doors` in rising order and for each of them the number of visits in `counts`. All counts are different.',
-    'Build the tree and return its root. The nodes hold the door numbers. There is exactly one tree that keeps both rules.',
+    'Build the tree and return its root. The nodes hold the door numbers. There is exactly one tree that keeps both rules. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'busiestOnTop',

@@ -58,7 +58,7 @@ export default {
   task: [
     'On a blackboard was a binary tree, and no value occurred twice. Before it was wiped off, two pupils copied the values, each in an order of their own.',
     'The first one wrote each node down before all that hangs below it: the node, then its left part, then its right part. This is `preorder`. The second one wrote first the left part, then the node, then the right part. This is `inorder`.',
-    'Build the tree again and return its root, the node on top. Both notes come from the same tree, so there is exactly one answer.',
+    'Build the tree again and return its root, the node on top. Both notes come from the same tree, so there is exactly one answer. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'rebuildTree',

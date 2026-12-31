@@ -44,7 +44,7 @@ export default {
 
   task: [
     'In a cloakroom the coats hang in a search tree by their numbers: smaller numbers on the left of a hook, larger ones on the right. Somebody took down two coats and hung each on the hook of the other. All the rest is as it was.',
-    'You get the `root` of this tree. Put the two numbers back, so that it is a search tree again, and return the `root`. The nodes stay where they are, only two values change. There are at least two nodes, all numbers are different, and always exactly two are in the wrong place.',
+    'You get the `root` of this tree. Put the two numbers back, so that it is a search tree again, and return the `root`. The nodes stay where they are, only two values change. There are at least two nodes, all numbers are different, and always exactly two are in the wrong place. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'repairTree',

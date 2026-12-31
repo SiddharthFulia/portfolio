@@ -42,7 +42,7 @@ export default {
 
   task: [
     'The departures of a bus are stored in a search tree, each as the number of minutes since midnight: earlier ones hang on the left of a node, later ones on the right.',
-    'You come to the stop at the minute `now`. Return the next departure, that is the smallest value of the tree that is larger than `now`. A bus that leaves at just this minute is gone. If no later one follows, or the tree is empty, return -1. The minute `now` may be in the tree or not.',
+    'You come to the stop at the minute `now`. Return the next departure, that is the smallest value of the tree that is larger than `now`. A bus that leaves at just this minute is gone. If no later one follows, or the tree is empty, return -1. The minute `now` may be in the tree or not. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'nextDeparture',

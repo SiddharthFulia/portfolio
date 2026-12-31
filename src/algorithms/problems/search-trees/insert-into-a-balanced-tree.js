@@ -42,7 +42,7 @@ export default {
 
   task: [
     'An archive numbers its letters, and the numbers `values` arrive one at a time. Insert each of them into a search tree, in which smaller values hang on the left of a node and larger ones on the right. People search in it all the time, so it has to stay balanced after every single insertion.',
-    'Balanced means: at each node, the left and the right side differ by at most one level. Return the root after the last value. Several trees can be right, and each balanced search tree with all values is accepted.',
+    'Balanced means: at each node, the left and the right side differ by at most one level. Return the root after the last value. Several trees can be right, and each balanced search tree with all values is accepted. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'insertAll',

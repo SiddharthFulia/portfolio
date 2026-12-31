@@ -40,7 +40,7 @@ export default {
 
   task: [
     'You get different numbers `nums` in rising order. Put all of them into a search tree: at every node the smaller values hang on the left, the larger ones on the right.',
-    'The tree must have as few levels as possible. One level holds one node, two levels hold up to 3, three levels up to 7. Return the root. Often several trees are right, and each of them is accepted. An empty list gives an empty tree.',
+    'The tree must have as few levels as possible. One level holds one node, two levels hold up to 3, three levels up to 7. Return the root. Often several trees are right, and each of them is accepted. An empty list gives an empty tree. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'buildTree',
