@@ -6,12 +6,12 @@ export const RULES = [
   { heading: 'Scoring', body: 'Every tile you make pays its number: 4 and 4 become 8 and pay 8 points. Each size of the board has a best score of its own.' },
   { heading: 'New tiles', body: 'After every move one new tile lies on a random free place. Nine times out of ten it is a 2, else a 4.' },
   { heading: 'The woods', body: 'Every number is a wood of its own, from birch for 2 to ebony with brass for 2048. The board of samples shows which ones you have made in this game and which one is the target.' },
-  { heading: 'The end', body: 'The game ends when the board is full and no two neighbours are equal. You can still take back a move then, if one is left.' },
-  { heading: 'Difficulty', body: 'Easy is a board of 3 × 3 with the target 256, and you can go back up to 20 moves. Medium is 4 × 4 with 2048 and 5 moves. Hard is 5 × 5 with 4096 and a single move. With Custom you set all of it yourself.' },
+  { heading: 'The end', body: 'The game ends when the board is full and no two neighbours are equal. You can still take back a move then, if one is left. On Easy it is five at once, enough to try another way.' },
+  { heading: 'Difficulty', body: 'Easy asks for 256 on a board of 4 × 4, and you can go back up to 20 moves. Medium asks for 2048 on the same board, with 5 moves. Hard is 5 × 5 with 4096 and a single move. With Custom you set all of it yourself.' },
 ]
 
 export const DIFFICULTIES = {
-  Easy:   { size: 3, undoBudget: 20, target: 256 },
+  Easy:   { size: 4, undoBudget: 20, target: 256 },
   Medium: { size: 4, undoBudget: 5,  target: 2048 },
   Hard:   { size: 5, undoBudget: 1,  target: 4096 },
 }

@@ -772,7 +772,7 @@ export default function ChessPage() {
       <div className="mx-auto max-w-[1320px]">
         <header className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2.5 lg:mb-2">
           <h1 className="text-[1.75rem] font-semibold leading-none tracking-tight">Chess</h1>
-          <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, an engine that fits your level, puzzles and friends.</p>
+          <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, with an engine or a friend. Free, without an account.</p>
           {topTab === 'play' && <VariantButton value={mode} onChange={pickVariant} className="ml-auto sm:order-last sm:ml-0 xl:hidden" />}
           <Segmented direct label="Section" options={TABS} value={topTab} onChange={setTopTab} className="max-sm:w-full sm:ml-auto sm:w-[404px]" />
         </header>
@@ -903,6 +903,7 @@ export default function ChessPage() {
         {topTab === 'online' && <LiveGamesLobby onCreate={onChallenge} />}
         {topTab === 'saved' && <SavedGames refreshKey={savedRefresh} onLoad={loadSavedGame} onPlay={() => setTopTab('play')} />}
 
+        <p className="mt-10 text-[13.5px] text-ink-2 min-[1180px]:hidden">Ten ways to play, with an engine or a friend. Free, without an account.</p>
         <Credits />
       </div>
 

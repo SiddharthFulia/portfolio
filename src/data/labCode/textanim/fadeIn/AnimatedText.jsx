@@ -12,8 +12,8 @@ const LETTERS = [
 // --i is the number of the letter. "backwards" holds it in the first keyframe, unseen,
 // until its delay is over.
 const LETTER = [
-  'inline-block [animation:text-rise_0.4s_ease_backwards] motion-reduce:[animation:none]',
-  '[animation-delay:calc(var(--pace)*2*var(--i))]',
+  'inline-block motion-reduce:[animation:none]',
+  '[animation:text-rise_0.4s_ease_calc(var(--pace)*2*var(--i))_backwards]',
 ].join(' ')
 
 export default function AnimatedText({

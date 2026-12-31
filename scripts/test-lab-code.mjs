@@ -11,7 +11,8 @@
 // a demo names is there and none is left over; a changed setting stands in every
 // place of every kit where its default stood, and the files still compile with all
 // settings changed; the plain and the typed version of a shared file are the same program; the
-// code fits the panel and names no foreign address, key or path of this site.
+// code fits the panel and names no foreign address, key or path of this site; Tailwind
+// classes mean the same in version 3 and 4.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -95,6 +96,18 @@ async function broken(text, ext) {
   return null
 }
 
+// [animation:…] sets the delay back that [animation-delay:…] gave. Which of the two comes last is
+// up to Tailwind: version 3 goes by the alphabet, version 4 puts the short form first. A variant
+// always comes later, so last:[animation:…] undoes a plain [animation-delay:…] in both.
+const SHORT = /^(?:animation|transition|background|font|flex|grid|border|inset|margin|padding|mask|outline)$/
+function clash(text) {
+  const all = [...text.matchAll(/((?:[\w-]+:)*)\[([a-z-]+):([^\]\s]+)\]/g)].map(([cls, variant, name, value]) => ({ cls, variant, name, value }))
+  for (const a of all) if (SHORT.test(a.name)) for (const b of all) {
+    if (b.name.startsWith(`${a.name}-`) && (a.variant === b.variant || (!b.variant && a.value !== 'none'))) return `${a.cls} and ${b.cls}`
+  }
+  return null
+}
+
 /** Something else than the value a setting has in the files. A demo says it itself (`another`) where not any will do. */
 const other = (v) => (typeof v === 'number' ? v * 2 + 1 : typeof v === 'boolean' ? !v : Array.isArray(v) ? [...v].reverse().concat(v[0]) : /^#[\da-f]{6}$/i.test(v) ? '#123abc' : `${v}'s "other" <b>`)
 /** Every mix of the choices that lead to other files. */
@@ -135,6 +148,8 @@ for (const id of asked) {
         if (/siddharth|localhost|licen[cs]e|copyright/i.test(text)) fail(where, 'names this site, a local address or a licence')
         const bug = await broken(text, extensionOf(name))
         if (bug) fail(where, `does not compile: ${bug}`)
+        const two = kit === 'tailwind' && clash(text)
+        if (two) fail(where, `one class sets back what the other one says: ${two}`)
         if (out && !changedOut) { const dir = path.join(out, kit, all.length > 1 ? `${id}-${Object.values(mix).join('-').replace(/[^\w-]+/g, '')}` : id); mkdirSync(dir, { recursive: true }); writeFileSync(path.join(dir, name), text) }
       }
       const at = `${id}, ${kit}${all.length > 1 ? `, ${Object.values(mix)}` : ''}`

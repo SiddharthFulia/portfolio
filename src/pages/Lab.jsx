@@ -294,7 +294,7 @@ const Lab = () => {
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
               <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
-                {DEMOS.length} demos to play with. Most give you their code, for React, Next.js, Vue, Svelte and more.
+                {DEMOS.length} free demos to play with, no account needed. Most give you their code, for React, Next.js, Vue, Svelte and more.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}

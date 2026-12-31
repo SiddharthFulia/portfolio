@@ -1,7 +1,8 @@
 // Small tasks made up to test the program builder: every type, a class, node types.
 import { markOf } from '../../src/algorithms/code/room.js'
 
-const one = (slug, call, examples, code) => ({ slug, title: slug, call, examples, approaches: [{ id: 'only', code }] })
+// `spoils` gives the right answers too, but changes an input that has to stay as it was.
+const one = (slug, call, examples, code, spoils) => ({ slug, title: slug, call, examples, approaches: [{ id: 'only', code }], spoils })
 
 // A task that gives back what it gets, for each type an answer can have.
 const ECHO = [
@@ -29,6 +30,27 @@ export const FIXTURES = [
       js: 'function mirror(root) { if (root) [root.left, root.right] = [mirror(root.right), mirror(root.left)]; return root }',
       java: 'class Solution {\n  static TreeNode mirror(TreeNode root) {\n    if (root == null) return null;\n    TreeNode left = mirror(root.right);\n    root.right = mirror(root.left);\n    root.left = left;\n    return root;\n  }\n}',
       cpp: '#include <utility>\nusing namespace std;\nTreeNode* mirror(TreeNode* root) {\n  if (!root) return root;\n  swap(root->left, root->right);\n  mirror(root->left);\n  mirror(root->right);\n  return root;\n}',
+    }),
+  one('fixture-ring', { name: 'lengthOf', takes: { head: { type: 'ring' }, more: { type: 'int' } }, gives: 'int' },
+    [{ in: { head: { cells: [3, 1, 4], back: 1 }, more: 0 }, out: 2 }, { in: { head: { cells: [7], back: 0 }, more: 5 }, out: 6 }, { in: { head: { cells: [1, 2, 3], back: null }, more: 0 }, out: 0 }, { in: { head: { cells: [], back: null }, more: 1 }, out: 1 }],
+    {
+      python: 'def length_of(head: ListNode | None, more):\n    seen, at = {}, head\n    while at and at not in seen:\n        seen[at] = len(seen)\n        at = at.next\n    return more + (len(seen) - seen[at] if at else 0)',
+      js: 'function lengthOf(head, more) { const seen = new Map(); let at = head; while (at && !seen.has(at)) { seen.set(at, seen.size); at = at.next } return more + (at ? seen.size - seen.get(at) : 0) }',
+      java: 'import java.util.*;\n\nclass Solution {\n  static int lengthOf(ListNode head, int more) {\n    Map<ListNode, Integer> seen = new HashMap<>();\n    while (head != null && !seen.containsKey(head)) { seen.put(head, seen.size()); head = head.next; }\n    return more + (head == null ? 0 : seen.size() - seen.get(head));\n  }\n}',
+      cpp: '#include <unordered_map>\nusing namespace std;\nint lengthOf(ListNode* head, int more) {\n  unordered_map<ListNode*, int> seen;\n  while (head && !seen.count(head)) { int n = seen.size(); seen[head] = n; head = head->next; }\n  return more + (head ? (int)seen.size() - seen[head] : 0);\n}',
+    }),
+  one('fixture-stays', { name: 'topOf', takes: { root: { type: 'tree', stays: true }, nums: { type: 'int[]', stays: true }, extra: { type: 'int' }, tail: { type: 'ring', stays: true } }, gives: 'int' },
+    [{ in: { root: [8, 3, 10], nums: [5, 2, 9], extra: 1, tail: { cells: [4, 6], back: 0 } }, out: 28 }, { in: { root: [1, null, 2], nums: [1, 3, 2], extra: 0, tail: { cells: [2], back: null } }, out: 6 }],
+    {
+      python: 'def top_of(root, nums, extra, tail):\n    return sorted(nums)[-1] + root.value + extra + (tail.next.value if tail.next else tail.value) + (4 if tail.next else 0)',
+      js: 'const topOf = (root, nums, extra, tail) => [...nums].sort((a, b) => b - a)[0] + root.value + extra + (tail.next ?? tail).value + (tail.next ? 4 : 0)',
+      java: 'class Solution {\n  static int topOf(TreeNode root, int[] nums, int extra, ListNode tail) {\n    int top = nums[0];\n    for (int x : nums) top = Math.max(top, x);\n    return top + root.value + extra + (tail.next == null ? tail.value : tail.next.value + 4);\n  }\n}',
+      cpp: '#include <algorithm>\n#include <vector>\nusing namespace std;\nint topOf(TreeNode* root, vector<int>& nums, int extra, ListNode* tail) {\n  return *max_element(nums.begin(), nums.end()) + root->value + extra + (tail->next ? tail->next->value + 4 : tail->value);\n}',
+    }, {
+      python: 'def top_of(root, nums, extra, tail):\n    out = max(nums) + root.value + extra + (tail.next.value + 4 if tail.next else tail.value)\n    root.left = root\n    return out',
+      js: 'const topOf = (root, nums, extra, tail) => { nums.sort((a, b) => b - a); return nums[0] + root.value + extra + (tail.next ?? tail).value + (tail.next ? 4 : 0) }',
+      java: 'class Solution {\n  static int topOf(TreeNode root, int[] nums, int extra, ListNode tail) {\n    java.util.Arrays.sort(nums);\n    return nums[nums.length - 1] + root.value + extra + (tail.next == null ? tail.value : tail.next.value + 4);\n  }\n}',
+      cpp: '#include <algorithm>\n#include <vector>\nusing namespace std;\nint topOf(TreeNode* root, vector<int>& nums, int extra, ListNode* tail) {\n  int out = *max_element(nums.begin(), nums.end()) + root->value + extra + (tail->next ? tail->next->value + 4 : tail->value);\n  tail->next = nullptr;\n  nums.push_back(1);\n  return out;\n}',
     }),
   one('fixture-list', { name: 'joinAll', takes: { lists: { type: 'list[]' }, tail: { type: 'list' } }, gives: 'list' },
     [{ in: { lists: [[1, 2], [], [3]], tail: [9] }, out: [1, 2, 3, 9] }, { in: { lists: [], tail: [] }, out: [] }],

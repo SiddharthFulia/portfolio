@@ -1,9 +1,12 @@
-// Makes levels.js (about a minute). Not part of the page. From the project root:
-//   npx esbuild src/pages/arcade/BridgesHashi/generate.mjs --bundle --platform=node --outfile=/tmp/g.cjs
-//   node /tmp/g.cjs > src/pages/arcade/BridgesHashi/levels.js
-import { countSolutions, solve } from './solver'
-import { net } from './engine'
-import { pack } from './deal'
+// Fills levels.js up to COUNT maps a level (about a minute). The maps in it stay
+// where they are, because players' lists of seen maps count by place. Not part
+// of the page. From the project root:
+//   node src/pages/arcade/BridgesHashi/generate.mjs
+import { writeFileSync } from 'node:fs'
+import { countSolutions, solve } from './solver.js'
+import { net } from './engine.js'
+import { pack } from './deal.js'
+import { LEVELS as OLD } from './levels.js'
 
 const LEVELS = {
   //        size, islands, lanes beyond the islands (choices to make), chance of an extra bridge, what the solver must need
@@ -11,7 +14,7 @@ const LEVELS = {
   Medium: { n: 9, min: 19, max: 24, choices: 6, extra: 0.3, fits: (u) => u[1] >= 2 && !u[2] },
   Hard: { n: 10, min: 25, max: 31, choices: 8, extra: 0.25, fits: (u) => u[2] >= 3 && u[2] <= 9 },
 }
-const COUNT = 60
+const COUNT = 64
 let seed = 20261229
 const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 const pick = (n) => Math.floor(rnd() * n)
@@ -48,7 +51,7 @@ function grow({ n, min, max, extra }) {
 
 const out = {}
 for (const [mode, level] of Object.entries(LEVELS)) {
-  const found = new Set()
+  const found = new Set(OLD[mode])
   let tries = 0
   while (found.size < COUNT) {
     tries++
@@ -61,4 +64,5 @@ for (const [mode, level] of Object.entries(LEVELS)) {
   console.error(mode, tries, 'tries')
   out[mode] = [...found]
 }
-console.log(`// Made by generate.mjs. Digits are islands, letters are runs of water (a = 1, b = 2...).\nexport const LEVELS = ${JSON.stringify(out).replace(/"(\w+)":/g, '$1: ').replace(/\],/g, '],\n').replace(/","/g, '", "')}`)
+const text = `// Made by generate.mjs. Digits are islands, letters are runs of water (a = 1, b = 2...).\nexport const LEVELS = ${JSON.stringify(out).replace(/"(\w+)":/g, '$1: ').replace(/\],/g, '],\n').replace(/","/g, '", "')}`
+writeFileSync(new URL('./levels.js', import.meta.url), `${text}\n`)

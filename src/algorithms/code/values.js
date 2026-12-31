@@ -2,16 +2,18 @@
 // visitor typed, comparing answers.
 //
 // Types: int long double bool string char, with [] for lists (int[], int[][]);
-// tree (level by level, null for a gap), list (a linked list, written as a list).
+// tree (level by level, null for a gap), list (a linked list, written as a list),
+// ring (a linked list whose last node leads back: { cells: [4, 7, 9], back: 1 }, null for an end).
 import { spell } from '../scene/words.js'
 
 export const typeOf = (type) => { const base = type.replace(/(\[\])+$/, ''); return { base, depth: (type.length - base.length) / 2 } }
 const NUMBER = { int: 'whole number', long: 'whole number', double: 'number' }
-const NAMES = { int: 'whole number', long: 'whole number', double: 'number', bool: 'true or false', string: 'text', char: 'single letter', tree: 'tree', list: 'list of whole numbers' }
+const NAMES = { int: 'whole number', long: 'whole number', double: 'number', bool: 'true or false', string: 'text', char: 'single letter', tree: 'tree', list: 'list of whole numbers', ring: 'linked list' }
 
 /** How a list or a tree is typed, shown with the first entries of a sample. `values` are those of the samples. */
 export function hintOf(type, values) {
   const { base, depth } = typeOf(type), value = values.find((v) => v?.length)
+  if (base === 'ring') { const v = values.find((x) => x.back !== null) ?? values[0]; return `Such as ${typed(type, v)}${v.back === null ? '' : `. The last node leads back to place ${v.back}, counted from 0. Leave this out for a list with an end`}` }
   if (!value || base === 'calls' || (!depth && !['tree', 'list'].includes(base))) return ''
   let n = depth === 2 ? 2 : base === 'tree' ? 7 : 4
   while (n > 1 && typed(type, value.slice(0, n)).length > 44) n--
@@ -22,6 +24,7 @@ export function hintOf(type, values) {
 export function typed(type, value) {
   const { base, depth } = typeOf(type)
   const words = (v) => (Array.isArray(v) ? v.map(words).join(', ') : v === null ? 'null' : String(v))
+  if (base === 'ring') return `${words(value.cells)}${value.back === null ? '' : ` back to ${value.back}`}`
   if (base === 'tree' || base === 'list' || depth === 1) return words(value)
   if (type === 'calls') return value.map(([name, ...args]) => [name, ...args.map(spell)].join(' ')).join(', ')
   if (depth) return value.map((row) => `[${words(row)}]`).join(', ')
@@ -74,6 +77,13 @@ export function parse(type, text, name = 'This field') {
   if (type === 'calls') return t ? parts(t).map((c) => { const [verb, ...args] = c.split(/[\s(]+/).filter(Boolean); return [verb, ...args.map((a) => { const x = a.replace(/\)$/, ''); return /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : x.replace(/^"|"$/g, '') })] }) : []
   if (base === 'tree') { const list = open(t) ? each(parts(open(t), true), (x, at) => (/^(null|none|-|#)$/i.test(x) ? null : one('int', x, at))) : []; while (list.at(-1) === null) list.pop(); return list }
   if (base === 'list') return parse('int[]', text, name)
+  if (base === 'ring') {
+    const [, front, to] = t.match(/^(.*?)(?:[\s,]*(?:back\s+to|->)\s*(.*))?$/is), cells = parse('int[]', front, name)
+    if (to === undefined || /^(null|none|-1)$/i.test(to)) return { cells, back: null }
+    const back = one('int', to, `${name}, back to`)
+    if (back < 0 || back >= cells.length) fail(cells.length ? `${name}: it can lead back to a place from 0 to ${cells.length - 1}, not to ${back}.` : `${name}: an empty list has no place to lead back to.`)
+    return { cells, back }
+  }
   if (!depth) return base === 'string' ? one(base, t, name) : one(base, t, name)
   const numbers = base in NUMBER || base === 'bool' || base === 'char'
   if (depth === 1) { const inner = open(t); return inner ? each(parts(inner, numbers), (x, at) => one(base, x, at)) : [] }
@@ -82,7 +92,7 @@ export function parse(type, text, name = 'This field') {
   return inner ? each(parts(inner, true), (x, at) => (/^\[.*\]$/s.test(x) ? parse(type.slice(0, -2), x, at) : fail(`${at}: a row needs brackets around it.`))) : []
 }
 
-const sizes = (v) => (Array.isArray(v) ? [v.length, ...v.filter(Array.isArray).map((x) => x.length)] : typeof v === 'string' ? [v.length] : [])
+const sizes = (v) => (v?.cells ? [v.cells.length] : Array.isArray(v) ? [v.length, ...v.filter(Array.isArray).map((x) => x.length)] : typeof v === 'string' ? [v.length] : [])
 const DRAWN = 9999
 const count = (n) => n.toLocaleString('en-US')
 /**
@@ -94,7 +104,7 @@ const count = (n) => n.toLocaleString('en-US')
 export function problemWith(call, input, drawn = true) {
   for (const [key, field] of Object.entries(call.takes)) {
     const name = field.label ?? key, value = input[key]
-    const numbers = [value].flat(3).filter((x) => typeof x === 'number')
+    const numbers = [value?.cells ?? value].flat(3).filter((x) => typeof x === 'number')
     const plain = typeOf(field.type).base in NUMBER && !typeOf(field.type).depth
     const [from, to] = [field.min ?? -1e9, field.max ?? 1e9]
     if (numbers.some((x) => x < from || x > to)) return `${name}: only numbers from ${count(from)} to ${count(to)}.`
@@ -107,6 +117,7 @@ export function problemWith(call, input, drawn = true) {
       for (const [verb, ...args] of value) for (const [i, type] of Object.values(call.does[verb].takes ?? {}).entries()) if ((typeOf(type).base in NUMBER) !== (typeof args[i] === 'number')) return `${name}: ${verb} takes a ${NAMES[typeOf(type).base]}.`
     }
     if (plain) continue
+    if (field.type === 'ring' && value.back !== null && !(value.back >= 0 && value.back < value.cells.length)) return `${name}: there is no place ${value.back} to lead back to.`
     const [size] = sizes(typeOf(field.type).base === 'tree' ? value.filter((x) => x !== null) : value)
     if (size !== undefined && size < (field.least ?? 0)) return `${name}: at least ${field.least}, please.`
     if (size > (field.upTo ?? Infinity)) return `${name}: at most ${count(field.upTo)}.`
@@ -115,19 +126,24 @@ export function problemWith(call, input, drawn = true) {
   return call.valid?.(input)
 }
 
+// Numbers with a point may differ by a millionth. Whole numbers may not, however large they are.
 const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)))
-const equal = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => equal(x, b[i])) : near(a ?? null, b ?? null))
+const alike = (is) => function equal(a, b) { return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => equal(x, b[i])) : is(a ?? null, b ?? null) }
+const [exactly, nearly] = [alike((a, b) => a === b), alike(near)]
+/** The types of all that a solution gives back; a class has one for each of its calls. */
+export const givesOf = (call) => [call.gives, ...Object.values(call.does ?? {}).map((d) => d.gives)].filter(Boolean)
+export const hasPoint = (call) => givesOf(call).some((t) => t.startsWith('double'))
 const sorted = (v) => [...v].sort((a, b) => { const [x, y] = [JSON.stringify(a), JSON.stringify(b)]; return x < y ? -1 : x > y ? 1 : 0 })
 /**
  * Is it the right answer? `same` of the problem says what counts:
- *   nothing        exactly the same
+ *   nothing        exactly the same, a `double` up to a millionth
  *   "any order"    a list whose order does not matter
  *   "any order inside too"   neither does the order in each of its lists
  *   "any order inside"       the lists have their order, but not what is in them
  *   (got, want, input) => true   for tasks with several right answers
  */
 export function sameAnswer(problem, got, want, input) {
-  const { same, call } = problem
+  const { same, call } = problem, equal = hasPoint(call) ? nearly : exactly
   if (/^(tree|list)$/.test(call.gives)) { got ??= []; want ??= [] } // no first node: an empty one
   if (typeof same === 'function') { try { return !!same(got, want, input) } catch { return false } }
   if (!same || !Array.isArray(got) || !Array.isArray(want)) return equal(got, want)
