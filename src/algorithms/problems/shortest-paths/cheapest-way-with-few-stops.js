@@ -458,7 +458,7 @@ int lowestPrice(int n, const vector<vector<int>>& trains, int start, int goal,
             if (old + price >= now) continue
             rows[round][b] = old + price
             changed = true
-            yield draw('ride', `Train ${a} to ${b} for ${price}: ${old} + ${price} = ${old + price}, ${now === Infinity ? `the first price for ${b}` : `less than ${now}`}.`, { round }, { pair: [[round - 1, a]], good: [[round, b]] }, train)
+            yield draw(['ride', 'cheaper'], `Train ${a} to ${b} for ${price}: ${old} + ${price} = ${old + price}, ${now === Infinity ? `the first price for ${b}` : `less than ${now}`}.`, { round }, { pair: [[round - 1, a]], good: [[round, b]] }, train)
           }
           if (!changed) yield draw('ride', 'No train makes anything cheaper in this round.', { round })
         }
@@ -476,7 +476,7 @@ def lowest_price(n, trains, start, goal, changes):
         longer = best[:]                         #@ copy
         for a, b, price in trains:               #@ ride
             if best[a] + price < longer[b]:      #@ ride
-                longer[b] = best[a] + price      #@ ride
+                longer[b] = best[a] + price      #@ cheaper
         best = longer
     return -1 if best[goal] == NO_WAY else best[goal]   #@ end
 `,
@@ -487,7 +487,7 @@ function lowestPrice(n, trains, start, goal, changes) {
   for (let round = 1; round <= changes + 1; round++) {
     const longer = [...best];                    //@ copy
     for (const [a, b, price] of trains) {        //@ ride
-      longer[b] = Math.min(longer[b], best[a] + price);   //@ ride
+      longer[b] = Math.min(longer[b], best[a] + price);   //@ ride cheaper
     }
     best = longer;
   }
@@ -508,7 +508,7 @@ class Solution {
       for (int[] train : trains) {               //@ ride
         int a = train[0], b = train[1], price = train[2];
         if (best[a] == NO_WAY) continue;
-        longer[b] = Math.min(longer[b], best[a] + price);   //@ ride
+        longer[b] = Math.min(longer[b], best[a] + price);   //@ ride cheaper
       }
       best = longer;
     }
@@ -531,7 +531,7 @@ int lowestPrice(int n, const vector<vector<int>>& trains, int start, int goal,
     for (const auto& train : trains) {           //@ ride
       int a = train[0], b = train[1], price = train[2];
       if (best[a] == NO_WAY) continue;
-      longer[b] = min(longer[b], best[a] + price);   //@ ride
+      longer[b] = min(longer[b], best[a] + price);   //@ ride cheaper
     }
     best = longer;
   }

@@ -92,7 +92,7 @@ export default {
       *steps({ word: a, other: b }) {
         const n = a.length
         if (n !== b.length) {
-          yield { at: 'length', say: `The words have ${letters(n)} and ${letters(b.length)}. A turn keeps the length, so the answer is false.`, a: { cells: a }, b: { cells: b } }
+          yield { at: ['length', 'unequal'], say: `The words have ${letters(n)} and ${letters(b.length)}. A turn keeps the length, so the answer is false.`, a: { cells: a }, b: { cells: b } }
           return false
         }
         yield { at: 'length', say: `Both words have ${letters(n)}. So a turn is possible, and there ${n === 1 ? 'is 1 turn' : `are ${n} turns`} to try.`, a: { cells: a }, b: { cells: b } }
@@ -112,8 +112,8 @@ export default {
         python: `
 def is_turn(word, other):
     n = len(word)
-    if n != len(other):
-        return False                                       #@ length
+    if n != len(other):                                    #@ length
+        return False                                       #@ unequal
     for start in range(n):                                 #@ turn
         k = 0
         while k < n and word[(start + k) % n] == other[k]: #@ same
@@ -125,7 +125,7 @@ def is_turn(word, other):
         js: `
 function isTurn(word, other) {
   const n = word.length;
-  if (n !== other.length) return false;                    //@ length
+  if (n !== other.length) return false;                    //@ length unequal
   for (let start = 0; start < n; start++) {                //@ turn
     let k = 0;
     while (k < n && word[(start + k) % n] === other[k]) {  //@ same
@@ -140,7 +140,7 @@ function isTurn(word, other) {
 class Solution {
   static boolean isTurn(String word, String other) {
     int n = word.length();
-    if (n != other.length()) return false;                 //@ length
+    if (n != other.length()) return false;                 //@ length unequal
     for (int start = 0; start < n; start++) {              //@ turn
       int k = 0;
       while (k < n && word.charAt((start + k) % n) == other.charAt(k)) {   //@ same
@@ -158,7 +158,7 @@ using namespace std;
 
 bool isTurn(const string& word, const string& other) {
   int n = word.size();
-  if (n != (int)other.size()) return false;                //@ length
+  if (n != (int)other.size()) return false;                //@ length unequal
   for (int start = 0; start < n; start++) {                //@ turn
     int k = 0;
     while (k < n && word[(start + k) % n] == other[k]) {   //@ same
@@ -187,7 +187,7 @@ bool isTurn(const string& word, const string& other) {
       *steps({ word: a, other: b }) {
         const n = a.length
         if (n !== b.length) {
-          yield { at: 'length', say: `The lengths are ${n} and ${b.length}. Without this test “${b}” could be found as a part of the double, so stop here with false.`, double: { cells: a }, b: { cells: b }, border: { cells: [] } }
+          yield { at: ['length', 'unequal'], say: `The lengths are ${n} and ${b.length}. Without this test “${b}” could be found as a part of the double, so stop here with false.`, double: { cells: a }, b: { cells: b }, border: { cells: [] } }
           return false
         }
         const double = a + a, border = bordersOf(b)
@@ -217,8 +217,8 @@ bool isTurn(const string& word, const string& other) {
         python: `
 def is_turn(word, other):
     n = len(word)
-    if n != len(other):
-        return False                           #@ length
+    if n != len(other):                        #@ length
+        return False                           #@ unequal
     border = [0] * n
     k = 0
     for i in range(1, n):
@@ -241,7 +241,7 @@ def is_turn(word, other):
         js: `
 function isTurn(word, other) {
   const n = word.length;
-  if (n !== other.length) return false;        //@ length
+  if (n !== other.length) return false;        //@ length unequal
   const border = new Array(n).fill(0);
   for (let i = 1, k = 0; i < n; i++) {
     while (k > 0 && other[i] !== other[k]) k = border[k - 1];
@@ -264,7 +264,7 @@ function isTurn(word, other) {
 class Solution {
   static boolean isTurn(String word, String other) {
     int n = word.length();
-    if (n != other.length()) return false;     //@ length
+    if (n != other.length()) return false;     //@ length unequal
     int[] border = new int[n];
     for (int i = 1, k = 0; i < n; i++) {
       while (k > 0 && other.charAt(i) != other.charAt(k)) k = border[k - 1];
@@ -291,7 +291,7 @@ using namespace std;
 
 bool isTurn(const string& word, const string& other) {
   int n = word.size();
-  if (n != (int)other.size()) return false;    //@ length
+  if (n != (int)other.size()) return false;    //@ length unequal
   vector<int> border(n, 0);
   for (int i = 1, k = 0; i < n; i++) {
     while (k > 0 && other[i] != other[k]) k = border[k - 1];

@@ -93,7 +93,7 @@ export default {
           const fits = i === start + m, c = belt[i]
           if (fits) places.push(start)
           yield {
-            at: fits ? ['strike', 'hit'] : 'strike',
+            at: ['strike', ...(i > start ? ['off'] : []), ...(fits ? ['hit'] : [])],
             say: fits ? `“${belt.slice(start, i)}” strikes everything off the list. Place ${start} goes into the answer.` : `From place ${start}: ${i > start ? `${[...belt.slice(start, i)].join(', ')} can be struck off, but the ${c} at place ${i}` : `the ${c}`} is ${need[c] ? 'no longer' : 'not'} on the list. Out.`,
             vars: { start, m }, belt: { cells: belt, at: { start }, span: { grab: [start, start + m - 1] }, tone: { [fits ? 'good' : 'pair']: range(start, i), bad: fits ? [] : [i] } }, list: { pairs: Object.entries(list) }, places: { cells: places, tone: { good: fits ? [start] : [] } },
           }
@@ -113,8 +113,8 @@ def hiding_places(belt, word):
         rest = dict(need)
         i = start
         while i < start + m and rest.get(belt[i], 0) > 0:   #@ strike
-            rest[belt[i]] -= 1                     #@ strike
-            i += 1                                 #@ strike
+            rest[belt[i]] -= 1                     #@ off
+            i += 1                                 #@ off
         if i == start + m:                         #@ hit
             places.append(start)                   #@ hit
     return places                                  #@ end
@@ -129,8 +129,8 @@ function hidingPlaces(belt, word) {
     const rest = [...need];
     let i = start;
     while (i < start + m && rest[code(belt, i)] > 0) {   //@ strike
-      rest[code(belt, i)]--;                       //@ strike
-      i++;                                         //@ strike
+      rest[code(belt, i)]--;                       //@ off
+      i++;                                         //@ off
     }
     if (i === start + m) places.push(start);       //@ hit
   }
@@ -150,8 +150,8 @@ class Solution {
       int[] rest = need.clone();
       int i = start;
       while (i < start + m && rest[belt.charAt(i) - 'a'] > 0) {   //@ strike
-        rest[belt.charAt(i) - 'a']--;              //@ strike
-        i++;                                       //@ strike
+        rest[belt.charAt(i) - 'a']--;              //@ off
+        i++;                                       //@ off
       }
       if (i == start + m) places.add(start);       //@ hit
     }
@@ -172,8 +172,8 @@ vector<int> hidingPlaces(const string& belt, const string& word) {
     vector<int> rest = need;
     int i = start;
     while (i < start + m && rest[belt[i] - 'a'] > 0) {   //@ strike
-      rest[belt[i] - 'a']--;                       //@ strike
-      i++;                                         //@ strike
+      rest[belt[i] - 'a']--;                       //@ off
+      i++;                                         //@ off
     }
     if (i == start + m) places.push_back(start);   //@ hit
   }

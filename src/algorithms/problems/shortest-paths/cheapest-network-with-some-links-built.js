@@ -271,7 +271,7 @@ int smallestPrice(int n, const vector<vector<int>>& built,
           const picks = []
           for (const g of [...out.keys()].sort((x, y) => x - y)) {
             const [a, b, price] = out.get(g), mine = nodes.filter((x) => rootOf(parent, x) === g), again = picks.some(([x, y]) => x === a && y === b)
-            yield draw('look', `Round ${round}: from the group with ${list(mine)}, the cheapest way out is ${a}-${b} for ${price}${again ? '. It was picked before' : ''}.`, { pair: picks.map(ends), now: [[a, b]] }, { now: mine })
+            yield draw(['look', 'cheaper'], `Round ${round}: from the group with ${list(mine)}, the cheapest way out is ${a}-${b} for ${price}${again ? '. It was picked before' : ''}.`, { pair: picks.map(ends), now: [[a, b]] }, { now: mine })
             if (!again) picks.push([a, b, price])
           }
           const done = picks.filter(([a, b, price]) => { if (!join(a, b)) return false; total += price; taken.push([a, b]); return true })
@@ -308,7 +308,7 @@ def smallest_price(n, built, offers):
             if a != b:
                 for group in a, b:               #@ look
                     if group not in way_out or offer[2] < way_out[group][2]:   #@ look
-                        way_out[group] = offer   #@ look
+                        way_out[group] = offer   #@ cheaper
         if not way_out:                          #@ none
             return -1                            #@ none
         for a, b, price in way_out.values():     #@ take
@@ -342,7 +342,7 @@ function smallestPrice(n, built, offers) {
       if (a === b) continue;
       for (const group of [a, b]) {              //@ look
         const best = wayOut.get(group);          //@ look
-        if (!best || offer[2] < best[2]) wayOut.set(group, offer);   //@ look
+        if (!best || offer[2] < best[2]) wayOut.set(group, offer);   //@ look cheaper
       }
     }
     if (wayOut.size === 0) return -1;            //@ none
@@ -384,7 +384,7 @@ class Solution {
         if (a == b) continue;
         found = true;
         for (int g : new int[] {a, b}) {         //@ look
-          if (wayOut[g] == null || offer[2] < wayOut[g][2]) wayOut[g] = offer;   //@ look
+          if (wayOut[g] == null || offer[2] < wayOut[g][2]) wayOut[g] = offer;   //@ look cheaper
         }
       }
       if (!found) return -1;                     //@ none
@@ -429,7 +429,7 @@ int smallestPrice(int n, const vector<vector<int>>& built,
       if (a == b) continue;
       found = true;
       for (int g : {a, b}) {                     //@ look
-        if (wayOut[g] < 0 || offers[i][2] < offers[wayOut[g]][2]) wayOut[g] = i;   //@ look
+        if (wayOut[g] < 0 || offers[i][2] < offers[wayOut[g]][2]) wayOut[g] = i;   //@ look cheaper
       }
     }
     if (!found) return -1;                       //@ none

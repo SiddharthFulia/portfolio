@@ -88,7 +88,7 @@ export default {
         while (done < n) {
           const end = runEnd(text, done), count = end - done, letter = text[done], rest = text.slice(end)
           parts.push(short(letter, count))
-          yield { at: ['count', 'write'], say: count > 1 ? `The text begins with ${letter}, ${times(count)} side by side${rest ? `. Then comes ${rest[0]}` : ''}. So write ${letter}${count}.` : `The text begins with ${letter}, and ${rest ? `behind it stands ${rest[0]}` : 'there is nothing behind it'}. It is alone, so write ${letter} without a number.`, vars: { count }, text: { cells: text, tone: { gone: range(0, done), pair: range(done, end) } }, parts: { cells: parts, tone: { pair: [parts.length - 1] } } }
+          yield { at: count > 1 ? ['count', 'more', 'write'] : ['count', 'write'], say: count > 1 ? `The text begins with ${letter}, ${times(count)} side by side${rest ? `. Then comes ${rest[0]}` : ''}. So write ${letter}${count}.` : `The text begins with ${letter}, and ${rest ? `behind it stands ${rest[0]}` : 'there is nothing behind it'}. It is alone, so write ${letter} without a number.`, vars: { count }, text: { cells: text, tone: { gone: range(0, done), pair: range(done, end) } }, parts: { cells: parts, tone: { pair: [parts.length - 1] } } }
           yield { at: 'cut', say: rest ? `Cut ${count > 1 ? `these ${count} letters` : 'this letter'} off. “${rest}” is left, copied into a new text.` : `Cut ${count > 1 ? 'them' : 'it'} off. Nothing is left, so there is no further run.`, vars: { count }, text: { cells: text, tone: { gone: range(0, end) } }, parts: { cells: parts } }
           done = end
         }
@@ -102,7 +102,7 @@ def shorten_runs(text):
     while text:
         count = 1
         while count < len(text) and text[count] == text[0]:   #@ count
-            count += 1                                        #@ count
+            count += 1                                        #@ more
         answer += text[0]                                     #@ write
         if count > 1:
             answer += str(count)                              #@ write
@@ -115,7 +115,7 @@ function shortenRuns(text) {
   while (text) {
     let count = 1;
     while (count < text.length && text[count] === text[0]) {   //@ count
-      count++;                                                 //@ count
+      count++;                                                 //@ more
     }
     answer += text[0];                                         //@ write
     if (count > 1) answer += count;                            //@ write
@@ -131,7 +131,7 @@ class Solution {
     while (!text.isEmpty()) {
       int count = 1;
       while (count < text.length() && text.charAt(count) == text.charAt(0)) {   //@ count
-        count++;                                               //@ count
+        count++;                                               //@ more
       }
       answer.append(text.charAt(0));                           //@ write
       if (count > 1) answer.append(count);                     //@ write
@@ -150,7 +150,7 @@ string shortenRuns(string text) {
   while (!text.empty()) {
     size_t count = 1;
     while (count < text.size() && text[count] == text[0]) {    //@ count
-      count++;                                                 //@ count
+      count++;                                                 //@ more
     }
     answer += text[0];                                         //@ write
     if (count > 1) answer += to_string(count);                 //@ write

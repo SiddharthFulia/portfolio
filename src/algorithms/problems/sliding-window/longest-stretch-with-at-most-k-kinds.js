@@ -191,7 +191,7 @@ int longestRide(const vector<int>& zones, int k) {
               if (rest) count.set(out, rest)
               else count.delete(out)
               left++
-              yield { at: 'drop', say: rest ? `The stop at place ${left - 1} leaves. Zone ${out} still has ${stopsOf(rest)} in the window, so it stays on the ticket.` : `The stop at place ${left - 1} leaves. It was the last one of zone ${out}, so the zone is off the ticket.`, vars: { left, right, best }, zones: { cells: zones, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left - 1), bad: [left - 1], pair: range(left, right + 1) } }, count: { pairs: count, tone: rest ? { bad: [out] } : {} } }
+              yield { at: rest ? 'drop' : ['drop', 'gone'], say: rest ? `The stop at place ${left - 1} leaves. Zone ${out} still has ${stopsOf(rest)} in the window, so it stays on the ticket.` : `The stop at place ${left - 1} leaves. It was the last one of zone ${out}, so the zone is off the ticket.`, vars: { left, right, best }, zones: { cells: zones, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left - 1), bad: [left - 1], pair: range(left, right + 1) } }, count: { pairs: count, tone: rest ? { bad: [out] } : {} } }
             }
           }
           const long = right - left + 1, more = long > best
@@ -211,7 +211,7 @@ def longest_ride(zones, k):
         while len(count) > k:
             count[zones[left]] -= 1                #@ drop
             if count[zones[left]] == 0:            #@ drop
-                del count[zones[left]]             #@ drop
+                del count[zones[left]]             #@ gone
             left += 1                              #@ drop
         best = max(best, right - left + 1)         #@ best
     return best                                    #@ end
@@ -225,7 +225,7 @@ function longestRide(zones, k) {
     while (count.size > k) {
       const zone = zones[left++], rest = count.get(zone) - 1;   //@ drop
       if (rest > 0) count.set(zone, rest);         //@ drop
-      else count.delete(zone);                     //@ drop
+      else count.delete(zone);                     //@ gone
     }
     best = Math.max(best, right - left + 1);       //@ best
   }
@@ -244,7 +244,7 @@ class Solution {
       while (count.size() > k) {
         int zone = zones[left++], rest = count.get(zone) - 1;   //@ drop
         if (rest > 0) count.put(zone, rest);       //@ drop
-        else count.remove(zone);                   //@ drop
+        else count.remove(zone);                   //@ gone
       }
       best = Math.max(best, right - left + 1);     //@ best
     }
@@ -265,7 +265,7 @@ int longestRide(const vector<int>& zones, int k) {
     count[zones[right]]++;                         //@ take
     while ((int)count.size() > k) {
       int zone = zones[left++];                    //@ drop
-      if (--count[zone] == 0) count.erase(zone);   //@ drop
+      if (--count[zone] == 0) count.erase(zone);   //@ drop gone
     }
     best = max(best, right - left + 1);            //@ best
   }

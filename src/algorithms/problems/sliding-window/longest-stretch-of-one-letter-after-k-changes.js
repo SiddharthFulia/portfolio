@@ -202,12 +202,12 @@ int longestRow(const string& flags, int k) {
             if (!first) continue
             longest[colour] = top
             const what = own ? `Place ${right} is ${colour} and costs nothing.` : over ? `Place ${right} is foreign, one too many. Drop ${left - start === 1 ? `place ${start}` : `the places ${start} ${left - start === 2 ? 'and' : 'to'} ${left - 1}`} on the left.` : `Place ${right} is foreign, but a spare flag is free.`
-            yield { at: over ? 'drop' : ['take', 'best'], say: `${what} The window has ${long}, the longest ${long === top ? 'is' : 'stays'} ${top}.`, vars: { best: Math.max(best, top), left, right, foreign }, flags: { cells: flags, at: { left: Math.min(left, n - 1), right }, span: { window: [left, right] }, tone: { gone: range(0, start), pair: range(left, right + 1).filter((i) => flags[i] === colour), now: range(left, right + 1).filter((i) => flags[i] !== colour), bad: range(start, left) } }, longest: { pairs: Object.entries(longest), tone: { now: [colour] } } }
+            yield { at: over ? 'drop' : own ? ['take', 'best'] : ['take', 'foreign', 'best'], say: `${what} The window has ${long}, the longest ${long === top ? 'is' : 'stays'} ${top}.`, vars: { best: Math.max(best, top), left, right, foreign }, flags: { cells: flags, at: { left: Math.min(left, n - 1), right }, span: { window: [left, right] }, tone: { gone: range(0, start), pair: range(left, right + 1).filter((i) => flags[i] === colour), now: range(left, right + 1).filter((i) => flags[i] !== colour), bad: range(start, left) } }, longest: { pairs: Object.entries(longest), tone: { now: [colour] } } }
           }
           longest[colour] = top
           const better = top > best
           best = Math.max(best, top)
-          if (!first) yield { at: ['take', 'drop', 'best'], say: `The same walk for ${colour}: the longest window is “${flags.slice(from, from + top)}” with ${top}. ${better ? 'That is the best so far.' : `The best stays ${best}.`}`, vars: { best }, flags: { cells: flags, span: { window: [from, from + top - 1] }, tone: { [better ? 'good' : 'pair']: range(from, from + top).filter((i) => flags[i] === colour), now: range(from, from + top).filter((i) => flags[i] !== colour) } }, longest: { pairs: Object.entries(longest), tone: { [better ? 'good' : 'now']: [colour] } } }
+          if (!first) yield { at: ['take', 'foreign', 'drop', 'best'], say: `The same walk for ${colour}: the longest window is “${flags.slice(from, from + top)}” with ${top}. ${better ? 'That is the best so far.' : `The best stays ${best}.`}`, vars: { best }, flags: { cells: flags, span: { window: [from, from + top - 1] }, tone: { [better ? 'good' : 'pair']: range(from, from + top).filter((i) => flags[i] === colour), now: range(from, from + top).filter((i) => flags[i] !== colour) } }, longest: { pairs: Object.entries(longest), tone: { [better ? 'good' : 'now']: [colour] } } }
         }
         yield { at: 'end', say: `Every colour had its round. The longest row has ${flagsOf(best)}.`, vars: { best }, flags: { cells: flags }, longest: { pairs: Object.entries(longest), tone: { good: Object.keys(longest).filter((c) => longest[c] === best) } } }
         return best
@@ -220,7 +220,7 @@ def longest_row(flags, k):
         left = foreign = 0                         #@ colour
         for right, flag in enumerate(flags):
             if flag != colour:                     #@ take
-                foreign += 1                       #@ take
+                foreign += 1                       #@ foreign
             while foreign > k:                     #@ drop
                 if flags[left] != colour:          #@ drop
                     foreign -= 1                   #@ drop
@@ -234,7 +234,7 @@ function longestRow(flags, k) {
   for (const colour of new Set(flags)) {           //@ colour
     let left = 0, foreign = 0;                     //@ colour
     for (let right = 0; right < flags.length; right++) {
-      if (flags[right] !== colour) foreign++;      //@ take
+      if (flags[right] !== colour) foreign++;      //@ take foreign
       while (foreign > k) {                        //@ drop
         if (flags[left] !== colour) foreign--;     //@ drop
         left++;                                    //@ drop
@@ -253,7 +253,7 @@ class Solution {
       if (flags.indexOf(colour) < 0) continue;     //@ colour
       int left = 0, foreign = 0;                   //@ colour
       for (int right = 0; right < flags.length(); right++) {
-        if (flags.charAt(right) != colour) foreign++;    //@ take
+        if (flags.charAt(right) != colour) foreign++;    //@ take foreign
         while (foreign > k) {                      //@ drop
           if (flags.charAt(left) != colour) foreign--;   //@ drop
           left++;                                  //@ drop
@@ -276,7 +276,7 @@ int longestRow(const string& flags, int k) {
   for (char colour : set<char>(flags.begin(), flags.end())) {   //@ colour
     int left = 0, foreign = 0;                     //@ colour
     for (int right = 0; right < n; right++) {
-      if (flags[right] != colour) foreign++;       //@ take
+      if (flags[right] != colour) foreign++;       //@ take foreign
       while (foreign > k) {                        //@ drop
         if (flags[left] != colour) foreign--;      //@ drop
         left++;                                    //@ drop
@@ -314,7 +314,7 @@ int longestRow(const string& flags, int k) {
           const long = right - left + 1, real = Math.max(...count.values())
           const size = most > before ? `${flag} is there ${most} ${most === 1 ? 'time' : 'times'}, a new record for \`most\`.` : `${flag} makes ${count.get(flag)}, \`most\` stays ${most}${real < most ? ', a count of the past' : ''}.`
           if (long - most <= k) {
-            yield draw(['count', 'end'], `${size} Of ${flagsOf(long)} that leaves ${long - most} to replace${long > most ? `, and ${k} ${k === 1 ? 'is' : 'are'} allowed` : ''}. The window keeps ${long}.`, right, { good: range(left, right + 1) })
+            yield draw('count', `${size} Of ${flagsOf(long)} that leaves ${long - most} to replace${long > most ? `, and ${k} ${k === 1 ? 'is' : 'are'} allowed` : ''}. The window keeps ${long}.`, right, { good: range(left, right + 1) })
             continue
           }
           yield draw('count', `${size} Of ${flagsOf(long)} that leaves ${long - most} to replace, but only ${k} ${k === 1 ? 'is' : 'are'} allowed. The window cannot grow.`, right, { bad: [right], pair: range(left, right) })

@@ -140,7 +140,7 @@ def towns_in_reach(n, roads, start, reach):
     far = [float("inf")] * n                     #@ begin
     far[start] = 0                               #@ begin
     changed = True
-    while changed:
+    while changed:                               #@ round
         changed = False
         for a, b, km in roads:
             if far[a] + km < far[b]:             #@ nearer
@@ -148,7 +148,7 @@ def towns_in_reach(n, roads, start, reach):
                 changed = True
             if far[b] + km < far[a]:             #@ nearer
                 far[a] = far[b] + km             #@ nearer
-                changed = True                   #@ round
+                changed = True
     return [town for town in range(n) if far[town] <= reach]   #@ end
 `,
         js: `
@@ -156,7 +156,7 @@ function townsInReach(n, roads, start, reach) {
   const far = Array(n).fill(Infinity);           //@ begin
   far[start] = 0;                                //@ begin
   let changed = true;
-  while (changed) {
+  while (changed) {                              //@ round
     changed = false;
     for (const [a, b, km] of roads) {
       if (far[a] + km < far[b]) {                //@ nearer
@@ -165,7 +165,7 @@ function townsInReach(n, roads, start, reach) {
       }
       if (far[b] + km < far[a]) {                //@ nearer
         far[a] = far[b] + km;                    //@ nearer
-        changed = true;                          //@ round
+        changed = true;
       }
     }
   }
@@ -184,7 +184,7 @@ class Solution {
     Arrays.fill(far, Integer.MAX_VALUE / 2);     //@ begin
     far[start] = 0;                              //@ begin
     boolean changed = true;
-    while (changed) {
+    while (changed) {                            //@ round
       changed = false;
       for (int[] road : roads) {
         int a = road[0], b = road[1], km = road[2];
@@ -194,7 +194,7 @@ class Solution {
         }
         if (far[b] + km < far[a]) {              //@ nearer
           far[a] = far[b] + km;                  //@ nearer
-          changed = true;                        //@ round
+          changed = true;
         }
       }
     }
@@ -214,7 +214,7 @@ vector<int> townsInReach(int n, const vector<vector<int>>& roads, int start, int
   vector<int> far(n, INT_MAX / 2);               //@ begin
   far[start] = 0;                                //@ begin
   bool changed = true;
-  while (changed) {
+  while (changed) {                              //@ round
     changed = false;
     for (const auto& road : roads) {
       int a = road[0], b = road[1], km = road[2];
@@ -224,7 +224,7 @@ vector<int> townsInReach(int n, const vector<vector<int>>& roads, int start, int
       }
       if (far[b] + km < far[a]) {                //@ nearer
         far[a] = far[b] + km;                    //@ nearer
-        changed = true;                          //@ round
+        changed = true;
       }
     }
   }
@@ -273,7 +273,7 @@ vector<int> townsInReach(int n, const vector<vector<int>>& roads, int start, int
             heap.put([d + km, other])
             if (!fresh.includes(other)) fresh.push(other)
           }
-          yield draw('take', `Town ${town} is the nearest one, ${d} km. Note it down. ${fresh.length ? `From here: ${fresh.map((x) => `${x} with ${far[x]} km`).join(', ')}.` : 'It brings no other town nearer.'}`, town, fresh)
+          yield draw(fresh.length ? ['take', 'nearer'] : 'take', `Town ${town} is the nearest one, ${d} km. Note it down. ${fresh.length ? `From here: ${fresh.map((x) => `${x} with ${far[x]} km`).join(', ')}.` : 'It brings no other town nearer.'}`, town, fresh)
         }
         const answer = [...towns].sort((x, y) => x - y)
         yield draw('end', `${heap.cells.length ? 'What is left in the heap is out of reach.' : 'Nothing is left to look at.'} In order of their numbers: ${answer.join(', ')}.`)
@@ -302,8 +302,8 @@ def towns_in_reach(n, roads, start, reach):
         done[town] = True                        #@ take
         for other, km in near[town]:             #@ take
             if d + km < far[other]:              #@ take
-                far[other] = d + km              #@ take
-                heapq.heappush(waiting, (d + km, other))   #@ take
+                far[other] = d + km              #@ nearer
+                heapq.heappush(waiting, (d + km, other))   #@ nearer
     return [town for town in range(n) if done[town]]   #@ end
 `,
         js: `
@@ -324,8 +324,8 @@ function townsInReach(n, roads, start, reach) {
     done[town] = true;                           //@ take
     for (const [other, km] of near[town]) {      //@ take
       if (d + km < far[other]) {                 //@ take
-        far[other] = d + km;                     //@ take
-        add(waiting, [d + km, other]);           //@ take
+        far[other] = d + km;                     //@ nearer
+        add(waiting, [d + km, other]);           //@ nearer
       }
     }
   }
@@ -386,8 +386,8 @@ class Solution {
       for (int[] road : near.get(town)) {        //@ take
         int other = road[0], km = road[1];
         if (d + km < far[other]) {               //@ take
-          far[other] = d + km;                   //@ take
-          waiting.add(new int[] {d + km, other});   //@ take
+          far[other] = d + km;                   //@ nearer
+          waiting.add(new int[] {d + km, other});   //@ nearer
         }
       }
     }
@@ -427,8 +427,8 @@ vector<int> townsInReach(int n, const vector<vector<int>>& roads, int start, int
     done[town] = true;                           //@ take
     for (auto [other, km] : near[town]) {        //@ take
       if (d + km < far[other]) {                 //@ take
-        far[other] = d + km;                     //@ take
-        waiting.push({d + km, other});           //@ take
+        far[other] = d + km;                     //@ nearer
+        waiting.push({d + km, other});           //@ nearer
       }
     }
   }

@@ -257,7 +257,7 @@ vector<int> nextArrangement(const vector<int>& cards) {
             yield { at: 'larger', say: `Place ${i} holds ${cards[i]}. To its right nothing is larger, so it cannot go up.`, vars: { i }, cards: { cells: cards, at: { i }, tone: { bad: [i], kept: range(i + 1, n) } } }
             continue
           }
-          yield { at: 'larger', say: `Place ${i} holds ${cards[i]}. The smallest larger card to its right is the ${cards[best]} at place ${best}.`, vars: { i, best }, cards: { cells: cards, at: { i, best }, tone: { now: [i], pair: [best] } } }
+          yield { at: ['larger', 'best'], say: `Place ${i} holds ${cards[i]}. The smallest larger card to its right is the ${cards[best]} at place ${best}.`, vars: { i, best }, cards: { cells: cards, at: { i, best }, tone: { now: [i], pair: [best] } } }
           const low = cards[i]
           cards[i] = cards[best]
           cards[best] = low
@@ -278,8 +278,8 @@ def next_arrangement(cards):
     for i in range(n - 2, -1, -1):                   #@ back
         best = -1
         for j in range(i + 1, n):
-            if cards[j] > cards[i] and (best < 0 or cards[j] < cards[best]):
-                best = j                             #@ larger
+            if cards[j] > cards[i] and (best < 0 or cards[j] < cards[best]):  #@ larger
+                best = j                             #@ best
         if best >= 0:
             cards[i], cards[best] = cards[best], cards[i]    #@ swap
             return cards[:i + 1] + sorted(cards[i + 1:])     #@ sort
@@ -288,20 +288,20 @@ def next_arrangement(cards):
         js: `
 function nextArrangement(cards) {
   const n = cards.length;
-  for (let i = n - 2; i >= 0; i--) {                           //@ back
+  for (let i = n - 2; i >= 0; i--) {                                      //@ back
     let best = -1;
     for (let j = i + 1; j < n; j++) {
-      if (cards[j] > cards[i] && (best < 0 || cards[j] < cards[best])) {
-        best = j;                                              //@ larger
+      if (cards[j] > cards[i] && (best < 0 || cards[j] < cards[best])) {  //@ larger
+        best = j;                                                         //@ best
       }
     }
     if (best >= 0) {
-      [cards[i], cards[best]] = [cards[best], cards[i]];       //@ swap
-      const rest = cards.slice(i + 1).sort((a, b) => a - b);   //@ sort
-      return [...cards.slice(0, i + 1), ...rest];              //@ sort
+      [cards[i], cards[best]] = [cards[best], cards[i]];                  //@ swap
+      const rest = cards.slice(i + 1).sort((a, b) => a - b);              //@ sort
+      return [...cards.slice(0, i + 1), ...rest];                         //@ sort
     }
   }
-  return cards.sort((a, b) => a - b);                          //@ around
+  return cards.sort((a, b) => a - b);                                     //@ around
 }
 `,
         java: `
@@ -310,22 +310,22 @@ import java.util.*;
 class Solution {
   static int[] nextArrangement(int[] cards) {
     int n = cards.length;
-    for (int i = n - 2; i >= 0; i--) {                           //@ back
+    for (int i = n - 2; i >= 0; i--) {                                      //@ back
       int best = -1;
       for (int j = i + 1; j < n; j++) {
-        if (cards[j] > cards[i] && (best < 0 || cards[j] < cards[best])) {
-          best = j;                                              //@ larger
+        if (cards[j] > cards[i] && (best < 0 || cards[j] < cards[best])) {  //@ larger
+          best = j;                                                         //@ best
         }
       }
       if (best >= 0) {
-        int low = cards[i];                                      //@ swap
-        cards[i] = cards[best];                                  //@ swap
-        cards[best] = low;                                       //@ swap
-        Arrays.sort(cards, i + 1, n);                            //@ sort
+        int low = cards[i];                                                 //@ swap
+        cards[i] = cards[best];                                             //@ swap
+        cards[best] = low;                                                  //@ swap
+        Arrays.sort(cards, i + 1, n);                                       //@ sort
         return cards;
       }
     }
-    Arrays.sort(cards);                                          //@ around
+    Arrays.sort(cards);                                                     //@ around
     return cards;
   }
 }
@@ -338,20 +338,20 @@ using namespace std;
 
 vector<int> nextArrangement(vector<int> cards) {
   int n = cards.size();
-  for (int i = n - 2; i >= 0; i--) {                             //@ back
+  for (int i = n - 2; i >= 0; i--) {                                      //@ back
     int best = -1;
     for (int j = i + 1; j < n; j++) {
-      if (cards[j] > cards[i] && (best < 0 || cards[j] < cards[best])) {
-        best = j;                                                //@ larger
+      if (cards[j] > cards[i] && (best < 0 || cards[j] < cards[best])) {  //@ larger
+        best = j;                                                         //@ best
       }
     }
     if (best >= 0) {
-      swap(cards[i], cards[best]);                               //@ swap
-      sort(cards.begin() + i + 1, cards.end());                  //@ sort
+      swap(cards[i], cards[best]);                                        //@ swap
+      sort(cards.begin() + i + 1, cards.end());                           //@ sort
       return cards;
     }
   }
-  sort(cards.begin(), cards.end());                              //@ around
+  sort(cards.begin(), cards.end());                                       //@ around
   return cards;
 }
 `,
@@ -375,14 +375,14 @@ vector<int> nextArrangement(vector<int> cards) {
         let i = n - 2
         yield { at: 'start', say: n === 1 ? 'A single card has no right neighbour. There is nothing to raise.' : 'The next arrangement is only a little larger. So raise a card as far back as possible. The last one alone cannot go up: walk back and compare neighbours.', vars: { i }, cards: { cells: cards, tone: { kept: [n - 1] } } }
         while (i >= 0 && cards[i] >= cards[i + 1]) {
-          yield { at: 'fall', say: `${cards[i]} is not smaller than the ${cards[i + 1]} after it. Places ${i} to ${n - 1} fall, nothing in there can go up.`, vars: { i }, cards: { cells: cards, at: { i }, span: { falls: [i, n - 1] }, tone: { kept: range(i, n) } } }
+          yield { at: ['fall', 'on'], say: `${cards[i]} is not smaller than the ${cards[i + 1]} after it. Places ${i} to ${n - 1} fall, nothing in there can go up.`, vars: { i }, cards: { cells: cards, at: { i }, span: { falls: [i, n - 1] }, tone: { kept: range(i, n) } } }
           i--
         }
         if (i >= 0) {
           yield { at: 'fall', say: `${cards[i]} is smaller than the ${cards[i + 1]} after it. This card has to go up.`, vars: { i }, cards: { cells: cards, at: { i }, span: { falls: [i + 1, n - 1] }, tone: { now: [i], kept: range(i + 1, n) } } }
           let j = n - 1
           while (cards[j] <= cards[i]) {
-            yield { at: 'partner', say: `Which card is a little larger? From the back: ${cards[j]} is not larger than ${cards[i]}.`, vars: { i, j }, cards: { cells: cards, at: { i, j }, span: { falls: [i + 1, n - 1] }, tone: { now: [i], bad: [j], kept: range(i + 1, n).filter((k) => k !== j) } } }
+            yield { at: ['partner', 'next'], say: `Which card is a little larger? From the back: ${cards[j]} is not larger than ${cards[i]}.`, vars: { i, j }, cards: { cells: cards, at: { i, j }, span: { falls: [i + 1, n - 1] }, tone: { now: [i], bad: [j], kept: range(i + 1, n).filter((k) => k !== j) } } }
             j--
           }
           const low = cards[i]
@@ -406,11 +406,11 @@ vector<int> nextArrangement(vector<int> cards) {
 def next_arrangement(cards):
     i = len(cards) - 2                               #@ start
     while i >= 0 and cards[i] >= cards[i + 1]:       #@ fall
-        i -= 1                                       #@ fall
+        i -= 1                                       #@ on
     if i >= 0:
         j = len(cards) - 1
         while cards[j] <= cards[i]:                  #@ partner
-            j -= 1                                   #@ partner
+            j -= 1                                   #@ next
         cards[i], cards[j] = cards[j], cards[i]      #@ swap
     cards[i + 1:] = reversed(cards[i + 1:])          #@ turn
     return cards                                     #@ end
@@ -418,10 +418,10 @@ def next_arrangement(cards):
         js: `
 function nextArrangement(cards) {
   let i = cards.length - 2;                          //@ start
-  while (i >= 0 && cards[i] >= cards[i + 1]) i--;    //@ fall
+  while (i >= 0 && cards[i] >= cards[i + 1]) i--;    //@ fall on
   if (i >= 0) {
     let j = cards.length - 1;
-    while (cards[j] <= cards[i]) j--;                //@ partner
+    while (cards[j] <= cards[i]) j--;                //@ partner next
     [cards[i], cards[j]] = [cards[j], cards[i]];     //@ swap
   }
   for (let lo = i + 1, hi = cards.length - 1; lo < hi; lo++, hi--) {
@@ -434,10 +434,10 @@ function nextArrangement(cards) {
 class Solution {
   static int[] nextArrangement(int[] cards) {
     int i = cards.length - 2;                          //@ start
-    while (i >= 0 && cards[i] >= cards[i + 1]) i--;    //@ fall
+    while (i >= 0 && cards[i] >= cards[i + 1]) i--;    //@ fall on
     if (i >= 0) {
       int j = cards.length - 1;
-      while (cards[j] <= cards[i]) j--;                //@ partner
+      while (cards[j] <= cards[i]) j--;                //@ partner next
       swap(cards, i, j);                               //@ swap
     }
     for (int lo = i + 1, hi = cards.length - 1; lo < hi; lo++, hi--) {
@@ -461,10 +461,10 @@ using namespace std;
 
 vector<int> nextArrangement(vector<int> cards) {
   int i = (int)cards.size() - 2;                     //@ start
-  while (i >= 0 && cards[i] >= cards[i + 1]) i--;    //@ fall
+  while (i >= 0 && cards[i] >= cards[i + 1]) i--;    //@ fall on
   if (i >= 0) {
     int j = (int)cards.size() - 1;
-    while (cards[j] <= cards[i]) j--;                //@ partner
+    while (cards[j] <= cards[i]) j--;                //@ partner next
     swap(cards[i], cards[j]);                        //@ swap
   }
   reverse(cards.begin() + i + 1, cards.end());       //@ turn

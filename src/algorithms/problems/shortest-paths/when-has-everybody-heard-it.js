@@ -142,12 +142,12 @@ def last_minute(n, messages, first):
     when = [float("inf")] * n                    #@ begin
     when[first] = 0                              #@ begin
     changed = True
-    while changed:
+    while changed:                               #@ round
         changed = False
         for a, b, minutes in messages:
             if when[a] + minutes < when[b]:      #@ sooner
                 when[b] = when[a] + minutes      #@ sooner
-                changed = True                   #@ round
+                changed = True                   #@ sooner
     last = max(when)                             #@ end
     return -1 if last == float("inf") else last  #@ end
 `,
@@ -155,12 +155,12 @@ def last_minute(n, messages, first):
 function lastMinute(n, messages, first) {
   const when = Array(n).fill(Infinity);          //@ begin
   when[first] = 0;                               //@ begin
-  for (let changed = true; changed;) {
+  for (let changed = true; changed;) {           //@ round
     changed = false;
     for (const [a, b, minutes] of messages) {
       if (when[a] + minutes < when[b]) {         //@ sooner
         when[b] = when[a] + minutes;             //@ sooner
-        changed = true;                          //@ round
+        changed = true;                          //@ sooner
       }
     }
   }
@@ -178,13 +178,13 @@ class Solution {
     Arrays.fill(when, NEVER);                    //@ begin
     when[first] = 0;                             //@ begin
     boolean changed = true;
-    while (changed) {
+    while (changed) {                            //@ round
       changed = false;
       for (int[] message : messages) {
         int a = message[0], b = message[1], minutes = message[2];
         if (when[a] + minutes < when[b]) {       //@ sooner
           when[b] = when[a] + minutes;           //@ sooner
-          changed = true;                        //@ round
+          changed = true;                        //@ sooner
         }
       }
     }
@@ -204,13 +204,13 @@ int lastMinute(int n, const vector<vector<int>>& messages, int first) {
   vector<int> when(n, NEVER);                    //@ begin
   when[first] = 0;                               //@ begin
   bool changed = true;
-  while (changed) {
+  while (changed) {                              //@ round
     changed = false;
     for (const auto& message : messages) {
       int a = message[0], b = message[1], minutes = message[2];
       if (when[a] + minutes < when[b]) {         //@ sooner
         when[b] = when[a] + minutes;             //@ sooner
-        changed = true;                          //@ round
+        changed = true;                          //@ sooner
       }
     }
   }
@@ -393,7 +393,7 @@ int lastMinute(int n, const vector<vector<int>>& messages, int first) {
           if (knows.length === n) { yield draw(['take', 'all'], `${told} ${n === 1 ? 'There is nobody else' : 'That was the last child'}, so the answer is ${minute}.`, child); return minute }
           const fresh = out[child].filter(([b]) => !knows.includes(b)).map(([b, m]) => [minute + m, b, child])
           fresh.forEach((x) => heap.put(x))
-          yield draw(['take', 'write'], `${told} ${fresh.length ? `On the way now: ${fresh.map(([m, b]) => `to ${b}, read in minute ${m}`).join(', ')}.` : out[child].length ? 'All it writes to know it already.' : 'It writes to nobody.'}`, child, 'now', fresh)
+          yield draw(fresh.length ? ['take', 'write', 'send'] : ['take', 'write'], `${told} ${fresh.length ? `On the way now: ${fresh.map(([m, b]) => `to ${b}, read in minute ${m}`).join(', ')}.` : out[child].length ? 'All it writes to know it already.' : 'It writes to nobody.'}`, child, 'now', fresh)
         }
         const rest = nodes.filter((x) => !knows.includes(x))
         yield draw('end', `No message is on the way any more. ${list(rest)} never ${rest.length === 1 ? 'hears' : 'hear'} it, so the answer is -1.`)
@@ -421,7 +421,7 @@ def last_minute(n, messages, first):
             return minute                        #@ all
         for other, minutes in out[child]:        #@ write
             if not knows[other]:                 #@ write
-                heapq.heappush(waiting, (minute + minutes, other))   #@ write
+                heapq.heappush(waiting, (minute + minutes, other))   #@ send
     return -1                                    #@ end
 `,
         js: `
@@ -439,7 +439,7 @@ function lastMinute(n, messages, first) {
     left--;                                      //@ take
     if (left === 0) return minute;               //@ all
     for (const [other, minutes] of out[child]) { //@ write
-      if (!knows[other]) add(waiting, [minute + minutes, other]);   //@ write
+      if (!knows[other]) add(waiting, [minute + minutes, other]);   //@ write send
     }
   }
   return -1;                                     //@ end
@@ -491,7 +491,7 @@ class Solution {
       if (left == 0) return minute;              //@ all
       for (int[] message : out.get(child)) {     //@ write
         if (knows[message[1]]) continue;         //@ write
-        waiting.add(new int[] {minute + message[2], message[1]});   //@ write
+        waiting.add(new int[] {minute + message[2], message[1]});   //@ send
       }
     }
     return -1;                                   //@ end
@@ -522,7 +522,7 @@ int lastMinute(int n, const vector<vector<int>>& messages, int first) {
     left--;                                      //@ take
     if (left == 0) return minute;                //@ all
     for (auto [other, minutes] : out[child]) {   //@ write
-      if (!knows[other]) waiting.push({minute + minutes, other});   //@ write
+      if (!knows[other]) waiting.push({minute + minutes, other});   //@ write send
     }
   }
   return -1;                                     //@ end

@@ -88,7 +88,7 @@ export default {
             const say = good
               ? `“${piece}” ${start === end ? 'is a single letter' : 'reads the same from both sides'}. That makes ${count}.`
               : `“${piece}”: ${pairs.length ? 'the outer letters are equal, but further inside ' : ''}${text[left]} and ${text[right]} differ. It does not count.`
-            yield { at: good ? ['piece', 'count'] : 'piece', say, vars: { start, end, count }, text: { cells: text, span: { piece: [start, end] }, tone: good ? { good: range(start, end + 1) } : { pair: pairs, bad: [left, right] } } }
+            yield { at: ['piece', ...(pairs.length ? ['fit'] : []), ...(good ? ['count'] : [])], say, vars: { start, end, count }, text: { cells: text, span: { piece: [start, end] }, tone: good ? { good: range(start, end + 1) } : { pair: pairs, bad: [left, right] } } }
           }
         }
         yield { at: 'end', say: `Every start was tried with every end. The answer is ${count}.`, vars: { count }, text: { cells: text, span: {}, tone: {} } }
@@ -102,7 +102,7 @@ def count_palindromes(text):
         for end in range(start, len(text)):
             left, right = start, end                            #@ piece
             while left < right and text[left] == text[right]:   #@ piece
-                left += 1                                       #@ piece
+                left += 1                                       #@ fit
                 right -= 1
             if left >= right:
                 count += 1                                      #@ count
@@ -115,7 +115,7 @@ function countPalindromes(text) {
     for (let end = start; end < text.length; end++) {
       let left = start, right = end;                            //@ piece
       while (left < right && text[left] === text[right]) {      //@ piece
-        left++;                                                 //@ piece
+        left++;                                                 //@ fit
         right--;
       }
       if (left >= right) count++;                               //@ count
@@ -132,7 +132,7 @@ class Solution {
       for (int end = start; end < text.length(); end++) {
         int left = start, right = end;                          //@ piece
         while (left < right && text.charAt(left) == text.charAt(right)) {   //@ piece
-          left++;                                               //@ piece
+          left++;                                               //@ fit
           right--;
         }
         if (left >= right) count++;                             //@ count
@@ -152,7 +152,7 @@ int countPalindromes(const string& text) {
     for (int end = start; end < n; end++) {
       int left = start, right = end;                            //@ piece
       while (left < right && text[left] == text[right]) {       //@ piece
-        left++;                                                 //@ piece
+        left++;                                                 //@ fit
         right--;
       }
       if (left >= right) count++;                               //@ count

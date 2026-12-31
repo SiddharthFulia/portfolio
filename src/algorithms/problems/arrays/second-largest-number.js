@@ -160,13 +160,13 @@ int silverScore(vector<int> scores) {
         for (let i = 0; i < n; i++) {
           const x = scores[i], more = x > gold, old = gold
           if (more) gold = x
-          yield { at: 'gold', say: i ? `${x} against ${old}: ${more ? `${x} is higher, so gold is now ${x}.` : `not higher, gold stays ${gold}.`}` : `First walk, looking for gold only. The first score is ${x}.`, vars: { x, gold }, ...view({ at: { i }, tone: more ? { good: [i] } : { now: [i] } }, more ? { good: ['gold'] } : {}) }
+          yield { at: more ? ['gold', 'higher'] : 'gold', say: i ? `${x} against ${old}: ${more ? `${x} is higher, so gold is now ${x}.` : `not higher, gold stays ${gold}.`}` : `First walk, looking for gold only. The first score is ${x}.`, vars: { x, gold }, ...view({ at: { i }, tone: more ? { good: [i] } : { now: [i] } }, more ? { good: ['gold'] } : {}) }
         }
         for (let i = 0; i < n; i++) {
           const x = scores[i], more = x < gold && x > silver, old = silver, tops = placesOf(scores, gold)
           if (more) silver = x
           const why = x === gold ? `${x} won gold, so it is passed over.` : more ? `${x} is below ${gold} and more than ${old}. Silver is now ${x}.` : `${x} is not more than ${old}, silver stays.`
-          yield { at: 'silver', say: `${i ? '' : 'Second walk, for silver. '}${why}`, vars: { x, gold, silver }, ...view({ at: { i }, tone: { kept: tops, ...(x === gold ? {} : more ? { good: [i] } : { now: [i] }) } }, more ? { good: ['silver'] } : {}) }
+          yield { at: more ? ['silver', 'second'] : 'silver', say: `${i ? '' : 'Second walk, for silver. '}${why}`, vars: { x, gold, silver }, ...view({ at: { i }, tone: { kept: tops, ...(x === gold ? {} : more ? { good: [i] } : { now: [i] }) } }, more ? { good: ['silver'] } : {}) }
         }
         yield { at: 'end', say: silver < 0 ? 'No score lies below the highest one. Silver is still -1, and that is the answer.' : `Both walks are done. Silver goes to ${silver}.`, vars: { gold, silver }, ...view({ tone: { kept: placesOf(scores, gold), good: placesOf(scores, silver) } }, { good: ['silver'] }) }
         return silver
@@ -177,20 +177,20 @@ def silver_score(scores):
     gold = silver = -1
     for x in scores:
         if x > gold:                  #@ gold
-            gold = x                  #@ gold
+            gold = x                  #@ higher
     for x in scores:
         if x < gold and x > silver:   #@ silver
-            silver = x                #@ silver
+            silver = x                #@ second
     return silver                     #@ end
 `,
         js: `
 function silverScore(scores) {
   let gold = -1, silver = -1;
   for (const x of scores) {
-    if (x > gold) gold = x;                    //@ gold
+    if (x > gold) gold = x;                    //@ gold higher
   }
   for (const x of scores) {
-    if (x < gold && x > silver) silver = x;    //@ silver
+    if (x < gold && x > silver) silver = x;    //@ silver second
   }
   return silver;                               //@ end
 }
@@ -200,10 +200,10 @@ class Solution {
   static int silverScore(int[] scores) {
     int gold = -1, silver = -1;
     for (int x : scores) {
-      if (x > gold) gold = x;                    //@ gold
+      if (x > gold) gold = x;                    //@ gold higher
     }
     for (int x : scores) {
-      if (x < gold && x > silver) silver = x;    //@ silver
+      if (x < gold && x > silver) silver = x;    //@ silver second
     }
     return silver;                               //@ end
   }
@@ -216,10 +216,10 @@ using namespace std;
 int silverScore(const vector<int>& scores) {
   int gold = -1, silver = -1;
   for (int x : scores) {
-    if (x > gold) gold = x;                    //@ gold
+    if (x > gold) gold = x;                    //@ gold higher
   }
   for (int x : scores) {
-    if (x < gold && x > silver) silver = x;    //@ silver
+    if (x < gold && x > silver) silver = x;    //@ silver second
   }
   return silver;                               //@ end
 }
@@ -252,7 +252,7 @@ int silverScore(const vector<int>& scores) {
           } else if (x < gold && x > silver) {
             const old = silver
             silver = x
-            yield { at: 'between', say: `${x} is below ${gold} but above ${old}. It takes the silver.`, vars: { x, gold, silver }, ...view({ at: { x: i }, tone: { kept: seen, good: [i] } }, { good: ['silver'] }) }
+            yield { at: ['between', 'second'], say: `${x} is below ${gold} but above ${old}. It takes the silver.`, vars: { x, gold, silver }, ...view({ at: { x: i }, tone: { kept: seen, good: [i] } }, { good: ['silver'] }) }
           } else {
             yield { at: 'between', say: x === gold ? `${x} equals the gold. That is one more gold medal, silver stays ${silver}.` : `${x} is not above the silver of ${silver}. Nothing changes.`, vars: { x, gold, silver }, ...view({ at: { x: i }, tone: { kept: seen, now: [i] } }, {}) }
           }
@@ -268,7 +268,7 @@ def silver_score(scores):
         if x > gold:                   #@ beat
             gold, silver = x, gold     #@ beat
         elif silver < x < gold:        #@ between
-            silver = x                 #@ between
+            silver = x                 #@ second
     return silver                      #@ end
 `,
         js: `
@@ -279,7 +279,7 @@ function silverScore(scores) {
       silver = gold;                       //@ beat
       gold = x;                            //@ beat
     } else if (x < gold && x > silver) {   //@ between
-      silver = x;                          //@ between
+      silver = x;                          //@ second
     }
   }
   return silver;                           //@ end
@@ -294,7 +294,7 @@ class Solution {
         silver = gold;                       //@ beat
         gold = x;                            //@ beat
       } else if (x < gold && x > silver) {   //@ between
-        silver = x;                          //@ between
+        silver = x;                          //@ second
       }
     }
     return silver;                           //@ end
@@ -312,7 +312,7 @@ int silverScore(const vector<int>& scores) {
       silver = gold;                       //@ beat
       gold = x;                            //@ beat
     } else if (x < gold && x > silver) {   //@ between
-      silver = x;                          //@ between
+      silver = x;                          //@ second
     }
   }
   return silver;                           //@ end

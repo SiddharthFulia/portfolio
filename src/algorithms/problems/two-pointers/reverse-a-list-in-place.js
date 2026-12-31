@@ -76,7 +76,7 @@ export default {
           yield { at: 'take', say: `Take off the last wagon, the ${last}. It belongs at place ${i}.`, vars: { i, last }, wagons: { cells: wagons, at: { i }, tone: { good: range(0, i), now: [n - 1] } } }
           for (let j = n - 1; j > i; j--) wagons[j] = wagons[j - 1]
           wagons[i] = last
-          yield { at: 'push', say: pushed ? `${pushed === 1 ? `The wagon at place ${i} moves` : `The ${pushed} wagons from place ${i} on move`} one step to the right, and the ${last} goes into the gap.` : `It stands there already, so nothing has to move.`, vars: { i, last }, wagons: { cells: wagons, at: { i }, tone: { good: range(0, i + 1), pair: range(i + 1, n) } } }
+          yield { at: pushed ? ['push', 'move'] : 'push', say: pushed ? `${pushed === 1 ? `The wagon at place ${i} moves` : `The ${pushed} wagons from place ${i} on move`} one step to the right, and the ${last} goes into the gap.` : `It stands there already, so nothing has to move.`, vars: { i, last }, wagons: { cells: wagons, at: { i }, tone: { good: range(0, i + 1), pair: range(i + 1, n) } } }
         }
         yield { at: 'end', say: n ? 'Every wagon was the last one once. The train is turned.' : 'There is no wagon, so there is nothing to turn.', vars: {}, wagons: { cells: wagons, tone: { good: range(0, n) } } }
         return wagons
@@ -88,7 +88,7 @@ def turn_around(wagons):
     for i in range(n):
         last = wagons[n - 1]                 #@ take
         for j in range(n - 1, i, -1):        #@ push
-            wagons[j] = wagons[j - 1]        #@ push
+            wagons[j] = wagons[j - 1]        #@ move
         wagons[i] = last                     #@ push
     return wagons                            #@ end
 `,
@@ -98,7 +98,7 @@ function turnAround(wagons) {
   for (let i = 0; i < n; i++) {
     const last = wagons[n - 1];              //@ take
     for (let j = n - 1; j > i; j--) {        //@ push
-      wagons[j] = wagons[j - 1];             //@ push
+      wagons[j] = wagons[j - 1];             //@ move
     }
     wagons[i] = last;                        //@ push
   }
@@ -112,7 +112,7 @@ class Solution {
     for (int i = 0; i < n; i++) {
       int last = wagons[n - 1];              //@ take
       for (int j = n - 1; j > i; j--) {      //@ push
-        wagons[j] = wagons[j - 1];           //@ push
+        wagons[j] = wagons[j - 1];           //@ move
       }
       wagons[i] = last;                      //@ push
     }
@@ -129,7 +129,7 @@ vector<int>& turnAround(vector<int>& wagons) {
   for (int i = 0; i < n; i++) {
     int last = wagons[n - 1];                //@ take
     for (int j = n - 1; j > i; j--) {        //@ push
-      wagons[j] = wagons[j - 1];             //@ push
+      wagons[j] = wagons[j - 1];             //@ move
     }
     wagons[i] = last;                        //@ push
   }
