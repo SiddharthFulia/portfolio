@@ -62,7 +62,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
           {part === "start" && <section data-part="start" aria-label="Pages">
             <ul className="wb-pages">
               {pages.map((p) => { const r = routeAt(p.to); return <li key={p.to}><Tool entry={{ ...r, title: p.label }} here={isHere(r)} onClose={onClose} /></li>; })}
-              <li><SupportEntry /></li>
+              <SupportEntry />
             </ul>
             <p id="wbp-picks" className="wb-label mt-4" style={{ "--h": "var(--accent)" }}>Good places to start</p>
             <ul aria-labelledby="wbp-picks" className="wb-pocket-picks">

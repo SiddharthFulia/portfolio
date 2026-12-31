@@ -1,6 +1,6 @@
 // The way to support the site: ko-fi.com, the only place that takes money here.
 //   <Support />        the button in the header, only the cup where room is short
-//   <SupportEntry />   the same in the menu of a phone
+//   <SupportEntry />   the same as an entry of the list in the menu of a phone
 //   <Kofi />           the panel below every page, at the top of the footer
 // These are in the first download, so they are small. The rest is in support/
 // and comes when it is needed:
@@ -33,8 +33,8 @@ export const Support = ({ className = "" }) => !isPrivate(useLocation().pathname
   </a>
 );
 
-export const SupportEntry = () => (
-  <a {...toKofi} data-wb-item className="wb-tool text-left"><span className="wb-name kofi-entry">Support<Cup /></span><span className="wb-what">Buy me a coffee</span></a>
+export const SupportEntry = () => !isPrivate(useLocation().pathname) && (
+  <li><a {...toKofi} data-wb-item className="wb-tool text-left"><span className="wb-name kofi-entry">Support<Cup /></span><span className="wb-what">Buy me a coffee</span></a></li>
 );
 
 const Panel = lazy(() => import("./support/Panel").catch(() => ({ default: () => null })));
