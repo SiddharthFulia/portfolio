@@ -26,7 +26,7 @@ const way = (rows, k, known, tone = {}) => ({
   tone: Object.fromEntries(Object.entries(tone).map(([look, hops]) => [look, hops.filter((h) => h < rows * k).map((h) => [Math.floor(h / k), h % k])])),
 })
 // What k hops do at once: "7 times a multiplication by 2, so one by 128. Less 111, that is one by 17."
-const atOnce = (a, k, m) => `${k} hops at once are ${k} times a multiplication by ${a}, so one by ${a ** k}.${a ** k < m ? '' : ` Less ${a ** k - power(a, k, m)}, that is one by ${power(a, k, m)}.`}`
+const atOnce = (a, k, m) => `${k} hops at once are ${k} times a multiplication by ${a}, so one by ${a ** k}.${a ** k < m ? '' : ` Less ${a ** k < 10000 && a ** k >= 2 * m ? `${Math.floor(a ** k / m)} · ${m} = ` : ''}${a ** k - power(a, k, m)}, that is one by ${power(a, k, m)}.`}`
 const slabsFrom = (a, b, m, n) => { const out = [b]; while (out.length < n) out.push((out.at(-1) * a) % m); return out }
 
 export default {
@@ -63,7 +63,7 @@ export default {
     { in: { a: 5, b: 1, m: 11 }, out: 0, why: 'It sits on slab 1 without a single hop.' },
   ],
   limits: [
-    { is: 'm is a prime up to 3,000,000,000', so: 'Hop by hop it can take 3 billion multiplications. With two short lists it takes less than 200,000.', met: ({ m }) => m === 2999999929 },
+    { is: 'm is a prime up to 3,000,000,000', so: 'Hop by hop it can take 3 billion multiplications. With 55,000 footprints and as many strides it is less than 200,000.', met: ({ m }) => m === 2999999929 },
     { is: 'a and b from 1 to m - 1', so: 'A product stays below 9 quintillion, so it just fits into 64 bits with a sign. In JavaScript it needs `BigInt`.', met: ({ a, b, m }) => a === m - 1 || b === m - 1 },
   ],
   hints: [
@@ -195,8 +195,9 @@ long long hopsToSlab(long long a, long long b, long long m) {
       cost: 'About √m milestones and √m hops from slab b. For m near 3 billion that is 55,000 each, instead of 3 billion hops.',
       idea: [
         'Large strides are cheap: `k` hops are `k` times a multiplication by `a`, and that is one multiplication by `a` to the power of `k`. So note where the crow is after `k`, `2 · k`, `3 · k` hops and so on. These are the milestones, with the number of hops on each.',
-        'Now go to slab `b` and hop on from there. Nobody knows where on the way it is. But the next milestone is less than `k` hops away. If the crow is at the milestone of 24 after 5 hops, slab `b` was at 24 - 5 = 19.',
-        'With a short round a slab can have several numbers. So look at all `k` slabs and take the smallest result.',
+        'Now go to slab `b` and hop on from there. Nobody knows where on the way it is, but the next milestone is less than `k` hops away. If the crow is at milestone 28 after 3 hops, slab `b` was at 28 - 3 = 25.',
+        'Many milestones make a long list, few make a long walk from slab `b`. With `k` near the root of `m` both are short.',
+        'The first hit need not be the smallest. With `a` = 7 and `m` = 19 the crow goes 1, 7, 11, 1, 7, 11, so slab 11 is hop 2 and hop 5. There the first hit gives 5 and a later one 2. So look at all `k` slabs and take the smallest result.',
       ],
       right: 'Let `x` be the answer, and not 0. Between `x` and `x + k - 1` there is a multiple of `k`, so one of the `k` slabs is a milestone, and it leads to `x`. Every other hit is a number of hops to slab `b`, too, so it cannot be smaller. If there is no hit at all, there is no `x`.',
       use: 'When many slabs are asked for with the same `a` and `m`. The milestones stay as they are, and only the walk is new.',
@@ -211,16 +212,19 @@ long long hopsToSlab(long long a, long long b, long long m) {
         const known = new Map([[0, 1]]), stones = new Map(), walk = slabsFrom(a, b, m, k), blank = (n) => walk.map((s, i) => (i < n ? s : ''))
         const draw = (tone = {}, extra = []) => way(rows, k, new Map([...known, ...extra]), tone), first = () => [...known.keys()]
         yield { at: ['zero', 'width'], say: `Write the way in lines of k = ${k} hops, the root of ${m} rounded up. Only the first place of each line gets a milestone, and that is quick.`, vars: { k }, way: draw({ now: [0] }), walk: { cells: blank(0) } }
-        let here = 1
+        let here = 1, round = 1
+        for (let s = a; s !== 1; s = (s * a) % m) round++
         for (const [i, hops] of ends.entries()) {
-          const old = here
+          const old = here, last = i === ends.length - 1, past = last && round > hops - k
           here = (here * stride) % m
           known.set(hops, here)
           const twice = stones.has(here)
           if (!twice) stones.set(here, hops)
-          if (i < 2 || i === ends.length - 1) yield { at: i ? 'stone' : ['width', 'stone'], say: i === 0 ? `${atOnce(a, k, m)} So milestone ${hops} stands on slab ${here}.` : `${i > 2 ? `So it goes on, up to ${hops} hops:` : `After ${hops} hops:`} ${old} · ${stride} = ${less(old * stride, m)}.${twice ? ` Slab ${here} has a milestone already, and the smaller number stays.` : ` Milestone ${hops} stands on slab ${here}.`}`, vars: { k, stride, here }, way: draw({ now: i > 2 ? ends.slice(2) : [hops], kept: first().filter((h) => h && h < hops && (i < 3 || h < 3 * k)) }), walk: { cells: blank(0) } }
+          const product = less(old * stride, m), stands = twice ? `Slab ${here} has a milestone already, and the smaller number stays.` : `Milestone ${hops} stands on slab ${here}.`
+          const how = past ? `${i > 2 ? 'So it goes on. ' : ''}After ${hops - k} hops the crow is on slab ${old}. The next stride goes past the end of the round, so slab ${here} comes a second time. It was hop ${hops - round}, too.` : i === 1 ? `From slab ${old}, times ${stride} for the next stride: ${product}. ${stands}` : `${i > 2 ? `So it goes on, up to ${hops} hops:` : `After ${hops} hops:`} ${old} · ${stride} = ${product}. ${stands}`
+          if (i < 2 || last) yield { at: i ? 'stone' : ['width', 'stone'], say: i === 0 ? `${atOnce(a, k, m)} So milestone ${hops} stands on slab ${here}.` : how, vars: { k, stride, here }, way: draw({ now: i > 2 ? ends.slice(2) : [hops], kept: first().filter((h) => h && h < hops && (i < 3 || h < 3 * k)) }), walk: { cells: blank(0) } }
         }
-        let best = -1
+        let best = -1, hits = 0
         for (const [j, slab] of walk.entries()) {
           const stone = stones.get(slab), start = j ? `${hopsOf(j)} from slab ${b} on: ${walk[j - 1]} · ${a} = ${less(walk[j - 1] * a, m)}.` : `Now go to slab ${b}, wherever it lies.`
           if (stone === undefined) {
@@ -229,9 +233,10 @@ long long hopsToSlab(long long a, long long b, long long m) {
           }
           const x = stone - j, better = best < 0 || x < best
           if (better) best = x
-          yield { at: j ? ['walk', 'look'] : 'look', say: `${start} Milestone ${stone} stands there. So slab ${b} is ${j ? `${hopsOf(j)} before it, at ${stone} - ${j} = ${x}` : `at ${x}`}.${better ? '' : ` That is not less than ${best}.`}`, vars: { k, j, best }, way: draw({ kept: first(), pair: range(x + 1, x + k), now: [stone], good: [x] }, walk.map((s, i) => [x + i, s])), walk: { cells: blank(j + 1), tone: { pair: range(1, j), good: [0], now: [j] } } }
+          hits++
+          yield { at: j ? ['walk', 'look'] : 'look', say: `${start} Milestone ${stone} stands there. So slab ${b} is ${j ? `${hopsOf(j)} before it, at ${stone} - ${j} = ${x}` : `at ${x}`}.${better ? (hits === 1 && j < k - 1 ? ' Go on, a later hit could give less.' : '') : ` That is not less than ${best}.`}`, vars: { k, j, best }, way: draw({ kept: first(), pair: range(x + 1, x + k), now: [stone], good: [x] }, walk.map((s, i) => [x + i, s])), walk: { cells: blank(j + 1), tone: { pair: range(1, j), good: [0], now: [j] } } }
         }
-        yield { at: 'end', say: best < 0 ? `None of the ${k} slabs has a milestone. If slab ${b} were on the way, one of them would have to. So the crow never gets there.` : `All ${k} slabs are looked at, and the smallest number is ${best}.`, vars: { k, best }, way: best < 0 ? draw({ kept: first() }) : draw({ kept: first(), pair: range(best + 1, best + k), good: [best] }, walk.map((s, i) => [best + i, s])), walk: { cells: walk, tone: best < 0 ? { bad: range(0, k) } : { good: [0] } } }
+        yield { at: 'end', say: best < 0 ? `None of the ${k} slabs has a milestone. If slab ${b} were on the way, one of them would have to. So the crow never gets there.` : `All ${k} slabs are looked at. ${hits === 1 ? 'No other milestone was met, so the answer' : 'The smallest number'} is ${best}.`, vars: { k, best }, way: best < 0 ? draw({ kept: first() }) : draw({ kept: first(), pair: range(best + 1, best + k), good: [best] }, walk.map((s, i) => [best + i, s])), walk: { cells: walk, tone: best < 0 ? { bad: range(0, k) } : { good: [0] } } }
         return best
       },
       code: {
@@ -338,7 +343,7 @@ long long hopsToSlab(long long a, long long b, long long m) {
       time: 'O(√m)', space: 'O(√m)',
       cost: 'About √m footprints and at most about √m strides, and it is over at the first hit. For m near 3 billion that is 55,000 of each.',
       idea: [
-        'Turn it round. First let the crow hop `k - 1` times from slab `b` and note every footprint. The slabs lie wildly over the path, but on the way they are neighbours: `x`, `x + 1`, `x + 2` and so on. Only `x` is not known.',
+        'Turn it round. First let the crow hop `k - 1` times from slab `b` and note every footprint. The slabs lie wildly over the path, but the crow visits them one after the other: at hops `x`, `x + 1`, `x + 2` and so on. Only `x` is not known.',
         'Then start on slab 1 and take strides of `k` hops at once. One multiplication by `a` to the power of `k` does that. A stride can jump over a single slab, but never over `k` footprints in a row. So sooner or later you step into one of them.',
         'If that is after `hops` hops, and the footprint was number `j`, then slab `b` lies `j` hops before it. The answer is `hops - j`.',
         'With `k` near the root of `m` there are about as many strides as footprints, and that makes the sum smallest.',
@@ -371,7 +376,7 @@ long long hopsToSlab(long long a, long long b, long long m) {
         for (const [i, [hops, here]] of ends.entries()) {
           const old = i ? ends[i - 1][1] : 1, j = last.get(here)
           known.set(hops, here)
-          const start = i ? `After ${hops} hops: ${old} · ${stride} = ${less(old * stride, m)}.` : `${atOnce(a, k, m)} So the first stride leads to slab ${here}.`
+          const start = i === 1 ? `From slab ${old}, times ${stride} for the next stride: ${less(old * stride, m)}. After ${hops} hops the crow is on slab ${here}.` : i ? `After ${hops} hops: ${old} · ${stride} = ${less(old * stride, m)}.` : `${atOnce(a, k, m)} So the first stride leads to slab ${here}.`
           if (j === undefined) {
             yield { at: ['stride', 'meet'], say: `${start} No footprint there.`, vars: { k, stride, hops, here }, way: draw({ now: [hops], kept: first().slice(0, -1) }), prints: row(k, { pair: range(0, k) }) }
             continue
@@ -571,14 +576,14 @@ function hopsToSlab(a, b, m) {
   ],
   mistakes: [
     { title: 'Rounding the root down', text: 'The root of 29 is 5.4. With `k` = 5 and five strides you only get to 25 hops, and slab 15 lies at 27. Round up, or go on until the strides have passed `m` hops.', wrong: 'Rounds the root down and takes k strides', shows: { a: 2, b: 15, m: 29 } },
-    { title: 'Keeping the first of two footprints', text: 'With 19 slabs and `a` = 7 the crow goes 1, 7, 11 and then 1 again. The five footprints are on two slabs twice. For the smallest answer the later number counts, because it is taken away.', wrong: 'Keeps the first footprint on a slab', shows: { a: 7, b: 11, m: 19 } },
+    { title: 'Keeping the first of two footprints', text: 'With `m` = 19 and `a` = 7 the crow goes 1, 7, 11 and then 1 again. The five footprints are on two slabs twice. For the smallest answer the later number counts, because it is taken away.', wrong: 'Keeps the first footprint on a slab', shows: { a: 7, b: 11, m: 19 } },
     { title: 'Forgetting 0 hops', text: 'The strides begin with `k` hops, so they never look at slab 1 at the start. If `b` is 1, they find the end of the first round, and that is a right way but not the shortest.', wrong: 'Forgets that no hop at all may be enough', shows: { a: 5, b: 1, m: 11 } },
     { title: 'Trusting the first milestone', text: 'In a short round the same slab has many numbers. The first milestone you come to may belong to a later round. Go all `k` hops and take the smallest result.', wrong: 'Goes to the first milestone and no further', shows: { a: 7, b: 11, m: 19 } },
     { title: 'Products that are too long', text: 'Two numbers below 3 billion multiply to 19 digits. That fits into 64 bits with a sign, but not into 32 bits, and JavaScript is only exact up to 16 digits. There you need `BigInt` for the product.' },
   ],
   questions: [
     { q: 'What is the searched number called?', a: 'The discrete logarithm of `b` to the base `a`. An ordinary logarithm asks the same thing without remainders. There you can come closer step by step, because larger powers are larger. With remainders the numbers jump, so a near miss tells you nothing.' },
-    { q: 'What has it to do with secrets?', a: 'Two people can agree on a secret key while everybody listens. Each one thinks of a number of hops and only tells the slab. Then each hops on from the slab of the other, and both end on the same one. With numbers of 600 digits that takes a few thousand multiplications. To find the hops from the slab, the strides of this page would need more steps than there are atoms on earth.' },
+    { q: 'What has it to do with secrets?', a: 'Two people can agree on a secret key while everybody listens. Each one thinks of a number of hops and only tells the slab. Then each starts on slab 1 again and takes the slab of the other as the new `a`, for as many hops as he thought of. Both end on the same slab. With 600 digits that takes a few thousand multiplications. To find the hops from the slab, the strides of this page would need more steps than there are atoms on earth.' },
     { q: 'Why is k near the root of m the best choice?', a: 'You need `k` footprints and up to `m / k` strides. With `k` = 1,000 and `m` = 3 billion that is 1,000 and 3 million. With `k` = 54,773 it is 54,773 for both. Whenever one of them gets shorter, the other gets longer, and the sum is smallest when both are equal.' },
     { q: 'Does m have to be a prime?', a: 'The rounds only have to be closed, so that every hop can be undone. For this it is enough that `a` and `m` have no common factor. If they have one, the first few hops may lead into the round from outside, and they need a look of their own.' },
     { q: 'Is there a way without the long list?', a: 'Yes, one that wanders about by a fixed rule until it meets its own track. It takes about as long and keeps only a few numbers, but it relies on chance. And if `m - 1` has only small factors, the question can be split into small ones and is quick even for huge numbers.' },
