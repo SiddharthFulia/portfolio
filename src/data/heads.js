@@ -20,6 +20,7 @@ export const HOME_HEAD = {
 // page, in the words people search for. The name of the page is its heading.
 // Up to 42 characters, so that the name of the site still fits behind it.
 const TITLES = {
+  "/player": "Your card and your progress in the games",
   "/about": `About Siddharth Fulia, ${ROLE} in Mumbai`,
   "/projects": "Projects by Siddharth Fulia: AI, chess, open source",
   "/contact": `Contact Siddharth Fulia, ${ROLE} in Mumbai`,
@@ -157,6 +158,8 @@ export function headFor(pathname, search = "") {
     const { page } = matchAI(here, search);
     return { title: named((!page?.tabs && TITLES[path]) || aiTitle(here, search)), about: (!page?.tabs && ABOUT[path]) || (page?.blurb ?? routeAt("/ai").blurb), path };
   }
+  // One person's own page: a title for the tab, but no address for search engines.
+  if (here === "/player") return { title: named(TITLES[here]), about: "Your card, and what you have done in the games so far.", path: null };
   const page = here === "/" ? null : owner(here);
   if (!page) return { ...HOME_HEAD, path };
   return { title: named(TITLES[here] ?? page.title), about: ABOUT[here] ?? sentence(page.blurb), path, drawer: page.drawer, name: page.title };

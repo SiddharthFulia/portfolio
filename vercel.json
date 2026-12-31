@@ -96,6 +96,7 @@
     { "source": "/play/:code", "destination": "/app.html" },
     { "source": "/qr/s/:id", "destination": "/app.html" },
     { "source": "/deepfake", "destination": "/app.html" },
+    { "source": "/player", "destination": "/app.html" },
     { "source": "/settings", "destination": "/app.html" }
   ],
   "headers": [

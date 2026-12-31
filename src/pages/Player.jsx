@@ -1,0 +1,54 @@
+// /player: one person's own page. Their card, what they have done in the games, and
+// everything about the account. A guest sees the same with the card of a guest.
+// Nobody else can open it, so it isn't for search engines (data/heads.js).
+import { lazy, Suspense, useState } from 'react'
+import { Dices } from 'lucide-react'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Button } from '../components/ui'
+import Account from '../components/player/Account'
+import Card from '../components/player/Card'
+import Progress from '../components/player/Progress'
+import { TROUBLE } from '../components/player/trouble'
+import { anotherName, useWho } from '../lib/player/account'
+import './player.css'
+
+const Window = lazy(() => import('../components/player/Window'))
+const greeting = (hour) => (hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon')
+
+// After deleting, the page loads afresh and says so this once.
+function justGone() {
+  try { const gone = sessionStorage.getItem('sid-player-gone'); sessionStorage.removeItem('sid-player-gone'); return Boolean(gone) } catch { return false }
+}
+
+export default function Player() {
+  const me = useWho(), guest = me.kind === 'guest'
+  const [view, setView] = useState(null), [gone] = useState(justGone), [hello] = useState(() => greeting(new Date().getHours()))
+  return (
+    <section className="pl page-top">
+      <AmbientBackdrop hues={['var(--accent)', 'var(--rose)']} />
+      <div className="pl-in mx-auto max-w-container px-4 sm:px-6">
+        <SplitHeading key={me.name} text={`${hello}, *${me.name}*`} className="text-h1" />
+        {gone && <p role="status" className="pl-note">Your account is deleted. You play as a guest again.</p>}
+        {me.trouble && <p role="status" className="pl-note">{TROUBLE[me.trouble]} {me.trouble === 'out' && <Button variant="primary" onClick={() => setView('login')}>Log in again</Button>}</p>}
+        <div className="pl-two">
+          <div className="pl-left">
+            <Card me={me} />
+            {guest ? (
+              <div className="pl-guest">
+                <p>You play as a guest, and every game is open to you. With an account all of this is there on every device you use.</p>
+                <div className="pl-do">
+                  <Button variant="primary" size="large" onClick={() => setView('join')}>Keep my progress</Button>
+                  <Button size="large" onClick={() => setView('login')}>Log in</Button>
+                </div>
+                <Button variant="subtle" icon={<Dices size={18} aria-hidden="true" />} onClick={anotherName}>Another name</Button>
+              </div>
+            ) : <Account me={me} onLeave={() => setView('leave')} />}
+          </div>
+          <Progress />
+        </div>
+      </div>
+      {view && <Suspense fallback={null}><Window view={view} onClose={() => setView(null)} /></Suspense>}
+    </section>
+  )
+}

@@ -18,6 +18,7 @@ const ROUTES = {
   '/explore': PAGES.Explore,
   '/deepfake': PAGES.Deepfake,
   '/settings': PAGES.Settings,
+  '/player': PAGES.Player,
   '/runner': PAGES.Runner,
   '/game': PAGES.Runner,
   '/simple-game': PAGES.SimpleGame,

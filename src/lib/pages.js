@@ -14,6 +14,7 @@ export const PAGES = {
   Explore: () => import('../pages/Explore'),
   Deepfake: () => import('../pages/Deepfake'),
   Settings: () => import('../pages/Settings'),
+  Player: () => import('../pages/Player'),
   Runner: () => import('../pages/Runner'),
   SimpleGame: () => import('../pages/SimpleGame'),
   PhysicsLab: () => import('../pages/PhysicsLab'),

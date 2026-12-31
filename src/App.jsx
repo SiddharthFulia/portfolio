@@ -138,6 +138,7 @@ const ImageEnhancer = lazyWithReload(PAGES.ImageEnhancer);
 const Dragon3D = lazyWithReload(PAGES.Dragon3D);
 const Deepfake = lazyWithReload(PAGES.Deepfake);
 const Settings = lazyWithReload(PAGES.Settings);
+const Player = lazyWithReload(PAGES.Player);
 const Runner = lazyWithReload(PAGES.Runner);
 const SummarizerPage = lazyWithReload(PAGES.SummarizerPage);
 const YoutubeDl = lazyWithReload(PAGES.YoutubeDl);
@@ -513,6 +514,8 @@ const App = () => {
   const mode = useSiteTheme();
   useEffect(() => { installPerfTier(); installScrollPerf(); installGlassGating(); installRoutePrefetch(); }, []);
   useEffect(installMotion, []);
+  // Only where somebody is logged in to play: a guest loads and asks nothing for it.
+  useEffect(() => { try { if (['sid-player', 'sid-moving', 'sid-leaving'].some((key) => localStorage.getItem(key))) import('./lib/player/account').then((m) => m.wake()); } catch { /* private window */ } }, []);
   return (
     <ConfigProvider theme={antdTheme(mode)}>
     <VaultProvider>
@@ -644,6 +647,7 @@ const App = () => {
           {/* Vault-gated lane — VaultGate inside the page handles the auth bounce. */}
           <Route path='/deepfake'        element={<Suspense fallback={<PageBoot />}><Deepfake /></Suspense>} />
           {/* Vault-gated admin dashboard — intentionally unlisted in the nav */}
+          <Route path='/player' element={<Suspense fallback={<PageBoot />}><Player /></Suspense>} />
           <Route path='/settings'        element={<Suspense fallback={<PageBoot />}><Settings /></Suspense>} />
           {/* Hand-gesture endless runner — MediaPipe + Three.js */}
           <Route path='/runner'          element={<Suspense fallback={<PageBoot />}><Runner /></Suspense>} />
