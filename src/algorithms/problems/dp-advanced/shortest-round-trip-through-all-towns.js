@@ -120,7 +120,7 @@ export default {
         cells[0] = 'A'
         const draw = (at, say, way, tone, tree = {}, vars = {}) => ({ at, say, vars, ...country(minutes, way, tone, { now: way.length ? [] : [0] }), ...(small && { orders: { cells, kids, notes, tone: tree } }) })
         const orders = (way) => (way.length === n ? [way] : upTo(n).filter((t) => !way.includes(t)).flatMap((t) => orders([...way, t])))
-        yield draw('go', `Start in A. Behind it the other ${n - 1 === 1 ? 'town comes' : `${n - 1} towns can come in any order`}. Drive each order to its end and then home.`, [], 'now', { now: [0] })
+        yield draw('go', `Start in A. Behind it the other ${n - 1 === 1 ? 'town comes' : `${n - 1} towns can come in any order`}. Drive each to its end and then home. \`least\` is the shortest whole round so far.`, [], 'now', { now: [0] })
         let least = Infinity, best = null
         for (const way of orders([0])) {
           const round = [...way, 0], sum = lengthOf(minutes, round), less = sum < least, path = nodes.flatMap((x, id) => (way.slice(0, x.way.length).join() === x.way.join() ? [id] : []))
@@ -226,8 +226,8 @@ int shortestTrip(const vector<vector<int>>& minutes) {
     {
       id: 'best-way-for-each-set',
       name: 'The best way for each set of towns',
-      time: 'O(n² · 2ⁿ)', space: 'O(n · 2ⁿ)', growth: false,
-      cost: 'n is the number of towns. There are 2ⁿ sets of towns, each with up to n last towns, and each way can go on to at most n others. For 13 towns that is about 150,000 steps instead of 500 million orders.',
+      time: 'O(n³ · 2ⁿ)', space: 'O(n² · 2ⁿ)', growth: false,
+      cost: 'n is the number of towns. There are 2ⁿ sets of towns, each with up to n last towns, and from each up to n ways on: for 13 towns about 150,000 steps instead of 500 million orders. Each step also builds a key of n letters.',
       idea: [
         'One entry belongs to a set of visited towns and to the last one of them. It says how many minutes the shortest way takes that starts in A, visits exactly these towns and ends in that last one. In which order the others came is not noted.',
         'Let the sets grow. Take each way with two towns and drive on to every town that is still open, then each way with three, and so on. If two ways arrive at the same set with the same last town, keep the shorter one.',
@@ -383,7 +383,7 @@ int shortestTrip(const vector<vector<int>>& minutes) {
       id: 'the-set-as-a-number',
       name: 'The same table, each set as a number',
       time: 'O(n² · 2ⁿ)', space: 'O(n · 2ⁿ)', growth: false,
-      cost: 'n is the number of towns. The steps are the same as before, but a set is a single number now. The table is a plain array, and nothing has to be put together or looked up as a text.',
+      cost: 'n is the number of towns. The steps are the same as before, but a set is a single number now. So no key of n letters has to be put together, and time and memory are n times smaller.',
       idea: [
         'An entry means the same as before: the shortest way from A through a set of towns to the last one of them. Only the set is written down differently. Each town gets a switch, on for visited and off for open.',
         'A row of switches is a number in base two. A counts 1, B counts 2, C counts 4, D counts 8. The set A, B, D is 1 + 2 + 8 = 11. To add a town, add its number.',
@@ -418,7 +418,7 @@ int shortestTrip(const vector<vector<int>>& minutes) {
             : `${news.map(([next, t]) => `Add ${TOWNS[t]}, ${s} + ${2 ** t} = ${next}`).join('. ')}. ${used.length > 1 ? `Last ${TOWNS[first[1]]}: the least of ${spoken(used.map(([, k]) => `${best[s][k]} + ${minutes[k][first[1]]}`))} is ${best[first[0]][first[1]]}${end[first[0]][first[1]] < best[first[0]][first[1]] ? ' for now' : ''}.` : `The new ways take ${spoken(news.map(([, t]) => `${best[s][used[0][1]]} + ${minutes[used[0][1]][t]}`))}.`}`}`, [], { pair: used, good: news.map(([next, t]) => [row(next), t]) }, { visited: s })
         }
         const homes = upTo(n).slice(1).map((t) => best[full][t] + minutes[t][0]), least = Math.min(...homes), last = homes.indexOf(least) + 1, way = wayTo(before, full, last)
-        yield draw('home', `Number ${full} is ${worth(full)}, all switches are on. With the way home the shortest round takes ${best[full][last]} + ${minutes[last][0]} = ${least} minutes.`, [...way, 0], { good: [[row(full), last]] }, { visited: full })
+        yield draw('home', `Number ${full} is ${worth(full)}, all switches are on. With the way home the shortest round takes ${best[full][last]} + ${minutes[last][0]} = ${least} minutes.`, [...way, 0], { good: [[row(full), last]] }, { full })
         yield draw('home', `The way back through the table: ${way.slice(1).reverse().map((t, k) => { const s = way.slice(0, n - k).reduce((x, y) => x + 2 ** y, 0); return `${s} − ${2 ** t} = ${s - 2 ** t}` }).join(', ')}. Each time the last town is switched off. The round is ${spell(way)} and home.`, [...way, 0], { good: way.map((t, k) => [row(way.slice(0, k + 1).reduce((x, y) => x + 2 ** y, 0)), t]) })
         return least
       },

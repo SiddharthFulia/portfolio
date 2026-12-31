@@ -54,7 +54,7 @@ export default {
       const draw = (say, path, tone = 'pair') => ({ say, climb: { rows: [h, h.map((_, i) => { const at = path.indexOf(i); return at > 0 ? square(h[i] - h[path[at - 1]]) + fee : '' })], left: ['height', 'stage'], tone: { [tone]: path.flatMap((i, k) => (k ? [[0, i], [1, i]] : [[0, i]])) } } })
       yield draw(`${n} huts, each higher than the one before. You start at height ${h[0]} and want to get to ${h.at(-1)}.`, [0])
       yield draw(`A stage from 0 to 4 goes up by 4 metres: 4 · 4 = 16 points, and ${fee} for the fee. That is ${16 + fee}.`, [0, 2])
-      yield draw(`From 0 to 10 are 10 metres. That is 100 and ${fee}. The way is two and a half times as long, but the effort is six times as large.`, [0, 4], 'bad')
+      yield draw(`From 0 to 10 are 10 metres. That is 100 and ${fee}. The way is two and a half times as long, but the effort is more than six times as large.`, [0, 4], 'bad')
       const way = wayTo(from, n - 1)
       yield draw(`This is the cheapest way up: ${sumOf(h, fee, way)} = ${best.at(-1)}. Return ${best.at(-1)}, only the number.`, way, 'good')
     },
@@ -279,8 +279,8 @@ long long cheapestClimb(vector<int>& heights, int fee) {
         'A new hut goes to the end. If it takes over before the last one in the list gets its turn, that one is never the best start. Cross it out and compare with the one before it.',
       ],
       right: [
-        'With starts a and b, b higher by g metres, one metre more to climb makes the stage from a dearer by 2 · g more than the one from b. So the lead of b only grows, and there is a single height at which it takes over: the extra price of b divided by 2 · g, rounded up.',
-        'A hut in the list is the best start exactly from its own height up to the one of the next. If that stretch is empty, no later hut needs it. As the huts rise, nobody goes back to an earlier stretch, so what was dropped at the front is never missed.',
+        'With starts a and b, b higher by g metres, one metre more to climb makes the stage from a dearer by 2 · g more than the one from b. So the lead of b only grows, and there is a single height at which it takes over. To find it, take for both starts the price so far plus the height times itself. The difference divided by 2 · g, rounded up, is that height.',
+        'A hut in the list is the best start from the height at which it takes over up to the height at which the next one does. If that stretch is empty, no later hut needs it. As the huts rise, nobody goes back to an earlier stretch, so what was dropped at the front is never missed.',
       ],
       use: 'Whenever the price is a square of a distance plus something that belongs to each end. Then every start is a straight line, and you walk along the lower edge of all lines. If the places come in no order, find the stretch with binary search.',
       views: { huts: { type: 'grid', label: 'cheapest way to each hut' }, duel: { type: 'grid', label: 'price at the higher huts from two starts' }, parts: { type: 'intervals', label: 'which start is best for which heights' } },
@@ -304,7 +304,7 @@ long long cheapestClimb(vector<int>& heights, int fee) {
           if (i === n - 1) break
           while (starts.length) {
             const last = starts.at(-1), more = best[i] + square(h[i]) - best[last] - square(h[last]), when = Math.ceil(more / (2 * (h[i] - h[last])))
-            const lead = `From which height on is ${h[i]} a better start than ${h[last]}? From ${when} on${when > top ? ', above the last hut' : ''}.`
+            const lead = `From which height on is ${h[i]} at least as good a start as ${h[last]}? From ${when} on${when > top ? ', above the last hut' : ''}.`
             const enough = when > since[last]
             if (enough) since[i] = when
             const list = enough ? [...starts, i] : starts
@@ -495,9 +495,9 @@ function cheapestClimb(heights, fee) {
   ],
   mistakes: [
     { title: 'Always going to the next hut', text: 'Short stages have small squares, but each one costs the fee. From 0 to 1 the climb itself costs 1 point, and the fee 10 more.', wrong: 'Stops at every hut', shows: { heights: [0, 1, 2], fee: 10 } },
-    { title: 'Taking the best stage from where you are', text: 'The stage with the fewest points per metre may leave a rest that fits badly. The choice at one hut depends on all huts above it.', wrong: 'Always takes the stage with the fewest points per metre', shows: { heights: [0, 1, 4, 5, 10, 14], fee: 20 } },
+    { title: 'Taking the best stage from where you are', text: 'The stage with the fewest points per metre may leave a rest that fits badly. Here it goes to 4, and the last 2 metres cost 24 more. Straight to 6 is cheaper.', wrong: 'Always takes the stage with the fewest points per metre', shows: { heights: [0, 1, 4, 6], fee: 20 } },
     { title: 'Looking back only a little', text: 'With close huts and a high fee the best start can be many huts below. In the staircase with one or two steps two values are enough, here they are not.', wrong: 'Looks only at the two huts below', shows: { heights: [0, 1, 2, 3], fee: 30 } },
-    { title: 'Keeping starts that never get a turn', text: 'If hut 1 takes over only at 11, but hut 4 passes it at 5, then hut 1 stands in the way: the search stops at it and never sees hut 4. It has to go.', wrong: 'Never crosses out a start that is passed', shows: { heights: [0, 1, 4, 5, 10, 14], fee: 20 } },
+    { title: 'Keeping starts that never get a turn', text: 'If hut 1 takes over only at 11, but hut 4 passes it at 5, then hut 1 stands in the way: at height 10 the search still stops at it and does not see hut 4 behind it. It has to go.', wrong: 'Never crosses out a start that is passed', shows: { heights: [0, 1, 4, 5, 10, 14], fee: 20 } },
     { title: 'Squares in 32 bits', text: 'A stage over 1,000,000 metres costs 1,000,000,000,000 points. In Java and C++ make the difference a 64-bit number before you multiply, not after.' },
   ],
   questions: [

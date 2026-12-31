@@ -303,7 +303,7 @@ int leastEffort(const vector<int>& piles) {
         const n = piles.length, best = piles.map(() => Array(n).fill('')), cut = piles.map(() => Array(n).fill('')), names = [...NAMES.slice(0, n)], all = piles.map((kilos, k) => ({ name: NAMES[k], kilos }))
         const draw = (at, say, tone = {}, cutTone = {}, rowTone = {}, vars = {}) => ({ at, say, vars, row: { cells: cellsOf(all), tone: rowTone }, best: { rows: best.map((r) => [...r]), top: names, left: names, tone }, cuts: { rows: cut.map((r) => r.map((k) => (k === '' ? '' : NAMES[k]))), top: names, left: names, tone: cutTone } })
         for (const i of upTo(n)) { best[i][i] = 0; cut[i][i] = i }
-        yield draw('begin', 'The upper table is the same as before: the least effort for the piles from row to column. The lower one notes behind which pile the best cut is.', { good: names.map((_, i) => [i, i]) }, { good: names.map((_, i) => [i, i]) })
+        yield draw('begin', 'The upper table is the same as before. The lower one notes behind which pile the best cut is. A single pile has none, its own letter only says where to begin.', { good: names.map((_, i) => [i, i]) }, { good: names.map((_, i) => [i, i]) })
         if (n > 1) {
           for (const i of upTo(n - 1)) { best[i][i + 1] = piles[i] + piles[i + 1]; cut[i][i + 1] = i }
           yield draw(['between', 'keep'], `For two piles there is only one place for the cut, behind the first. ${n > 2 ? `So ${part(0, 1)} is cut behind A and ${part(1, 2)} behind B.` : `${piles[0]} + ${piles[1]} = ${best[0][1]}.`}`, { good: upTo(n - 1).map((i) => [i, i + 1]) }, { good: upTo(n - 1).map((i) => [i, i + 1]) })

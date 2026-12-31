@@ -40,7 +40,7 @@ export default {
     valid: ({ prices }) => (prices.some((row) => row.length !== prices.length) ? 'Prices: there have to be as many jobs as helpers.' : undefined),
   },
   examples: [
-    { in: { prices: [[4, 5, 3], [3, 6, 1], [7, 9, 2]] }, out: 10, why: 'Helper 1 does B for 5, helper 2 does A for 3 and helper 3 does C for 2. All three would be cheapest for C or close to it, but only one can have it.' },
+    { in: { prices: [[4, 5, 3], [3, 6, 1], [7, 9, 2]] }, out: 10, why: 'Helper 1 does B for 5, helper 2 does A for 3 and helper 3 does C for 2. Each of them asks least for C, but only one can have it.' },
     { in: { prices: [[6, 2], [9, 4]] }, out: 10, why: 'A for 6 and B for 4. If helper 1 takes the job for 2 euros, helper 2 is left with the one for 9.' },
     { in: { prices: [[8]] }, out: 8, why: 'One helper and one job.' },
   ],
@@ -99,7 +99,7 @@ export default {
         const cells = nodes.map(() => ''), kids = nodes.map((x) => x.kids), notes = {}
         cells[0] = '–'
         const draw = (at, say, way, tone, tree = {}, vars = {}) => ({ at, say, vars, prices: table(prices, { [tone]: way.map((j, h) => [h, j]) }), ...(small && { ways: { cells, kids, notes, tone: tree } }) })
-        yield draw('choose', 'Nobody has a job yet. Helper 1 chooses first, then the next one among the jobs that are left.', [], 'now', { now: [0] })
+        yield draw('choose', 'Nobody has a job yet. Helper 1 chooses first, then the next one among the jobs that are left. `least` is the lowest whole sum so far.', [], 'now', { now: [0] })
         let least = Infinity, best = null
         for (const way of orders(n)) {
           const sum = sumOf(prices, way), less = sum < least, had = least, path = nodes.flatMap((x, id) => (way.slice(0, x.way.length).join() === x.way.join() ? [id] : []))
@@ -343,7 +343,7 @@ int cheapestShare(const vector<vector<int>>& prices) {
           let at = end
           while (came[at] >= 0) { moves.unshift(`helper ${owner[came[at]] + 1} moves to ${JOBS[at]}`); owner[at] = owner[came[at]]; at = came[at] }
           owner[at] = h
-          yield draw(['free', 'swap'], `${open.length > 1 ? `The cheapest free job is ${JOBS[end]}` : `The free job ${JOBS[end]} is reached`} for ${cost[end]}. Helper ${h + 1} takes ${JOBS[at]}${moves.length ? `, ${moves.join(', ')}` : ''}. Together ${euros(total)}.`, [...cost], { good: held() }, { good: [[0, end]] })
+          yield draw(['free', 'pay', ...(moves.length ? ['swap'] : []), 'take'], `${open.length > 1 ? `The cheapest free job is ${JOBS[end]}` : `The free job ${JOBS[end]} is reached`} for ${cost[end]}. Helper ${h + 1} takes ${JOBS[at]}${moves.length ? `, ${moves.join(', ')}` : ''}. Together ${euros(total)}.`, [...cost], { good: held() }, { good: [[0, end]] })
         }
         yield draw('end', `All ${n > 1 ? `${n} helpers have` : 'helpers have'} a job. The prices add up to ${total}.`.replace('All helpers have', 'The helper has'), Array(n).fill(''), { good: held() })
         return total
@@ -369,11 +369,11 @@ def cheapest_share(prices):
                     if chain < cost[k]:
                         cost[k], came[k], changed = chain, j, True   #@ move
         end = min((j for j in range(n) if owner[j] < 0), key=lambda j: cost[j])   #@ free
-        total += cost[end]
+        total += cost[end]                               #@ pay
         while came[end] >= 0:
             owner[end] = owner[came[end]]                #@ swap
             end = came[end]
-        owner[end] = helper
+        owner[end] = helper                              #@ take
     return total                                         #@ end
 `,
         js: `
@@ -402,12 +402,12 @@ function cheapestShare(prices) {
     for (let j = 0; j < n; j++) {
       if (owner[j] < 0 && (end < 0 || cost[j] < cost[end])) end = j;   //@ free
     }
-    total += cost[end];
+    total += cost[end];                                  //@ pay
     while (came[end] >= 0) {
       owner[end] = owner[came[end]];                     //@ swap
       end = came[end];
     }
-    owner[end] = helper;
+    owner[end] = helper;                                 //@ take
   }
   return total;                                          //@ end
 }
@@ -442,12 +442,12 @@ class Solution {
       for (int j = 0; j < n; j++) {
         if (owner[j] < 0 && (end < 0 || cost[j] < cost[end])) end = j;   //@ free
       }
-      total += cost[end];
+      total += cost[end];                                //@ pay
       while (came[end] >= 0) {
         owner[end] = owner[came[end]];                   //@ swap
         end = came[end];
       }
-      owner[end] = helper;
+      owner[end] = helper;                               //@ take
     }
     return total;                                        //@ end
   }
@@ -482,12 +482,12 @@ int cheapestShare(const vector<vector<int>>& prices) {
     for (int j = 0; j < n; j++) {
       if (owner[j] < 0 && (end < 0 || cost[j] < cost[end])) end = j;   //@ free
     }
-    total += cost[end];
+    total += cost[end];                                  //@ pay
     while (came[end] >= 0) {
       owner[end] = owner[came[end]];                     //@ swap
       end = came[end];
     }
-    owner[end] = helper;
+    owner[end] = helper;                                 //@ take
   }
   return total;                                          //@ end
 }
@@ -529,7 +529,7 @@ int cheapestShare(const vector<vector<int>>& prices) {
             seen[next] = true
             const many = looking.length > 1, names = spoken(looking.map((h) => h + 1).sort((a, b) => a - b)), marks = { now: [[by, next]], pair: [...looking.map((h) => [h, n]), ...reached.map((j) => [n, j])] }
             const gets = who < 0 ? `${JOBS[next]} is free.` : `${JOBS[next]} belongs to ${who + 1}, so he looks around too.`
-            yield draw(['look', 'raise'], many ? `Helpers ${names} look. The smallest rest at a new job is ${raise}, helper ${by + 1} at ${JOBS[next]}. ${raise ? `Their shares go up by ${raise}, ${reached.length > 1 ? 'those of' : 'that of'} ${spoken(reached.map((j) => JOBS[j]))} down.` : 'No share has to change.'} ${gets}`
+            yield draw(['look', 'raise', ...(reached.length ? ['others'] : [])], many ? `Helpers ${names} look. The smallest rest at a new job is ${raise}, helper ${by + 1} at ${JOBS[next]}. ${raise ? `Their shares go up by ${raise}, ${reached.length > 1 ? 'those of' : 'that of'} ${spoken(reached.map((j) => JOBS[j]))} down.` : 'No share has to change.'} ${gets}`
               : `Helper ${start + 1} joins. His smallest rest is ${raise}, at ${JOBS[next]}. ${raise ? `His share goes up by ${raise}, and there nothing is left over now.` : 'Nothing is left over there already.'} ${gets}`, marks, { now: [[by, next]] })
             last = next; helper = who
             if (who >= 0) looking.push(who)
@@ -564,8 +564,8 @@ def cheapest_share(prices):
             of_helper[start] += raised                   #@ raise
             for j in range(n):
                 if seen[j]:
-                    of_helper[owner[j]] += raised        #@ raise
-                    of_job[j] -= raised
+                    of_helper[owner[j]] += raised        #@ others
+                    of_job[j] -= raised                  #@ others
                 else:
                     over[j] -= raised
             seen[nearest] = True
@@ -599,8 +599,8 @@ function cheapestShare(prices) {
       ofHelper[start] += raised;                         //@ raise
       for (let j = 0; j < n; j++) {
         if (seen[j]) {
-          ofHelper[owner[j]] += raised;                  //@ raise
-          ofJob[j] -= raised;
+          ofHelper[owner[j]] += raised;                  //@ others
+          ofJob[j] -= raised;                            //@ others
         } else over[j] -= raised;
       }
       seen[nearest] = true;
@@ -645,8 +645,8 @@ class Solution {
         ofHelper[start] += raised;                       //@ raise
         for (int j = 0; j < n; j++) {
           if (seen[j]) {
-            ofHelper[owner[j]] += raised;                //@ raise
-            ofJob[j] -= raised;
+            ofHelper[owner[j]] += raised;                //@ others
+            ofJob[j] -= raised;                          //@ others
           } else over[j] -= raised;
         }
         seen[nearest] = true;
@@ -691,8 +691,8 @@ int cheapestShare(const vector<vector<int>>& prices) {
       ofHelper[start] += raised;                         //@ raise
       for (int j = 0; j < n; j++) {
         if (seen[j]) {
-          ofHelper[owner[j]] += raised;                  //@ raise
-          ofJob[j] -= raised;
+          ofHelper[owner[j]] += raised;                  //@ others
+          ofJob[j] -= raised;                            //@ others
         } else over[j] -= raised;
       }
       seen[nearest] = true;

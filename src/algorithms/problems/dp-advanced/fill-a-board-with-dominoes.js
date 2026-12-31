@@ -684,7 +684,7 @@ function countFillings(rows, cols) {
     },
   ],
   mistakes: [
-    { title: 'Multiplying two parts', text: 'The parts of 4 by 3 have 3 ways each, but the board has 11 and not 9. In 2 of them dominoes lie across the cut. You may multiply only if nothing connects the parts.', wrong: 'Cuts the board in two and multiplies', shows: { rows: 4, cols: 2 } },
+    { title: 'Multiplying two parts', text: 'The parts of 4 by 3 have 3 ways each, but the board has 11 and not 9. In 2 of them dominoes lie across the cut. You may multiply only if nothing connects the parts.', wrong: 'Cuts the board in two and multiplies', shows: { rows: 4, cols: 3 } },
     { title: 'Laying a domino around the corner', text: 'If the cells are numbered in one long row, cell 3 and cell 4 of a board with 3 columns look like neighbours. But one ends a row and the other begins the next. Test the column before you lay a domino flat.', wrong: 'Lets a flat domino run on into the next row', shows: { rows: 2, cols: 3 } },
     { title: 'Adding up all patterns at the end', text: 'After the last row only the pattern with zeros is a full board. In all others a domino hangs over the border below.', wrong: 'Counts ways that stick out of the last row', shows: { rows: 2, cols: 2 } },
     { title: 'Covering a cell twice', text: 'The current cell is free, but the next one may be covered by a domino from the row above. Then a flat one has no room.', wrong: 'Forgets to look whether the next cell is free', shows: { rows: 4, cols: 3 } },
