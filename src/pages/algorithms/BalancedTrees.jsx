@@ -24,7 +24,7 @@ import { motion } from 'framer-motion'
 import {
   ExplanationBlock, Sides, Now, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
   Field, TextInput, FormNote, Legend, Chip, MultiLangCode, ComplexityTable,
-  RealWorldCard, readInt, svgTone, usePhone,
+  RealWorldCard, readInt, svgTone, usePhone, useSideways,
 } from '../../components/algorithms'
 import { AVL_CODE, AVL_SAMPLES } from './code/BalancedTrees'
 import { Button } from '../../components/ui'
@@ -111,13 +111,13 @@ function splayInsert(root, v) {
 
 /* ─────────── layout ─────────── */
 
-function layout(root) {
+function layout(root, level) {
   const positions = []
   let x = 0
   const walk = (n, d) => {
     if (!n) return
     walk(n.left, d + 1)
-    positions.push({ node: n, x: x * 38 + 18, y: d * 52 + 22 })
+    positions.push({ node: n, x: x * 38 + 18, y: d * level + 22 })
     x += 1
     walk(n.right, d + 1)
   }
@@ -128,13 +128,15 @@ function heightOf(n) { return n ? 1 + Math.max(heightOf(n.left), heightOf(n.righ
 
 // `room`: how many levels and nodes the trees will have at the end, so that the drawing keeps its size.
 function TreePanel({ root, kind, title, latest, room }) {
-  const phone = usePhone()
+  const phone = usePhone(), sideways = useSideways()
   if (!root) return <p className="text-ink-2">Empty</p>
-  const pos = layout(root)
+  // On a phone the levels move together, but the balance numbers of the AVL tree need their room.
+  const level = (phone || sideways) && kind !== 'avl' ? 40 : 52
+  const pos = layout(root, level)
   const byNode = new Map(pos.map(p => [p.node, p]))
   const span = Math.max(...pos.map(p => p.x)) + 20
   const w = Math.max(220, room.nodes * 38)
-  const h = Math.max(120, room.levels[kind] * 52)
+  const h = Math.max(120, room.levels[kind] * level)
   const edges = []
   const walk = (n) => {
     if (!n) return
