@@ -66,10 +66,11 @@ export default function Play() {
   useEffect(() => { if (opening && no?.to === 'open') { setOpening(null); setWhy(no.say) } }, [opening, no])
   useEffect(() => { if (at.search || at.state?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = useRef(null)
-  useEffect(() => { if (no?.to === 'open' && no.code === 'NAME') again.current?.() }, [me.name]) // the rooms wanted another name, here it is // eslint-disable-line react-hooks/exhaustive-deps
-  const open = (what, then) => named(({ name, look }) => { again.current = () => open(what, then); rooms.me(name, look); setWhy(''); setOpening(then); rooms.open(what) })
-  const close = () => { rooms.unopen(); setOpening(null); setSetting(null) }
+  // The rooms wanted another name, and here it is: once more. The new name can be there before their no to the table is.
+  const again = useRef(null) // { name, go }: with which name they asked
+  useEffect(() => { if (no?.to === 'open' && no.code === 'NAME' && again.current && again.current.name !== me.name) again.current.go() }, [no, me.name])
+  const open = (what, then) => named(({ name, look }) => { again.current = { name, go: () => open(what, then) }; rooms.me(name, look); setWhy(''); setOpening(then); rooms.open(what) })
+  const close = () => { again.current = null; rooms.unopen(); setOpening(null); setSetting(null) }
   const set = useCallback((game, computer) => { setWhy(''); setSetting({ game, computer }) }, [])
 
   // A table everybody has left waits a minute for who comes back. That is nothing for the others.

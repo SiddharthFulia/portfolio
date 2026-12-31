@@ -65,10 +65,11 @@ export default function PlayRoom() {
   const seat = room ? room.seats.findIndex((s) => s?.pid === room.you) : -1, inside = !!room
 
   // In at the door. Who opened this table a moment ago is inside already.
-  const come = () => { const go = ({ name, look }) => { setAsked(true); rooms.me(name, look); rooms.join(code, { watch }) }; if (watch) go(me); else named(go) }
+  const came = useRef(null) // with which name they asked
+  const come = () => { const go = ({ name, look }) => { setAsked(true); came.current = name; rooms.me(name, look); rooms.join(code, { watch }) }; if (watch) go(me); else named(go) }
   useEffect(() => { if (!(given && here === code)) come() }, [code]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (inside && here && here !== code) navigate(`/play/${here}`, { replace: true, state: intent }) }, [inside, here]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (no?.to === 'join' && no.code === 'NAME') come() }, [me.name]) // the rooms wanted another name, here it is // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (no?.to === 'join' && no.code === 'NAME' && came.current !== me.name) come() }, [no, me.name]) // the rooms wanted another name, here it is, perhaps before their no // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => rooms.leave(), [])
 
   // Against the computer: it takes the free seats, and off we go. When it can't, the free seat says why.
