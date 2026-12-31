@@ -101,12 +101,13 @@ const Shape = memo(function Shape({ s, gone, hold }) {
   )
 }, (a, b) => a.gone === b.gone && LOOK.every((k) => a.s[k] === b.s[k]) && (a.s.t !== 'pair' || a.s.v[2] === b.s.v[2]))
 
-/** The width that is there, 0 until it is known. */
+/** The width that is there. It is measured before the first picture is painted, so nothing comes late. */
 export function useWidth() {
   const box = useRef(null)
   const [w, setW] = useState(0)
   useLayoutEffect(() => {
     const see = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)))
+    setW(box.current.clientWidth)
     see.observe(box.current)
     return () => see.disconnect()
   }, [])
