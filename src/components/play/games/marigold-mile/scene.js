@@ -128,7 +128,8 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     gusts.update(time, dt)
     bits.step(dt)
     tags.length = 0
-    list.map((_, i) => i).sort((a, b) => Math.abs(list[a].d - at.d) - Math.abs(list[b].d - at.d)).forEach((i) => label(list[i], i, z))
+    const from = lens.back ? camera.position.z : at.Z // at the gate whoever stands in front comes first
+    list.map((_, i) => i).sort((a, b) => Math.abs(list[a].Z - from) - Math.abs(list[b].Z - from)).forEach((i) => label(list[i], i, z))
     if (now - toldAt > 60) { toldAt = now; tell(list, places, s, step, over) }
     lens.set = true
     if (!started && step > 0) { started = true; if (step < 128) sounds.go() }
