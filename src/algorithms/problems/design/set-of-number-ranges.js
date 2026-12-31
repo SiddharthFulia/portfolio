@@ -111,13 +111,13 @@ export default {
             const whole = [Math.min(start, ...met.map((i) => parts[i][0])), Math.max(end, ...met.map((i) => parts[i][1]))]
             parts = [...parts.filter((_, i) => !met.includes(i)), whole]
             out.push(null)
-            yield { at: 'add', say: met.length ? `So ${met.length === 1 ? 'it goes' : `these ${met.length} go`}, and ${name(whole)} comes in for ${met.length === 1 ? 'both' : 'all of them'}.` : `${n ? 'So add' : `plough ${name(ask)}: nothing to compare with, add`} ${name(whole)} to the list.`, vars: { stretches: parts.length }, road: road(parts, null, null, { good: [parts.length - 1] }) }
+            yield { at: met.length ? ['grow', 'add'] : 'add', say: met.length ? `So ${met.length === 1 ? 'it goes' : `these ${met.length} go`}, and ${name(whole)} comes in for ${met.length === 1 ? 'both' : 'all of them'}.` : `${n ? 'So add' : `plough ${name(ask)}: nothing to compare with, add`} ${name(whole)} to the list.`, vars: { stretches: parts.length }, road: road(parts, null, null, { good: [parts.length - 1] }) }
           } else if (verb === 'snow') {
             const met = parts.filter((p) => p[1] > start && p[0] < end), rest = met.flatMap(([a, b]) => [[a, start], [end, b]].filter(([x, y]) => x < y))
             const next = parts.flatMap((p) => (met.includes(p) ? [[p[0], start], [end, p[1]]].filter(([x, y]) => x < y) : [p]))
             parts = next
             out.push(null)
-            yield { at: 'cut', say: `snow ${name(ask)}: ${n ? `compare with ${count(n)}. ` : ''}${met.length ? `It meets ${listed(met)}. ${rest.length ? `What stays of ${met.length === 1 ? 'it' : 'them'}: ${listed(rest)}.` : 'Nothing stays.'}` : 'Nothing was clear there.'}`, vars: { stretches: parts.length }, road: road(parts, ask, 'bad', { kept: parts.map((p, i) => i).filter((i) => rest.some((x) => x[0] === parts[i][0])) }) }
+            yield { at: rest.length ? ['cut', 'stay'] : 'cut', say: `snow ${name(ask)}: ${n ? `compare with ${count(n)}. ` : ''}${met.length ? `It meets ${listed(met)}. ${rest.length ? `What stays of ${met.length === 1 ? 'it' : 'them'}: ${listed(rest)}.` : 'Nothing stays.'}` : 'Nothing was clear there.'}`, vars: { stretches: parts.length }, road: road(parts, ask, 'bad', { kept: parts.map((p, i) => i).filter((i) => rest.some((x) => x[0] === parts[i][0])) }) }
           } else {
             const i = parts.findIndex(([a, b]) => a <= start && end <= b)
             out.push(i >= 0)
@@ -138,7 +138,7 @@ class ClearRoad:
             if b < start or a > end:                #@ join
                 apart.append((a, b))
             else:
-                start, end = min(start, a), max(end, b)
+                start, end = min(start, a), max(end, b)#@ grow
         self.parts = apart + [(start, end)]         #@ add
 
     def snow(self, start, end):
@@ -148,9 +148,9 @@ class ClearRoad:
                 left.append((a, b))
                 continue
             if a < start:
-                left.append((a, start))
+                left.append((a, start))             #@ stay
             if b > end:
-                left.append((end, b))
+                left.append((end, b))               #@ stay
         self.parts = left                           #@ cut
 
     def is_clear(self, start, end):
@@ -166,8 +166,8 @@ class ClearRoad {
     for (const [a, b] of this.parts) {
       if (b < start || a > end) apart.push([a, b]);   //@ join
       else {
-        start = Math.min(start, a);
-        end = Math.max(end, b);
+        start = Math.min(start, a);                 //@ grow
+        end = Math.max(end, b);                     //@ grow
       }
     }
     apart.push([start, end]);                       //@ add
@@ -180,8 +180,8 @@ class ClearRoad {
         left.push([a, b]);
         continue;
       }
-      if (a < start) left.push([a, start]);
-      if (b > end) left.push([end, b]);
+      if (a < start) left.push([a, start]);         //@ stay
+      if (b > end) left.push([end, b]);             //@ stay
     }
     this.parts = left;                              //@ cut
   }
@@ -202,8 +202,8 @@ class ClearRoad {
     for (int[] p : parts) {
       if (p[1] < start || p[0] > end) apart.add(p);   //@ join
       else {
-        start = Math.min(start, p[0]);
-        end = Math.max(end, p[1]);
+        start = Math.min(start, p[0]);              //@ grow
+        end = Math.max(end, p[1]);                  //@ grow
       }
     }
     apart.add(new int[]{start, end});               //@ add
@@ -217,8 +217,8 @@ class ClearRoad {
         left.add(p);
         continue;
       }
-      if (p[0] < start) left.add(new int[]{p[0], start});
-      if (p[1] > end) left.add(new int[]{end, p[1]});
+      if (p[0] < start) left.add(new int[]{p[0], start});   //@ stay
+      if (p[1] > end) left.add(new int[]{end, p[1]});   //@ stay
     }
     parts = left;                                   //@ cut
   }
@@ -244,8 +244,8 @@ class ClearRoad {
     for (auto [a, b] : parts) {
       if (b < start || a > end) apart.push_back({a, b});   //@ join
       else {
-        start = min(start, a);
-        end = max(end, b);
+        start = min(start, a);                      //@ grow
+        end = max(end, b);                          //@ grow
       }
     }
     apart.push_back({start, end});                  //@ add
@@ -259,8 +259,8 @@ class ClearRoad {
         left.push_back({a, b});
         continue;
       }
-      if (a < start) left.push_back({a, start});
-      if (b > end) left.push_back({end, b});
+      if (a < start) left.push_back({a, start});    //@ stay
+      if (b > end) left.push_back({end, b});        //@ stay
     }
     parts = left;                                   //@ cut
   }
@@ -310,10 +310,10 @@ class ClearRoad {
           } else if (verb === 'snow') {
             while ((i = last(end - 1)) >= 0 && parts[i][1] > start) {
               const old = parts[i], rest = [[old[0], start], [end, old[1]]].filter(([x, y]) => x < y)
-              yield draw('snow', `${met++ ? '' : `snow ${name([start, end])}: `}${name(old)} is the last one that begins before ${end}, and the snow meets it. Take it out.`, [start, end], 'bad', { pair: [i] })
+              yield draw(['snow', 'take'], `${met++ ? '' : `snow ${name([start, end])}: `}${name(old)} is the last one that begins before ${end}, and the snow meets it. Take it out.`, [start, end], 'bad', { pair: [i] })
               parts = parts.filter((p) => p !== old)
               const back = put(...rest)
-              yield draw('cut', rest.length ? `Put back what sticks out: ${listed(rest)}.` : 'Nothing of it sticks out, so nothing comes back.', [start, end], 'bad', { kept: back })
+              yield draw(rest.length ? ['cut', 'stay'] : 'cut', rest.length ? `Put back what sticks out: ${listed(rest)}.` : 'Nothing of it sticks out, so nothing comes back.', [start, end], 'bad', { kept: back })
             }
             out.push(null)
             if (!met) yield draw('snow', `snow ${name([start, end])}: ${i >= 0 ? `${name(parts[i])} is the last one that begins before ${end}, and it ends too early.` : `no stretch begins before ${end}.`} Nothing changes.`, [start, end], 'bad')
@@ -382,11 +382,11 @@ class ClearRoad:
 
     def snow(self, start, end):
         while (part := self.last(end - 1)) and part.end > start:   #@ snow
-            self.take_out(part)
+            self.take_out(part)                     #@ take
             if part.end > end:                      #@ cut
-                self.put(end, part.end)
+                self.put(end, part.end)             #@ stay
             if part.start < start:                  #@ cut
-                self.put(part.start, start)
+                self.put(part.start, start)         #@ stay
 
     def is_clear(self, start, end):
         part = self.last(start)                     #@ ask
@@ -428,9 +428,9 @@ class ClearRoad {
   snow(start, end) {
     let part;
     while ((part = this.last(end - 1)) && part.end > start) {   //@ snow
-      this.takeOut(part);
-      if (part.end > end) this.put(end, part.end);           //@ cut
-      if (part.start < start) this.put(part.start, start);   //@ cut
+      this.takeOut(part);                           //@ take
+      if (part.end > end) this.put(end, part.end);           //@ cut stay
+      if (part.start < start) this.put(part.start, start);   //@ cut stay
     }
   }
   isClear(start, end) {
@@ -482,9 +482,9 @@ class ClearRoad {
   void snow(int start, int end) {
     Map.Entry<Integer, Integer> part;
     while ((part = parts.floorEntry(end - 1)) != null && part.getValue() > start) {   //@ snow
-      parts.remove(part.getKey());
-      if (part.getValue() > end) parts.put(end, part.getValue());    //@ cut
-      if (part.getKey() < start) parts.put(part.getKey(), start);    //@ cut
+      parts.remove(part.getKey());                  //@ take
+      if (part.getValue() > end) parts.put(end, part.getValue());    //@ cut stay
+      if (part.getKey() < start) parts.put(part.getKey(), start);    //@ cut stay
     }
   }
 
@@ -525,9 +525,9 @@ class ClearRoad {
     auto part = last(end - 1);
     while (part != parts.end() && part->second > start) {   //@ snow
       auto [a, b] = *part;
-      parts.erase(part);
-      if (b > end) parts[end] = b;                  //@ cut
-      if (a < start) parts[a] = start;              //@ cut
+      parts.erase(part);                            //@ take
+      if (b > end) parts[end] = b;                  //@ cut stay
+      if (a < start) parts[a] = start;              //@ cut stay
       part = last(end - 1);
     }
   }
@@ -619,7 +619,7 @@ class ClearRoad {
     { title: 'Leaving two that touch', text: 'If 3 to 7 and 7 to 9 stay side by side, no single stretch covers 5 to 8, and `isClear` says false. Join them, so compare with `>=` when you plough.', wrong: 'Does not join stretches that only touch', shows: { calls: [['plough', 3, 7], ['plough', 7, 9], ['isClear', 5, 8]] } },
     { title: 'Looking only at the two ends', text: 'Both ends of a question can be clear while snow lies between them. What counts is whether the same stretch covers both.', wrong: 'Asks only whether both ends are clear', shows: { calls: [['plough', 1, 3], ['plough', 5, 7], ['isClear', 2, 6]] } },
     { title: 'Forgetting that snow can cut', text: 'Snow in the middle of a stretch leaves two pieces, not one. The piece behind it needs its own entry.', wrong: 'Loses the piece behind the snow', shows: { calls: [['plough', 1, 9], ['snow', 4, 5], ['isClear', 6, 8]] } },
-    { title: 'Stopping after one stretch', text: 'Snow and plough can go over many stretches in a single call. Go on until the last one that begins in time no longer reaches the call.', wrong: 'Cuts only one stretch for each snowfall', shows: { calls: [['plough', 1, 2], ['plough', 4, 5], ['snow', 0, 9], ['isClear', 4, 5]] } },
+    { title: 'Stopping after one stretch', text: 'Snow and plough can go over many stretches in a single call. Go on until the last one that begins in time no longer reaches the call.', wrong: 'Cuts only one stretch for each snowfall', shows: { calls: [['plough', 1, 2], ['plough', 4, 5], ['snow', 0, 9], ['isClear', 1, 2], ['isClear', 4, 5]] } },
   ],
   questions: [
     { q: 'One call can swallow a thousand stretches. Is that not slow?', a: 'That call is, but it cannot happen often. For a thousand stretches to be swallowed, a thousand must have been put in before, by at least five hundred other calls. Shared out over all calls, each one takes out two stretches at most.' },

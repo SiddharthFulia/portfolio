@@ -367,7 +367,7 @@ class WishBox {
         'And then nothing else has to be done. The slip in the stack below has been lying there since the song had one slip fewer, in just the right place between the others. When the highest stack is empty, the one below it is the highest.',
       ],
       right: 'A song with v slips lies once in each of the stacks 1 to v. So the highest stack holds exactly the most frequent songs. In a stack the slips lie in the order in which they came, so the newest is on top. If the highest stack becomes empty, the song just played still has a slip in the stack below. So the largest number goes down by one and never further.',
-      use: 'The quickest way, and at the same time the shortest one.',
+      use: 'The quickest way, and hardly longer than the others.',
       views: { stacks: { type: 'grid', label: 'stacks by number, newest slip on the right' }, count: { type: 'map', label: 'slips of each song' } },
       *steps({ calls }) {
         const stacks = [], count = new Map(), out = []
@@ -580,7 +580,7 @@ class WishBox {
     { q: 'How much memory do the stacks take?', a: 'One entry for each slip in the box, no more. A song with three slips lies in three stacks, but the box holds three slips of it too.' },
     { q: 'Why is one step per call possible, if a heap needs log n?', a: 'A heap can put any numbers into order. Here the order is nearly given: a new slip is the newest of all, so it always goes on top, and the numbers go up and down only one at a time.' },
     { q: 'What if a guest takes a wish back?', a: 'Then the slip with the highest number of this song has to go, and it can lie in the middle of its stack. A linked list for each number, with a pointer to each slip, still does it in one step.' },
-    { q: 'How is this different from counting votes?', a: 'With votes any flavour can lose one, and what counts is since when it has had its number. So it really has to move to the next group. Here only the most frequent song loses a slip, and the old slip keeps its age.' },
+    { q: 'How is this different from counting votes?', a: 'With votes any name on the list can lose one, and what counts is since when it has had its number. So it really has to move to the next group. Here only the most frequent song loses a slip, and the old slip keeps its age.' },
   ],
   related: ['counters-with-smallest-and-largest', 'stack-that-knows-its-minimum', 'store-that-forgets-what-was-used-least', 'queue-with-changing-priorities'],
 }
