@@ -184,11 +184,11 @@ long long pressesToOne(long long a, long long m) {
         yield { at: 'begin', say: `${a} and ${m} have no common factor, so there is an answer. It is a power of ${a}. Which one? That depends on how many places share no factor with ${m}, so count them.`, vars: { free }, places: table(m), power: empty }
         for (let p = 2; rest > 1; p++) {
           if (rest % p) continue
-          const now = range(0, m).filter((x) => x % p === 0 && !gone.has(x)), old = free
+          const now = range(0, m).filter((x) => x % p === 0 && !gone.has(x)), old = free, last = p * p > rest
           free -= free / p
           while (rest % p === 0) rest /= p
           now.forEach((x) => gone.add(x))
-          yield { at: 'strike', say: `${p} is a prime factor of ${m}. One in ${p} of the ${old} places that are left can be divided by it. Strike them out, ${free} stay.`, vars: { p, free }, places: table(m, { gone: [...gone].filter((x) => !now.includes(x)), bad: now }) }
+          yield { at: last ? 'last' : 'strike', say: `${p} is a prime factor of ${m}. One in ${p} of the ${old} places that are left can be divided by it. Strike them out, ${free} stay.`, vars: last ? { rest: p, free } : { p, free }, places: table(m, { gone: [...gone].filter((x) => !now.includes(x)), bad: now }) }
         }
         const free2 = range(0, m).filter((x) => !gone.has(x)), rows = []
         yield { at: 'power', say: `${free} factors of ${a % m} always leave the rest 1. So one factor times the other ${free - 1} is the 1 we need: the answer is ${a % m} to the power of ${free - 1}.`, vars: { free, exponent: free - 1 }, places: table(m, { gone: [...gone], kept: free2 }) }
@@ -218,7 +218,7 @@ def presses_to_one(a, m):
                 rest //= p             #@ strike
         p += 1
     if rest > 1:
-        free -= free // rest           #@ strike
+        free -= free // rest           #@ last
     return pow(a, free - 1, m)         #@ power
 `,
         js: `
@@ -234,7 +234,7 @@ function pressesToOne(a, m) {
     free -= free / p;                  //@ strike
     while (rest % p === 0) rest /= p;  //@ strike
   }
-  if (rest > 1) free -= free / rest;   //@ strike
+  if (rest > 1) free -= free / rest;   //@ last
 
   const big = BigInt(m);
   let result = 1n, square = BigInt(a) % big;
@@ -261,7 +261,7 @@ class Solution {
       free -= free / p;                //@ strike
       while (rest % p == 0) rest /= p; //@ strike
     }
-    if (rest > 1) free -= free / rest; //@ strike
+    if (rest > 1) free -= free / rest; //@ last
 
     BigInteger exponent = BigInteger.valueOf(free - 1);
     return BigInteger.valueOf(a).modPow(exponent, BigInteger.valueOf(m)).longValue();   //@ power
@@ -280,7 +280,7 @@ long long pressesToOne(long long a, long long m) {
     free -= free / p;                  //@ strike
     while (rest % p == 0) rest /= p;   //@ strike
   }
-  if (rest > 1) free -= free / rest;   //@ strike
+  if (rest > 1) free -= free / rest;   //@ last
 
   __int128 result = 1, square = a % m;
   for (long long e = free - 1; e > 0; e /= 2) {
@@ -296,7 +296,7 @@ long long pressesToOne(long long a, long long m) {
       id: 'remainders-with-presses',
       name: 'Take remainders and count the presses along',
       time: 'O(log m)', space: 'O(1)',
-      cost: 'After two rounds the numbers are less than half as large. For a table with a trillion places that makes 57 rounds at the most.',
+      cost: 'After two rounds the numbers are less than half as large. For a table with a trillion places that makes 56 rounds at the most.',
       idea: [
         'Keep two places and know for each how many presses bring it to the front. At the start these are place `m`, which is place 0 and needs 0 presses, and place `a`, which needs 1.',
         'If the smaller number fits three times into the larger one, take the larger one minus three times the smaller. That is a new, smaller place. Its presses are found in the same way: the presses of the one minus three times those of the other. A number below 0 means that the table is turned backwards.',
@@ -434,14 +434,14 @@ function pressesToOne(a, m) {
     },
   ],
   mistakes: [
-    { title: 'Using the power m - 2 for every m', text: 'This short formula holds only when `m` is prime, because then `m - 1` places are free. Of 14 places only 6 are free, so the right power is 5, not 12. 11 to the power of 12 leaves 1, and one press does not bring place 1.', wrong: 'Takes the power m - 2 although m is not prime', shows: { a: 11, m: 14 } },
+    { title: 'Using the power m - 2 for every m', text: 'You can rely on this short formula only when `m` is prime, because then `m - 1` places are free. Of 14 places only 6 are free, so the right power is 5, not 12. 11 to the power of 12 leaves 1, and one press does not bring place 1.', wrong: 'Takes the power m - 2 although m is not prime', shows: { a: 11, m: 14 } },
     { title: 'Leaving the presses below 0', text: 'The remainders may well end with -5 presses. That is a right answer to `a · x`, but the table can only turn forwards. Add `m`, and -5 becomes 9 for a table of 14.', wrong: 'Returns a number of presses below 0', shows: { a: 11, m: 14 } },
     { title: 'Not asking whether there is an answer', text: 'If both numbers can be divided by 3, `a · x` and all turns can be too, and 1 cannot. The remainders then jump from 3 to 0. Whoever takes the last line without looking at the place returns a number that leads nowhere near 1.', wrong: 'Does not see that place 1 may never come', shows: { a: 6, m: 9 } },
     { title: 'Letting the squares overflow', text: 'With a power, two rests of up to twelve digits are multiplied. The product has 24 digits and fits into no 64-bit number. Take `BigInt`, `BigInteger` or `__int128` there. The way with remainders never needs a number above `m`.' },
     { title: 'Dividing the rests themselves', text: '3 / 11 is no whole number, and still 3 can be divided by 11 when only rests by 14 count: 3 · 9 is 27, the rest is 13, and 13 · 11 leaves 3 again. Rounding the quotient gives nothing of the kind.' },
   ],
   questions: [
-    { q: 'What is such an inverse good for?', a: 'It replaces a division when only remainders are known. To divide by 11, multiply by 9 and take the rest by 14. That is needed for counting choices by their remainder, and in encryption, where the secret key is an inverse of the public one.' },
+    { q: 'What is such an inverse good for?', a: 'It replaces a division when only remainders are known. To divide by 11, multiply by 9 and take the rest by 14. That is needed for counting choices by their remainder, and in the RSA encryption, where the secret key is an inverse of the public one.' },
     { q: 'When is there no inverse?', a: 'Exactly when `a` and `m` share a factor above 1. For a prime `m` that happens only if `a` is a multiple of it. This is why large primes are popular for giving answers as a remainder.' },
     { q: 'Can there be two answers?', a: 'Not between 1 and `m - 1`. If `x` and `y` both led to place 1, their difference would lead to place 0. But as `a` and `m` share no factor, the first number of presses that does this is `m` itself.' },
     { q: 'Is there a function for it already?', a: 'Python has `pow(a, -1, m)` since version 3.8, and it raises an error if there is no answer. Java has `modInverse` for `BigInteger`. JavaScript and C++ have none.' },

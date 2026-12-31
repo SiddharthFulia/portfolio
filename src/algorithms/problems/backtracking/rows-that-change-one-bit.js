@@ -85,8 +85,8 @@ export default {
     {
       id: 'walk-and-step-back',
       name: 'Walk on, step back at a dead end',
-      time: 'O(n^(2ⁿ))', space: 'O(2ⁿ)',
-      cost: 'At each of 2ⁿ places there are up to n numbers to go on with. Because of the early cut it is far less at first: 8 tries for 3 digits, 85 for 5 and 3,692 for 6. With 7 digits it takes too long.',
+      time: 'O(n^(2ⁿ))', space: 'O(n · 2ⁿ)',
+      cost: 'At each of 2ⁿ places there are up to n numbers to go on with, and all these lists are kept. Because of the early cut it is far less at first: 8 tries for 3 digits, 85 for 5 and 3,692 for 6. With 7 digits it takes too long.',
       idea: [
         'Think of the numbers as points, with a line between two that differ in one digit. For three digits this is a cube. We look for a round trip that visits each corner once.',
         'Start at 0 and always go on to a number that is still free, the smallest first. When there is no way on, take the last number out of the row and try the next one at the place before.',
@@ -354,7 +354,7 @@ vector<int> fieldsOfDisc(int n) {
         'The number at place i can be worked out from i alone. Compare each digit of i with the digit to its left: write 1 if they are different and 0 if they are equal. For the first digit the left one counts as 0.',
         'The computer does this for all digits at once. `i >> 1` moves all digits one place to the right, so that each stands under its right neighbour. XOR, written `^`, gives 1 exactly where the two lines differ.',
       ],
-      right: 'Counting from i to i + 1 turns some 1s at the end into 0s and the 0 in front of them into a 1, for example 0011 into 0100. Inside the group at the end equal digits stay equal. The first of the group had a 0 on its left and is 1, afterwards it has a 1 there and is 0: still different. Only the digit that turned from 0 into 1 now compares differently with its left neighbour. So one digit of the result changes.',
+      right: 'Counting from i to i + 1 turns some 1s at the end into 0s and the 0 in front of them into a 1, for example 0011 into 0100. Inside the group at the end equal digits stay equal. The first of the group had a 0 on its left and is 1, afterwards it has a 1 there and is 0: still different. Only the digit that turned from 0 into 1 now compares differently with its left neighbour. So one digit of the result changes. And no number comes twice, because i can be read back from it, digit by digit from the left.',
       use: 'When you need the number for one place only, or all of them without a list in memory. This is how it is done in electronics.',
       views: { sum: { type: 'grid', label: 'the two lines and where they differ' }, order: { type: 'row', label: 'order' } },
       *steps({ n }) {
@@ -473,11 +473,11 @@ function fieldsOfDisc(n) {
   mistakes: [
     { title: 'Taking the numbers in counting order', text: 'When counting, a carry changes several digits at once: after 01 comes 10, and both digits are different. That is just what the disc must avoid.', wrong: 'Counts up in the usual order', shows: { n: 2 } },
     { title: 'Not looking at the way back to the start', text: 'The order 0, 1, 3, 2, 6, 4, 5, 7 is right from step to step. But the disc is round, and from 111 back to 000 three digits change.', wrong: 'Forgets that the last field lies beside the first', shows: { n: 3 } },
-    { title: 'Mixing up the two shifts', text: 'With `i << 1` each digit is compared with its right neighbour, and a digit falls out at the front. Place 1 becomes 11, two digits away from 00.', wrong: 'Shifts to the left instead of to the right', shows: { n: 2 } },
+    { title: 'Mixing up the two shifts', text: 'With `i << 1` each digit is compared with its right neighbour, and the numbers get one digit too long. Place 1 becomes 11, two digits away from 00.', wrong: 'Shifts to the left instead of to the right', shows: { n: 2 } },
     { title: 'Mirroring a list that is not right itself', text: 'The mirror repairs only the seam. If the first half is in counting order, its faults come back in the second half. The mirror is needed for every digit, from the first one on.', wrong: 'Reads the shorter list backwards only the last time', shows: { n: 3 } },
   ],
   questions: [
-    { q: 'What is Gray code used for?', a: 'For everything that is read while it moves: discs that measure an angle, knobs without an end stop, sliding rulers. It is also used where a signal passes between two parts of a chip that do not share a clock. The name goes back to the engineer Frank Gray.' },
+    { q: 'What is Gray code used for?', a: 'For everything that is read while it moves: discs that measure an angle, knobs without an end stop, sliding rulers. It is also used where a signal passes between two parts of a chip that do not share a clock. The name goes back to the physicist Frank Gray.' },
     { q: 'Is there only one right order?', a: 'No. For three digits there are 12 orders that begin with 0 and close the round, for four digits 2,688. The one made by mirroring is the best known, because it has such a short formula.' },
     { q: 'How do I get from the number back to its place?', a: 'Go through the digits from left to right and keep the running XOR of those you have seen. For 111 that is 1, then 0, then 1, so 101, which is place 5.' },
     { q: 'Why does the search get so slow?', a: 'A bad choice near the start often shows only at the very end, when the round will not close. Until then the search tries everything in between. Without the look at the neighbours of 0, five digits need 2,835 tries and not 85.' },

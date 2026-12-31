@@ -466,11 +466,11 @@ class Road {
       cost: 'A load changes two steps, each in at most one cell of every length. A question adds up at most one cell of every length, 16 for 50,000 metres.',
       idea: [
         'Store the steps again, for then a load changes only two numbers. What was slow is adding up the first steps. So keep ready sums of them.',
-        'Number the steps from 1. Cell `i` stands for the sum of the steps that end at `i`. How many they are is told by the lowest 1 of `i` in binary: 1 for odd numbers, 2 for 6 = 110, 4 for 4 = 100, 8 for 8 = 1000.',
-        'To add up the first `k` steps, take cell `k`, then go on in front of it: subtract the lowest 1 and take the next cell. To change a step, correct all cells that contain it: add the lowest 1 each time.',
+        'The steps count from 0, the cells from 1. Cell `i` holds the sum of some steps, and the last of them is step `i - 1`. How many they are is told by the lowest 1 of `i` in binary: 1 for odd numbers, 2 for 6 = 110, 4 for 4 = 100, 8 for 8 = 1000.',
+        'To add up the first `k` steps, take cell `k`, then go on in front of it: subtract the lowest 1 and take the next cell. To change step `i`, correct all cells that contain it: begin with cell `i + 1` and add the lowest 1 each time.',
       ],
-      right: 'The cells taken for a question lie side by side and together reach from step `k` back to step 1, so every step counts once. For a change the cells `i`, `i` + its lowest 1 and so on are exactly those whose stretch contains step `i`. And the sum of the steps is the height, as before.',
-      use: 'The usual way for this question: one list, two short loops. It is quicker than the notes on parts, because fewer cells are touched.',
+      right: 'The cells taken for a question lie side by side and together reach from step `k - 1` back to step 0, so every step counts once. For a change the cells `i`, `i` + its lowest 1 and so on are exactly those whose stretch contains step `i - 1`. And the sum of the steps is the height, as before.',
+      use: 'The usual way for this question: one list, two short loops. A question touches only about half as many cells as with the notes on parts, a load about as many.',
       views: { cells: { type: 'intervals', label: 'which steps each cell adds up' }, step: { type: 'row', label: 'steps, not stored' } },
       *steps({ heights: given, calls }) {
         const n = given.length, step = stepsOf(given), cell = [0, ...step], out = [], places = range(1, n + 1)
@@ -478,7 +478,7 @@ class Road {
         const top = Math.floor(Math.log2(n))
         const covers = (i) => (lowest(i) === 1 ? `step ${i - 1}` : `steps ${i - lowest(i)} ${lowest(i) === 2 ? 'and' : 'to'} ${i - 1}`)
         const draw = (at, say, tone = {}, marks = {}, vars = {}) => ({ at, say, vars, cells: { bars: places.map((i) => [i - lowest(i), i, minus(cell[i])]), row: places.map((i) => top - Math.log2(lowest(i))), tone: Object.fromEntries(Object.entries(tone).map(([k, l]) => [k, l.map((i) => i - 1)])) }, step: { cells: step, tone: marks } })
-        yield draw('begin', 'Each bar is one cell. It holds the sum of the steps below it, so the first steps can be added up in a few pieces.')
+        yield draw('begin', 'Each bar is one cell with the sum of the steps below it. Cell 1 ends at step 0, cell 2 at step 1, and so on. So the first steps can be added up in a few pieces.')
         for (const call of calls) {
           const [verb, first, last, cm] = call
           if (verb === 'fill') {
@@ -489,7 +489,7 @@ class Road {
               for (let i = place + 1; i <= n; i += lowest(i)) {
                 cell[i] += by
                 const start = done.length ? '' : place === first ? `${spoken(call)}: step ${place} changes by ${plus(by)}, and so do all cells that contain it. ` : `Behind metre ${last} it ends: step ${place} changes by ${plus(by)}. `
-                yield draw(place === first ? ['first', 'change'] : ['behind', 'change'], `${start}Cell ${i} has ${covers(i)}, so it becomes ${minus(cell[i])}.`, { pair: [...done], now: [i] }, { now: [place] }, { i, cm: by })
+                yield draw(place === first ? ['first', 'change'] : ['behind', 'change'], `${start}Cell ${i} has ${covers(i)}, so it becomes ${minus(cell[i])}.`, { pair: [...done], now: [i] }, { now: [place] }, { i, by })
                 done.push(i)
               }
             }
@@ -672,7 +672,7 @@ class Road {
     { q: 'What does one cell of the Fenwick tree stand for here?', a: 'For the sum of a stretch of neighbouring steps, that is: how much the road rises from the beginning of this stretch to its end. Cells with even numbers have longer stretches, those with odd numbers just one step.' },
     { q: 'And if a whole range is asked for?', a: 'Then one tree is not enough. You keep a second one with each step times its place, or a segment tree that postpones additions. There is a problem of its own for that.' },
     { q: 'Do I need a tree if all loads come first?', a: 'No. Then change two steps for each load and walk along the road once at the end. That is O(n + q) and shorter. The tree is for questions in between.' },
-    { q: 'Why does the lowest 1 matter?', a: 'It says how many steps a cell has. Taking it away jumps in front of the cell, adding it jumps to the next longer cell around it. In binary each of these moves changes a different digit, so there are at most as many as digits.' },
+    { q: 'Why does the lowest 1 matter?', a: 'It says how many steps a cell has. Taking it away jumps in front of the cell, adding it jumps to the next longer cell around it. In binary the lowest 1 disappears or moves to the left each time, so there are at most as many moves as digits.' },
   ],
   related: ['add-to-a-range-ask-for-a-range', 'range-sums-while-values-change', 'cells-of-a-fenwick-tree-for-a-sum', 'parts-of-a-segment-tree-for-a-range'],
 }

@@ -102,7 +102,7 @@ export default {
           const passed = range(from - day).map((k) => from - k), full = passed.length === 1 ? `Day ${passed[0]} is` : `Days ${words(passed)} are`
           if (!day) {
             out.push(i)
-            yield draw('out', `${name} pays ${pay} and has to be ready by day ${last}. All days up to there are taken, by repairs that pay at least as much. Leave ${name} out.`, i, { bad: [i] }, { bad: passed.map((d) => d - 1) })
+            yield draw(passed.length ? ['look', 'out'] : 'out', `${name} pays ${pay} and has to be ready by day ${last}. All days up to there are taken, by repairs that pay at least as much. Leave ${name} out.`, i, { bad: [i] }, { bad: passed.map((d) => d - 1) })
             continue
           }
           plan[day] = name; total += pay; taken.push(i)
@@ -211,7 +211,7 @@ int mostMoney(vector<vector<int>> repairs) {
           const turned = way.length > 2, route = way.length > 1 ? `The signs lead ${way.join(' → ')}. ` : ''
           if (!day) {
             out.push(i)
-            yield draw(['find', 'follow', 'out'], `${name} pays ${pay}, ready by day ${last}. ${route}Day 0 means that no day is free up to ${last}. Leave ${name} out${turned ? ' and turn the signs on the way to 0' : ''}.`, i, { bad: [i] }, { bad: way })
+            yield draw(turned ? ['find', 'follow', 'turn', 'out'] : ['find', 'follow', 'out'], `${name} pays ${pay}, ready by day ${last}. ${route}Day 0 means that no day is free up to ${last}. Leave ${name} out${turned ? ' and turn the signs on the way to 0' : ''}.`, i, { bad: [i] }, { bad: way })
             for (const d of way) sign[d] = day
             continue
           }
@@ -333,7 +333,7 @@ int mostMoney(vector<vector<int>> repairs) {
         'What has been taken in can always be done: sorted by last days, the repair in place k has a last day of k or later, because the check has held at each earlier day too.',
         'When there are d + 1 repairs for d days, every plan has to do without one of them. Without the cheapest the least money is lost. And the choice does not hurt later on, because whichever one goes, the same number of days is taken up.',
       ],
-      use: 'The shortest code when only the amount is asked for. The same idea of taking things in and throwing out the worst helps with many plans that have deadlines.',
+      use: 'The shortest code when only the amount is asked for and the language has a heap ready. JavaScript has none. The same idea of taking things in and throwing out the worst helps with many plans that have deadlines.',
       views: { repairs: LIST('sorted by their last day'), heap: { type: 'heap', label: 'taken in, the smallest pay on top' } },
       *steps({ repairs }) {
         const list = jobsOf(repairs).sort((x, y) => x.last - y.last), heap = [], out = []
