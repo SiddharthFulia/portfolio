@@ -303,7 +303,7 @@ vector<vector<int>> allSelections(const vector<int>& nums) {
         for (let mask = 0; mask < 2 ** n; mask++) {
           const selection = nums.filter((_, i) => (mask >> i) & 1)
           selections.push(selection)
-          yield draw(selection.length ? ['read', 'choose', 'write'] : ['read', 'write'], `${mask} is ${n ? bits(mask, n).join('') : '0'} in base two. ${selection.length ? selection.length > 1 ? `The ones stand under ${[...selection].reverse().slice(0, -1).join(', ')} and ${selection[0]}` : `Its only 1 stands under ${selection[0]}` : 'There is no 1 in it, so nothing is chosen'}.`, mask, { good: [chip(selection)] })
+          yield draw(selection.length ? ['read', 'choose', 'write'] : n ? ['read', 'write'] : 'write', `${mask} is ${n ? bits(mask, n).join('') : '0'} in base two. ${selection.length ? selection.length > 1 ? `The ones stand under ${[...selection].reverse().slice(0, -1).join(', ')} and ${selection[0]}` : `Its only 1 stands under ${selection[0]}` : 'There is no 1 in it, so nothing is chosen'}.`, mask, { good: [chip(selection)] })
         }
         yield draw('end', `${2 ** n} would need one more column. All ${selections.length === 1 ? 'selections are there: only the empty one' : `${selections.length} selections are there`}.`, 2 ** n - 1, { good: selections.map(chip) })
         return selections

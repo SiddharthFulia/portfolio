@@ -394,7 +394,7 @@ vector<int> letterSum(string first, string second, string total) {
         carry[width - 1] = 0
         yield draw('begin', `Begin with the column on the right, as on paper. There ${[...new Set(rows.map((w) => w[width - 1]))].length === 1 ? 'is only the letter' : 'are the letters'} ${list([...new Set(rows.map((w) => w[width - 1]))])}.`, picture(column(width - 1, 'now')))
         const ok = yield* go(run(width - 1, 0, 0), '')
-        yield draw('end', `${ok ? `${words.map((w) => valueOf(w, digit)).join(' + ').replace(/ \+ (\d+)$/, ' = $1')}.` : 'No digit is left for the first letter, so there is no solution.'} ${some(given, 'digit')} given out, for a puzzle with ${show(ways(10, k))} rows.`, picture({ [ok ? 'good' : 'bad']: cellsWith(words, lettersOf(words), 1) }), ok ? 'good' : 'now')
+        yield draw(ok ? 'end' : 'none', `${ok ? `${words.map((w) => valueOf(w, digit)).join(' + ').replace(/ \+ (\d+)$/, ' = $1')}.` : 'No digit is left for the first letter, so there is no solution.'} ${some(given, 'digit')} given out, for a puzzle with ${show(ways(10, k))} rows.`, picture({ [ok ? 'good' : 'bad']: cellsWith(words, lettersOf(words), 1) }), ok ? 'good' : 'now')
         return ok ? words.map((w) => valueOf(w, digit)) : []
       },
       code: {
@@ -428,7 +428,7 @@ def letter_sum(first, second, total):
         return False
 
     if not go(width - 1, 0, 0):                             #@ begin
-        return []
+        return []                                           #@ none
     return [int("".join(str(digit[c]) for c in word)) for word in rows]   #@ end
 `,
         js: `
@@ -459,7 +459,7 @@ function letterSum(first, second, total) {
     return false;
   }
 
-  if (!go(width - 1, 0, 0)) return [];                      //@ begin
+  if (!go(width - 1, 0, 0)) return [];                      //@ begin none
   return rows.map((word) => [...word].reduce((n, c) => n * 10 + digit[c], 0));   //@ end
 }
 `,
@@ -482,7 +482,7 @@ class Solution {
     digit['.'] = 0;
     used = new boolean[10];
     if (!go(width - 1, 0, 0)) return new int[0];            //@ begin
-    int[] numbers = new int[3];
+    int[] numbers = new int[3];                             //@ begin none
     for (int r = 0; r < 3; r++) {
       for (char c : rows[r].toCharArray()) numbers[r] = numbers[r] * 10 + digit[c];
     }
@@ -550,7 +550,7 @@ vector<int> letterSum(string first, string second, string total) {
   Puzzle puzzle{{first, second, total}, {first[0], second[0], total[0]}};
   for (auto& word : puzzle.rows) word = string(width - word.size(), '.') + word;
   puzzle.digit['.'] = 0;
-  if (!puzzle.go(width - 1, 0, 0)) return {};               //@ begin
+  if (!puzzle.go(width - 1, 0, 0)) return {};               //@ begin none
   vector<int> numbers;
   for (auto& word : puzzle.rows) {
     int n = 0;
@@ -623,7 +623,7 @@ vector<int> letterSum(string first, string second, string total) {
           return false
         }
         const ok = yield* go(0, '')
-        yield draw('end', `${ok ? `${words.map((w) => valueOf(w, digit)).join(' + ').replace(/ \+ (\d+)$/, ' = $1')}.` : 'No digit fits, so there is no solution.'} ${some(given, 'digit')} tried, for a puzzle with ${show(ways(10, k))} rows.`, ok ? letters : [], ok ? 'good' : 'now')
+        yield draw(ok ? 'end' : 'none', `${ok ? `${words.map((w) => valueOf(w, digit)).join(' + ').replace(/ \+ (\d+)$/, ' = $1')}.` : 'No digit fits, so there is no solution.'} ${some(given, 'digit')} tried, for a puzzle with ${show(ways(10, k))} rows.`, ok ? letters : [], ok ? 'good' : 'now')
         return ok ? words.map((w) => valueOf(w, digit)) : []
       },
       code: {
@@ -656,7 +656,7 @@ def letter_sum(first, second, total):
         return False
 
     if not go(0, 0):
-        return []
+        return []                                           #@ none
     return [int("".join(str(digit[c]) for c in word)) for word in (first, second, total)]   #@ end
 `,
         js: `
@@ -693,7 +693,7 @@ function letterSum(first, second, total) {
     return false;
   }
 
-  if (!go(0, 0)) return [];
+  if (!go(0, 0)) return [];                                 //@ none
   return words.map((word) => [...word].reduce((n, c) => n * 10 + digit[c], 0));   //@ end
 }
 `,
@@ -722,7 +722,7 @@ class Solution {
     heads = "" + first.charAt(0) + second.charAt(0) + total.charAt(0);
     digit = new int[128];
     used = new boolean[10];
-    if (!go(0, 0)) return new int[0];
+    if (!go(0, 0)) return new int[0];                       //@ none
     int[] numbers = new int[3];
     for (int i = 0; i < 3; i++) {
       for (char c : words[i].toCharArray()) numbers[i] = numbers[i] * 10 + digit[c];
@@ -799,7 +799,7 @@ vector<int> letterSum(string first, string second, string total) {
   sort(p.letters.begin(), p.letters.end(), [&](char a, char b) {
     return abs(p.weight[a]) > abs(p.weight[b]);             //@ sort
   });
-  if (!p.go(0, 0)) return {};
+  if (!p.go(0, 0)) return {};                               //@ none
   vector<int> numbers(3);
   for (int i = 0; i < 3; i++) {
     for (char c : words[i]) numbers[i] = numbers[i] * 10 + p.digit[c];

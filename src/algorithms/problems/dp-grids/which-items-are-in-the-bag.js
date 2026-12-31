@@ -242,7 +242,7 @@ def packed_gear(gear, table, limit):
     best, notes = [0] * (limit + 1), []
     for kilos, worth in gear:
         note = [False] * (limit + 1)
-        for w in range(limit, kilos - 1, -1):
+        for w in range(limit, kilos - 1, -1):        #@ pack
             if best[w - kilos] + worth > best[w]:    #@ pack
                 best[w] = best[w - kilos] + worth
                 note[w] = True                       #@ note
@@ -259,7 +259,7 @@ function packedGear(gear, table, limit) {
   const best = new Array(limit + 1).fill(0), notes = [];
   for (const [kilos, worth] of gear) {
     const note = new Array(limit + 1).fill(false);
-    for (let w = limit; w >= kilos; w--) {
+    for (let w = limit; w >= kilos; w--) {           //@ pack
       if (best[w - kilos] + worth > best[w]) {       //@ pack
         best[w] = best[w - kilos] + worth;
         note[w] = true;                              //@ note
@@ -288,7 +288,7 @@ class Solution {
     boolean[][] notes = new boolean[n][limit + 1];
     for (int i = 0; i < n; i++) {
       int kilos = gear[i][0], worth = gear[i][1];
-      for (int w = limit; w >= kilos; w--) {
+      for (int w = limit; w >= kilos; w--) {         //@ pack
         if (best[w - kilos] + worth > best[w]) {     //@ pack
           best[w] = best[w - kilos] + worth;
           notes[i][w] = true;                        //@ note
@@ -318,7 +318,7 @@ vector<int> packedGear(const Grid& gear, const Grid& table, int limit) {
   vector<vector<bool>> notes(n, vector<bool>(limit + 1, false));
   for (int i = 0; i < n; i++) {
     int kilos = gear[i][0], worth = gear[i][1];
-    for (int w = limit; w >= kilos; w--) {
+    for (int w = limit; w >= kilos; w--) {           //@ pack
       if (best[w - kilos] + worth > best[w]) {       //@ pack
         best[w] = best[w - kilos] + worth;
         notes[i][w] = true;                          //@ note

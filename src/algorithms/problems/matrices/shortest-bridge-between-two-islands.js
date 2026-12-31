@@ -301,7 +301,7 @@ int bridgeLength(const vector<string>& map) {
         const [one, two] = islandsOf(map), texts = Object.fromEntries([...one.map((p) => [key(p), 'A']), ...two.map((p) => [key(p), 'B'])]), before = new Map()
         const draw = (at, say, vars, tone = {}, arrows = []) => ({ at, say, vars, map: { ...named(map, texts), tone, arrows } })
         yield draw('begin', `The first land in reading order is ${cell(one[0])}. Its island is to be A, and only this cell is marked yet.`, {}, { now: [one[0]] })
-        yield draw('mark', `Walk over the whole island and put all of its cells into the list: ${one.length}. The other land is B.`, {}, { now: one, pair: two })
+        yield draw(one.length > 1 ? 'mark' : 'begin', `Walk over the whole island and put all of its cells into the list: ${one.length}. The other land is B.`, {}, { now: one, pair: two })
         let ring = one, k = 0
         for (;;) {
           const touch = k ? ring.find((p) => around(map, p).some((q) => texts[key(q)] === 'B')) : null

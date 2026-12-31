@@ -102,7 +102,7 @@ def zeros_at_end(n):
     for k in range(2, n + 1):
         product *= k                         #@ times
     zeros = 0
-    while product % 10 == 0:
+    while product % 10 == 0:                 #@ look
         product //= 10
         zeros += 1                           #@ look
     return zeros

@@ -287,7 +287,7 @@ TreeNode* keepRange(TreeNode* root, int first, int last) {
           return top
         }
         root = yield* go(root)
-        yield draw('stay', root === null ? 'Nothing came back for the root, so the tree is empty.' : `The branch with ${cells[root]} on top is the answer. All in it lies between ${first} and ${last}.`, { good: under(kids, root) })
+        yield draw(root === null ? [] : 'stay', root === null ? 'Nothing came back for the root, so the tree is empty.' : `The branch with ${cells[root]} on top is the answer. All in it lies between ${first} and ${last}.`, { good: under(kids, root) })
         return listOf(cells, kids, root)
       },
       code: {
@@ -386,7 +386,7 @@ TreeNode* keepRange(TreeNode* root, int first, int last) {
       code: {
         python: `
 def keep_range(root, first, last):
-    while root and not first <= root.value <= last:
+    while root and not first <= root.value <= last:   #@ root
         root = root.right if root.value < first else root.left   #@ root
     node = root
     while node:
@@ -402,7 +402,7 @@ def keep_range(root, first, last):
 `,
         js: `
 function keepRange(root, first, last) {
-  while (root && (root.value < first || root.value > last)) {
+  while (root && (root.value < first || root.value > last)) {   //@ root
     root = root.value < first ? root.right : root.left;   //@ root
   }
   for (let node = root; node; node = node.left) {   //@ low
@@ -421,7 +421,7 @@ function keepRange(root, first, last) {
         java: `
 class Solution {
   static TreeNode keepRange(TreeNode root, int first, int last) {
-    while (root != null && (root.value < first || root.value > last)) {
+    while (root != null && (root.value < first || root.value > last)) {   //@ root
       root = root.value < first ? root.right : root.left;   //@ root
     }
     for (TreeNode node = root; node != null; node = node.left) {   //@ low
@@ -440,7 +440,7 @@ class Solution {
 `,
         cpp: `
 TreeNode* keepRange(TreeNode* root, int first, int last) {
-  while (root && (root->value < first || root->value > last)) {
+  while (root && (root->value < first || root->value > last)) {   //@ root
     root = root->value < first ? root->right : root->left;   //@ root
   }
   for (TreeNode* node = root; node; node = node->left) {   //@ low

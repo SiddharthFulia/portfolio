@@ -262,7 +262,7 @@ int postOffice(const vector<vector<int>>& roads) {
           place = heavy
         }
         const twin = kids[place].find((w) => 2 * size[w] === n), parts = [...kids[place].map((w) => size[w]), ...(place ? [n - size[place]] : [])]
-        if (twin !== undefined) yield draw(['stay', 'twin'], `At ${place} no part is too large. But exactly half lies behind the road to ${twin}, so ${twin} fits too. The smaller number is ${Math.min(place, twin)}.`, { pair: [place, twin], good: [Math.min(place, twin)] }, { place: Math.min(place, twin) })
+        if (twin !== undefined) yield draw('twin', `At ${place} no part is too large. But exactly half lies behind the road to ${twin}, so ${twin} fits too. The smaller number is ${Math.min(place, twin)}.`, { pair: [place, twin], good: [Math.min(place, twin)] }, { place: Math.min(place, twin) })
         else yield draw('stay', parts.length ? `At ${place} the ${parts.length > 1 ? 'parts have' : 'only part has'} ${said(parts)}. None is more than ${n / 2}, so the post office stays in ${place}.` : 'No postman is needed. The answer is 0.', { good: [place], pair: kids[place].flatMap((w) => behind(w, place)), kept: place ? behind(up[place], place) : [] }, { place })
         return twin === undefined ? place : Math.min(place, twin)
       },

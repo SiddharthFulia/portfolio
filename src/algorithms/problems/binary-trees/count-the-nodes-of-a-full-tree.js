@@ -290,7 +290,7 @@ int countMembers(TreeNode* root) {
         }
         const n = yield* walk(0)
         const never = cells.map((_, i) => i).filter((i) => !seen.has(i))
-        yield draw('split', `The chain has ${members(n)}. ${never.length ? `${never.length === 1 ? 'One of them was' : `${never.length} of them were`} never asked, they are drawn faint. In a large club that is almost everybody.` : 'In a club this small everybody lies on some edge.'}`, { good: [...seen], gone: never })
+        yield draw([], `The chain has ${members(n)}. ${never.length ? `${never.length === 1 ? 'One of them was' : `${never.length} of them were`} never asked, they are drawn faint. In a large club that is almost everybody.` : 'In a club this small everybody lies on some edge.'}`, { good: [...seen], gone: never })
         return n
       },
       code: {

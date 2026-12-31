@@ -118,7 +118,7 @@ export default {
         const { before, after } = input, n = before.length, m = after.length, seen = new Map()
         let tries = 0, top = null, shown = 0, quiet = 0
         const told = (signs) => `${lines(keptIn(signs))} kept, ${changes(signs.length - keptIn(signs))}`
-        yield { at: n && m ? ['same', 'remove', 'add'] : 'same', say: n && m ? 'Compare from the top. Equal lines are kept. If two lines differ, first try to remove the old one, later to add the new one.' : 'One of the texts is empty, so there is nothing to compare.', vars: {}, diff: beside(input, '') }
+        yield { at: n && m ? 'same' : 'rest', say: n && m ? 'Compare from the top. Equal lines are kept. If two lines differ, first try to remove the old one, later to add the new one.' : 'One of the texts is empty, so there is nothing to compare.', vars: {}, diff: beside(input, '') }
         function* go(i, j, sofar) {
           const key = `${i},${j}`
           seen.set(key, (seen.get(key) ?? 0) + 1)
@@ -134,7 +134,7 @@ export default {
           return less.length <= more.length ? less : more
         }
         const answer = yield* go(0, 0, ''), most = Math.max(...seen.values())
-        yield { at: ['remove', 'add', 'pick'], say: `${tries === 1 ? 'There was only one possibility.' : `Of ${tries} tries the best keeps ${lines(keptIn(answer))}.`}${quiet ? ` The other ${quiet} are not shown here.` : ''}${most > 1 ? ` The same two ends came up as many as ${most} times.` : ''}`, vars: { tries }, diff: beside(input, answer) }
+        yield { at: tries === 1 ? 'rest' : ['remove', 'add', 'pick'], say: `${tries === 1 ? 'There was only one possibility.' : `Of ${tries} tries the best keeps ${lines(keptIn(answer))}.`}${quiet ? ` The other ${quiet} are not shown here.` : ''}${most > 1 ? ` The same two ends came up as many as ${most} times.` : ''}`, vars: { tries }, diff: beside(input, answer) }
         return answer
       },
       code: {
@@ -142,7 +142,7 @@ export default {
 def what_changed(before, after):
     if not before or not after:
         return "-" * len(before) + "+" * len(after)  #@ rest
-    if before[0] == after[0]:
+    if before[0] == after[0]:                        #@ same
         return "=" + what_changed(before[1:], after[1:])   #@ same
     less = "-" + what_changed(before[1:], after)     #@ remove
     more = "+" + what_changed(before, after[1:])     #@ add
@@ -153,7 +153,7 @@ function whatChanged(before, after) {
   if (!before.length || !after.length) {
     return '-'.repeat(before.length) + '+'.repeat(after.length);   //@ rest
   }
-  if (before[0] === after[0]) {
+  if (before[0] === after[0]) {                                    //@ same
     return '=' + whatChanged(before.slice(1), after.slice(1));     //@ same
   }
   const less = '-' + whatChanged(before.slice(1), after);          //@ remove

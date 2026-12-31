@@ -90,7 +90,7 @@ export default {
       *steps({ a, b }) {
         let top = 0, tried = 0
         const draw = (at, say, i, kept, places, odd) => ({ at, say, vars: { best: top }, a: { cells: a, tone: { gone: upTo(i).filter((k) => !kept.includes(k)), good: kept, [odd ? 'bad' : 'good']: odd ? [i] : kept } }, b: { cells: b, tone: { gone: upTo((places.at(-1) ?? -1) + 1).filter((k) => !places.includes(k)), good: places } } })
-        yield draw('keep', 'Begin with nothing. For each letter of the first word, first try to keep it, later cross it out.', 0, [], [])
+        yield draw('end', 'Begin with nothing. For each letter of the first word, first try to keep it, later cross it out.', 0, [], [])
         function* from(i, kept, places) {
           if (i === a.length) return 0
           const word = kept.map((k) => a[k]).join(''), start = (places.at(-1) ?? -1) + 1, place = b.indexOf(a[i], start)

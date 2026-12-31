@@ -240,7 +240,7 @@ vector<int> startNow(int n, const vector<vector<int>>& rules, const vector<int>&
         python: `
 def start_now(n, rules, done):
     ready = [False] * n
-    for task in done:
+    for task in done:                          #@ mark
         ready[task] = True                     #@ mark
 
     waits = [False] * n

@@ -151,7 +151,7 @@ def busiest_on_top(doors, counts):
             return None
         top = first
         for i in range(first + 1, last + 1):
-            if counts[i] > counts[top]:
+            if counts[i] > counts[top]:          #@ look
                 top = i                          #@ look
         node = TreeNode(doors[top])              #@ node
         node.left = build(first, top - 1)        #@ sides
@@ -238,7 +238,7 @@ TreeNode* busiestOnTop(vector<int> doors, vector<int> counts) {
           let node = i === root ? null : root, side = 0
           while (node !== null) { path.push(node); side = doors[i] < doors[node] ? 0 : 1; turns.push(`${side ? 'right' : 'left'} at ${doors[node]}`); node = kids[node][side] }
           if (path.length) kids[path.at(-1)][side] = i
-          yield { at: path.length ? ['next', 'down', 'hang'] : ['next', 'root'], say: path.length ? `Next is ${doors[i]} with ${counts[i]} ${counts[i] === 1 ? 'visit' : 'visits'}. It goes ${and(turns)}. There is a free place.` : `${doors[i]} has the most visits, ${counts[i]}. It comes first and becomes the root.`, vars: { door: doors[i] }, ...show({ kept: [...done], now: [i] }, path) }
+          yield { at: path.length ? ['next', 'down', side ? 'hang-right' : 'hang'] : ['next', 'root'], say: path.length ? `Next is ${doors[i]} with ${counts[i]} ${counts[i] === 1 ? 'visit' : 'visits'}. It goes ${and(turns)}. There is a free place.` : `${doors[i]} has the most visits, ${counts[i]}. It comes first and becomes the root.`, vars: { door: doors[i] }, ...show({ kept: [...done], now: [i] }, path) }
           done.push(i)
         }
         yield { at: 'done', say: n ? 'All rooms are in. Everyone hangs below rooms that came earlier, and those are busier.' : 'There are no rooms, so the tree is empty.', ...show({ good: done }) }
@@ -261,7 +261,7 @@ def busiest_on_top(doors, counts):
         if door < above.value:
             above.left = TreeNode(door)          #@ hang
         else:
-            above.right = TreeNode(door)         #@ hang
+            above.right = TreeNode(door)         #@ hang-right
     return root                                  #@ done
 `,
         js: `
@@ -280,7 +280,7 @@ function busiestOnTop(doors, counts) {
       node = door < node.value ? node.left : node.right;   //@ down
     }
     if (door < above.value) above.left = new TreeNode(door);   //@ hang
-    else above.right = new TreeNode(door);       //@ hang
+    else above.right = new TreeNode(door);       //@ hang-right
   }
   return root;                                   //@ done
 }
@@ -306,7 +306,7 @@ class Solution {
         node = door < node.value ? node.left : node.right;   //@ down
       }
       if (door < above.value) above.left = new TreeNode(door);   //@ hang
-      else above.right = new TreeNode(door);     //@ hang
+      else above.right = new TreeNode(door);     //@ hang-right
     }
     return root;                                 //@ done
   }
@@ -335,7 +335,7 @@ TreeNode* busiestOnTop(vector<int> doors, vector<int> counts) {
       node = door < node->value ? node->left : node->right;   //@ down
     }
     if (door < above->value) above->left = new TreeNode(door);   //@ hang
-    else above->right = new TreeNode(door);      //@ hang
+    else above->right = new TreeNode(door);      //@ hang-right
   }
   return root;                                   //@ done
 }

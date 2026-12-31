@@ -306,12 +306,12 @@ vector<string> allRepairs(string row) {
         let told = 0, rows = 0
         const draw = (at, say, places, tone, left, look = 'now', fresh = []) => ({ at, say, vars: { 'left )': left.close, 'left (': left.open }, row: sheet(row, places, tone), tree: tree.draw(way, { kept: good, gone, bad: cut, [look]: way.slice(1) }), found: { cells: found.map(name), tone: { good: fresh.map(name) } } })
         yield draw('count', `Read once and count. ${must.close ? `${must.close} ) ${must.close === 1 ? 'comes' : 'come'} while nothing is open` : 'No ) comes too early'}, and ${must.open ? `${must.open} ( ${must.open === 1 ? 'stays' : 'stay'} open` : 'no ( stays open'}. ${must.close + must.open ? 'So many have to go.' : 'Nothing has to go.'}`, all, {}, must)
-        function* choose(places, from, left, lead, took = 'close') {
+        function* choose(places, from, left, lead, took = null) {
           if (!left.close && !left.open) {
             const text = places.map((p) => row[p]).join(''), fine = isValid(text), { at } = check(text)
             rows++
             if (fine) found.push(text)
-            if (told++ < 60 || fine) yield draw([took, 'check', ...(fine ? ['note'] : [])], `${lead}Nothing more has to go. ${verdict(text, places)} ${fine ? `Note ${name(text)}.` : 'All for nothing.'}`, places, fine ? { good: places } : { bad: at > -1 ? [places[at]] : [] }, left, fine ? 'good' : 'now', fine ? [text] : [])
+            if (told++ < 60 || fine) yield draw([...(took ? [took] : []), 'check', ...(fine ? ['note'] : [])], `${lead}Nothing more has to go. ${verdict(text, places)} ${fine ? `Note ${name(text)}.` : 'All for nothing.'}`, places, fine ? { good: places } : { bad: at > -1 ? [places[at]] : [] }, left, fine ? 'good' : 'now', fine ? [text] : [])
             return fine
           }
           const can = [], twins = []
@@ -364,7 +364,7 @@ def all_repairs(row):
                 choose(shorter, i, close, open_ - 1)   //@ open
 
     close = open_ = 0
-    for sign in row:
+    for sign in row:                         //@ count
         if sign == "(":
             open_ += 1
         elif sign == ")" and open_ > 0:
@@ -404,7 +404,7 @@ function allRepairs(row) {
   }
 
   let close = 0, open = 0;
-  for (const sign of row) {
+  for (const sign of row) {                     //@ count
     if (sign === '(') open++;
     else if (sign === ')' && open > 0) open--;
     else if (sign === ')') close++;             //@ count
@@ -422,7 +422,7 @@ class Solution {
   static List<String> allRepairs(String row) {
     found = new ArrayList<>();
     int close = 0, open = 0;
-    for (char sign : row.toCharArray()) {
+    for (char sign : row.toCharArray()) {       //@ count
       if (sign == '(') open++;
       else if (sign == ')' && open > 0) open--;
       else if (sign == ')') close++;            //@ count
@@ -491,7 +491,7 @@ void choose(const string& text, size_t start, int close, int open, vector<string
 vector<string> allRepairs(string row) {
   vector<string> found;
   int close = 0, open = 0;
-  for (char sign : row) {
+  for (char sign : row) {                       //@ count
     if (sign == '(') open++;
     else if (sign == ')' && open > 0) open--;
     else if (sign == ')') close++;              //@ count

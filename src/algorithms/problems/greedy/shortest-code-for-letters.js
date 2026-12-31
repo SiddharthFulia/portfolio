@@ -39,7 +39,7 @@ const CODES = { type: 'map', label: 'sign and its code' }
 // The last two steps are the same in both ways: read one code, then all.
 function* reading(counts, p, draw) {
   const n = counts.length, end = n - 1, rare = counts.indexOf(Math.min(...counts))
-  if (n === 1) { yield draw('read', `There is only one sign. The way to it has no step, but an empty code cannot be sent. So A gets the code 0, that makes ${counts[0]} bits.`, end, { good: [0] }, [['A', '0']]); return }
+  if (n === 1) { yield draw('alone', `There is only one sign. The way to it has no step, but an empty code cannot be sent. So A gets the code 0, that makes ${counts[0]} bits.`, end, { good: [0] }, [['A', '0']]); return }
   const path = []; for (let at = 2 * n - 2; at !== rare; at = p.kids[at].find((k) => p.under(k).includes(LETTERS[rare]))) path.push(at)
   yield draw('read', `Read the codes from the top. The way to ${LETTERS[rare]} is ${[...p.codes[rare]].map((b) => (b === '0' ? 'left' : 'right')).join(', ')}, so its code is ${p.codes[rare]}.`, end, { now: [...path, rare] }, [[LETTERS[rare], p.codes[rare]]])
   yield draw('read', `The same for all signs. Count times length: ${counts.map((c, i) => `${c} · ${p.codes[i].length}`).join(' + ')} = ${total(counts, p.codes)} bits, and no code gives fewer.`, end, { good: range(0, n) }, p.codes.map((c, i) => [LETTERS[i], c]))
@@ -132,7 +132,7 @@ export default {
       *steps({ counts }) {
         const n = counts.length, { sum, joints } = growTree(counts), p = pictures(counts, joints, sum)
         const draw = (at, say, done, tone = {}, codes = []) => ({ at, say, vars: { open: n - done }, tree: p.after(done, tone), codes: { pairs: codes } })
-        yield draw('start', n > 1 ? `Looked for is a tree with the signs at its ends, the frequent ones near the top. Each count is a node of its own at first, ${n} are open.` : 'One sign makes a tree with a single node.', 0)
+        yield draw(n > 1 ? 'start' : 'alone', n > 1 ? `Looked for is a tree with the signs at its ends, the frequent ones near the top. Each count is a node of its own at first, ${n} are open.` : 'One sign makes a tree with a single node.', 0)
         for (let j = 0; j < joints.length; j++) {
           const [a, b] = joints[j], id = n + j
           yield draw('search', n - j === 2 ? `Two nodes are open, ${sum[a]} and ${sum[b]}. Their joint is the top of the tree.` : `${j ? 'Again look at all open nodes' : 'Look at all counts'}. The smallest are ${sum[a]} and ${sum[b]}. ${j ? 'What is joined gets one bit more, and here that costs least.' : `So ${LETTERS[a]} and ${LETTERS[b]} are the rarest, they get the longest codes.`}`, j, { now: [a, b] })
@@ -145,8 +145,8 @@ export default {
         python: `
 def shortest_codes(counts):
     n = len(counts)
-    if n == 1:
-        return ["0"]
+    if n == 1:                                        #@ alone
+        return ["0"]                                  #@ alone
     total = list(counts)
     parent, bit = {}, {}
     open_nodes = list(range(n))                       #@ start
@@ -168,7 +168,7 @@ def shortest_codes(counts):
         js: `
 function shortestCodes(counts) {
   const n = counts.length;
-  if (n === 1) return ['0'];
+  if (n === 1) return ['0'];                          //@ alone
   const total = [...counts], parent = [], bit = [];
   const open = counts.map((_, i) => i);               //@ start
   while (open.length > 1) {
@@ -203,7 +203,7 @@ import java.util.*;
 class Solution {
   static String[] shortestCodes(int[] counts) {
     int n = counts.length;
-    if (n == 1) return new String[] {"0"};
+    if (n == 1) return new String[] {"0"};              //@ alone
     int[] total = Arrays.copyOf(counts, 2 * n - 1), parent = new int[2 * n - 1];
     char[] bit = new char[2 * n - 1];
     int[] open = new int[n];
@@ -252,7 +252,7 @@ int takeSmallest(vector<int>& open, const vector<int>& total) {
 }
 
 vector<string> shortestCodes(const vector<int>& counts) {
-  int n = counts.size();
+  int n = counts.size();                                //@ alone
   if (n == 1) return {"0"};
   vector<int> total = counts, parent(2 * n - 1), open;
   string bit(2 * n - 1, '0');
@@ -295,7 +295,7 @@ vector<string> shortestCodes(const vector<int>& counts) {
         const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) heap[0] = last; for (let i = 0; ;) { let kid = 2 * i + 1; if (kid + 1 < heap.length && less(heap[kid + 1], heap[kid])) kid++; if (kid >= heap.length || less(heap[i], heap[kid])) return top; swap(i, kid); i = kid } }
         const draw = (at, say, done, tone = {}, codes = [], mark = {}) => ({ at, say, vars: { open: heap.length }, heap: { cells: heap.map((id) => sum[id]), tone: mark }, tree: p.after(done, tone), codes: { pairs: codes } })
         for (const id of range(0, n)) push(id)
-        yield draw('fill', n > 1 ? `Looked for is a tree that holds the rare signs deep down and the frequent ones near the top. All ${n} counts go into the heap, the smallest, ${sum[heap[0]]}, is on top.` : 'One sign makes a tree with a single node.', 0, {}, [], { now: [0] })
+        yield draw(n > 1 ? 'fill' : 'alone', n > 1 ? `Looked for is a tree that holds the rare signs deep down and the frequent ones near the top. All ${n} counts go into the heap, the smallest, ${sum[heap[0]]}, is on top.` : 'One sign makes a tree with a single node.', 0, {}, [], { now: [0] })
         for (let j = 0; j < joints.length; j++) {
           const id = n + j, a = pop(), b = pop()
           yield draw('take', `Take the two smallest off the top, ${sum[a]} and ${sum[b]}. ${heap.length ? `The others stay, they have ${sum[heap[0]]} or more and should not sink yet.` : 'The heap is empty, so this is the last joint.'}`, j, { now: [a, b] })
@@ -311,8 +311,8 @@ import heapq
 
 def shortest_codes(counts):
     n = len(counts)
-    if n == 1:
-        return ["0"]
+    if n == 1:                                          #@ alone
+        return ["0"]                                    #@ alone
     parent, bit = [0] * (2 * n - 1), ["0"] * (2 * n - 1)
     heap = [(count, i) for i, count in enumerate(counts)]      #@ fill
     heapq.heapify(heap)                                 #@ fill
@@ -330,7 +330,7 @@ def shortest_codes(counts):
         js: `
 function shortestCodes(counts) {
   const n = counts.length;
-  if (n === 1) return ['0'];
+  if (n === 1) return ['0'];                            //@ alone
   const parent = [], bit = [], heap = [];
   counts.forEach((count, i) => push(heap, [count, i]));       //@ fill
   for (let node = n; node < 2 * n - 1; node++) {
@@ -378,7 +378,7 @@ class Solution {
   static String[] shortestCodes(int[] counts) {
     int n = counts.length;
     if (n == 1) return new String[] {"0"};
-    int[] total = Arrays.copyOf(counts, 2 * n - 1), parent = new int[2 * n - 1];
+    int[] total = Arrays.copyOf(counts, 2 * n - 1), parent = new int[2 * n - 1];   //@ alone
     char[] bit = new char[2 * n - 1];
     PriorityQueue<Integer> heap = new PriorityQueue<>((a, b) -> total[a] - total[b]);
     for (int i = 0; i < n; i++) heap.add(i);            //@ fill
@@ -410,7 +410,7 @@ using namespace std;
 vector<string> shortestCodes(const vector<int>& counts) {
   int n = counts.size();
   if (n == 1) return {"0"};
-  vector<int> parent(2 * n - 1);
+  vector<int> parent(2 * n - 1);                        //@ alone
   string bit(2 * n - 1, '0');
   priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> heap;
   for (int i = 0; i < n; i++) heap.push({counts[i], i});       //@ fill

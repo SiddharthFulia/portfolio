@@ -99,7 +99,7 @@ export default {
           for (let gap = 0; gap < bricks - 1; gap++) if ((cut >> gap) & 1) towers.push(1); else towers[towers.length - 1]++
           const sorted = [...towers].sort((a, b) => b - a), key = chip(sorted), old = found.has(key), turned = chip(towers) !== key
           if (old) double++; else found.set(key, sorted)
-          yield draw(old ? ['cut', 'sort', 'twice'] : ['cut', 'sort', 'keep'], `Row ${cut + 1} of ${rows}: ${chip(towers)}. ${turned ? `Sorted it is ${key}. ` : ''}${old ? 'That is there already.' : 'It is new, keep it.'}`, { row: cut + 1, twice: double }, towers, old ? 'bad' : 'now', [key])
+          yield draw([...(towers.length > 1 ? ['cut'] : []), 'sort', old ? 'twice' : 'keep'], `Row ${cut + 1} of ${rows}: ${chip(towers)}. ${turned ? `Sorted it is ${key}. ` : ''}${old ? 'That is there already.' : 'It is new, keep it.'}`, { row: cut + 1, twice: double }, towers, old ? 'bad' : 'now', [key])
         }
         yield draw('end', `${some(rows, 'row')} for ${some(found.size, 'set')}. ${double ? `${double} of them ${double === 1 ? 'was' : 'were'} built for nothing.` : 'None was built twice.'}`, { row: rows, twice: double }, [], 'now', [...found.keys()])
         return [...found.values()]
@@ -332,7 +332,7 @@ vector<vector<int>> towerSets(int bricks) {
         const towers = [bricks], found = []
         const draw = (at, say, hand, tone, fresh = []) => ({ at, say, vars: { hand }, towers: { cells: [...towers], tone }, sets: { cells: found.map(chip), tone: { good: fresh.map(chip) } } })
         found.push([...towers])
-        yield draw(['begin', 'note'], `All bricks in one tower: ${bricks}. Note this set.`, 0, { now: [0] }, [[...towers]])
+        yield draw('begin', `All bricks in one tower: ${bricks}. Note this set.`, 0, { now: [0] }, [[...towers]])
         while (towers[0] > 1) {
           let ones = 0
           while (towers.at(-1) === 1) { towers.pop(); ones++ }
@@ -352,7 +352,7 @@ vector<vector<int>> towerSets(int bricks) {
         python: `
 def tower_sets(bricks):
     towers = [bricks]                               #@ begin
-    found = [towers[:]]
+    found = [towers[:]]                             #@ begin
     while towers[0] > 1:
         hand = 1
         while towers[-1] == 1:
@@ -369,7 +369,7 @@ def tower_sets(bricks):
         js: `
 function towerSets(bricks) {
   const towers = [bricks];                          //@ begin
-  const found = [[...towers]];
+  const found = [[...towers]];                      //@ begin
   while (towers[0] > 1) {
     let hand = 1;
     while (towers[towers.length - 1] === 1) {
@@ -394,7 +394,7 @@ class Solution {
   static List<List<Integer>> towerSets(int bricks) {
     List<Integer> towers = new ArrayList<>(List.of(bricks));   //@ begin
     List<List<Integer>> found = new ArrayList<>();
-    found.add(new ArrayList<>(towers));
+    found.add(new ArrayList<>(towers));             //@ begin
     while (towers.get(0) > 1) {
       int hand = 1;
       while (towers.get(towers.size() - 1) == 1) {
@@ -421,7 +421,7 @@ using namespace std;
 
 vector<vector<int>> towerSets(int bricks) {
   vector<int> towers = {bricks};                    //@ begin
-  vector<vector<int>> found = {towers};
+  vector<vector<int>> found = {towers};             //@ begin
   while (towers[0] > 1) {
     int hand = 1;
     while (towers.back() == 1) {

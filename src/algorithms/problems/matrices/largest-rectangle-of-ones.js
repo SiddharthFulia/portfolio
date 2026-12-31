@@ -241,7 +241,7 @@ int largestPanel(const vector<string>& roof) {
         let best = 0, top = []
         for (const [r, row] of roof.entries()) {
           for (const c of range(0, cols)) heights[c] = row[c] === '1' ? heights[c] + 1 : 0
-          yield { at: ['grow', 'fall'], say: `The ground is row ${r}. ${r ? 'A bar grows by 1 where this row has a 1, and falls to 0 where it has a 0.' : 'Each bar will show how many free tiles lie above one another. In the first row that is 1 or 0.'}`, vars: { best }, roof: { ...named(roof), tone: { gone: block(r + 1, 0, roof.length - 1, cols - 1), pair: block(0, 0, r, cols - 1).filter(([y, x]) => y > r - heights[x]) } }, heights: { cells: heights, tone: {}, at: {} } }
+          yield { at: [...(row.includes('1') ? ['grow'] : []), ...(row.includes('0') ? ['fall'] : [])], say: `The ground is row ${r}. ${r ? 'A bar grows by 1 where this row has a 1, and falls to 0 where it has a 0.' : 'Each bar will show how many free tiles lie above one another. In the first row that is 1 or 0.'}`, vars: { best }, roof: { ...named(roof), tone: { gone: block(r + 1, 0, roof.length - 1, cols - 1), pair: block(0, 0, r, cols - 1).filter(([y, x]) => y > r - heights[x]) } }, heights: { cells: heights, tone: {}, at: {} } }
           for (const c of range(0, cols)) {
             if (!heights[c]) continue
             let low = heights[c], area = 0, from = c, high = low
@@ -365,7 +365,7 @@ int largestPanel(const vector<string>& roof) {
         for (const [r, row] of roof.entries()) {
           for (const c of range(0, cols)) heights[c] = row[c] === '1' ? heights[c] + 1 : 0
           open = []
-          yield draw(['grow', 'fall'], `The ground is row ${r}. ${r ? 'Bars grow by 1 above a 1 and fall to 0 at a 0.' : 'The bars show how many free tiles lie above one another.'} Now walk over them from left to right, with an empty stack.`, r, { pair: block(0, 0, r, cols - 1).filter(([y, x]) => y > r - heights[x]) }, {})
+          yield draw([...(row.includes('1') ? ['grow'] : []), ...(row.includes('0') ? ['fall'] : [])], `The ground is row ${r}. ${r ? 'Bars grow by 1 above a 1 and fall to 0 at a 0.' : 'The bars show how many free tiles lie above one another.'} Now walk over them from left to right, with an empty stack.`, r, { pair: block(0, 0, r, cols - 1).filter(([y, x]) => y > r - heights[x]) }, {})
           for (let c = 0; c <= cols; c++) {
             const h = c < cols ? heights[c] : 0, closed = []
             let start = c

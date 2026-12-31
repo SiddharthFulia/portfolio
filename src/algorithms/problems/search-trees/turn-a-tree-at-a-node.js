@@ -149,7 +149,7 @@ export default {
             yield draw(['middle', 'under'], `${middle === null ? `Nothing hung on the right of ${cells[top]}, so the left of ${value} is empty now` : `${cells[middle]} moves from the right of ${cells[top]} to the left of ${value}`}. ${value} goes to the right of ${cells[top]}.`, { now: [i], pair: [top], good: below(kids, middle) })
           }
           open.pop()
-          if (!open.length) yield draw('back', `${cells[top]} is the top of the whole tree. That is the answer.`, { good: [top] })
+          if (!open.length) yield draw(value === cells[0] ? [] : 'back', `${cells[top]} is the top of the whole tree. That is the answer.`, { good: [top] })
           return top
         }
         const top = yield* turn(0)

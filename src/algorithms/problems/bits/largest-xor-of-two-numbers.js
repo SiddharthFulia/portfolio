@@ -180,7 +180,7 @@ int mostPoints(const vector<int>& cards) {
           }
           const better = points > best
           if (better) { best = points; winner = i }
-          yield draw('walk', `${card} is ${digits(card, width)}. Go down by the other digit wherever there is one, at ${won.length === 1 ? '1 place' : `${won.length} places`} of ${width}. That leads to ${notes[node]}: ${points} points. ${better ? `The best is now ${best}.` : `The best stays ${best}.`}`, { best }, { [better ? 'good' : 'pair']: won, bad: same }, { at: { i }, tone: { gone: range(0, i), now: [i], [better ? 'good' : 'pair']: [cards.indexOf(Number(notes[node]))].filter((j) => j !== i) } })
+          yield draw(won.length ? 'walk' : 'along', `${card} is ${digits(card, width)}. Go down by the other digit wherever there is one, at ${won.length === 1 ? '1 place' : `${won.length} places`} of ${width}. That leads to ${notes[node]}: ${points} points. ${better ? `The best is now ${best}.` : `The best stays ${best}.`}`, { best }, { [better ? 'good' : 'pair']: won, bad: same }, { at: { i }, tone: { gone: range(0, i), now: [i], [better ? 'good' : 'pair']: [cards.indexOf(Number(notes[node]))].filter((j) => j !== i) } })
         }
         yield draw('done', `Every card has found its best partner. The answer is ${best}.`, { best }, {}, { tone: { good: [winner, cards.findIndex((x) => (x ^ cards[winner]) === best)] } })
         return best
@@ -207,7 +207,7 @@ def most_points(cards):
                 node = ways[node][1 - digit]  #@ walk
                 points |= 1 << place          #@ walk
             else:
-                node = ways[node][digit]
+                node = ways[node][digit]      #@ along
         best = max(best, points)
     return best                               #@ done
 `,
@@ -236,7 +236,7 @@ function mostPoints(cards) {
         node = other;                         //@ walk
         points |= 1 << place;                 //@ walk
       } else {
-        node = ways[2 * node + digit];
+        node = ways[2 * node + digit];        //@ along
       }
     }
     best = Math.max(best, points);
@@ -271,7 +271,7 @@ class Solution {
           node = ways[node][1 - digit];       //@ walk
           points |= 1 << place;               //@ walk
         } else {
-          node = ways[node][digit];
+          node = ways[node][digit];           //@ along
         }
       }
       best = Math.max(best, points);
@@ -309,7 +309,7 @@ int mostPoints(const vector<int>& cards) {
         node = ways[node][1 - digit];         //@ walk
         points |= 1 << place;                 //@ walk
       } else {
-        node = ways[node][digit];
+        node = ways[node][digit];             //@ along
       }
     }
     best = max(best, points);

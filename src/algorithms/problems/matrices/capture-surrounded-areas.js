@@ -493,7 +493,7 @@ def next_morning(sea):
     for r in range(rows):
         for c in range(cols):
             at_edge = r in (0, rows - 1) or c in (0, cols - 1)
-            if at_edge and sea[r][c] == ".":
+            if at_edge and sea[r][c] == ".":            #@ edge
                 is_open[r][c] = True                    #@ edge
                 waiting.append((r, c))                  #@ edge
 
@@ -520,7 +520,7 @@ function nextMorning(sea) {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const atEdge = r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
-      if (atEdge && sea[r][c] === ".") {
+      if (atEdge && sea[r][c] === ".") {                //@ edge
         isOpen[r][c] = true;                            //@ edge
         waiting.push([r, c]);                           //@ edge
       }
@@ -555,7 +555,7 @@ class Solution {
     for (int r = 0; r < rows; r++) {
       for (int c = 0; c < cols; c++) {
         boolean atEdge = r == 0 || r == rows - 1 || c == 0 || c == cols - 1;
-        if (atEdge && sea[r].charAt(c) == '.') {
+        if (atEdge && sea[r].charAt(c) == '.') {            //@ edge
           isOpen[r][c] = true;                              //@ edge
           waiting.push(new int[] {r, c});                   //@ edge
         }
@@ -597,7 +597,7 @@ vector<string> nextMorning(const vector<string>& sea) {
   for (int r = 0; r < rows; r++) {
     for (int c = 0; c < cols; c++) {
       bool atEdge = r == 0 || r == rows - 1 || c == 0 || c == cols - 1;
-      if (atEdge && sea[r][c] == '.') {
+      if (atEdge && sea[r][c] == '.') {                     //@ edge
         isOpen[r][c] = true;                                //@ edge
         waiting.push_back({r, c});                          //@ edge
       }

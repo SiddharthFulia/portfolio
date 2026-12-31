@@ -81,7 +81,7 @@ export default {
         for (let i = 0; i <= n; i++) {
           const ones = bitsOf(i, places).filter(Boolean).length
           counts.push(ones)
-          yield draw(['read', 'write'], i ? `Read ${i} place by place: ${i.toString(2)}. ${ones === 1 ? 'There is 1 one' : `There are ${ones} ones`}, so write ${ones} at place ${i}.` : 'At 0 no lamp burns, so write 0 at place 0.', i, { now: onesAt(i, places) }, { now: [i] })
+          yield draw(i ? ['read', 'write'] : 'write', i ? `Read ${i} place by place: ${i.toString(2)}. ${ones === 1 ? 'There is 1 one' : `There are ${ones} ones`}, so write ${ones} at place ${i}.` : 'At 0 no lamp burns, so write 0 at place 0.', i, { now: onesAt(i, places) }, { now: [i] })
         }
         yield draw('done', `The list is complete, with ${n + 1} ${n ? 'entries' : 'entry'}. Each number was read from scratch.`, n, {}, { good: range(0, n + 1) })
         return counts

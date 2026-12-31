@@ -443,7 +443,7 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
             for (const q of beside(garden, p)) if (!taken.has(String(q))) (straight(q, lettuce) < straight(p, lettuce) ? nearer : further).push(q)
             now.push(...nearer.map((q) => [q, p]))
             later.push(...further.map((q) => [q, p]))
-            yield draw(nearer.length && further.length ? ['nearer', 'away'] : nearer.length ? 'nearer' : 'away', `Take ${cell(p)}. ${nearer.length ? `Into now: ${cells(nearer.length)} nearer to the lettuce.` : 'No new cell is nearer to the lettuce.'}${further.length ? ` Into later: ${further.length} further away.` : ''}`, p)
+            yield draw(['take', ...(nearer.length ? ['nearer'] : []), ...(further.length ? ['away'] : [])], `Take ${cell(p)}. ${nearer.length ? `Into now: ${cells(nearer.length)} nearer to the lettuce.` : 'No new cell is nearer to the lettuce.'}${further.length ? ` Into later: ${further.length} further away.` : ''}`, p)
           }
           if (later.some((q) => !taken.has(String(q[0])))) yield draw('allow', `Nothing is left without another step away. So allow ${away + 1}: the blue cells are next.`)
           now = later
@@ -466,7 +466,7 @@ def fewest_steps(garden, snail, lettuce):
     while now:
         later = []
         while now:
-            r, c = now.pop()
+            r, c = now.pop()                      #@ take
             if taken[r][c]:
                 continue
             taken[r][c] = True
@@ -495,7 +495,7 @@ function fewestSteps(garden, snail, lettuce) {
   for (let away = 0; now.length > 0; away++) {    //@ allow
     const later = [];
     while (now.length > 0) {
-      const [r, c] = now.pop();
+      const [r, c] = now.pop();                   //@ take
       if (taken[r][c]) continue;
       taken[r][c] = true;
       const rest = distance(r, c);
@@ -529,7 +529,7 @@ class Solution {
     for (int away = 0; !now.isEmpty(); away++) {  //@ allow
       Deque<int[]> later = new ArrayDeque<>();
       while (!now.isEmpty()) {
-        int[] at = now.pop();
+        int[] at = now.pop();                     //@ take
         if (taken[at[0]][at[1]]) continue;
         taken[at[0]][at[1]] = true;
         int rest = distance(at[0], at[1], lettuce);
@@ -565,8 +565,8 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
   for (int away = 0; !now.empty(); away++) {      //@ allow
     vector<pair<int, int>> later;
     while (!now.empty()) {
-      auto [r, c] = now.back();
-      now.pop_back();
+      auto [r, c] = now.back();                   //@ take
+      now.pop_back();                             //@ take
       if (taken[r][c]) continue;
       taken[r][c] = true;
       if (left(r, c) == 0) return left(snail[0], snail[1]) + 2 * away;   //@ goal

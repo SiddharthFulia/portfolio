@@ -103,7 +103,7 @@ export default {
           count++
           const parts = now.map((i) => all[i]), cost = parts.reduce((s, x) => s + x, 0), better = cost < best
           best = Math.min(best, cost)
-          yield draw(['last', 'add'], `Trip ${count}: ${parts.length > 1 ? `${parts.join(' + ')} = ` : ''}${coins(cost)}. ${count === 1 ? 'The first one, so the cheapest so far.' : better ? 'Cheaper than all before.' : `The cheapest stays at ${best}.`}`, { cost, best }, now, better ? 'good' : 'pair')
+          yield draw(n > 1 ? ['last', 'add'] : 'last', `Trip ${count}: ${parts.length > 1 ? `${parts.join(' + ')} = ` : ''}${coins(cost)}. ${count === 1 ? 'The first one, so the cheapest so far.' : better ? 'Cheaper than all before.' : `The cheapest stays at ${best}.`}`, { cost, best }, now, better ? 'good' : 'pair')
         }
         yield* go(0, 0, [])
         const most = Math.max(...been.slice(1, id(n - 1, 0)), 0)

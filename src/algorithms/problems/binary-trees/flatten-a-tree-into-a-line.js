@@ -331,7 +331,7 @@ def single_file(root):
     while node:
         if node.left:
             last = node.left
-            while last.right:
+            while last.right:           #@ last
                 last = last.right       #@ last
             last.right = node.right     #@ move
             node.right = node.left      #@ move

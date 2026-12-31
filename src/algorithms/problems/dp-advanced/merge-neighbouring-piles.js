@@ -103,7 +103,7 @@ export default {
           yield draw(['rake', 'least'], `Now all orders that begin with ${NAMES[k]} and ${NAMES[k + 1]}, for ${both}. ${ways.length > 1 ? `There are ${ways.length}, and the best of them needs ${rest} more` : `The other rake costs ${rest}`}: ${both} + ${rest} = ${both + rest}.`, next, { [less ? 'good' : 'pair']: [k] }, { least }, { now: [...new Set(ways)] })
         }
         if (n > 3) yield draw('least', `All ${many} orders end in only ${seen.size} rows with two piles, ${many / seen.size} orders in each. How the two were made does not matter for the last rake. The cheapest way to each is enough.`, all, {}, { least }, { pair: [...seen.keys()] })
-        yield draw('end', `The least effort is ${n > 2 ? least : spent}.`, [{ name: part(0, n - 1), kilos: total(piles) }], { good: [0] }, { least: n > 2 ? least : spent })
+        yield draw(n > 1 ? 'end' : 'one', `The least effort is ${n > 2 ? least : spent}.`, [{ name: part(0, n - 1), kilos: total(piles) }], { good: [0] }, { least: n > 2 ? least : spent })
         return n > 2 ? least : spent
       },
       code: {

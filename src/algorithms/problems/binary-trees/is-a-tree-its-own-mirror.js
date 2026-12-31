@@ -253,7 +253,7 @@ bool isOwnMirror(TreeNode* root) {
           return (yield* fits(kids[a][0], kids[b][1], 'outer')) && (yield* fits(kids[a][1], kids[b][0], 'inner'))
         }
         const same = yield* fits(kids[0][0], kids[0][1], 'root')
-        if (same) yield draw('end', 'No pair was different. Both sides mirror each other: true.', null, null, { good: done })
+        if (same) yield draw(cells.length > 1 ? 'end' : 'gap', 'No pair was different. Both sides mirror each other: true.', null, null, { good: done })
         return same
       },
       code: {
