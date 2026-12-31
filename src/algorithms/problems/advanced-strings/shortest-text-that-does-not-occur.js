@@ -112,7 +112,7 @@ export default {
       cost: 'Every text that is found takes up a place of its own in the log, so at most about 3n texts are tried. Each search goes over up to n places and compares up to log n letters there.',
       idea: 'Go through all texts, first those with one letter, then those with two and so on, each length in dictionary order. Look for each one in the log. The first one that is not there is the answer.',
       right: 'All shorter texts were tried before, and all those of the same length that stand further to the front in the dictionary. Every one of them was found in the log. So nothing better can be missing.',
-      use: 'For a short log or many kinds of letters, where a gap comes early. With 50,000 letters a and b up to 100,000 texts are tried, each one with a walk over the log.',
+      use: 'For a short log or many kinds of letters, where a gap comes early. In 50,000 letters all 65,534 texts of 1 to 15 letters a and b can be there. Then each of them costs a walk over the log before the gap is reached.',
       views: { text: { type: 'row', label: 'the log' }, boxes: { type: 'grid', label: 'texts by length, violet: in the log' } },
       *steps({ text, kinds }) {
         const taken = new Set(), draw = (at, say, size, place, tone, vars = {}) => ({ at, say, vars: { size, ...vars }, text: { cells: text, tone: place < 0 ? {} : { now: range(place, place + size) } }, boxes: picture(size, kinds, taken, tone) })
@@ -239,8 +239,8 @@ string shortestMissing(const string& text, int kinds) {
       cost: 'The boxes at least double with each length, so after about log n lengths there are more boxes than places. Each length takes one walk over the log and one over the boxes. The space is for a fixed number of kinds.',
       idea: [
         'Turn the question round and ask the log which pieces it has. One walk gives all pieces of a length. Think of a shelf with a box for every text of this length. Each piece falls into its box, and a box that stays empty is what we want.',
-        'How long can all boxes get filled? Count before you search. In a log of 9 letters a piece of 3 can begin at 7 places. But there are 8 texts of 3 letters a and b. Seven pieces cannot fill eight boxes, so **one box stays empty**, whatever the log looks like. With each length the boxes double and the places get fewer. So the answer is short even for a very long log.',
-        'The boxes have numbers in dictionary order. Read a as the digit 0 and b as 1, then “bab” is 101, which is 5 in base 2. For the next piece multiply this number by 2 and add the new digit. Then divide by 8, the number of boxes, and keep the remainder. That drops the digit in front.',
+        'How long can all boxes get filled? Count before you search. In a log of 9 letters a piece of 3 can begin at 7 places, 0 to 6. But there are 8 texts of 3 letters a and b. Seven pieces cannot fill eight boxes, so **one box stays empty**, whatever the log looks like. With each length the boxes double and the places get fewer. So the answer is short even for a very long log.',
+        'The boxes have numbers in dictionary order. Count a as 0 and b as 1, then “aba” is 0 · 4 + 1 · 2 + 0 = 2. Move on by one letter: 2 · 2 + 0 = 4 is “baa”. Once more: 4 · 2 + 0 = 8 would be “baaa”. Its remainder by the 8 boxes is 0, and that drops the b in front: “aaa” lies in box 0.',
       ],
       right: 'A length is left behind only when all its boxes were filled, so each text of this length came up. The first length with a gap is therefore the shortest one possible. The boxes stand in dictionary order, so the first empty one is the right one. And a gap must come: n letters hold at most n pieces of one length, and at some length there are more texts than that.',
       use: 'For every log. When it gets twice as long, the answer gets at most one letter longer: a billion letters a and b still leave a text of 30 letters free.',
@@ -250,8 +250,8 @@ string shortestMissing(const string& text, int kinds) {
         const draw = (at, say, size, tone, look = {}, vars = {}) => ({ at, say, vars: { size, places: n - size + 1, boxes: kinds ** size, ...vars }, text: { cells: text, tone }, boxes: picture(size, kinds, taken, look) })
         for (let size = 1; ; size++) {
           const places = n - size + 1, boxes = kinds ** size, pieces = range(0, places).map((i) => text.slice(i, i + size)), full = new Set(pieces).size === boxes
-          const room = `${places} ${places === 1 ? 'place' : 'places'}`
-          const say = size === 1 ? `Wanted is a text that is not in the log. With one letter there are ${boxes} boxes, and the log has ${room}.` : `With ${size} letters there are ${boxes} boxes, ${boxes > places ? 'but the log has only' : 'and the log has'} ${room} for a piece.`
+          const room = `${places} ${places === 1 ? 'place, 0' : `places, 0 to ${places - 1}`}`, from = size > 1 ? `${Array(size).fill(kinds).join(' · ')} = ` : ''
+          const say = size === 1 ? `Wanted is a text that is not in the log. With one letter there are ${boxes} boxes, and the log has ${places === 1 ? '1 place' : `${places} places`}.` : `With ${size} letters there are ${from}${boxes} boxes, ${boxes > places ? 'but a piece can begin at only' : 'and a piece can begin at'} ${room}.`
           yield draw(size === 1 ? 'begin' : 'longer', `${say} ${boxes > places ? 'So one box stays empty. That is certain before looking.' : 'So all of them could be filled.'}`, size, {})
           if (full) {
             pieces.forEach((x) => taken.add(x))
@@ -260,12 +260,15 @@ string shortestMissing(const string& text, int kinds) {
           }
           const before = taken.size
           for (const [i, x] of pieces.entries()) {
-            const again = taken.has(x), box = boxOf(x, kinds)
-            yield draw(['slide', 'collect'], `Place ${i}: ${quote(x)} ${again ? `comes up again, and box ${box[1]} is filled already.` : `falls into box ${box[1]}. ${taken.size - before + 1} of ${boxes} ${taken.size === before ? 'is' : 'are'} filled.`}`, size, { now: range(i, i + size) }, { now: [box] }, { number: box[1] })
+            const again = taken.has(x), box = boxOf(x, kinds), digits = [...x].map((c) => LETTERS.indexOf(c)), last = i ? boxOf(pieces[i - 1], kinds)[1] : 0, sum = last * kinds + digits.at(-1)
+            const why = size === 1 ? `${quote(x)} counts ${box[1]}`
+              : i ? `${last} · ${kinds} + ${digits.at(-1)} = ${sum}${sum === box[1] ? '' : `, remainder by ${boxes}: ${box[1]}`}. So ${quote(x)}`
+                : `with a = 0, b = 1${kinds > 2 ? ' and so on' : ''}, ${quote(x)} is ${digits.map((d, k) => (k < size - 1 ? `${d} · ${kinds ** (size - 1 - k)}` : d)).join(' + ')} = ${box[1]}. It`
+            yield draw(['slide', 'collect'], `Place ${i}: ${why} ${size === 1 ? 'and ' : ''}${again ? `belongs to box ${box[1]}, which is filled already.` : `falls into box ${box[1]}. ${taken.size - before + 1} of ${boxes} ${taken.size === before ? 'is' : 'are'} filled.`}`, size, { now: range(i, i + size) }, { now: [box] }, { number: box[1] })
             taken.add(x)
           }
           const gap = shelf(size, kinds).findIndex((x) => !taken.has(x)), answer = spell(gap, size, kinds)
-          yield draw(['gap', 'end'], `${gap ? `Go through the boxes from the left. Box ${gap} is the first empty one` : 'The very first box is empty'}: ${quote(answer)} never came up, and nothing shorter is missing. That is the answer.`, size, {}, { good: [boxOf(answer, kinds)] }, { gap })
+          yield draw(['gap', 'end'], `${gap ? `From the left, box ${gap} is the first empty one.` : 'The very first box is empty.'} ${size > 1 && gap ? `${gap} is ${[...answer].map((c, k) => (k < size - 1 ? `${LETTERS.indexOf(c)} · ${kinds ** (size - 1 - k)}` : LETTERS.indexOf(c))).join(' + ')}, so it is the box of` : 'It is the box of'} ${quote(answer)}. Nothing shorter is missing, so that is the answer.`, size, {}, { good: [boxOf(answer, kinds)] }, { gap })
           return answer
         }
       },
