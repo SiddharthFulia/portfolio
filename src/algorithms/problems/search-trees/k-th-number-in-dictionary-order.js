@@ -57,7 +57,7 @@ export default {
     *steps({ n, place }) {
       const names = inOrder(n), cells = ['', 1, 2, '…', 10, 11, '…', '…', 110, '…', '…', 113], kids = [[1, 2, 3], [4, 5, 6], [10], [], [7], [8, 9, 11], [], [], [], [], [], []].map((k) => [...k, null, null])
       const notes = Object.fromEntries([1, 2, 4, 5].map((i) => [i, branch(n, cells[i])]))
-      yield { say: `A camera has named its photos 1 to ${n}. The folder sorts these names as text. So 10 and 100 come before 2.`, folder: { cells: names.slice(0, 8), tone: { now: [1, 2] } }, tree: { cells: [], kids: [] } }
+      yield { say: `A camera has named its photos 1 to ${n}. The folder sorts these names as text. So 10 and 100 come before 2.`, folder: { cells: names.slice(0, 8), tone: { now: [1, 2] } }, tree: { cells, kids, tone: { now: [4] } } }
       yield { say: 'Names that begin alike stand together. As a tree: 10 and 11 hang below 1, and 110 hangs below 11.', folder: { cells: names.slice(0, 8), tone: { pair: range(0, 8) } }, tree: { cells, kids, tone: { pair: [1, 4, 5, 8] } } }
       yield { say: `The folder shows a name first and then all names below it. ${notes[1]} names begin with 1, then follow the ${notes[2]} with 2.`, folder: { cells: names.slice(notes[1] - 4, notes[1] + 4), tone: { kept: range(0, 4), good: range(4, 8) } }, tree: { cells, kids, notes, tone: { kept: [1, 4, 5, 6, 7, 8, 9, 11], good: [2, 10] } } }
       yield { say: `Wanted is the name at place ${place}. It is ${names[place - 1]}.`, folder: { cells: names.slice(place - 5, place + 3), tone: { good: [4] } }, tree: { cells, kids, notes, tone: { good: [11], pair: [1, 5] } } }
