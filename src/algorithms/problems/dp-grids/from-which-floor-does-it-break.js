@@ -275,10 +275,10 @@ int triesNeeded(int cups, int floors) {
       ],
       right: 'More floors below are not possible, for if the cup broke, the rest could not be settled, and the same holds above. So `below + 1 + above` is the tallest house, and it can really be settled by beginning on the floor in between. The first number of tries that reaches `floors` is the answer, since one try less did not. Going from many cups to few, the numbers of the last round are still there.',
       use: 'The one to remember. If the limit is a huge number and the answer a small one, ask how far you get with the answer.',
-      views: { cover: { type: 'grid', label: 'floors that can be settled' }, house: { ...HOUSE, label: 'the tallest house for this cell' } },
+      views: { cover: { type: 'grid', label: 'floors that so many cups can settle' }, house: { ...HOUSE, label: 'the tallest house for this cell' } },
       *steps({ cups, floors }) {
         const rows = [Array(cups + 1).fill(0)], left = ['0 tries']
-        const draw = (at, say, vars, tone = {}, arrows = [], cells = [''], inHouse = { gone: [0] }) => ({ at, say, vars, cover: { rows, top: upTo(cups + 1).map((c) => (c === 1 ? '1 cup' : `${c} cups`)), left, tone, arrows }, house: { cells, tone: inHouse } })
+        const draw = (at, say, vars, tone = {}, arrows = [], cells = [''], inHouse = { gone: [0] }) => ({ at, say, vars, cover: { rows, top: upTo(cups + 1), left, tone, arrows }, house: { cells, tone: inHouse } })
         yield draw('start', 'Without a try nothing can be settled, so the house may have 0 floors, however many cups there are.', { tries: 0 }, { good: upTo(cups + 1).map((c) => [0, c]) })
         let t = 0
         while (rows[t][cups] < floors) {

@@ -45,9 +45,9 @@ export default {
     valid: ({ before, after }) => ([...before, ...after].some((x) => !x || x.length > 20) ? 'Every line has 1 to 20 letters.' : undefined),
   },
   examples: [
-    { in: { before: ['map', 'water', 'rope'], after: ['water', 'torch', 'rope', 'map'] }, out: '-=+=+', why: 'Remove map, keep water, add torch, keep rope, add map. The map could be kept instead, but then only one line would stay, not two.' },
+    { in: { before: ['map', 'tent', 'rope'], after: ['tent', 'lamp', 'rope', 'map'] }, out: '-=+=+', why: 'Remove map, keep tent, add lamp, keep rope, add map. The map could be kept instead, but then only one line would stay, not two.' },
     { in: { before: ['cup', 'cup'], after: ['cup'] }, out: '=-', why: 'One of the two equal lines was removed. It does not matter which one, so `-=` is right too.' },
-    { in: { before: ['soap'], after: ['tent', 'soap'] }, out: '+=', why: 'The new line stands above the old one, so its sign has to come first.' },
+    { in: { before: ['soap'], after: ['salt', 'soap'] }, out: '+=', why: 'The new line stands above the old one, so its sign has to come first.' },
   ],
   limits: [
     { is: '0 to 500 lines in each text', so: 'A table with a cell for each pair of places has at most 251,001 cells. If only a few lines have changed, most of them are not needed.' },
@@ -74,8 +74,8 @@ export default {
     *steps(input) {
       const { before, after } = input, plain = { rows: after.map((x, i) => [before[i] ?? '', x]), top: ['before', 'after'] }
       yield { say: 'What to take on a hike: the list before, and the list after somebody has changed it.', lists: plain }
-      yield { say: 'Compared line by line, only the ropes stand side by side. Water looks new, although it is in both lists.', lists: { ...plain, tone: { bad: [0, 1, 3].flatMap((r) => [[r, 0], [r, 1]]), kept: [[2, 0], [2, 1]] } } }
-      yield { say: 'With the map out of the way, two lines meet: water and rope were kept. Red lines were removed, green ones added.', lists: beside(input, '-=+=+') }
+      yield { say: 'Compared line by line, only the ropes stand side by side. The tent looks new, although it is in both lists.', lists: { ...plain, tone: { bad: [0, 1, 3].flatMap((r) => [[r, 0], [r, 1]]), kept: [[2, 0], [2, 1]] } } }
+      yield { say: 'With the map out of the way, two lines meet: tent and rope were kept. Red lines were removed, green ones added.', lists: beside(input, '-=+=+') }
       yield { say: 'The map counts as removed at the top and added at the end. A kept line cannot jump over another kept one.', lists: beside(input, '-=+=+') }
       yield { say: 'Keeping the map instead is true as well, but then only 1 line stays and not 2. That is not wanted.', lists: beside(input, '+++=--') }
       yield { say: 'Return the signs from top to bottom: -=+=+', lists: beside(input, '-=+=+') }
