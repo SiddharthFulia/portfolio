@@ -30,7 +30,8 @@ export default function makeBoard(canvas, host) {
   let spots = null // where things of the place are on this picture
   const land = () => (spots ??= { gate: gateOf(view), hole: holeOf(view), lanterns: lanternsOf(view), road: roadLine(view) })
   const view = stageCanvas(canvas, W, H, { box: [-12, -28, W + 74, H + 46], turn: true, redraw: () => { spots = null; draw(); show(true) } })
-  const night = document.createElement('canvas'), dim = night.getContext('2d'), canopy = makeCanopy()
+  const night = document.createElement('canvas'), dim = night.getContext('2d')
+  let canopy // the sun through the leaves, made with the other pictures (draw)
   let s, mode = 'ready', raf = 0, t = 0, day = 0, fast = 1, ended = 0, cheer = 0
   let type = 'arrow', chosen = null
   let aim = null       // the tile under the mouse, a finger or the arrow keys
@@ -489,7 +490,7 @@ export default function makeBoard(canvas, host) {
   function draw() {
     if (!s) return
     const k = canvas.width / view.w
-    if (k !== scale) { scale = k; canvas.dataset.k = k; art.scale(k) }
+    if (k !== scale) { scale = k; canvas.dataset.k = k; art.scale(k); canopy = makeCanopy() } // also after the device took their memory (stageCanvas)
     const hour = hourOf(day)
     ctx.imageSmoothingQuality = 'high'
     view.stamp(ctx, 'forest', 'forest', (g) => paintForest(g, view))
