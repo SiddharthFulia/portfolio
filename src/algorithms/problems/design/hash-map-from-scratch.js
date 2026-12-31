@@ -34,7 +34,7 @@ export default {
   hints: [
     'If the keys went only from 0 to 99, a list with 100 places would do: the key is the place. What could turn a large key into a small place?',
     'The remainder of a division does. Two keys can get the same place that way, so each place needs room for several pairs.',
-    'The places fill up as more pairs come. When there are more pairs than places, take twice as many places and sort all pairs in anew.',
+    'The places fill up as more pairs come. When there are more pairs than places, take twice as many places and work out the place of every pair again.',
   ],
   asks: {
     views: { map: { type: 'map', label: 'what the map should know' } },
@@ -240,7 +240,7 @@ class NumberMap {
       idea: [
         'Take many short lists instead of one long one. They are called buckets. Which bucket a key belongs to is worked out from the key itself: divide it by the number of buckets and take the remainder. Working out a place from the key itself is called hashing, and that is where the hash map has its name from.',
         'So a call does not have to search everywhere. It goes straight to one bucket, and only the few pairs in there are looked at.',
-        'The code counts the pairs in `size`. When there are more of them than buckets, double the number of buckets. The remainders are different then, so each pair has to be put into its new bucket.',
+        'The code counts the pairs in `size`. When there are more of them than buckets, double the number of buckets. Many remainders are different then: with 8 buckets and not 4, the 7 goes from bucket 3 to bucket 7, while the 3 stays where it is. So the bucket of every pair is worked out anew.',
       ],
       right: 'The same key always gives the same remainder, so a pair is looked for exactly where it was put. The only moment when the remainders change is the doubling, and there every pair moves to the bucket that belongs to it now.',
       use: 'Always. The maps of all four languages here work with buckets too, or with a close relative of them.',
@@ -254,7 +254,7 @@ class NumberMap {
           const b = key % buckets.length, bucket = buckets[b], i = bucket.findIndex(([k]) => k === key)
           // The buckets that this call never touches are grey
           const others = buckets.flatMap((q, r) => (r === b ? [] : q.length ? q.map((_, j) => [r, j]) : [[r, 0]])), wrong = bucket.slice(0, i < 0 ? undefined : i)
-          const inside = wrong.length === 0 ? (i < 0 ? `Bucket ${b} is empty.` : `The key is in bucket ${b}.`) : `Bucket ${b} holds ${wrong.length === 1 ? `the ${wrong[0][0]}, which is another key` : `${wrong.length} other keys`}${i < 0 ? '' : `, and behind ${wrong.length === 1 ? 'it' : 'them'} the ${key}`}.`
+          const inside = wrong.length === 0 ? (i < 0 ? `Bucket ${b} is empty.` : `The key is in bucket ${b}.`) : `Bucket ${b} is not empty: ${wrong.length === 1 ? `the key ${wrong[0][0]} lies there` : `${wrong.length} other keys lie there`}${i < 0 ? `, but we look for the key ${key}` : `, and behind ${wrong.length === 1 ? 'it' : 'them'} the key ${key}`}.`
           yield draw(['bucket', 'search', i >= 0 ? 'found' : 'missing'], `${verb} ${key}: ${first && key < buckets.length ? `${buckets.length} does not fit into ${key} even once, so all of it is left over: the remainder is ${b}` : `${key} divided by ${buckets.length} has the remainder ${b}`}. ${first ? `So the key itself names the only bucket to look into, number ${b}. It is empty.` : inside}`, { gone: others, bad: wrong.map((_, j) => [b, j]), now: i >= 0 || !bucket.length ? [[b, Math.max(i, 0)]] : [] })
           first = false
           if (verb === 'get') {
