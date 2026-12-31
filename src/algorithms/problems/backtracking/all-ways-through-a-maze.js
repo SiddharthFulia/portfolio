@@ -63,7 +63,7 @@ export default {
   },
   examples: [
     { in: { maze: ['..#.', '#.#.', '#...', '....'] }, out: ['RDDRRD', 'RDDRDR', 'RDDDRR', 'RDDDRURD'], why: 'Three ways take 6 steps. The fourth goes down to the last row, one cell up again and round by the right side: 8 steps.' },
-    { in: { maze: ['....', '.##.', '....'] }, out: ['RRRDD', 'DDRRR'], why: 'Round the wall on one side or on the other.' },
+    { in: { maze: ['.....', '.###.', '.....'] }, out: ['RRRRDD', 'DDRRRR'], why: 'Round the wall on one side or on the other.' },
     { in: { maze: ['.#', '..', '#.'] }, out: ['DRD'], why: 'The mouse never has a choice.' },
     { in: { maze: ['..#.', '.#..', '#...'] }, out: [], why: 'The walls stand corner to corner, and the mouse cannot run diagonally.' },
   ],

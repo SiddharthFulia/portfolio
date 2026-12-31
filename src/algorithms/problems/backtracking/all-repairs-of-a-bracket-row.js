@@ -44,7 +44,7 @@ function sheet(row, places, tone = {}, back = false, upTo = row.length) {
     if (count < 0) break
   }
   const gone = [...row].map((_, p) => p).filter((p) => !places.includes(p))
-  return { rows: [[...row].map((c, p) => (gone.includes(p) ? '' : c)), counts], top: [...row].map((_, p) => p), left: ['sign', back ? 'closed' : 'open'], tone: { ...Object.fromEntries(Object.entries(tone).map(([look, ps]) => [look, ps.map((p) => [0, p])])), gone: gone.map((p) => [0, p]) } }
+  return { rows: [[...row].map((c, p) => (gone.includes(p) ? '' : c)), counts], top: [...row].map((_, p) => p), left: ['sign', back ? 'shut' : 'open'], tone: { ...Object.fromEntries(Object.entries(tone).map(([look, ps]) => [look, ps.map((p) => [0, p])])), gone: gone.map((p) => [0, p]) } }
 }
 
 // The signs taken out so far as a tree that grows. A red circle is one that is never tried.
