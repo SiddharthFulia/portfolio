@@ -74,7 +74,7 @@ export default function Play() {
   const set = useCallback((game, computer) => { setWhy(''); setSetting({ game, computer }) }, [])
 
   // A table everybody has left waits a minute for who comes back. That is nothing for the others.
-  const on = line === 'on', tables = useMemo(() => [...(lobby ?? [])].filter((c) => GAMES[c.game] && c.seats.some((s) => s && !s.bot)).sort((a, b) => canJoin(b) - canJoin(a)), [lobby])
+  const on = line === 'on', tables = useMemo(() => [...(lobby ?? [])].filter((c) => SHELF.includes(c.game) && c.seats.some((s) => s && !s.bot)).sort((a, b) => canJoin(b) - canJoin(a)), [lobby])
   const [first, ...others] = tables, empty = on && lobby && !tables.length, waiting = tables.filter(canJoin).length
   const mySeat = useMemo(() => [{ name: me.name, look: me.look, here: true }, null], [me])
 

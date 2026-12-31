@@ -12,6 +12,7 @@
 //   said     { who, n, i } of the last reaction        asks   in room, for the host
 import { useEffect, useSyncExternalStore } from 'react'
 import { Reader, Writer } from '../shared/codec.js'
+import { SHELF } from '../games'
 import { GAMES } from '../shared/games/list.js'
 import { BIN, PROTOCOL } from '../shared/protocol.js'
 import makeClock from './clock.js'
@@ -89,7 +90,7 @@ async function connect() {
   refused = false
   ws.binaryType = 'arraybuffer'
   ws.onopen = () => {
-    const games = Object.fromEntries(Object.entries(GAMES).map(([id, g]) => [id, g.v]))
+    const games = Object.fromEntries(SHELF.map((id) => [id, GAMES[id].v]))
     tell('hello', { p: PROTOCOL, key: browserKey(), name: me.name, look: me.look, games })
   }
   ws.onmessage = (e) => {
