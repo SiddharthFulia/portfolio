@@ -16,23 +16,13 @@ import { SHELF } from '../games'
 import { GAMES } from '../shared/games/list.js'
 import { BIN, PROTOCOL } from '../shared/protocol.js'
 import makeClock from './clock.js'
+import { ADDRESS, browserKey, ticket } from './door'
 import makeLive from './live.js'
 import { rulesOf } from './rules.js'
 
-const API = import.meta.env.VITE_BE_URL || 'http://localhost:4001', ADDRESS = import.meta.env.VITE_ROOMS_URL || API.replace(/^http/, 'ws')
-const KEY = 'sid-play-key', SEAT = 'sid-play-seat:'
+const SEAT = 'sid-play-seat:'
 const WAITS = [300, 1000, 2000, 4000, 8000, 15000]
 
-let key = null
-export function browserKey() {
-  if (key) return key
-  try { key = localStorage.getItem(KEY) } catch { /* private mode */ }
-  if (!key) {
-    key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('')
-    try { localStorage.setItem(KEY, key) } catch { /* lasts until the tab closes */ }
-  }
-  return key
-}
 // A seat belongs to a tab, so that two tabs can be two players.
 const seatOf = (code) => { try { return sessionStorage.getItem(SEAT + code) || undefined } catch { return undefined } }
 const keepSeat = (code, token) => { try { if (token) sessionStorage.setItem(SEAT + code, token); else sessionStorage.removeItem(SEAT + code) } catch { /* private mode */ } }
@@ -66,13 +56,6 @@ function ping() {
   if (!ready()) return
   pingBytes.start().u8(BIN.PING).u32(Math.round(performance.now()) >>> 0)
   socket.send(pingBytes.bytes().slice())
-}
-
-/** Says whom a connection counts for. A new one every time: it is good for a minute. */
-async function ticket() {
-  const res = await fetch(`${API}/api/rooms/ticket`, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
-  if (!res.ok) throw Object.assign(new Error('no ticket'), { line: res.status === 429 ? 'busy' : undefined })
-  return (await res.json()).data.ticket
 }
 
 async function connect() {
