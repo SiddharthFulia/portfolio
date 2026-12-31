@@ -424,8 +424,8 @@ bool canAllBeTrue(int n, const vector<vector<int>>& notes) {
     {
       id: 'join-first-then-check',
       name: 'Join all equal names, then check the rest',
-      time: 'O(n + m · α(n))', space: 'O(n)',
-      cost: 'Each note asks for two tops, and on average that takes a step or two. α(n) grows so slowly that it stays below 5 in practice.',
+      time: 'O(n + m · log n)', space: 'O(n)',
+      cost: 'Each note asks for two tops, usually a step or two away. Group sizes are not looked at when joining, so in the worst case a climb takes about log n steps on average.',
       idea: [
         'No list of neighbours and no walk is needed. Let every name point to another one of the same person, its `parent`, and one name per person to itself: the top. A note with = joins two groups, by letting one top point to the other.',
         'Go through the notes **twice**. In the first round only the = notes are used, and all of them. In the second round only the ≠ notes, and each asks: do both names have the same top? If so, the notes contradict each other.',
@@ -637,7 +637,7 @@ function canAllBeTrue(n, notes) {
   ],
   questions: [
     { q: 'How do I recognise a contradiction in the picture?', a: 'It is a ring with exactly one ≠ in it and otherwise only =. A ring with two or more ≠ is harmless, because then its names can belong to two or more persons.' },
-    { q: 'What is the difference to splitting into two camps?', a: 'There, two enemies of the same child must be friends, because only two camps exist. Here the number of persons is open, so two differences say nothing. That is why the camps need a walk with two colours, and here joining is enough.' },
+    { q: 'What is the difference to splitting into two camps?', a: 'There, two enemies of the same child must be friends, because only two camps exist. Here the number of persons is open, so two differences say nothing. That is why there a ≠ also joins names, namely all enemies of the same child, and here only a = does.' },
     { q: 'How do I find the first note that cannot be true?', a: 'Then the order counts. Keep for each group also the groups it has to differ from, and bring both together when two groups are joined. If the smaller collection is always poured into the larger one, that stays fast.' },
     { q: 'How many persons are there at least and at most?', a: 'At most as many as there are groups after joining. The least number is a hard question: it means colouring the groups so that differing ones never share a colour.' },
     { q: 'Does it work with statements like “a is 3 larger than b”?', a: 'Yes, with one more number. Keep for each name the distance to its parent, and add these up on the way to the top. If two names have the same top, their distance is known and can be compared with the statement.' },

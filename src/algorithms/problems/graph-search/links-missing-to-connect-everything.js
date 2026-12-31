@@ -236,8 +236,8 @@ int bridgesToMove(int n, const vector<vector<int>>& bridges) {
     {
       id: 'join-the-groups',
       name: 'Join the groups, bridge by bridge',
-      time: 'O(n + m · α(n))', space: 'O(n)',
-      cost: 'Each of the m bridges is looked at once. The climb to the top of a group takes α(n) steps on average, which is below 5 for every number of houses there could be.',
+      time: 'O(n + m · log n)', space: 'O(n)',
+      cost: 'Each of the m bridges is looked at once. The larger group is not looked for when joining, so in the worst case a climb to the top has about log n steps on average. Mostly it has one or two.',
       idea: [
         'Begin with no bridge at all: `n` houses, `n` groups. Then add the bridges one by one. A bridge between two groups makes them one, so the count goes down by 1. A bridge inside a group changes nothing, and that is a bridge you can spare.',
         'To see whether two houses are in one group, every house keeps a `parent`, another house of its group. Follow the parents and you come to the **top**, the one house that is its own parent. The same top means the same group.',

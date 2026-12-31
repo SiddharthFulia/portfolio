@@ -233,8 +233,8 @@ int countIslands(const vector<string>& chart) {
     {
       id: 'join-up-and-left',
       name: 'Join each cell with the ones above and left',
-      time: 'O(r · c · α(r · c))', space: 'O(r · c)',
-      cost: 'Each land cell asks two neighbours at most. α grows so slowly that it stays below 5, so the time is practically that of one reading.',
+      time: 'O(r · c · log(r · c))', space: 'O(r · c)',
+      cost: 'Each land cell asks two neighbours at most. The way to the top of a group takes at most about log(r · c) steps on average, and mostly one or two, so the time is practically that of one reading.',
       idea: [
         'Read the chart row by row and keep the land read so far in groups. Every land cell first counts as an island of its own.',
         'Then compare it with the cell above and the cell to the left, the only neighbours that were read before. If one of them is land and belongs to another group, the two groups turn out to be one island, and the number goes down by 1.',

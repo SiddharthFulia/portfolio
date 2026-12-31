@@ -229,8 +229,8 @@ int cableForPlan(int n, const vector<vector<int>>& cables) {
     {
       id: 'join-one-by-one',
       name: 'Join the lamps one cable at a time',
-      time: 'O(n + m · α(n))', space: 'O(n)',
-      cost: 'Each cable needs two short climbs. α(n) stands for their average length when the trees are kept flat. It never gets above 4 for numbers that occur in practice.',
+      time: 'O(n + m · log n)', space: 'O(n)',
+      cost: 'Each cable needs two short climbs. How large the two groups are is not looked at, so a bad order of cables makes them log n steps long on average. In practice they have one or two.',
       idea: [
         'At first each lamp is a group of its own. Take the cables one after the other. A cable between two groups makes one out of them. A cable inside a group closes a ring, and you can stop at once with -1.',
         'Union-find knows the groups: each lamp points to a parent, and the lamp at the top stands for the group. Every useful cable makes one group less, so in the end you only have to look whether a single group is left.',
