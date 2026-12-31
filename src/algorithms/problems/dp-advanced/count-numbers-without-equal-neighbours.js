@@ -555,5 +555,5 @@ function countBadges(n) {
     { q: 'Why is a remembered answer only used for free questions?', a: 'On the limit the answer depends on the digits of `n` that follow. But each place is reached on the limit just once, so there is nothing to look up. All other questions at this place share the same few answers.' },
     { q: 'How many such numbers have exactly k digits?', a: 'Nine choices for the first digit, since 0 is out, and nine for each further one, since the digit before is out. That is 9ᵏ: 9, 81, 729 and so on.' },
   ],
-  related: ['k-th-number-in-dictionary-order', 'ways-to-read-digits-as-letters'],
+  related: ['numbers-with-all-digits-different', 'numbers-with-a-given-digit-sum', 'k-th-number-in-dictionary-order', 'ways-to-read-digits-as-letters'],
 }
