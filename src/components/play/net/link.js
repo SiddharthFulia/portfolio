@@ -18,7 +18,7 @@ import makeClock from './clock.js'
 import makeLive from './live.js'
 import { rulesOf } from './rules.js'
 
-const ADDRESS = import.meta.env.VITE_ROOMS_URL || (import.meta.env.VITE_BE_URL || 'http://localhost:4001').replace(/^http/, 'ws')
+const API = import.meta.env.VITE_BE_URL || 'http://localhost:4001', ADDRESS = import.meta.env.VITE_ROOMS_URL || API.replace(/^http/, 'ws')
 const KEY = 'sid-play-key', SEAT = 'sid-play-seat:'
 const WAITS = [300, 1000, 2000, 4000, 8000, 15000]
 
@@ -48,7 +48,7 @@ const clock = makeClock()
 export const serverTick = () => (clock.ready ? clock.tick() : null)
 export const pingNow = () => ({ ping: Math.round(clock.ping), jitter: Math.round(clock.jitter) })
 
-let socket = null, greeted = false, answered = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
+let socket = null, coming = false, greeted = false, answered = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
 let me = { name: '', look: null }
 let place = null       // { code, watch }: where this tab is or wants to be, also through a broken line
 let lobbyWanted = false
@@ -67,12 +67,21 @@ function ping() {
   socket.send(pingBytes.bytes().slice())
 }
 
-function connect() {
+/** Whom this connection counts for. Who has none shares the limits with all the others without one. */
+async function ticket() {
+  try { return (await (await fetch(`${API}/api/rooms/ticket`, { cache: 'no-store', signal: AbortSignal.timeout(4000) })).json()).data.ticket } catch { return null }
+}
+
+async function connect() {
   clearTimeout(again)
-  if (socket || !holders) return
+  if (socket || coming || !holders) return
   if (!tries) set({ line: 'connecting' })
+  coming = true
+  const mine = await ticket()
+  coming = false
+  if (!holders) return
   let ws
-  try { ws = new WebSocket(`${ADDRESS}/ws/rooms`) } catch { return retry() }
+  try { ws = new WebSocket(`${ADDRESS}/ws/rooms`, mine ? ['rooms', mine] : ['rooms']) } catch { return retry() }
   socket = ws
   ws.binaryType = 'arraybuffer'
   ws.onopen = () => {
