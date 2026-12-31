@@ -1,4 +1,4 @@
 /* What the hand does, until the puck is free. It stands where the table leaves room, never on the own goal. */
 .hockey-hint { position: absolute; bottom: 8px; left: 50%; width: max-content; max-width: 94%; transform: translateX(-50%); padding: 10px 18px; border-radius: 16px; font-size: 16px; text-align: center; text-wrap: balance; color: #fff; background: #000000b3; pointer-events: none; }
 @media (min-aspect-ratio: 3/5) { .hockey-hint[data-upright] { top: 8px; bottom: auto; } }
-@media (min-aspect-ratio: 11/10) { .hockey-hint[data-upright] { top: 50%; left: 16px; max-width: min(24%, 220px); transform: translateY(-50%); } }
+@media (min-aspect-ratio: 11/10) { .hockey-hint[data-upright] { top: 50%; left: 10px; max-width: min(20%, 220px); transform: translateY(-50%); } }
