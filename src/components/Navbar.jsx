@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { useRef, useState, useEffect } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { BulbOutlined, BulbFilled } from "@ant-design/icons";
 import sakura from "../assets/sakura.mp3";
@@ -49,6 +49,14 @@ const Navbar = () => {
   }, [pathname]);
 
   const [moreOpen, setMoreOpen] = useState(false);
+
+  // A menu that has just been closed still fades out over the page. Until it is gone
+  // the header stays above it, or a quick press on the button would hit the shade.
+  // Noted in the same step as the opening: a press may close it again within a few
+  // thousandths of a second.
+  const [fading, setFading] = useState(false);
+  const gone = useCallback(() => setFading(false), []);
+  if ((moreOpen || menuOpen) && !fading) setFading(true);
 
   // While the Workshop dropdown OR the mobile menu is open, lock the
   // body so the homepage cinematic-scroll-jack doesn't advance the
@@ -158,7 +166,7 @@ const Navbar = () => {
       animate={{ y: hidden ? -110 : 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       // an open menu also sits above the floating back-to-top button (z-50)
-      className={`fixed inset-x-0 top-3 sm:top-4 ${moreOpen || menuOpen ? 'z-[55]' : 'z-50'} flex justify-center px-3 sm:px-4`}
+      className={`fixed inset-x-0 top-3 sm:top-4 ${moreOpen || menuOpen || fading ? 'z-[55]' : 'z-50'} flex justify-center px-3 sm:px-4`}
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="relative w-full max-w-container">
@@ -241,7 +249,7 @@ const Navbar = () => {
             <GlassEdge />
           </button>
           <Known open={moreOpen} />
-          <WorkbenchMenu open={moreOpen} onClose={() => setMoreOpen(false)} toggleRef={toggleRef} />
+          <WorkbenchMenu open={moreOpen} onClose={() => setMoreOpen(false)} onGone={gone} toggleRef={toggleRef} />
         </div>
 
         <Support />
@@ -267,7 +275,7 @@ const Navbar = () => {
         <Known phone open={menuOpen} />
       </div>
 
-      <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} toggleRef={toggleRef}
+      <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} onGone={gone} toggleRef={toggleRef}
         pages={primaryLinks} theme={theme} toggleTheme={toggleTheme} />
       </nav>
       </div>

@@ -3,8 +3,9 @@
 // inside. The contents (and every picture) are a separate download, fetched once
 // the page has settled, or at once when somebody opens the menu first.
 //
-//   <WorkbenchMenu open onClose toggleRef />     the wide panel, lg and up
-//   <PhoneMenu open onClose toggleRef … />       the sheet behind the menu button
+//   <WorkbenchMenu open onClose onGone toggleRef />     the wide panel, lg and up
+//   <PhoneMenu open onClose onGone toggleRef … />       the sheet behind the menu button
+//   onGone: it has faded out, a moment after it was closed
 //
 // Navbar.jsx owns open/closed, Escape, presses outside and the scroll lock. It
 // finds the panel by [data-nav-menu]. Rendered into <body>, because a fixed
@@ -117,7 +118,7 @@ function Box({ boxRef, className, hinge, away, reduce, children }) {
   );
 }
 
-function Frame({ open, onClose, toggleRef, className, media, tilt, children }) {
+function Frame({ open, onClose, onGone, toggleRef, className, media, tilt, children }) {
   const boxRef = useRef(null);
   const reduce = useReducedMotion();
   const close = useRef(onClose);
@@ -153,7 +154,7 @@ function Frame({ open, onClose, toggleRef, className, media, tilt, children }) {
 
   const away = reduce ? { opacity: 0 } : { opacity: 0, y: -14, rotateX: tilt, scale: 0.985 };
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={onGone}>
       {open && (
         <motion.div key="shade" aria-hidden data-lenis-prevent className="wb-shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} />
       )}
