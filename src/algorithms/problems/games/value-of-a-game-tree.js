@@ -39,7 +39,7 @@ export default {
   task: [
     'Ada and Ben walk through a garden with forks. At the first fork Ada chooses the way, at the next one Ben, then Ada again, and so on. If only one way leads on, there is nothing to choose, but the turn passes on all the same.',
     'The garden is a binary tree with the node `root` at its entrance. A node without children is an end. Its value is the number of coins that Ben gives to Ada there. If it is negative, Ada pays Ben. All other nodes hold a 0.',
-    'Both know the whole garden, and both choose as well as possible: Ada wants many coins, Ben wants to give few. Return how many coins Ada gets.',
+    'Both know the whole garden, and both choose as well as possible: Ada wants many coins, Ben wants to give few. Return how many coins Ada gets. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'coinsForAda',

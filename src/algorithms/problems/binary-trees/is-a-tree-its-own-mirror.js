@@ -44,7 +44,7 @@ export default {
 
   task: [
     'A binary tree is drawn on a sheet of paper. Fold the sheet along a line that runs from top to bottom through the root, the node on top. Does every node of the left side come to lie on a node of the right side with the same value, with none left over?',
-    'You get the `root`. Return `true` if it is so, else `false`. An empty tree and a tree with only a root count as `true`.',
+    'You get the `root`. Return `true` if it is so, else `false`. An empty tree and a tree with only a root count as `true`. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'isOwnMirror',

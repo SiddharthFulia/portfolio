@@ -41,7 +41,8 @@ export default {
 
   task: [
     'Ivy hangs down the front of a house like a binary tree. The first shoot hangs at a window of the top floor. From each shoot at most two others grow, both one floor lower: the `left` one at the next window to the left, the `right` one at the next window to the right. Every shoot has a tag with a number.',
-    'A caretaker cuts the ivy. The ladder stands at the leftmost window with ivy first and then moves on to the right, window by window. At each place the caretaker goes from the top down. If several shoots hang at one and the same window, the one with the smaller number comes first. Return one list for each place of the ladder, with the numbers in the order of the work.',
+    'A caretaker cuts the ivy. The ladder stands at the leftmost window with ivy first and then moves on to the right, window by window. At each place the caretaker goes from the top down.',
+    'If several shoots hang at one and the same window, the one with the smaller number comes first. Return one list for each place of the ladder, with the numbers in the order of the work. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'columnsOf',

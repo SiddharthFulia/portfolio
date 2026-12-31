@@ -42,7 +42,7 @@ export default {
 
   task: [
     'Mountain huts are linked like a search tree. At the top hut and at every other one a path may lead down to the left and one to the right. All huts further down on the left have smaller numbers than this hut, all on the right have larger ones.',
-    'Two hikers start together at the `root`. One wants to go to hut `a`, the other to hut `b`. Return the number of the last hut that both come to. If one of them has arrived and the other has to go on from there, this is the hut. Both huts exist, and they are not the same.',
+    'Two hikers start together at the `root`. One wants to go to hut `a`, the other to hut `b`. Return the number of the last hut that both come to. If one of them has arrived and the other has to go on from there, this is the hut. Both huts exist, and they are not the same. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'lastSharedHut',

@@ -64,7 +64,7 @@ export default {
   task: [
     'You want to send a binary tree in a message, but a message can only hold text. So both sides agree on a way to write it: first the node, then its left part, then its right part. A dot stands for a place where nothing hangs, and a `/` stands between two words. The tree with 7 on top and only a 4 on its left is `7/4/././.`',
     'Build a class `TreePost`. It gets the `root` of a tree. `write()` returns this tree as a text. `read(text)` builds the tree that belongs to a text and returns its root. It has nothing to do with the tree you got at the start.',
-    'An empty tree is written as a single dot. The texts to read are always complete and have at least one node.',
+    'An empty tree is written as a single dot. The texts to read are always complete and have at least one node. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     kind: 'class',

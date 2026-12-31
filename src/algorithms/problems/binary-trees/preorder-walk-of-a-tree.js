@@ -27,7 +27,7 @@ export default {
 
   task: [
     'A report has chapters, a chapter has sections, a section has smaller sections. In the table of contents a heading stands before everything that belongs to it, and one chapter is complete before the next one begins.',
-    'Here every heading has at most two parts, so the report is a binary tree. You get its `root`. Return the values in the order of the table of contents: first the node, then all of its left part, then all of its right part. An empty tree gives an empty list.',
+    'Here every heading has at most two parts, so the report is a binary tree. You get its `root`. Return the values in the order of the table of contents: first the node, then all of its left part, then all of its right part. An empty tree gives an empty list. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'contentsOf',

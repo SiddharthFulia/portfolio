@@ -28,7 +28,7 @@ export default {
 
   task: [
     'An ant nest is a binary tree. Its `root` is the chamber right below the entrance, and from each chamber at most two tunnels lead further down. All chambers have different numbers.',
-    'An ant sits in the chamber `start`. It walks through exactly `k` tunnels, up or down as it likes, but it never turns round in a tunnel or a chamber to go back the way it came. Return the numbers of all chambers where it can end. The order does not matter. With `k` = 0 it stays where it is.',
+    'An ant sits in the chamber `start`. It walks through exactly `k` tunnels, up or down as it likes, but it never turns round in a tunnel or a chamber to go back the way it came. Return the numbers of all chambers where it can end. The order does not matter. With `k` = 0 it stays where it is. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'chambersAt',

@@ -48,7 +48,7 @@ export default {
 
   task: [
     'The radio stations of a country are kept in a search tree by their frequency in kilohertz: at every node the lower frequencies hang on the left, the higher ones on the right. Two stations that are too close together disturb each other.',
-    'You get the `root` of this tree. Return the difference between the two frequencies that are closest to each other. There are at least two stations, and no two have the same frequency.',
+    'You get the `root` of this tree. Return the difference between the two frequencies that are closest to each other. There are at least two stations, and no two have the same frequency. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'smallestGap',

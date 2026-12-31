@@ -27,7 +27,7 @@ export default {
 
   task: [
     'A pipe carries the cold into a store room. It enters at the top, the `root`, and from each joint at most two pipes lead further down. At every joint hangs a thermometer. Its reading in degrees is the value of the node, and most of them are below zero.',
-    'Return a list with the warmest reading of each level, beginning at the top. A level is all joints that are equally far from the root. Without any joint the list is empty.',
+    'Return a list with the warmest reading of each level, beginning at the top. A level is all joints that are equally far from the root. Without any joint the list is empty. The examples list the readings level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'warmestPerLevel',

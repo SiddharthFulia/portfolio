@@ -37,7 +37,8 @@ export default {
 
   task: [
     'The plan of a cupboard is a binary tree. Each node is a piece of wood, its value is the type of the piece. To each piece at most two others are screwed, one on its left side and one on its right side. A **part** is a piece together with everything that is screwed on below it.',
-    'Two parts are the same if they look alike all over: the same type at the top, the same part on the left and the same part on the right. The workshop wants to make those parts in advance that occur at least twice in the plan. Return for each kind of such parts the type of its top piece, once for each kind and in any order. Two different kinds can have the same type at the top, then it stands there twice.',
+    'Two parts are the same if they look alike all over: the same type at the top, the same part on the left and the same part on the right. The workshop wants to make those parts in advance that occur at least twice in the plan.',
+    'Return for each kind of such parts the type of its top piece, once for each kind and in any order. Two different kinds can have the same type at the top, then it stands there twice. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'partsInAdvance',

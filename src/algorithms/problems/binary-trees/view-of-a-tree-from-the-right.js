@@ -34,7 +34,7 @@ export default {
 
   task: [
     'Think of a binary tree as a scaffold with lamps, and of yourself standing on its right. All lamps of one level hang at the same height, so the last one hides the others behind it.',
-    'You get the `root`. Return the values of the nodes you can see, one for each level, from the top down. An empty tree shows nothing.',
+    'You get the `root`. Return the values of the nodes you can see, one for each level, from the top down. An empty tree shows nothing. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'seenFromRight',

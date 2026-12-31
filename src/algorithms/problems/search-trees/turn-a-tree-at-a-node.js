@@ -41,7 +41,8 @@ export default {
 
   task: [
     'You get the `root` of a search tree and the `value` of one of its nodes. At every node smaller values hang on the left, larger ones on the right.',
-    'Turn the tree to the right at this node: its left child takes its place, and the node itself hangs on the right of that child. The result must still be a search tree with the same values, and no other part may change its shape. Return the root. If the node has no left child, nothing can come up, so the tree stays as it is.',
+    'Turn the tree to the right at this node: its left child takes its place, and the node itself hangs on the right of that child. The result must still be a search tree with the same values, and no other part may change its shape.',
+    'If the node has no left child, nothing can come up, so the tree stays as it is. Return the root of the tree after the turn: if the old root was turned, another node stands there now. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'turnRight',

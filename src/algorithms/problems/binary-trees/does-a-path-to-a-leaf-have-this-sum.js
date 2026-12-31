@@ -37,7 +37,7 @@ export default {
 
   task: [
     'You go into a cave with an empty purse. The entrance hall is the `root`, and from each chamber at most two passages lead further down. The value of a chamber says how many coins you find there. If it is negative, you have to pay that many, on credit if need be.',
-    'Only a chamber without a passage further down, a leaf of the tree, has a ladder to the outside. You never turn round. Return `true` if you can come out with exactly `target` coins, else `false`. A cave without any chamber gives `false`.',
+    'Only a chamber without a passage further down, a leaf of the tree, has a ladder to the outside. You never turn round. Return `true` if you can come out with exactly `target` coins, else `false`. A cave without any chamber gives `false`. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'hasPathWithSum',

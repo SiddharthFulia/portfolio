@@ -19,7 +19,7 @@ export default {
 
   task: [
     'Give each node of a binary tree a column of its own, with its whole left part on the left of it and its whole right part on the right. Now read the values from left to right. That is the order asked for.',
-    'You get the `root`. Return the values in this order: for every node first all of its left part, then the node, then all of its right part. An empty tree gives an empty list. When you are done, the tree has to be the same as before. The tests look at that too.',
+    'You get the `root`. Return the values in this order: for every node first all of its left part, then the node, then all of its right part. An empty tree gives an empty list. When you are done, the tree has to be the same as before. The tests look at that too. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'valuesInOrder',

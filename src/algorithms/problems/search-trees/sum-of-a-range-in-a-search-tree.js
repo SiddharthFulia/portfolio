@@ -50,7 +50,7 @@ export default {
 
   task: [
     'The parcels of a depot are kept in a search tree by their weight in grams: at every node the lighter ones hang on the left, the heavier ones on the right. No two have the same weight.',
-    'A cargo bike takes every parcel that weighs at least `low` and at most `high` grams. You get the `root` of the tree and these two bounds. Return what the parcels on the bike weigh together. If none fits, that is 0.',
+    'A cargo bike takes every parcel that weighs at least `low` and at most `high` grams. You get the `root` of the tree and these two bounds. Return what the parcels on the bike weigh together. If none fits, that is 0. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'weightBetween',

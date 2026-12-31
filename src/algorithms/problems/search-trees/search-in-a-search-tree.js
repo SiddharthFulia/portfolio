@@ -33,7 +33,7 @@ export default {
 
   task: [
     'You get the `root` of a search tree and a number `target`. Return true if some node holds this number, otherwise false.',
-    'In a search tree every value in the left part of a node is smaller than its own, every value in the right part is larger. No value occurs twice. The tree may be empty.',
+    'In a search tree every value in the left part of a node is smaller than its own, every value in the right part is larger. No value occurs twice. The tree may be empty. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'contains',

@@ -50,7 +50,7 @@ export default {
 
   task: [
     'A workshop keeps its resistors in a search tree by their value in ohms: smaller values hang on the left of a node, larger ones on the right. All values are different, and there is at least one.',
-    'A circuit asks for `wanted` ohms. You get the `root` of the tree and this number. Return the value in the tree that is nearest to it, no matter whether it is a little smaller or larger. If two are equally near, return the smaller one.',
+    'A circuit asks for `wanted` ohms. You get the `root` of the tree and this number. Return the value in the tree that is nearest to it, no matter whether it is a little smaller or larger. If two are equally near, return the smaller one. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'nearestValue',

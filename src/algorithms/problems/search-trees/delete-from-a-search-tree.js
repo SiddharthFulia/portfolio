@@ -50,7 +50,7 @@ export default {
 
   task: [
     'The numbers of all free lockers in a swimming bath hang in a search tree: smaller numbers on the left of a node, larger ones on the right. Somebody takes the locker `value`, so this number has to leave the tree.',
-    'You get the `root` and the `value`. Return the root of a search tree that holds all other numbers. Its shape is up to you, every search tree with the right numbers is accepted. If the number is not in the tree, nothing has to be done. An empty tree stays empty.',
+    'You get the `root` and the `value`. Return the root of a search tree that holds all other numbers. Its shape is up to you, every search tree with the right numbers is accepted. If the number is not in the tree, nothing has to be done. An empty tree stays empty. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'removeValue',

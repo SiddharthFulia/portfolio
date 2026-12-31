@@ -37,7 +37,7 @@ export default {
 
   task: [
     'You get the `root` of a search tree and a number `value` that is not in it yet. In a search tree smaller values hang on the left of a node, larger ones on the right.',
-    'Add the number as a new node without children. All other nodes stay exactly where they are. Return the root of the tree. If the tree is empty, the new node is the root.',
+    'Add the number as a new node without children. All other nodes stay exactly where they are. Return the root of the tree. If the tree is empty, the new node is the root. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'insertValue',

@@ -21,7 +21,7 @@ export default {
 
   task: [
     'The height of a tree is its number of levels, and an empty tree has the height 0. A node is in balance if the heights of its left and its right side differ by 1 at most.',
-    'You get the `root` of a binary tree. Return `true` if every single node is in balance, otherwise `false`. An empty tree is balanced. The values of the nodes play no part.',
+    'You get the `root` of a binary tree. Return `true` if every single node is in balance, otherwise `false`. An empty tree is balanced. The values of the nodes play no part. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'isBalanced',

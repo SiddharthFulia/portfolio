@@ -60,7 +60,7 @@ export default {
 
   task: [
     'A photographer keeps her pictures in a search tree by their running number: smaller numbers hang on the left of a node, larger ones on the right. The pictures of one journey are those from `first` to `last`, both included. All others have to go.',
-    'You get the `root` of the tree. Cut the others out and return the root of what is left. A picture that hung below another one before must still hang below it if both stay, on whatever level. So there is only one right tree. It is empty if nothing stays. You may change the tree you get.',
+    'You get the `root` of the tree. Cut the others out and return the root of what is left. A picture that hung below another one before must still hang below it if both stay, on whatever level. So there is only one right tree. It is empty if nothing stays. You may change the tree you get. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'keepRange',

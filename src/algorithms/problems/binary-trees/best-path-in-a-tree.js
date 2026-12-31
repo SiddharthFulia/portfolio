@@ -33,7 +33,7 @@ export default {
 
   task: [
     'A treasure hunt runs through a park whose places are connected like a binary tree. Each place has a value: you win that many points there, or lose them if it is negative.',
-    'You may begin at any place and stop at any place, and you walk along the connections, up or down, without coming to a place twice. Return the largest number of points that a path can bring. It has at least one place, so you cannot stay away.',
+    'You may begin at any place and stop at any place, and you walk along the connections, up or down, without coming to a place twice. Return the largest number of points that a path can bring. It has at least one place, so you cannot stay away. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'bestPath',

@@ -39,7 +39,7 @@ export default {
 
   task: [
     'Somebody has copied a binary tree by hand. You get the root of the `original` and the root of the `copy`, and you are to say whether the copy is right.',
-    'Return true if both trees have their nodes in exactly the same places, with the same value in each place. Otherwise return false. A node on the wrong side of its parent is a mistake as well. An empty tree is a right copy of an empty tree.',
+    'Return true if both trees have their nodes in exactly the same places, with the same value in each place. Otherwise return false. A node on the wrong side of its parent is a mistake as well. An empty tree is a right copy of an empty tree. The examples list each tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'isRightCopy',

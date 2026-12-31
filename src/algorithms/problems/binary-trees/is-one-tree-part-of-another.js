@@ -55,7 +55,7 @@ export default {
 
   task: [
     'A mobile is made of figures on threads: below each one hang at most two others, one on the left and one on the right. If you cut the thread above a figure, it falls down with everything that hangs below it. The value of a node is the number of its figure, and figures with the same number look the same.',
-    'You get the root of a `large` mobile and that of a `small` one. Return true if there is a thread in the large one where you can cut so that the fallen piece looks exactly like the small one. The thread above the top figure counts too, then the whole mobile falls down. Both have at least one figure.',
+    'You get the root of a `large` mobile and that of a `small` one. Return true if there is a thread in the large one where you can cut so that the fallen piece looks exactly like the small one. The thread above the top figure counts too, then the whole mobile falls. Both have at least one figure. The examples list each mobile level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'canCutOut',

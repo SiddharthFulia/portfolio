@@ -43,7 +43,7 @@ export default {
 
   task: [
     'At a prize-giving the results are read out one by one, the lowest first. They are kept in a search tree, with smaller results on the left of a node and larger ones on the right. The speaker may stop after any of them.',
-    'Build the class `TreeWalker`. It gets the `root` of the tree. `next()` returns the lowest result that was not read out yet. `hasMore()` returns true if there is still one, and changes nothing. `next` is only called while there are results left.',
+    'Build the class `TreeWalker`. It gets the `root` of the tree. `next()` returns the lowest result that was not read out yet. `hasMore()` returns true if there is still one, and changes nothing. `next` is only called while there are results left. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     kind: 'class',

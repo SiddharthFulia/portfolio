@@ -22,7 +22,7 @@ export default {
 
   task: [
     'You stand at the top of a water slide, the `root` of a binary tree. From each basin at most two tubes lead further down. A basin without any tube below it is a pool where the ride is over: a **leaf** of the tree.',
-    'Return how many basins the shortest ride goes through, the first and the last one included. The value of a basin is only the number painted on it. A slide without a single basin gives 0.',
+    'Return how many basins the shortest ride goes through, the first and the last one included. The value of a basin is only the number painted on it. A slide without a single basin gives 0. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'shortestRide',

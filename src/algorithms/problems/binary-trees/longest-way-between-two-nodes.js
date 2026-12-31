@@ -34,7 +34,7 @@ export default {
 
   task: [
     'In a tree you can walk from any node to any other: up for a while, then down again. One step leads from a node to its parent or to one of its children, and no node is visited twice.',
-    'You get the `root` of a binary tree. Find the two nodes with the longest way between them and return its number of steps. A tree with fewer than two nodes gives 0.',
+    'You get the `root` of a binary tree. Find the two nodes with the longest way between them and return its number of steps. A tree with fewer than two nodes gives 0. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'longestWay',

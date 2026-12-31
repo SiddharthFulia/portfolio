@@ -21,7 +21,7 @@ export default {
 
   task: [
     'In a greenhouse the pots hang in rows, and each pot carries up to two pots below it. A gardener waters the top row from left to right. To save the way back, she does the next row from right to left, the one after it from left to right again.',
-    'You get the `root`, the only pot of the top row. Return a list for each row, with the values in the order in which the gardener comes past. An empty tree has no rows.',
+    'You get the `root`, the only pot of the top row. Return a list for each row, with the values in the order in which the gardener comes past. An empty tree has no rows. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'zigzag',

@@ -37,7 +37,7 @@ export default {
   task: [
     'Below each chamber of a cave one passage may lead down to the left and one to the right. The cave is drawn as a binary tree. At every chamber the explorers want a sign: how many levels does it go down on the left, minus how many levels on the right?',
     'So 2 means that the left side is two levels deeper, -1 that the right side is one level deeper, and 0 that both are equally deep. A side without a chamber has 0 levels.',
-    'You get the `root` of the tree. Return a tree of the same shape in which each node holds the number of its sign. The old numbers of the chambers play no part, and you may write over them.',
+    'You get the `root` of the tree. Return a tree of the same shape in which each node holds the number of its sign. The old numbers of the chambers play no part, and you may write over them. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'leanOfEachNode',

@@ -27,7 +27,7 @@ export default {
 
   task: [
     'A company has a boss at the top, and everybody leads at most two others. This is a binary tree with the `root` at the top, in which every person has a number of their own.',
-    'You get the numbers `a` and `b` of two people. Return the number of the lowest person in the tree who stands above both of them. A person counts as standing above themselves: if `a` leads to `b`, the answer is `a`. Both numbers are in the tree.',
+    'You get the numbers `a` and `b` of two people. Return the number of the lowest person in the tree who stands above both of them. A person counts as standing above themselves: if `a` leads to `b`, the answer is `a`. Both numbers are in the tree. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'commonAncestor',

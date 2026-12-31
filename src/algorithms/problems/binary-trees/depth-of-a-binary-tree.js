@@ -21,7 +21,7 @@ export default {
 
   task: [
     'You get the `root` of a binary tree. A leaf is a node without children. From the root there is exactly one way down to each leaf.',
-    'Return the number of nodes on the longest of these ways, with the root and the leaf included. An empty tree has the depth 0.',
+    'Return the number of nodes on the longest of these ways, with the root and the leaf included. An empty tree has the depth 0. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'depthOf',

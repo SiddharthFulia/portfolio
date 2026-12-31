@@ -13,8 +13,7 @@ export default {
 
   task: [
     'A piece of news goes down a tree. The root has it first and tells its children, then they tell theirs. In each round one more level hears it.',
-    'You get the `root` of a binary tree. Return its values as a list of levels: first the root alone, then its children, then their children, and so on.',
-    'Inside a level the values stand from left to right. An empty tree has no levels.',
+    'You get the `root` of a binary tree. Return its values as a list of levels: first the root alone, then its children, then their children, and so on. Inside a level the values stand from left to right. An empty tree has no levels. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'levels',

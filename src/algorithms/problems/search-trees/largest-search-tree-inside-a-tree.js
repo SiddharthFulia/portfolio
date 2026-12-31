@@ -42,7 +42,7 @@ export default {
   task: [
     'The index of an archive is a binary tree with a number in every node. Once it was a search tree. Then some cards were put back in the wrong place, and now a search can miss its goal.',
     'A branch is one node together with everything that hangs below it, down to the last leaf. A branch is in order if for each of its nodes all numbers on the left are smaller and all on the right are larger. Equal numbers are not in order.',
-    'You get the `root` of the tree. Return how many nodes the largest branch has that is in order. For an empty tree return 0.',
+    'You get the tree by its `root`. Return how many nodes the largest branch has that is in order, and 0 for an empty tree. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'largestBranch',

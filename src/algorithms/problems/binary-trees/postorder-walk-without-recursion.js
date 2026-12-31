@@ -21,7 +21,7 @@ export default {
   task: [
     'On a disk each folder holds at most two other folders, a left one and a right one. A folder can only be deleted when it is empty. So everything inside has to go first: all of the left part, then all of the right part, and the folder itself last.',
     'You get the outermost folder as `root`, each one marked with a number. Two folders may have the same number. Return the numbers in the order in which the folders are deleted. This is only a plan, so the tree itself has to stay as it is. The tests look at that too.',
-    'The folders can lie inside each other 50,000 deep. A recursion, a function that calls itself, does not get down there.',
+    'The folders can lie inside each other 50,000 deep. A recursion, a function that calls itself, does not get down there. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'leavesFirst',

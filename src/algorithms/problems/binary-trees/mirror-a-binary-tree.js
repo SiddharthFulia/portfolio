@@ -28,7 +28,7 @@ export default {
 
   task: [
     'You get the `root` of a binary tree. Put a mirror beside it: what was on the left at any node is on the right now, and the other way round.',
-    'Return the root of the mirrored tree. The values stay in their nodes, only the branches change sides. You may change the tree that you were given.',
+    'Return the root of the mirrored tree. The values stay in their nodes, only the branches change sides. You may change the tree that you were given. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'mirrorTree',
