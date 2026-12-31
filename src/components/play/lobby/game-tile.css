@@ -37,7 +37,7 @@
 @keyframes gt-breath { 50% { opacity: 0.35; } }
 
 /* lies across a broad column */
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .gt[data-wide] { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; }
   .gt[data-wide] .gt-view { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
   .gt[data-wide] .gt-words { padding: 16px 20px 18px; }
@@ -82,7 +82,18 @@
 .gt-wall { display: grid; gap: 16px; margin-top: 18px; }
 .gt-wall > li { min-width: 0; }
 @media (min-width: 640px) { .gt-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 22px; } }
-@media (min-width: 1024px) { .gt-wall:not(.gt-wall-wide) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* two columns and an odd number: the first game lies across both, its words beside the match */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .gt-wall > li:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  li:first-child:nth-last-child(odd) > .gt { display: grid; grid-template: 1fr auto / repeat(2, minmax(0, 1fr)); }
+  li:first-child:nth-last-child(odd) > .gt .gt-view { grid-row: 1 / -1; border-radius: calc(var(--round) - 1px) 0 0 calc(var(--round) - 1px); }
+  li:first-child:nth-last-child(odd) > .gt .gt-words { padding: 18px 20px 14px; }
+}
+@media (min-width: 1024px) {
+  .gt-wall { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .gt-wall > li { grid-column: span 2; }
+  .gt-wall > li:has(> .gt[data-wide]) { grid-column: span 3; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .gt-waits, .gt-waits i { animation: none; }

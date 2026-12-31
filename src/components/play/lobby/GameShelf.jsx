@@ -76,19 +76,22 @@ export function GameShelf({ games = SHELF, label, waits: known, onPick, children
   )
 }
 
-const KINDS = [{ kind: 'live', title: 'All at once', wide: true, grid: 'gt-wall gt-wall-wide' }, { kind: 'turns', title: 'Turn by turn', grid: 'gt-wall' }]
+const KINDS = [{ kind: 'live', title: 'All at once' }, { kind: 'turns', title: 'Turn by turn' }]
+// On a broad window rows of two broad tiles stand over rows of three, so that no
+// number of games leaves a hole: 4 is 2 + 2, 5 is 2 + 3, 6 is 3 + 3, 7 is 2 + 2 + 3.
+const broad = (n) => [0, 4, 2][n % 3]
 
 export function GameWall({ games = SHELF, waits: known, onPick, as: Heading = 'h2', className = 'text-h2' }) {
   const box = useRef(null), waits = useWaiting(box, known), tile = Heading === 'h2' ? 'h3' : 'h4'
   return (
     <div className="space-y-12">
-      {KINDS.map(({ kind, title, wide, grid }, i) => {
+      {KINDS.map(({ kind, title }, i) => {
         const list = games.filter((id) => GAMES[id].kind === kind)
         return list.length > 0 && (
           <section key={kind} aria-label={title}>
             <Heading className={`${className} text-ink-1`}>{title}</Heading>
-            <ul ref={i ? undefined : box} className={grid}>
-              {list.map((id) => <li key={id} data-stay={`play-${id}`}><GameTile id={id} wide={wide} waits={waits[id]} onPick={onPick} as={tile} /></li>)}
+            <ul ref={i ? undefined : box} className="gt-wall">
+              {list.map((id, at) => <li key={id} data-stay={`play-${id}`}><GameTile id={id} wide={at < broad(list.length)} waits={waits[id]} onPick={onPick} as={tile} /></li>)}
             </ul>
           </section>
         )
