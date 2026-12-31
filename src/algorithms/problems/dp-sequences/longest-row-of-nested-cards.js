@@ -194,7 +194,7 @@ int mostCards(const vector<vector<int>>& cards) {
           best[i] = from < 0 ? 1 : best[from] + 1
           under[i] = from
           const say = from < 0 ? `${size(sorted[i])}: ${i ? 'no card before it is narrower and lower' : 'nothing stands before it'}. It lies alone, 1 card.` : `${size(sorted[i])}: ${spoken(small.map((j) => size(sorted[j])))} fit${small.length > 1 ? '' : 's'} on it. ${small.length > 1 ? `The largest stack there has ${best[from]}` : `The stack there has ${best[from]}`}, so ${best[from]} + 1 = ${best[i]}.`
-          yield draw(['look', 'write'], say, { i, 'best[i]': best[i] }, { pair: small, now: [i] }, { now: [[0, i], [1, i]], pair: small.map((j) => [2, j]), kept: from < 0 ? [] : [[2, from]], good: [[2, i]] }, small.map((j) => [j, i, j === from ? 'good' : undefined]))
+          yield draw(from < 0 ? ['look', 'write'] : ['look', 'higher', 'write'], say, { i, 'best[i]': best[i] }, { pair: small, now: [i] }, { now: [[0, i], [1, i]], pair: small.map((j) => [2, j]), kept: from < 0 ? [] : [[2, from]], good: [[2, i]] }, small.map((j) => [j, i, j === from ? 'good' : undefined]))
         }
         const answer = Math.max(...best), chain = []
         for (let i = best.indexOf(answer); i >= 0; i = under[i]) chain.push(i)
@@ -210,7 +210,7 @@ def most_cards(cards):
         above = 0
         for j in range(i):                           #@ look
             if cards[j][0] < width and cards[j][1] < height and best[j] > above:   #@ look
-                above = best[j]                      #@ look
+                above = best[j]                      #@ higher
         best.append(above + 1)                       #@ write
     return max(best)                                 #@ end
 `,
@@ -223,7 +223,7 @@ function mostCards(cards) {
     let above = 0;
     for (let j = 0; j < i; j++) {                    //@ look
       if (sorted[j][0] < width && sorted[j][1] < height) {   //@ look
-        above = Math.max(above, best[j]);            //@ look
+        above = Math.max(above, best[j]);            //@ higher
       }
     }
     best.push(above + 1);                            //@ write
@@ -244,7 +244,7 @@ class Solution {
       int above = 0;
       for (int j = 0; j < i; j++) {                  //@ look
         if (sorted[j][0] < sorted[i][0] && sorted[j][1] < sorted[i][1]) {   //@ look
-          above = Math.max(above, best[j]);          //@ look
+          above = Math.max(above, best[j]);          //@ higher
         }
       }
       best[i] = above + 1;                           //@ write
@@ -267,7 +267,7 @@ int mostCards(vector<vector<int>> cards) {
     int above = 0;
     for (size_t j = 0; j < i; j++) {                 //@ look
       if (cards[j][0] < cards[i][0] && cards[j][1] < cards[i][1]) {   //@ look
-        above = max(above, best[j]);                 //@ look
+        above = max(above, best[j]);                 //@ higher
       }
     }
     best.push_back(above + 1);                       //@ write

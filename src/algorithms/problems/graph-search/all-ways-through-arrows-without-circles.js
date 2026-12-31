@@ -242,7 +242,7 @@ vector<vector<int>> allRuns(int n, const vector<vector<int>>& slopes) {
             found.push([...way])
             yield draw(['go', 'run'], `Go to ${place}, the valley. The list is a run now: write down a copy of it.`, { good: way }, 'good')
           } else {
-            yield next[place].length ? draw('go', way.length === 1 ? `Begin at the top: put ${place} on the list.` : `Go to ${place} and put it on the list.`) : draw('go', `Go to ${place}. No slope leads on from here, a dead end.`, { bad: [place] }, 'bad')
+            yield next[place].length ? draw(['go', 'down'], way.length === 1 ? `Begin at the top: put ${place} on the list.` : `Go to ${place} and put it on the list.`) : draw('go', `Go to ${place}. No slope leads on from here, a dead end.`, { bad: [place] }, 'bad')
             for (const to of next[place]) yield* down(to)
           }
           way.pop()
@@ -271,7 +271,7 @@ def all_runs(n, slopes):
             runs.append(way[:])                    #@ run
         else:
             for other in below[place]:             #@ go
-                down(other)                        #@ go
+                down(other)                        #@ down
         way.pop()                                  #@ back
 
     down(0)
@@ -290,7 +290,7 @@ function allRuns(n, slopes) {
     if (place === n - 1) {
       runs.push([...way]);                           //@ run
     } else {
-      for (const other of below[place]) down(other); //@ go
+      for (const other of below[place]) down(other); //@ go down
     }
     way.pop();                                       //@ back
   }
@@ -312,7 +312,7 @@ class Solution {
     if (place == valley) {
       runs.add(way.stream().mapToInt(Integer::intValue).toArray());   //@ run
     } else {
-      for (int other : below.get(place)) down(other, valley);         //@ go
+      for (int other : below.get(place)) down(other, valley);         //@ go down
     }
     way.remove(way.size() - 1);                      //@ back
   }
@@ -343,7 +343,7 @@ struct Skier {
     if (place == valley) {
       runs.push_back(way);                           //@ run
     } else {
-      for (int other : below[place]) down(other);    //@ go
+      for (int other : below[place]) down(other);    //@ go down
     }
     way.pop_back();                                  //@ back
   }
@@ -396,7 +396,7 @@ vector<vector<int>> allRuns(int n, const vector<vector<int>>& slopes) {
             found.push([...way])
             yield show(['go', 'run'], `${place} is the valley. The list is a run: write down a copy.`, { good: way }, 'good')
           } else {
-            yield show('go', `${way.length === 1 ? `Begin at the top ${place}` : `Go to ${place}`}. Open from here: ${list(next[place])}.`)
+            yield show(['go', 'down'], `${way.length === 1 ? `Begin at the top ${place}` : `Go to ${place}`}. Open from here: ${list(next[place])}.`)
             for (const to of next[place]) yield* down(to)
           }
           way.pop()
@@ -438,7 +438,7 @@ def all_runs(n, slopes):
             runs.append(way[:])                    #@ run
         else:
             for other in below[place]:             #@ go
-                down(other)                        #@ go
+                down(other)                        #@ down
         way.pop()                                  #@ back
 
     down(0)
@@ -469,7 +469,7 @@ function allRuns(n, slopes) {
     if (place === n - 1) {
       runs.push([...way]);                           //@ run
     } else {
-      for (const other of below[place]) down(other); //@ go
+      for (const other of below[place]) down(other); //@ go down
     }
     way.pop();                                       //@ back
   }
@@ -491,7 +491,7 @@ class Solution {
     if (place == valley) {
       runs.add(way.stream().mapToInt(Integer::intValue).toArray());   //@ run
     } else {
-      for (int other : below.get(place)) down(other, valley);         //@ go
+      for (int other : below.get(place)) down(other, valley);         //@ go down
     }
     way.remove(way.size() - 1);                      //@ back
   }
@@ -540,7 +540,7 @@ struct Skier {
     if (place == valley) {
       runs.push_back(way);                           //@ run
     } else {
-      for (int other : below[place]) down(other);    //@ go
+      for (int other : below[place]) down(other);    //@ go down
     }
     way.pop_back();                                  //@ back
   }

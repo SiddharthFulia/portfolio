@@ -567,7 +567,7 @@ vector<vector<int>> roundTripGroups(int n, const vector<vector<int>>& streets) {
             else {
               const less = number[y] < low[x], was = low[x]
               low[x] = Math.min(low[x], number[y])
-              yield draw('back', `A street leads from ${x} to ${y}, which is open and has the number ${number[y]}. ${less ? `So you can come back to ${number[y]}: \`low\` of ${x} becomes ${number[y]}.` : `\`low\` of ${x} is ${was}, that is not larger, so it stays.`}`, { now: [x] }, [[x, y]])
+              yield draw(['back', 'lower'], `A street leads from ${x} to ${y}, which is open and has the number ${number[y]}. ${less ? `So you can come back to ${number[y]}: \`low\` of ${x} becomes ${number[y]}.` : `\`low\` of ${x} is ${was}, that is not larger, so it stays.`}`, { now: [x] }, [[x, y]])
             }
           }
           const up = path.at(-2)
@@ -609,7 +609,7 @@ def round_trip_groups(n, streets):
                 if number[other] == 0:
                     path.append(other)
                 elif not closed[other]:        #@ back
-                    low[square] = min(low[square], number[other])   #@ back
+                    low[square] = min(low[square], number[other])   #@ lower
                 continue
 
             path.pop()
@@ -646,7 +646,7 @@ function roundTripGroups(n, streets) {
         if (number[other] === 0) {
           path.push(other);
         } else if (!closed[other]) {           //@ back
-          low[square] = Math.min(low[square], number[other]);   //@ back
+          low[square] = Math.min(low[square], number[other]);   //@ lower
         }
         continue;
       }
@@ -697,7 +697,7 @@ class Solution {
           if (number[other] == 0) {
             path.push(other);
           } else if (!closed[other]) {         //@ back
-            low[square] = Math.min(low[square], number[other]);   //@ back
+            low[square] = Math.min(low[square], number[other]);   //@ lower
           }
           continue;
         }
@@ -750,7 +750,7 @@ vector<vector<int>> roundTripGroups(int n, const vector<vector<int>>& streets) {
         if (number[other] == 0) {
           path.push_back(other);
         } else if (!closed[other]) {           //@ back
-          low[square] = min(low[square], number[other]);   //@ back
+          low[square] = min(low[square], number[other]);   //@ lower
         }
         continue;
       }

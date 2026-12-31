@@ -305,7 +305,7 @@ vector<vector<int>> criticalCables(int n, const vector<vector<int>>& cables) {
             marked.push([parent[a], a])
             top[a] = parent[a]
             a = up(a)
-            yield draw('climb', `${from} is ${depth[from] > depth[b] ? 'deeper than' : 'as deep as'} ${b}. Climb to ${parent[from]} and mark ${cable([parent[from], from])} as safe${a !== parent[from] ? `, then jump on to ${a}` : ''}.${a === b ? ` Both are at ${a} now, so the circle is complete.` : ''}`, { now: [a, b] }, [c])
+            yield draw(['climb', 'safe'], `${from} is ${depth[from] > depth[b] ? 'deeper than' : 'as deep as'} ${b}. Climb to ${parent[from]} and mark ${cable([parent[from], from])} as safe${a !== parent[from] ? `, then jump on to ${a}` : ''}.${a === b ? ` Both are at ${a} now, so the circle is complete.` : ''}`, { now: [a, b] }, [c])
           }
           if (!marked.length) yield draw('climb', `Both ends jump to ${a} right away, over cables that are safe already. Nothing new has to be marked.`, { now: [a] }, [c])
         }
@@ -346,8 +346,8 @@ def critical_cables(n, cables):
         while a != b:                          #@ climb
             if depth[a] < depth[b]:
                 a, b = b, a
-            top[a] = parent[a]                 #@ climb
-            a = up(a)                          #@ climb
+            top[a] = parent[a]                 #@ safe
+            a = up(a)                          #@ safe
     return [[parent[v], v] for v in range(n) if parent[v] >= 0 and top[v] == v]   #@ end
 `,
         js: `
@@ -388,8 +388,8 @@ function criticalCables(n, cables) {
     b = up(b);
     while (a !== b) {                          //@ climb
       if (depth[a] < depth[b]) [a, b] = [b, a];
-      top[a] = parent[a];                      //@ climb
-      a = up(a);                               //@ climb
+      top[a] = parent[a];                      //@ safe
+      a = up(a);                               //@ safe
     }
   }
 
@@ -447,8 +447,8 @@ class Solution {
       int a = up(cable[0]), b = up(cable[1]);
       while (a != b) {                         //@ climb
         if (depth[a] < depth[b]) { int t = a; a = b; b = t; }
-        top[a] = parent[a];                    //@ climb
-        a = up(a);                             //@ climb
+        top[a] = parent[a];                    //@ safe
+        a = up(a);                             //@ safe
       }
     }
 
@@ -505,8 +505,8 @@ vector<vector<int>> criticalCables(int n, const vector<vector<int>>& cables) {
     b = up(top, b);
     while (a != b) {                           //@ climb
       if (depth[a] < depth[b]) swap(a, b);
-      top[a] = parent[a];                      //@ climb
-      a = up(top, a);                          //@ climb
+      top[a] = parent[a];                      //@ safe
+      a = up(top, a);                          //@ safe
     }
   }
 

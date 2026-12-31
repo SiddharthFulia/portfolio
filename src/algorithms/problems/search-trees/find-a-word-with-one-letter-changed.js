@@ -118,7 +118,7 @@ export default {
             }
             const off = apart(badge, name), good = range(0, name.length).filter((i) => !off.includes(i))
             hit = off.length === 1
-            yield { at: hit ? ['count', 'fits'] : 'count', say: `${first}${name}: ${off.length === 0 ? 'no letter is different. The name itself does not count.' : hit ? `only the ${nth(off[0])} letter is different. The answer is true.` : `${off.length === name.length ? `all ${off.length}` : off.length} letters are different, that is too many.`}`, vars: { wrong: off.length }, names: { cells: names, tone: { gone, [hit ? 'good' : 'bad']: [name] } }, badge: { cells: badge, tone: { good, bad: off } }, name: { cells: name, tone: { good, bad: off } } }
+            yield { at: ['count', ...(off.length ? ['differ'] : []), ...(hit ? ['fits'] : [])], say: `${first}${name}: ${off.length === 0 ? 'no letter is different. The name itself does not count.' : hit ? `only the ${nth(off[0])} letter is different. The answer is true.` : `${off.length === name.length ? `all ${off.length}` : off.length} letters are different, that is too many.`}`, vars: { wrong: off.length }, names: { cells: names, tone: { gone, [hit ? 'good' : 'bad']: [name] } }, badge: { cells: badge, tone: { good, bad: off } }, name: { cells: name, tone: { good, bad: off } } }
             if (hit) break
           }
           if (!hit) yield { at: 'none', say: `No name is left for ${badge}. The answer is false.`, names: { cells: names, tone: { gone: names } }, badge: { cells: badge }, name: { cells: '' } }
@@ -135,8 +135,8 @@ def one_letter_off(names, badges):
                 continue                         #@ length
             wrong = 0
             for a, b in zip(name, badge):
-                if a != b:
-                    wrong += 1                   #@ count
+                if a != b:                       #@ count
+                    wrong += 1                   #@ differ
                     if wrong > 1:
                         break
             if wrong == 1:
@@ -155,7 +155,7 @@ function hasFit(names, badge) {
     if (name.length !== badge.length) continue;  //@ length
     let wrong = 0;
     for (let i = 0; i < name.length && wrong < 2; i++) {
-      if (name[i] !== badge[i]) wrong++;         //@ count
+      if (name[i] !== badge[i]) wrong++;         //@ count differ
     }
     if (wrong === 1) return true;                //@ fits
   }
@@ -175,7 +175,7 @@ class Solution {
       if (name.length() != badge.length()) continue;   //@ length
       int wrong = 0;
       for (int i = 0; i < name.length() && wrong < 2; i++) {
-        if (name.charAt(i) != badge.charAt(i)) wrong++;   //@ count
+        if (name.charAt(i) != badge.charAt(i)) wrong++;   //@ count differ
       }
       if (wrong == 1) return true;               //@ fits
     }
@@ -193,7 +193,7 @@ bool hasFit(const vector<string>& names, const string& badge) {
     if (name.size() != badge.size()) continue;   //@ length
     int wrong = 0;
     for (size_t i = 0; i < name.size() && wrong < 2; i++) {
-      if (name[i] != badge[i]) wrong++;          //@ count
+      if (name[i] != badge[i]) wrong++;          //@ count differ
     }
     if (wrong == 1) return true;                 //@ fits
   }

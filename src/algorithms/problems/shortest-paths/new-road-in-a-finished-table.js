@@ -140,12 +140,12 @@ export default {
         yield draw('begin', `Wanted is the table with the new road from ${a} to ${b}, which takes ${minutes}. Copy the old one, so that every number in it counts as a road.`, {}, { paths: { now: [[a, b]] }, tone: { now: [a, b] } }, {})
         const quicker = minutes < next[a][b], before = next[a][b]
         if (quicker) { next[a][b] = next[b][a] = minutes; changed.push([a, b], [b, a]) }
-        yield draw('road', quicker ? `From ${a} to ${b} it took ${before} so far. The new road is quicker, so write ${minutes} in both directions.` : `From ${a} to ${b} it takes ${before} already. The new road is not quicker, so the number stays.`, {}, { paths: { now: [[a, b]] }, tone: { now: [a, b] } }, { [quicker ? 'good' : 'kept']: [[a, b], [b, a]] })
+        yield draw(quicker ? ['road', 'write'] : 'road', quicker ? `From ${a} to ${b} it took ${before} so far. The new road is quicker, so write ${minutes} in both directions.` : `From ${a} to ${b} it takes ${before} already. The new road is not quicker, so the number stays.`, {}, { paths: { now: [[a, b]] }, tone: { now: [a, b] } }, { [quicker ? 'good' : 'kept']: [[a, b], [b, a]] })
         for (let k = 0; k < n; k++) {
           const better = []
           for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (next[i][k] + next[k][j] < next[i][j]) { next[i][j] = next[i][k] + next[k][j]; better.push([i, j]) }
           const one = better.find(([i, j]) => i < j)
-          yield draw('stop', one ? `Allow ${k} as a stop. ${better.length / 2 === 1 ? 'One pair gets quicker,' : `${better.length / 2} pairs get quicker, such as`} ${one[0]} to ${one[1]}: ${next[one[0]][k]} + ${next[k][one[1]]} = ${next[one[0]][one[1]]} over ${k}.` : `Allow ${k} as a stop. All ${n * n} numbers are looked at, and none gets smaller over ${k}.`, { k }, { tone: { now: [k], ...(one ? { pair: one } : {}) } }, { good: changed.filter(([i, j]) => !better.some(([p, q]) => p === i && q === j)), pair: better })
+          yield draw(one ? ['stop', 'shorter'] : 'stop', one ? `Allow ${k} as a stop. ${better.length / 2 === 1 ? 'One pair gets quicker,' : `${better.length / 2} pairs get quicker, such as`} ${one[0]} to ${one[1]}: ${next[one[0]][k]} + ${next[k][one[1]]} = ${next[one[0]][one[1]]} over ${k}.` : `Allow ${k} as a stop. All ${n * n} numbers are looked at, and none gets smaller over ${k}.`, { k }, { tone: { now: [k], ...(one ? { pair: one } : {}) } }, { good: changed.filter(([i, j]) => !better.some(([p, q]) => p === i && q === j)), pair: better })
           changed.push(...better)
         }
         yield draw('end', changed.length ? 'All towns had their turn as a stop. Green are the numbers that have changed. The table is right again.' : 'All towns had their turn as a stop, and no number has changed. The old table stays.', {}, { paths: { now: [[a, b]] } }, { good: changed })
@@ -157,7 +157,7 @@ def with_new_road(table, a, b, minutes):
     n = len(table)
     new = [row[:] for row in table]                #@ begin
     if minutes < new[a][b]:                        #@ road
-        new[a][b] = new[b][a] = minutes            #@ road
+        new[a][b] = new[b][a] = minutes            #@ write
 
     for k in range(n):                             #@ stop
         onward = new[k]
@@ -165,7 +165,7 @@ def with_new_road(table, a, b, minutes):
             first, row = new[i][k], new[i]
             for j in range(n):                     #@ stop
                 if first + onward[j] < row[j]:     #@ stop
-                    row[j] = first + onward[j]     #@ stop
+                    row[j] = first + onward[j]     #@ shorter
     return new                                     #@ end
 `,
         js: `
@@ -173,14 +173,14 @@ function withNewRoad(table, a, b, minutes) {
   const n = table.length;
   const next = table.map((row) => [...row]);         //@ begin
   if (minutes < next[a][b]) {                        //@ road
-    next[a][b] = minutes;                            //@ road
-    next[b][a] = minutes;                            //@ road
+    next[a][b] = minutes;                            //@ write
+    next[b][a] = minutes;                            //@ write
   }
 
   for (let k = 0; k < n; k++) {                      //@ stop
     for (let i = 0; i < n; i++) {                    //@ stop
       for (let j = 0; j < n; j++) {                  //@ stop
-        next[i][j] = Math.min(next[i][j], next[i][k] + next[k][j]);   //@ stop
+        next[i][j] = Math.min(next[i][j], next[i][k] + next[k][j]);   //@ stop shorter
       }
     }
   }
@@ -194,14 +194,14 @@ class Solution {
     int[][] next = new int[n][];
     for (int i = 0; i < n; i++) next[i] = table[i].clone();   //@ begin
     if (minutes < next[a][b]) {                      //@ road
-      next[a][b] = minutes;                          //@ road
-      next[b][a] = minutes;                          //@ road
+      next[a][b] = minutes;                          //@ write
+      next[b][a] = minutes;                          //@ write
     }
 
     for (int k = 0; k < n; k++) {                    //@ stop
       for (int i = 0; i < n; i++) {                  //@ stop
         for (int j = 0; j < n; j++) {                //@ stop
-          next[i][j] = Math.min(next[i][j], next[i][k] + next[k][j]);   //@ stop
+          next[i][j] = Math.min(next[i][j], next[i][k] + next[k][j]);   //@ stop shorter
         }
       }
     }
@@ -220,14 +220,14 @@ Table withNewRoad(const Table& table, int a, int b, int minutes) {
   int n = table.size();
   Table next = table;                                //@ begin
   if (minutes < next[a][b]) {                        //@ road
-    next[a][b] = minutes;                            //@ road
-    next[b][a] = minutes;                            //@ road
+    next[a][b] = minutes;                            //@ write
+    next[b][a] = minutes;                            //@ write
   }
 
   for (int k = 0; k < n; k++) {                      //@ stop
     for (int i = 0; i < n; i++) {                    //@ stop
       for (int j = 0; j < n; j++) {                  //@ stop
-        next[i][j] = min(next[i][j], next[i][k] + next[k][j]);   //@ stop
+        next[i][j] = min(next[i][j], next[i][k] + next[k][j]);   //@ stop shorter
       }
     }
   }

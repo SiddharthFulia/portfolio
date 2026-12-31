@@ -120,7 +120,7 @@ export default {
           for (let i = 0; i < way.length; i++) seen.add(way.slice(i).join())
           if (tried > shown) { more++; continue }
           const again = known >= 0 && known < way.length ? way.slice(known) : []
-          yield draw(longer ? ['walk', 'longer'] : 'walk', way.length === 1 ? `Begin with ${start}. Nobody wants it, so there is no swap.` : `Begin with ${start}: ${way.join(', ')}. That is ${swaps(way.length - 1)}${longer ? ', more than before' : ''}.${again.length ? ` The end ${again.join(', ')} was walked before.` : ''}`, { start, best: best.length - 1 }, { [longer ? 'good' : 'pair']: way.filter((x) => !again.includes(x)), bad: again }, { [longer ? 'good' : 'pair']: pairs(way).filter(([a]) => !again.includes(a)), bad: pairs(again) })
+          yield draw(['walk', ...(way.length > 1 ? ['on'] : []), ...(longer ? ['longer'] : [])], way.length === 1 ? `Begin with ${start}. Nobody wants it, so there is no swap.` : `Begin with ${start}: ${way.join(', ')}. That is ${swaps(way.length - 1)}${longer ? ', more than before' : ''}.${again.length ? ` The end ${again.join(', ')} was walked before.` : ''}`, { start, best: best.length - 1 }, { [longer ? 'good' : 'pair']: way.filter((x) => !again.includes(x)), bad: again }, { [longer ? 'good' : 'pair']: pairs(way).filter(([a]) => !again.includes(a)), bad: pairs(again) })
         }
         const answer = best.length - 1
         yield draw('end', `${more ? `${more} more chains were tried. ` : ''}All chains are tried. The longest has ${swaps(answer)}.`, { best: answer }, { good: best }, { good: pairs(best) })
@@ -136,7 +136,7 @@ def most_swaps(n, offers):
     def longest(thing):
         most = 0
         for other in wanted_by[thing]:             #@ walk
-            most = max(most, 1 + longest(other))   #@ walk
+            most = max(most, 1 + longest(other))   #@ on
         return most
 
     best = 0                                       #@ begin
@@ -152,7 +152,7 @@ function mostSwaps(n, offers) {
   function longest(thing) {
     let most = 0;
     for (const other of wantedBy[thing]) {           //@ walk
-      most = Math.max(most, 1 + longest(other));     //@ walk
+      most = Math.max(most, 1 + longest(other));     //@ on
     }
     return most;
   }
@@ -173,7 +173,7 @@ class Solution {
   static int longest(int thing) {
     int most = 0;
     for (int other : wantedBy.get(thing)) {          //@ walk
-      most = Math.max(most, 1 + longest(other));     //@ walk
+      most = Math.max(most, 1 + longest(other));     //@ on
     }
     return most;
   }
@@ -199,7 +199,7 @@ using namespace std;
 int longest(const vector<vector<int>>& wantedBy, int thing) {
   int most = 0;
   for (int other : wantedBy[thing]) {                //@ walk
-    most = max(most, 1 + longest(wantedBy, other));  //@ walk
+    most = max(most, 1 + longest(wantedBy, other));  //@ on
   }
   return most;
 }
@@ -377,7 +377,7 @@ int mostSwaps(int n, const vector<vector<int>>& offers) {
           }
           best = Math.max(best, swapsTo[x])
           const fresh = [...new Set(next[x])].filter((y) => !open[y])
-          yield draw('take', next[x].length ? `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. ${grown.length ? `One more swap leads to ${list(grown)}: write ${k} there.` : ''}${grown.length && same.length ? ' ' : ''}${same.length ? `${list(same)} ${same.length > 1 ? 'have' : 'has'} as much already.` : ''}${fresh.length ? ` No other offer for ${list(fresh)} is open: ready.` : ''}` : `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. Nobody wants it, so here a chain ends.`, { thing: x, best }, [x], { now: next[x].map((y) => [x, y]) })
+          yield draw(next[x].length ? ['take', 'hand'] : 'take', next[x].length ? `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. ${grown.length ? `One more swap leads to ${list(grown)}: write ${k} there.` : ''}${grown.length && same.length ? ' ' : ''}${same.length ? `${list(same)} ${same.length > 1 ? 'have' : 'has'} as much already.` : ''}${fresh.length ? ` No other offer for ${list(fresh)} is open: ready.` : ''}` : `Take ${x}, ${swapsTo[x] ? `reached with ${swaps(swapsTo[x])}` : 'a thing to begin with'}. Nobody wants it, so here a chain ends.`, { thing: x, best }, [x], { now: next[x].map((y) => [x, y]) })
           done.push(x)
         }
         const way = [swapsTo.indexOf(best)]
@@ -398,8 +398,8 @@ def most_swaps(n, offers):
     ready = [x for x in range(n) if still_open[x] == 0]   #@ ready
     for thing in ready:                            #@ take
         for other in wanted_by[thing]:
-            swaps[other] = max(swaps[other], swaps[thing] + 1)   #@ take
-            still_open[other] -= 1                 #@ take
+            swaps[other] = max(swaps[other], swaps[thing] + 1)   #@ hand
+            still_open[other] -= 1                 #@ hand
             if still_open[other] == 0:
                 ready.append(other)
     return max(swaps)                              #@ end
@@ -419,8 +419,8 @@ function mostSwaps(n, offers) {
   for (const thing of ready) {                       //@ take
     best = Math.max(best, swaps[thing]);
     for (const other of wantedBy[thing]) {
-      swaps[other] = Math.max(swaps[other], swaps[thing] + 1);         //@ take
-      stillOpen[other]--;                            //@ take
+      swaps[other] = Math.max(swaps[other], swaps[thing] + 1);         //@ hand
+      stillOpen[other]--;                            //@ hand
       if (stillOpen[other] === 0) ready.push(other);
     }
   }
@@ -448,8 +448,8 @@ class Solution {
       int thing = ready.poll();                      //@ take
       best = Math.max(best, swaps[thing]);
       for (int other : wantedBy.get(thing)) {
-        swaps[other] = Math.max(swaps[other], swaps[thing] + 1);       //@ take
-        stillOpen[other]--;                          //@ take
+        swaps[other] = Math.max(swaps[other], swaps[thing] + 1);       //@ hand
+        stillOpen[other]--;                          //@ hand
         if (stillOpen[other] == 0) ready.add(other);
       }
     }
@@ -480,8 +480,8 @@ int mostSwaps(int n, const vector<vector<int>>& offers) {
     ready.pop();
     best = max(best, swaps[thing]);
     for (int other : wantedBy[thing]) {
-      swaps[other] = max(swaps[other], swaps[thing] + 1);              //@ take
-      stillOpen[other]--;                            //@ take
+      swaps[other] = max(swaps[other], swaps[thing] + 1);              //@ hand
+      stillOpen[other]--;                            //@ hand
       if (stillOpen[other] == 0) ready.push(other);
     }
   }

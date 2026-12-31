@@ -514,7 +514,7 @@ int quietestVillage(int n, const vector<vector<int>>& paths, int day) {
           const better = []
           for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (far[i][k] + far[k][j] < far[i][j]) { far[i][j] = far[i][k] + far[k][j]; better.push([i, j]) }
           const one = better.find(([i, j]) => i < j)
-          yield draw('open', one ? `Open ${k} as a stop. ${better.length} entries get shorter, such as ${one[0]} to ${one[1]}: ${far[one[0]][k]} + ${far[k][one[1]]} = ${far[one[0]][one[1]]} over ${k}.` : `Open ${k} as a stop. No way gets shorter over it.`, { k }, { now: [k], ...(one ? { pair: one } : {}) }, { now: villages(n).filter((i) => i !== k).flatMap((i) => [[k, i], [i, k]]).filter(([i, j]) => !better.some(([p, q]) => p === i && q === j)), pair: better })
+          yield draw(one ? ['open', 'shorter'] : 'open', one ? `Open ${k} as a stop. ${better.length} entries get shorter, such as ${one[0]} to ${one[1]}: ${far[one[0]][k]} + ${far[k][one[1]]} = ${far[one[0]][one[1]]} over ${k}.` : `Open ${k} as a stop. No way gets shorter over it.`, { k }, { now: [k], ...(one ? { pair: one } : {}) }, { now: villages(n).filter((i) => i !== k).flatMap((i) => [[k, i], [i, k]]).filter(([i, j]) => !better.some(([p, q]) => p === i && q === j)), pair: better })
         }
         const counts = far.map((row, i) => row.filter((x, j) => j !== i && x <= day).length)
         const inReach = villages(n).flatMap((i) => villages(n).filter((j) => j !== i && far[i][j] <= day).map((j) => [i, j]))
@@ -536,7 +536,7 @@ def quietest_village(n, paths, day):
         for i in range(n):                         #@ open
             for j in range(n):                     #@ open
                 if far[i][k] + far[k][j] < far[i][j]:       #@ open
-                    far[i][j] = far[i][k] + far[k][j]       #@ open
+                    far[i][j] = far[i][k] + far[k][j]       #@ shorter
 
     best, fewest = 0, n
     for i in range(n):
@@ -557,7 +557,7 @@ function quietestVillage(n, paths, day) {
   for (let k = 0; k < n; k++) {                      //@ open
     for (let i = 0; i < n; i++) {                    //@ open
       for (let j = 0; j < n; j++) {                  //@ open
-        far[i][j] = Math.min(far[i][j], far[i][k] + far[k][j]);   //@ open
+        far[i][j] = Math.min(far[i][j], far[i][k] + far[k][j]);   //@ open shorter
       }
     }
   }
@@ -592,7 +592,7 @@ class Solution {
     for (int k = 0; k < n; k++) {                    //@ open
       for (int i = 0; i < n; i++) {                  //@ open
         for (int j = 0; j < n; j++) {                //@ open
-          far[i][j] = Math.min(far[i][j], far[i][k] + far[k][j]);   //@ open
+          far[i][j] = Math.min(far[i][j], far[i][k] + far[k][j]);   //@ open shorter
         }
       }
     }
@@ -627,7 +627,7 @@ int quietestVillage(int n, const vector<vector<int>>& paths, int day) {
   for (int k = 0; k < n; k++) {                      //@ open
     for (int i = 0; i < n; i++) {                    //@ open
       for (int j = 0; j < n; j++) {                  //@ open
-        far[i][j] = min(far[i][j], far[i][k] + far[k][j]);   //@ open
+        far[i][j] = min(far[i][j], far[i][k] + far[k][j]);   //@ open shorter
       }
     }
   }

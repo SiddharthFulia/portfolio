@@ -242,7 +242,7 @@ vector<int> bestTimes(int n, const vector<vector<int>>& doors, int start) {
         for (let i = 0; i < line.length; i++) {
           const x = line[i], fresh = []
           for (const [y] of next[x]) if (--open[y] === 0) { line.push(y); fresh.push(y) }
-          if (next[x].length) yield { at: 'line', say: `${x} is in the line, so its doors are done: 1 less for ${list([...new Set(next[x].map(([y]) => y))])}. ${fresh.length ? `Nothing more leads into ${list(fresh)}: next in the line.` : 'Something else still leads into each of them.'}`, vars: { room: x }, map: map(n, doors, { notes: [...open], tone: { kept: line.filter((y) => y !== x && !fresh.includes(y)), now: [x], pair: fresh }, paths: { now: next[x].map(([y]) => [x, y]) } }), line: lined(false, { now: [[0, i]], pair: fresh.map((y) => [0, line.indexOf(y)]) }) }
+          if (next[x].length) yield { at: fresh.length ? ['line', 'next'] : 'line', say: `${x} is in the line, so its doors are done: 1 less for ${list([...new Set(next[x].map(([y]) => y))])}. ${fresh.length ? `Nothing more leads into ${list(fresh)}: next in the line.` : 'Something else still leads into each of them.'}`, vars: { room: x }, map: map(n, doors, { notes: [...open], tone: { kept: line.filter((y) => y !== x && !fresh.includes(y)), now: [x], pair: fresh }, paths: { now: next[x].map(([y]) => [x, y]) } }), line: lined(false, { now: [[0, i]], pair: fresh.map((y) => [0, line.indexOf(y)]) }) }
         }
         time[start] = 0
         const tree = () => rooms(n).filter((x) => from[x] !== null).map((x) => [from[x], x])
@@ -256,7 +256,7 @@ vector<int> bestTimes(int n, const vector<vector<int>>& doors, int start) {
             const t = time[x] + s
             if (t < time[y]) { text.push(`${y} in ${plus(time[x], s)} = ${t}`); time[y] = t; from[y] = x; if (!fresh.includes(y)) fresh.push(y) }
           }
-          yield draw('pass', `${doors.some((d) => d[1] === x) ? `All doors into ${x} lie to the left and are tried` : `No door leads into ${x}`}, so its ${time[x]} is final. ${fresh.length ? `On to ${text.slice(0, 3).join(', ')}${text.length > 3 ? ' and so on' : ''}.` : next[x].length ? 'No door from here makes a time better.' : 'No door leads on.'}`, x, fresh)
+          yield draw(next[x].length ? ['pass', 'offer'] : 'pass', `${doors.some((d) => d[1] === x) ? `All doors into ${x} lie to the left and are tried` : `No door leads into ${x}`}, so its ${time[x]} is final. ${fresh.length ? `On to ${text.slice(0, 3).join(', ')}${text.length > 3 ? ' and so on' : ''}.` : next[x].length ? 'No door from here makes a time better.' : 'No door leads on.'}`, x, fresh)
           done.push(x)
         }
         yield { ...draw('end', `The end of the line. Each door was tried once, at the right moment.${time.includes(NO_WAY) ? ' Rooms without a time stay at 1000000.' : ''}`), line: lined(true, { good: rooms(n).filter((i) => time[line[i]] < NO_WAY).map((i) => [1, i]) }) }
@@ -277,7 +277,7 @@ def best_times(n, doors, start):
         for other, _ in behind[room]:              #@ line
             still_open[other] -= 1                 #@ line
             if still_open[other] == 0:
-                line.append(other)                 #@ line
+                line.append(other)                 #@ next
 
     time = [NO_WAY] * n
     time[start] = 0                                #@ begin
@@ -285,7 +285,7 @@ def best_times(n, doors, start):
         if time[room] == NO_WAY:                   #@ skip
             continue                               #@ skip
         for other, s in behind[room]:              #@ pass
-            time[other] = min(time[other], time[room] + s)   #@ pass
+            time[other] = min(time[other], time[room] + s)   #@ offer
     return time                                    #@ end
 `,
         js: `
@@ -303,7 +303,7 @@ function bestTimes(n, doors, start) {
   for (const room of line) {                         //@ line
     for (const [other] of behind[room]) {            //@ line
       stillOpen[other]--;                            //@ line
-      if (stillOpen[other] === 0) line.push(other);  //@ line
+      if (stillOpen[other] === 0) line.push(other);  //@ line next
     }
   }
 
@@ -312,7 +312,7 @@ function bestTimes(n, doors, start) {
   for (const room of line) {
     if (time[room] === NO_WAY) continue;             //@ skip
     for (const [other, s] of behind[room]) {         //@ pass
-      time[other] = Math.min(time[other], time[room] + s);            //@ pass
+      time[other] = Math.min(time[other], time[room] + s);            //@ offer
     }
   }
   return time;                                       //@ end
@@ -337,7 +337,7 @@ class Solution {
     for (int i = 0; i < line.size(); i++) {          //@ line
       for (int[] door : behind.get(line.get(i))) {   //@ line
         stillOpen[door[0]]--;                        //@ line
-        if (stillOpen[door[0]] == 0) line.add(door[0]);               //@ line
+        if (stillOpen[door[0]] == 0) line.add(door[0]);               //@ line next
       }
     }
 
@@ -347,7 +347,7 @@ class Solution {
     for (int room : line) {
       if (time[room] == NO_WAY) continue;            //@ skip
       for (int[] door : behind.get(room)) {          //@ pass
-        time[door[0]] = Math.min(time[door[0]], time[room] + door[1]);  //@ pass
+        time[door[0]] = Math.min(time[door[0]], time[room] + door[1]);  //@ offer
       }
     }
     return time;                                     //@ end
@@ -374,7 +374,7 @@ vector<int> bestTimes(int n, const vector<vector<int>>& doors, int start) {
   for (size_t i = 0; i < line.size(); i++) {         //@ line
     for (auto [other, s] : behind[line[i]]) {        //@ line
       stillOpen[other]--;                            //@ line
-      if (stillOpen[other] == 0) line.push_back(other);                   //@ line
+      if (stillOpen[other] == 0) line.push_back(other);                   //@ line next
     }
   }
 
@@ -383,7 +383,7 @@ vector<int> bestTimes(int n, const vector<vector<int>>& doors, int start) {
   for (int room : line) {
     if (time[room] == NO_WAY) continue;              //@ skip
     for (auto [other, s] : behind[room]) {           //@ pass
-      time[other] = min(time[other], time[room] + s);                     //@ pass
+      time[other] = min(time[other], time[room] + s);                     //@ offer
     }
   }
   return time;                                       //@ end

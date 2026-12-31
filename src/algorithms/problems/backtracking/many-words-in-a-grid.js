@@ -318,7 +318,7 @@ vector<string> walkableWords(const vector<string>& grid, const vector<string>& w
           if (isWord) found.push(begin)
           const first = isWord ? `Step on the ${letter}: here ${begin} ends. Write it down and take its mark off.` : `${begin.length > 1 ? 'Step on' : 'Begin on'} the ${letter} at ${spot(at)}.`
           const onward = next.length ? `The trie goes on with ${spoken(next, 'or')}, ${fit.length ? `and ${spoken([...new Set(fit.map(([r, c]) => grid[r][c]))])} ${fit.length > 1 ? 'lie' : 'lies'} beside it.${other.length && !isWord ? ` ${[...new Set(other)].length === 1 ? `The ${other[0]} is` : `${spoken([...new Set(other)])} are`} left out.` : ''}` : 'but none of that lies beside it.'}` : ''
-          yield draw(isWord ? ['step', 'found'] : ['step', 'cut'], `${first} ${onward}`.trim(), isWord ? 'good' : 'now', next.length && !isWord ? { gone: beside.filter((q) => !fit.includes(q)) } : {})
+          yield draw(isWord ? ['step', 'found'] : other.length ? ['step', 'cut'] : 'step', `${first} ${onward}`.trim(), isWord ? 'good' : 'now', next.length && !isWord ? { gone: beside.filter((q) => !fit.includes(q)) } : {})
           for (const q of fit) if (branches(begin).includes(grid[q[0]][q[1]])) yield* walk(q)
           const id = ids[begin], empty = !open.has(begin) && !branches(begin).length
           if (empty) gone.add(id)

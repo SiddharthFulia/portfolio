@@ -446,7 +446,7 @@ bool oneStroke(int n, const vector<vector<int>>& lines) {
           const one = find(a), two = find(b)
           if (one !== two) { parent[one] = two; parts-- }
           const what = fresh.length === 2 ? 'Both ends are new, so this is a part of its own' : fresh.length ? `Point ${fresh[0]} is new and joins the part of ${fresh[0] === a ? b : a}` : one !== two ? 'The ends belong to different parts, which become one' : 'Both ends belong to the same part already'
-          yield draw(['count', 'join'], `Line from ${a} to ${b}. ${what}. ${odds().length ? `Odd ${odds().length === 1 ? 'is' : 'are'} now ${list(odds())}.` : 'Now no point is odd.'}`, k)
+          yield draw(['count', ...(fresh.length ? ['new'] : []), 'join', ...(one !== two ? ['hang'] : [])], `Line from ${a} to ${b}. ${what}. ${odds().length ? `Odd ${odds().length === 1 ? 'is' : 'are'} now ${list(odds())}.` : 'Now no point is odd.'}`, k)
         }
         const good = parts === 1 && odds().length <= 2
         yield draw('end', good ? `One part, and ${odds().length ? 'two odd points: one is the start, the other the end' : 'no odd point: the stroke ends where it began'}. The answer is true.` : `${parts > 1 ? `The lines fall into ${parts} parts, so the bag has to be lifted` : `${odds().length} points are odd, but only two can be start and end`}. The answer is false.`, lines.length, good ? { good: nodes.filter((x) => count[x]) } : { bad: parts > 1 ? nodes.filter((x) => count[x] && find(x) !== find(lines[0][0])) : odds() })
@@ -468,13 +468,13 @@ def one_stroke(n, lines):
     for a, b in lines:
         for point in (a, b):
             if ends[point] == 0:               #@ count
-                parts += 1                     #@ count
+                parts += 1                     #@ new
             ends[point] += 1
             odd += 1 if ends[point] % 2 == 1 else -1   #@ count
         one, two = find(a), find(b)
         if one != two:                         #@ join
-            parent[one] = two                  #@ join
-            parts -= 1                         #@ join
+            parent[one] = two                  #@ hang
+            parts -= 1                         #@ hang
     return parts == 1 and odd <= 2             #@ end
 `,
         js: `
@@ -493,14 +493,14 @@ function oneStroke(n, lines) {
   let odd = 0, parts = 0;                      //@ begin
   for (const line of lines) {
     for (const point of line) {
-      if (ends[point] === 0) parts++;          //@ count
+      if (ends[point] === 0) parts++;          //@ count new
       ends[point]++;
       odd += ends[point] % 2 === 1 ? 1 : -1;   //@ count
     }
     const one = find(line[0]), two = find(line[1]);
     if (one !== two) {                         //@ join
-      parent[one] = two;                       //@ join
-      parts--;                                 //@ join
+      parent[one] = two;                       //@ hang
+      parts--;                                 //@ hang
     }
   }
   return parts === 1 && odd <= 2;              //@ end
@@ -526,14 +526,14 @@ class Solution {
     int odd = 0, parts = 0;                    //@ begin
     for (int[] line : lines) {
       for (int point : line) {
-        if (ends[point] == 0) parts++;         //@ count
+        if (ends[point] == 0) parts++;         //@ count new
         ends[point]++;
         odd += ends[point] % 2 == 1 ? 1 : -1;  //@ count
       }
       int one = find(line[0]), two = find(line[1]);
       if (one != two) {                        //@ join
-        parent[one] = two;                     //@ join
-        parts--;                               //@ join
+        parent[one] = two;                     //@ hang
+        parts--;                               //@ hang
       }
     }
     return parts == 1 && odd <= 2;             //@ end
@@ -559,14 +559,14 @@ bool oneStroke(int n, const vector<vector<int>>& lines) {
   int odd = 0, parts = 0;                      //@ begin
   for (const auto& line : lines) {
     for (int point : line) {
-      if (ends[point] == 0) parts++;           //@ count
+      if (ends[point] == 0) parts++;           //@ count new
       ends[point]++;
       odd += ends[point] % 2 == 1 ? 1 : -1;    //@ count
     }
     int one = headOf(parent, line[0]), two = headOf(parent, line[1]);
     if (one != two) {                          //@ join
-      parent[one] = two;                       //@ join
-      parts--;                                 //@ join
+      parent[one] = two;                       //@ hang
+      parts--;                                 //@ hang
     }
   }
   return parts == 1 && odd <= 2;               //@ end

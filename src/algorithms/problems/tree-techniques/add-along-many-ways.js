@@ -434,7 +434,7 @@ vector<int> signatures(const vector<int>& inward, const vector<vector<int>>& wal
           let a = from, b = to
           while (head[a] !== head[b]) { if (head[a] > head[b]) { a = inward[head[a]]; jumps.push(a) } else { b = inward[head[b]]; jumps.push(b) } }
           book[from] += count; book[to] += count
-          yield draw(['ends', 'jump'], `Walk from ${from} to ${to}, ${people(count)}: put +${count} at ${from === to ? `${from}, twice` : 'both ends'}. The two arms meet in hut ${meet}${jumps.length ? `, found with ${jumps.length === 1 ? 'one jump' : `${jumps.length} jumps`}` : ', in the same chain'}.`, { now: [from, to], pair: all.filter((v) => v !== from && v !== to) }, { a: from, b: to, count })
+          yield draw(jumps.length ? ['ends', 'jump'] : 'ends', `Walk from ${from} to ${to}, ${people(count)}: put +${count} at ${from === to ? `${from}, twice` : 'both ends'}. The two arms meet in hut ${meet}${jumps.length ? `, found with ${jumps.length === 1 ? 'one jump' : `${jumps.length} jumps`}` : ', in the same chain'}.`, { now: [from, to], pair: all.filter((v) => v !== from && v !== to) }, { a: from, b: to, count })
           book[meet] -= count
           if (meet) book[inward[meet]] -= count
           yield draw('back', `In ${meet} both marks would count, so put −${count} there. ${meet ? `And from ${inward[meet]} on nobody of this group has signed, so −${count} there too.` : 'Nothing lies further in than 0, so that is all.'}`, { bad: meet ? [meet, inward[meet]] : [meet], pair: all.filter((v) => v !== meet) }, { a: from, b: to, count })
