@@ -87,7 +87,7 @@ function StackViz({ frame, mode }) {
   const { stack, cursor, input = '' } = frame
   return (
     <div className="flex w-full flex-col items-center justify-end py-4">
-      <div className="relative flex w-56 max-w-full flex-col-reverse items-stretch rounded-b-3xl border-x-2 border-b-2 border-ink-1/25 bg-ink-1/[0.03] p-1.5 min-h-[296px] [@media(max-height:500px)]:min-h-[216px]">
+      <div className="relative flex w-56 max-w-full flex-col-reverse items-stretch rounded-b-3xl border-x-2 border-b-2 border-ink-1/25 bg-ink-1/[0.03] p-1.5 min-h-[296px] [@media(max-height:500px)]:min-h-[220px]">
         <AnimatePresence mode="popLayout">
           {stack.map((v, i) => {
             const isTop = i === stack.length - 1
