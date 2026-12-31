@@ -63,7 +63,7 @@ export default {
   about: 'Children swap friendship bracelets, and each says how many it would like. Who swaps with whom, so that every wish comes true?',
 
   task: [
-    'It is the last day of a holiday camp. When two children swap friendship bracelets, both of them have one more on their arm afterwards. Two children swap **only once** with each other, and nobody swaps with themselves.',
+    'It is the last day of a holiday camp. When two children swap friendship bracelets, each gives away one it has made and gets one for its own arm. So after a swap both have one more on their arm. Two children swap **only once** with each other, and nobody swaps with themselves.',
     'The children are numbered from 0. In the list `wishes` stands for each child how many bracelets it wants to go home with. Everybody wants at least one.',
     'Make a list of swaps so that each child gets exactly the number it wished for. A swap is a pair of two children, such as `[0, 4]`. If there are several right lists, any one will do. If there is none, return an empty list.',
   ],
@@ -152,7 +152,7 @@ export default {
       idea: [
         'Go from child to child. Let it swap with the first one after it that still wants a bracelet, then with the next, until it has enough. Then the next child follows.',
         'If a child still wants something and nobody is left for it, the list was wrong somewhere. Take back the last swap, leave this pair out, and go on from there.',
-        'In the code `serve` finds partners for `child`, and `other` is the next one that is asked. It gives back whether everybody got what they wanted in the end.',
+        'In the code `serve` finds partners for `child`, and `other` is the next one that is asked. `serve` gives back whether everybody got what they wanted in the end.',
       ],
       right: 'For each pair both ways are tried, with a swap and without. So every possible list comes up, unless a child in it cannot get its number any more. If a right list exists, it is found.',
       use: 'For very few children, and to check a quicker way.',
@@ -332,11 +332,11 @@ vector<vector<int>> swapBracelets(const vector<int>& wishes) {
             yield { at: ['pick', 'fail'], say: `${done}Child ${child} ${child ? 'still ' : ''}wants ${need}, but ${free.length ? `behind it only ${list(free)} still ${free.length > 1 ? 'want' : 'wants'} a bracelet` : 'nobody behind it wants a bracelet any more'}. No list can work, so return an empty one.`, vars: { child, need }, camp: draw(wanted, swaps, { bad: [child], pair: free }, { kept: swaps }) }
             return []
           }
-          const each = chosen.map((x) => wanted[x]), before = [...swaps]
+          const each = chosen.map((x) => wanted[x]), equal = others.filter((x) => wanted[x] === each[0]), before = [...swaps]
           wanted[child] = 0
           for (const x of chosen) { wanted[x]--; swaps.push([child, x]) }
           const alike = each.every((k) => k === each[0])
-          yield { at: ['pick', 'swap'], say: `${done}Child ${child} ${child ? 'still ' : ''}wants ${need}. Of those behind it, ${kids(chosen)} ${chosen.length > 1 ? 'want' : 'wants'} most: ${alike ? `${each[0]}${chosen.length > 1 ? ' each' : ''}` : list(each)}. So it swaps with ${chosen.length > 1 ? 'them' : 'this one'}.`, vars: { child, need }, camp: draw(wanted, swaps, { now: [child], pair: chosen }, { kept: before, pair: chosen.map((x) => [child, x]) }) }
+          yield { at: ['pick', 'swap'], say: `${done}${child ? '' : 'Now for the real start. '}Child ${child} ${child ? 'still ' : ''}wants ${need}. Of those behind it, ${alike && equal.length > need ? `${kids(equal)} want most: ${each[0]} each. Any of them will do, so it swaps with ${kids(chosen)}` : `${kids(chosen)} ${chosen.length > 1 ? 'want' : 'wants'} most: ${alike ? `${each[0]}${chosen.length > 1 ? ' each' : ''}` : list(each)}. So it swaps with ${chosen.length > 1 ? 'them' : 'this one'}`}.`, vars: { child, need }, camp: draw(wanted, swaps, { now: [child], pair: chosen }, { kept: before, pair: chosen.map((x) => [child, x]) }) }
         }
         yield { at: 'end', say: `Nobody wants anything any more. ${swaps.length === 1 ? 'The only swap is' : `The ${swaps.length} swaps are`} ${swaps.length > 10 ? 'the lines in the drawing' : list(swaps.map(link))}.`, vars: { child: n - 1 }, camp: draw(wanted, swaps, { good: upTo(n) }, { good: swaps }) }
         return swaps
@@ -444,7 +444,7 @@ vector<vector<int>> swapBracelets(const vector<int>& wishes) {
         'Let the children stand in a `line`, those who want most in front. Give each one a stack of dots, one for each bracelet it still wants. The stacks form a **staircase** that only goes down.',
         'The first child swaps with the next ones in the line, so each of them loses its top dot. Can a stack be lower now than the one behind it? Only if the last partner had equals behind it, for these keep all their dots.',
         'But equals are equals. If two of a block of four equal stacks are needed, take the two at the back of the block. So the staircase stays, and you never have to sort again.',
-        'In the code `last` is the place of the last partner and `height` its stack. The block of equals goes from `start` to `end`, and those taken from it begin at `back`.',
+        'In the code `last` is the place of the last partner and `height` its stack. The block of equals goes from `start` to `end`, and those taken from it begin at `back`. The block has to give `last - start + 1` children, so `back` is that many places from the end. If the last partner has no dot left, no list can work.',
       ],
       right: 'Each child in front swaps with those who want most of all, for among equals any choice is as good as another. As the way before this one shows, a right list that begins like this exists if there is any. And the line stays sorted: the stacks before the block all lose one dot, so they stay at least as high as the block, and in the block the lower ones are at the back.',
       use: 'For many children. If you find the two ends of a block by binary search, there is hardly more work left than writing down the swaps.',
