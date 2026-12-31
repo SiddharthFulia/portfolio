@@ -14,7 +14,6 @@ const bordersOf = (word) => {
 export default {
   rank: 580,
   title: 'How many copies can be cut out',
-  known: ['greedy choice'],
   also: ['count non-overlapping occurrences', 'maximum number of disjoint substrings', 'str.count'],
   level: 'easy',
   tags: ['greedy', 'string matching', 'dynamic programming'],

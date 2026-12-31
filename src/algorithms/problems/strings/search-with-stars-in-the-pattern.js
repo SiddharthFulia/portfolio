@@ -16,7 +16,7 @@ const bordersOf = (word) => {
 export default {
   rank: 584,
   title: 'Search with stars in the pattern',
-  known: ['wildcard search', 'greedy choice'],
+  known: ['wildcard search'],
   also: ['substring matching with wildcards', 'find a glob pattern inside a string', 'ordered parts in a string'],
   level: 'medium',
   tags: ['string matching', 'greedy'],
