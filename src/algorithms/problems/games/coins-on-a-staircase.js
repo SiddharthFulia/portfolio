@@ -145,7 +145,7 @@ export default {
         yield* tell()
         const n = coins.length
         if (shown >= LONG) yield draw([], `In the same way all other staircases that can follow get their result. In the end there are ${known.size.toLocaleString('en-GB')}. The list shows the first of the lost ones.`, coins)
-        yield draw('begin', `${name(coins)} is ${answer ? 'won' : 'lost'}. Return ${answer}. ${n > 4 ? 'Whether a staircase is lost depends on steps 1, 3 and 5 only.' : n > 2 ? `Now look at the lost ones: steps 1 and 3 hold the same each time, and ${n > 3 ? 'steps 2 and 4' : 'step 2'} can hold anything.` : n > 1 ? 'Now look at the lost ones: step 1 is empty each time, and step 2 can hold anything.' : ''}`.trim(), coins)
+        yield draw('end', `${name(coins)} is ${answer ? 'won' : 'lost'}. Return ${answer}. ${n > 4 ? 'Whether a staircase is lost depends on steps 1, 3 and 5 only.' : n > 2 ? `Now look at the lost ones: steps 1 and 3 hold the same each time, and ${n > 3 ? 'steps 2 and 4' : 'step 2'} can hold anything.` : n > 1 ? 'Now look at the lost ones: step 1 is empty each time, and step 2 can hold anything.' : ''}`.trim(), coins)
         return answer
       },
       code: {
@@ -170,7 +170,7 @@ def can_lena_win(coins):
                     return True
         return False
 
-    return won(tuple(coins))                           #@ begin
+    return won(tuple(coins))                           #@ begin end
 `,
         js: `
 function canLenaWin(coins) {
@@ -195,7 +195,7 @@ function canLenaWin(coins) {
     return false;
   }
 
-  return won(coins);                                   //@ begin
+  return won(coins);                                   //@ begin end
 }
 `,
         java: `
@@ -203,7 +203,7 @@ import java.util.*;
 
 class Solution {
   static boolean canLenaWin(int[] coins) {
-    return won(coins, new HashMap<>());                //@ begin
+    return won(coins, new HashMap<>());                //@ begin end
   }
 
   static boolean won(int[] stairs, Map<String, Boolean> known) {
@@ -256,7 +256,7 @@ bool won(const vector<int>& stairs, map<vector<int>, bool>& known) {
 
 bool canLenaWin(const vector<int>& coins) {
   map<vector<int>, bool> known;
-  return won(coins, known);                            //@ begin
+  return won(coins, known);                            //@ begin end
 }
 `,
       },
@@ -292,7 +292,7 @@ bool canLenaWin(const vector<int>& coins) {
           yield draw([], `Suppose somebody brings ${gold(many)} from step ${i + 1} down to step ${i}. Then ${first[i - 1]} ${first[i - 1] === 1 ? 'lies' : 'lie'} there.`, first, { look: (s) => (s === i ? 'now' : even(s)), moves: [[i + 1, i]] })
           yield draw([], `The other child carries exactly ${these} on ${place}. Now the odd steps hold what they held before, and the first child has to move again.`, down(first, i - 1, many), { look: (s) => (s === i - 1 ? 'now' : even(s)), moves: [[i, i - 1]], street: i === 1 ? many : '' })
         }
-        yield draw('begin', `${i > 0 ? 'Back to the start. ' : ''}A coin that leaves an odd step lands where nothing counts, as if taken away. So ${odd.length > 1 ? 'the odd steps are piles' : 'step 1 is a pile'}, split here into groups of 1, 2, 4 and so on.`, coins, {}, { pair: odd.flatMap((s, r) => sizes.flatMap((g, c) => (s.coins & g ? [[r, c]] : []))) })
+        yield draw([], `${i > 0 ? 'Back to the start. ' : ''}A coin that leaves an odd step lands where nothing counts, as if taken away. So ${odd.length > 1 ? 'the odd steps are piles' : 'step 1 is a pile'}, split here into groups of 1, 2, 4 and so on.`, coins, {}, { pair: odd.flatMap((s, r) => sizes.flatMap((g, c) => (s.coins & g ? [[r, c]] : []))) })
         for (const [c, size] of sizes.entries()) {
           if (size > high) continue
           const has = odd.filter((s) => s.coins & size), alone = has.length % 2 === 1
