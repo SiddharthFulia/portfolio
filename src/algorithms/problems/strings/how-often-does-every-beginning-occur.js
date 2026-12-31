@@ -256,7 +256,7 @@ vector<int> countBeginnings(const string& text) {
       time: 'O(n)', space: 'O(n)',
       cost: 'n is the number of letters. The table of borders needs O(n) steps, and then each beginning hands its number on once.',
       idea: [
-        'Think of the ends. The longest border of “mammam” is “mam”. So wherever “mammam” stands, a “mam” stands at its end. Every copy of the long one brings a copy of the short one.',
+        'Think of the ends. “mammam” begins with “mam” and ends with it too. Such a piece is called a border. So wherever “mammam” stands, a “mam” stands at its end: every copy of the long one brings a copy of the short one.',
         'Hang each beginning below its longest border. This gives a tree, with the empty beginning 0 at the top. At first each one has the number 1, for its copy at the front of the text.',
         'Then go from the longest beginning to the shortest. Each adds its whole number to the one above it. When its turn comes, all that hang below it have already handed theirs on.',
       ],

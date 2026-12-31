@@ -209,7 +209,7 @@ bool hasPassage(const string& text, const string& pattern) {
       time: 'O(n · m)', space: 'O(m)', growth: false,
       cost: 'n is the number of letters in the text, m that of the pattern. The search never goes back in front of a piece it has placed. Inside one search a long piece can nearly fit at many places, that is where the m comes from.',
       idea: [
-        'Of all the ends of a piece only one matters: the one furthest left. What lies behind a later end lies behind the first one too, and there is more in front of it.',
+        'Of all the ends of a piece only one matters: the one furthest left. What lies behind a later end lies behind the first one too, and some more letters with it.',
         'So look for the first piece from the front and take the first place where it stands. Look for the next piece behind it, take the first place again, and so on. Nothing is ever taken back.',
         'If a piece is not found, the answer is false. No other choice could have left more text for it.',
       ],
