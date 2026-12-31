@@ -41,14 +41,22 @@ export default {
     'After a node has been written down, its right part follows. Which of the nodes in there comes first? Ask the same thing as at the root.',
   ],
   asks: {
-    views: { tree: { type: 'tree', label: 'tree' }, answer: { type: 'row', label: 'answer', index: false } },
+    views: { tree: { type: 'graph', label: 'tree, and below it the line' } },
     *steps({ root: cells }) {
-      const all = [5, 3, 1, 7, 4, 9], draw = (say, tone, n, mark = 'good') => ({ say, tree: { cells, tone }, answer: { cells: all.slice(0, n), tone: { [mark]: all.slice(0, n).map((_, i) => i) } } })
-      yield draw('A binary tree. Its values are to be read from left to right.', {}, 0)
-      yield draw('5, 3 and 1 stand on the left of the root, so they come before the 7.', { good: [3, 1, 4] }, 3)
-      yield draw('The 3 comes between its two children: after the 5 on its left, before the 1 on its right.', { pair: [3, 4], good: [1] }, 3)
-      yield draw('Then the root 7, and then the right part. There the 4 hangs on the left of the 9 and comes first.', { kept: [3, 1, 4], good: [0, 5, 2] }, 6)
-      yield draw('Writing 7 first, only because it stands on top, would be another order.', { bad: [0] }, 6)
+      // Each node has a column of its own, so its value falls straight down onto its place on the line
+      const order = [3, 1, 4, 0, 5, 2], depth = [0, 1, 1, 2, 2, 2], n = order.length
+      const pos = [...depth.map((d, i) => [order.indexOf(i), d]), ...order.map((_, p) => [p, 3])]
+      const edges = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], ...order.slice(1).map((_, p) => [n + p, n + p + 1])]
+      const draw = (say, tone, fallen) => {
+        const falls = order.slice(0, fallen).map((i, p) => [i, n + p])
+        return { say, tree: { nodes: [...cells, ...order.map((i, p) => (p < fallen ? cells[i] : ''))], edges: [...edges, ...falls], pos, tone, paths: { good: falls } } }
+      }
+      const line = (from, to) => order.slice(from, to).map((_, p) => n + from + p)
+      yield draw('A binary tree. No node stands above another one: each has a place of its own on the line below.', {}, 0)
+      yield draw('Let the values fall straight down. 5, 3 and 1 stand on the left of the root, so they land before the 7.', { good: [3, 1, 4, ...line(0, 3)] }, 3)
+      yield draw('The 3 lands between its two children: after the 5 on its left, before the 1 on its right.', { pair: [3, 4, n, n + 2], good: [1, n + 1] }, 3)
+      yield draw('Then the root 7, and then the right part. There the 4 hangs on the left of the 9 and lands first.', { kept: [3, 1, 4, ...line(0, 3)], good: [0, 5, 2, ...line(3, 6)] }, 6)
+      yield draw('The line from left to right is the answer. Writing 7 first, only because it stands on top, would be another order.', { bad: [0], good: line(0, 6) }, 6)
     },
   },
   cases: [
@@ -186,11 +194,14 @@ vector<int> valuesInOrder(TreeNode* root) {
           }
           node = waiting.pop()
           result.push(cells[node]); done.push(node)
-          yield draw('write', `Nothing is open on the left. Take ${cells[node]} off the stack and write it down.`, node)
+          const it = cells[node]
+          yield draw('write', kids[node][0] !== null ? `Everything on the left of ${it} is written down, so ${it} is due. Take it off the stack and write it down.`
+            : result.length === 1 ? `A node is due when everything on its left is written down. On the left of ${it} there is nothing, so take it off the stack and write it down.`
+              : `On the left of ${it} there is nothing, so it is due at once. Take it off the stack and write it down.`, node)
           const old = node
           node = kids[node][1]
           if (node !== null) yield draw('right', `On the right of ${cells[old]} is ${cells[node]}. From there it goes to the left again.`, node)
-          else if (waiting.length) yield draw('right', `${cells[old]} has no right child. The next one is ${cells[waiting.at(-1)]}, on top of the stack.`)
+          else if (waiting.length) yield draw('right', `${cells[old]} has no right child. That completes the left part of ${cells[waiting.at(-1)]}, which is on top of the stack.`)
         }
         yield draw('end', cells.length ? 'No node to go to and none on the stack: all values are written down.' : 'The tree is empty, so nothing is done.')
         return result
