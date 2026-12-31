@@ -222,9 +222,9 @@ long long clearWins(const vector<int>& swim, const vector<int>& bike,
               : `${words(marked.map(name))} ${one ? 'was' : 'were'} better on the bike than ${name(b)}, so there ${one ? `is a mark at ${name(marked[0])}’s place` : 'are marks at their places'} in running, ${words(places)}. ${name(b)} came ${nth(run[b])}: ${better.length ? `${small(better.length)} ${better.length === 1 ? 'mark is' : 'marks are'} before that. Add ${better.length}.` : 'no mark is before that.'}`,
               { ...tone, now: [[0, b], [1, b], [2, b]], good: all(better), pair: marked.filter((i) => !better.includes(i)).flatMap((i) => [[0, i], [1, i], [2, i]]) }, { good: better.map((i) => run[i]), now: [run[b]], kept: marked.filter((i) => !better.includes(i)).map((i) => run[i]) })
           }
+          const plus = count - before, set = marked.length > 0
           marked = []
-          const plus = count - before
-          yield draw('clear', `Between these halves ${plus === 0 ? 'there is no clear win' : plus === 1 ? 'there is one clear win' : `there are ${plus} clear wins`}. ${first ? 'Take the marks away, the next halves set their own. This group is now in the order of cycling.' : 'Take the marks away.'}`, { gone: all(line.filter((i) => !left.includes(i) && !right.includes(i))) })
+          yield draw(set ? 'clear' : [], `Between these halves ${plus === 0 ? 'there is no clear win' : plus === 1 ? 'there is one clear win' : `there are ${plus} clear wins`}. ${!set ? 'No mark was set.' : first ? 'Take the marks away, the next halves set their own.' : 'Take the marks away.'}${first ? ' This group is now in the order of cycling.' : ''}`, { gone: all(line.filter((i) => !left.includes(i) && !right.includes(i))) })
           first = false
         }
         yield* solve(0, n)
