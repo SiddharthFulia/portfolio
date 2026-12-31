@@ -225,15 +225,15 @@ int bestRent(const vector<vector<int>>& gain) {
       views: { gain: { type: 'grid', label: 'the strip in the wood' }, strip: { type: 'grid', label: 'pressed into one row' } },
       *steps({ gain }) {
         const rows = gain.length, wide = gain[0].length
-        let best = -Infinity, found = null, totals = Array(wide).fill(0), first = true
+        let best = gain[0][0], found = [[0, 0]], totals = Array(wide).fill(0), first = true
         const strip = (carry = []) => ({ rows: [totals, range(0, wide).map((c) => carry[c] ?? '')], left: ['total', 'carry'], top: range(0, wide) })
-        const draw = (at, say, tone, pressed) => ({ at, say, vars: { best: best === -Infinity ? '-' : num(best) }, gain: { ...named(gain), tone }, strip: pressed })
+        const draw = (at, say, tone, pressed) => ({ at, say, vars: { best: num(best) }, gain: { ...named(gain), tone }, strip: pressed })
         for (let top = 0; top < rows; top++) {
           totals = Array(wide).fill(0)
           for (let bottom = top; bottom < rows; bottom++) {
             totals = totals.map((x, c) => x + gain[bottom][c])
             const line = range(0, wide).map((c) => [0, c]), kept = block(top, 0, bottom - 1, wide - 1), now = block(bottom, 0, bottom, wide - 1)
-            yield draw(top === bottom ? ['new', 'press'] : 'press', top === bottom ? `A new strip begins with row ${top} alone. ${bottom ? 'The old totals are cleared.' : 'The total of each column is the number itself.'}` : `Let the strip grow by row ${bottom}. Only this row is added to the totals, the rest is known.`, { pair: kept, now }, { ...strip(), tone: { now: line } })
+            yield draw(top === bottom ? [...(top ? [] : ['begin']), 'new', 'press'] : 'press', top === bottom ? `${top ? '' : `The best so far is the first square alone, ${num(best)}. `}A new strip begins with row ${top} alone. ${bottom ? 'The old totals are cleared.' : 'The total of each column is the number itself.'}` : `Let the strip grow by row ${bottom}. Only this row is added to the totals, the rest is known.`, { pair: kept, now }, { ...strip(), tone: { now: line } })
             const [[sum, a, b], carry] = bestStretch(totals)
             if (first) {
               for (let c = 0; c < wide; c++) {
@@ -244,7 +244,7 @@ int bestRent(const vector<vector<int>>& gain) {
             }
             const better = sum > best, old = best, mine = block(top, a, bottom, b)
             if (better) { best = sum; found = mine }
-            yield draw(better ? ['walk', 'best'] : 'walk', `${up(rowsOf(top, bottom))}: the best stretch is ${cols(a, b)} with ${num(sum)}. ${better ? (old === -Infinity ? 'That is the best so far.' : `More than ${num(old)}, so keep it.`) : `The best stays ${num(best)}.`}`, { [better ? 'good' : 'pair']: mine, gone: block(top, 0, bottom, wide - 1).filter(([, c]) => c < a || c > b) }, { ...strip(carry), tone: { [better ? 'good' : 'pair']: range(a, b + 1).map((c) => [0, c]), now: [[1, b]] } })
+            yield draw(better ? ['walk', 'best'] : 'walk', `${up(rowsOf(top, bottom))}: the best stretch is ${cols(a, b)} with ${num(sum)}. ${better ? `More than ${num(old)}, so keep it.` : `The best stays ${num(best)}.`}`, { [better ? 'good' : 'pair']: mine, gone: block(top, 0, bottom, wide - 1).filter(([, c]) => c < a || c > b) }, { ...strip(carry), tone: { [better ? 'good' : 'pair']: range(a, b + 1).map((c) => [0, c]), now: [[1, b]] } })
           }
         }
         yield draw('end', `All strips are pressed. The best rectangle brings ${num(best)}.`, { good: found }, strip())
@@ -254,7 +254,7 @@ int bestRent(const vector<vector<int>>& gain) {
         python: `
 def best_rent(gain):
     rows, cols = len(gain), len(gain[0])
-    best = gain[0][0]
+    best = gain[0][0]                                    #@ begin
     for top in range(rows):
         totals = [0] * cols                              #@ new
         for bottom in range(top, rows):
@@ -269,7 +269,7 @@ def best_rent(gain):
         js: `
 function bestRent(gain) {
   const rows = gain.length, cols = gain[0].length;
-  let best = gain[0][0];
+  let best = gain[0][0];                                 //@ begin
   for (let top = 0; top < rows; top++) {
     const totals = Array(cols).fill(0);                  //@ new
     for (let bottom = top; bottom < rows; bottom++) {
@@ -288,7 +288,7 @@ function bestRent(gain) {
 class Solution {
   static int bestRent(int[][] gain) {
     int rows = gain.length, cols = gain[0].length;
-    int best = gain[0][0];
+    int best = gain[0][0];                               //@ begin
     for (int top = 0; top < rows; top++) {
       int[] totals = new int[cols];                      //@ new
       for (int bottom = top; bottom < rows; bottom++) {
@@ -311,7 +311,7 @@ using namespace std;
 
 int bestRent(const vector<vector<int>>& gain) {
   int rows = gain.size(), cols = gain[0].size();
-  int best = gain[0][0];
+  int best = gain[0][0];                                 //@ begin
   for (int top = 0; top < rows; top++) {
     vector<int> totals(cols, 0);                         //@ new
     for (int bottom = top; bottom < rows; bottom++) {

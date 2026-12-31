@@ -108,7 +108,7 @@ export default {
           walk(p)
           const more = visits - before, better = way.length > best
           if (better) { best = way.length; top = way }
-          yield draw(['climb', 'best'], `Start at ${cell(p)}, height ${heights[r][c]}. ${way.length === 1 ? 'No neighbour is higher, so the climb has 1 cell.' : `${more} visits show it: the longest climb from here has ${way.length} cells.`} ${better ? (old ? `More than ${old}.` : 'The best so far.') : `The best stays ${best}.`}`, { [better ? 'good' : 'pair']: way.slice(1), now: [p] }, arrowsOf(way), { now: [p] })
+          yield draw(way.length === 1 ? ['count', 'best'] : ['climb', 'count', 'best'], `Start at ${cell(p)}, height ${heights[r][c]}. ${way.length === 1 ? 'No neighbour is higher, so the climb has 1 cell.' : `${more} visits show it: the longest climb from here has ${way.length} cells.`} ${better ? (old ? `More than ${old}.` : 'The best so far.') : `The best stays ${best}.`}`, { [better ? 'good' : 'pair']: way.slice(1), now: [p] }, arrowsOf(way), { now: [p] })
         }
         const passed = allOf(seen).filter((p) => higher(heights, p).length), most = Math.max(1, ...passed.map(([r, c]) => seen[r][c])), often = passed.filter(([r, c]) => seen[r][c] === most)
         yield draw('end', `The longest climb has ${cells(best)}. ${most > 1 ? `But it took ${visits} visits for ${seen.flat().length} cells. ${most} times the goat came to ${cell(often[0])}, and each time it searched the way up from there anew.` : 'Every cell was visited once.'}`, { good: top }, arrowsOf(top), { bad: most > 1 ? often : [] })
@@ -124,7 +124,7 @@ def longest_climb(heights):
         for y, x in (r - 1, c), (r, c + 1), (r + 1, c), (r, c - 1):
             if 0 <= y < rows and 0 <= x < cols and heights[y][x] > heights[r][c]:
                 longest = max(longest, climb(y, x))       #@ climb
-        return longest + 1
+        return longest + 1                                #@ count
 
     best = 0                                              #@ begin
     for r in range(rows):
@@ -144,7 +144,7 @@ function longestClimb(heights) {
         longest = Math.max(longest, climb(y, x));         //@ climb
       }
     }
-    return longest + 1;
+    return longest + 1;                                   //@ count
   }
 
   let best = 0;                                           //@ begin
@@ -179,7 +179,7 @@ class Solution {
         longest = Math.max(longest, climb(heights, y, x));   //@ climb
       }
     }
-    return longest + 1;
+    return longest + 1;                                   //@ count
   }
 }
 `,
@@ -198,7 +198,7 @@ int climb(const vector<vector<int>>& heights, int r, int c) {
       longest = max(longest, climb(heights, y, x));       //@ climb
     }
   }
-  return longest + 1;
+  return longest + 1;                                     //@ count
 }
 
 int longestClimb(const vector<vector<int>>& heights) {

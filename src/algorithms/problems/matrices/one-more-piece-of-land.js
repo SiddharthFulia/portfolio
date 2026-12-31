@@ -269,6 +269,7 @@ int largestAfterFilling(const vector<string>& lake) {
           yield draw(['name', 'size'], `${cell(one[0]).replace('row', 'Row')} is land without a name. Walk over its island and call it ${letter(i)}. It has ${cells(one.length)}.`, { now: one, kept: islands.slice(0, i).flat() }, { now: [letter(i)] })
         }
         best = Math.max(0, ...sizes)
+        yield draw('most', sizes.length ? `All islands have a name. The largest has ${cells(best)}, so the best begins with ${best}.` : 'There is no island at all, so the best begins with 0.', { kept: islands.flat() })
         if (!water.length) { yield draw('end', `There is no water to fill, so the answer is the size of the only island: ${best}.`, { good: allOf(lake) }); return best }
         for (const p of water) {
           const land = around(p).filter((q) => nameOf(q) >= 0), met = [...new Set(land.map(nameOf))], total = 1 + met.reduce((sum, i) => sum + sizes[i], 0), better = total > best
@@ -308,7 +309,7 @@ def largest_after_filling(lake):
                         stack.append((y, x))
             sizes.append(size)                        #@ size
 
-    best = max(sizes)
+    best = max(sizes)                                 #@ most
     for r in range(rows):
         for c in range(cols):
             if lake[r][c] == ".":
@@ -344,7 +345,7 @@ function largestAfterFilling(lake) {
   }
 
   let best = 0;
-  for (const size of sizes) best = Math.max(best, size);
+  for (const size of sizes) best = Math.max(best, size);   //@ most
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       if (lake[r][c] === "#") continue;
@@ -385,7 +386,7 @@ class Solution {
           }
         }
         sizes.add(size);                              //@ size
-        best = Math.max(best, size);
+        best = Math.max(best, size);                  //@ most
       }
     }
     for (int r = 0; r < rows; r++) {
@@ -452,7 +453,7 @@ int largestAfterFilling(const vector<string>& lake) {
       sizes.push_back(size);                          //@ size
     }
   }
-  int best = *max_element(sizes.begin(), sizes.end());
+  int best = *max_element(sizes.begin(), sizes.end());   //@ most
   for (int r = 0; r < rows; r++) {
     for (int c = 0; c < cols; c++) {
       if (lake[r][c] == '#') continue;
@@ -577,7 +578,7 @@ function largestAfterFilling(lake) {
   ],
   mistakes: [
     { title: 'Adding the same island twice', text: 'The new cell can lie in a bay, with the same island on two or three sides. Its size counts once. That is what the names are for: collect them in a set, then each one appears only once.', wrong: 'Counts an island once for each side it touches', shows: { lake: ['##', '#.'] } },
-    { title: 'Starting from the largest island', text: 'It sounds clever to put the new cell at the largest island. But three small islands around one cell can be more together. So every cell of water has to be looked at.', wrong: 'Only makes the largest island one cell longer', shows: { lake: ['###..', '.....', '##.##'] } },
+    { title: 'Starting from the largest island', text: 'It sounds clever to put the new cell at the largest island. But two small islands around one cell can be more together. So every cell of water has to be looked at.', wrong: 'Only makes the largest island one cell longer', shows: { lake: ['###..##.##'] } },
     { title: 'Joining islands that are too far apart', text: 'One cell joins only islands that lie next to it. If two cells of water lie between them, they stay apart, however large they are.', wrong: 'Joins the two largest islands wherever they are', shows: { lake: ['##..##'] } },
     { title: 'Forgetting the map without water', text: 'If all is land, no cell of water is ever looked at. A best value that began at 0 would then stay 0, and one that always adds 1 gives more cells than the map has.', wrong: 'Always adds 1, even if there is no water', shows: { lake: ['##', '##'] } },
   ],
