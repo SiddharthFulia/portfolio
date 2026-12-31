@@ -266,7 +266,8 @@
 .alg-own li span { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 0.9375rem; }
 .alg-fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; margin-top: 8px; }
 .alg-field { flex: 1 1 260px; min-width: 0; }
-.alg-field[data-small] { flex: 0 1 150px; }
+.alg-field[data-small] { flex: 0 1 auto; width: min-content; min-width: 150px; max-width: 100%; } /* as wide as its name needs, so that the fields of a row stand level */
+.alg-field[data-small] label { white-space: nowrap; }
 .alg-field label { display: block; margin-bottom: 6px; font-size: 0.9375rem; font-weight: 500; }
 .alg-field .alg-hint { margin-top: 6px; }
 .alg-fields > :is(.ant-btn, .alg-tools) { margin-top: 28px; }
