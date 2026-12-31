@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '../ui'
 import Line from '../support/Line'
+import KeepLine from '../player/KeepLine'
 import NewBest from './NewBest'
 import EndLine from './scoreboard/EndLine'
 import { EndHeart } from './likes/Heart'
@@ -63,7 +64,7 @@ export default function GameOverlay({
         ) : null}
         <EndLine />
         {stats.length > 0 && <EndHeart />}
-        {stats.length > 0 && <Line kind="game" ready />}
+        {stats.length > 0 && <KeepLine good={won}><Line kind="game" ready /></KeepLine>}
       </div>
     </div>
   )
