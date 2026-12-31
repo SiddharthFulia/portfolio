@@ -278,7 +278,7 @@ def longest_chain(n, links):
     best = [1] * n                             #@ begin
     before = [-1] * n
     for a in range(n):                         #@ take
-        for b in newer[a]:                     #@ take
+        for b in newer[a]:
             if best[a] + 1 > best[b]:
                 best[b] = best[a] + 1          #@ grow
                 before[b] = a                  #@ grow
@@ -298,7 +298,7 @@ function longestChain(n, links) {
   const best = Array(n).fill(1);               //@ begin
   const before = Array(n).fill(-1);
   for (let a = 0; a < n; a++) {                //@ take
-    for (const b of newer[a]) {                //@ take
+    for (const b of newer[a]) {
       if (best[a] + 1 > best[b]) {
         best[b] = best[a] + 1;                 //@ grow
         before[b] = a;                         //@ grow
@@ -329,7 +329,7 @@ class Solution {
     Arrays.fill(best, 1);                      //@ begin
     Arrays.fill(before, -1);
     for (int a = 0; a < n; a++) {              //@ take
-      for (int b : newer.get(a)) {             //@ take
+      for (int b : newer.get(a)) {
         if (best[a] + 1 > best[b]) {
           best[b] = best[a] + 1;               //@ grow
           before[b] = a;                       //@ grow
@@ -359,7 +359,7 @@ vector<int> longestChain(int n, const vector<vector<int>>& links) {
 
   vector<int> best(n, 1), before(n, -1);       //@ begin
   for (int a = 0; a < n; a++) {                //@ take
-    for (int b : newer[a]) {                   //@ take
+    for (int b : newer[a]) {
       if (best[a] + 1 > best[b]) {
         best[b] = best[a] + 1;                 //@ grow
         before[b] = a;                         //@ grow
