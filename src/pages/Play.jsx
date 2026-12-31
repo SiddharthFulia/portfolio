@@ -138,7 +138,7 @@ export default function Play() {
         </Link>
       </div>
 
-      {setting && <OpenTable {...setting} busy={!!opening} why={why} onOpen={open} onClose={close} />}
+      {setting && <OpenTable {...setting} busy={!!opening} line={line} why={why} onOpen={open} onClose={close} />}
       {dressing}
     </div>
   )

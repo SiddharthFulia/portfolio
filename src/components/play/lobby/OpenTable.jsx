@@ -1,7 +1,10 @@
 // Setting a table: which game, for how many, how long, who may come.
 //
-//   <OpenTable game="chess" computer why="All rooms are taken…" onClose onOpen={(room, { bots }) => …} />
-import { useState } from 'react'
+//   <OpenTable game="chess" computer busy line why="All rooms are taken…" onClose onOpen={(room, { bots }) => …} />
+//
+// `busy`: the table is asked for. It may take a while when there is no line yet; then the
+// dialog says so, and what they choose meanwhile is what opens.
+import { useEffect, useState } from 'react'
 import { Modal } from 'antd'
 import CategoryRail from '../../redesign/ui/CategoryRail'
 import { Button } from '../../ui'
@@ -19,13 +22,21 @@ const Row = ({ label, value, onChange, options, cell = 92 }) => (
   </div>
 )
 
-export default function OpenTable({ game: first, computer = false, busy, why, onOpen, onClose }) {
+const WAITS = {
+  offline: 'You are offline. Your table opens as soon as you are back.',
+  many: 'The rooms are open in too many tabs. Close one of the others in your network, then your table opens.',
+}
+const waitsFor = (line) => WAITS[line] ?? 'The rooms do not answer yet. Your table opens as soon as they do.'
+
+export default function OpenTable({ game: first, computer = false, busy, line, why, onOpen, onClose }) {
   useFocusBack()
   const [game, setGame] = useState(first), g = GAMES[game]
   const [seats, setSeats] = useState(g.seats[0]), [options, setOptions] = useState(() => cleanOptions(game)), [door, setDoor] = useState(computer ? 'computer' : 'open'), [watch, setWatch] = useState(true), [level, setLevel] = useState(2)
   const pick = (id) => { setGame(id); setSeats(GAMES[id].seats[0]); setOptions(cleanOptions(id)) }
   const open = () => onOpen({ game, options, seats, isOpen: door === 'open', watch: door !== 'computer' && watch }, { bots: door === 'computer' ? level : 0 })
-  const many = [...g.seats].sort((a, b) => a - b)
+  const many = [...g.seats].sort((a, b) => a - b), [long, setLong] = useState(false)
+  useEffect(() => { if (!busy) return undefined; const t = setTimeout(() => setLong(true), 1200); return () => { clearTimeout(t); setLong(false) } }, [busy])
+  useEffect(() => { if (busy) open() }, [game, seats, options, door, watch, level]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Modal open onCancel={onClose} footer={null} width={900} title={null} aria-label="Open a table" destroyOnHidden centered className="open-table">
       <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -47,6 +58,7 @@ export default function OpenTable({ game: first, computer = false, busy, why, on
             : <CategoryRail kind="toggle" label="Watching" value={watch ? 'watch' : null} onChange={() => setWatch(!watch)} options={[{ key: 'watch', label: watch ? 'Others may watch' : 'Nobody may watch' }]} small marks={false} />}
           <div className="open-table-go">
             <p role="alert" className={why ? 'mb-3 text-sm text-ink-1' : 'sr-only'}>{why}</p>
+            <p role="status" className={long ? 'mb-3 text-sm text-ink-1' : 'sr-only'}>{long && waitsFor(line)}</p>
             <Button variant="primary" size="large" block loading={busy} className="!min-h-[48px]" onClick={open}>{door === 'computer' ? 'Sit down and play' : 'Open the table'}</Button>
           </div>
         </div>

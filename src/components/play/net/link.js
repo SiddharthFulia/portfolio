@@ -25,8 +25,9 @@ const SEAT = 'sid-play-seat:'
 const WAITS = [300, 1000, 2000, 4000, 8000, 15000]
 const GREETING = 6000   // ms a new line has to stand, and as many again to say welcome, or the next one is tried
 const QUIET = 8         // pings in a row without a word from the server, one a second: the line is dead
-const PATIENCE = 12000  // ms a wish for a table waits for its answer
-const NO_LINE = 'There is no line to the rooms at the moment. We keep trying.', OLD_PAGE = 'There is a newer version of this page. Load it again and you can come in.'
+const PATIENCE = 30000  // ms a wish for a table waits for its answer
+const HURRY = 4000      // ms between two tries at most, while somebody waits for their table
+const NO_ANSWER = 'The rooms did not answer. Try once more in a moment.', OLD_PAGE = 'There is a newer version of this page. Load it again and you can come in.'
 
 // A seat belongs to a tab, so that two tabs can be two players.
 const seatOf = (code) => { try { return sessionStorage.getItem(SEAT + code) || undefined } catch { return undefined } }
@@ -49,6 +50,7 @@ let quiet = 0, giveUp = () => {} // lets go of a line that is dead and doesn't s
 let me = { name: '', look: null }, known = null // as the server heard it in the last hello
 let place = null       // { code, watch }: where this tab is or wants to be, also through a broken line
 let wish = null        // { room, sent, late }: a table they want to open. It goes out once, and is over with the answer
+let unwanted = 0       // tables the server was asked for and nobody wants any more: what it says about them is not for the page
 let lobbyWanted = false
 
 const ready = () => socket?.readyState === WebSocket.OPEN
@@ -62,7 +64,7 @@ const endWish = () => { clearTimeout(wish?.late); wish = null }
 /** No table after all. When the server has been asked already, it hears a leave right behind it. */
 function dropWish(say) {
   if (!wish) return
-  if (wish.sent) send('leave')
+  if (wish.sent && send('leave')) unwanted++
   endWish()
   if (say) set({ no: { to: 'open', code: 'LINE', say, n: ++count } })
 }
@@ -115,7 +117,8 @@ async function connect() {
     clearTimeout(late)
     socket = null
     greeted = false
-    if (wish?.sent) dropWish(NO_LINE)
+    unwanted = 0
+    if (wish?.sent) dropWish(NO_ANSWER)
     clearInterval(pinger)
     state.live?.release()
     if (state.line === 'old') return
@@ -128,7 +131,7 @@ async function connect() {
 function retry(line = !navigator.onLine ? 'offline' : answered || (tries < 2 && state.line !== 'off') ? 'lost' : 'off') {
   socket = null
   set({ line })
-  const wait = WAITS[Math.min(tries++, WAITS.length - 1)]
+  const wait = Math.min(WAITS[Math.min(tries++, WAITS.length - 1)], wish ? HURRY : Infinity)
   clearTimeout(again)
   again = setTimeout(connect, wait * (0.8 + Math.random() * 0.4))
 }
@@ -205,7 +208,15 @@ const HEARD = {
     if (m.to === 'me' || m.to === 'save') { if (m.code !== 'BUSY') set({ unkept: { code: m.code, say: m.say } }) } else set({ no: { to: m.to, code: m.code, say: m.say, n: ++count } })
   },
 }
-const heard = (m) => HEARD[m.t]?.(m)
+// The answers come in the order of the questions. A table nobody wants any more is over with `left`, or with the `no` it got.
+const OF_A_TABLE = new Set(['room', 'seat', 'begin', 'table', 'end', 'said'])
+function heard(m) {
+  if (unwanted) {
+    if (m.t === 'left' || (m.t === 'no' && m.to === 'open')) { unwanted--; return }
+    if (OF_A_TABLE.has(m.t)) return
+  }
+  HEARD[m.t]?.(m)
+}
 
 /** The page needs the connection from now on. Returns the function that says it doesn't any more. */
 function hold() {
@@ -225,13 +236,13 @@ export const rooms = {
   /** Who I am: for the next connection, and at once for this one. */
   me(name, look) { me = { name, look }; tellMe() },
   lobby(on) { lobbyWanted = on; if (!on) set({ lobby: null }); send('lobby', { on }) },
-  /** The answer is a room, or a `no` to open. One wish at a time: what is on its way already is not asked for again. */
+  /** The answer is a room, or a `no` to open. One wish at a time: the same one is not asked for twice, and of two only the last one counts. */
   open(room) {
-    if (wish?.sent) return
-    endWish()
+    if (wish && JSON.stringify(wish.room) === JSON.stringify(room)) return
+    dropWish()
     place = null
     set({ no: null })
-    wish = { room, sent: false, late: setTimeout(dropWish, PATIENCE, NO_LINE) }
+    wish = { room, sent: false, late: setTimeout(dropWish, PATIENCE, NO_ANSWER) }
     if (state.line === 'old') return dropWish(OLD_PAGE)
     sendWish()
     if (!wish.sent) now()
