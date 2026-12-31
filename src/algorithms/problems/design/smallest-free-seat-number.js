@@ -49,7 +49,7 @@ export default {
     'Of the seats that were left you only ever need the smallest. Which structure keeps it at hand while others come in?',
   ],
   asks: {
-    views: { seats: { type: 'row', label: 'seats, the marked ones are taken', index: false } },
+    views: { seats: { type: 'row', label: 'seats, the plain ones are free', index: false } },
     *steps() {
       const draw = (say, taken, tone = {}, vars = {}) => ({ say, vars, seats: { cells: [1, 2, 3, 4, 5], tone: { kept: taken.map((s) => s - 1).filter((i) => !Object.values(tone).flat().includes(i)), ...tone } } })
       yield draw('Three people come. They get the seats 1, 2 and 3.', [1, 2, 3], { good: [0, 1, 2] })
@@ -92,7 +92,7 @@ export default {
       idea: 'Keep the taken numbers in a set. For `take` begin at 1 and ask the set about one number after the other. The first one that is not in there is given out and goes into the set. `leave` takes the number out of the set, and if it is not in there, nothing changes.',
       right: 'All numbers before the one that is found were in the set, so they are taken. So the found one is the smallest that is free. It is found in any case, because only finitely many seats are taken.',
       use: 'If there are never more than a few dozen people. There is nothing in it that can get out of step.',
-      views: { seats: { type: 'row', label: 'seats, the marked ones are taken', index: false } },
+      views: { seats: { type: 'row', label: 'seats, the plain ones are free', index: false } },
       *steps({ calls }) {
         const taken = new Set(), out = [], wide = highest(calls)
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars, seats: { cells: range(1, wide + 1), tone: { kept: [...taken].map((s) => s - 1).filter((i) => !Object.values(tone).flat().includes(i)), ...tone } } })
@@ -196,7 +196,7 @@ class ReadingRoom {
       ],
       right: 'Every seat before `fresh` is either taken or in the heap, once. Every seat from `fresh` on is free. So all numbers in the heap are smaller than all those that were never used. If the heap holds something, its top is the smallest free seat, and if not, it is `fresh`.',
       use: 'Whenever numbers are given out and come back: seats, lockers, places in a file. They stay as small as they can.',
-      views: { seats: { type: 'row', label: 'seats, the marked ones are taken', index: false }, heap: { type: 'heap', label: 'heap of the seats that were left' } },
+      views: { seats: { type: 'row', label: 'seats, the plain ones are free', index: false }, heap: { type: 'heap', label: 'heap of the seats that were left' } },
       *steps({ calls }) {
         const taken = new Set(), heap = [], out = [], wide = highest(calls)
         let fresh = 1
