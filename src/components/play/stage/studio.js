@@ -4,6 +4,7 @@
 //
 //   const v = show(canvas, set, { live, onDraw })     v.live(on)  v.dirty()  v.stop()
 //   const c = await picture(key, w, h, makeSet)       one picture, kept for the next time
+//   const stop = lay(c, canvas)                      shows it on the page
 //
 // set = { scene, camera, ready, update(dt, now), fit(aspect), dispose() }
 //
@@ -118,16 +119,26 @@ export function show(canvas, set, { live = false, onDraw } = {}) {
     wake()
   }
   const box = new ResizeObserver(size), eye = new IntersectionObserver(([e]) => { v.seen = e.isIntersecting; if (v.seen) wake() }, { rootMargin: '120px' })
+  const again = () => { v.drawn = false; wake() }
   box.observe(canvas)
   eye.observe(canvas)
+  canvas.addEventListener('contextrestored', again)
   size()
   views.add(v)
   Promise.resolve(set.ready).then(() => { v.here = true; wake() }, () => {})
   return {
     live(on) { v.moving = on; if (on) wake() },
-    dirty() { v.drawn = false; wake() },
-    stop() { views.delete(v); box.disconnect(); eye.disconnect(); set.dispose?.(); sleepSoon() },
+    dirty: again,
+    stop() { views.delete(v); box.disconnect(); eye.disconnect(); canvas.removeEventListener('contextrestored', again); set.dispose?.(); sleepSoon() },
   }
+}
+
+/** Lays a kept picture on a canvas of the page, and again when the device has lost it. Returns how to stop that. */
+export function lay(c, canvas) {
+  const draw = () => { canvas.width = c.width; canvas.height = c.height; canvas.getContext('2d').drawImage(c, 0, 0) }
+  draw()
+  canvas.addEventListener('contextrestored', draw)
+  return () => canvas.removeEventListener('contextrestored', draw)
 }
 
 export function picture(key, w, h, makeSet) {
@@ -138,6 +149,7 @@ export function picture(key, w, h, makeSet) {
   const done = Promise.resolve(set.ready).then(() => new Promise((ok) => {
     jobs.push(() => {
       const c = document.createElement('canvas')
+      c.getContext('2d', { willReadFrequently: true }) // it stays in the page's own memory: the graphics card may forget it
       paint(set, w, h, c)
       set.dispose?.()
       sleepSoon()

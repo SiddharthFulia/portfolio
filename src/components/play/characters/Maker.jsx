@@ -11,7 +11,7 @@ import { Button } from '../../ui'
 import { cleanName } from '../shared/names.js'
 import { anyLook, BAGS, cleanLook, COLOURS, colourOf, HATS, PEOPLE, WHO, WINS } from '../shared/look.js'
 import { LIMITS } from '../shared/protocol.js'
-import { picture, show, works } from '../stage/studio'
+import { lay, picture, show, works } from '../stage/studio'
 import Avatar, { Bust, useCalm } from './AvatarPicture'
 import { useRooms } from '../net/link'
 import { isKept, mine, useMine } from './mine'
@@ -64,14 +64,11 @@ function Thing({ kind, id, color }) {
   const ref = useRef(null), { theme } = useTheme(), day = theme === 'light'
   useEffect(() => {
     if (!works()) return undefined
-    let on = true
+    let on = true, stop
     picture(`thing ${kind} ${id} ${color} ${day}`, 160, 160, () => makeThing(kind, id, color, day)).then((c) => {
-      const to = ref.current
-      if (!on || !to) return
-      to.width = to.height = 160
-      to.getContext('2d').drawImage(c, 0, 0)
+      if (on && ref.current) stop = lay(c, ref.current)
     }, () => {})
-    return () => { on = false }
+    return () => { on = false; stop?.() }
   }, [kind, id, color, day])
   return <canvas ref={ref} aria-hidden />
 }

@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import useMedia from '../../../hooks/useMedia'
 import { useTheme } from '../../../hooks/useTheme'
 import { cleanLook, colourOf } from '../shared/look.js'
-import { picture, show, works } from '../stage/studio'
+import { lay, picture, show, works } from '../stage/studio'
 import makePortrait from './portrait'
 
 const WIDE = { head: 1, bust: 1, full: 0.62 }
@@ -42,16 +42,15 @@ export default function Avatar({ look: given, size = 56, crop = 'bust', pose = S
 
   useEffect(() => {
     if (moving || !works()) return undefined
-    let on = true
+    let on = true, stop
     const canvas = ref.current, k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k)
     if (!w || !h) return undefined
     picture(`${text} ${crop} ${still} ${turn} ${day}`, w, h, () => makePortrait(look, { crop, pose: JSON.parse(still), turn, day, still: true, at: pose.at })).then((c) => {
       if (!on) return
-      canvas.width = w; canvas.height = h
-      canvas.getContext('2d').drawImage(c, 0, 0)
+      stop = lay(c, canvas)
       setHere(true)
     }, () => {})
-    return () => { on = false }
+    return () => { on = false; stop?.() }
   }, [moving, text, look, crop, still, turn, day, size]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
