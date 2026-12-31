@@ -106,7 +106,7 @@ export default {
       id: 'every-team',
       name: 'Try every team, small ones first',
       time: 'O(n · 2ⁿ)', space: 'O(n)',
-      cost: 'n is the number of people. Each of them comes along or not, so there are 2ⁿ teams. 60 people make a million million million: with a billion teams each second you would need more than 30 years.',
+      cost: 'n is the number of people. Each of them comes along or not, so there are 2ⁿ teams, and for each team the skills of up to n people are put together. 60 people make a million million million teams: with a billion each second you would need more than 30 years.',
       idea: [
         'Begin with teams of one person. If nobody has all the skills alone, look at all pairs, then at all teams of three, and so on.',
         'For a team, throw all its skills together and count the different ones. If there are as many as needed, this is the answer.',
@@ -208,8 +208,8 @@ int smallestTeam(string needed, vector<string>& people) {
       time: 'O(n · 2ᵏ)', space: 'O(2ᵏ)',
       cost: 'k is the number of skills. There are 2ᵏ sets of skills, and each of the n people is tried once with each of them. For 60 people and 14 skills that is less than a million steps.',
       idea: [
-        'When you ask who is still missing, it does not matter who is in the team, only what the team can do. So of two teams with the same skills the larger one can be forgotten.',
-        'Draw a cell for each set of skills and write into it how few people are enough. With four skills there are 16 cells, and there stay 16 if a thousand people apply.',
+        'To choose the next person you need not know who is in the team, only what the team can do. So of two teams with the same skills the larger one can be forgotten.',
+        'Draw a cell for each set of skills and write into it how few people are enough. With four skills there are 16 cells, and there are still 16 if a thousand people apply. In the code an empty cell holds one more than there are people, a number that no team can reach.',
         'Now the people come one after the other. From each cell that has a number, the new person leads to the cell with their skills added, for one person more. If that is less than the number there, write it down.',
       ],
       right: [
@@ -222,7 +222,7 @@ int smallestTeam(string needed, vector<string>& people) {
         const full = 2 ** needed.length - 1, fewest = new Map([[0, 0]]), name = (set) => named(needed, set) || 'nobody'
         const draw = (at, say, i, look = {}) => ({ at, say, vars: i === null ? {} : { person: words[i] }, applied: line(words, i === null ? {} : { now: [i], gone: upTo(i) }), board: board(needed, fewest, look) })
         const half = Math.ceil(needed.length / 2)
-        yield draw('start', needed.length > 1 ? `A cell for each set of skills. The row says what it has of ${spoken([...needed.slice(0, half)])}, the column what of ${spoken([...needed.slice(half)])}. Nobody is chosen yet: no skills, 0 people.` : 'There are two sets: without the skill and with it. Nobody is chosen yet, so the first cell gets a 0.', null, { good: [0] })
+        yield draw('start', needed.length > 1 ? `A cell for each set of skills: ${needed.length > 3 ? `row ${needed.slice(0, half)}, column ${needed[half]} is the set ${needed.slice(0, half + 1)}` : `the row has skills of ${needed.slice(0, half)}, the column of ${needed.slice(half)}`}. Nobody is chosen yet, so the cell without any skill gets a 0.` : 'There are two sets: without the skill and with it. Nobody is chosen yet, so the first cell gets a 0.', null, { good: [0] })
         for (const [i, word] of words.entries()) {
           const skills = numberOf(needed, word), known = [...fewest].sort((a, b) => a[0] - b[0]), moves = known.map(([have, size]) => ({ have, size: size + 1, both: have | skills })).filter((m) => m.both !== m.have)
           const better = (m) => !fewest.has(m.both) || m.size < fewest.get(m.both)
@@ -237,7 +237,7 @@ int smallestTeam(string needed, vector<string>& people) {
           const news = []
           for (const m of moves) if (better(m)) { fewest.set(m.both, m.size); news.push(m) }
           const told = news.filter((m, k) => !news.slice(k + 1).some((q) => q.both === m.both))
-          yield draw(told.length ? ['join', 'keep'] : 'join', told.length ? `Person ${i + 1} brings ${spoken([...word])}. Try that from every cell with a number. Lower or new: ${spoken(told.slice(0, 4).map((m) => `${name(m.both)} ${m.size}`))}${told.length > 4 ? ` and ${told.length - 4} more` : ''}.` : `Person ${i + 1} brings ${spoken([...word])}. From no cell does that lead to a lower number.`, i, { good: told.map((m) => m.both), pair: told.map((m) => m.have).filter((h) => !told.some((m) => m.both === h)), arrows: told.length < 4 ? told.map((m) => [m.have, m.both]) : [] })
+          yield draw(told.length ? ['join', 'keep'] : 'join', told.length ? `Person ${i + 1} brings ${spoken([...word])}. Go on from every cell with a number. New or lower: ${spoken(told.slice(0, 4).map((m) => `${name(m.both)} with ${m.size}${m.have ? ` (from ${name(m.have)})` : ''}`))}${told.length > 4 ? ` and ${told.length - 4} more` : ''}.` : `Person ${i + 1} brings ${spoken([...word])}. From no cell does that lead to a lower number.`, i, { good: told.map((m) => m.both), pair: told.map((m) => m.have).filter((h) => !told.some((m) => m.both === h)), arrows: told.length < 4 ? told.map((m) => [m.have, m.both]) : [] })
         }
         const answer = fewest.get(full) ?? -1
         if (needed.length === 4) yield draw([], `How the code writes a set: ${spoken([...needed].map((skill, i) => `${skill} is ${2 ** i}`))}. So ${name(3)} is 3 and ${name(6)} is 6. The sign | puts two sets together: 3 | 6 is 7, ${name(7)}.`, null, { pair: [3, 6], good: [7] })
@@ -329,7 +329,7 @@ int smallestTeam(string needed, vector<string>& people) {
       cost: 'k is the number of skills. At most each of the 2ᵏ sets is taken up once and tried with all n people. Mostly it ends much earlier, because it stops as soon as a team has everything.',
       idea: [
         'The cells are the same, but now they are filled in the order of the team size. First: which sets does one person have? Then: which new sets come up when somebody joins one of these teams? Those need two people. And so on.',
-        'A cell that has a number already is left alone. It was reached with as few people or fewer.',
+        'Every set that gets a number joins a line, `sets` in the code, and the one at the front is taken next. So all sets with 1 person come before those with 2. A cell that has a number already is left alone: it was reached with as few people or fewer.',
         'The moment the set with all skills comes up, you are done. Nothing that follows could need fewer people.',
       ],
       right: 'Everything that one person can do is written down before the first pair, all pairs before the first three, and so on. So the first number in a cell is also the smallest one it can ever get. That is why no number has to be corrected, and why you may stop at the first complete team.',
@@ -355,7 +355,7 @@ int smallestTeam(string needed, vector<string>& people) {
             return size
           }
           const first = have === 0 || fewest.get(sets[k - 1]) < fewest.get(have)
-          yield draw(news.length ? ['join', 'new'] : 'join', !have ? `One person: ${spoken(news.map(([, set]) => name(set)))} can be had with 1. ${news.length > 1 ? 'None of them is the set with all skills.' : 'That is not all.'}`
+          yield draw(news.length ? ['join', 'new'] : 'join', !have ? news.length > 1 ? `One person: ${spoken(news.map(([, set]) => name(set)))} get a 1. None has all skills. They wait in this order, and ${name(news[0][1])} is the first whose teams get one person more.` : `One person: ${name(news[0][1])} gets a 1. That is not all, so a second person has to join.`
             : `${first ? `Now teams of ${size}. ` : ''}From ${name(have)}, ${news.length ? `${spoken(news.slice(0, 3).map(([i, set]) => `person ${i + 1} leads to ${name(set)}`))}${news.length > 3 ? ` and others to ${news.length - 3} more` : ''}. ${known ? 'Whoever else joins, that cell has a number already.' : ''}`.trim() : 'whoever joins, the cell has a number already. Leave it as it is.'}`, vars, look, who)
         }
         yield draw('none', 'No new set comes up any more, and the cell with all skills is still empty. So there is no such crew: −1.', {}, { bad: [full] })
@@ -534,7 +534,7 @@ function smallestTeam(needed, people) {
     { q: 'Why are there so few sets of skills?', a: 'Each skill is there or not, so k skills make 2ᵏ sets: 16 for four skills, 16,384 for fourteen. The number of people does not come up in this. Of all the teams that 60 people can form, a great many can do exactly the same.' },
     { q: 'How do I find out who is in the team?', a: 'Note for each cell which person brought its number, and from which cell they came. From the cell with all skills go back along these notes until you are at the empty set.' },
     { q: 'What if there are many skills but few people?', a: 'Then the sets of people are the smaller side. With 15 people there are 32,768 teams, and you can look at all of them, whatever the number of skills. The table should always go over the side that is small.' },
-    { q: 'How far off is always taking the most useful person?', a: 'With k skills it takes at most about 1 + ln k times as many people as the best team, for 14 skills not more than about three and a half times. When there are too many skills for a table, this quick way is what people use.' },
+    { q: 'How far off is always taking the most useful person?', a: 'For 14 skills it never takes more than about 3.6 times as many people as the best team, and mostly it is much closer. The bound for k skills is 1 + ln k, with the natural logarithm. When there are too many skills for a table, this quick way is what people use.' },
     { q: 'Is there a fast way for many skills and many people?', a: 'Nobody knows one. This question is called set cover, and it belongs to the hard problems for which every known exact way gets slower by a factor with each new skill or person.' },
   ],
   related: ['cheapest-way-to-share-jobs', 'shortest-round-trip-through-all-towns', 'visit-all-points-with-few-steps', 'all-patterns-inside-a-pattern'],
