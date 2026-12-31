@@ -3,7 +3,7 @@ const words = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).
 const strokesOf = (strokes) => strokes.map(([from, to], i) => ({ from, to, name: NAMES[i] ?? `${i}` }))
 const metres = (n) => `${n} ${n === 1 ? 'metre' : 'metres'}`
 // The pavement as a bar on top, with what has been counted so far, then one line for each stroke.
-const PICTURE = 'the pavement on top, then a line for each stroke'
+const PICTURE = 'the pavement on top, then the strokes'
 const drawAll = (list, parts, tone = {}, at = {}, fresh = null) => {
   const ends = list.flatMap(({ from, to }) => [from, to]), n = list.length, moved = Object.fromEntries(Object.entries(tone).map(([k, v]) => [k, v.map((i) => i + 1)]))
   const patches = [...parts, ...(fresh ? [fresh] : [])]
@@ -198,7 +198,7 @@ int chalkedLength(const vector<vector<int>>& strokes) {
       *steps({ strokes }) {
         const list = strokesOf(strokes).sort((x, y) => x.from - y.from || x.to - y.to), parts = []
         let total = 0, end = null
-        const draw = (at, say, tone, fresh) => ({ at, say, vars: { total, ...(end !== null && { end }) }, strokes: drawAll(list, parts, tone, { end }, fresh) })
+        const draw = (at, say, tone, fresh) => ({ at, say, vars: { total }, strokes: drawAll(list, parts, tone, { end }, fresh) })
         yield draw('sort', 'Looked for is the length with chalk on it. Take the strokes by their beginnings and add for each only what is new.')
         for (const [i, { from, to, name }] of list.entries()) {
           const gone = list.map((_, k) => k).filter((k) => k < i), old = end
