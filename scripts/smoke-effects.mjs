@@ -803,7 +803,7 @@ const EFFECTS = [
       await page.keyboard.press('Escape')
       ok('Escape turns the lights on', await dark(false))
       await page.keyboard.press('Control+k')
-      await page.getByRole('dialog').getByRole('textbox').fill('flashlight')
+      await page.getByRole('dialog').getByRole('textbox').fill('lights out') // "flashlight" finds the demo of the Lab first
       await page.keyboard.press('Enter')
       ok('the command palette has the switch', await dark(true))
       await page.locator('header a[href="/contact"]').first().click()
