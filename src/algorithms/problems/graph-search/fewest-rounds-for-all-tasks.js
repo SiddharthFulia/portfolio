@@ -408,12 +408,13 @@ int fewestShifts(int n, const vector<vector<int>>& rules) {
       *steps({ n, rules }) {
         const next = nodesOf(n).map(() => []), waits = Array(n).fill(0), nodes = nodesOf(n), done = [], gone = []
         for (const [a, b] of rules) { next[a].push(b); waits[b]++ }
-        let ready = nodes.filter((x) => !waits[x]), shifts = 0
-        const draw = (at, say, coming, tone = {}, paths = {}) => { const all = { good: done, pair: coming, ...tone }; return { at, say, vars: { shifts, done: done.length }, jobs: { nodes, edges: rules, tone: all, paths: { gone, ...paths } }, waits: { cells: waits, tone: all }, ready: { cells: coming, tone: { pair: coming } } } }
+        let ready = nodes.filter((x) => !waits[x]), shifts = 0, count = 0
+        const draw = (at, say, coming, tone = {}, paths = {}) => { const all = { good: done, pair: coming, ...tone }; return { at, say, vars: { shifts, done: count }, jobs: { nodes, edges: rules, tone: all, paths: { gone, ...paths } }, waits: { cells: waits, tone: all }, ready: { cells: coming, tone: { pair: coming } } } }
         yield draw('count', 'Count for each job the arrows that lead to it.', [])
         yield draw('first', ready.length ? `${list(ready)} ${ready.length === 1 ? 'has' : 'have'} a 0 and ${ready.length === 1 ? 'comes' : 'come'} first.` : 'No job has a 0, so nothing can begin.', ready)
         while (ready.length) {
           shifts++
+          count += ready.length
           yield draw('shift', `Shift ${shifts}: do ${list(ready)}${ready.length === 1 ? '' : ready.length === 2 ? ', both at the same time' : ', all at the same time'}.`, [], { now: ready })
           const freed = []
           done.push(...ready)
@@ -629,7 +630,7 @@ function fewestShifts(n, rules) {
   ],
   questions: [
     { q: 'How do I get the plan and not only its length?', a: 'Keep the lists. The list you work through in round `k` is the plan for shift `k`. In the way with chains, group the jobs by their number.' },
-    { q: 'What if only three jobs fit into a shift?', a: 'Then you have to choose, and the choice matters. For any number of places no fast method is known that always finds the best plan. Good plans often take the jobs with the longest chain behind them first.' },
+    { q: 'What if only three jobs fit into a shift?', a: 'Then you have to choose, and the choice matters. For two places a fast method is known that always finds the best plan. For three or more nobody has found one yet. Good plans often take the jobs with the longest chain behind them first.' },
     { q: 'What if the jobs take different times?', a: 'Then add up times instead of counting shifts: a job ends at the latest end among its needs plus its own time. The counts tell you when it is ready to be worked out. The largest end is the answer.' },
     { q: 'Finding the longest way is said to be very hard. Why not here?', a: 'It is hard if there are circles, because you have to remember where you have been. Here the arrows lead forward only, so the best number of a job depends just on those before it, and each one is worked out once.' },
     { q: 'Which jobs may start later without harm?', a: 'Work out the latest possible shift too, going backwards from the end. If it is later than the earliest one, the job has room. Jobs where both are equal lie on a longest chain.' },

@@ -422,12 +422,12 @@ class WaitingRoom {
             let i = heap.findIndex((x) => x[1] === name)
             const fresh = i < 0, was = fresh ? 0 : heap[i][0]
             if (fresh) i = heap.push([urgency, name]) - 1; else heap[i][0] = urgency
-            yield draw('set', fresh ? `set ${name} ${urgency}: ${name} is new and goes to the end, place ${i}.` : `set ${name} ${urgency}: the map says that ${name} is at place ${i}. Change the ${was} there to ${urgency}.`, { name, i }, { now: [i] }, { now: [name] })
+            yield draw(fresh ? ['new', 'set'] : 'set', fresh ? `set ${name} ${urgency}: ${name} is new and goes to the end, place ${i}.` : `set ${name} ${urgency}: the map says that ${name} is at place ${i}. Change the ${was} there to ${urgency}.`, { name, i }, { now: [i] }, { now: [name] })
             const from = i, passed = []
             while (i && before(heap[i], heap[(i - 1) >> 1])) { const up = (i - 1) >> 1; passed.push(heap[up][1]); [heap[i], heap[up]] = [heap[up], heap[i]]; i = up }
             if (i !== from) { yield draw('up', `${name} has to be called before ${words(passed)}, who ${passed.length === 1 ? 'stands' : 'stand'} above it. So it goes up to place ${i}, and ${passed.length === 1 ? 'the other one moves' : 'the others move'} down.`, { name, i }, { now: [i] }, { now: [name], pair: passed }); continue }
             i = sink(heap, i)
-            if (i !== from) yield draw('down', `Below ${name} there is somebody who has to be called earlier now. So ${name} goes down to place ${i}, and the more urgent ${i > 2 * from + 2 ? 'ones move' : 'one moves'} up.`, { name, i }, { now: [i] }, { now: [name] })
+            if (i !== from) yield draw(['below', 'lift', 'down'], `Below ${name} there is somebody who has to be called earlier now. So ${name} goes down to place ${i}, and the more urgent ${i > 2 * from + 2 ? 'ones move' : 'one moves'} up.`, { name, i }, { now: [i] }, { now: [name] })
             continue
           }
           if (!heap.length) { out.push(''); yield draw('none', 'take: the heap is empty, so the answer is an empty text.', { answer: '' }); continue }
@@ -435,10 +435,10 @@ class WaitingRoom {
           yield draw('take', `take: the top is always up to date. It is ${who} with ${u}, so ${who} is called.`, { answer: who }, { good: [0] }, { good: [who] })
           out.push(who)
           const last = heap.pop()
-          if (!heap.length) { yield draw('take', `${who} was the only one. Now the heap is empty.`, { answer: who }); continue }
+          if (!heap.length) { yield draw('gone', `${who} was the only one. Now the heap is empty.`, { answer: who }); continue }
           heap[0] = last
           const i = sink(heap, 0)
-          yield draw('down', `The last one, ${last[1]}, fills the hole at the top${i ? ` and goes down to place ${i}, as others have to be called earlier` : ' and may stay there, nobody below has to be called earlier'}.`, { name: last[1], i }, { now: [i] }, { now: [last[1]] })
+          yield draw(['fill', ...(heap.length > 1 ? ['below'] : []), ...(i ? ['lift'] : []), 'down', 'gone'], `The last one, ${last[1]}, fills the hole at the top${i ? ` and goes down to place ${i}, as others have to be called earlier` : ' and may stay there, nobody below has to be called earlier'}.`, { name: last[1], i }, { now: [i] }, { now: [last[1]] })
         }
         yield draw([], `All ${calls.length} calls are answered. ${heap.length ? `Still in the heap: ${words(heap.map((x) => x[1]))}.` : 'Heap and places are empty.'}`, {})
         return out
@@ -453,8 +453,8 @@ class WaitingRoom:
 
     def set(self, name, urgency):
         if name not in self.place:
-            self.heap.append(name)                        #@ set
-            self.put(name, len(self.heap) - 1)            #@ set
+            self.heap.append(name)                        #@ new
+            self.put(name, len(self.heap) - 1)            #@ new
         self.urgency[name] = urgency                      #@ set
         self.up(self.place[name])
         self.down(self.place[name])
@@ -464,10 +464,10 @@ class WaitingRoom:
             return ''                                     #@ none
         top, last = self.heap[0], self.heap.pop()         #@ take
         if last != top:
-            self.put(last, 0)                             #@ take
+            self.put(last, 0)                             #@ fill
             self.down(0)
-        del self.place[top]                               #@ take
-        return top                                        #@ take
+        del self.place[top]                               #@ gone
+        return top                                        #@ gone
 
     def up(self, i):
         name = self.heap[i]
@@ -482,9 +482,9 @@ class WaitingRoom:
             child = 2 * i + 1
             if child + 1 < len(heap) and self.before(heap[child + 1], heap[child]):
                 child += 1
-            if not self.before(heap[child], name):        #@ down
+            if not self.before(heap[child], name):        #@ below
                 break
-            self.put(heap[child], i)                      #@ down
+            self.put(heap[child], i)                      #@ lift
             i = child
         self.put(name, i)                                 #@ down
 
@@ -503,7 +503,7 @@ class WaitingRoom {
     this.place = new Map();
   }
   set(name, urgency) {
-    if (!this.place.has(name)) this.put(name, this.heap.length);       //@ set
+    if (!this.place.has(name)) this.put(name, this.heap.length);   //@ new
     this.urgency.set(name, urgency);                      //@ set
     this.up(this.place.get(name));
     this.down(this.place.get(name));
@@ -512,11 +512,11 @@ class WaitingRoom {
     if (this.heap.length === 0) return '';                //@ none
     const top = this.heap[0], last = this.heap.pop();     //@ take
     if (last !== top) {
-      this.put(last, 0);                                  //@ take
+      this.put(last, 0);                                  //@ fill
       this.down(0);
     }
-    this.place.delete(top);                               //@ take
-    return top;                                           //@ take
+    this.place.delete(top);                               //@ gone
+    return top;                                           //@ gone
   }
   up(i) {
     const name = this.heap[i];
@@ -531,8 +531,8 @@ class WaitingRoom {
     while (2 * i + 1 < heap.length) {
       let child = 2 * i + 1;
       if (child + 1 < heap.length && this.before(heap[child + 1], heap[child])) child++;
-      if (!this.before(heap[child], name)) break;         //@ down
-      this.put(heap[child], i);                           //@ down
+      if (!this.before(heap[child], name)) break;         //@ below
+      this.put(heap[child], i);                           //@ lift
       i = child;
     }
     this.put(name, i);                                    //@ down
@@ -557,8 +557,8 @@ class WaitingRoom {
 
   void set(String name, int level) {
     if (!place.containsKey(name)) {
-      heap.add(name);                                     //@ set
-      put(name, heap.size() - 1);                         //@ set
+      heap.add(name);                                     //@ new
+      put(name, heap.size() - 1);                         //@ new
     }
     urgency.put(name, level);                             //@ set
     up(place.get(name));
@@ -569,11 +569,11 @@ class WaitingRoom {
     if (heap.isEmpty()) return "";                        //@ none
     String top = heap.get(0), last = heap.remove(heap.size() - 1);     //@ take
     if (!last.equals(top)) {
-      put(last, 0);                                       //@ take
+      put(last, 0);                                       //@ fill
       down(0);
     }
-    place.remove(top);                                    //@ take
-    return top;                                           //@ take
+    place.remove(top);                                    //@ gone
+    return top;                                           //@ gone
   }
 
   private void up(int i) {
@@ -591,8 +591,8 @@ class WaitingRoom {
     while (2 * i + 1 < size) {
       int child = 2 * i + 1;
       if (child + 1 < size && before(heap.get(child + 1), heap.get(child))) child++;
-      if (!before(heap.get(child), name)) break;          //@ down
-      put(heap.get(child), i);                            //@ down
+      if (!before(heap.get(child), name)) break;          //@ below
+      put(heap.get(child), i);                            //@ lift
       i = child;
     }
     put(name, i);                                         //@ down
@@ -622,8 +622,8 @@ class WaitingRoom {
  public:
   void set(const string& name, int level) {
     if (!place.count(name)) {
-      heap.push_back(name);                               //@ set
-      put(name, heap.size() - 1);                         //@ set
+      heap.push_back(name);                               //@ new
+      put(name, heap.size() - 1);                         //@ new
     }
     urgency[name] = level;                                //@ set
     up(place[name]);
@@ -635,11 +635,11 @@ class WaitingRoom {
     string top = heap[0], last = heap.back();             //@ take
     heap.pop_back();                                      //@ take
     if (last != top) {
-      put(last, 0);                                       //@ take
+      put(last, 0);                                       //@ fill
       down(0);
     }
-    place.erase(top);                                     //@ take
-    return top;                                           //@ take
+    place.erase(top);                                     //@ gone
+    return top;                                           //@ gone
   }
 
  private:
@@ -658,8 +658,8 @@ class WaitingRoom {
     while (2 * i + 1 < size) {
       int child = 2 * i + 1;
       if (child + 1 < size && before(heap[child + 1], heap[child])) child++;
-      if (!before(heap[child], name)) break;              //@ down
-      put(heap[child], i);                                //@ down
+      if (!before(heap[child], name)) break;              //@ below
+      put(heap[child], i);                                //@ lift
       i = child;
     }
     put(name, i);                                         //@ down

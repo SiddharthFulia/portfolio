@@ -405,8 +405,10 @@ int shortestWay(const vector<string>& maze) {
         for (let k = 0; queue.length; k++) {
           const ring = queue, fresh = []
           if (ring.some(([r, c]) => r === rows - 1 && c === cols - 1)) {
-            const missing = cellsIn(maze, '.').filter(([r, c]) => shown[r][c] === '.').length
-            yield draw('found', `The exit is taken out of the queue. It has the number ${k}, and that is the answer. ${missing ? `${missing === 1 ? 'One cell further away was' : `${missing} other cells were`} never needed.` : 'All shorter distances were done before.'}`, { kept: old, good: [[rows - 1, cols - 1]] })
+            const e = ring.findIndex(([r, c]) => r === rows - 1 && c === cols - 1), first = ring.slice(0, e)
+            for (const p of first) for (const [y, x] of free(maze, p)) if (shown[y][x] === '.') { shown[y][x] = k + 1; fresh.push([y, x]) }
+            queue = [...ring.slice(e + 1), ...fresh]
+            yield draw(fresh.length ? ['take', 'mark', 'found'] : ['take', 'found'], `Take out ${first.length ? `the ${first.length === 1 ? 'cell' : `${first.length} cells`} with ${k} in front, then ` : ''}the exit. Its number ${k} is the answer. ${queue.length ? `What still waits in the queue is not needed.` : 'Nothing else waits in the queue.'}`, { kept: [...old, ...first], now: fresh, good: [[rows - 1, cols - 1]] })
             return k
           }
           for (const p of ring) for (const [y, x] of free(maze, p)) if (shown[y][x] === '.') { shown[y][x] = k + 1; fresh.push([y, x]) }

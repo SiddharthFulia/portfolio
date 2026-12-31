@@ -64,7 +64,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100 villages', so: 'There are at most 9,900 pairs. A table of the distances between all of them is quickly filled.' },
-    { is: '0 to 1,000 paths, each 1 to 100 km long', met: ({ paths }) => paths.length === 1000 || paths.length === 0 || paths.some((p) => p[2] === 100 || p[2] === 1), so: 'Many villages have no path to each other but are close all the same, over others.' },
+    { is: '0 to 1,000 paths of 1 to 100 km, at most one between the same two', met: ({ paths }) => paths.length === 1000 || paths.length === 0 || paths.some((p) => p[2] === 100 || p[2] === 1), so: 'Many villages have no path to each other but are close all the same, over others.' },
     { is: '1 to 1,000 km in a day', met: ({ day }) => day === 1 || day === 1000, so: 'With 1,000 km the whole land may be within reach. Then all counts are equal, and the largest number wins.' },
   ],
   hints: [

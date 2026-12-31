@@ -203,7 +203,7 @@ def count_runs(socks, k):
     for number in socks:
         if number % 2 == 1:
             odd += 1                             #@ fresh
-            starts = 0
+            starts = 0                           #@ fresh
         while odd == k:
             odd -= socks[left] % 2
             left += 1                            #@ move
@@ -217,7 +217,7 @@ function countRuns(socks, k) {
   for (const number of socks) {
     if (number % 2 === 1) {
       odd++;                                               //@ fresh
-      starts = 0;
+      starts = 0;                                          //@ fresh
     }
     while (odd === k) {
       odd -= socks[left] % 2;
@@ -237,7 +237,7 @@ class Solution {
     for (int number : socks) {
       if (number % 2 == 1) {
         odd++;                                             //@ fresh
-        starts = 0;
+        starts = 0;                                        //@ fresh
       }
       while (odd == k) {
         odd -= socks[left] % 2;
@@ -260,7 +260,7 @@ long long countRuns(const vector<int>& socks, int k) {
   for (int number : socks) {
     if (number % 2 == 1) {
       odd++;                                               //@ fresh
-      starts = 0;
+      starts = 0;                                          //@ fresh
     }
     while (odd == k) {
       odd -= socks[left] % 2;
@@ -438,7 +438,7 @@ function countRuns(socks, k) {
   ],
   mistakes: [
     { title: 'Counting only the shortest runs', text: 'For each group of k odd numbers there is one shortest run, from the first of them to the last. Every even drawer beside it makes further runs, and they all count.', wrong: 'Counts one run for each group of k odd numbers', shows: { socks: [2, 5], k: 1 } },
-    { title: 'Adding the two sides', text: 'You choose a start and an end, both at once. With 3 starts and 2 ends these are 3 · 2 = 6 pairs. Adding counts how often you can move one end while the other one stays.', wrong: 'Adds the choices left and right instead of multiplying them', shows: { socks: [2, 5, 2], k: 1 } },
+    { title: 'Adding the two sides', text: 'You choose a start and an end, both at once. With 3 starts and 2 ends these are 3 · 2 = 6 pairs. Adding counts how often you can move one end while the other one stays.', wrong: 'Adds the choices left and right instead of multiplying them', shows: { socks: [2, 2, 5, 2], k: 1 } },
     { title: 'Counting the even drawers only', text: 'Two even drawers in front of the group are three choices: take none, one or both. With a gap of 0 the side has one choice, not none, otherwise the product becomes 0.', wrong: 'Forgets that adding no even drawer is a choice too', shows: { socks: [5, 2], k: 1 } },
     { title: 'Counting at most k', text: 'A window that only shrinks when it has too many also counts the runs with fewer. You would have to subtract the runs with at most k − 1.', wrong: 'Counts the runs with at most k single socks', shows: { socks: [4, 5], k: 1 } },
     { title: 'Multiplying in 32 bits', text: 'With 50,000 even drawers on each side the product is 2.5 billion. In Java and C++ it is not enough that the total is a `long`. The two factors must be too, or the product overflows before it is added.' },

@@ -90,7 +90,7 @@ export default {
       time: 'O(n²)', space: 'O(n)',
       cost: 'For each wagon that leaves, all that arrived after it are looked at, although most of them may be gone for a long time.',
       idea: [
-        'Go through the wished order. For each wagon, let as many roll in as needed until it is inside. Then look at all wagons that arrived after it and are inside too. Each of them must be gone already, because they stand between it and the open end.',
+        'Go through the wished order. For each wagon, let as many roll in as needed until it is inside. Then look at all wagons that rolled in after it. Each of them must be gone already, because they stand between it and the open end.',
         'If one of them is still there, the order is impossible. If this never happens, it is possible.',
       ],
       right: 'A wagon can leave exactly when everything between it and the open end is gone. Letting in no more wagons than needed is best: one more would only be one more in the way. So if somebody is in the way even then, no other timing helps.',
@@ -203,7 +203,7 @@ bool canLeave(vector<int> enter, vector<int> leave) {
         'For each place take the highest number before it as the first of the three, and search behind it for a number between the two.',
       ],
       right: 'Such three make the order impossible, as shown. The other way round: if an order is impossible, some wagon b is blocked by a wagon c that arrived later and is still inside. c is only inside because somebody who arrived even later has already left, call it a. Then a leaves first, b second, c third, and their numbers are high, low, middle. So the order is possible exactly when there are no such three.',
-      use: 'When you want to know why an order is impossible: the three wagons are the proof. The same pattern tells which lists can be sorted with a single stack.',
+      use: 'When you want to know why an order is impossible: the three wagons are the proof. The same pattern tells which lists a single stack can sort: there the sorted list is the order of leaving.',
       views: { leave: { type: 'row', label: 'wished order' }, came: { type: 'row', label: 'their numbers of arrival', index: false } },
       *steps({ enter, leave }) {
         const n = enter.length, came = leave.map((x) => enter.indexOf(x) + 1)
@@ -459,7 +459,7 @@ function canLeave(enter, leave) {
   ],
   questions: [
     { q: 'How many orders of n wagons are possible?', a: 'The Catalan numbers: 1, 2, 5, 14, 42 for one to five wagons. They also count the valid rows of n pairs of brackets, because each way to play is such a row: a bracket opens when a wagon rolls in and closes when it leaves.' },
-    { q: 'What if a number may occur twice?', a: 'If the entries 4, 4 cannot be told apart, the way with the stack still works: the top is compared by its number, and which of the two leaves does not matter. The other two ways need one place for each number.' },
+    { q: 'What if a number may occur twice?', a: 'Then the way with the stack can fail too. Enter 4, 1, 4, 2 and leave 4, 2, 1, 4: it lets the first 4 out at once and gets stuck, but the second 4 could have left first. The other two ways need one place for each number anyway.' },
     { q: 'Can the stack be saved?', a: 'Yes, if you may write into the list `enter`. Its front part holds the wagons that are inside, and a second place says how many there are. Arrivals are read further back, so nothing is written over too early.' },
     { q: 'How do I list the moves that lead to the order?', a: 'Write down “in” at each arrival and “out” at each round of the inner loop. This list is the only possible one, because the stack never leaves you a choice.' },
     { q: 'What would a siding with two open ends change?', a: 'Then wagons could leave at the other end too, and the first arrival could go first. If they may roll in at one end only, that is a deque with one closed way in, and more orders become possible, but still not all.' },

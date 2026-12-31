@@ -52,7 +52,7 @@ export default {
   ],
   limits: [
     { is: '1 to 50,000 rooms', so: 'There are 50,000 ghosts to be followed. For each one there is time for a few dozen steps, not for thousands.' },
-    { is: '0 to 1,000,000,000,000,000 nights', so: 'Going from night to night would take years, for a single ghost. The number does not fit into 32 bits.' },
+    { is: '0 to 1,000,000,000,000,000 nights', so: 'Going from night to night would take weeks for a single ghost, and there may be 50,000. The number does not fit into 32 bits.' },
   ],
   hints: [
     'If you know for each room where two nights lead: how do you find out where four nights lead, without looking at the doors again?',
@@ -179,7 +179,7 @@ vector<int> roomsAfter(const vector<int>& door, long long nights) {
       ],
       right: 'It does not matter in which order the pieces are walked: first one night and then four gives the same room as first four and then one, since every night uses the same doors. So any number of nights can be split into 1, 2, 4, 8 … as in its binary form.',
       use: 'For almost everything of this kind. It is short, and it works in the same way when something is added up on the way, for example the length of each corridor.',
-      views: VIEWS('arrows: where the plan leads'),
+      views: VIEWS('arrows: the plan (none: same room again)'),
       *steps({ door, nights }) {
         const paint = painter(door), hero = follow(door), home = upTo(door.length)
         let now = home, plan = door, left = nights, covers = 1

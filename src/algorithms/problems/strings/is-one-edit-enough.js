@@ -105,7 +105,7 @@ export default {
           const under = n === m ? [...shorter] : gapped(shorter, place), off = range(0, n).find((i) => i !== place && longer[i] !== under[i])
           const say = `Without ${n === m && longer[place] !== shorter[place] ? `${longer[place]} and ${shorter[place]}` : longer[place]} at place ${place}${n === m ? ' in both' : ''}: “${rest}” and “${partner}”. ${good ? 'They are equal, so the answer is true.' : `${longer[off]} and ${under[off]} differ, try the next place.`}`
           const tone = good ? { good: range(0, n).filter((i) => i !== place), gone: [place] } : { bad: [off], gone: [place] }
-          yield { at: good ? ['cut', 'same'] : 'cut', say, vars: { place }, longer: { cells: longer, tone }, shorter: { cells: under, tone } }
+          yield { at: ['cut', ...(n === m ? ['both'] : []), ...(good ? ['same'] : [])], say, vars: { place }, longer: { cells: longer, tone }, shorter: { cells: under, tone } }
           if (good) return true
         }
         yield { at: 'no', say: 'At no place did a single edit help. The answer is false.', vars: {}, longer: { cells: longer, tone: {} }, shorter: { cells: shorter, tone: {} } }
@@ -123,7 +123,7 @@ def one_edit_enough(word, other):
         rest = longer[:place] + longer[place + 1:]              #@ cut
         partner = shorter
         if len(longer) == len(shorter):
-            partner = shorter[:place] + shorter[place + 1:]     #@ cut
+            partner = shorter[:place] + shorter[place + 1:]     #@ both
         if rest == partner:
             return True                                         #@ same
     return False                                                #@ no
@@ -137,7 +137,7 @@ function oneEditEnough(word, other) {
     const rest = longer.slice(0, place) + longer.slice(place + 1);   //@ cut
     let partner = shorter;
     if (longer.length === shorter.length) {
-      partner = shorter.slice(0, place) + shorter.slice(place + 1);   //@ cut
+      partner = shorter.slice(0, place) + shorter.slice(place + 1);   //@ both
     }
     if (rest === partner) return true;                          //@ same
   }
@@ -155,7 +155,7 @@ class Solution {
       String rest = longer.substring(0, place) + longer.substring(place + 1);   //@ cut
       String partner = shorter;
       if (longer.length() == shorter.length()) {
-        partner = shorter.substring(0, place) + shorter.substring(place + 1);   //@ cut
+        partner = shorter.substring(0, place) + shorter.substring(place + 1);   //@ both
       }
       if (rest.equals(partner)) return true;                    //@ same
     }
@@ -175,7 +175,7 @@ bool oneEditEnough(const string& word, const string& other) {
   for (size_t place = 0; place < longer.size(); place++) {
     string rest = longer.substr(0, place) + longer.substr(place + 1);   //@ cut
     string partner = shorter;
-    if (longer.size() == shorter.size()) partner.erase(place, 1);   //@ cut
+    if (longer.size() == shorter.size()) partner.erase(place, 1);   //@ both
     if (rest == partner) return true;                           //@ same
   }
   return false;                                                 //@ no
@@ -325,11 +325,11 @@ bool oneEditEnough(const string& word, const string& other) {
       time: 'O(n)', space: 'O(1)',
       cost: 'Each letter of the longer word is looked at once, and nothing is copied. If the lengths differ by more than one, it is over at once.',
       idea: [
-        'Go through both words together as long as their letters are equal. At the first difference the one edit has to be made, there is no other way.',
+        'Go through both words together as long as their letters are equal. If one edit is enough at all, it can be made at the first difference.',
         'If both words are equally long, the letter was replaced. So go on one place further in both. If one word is longer, its letter is too many. So go on one place further only there.',
         'From then on every letter has to agree. A second difference means false.',
       ],
-      right: 'Suppose one edit is enough. In front of the first difference nothing has to be changed. If the lengths are equal, the differing letters can only be replaced. If one word is longer by one, removing its letter at this place works whenever removing any later one does: the letters in between are then all equal to their neighbours. So one attempt at this one place decides everything.',
+      right: 'Suppose one edit is enough. In front of the first difference nothing has to be changed. If the lengths are equal, the differing letters can only be replaced. If one word is longer by one, removing a later letter would leave this difference. And if removing an earlier one works, so does removing this one: the letters in between are then all equal to their neighbours. So one attempt at this one place decides everything.',
       use: 'The answer for this question. For two edits or more it becomes a search with several ways at each difference, and the table is better.',
       views: { longer: { type: 'row', label: 'longer word, or the first' }, shorter: { type: 'row', label: 'the other word' } },
       *steps({ word, other }) {

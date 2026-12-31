@@ -44,7 +44,7 @@ export default {
     },
   },
   examples: [
-    { in: { heights: [[2, 6, 6, 5], [4, 8, 5, 4], [4, 6, 1, 2]] }, out: 2, why: 'The winding way 2, 4, 4, 6, 8, 6, 6, 5, 4, 2 has no step above 2. Every shorter way has one of at least 4.' },
+    { in: { heights: [[2, 6, 6, 5], [4, 8, 5, 4], [4, 6, 1, 2]] }, out: 2, why: 'The winding way 2, 4, 4, 6, 8, 6, 6, 5, 4, 2 has no step above 2. Every shorter way has one of at least 3.' },
     { in: { heights: [[1, 4, 9], [3, 7, 5]] }, out: 3, why: 'Over 1, 4, 7, 5 the highest step is 3. Over 1, 3, 7, 5 it is 4.' },
     { in: { heights: [[7]] }, out: 0, why: 'The robot is there already, so it needs no step at all.' },
   ],

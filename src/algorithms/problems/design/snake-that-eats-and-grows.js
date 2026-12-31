@@ -169,7 +169,7 @@ class Snake:
         self.eaten = 0                           #@ begin
         self.row = self.col = 0                  #@ begin
         # each cell as row * cols + column
-        self.body = deque([0])
+        self.body = deque([0])                   #@ begin
         self.over = False                        #@ begin
 
     def go(self, way):
@@ -198,7 +198,7 @@ class Snake {
     this.eaten = 0;                              //@ begin
     this.row = this.col = 0;                     //@ begin
     // each cell as row * cols + column
-    this.body = [0];
+    this.body = [0];                             //@ begin
     this.over = false;                           //@ begin
   }
   go(way) {
@@ -271,7 +271,7 @@ class Snake {
   vector<vector<int>> food;
   int eaten = 0, row = 0, col = 0;               //@ begin
   // each cell as row * cols + column
-  deque<int> body{0};
+  deque<int> body{0};                            //@ begin
   bool over = false;                             //@ begin
 
  public:
@@ -333,7 +333,7 @@ class Snake {
           }
           if (eats) {
             eaten++
-            yield draw(['step', 'eat'], `${way}: at ${text(to)} lies food. The tail stays, so nothing leaves the queue.`, { pair: [to] })
+            yield draw(['step', 'eat'], `${way}: the head eats the food at ${text(to)}. The tail stays, so nothing leaves the queue.`, { pair: [to] })
           } else {
             yield draw(['step', 'tail'], `${way}: no food at ${text(to)}. The front of the queue is ${text(body[0])}, so this cell becomes free.`, { gone: [body[0]] }, { bad: [0] }, { bad: [text(body[0])] })
             covered.delete(text(body[0]))
@@ -365,7 +365,7 @@ class Snake:
         self.eaten = 0                           #@ begin
         self.row = self.col = 0                  #@ begin
         # each cell as row * cols + column
-        self.body = deque([0])
+        self.body = deque([0]) #@ begin
         self.covered = {0}                       #@ begin
         self.over = False                        #@ begin
 
@@ -396,9 +396,9 @@ class Snake {
     this.eaten = 0;                              //@ begin
     this.row = this.col = 0;                     //@ begin
     // each cell as row * cols + column
-    this.body = [0];
+    this.body = [0]; //@ begin
     // the queue begins at this place
-    this.tail = 0;
+    this.tail = 0; //@ begin
     this.covered = new Set([0]);                 //@ begin
     this.over = false;                           //@ begin
   }

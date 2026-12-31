@@ -166,8 +166,8 @@ vector<int> leavesFirst(TreeNode* root) {
     {
       id: 'turn-around',
       name: 'Write node, right, left and turn it around',
-      time: 'O(n)', space: 'O(n)',
-      cost: 'Every node goes onto the stack and off again once, and turning the list around takes another n / 2 swaps.',
+      time: 'O(n)', space: 'O(h)',
+      cost: 'Every node goes onto the stack and off again once, and turning the list around takes another n / 2 swaps. The stack holds one waiting node for each level at most.',
       idea: [
         'Read the wanted order from the back: the node, then its right part, then its left part. Now a node is due as soon as you meet it, and nobody has to wait. A stack can do that, a pile on which the last thing put on is the first to come off.',
         'Take the top node off, write it down and put its children on: first the left one, then the right one. So the right one is on top and comes next. At the end turn the whole list around.',
@@ -199,9 +199,9 @@ def leaves_first(root):
     while stack:
         node = stack.pop()            #@ write
         result.append(node.value)     #@ write
-        if node.left:
+        if node.left:                 #@ push
             stack.append(node.left)   #@ push
-        if node.right:
+        if node.right:                #@ push
             stack.append(node.right)  #@ push
     result.reverse()                  #@ end
     return result                     #@ end
@@ -270,7 +270,7 @@ vector<int> leavesFirst(TreeNode* root) {
         'How do you know that the right child was visited? It is the last node of the right part. So if it is done, it is the one that was written down just before.',
       ],
       right: 'A node comes to the top when its left part is complete. It is written down in two cases only: it has no right child, or its right child was the last one written. In both cases nothing below it is missing. And since the right child is written after all its own nodes, no other node can stand between it and its parent in the list.',
-      use: 'When the nodes really have to be visited in this order, as with deleting. Also when memory counts: only one branch is stored.',
+      use: 'When the nodes really have to be visited in this order, as with deleting. Then it needs no list at all, only the stack with one branch.',
       views: { tree: { type: 'tree', label: 'folders' }, stack: { type: 'stack', label: 'stack' }, result: { type: 'row', label: 'result', index: false } },
       *steps({ root: cells }) {
         const kids = kidsOf(cells), result = [], done = [], stack = []

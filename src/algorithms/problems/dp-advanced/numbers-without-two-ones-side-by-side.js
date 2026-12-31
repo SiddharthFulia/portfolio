@@ -98,8 +98,8 @@ export default {
           const size = Math.max(3, base2(x).length), rows = [x, x >> 1].map((v) => [...base2(v).padStart(size, '0')]), hit = range(0, size).filter((c) => rows[0][c] === '1' && rows[1][c] === '1'), list = range(from, to + 1)
           return { at, say, vars: { number: x, count }, test: { rows, left: ['number', 'shifted'], tone: { bad: hit.flatMap((c) => [[0, c], [1, c]]) } }, numbers: { cells: list.map(base2), tone: { good: list.filter(safe).map(base2), bad: list.filter((y) => !safe(y)).map(base2) } } }
         }
-        yield draw('each', `Test every number from 0 to ${n}. 0 has no 1 at all, so it is safe.`, 0, 0, -1)
         count = 1
+        yield draw(['each', 'count'], `Test every number from 0 to ${n}. 0 has no 1 at all, so it is safe.`, 0, 0, -1)
         for (let from = 1; from <= n; from *= 2) {
           const to = Math.min(n, 2 * from - 1), list = range(from, to + 1), good = list.filter(safe), bad = list.filter((x) => !safe(x)), size = base2(from).length, x = bad.at(-1) ?? from
           count += good.length
@@ -441,7 +441,7 @@ function safeSettings(n) {
     { q: 'Do the safe rows make a number system?', a: 'Yes. Give the places the worths 1, 2, 3, 5, 8 instead of 1, 2, 4, 8, 16. Then 10100 is 8 + 3 = 11, and 21, written 10101, is number 12 in the list of safe numbers, if 0 has the number 0. Every number can be written like this in exactly one way.' },
     { q: 'What if three ones in a row are the problem?', a: 'Then a row may end in 0, 01 or 011. The count for k places is the sum of the three before it, and the way from the end gets a third question with an eighth of n.' },
     { q: 'How many safe rows have 50 places?', a: '32,951,280,099, out of more than a million billion rows. With each further place the count grows about 1.6 times, while the number of all rows doubles.' },
-    { q: 'Is there a way to go from one safe number to the next?', a: 'Yes. Add 1. If two ones touch now, take the pair furthest to the left, turn everything behind it into zeros and add a 1 at its right place. From 1101 this leads to 10000 at once, and 1110 and 1111 are never looked at.' },
+    { q: 'Is there a way to go from one safe number to the next?', a: 'Yes. Add 1. As long as two ones touch, take the pair furthest to the left, turn everything behind it into zeros and add a 1 at its right place. From 1010 this leads over 1011 and 1100 to 10000, and 1101, 1110 and 1111 are never looked at.' },
   ],
   related: ['fibonacci-number-with-a-huge-index', 'rows-of-zeros-and-ones', 'count-numbers-without-equal-neighbours'],
 }

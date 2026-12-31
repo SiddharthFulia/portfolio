@@ -110,7 +110,9 @@ export default {
             if (yield* place()) return true
             row.pop()
           }
-          if (row.length) yield draw('back', `${left.length > 1 ? `${list(left)} are left, but ${last} has beaten none of them` : `Only ${left[0]} is left, and ${last} has not beaten ${left[0]}`}. Take ${last} back and try another one.`, { bad: [last], pair: left }, { bad: left.map((x) => [x, last]) }, { good: upTo(row.length - 1), bad: [row.length - 1] })
+          const tried = left.filter((x) => row.length && won[last][x] === '1'), free = left.filter((x) => !tried.includes(x))
+          const why = tried.length ? `${list(tried)} ${tried.length === 1 ? 'was' : 'were'} tried behind ${last} without luck${free.length ? `, and ${last} has not beaten ${list(free)}` : ''}` : left.length > 1 ? `${list(left)} are left, but ${last} has beaten none of them` : `Only ${left[0]} is left, and ${last} has not beaten ${left[0]}`
+          if (row.length) yield draw('back', `${why}. Take ${last} back and try another one.`, { bad: [last], pair: left }, { bad: free.map((x) => [x, last]) }, { good: upTo(row.length - 1), bad: [row.length - 1] })
           return false
         }
         yield* place()

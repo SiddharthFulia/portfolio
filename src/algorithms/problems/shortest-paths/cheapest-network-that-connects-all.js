@@ -384,12 +384,12 @@ int fewestMinutes(int n, vector<vector<int>> paths) {
       id: 'grow-from-one-house',
       name: 'Grow the network from one house',
       time: 'O(m log n)', space: 'O(n + m)',
-      cost: 'Each path goes into the heap once or twice, once from each end, and going in and coming out costs a logarithm.',
+      cost: 'Each path goes into the heap once, from the end that is connected first. Going in and coming out costs a logarithm.',
       idea: [
         'This is the method of Prim. Begin at house 0. A heap holds the paths that lead out of the network built so far. Take the one with the fewest minutes and clear it. The new house belongs to the network now, and the paths that leave it go into the heap.',
         'Some paths in the heap become useless in the meantime, because the house at their other end was connected in another way. They are thrown away when they come out.',
       ],
-      right: 'Some path has to lead out of the part that is connected so far, or the other houses are never reached. The cheapest one of them can stand in for any other: whatever network leaves here over a dearer path stays connected when the two are swapped, and its sum does not grow.',
+      right: 'Some path has to lead out of the part that is connected so far, or the other houses are never reached. Put the cheapest one of them into a network that does without it: that closes a ring, and the ring leaves this part a second time over another path. Take that one out. All stay connected, and the sum does not grow.',
       use: 'When you know the neighbours of each house, or when you want one growing piece at every moment, such as a cable that is laid from a power station.',
       views: { graph: { type: 'graph', label: 'green: connected and cleared' }, waiting: { type: 'heap', label: 'heap: minutes, and the house it leads to' } },
       *steps({ n, paths }) {

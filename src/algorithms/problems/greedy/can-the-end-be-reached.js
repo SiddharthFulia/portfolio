@@ -180,7 +180,7 @@ bool reachesTheEnd(const vector<int>& leaps) {
         'At first only stone 0 has a mark. Go through the stones from left to right. If a stone has a mark, mark everything that one jump from it can reach.',
       ],
       right: 'All jumps go forward. So when the walk comes to a stone, every stone from which it could be reached has had its turn, and its mark is final. A mark is only set by a stone that has one itself, so there is a real way behind each of them.',
-      use: 'When a jump has to be exactly as long as the number says, or when some stones are forbidden. The marks still work then, one number does not.',
+      use: 'When a stone offers a few fixed lengths, for example 2 or 5 and nothing in between. The stones that can be reached may then have gaps. Marks can show gaps, one number cannot.',
       views: { leaps: { type: 'row', label: 'leaps' }, reached: { type: 'row', label: 'reached: can the grasshopper get here?', index: false } },
       *steps({ leaps }) {
         const last = leaps.length - 1, reached = leaps.map((_, i) => i === 0), cells = () => reached.map((x) => (x ? 'yes' : ''))

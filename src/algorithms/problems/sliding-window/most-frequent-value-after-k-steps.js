@@ -45,11 +45,11 @@ export default {
   asks: {
     views: { towers: { type: 'row', bars: true, label: 'heights of the towers' } },
     *steps({ towers, k }) {
-      const draw = (say, tone = {}, cells = towers) => ({ say, vars: { 'loose bricks': k }, towers: { cells, tone } })
+      const draw = (say, tone = {}, cells = towers, loose = k) => ({ say, vars: { 'loose bricks': loose }, towers: { cells, tone } })
       const raised = (to, list) => towers.map((x, i) => (list.includes(i) ? to : x))
       yield draw(`Seven towers of bricks stand on a table, and ${k} loose bricks lie in the box.`)
       yield draw('Two towers have the height 4 already, and two have the height 9.', { pair: [3, 6], kept: [2, 5] })
-      yield draw('One brick on the 3 and three on the 1: now four towers have the height 4. One brick is left over.', { good: [1, 3, 4, 6] }, raised(4, [1, 4]))
+      yield draw('One brick on the 3 and three on the 1: now four towers have the height 4. One brick is left over.', { good: [1, 3, 4, 6] }, raised(4, [1, 4]), k - 4)
       yield draw('At height 6, both 4s need two bricks each. That is 4, and then there is only one for the 3. Three equal towers.', { good: [0, 3, 6], bad: [1] }, raised(6, [3, 6]))
       yield draw('The tower with 9 may not be made lower. Bricks can only be added.', { bad: [2, 5] })
       yield draw('Asked for is the largest number of equal towers. Here it is 4.', { good: [1, 3, 4, 6] }, raised(4, [1, 4]))

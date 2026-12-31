@@ -475,7 +475,7 @@ int shortestWays(int n, const vector<vector<int>>& streets) {
         'For each street that leads on from it there are three cases. The neighbour is reached more quickly than before: write down the new time, and its number of ways becomes that of this crossing, because all old ones are too slow now. It is reached in the same time: add the number of this crossing. It takes longer: leave it.',
       ],
       right: 'When a crossing comes out of the heap, all crossings that are nearer have come out before. Every shortest way to it comes over one of these, and each of them has added its ways already. A later one is at least as far away, and its street takes at least 1 minute more. So time and number are both final, and the crossing never has to be looked at again.',
-      use: 'The usual one. It needs only two lines more than the search for the shortest way alone.',
+      use: 'The usual one. It needs only a few lines more than the search for the shortest way alone.',
       views: { map: { type: 'graph', label: 'green: time and number of ways are final' }, table: { type: 'grid', label: 'least minutes so far, and number of ways' }, waiting: { type: 'heap', label: 'heap: minutes, and the crossing' } },
       *steps({ n, streets }) {
         const near = nearOf(n, streets), time = Array(n).fill(Infinity), ways = Array(n).fill(0), heap = [], done = []

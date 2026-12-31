@@ -204,7 +204,7 @@ class PriceCalendar {
         'A question takes the runs that touch the range. Each one adds its price times the number of its nights that lie inside.',
       ],
       right: 'Cutting a run in two does not change any price. After the two cuts every run lies either inside of the range or outside. Those inside are older than the order and lose all their nights to it, so none of them is needed any more. Those outside keep their price.',
-      use: 'When there are many more orders than questions. Every run can be erased only once, so the list soon gets short. Only questions over many short runs stay slow.',
+      use: 'When there are many more orders than questions. Every run is erased only once, so an order has little to erase on average. Long orders also keep the list short. With short ones it stays long, and then long questions are slow.',
       views: { runs: { type: 'intervals', label: 'runs of nights with one price' } },
       *steps({ prices: given, calls }) {
         const n = given.length, out = []
@@ -807,7 +807,7 @@ class PriceCalendar {
     { q: 'What if both kinds of calls are wanted, fill and add?', a: 'Keep two notes for each part, a price and an amount that is added on top. An order replaces both notes, the amount is 0 again. An addition only raises the amount. When handing on, first the price goes down, then the amount.' },
     { q: 'Does an order ever get lost?', a: 'Only when it is no longer needed. It is replaced by a newer order for the same whole part, so none of its nights would have kept the price anyway.' },
     { q: 'Is it bad that wrong numbers stand in the tree?', a: 'No, as long as each of them lies below an order that waits. Every way down passes this order and hands it on before it reads the numbers below.' },
-    { q: 'When are runs better than the tree?', a: 'With many orders and few questions the number of runs falls quickly, and the code is short. If the prices are filled at random, soon only a handful of runs is left. But a test with single nights and long questions makes them slow.' },
+    { q: 'When are runs better than the tree?', a: 'With many long orders and few questions. Then the number of runs falls quickly, and the code is short. If the prices are filled at random, soon only a handful of runs is left. But a test with single nights and long questions makes them slow.' },
   ],
   related: ['add-to-a-range-ask-for-a-range', 'parts-of-a-segment-tree-for-a-range', 'range-sums-while-values-change', 'is-the-product-of-a-range-negative'],
 }

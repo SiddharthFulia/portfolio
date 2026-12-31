@@ -437,7 +437,7 @@ function beginnerWins(baskets) {
     },
   ],
   mistakes: [
-    { title: 'Adding up all chestnuts', text: 'Odd or even would decide if only one chestnut could be taken at a time. But you may take several at once, so the total says nothing.', wrong: 'Looks at whether the total is odd', shows: { baskets: [1, 2, 5] } },
+    { title: 'Adding up all chestnuts', text: 'Odd or even would decide if only one chestnut could be taken at a time. But you may take several at once, so an even total decides nothing: 1, 2, 5 is won and 1, 2, 3 is lost.', wrong: 'Looks at whether the total is odd', shows: { baskets: [1, 2, 5] } },
     { title: 'Always emptying a basket', text: 'With 1, 2 and 5 it is wrong to empty a basket: two different ones are left, and the other sister makes them equal. Good moves often leave something behind.', wrong: 'Lets everybody take whole baskets only', shows: { baskets: [2, 5] } },
     { title: 'Seeing only equal baskets as pairs', text: '1, 2 and 3 are three different numbers, but 3 is 2 + 1, and both parts have a partner in another basket. So this is lost as well.', wrong: 'Pairs up equal baskets, but no parts of baskets', shows: { baskets: [1, 2, 3] } },
     { title: 'Using XOR like a plus sign', text: '`x ^ p` can be smaller than x: equal digits cancel. In some languages `^` also binds weaker than a comparison, so `x ^ p == 0` needs brackets.' },

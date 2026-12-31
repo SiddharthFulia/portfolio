@@ -78,7 +78,7 @@ export default {
     { in: { n: 4, roads: [[0, 1, 9], [0, 2, 2], [2, 3, 2], [3, 1, 3]], important: [1, 0] }, out: 7, why: 'With two important places it is the shortest way between them: B, D, C, A with 3 + 2 + 2 hours.' },
   ],
   limits: [
-    { is: '2 to 50 places, up to 150 roads', so: 'Each of the other 45 places is used or not. That makes 35 million million selections.' },
+    { is: '2 to 50 places, up to 150 roads, at most one between the same two', so: 'Each of the other 45 places is used or not. That makes 35 million million selections.' },
     { is: '2 to 5 important places', so: 'So the work may triple with each important place. With each other place it must not even double.' },
     { is: 'A road takes 1 to 20 hours', met: ({ roads }) => roads.some((s) => s[2] === 1) && roads.some((s) => s[2] === 20) },
   ],
