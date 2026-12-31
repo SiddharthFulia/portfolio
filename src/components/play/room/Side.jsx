@@ -55,7 +55,7 @@ export function Rules({ room }) {
       <section className="luxe-card p-5" aria-label="This table">
         <h2 className="text-h3 text-ink-1">{g.name}</h2>
         <p className="mt-1 text-sm text-ink-2">{g.goal}</p>
-        <p className="mt-2 text-sm text-ink-2">{optionsLine(room.options)}. The host can change this.</p>
+        {optionsLine(room.options) && <p className="mt-2 text-sm text-ink-2">{optionsLine(room.options)}. The host can change this.</p>}
       </section>
     )
   }
