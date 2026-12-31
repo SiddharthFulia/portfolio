@@ -97,7 +97,8 @@ const Navbar = () => {
 
   // Opened from somewhere on the page (lib/workbench.js): the button up here is
   // pressed for it, and the header comes back, so one sees where it belongs.
-  // Closed again, the focus goes back to where it was.
+  // Closed again, the focus goes back to where it was. The menu comes to lie under
+  // the hand, and the second click of a double click must not press what is there.
   const benchRef = useRef(null), sheetRef = useRef(null), cameFrom = useRef(null);
   useEffect(() => onOpenWorkbench((from) => {
     const wide = benchRef.current.getClientRects().length > 0;
@@ -106,6 +107,9 @@ const Navbar = () => {
     setHidden(false);
     toggleRef.current.focus({ preventScroll: true });
     (wide ? setMoreOpen : setMenuOpen)(true);
+    const presses = ['pointerdown', 'mousedown', 'click'], hold = (e) => { e.preventDefault(); e.stopPropagation(); };
+    presses.forEach((k) => window.addEventListener(k, hold, true));
+    setTimeout(() => presses.forEach((k) => window.removeEventListener(k, hold, true)), 500);
   }), []);
   useEffect(() => {
     const from = cameFrom.current, at = document.activeElement;

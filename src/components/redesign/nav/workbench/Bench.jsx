@@ -22,7 +22,16 @@ function usePointed(first) {
   const last = useRef(null);
   const wait = useRef(0);
   useEffect(() => () => clearTimeout(wait.current), []);
+  // Opened from a page, the menu can come to lie under a pointer at rest: it points at nothing until it moves.
+  const rests = useRef(true), under = useRef(null);
+  useEffect(() => {
+    const moves = () => { rests.current = false; if (under.current?.[1].matches(":hover")) point(...under.current); };
+    window.addEventListener("pointermove", moves, { once: true });
+    return () => window.removeEventListener("pointermove", moves);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const point = (entry, el, now = false) => {
+    under.current = null;
+    if (rests.current && !now) { under.current = [entry, el]; return; }
     clearTimeout(wait.current);
     let from = "down";
     if (el) {
