@@ -59,11 +59,20 @@ export function remember({ id, name, figure = '', createdAt }) {
 
 const SAY = {
   AWAY: 'No answer came back. Check your connection and try again.',
+  BUSY: 'Many people are logging in right now. Try again in a minute.',
   TAKEN: 'This ID is taken. Try another one.',
   WRONG: 'This ID and this password don’t belong together.',
 }
-/** { data } or { error: a code, field, say: a sentence for people }. */
-export async function ask(path, { method = 'GET', body, keepalive } = {}) {
+/** { data } or { error: a code, field, say: a sentence for people }.
+    Many log in at the same moment: the server asks to come again, and nobody has to know. */
+export async function ask(path, how = {}) {
+  for (let turn = 0; ; turn += 1) {
+    const got = await once(path, how)
+    if (got.error !== 'BUSY' || how.keepalive || turn === 3) return got
+    await new Promise((then) => { setTimeout(then, 1000 * 2 ** turn * (0.6 + Math.random() * 0.6)) })
+  }
+}
+async function once(path, { method = 'GET', body, keepalive }) {
   let res, answer
   try {
     res = await fetch(`${BE}/api/player/${path}`, {

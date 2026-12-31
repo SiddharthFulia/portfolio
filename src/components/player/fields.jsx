@@ -1,10 +1,11 @@
 // The fields of the player's windows. What was typed always stays, also after an error.
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Input } from 'antd'
 import { Eye, EyeOff } from 'lucide-react'
 import { PEOPLE } from '../arcade/scoreboard/boards'
 import Portrait from '../arcade/scoreboard/Portrait'
 import { Button } from '../ui'
+import './fields.css'
 
 export function Field({ label, hint, wrong, value, onChange, secret = false, ...rest }) {
   const id = useId(), [seen, setSeen] = useState(false), note = wrong || hint
@@ -20,6 +21,17 @@ export function Field({ label, hint, wrong, value, onChange, secret = false, ...
       {note && <p id={`${id}-n`} role={wrong ? 'alert' : undefined}>{note}</p>}
     </div>
   )
+}
+
+/** The button of a form. It works at once, and says so when it takes longer. */
+export function Send({ busy, children, ...rest }) {
+  const [long, setLong] = useState(false)
+  useEffect(() => {
+    if (!busy) return undefined
+    const t = setTimeout(() => setLong(true), 1500)
+    return () => { clearTimeout(t); setLong(false) }
+  }, [busy])
+  return <Button variant="primary" htmlType="submit" loading={busy} {...rest}>{long ? 'One moment' : children}</Button>
 }
 
 /** Ten figures to choose from: one stop for Tab, the arrows move on. */

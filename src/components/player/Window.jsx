@@ -13,7 +13,7 @@ import { cleanName } from '../play/shared/names.js'
 import { PEOPLE } from '../arcade/scoreboard/boards'
 import { Button, ButtonLink } from '../ui'
 import Card from './Card'
-import { asCode, Field, Figures } from './fields'
+import { asCode, Field, Figures, Send } from './fields'
 import { CodeBack, CodeKeep } from './RestoreCode'
 import { TROUBLE } from './trouble'
 import './window.css'
@@ -43,12 +43,20 @@ function Along({ on, onChange }) {
 
 export default function Window({ view: first, dark = false, onClose }) {
   const me = useWho(), ref = useRef(null), id = useId()
+  const sends = useRef(false) // two quick presses are one
   const [view, setView] = useState(first), [busy, setBusy] = useState(false), [fault, setFault] = useState({})
   const [f, setF] = useState(() => ({ id: me.trouble === 'out' ? me.id : '', name: me.name, password: '', code: '', figure: PEOPLE[Math.floor(Math.random() * PEOPLE.length)].id }))
   const [along, setAlong] = useState(true), [got, setGot] = useState(null) // { player, code?, reload }
   const locked = view === 'code' || view === 'in', again = me.trouble === 'out'
 
-  useLayoutEffect(() => { ref.current.showModal() }, [])
+  useLayoutEffect(() => {
+    const el = ref.current
+    el.showModal()
+    // The page behind it holds still. Its scrollbar keeps its place (index.css), so nothing moves sideways.
+    const { style } = document.documentElement, before = style.overflow
+    style.overflow = 'hidden'
+    return () => { style.overflow = before }
+  }, [])
   // Each view begins at its top. A field is ready for typing where that opens no keyboard over it.
   useEffect(() => {
     const all = ref.current.querySelector('.pw-in-all')
@@ -75,13 +83,13 @@ export default function Window({ view: first, dark = false, onClose }) {
   const type = (field) => (value) => { setF((all) => ({ ...all, [field]: field === 'code' ? asCode(value) : value })); if (fault.field === field) setFault({}) }
   const send = (act, checks) => async (e) => {
     e.preventDefault()
-    if (busy) return
+    if (sends.current) return
     const [field, say] = checks.map((check) => [check === 'given' ? 'password' : check, WHY[check](f)]).find(([, why]) => why) ?? []
     if (field) { setFault({ field, say }); e.currentTarget.querySelector(`[name="${field}"]`)?.focus(); return }
     const form = e.currentTarget
-    setFault({}); setBusy(true)
+    sends.current = true; setFault({}); setBusy(true)
     const { data, say: no, field: where } = await act({ ...f, id: f.id.trim().toLowerCase(), name: f.name.trim() }, along)
-    setBusy(false)
+    sends.current = false; setBusy(false)
     if (!data) { setFault({ field: where, say: no }); requestAnimationFrame(() => form.querySelector(`[name="${where}"]`)?.focus()); return }
     setF((all) => ({ ...all, password: '', code: '' }))
     setGot(data)
@@ -127,7 +135,7 @@ export default function Window({ view: first, dark = false, onClose }) {
         <div className="pw-two">{idField}<Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} hint="8 characters or more." autoComplete="new-password" maxLength={128} /></div>
         <Along on={along} onChange={setAlong} />
         {loose}
-        <Button variant="primary" size="large" block htmlType="submit" loading={busy}>Join</Button>
+        <Send size="large" block busy={busy}>Join</Send>
         <p className="pw-kept">We keep your ID, name, figure, a scrambled form of your password and your progress, and you can delete it all at any time.</p>
         <div className="pw-foot"><Button variant="subtle" onClick={() => go('login')}>I have an account</Button></div>
       </form>
@@ -140,7 +148,7 @@ export default function Window({ view: first, dark = false, onClose }) {
         <Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} autoComplete="current-password" maxLength={128} />
         {!again && <Along on={along} onChange={setAlong} />}
         {loose}
-        <Button variant="primary" size="large" block htmlType="submit" loading={busy}>Log in</Button>
+        <Send size="large" block busy={busy}>Log in</Send>
         <div className="pw-foot">
           <Button variant="subtle" onClick={() => go('recover')}>Password forgotten</Button>
           {!again && <Button variant="subtle" onClick={() => go('join')}>I have no account yet</Button>}
@@ -156,7 +164,7 @@ export default function Window({ view: first, dark = false, onClose }) {
         <Field label="New password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} hint="8 characters or more." autoComplete="new-password" maxLength={128} />
         {!again && <Along on={along} onChange={setAlong} />}
         {loose}
-        <Button variant="primary" size="large" block htmlType="submit" loading={busy}>Set the password and log in</Button>
+        <Send size="large" block busy={busy}>Set the password and log in</Send>
         <div className="pw-foot"><Button variant="subtle" onClick={() => go('login')}>Back</Button></div>
       </form>
     ),
@@ -206,8 +214,8 @@ export default function Window({ view: first, dark = false, onClose }) {
           <Card {...cardProps} className="pw-high" flipped={view === 'code'} back={got?.code ? <CodeBack code={got.code} /> : null} />
         </div>
         <div className="pw-words" key={view}>{views[view]()}</div>
-        {!locked && <Button variant="bare" className="pw-x" aria-label="Close" onClick={close}><X size={20} aria-hidden="true" /></Button>}
       </div>
+      {!locked && <Button variant="bare" className="pw-x" aria-label="Close" onClick={close}><X size={20} aria-hidden="true" /></Button>}
     </dialog>,
     document.body,
   )

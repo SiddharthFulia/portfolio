@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react'
 import { changePassword, exportAll, newCode, remove, rename } from '../../lib/player/account'
 import { cleanName } from '../play/shared/names.js'
 import { Button } from '../ui'
-import { Field, Figures } from './fields'
+import { Field, Figures, Send } from './fields'
 import { CodeKeep } from './RestoreCode'
 
 function Row({ title, now, open, onOpen, children }) {
@@ -23,19 +23,18 @@ function Row({ title, now, open, onOpen, children }) {
 /** A form of a row: what is wrong is said at its field, and what was typed stays. */
 function useForm(first) {
   const [f, setF] = useState(first), [fault, setFault] = useState({}), [busy, setBusy] = useState(false)
-  const alive = useRef(true)
+  const sends = useRef(false) // two quick presses are one
   return {
     f, busy, fault,
     set: (field) => (value) => { setF((all) => ({ ...all, [field]: value })); setFault({}) },
     wrong: (field) => (fault.field === field ? fault.say : ''),
     rest: (...fields) => fault.say && !fields.includes(fault.field) && <p role="alert" className="pw-fault">{fault.say}</p>,
-    fail: (field, say) => setFault({ field, say }),
     send: (act, done) => async (e) => {
       e?.preventDefault()
-      setBusy(true); setFault({})
+      if (sends.current) return
+      sends.current = true; setBusy(true); setFault({})
       const { data, say, field } = await act()
-      if (!alive.current) return
-      setBusy(false)
+      sends.current = false; setBusy(false)
       if (data) done(data); else setFault({ field, say })
     },
   }
@@ -50,7 +49,7 @@ function Name({ me, onDone }) {
       <Field label="Your name" name="name" value={f.name} onChange={set('name')} wrong={wrong('name')} autoComplete="nickname" autoCapitalize="words" maxLength={20} />
       <Figures value={f.figure} onChange={set('figure')} />
       {rest('name')}
-      <Button variant="primary" htmlType="submit" loading={busy} disabled={f.name.trim() === me.name && f.figure === me.figure}>Save</Button>
+      <Send busy={busy} disabled={f.name.trim() === me.name && f.figure === me.figure}>Save</Send>
     </form>
   )
 }
@@ -63,7 +62,7 @@ function Password({ me, onDone }) {
       <Field label="Password now" name="old" secret value={f.old} onChange={set('old')} wrong={wrong('old')} autoComplete="current-password" maxLength={128} />
       <Field label="New password" name="password" secret value={f.password} onChange={set('password')} wrong={wrong('password')} hint="8 characters or more. Everywhere else you are logged out." autoComplete="new-password" maxLength={128} />
       {rest('old', 'password')}
-      <Button variant="primary" htmlType="submit" loading={busy} disabled={!f.old || f.password.length < 8}>Change it</Button>
+      <Send busy={busy} disabled={!f.old || f.password.length < 8}>Change it</Send>
     </form>
   )
 }
@@ -77,7 +76,7 @@ function Code({ me, onDone }) {
       <Whose id={me.id} />
       <Field label="Your password" name="password" secret value={f.password} onChange={set('password')} wrong={wrong('password')} autoComplete="current-password" maxLength={128} />
       {rest('password')}
-      <Button variant="primary" htmlType="submit" loading={busy} disabled={!f.password}>New restore code</Button>
+      <Send busy={busy} disabled={!f.password}>New restore code</Send>
     </form>
   )
 }
@@ -92,7 +91,7 @@ function Delete({ me }) {
       <Whose id={me.id} />
       <Field label="Your password" name="password" secret value={f.password} onChange={set('password')} wrong={wrong('password')} autoComplete="current-password" maxLength={128} />
       {rest('password')}
-      <Button variant="danger" htmlType="submit" loading={busy} disabled={!f.password}>Delete my account</Button>
+      <Send variant="danger" busy={busy} disabled={!f.password}>Delete my account</Send>
     </form>
   )
 }
