@@ -62,7 +62,9 @@ function usedTones(frames) {
   const used = new Set()
   for (const f of frames) for (const v of Object.values(f.views)) {
     for (const from of [v?.tone, v?.paths]) for (const [name, ids] of Object.entries(from ?? {})) if (ids?.length) used.add(name)
-    if (v?.shape?.tone) used.add(v.shape.tone)
+    if ((v?.shape?.of ?? v?.shape)?.length > 2) used.add(v.shape.tone ?? 'good')
+    for (const [, , tone] of v?.lines ?? []) if (tone) used.add(tone)
+    if (v?.arrows?.length) used.add('now')
   }
   return Object.keys(TONES).filter((t) => used.has(t))
 }
