@@ -629,31 +629,36 @@ int newPigeons(int islands, const vector<vector<int>>& pigeons) {
           if (turn) { yield step('one', n === 1 ? 'There is only one island, so no pigeon is needed. The answer is 0.' : 'Island 0 can write to everybody, and everybody can write to 0. So all can write to all over island 0. The answer is 0.', { good: upTo(n) }, false, []); return 0 }
         }
         const count = {}, arrive = (fresh) => `${fresh.length === 2 ? 'A letter gets' : 'Letters get'} to ${list(up(fresh.slice(1)))}.`
-        for (const [name, next, turn] of [['in', forth, false], ['out', back, true]]) {
-          if (turn) yield step('turn', 'Now turn all arrows round. If nobody can write to an island now, then in truth it can write to nobody. So the same two rounds find those that need a pigeon out.', {}, true, [])
-          let known = [], begun = []
-          for (const x of upTo(n)) {
-            if (known.includes(x)) continue
-            const fresh = reach(x, next).filter((y) => !known.includes(y)), first = !begun.length
-            begun.push(x)
-            yield step('start', `${first ? `First round. Begin at ${x}` : `${x} has no letter yet, so begin there`}. ${fresh.length === 1 ? (known.length ? 'Nobody else gets a first letter.' : 'No letter gets away from there.') : arrive(fresh)}`, { now: [x], pair: fresh.slice(1), gone: known }, turn, begun, { now: [x] })
-            known = [...known, ...fresh]
-          }
-          const order = [...begun].reverse(), left = [], off = []
-          known = []
-          if (order.length > 1) yield step('fresh', `You had to begin at ${list(begun)}. Can a later one write to an earlier one? Take all letters back and go through these islands backwards, ${order[0]} first.`, { now: begun }, turn, begun, { now: begun })
-          for (const x of order) {
-            if (order.length === 1) { left.push(x); break }
-            if (known.includes(x)) { off.push(x); yield step('skip', `${x} has a letter already this time. So you need not begin there: cross it off.`, { bad: [x], gone: known.filter((y) => y !== x) }, turn, begun, { gone: [...off], good: [...left] }); continue }
-            const fresh = reach(x, next).filter((y) => !known.includes(y))
-            left.push(x)
-            yield step('start', `Second round. ${known.length ? `${x} still has no letter, so it stays on the list.` : `Begin at ${x}.`} ${fresh.length === 1 ? 'Nobody new gets a letter from there.' : arrive(fresh)}`, { now: [x], pair: fresh.slice(1), gone: known }, turn, begun, { gone: [...off], good: [...left] })
-            known = [...known, ...fresh]
-          }
-          count[name] = left.length
-          vars[turn ? 'needOut' : 'needIn'] = left.length
-          yield step(turn ? 'out' : 'in', `${order.length === 1 ? `Only ${left[0]} is on the list, so there is no second round to do.` : `Left ${left.length === 1 ? 'is' : 'are'} ${list(up(left))}.`} So ${few(left.length)} new ${left.length === 1 ? 'pigeon has' : 'pigeons have'} to fly ${turn ? 'out, from' : 'in, to'} ${left.length === 1 ? 'this island or another of its group' : 'these islands or others of their groups'}.`, { good: left }, turn, up(left), { good: left })
+        const result = (left, alone, turn) => `${alone ? `Only ${left[0]} is on the list, so there is no second round to do.` : `Left ${left.length === 1 ? 'is' : 'are'} ${list(up(left))}.`} So ${few(left.length)} new ${left.length === 1 ? 'pigeon has' : 'pigeons have'} to fly ${turn ? 'out, from' : 'in, to'} ${left.length === 1 ? 'this island or another of its group' : 'these islands or others of their groups'}.`
+        let known = []
+        const starts = [], left = [], off = []
+        for (const x of upTo(n)) {
+          if (known.includes(x)) continue
+          const fresh = reach(x, forth).filter((y) => !known.includes(y)), first = !starts.length
+          starts.push(x)
+          yield step('start', `${first ? `First round. Begin at ${x}` : `${x} has no letter yet, so begin there`}. ${fresh.length === 1 ? (known.length ? 'Nobody else gets a first letter.' : 'No letter gets away from there.') : arrive(fresh)}`, { now: [x], pair: fresh.slice(1), gone: known }, false, starts, { now: [x] })
+          known = [...known, ...fresh]
         }
+        const order = [...starts].reverse()
+        known = []
+        if (order.length > 1) yield step('fresh', `You had to begin at ${list(starts)}. Can a later one write to an earlier one? Take all letters back and go through these islands backwards, ${order[0]} first.`, { now: starts }, false, starts, { now: starts })
+        for (const x of order) {
+          if (order.length === 1) { left.push(x); break }
+          if (known.includes(x)) { off.push(x); yield step('skip', `${x} has a letter already this time. So you need not begin there: cross it off.`, { bad: [x], gone: known.filter((y) => y !== x) }, false, starts, { gone: [...off], good: [...left] }); continue }
+          const fresh = reach(x, forth).filter((y) => !known.includes(y))
+          left.push(x)
+          yield step('start', `Second round. ${known.length ? `${x} still has no letter, so it stays on the list.` : `Begin at ${x}.`} ${fresh.length === 1 ? 'Nobody new gets a letter from there.' : arrive(fresh)}`, { now: [x], pair: fresh.slice(1), gone: known }, false, starts, { gone: [...off], good: [...left] })
+          known = [...known, ...fresh]
+        }
+        vars.needIn = count.in = left.length
+        yield step('in', result(left, order.length === 1, false), { good: left }, false, up(left), { good: left })
+        // The same with the arrows turned round, told in short
+        const others = begun(n, upTo(n), back), last = begun(n, [...others].reverse(), back), away = others.filter((x) => !last.includes(x))
+        yield step('turn', 'Now turn all arrows round. If nobody can write to an island now, then in truth it can write to nobody. So the same two rounds find those that need a pigeon out.', {}, true, [])
+        yield step('start', `First round. This time you have to begin at ${list(others)}${others.length === 1 ? '. From there a letter gets to everybody' : ''}.`, { now: others }, true, others, { now: others })
+        if (others.length > 1) yield step('skip', `Second round, ${others.at(-1)} first. ${away.length ? `When it is the turn of ${list([...away].reverse())}, ${away.length === 1 ? 'it has' : 'they have'} a letter already. So cross ${away.length === 1 ? 'it' : 'them'} off.` : 'Nobody on the list has a letter when it is their turn, so all of them stay.'}`, { good: last, bad: away }, true, others, { good: last, gone: away })
+        vars.needOut = count.out = last.length
+        yield step('out', result(last, others.length === 1, true), { good: last }, true, up(last), { good: last })
         const k = Math.max(count.in, count.out)
         yield step('end', `${Few(count.in)} ${count.in === 1 ? 'has' : 'have'} to fly in and ${few(count.out)} out. One new pigeon can do one of each, so the larger number counts. The answer is ${k}.`, { good: upTo(n) }, false, [])
         return k
