@@ -232,7 +232,7 @@ vector<vector<int>> nextNumbers(const string& signal, const string& sounds) {
           rows[k][c] = k + 1
           yield { at: 'change', say: `One entry is different: ${signal[k]} is the sound that the first dog wants now. It leads to ${k + 1}.`, vars: { k, late }, heard: { cells: heard, tone }, table: draw({ pair: wholeRow(k, sounds), good: [[k, c]] }) }
           late = rows[late][c]
-          yield { at: 'late', say: `And the late dog? Its own row ${from} says: with ${signal[k]} it ${late === from ? `stays at ${late}` : `gets to ${late}`}. So the next row is a copy of row ${late}.`, vars: { k, late }, heard: { cells: signal.slice(0, k + 1), tone: { gone: [0], pair: range(k + 1 - late, k + 1) } }, table: draw({ now: [[from, c]] }) }
+          yield { at: 'late', say: `${k === 1 ? `Row 2 is for “${signal.slice(0, 2)}”, so now ${signal[k]} has come for both dogs.` : `Then ${signal[k]} comes for both dogs.`} The late dog looks into its row ${from}: with ${signal[k]} it ${late === from ? `stays at ${late}` : `gets to ${late}`}.`, vars: { k, late }, heard: { cells: signal.slice(0, k + 1), tone: { gone: [0], pair: range(k + 1 - late, k + 1) } }, table: draw({ now: [[from, c]] }) }
         }
         yield { at: 'end', say: 'The table is ready. From now on each sound costs one look: the row is the number, the column is the sound. Nothing heard before is needed.', vars: {}, heard: { cells: signal, tone: {} }, table: draw({ good: rows.flatMap((_, r) => wholeRow(r, sounds)) }) }
         return rows
