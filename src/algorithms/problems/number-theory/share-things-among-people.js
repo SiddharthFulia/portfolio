@@ -69,6 +69,7 @@ export default {
     { name: 'Fewer buns than people', in: { buns: 3, people: 7 } },
     { name: 'One more than a hundred', in: { buns: 100, people: 2 } },
     { name: 'The count has six digits', in: { buns: 10, people: 11 } },
+    { name: 'Five buns for a whole team', in: { buns: 5, people: 22 } },
     { name: 'Many buns for three', in: { buns: 700, people: 3 } },
   ],
   large: [12, 1000, 30000],
