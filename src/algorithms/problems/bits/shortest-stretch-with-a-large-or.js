@@ -231,9 +231,9 @@ int fewestLegs(const vector<int>& legs, int goal) {
             const old = points, told = stay.length > 0 && !warned
             if (told) warned = true
             points -= worth(lost)
-            const seen = stay.length === 1 ? `${capital(sights(stay))} is still seen on ${legsOf(count[stay[0]])}` : `${capital(sights(stay))} are still seen on other legs`
+            const seen = stay.length === 1 ? `${capital(sights(stay))} is still seen on ${legsOf(count[stay[0]])}` : `${capital(sights(stay))} are seen on other legs too`
             yield {
-              at: 'off', say: `Take leg ${start} off. ${stay.length ? `${seen}. ` : ''}${lost.length ? `${capital(sights(lost))} ${isAre(lost)} lost, ${lost.length > 2 ? 'their counters are' : lost.length > 1 ? 'both counters are' : 'its counter is'} 0. ${pointsOf(points)} ${points === 1 ? 'is' : 'are'} left` : `Nothing is lost, still ${pointsOf(points)}`}.${told ? ` XOR would leave ${old} ^ ${legs[start]} = ${old ^ legs[start]}.` : ''}`,
+              at: 'off', say: `Take leg ${start} off. ${stay.length ? `${seen}. ` : ''}${lost.length ? `${capital(sights(lost))} ${lost.length > 1 ? 'are at 0 now and lost' : 'is lost, its counter is 0'}. ${pointsOf(points)} ${points === 1 ? 'is' : 'are'} left` : `Nothing is lost, still ${pointsOf(points)}`}.${told ? ` XOR would leave ${old} ^ ${legs[start]} = ${old ^ legs[start]}.` : ''}`,
               vars: { ...vars(end), start: start + 1 },
               bits: draw(last(), { gone: range(0, start).flatMap(line), pair: [...range(start + 1, end + 1).flatMap(ones), ...cells(n, active().filter((p) => !stay.includes(p)))], good: [...cells(start, stay), ...cells(n, stay)], bad: [...cells(start, lost), ...cells(n, lost)] }),
             }
