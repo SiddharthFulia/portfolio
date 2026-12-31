@@ -1,0 +1,42 @@
+.ribbon-arena { position: absolute; inset: 0; overflow: hidden; background: #0b0710; color: #fff; user-select: none; -webkit-user-select: none; }
+.ribbon-arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.ribbon-lost { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; color: #e9dff0; }
+
+.ribbon-name {
+  position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px;
+  font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+  background: rgb(14 8 18 / 0.62); box-shadow: inset 0 0 0 1.5px var(--of); will-change: transform;
+}
+.ribbon-time {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.7); pointer-events: none;
+}
+.ribbon-time.is-short { color: #ffcf8a; animation: ribbon-beat 1s infinite; }
+@keyframes ribbon-beat { 0% { transform: translateX(-50%) scale(1.16); } 40% { transform: translateX(-50%); } }
+
+.ribbon-board {
+  position: absolute; top: 14px; right: 14px; margin: 0; padding: 8px; list-style: none; min-width: 178px; border-radius: 16px; font-size: 13.5px; font-variant-numeric: tabular-nums;
+  background: rgb(16 9 20 / 0.58); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); backdrop-filter: blur(8px); pointer-events: none;
+}
+.ribbon-board li { display: grid; grid-template-columns: 10px 14px 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 9px; color: #d9cfe2; }
+.ribbon-board i { width: 10px; height: 10px; border-radius: 3px; background: var(--of); box-shadow: 0 0 10px color-mix(in srgb, var(--of) 60%, transparent); }
+.ribbon-board b { font-weight: 600; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.ribbon-board span { font-weight: 700; color: #fff; }
+.ribbon-board .is-me { background: color-mix(in srgb, var(--of) 24%, transparent); }
+.ribbon-board .is-out { opacity: 0.55; }
+
+.ribbon-out { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); margin: 0; padding: 9px 18px; border-radius: 99px; background: rgb(14 8 18 / 0.7); font-weight: 600; white-space: nowrap; pointer-events: none; }
+.ribbon-plus { position: absolute; left: 50%; top: 40%; font-size: 40px; font-weight: 800; color: #ffd98a; text-shadow: 0 2px 20px rgb(255 160 60 / 0.8); pointer-events: none; animation: ribbon-plus 1.1s ease-out forwards; }
+@keyframes ribbon-plus { 0% { opacity: 0; transform: translate(-50%, 20px) scale(0.6); } 18% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -70px); } }
+
+.ribbon-rush.ribbon-rush { position: absolute; right: 22px; bottom: 26px; width: 84px; min-height: 84px; padding: 0; border-radius: 50%; display: none; touch-action: none; color: #2a1608; background: radial-gradient(circle at 35% 28%, #ffe2a6, #ff9f45 70%); border: 0; box-shadow: 0 8px 26px rgb(255 140 50 / 0.35); }
+@media (pointer: coarse) { .ribbon-rush.ribbon-rush { display: grid; place-items: center; } }
+
+@media (max-width: 640px), (max-height: 460px) {
+  .ribbon-time { font-size: 21px; top: 10px; }
+  .ribbon-board { top: 8px; right: 8px; min-width: 0; padding: 5px; font-size: 12px; }
+  .ribbon-board li { padding: 2px 6px; gap: 6px; }
+  .ribbon-board b { max-width: 74px; }
+  .ribbon-board .is-low { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ribbon-time.is-short, .ribbon-plus { animation-duration: 0.01s; } }

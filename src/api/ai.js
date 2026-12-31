@@ -926,6 +926,12 @@ const settled = async (asked) => { try { const data = await asked; return { data
 export const adminScoreboards = () => settled(get(ENDPOINTS.ADMIN_SCOREBOARDS, {}, { timeout: 10000 }));
 export const adminScoreboardLines = (params) => settled(get(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines`, params, { timeout: 10000 }));
 export const adminScoreboardRemove = (id) => settled(del(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines/${id}`, { timeout: 10000 }));
+// Rooms, where people play with each other: Settings → Rooms tab.
+export const adminRooms = () => settled(get(ENDPOINTS.ADMIN_ROOMS, {}, { timeout: 10000 }));
+export const adminRoomMatches = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/matches`, params, { timeout: 10000 }));
+export const adminRoomDays = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/days`, params, { timeout: 10000 }));
+export const adminRoomEnd = (id) => settled(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
+export const adminRoomName = (name) => settled(post(`${ENDPOINTS.ADMIN_ROOMS}/names`, { name }, { timeout: 10000 }));
 // APIs Explorer (§75) — Settings → APIs tab.
 //   apiCatalog  → GET /api/api-catalog          — full endpoint catalog, unauthenticated
 //   apiUsage    → GET /api/admin/api-usage      — vault-gated aggregated metrics

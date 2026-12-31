@@ -49,6 +49,8 @@ const PAGES = [
   { path: "/osint", title: "OSINT Hub", blurb: `${COUNTS.osint} live lookup tools and a directory of 1,000+ more`, cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} demos to play with, most with code to copy`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects code snippets copy react next vue svelte angular tailwind" },
   { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} lessons step by step, and problems to solve in your own code`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
+  // Belongs with the games; the menu keeps it in that drawer
+  { path: "/play", title: "Play together", what: "Games with other people", blurb: "Take a seat at a table and play with other people: hockey, chess, falling floors and more", cat: "tool", inside: "codex", added: "2026-12-31", keywords: "multiplayer online rooms friends lobby together glass hockey thin floor ribbon arena connect four reversi checkers" },
   // Two older pages that belong with the algorithms; the menu keeps them in that drawer
   { path: "/chess-classic", title: "Chess engine, visualized", what: "How it picks a move", blurb: "Play a small engine and read how it picks a move: search, cut-offs and scores", cat: "tool", inside: "algorithms", keywords: "minimax alpha beta" },
   { path: "/simple-game", title: "Snake, line by line", what: "The game beside its code", blurb: "The game and its code side by side, one step at a time", cat: "tool", inside: "algorithms", keywords: "code python learn" },

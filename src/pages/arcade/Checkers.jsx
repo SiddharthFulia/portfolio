@@ -136,7 +136,7 @@ export default function Checkers() {
 
   const shown = useMemo(() => ({
     game: game.id, board, kind, mine, must, pick: pick.from, moves: pick.from < 0 ? legal : goals, thinking: turn === 'ai' && !over,
-    move: last && { ...last, id: `${game.id}-${moves.length}` }, over: over ? { winner: over } : null,
+    move: last && { ...last, id: moves.length }, over: over ? { winner: over } : null,
   }), [game.id, board, kind, mine, must, pick.from, legal, goals, turn, last, moves.length, over])
 
   const title = over === 'human' ? 'You win' : over === 'ai' ? 'The computer wins' : 'A draw'

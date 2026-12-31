@@ -37,6 +37,9 @@ import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import MediaPoster from '../components/redesign/media/MediaPoster'
 import { cardFrame } from '../components/arcade/cardFrames'
+import { ArrowRight } from 'lucide-react'
+import { SHELF } from '../components/play/games'
+import { GAMES as TOGETHER } from '../components/play/shared/games/list.js'
 import { GameFlipHero } from '../components/effects/product-flip'
 import { useKindAndSearch } from '../hooks/useKind'
 
@@ -242,6 +245,21 @@ function ContinueTile({ game, best }) {
   )
 }
 
+/* ── The way to the rooms: the same games, with other people ── */
+function TogetherCard() {
+  const games = SHELF.map((id) => TOGETHER[id])
+  return (
+    <GlassCard as={Link} to="/play" hue="var(--accent)" className="grid items-stretch p-0 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <MediaPoster slug="play" title="Play together" alt="People at a table with a game, under a lamp" className="aspect-[8/5] md:aspect-auto md:min-h-[240px]" play="inView" />
+      <span className="flex min-w-0 flex-col justify-center p-5 sm:p-8">
+        <span className="text-h2 text-ink-1">Play with other people</span>
+        <span className="mt-2 max-w-[48ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. {games.length}&nbsp;games for up to {Math.max(...games.flatMap((g) => g.seats))} players.</span>
+        <span className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-accent">Take a seat <ArrowRight size={16} aria-hidden /></span>
+      </span>
+    </GlassCard>
+  )
+}
+
 export default function Codex() {
   const { kind, setKind, query, search } = useKindAndSearch(KINDS, OLD_LINKS)
   const shown = useDeferredValue(kind) // the row answers at once, the cards when they are built
@@ -354,6 +372,8 @@ export default function Codex() {
                 />
               </div>
             )}
+
+            {opening && <Reveal className="mt-10"><TogetherCard /></Reveal>}
 
             {opening && continueGames.length > 0 && (
               <Reveal className="cv-auto mt-10">

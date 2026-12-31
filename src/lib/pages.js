@@ -64,4 +64,6 @@ export const PAGES = {
   AlgorithmProblem: () => import('../pages/AlgorithmProblem'),
   AlgorithmSection: () => import('../pages/AlgorithmSection'),
   ChessLive: () => import('../pages/ChessLive'),
+  Play: () => import('../pages/Play'),
+  PlayRoom: () => import('../pages/PlayRoom'),
 }

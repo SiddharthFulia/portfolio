@@ -1,0 +1,29 @@
+/* A warm room in the evening, and the same room by day. Where somebody waits, a lamp burns. */
+.hall {
+  --wall-1: #0d0b12; --wall-2: #221722; --floor-1: #33202a; --floor-2: #120d14; --edge: #ffb87a26; --plate: #1b141dd9; --beam: #ffb45c;
+  position: relative; isolation: isolate; color: rgb(var(--ink-1-c));
+}
+[data-theme='light'] .hall { --wall-1: #f6efe4; --wall-2: #f2e2cf; --floor-1: #e6c9aa; --floor-2: #f3e6d6; --edge: #a8703a40; --plate: #fffaf2e6; --beam: #ffd9a0; }
+.hall-scene { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -1; background: linear-gradient(var(--wall-1), var(--wall-2) 60%, var(--floor-2)); }
+/* where nothing is written over it, one sees where the wall ends */
+.hall-floor { background: linear-gradient(var(--wall-1), var(--wall-2) 46%, var(--floor-1) 46.2%, var(--floor-2)); }
+.hall-floor::after { content: ''; position: absolute; inset: 46% 0 auto; height: 2px; background: linear-gradient(90deg, transparent, var(--edge) 20%, var(--edge) 80%, transparent); }
+
+/* one table in it */
+.spot { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: linear-gradient(var(--wall-1), var(--wall-2) 50%, var(--floor-1) 50.3%, var(--floor-2) 92%); transition: border-color .25s, transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s; }
+.spot::before { content: ''; position: absolute; inset: 0; background: radial-gradient(48% 42% at 50% 54%, color-mix(in srgb, var(--beam) 30%, transparent), transparent 75%); opacity: .55; transition: opacity .35s; pointer-events: none; }
+.spot:hover::before, .spot:focus-visible::before, .spot:focus-within::before { opacity: 1; }
+a.spot:hover, .spot-press:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 26px 50px -30px color-mix(in srgb, var(--beam) 70%, #000); }
+.spot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.spot-view { position: relative; aspect-ratio: 4 / 3; }
+.spot-plate { position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 16px; background: var(--plate); border-top: 1px solid var(--line); }
+.spot-dark { background: linear-gradient(var(--wall-1), var(--wall-2) 50%, var(--floor-1) 50.3%, var(--floor-2) 92%); }
+.spot-dark::before { opacity: .15; }
+
+@media (prefers-reduced-motion: reduce) { .spot { transition: none; } a.spot:hover, .spot-press:hover { transform: none; } }
+
+/* clip and not hidden: the button at the end stays in sight on a low screen */
+.ant-modal-root .open-table.ant-modal .ant-modal-container { --panel: rgb(var(--surface-1-c)); padding: 0; overflow: clip; background: var(--panel); }
+.open-table-go { position: sticky; bottom: 0; z-index: 1; margin: auto -20px -20px; padding: 14px 20px 20px; background: linear-gradient(transparent, var(--panel) 14px); }
+@media (min-width: 768px) { .open-table-go { margin: auto -24px -24px; padding: 14px 24px 24px; } }
+.ant-modal-root .open-table .ant-modal-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; }

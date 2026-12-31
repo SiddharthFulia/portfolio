@@ -184,6 +184,11 @@ const NotFound            = lazyWithReload(() => import("./pages/NotFound"));
  * only renamed the hub file (Codex.jsx) to avoid churning 60+ others.) */
 const Codex = lazyWithReload(PAGES.Codex);
 
+/* ── Rooms: games with other people, /play and one room at /play/<code> ── */
+const Play = lazyWithReload(PAGES.Play);
+const PlayRoom = lazyWithReload(PAGES.PlayRoom);
+const isRoomPath = (pathname) => /^\/play\/[^/]+/.test(pathname);
+
 const ArcadeBreakout        = lazyWithReload(() => import("./pages/arcade/Breakout"));
 const ArcadeSpaceInvaders   = lazyWithReload(() => import("./pages/arcade/SpaceInvaders"));
 const ArcadeAsteroids       = lazyWithReload(() => import("./pages/arcade/Asteroids"));
@@ -295,7 +300,8 @@ const ConditionalFooter = () => {
   // footer — spacing gets awkward and the "immersive" feel breaks.
   if (ownsWindow(pathname)) return null;
   // The chat is an app surface: it fills the viewport, nothing scrolls under it.
-  if (isChatPath(pathname) || isEditorPath(pathname)) return null;
+  // So is a room, where a game may run.
+  if (isChatPath(pathname) || isEditorPath(pathname) || isRoomPath(pathname)) return null;
   return <MegaFooter />;
 };
 
@@ -310,7 +316,7 @@ const ConditionalFooter = () => {
  * for wayfinding. */
 const ConditionalNavbar = () => {
   const { pathname } = useLocation();
-  if (ownsWindow(pathname) || isEditorPath(pathname)) return null;
+  if (ownsWindow(pathname) || isEditorPath(pathname) || isRoomPath(pathname)) return null;
   return <Navbar />;
 };
 
@@ -670,6 +676,8 @@ const App = () => {
               clicked game's code loads. Was formerly "/arcade" — the
               catch-all `/arcade/*` route below now redirects into
               `/codex/*` so bookmarks and shared links still resolve. */}
+          <Route path='/play'                     element={<Suspense fallback={<PageBoot />}><Play                  /></Suspense>} />
+          <Route path='/play/:code'               element={<Suspense fallback={<PageBoot />}><PlayRoom              /></Suspense>} />
           <Route path='/codex'                    element={<Suspense fallback={<PageBoot />}><Codex                 /></Suspense>} />
           <Route path='/codex/breakout'           element={<Suspense fallback={<PageBoot />}><ArcadeBreakout        /></Suspense>} />
           <Route path='/codex/space-invaders'     element={<Suspense fallback={<PageBoot />}><ArcadeSpaceInvaders   /></Suspense>} />

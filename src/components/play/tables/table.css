@@ -1,0 +1,238 @@
+/* The table of the games of turns (Table.jsx). Narrow: a player above the board, a
+   player below it, then the moves and the buttons. Wide: the board between two
+   columns, the other one at the upper left, you at the lower right. */
+.tb {
+  --tb-ink: #fbeeda; --tb-soft: #dcc3a2; --tb-plate: rgb(44 23 11 / 0.9); --tb-hair: rgb(255 214 150 / 0.2);
+  --tb-brass: #f2c06a; --tb-glow: rgb(255 190 100 / 0.36); --tb-low: #ffd07a; --tb-last: #ffab73;
+  --tb-chair: #9c4a35; --tb-chair-low: #64281c; --tb-wall: #6b4128, #3a2013;
+  container: tb / size;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overflow: clip; /* what is wider than the screen can not be scrolled to, not even by the focus */
+  border-radius: inherit;
+  background: #46260f;
+  color: var(--tb-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-theme='light'] .tb:not([data-standing]) {
+  --tb-ink: #2b190c; --tb-soft: #6a4c31; --tb-plate: rgb(255 249 239 / 0.93); --tb-hair: rgb(116 68 26 / 0.26);
+  --tb-brass: #b9701a; --tb-glow: rgb(255 216 150 / 0.75); --tb-low: #96540a; --tb-last: #b03f10;
+  --tb-wall: #f0d9b4, #d8ae7c;
+  background: #a96c3a;
+}
+.tb-in {
+  --gap: 8px; --foot: 52px; --line: 0px;
+  --strip: clamp(58px, calc((100cqh - 100cqw - var(--foot) - var(--line) - var(--gap) * 5) / 2), 118px);
+  --side: min(100cqw - 8px, 100cqh - var(--strip) * 2 - var(--foot) - var(--line) - var(--gap) * 5);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 'theirs' var(--strip) 'board' var(--side) 'mine' var(--strip) 'aside' var(--line) 'foot' var(--foot) / 1fr;
+  gap: var(--gap);
+  align-content: center;
+  justify-items: center;
+  isolation: isolate;
+}
+.tb[data-game='chess'] .tb-in { --line: 40px; }
+.tb-ground { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s; }
+.tb-ground[data-here] { opacity: 1; }
+.tb-board { grid-area: board; z-index: 2; display: grid; place-items: center; width: var(--side); height: var(--side); container: board / size; }
+.tb-board [data-board] { position: relative; }
+.tb-place { grid-area: theirs; z-index: 3; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding-inline: 8px; }
+.tb-place[data-at='mine'] { grid-area: mine; }
+.tb-aside { grid-area: aside; z-index: 3; width: 100%; min-width: 0; min-height: 0; padding-inline: 8px; }
+.tb-foot { grid-area: foot; z-index: 3; display: flex; align-items: center; justify-content: center; width: 100%; padding-inline: 8px; }
+
+/* The lamp leans to whose turn it is. */
+.tb-lamp { position: absolute; z-index: 1; inset: 0; opacity: 0; background: radial-gradient(120cqw 34cqh at 50% 0%, rgb(255 206 132 / 0.42), rgb(255 190 110 / 0.12) 55%, transparent 78%); mix-blend-mode: screen; transition: opacity 0.7s ease; pointer-events: none; }
+.tb-lamp[data-at='mine'] { background: radial-gradient(120cqw 34cqh at 50% 84%, rgb(255 206 132 / 0.42), rgb(255 190 110 / 0.12) 55%, transparent 78%); }
+.tb-in[data-turn='theirs'] .tb-lamp[data-at='theirs'], .tb-in[data-turn='mine'] .tb-lamp[data-at='mine'] { opacity: 1; }
+[data-standing] :is(.tb-lamp, .cf-lamp) { display: none; } /* the seat stands where the lamp hangs */
+
+/* A player: where they sit, and their plate on the table. */
+.tb-niche {
+  position: relative;
+  flex: none;
+  height: min(100%, 104px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50% 50% 14px 14px / 46% 46% 14px 14px;
+  background: radial-gradient(circle at 50% 30%, rgb(255 226 170 / 0.55), transparent 62%), linear-gradient(var(--tb-wall));
+  box-shadow: 0 0 0 2px var(--tb-hair), 0 6px 16px -6px rgb(20 8 0 / 0.8), inset 0 6px 14px rgb(20 8 0 / 0.45);
+  transition: box-shadow 0.35s;
+}
+.tb-niche > * { position: absolute !important; inset: auto 0 0; margin-inline: auto; }
+.tb-chair { width: 100%; height: 84%; }
+.tb-place[data-on] .tb-niche { box-shadow: 0 0 0 2px var(--tb-brass), 0 0 30px var(--tb-glow), inset 0 6px 14px rgb(20 8 0 / 0.35); }
+.tb-place[data-away] .tb-niche { filter: saturate(0.3) brightness(0.7); }
+.tb-plate {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--tb-plate);
+  box-shadow: 0 0 0 1px var(--tb-hair), 0 8px 18px -8px rgb(18 7 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  transition: box-shadow 0.35s;
+}
+.tb-place[data-on] .tb-plate { box-shadow: 0 0 0 2px var(--tb-brass), 0 0 34px var(--tb-glow), inset 0 1px 0 rgb(255 255 255 / 0.1); }
+.tb-who { flex: 1; min-width: 0; }
+.tb-name { display: flex; align-items: center; gap: 8px; font-family: Poppins, sans-serif; font-size: 1rem; font-weight: 700; line-height: 1.25; }
+.tb-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-name .disc { font-size: 18px; }
+.tb-note { overflow: hidden; margin-top: 1px; font-size: 0.8125rem; line-height: 1.35; color: var(--tb-soft); text-overflow: ellipsis; white-space: nowrap; }
+.tb-note[data-first], .tb-place[data-won] .tb-note { font-weight: 600; color: var(--tb-brass); }
+.tb-count { flex: none; min-width: 1.6ch; font-family: Poppins, sans-serif; font-size: 1.625rem; font-weight: 800; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+.tb-count b { display: inline-block; animation: tb-new 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes tb-new { from { transform: scale(1.3); } }
+.tb-taken { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; overflow: hidden; max-height: 40px; min-width: 0; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.tb-taken i { width: 20px; height: 20px; margin-left: 1px; background: center / contain no-repeat; filter: drop-shadow(0 0 0.7px rgb(255 240 215 / 0.95)); }
+.tb-taken i[data-again] { margin-left: -9px; }
+.tb-taken b { margin-left: 6px; }
+[data-theme='light'] .tb-taken i { filter: drop-shadow(0 0 0.7px rgb(40 20 6 / 0.8)); }
+
+/* With more than two the others share the place of one: small plates side by side, or
+   under each other where the screen is wide. */
+.tb-others { grid-area: theirs; z-index: 3; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; align-items: center; width: 100%; padding-inline: 8px; }
+.tb-others .tb-place { grid-area: auto; padding: 0; }
+.tb-others .tb-niche, .tb-others .tb-note, .tb-others .tb-clock svg { display: none; }
+.tb-others .tb-plate { flex-wrap: wrap; align-content: center; justify-content: space-between; gap: 2px 6px; padding: 5px 9px; border-radius: 12px; }
+.tb-others .tb-who { flex: 1 1 100%; }
+.tb-others .tb-name { gap: 5px; font-size: 0.8125rem; }
+.tb-others .tb-name .disc { font-size: 13px; }
+.tb-others .tb-count { min-width: 0; font-size: 1.0625rem; }
+.tb-others .tb-clock { opacity: 0.85; }
+.tb-others .tb-clock b { min-width: 0; font-size: 0.9375rem; font-weight: 600; }
+.tb-place[data-out] { opacity: 0.55; }
+
+/* A clock: the dial, and the time in numbers. */
+.tb-clock { display: flex; flex: none; align-items: center; gap: 8px; opacity: 0.66; transition: opacity 0.35s, color 0.5s; }
+.tb-clock[data-on] { opacity: 1; }
+.tb-clock svg { width: 34px; height: 34px; overflow: visible; }
+.tb-clock b { min-width: 3.3ch; font-family: Poppins, sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+.tb-rim { fill: #b98234; stroke: #6d4412; stroke-width: 1.5; }
+.tb-face { fill: #fff6e2; }
+.tb-pie { fill: none; stroke: #e9b45c; stroke-width: 18; stroke-dasharray: 1; transition: stroke 0.5s; }
+.tb-hours { stroke: #4d3216; stroke-width: 2.4; stroke-linecap: round; }
+.tb-hand { stroke: #2c1808; stroke-width: 2.6; stroke-linecap: round; transform-origin: 24px 24px; }
+.tb-clock[data-on] .tb-hand { transition: transform 0.25s linear; }
+.tb-pin { fill: #2c1808; }
+.tb-clock[data-low='low'] { color: var(--tb-low); }
+.tb-clock[data-low='last'] { color: var(--tb-last); }
+.tb-clock[data-low='low'] .tb-pie { stroke: #f0a13a; }
+.tb-clock[data-low='last'] .tb-pie { stroke: #ec7f3f; }
+.tb-clock[data-on][data-low='last'] svg { animation: tb-breathe 1s ease-in-out infinite; }
+@keyframes tb-breathe { 50% { transform: scale(1.07); } }
+
+/* What one can do. */
+.tb-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 30rem; }
+.tb-acts .ant-btn { flex: 1 1 8rem; height: 44px; min-height: 44px; border-radius: 12px; font-weight: 600; }
+.tb .tb-acts .ant-btn:not(.ant-btn-primary) { border-color: var(--tb-hair) !important; background: var(--tb-plate) !important; color: var(--tb-ink) !important; }
+.tb .tb-acts .ant-btn:not(.ant-btn-primary, :disabled):hover { border-color: var(--tb-brass) !important; }
+.tb .tb-acts .ant-btn:disabled { opacity: 0.75; }
+.tb-acts > p { flex: 1 1 100%; font-size: 0.9375rem; font-weight: 600; text-align: center; text-wrap: balance; }
+.tb-acts[data-ask] { flex-wrap: nowrap; padding: 4px 4px 4px 14px; border-radius: 16px; background: var(--tb-plate); box-shadow: 0 0 0 1.5px var(--tb-brass), 0 10px 26px -10px rgb(18 7 0 / 0.8); animation: tb-rise 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.tb-acts[data-ask] > p { flex: 1 1 auto; text-align: left; }
+.tb-acts[data-ask] .ant-btn { flex: none; padding-inline: 14px; }
+@keyframes tb-rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* Upright and high enough: four or five of them in two rows. */
+@container tb (max-aspect-ratio: 53 / 100) {
+  .tb-others:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+  .tb-others:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Five of them in one row of a small phone: the name gets the room. */
+@container tb (max-width: 430px) and (min-aspect-ratio: 53 / 100) {
+  .tb-others:has(> :nth-child(5)) { gap: 5px; }
+  .tb-others:has(> :nth-child(5)) .tb-plate { padding-inline: 5px; }
+  .tb-others:has(> :nth-child(5)) .tb-name { gap: 3px; font-size: 0.6875rem; }
+}
+@container tb (max-width: 430px) {
+  .tb-plate { padding-inline: 10px; gap: 4px 9px; }
+  .tb-clock svg { width: 28px; height: 28px; }
+  .tb-clock b { font-size: 1.375rem; }
+  /* The pieces taken lie under the name, where else only the colour stands. */
+  .tb-plate:has(.tb-taken) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 9px; align-content: center; }
+  .tb-plate:has(.tb-taken) .tb-clock { grid-area: 1 / 2 / 3; }
+  .tb-plate:has(.tb-taken) .tb-note[data-plain], .tb-plate:has(.tb-note:not([data-plain])) .tb-taken { display: none; }
+  .tb-taken { grid-area: 2 / 1; flex-wrap: nowrap; justify-content: flex-start; }
+  .tb-taken i { flex: none; width: 17px; height: 17px; }
+  .tb-taken i:first-child { margin-left: 0; }
+}
+
+@container tb (min-aspect-ratio: 23 / 20) {
+  .tb-in {
+    --gap: clamp(6px, 1.6cqh, 14px); --line: 0px; --col: max(176px, 17cqw);
+    --side: min(100cqh - var(--gap) * 2, 100cqw - var(--col) * 2 - var(--gap) * 4);
+    grid-template: 'theirs board aside' minmax(0, 1fr) 'theirs board mine' auto 'theirs board foot' auto / minmax(0, 1fr) var(--side) minmax(0, 1fr);
+    gap: var(--gap) calc(var(--gap) + 6px);
+    align-content: stretch;
+    padding: var(--gap);
+  }
+  .tb[data-game='chess'] .tb-in { --line: 0px; }
+  .tb-board { align-self: center; }
+  .tb-place { flex-direction: column; gap: 0; align-self: start; width: 100%; max-width: 292px; padding: 0; }
+  .tb-aside { height: 100%; max-width: 292px; padding: 0; }
+  /* The buttons come when the match runs. Their place is free before, or the seat over them would jump up onto the pieces beside the board. */
+  .tb-foot { align-items: flex-start; max-width: 292px; min-height: 44px; padding: 0; }
+  .tb-foot[data-two] { min-height: 96px; }
+  .tb-niche { width: min(86%, 26cqh, 50cqh - 200px); height: auto; margin-bottom: -10px; }
+  .tb-plate { z-index: 1; flex: none; flex-wrap: wrap; width: 100%; padding: 10px 14px 12px; }
+  .tb-who { flex: 1 1 60%; }
+  .tb-name { font-size: 1.0625rem; }
+  .tb-clock { flex: 1 1 100%; justify-content: space-between; margin-top: 6px; }
+  .tb-clock svg { width: 46px; height: 46px; }
+  .tb-clock b { font-size: 2.25rem; }
+  .tb-taken { flex: 1 1 100%; justify-content: flex-start; min-height: 22px; }
+  .tb-taken i:first-child { margin-left: 0; }
+  .tb-count { font-size: 2rem; }
+  .tb-others { display: flex; flex-direction: column; gap: 8px; align-self: start; max-width: 292px; padding: 0; }
+  .tb-others .tb-place { flex-direction: row; max-width: none; }
+  .tb-others .tb-niche { display: block; width: 58px; margin: 0 -8px 0 0; border-radius: 50%; }
+  .tb-others .tb-chair { display: none; }
+  .tb-others .tb-plate { flex: 1; flex-wrap: nowrap; gap: 4px 10px; width: auto; min-height: 58px; padding: 6px 12px 6px 16px; }
+  .tb-others .tb-who { flex: 1 1 0; }
+  .tb-others .tb-name { font-size: 0.9375rem; }
+  .tb-others .tb-note { display: block; font-size: 0.75rem; }
+  .tb-others .tb-count { font-size: 1.375rem; }
+  .tb-others .tb-clock { flex: none; margin: 0; }
+  .tb-others .tb-clock b { font-size: 1.0625rem; }
+  .tb-lamp { background: radial-gradient(56cqw 74cqh at 9% 16%, rgb(255 208 138 / 0.5), rgb(255 190 110 / 0.14) 52%, transparent 76%); }
+  .tb-lamp[data-at='mine'] { background: radial-gradient(56cqw 74cqh at 91% 82%, rgb(255 208 138 / 0.5), rgb(255 190 110 / 0.14) 52%, transparent 76%); }
+  .tb-acts { flex-direction: column; align-items: stretch; }
+  .tb-acts .ant-btn { flex: none; width: 100%; }
+  .tb-acts[data-ask] { padding: 12px; }
+  .tb-acts[data-ask] > p { text-align: center; }
+}
+/* The low screen of a laptop: the buttons side by side, so that both seats keep their characters. */
+@container tb (min-aspect-ratio: 23 / 20) and (max-height: 660px) {
+  .tb-niche { width: min(86%, 26cqh, 50cqh - 172px); }
+  .tb-foot[data-two] { min-height: 44px; }
+  .tb-acts { flex-direction: row; gap: 6px; }
+  .tb-acts .ant-btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; }
+  .tb-acts .ant-btn .ant-btn-icon { display: none; }
+  .tb-acts[data-ask] { flex-wrap: wrap; }
+}
+/* Too low for the characters: a phone on its side. */
+@container tb (min-aspect-ratio: 23 / 20) and (max-height: 520px) {
+  .tb-niche { display: none; }
+  .tb-plate { padding: 6px 12px; }
+  .tb-clock { margin-top: 0; }
+  .tb-clock svg { width: 32px; height: 32px; }
+  .tb-clock b { font-size: 1.625rem; }
+  .tb-taken { display: none; }
+  .tb-others { gap: 5px; }
+  .tb-others .tb-niche, .tb-others .tb-note { display: none; }
+  .tb-others .tb-plate { min-height: 48px; padding: 4px 12px; }
+  .tb-acts .ant-btn { font-size: 0.8125rem; }
+  .tb-acts[data-ask] { padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb *, .tb-lamp { animation: none !important; transition-duration: 0.01s !important; }
+}

@@ -93,6 +93,7 @@
     { "source": "/ai/audio/:id", "destination": "/app.html" },
     { "source": "/ai/vision/sentinel/r/:id", "destination": "/app.html" },
     { "source": "/chess/m/:matchId", "destination": "/app.html" },
+    { "source": "/play/:code", "destination": "/app.html" },
     { "source": "/qr/s/:id", "destination": "/app.html" },
     { "source": "/deepfake", "destination": "/app.html" },
     { "source": "/settings", "destination": "/app.html" }

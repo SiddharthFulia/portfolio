@@ -2,11 +2,14 @@
 // page tells it and moves the pieces there; it decides nothing.
 //
 //   const scene = makeScene(canvas, BOX)
-//   scene.set({ game, board, kind, pick, moves, mine, must, move, over })
+//   scene.set({ game, board, kind, pick, moves, mine, must, move, over })    move.id grows with every move; a smaller one: moves were taken back
 //   scene.think(i)    the computer looks at its piece on square i, null: it is done
 //   scene.point({ x, y, spot, down, dragged, by })    where the player points
 //
 // A piece knows its square, or its place in the stacks beside the board.
+//
+// In a room (components/play) the board lies on the table of the room: `bare` leaves
+// the garden out, `you` is the side at the bottom, `plate` how high its name stands, in px, or a function that measures it.
 import makeBakery from '../../../components/arcade/tabletop/bakery'
 import { TAU, calm, chance, drop, inOut, keyMark, lively, soft } from '../../../components/arcade/tabletop/kit'
 import makeStage from '../../../components/arcade/tabletop/stage'
@@ -22,10 +25,11 @@ const FLY_MS = 380 // a taken piece to its stack
 const HIGH = 0.095 // a piece on top of another lies so much higher on the picture
 const RED = 1, DARK = 2
 
-const mid = (i) => [(i % N) + 0.5, Math.floor(i / N) + 0.5]
+export const midOf = (i, turned) => { const x = (i % N) + 0.5, y = Math.floor(i / N) + 0.5; return turned ? [N - x, N - y] : [x, y] }
 const sideOf = (v) => (isAI(v) ? DARK : RED)
 
-export default function makeScene(canvas, box) {
+export default function makeScene(canvas, box, { bare = false, you = RED, plate: name = 104 } = {}) {
+  const mid = (i) => midOf(i, you === DARK)
   const bakery = makeBakery(() => new Worker(new URL('./bake.worker.js', import.meta.url), { type: 'module' }), paint, 'checkers')
   const pics = {}
   let men = [], piles = { [RED]: [], [DARK]: [] } // the pieces, and the taken ones in their stacks
@@ -37,23 +41,24 @@ export default function makeScene(canvas, box) {
   /* ── what stands still ─────────────────────────────────────── */
   const slot = (side, n) => {
     const at = spots.piles[side]
-    if (!at) return [side === RED ? -2 : N + 2, N / 2, 0.7]
+    if (!at) return [side === you ? -2 : N + 2, N / 2, 0.7]
     const [x, y, size, dx, dy, high] = at, pile = Math.floor(n / high), up = n % high
     return [x + dx * pile + (chance(n + side * 20) - 0.5) * 0.05 * size, y + dy * pile - up * HIGH * 1.25 * size, size]
   }
   const arrange = (view) => {
     if (view.wide) {
-      const side = -RIM - view.left, plate = 104 * view.dot, size = Math.min(0.86, side * 0.36), gap = size * 1.04, room = view.h - plate * 2
+      const side = -RIM - view.left, plate = (name.call ? name() : name) * view.dot, size = Math.min(0.86, side * 0.36), gap = size * 1.04, room = view.h - plate * 2
       const cup = Math.min(2.5, side * 0.86, room * 0.42)
       const lx = view.left + side / 2, rx = view.right - side / 2
       const two = side > 0.95 ? gap / 2 : 0
       spots = {
-        piles: side > 0.7 ? { [RED]: [lx - two, view.top + plate + size * 1.25, size, two * 2, two ? 0 : gap, two ? 6 : 12], [DARK]: [rx - two, view.bottom - plate - size * 0.75, size, two * 2, two ? 0 : -gap, two ? 6 : 12] } : {},
-        cup: side > 1.2 ? [rx + side * 0.02, view.top + cup * 0.62 + 0.15, cup] : null,
-        perch: side > 1.2 ? { x: lx + side * 0.05, from: view.top + plate + size * 1.9, to: view.bottom - 1.1, size: Math.min(1.7, side * 0.74) } : null,
-        leaves: side > 0.9 ? [[view.left + side * 0.3, view.bottom - 0.75, 1.25, 0, 0.6], [view.left + side * 0.8, view.bottom - 1.75, 0.95, 1, 2.6], [view.right - side * 0.82, view.top + cup + 0.95, 1.05, 2, 4.4], [view.right - side * 0.24, view.top + cup + 1.6, 1.15, 3, 1.2], [view.left + side * 0.75, view.top + 0.35, 1, 0, 3.6]] : [],
+        piles: side > 0.7 ? { [you]: [lx - two, view.top + plate + size * 1.25, size, two * 2, two ? 0 : gap, two ? 6 : 12], [3 - you]: [rx - two, view.bottom - plate - size * 0.75, size, two * 2, two ? 0 : -gap, two ? 6 : 12] } : {},
+        cup: !bare && side > 1.2 ? [rx + side * 0.02, view.top + cup * 0.62 + 0.15, cup] : null,
+        perch: !bare && side > 1.2 ? { x: lx + side * 0.05, from: view.top + plate + size * 1.9, to: view.bottom - 1.1, size: Math.min(1.7, side * 0.74) } : null,
+        leaves: !bare && side > 0.9 ? [[view.left + side * 0.3, view.bottom - 0.75, 1.25, 0, 0.6], [view.left + side * 0.8, view.bottom - 1.75, 0.95, 1, 2.6], [view.right - side * 0.82, view.top + cup + 0.95, 1.05, 2, 4.4], [view.right - side * 0.24, view.top + cup + 1.6, 1.15, 3, 1.2], [view.left + side * 0.75, view.top + 0.35, 1, 0, 3.6]] : [],
       }
-    } else {
+    } else if (bare) spots = { piles: {}, leaves: [] }
+    else {
       const high = -RIM - view.top, size = Math.min(0.72, high * 0.42), right = view.right - 0.3, y1 = view.top + high * 0.62, y2 = N + RIM + high * 0.62, gap = size * 1.04
       const left = view.left + 190 * view.dot + 0.35, free = right - left - gap * 3
       spots = {
@@ -97,7 +102,7 @@ export default function makeScene(canvas, box) {
     rest = c
     g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
     g.imageSmoothingQuality = 'high'
-    if (pics.table) g.drawImage(pics.table, view.left, view.top, view.w, view.h); else { g.fillStyle = '#eedcae'; g.fillRect(view.left, view.top, view.w, view.h) }
+    if (bare) g.clearRect(view.left, view.top, view.w, view.h); else if (pics.table) g.drawImage(pics.table, view.left, view.top, view.w, view.h); else { g.fillStyle = '#eedcae'; g.fillRect(view.left, view.top, view.w, view.h) }
     for (const [x, y, size, kind, a] of spots.leaves) leafAt(g, x, y, size, kind, a, 0)
     if (spots.cup && pics.cup) {
       const [x, y, s] = spots.cup
@@ -147,11 +152,13 @@ export default function makeScene(canvas, box) {
     const list = [
       ...[RED, DARK].flatMap((side) => [...[0, 2.3, 5.1].map((off, n) => [`man${side}${n}`, ['piece', px, side, 0, off]]), [`king${side}`, ['piece', px, side, 1, 1]]]),
       [`board-${state.kind}`, ['board', Math.round(Math.min(104, view.k) / 8) * 8, state.kind]],
-      ['table', ['table', w, h, Math.round(w / view.w * 100) / 100, Math.round(view.left * 100) / 100, Math.round(view.top * 100) / 100]],
-      ['shade', ['shadeOf', 400]],
-      ['bird', ['bird', 230]],
-      ...[0, 1, 2, 3].map((n) => [`leaf${n}`, ['leaf', 130, n]]),
-      ['cup', ['cup', Math.round(Math.min(300, view.k * 2.4) / 20) * 20]],
+      ...(bare ? [] : [
+        ['table', ['table', w, h, Math.round(w / view.w * 100) / 100, Math.round(view.left * 100) / 100, Math.round(view.top * 100) / 100]],
+        ['shade', ['shadeOf', 400]],
+        ['bird', ['bird', 230]],
+        ...[0, 1, 2, 3].map((n) => [`leaf${n}`, ['leaf', 130, n]]),
+        ['cup', ['cup', Math.round(Math.min(300, view.k * 2.4) / 20) * 20]],
+      ]),
     ]
     const names = new Map(list.map(([as, how]) => [JSON.stringify(how), as]))
     bakery.bake(list.map(([, how]) => how), (_, c, key) => {
@@ -210,7 +217,7 @@ export default function makeScene(canvas, box) {
     const t = stage.clock, m = men.find((x) => x.spot === move.from), still = calm.matches
     if (!m) return
     const dark = m.side === DARK, jump = move.taken.length > 0, end = move.path.at(-1), pts = move.path.map(mid)
-    const ms = pulled ? 95 : !jump ? STEP_MS : dark ? HOP_MS : Math.min(HOP_MS, OWN_MS / pts.length)
+    const ms = pulled ? 95 : !jump ? STEP_MS : m.side !== you ? HOP_MS : Math.min(HOP_MS, OWN_MS / pts.length)
     m.spot = end
     m.up = 0
     let last = 0
@@ -232,7 +239,7 @@ export default function makeScene(canvas, box) {
       stack(gone, t + at, !still && FLY_MS)
       last = Math.max(last, at + FLY_MS * 0.6)
     })
-    if (jump && !still) { gust = Math.min(1, 0.35 + move.taken.length * 0.25); if (dark) { tit.peck = t + ms; sounds.chirp(0.3) } else if (move.taken.length > 1) hopTo(null) }
+    if (jump && !still) { gust = Math.min(1, 0.35 + move.taken.length * 0.25); if (bare) { /* no tree, no bird */ } else if (dark) { tit.peck = t + ms; sounds.chirp(0.3) } else if (move.taken.length > 1) hopTo(null) }
     quiet = t + (still ? 0 : move.crowned ? last + 200 : last)
   }
 
@@ -282,10 +289,15 @@ export default function makeScene(canvas, box) {
       const n = sort(next.board, 420, 260)
       if (n) sounds.sweep(n)
       gust = 0.8
-    } else if (next.move && next.move.id !== shown.move) play(next.move, next.move.pulled)
-    else if (next.board !== was.board) { if (sort(next.board, 260)) sounds.put(false, calm.matches ? 0 : 0.24, 0.8) }
+    } else {
+      if (next.move && !(next.move.id <= shown.move)) play(next.move, next.move.pulled)
+      // Taken back or refused, or more than one move happened while the line was broken.
+      const right = men.length === next.board.filter(Boolean).length && next.board.every((v, i) => !v || men.some((m) => m.spot === i && m.side === sideOf(v)))
+      if (!right && sort(next.board, 260)) sounds.put(false, calm.matches ? 0 : 0.24, 0.8)
+    }
     if (was && was.kind !== next.kind) { lain = null; order(stage.view) }
-    if (next.over && !shown.over && next.over.winner === 'human' && lively()) for (let i = 0; i < 26; i++) falling.push({ at: Math.max(stage.clock, quiet) + 200 + i * 110, x: stage.view.left + Math.random() * stage.view.w, kind: i % 4, size: 0.8 + Math.random() * 0.6, a: Math.random() * TAU, way: 2 + Math.random() * 3, to: null })
+    if (bare && next.over && !shown.over && !calm.matches) for (const m of men) if (m.side === next.over.winner) m.hop = Math.max(stage.clock, quiet) + 250 + Math.hypot(m.x - N / 2, m.y - N / 2) * 70
+    if (!bare && next.over && !shown.over && next.over.winner === 'human' && lively()) for (let i = 0; i < 26; i++) falling.push({ at: Math.max(stage.clock, quiet) + 200 + i * 110, x: stage.view.left + Math.random() * stage.view.w, kind: i % 4, size: 0.8 + Math.random() * 0.6, a: Math.random() * TAU, way: 2 + Math.random() * 3, to: null })
     shown = { game: next.game, move: next.move?.id, over: next.over, settled: false }
     stage.wake()
   }
@@ -301,6 +313,10 @@ export default function makeScene(canvas, box) {
         pose.z = w.jump ? Math.sin(q * Math.PI) * 0.72 : Math.sin(q * Math.PI) * 0.1
         pose.s = w.size + (w.to - w.size) * inOut(p / legs)
       }
+    }
+    if (m.hop) {
+      const p = (t - m.hop) / 340
+      if (p > 1) m.hop = 0; else if (p > 0) pose.z = Math.max(pose.z, 0.34 * Math.sin(p * Math.PI))
     }
     if (m.lid !== null) {
       const p = (t - m.lid) / 190
@@ -324,7 +340,7 @@ export default function makeScene(canvas, box) {
       const pose = poseOf(m, t)
       const want = m.spot < 0 ? 0 : m.spot === state.pick ? 0.42 : m.spot === looked ? 0.24 : doomed.has(m.spot) ? 0.14 : jumpers.has(m.spot) ? 0.08 : m.spot === on && mineNow.has(on) ? 0.16 : 0
       if (m.up !== want) { m.up = calm.matches ? want : m.up + Math.sign(want - m.up) * Math.min(Math.abs(want - m.up), dt * 0.0042); if (m.up !== want) busy = true }
-      if (m.way || m.lid !== null) busy = true
+      if (m.way || m.lid !== null || m.hop) busy = true
       pose.z = Math.max(pose.z, m.up)
       if (shake?.spot === m.spot && t - shake.at < 260) { pose.x += Math.sin((t - shake.at) * 0.06) * 0.05 * (1 - (t - shake.at) / 260); pose.z = Math.max(pose.z, 0.01); busy = true }
       if (jumpers.has(m.spot) && alive) pose.z += 0.05 + 0.05 * Math.sin(t * 0.006)
@@ -333,13 +349,14 @@ export default function makeScene(canvas, box) {
         const [hx, hy] = m.held, k = 1 - 0.988 ** dt, x = hx + (pose.x - hx) * k, y = hy + (pose.y - hy) * k
         if (Math.hypot(x - pose.x, y - pose.y) < 0.02) m.held = null; else { m.held = [x, y]; pose.x = x; pose.y = y; busy = true }
       } else m.held = null
-      if (pose.z === 0 && !m.way && !pose.lid) { still.push(m); lies += `${m.spot},${m.side}${m.king ? 'k' : ''} ` } else up.push([m, pose])
+      if (pose.z === 0 && !m.way && !m.hop && !pose.lid) { still.push(m); lies += `${m.spot},${m.side}${m.king ? 'k' : ''} ` } else up.push([m, pose])
     }
     const settled = t >= quiet && !up.some(([m]) => m.way)
     if (settled !== shown.settled) shown.settled = settled
     lies += settled
     if (lies !== lain) { paintRest(view, still); lain = lies }
     g.setTransform(1, 0, 0, 1, 0, 0)
+    if (bare) g.clearRect(0, 0, view.px, view.py)
     g.drawImage(rest, 0, 0)
     g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
 
@@ -362,7 +379,7 @@ export default function makeScene(canvas, box) {
       g.setLineDash([]); g.lineCap = 'butt'
     }
 
-    if (alive && view.wide && t > nextLeaf) { falling.push({ at: t, x: null, kind: Math.floor(Math.random() * 4), size: 0.9 + Math.random() * 0.4, a: Math.random() * TAU, way: 2.4 + Math.random() * 2, to: null }); nextLeaf = t + 7000 + Math.random() * 6000 }
+    if (alive && !bare && view.wide && t > nextLeaf) { falling.push({ at: t, x: null, kind: Math.floor(Math.random() * 4), size: 0.9 + Math.random() * 0.4, a: Math.random() * TAU, way: 2.4 + Math.random() * 2, to: null }); nextLeaf = t + 7000 + Math.random() * 6000 }
     if (birdNow(g, t, dt, alive)) busy = true
 
     // Pieces in the air or in the hand.
@@ -410,7 +427,7 @@ export default function makeScene(canvas, box) {
       const sx = -1.6 + wind * (Math.sin(t * 0.00042) * 0.42 + Math.sin(t * 0.0013) * 0.09 + gust * Math.sin(t * 0.009) * 0.22), sy = -1.2 + wind * (Math.cos(t * 0.00035) * 0.3 + gust * Math.cos(t * 0.0075) * 0.16)
       g.drawImage(c, view.left + sx, view.top + sy, w * 1.04, h * 1.04)
     }
-    return busy ? 'all' : alive ? 'some' : null
+    return busy ? 'all' : alive && (!bare || goals.length || jumpers.size) ? 'some' : null
   }
 
   const stage = makeStage(canvas, box, { sized, draw })

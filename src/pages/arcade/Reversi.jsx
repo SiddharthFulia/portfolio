@@ -120,7 +120,7 @@ export default function Reversi() {
 
   const shown = useMemo(() => ({
     game: game.id, board, legal, mine, thinking: turn === WHITE && !over,
-    move: last && { ...last, id: `${game.id}-${moves.length}` },
+    move: last && { ...last, id: moves.length },
     thrown: { [BLACK]: moves.filter((m) => m.who === BLACK).length, [WHITE]: moves.filter((m) => m.who === WHITE).length },
     over: over ? { winner } : null,
   }), [game.id, board, legal, mine, turn, last, moves, over, winner])
