@@ -97,6 +97,7 @@ const OTHER_COUNTS = {
   'three feeds': 'the three feeds of Space Weather',
   'two feeds': 'the three feeds of Space Weather',
   'six live feeds': 'the strip at the top of /osint',
+  '21 game': 'a problem known as “New 21 game”',
 }
 
 const problems = []
