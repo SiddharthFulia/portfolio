@@ -41,7 +41,7 @@ export default {
     name: 'fewestStops',
     takes: {
       goal: { type: 'int', label: 'Goal at km', min: 1, max: 1000000, most: 200 },
-      start: { type: 'int', label: 'Fuel at the start, in km', min: 1, max: 1000000, most: 200 },
+      start: { type: 'int', label: 'Fuel at start', min: 1, max: 1000000, most: 200 },
       stations: { type: 'int[][]', label: 'Place and fuel of each station', min: 1, max: 1000000, least: 0, upTo: 5000, most: 7 },
     },
     gives: 'int',
