@@ -16,10 +16,13 @@
 .hr-legend [data-kind="high"] { --hue: #1f7fe0; }
 .hr-legend [data-kind="wall"] { --hue: #e23a6a; }
 
+/* The figure stands above the legend, not behind it. */
+@container stage (min-aspect-ratio: 95/100) { .game-stage:has(.hr-legend) .cast-room { bottom: 88px; } }
+
 @container stage (max-aspect-ratio: 95/100) {
   .hr-canvas ~ .cast-pick { background: linear-gradient(to top, rgb(8 8 32 / 0.86) 12%, transparent 48%); }
   .cast-card .hr-start { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .hr-start button { min-height: 60px; padding-inline: 10px; font-size: 1rem; line-height: 1.15; text-align: left; }
+  .hr-start button { min-height: 60px; padding-inline: 10px; font-size: 1rem; line-height: 1.15; text-align: center; text-wrap: balance; }
   .hr-start button > span:last-child { white-space: normal; }
   .hr-start p { grid-column: 1 / -1; font-size: 0.8125rem; }
   .hr-legend { display: none; }
@@ -38,6 +41,7 @@
   .hr-start { gap: 8px; }
   .hr-start button { min-height: 46px; font-size: 1rem; }
   .hr-start p { font-size: 0.8125rem; }
+  .game-stage:has(.hr-legend) .cast-room { bottom: 58px; }
   .hr-legend { left: 10px; bottom: 10px; gap: 12px; padding: 5px 12px 5px 5px; border-radius: 13px; }
   .hr-legend li { font-size: 0.8125rem; gap: 6px; }
   .hr-legend i { width: 30px; height: 30px; border-radius: 8px; }
