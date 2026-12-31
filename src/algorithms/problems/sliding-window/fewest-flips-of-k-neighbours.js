@@ -200,12 +200,12 @@ int fewestTurns(vector<int> shutters, int k) {
           const state = felt === 0 ? `No turn is at work, so shutter ${i} is ${word(now)} as before` : `${felt === 1 ? 'One turn is at work' : `${turnsOf(felt)} are at work, ${felt % 2 ? 'an odd' : 'an even'} number`}, so shutter ${i}, ${word(shutters[i])} at first, is ${felt % 2 ? '' : 'still '}${word(now)}${felt % 2 ? ' now' : ''}`
           const cells = () => range(0, n).map((j) => (j < i || (j === i && begins[i]) ? begins[j] || '' : ''))
           const draw = (at, say, tone) => ({ at, say, vars: { active, turns }, row: { cells: shutters, at: { i }, tone }, begins: { cells: cells(), span: { 'at work': [from, i] }, tone: { pair: works, gone: range(0, from).filter((j) => begins[j]), now: begins[i] ? [i] : [] } } })
-          if (now === 1) { yield draw('look', `${stops}${state}. Go on.`, { good: [i] }); continue }
-          if (i + k > n) { yield draw(['look', 'stuck'], `${stops}${state}. There is no room for a turn of ${k} any more: -1.`, { bad: [i] }); return -1 }
+          if (now === 1) { yield draw(leaves ? ['stop', 'look'] : 'look', `${stops}${state}. Go on.`, { good: [i] }); continue }
+          if (i + k > n) { yield draw([...(leaves ? ['stop'] : []), 'look', 'stuck'], `${stops}${state}. There is no room for a turn of ${k} any more: -1.`, { bad: [i] }); return -1 }
           begins[i] = 1
           active++
           turns++
-          yield draw(['look', 'turn'], `${stops}${state}. A new turn begins at ${i}.`, { now: [i] })
+          yield draw([...(leaves ? ['stop'] : []), 'look', 'turn'], `${stops}${state}. A new turn begins at ${i}.`, { now: [i] })
         }
         yield { at: 'end', say: `The last shutter is reached, and all of them are open. ${turns === 1 ? '1 turn was' : `${turns} turns were`} needed.`, vars: { turns }, row: { cells: shutters }, begins: { cells: begins.map((x) => x || ''), tone: { good: range(0, n).filter((j) => begins[j]) } } }
         return turns
@@ -217,7 +217,7 @@ def fewest_turns(shutters, k):
     begins, active, turns = [0] * n, 0, 0
     for i in range(n):
         if i >= k:
-            active -= begins[i - k]
+            active -= begins[i - k]              #@ stop
         if (shutters[i] + active) % 2 == 1:      #@ look
             continue
         if i + k > n:
@@ -232,7 +232,7 @@ function fewestTurns(shutters, k) {
   const n = shutters.length, begins = new Array(n).fill(0);
   let active = 0, turns = 0;
   for (let i = 0; i < n; i++) {
-    if (i >= k) active -= begins[i - k];
+    if (i >= k) active -= begins[i - k];                   //@ stop
     if ((shutters[i] + active) % 2 === 1) continue;        //@ look
     if (i + k > n) return -1;                              //@ stuck
     begins[i] = 1;                                         //@ turn
@@ -248,7 +248,7 @@ class Solution {
     int n = shutters.length, active = 0, turns = 0;
     int[] begins = new int[n];
     for (int i = 0; i < n; i++) {
-      if (i >= k) active -= begins[i - k];
+      if (i >= k) active -= begins[i - k];                 //@ stop
       if ((shutters[i] + active) % 2 == 1) continue;       //@ look
       if (i + k > n) return -1;                            //@ stuck
       begins[i] = 1;                                       //@ turn
@@ -263,11 +263,11 @@ class Solution {
 #include <vector>
 using namespace std;
 
-int fewestTurns(vector<int> shutters, int k) {
+int fewestTurns(const vector<int>& shutters, int k) {
   int n = shutters.size(), active = 0, turns = 0;
   vector<int> begins(n);
   for (int i = 0; i < n; i++) {
-    if (i >= k) active -= begins[i - k];
+    if (i >= k) active -= begins[i - k];                   //@ stop
     if ((shutters[i] + active) % 2 == 1) continue;         //@ look
     if (i + k > n) return -1;                              //@ stuck
     begins[i] = 1;                                         //@ turn
@@ -324,7 +324,8 @@ int fewestTurns(vector<int> shutters, int k) {
 def fewest_turns(shutters, k):
     waiting, turns = [-1] * k, 0
     before = 1
-    for i, now in enumerate(shutters + [1]):
+    for i in range(len(shutters) + 1):
+        now = shutters[i] if i < len(shutters) else 1
         if now != before:                        #@ look
             group = i % k
             if waiting[group] < 0:
@@ -381,7 +382,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-int fewestTurns(vector<int> shutters, int k) {
+int fewestTurns(const vector<int>& shutters, int k) {
   int n = shutters.size(), turns = 0, before = 1;
   vector<int> waiting(k, -1);
   for (int i = 0; i <= n; i++) {

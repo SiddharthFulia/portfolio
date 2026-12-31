@@ -216,7 +216,7 @@ vector<int> fullRounds(string chant, vector<string> words) {
       *steps({ chant, words }) {
         const size = words[0].length, list = tally(words), names = [...list.keys()], starts = [], length = size * words.length
         const which = range(0, Math.max(0, chant.length - size + 1)).map((i) => names.indexOf(chant.slice(i, i + size)))
-        const row = [...which.map((k) => (k < 0 ? '–' : k)), ...Array(chant.length - which.length).fill('')]
+        const row = [...which.map((k) => (k < 0 ? '–' : k)), ...Array(chant.length - which.length).fill('–')]
         const pairs = (counts) => names.map((name, k) => [`${k} ${name}`, counts[k]])
         const all = names.map((name) => list.get(name))
         yield { at: 'name', say: `${names.slice(0, 3).map((name, k) => `${quoted(name)} is word ${k}`).join(', ')}. Write under each place which word begins there, and a dash if none does.`, vars: {}, chant: { cells: chant }, which: { cells: row, tone: { good: range(0, which.length).filter((i) => which[i] >= 0) } }, open: { pairs: pairs(all) } }

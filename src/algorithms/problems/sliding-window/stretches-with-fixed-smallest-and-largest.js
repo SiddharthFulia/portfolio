@@ -276,7 +276,7 @@ long long countPassages(vector<int> notes, int low, int high) {
       idea: [
         'Fix the end of the passage and ask where it may begin. It has to begin behind the last forbidden note, `wrong`. And it has to reach back at least to the last `low` and to the last `high`, so it begins at the one of the two that lies further left, or before it.',
         'All places from behind `wrong` up to there are good beginnings, and no others. Their number is a single subtraction. If the forbidden note came later than `low` or `high`, the number would be negative, and that means 0.',
-        'Then go on to the next note. Only one of the three places can have changed.',
+        'Then go on to the next note. Only one of the three places can have changed, or two if `low` and `high` are the same.',
       ],
       right: 'A passage counts exactly if it has no forbidden note, at least one `low` and at least one `high`. With a fixed end the first says “begin behind `wrong`”, the other two say “begin no later than the last `low` and the last `high`”. Together that is one run of places, and each of them gives one passage.',
       use: 'The usual choice. It also works when the notes come in one by one and cannot be kept.',
