@@ -21,14 +21,13 @@ export default {
     name: 'WateredBeds',
     takes: {
       nums: { type: 'int[]', label: 'Litres per bed at the start', min: 0, max: 99, least: 1, upTo: 50000, most: 8 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: -99, max: 49999, least: 1, upTo: 50000, most: 8 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: -1000000, max: 1000000, least: 1, upTo: 50000, most: 8 },
     },
     does: { add: { takes: { first: 'int', last: 'int', amount: 'int' } }, sum: { takes: { first: 'int', last: 'int' }, gives: 'long' } },
     valid({ nums, calls }) {
       for (const [verb, a, b, v] of calls) {
         if (a < 0 || b < 0 || a >= nums.length || b >= nums.length) return `Calls: the beds go from 0 to ${nums.length - 1}.`
         if (a > b) return `Calls: ${verb} ${a} ${b} ends before it begins.`
-        if (verb === 'add' && v > 99) return 'Calls: an amount goes from -99 to 99.'
       }
       return undefined
     },
@@ -41,7 +40,7 @@ export default {
   limits: [
     { is: '1 to 50,000 beds' },
     { is: '1 to 50,000 calls', so: 'One call may concern all beds. Going from bed to bed can take 2.5 billion steps.' },
-    { is: 'Each amount between -99 and 99', so: 'A sum can go beyond 200 billion. That does not fit into 32 bits, so Java needs long and C++ long long.' },
+    { is: 'Each amount between -1,000,000 and 1,000,000', so: 'A single call can already bring 50 billion litres. That does not fit into 32 bits, so Java needs long and C++ long long.' },
   ],
   hints: [
     'If a stretch gets 3 litres per bed, how much does its sum grow? You need not know the single beds for that.',
@@ -68,6 +67,7 @@ export default {
     { name: 'Overlapping at one bed', in: { nums: [1, 2, 3, 4, 5], calls: [['add', 0, 2, 10], ['add', 2, 4, 20], ['sum', 2, 2], ['sum', 0, 2], ['sum', 2, 4]] } },
     { name: 'Given and taken back', in: { nums: [8, 6, 4], calls: [['add', 1, 2, 9], ['add', 1, 2, -9], ['sum', 0, 2], ['sum', 1, 1]] } },
     { name: 'Below zero', in: { nums: [0, 0, 0], calls: [['add', 0, 2, -99], ['sum', 0, 2], ['add', 1, 1, 99], ['sum', 0, 1]] } },
+    { name: 'More than 32 bits can hold', in: { nums: range(0, 3000).map(() => 0), calls: [['add', 0, 2999, 1000000], ['sum', 0, 2999], ['add', 0, 2499, 999999], ['sum', 1, 2998], ['add', 0, 2999, -1000000], ['sum', 0, 2999]] } },
     { name: 'All ranges after two additions', in: { nums: [3, 1, 4, 1, 5], calls: [['add', 1, 3, 10], ['add', 0, 2, 1], ...range(0, 5).flatMap((a) => range(a, 5).map((b) => ['sum', a, b]))] } },
   ],
   large: [1000, 50000],
@@ -78,7 +78,7 @@ export default {
       calls: r.list(big ? n : r.int(2, 7), () => { const a = r.int(0, n - 1), b = r.int(a, n - 1); return r.chance(0.5) ? ['add', a, b, r.int(-top, top)] : ['sum', a, b] }),
     }
   },
-  worst: (n) => ({ nums: range(0, n).map((i) => i % 100), calls: range(0, n).map((i) => (i % 2 ? ['sum', Math.min(1, n - 1), Math.max(n - 2, Math.min(1, n - 1))] : ['add', i % 3 < n ? i % 3 : 0, n - 1, 99 - (i % 5)])) }),
+  worst: (n) => ({ nums: range(0, n).map((i) => i % 100), calls: range(0, n).map((i) => (i % 2 ? ['sum', Math.min(1, n - 1), Math.max(n - 2, Math.min(1, n - 1))] : ['add', i % 3 < n ? i % 3 : 0, n - 1, 1000000 - (i % 5)])) }),
 
   approaches: [
     {
