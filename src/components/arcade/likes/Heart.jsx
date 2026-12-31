@@ -12,7 +12,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Button } from '../../ui'
 import { press, useGame } from './store'
-import { playedInWords, short } from './words'
+import { playedInWords, playsInWords, short } from './words'
 import './heart.css'
 
 const DRAWN = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'
@@ -73,13 +73,13 @@ function EndOf({ game }) {
   )
 }
 
-/** On a card with a picture on top: the heart in the corner of the picture, and below it how often it was played. */
+/** On a card with a picture on top: the heart in the corner of the picture, and below it how often it was played, from ten plays on. */
 export function CardHeart({ game, title }) {
-  const { plays } = useGame(game)
+  const plays = playsInWords(useGame(game).plays)
   return (
     <div className="heart-card">
       <Heart game={game} title={title} look="card" />
-      {plays > 0 && <span className="heart-plays">{plays === 1 ? '1 play' : `${short(plays)} plays`}</span>}
+      {plays && <span className="heart-plays">{plays}</span>}
     </div>
   )
 }

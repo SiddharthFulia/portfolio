@@ -1,7 +1,7 @@
 // How long somebody played, and what is said about it: node scripts/test-likes.mjs
 import assert from 'node:assert/strict'
 import playClock, { LEAST, MOST, QUIET } from '../src/components/arcade/likes/playClock.js'
-import { playedInWords, short, timeInWords } from '../src/components/arcade/likes/words.js'
+import { playedInWords, playsInWords, short, timeInWords } from '../src/components/arcade/likes/words.js'
 
 let t = 0, n = 0
 const later = (s) => { t += s * 1000 }
@@ -52,6 +52,7 @@ const clock = () => {
 }
 
 assert.deepEqual([0, 59, 60, 119, 3599, 3600, 7199, 360000].map(timeInWords), ['0 seconds', '59 seconds', '1 minute', '1 minute', '59 minutes', '1 hour', '1 hour', '100 hours'])
-assert.deepEqual([[0, 0], [1, 240], [2, 60], [1500, 10900]].map(([plays, seconds]) => playedInWords({ plays, seconds })), ['', 'Played once, 4 minutes in all', 'Played twice, 1 minute in all', 'Played 1,500 times, 3 hours in all'])
+assert.deepEqual([[0, 0], [1, 240], [9, 5400], [10, 240], [1500, 10900]].map(([plays, seconds]) => playedInWords({ plays, seconds })), ['', '', '', 'Played 10 times, 4 minutes in all', 'Played 1,500 times, 3 hours in all'])
+assert.deepEqual([0, 1, 9, 10, 12690].map(playsInWords), ['', '', '', '10 plays', '12.6K plays'])
 assert.deepEqual([1, 9999, 12690, 999999, 1000000].map(short), ['1', '9,999', '12.6K', '999.9K', '1M'])
 console.log('likes: the clock and the words are right')
