@@ -14,12 +14,12 @@ export default {
   level: 'medium',
   tags: ['bit tricks', 'greedy'],
   topics: [],
-  about: 'Choose two numbers of a list so that the ones they have in common in base two are worth as much as possible.',
+  about: 'Choose two numbers of a list so that the places where both have a 1 in base two are worth as much as possible.',
 
   task: [
     'The chambers of a castle are worth 1, 2, 4, 8 and so on. Each door has two keyholes, far apart. It opens only when two guards turn a key in it at the same moment, so both of them need the key of this chamber.',
     'Every guard carries a ring of keys. `rings` holds one number for each guard, the sum of all chambers whose key is on the ring: 14 is 8 + 4 + 2. Choose the two guards who can open the most valuable chambers together, and return what these are worth in all.',
-    'In other words: combine two numbers of the list with AND, written `&`. It keeps the ones that both numbers have in base two. Return the largest result.',
+    'In other words: combine two numbers of the list with AND, written `&`. The result has a 1 in base two exactly where both numbers have a 1. Return the largest result.',
   ],
   call: {
     name: 'bestPair',
@@ -164,7 +164,7 @@ int bestPair(const vector<int>& rings) {
         'A chamber is worth more than all smaller ones together: 16 is more than 8 + 4 + 2 + 1, which is 15. So if two guards can open it, that is better than anything they could have without it.',
         'Go through the chambers from the most valuable one down. `here` holds the guards who are still in the castle, at first all of them. For each chamber collect in `able` those of them who have its key. If they are two or more, the chamber is taken: add it to `best`, and send everybody home who is not in `able`.',
         'With fewer than two the chamber stays shut. Nobody goes home then, because no pair could have opened it anyway.',
-        'With 30 chambers, `place` counts from 29 down to 0. `1 << place` is a 1 with `place` zeros behind it, and that is the worth of this chamber.',
+        'With 30 chambers, `place` counts from 29 down to 0. `1 << place` is a 1 with `place` zeros behind it, and that is the worth of this chamber. It is like a ring with one key only, so `ring & chamber` is 0 when this key is missing.',
       ],
       right: 'Whenever a chamber is taken, at least two guards stay who have its key and the keys of all chambers taken before. A pair without this chamber could at most have all smaller ones, and that is always 1 less. So such a pair cannot win, and the guards who were sent home are not missed. At the end any two of those who stayed open exactly the chambers in `best`.',
       use: 'As the usual answer for long lists. The same thought, the most valuable place first, helps whenever the largest number is wanted and it can be built digit by digit.',
@@ -183,24 +183,24 @@ int bestPair(const vector<int>& rings) {
         const open = (list) => taken.flatMap((c) => list.map((r) => [r, c]))
         const compare = (chamber, tone) => ({ bars: [[0, best + chamber, `with ${chamber}: ${best + chamber}`], [0, best + chamber - 1, `without: ${best + chamber - 1}`]], tone })
         const top = worth[0]
-        yield draw('begin', `All ${n} guards are here. Look at chamber ${top} first: ${worth.length > 5 ? 'all smaller ones together' : worth.slice(1).join(' + ')} are worth only ${top - 1}, so nothing smaller makes up for it.`, {}, compare(top, {}))
+        yield draw('begin', `All ${n} guards are here. Nobody has a key above ${top}, so begin there: ${worth.length > 5 ? 'all smaller ones together' : worth.slice(1).join(' + ')} are worth only ${top - 1}, so nothing smaller makes up for it.`, {}, compare(top, {}))
         let told = false
         for (const [c, chamber] of worth.entries()) {
           const able = here.filter((r) => rows[r][c]), out = range(0, n).filter((r) => rows[r][c] && !here.includes(r)), enough = able.length > 1
-          const who = able.length ? (enough ? `${names(able)} have it, and two are enough.` : `Only ${NAMES[able[0]]} has it.`) : 'Nobody has it.'
-          const why = enough ? '' : able.length && !told ? ' A single guard opens no door, so it stays shut.' : ' So it stays shut.'
+          const who = enough ? `${names(able)} have it, and two are enough.` : able.length ? `Only ${NAMES[able[0]]}, ${told ? 'so it stays shut' : 'and a single guard opens no door'}.` : `${here.length < n ? 'None of them' : 'Nobody'}, so it stays shut.`
           told ||= able.length === 1
           const lost = taken.find((k) => out.every((r) => !rows[r][k]))
-          const others = !enough && out.length ? ` ${out.length > 3 ? `${out.length} others` : listed(out.map((r) => NAMES[r]))} ${out.length > 1 ? 'have' : 'has'} it${able.length ? ' too' : ''}, but ${lost === undefined ? 'went home before' : `not the key of ${worth[lost]}`}.` : ''
+          const others = !enough && out.length ? ` ${out.length > 3 ? `${out.length} others` : listed(out.map((r) => NAMES[r]))} ${out.length > 1 ? 'have' : 'has'} it${able.length ? ' too' : ''}, but ${lost === undefined ? 'went home before' : `cannot open ${worth[lost]}, which is worth more`}.` : ''
           const of = here.length < n ? 'Who of those left has' : 'Who has'
-          yield draw('ask', `${of} the key of chamber ${chamber}? ${who}${why}${others}`, { good: open(here), [enough ? 'now' : 'bad']: able.map((r) => [r, c]) }, compare(chamber, enough ? { now: [0] } : { gone: [0], now: [1] }))
+          yield draw('ask', `${of} the key of chamber ${chamber}? ${who}${others}`, { good: open(here), [enough ? 'now' : 'bad']: able.map((r) => [r, c]) }, compare(chamber, enough ? { now: [0] } : { gone: [0], now: [1] }))
           if (!enough) continue
           const home = here.filter((r) => !rows[r][c]), first = !taken.length
           const bars = compare(chamber, { good: [0], bad: [1] })
           here = able
           taken.push(c)
           best += chamber
-          yield draw('take', `With chamber ${chamber} the answer is at least ${best}, without it at most ${first && c && width - c < 6 && c < width - 2 ? `${worth.slice(c + 1).join(' + ')} = ` : ''}${best - 1}. So take it. ${home.length ? `${listed(home.map((r) => NAMES[r]))} cannot open it and ${home.length > 1 ? 'go' : 'goes'} home.` : 'Everybody left can open it, so nobody goes home.'}`, { good: open(able), bad: home.map((r) => [r, c]), gone: range(0, n).filter((r) => !here.includes(r)).flatMap(line).filter(([r, k]) => !(k === c && home.includes(r))) }, bars)
+          const plus = (list) => (list.length > 1 && width < 6 ? `${list.join(' + ')} = ` : ''), chambers = taken.map((k) => worth[k])
+          yield draw('take', `With chamber ${chamber} the answer is at least ${plus(chambers)}${best}, without it at most ${first && c && width - c < 6 && c < width - 2 ? `${worth.slice(c + 1).join(' + ')} = ` : first ? '' : plus([...chambers.slice(0, -1), ...worth.slice(c + 1)])}${best - 1}. So take it. ${home.length ? `${listed(home.map((r) => NAMES[r]))} cannot open it and ${home.length > 1 ? 'go' : 'goes'} home.` : 'Everybody left can open it, so nobody goes home.'}`, { good: open(able), bad: home.map((r) => [r, c]), gone: range(0, n).filter((r) => !here.includes(r)).flatMap(line).filter(([r, k]) => !(k === c && home.includes(r))) }, bars)
         }
         yield draw('done', best ? `Every chamber is decided. ${here.length === 2 ? listed(here.map((r) => NAMES[r])) : `Any two of ${listed(here.map((r) => NAMES[r]))}`} open ${taken.length > 5 ? `${taken.length} chambers` : listed(taken.map((c) => worth[c]))} together. The answer is ${best}.` : 'Every chamber is decided, and all of them stay shut. The answer is 0.', { good: open(here) }, { bars: [[0, best, `best: ${best}`]], tone: { good: [0] } })
         return best
