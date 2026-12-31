@@ -3,7 +3,8 @@
 // off or wider than the screen, no word runs over the edge of its button, Pause shows one card and "Go on" takes it away,
 // and the game waits while its rules are open. On a phone held sideways every
 // level can be pressed, for somebody with a best score too, and with the
-// settings of Custom open.
+// settings of Custom open. Those are in the window however far the page is
+// scrolled, and a game waits behind them.
 //
 //   BASE_URL=http://localhost:4173 node scripts/smoke-game-frame.mjs [slug …]
 //   SIZE=844x390 …   at this size only
@@ -52,9 +53,17 @@ const levels = () => {
   }
   const numbers = document.querySelector('.game-numbers > :first-child:not(.game-modes)'), cut = numbers ? numbers.scrollHeight - numbers.clientHeight - 2 : 0
   if (cut > 1) out.push(`the numbers are cut by ${cut}px ${at}`)
-  const settings = document.querySelector('.game-modes [id$="-panel"]')?.getBoundingClientRect()
-  if (settings && (settings.top < 0 || settings.bottom > innerHeight || settings.left < 0 || settings.right > innerWidth)) out.push(`the settings of Custom lie outside the window ${at}`)
   return out
+}
+const settings = () => {
+  const r = document.querySelector('.game-modes [id$="-panel"]')?.getBoundingClientRect(), at = `at ${innerWidth}x${innerHeight}${scrollY ? `, scrolled by ${Math.round(scrollY)}px` : ''}`
+  if (!r) return []
+  if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return [`the settings of Custom lie outside the window ${at}`]
+  return r.top < document.querySelector('.game-bar').getBoundingClientRect().bottom - 1 ? [`the settings of Custom lie under the title bar ${at}`] : []
+}
+const round = () => {
+  const button = (name) => !!document.querySelector(`.game-shell button[aria-label^="${name}"]`)
+  return { runs: button('Pause'), waits: button('Resume'), open: !!document.querySelector('.game-modes [id$="-panel"]'), cards: document.querySelectorAll('.game-overlay').length, says: document.querySelector('.gp')?.innerText }
 }
 
 await Promise.all([0, 1, 2].map(async () => {
@@ -69,20 +78,27 @@ await Promise.all([0, 1, 2].map(async () => {
       await page.waitForSelector('.game-stage', { timeout: 20000 })
       await page.waitForTimeout(700)
       const tryLevels = async () => {
-        for (const [w, h] of SIDEWAYS) { await page.setViewportSize({ width: w, height: h }); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(150); out.push(...await page.evaluate(levels)) }
+        for (const [w, h] of SIDEWAYS) {
+          await page.setViewportSize({ width: w, height: h })
+          for (const y of [9999, 0]) { await page.evaluate((to) => scrollTo(0, to), y); await page.waitForTimeout(100); out.push(...await page.evaluate(settings)) }
+          out.push(...await page.evaluate(levels))
+        }
       }
       out.push(...await page.evaluate(frame))
       if (sideways) await tryLevels()
-      const start = page.locator('.game-overlay-go')
-      if (await start.count()) await start.first().click()
       const pause = page.locator('.game-shell button[aria-label^="Pause"]')
       // Action games begin with the first press on the board or a key.
       const board = await page.locator('.game-stage').boundingBox(), at = [board.x + board.width / 2, board.y + Math.min(board.height, height - board.y) * 0.7]
-      for (const begin of [() => (touch ? page.touchscreen.tap(...at) : page.mouse.click(...at)), () => page.keyboard.press('Enter'), () => page.keyboard.press('Space'), () => page.keyboard.press('ArrowUp'), () => page.keyboard.press('Space', { delay: 700 })]) {
-        if (!await pause.count() || await pause.first().isEnabled()) break
-        await begin()
-        for (let wait = 0; wait < 8 && !await pause.first().isEnabled(); wait++) await page.waitForTimeout(100) // a busy PC takes its time
+      const play = async () => {
+        const start = page.locator('.game-overlay-go')
+        if (await start.count()) await start.first().click()
+        for (const begin of [() => (touch ? page.touchscreen.tap(...at) : page.mouse.click(...at)), () => page.keyboard.press('Enter'), () => page.keyboard.press('Space'), () => page.keyboard.press('ArrowUp'), () => page.keyboard.press('Space', { delay: 700 })]) {
+          if (!await pause.count() || await pause.first().isEnabled()) break
+          await begin()
+          for (let wait = 0; wait < 8 && !await pause.first().isEnabled(); wait++) await page.waitForTimeout(100) // a busy PC takes its time
+        }
       }
+      await play()
       if (await pause.count() && !await pause.first().isEnabled()) out.push('did not start, so its pause was not tried')
       if (await pause.count() && await pause.first().isEnabled()) {
         await pause.first().click()
@@ -116,6 +132,34 @@ await Promise.all([0, 1, 2].map(async () => {
         const before = out.length
         await tryLevels()
         for (let i = before; i < out.length; i++) out[i] += ' with Custom'
+        // In the middle of a round: it waits behind the settings, a press beside
+        // them closes them and it goes on. One that was paused by hand stays so.
+        const beside = () => page.touchscreen.tap(board.x + board.width - 24, board.y + board.height / 2), open = () => custom.first().evaluate((b) => b.click())
+        await beside()
+        await page.waitForTimeout(300)
+        await play() // Rhythm Tap has its pause only while a song plays
+        for (const byHand of await page.locator('.game-shell button:is([aria-label^="Pause"], [aria-label^="Resume"])').count() ? [false, true] : []) {
+          let now
+          for (let go = 0; go < 4; go++) { // some rounds are over before a robot is ready
+            if ((await page.evaluate(round)).open) await beside()
+            await play()
+            if (byHand) await pause.first().evaluate((b) => b.click()).catch(() => {})
+            await open()
+            await page.waitForTimeout(350)
+            now = await page.evaluate(round)
+            if (now.open && (now.runs || now.waits)) break
+          }
+          if (!now.open || !(now.runs || now.waits)) { out.push('no round lasted long enough to open the settings in it'); break }
+          if (now.runs) out.push('the game goes on behind the settings of Custom')
+          if (now.cards) out.push('a card stands beside the settings of Custom')
+          await page.waitForTimeout(900)
+          if ((await page.evaluate(round)).says !== now.says) out.push('its numbers move while the settings of Custom are open')
+          await beside()
+          await page.waitForTimeout(300)
+          now = await page.evaluate(round)
+          if (now.open) out.push('a press on the board leaves the settings of Custom open')
+          if (now.waits !== byHand) out.push(byHand ? 'paused by hand, it goes on after the settings of Custom' : 'it stands still after the settings of Custom')
+        }
       }
     } catch (e) { out.push(e.message.split('\n')[0].slice(0, 140)) }
     if (out.length) { bad++; console.log(`FAIL ${game} ${width}x${height}: ${[...new Set(out)].join(' | ')}`) }
