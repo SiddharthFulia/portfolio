@@ -5,8 +5,8 @@ import { word } from '../scene/words.js'
 
 export const SMALLEST = 0.82 // letters get no smaller than this
 const SCALES = [1, 0.94, 0.88, SMALLEST], GAP = 16
-const MORE = [0.54, 0.46, 0.72, 0.28] // for the few that fit no other way
-const EVEN = [0.5, 0.58, 0.42, 0.66, 0.34, ...MORE], WIDE = [0.66, 0.58, 0.5, 0.42, 0.34, ...MORE]
+const EVEN = [0.5, 0.58, 0.42, 0.66, 0.34], WIDE = [0.66, 0.58, 0.5, 0.42, 0.34]
+const LAST = [0.54, 0.46, 0.72, 0.28] // only for what fits no other way
 
 // What has words or numbers between its parts needs room for them, and its column gets as much as the other one can spare.
 function least({ view, states }) {
@@ -35,10 +35,10 @@ export function beside(parts, width, height) {
   const splits = all.slice(1).map((n) => all.slice(0, n))
   if (parts.length === 3) splits.push([0, 2])
   const open = (list) => list.some((i) => needs[i])
-  for (const scale of SCALES) for (const left of splits) {
+  for (const last of [false, true]) for (const scale of SCALES) for (const left of splits) {
     const right = all.filter((i) => !left.includes(i)), here = open(left), there = open(right)
     const ok = (list, wide) => list.every((i) => size(i, wide, scale).fits) && high(list, wide, scale) <= room
-    const share = (here === there ? EVEN : WIDE).map((x) => (there && !here ? 1 - x : x)).find((x) => ok(left, (width - GAP) * x) && ok(right, (width - GAP) * (1 - x)))
+    const share = (last ? LAST : here === there ? EVEN : WIDE).map((x) => (there && !here ? 1 - x : x)).find((x) => ok(left, (width - GAP) * x) && ok(right, (width - GAP) * (1 - x)))
     if (share) return { scale, share, left }
   }
   return { scale: SMALLEST, left: null }
