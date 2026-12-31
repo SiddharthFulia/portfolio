@@ -92,7 +92,7 @@ async function open({ w = 1440, h = 900, theme = 'dark', still = true, touch = f
 
 /* ── Every page: the look ── */
 const LOOK = () => {
-  const main = document.querySelector('.alg-page'), out = []
+  const main = document.querySelector('.tp-hub, .tp-page, .alg-page'), out = [] // the topics, one topic, a problem
   if (!main) return ['the page did not come']
   if (document.querySelectorAll('h1').length !== 1) out.push(`${document.querySelectorAll('h1').length} h1`)
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`wider than the window: ${document.documentElement.scrollWidth}`)
@@ -139,7 +139,7 @@ const look = async (path, name) => {
   for (const [w, theme] of once ? [[390, path.length % 2 ? 'dark' : 'light']] : [[1440, 'dark'], [1024, 'light'], [390, 'dark'], [360, 'light']]) {
     const page = await open({ w, theme, touch: w < 600, ...(once && { h: 844 }) })
     await page.goto(BASE + path + (once && name ? '?lang=python' : ''))
-    await page.waitForSelector('.alg-page', { timeout: 15000 }).catch(() => {})
+    await page.waitForSelector('.tp-hub, .tp-page, .alg-page', { timeout: 15000 }).catch(() => {})
     await page.waitForTimeout(500)
     let found = await page.evaluate(LOOK)
     // Each approach to its end, which draws every view in its last state
