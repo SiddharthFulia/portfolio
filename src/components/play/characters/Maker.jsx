@@ -8,6 +8,7 @@ import { Ban, Dices, Plus, Trash2 } from 'lucide-react'
 import { useTheme } from '../../../hooks/useTheme'
 import CategoryRail from '../../redesign/ui/CategoryRail'
 import { Button } from '../../ui'
+import { who } from '../../../lib/player/account'
 import { cleanName } from '../shared/names.js'
 import { anyLook, BAGS, cleanLook, COLOURS, colourOf, HATS, PEOPLE, WHO, WINS } from '../shared/look.js'
 import { LIMITS } from '../shared/protocol.js'
@@ -132,8 +133,8 @@ function Stage({ look, gesture, gaze }) {
 
 function Room({ onClose, needName }) {
   const { list, at, me } = useMine(), { look, name } = me, { chars, unkept } = useRooms(), refused = unkept && name && !isKept(me, chars)
-  const [tab, setTab] = useState('who'), [typed, setTyped] = useState(name), [gesture, setGesture] = useState({ n: 0 }), [gaze, setGaze] = useState({ n: 0 }), [asked, setAsked] = useState(false)
-  useEffect(() => { setTyped(me.name) }, [me.slot]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [tab, setTab] = useState('who'), [typed, setTyped] = useState(name || who().name), [gesture, setGesture] = useState({ n: 0 }), [gaze, setGaze] = useState({ n: 0 }), [asked, setAsked] = useState(false)
+  useEffect(() => { setTyped(me.name || who().name) }, [me.slot]) // eslint-disable-line react-hooks/exhaustive-deps
   const { why } = cleanName(typed), wrong = (typed || asked) && why
   const change = useCallback((part, to) => {
     const next = cleanLook({ ...look, ...part })
@@ -147,7 +148,11 @@ function Room({ onClose, needName }) {
     if (good) mine.wear({ name: good, look })
   }
   const surprise = () => { mine.wear({ name, look: anyLook(Math.random) }); setGaze((g) => ({ n: g.n + 1, to: [0, -0.35] })) }
-  const done = () => { if (why && needName) { setAsked(true); document.getElementById('play-name')?.focus(); return } onClose() }
+  const done = () => {
+    if (why && needName) { setAsked(true); document.getElementById('play-name')?.focus(); return }
+    if (!name && !why) mine.wear({ name: cleanName(typed).name, look }) // the name that was filled in is fine
+    onClose()
+  }
   const person = PEOPLE[look.who], shoes = colourOf(look, 'shoes'), grid = 'grid grid-cols-[repeat(auto-fill,minmax(86px,1fr))] gap-2'
 
   return (
