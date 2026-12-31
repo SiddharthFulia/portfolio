@@ -15,7 +15,7 @@ export default {
   about: 'Find two numbers in a list that add up to a target, and say where they stand.',
 
   task: [
-    'You walk past a row of market stalls. Each one has a single thing with its price, and you want to spend a voucher to the last cent on exactly two things. The prices are a list of whole numbers `nums`, the voucher is the number `target`. Find two different places in the list whose numbers add up to exactly `target`.',
+    'You walk past a row of market stalls. Each one has a single thing with its price, and you want to spend a voucher to the last cent on exactly two things. The prices are a list of whole numbers `nums`, the voucher is the number `target`. Find two different places in the list whose numbers add up to exactly `target`. Numbers below 0 can occur too, like a refund at one of the stalls, and they are added in the same way.',
     'Return the two places, counted from 0, in any order. If there are several such pairs, any of them is fine. If there is none, return an empty list.',
   ],
   call: {
