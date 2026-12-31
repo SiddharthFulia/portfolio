@@ -105,7 +105,7 @@ export default {
           row.push(h); ids.push(`p${next}`)
           const lower = range(0, n).filter((i) => !placed.includes(i) && heights[i] <= h)
           for (const i of lower) open[i]--
-          yield { at: ['put', 'lower'], say: lower.length ? `${h} stands. ${lower.length === n - placed.length ? (lower.length === 1 ? 'The last one left is' : 'All that are left are') : `${words(lower.map((i) => heights[i]))} ${lower.length === 1 ? 'is' : 'are'}`} not taller, so ${lower.length === 1 ? 'it has' : 'they have'} one less to wait for.` : placed.length === n ? `${h} stands, and no pot is left.` : `${h} stands. All others are taller, so their numbers do not count it.`, vars: { 'heights[pot]': h }, pots: pots({ good: lower }), row: { cells: row, ids, tone: { good: [row.length - 1] } } }
+          yield { at: lower.length ? ['put', 'lower'] : 'put', say: lower.length ? `${h} stands. ${lower.length === n - placed.length ? (lower.length === 1 ? 'The last one left is' : 'All that are left are') : `${words(lower.map((i) => heights[i]))} ${lower.length === 1 ? 'is' : 'are'}`} not taller, so ${lower.length === 1 ? 'it has' : 'they have'} one less to wait for.` : placed.length === n ? `${h} stands, and no pot is left.` : `${h} stands. All others are taller, so their numbers do not count it.`, vars: { 'heights[pot]': h }, pots: pots({ good: lower }), row: { cells: row, ids, tone: { good: [row.length - 1] } } }
         }
         yield { at: 'end', say: 'The row is complete, from front to back.', vars: {}, pots: pots(), row: { cells: row, ids, tone: { good: range(0, n) } } }
         return row
