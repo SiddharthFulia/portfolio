@@ -1367,5 +1367,12 @@
       "dark": "/media/play-tin-tanks.webp"
     },
     "video": "/media/play-tin-tanks.webm"
+  },
+  "play-marigold-mile": {
+    "title": "Marigold Mile",
+    "poster": {
+      "dark": "/media/play-marigold-mile.webp"
+    },
+    "video": "/media/play-marigold-mile.webm"
   }
 }
