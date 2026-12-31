@@ -687,6 +687,8 @@ async function main() {
         console.log(`     [${e.kind}]${where(e)} ${e.msg.slice(0, 240).replace(/\s+/g, ' ')}`)
       }
       if (r.errors.length > 4) console.log(`     (+${r.errors.length - 4} more)`)
+      // Still a failure: from here nobody can tell whether the photos come for a visitor.
+      if (r.errors.some((e) => /mars\.nasa\.gov/.test(e.msg))) console.log('     NASA answers 403 to every browser that calls itself "HeadlessChrome", as this one does. Look at the page in an ordinary Chrome: photos for both rovers mean it is fine.')
     }
   }
   process.exit(fail || untested.length ? 1 : 0)
