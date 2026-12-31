@@ -8,7 +8,8 @@ const listed = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.
 const setOf = (x, width) => bitsOf(x, width).flatMap((b, c) => (b ? [2 ** (width - 1 - c)] : []))
 const sports = (x, width) => { const on = setOf(x, width); return on.length > 4 ? `${on.length} sports` : listed(on) }
 const named = (names, xs) => xs.map((x, i) => `${names[i]} ${x}`)
-const short = (names, xs) => xs.map((x, i) => (`${names[i]} ${x}`.length < 7 ? `${names[i]} ${x}` : names[i]))
+// above narrow columns: name and number, or the first letter and the number, or only the name
+const short = (names, xs) => [(n, x) => `${n} ${x}`, (n, x) => `${n[0]} ${x}`, (n) => n].map((form) => xs.map((x, i) => form(names[i], x))).find((list) => list.every((t) => t.length < 6))
 const lit = (r, x, width) => bitsOf(x, width).flatMap((b, c) => (b ? [[r, c]] : []))
 
 export default {
