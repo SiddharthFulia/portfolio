@@ -70,7 +70,7 @@ export default {
   ],
   limits: [
     { is: '3 to 100,000 corners, 1 to 5 hedgehogs', so: 'One walk along the fence for each hedgehog is enough. Comparing pieces of the fence with each other is not.' },
-    { is: 'x and y from -10,000,000 to 10,000,000', so: 'The test for “on the line” needs products of up to 800 trillion. They are exact in JavaScript, in Java and C++ with 64 bits.' },
+    { is: 'x and y from -10,000,000 to 10,000,000', so: 'The test for “on the line” compares two products of up to 400 trillion each. They are exact in JavaScript, in Java and C++ with 64 bits.' },
   ],
   hints: [
     'You stand in a labyrinth and do not know whether you are inside. You walk straight on until you are far away. What tells you where you started?',
@@ -141,7 +141,7 @@ export default {
         for (let k = 0; k < animals.length; k++) {
           const p = animals[k], me = n + k
           let sum = 0, hit = false
-          yield { at: 'start', say: `${k ? 'Next, sit' : 'Sit'} down at ${name(p)} and look at the corner ${name(corners[n - 1])}. How far does the view turn on one walk along the fence?`, vars: { degrees: 0 }, garden: garden(input, { lines: [[me, n - 1, 'pair']], tone: { ...known(n, found), now: [me] } }), found: answers(found) }
+          yield { at: 'start', say: `${k ? 'Next, sit' : 'Sit'} down at ${name(p)} and look at the corner ${name(corners[n - 1])}. How far does the view turn on one walk along the fence? All degrees are rounded.`, vars: { degrees: 0 }, garden: garden(input, { lines: [[me, n - 1, 'pair']], tone: { ...known(n, found), now: [me] } }), found: answers(found) }
           for (let j = 0; j < n; j++) {
             const i = (j + n - 1) % n, a = corners[i], b = corners[j]
             if (onSide(a, b, p)) {
@@ -405,14 +405,14 @@ vector<int> insideFence(const vector<vector<int>>& corners,
       id: 'odd-or-even',
       name: 'Walk away and count the crossings',
       time: 'O(n · q)', space: 'O(1)', growth: false,
-      cost: 'One walk along the fence for each hedgehog. Most pieces are done after two comparisons of heights.',
+      cost: 'One walk along the fence for each hedgehog. Each piece takes two products and a few comparisons, no angle and no division.',
       idea: [
         'Let the hedgehog walk straight to the right until it is far away. There it is outside for sure. Each time it gets over the fence, it changes between inside and outside. So if it crossed the fence an odd number of times, it started inside. If the number is even, it started outside.',
-        'To count, go through the pieces of the fence. The way crosses a piece if one end is above the height of the hedgehog and the other is not, and if this happens on its right. The sign of `turn` tells the side without working out where the crossing is.',
+        'To count, go through the pieces of the fence. The way crosses a piece if one end is above the height of the hedgehog and the other is not, and if this happens on its right. The sign of `turn` in the code tells the side without working out where the crossing is: above 0 the hedgehog is to the left of the piece, seen from its first end, below 0 to the right.',
         'If the way leads exactly over a corner, the rule “above or not above” decides. A tip that only touches the way counts twice or not at all, and a corner where the fence goes on through the way counts once.',
       ],
       right: 'Behind the last crossing the hedgehog is outside. Go back from there: every crossing changes the side, because a piece of the fence has the garden on one side only. So an odd number leads to inside. At corners the rule acts as if the way ran a hair higher, where it meets no corner, and such a small shift cannot change the side of a hedgehog that is not on the fence.',
-      use: 'The usual way for maps and drawings. It needs no order of the walk and even works with several fences in one list, such as a pond inside the garden.',
+      use: 'The usual way for maps and drawings. It needs no order of the walk and even works with the pieces of several fences together, such as a pond inside the garden.',
       views: { garden: { type: 'plane', label: 'the way to the right, and what it crosses' }, way: { type: 'items', label: 'pieces of the way, from the hedgehog on' }, found: { type: 'items', label: 'answers' } },
       *steps(input) {
         const { corners, animals } = input, n = corners.length, found = []
@@ -442,7 +442,7 @@ vector<int> insideFence(const vector<vector<int>>& corners,
             // The way in pieces, inside and outside in turns. Two crossings in one tip fall away.
             const stops = [...at].sort((x, y) => x - y).filter((x, i, list) => list.filter((y) => y === x).length % 2 && list.indexOf(x) === i)
             const way = [...stops, 0].map((_, i) => ((stops.length - i) % 2 ? 'in' : 'out')), spots = (word) => way.flatMap((w, i) => (w === word ? [i] : []))
-            yield { at: 'end', say: `${at.length ? `${at.length} ${at.length > 1 ? 'crossings' : 'crossing'}, ${inside ? 'an odd' : 'an even'} number` : 'No crossing at all, and 0 is even'}. Read the way from its far end: outside${stops.map((_, i) => (i % 2 ? ', outside' : ', inside')).join('')}. ${name(p)} is ${WORD[found[k]]}: ${found[k]}.`, vars: { inside }, garden: garden(input, { side, lines: [[me, end, TONE[found[k]]]], more: [far], tone: known(n, found) }), way: { cells: way, tone: { good: spots('in'), bad: spots('out') } }, found: answers(found) }
+            yield { at: 'end', say: `${at.length ? `${at.length} ${at.length > 1 ? 'crossings' : 'crossing'}, ${inside ? 'an odd' : 'an even'} number` : 'No crossing at all, and 0 is even'}. ${stops.length < at.length ? 'Two at the same place cancel out. ' : ''}Read the way from its far end: outside${stops.map((_, i) => (i % 2 ? ', outside' : ', inside')).join('')}. ${name(p)} is ${WORD[found[k]]}: ${found[k]}.`, vars: { inside }, garden: garden(input, { side, lines: [[me, end, TONE[found[k]]]], more: [far], tone: known(n, found) }), way: { cells: way, tone: { good: spots('in'), bad: spots('out') } }, found: answers(found) }
           }
         }
         return found
@@ -619,7 +619,7 @@ function insideFence(corners, animals) {
   ],
   mistakes: [
     { title: 'Using the test for shapes without dents', text: '“On the same side of every piece” is right for a triangle or a circle-like shape. With a dent, a place inside can lie on the wrong side of the line of a piece that is somewhere else.', wrong: 'Asks for the same side of every piece', shows: { corners: [[0, 0], [9, 0], [9, 7], [6, 3], [3, 7], [0, 4]], animals: [[2, 3]] } },
-    { title: 'Counting a corner twice', text: 'If the way runs exactly over a corner, two pieces touch it there. With “at or above” on both sides each of them counts, and an odd number turns into an even one. Let only one of the two comparisons include the same height.', wrong: 'Counts a corner on the way for both of its pieces', shows: { corners: [[4, 0], [8, 4], [4, 8], [0, 4]], animals: [[2, 4]] } },
+    { title: 'Counting a corner twice', text: 'If the way runs exactly over a corner, two pieces touch it there. If the same height counts for the upper end and for the lower end of a piece, each of them counts, and an odd number turns into an even one. Let only one of the two comparisons include the same height.', wrong: 'Counts a corner on the way for both of its pieces', shows: { corners: [[4, 0], [8, 4], [4, 8], [0, 4]], animals: [[2, 4]] } },
     { title: 'Looking to the left as well', text: 'A closed fence passes every height an even number of times. If you count on both sides, everything seems to be outside. Take the crossings on one side only.', wrong: 'Counts the crossings on both sides', shows: { corners: [[4, 0], [8, 4], [4, 8], [0, 4]], animals: [[2, 4]] } },
     { title: 'On the line, but not on the piece', text: 'A `turn` of 0 says only that the three places are in one line. The hedgehog can sit on this line far behind the last post. Compare x and y with both ends too.', wrong: 'Takes the whole line of a piece for fence', shows: { corners: [[2, 1], [6, 1], [6, 5], [2, 5]], animals: [[8, 1]] } },
     { title: 'Working out where the crossing is', text: 'The place of the crossing needs a division. For a piece that lies flat it divides by 0, and otherwise the result is rounded, so a hedgehog close to the fence can end up on the wrong side. The sign of `turn` answers the same question with whole numbers.' },

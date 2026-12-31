@@ -111,7 +111,7 @@ export default {
             const t = turn(a, b, points[k])
             yield { at: 'test', say: `From ${name(a)} to ${name(b)}: ${t < 0 ? `${name(points[k])} lies to the right, turn is ${t}. The rope cannot run here` : `${name(points[k])} is on this line but further out. The side is longer than this`}.`, vars: { a: name(a), b: name(b), turn: t }, ...draw([[i, j, 'bad']], { now: [i], pair: [j], bad: [k] }) }
           }
-          if (next[i] < 0 && points.length > 1) yield { at: 'test', say: `No arrow from ${name(a)} has all trees on its left. So the rope does not bend at ${name(a)}.`, vars: { a: name(a) }, ...draw([], { gone: [i] }) }
+          if (next[i] < 0 && points.length > 1) yield { at: 'test', say: `No arrow from ${name(a)} has every tree on its left or on the piece itself. So the rope does not bend at ${name(a)}.`, vars: { a: name(a) }, ...draw([], { gone: [i] }) }
         }
         let start = 0
         points.forEach((p, i) => { if (lower(p, points[start])) start = i })

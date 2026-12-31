@@ -68,7 +68,7 @@ export default {
       const n = hooks.length, right = [4, 6, 3, 5, 2, 1, 0]
       yield { say: 'Seven hooks in a ceiling. One closed chain of lights is to use each of them once.', hall: { points: hooks }, order: { cells: [] } }
       yield { say: 'In the order of the list the chain crosses itself. The piece from (9, 7) to (6, 0) and the one from (6, 4) to (10, 2) rub.', hall: { points: hooks, lines: chain(range(0, n), true).map(([a, b]) => [a, b, a === 3 || a === 5 ? 'bad' : undefined]) }, order: { cells: range(0, n) } }
-      yield { say: 'Going to the nearest free hook each time looks clever, but the way back to the start then crosses other pieces.', hall: { points: hooks, lines: chain([0, 4, 5, 3, 2, 1, 6], true).map(([a, b]) => [a, b, a === 6 || b === 6 ? 'bad' : undefined]) }, order: { cells: [0, 4, 5, 3, 2, 1, 6], tone: { bad: [6] } } }
+      yield { say: 'Going to the nearest free hook each time looks clever, but the last piece and the way back to the start then cross the one from (6, 0) to (6, 4).', hall: { points: hooks, lines: chain([0, 4, 5, 3, 2, 1, 6], true).map(([a, b]) => [a, b, a === 6 || b === 6 ? 'bad' : undefined]) }, order: { cells: [0, 4, 5, 3, 2, 1, 6], tone: { bad: [6] } } }
       yield { say: 'This chain is clean: every hook is used once, and the pieces meet only at the hooks. So this order is a right answer.', hall: { points: hooks, lines: chain(right, true), tone: { good: right } }, order: { cells: right, tone: { good: range(0, n) } } }
     },
   },
@@ -126,8 +126,8 @@ export default {
           return -1
         }
         const draw = (more = [], look = {}, closed = false) => ({
-          hall: { points: hooks, lines: [...chain(order, closed).map(([a, b, t]) => [a, b, look[a] === b ? 'bad' : t]), ...more], tone: { good: order.slice(0, -1), now: closed ? [] : [order.at(-1)] } },
-          order: { cells: [...order], tone: { good: range(0, order.length - 1), now: [order.length - 1] } },
+          hall: { points: hooks, lines: [...chain(order, closed).map(([a, b, t]) => [a, b, look[a] === b ? 'bad' : t]), ...more], tone: { good: closed ? [...order] : order.slice(0, -1), now: closed ? [] : [order.at(-1)] } },
+          order: { cells: [...order], tone: { good: range(0, order.length - (closed ? 0 : 1)), now: closed ? [] : [order.length - 1] } },
         })
         yield { at: 'start', say: `Begin at hook 0, at ${at(0)}, and lead the chain from one free hook to the next.`, vars: { n }, ...draw() }
         function* extend() {
@@ -746,15 +746,15 @@ function chainOrder(hooks) {
     { title: 'Always to the nearest hook', text: 'Short pieces rarely cross at the beginning. But hooks are left over, and at the end the chain has to fetch them with long pieces right across the hall. The way back home is not planned at all.', wrong: 'Always goes on to the nearest free hook', shows: { hooks: [[4, 4], [6, 4], [3, 7], [8, 1], [0, 0]] } },
     { title: 'Sorting without a way back', text: 'From left to right the chain is clean. But the closing piece runs back over the whole width, and hooks lie on both sides of it. Keep one side of this line free for the way back.', wrong: 'Sorts from left to right and closes the chain', shows: { hooks: [[0, 3], [2, 6], [5, 0], [8, 3]] } },
     { title: 'The last ray in the wrong direction', text: 'Sorting by direction and then by distance is right for all rays but the last one. There the chain would run out to the far hook and come back along itself over the near one.', wrong: 'Takes the nearer hook first on the last ray too', shows: { hooks: [[0, 0], [3, 0], [0, 2], [0, 4]] } },
-    { title: 'Turning around a hook in the middle', text: 'Around a hook in the middle, the directions go through a full circle. Then this hook lies inside the chain and is not on it. At a hook on the edge everything fits into half a circle, and the sign of the turn is enough to compare any two directions.' },
+    { title: 'Turning around a hook in the middle', text: 'Around a hook in the middle, the directions go through a full circle. Then this hook lies inside the chain and is not on it. At a corner, such as the lowest hook furthest left, everything fits into less than half a circle, and there the sign of the turn is enough to compare any two directions.' },
     { title: 'Sorting by a rounded angle', text: 'Two hooks on one ray can get angles that differ in the last digit, and then the nearer one does not come first. Compare with two products of whole numbers. They are exact.' },
   ],
   questions: [
     { q: 'Is this the shortest chain?', a: 'Usually not. The shortest one never crosses itself either, but to find it for sure is a famous hard problem, the one of the travelling salesman. Here any clean chain will do, and that makes it easy.' },
-    { q: 'Can I start with any order and untangle it?', a: 'Yes. If two pieces cross, turn the part between them round. Both pieces are replaced by shorter ones, so the chain gets shorter each time and this has to end. It can take many rounds, and hooks on one line need special care.' },
+    { q: 'Can I start with any order and untangle it?', a: 'Yes. If two pieces cross, turn the part between them round. The two new pieces are shorter together, so the chain gets shorter each time and this has to end. It can take many rounds, and hooks on one line need special care.' },
     { q: 'Is there always more than one clean chain?', a: 'No. If the hooks are the corners of a shape without a dent, there is only one: the outline itself. Any other order would cross. As soon as a hook lies inside, there are several.' },
     { q: 'What does it have to do with the outline of points?', a: 'The turn around the lowest hook is the first half of the Graham scan. It then walks along this chain and drops every hook at which the chain has a dent. What is left is the tightest fence around all points.' },
-    { q: 'Why does the lowest hook have to be the leftmost of several?', a: 'Otherwise a hook on the same height would lie to the left of it and another one to the right. These two directions are exactly opposite, their turn is 0, and they would be taken for one ray.' },
+    { q: 'Why does the lowest hook have to be the leftmost of several?', a: 'The one furthest right would do as well. But one in between has a hook on the same height to its left and one to its right. These two directions are exactly opposite, their turn is 0, and they would be taken for one ray.' },
   ],
   related: ['smallest-fence-around-points', 'sort-points-around-a-centre', 'do-two-segments-cross'],
 }

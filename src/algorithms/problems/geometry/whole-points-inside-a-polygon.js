@@ -146,8 +146,8 @@ export default {
         'Lay a box around the field. Outside it there is nothing to find, so go over all whole places in the box and ask each one: is it inside?',
         'To find out, look from the place to the right and count how often you see the fence. After an odd number you came from inside. If the place itself lies on a side, no tree fits there, and the counting is not needed.',
       ],
-      right: 'Each time the look to the right passes the fence, it changes between inside and outside. Far away it is outside. So an odd number of changes means that it began inside. A corner exactly at eye level counts for one of its two sides only, because each side includes its lower end but not its upper one.',
-      use: 'For small fields, and to check the other two ways. It is also the one that names the places and not only their number.',
+      right: 'Each time the look to the right passes the fence, it changes between inside and outside. Far away it is outside. So an odd number of changes means that it began inside. Each side includes its lower end but not its upper one. So a corner at eye level counts once if the fence goes on through this height, and twice or not at all if it only touches it.',
+      use: 'For small fields, and to check the other two ways. Like the rows, it also names the places and not only their number.',
       views: { field: FIELD, places: { type: 'grid', label: 'green inside, blue on the fence' } },
       *steps({ corners: q }) {
         const { l, r, low, top } = frame(q)
@@ -180,10 +180,11 @@ def trees_inside(corners):
                 odd = not odd                # the look to the right passes this side
         return odd
 
-    xs, ys = [p[0] for p in corners], [p[1] for p in corners]
+    left, low = min(x for x, y in corners), min(y for x, y in corners)
+    right, top = max(x for x, y in corners), max(y for x, y in corners)
     trees = 0                                #@ start
-    for y in range(min(ys), max(ys) + 1):
-        for x in range(min(xs), max(xs) + 1):
+    for y in range(low, top + 1):
+        for x in range(left, right + 1):
             if inside(x, y):                 #@ look
                 trees += 1                   #@ count
     return trees                             #@ end
@@ -206,11 +207,16 @@ function treesInside(corners) {
     return odd;
   }
 
-  const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
-  const right = Math.max(...xs), top = Math.max(...ys);
+  let [left, low] = corners[0], [right, top] = corners[0];
+  for (const [x, y] of corners) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    low = Math.min(low, y);
+    top = Math.max(top, y);
+  }
   let trees = 0;                             //@ start
-  for (let y = Math.min(...ys); y <= top; y++) {
-    for (let x = Math.min(...xs); x <= right; x++) {
+  for (let y = low; y <= top; y++) {
+    for (let x = left; x <= right; x++) {
       if (inside(x, y)) trees++;             //@ look count
     }
   }
@@ -488,7 +494,7 @@ int treesInside(const vector<vector<int>>& corners) {
         'The area comes from the products along the fence. The places on a side are found with the greatest common divisor: 4 across and 2 down are 2 equal steps of 2 across and 1 down, so there are 2 places on this side if you count one of its ends.',
       ],
       right: 'In an upright rectangle the parts add up to the area, as you can count. A slanted cut through it leaves two equal triangles, each with half of the area and half of the parts. Any field with whole corners can be built from such pieces, by adding and taking away, and where two of them meet, the parts of a place add up as well. So the sum fits every field. At its n corners the slices make n - 2 half circles, while n halves were counted, and that is one full circle too much.',
-      use: 'Whenever only the number is asked for and all corners are whole. If a corner is not whole, the rule does not hold, and you need the rows.',
+      use: 'Whenever only the number is asked for and all corners are whole. If a corner is not whole, the rule does not hold. Then you need the rows, with a program that starts at the first whole row and keeps the exact cuts.',
       views: { field: FIELD, places: { type: 'grid', label: 'part of a small circle in the field' } },
       *steps({ corners: q }) {
         const n = q.length, box = [[0, 0], [4, 0], [4, 3], [0, 3]], half = [[0, 0], [4, 0], [4, 3]], part = { 1: '1', 0: '½', '-1': '' }, isCorner = (list, x, y) => list.findIndex((p) => p[0] === x && p[1] === y)
@@ -516,9 +522,10 @@ int treesInside(const vector<vector<int>>& corners) {
 from math import gcd
 
 def trees_inside(corners):
-    area = 0                                 # counted twice    #@ start
+    n, area = len(corners), 0                # area is counted twice    #@ start
     fence = 0                                #@ start
-    for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+    for i in range(n):
+        (ax, ay), (bx, by) = corners[i], corners[(i + 1) % n]
         area += ax * by - bx * ay            #@ area
         fence += gcd(bx - ax, by - ay)       #@ fence
     return (abs(area) - fence + 2) // 2      #@ end
@@ -627,7 +634,7 @@ function treesInside(corners) {
   mistakes: [
     { title: 'One square, one tree', text: 'A field of 20 square metres seems to have room for 20 trees. But the places near the fence belong to it only in part, and those on the fence do not count at all. For small fields the difference is large.', wrong: 'Takes the area for the number of trees', shows: { corners: [[0, 0], [3, 0], [3, 3], [0, 3]] } },
     { title: 'Looking only at the corners', text: 'The list names the corners, but the fence runs over many more whole places in between. A level side of 5 metres already has four of them.', wrong: 'Counts only the corners as places on the fence', shows: { corners: [[0, 0], [5, 0], [5, 3], [0, 3]] } },
-    { title: 'Forgetting the slanted sides', text: 'A slanted side can run exactly over whole places as well. From (0, 0) to (6, 3) it does so twice on the way. The greatest common divisor of the way across and the way up tells how often.', wrong: 'Sees no places on slanted sides', shows: { corners: [[0, 0], [6, 3], [0, 6]] } },
+    { title: 'Forgetting the slanted sides', text: 'A slanted side can run exactly over whole places as well. From (0, 0) to (6, 3) it does so twice on the way. The greatest common divisor of the way across and the way up, here 3, is the number of equal steps. The places in between are one less.', wrong: 'Sees no places on slanted sides', shows: { corners: [[0, 0], [6, 3], [0, 6]] } },
     { title: 'Counting the fence', text: 'Area plus half the fence plus 1 is the number of places inside **and** on the fence. That is right for another question. Here the fence has to be taken away.' },
     { title: 'An area below zero', text: 'If the corners are given with the clock, the sum of the products is below 0. Take it without its sign.', wrong: 'Forgets that the corners may go with the clock', shows: { corners: [[0, 0], [0, 4], [4, 4], [4, 0]] } },
     { title: 'Halving too early', text: 'The area can end in one half, and then half the fence does too. If one is rounded up and the other down, the answer is off by 1. Take twice the area minus the fence plus 2 and halve at the very end: this number is always even.' },
