@@ -52,7 +52,7 @@ export default function Frame({ room, me, live, table, look, away, bubbles, onEn
         <h1 className="sr-only">{g.name}</h1>
         <div className="frame-people">
           {gone.length > 0 ? <p role="status" className="truncate text-sm">{gone[0].name}'s line is gone, comes back within {away(gone[0].pid)} s</p>
-            : isLive ? room.seats.filter(Boolean).map((s) => <span key={s.pid} className="frame-person"><Avatar look={s.look} size={34} crop="head" /><span>{s.name}</span></span>)
+            : isLive ? room.seats.filter(Boolean).map((s, _, all) => <span key={s.pid} className="frame-person" data-whole={(all.length < 3 && s.name.length < 6) || undefined}><Avatar look={s.look} size={34} crop="head" /><span>{s.name}</span></span>)
               : <span className="truncate text-sm font-semibold">{g.name}</span>}
         </div>
         <Line live={isLive} />

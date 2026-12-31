@@ -36,7 +36,7 @@
 .frame-people { display: flex; align-items: center; gap: 4px 14px; min-width: 0; flex: 1; justify-content: center; overflow: hidden; }
 .frame-person { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; }
 .frame-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.frame-person[data-away] { opacity: .5; }
+.frame-person[data-whole] { flex: none; }
 .frame-game { position: relative; flex: 1; min-height: 0; }
 .frame-net { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); white-space: nowrap; }
 .frame-net i { width: 8px; height: 8px; border-radius: 50%; background: var(--net); }
