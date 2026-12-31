@@ -233,7 +233,7 @@ long long ticksOnPhoto(vector<int> sizes, vector<int> shown) {
         let time = 0, step = 1
         for (const [i, size] of sizes.entries()) {
           const place = shown[i], most = size / common(step, size)
-          yield { at: 'ring', say: i ? `Now the ring of ${size}. After ${ticks(time)} it shows ${time % size}, the photo shows ${place}.${time % size === place ? ' It fits already.' : ` Jump on by ${step}, then the ring${i > 1 ? 's' : ''} before stay right.`}` : `Begin with the ring of ${size} alone. It has to show ${place}. Before the first tick it shows 0${place ? ', so go on tick by tick' : ', so it fits at once'}.`, vars: { time, step, size, place }, line: i ? times(time, step, to) : { from: 0, to, points: [0], tone: { now: [0] }, at: { time: 0 } }, ring: ringRow(size, time % size, place) }
+          yield { at: 'ring', say: i ? `Now the ring of ${size}. After ${ticks(time)} it shows ${time % size}, the photo shows ${place}.${time % size === place ? ' It fits already.' : ` Jump on by ${step}, then the ${i > 1 ? 'rings before stay' : 'ring before stays'} right.`}` : `Begin with the ring of ${size} alone. It has to show ${place}. Before the first tick it shows 0${place ? ', so go on tick by tick' : ', so it fits at once'}.`, vars: { time, step, size, place }, line: i ? times(time, step, to) : { from: 0, to, points: [0], tone: { now: [0] }, at: { time: 0 } }, ring: ringRow(size, time % size, place) }
           let jumps = 0
           while (time % size !== place) {
             if (jumps === most) {
