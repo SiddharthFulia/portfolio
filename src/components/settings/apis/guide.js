@@ -57,18 +57,21 @@ export function arrange(guide) {
   const heads = told ? [...told].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : ids.map((id) => ({ id, title: OLDER[id] ?? spaced(id ?? 'Other'), about: '' }))
   for (const id of ids) if (!heads.some((h) => h.id === id)) heads.push({ id, title: spaced(id ?? 'Other'), about: '' })
   const sections = heads.map((h) => ({ id: h.id, title: h.title, about: h.about ?? '', rows: all.filter((r) => r.section === h.id) })).filter((s) => s.rows.length)
-  for (const s of sections) s.own = s.rows.every((r) => r.own)
   return { sections, count: known, older: !told, flow: Array.isArray(guide?.flow) ? guide.flow : [], people: rows.get(`SOCKET ${LINE}`)?.section ?? null }
 }
 
 /** How many endpoints that are: what is counted for addresses that don't exist is none. */
 export const endpoints = (rows) => rows.filter((r) => r.address !== NOWHERE).length
 
-/** The rows that match every word, for whoever may call them. */
+/** The rows that match every word, for whoever may call them: first those with the words in their address, then in their sentence, then the rest. */
 export function find(sections, words, who) {
   const asked = bare(words).split(/\s+/).filter(Boolean)
   if (!asked.length && who === 'all') return sections
-  return sections.map((s) => ({ ...s, rows: s.rows.filter((r) => (who === 'all' || r.who === who) && asked.every((w) => r.words.includes(w) || bare(s.title).includes(w))) })).filter((s) => s.rows.length)
+  const all = (text) => asked.every((w) => text.includes(w)), near = (r) => (all(bare(r.address)) ? 0 : all(bare(r.what ?? '')) ? 1 : 2)
+  return sections.map((s) => {
+    const rows = s.rows.filter((r) => (who === 'all' || r.who === who) && asked.every((w) => r.words.includes(w) || bare(s.title).includes(w)))
+    return { ...s, rows: asked.length ? rows.map((r) => [near(r), r]).sort((a, b) => a[0] - b[0]).map(([, r]) => r) : rows }
+  }).filter((s) => s.rows.length)
 }
 
 const sum = (nums) => nums.reduce((n, v) => n + (v || 0), 0)
@@ -78,6 +81,13 @@ const NONE = { calls: 0, errors: 0, avg: null, max: null, cached: null, series: 
 /** Seven days in columns of six hours; the last one is still running. */
 const SIX = 6
 const inSix = (hours) => Array.from({ length: Math.ceil(hours.length / SIX) }, (_, i) => sum(hours.slice(i * SIX, i * SIX + SIX)))
+
+/** The rows of a section in two parts: what was used, the most first, and the rest in the order of the guide. */
+export function byUse(rows, shown) {
+  if (!shown) return { used: [], rest: rows }
+  const used = rows.filter((r) => shown.of(r).calls).sort((a, b) => shown.of(b).calls - shown.of(a).calls)
+  return { used, rest: rows.filter((r) => !shown.of(r).calls) }
+}
 
 /** What is known for a stretch of time: `of(row)` and `ofSection(section)`, the columns of everything, and the busiest sections. */
 export function figures(sections, span, { live, usage }) {
@@ -96,21 +106,25 @@ export function figures(sections, span, { live, usage }) {
   }
   const once = (rows) => (minutes ? rows : [...new Map(rows.map((r) => [r.address, r])).values()]) // hours are counted for an address, not for its methods
   const total = (rows) => { const all = once(rows).map(of), calls = sum(all.map((f) => f.calls)); return { calls, now: sum(all.map((f) => f.now)), errors: sum(all.map((f) => f.errors)), avg: calls ? sum(all.map((f) => (f.avg ?? 0) * f.calls)) / calls : null, cached: minutes || !calls ? null : sum(all.map((f) => (f.cached ?? 0) * f.calls)) / calls, series: add(all.map((f) => f.series)) } }
-  const parts = new Map(sections.map((s) => [s.id, total(s.rows)]))
-  const theirs = sections.filter((s) => !s.own), whole = total(theirs.flatMap((s) => s.rows).filter((r) => !r.own))
+  const parts = new Map(sections.map((s) => [s.id, { n: s.rows.length, f: total(s.rows) }]))
+  // Of a section that a search has cut down, only what is still in it.
+  const ofSection = ({ id, rows }) => { const part = parts.get(id); return !part ? NONE : !rows || rows.length === part.n ? part.f : total(rows) }
+  // What Settings itself asks stands in its section, but isn't use by visitors.
+  const theirs = sections.map((s) => ({ ...s, rows: s.rows.filter((r) => !r.own) })), whole = total(theirs.flatMap((s) => s.rows))
   const at = minutes ? (live.minutes ?? []).map((m) => new Date(m.at)) : (usage.hours ?? []).filter((_, i) => span !== '168' || i % SIX === 0).map((h) => new Date(h))
   const columns = minutes ? (live.minutes ?? []).map((m) => m.calls ?? 0) : whole.series.length ? whole.series : at.map(() => 0)
   const bad = minutes ? (live.minutes ?? []).map((m) => m.errors ?? 0) : null
   const by = minutes ? 'now' : 'calls'
-  const busiest = theirs.map((s) => ({ id: s.id, title: s.title, n: parts.get(s.id)[by] })).filter((s) => s.n).sort((a, b) => b.n - a.n).slice(0, 4)
-  return { span, minutes, of, ofSection: (s) => parts.get(s.id) ?? NONE, whole: { ...whole, ...(minutes && { calls: sum(columns), errors: sum(bad), now: sum(columns.slice(-5)) }) }, at, columns, bad, busiest }
+  const busiest = theirs.map((s) => ({ id: s.id, title: s.title, n: total(s.rows)[by] })).filter((s) => s.n).sort((a, b) => b.n - a.n).slice(0, 4)
+  return { span, minutes, of, ofSection, whole: { ...whole, ...(minutes && { calls: sum(columns), errors: sum(bad), now: sum(columns.slice(-5)) }) }, at, columns, bad, busiest }
 }
 
 // ── How numbers and times are said ──
 export const number = (n) => Math.round(n ?? 0).toLocaleString('en-GB')
 export const count = (n, one, many) => `${number(n)} ${n === 1 ? one : many}`
 export const calls = (n) => count(n, 'call', 'calls')
-export const wait = (ms) => (ms == null ? '' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toLocaleString('en-GB', { maximumFractionDigits: ms < 1e4 ? 1 : 0 })} s`)
+// The number and its unit stay on one line.
+export const wait = (ms) => (ms == null ? '' : ms < 1000 ? `${Math.round(ms)}\u00a0ms` : `${(ms / 1000).toLocaleString('en-GB', { maximumFractionDigits: ms < 1e4 ? 1 : 0 })}\u00a0s`)
 export const percent = (part) => `${(part * 100).toLocaleString('en-GB', { maximumFractionDigits: part && part < 0.1 ? 1 : 0 })} %`
 export const keep = (s) => (!s ? '' : s < 60 ? count(s, 'second', 'seconds') : s < 3600 ? count(Math.round(s / 60), 'minute', 'minutes') : s < 172800 ? count(Math.round(s / 3600), 'hour', 'hours') : count(Math.round(s / 86400), 'day', 'days'))
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }), day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric' }), short = new Intl.DateTimeFormat('en-GB', { weekday: 'short' })
