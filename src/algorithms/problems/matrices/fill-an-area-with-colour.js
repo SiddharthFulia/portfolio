@@ -396,7 +396,7 @@ vector<vector<int>> fillArea(vector<vector<int>> grid, int row, int col, int col
             waiting.push([y, x])
             fresh.push([y, x])
           }
-          yield draw('spread', `Take ${cell(r, c)}. ${fresh.length ? `${fresh.length === 1 ? 'One neighbour has' : `${fresh.length} neighbours have`} the old colour: fill ${fresh.length === 1 ? 'it and queue it' : 'them and queue them'}.` : `No neighbour has the old colour.${waiting.length ? '' : ' The queue is empty.'}`}`, [[r, c]], fresh)
+          yield draw(fresh.length ? ['spread', 'fresh'] : 'spread', `Take ${cell(r, c)}. ${fresh.length ? `${fresh.length === 1 ? 'One neighbour has' : `${fresh.length} neighbours have`} the old colour: fill ${fresh.length === 1 ? 'it and queue it' : 'them and queue them'}.` : `No neighbour has the old colour.${waiting.length ? '' : ' The queue is empty.'}`}`, [[r, c]], fresh)
         }
         yield draw('end', `${filled.length === 1 ? 'One cell has' : `${filled.length} cells have`} the new colour.`)
         return grid
@@ -415,8 +415,8 @@ def fill_area(grid, row, col, colour):
         r, c = waiting.popleft()                     #@ spread
         for y, x in (r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1):   #@ spread
             if 0 <= y < rows and 0 <= x < cols and grid[y][x] == old:
-                grid[y][x] = colour                  #@ spread
-                waiting.append((y, x))               #@ spread
+                grid[y][x] = colour                  #@ fresh
+                waiting.append((y, x))               #@ fresh
     return grid                                      #@ end
 `,
         js: `
@@ -429,8 +429,8 @@ function fillArea(grid, row, col, colour) {
     const [r, c] = waiting[i];                       //@ spread
     for (const [y, x] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {   //@ spread
       if (y < 0 || y === rows || x < 0 || x === cols || grid[y][x] !== old) continue;
-      grid[y][x] = colour;                           //@ spread
-      waiting.push([y, x]);                          //@ spread
+      grid[y][x] = colour;                           //@ fresh
+      waiting.push([y, x]);                          //@ fresh
     }
   }
   return grid;                                       //@ end
@@ -453,8 +453,8 @@ class Solution {
       for (int[] step : AROUND) {                    //@ spread
         int y = at[0] + step[0], x = at[1] + step[1];
         if (y < 0 || y == rows || x < 0 || x == cols || grid[y][x] != old) continue;
-        grid[y][x] = colour;                         //@ spread
-        waiting.add(new int[]{y, x});                //@ spread
+        grid[y][x] = colour;                         //@ fresh
+        waiting.add(new int[]{y, x});                //@ fresh
       }
     }
     return grid;                                     //@ end
@@ -480,8 +480,8 @@ vector<vector<int>> fillArea(vector<vector<int>> grid, int row, int col, int col
     for (auto [dy, dx] : around) {                   //@ spread
       int y = r + dy, x = c + dx;
       if (y < 0 || y == rows || x < 0 || x == cols || grid[y][x] != old) continue;
-      grid[y][x] = colour;                           //@ spread
-      waiting.push({y, x});                          //@ spread
+      grid[y][x] = colour;                           //@ fresh
+      waiting.push({y, x});                          //@ fresh
     }
   }
   return grid;                                       //@ end

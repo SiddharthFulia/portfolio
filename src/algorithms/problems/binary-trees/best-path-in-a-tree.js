@@ -105,7 +105,7 @@ export default {
           if (better) { best = sum; path = [i, ...left.nodes, ...right.nodes] }
           tops.push(...kids[i].filter((k) => k !== null))
           const arms = [...left.nodes, ...right.nodes], lost = kids[i].filter((k, side) => k !== null && ![left, right][side].nodes.length)
-          yield { at: ['arms', 'best', 'next'], say: kids[i].every((k) => k === null) ? `Top ${cells[i]}: a leaf has no arms. Alone it brings ${sum}${better ? ', the best so far' : `, not better than ${best}`}.` : `Top ${cells[i]}: the left arm brings ${left.sum}, the right one ${right.sum}${lost.length ? `, because going to ${lost.map((k) => cells[k]).join(' or ')} would be a loss` : ''}. Together ${sum}${better ? ', the best so far' : `, not better than ${best}`}.`, vars: { left: left.sum, right: right.sum, best }, tree: { cells, tone: { now: [i], [better ? 'good' : 'pair']: arms, gone: lost } } }
+          yield { at: kids[i].every((k) => k === null) ? ['arms', 'best', 'next'] : ['arms', 'best', 'next', 'child'], say: kids[i].every((k) => k === null) ? `Top ${cells[i]}: a leaf has no arms. Alone it brings ${sum}${better ? ', the best so far' : `, not better than ${best}`}.` : `Top ${cells[i]}: the left arm brings ${left.sum}, the right one ${right.sum}${lost.length ? `, because going to ${lost.map((k) => cells[k]).join(' or ')} would be a loss` : ''}. Together ${sum}${better ? ', the best so far' : `, not better than ${best}`}.`, vars: { left: left.sum, right: right.sum, best }, tree: { cells, tone: { now: [i], [better ? 'good' : 'pair']: arms, gone: lost } } }
         }
         yield { at: 'end', say: `Every place was the top once. The best path brings ${best}.`, vars: { best }, tree: { cells, tone: { good: path } } }
         return best
@@ -128,7 +128,7 @@ def best_path(root):
         best = max(best, top.value + left + right)   #@ best
         for child in (top.left, top.right):          #@ next
             if child:                                #@ next
-                tops.append(child)                   #@ next
+                tops.append(child)                   #@ child
     return best                                      #@ end
 `,
         js: `
@@ -144,8 +144,8 @@ function bestPath(root) {
     const top = tops[i];
     const left = arm(top.left), right = arm(top.right);  //@ arms
     best = Math.max(best, top.value + left + right);     //@ best
-    if (top.left) tops.push(top.left);                   //@ next
-    if (top.right) tops.push(top.right);                 //@ next
+    if (top.left) tops.push(top.left);                   //@ next child
+    if (top.right) tops.push(top.right);                 //@ next child
   }
   return best;                                           //@ end
 }
@@ -167,8 +167,8 @@ class Solution {
       TreeNode top = tops.remove();
       int left = arm(top.left), right = arm(top.right);  //@ arms
       best = Math.max(best, top.value + left + right);   //@ best
-      if (top.left != null) tops.add(top.left);          //@ next
-      if (top.right != null) tops.add(top.right);        //@ next
+      if (top.left != null) tops.add(top.left);          //@ next child
+      if (top.right != null) tops.add(top.right);        //@ next child
     }
     return best;                                         //@ end
   }
@@ -193,8 +193,8 @@ int bestPath(TreeNode* root) {
     tops.pop();
     int left = arm(top->left), right = arm(top->right);  //@ arms
     best = max(best, top->value + left + right);         //@ best
-    if (top->left) tops.push(top->left);                 //@ next
-    if (top->right) tops.push(top->right);               //@ next
+    if (top->left) tops.push(top->left);                 //@ next child
+    if (top->right) tops.push(top->right);               //@ next child
   }
   return best;                                           //@ end
 }

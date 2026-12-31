@@ -189,7 +189,7 @@ vector<int> quickSort(vector<int> nums) {
             const x = nums[i], at = { border, i }, less = x < pivot
             const same = i === border
             if (less) swap(nums, i, border++)
-            yield draw('look', less ? `${x} is smaller than ${pivot}. ${same ? 'It stands at the border already' : 'Swap it to the border'}, and the border moves on to ${border}.` : `${x} is ${x === pivot ? 'equal to' : 'larger than'} ${pivot}, not smaller. It stays to the right of the border.`, { lo, hi, pivot, border, i }, { span: { smaller: [lo, border - 1] }, at }, { now: [hi], [less ? 'pair' : 'kept']: [less ? border - 1 : i] })
+            yield draw(less ? ['look', 'swap'] : 'look', less ? `${x} is smaller than ${pivot}. ${same ? 'It stands at the border already' : 'Swap it to the border'}, and the border moves on to ${border}.` : `${x} is ${x === pivot ? 'equal to' : 'larger than'} ${pivot}, not smaller. It stays to the right of the border.`, { lo, hi, pivot, border, i }, { span: { smaller: [lo, border - 1] }, at }, { now: [hi], [less ? 'pair' : 'kept']: [less ? border - 1 : i] })
           }
           swap(nums, border, hi)
           fixed.add(border)
@@ -217,8 +217,8 @@ def sort_part(nums, lo, hi):
     pivot, border = nums[hi], lo
     for i in range(lo, hi):                             #@ look
         if nums[i] < pivot:                             #@ look
-            nums[i], nums[border] = nums[border], nums[i]   #@ look
-            border += 1                                 #@ look
+            nums[i], nums[border] = nums[border], nums[i]   #@ swap
+            border += 1                                 #@ swap
     nums[border], nums[hi] = nums[hi], nums[border]     #@ place
     sort_part(nums, lo, border - 1)
     sort_part(nums, border + 1, hi)
@@ -236,7 +236,7 @@ function sortPart(nums, lo, hi) {
   const pivot = nums[hi];
   let border = lo;
   for (let i = lo; i < hi; i++) {                       //@ look
-    if (nums[i] < pivot) swap(nums, i, border++);       //@ look
+    if (nums[i] < pivot) swap(nums, i, border++);       //@ look swap
   }
   swap(nums, border, hi);                               //@ place
   sortPart(nums, lo, border - 1);
@@ -266,7 +266,7 @@ class Solution {
     swap(nums, pick, hi);                               //@ pick
     int pivot = nums[hi], border = lo;
     for (int i = lo; i < hi; i++) {                     //@ look
-      if (nums[i] < pivot) swap(nums, i, border++);     //@ look
+      if (nums[i] < pivot) swap(nums, i, border++);     //@ look swap
     }
     swap(nums, border, hi);                             //@ place
     sortPart(nums, lo, border - 1);
@@ -292,7 +292,7 @@ void sortPart(vector<int>& nums, int lo, int hi) {
   swap(nums[pick], nums[hi]);                           //@ pick
   int pivot = nums[hi], border = lo;
   for (int i = lo; i < hi; i++) {                       //@ look
-    if (nums[i] < pivot) swap(nums[i], nums[border++]); //@ look
+    if (nums[i] < pivot) swap(nums[i], nums[border++]); //@ look swap
   }
   swap(nums[border], nums[hi]);                         //@ place
   sortPart(nums, lo, border - 1);

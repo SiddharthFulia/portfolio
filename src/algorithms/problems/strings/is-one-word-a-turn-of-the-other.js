@@ -102,7 +102,7 @@ export default {
           while (k < n && turned[k] === b[k]) k++
           const how = start ? `Turned by ${start} it reads “${turned}”.` : 'First without a turn.'
           const all = k === n
-          yield { at: all ? ['turn', 'same', 'found'] : ['turn', 'same'], say: all ? `${how} All ${n === 1 ? 'of it is' : `${letters(n)} are`} the same as in the other word. The answer is true.` : `${how} ${k ? `“${b.slice(0, k)}” fits, then ${turned[k]} and ${b[k]} differ` : `${turned[0]} and ${b[0]} differ at once`}.`, vars: { start, k }, a: { cells: turned, tone: { good: range(0, k), bad: all ? [] : [k] } }, b: { cells: b, tone: { good: range(0, k), bad: all ? [] : [k] } } }
+          yield { at: ['turn', 'same', ...(k ? ['fit'] : []), ...(all ? ['found'] : [])], say: all ? `${how} All ${n === 1 ? 'of it is' : `${letters(n)} are`} the same as in the other word. The answer is true.` : `${how} ${k ? `“${b.slice(0, k)}” fits, then ${turned[k]} and ${b[k]} differ` : `${turned[0]} and ${b[0]} differ at once`}.`, vars: { start, k }, a: { cells: turned, tone: { good: range(0, k), bad: all ? [] : [k] } }, b: { cells: b, tone: { good: range(0, k), bad: all ? [] : [k] } } }
           if (all) return true
         }
         yield { at: 'none', say: `One letter more, and it would read “${a}” again. No turn was equal to “${b}”, so the answer is false.`, a: { cells: a, tone: {} }, b: { cells: b, tone: {} } }
@@ -117,7 +117,7 @@ def is_turn(word, other):
     for start in range(n):                                 #@ turn
         k = 0
         while k < n and word[(start + k) % n] == other[k]: #@ same
-            k += 1                                         #@ same
+            k += 1                                         #@ fit
         if k == n:
             return True                                    #@ found
     return False                                           #@ none
@@ -129,7 +129,7 @@ function isTurn(word, other) {
   for (let start = 0; start < n; start++) {                //@ turn
     let k = 0;
     while (k < n && word[(start + k) % n] === other[k]) {  //@ same
-      k++;                                                 //@ same
+      k++;                                                 //@ fit
     }
     if (k === n) return true;                              //@ found
   }
@@ -144,7 +144,7 @@ class Solution {
     for (int start = 0; start < n; start++) {              //@ turn
       int k = 0;
       while (k < n && word.charAt((start + k) % n) == other.charAt(k)) {   //@ same
-        k++;                                               //@ same
+        k++;                                               //@ fit
       }
       if (k == n) return true;                             //@ found
     }
@@ -162,7 +162,7 @@ bool isTurn(const string& word, const string& other) {
   for (int start = 0; start < n; start++) {                //@ turn
     int k = 0;
     while (k < n && word[(start + k) % n] == other[k]) {   //@ same
-      k++;                                                 //@ same
+      k++;                                                 //@ fit
     }
     if (k == n) return true;                               //@ found
   }
@@ -205,7 +205,7 @@ bool isTurn(const string& word, const string& other) {
           }
           if (x === b[k]) {
             const all = k + 1 === n
-            yield draw(all ? ['match', 'found'] : 'match', all ? `${x} fits, and “${b}” is complete. It begins at place ${i - n + 1}, so it is the turn by ${i - n + 1}. The answer is true.` : k ? `${x} fits. That makes “${b.slice(0, k + 1)}”, ${letters(k + 1)} in a row.` : `“${b}” begins with ${x}, so 1 letter fits.`, all ? { good: range(i - k, i + 1) } : { kept: range(i - k, i), now: [i] }, all ? { good: range(0, n) } : { kept: range(0, k), now: [k] }, {}, k + 1)
+            yield draw(all ? ['match', 'fit', 'found'] : ['match', 'fit'], all ? `${x} fits, and “${b}” is complete. It begins at place ${i - n + 1}, so it is the turn by ${i - n + 1}. The answer is true.` : k ? `${x} fits. That makes “${b.slice(0, k + 1)}”, ${letters(k + 1)} in a row.` : `“${b}” begins with ${x}, so 1 letter fits.`, all ? { good: range(i - k, i + 1) } : { kept: range(i - k, i), now: [i] }, all ? { good: range(0, n) } : { kept: range(0, k), now: [k] }, {}, k + 1)
             k++
             if (all) return true
           } else yield draw('match', `“${b}” does not begin with ${x}. Go on to the next place.`, { bad: [i] }, { bad: [0] }, {})
@@ -233,7 +233,7 @@ def is_turn(word, other):
         while k > 0 and letter != other[k]:    #@ back
             k = border[k - 1]                  #@ back
         if letter == other[k]:                 #@ match
-            k += 1                             #@ match
+            k += 1                             #@ fit
         if k == n:
             return True                        #@ found
     return False                               #@ none
@@ -254,7 +254,7 @@ function isTurn(word, other) {
     while (k > 0 && letter !== other[k]) {     //@ back
       k = border[k - 1];                       //@ back
     }
-    if (letter === other[k]) k++;              //@ match
+    if (letter === other[k]) k++;              //@ match fit
     if (k === n) return true;                  //@ found
   }
   return false;                                //@ none
@@ -277,7 +277,7 @@ class Solution {
       while (k > 0 && letter != other.charAt(k)) {   //@ back
         k = border[k - 1];                     //@ back
       }
-      if (letter == other.charAt(k)) k++;      //@ match
+      if (letter == other.charAt(k)) k++;      //@ match fit
       if (k == n) return true;                 //@ found
     }
     return false;                              //@ none
@@ -304,7 +304,7 @@ bool isTurn(const string& word, const string& other) {
     while (k > 0 && letter != other[k]) {      //@ back
       k = border[k - 1];                       //@ back
     }
-    if (letter == other[k]) k++;               //@ match
+    if (letter == other[k]) k++;               //@ match fit
     if (k == n) return true;                   //@ found
   }
   return false;                                //@ none

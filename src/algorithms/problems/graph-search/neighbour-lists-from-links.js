@@ -101,7 +101,7 @@ export default {
           for (const [a, b] of mine) near[plot].push(a === plot ? b : a)
           const found = near[plot]
           const after = rising(found), sorted = found.join() === after.join()
-          yield draw('read', `Plot ${plot}: read all fences. ${mine.length ? `${mine.length === 1 ? 'One of them names' : `${mine.length} of them name`} ${plot}, next to ${list(found)}.` : 'None of them names it, so the list stays empty.'}`, { now: [plot], pair: found }, { now: mine })
+          yield draw(mine.length ? ['read', 'name'] : 'read', `Plot ${plot}: read all fences. ${mine.length ? `${mine.length === 1 ? 'One of them names' : `${mine.length} of them name`} ${plot}, next to ${list(found)}.` : 'None of them names it, so the list stays empty.'}`, { now: [plot], pair: found }, { now: mine })
           near[plot] = after
           if (!sorted) yield draw('sort', `Sort this list: ${list(after)}.`, { now: [plot], pair: after }, { now: mine })
         }
@@ -116,9 +116,9 @@ def neighbour_lists(n, fences):
         near = []                              #@ read
         for a, b in fences:                    #@ read
             if a == plot:                      #@ read
-                near.append(b)                 #@ read
+                near.append(b)                 #@ name
             elif b == plot:                    #@ read
-                near.append(a)                 #@ read
+                near.append(a)                 #@ name
         near.sort()                            #@ sort
         result.append(near)
     return result                              #@ end
@@ -129,8 +129,8 @@ function neighbourLists(n, fences) {
   for (let plot = 0; plot < n; plot++) {
     const near = [];                           //@ read
     for (const [a, b] of fences) {             //@ read
-      if (a === plot) near.push(b);            //@ read
-      else if (b === plot) near.push(a);       //@ read
+      if (a === plot) near.push(b);            //@ read name
+      else if (b === plot) near.push(a);       //@ read name
     }
     near.sort((x, y) => x - y);                //@ sort
     result.push(near);
@@ -147,8 +147,8 @@ class Solution {
     for (int plot = 0; plot < n; plot++) {
       List<Integer> near = new ArrayList<>();  //@ read
       for (int[] fence : fences) {             //@ read
-        if (fence[0] == plot) near.add(fence[1]);   //@ read
-        else if (fence[1] == plot) near.add(fence[0]);   //@ read
+        if (fence[0] == plot) near.add(fence[1]);   //@ read name
+        else if (fence[1] == plot) near.add(fence[0]);   //@ read name
       }
       Collections.sort(near);                  //@ sort
       result.add(near);
@@ -167,8 +167,8 @@ vector<vector<int>> neighbourLists(int n, const vector<vector<int>>& fences) {
   for (int plot = 0; plot < n; plot++) {
     vector<int> near;                          //@ read
     for (const auto& fence : fences) {         //@ read
-      if (fence[0] == plot) near.push_back(fence[1]);   //@ read
-      else if (fence[1] == plot) near.push_back(fence[0]);   //@ read
+      if (fence[0] == plot) near.push_back(fence[1]);   //@ read name
+      else if (fence[1] == plot) near.push_back(fence[0]);   //@ read name
     }
     sort(near.begin(), near.end());            //@ sort
     result.push_back(near);
@@ -299,7 +299,7 @@ vector<vector<int>> neighbourLists(int n, const vector<vector<int>>& fences) {
         }
         for (const plot of nodes) {
           for (const other of any[plot]) near[other].push(plot)
-          yield draw('write', any[plot].length ? `Plot ${plot} has the ${any[plot].length === 1 ? 'neighbour' : 'neighbours'} ${list(any[plot])}. Write ${plot} at the end of ${any[plot].length === 1 ? 'its new list' : 'their new lists'}.` : `Plot ${plot} has no neighbours, so there is nothing to write.`, { now: [plot], pair: any[plot] }, { now: [plot] }, { pair: any[plot] }, { now: any[plot].map((x) => [plot, x]) })
+          yield draw(any[plot].length ? ['write', 'add'] : 'write', any[plot].length ? `Plot ${plot} has the ${any[plot].length === 1 ? 'neighbour' : 'neighbours'} ${list(any[plot])}. Write ${plot} at the end of ${any[plot].length === 1 ? 'its new list' : 'their new lists'}.` : `Plot ${plot} has no neighbours, so there is nothing to write.`, { now: [plot], pair: any[plot] }, { now: [plot] }, { pair: any[plot] }, { now: any[plot].map((x) => [plot, x]) })
         }
         yield draw('end', 'All plots have written themselves down. Every new list is in rising order.', { good: nodes }, {}, { good: nodes })
         return near
@@ -315,7 +315,7 @@ def neighbour_lists(n, fences):
 
     for plot in range(n):                      #@ write
         for other in any_order[plot]:          #@ write
-            near[other].append(plot)           #@ write
+            near[other].append(plot)           #@ add
     return near                                #@ end
 `,
         js: `
@@ -328,7 +328,7 @@ function neighbourLists(n, fences) {
   }
 
   for (let plot = 0; plot < n; plot++) {       //@ write
-    for (const other of anyOrder[plot]) near[other].push(plot);   //@ write
+    for (const other of anyOrder[plot]) near[other].push(plot);   //@ write add
   }
   return near;                                 //@ end
 }
@@ -349,7 +349,7 @@ class Solution {
     }
 
     for (int plot = 0; plot < n; plot++) {     //@ write
-      for (int other : anyOrder.get(plot)) near.get(other).add(plot);   //@ write
+      for (int other : anyOrder.get(plot)) near.get(other).add(plot);   //@ write add
     }
     return near;                               //@ end
   }
@@ -367,7 +367,7 @@ vector<vector<int>> neighbourLists(int n, const vector<vector<int>>& fences) {
   }
 
   for (int plot = 0; plot < n; plot++) {       //@ write
-    for (int other : anyOrder[plot]) near[other].push_back(plot);   //@ write
+    for (int other : anyOrder[plot]) near[other].push_back(plot);   //@ write add
   }
   return near;                                 //@ end
 }

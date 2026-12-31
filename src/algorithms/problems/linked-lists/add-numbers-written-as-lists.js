@@ -95,13 +95,13 @@ export default {
         }
         const done = []
         for (let i = 0; i < columns.length; i++) {
-          const x = columns[i]
+          const x = columns[i], last = i + 1 === columns.length
           if (x > 9) {
-            if (i + 1 === columns.length) columns.push(0)
+            if (last) columns.push(0)
             columns[i] = x - 10; columns[i + 1]++
           }
           done.push(i)
-          yield draw('settle', x > 9 ? `${x} is too much for one node. Keep ${x - 10} and give 1 to the next column, which is ${columns[i + 1]} now.` : `${x} is a single digit and stays.`, [], x > 9 ? { good: done, now: [i + 1] } : { good: done })
+          yield draw(x > 9 ? ['settle', 'carry', ...(last ? ['open'] : [])] : 'settle', x > 9 ? `${x} is too much for one node. Keep ${x - 10} and give 1 to the next column, which is ${columns[i + 1]} now.` : `${x} is a single digit and stays.`, [], x > 9 ? { good: done, now: [i + 1] } : { good: done })
         }
         yield draw('end', `Every column holds one digit. Make a list of them: ${number(a)} + ${number(b)} = ${number(columns)}.`, [], { good: done })
         return columns
@@ -117,10 +117,10 @@ def add_lists(a, b):
     i = 0
     while i < len(columns):
         if columns[i] > 9:                                             #@ settle
-            if i + 1 == len(columns):                                  #@ settle
-                columns.append(0)                                      #@ settle
-            columns[i] -= 10                                           #@ settle
-            columns[i + 1] += 1                                        #@ settle
+            if i + 1 == len(columns):                                  #@ carry
+                columns.append(0)                                      #@ open
+            columns[i] -= 10                                           #@ carry
+            columns[i + 1] += 1                                        #@ carry
         i += 1
     head = None
     for digit in reversed(columns):                                    #@ end
@@ -137,9 +137,9 @@ function addLists(a, b) {
   }
   for (let i = 0; i < columns.length; i++) {
     if (columns[i] > 9) {                                           //@ settle
-      if (i + 1 === columns.length) columns.push(0);                //@ settle
-      columns[i] -= 10;                                             //@ settle
-      columns[i + 1]++;                                             //@ settle
+      if (i + 1 === columns.length) columns.push(0);                //@ carry open
+      columns[i] -= 10;                                             //@ carry
+      columns[i + 1]++;                                             //@ carry
     }
   }
   let head = null;
@@ -160,9 +160,9 @@ class Solution {
     }
     for (int i = 0; i < columns.size(); i++) {
       if (columns.get(i) > 9) {                                            //@ settle
-        if (i + 1 == columns.size()) columns.add(0);                       //@ settle
-        columns.set(i, columns.get(i) - 10);                               //@ settle
-        columns.set(i + 1, columns.get(i + 1) + 1);                        //@ settle
+        if (i + 1 == columns.size()) columns.add(0);                       //@ carry open
+        columns.set(i, columns.get(i) - 10);                               //@ carry
+        columns.set(i + 1, columns.get(i + 1) + 1);                        //@ carry
       }
     }
     ListNode head = null;
@@ -186,9 +186,9 @@ ListNode* addLists(ListNode* a, ListNode* b) {
   }
   for (size_t i = 0; i < columns.size(); i++) {
     if (columns[i] > 9) {                                        //@ settle
-      if (i + 1 == columns.size()) columns.push_back(0);         //@ settle
-      columns[i] -= 10;                                          //@ settle
-      columns[i + 1]++;                                          //@ settle
+      if (i + 1 == columns.size()) columns.push_back(0);         //@ carry open
+      columns[i] -= 10;                                          //@ carry
+      columns[i + 1]++;                                          //@ carry
     }
   }
   ListNode* head = nullptr;

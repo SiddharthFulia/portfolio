@@ -275,7 +275,7 @@ int minutesUntilLit(vector<string> yard) {
               fresh.push([y, x])
             }
             lit.push(...fresh)
-            yield draw('spread', `The lantern in ${cell(r, c)} ${fresh.length ? `lights ${fresh.length === 1 ? 'one neighbour' : `${fresh.length} neighbours`}` : 'has no dark neighbour'}. ${dark ? `${dark} still dark.` : 'None is dark any more.'}`, { now: [[r, c]], good: fresh })
+            yield draw(fresh.length ? ['spread', 'light'] : 'spread', `The lantern in ${cell(r, c)} ${fresh.length ? `lights ${fresh.length === 1 ? 'one neighbour' : `${fresh.length} neighbours`}` : 'has no dark neighbour'}. ${dark ? `${dark} still dark.` : 'None is dark any more.'}`, { now: [[r, c]], good: fresh })
           }
           wave = next
           next = []
@@ -299,9 +299,9 @@ def minutes_until_lit(yard):
         for r, c in wave:                            #@ spread
             for y, x in (r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1):   #@ spread
                 if 0 <= y < rows and 0 <= x < cols and yard[y][x] == "o":
-                    yard[y][x] = "*"                 #@ spread
-                    dark -= 1                        #@ spread
-                    next_wave.append((y, x))         #@ spread
+                    yard[y][x] = "*"                 #@ light
+                    dark -= 1                        #@ light
+                    next_wave.append((y, x))         #@ light
         wave = next_wave
 
     return -1 if dark > 0 else minutes               #@ end
@@ -324,9 +324,9 @@ function minutesUntilLit(yard) {
     for (const [r, c] of wave) {                     //@ spread
       for (const [y, x] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {   //@ spread
         if (y < 0 || y === rows || x < 0 || x === cols || grid[y][x] !== "o") continue;
-        grid[y][x] = "*";                            //@ spread
-        dark--;                                      //@ spread
-        next.push([y, x]);                           //@ spread
+        grid[y][x] = "*";                            //@ light
+        dark--;                                      //@ light
+        next.push([y, x]);                           //@ light
       }
     }
     wave = next;
@@ -361,9 +361,9 @@ class Solution {
         for (int[] step : AROUND) {                  //@ spread
           int y = at[0] + step[0], x = at[1] + step[1];
           if (y < 0 || y == rows || x < 0 || x == cols || grid[y][x] != 'o') continue;
-          grid[y][x] = '*';                          //@ spread
-          dark--;                                    //@ spread
-          next.add(new int[]{y, x});                 //@ spread
+          grid[y][x] = '*';                          //@ light
+          dark--;                                    //@ light
+          next.add(new int[]{y, x});                 //@ light
         }
       }
       wave = next;
@@ -398,9 +398,9 @@ int minutesUntilLit(vector<string> yard) {
       for (auto [dy, dx] : around) {                 //@ spread
         int y = r + dy, x = c + dx;
         if (y < 0 || y == rows || x < 0 || x == cols || yard[y][x] != 'o') continue;
-        yard[y][x] = '*';                            //@ spread
-        dark--;                                      //@ spread
-        next.push_back({y, x});                      //@ spread
+        yard[y][x] = '*';                            //@ light
+        dark--;                                      //@ light
+        next.push_back({y, x});                      //@ light
       }
     }
     wave = next;

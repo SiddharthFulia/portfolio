@@ -86,7 +86,7 @@ export default {
           const more = length > best
           yield { at: 'start', say: `Start a row with the ${nums[i]} at place ${i}. Is there a ${nums[i] + 1} in the pile?`, vars: { x: nums[i], best }, nums: { cells: nums, at: { x: i }, tone: { now: [i] } } }
           best = Math.max(best, length)
-          yield { at: ['next', 'best'], say: length === 1 ? `No. ${nums[i]} stays alone${more ? ', and a row of 1 is the best so far.' : `, the best is still ${best}.`}` : `Yes, and on it goes: ${run(nums[i], length)}. There is no ${nums[i] + length}. ${more ? `A row of ${length}, the best so far.` : `The best is still ${best}.`}`, vars: { x: nums[i], length, best }, nums: { cells: nums, at: { x: i }, tone: { [more ? 'good' : 'pair']: places } } }
+          yield { at: length === 1 ? ['next', 'best'] : ['next', 'longer', 'best'], say: length === 1 ? `No. ${nums[i]} stays alone${more ? ', and a row of 1 is the best so far.' : `, the best is still ${best}.`}` : `Yes, and on it goes: ${run(nums[i], length)}. There is no ${nums[i] + length}. ${more ? `A row of ${length}, the best so far.` : `The best is still ${best}.`}`, vars: { x: nums[i], length, best }, nums: { cells: nums, at: { x: i }, tone: { [more ? 'good' : 'pair']: places } } }
         }
         yield { at: 'end', say: nums.length ? `Every card had its turn. The longest row has ${count(best, 'card')}.` : 'The pile is empty, so the answer is 0.', vars: { best }, nums: { cells: nums } }
         return best
@@ -98,7 +98,7 @@ def longest_run(nums):
     for x in nums:                      #@ start
         length = 1                      #@ start
         while x + length in nums:       #@ next
-            length += 1                 #@ next
+            length += 1                 #@ longer
         best = max(best, length)        #@ best
     return best                         #@ end
 `,
@@ -108,7 +108,7 @@ function longestRun(nums) {
   for (const x of nums) {                  //@ start
     let length = 1;                        //@ start
     while (nums.includes(x + length)) {    //@ next
-      length++;                            //@ next
+      length++;                            //@ longer
     }
     best = Math.max(best, length);         //@ best
   }
@@ -127,7 +127,7 @@ class Solution {
     for (int x : nums) {                       //@ start
       int length = 1;                          //@ start
       while (contains(nums, x + length)) {     //@ next
-        length++;                              //@ next
+        length++;                              //@ longer
       }
       best = Math.max(best, length);           //@ best
     }
@@ -145,7 +145,7 @@ int longestRun(const vector<int>& nums) {
   for (int x : nums) {                                                //@ start
     int length = 1;                                                   //@ start
     while (find(nums.begin(), nums.end(), x + length) != nums.end()) {   //@ next
-      length++;                                                       //@ next
+      length++;                                                       //@ longer
     }
     best = max(best, length);                                         //@ best
   }

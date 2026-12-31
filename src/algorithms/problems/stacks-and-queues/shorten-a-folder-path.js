@@ -327,7 +327,7 @@ string shortPath(const string& path) {
           if (name === '' || name === '.') {
             yield draw('nothing', name ? 'A single dot means “this folder”. Stay here.' : i ? `Nothing stands ${i === names.length - 1 ? 'behind the last slash' : 'between these two slashes'}. Stay here.` : 'Nothing stands before the first slash. Stay in the top folder.', i, { now: [i] })
           } else if (name === '..') {
-            yield draw('up', folders.length ? `Two dots lead one folder up. ${folders.at(-1)} was entered last, so it leaves the stack.` : 'Two dots, but this is the top folder. There is nothing above it, so stay here.', i, { now: [i] }, 'bad')
+            yield draw(folders.length ? ['up', 'leave'] : 'up', folders.length ? `Two dots lead one folder up. ${folders.at(-1)} was entered last, so it leaves the stack.` : 'Two dots, but this is the top folder. There is nothing above it, so stay here.', i, { now: [i] }, 'bad')
             folders.pop()
           } else {
             folders.push(name)
@@ -347,7 +347,7 @@ def short_path(path):
             continue                             #@ nothing
         if name == "..":
             if folders:                          #@ up
-                folders.pop()                    #@ up
+                folders.pop()                    #@ leave
         else:
             folders.append(name)                 #@ down
     return "/" + "/".join(folders)               #@ end
@@ -358,7 +358,7 @@ function shortPath(path) {
   for (const name of path.split("/")) {
     if (name === "" || name === ".") continue;   //@ nothing
     if (name === "..") {
-      folders.pop();                             //@ up
+      folders.pop();                             //@ up leave
     } else {
       folders.push(name);                        //@ down
     }
@@ -375,7 +375,7 @@ class Solution {
     for (String name : path.split("/")) {
       if (name.isEmpty() || name.equals(".")) continue;   //@ nothing
       if (name.equals("..")) {
-        folders.pollLast();                      //@ up
+        folders.pollLast();                      //@ up leave
       } else {
         folders.addLast(name);                   //@ down
       }
@@ -396,7 +396,7 @@ string shortPath(const string& path) {
   for (string name; getline(pieces, name, '/');) {
     if (name == "" || name == ".") continue;     //@ nothing
     if (name == "..") {
-      if (!folders.empty()) folders.pop_back();  //@ up
+      if (!folders.empty()) folders.pop_back();  //@ up leave
     } else {
       folders.push_back(name);                   //@ down
     }

@@ -241,7 +241,7 @@ vector<int> makeHeap(vector<int> nums) {
             if (!kids.length) { yield draw('stay', `${x} has arrived at the bottom. Everything below place ${i} is in order, with place ${i} itself.`, { i, at }, { good: [at] }); break }
             const child = kids.length > 1 && nums[kids[1]] < nums[kids[0]] ? kids[1] : kids[0], other = kids.find((k) => k !== child)
             if (nums[child] >= x) { yield draw('stay', `${x} at place ${at}: below it ${kids.length > 1 ? `stand ${nums[kids[0]]} and ${nums[kids[1]]}, neither is` : `stands ${nums[child]}, which is not`} smaller. It stays here.`, { i, at }, { good: [at], pair: kids }); break }
-            yield draw('smaller', `${x} at place ${at}: below it ${other === undefined ? `stands only ${nums[child]}, and that is smaller` : `stand ${nums[kids[0]]} and ${nums[kids[1]]}. The smaller one is ${nums[child]}`}. It has to go up.`, { i, at, child }, { now: [at], bad: [child], ...(other === undefined ? {} : { pair: [other] }) })
+            yield draw(child !== kids[0] ? ['smaller', 'right'] : 'smaller', `${x} at place ${at}: below it ${other === undefined ? `stands only ${nums[child]}, and that is smaller` : `stand ${nums[kids[0]]} and ${nums[kids[1]]}. The smaller one is ${nums[child]}`}. It has to go up.`, { i, at, child }, { now: [at], bad: [child], ...(other === undefined ? {} : { pair: [other] }) })
             ;[nums[at], nums[child]] = [nums[child], nums[at]]
             yield draw('sink', `${x} and ${nums[at]} change places.${other === undefined ? '' : ` ${nums[at]} is not larger than ${nums[other]} either, so this spot is right.`}`, { i, at: child }, { now: [child], good: [at] })
             at = child
@@ -260,7 +260,7 @@ def make_heap(nums):
         while True:
             child = 2 * at + 1                         #@ smaller
             if child + 1 < n and nums[child + 1] < nums[child]:   #@ smaller
-                child += 1                             #@ smaller
+                child += 1                             #@ right
             if child >= n or nums[child] >= nums[at]:  #@ stay
                 break                                  #@ stay
             nums[at], nums[child] = nums[child], nums[at]   #@ sink
@@ -275,7 +275,7 @@ function makeHeap(nums) {
     while (true) {
       let child = 2 * at + 1;                          //@ smaller
       if (child + 1 < n && nums[child + 1] < nums[child]) {   //@ smaller
-        child++;                                       //@ smaller
+        child++;                                       //@ right
       }
       if (child >= n || nums[child] >= nums[at]) break;   //@ stay
       [nums[at], nums[child]] = [nums[child], nums[at]];  //@ sink
@@ -294,7 +294,7 @@ class Solution {
       while (true) {
         int child = 2 * at + 1;                        //@ smaller
         if (child + 1 < n && nums[child + 1] < nums[child]) {   //@ smaller
-          child++;                                     //@ smaller
+          child++;                                     //@ right
         }
         if (child >= n || nums[child] >= nums[at]) break;   //@ stay
         int old = nums[at];                            //@ sink
@@ -319,7 +319,7 @@ vector<int> makeHeap(vector<int> nums) {
     while (true) {
       int child = 2 * at + 1;                          //@ smaller
       if (child + 1 < n && nums[child + 1] < nums[child]) {   //@ smaller
-        child++;                                       //@ smaller
+        child++;                                       //@ right
       }
       if (child >= n || nums[child] >= nums[at]) break;   //@ stay
       swap(nums[at], nums[child]);                     //@ sink

@@ -182,7 +182,7 @@ string commonBeginning(const vector<string>& words) {
           while (k < most && a[k] === b[k]) k++
           const key = name(low, high)
           found.set(key, a.slice(0, k) || '(empty)')
-          yield { at: high - low === 1 ? ['single', 'join'] : 'join', say: `Join ${quoted(a)} and ${quoted(b)}. ${k < most ? (k ? `After “${a.slice(0, k)}” they differ, ${a[k]} against ${b[k]}` : `${a[0]} and ${b[0]} differ at once, so nothing is shared`) : a === b ? 'They are the same' : most ? `The shorter one ends after ${letters(most)}` : 'Nothing can be shared with it'}. Words ${low} ${high - low === 1 ? 'and' : 'to'} ${high} share ${quoted(a.slice(0, k))}.`, vars: { low, mid, high, k }, words: { ...shape(words), tone: { good: cells(low, high, k), bad: k < most ? [[low, k], [mid + 1, k]] : [] } }, found: { pairs: [...found], tone: { now: [key] } } }
+          yield { at: [...(high - low === 1 ? ['single'] : []), 'join', ...(k ? ['same'] : [])], say: `Join ${quoted(a)} and ${quoted(b)}. ${k < most ? (k ? `After “${a.slice(0, k)}” they differ, ${a[k]} against ${b[k]}` : `${a[0]} and ${b[0]} differ at once, so nothing is shared`) : a === b ? 'They are the same' : most ? `The shorter one ends after ${letters(most)}` : 'Nothing can be shared with it'}. Words ${low} ${high - low === 1 ? 'and' : 'to'} ${high} share ${quoted(a.slice(0, k))}.`, vars: { low, mid, high, k }, words: { ...shape(words), tone: { good: cells(low, high, k), bad: k < most ? [[low, k], [mid + 1, k]] : [] } }, found: { pairs: [...found], tone: { now: [key] } } }
           return k
         }
         const n = words.length, k = yield* shared(0, n - 1)
@@ -200,7 +200,7 @@ def common_beginning(words):
         most = min(shared(low, mid), shared(mid + 1, high))   #@ split
         k = 0
         while k < most and words[low][k] == words[mid + 1][k]:   #@ join
-            k += 1                                       #@ join
+            k += 1                                       #@ same
         return k                                         #@ join
 
     return words[0][:shared(0, len(words) - 1)]          #@ done
@@ -212,7 +212,7 @@ function commonBeginning(words) {
     const mid = (low + high) >> 1;                       //@ split
     const most = Math.min(shared(low, mid), shared(mid + 1, high));   //@ split
     let k = 0;
-    while (k < most && words[low][k] === words[mid + 1][k]) k++;   //@ join
+    while (k < most && words[low][k] === words[mid + 1][k]) k++;   //@ join same
     return k;                                            //@ join
   }
   return words[0].slice(0, shared(0, words.length - 1)); //@ done
@@ -229,7 +229,7 @@ class Solution {
     int mid = (low + high) / 2;                          //@ split
     int most = Math.min(shared(words, low, mid), shared(words, mid + 1, high));   //@ split
     int k = 0;
-    while (k < most && words[low].charAt(k) == words[mid + 1].charAt(k)) k++;   //@ join
+    while (k < most && words[low].charAt(k) == words[mid + 1].charAt(k)) k++;   //@ join same
     return k;                                            //@ join
   }
 }
@@ -245,7 +245,7 @@ int shared(const vector<string>& words, int low, int high) {
   int mid = (low + high) / 2;                            //@ split
   int most = min(shared(words, low, mid), shared(words, mid + 1, high));   //@ split
   int k = 0;
-  while (k < most && words[low][k] == words[mid + 1][k]) k++;   //@ join
+  while (k < most && words[low][k] == words[mid + 1][k]) k++;   //@ join same
   return k;                                              //@ join
 }
 

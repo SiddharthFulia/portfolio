@@ -249,7 +249,7 @@ int fewestShifts(int n, const vector<vector<int>>& rules) {
             if (round !== undefined) { yield draw(['open', 'circle'], `${job} waits for ${round}, but ${round} is still open and waits for ${job}, directly or over others. A circle: the answer is -1.`, { bad: [job, round] }, { bad: [[round, job]] }); return -1 }
             const unknown = needs.filter((x) => shift[x] === null)
             stack.push(...unknown)
-            yield draw('open', `${job} waits for ${list(needs)}. ${unknown.length ? `First work out ${list(unknown)}.` : `${needs.length === 1 ? 'That number is' : 'These numbers are'} known already.`}`, { now: [job] }, { now: needs.map((x) => [x, job]) })
+            yield draw(unknown.length ? ['open', 'first'] : 'open', `${job} waits for ${list(needs)}. ${unknown.length ? `First work out ${list(unknown)}.` : `${needs.length === 1 ? 'That number is' : 'These numbers are'} known already.`}`, { now: [job] }, { now: needs.map((x) => [x, job]) })
           }
         }
         const answer = Math.max(...shift)
@@ -276,7 +276,7 @@ def fewest_shifts(n, rules):
                     if shift[need] == -1:      #@ circle
                         return -1              #@ circle
                     if shift[need] == 0:       #@ open
-                        stack.append(need)     #@ open
+                        stack.append(need)     #@ first
             else:
                 latest = max((shift[need] for need in before[job]), default=0)   #@ number
                 shift[job] = latest + 1        #@ number
@@ -301,7 +301,7 @@ function fewestShifts(n, rules) {
         shift[job] = -1;                       //@ open
         for (const need of before[job]) {      //@ open
           if (shift[need] === -1) return -1;   //@ circle
-          if (shift[need] === 0) stack.push(need);   //@ open
+          if (shift[need] === 0) stack.push(need);   //@ open first
         }
       } else {
         let latest = 0;                        //@ number
@@ -338,7 +338,7 @@ class Solution {
           shift[job] = -1;                     //@ open
           for (int need : before.get(job)) {   //@ open
             if (shift[need] == -1) return -1;  //@ circle
-            if (shift[need] == 0) stack.push(need);   //@ open
+            if (shift[need] == 0) stack.push(need);   //@ open first
           }
         } else {
           int latest = 0;                      //@ number
@@ -375,7 +375,7 @@ int fewestShifts(int n, const vector<vector<int>>& rules) {
         shift[job] = -1;                       //@ open
         for (int need : before[job]) {         //@ open
           if (shift[need] == -1) return -1;    //@ circle
-          if (shift[need] == 0) stack.push_back(need);   //@ open
+          if (shift[need] == 0) stack.push_back(need);   //@ open first
         }
       } else {
         int latest = 0;                        //@ number
@@ -422,7 +422,7 @@ int fewestShifts(int n, const vector<vector<int>>& rules) {
             const down = []
             for (const other of next[job]) { waits[other]--; if (!waits[other]) { freed.push(other); down.push(other) } }
             const still = once(next[job]).filter((x) => waits[x])
-            yield draw('tick', `${job} is done, so count down ${list(once(next[job]))}.${down.length ? ` Now ${list(down)} ${down.length === 1 ? 'is' : 'are'} at 0 and on the list for the next shift.` : ''}${still.length ? ` But ${list(still)} still ${still.length === 1 ? 'waits' : 'wait'} for more.` : ''}`, freed, { now: [job] }, { now: next[job].map((x) => [job, x]) })
+            yield draw(down.length ? ['tick', 'free'] : 'tick', `${job} is done, so count down ${list(once(next[job]))}.${down.length ? ` Now ${list(down)} ${down.length === 1 ? 'is' : 'are'} at 0 and on the list for the next shift.` : ''}${still.length ? ` But ${list(still)} still ${still.length === 1 ? 'waits' : 'wait'} for more.` : ''}`, freed, { now: [job] }, { now: next[job].map((x) => [job, x]) })
             gone.push(...next[job].map((x) => [job, x]))
           }
           ready = freed
@@ -450,7 +450,7 @@ def fewest_shifts(n, rules):
             for other in after[job]:           #@ tick
                 waits[other] -= 1              #@ tick
                 if waits[other] == 0:          #@ tick
-                    freed.append(other)        #@ tick
+                    freed.append(other)        #@ free
         ready = freed                          #@ tick
 
     return shifts if done == n else -1         #@ end
@@ -476,7 +476,7 @@ function fewestShifts(n, rules) {
     for (const job of ready) {                 //@ tick
       for (const other of after[job]) {        //@ tick
         waits[other]--;                        //@ tick
-        if (waits[other] === 0) freed.push(other);   //@ tick
+        if (waits[other] === 0) freed.push(other);   //@ tick free
       }
     }
     ready = freed;                             //@ tick
@@ -510,7 +510,7 @@ class Solution {
       for (int job : ready) {                  //@ tick
         for (int other : after.get(job)) {     //@ tick
           waits[other]--;                      //@ tick
-          if (waits[other] == 0) freed.add(other);   //@ tick
+          if (waits[other] == 0) freed.add(other);   //@ tick free
         }
       }
       ready = freed;                           //@ tick
@@ -544,7 +544,7 @@ int fewestShifts(int n, const vector<vector<int>>& rules) {
     for (int job : ready) {                    //@ tick
       for (int other : after[job]) {           //@ tick
         waits[other]--;                        //@ tick
-        if (waits[other] == 0) freed.push_back(other);   //@ tick
+        if (waits[other] == 0) freed.push_back(other);   //@ tick free
       }
     }
     ready = freed;                             //@ tick

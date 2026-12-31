@@ -100,10 +100,10 @@ export default {
           const draw = (at, say, tone, vars = {}) => ({ at, say, vars: { place, k, ...vars }, text: { cells: text, at: { place }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + place)])) }, word: { cells: word, shift: place, tone } })
           while (k < m && text[place + k] === word[k]) {
             k++
-            if (k < m) yield draw(k === 1 ? ['place', 'same'] : 'same', k === 1 ? `Lay the word at place ${place}. The first letter fits, both are ${word[0]}.` : `${word[k - 1]} and ${word[k - 1]} fit as well. ${letters(k)} so far.`, { pair: range(0, k - 1), now: [k - 1] })
+            if (k < m) yield draw(k === 1 ? ['place', 'same', 'fit'] : ['same', 'fit'], k === 1 ? `Lay the word at place ${place}. The first letter fits, both are ${word[0]}.` : `${word[k - 1]} and ${word[k - 1]} fit as well. ${letters(k)} so far.`, { pair: range(0, k - 1), now: [k - 1] })
           }
           if (k === m) {
-            yield draw(['same', 'found'], `The last letter fits too. The whole word stands at place ${place}, that is the answer.`, { good: range(0, m) })
+            yield draw(['same', 'fit', 'found'], `The last letter fits too. The whole word stands at place ${place}, that is the answer.`, { good: range(0, m) })
             return place
           }
           yield draw(k ? 'same' : ['place', 'same'], k ? `${text[place + k]} above and ${word[k]} below differ. ${k === 1 ? 'The one letter that fitted is' : `The ${k} letters that fitted are`} worth nothing now, the word moves on by one.` : `Lay the word at place ${place}. ${text[place]} and ${word[0]} differ at once, so move on.`, { gone: range(0, k), bad: [k] })
@@ -118,7 +118,7 @@ def find_word(text, word):
     for place in range(n - m + 1):                      #@ place
         k = 0
         while k < m and text[place + k] == word[k]:     #@ same
-            k += 1                                      #@ same
+            k += 1                                      #@ fit
         if k == m:
             return place                                #@ found
     return -1                                           #@ none
@@ -129,7 +129,7 @@ function findWord(text, word) {
   for (let place = 0; place + m <= n; place++) {        //@ place
     let k = 0;
     while (k < m && text[place + k] === word[k]) {      //@ same
-      k++;                                              //@ same
+      k++;                                              //@ fit
     }
     if (k === m) return place;                          //@ found
   }
@@ -143,7 +143,7 @@ class Solution {
     for (int place = 0; place + m <= n; place++) {      //@ place
       int k = 0;
       while (k < m && text.charAt(place + k) == word.charAt(k)) {   //@ same
-        k++;                                            //@ same
+        k++;                                            //@ fit
       }
       if (k == m) return place;                         //@ found
     }
@@ -160,7 +160,7 @@ int findWord(const string& text, const string& word) {
   for (int place = 0; place + m <= n; place++) {        //@ place
     int k = 0;
     while (k < m && text[place + k] == word[k]) {       //@ same
-      k++;                                              //@ same
+      k++;                                              //@ fit
     }
     if (k == m) return place;                           //@ found
   }
@@ -337,7 +337,7 @@ int findWord(const string& text, const string& word) {
           }
           if (x === word[k]) {
             const done = k + 1 === m, before = k
-            yield { ...draw(done ? ['match', 'found'] : 'match', done ? `${x} fits, and with it all ${letters(m)}. The word began at ${i} − ${m} + 1 = ${i - m + 1}.` : before ? `${x} fits. Now ${letters(k + 1)} of the word are right.` : `${x} is the first letter of the word. 1 letter fits.`, done ? { good: range(i - before, i + 1) } : { kept: range(i - before, i), now: [i] }, done ? { good: range(0, m) } : { kept: range(0, before), now: [before] }), vars: { i, k: k + 1 } }
+            yield { ...draw(done ? ['match', 'fit', 'found'] : ['match', 'fit'], done ? `${x} fits, and with it all ${letters(m)}. The word began at ${i} − ${m} + 1 = ${i - m + 1}.` : before ? `${x} fits. Now ${letters(k + 1)} of the word are right.` : `${x} is the first letter of the word. 1 letter fits.`, done ? { good: range(i - before, i + 1) } : { kept: range(i - before, i), now: [i] }, done ? { good: range(0, m) } : { kept: range(0, before), now: [before] }), vars: { i, k: k + 1 } }
             k++
             if (done) return i - m + 1
           } else yield draw('match', `${x} is not the first letter of the word, so nothing fits here. Go on.`, { bad: [i] }, { bad: [0] })
@@ -362,7 +362,7 @@ def find_word(text, word):
         while k > 0 and letter != word[k]:     #@ back
             k = border[k - 1]                  #@ back
         if letter == word[k]:                  #@ match
-            k += 1                             #@ match
+            k += 1                             #@ fit
         if k == m:
             return i - m + 1                   #@ found
     return -1                                  #@ none
@@ -381,7 +381,7 @@ function findWord(text, word) {
     while (k > 0 && text[i] !== word[k]) {      //@ back
       k = border[k - 1];                        //@ back
     }
-    if (text[i] === word[k]) k++;               //@ match
+    if (text[i] === word[k]) k++;               //@ match fit
     if (k === m) return i - m + 1;              //@ found
   }
   return -1;                                    //@ none
@@ -402,7 +402,7 @@ class Solution {
       while (k > 0 && text.charAt(i) != word.charAt(k)) {   //@ back
         k = border[k - 1];                      //@ back
       }
-      if (text.charAt(i) == word.charAt(k)) k++;   //@ match
+      if (text.charAt(i) == word.charAt(k)) k++;   //@ match fit
       if (k == m) return i - m + 1;             //@ found
     }
     return -1;                                  //@ none
@@ -427,7 +427,7 @@ int findWord(const string& text, const string& word) {
     while (k > 0 && text[i] != word[k]) {       //@ back
       k = border[k - 1];                        //@ back
     }
-    if (text[i] == word[k]) k++;                //@ match
+    if (text[i] == word[k]) k++;                //@ match fit
     if (k == m) return i - m + 1;               //@ found
   }
   return -1;                                    //@ none

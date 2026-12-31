@@ -261,7 +261,7 @@ int heaviestRise(const vector<int>& weights) {
         let answer = 0
         for (let i = 0; i < weights.length; i++) {
           const rank = sorted.indexOf(weights[i]) + 1, asked = before(rank - 1), lighter = Math.max(0, ...asked.map((r) => tree[r]))
-          yield draw('ask', rank === 1 ? `${weights[i]} has rank 1. Nothing is lighter, so nothing can come before it.` : `${weights[i]} has rank ${rank}. ${asked.length === 1 ? `Cell ${asked[0]} covers` : `The cells ${spoken(asked)} together cover`} ${rank === 2 ? 'rank 1' : `the ranks 1 to ${rank - 1}`}. The best total there is ${lighter}.`, i, { rank, lighter }, { now: [[0, rank - 1]], pair: columns(asked) })
+          yield draw(rank === 1 ? 'ask' : ['ask', 'cells'], rank === 1 ? `${weights[i]} has rank 1. Nothing is lighter, so nothing can come before it.` : `${weights[i]} has rank ${rank}. ${asked.length === 1 ? `Cell ${asked[0]} covers` : `The cells ${spoken(asked)} together cover`} ${rank === 2 ? 'rank 1' : `the ranks 1 to ${rank - 1}`}. The best total there is ${lighter}.`, i, { rank, lighter }, { now: [[0, rank - 1]], pair: columns(asked) })
           const total = lighter + weights[i], put = covering(rank, m)
           for (const r of put) tree[r] = Math.max(tree[r], total)
           answer = Math.max(answer, total)
@@ -279,8 +279,8 @@ def heaviest_rise(weights):
     for weight in weights:
         lighter, r = 0, rank[weight] - 1
         while r > 0:                             #@ ask
-            lighter = max(lighter, tree[r])      #@ ask
-            r -= r & -r                          #@ ask
+            lighter = max(lighter, tree[r])      #@ cells
+            r -= r & -r                          #@ cells
         total = lighter + weight                 #@ total
         answer = max(answer, total)
         r = rank[weight]
@@ -298,7 +298,7 @@ function heaviestRise(weights) {
   for (const weight of weights) {
     let lighter = 0;
     for (let r = rank.get(weight) - 1; r > 0; r -= r & -r) {     //@ ask
-      lighter = Math.max(lighter, tree[r]);                      //@ ask
+      lighter = Math.max(lighter, tree[r]);                      //@ cells
     }
     const total = lighter + weight;                              //@ total
     answer = Math.max(answer, total);
@@ -321,7 +321,7 @@ class Solution {
       int rank = Arrays.binarySearch(sorted, weight) + 1;
       int lighter = 0;
       for (int r = rank - 1; r > 0; r -= r & -r) {               //@ ask
-        lighter = Math.max(lighter, tree[r]);                    //@ ask
+        lighter = Math.max(lighter, tree[r]);                    //@ cells
       }
       int total = lighter + weight;                              //@ total
       answer = Math.max(answer, total);
@@ -348,7 +348,7 @@ int heaviestRise(const vector<int>& weights) {
     int rank = lower_bound(sorted.begin(), sorted.end(), weight) - sorted.begin() + 1;
     int lighter = 0;
     for (int r = rank - 1; r > 0; r -= r & -r) {                 //@ ask
-      lighter = max(lighter, tree[r]);                           //@ ask
+      lighter = max(lighter, tree[r]);                           //@ cells
     }
     int total = lighter + weight;                                //@ total
     answer = max(answer, total);

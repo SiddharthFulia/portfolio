@@ -210,7 +210,7 @@ vector<vector<int>> insertRange(vector<vector<int>> closed, const vector<int>& a
           const [a, b] = closed[i], left = a < from, right = b > to
           from = Math.min(from, a)
           to = Math.max(to, b)
-          yield draw('touch', `${span(closed[i])} has a point in common with the new one. ${left && right ? `That grows on both sides, to ${span([from, to])}.` : left ? `That now begins at ${from}.` : right ? `That now ends at ${to}.` : 'It lies inside, so nothing grows.'}`, { pair: [i, n] })
+          yield draw(['touch', 'grow'], `${span(closed[i])} has a point in common with the new one. ${left && right ? `That grows on both sides, to ${span([from, to])}.` : left ? `That now begins at ${from}.` : right ? `That now ends at ${to}.` : 'It lies inside, so nothing grows.'}`, { pair: [i, n] })
           i++
         }
         result.push([from, to])
@@ -234,9 +234,9 @@ def insert_range(closed, added):
         result.append(closed[i])                        #@ before
         i += 1                                          #@ before
     while i < len(closed) and closed[i][0] <= end:      #@ touch
-        start = min(start, closed[i][0])                #@ touch
-        end = max(end, closed[i][1])                    #@ touch
-        i += 1                                          #@ touch
+        start = min(start, closed[i][0])                #@ grow
+        end = max(end, closed[i][1])                    #@ grow
+        i += 1                                          #@ grow
     result.append([start, end])                         #@ put
     result.extend(closed[i:])                           #@ after
     return result                                       #@ end
@@ -251,9 +251,9 @@ function insertRange(closed, added) {
     i++;                                                //@ before
   }
   while (i < closed.length && closed[i][0] <= to) {     //@ touch
-    from = Math.min(from, closed[i][0]);                //@ touch
-    to = Math.max(to, closed[i][1]);                    //@ touch
-    i++;                                                //@ touch
+    from = Math.min(from, closed[i][0]);                //@ grow
+    to = Math.max(to, closed[i][1]);                    //@ grow
+    i++;                                                //@ grow
   }
   result.push([from, to]);                              //@ put
   while (i < closed.length) {                           //@ after
@@ -275,9 +275,9 @@ class Solution {
       i++;                                              //@ before
     }
     while (i < closed.length && closed[i][0] <= to) {   //@ touch
-      from = Math.min(from, closed[i][0]);              //@ touch
-      to = Math.max(to, closed[i][1]);                  //@ touch
-      i++;                                              //@ touch
+      from = Math.min(from, closed[i][0]);              //@ grow
+      to = Math.max(to, closed[i][1]);                  //@ grow
+      i++;                                              //@ grow
     }
     result.add(new int[] {from, to});                   //@ put
     while (i < closed.length) {                         //@ after
@@ -301,9 +301,9 @@ vector<vector<int>> insertRange(const vector<vector<int>>& closed, vector<int> a
     i++;                                                //@ before
   }
   while (i < n && closed[i][0] <= to) {                 //@ touch
-    from = min(from, closed[i][0]);                     //@ touch
-    to = max(to, closed[i][1]);                         //@ touch
-    i++;                                                //@ touch
+    from = min(from, closed[i][0]);                     //@ grow
+    to = max(to, closed[i][1]);                         //@ grow
+    i++;                                                //@ grow
   }
   result.push_back({from, to});                         //@ put
   while (i < n) {                                       //@ after

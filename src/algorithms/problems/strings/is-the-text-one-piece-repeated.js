@@ -91,7 +91,7 @@ export default {
           let i = length
           while (i < n && text[i] === text[i - length]) i++
           const all = i === n
-          yield { at: all ? ['length', 'same', 'yes'] : ['length', 'same'], say: all ? `Pieces of ${letters(length)}: every letter is equal to the one ${length} before it. The text is “${text.slice(0, length)}” ${n / length} times, so the answer is true.` : `Pieces of ${letters(length)}: ${text[i]} at place ${i} should be ${text[i - length]}, like the letter ${length === 1 ? 'right' : `${length} places`} before it. So “${text.slice(0, length)}” is not the piece.`, vars: all ? { length } : { length, i }, text: { cells: text, at: all ? {} : { i }, tone: all ? { good: range(0, n) } : { pair: range(length, i), bad: [i] } }, moved: { cells: text.slice(0, n - length), shift: length, tone: all ? { good: range(0, n - length) } : { pair: range(0, i - length), bad: [i - length] } } }
+          yield { at: ['length', 'same', ...(i > length ? ['fit'] : []), ...(all ? ['yes'] : [])], say: all ? `Pieces of ${letters(length)}: every letter is equal to the one ${length} before it. The text is “${text.slice(0, length)}” ${n / length} times, so the answer is true.` : `Pieces of ${letters(length)}: ${text[i]} at place ${i} should be ${text[i - length]}, like the letter ${length === 1 ? 'right' : `${length} places`} before it. So “${text.slice(0, length)}” is not the piece.`, vars: all ? { length } : { length, i }, text: { cells: text, at: all ? {} : { i }, tone: all ? { good: range(0, n) } : { pair: range(length, i), bad: [i] } }, moved: { cells: text.slice(0, n - length), shift: length, tone: all ? { good: range(0, n - length) } : { pair: range(0, i - length), bad: [i - length] } } }
           if (all) return true
         }
         yield { at: 'no', say: n === 1 ? 'A text of one letter has no shorter piece. The answer is false.' : `A longer piece would not fit in twice. No length worked, so the answer is false.`, text: { cells: text, at: {}, tone: {} }, moved: { cells: '', shift: 0, tone: {} } }
@@ -106,7 +106,7 @@ def is_repeated(text):
             continue
         i = length
         while i < n and text[i] == text[i - length]:       #@ same
-            i += 1                                         #@ same
+            i += 1                                         #@ fit
         if i == n:
             return True                                    #@ yes
     return False                                           #@ no
@@ -118,7 +118,7 @@ function isRepeated(text) {
     if (n % length !== 0) continue;                        //@ length
     let i = length;
     while (i < n && text[i] === text[i - length]) {        //@ same
-      i++;                                                 //@ same
+      i++;                                                 //@ fit
     }
     if (i === n) return true;                              //@ yes
   }
@@ -133,7 +133,7 @@ class Solution {
       if (n % length != 0) continue;                       //@ length
       int i = length;
       while (i < n && text.charAt(i) == text.charAt(i - length)) {   //@ same
-        i++;                                               //@ same
+        i++;                                               //@ fit
       }
       if (i == n) return true;                             //@ yes
     }
@@ -151,7 +151,7 @@ bool isRepeated(const string& text) {
     if (n % length != 0) continue;                         //@ length
     int i = length;
     while (i < n && text[i] == text[i - length]) {         //@ same
-      i++;                                                 //@ same
+      i++;                                                 //@ fit
     }
     if (i == n) return true;                               //@ yes
   }
