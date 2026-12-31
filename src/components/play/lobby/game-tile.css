@@ -36,17 +36,6 @@
 @keyframes gt-lit { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes gt-breath { 50% { opacity: 0.35; } }
 
-/* no picture yet: the table stands ready */
-.gt-lamp { position: absolute; inset: 0; width: 100%; height: 100%; background: linear-gradient(#15101a, #241826 57%, #37222a 57.4%, #140e15); }
-.gt-beam { fill: #ffbe6e; opacity: 0.17; }
-.gt-cord { stroke: #57434b; stroke-width: 2; }
-.gt-shade { fill: #d99a4e; }
-.gt-top { fill: #a8693c; stroke: #e2a566; stroke-width: 1; }
-.gt-side { fill: #6b3d24; }
-.gt-foot { fill: #4a2a1c; }
-.gt-stool path { fill: #41272a; }
-.gt-stool ellipse { fill: #7b4a3a; }
-
 /* lies across a broad column */
 @media (min-width: 960px) {
   .gt[data-wide] { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; }

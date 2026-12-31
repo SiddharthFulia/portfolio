@@ -8,6 +8,8 @@
 //   STILL=2.1 … cut 12.4                           the picture is second 2.1 of the clip, else the first
 //   LAST=40 SEATS=6 OPTIONS={"map":"orchard"}      seconds to film, and another match
 //   FRAMES=<folder>                                where the frames lie between the two steps
+//   BASE=<a dev server> … node scripts/play-media.mjs table        the empty table under its lamp, for a
+//                                                  game that has no picture yet: play-table.webp
 //
 // BASE is a build that talks to ROOMS (VITE_BE_URL). At tables of turns everybody is
 // played here by the rules' own computer, quickly at first and then at the pace of
@@ -29,7 +31,7 @@ import { anyLook } from '../src/components/play/shared/look.js'
 import { BIN, PROTOCOL, wholeTick } from '../src/components/play/shared/protocol.js'
 
 const [id, step = 'film', from = '0'] = process.argv.slice(2), game = GAMES[id]
-if (!game) { console.error(`Which game? ${Object.keys(GAMES).join(', ')}`); process.exit(1) }
+if (!game && id !== 'table') { console.error(`Which game? ${Object.keys(GAMES).join(', ')}`); process.exit(1) }
 const { BASE = 'http://localhost:4173', ROOMS = 'http://localhost:4199', FFMPEG = 'ffmpeg' } = process.env
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'media'), DIR = path.join(process.env.FRAMES || os.tmpdir(), `play-${id}`)
 const ffmpeg = (args) => execFileSync(FFMPEG, ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' })
@@ -171,6 +173,24 @@ function sheet() {
   console.log(`one picture a second: ${path.join(DIR, 'sheet.jpg')}`)
 }
 
+/** A dev server gives out the scene of the lobby on its own: nobody there, no game on the table, the lamp burns. */
+async function table() {
+  const browser = await chromium.launch({ channel: 'chrome' }), page = await browser.newPage({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 2 }), shot = path.join(os.tmpdir(), 'play-table.png')
+  await page.goto(`${BASE}/robots.txt`)
+  await page.setContent('<body style="margin:0;background:linear-gradient(#17101c,#2b1d2c 55%,#33212b 55.4%,#170f17)"><canvas style="display:block;width:800px;height:500px"></canvas>')
+  await page.evaluate(async () => {
+    const [{ default: makeTable }, { show }] = await Promise.all([import('/src/components/play/stage/table.js'), import('/src/components/play/stage/studio.js')])
+    const set = makeTable({ game: '', seats: 4 })
+    set.light(1)
+    show(document.querySelector('canvas'), set, { live: true })
+  })
+  await page.waitForTimeout(4000)
+  await page.screenshot({ path: shot })
+  await browser.close()
+  ffmpeg(['-i', shot, '-vf', 'scale=800:500:flags=lanczos', '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', '84', path.join(OUT, 'play-table.webp')])
+  console.log(`play-table.webp: ${Math.round(statSync(path.join(OUT, 'play-table.webp')).size / 1000)} KB`)
+}
+
 function cut() {
   const a = Number(from), [x, y, w] = (process.env.CROP || '0,0,100').split(',').map((v) => v / 100), still = Number(process.env.STILL) || 0
   const near = `crop=iw*${w}:ih*${w}:iw*${x}:ih*${y}`, picture = path.join(OUT, `play-${id}.webp`), clip = path.join(OUT, `play-${id}.webm`)
@@ -192,5 +212,6 @@ function cut() {
   writeFileSync(book, JSON.stringify(manifest, null, 2))
 }
 
-if (step === 'cut') cut()
+if (id === 'table') await table()
+else if (step === 'cut') cut()
 else { if (existsSync(DIR) && readdirSync(DIR).length) console.log(`  films over what is in ${DIR}`); await film() }
