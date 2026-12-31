@@ -74,15 +74,27 @@ export default {
       views: { numbers: { type: 'grid', label: 'numbers from 1 to n' } },
       *steps({ n }) {
         const primes = [], out = [1]
-        for (let x = 2; x <= n; x++) {
+        let tries = 0, idle = 0
+        const test = (x) => {
           let d = 2
-          while (d * d <= x && x % d !== 0) d++
-          const prime = d * d > x
+          while (d * d <= x) { tries++; if (d > 2 && !primes.includes(d)) idle++; if (x % d === 0) break; d++ }
+          return d
+        }
+        for (let x = 2; x <= Math.min(n, 10); x++) {
+          const d = test(x), prime = d * d > x
           if (prime) primes.push(x)
           yield { at: prime ? 'prime' : 'look', say: prime ? `${x < 4 ? `${x} has no divisor to try, 2 · 2 is already past it` : `${d === 3 ? '2 does not divide' : d === 4 ? 'Neither 2 nor 3 divides' : `No number from 2 to ${d - 1} divides`} ${x}, and ${d} · ${d} is past it`}. ${x} is prime.` : `${x} is divisible by ${d}. It is out${d > 2 ? `, after ${d - 1} divisions` : ''}.`, vars: { x, d, found: primes.length }, numbers: board(n, { gone: out, good: primes, [prime ? 'now' : 'bad']: [x] }) }
           if (!prime) out.push(x)
         }
-        yield { at: 'end', say: primes.length ? `All numbers are tested. ${primes.length} of them ${primes.length === 1 ? 'is' : 'are'} prime.` : 'There is no number from 2 on, so the list stays empty.', vars: { found: primes.length }, numbers: board(n, { gone: out.filter((x) => x <= Math.max(1, n)), good: primes }) }
+        // From 11 on a whole row at a time, the test is the same for each number
+        for (let from = 11; from <= n; from += 10) {
+          const to = Math.min(n, from + 9), row = range(from, to + 1), before = tries, fresh = row.filter((x) => { const d = test(x); return d * d > x }), last = fresh.at(-1)
+          primes.push(...fresh)
+          const top = last ? Math.floor(Math.sqrt(last)) : 0
+          yield { at: ['look', 'prime'], say: `${from === to ? from : `${from} to ${to}`}, tested in the same way: ${fresh.length ? `${some(fresh)} ${fresh.length === 1 ? 'is' : 'are'} prime` : 'no prime'}, after ${tries - before} ${tries - before === 1 ? 'division' : 'divisions'}.${last && top > 3 ? ` For the ${last} alone all from 2 to ${top} were tried.` : ''}`, vars: { x: to, found: primes.length }, numbers: board(n, { gone: out, bad: row.filter((x) => !fresh.includes(x)), good: primes.filter((x) => x < from), now: fresh }) }
+          out.push(...row.filter((x) => !fresh.includes(x)))
+        }
+        yield { at: 'end', say: primes.length ? `All numbers are tested. ${primes.length} of them ${primes.length === 1 ? 'is' : 'are'} prime.${tries > 9 ? ` That took ${tries} divisions${idle > 1 ? `, ${idle} of them by numbers like 4 and 6. But where 4 fits, 2 has fitted before` : ''}.` : ''}` : 'There is no number from 2 on, so the list stays empty.', vars: { found: primes.length }, numbers: board(n, { gone: out.filter((x) => x <= Math.max(1, n)), good: primes }) }
         return primes
       },
       code: {
@@ -154,12 +166,16 @@ vector<int> primesUpTo(int n) {
       views: { numbers: { type: 'grid', label: 'numbers from 1 to n' }, divisors: { type: 'set', label: 'primes used as divisors' } },
       *steps({ n }) {
         const primes = [], out = [1]
-        for (let x = 2; x <= n; x++) {
+        let tries = 0
+        const test = (x) => {
           const tried = []
           let by = 0
-          for (const p of primes) { if (p * p > x) break; tried.push(p); if (x % p === 0) { by = p; break } }
+          for (const p of primes) { if (p * p > x) break; tried.push(p); tries++; if (x % p === 0) { by = p; break } }
           if (!by) primes.push(x)
-          const next = primes.find((p) => p * p > x)
+          return { tried, by }
+        }
+        for (let x = 2; x <= Math.min(n, 10); x++) {
+          const { tried, by } = test(x), next = primes.find((p) => p * p > x)
           yield {
             at: by ? 'look' : [primes.length > 1 ? 'past' : 'none', 'prime'],
             say: by ? `${by} divides ${x}, so ${x} is out${tried.length > 1 ? `. Only ${tried.length} divisions were needed` : ''}.` : tried.length ? `${some(tried)} ${tried.length === 1 ? 'does' : 'do'} not divide ${x}. The next prime, ${next}, has its square ${next * next} past ${x}. ${x} is prime.` : `No prime has a square up to ${x}. There is nothing to try, so ${x} is prime.`,
@@ -168,7 +184,20 @@ vector<int> primesUpTo(int n) {
           }
           if (by) out.push(x)
         }
-        yield { at: 'end', say: primes.length ? `Every number is tested. The list has ${primes.length} ${primes.length === 1 ? 'prime' : 'primes'}.` : 'The first prime would be 2, and that is past n. The list is empty.', vars: { found: primes.length }, numbers: board(n, { gone: out.filter((x) => x <= Math.max(1, n)), good: primes }), divisors: { cells: [] } }
+        // From 11 on a whole row at a time. New in a row is only the prime whose square is reached there
+        for (let from = 11; from <= n; from += 10) {
+          const to = Math.min(n, from + 9), row = range(from, to + 1), had = primes.length, before = tries
+          row.forEach(test)
+          const fresh = primes.slice(had), used = primes.filter((p) => p * p <= to), late = used.filter((p) => p * p >= from)
+          yield {
+            at: ['look', 'past', 'prime'],
+            say: `${from === to ? from : `${from} to ${to}`}: ${late.length ? `from ${late[0] * late[0]} on, that is ${late[0]} · ${late[0]}, the ${late[0]} is needed as well` : `${some(used)} are still enough`}. ${tries - before} ${tries - before === 1 ? 'division' : 'divisions'}, and ${fresh.length ? `${some(fresh)} ${fresh.length === 1 ? 'is' : 'are'} prime` : 'no new prime'}.`,
+            vars: { x: to, found: primes.length },
+            numbers: board(n, { gone: out, bad: row.filter((x) => !fresh.includes(x)), good: primes.slice(0, had), now: fresh }), divisors: { cells: used, tone: { now: late } },
+          }
+          out.push(...row.filter((x) => !fresh.includes(x)))
+        }
+        yield { at: 'end', say: primes.length ? `Every number is tested. The list has ${primes.length} ${primes.length === 1 ? 'prime' : 'primes'}.${tries > 9 ? ` That took ${tries} divisions.` : ''}` : 'The first prime would be 2, and that is past n. The list is empty.', vars: { found: primes.length }, numbers: board(n, { gone: out.filter((x) => x <= Math.max(1, n)), good: primes }), divisors: { cells: [] } }
         return primes
       },
       code: {
@@ -265,16 +294,17 @@ vector<int> primesUpTo(int n) {
         yield { at: 'begin', say: n < 2 ? 'There is no number from 2 on, so there is nothing to cross out.' : `At first all numbers from 2 to ${n} are standing. 1 is left out from the start.`, vars: { n }, numbers: board(n, { gone: [1] }) }
         let p = 2
         const done = []
+        let marks = 0
         for (; p * p <= n; p++) {
           if (!standing[p]) { yield { at: 'walk', say: `${p} is crossed out already, and all its multiples with it. Go on.`, vars: { n, p }, numbers: board(n, { gone: out(), kept: done, now: [p] }) }; continue }
           const hit = []
-          for (let m = p * p; m <= n; m += p) { if (standing[m]) hit.push(m); standing[m] = false }
+          for (let m = p * p; m <= n; m += p) { if (standing[m]) hit.push(m); standing[m] = false; marks++ }
           const gone = range(2, p).map((x) => x * p)
           yield { at: 'cross', say: `${p} is still standing, so it is prime. ${gone.length ? `${some(gone)} ${gone.length > 1 ? 'are' : 'is'} gone already, so begin` : 'Begin'} at ${p} · ${p}. Newly crossed out: ${some(hit)}.`, vars: { n, p }, numbers: board(n, { gone: out(), kept: done, bad: hit, now: [p] }) }
           done.push(p)
         }
         const primes = range(2, n + 1).filter((x) => standing[x])
-        yield { at: 'end', say: primes.length ? `${p} · ${p} is ${p * p}, past ${n}. What is still standing is prime: ${primes.length} ${primes.length === 1 ? 'number' : 'numbers'}.` : 'Nothing is standing. The list is empty.', vars: { n, p }, numbers: board(n, { gone: out(), good: primes }) }
+        yield { at: 'end', say: primes.length ? `${p} · ${p} is ${p * p}, past ${n}. What is still standing is prime: ${primes.length} ${primes.length === 1 ? 'number' : 'numbers'}.${marks > 9 ? ` Nothing was divided, only ${marks} times a number was crossed out.` : ''}` : 'Nothing is standing. The list is empty.', vars: { n, p }, numbers: board(n, { gone: out(), good: primes }) }
         return primes
       },
       code: {
