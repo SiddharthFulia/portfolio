@@ -937,23 +937,16 @@ export const adminRoomName = (name) => settled(post(`${ENDPOINTS.ADMIN_ROOMS}/na
 // How much each game is liked and played: Settings → Games.
 export const adminPlayCounts = (days) => settled(get(ENDPOINTS.ADMIN_PLAY_COUNTS, { days }, { timeout: 10000 }));
 export const adminPlayCount = (game, days) => settled(get(`${ENDPOINTS.ADMIN_PLAY_COUNTS}/${encodeURIComponent(game)}`, { days }, { timeout: 10000 }));
-// APIs Explorer (§75) — Settings → APIs tab.
-//   apiCatalog  → GET /api/api-catalog          — full endpoint catalog, unauthenticated
-//   apiUsage    → GET /api/admin/api-usage      — vault-gated aggregated metrics
-// Both are best-effort: sibling agents are shipping the BE side in parallel,
-// so the FE tolerates 404 / 502 gracefully and shows a "waiting for BE" state.
-export async function apiCatalog() {
-  try {
-    const data = await get(ENDPOINTS.API_CATALOG, {}, { timeout: 10000 });
-    return { data: data?.data || data, error: null, status: 200 };
-  } catch (err) { return { data: null, error: err.message, status: err.status || 0 }; }
-}
-export async function apiUsage({ range = '24h' } = {}) {
-  try {
-    const data = await get(ENDPOINTS.ADMIN_API_USAGE, { range }, { timeout: 15000 });
-    return { data: data?.data || data, error: null, status: 200 };
-  } catch (err) { return { data: null, error: err.message, status: err.status || 0 }; }
-}
+// The guide of all endpoints: Settings → APIs. `status` tells an older server (404) from one that is away (0).
+const answered = async (asked) => { try { const data = await asked; return { data: data?.data || data, error: null, status: 200 } } catch (err) { return { data: null, error: err.message, status: err.status || 0 } } };
+//   apiGuide    everything, by section, with who may call what: only behind the vault
+//   apiCatalog  the public list, for a server from before the guide
+//   apiLive     the last 60 minutes, by the minute, and the rooms
+//   apiUsage    the hours before: 24, or 168 for a week
+export const apiGuide = () => answered(get(ENDPOINTS.ADMIN_API_GUIDE, {}, { timeout: 15000 }));
+export const apiCatalog = () => answered(get(ENDPOINTS.API_CATALOG, {}, { timeout: 15000 }));
+export const apiLive = () => answered(get(ENDPOINTS.ADMIN_API_LIVE, {}, { timeout: 8000 }));
+export const apiUsage = (hours = 24) => answered(get(ENDPOINTS.ADMIN_API_USAGE, { hours, buckets: hours }, { timeout: 15000 }));
 // Keep-alive queue — fire one message manually + read consumer history.
 export async function adminKeepAliveTrigger() { try { const data = await post(ENDPOINTS.ADMIN_KEEP_ALIVE_TRIGGER, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminKeepAliveStatus()  { try { const data = await get(ENDPOINTS.ADMIN_KEEP_ALIVE_STATUS,  {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }

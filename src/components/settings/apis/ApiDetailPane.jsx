@@ -1,337 +1,98 @@
-// Endpoint detail view — the "View 2" of the APIs tab.
-//
-// Shows path + method + category, redacted upstream (hostname only),
-// auth / rate limit / cache TTL, params list, 24h average + max latency,
-// 24h volume, error count, and a "Test" button that fires a
-// sample request with the example params baked into the catalog entry
-// and renders the response inline.
-
-import { useState, useMemo } from 'react'
-import { Tag, Empty, Modal } from 'antd'
-import {
-  ArrowLeftOutlined, SafetyOutlined,
-  ThunderboltOutlined, LinkOutlined, PlayCircleOutlined,
-  WarningOutlined, KeyOutlined,
-} from '@ant-design/icons'
+// One endpoint, opened: when it was called, what is known about it, what it wants to be told, and a
+// real request to try it with.
+import { createContext, useContext, useState } from 'react'
+import { Modal } from 'antd'
+import { CheckOutlined, CopyOutlined, PlayCircleOutlined, WarningOutlined } from '@ant-design/icons'
 import { Button } from '../../ui'
-import LineChart from './charts/LineChart'
-import { hourLabel } from './ApisOverview'
-import { notice } from '../../../lib/notice'
 import { readAnswer } from '../../../lib/plainError'
+import Columns from './charts/Columns'
+import { Hits, Page } from './Words'
+import { FEW, SPANS, calls, find, keep, number, percent, wait } from './guide'
+
+/** The figures of the chosen time, from figures() in guide.js. A context, so that only what is open is drawn again. */
+export const Shown = createContext(null)
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
-// Hostname-only redaction. Never leak the full upstream URL.
-function hostOnly(upstream) {
-  if (!upstream) return 'not proxied'
-  try {
-    if (/^https?:\/\//i.test(upstream)) return new URL(upstream).hostname
-    return upstream
-  } catch { return upstream }
-}
-function displayPath(path) {
-  if (!path) return '—'
-  return String(path).replace(/^\/api\//, '').replace(/^\//, '')
-}
-function fmtTtl(secs) {
-  if (secs == null || !Number.isFinite(Number(secs))) return 'none'
-  const s = Number(secs)
-  if (s === 0) return 'none'
-  if (s < 60) return `${s}s`
-  if (s < 3600) return `${Math.round(s / 60)} min`
-  return `${Math.round(s / 3600)} h`
+/** Sends the example. The vault's key goes along when there is one, as on every request of the site. */
+async function send(method, address, params) {
+  const headers = { 'Content-Type': 'application/json' }
+  try { const t = localStorage.getItem('sid-vault-token'); if (t) headers.Authorization = `Bearer ${t}` } catch { /* storage is off */ }
+  const body = method === 'GET' ? undefined : JSON.stringify(Object.fromEntries(params.filter((p) => p.source === 'body' && p.example != null).map((p) => [p.name, p.example])))
+  const from = performance.now(), res = await fetch(BE_URL + address, { method, headers, body, signal: AbortSignal.timeout(15000) }), took = performance.now() - from
+  const text = (res.headers.get('content-type') || '').includes('application/json') ? JSON.stringify(await readAnswer(res), null, 2) : await res.text()
+  return { ok: res.ok, status: res.status, took, text: text.length > 4000 ? `${text.slice(0, 4000)}\n…` : text }
 }
 
-// A single stat pill used along the top of the detail header.
-function InfoPill({ icon, label, value, tint = 'gray' }) {
-  const tintMap = {
-    gray:    'bg-ink-1/[0.04] text-ink-2 border-line',
-    amber:   'bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-400/30',
-    cyan:    'bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-cyan-400/30',
-    emerald: 'bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-400/30',
-    rose:    'bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-400/30',
-  }[tint]
-  return (
-    <div className={`inline-flex max-w-full items-start gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-[10px] ${tintMap}`}>
-      {icon}
-      <span className="shrink-0 text-ink-3 uppercase tracking-wider font-bold">{label}</span>
-      <span className="min-w-0 text-ink-1 [overflow-wrap:anywhere]">{value}</span>
-    </div>
-  )
-}
-
-function Panel({ title, subtitle, children, right }) {
-  return (
-    <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
-      <div className="flex items-baseline justify-between gap-2 mb-2">
-        <div>
-          <div className="text-xs font-bold text-ink-1">{title}</div>
-          {subtitle && <div className="text-[10px] text-ink-3 font-mono mt-0.5">{subtitle}</div>}
-        </div>
-        {right}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-export default function ApiDetailPane({ endpoint, hours = [], onBack }) {
-  const [testing, setTesting]     = useState(false)
-  const [testResult, setTestResult] = useState(null)
-  const [testError, setTestError] = useState(null)
-
-  if (!endpoint) {
-    return (
-      <Panel title="No endpoint selected" subtitle="Pick a row from the table to inspect it.">
-        <Empty description={<span className="text-xs text-ink-3 font-bold">Nothing to show.</span>} />
-      </Panel>
-    )
+function Try({ method, part }) {
+  const [busy, setBusy] = useState(false), [got, setGot] = useState(null), [copied, setCopied] = useState(false)
+  const address = part.example || part.route, ready = !/\/:/.test(address)
+  const run = async () => {
+    setBusy(true)
+    try { setGot(await send(method, address, part.params)) } catch (err) { setGot({ ok: false, status: 0, text: err.message || 'No answer' }) } finally { setBusy(false) }
   }
-
-  const params = endpoint.params || []
-  const calls  = endpoint.calls24h || 0
-  const errors = endpoint.errors24h || 0
-
-  const latencyData = useMemo(() => hours.map((iso, i) => ({
-    label: hourLabel(iso),
-    avg: endpoint.hourlyAvg[i] ?? null,
-    max: endpoint.hourlyMax[i] ?? null,
-  })), [endpoint, hours])
-
-  const volumeData = useMemo(() => hours.map((iso, i) => ({
-    label: hourLabel(iso), calls: endpoint.hourly[i] || 0,
-  })), [endpoint, hours])
-
-  // The catalog's example URL already has its path and query filled in;
-  // body params are built from their examples.
-  const method = (endpoint.method || 'GET').toUpperCase()
-  const testUrl = endpoint.exampleUrl || endpoint.path
-  const canTest = !/\/:/.test(testUrl)
-
   // Anything but a GET can write or delete real data, so ask first.
-  const onTest = () => {
-    if (method === 'GET') { runTest(); return }
-    Modal.confirm({
-      title: `Send a real ${method}?`,
-      content: `This runs ${method} ${testUrl} on the live backend with the example values. It may change or delete data.`,
-      okText: 'Send it',
-      okButtonProps: { danger: true },
-      autoFocusButton: 'cancel',
-      centered: true,
-      onOk: () => { runTest() },
-    })
-  }
-
-  const runTest = async () => {
-    setTesting(true)
-    setTestResult(null)
-    setTestError(null)
-    try {
-      const url = `${BE_URL}${testUrl}`
-      const opts = {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-      }
-      // Vault-gated endpoints — attach the JWT.
-      try {
-        const t = localStorage.getItem('sid-vault-token')
-        if (t) opts.headers.Authorization = `Bearer ${t}`
-      } catch {}
-      if (method !== 'GET') {
-        const body = params.filter(p => p.source === 'body' && p.example != null)
-        opts.body = JSON.stringify(Object.fromEntries(body.map(p => [p.name, p.example])))
-      }
-      const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) })
-      const contentType = res.headers.get('content-type') || ''
-      let body
-      if (contentType.includes('application/json')) {
-        body = await readAnswer(res)
-      } else {
-        const text = await res.text()
-        body = { _raw: text.slice(0, 4000) }
-      }
-      setTestResult({ status: res.status, ok: res.ok, body })
-      if (res.ok) notice.success(`Test → ${res.status}`)
-      else       notice.warning(`Test → ${res.status}`)
-    } catch (err) {
-      setTestError(err.message || 'Request failed')
-      notice.error(`Test failed: ${err.message}`)
-    } finally {
-      setTesting(false)
-    }
-  }
-
+  const ask = () => (method === 'GET' ? run() : Modal.confirm({
+    title: `Send a real ${method}?`, content: `This sends ${method} ${address} to the server that is live, with the example values. It may change or delete something.`,
+    okText: 'Send it', okButtonProps: { danger: true, className: '!min-h-[44px]' }, cancelButtonProps: { className: '!min-h-[44px]' }, focusable: { autoFocusButton: 'cancel' }, centered: true, onOk: () => { run() },
+  }))
+  const copy = async () => { try { await navigator.clipboard.writeText(BE_URL + address); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { /* the address can be selected by hand */ } }
   return (
-    <div className="space-y-4">
-      {/* ── Header ────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.04] p-3">
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          <Button variant="subtle" size="small" onClick={onBack}>
-            <ArrowLeftOutlined /> Back to overview
-          </Button>
-          <div className="ml-auto flex items-center gap-2">
-            <Button
-              variant="primary"
-              size="small"
-              onClick={onTest}
-              disabled={testing || !canTest}
-              title={canTest ? `${method} ${testUrl}` : 'This path needs an id the catalog has no example for'}
-            >
-              <PlayCircleOutlined /> {testing ? 'Testing…' : 'Send test request'}
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          <Tag color={endpoint.method === 'POST' ? 'gold' : endpoint.method === 'DELETE' ? 'red' : 'blue'} className="!m-0 !text-[10px] !font-mono">
-            {endpoint.method || 'GET'}
-          </Tag>
-          <span className="font-mono text-sm text-ink-1 break-all">
-            {displayPath(endpoint.path)}
-          </span>
-          {endpoint.category && (
-            <Tag color="purple" className="!m-0 !text-[10px] !font-mono">{endpoint.category}</Tag>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <InfoPill
-            icon={<LinkOutlined />}
-            label="Upstream"
-            value={hostOnly(endpoint.upstream)}
-            tint="cyan"
-          />
-          <InfoPill
-            icon={<KeyOutlined />}
-            label="Auth"
-            value={endpoint.auth || 'public'}
-            tint={endpoint.auth ? 'amber' : 'gray'}
-          />
-          <InfoPill
-            icon={<SafetyOutlined />}
-            label="Rate limit"
-            value={endpoint.rateLimit || 'none'}
-            tint="gray"
-          />
-          <InfoPill
-            icon={<ThunderboltOutlined />}
-            label="Cache TTL"
-            value={fmtTtl(endpoint.cacheTtl)}
-            tint="emerald"
-          />
-        </div>
-        {endpoint.description && (
-          <p className="text-xs text-ink-2 mt-3 leading-relaxed [overflow-wrap:anywhere]">
-            {endpoint.description}
-          </p>
-        )}
+    <div className="ag-try">
+      <h4>Example</h4>
+      <div className="ag-try-line">
+        <code>{address}</code>
+        <Button className="!min-h-[44px]" icon={copied ? <CheckOutlined /> : <CopyOutlined />} onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+        {ready && <Button className="!min-h-[44px]" icon={<PlayCircleOutlined />} loading={busy} onClick={ask}>Try it</Button>}
       </div>
-
-      {/* ── Params + Charts row ────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <Panel
-          title="Parameters"
-          subtitle={params.length ? `${params.length} param${params.length === 1 ? '' : 's'}` : 'No params required'}
-        >
-          {params.length === 0 ? (
-            <div className="text-[11px] text-ink-3 py-4 text-center font-mono">No params</div>
-          ) : (
-            <div className="space-y-2 max-h-[280px] overflow-y-auto show-scrollbar pr-1 [overflow-wrap:anywhere]" data-lenis-prevent>
-              {params.map((p, i) => (
-                <div key={p.name || i} className="rounded-lg border border-line bg-ink-1/[0.05] p-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-[11px] text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{p.name}</span>
-                    <Tag color="default" className="!text-[9px] !font-mono !m-0 !px-1.5">{p.type || 'string'}</Tag>
-                    {p.required && (
-                      <Tag color="red" className="!text-[9px] !font-mono !m-0 !px-1.5">required</Tag>
-                    )}
-                  </div>
-                  {p.helper && (
-                    <p className="text-[10px] text-ink-3 font-mono mt-1">{p.helper}</p>
-                  )}
-                  {p.example != null && (
-                    <div className="text-[10px] text-ink-2 font-mono mt-1">
-                      <span className="text-ink-3">example:</span>{' '}
-                      <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{typeof p.example === 'object' ? JSON.stringify(p.example) : String(p.example)}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel
-          title="Latency · last 24h"
-          subtitle="Average + slowest response (ms)."
-        >
-          <LineChart
-            data={latencyData}
-            xKey="label"
-            series={[
-              { key: 'avg', name: 'average', color: '#f59e0b' },
-              { key: 'max', name: 'slowest', color: '#f43f5e' },
-            ]}
-            height={200}
-          />
-        </Panel>
-
-        <Panel
-          title="Call volume · last 24h"
-          subtitle="Requests per hour."
-        >
-          <LineChart
-            data={volumeData}
-            xKey="label"
-            series={[{ key: 'calls', name: 'Calls', color: '#d946ef' }]}
-            height={200}
-            showLegend={false}
-          />
-        </Panel>
+      <div role="status">
+        {got && <p className="ag-answer">{got.ok ? null : <WarningOutlined aria-hidden className="ag-bad" />} {got.status ? `Answer ${got.status}, after ${wait(got.took)}` : 'No answer'}</p>}
       </div>
+      {got?.text && <pre tabIndex={0} aria-label="The answer" data-lenis-prevent>{got.text}</pre>}
+    </div>
+  )
+}
 
-      {/* ── Recent errors ─────────────────────────────────── */}
-      <Panel
-        title="Errors · last 24h"
-        subtitle="Responses with a 4xx or 5xx status."
-        right={
-          <Tag color={errors ? 'red' : 'green'} className="!text-[10px] !font-mono !m-0">{errors || 'clean'}</Tag>
-        }
-      >
-        <div className="text-[11px] text-ink-3 py-4 text-center font-mono [overflow-wrap:anywhere]">
-          {!calls
-            ? 'No calls in the last 24 hours.'
-            : errors
-              ? `${errors} of ${calls} calls failed (${endpoint.errorRate.toFixed(1)}%). Only counts are stored; see the server log for each one.`
-              : `All ${calls} calls succeeded.`}
+export default function ApiDetailPane({ row, words }) {
+  const shown = useContext(Shown), f = shown?.of(row), one = row.parts.length === 1 ? row.parts[0] : null
+  const rest = f && { value: calls(f.calls), words: SPANS[shown.span].over }
+  const facts = [
+    f?.calls && f.avg != null && ['An answer takes', `${wait(f.avg)} on average${f.max ? `, ${wait(f.max)} at most` : ''}`],
+    f?.calls && ['Errors', f.errors ? `${number(f.errors)} of ${number(f.calls)}, ${percent(f.errors / f.calls)}` : 'None'],
+    f?.calls && f.cached > 0 && ['Answered from memory', percent(f.cached)],
+    row.cache > 0 && ['An answer is kept for', keep(row.cache)],
+    one?.service && ['The service behind it', one.service],
+  ].filter(Boolean)
+  const asked = one?.params ?? []
+  const some = words ? find([{ title: '', rows: row.parts.map((p) => ({ part: p, words: `${p.what} ${p.route} ${p.service}`.toLowerCase() })) }], words, 'all')[0]?.rows.map((r) => r.part) : null
+  return (
+    <div className="ag-detail">
+      {(f?.calls > 0 || facts.length > 0) && (
+        <div className="ag-detail-top" data-plain={!f?.calls || undefined}>
+          {f?.calls > 0 && f.series.length > 0 && <Columns small at={shown.at} values={f.series} span={shown.span} rest={rest} label={`Calls of ${row.method} ${row.address}`} />}
+          {facts.length > 0 && <dl className="ag-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         </div>
-      </Panel>
-
-      {/* ── Test result ───────────────────────────────────── */}
-      {(testResult || testError) && (
-        <Panel
-          title="Test response"
-          subtitle="Live response from the endpoint."
-          right={
-            testResult
-              ? <Tag color={testResult.ok ? 'green' : 'red'} className="!text-[10px] !font-mono !m-0">
-                  {testResult.status}
-                </Tag>
-              : <Tag color="red" className="!text-[10px] !font-mono !m-0">error</Tag>
-          }
-        >
-          {testError ? (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono [overflow-wrap:anywhere]">
-              <WarningOutlined className="mr-1" /> {testError}
-            </div>
-          ) : (
-            <pre className="font-mono text-[10px] leading-relaxed bg-ink-1/[0.05] border border-line p-2 rounded-lg max-h-[320px] overflow-auto whitespace-pre-wrap break-all text-ink-1">
-              {(() => {
-                try { return JSON.stringify(testResult.body, null, 2) }
-                catch { return String(testResult.body) }
-              })()}
-            </pre>
-          )}
-        </Panel>
       )}
+      {!shown?.minutes && row.shared && f?.calls > 0 && <p className="ag-note">Hours are counted for the address: all its methods together.</p>}
+      {row.pages.length > FEW && (
+        <>
+          <h4>Pages that use it</h4>
+          <p className="ag-meta">{row.pages.map((page) => <Page key={page} page={page} words={words} />)}</p>
+        </>
+      )}
+      {asked.length > 0 && (
+        <>
+          <h4>What it wants to be told</h4>
+          <ul className="ag-params">{asked.map((p) => <li key={p.name}><code>{p.name}</code><span>{[p.required && 'needed', p.helper, p.example != null && `such as ${typeof p.example === 'object' ? JSON.stringify(p.example) : p.example}`].filter(Boolean).join(', ') || p.type}</span></li>)}</ul>
+        </>
+      )}
+      {!one && (
+        <ul className="ag-parts">
+          {(some ?? row.parts).map((p) => <li key={p.route}><p><Hits text={p.what} words={words} /></p><p><code><Hits text={p.route} words={words} /></code>{p.service && <span><Hits text={p.service} words={words} /></span>}{p.limit && <span>{p.limit}</span>}</p></li>)}
+        </ul>
+      )}
+      {one && /^(GET|POST|PUT|PATCH|DELETE)$/.test(row.method) && row.who !== 'worker' && <Try method={row.method} part={one} />}
+      {row.method === 'SOCKET' && <p className="ag-note">A line stays open (WebSocket). What travels over it isn't counted as calls, only that it was opened.</p>}
     </div>
   )
 }

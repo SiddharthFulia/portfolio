@@ -1,287 +1,129 @@
-// Endpoint browser table for the APIs tab.
-//
-// Sortable columns · row hover · row click opens detail view · paginated
-// once we cross 50 rows · sparkline column showing per-hour call counts
-// for the last 24h. The catalog + usage props are merged inside the
-// container — this component just renders the fused rows.
-//
-// Rows are the catalog entries with .metrics attached. Every metric field
-// tolerates undefined so we don't crash while the BE is still warming up.
-
-import { useMemo, useState } from 'react'
-import { Empty, Input, Pagination, Tag, Tooltip } from 'antd'
-import { CaretDownOutlined, CaretUpOutlined, SearchOutlined } from '@ant-design/icons'
+// All endpoints, section by section. A section opens to its endpoints, an endpoint to its details.
+// The figures change every few seconds: every row gets its own, and only what is new is drawn again.
+import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Input } from 'antd'
+import { DesktopOutlined, DownOutlined, GlobalOutlined, LockOutlined, SearchOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons'
+import { Button } from '../../ui'
+import CategoryRail from '../../redesign/ui/CategoryRail'
+import CountRoll from '../../redesign/ui/CountRoll'
+import ApiDetailPane, { Shown } from './ApiDetailPane'
 import Sparkline from './charts/Sparkline'
+import { Hits, Page } from './Words'
+import { FEW, SPANS, WHO, count, endpoints, few, find, number, wait } from './guide'
 
-// Category → chip color. Falls back to default for anything we haven't
-// hand-tinted; keeps the table readable without a rainbow explosion.
-const CATEGORY_TINT = {
-  OSINT:     'blue',
-  NASA:      'geekblue',
-  Proxy:     'purple',
-  AI:        'gold',
-  Chess:     'lime',
-  Admin:     'red',
-  Agents:    'volcano',
-  Physics:   'cyan',
-  Vision:    'magenta',
-  Games:     'orange',
-  Room:      'green',
-  Cinema:    'gold',
-  QR:        'default',
-  Audio:     'default',
-  Video:     'default',
-  Mesh:      'default',
-  Combine:   'default',
-  YTDL:      'default',
-  Chernobyl: 'default',
-}
+const ICON = { everyone: GlobalOutlined, player: TeamOutlined, vault: LockOutlined, worker: DesktopOutlined }
 
-// Extract hostname only — never expose the full upstream URL. If the
-// value is already just a hostname or blank, return it as-is.
-function hostOnly(upstream) {
-  if (!upstream) return '—'
-  try {
-    // If it looks like a URL, parse it
-    if (/^https?:\/\//i.test(upstream)) {
-      return new URL(upstream).hostname
-    }
-    return upstream
-  } catch { return upstream }
-}
-
-// Strip the leading /api/ so labels don't leak the routing prefix.
-function displayPath(path) {
-  if (!path) return '—'
-  return String(path).replace(/^\/api\//, '').replace(/^\//, '')
-}
-
-function fmtNum(n) {
-  if (n == null || !Number.isFinite(Number(n))) return '—'
-  return Number(n).toLocaleString()
-}
-function fmtPct(n) {
-  if (n == null || !Number.isFinite(Number(n))) return '—'
-  return `${Number(n).toFixed(1)}%`
-}
-function fmtMs(n) {
-  if (n == null || !Number.isFinite(Number(n))) return '—'
-  return `${Math.round(Number(n))} ms`
-}
-function fmtTtl(secs) {
-  if (secs == null || !Number.isFinite(Number(secs))) return '—'
-  const s = Number(secs)
-  if (s === 0) return 'none'
-  if (s < 60) return `${s}s`
-  if (s < 3600) return `${Math.round(s / 60)}m`
-  return `${Math.round(s / 3600)}h`
-}
-
-const COLUMNS = [
-  { key: 'path',      label: 'Endpoint',    align: 'left',  sortable: true,  width: 'auto' },
-  { key: 'category',  label: 'Category',    align: 'left',  sortable: true,  width: 100 },
-  { key: 'upstream',  label: 'Upstream',    align: 'left',  sortable: true,  width: 140 },
-  { key: 'auth',      label: 'Auth',        align: 'left',  sortable: true,  width: 80 },
-  { key: 'cacheTtl',  label: 'Cache TTL',   align: 'right', sortable: true,  width: 90 },
-  { key: 'calls24h',  label: 'Calls 24h',   align: 'right', sortable: true,  width: 100 },
-  { key: 'sparkline', label: 'Trend',       align: 'left',  sortable: false, width: 80 },
-  { key: 'avgMs',     label: 'Avg latency', align: 'right', sortable: true,  width: 110 },
-  { key: 'errorRate', label: 'Error rate',  align: 'right', sortable: true,  width: 100 },
-  { key: 'cacheHit',  label: 'Cache hit',   align: 'right', sortable: true,  width: 100 },
-]
-
-const PAGE_SIZE = 25
-
-export default function ApisTable({ rows = [], onSelect, selectedPath }) {
-  const [search, setSearch]   = useState('')
-  const [sortKey, setSortKey] = useState('calls24h')
-  const [sortDir, setSortDir] = useState('desc')
-  const [page, setPage]       = useState(1)
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return rows
-    return rows.filter(r =>
-      (r.path || '').toLowerCase().includes(q) ||
-      (r.category || '').toLowerCase().includes(q) ||
-      (r.upstream || '').toLowerCase().includes(q)
-    )
-  }, [rows, search])
-
-  const sorted = useMemo(() => {
-    const arr = [...filtered]
-    arr.sort((a, b) => {
-      const av = a[sortKey]
-      const bv = b[sortKey]
-      // Nulls sort last regardless of direction.
-      const an = av == null || av === '' || Number.isNaN(av)
-      const bn = bv == null || bv === '' || Number.isNaN(bv)
-      if (an && bn) return 0
-      if (an) return 1
-      if (bn) return -1
-      if (typeof av === 'number' && typeof bv === 'number') {
-        return sortDir === 'desc' ? bv - av : av - bv
-      }
-      const cmp = String(av).localeCompare(String(bv))
-      return sortDir === 'desc' ? -cmp : cmp
-    })
-    return arr
-  }, [filtered, sortKey, sortDir])
-
-  const paged = useMemo(() => {
-    if (sorted.length <= PAGE_SIZE * 2) return sorted
-    const start = (page - 1) * PAGE_SIZE
-    return sorted.slice(start, start + PAGE_SIZE)
-  }, [sorted, page])
-
-  const showPagination = sorted.length > 50
-
-  const toggleSort = (key) => {
-    if (sortKey === key) {
-      setSortDir(d => d === 'desc' ? 'asc' : 'desc')
-    } else {
-      setSortKey(key); setSortDir('desc')
-    }
-    setPage(1)
-  }
-
+const Row = memo(function Row({ row, words, span, calls, errors, avg, series, shown }) {
+  const [open, setOpen] = useState(false), id = useId()
+  // One lookup of many was found: then the list of them is what was looked for.
+  const inside = !!words && row.parts.length > 1, on = open || inside, Who = ICON[row.who]
   return (
-    <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <span className="font-mono text-[11px] text-ink-2">
-          {filtered.length.toLocaleString()} endpoint{filtered.length === 1 ? '' : 's'}
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          <Input
-            allowClear
-            size="small"
-            placeholder="Filter by path or upstream…"
-            prefix={<SearchOutlined />}
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-            className="!w-64 max-w-full"
-          />
+    <li className="ag-row" data-open={on || undefined}>
+      <div className="ag-row-head">
+        <div className="ag-say">
+          <Button variant="bare" className="ag-cover" aria-expanded={on} aria-controls={id} onClick={() => setOpen(!on)}><Hits text={row.what || row.address} words={words} /></Button>
+          <p className="ag-address"><b>{row.method}</b> <code><Hits text={row.address} words={words} /></code></p>
+          <p className="ag-meta">
+            <span title={WHO[row.who].title}><Who aria-hidden /> {WHO[row.who].one}</span>
+            {few(row.pages, words).map((page) => <Page key={page} page={page} words={words} />)}
+            {row.pages.length > FEW && <span>and {row.pages.length - FEW} more</span>}
+            {row.told && !row.pages.length && row.who !== 'worker' && <span>No page calls it</span>}
+            {row.parts.length === 1 && row.parts[0].limit && <span>{row.parts[0].limit}</span>}
+          </p>
         </div>
+        {shown && (calls === 0 || series.length > 0) && <Sparkline series={series} />}
+        {shown && (
+          <p className="ag-much" data-none={!calls || undefined}>
+            {calls ? <><b>{number(calls)}</b> <span>{calls === 1 ? 'call' : 'calls'}{avg != null && `, ${wait(avg)}`}</span></> : <span>no calls</span>}
+            {errors > 0 && <span className="ag-errors"><WarningOutlined aria-hidden /> {count(errors, 'error', 'errors')}</span>}
+          </p>
+        )}
+        <DownOutlined aria-hidden className="ag-turn" />
       </div>
+      <div id={id} hidden={!on}>{on && <ApiDetailPane row={row} words={words} />}</div>
+    </li>
+  )
+}, (a, b) => a.row === b.row && a.words === b.words && a.span === b.span && a.shown === b.shown && a.calls === b.calls && a.errors === b.errors && a.avg === b.avg && a.series.join() === b.series.join())
 
-      {sorted.length === 0 ? (
-        <Empty description={<span className="text-xs text-ink-3 font-bold">No endpoints match.</span>} />
-      ) : (
-        <div className="overflow-auto show-scrollbar max-h-[55vh] rounded-lg border border-line" data-lenis-prevent>
-          <table className="w-full text-[11px]">
-            <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0 z-10 backdrop-blur">
-              <tr>
-                {COLUMNS.map(c => {
-                  const active = sortKey === c.key
-                  return (
-                    <th
-                      key={c.key}
-                      className={[
-                        'px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider whitespace-nowrap font-bold',
-                        c.align === 'right' ? 'text-right' : 'text-left',
-                      ].join(' ')}
-                      style={c.width && c.width !== 'auto' ? { width: c.width } : undefined}
-                    >
-                      {c.sortable ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleSort(c.key)}
-                          className={active ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] inline-flex items-center gap-0.5' : 'hover:text-ink-1 inline-flex items-center gap-0.5'}
-                        >
-                          {c.label}
-                          {active && (sortDir === 'desc'
-                            ? <CaretDownOutlined className="text-[9px]" />
-                            : <CaretUpOutlined   className="text-[9px]" />)}
-                        </button>
-                      ) : c.label}
-                    </th>
-                  )
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {paged.map((row, i) => {
-                const isSelected = selectedPath && row.path === selectedPath
-                const errRate = row.errorRate
-                const errTint =
-                  errRate == null ? 'text-ink-3' :
-                  errRate >= 5    ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' :
-                  errRate >= 1    ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' :
-                                    'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-                return (
-                  <tr
-                    key={`${row.method}-${row.path}-${i}`}
-                    onClick={() => onSelect?.(row)}
-                    className={[
-                      'border-b border-ink-1/[0.04] last:border-0 cursor-pointer transition-colors',
-                      isSelected
-                        ? 'bg-amber-500/10 hover:bg-amber-500/15'
-                        : 'hover:bg-ink-1/[0.03]',
-                    ].join(' ')}
-                  >
-                    <td className="px-2 py-1.5 align-middle">
-                      <div className="flex items-center gap-1.5">
-                        <Tag color={row.method === 'POST' ? 'gold' : row.method === 'DELETE' ? 'red' : 'blue'} className="!m-0 !text-[9px] !font-mono !leading-tight !px-1.5">
-                          {row.method || 'GET'}
-                        </Tag>
-                        <Tooltip title={row.path}>
-                          <span className="font-mono text-[11px] text-ink-1 truncate max-w-[240px] inline-block align-middle">
-                            {displayPath(row.path)}
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </td>
-                    <td className="px-2 py-1.5 align-middle">
-                      <Tag color={CATEGORY_TINT[row.category] || 'default'} className="!m-0 !text-[9px] !font-mono !px-1.5">
-                        {row.category || '—'}
-                      </Tag>
-                    </td>
-                    <td className="px-2 py-1.5 align-middle text-ink-2 font-mono text-[10px] truncate max-w-[140px]" title={hostOnly(row.upstream)}>
-                      {hostOnly(row.upstream)}
-                    </td>
-                    <td className="px-2 py-1.5 align-middle text-[10px] font-mono">
-                      {row.auth
-                        ? <span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{row.auth}</span>
-                        : <span className="text-ink-3">none</span>}
-                    </td>
-                    <td className="px-2 py-1.5 align-middle text-right text-ink-2 font-mono text-[10px]">
-                      {fmtTtl(row.cacheTtl)}
-                    </td>
-                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-ink-1">
-                      {fmtNum(row.calls24h)}
-                    </td>
-                    <td className="px-2 py-1.5 align-middle">
-                      <Sparkline data={row.hourly || []} />
-                    </td>
-                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-ink-2">
-                      {fmtMs(row.avgMs)}
-                    </td>
-                    <td className={`px-2 py-1.5 align-middle text-right font-mono tabular-nums ${errTint}`}>
-                      {fmtPct(row.errorRate)}
-                    </td>
-                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
-                      {fmtPct(row.cacheHit)}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+function Section({ section, open, onToggle, words, all, shown, span }) {
+  const id = useId(), f = shown?.ofSection(section), n = endpoints(section.rows)
+  return (
+    <li className="ag-section" id={`endpoints-${section.id}`} data-open={open || undefined}>
+      <h3>
+        <Button variant="bare" className="ag-head" data-head aria-expanded={open} aria-controls={id} onClick={() => onToggle(section.id)}>
+          <span className="ag-title"><Hits text={section.title} words={words} /><small>{n < all ? `${n} of ${all}` : all}</small></span>
+          {section.about && <span className="ag-about">{section.about}</span>}
+          {f && <Sparkline series={f.series} />}
+          {f && (
+            <span className="ag-much" data-none={!f.calls || undefined}>
+              {f.calls ? <><b><CountRoll value={f.calls} /></b> <span>{f.calls === 1 ? 'call' : 'calls'}</span></> : <span>no calls</span>}
+              {f.errors > 0 && <span className="ag-errors"><WarningOutlined aria-hidden /> {count(f.errors, 'error', 'errors')}</span>}
+            </span>
+          )}
+          <DownOutlined aria-hidden className="ag-turn" />
+        </Button>
+      </h3>
+      <div id={id} hidden={!open} role="region" aria-label={section.title}>
+        {open && <ul className="ag-rows">{section.rows.map((row) => { const r = shown?.of(row); return <Row key={row.key} row={row} words={words} span={span} shown={!!shown} calls={r?.calls ?? 0} errors={r?.errors ?? 0} avg={r?.avg ?? null} series={r?.series ?? []} /> })}</ul>}
+      </div>
+    </li>
+  )
+}
 
-      {showPagination && (
-        <div className="mt-3 flex justify-end">
-          <Pagination
-            size="small"
-            current={page}
-            pageSize={PAGE_SIZE}
-            total={sorted.length}
-            showSizeChanger={false}
-            onChange={(p) => setPage(p)}
-          />
+export default function ApisTable({ guide, shown, span, wanted }) {
+  const [typed, setTyped] = useState(''), words = useDeferredValue(typed.trim()), [who, setWho] = useState('all')
+  const [open, setOpen] = useState(() => new Set()), listed = useRef(null)
+  const searching = words.length > 0
+  const found = useMemo(() => find(guide.sections, words, who), [guide, words, who]), n = found.reduce((sum, s) => sum + endpoints(s.rows), 0)
+  const sizes = useMemo(() => new Map(guide.sections.map((s) => [s.id, endpoints(s.rows)])), [guide])
+  // What is found by words stands open; by hand each can still be closed and opened.
+  useEffect(() => { setOpen(searching ? new Set(find(guide.sections, words, who).map((s) => s.id)) : new Set()) }, [guide, words, who, searching])
+  // Asked for from above: this section, open, in sight.
+  useEffect(() => {
+    if (!wanted) return
+    setTyped(''); setWho('all')
+    const timer = setTimeout(() => {
+      setOpen((was) => new Set(was).add(wanted.id))
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`endpoints-${wanted.id}`), calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        el?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+        el?.querySelector('[data-head]')?.focus({ preventScroll: true })
+      })
+    }, 60)
+    return () => clearTimeout(timer)
+  }, [wanted])
+
+  const toggle = (id) => setOpen((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next })
+  const kinds = useMemo(() => {
+    const rows = find(guide.sections, words, 'all').flatMap((s) => s.rows), every = guide.sections.flatMap((s) => s.rows), of = (list, key) => endpoints(list.filter((r) => key === 'all' || r.who === key))
+    return ['all', ...Object.keys(WHO).filter((k) => of(every, k))].map((key) => ({ key, label: key === 'all' ? 'All' : WHO[key].many, whole: key === 'all', count: of(rows, key), total: of(every, key), title: WHO[key]?.title }))
+  }, [guide, words])
+  const steps = (e) => {
+    if (!('head' in e.target.dataset) || !/^(ArrowDown|ArrowUp|Home|End)$/.test(e.key)) return
+    const heads = [...listed.current.querySelectorAll('[data-head]')], i = heads.indexOf(e.target)
+    e.preventDefault()
+    heads[e.key === 'Home' ? 0 : e.key === 'End' ? heads.length - 1 : Math.min(heads.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus()
+  }
+  return (
+    <section className="ag-panel ag-all" aria-label="All endpoints">
+      <header className="ag-top">
+        <div className="ag-words">
+          <h2 className="text-panel font-semibold">All {guide.count} endpoints</h2>
+          <p>{shown ? `In ${count(guide.sections.length, 'section', 'sections')}, with their calls ${SPANS[span].over}.` : `In ${count(guide.sections.length, 'section', 'sections')}.`}{guide.older && ' This server is older: it doesn\'t say yet which page uses what.'}</p>
         </div>
-      )}
-    </div>
+      </header>
+      <div className="ag-tools">
+        <Input size="large" allowClear className="ag-find" prefix={<SearchOutlined aria-hidden />} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="An address, a word or a page" aria-label="Find an endpoint by address, word or page" />
+        <CategoryRail small marks={false} label="Who may call it" unit={['endpoint', 'endpoints']} value={who} onChange={setWho} options={kinds} />
+      </div>
+      <p className="sr-only" role="status">{searching || who !== 'all' ? `${count(n, 'endpoint', 'endpoints')} in ${count(found.length, 'section', 'sections')}` : ''}</p>
+      {found.length ? (
+        <Shown.Provider value={shown}>
+          <ul ref={listed} className="ag-sections" onKeyDown={steps}>
+            {found.map((s) => <Section key={s.id} section={s} open={open.has(s.id)} onToggle={toggle} words={words} all={sizes.get(s.id)} shown={shown} span={span} />)}
+          </ul>
+        </Shown.Provider>
+      ) : <div className="ag-none"><p>Nothing here is called that.</p><Button className="!min-h-[44px]" onClick={() => { setTyped(''); setWho('all') }}>Show all again</Button></div>}
+    </section>
   )
 }

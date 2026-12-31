@@ -109,7 +109,9 @@ export const ENDPOINTS = {
   API_CATALOG:          '/api/api-catalog',        // public, unauthenticated
   ADMIN_PLAY_COUNTS:    '/api/admin/play-counts',  // likes, plays and time of the games; /:game below it
   ADMIN_ROOMS:          '/api/admin/rooms',        // games with other people: rooms, /matches, /days, /names
-  ADMIN_API_USAGE:      '/api/admin/api-usage',    // vault-gated aggregated metrics
+  ADMIN_API_GUIDE:      '/api/admin/api-guide',    // every endpoint, by section, and who may call it
+  ADMIN_API_LIVE:       '/api/admin/api-live',     // the last 60 minutes
+  ADMIN_API_USAGE:      '/api/admin/api-usage',    // the hours before
   // Keep-alive queue — Settings → Keep-alive tab
   ADMIN_KEEP_ALIVE_TRIGGER: '/api/admin/keep-alive/trigger',
   ADMIN_KEEP_ALIVE_STATUS:  '/api/admin/keep-alive/status',
