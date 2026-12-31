@@ -287,7 +287,7 @@ int countLands(int wide, int high, const vector<vector<int>>& walls) {
         yield { at: 'columns', say: `Wanted: the number of lands. The world could be a billion columns wide, so look for columns that you do not need.`, vars: {}, world: picture(plan) }
         if (twinsC.length) {
           const x = twinsC[0]
-          yield { at: 'columns', say: `Compare columns ${x - 1} and ${x}: walls in the same rows, free squares in the same rows. One of the two is enough.`, vars: {}, world: picture(plan, { pair: free(plan, (_, c) => c === x || c === x - 1) }) }
+          yield { at: 'columns', say: `Compare columns ${x - 1} and ${x}: in each row both are free or both are wall. So whoever can walk along the one can walk along the other, and one of the two is enough.`, vars: {}, world: picture(plan, { pair: free(plan, (_, c) => c === x || c === x - 1) }) }
         }
         yield { at: 'columns', say: `A new look can only begin where a wall begins, or right behind its end. So ${xs.length > 1 ? `the columns ${words(xs)} stay` : 'only column 0 stays'}.${twinsC.length ? ' The pale ones are copies.' : ''}`, vars: {}, world: picture(plan, { now: free(plan, (_, c) => xs.includes(c)), gone: free(plan, (_, c) => !xs.includes(c)) }) }
         if (twinsC.length) yield { at: 'columns', say: `Take the copies out and push the rest together: ${some(xs.length, 'column')} instead of ${wide}. No land has vanished, and none is broken.`, vars: {}, world: picture(thin, {}, top) }
