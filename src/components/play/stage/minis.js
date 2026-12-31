@@ -461,6 +461,60 @@ const MINIS = {
       for (const { r, loop } of rollers) { const a = t * 0.75, [x, z] = spot(loop, a), [x2, z2] = spot(loop, a + 0.01); r.position.set(x, on, z); r.rotation.y = -Math.atan2(z2 - z, x2 - x) }
     } }
   },
+
+  // A sandbox, three letter blocks and two tin tanks that circle them.
+  'tin-tanks'() {
+    const g = new Group(), w = 0.56, d = 0.4, high = 0.024, plank = 0.026, belts = 0.0325, size = 0.155, rx = 0.198, rz = 0.122
+    // The way round, k from 0 to 1 at an even speed: where that is, and where it goes.
+    const way = rounded(rx * 2, rz * 2, 0.1).getSpacedPoints(240)
+    const spot = (k) => { const at = (((k % 1) + 1) % 1) * 240, i = Math.floor(at), p = way[i], q = way[i + 1]; return [p.x + (q.x - p.x) * (at - i), p.y + (q.y - p.y) * (at - i)] }
+    const heading = (k) => { const [x, z] = spot(k - 0.02), [x2, z2] = spot(k + 0.02); return -Math.atan2(z2 - z, x2 - x) }
+    const sand = once('sand', () => drawn(1120, 800, (q, W, H) => {
+      q.fillStyle = '#e0cfa9'; q.fillRect(0, 0, W, H)
+      for (let i = 0; i < 5200; i++) { const x = (i * 7919) % W, y = (i * 104729) % H; q.fillStyle = i % 2 ? '#fff6dc40' : '#8a6b3a30'; q.fillRect(x, y, 3, 3) }
+      q.strokeStyle = '#b797602e'; q.lineWidth = 7
+      for (let y = 10; y < H; y += 26) { q.beginPath(); for (let x = 0; x <= W; x += 20) q.lineTo(x, y + 6 * sin(x * 0.012 + y * 0.03)); q.stroke() }
+      q.fillStyle = '#94743f8c'
+      for (let i = 0; i < 220; i++) { const [x, z] = spot(i / 220); q.save(); q.translate((x / w + 0.5) * W, (z / d + 0.5) * H); q.rotate(-heading(i / 220)); for (const s of [-1, 1]) q.fillRect(-2, s * belts * 2000 - 10, 4, 20); q.restore() }
+    }))
+    g.add(put(topped(plate(w, d, high, 0.004, 0.001), w, d), stuff('#ffffff', 0.95, { map: sand })))
+    const wood = stuff('#d9a866', 0.55), tall = 0.046, stripes = (n) => once(`stripes ${n}`, () => drawn(n * 32, 16, (q) => { for (let i = 0; i < n; i++) { q.fillStyle = i % 2 ? '#f3ead6' : '#c5392b'; q.fillRect(i * 32, 0, 32, 16) } }))
+    for (const s of [-1, 1]) {
+      g.add(put(plate(w + plank * 2, plank, tall, 0.004, 0.003), wood, 0, 0, s * (d + plank) / 2), put(plate(plank, d, tall, 0.004, 0.003), wood, s * (w + plank) / 2))
+      g.add(put(new BoxGeometry(w, 0.012, 0.002), stuff('#ffffff', 0.6, { map: stripes(18) }), 0, tall - 0.01, s * (d / 2 - 0.001)), put(new BoxGeometry(0.002, 0.012, d), stuff('#ffffff', 0.6, { map: stripes(13) }), s * (w / 2 - 0.001), tall - 0.01))
+    }
+    const block = once('letter block', () => new BoxGeometry(0.066, 0.066, 0.066));
+    [['T', '#c8564a'], ['I', '#4f8aa6'], ['N', '#d9a13c']].forEach(([letter, color], i) => {
+      const map = once(`block ${letter}`, () => drawn(256, 256, (q) => { q.fillStyle = '#ecdcb8'; q.fillRect(0, 0, 256, 256); q.strokeStyle = q.fillStyle = color; q.lineWidth = 18; q.strokeRect(24, 24, 208, 208); q.font = '700 158px Georgia, serif'; q.textAlign = 'center'; q.fillText(letter, 128, 182) }))
+      const b = put(block, stuff('#ffffff', 0.6, { map }), (i - 1) * 0.0685, high + 0.033)
+      b.rotation.y = [0.05, -0.03, 0.04][i]
+      g.add(b)
+    })
+    const shiny = { metalness: 0.4, envMap: shine(), envMapIntensity: 1.2 }, cream = stuff('#f4ead3', 0.35, shiny), dark = stuff('#2b2a2e', 0.8), brass = stuff('#d8a93f', 0.28, { ...shiny, metalness: 0.75 })
+    const tank = (color, n) => {
+      const all = new Group(), t = new Group(), tin = stuff(color, 0.28, shiny), add = (to, geo, m, x, y, z) => to.add(put(geo, m, x, y, z))
+      for (const s of [-1, 1]) {
+        add(all, once('belt', () => new ExtrudeGeometry(rounded(0.64, 0.23, 0.11), { depth: 0.14, bevelEnabled: false, curveSegments: 10 }).translate(0, 0.115, -0.07)), dark, 0, 0, s * 0.215)
+        all.add(many(once('wheel', () => new CylinderGeometry(0.076, 0.076, 0.02, 22).rotateX(PI / 2)), cream, [-0.2, 0, 0.2].map((x) => [x, 0.115, s * 0.29])))
+      }
+      add(all, once('deck', () => plate(0.64, 0.57, 0.04, 0.03, 0.01)), tin, 0, 0.245); add(all, once('hull', () => plate(0.5, 0.42, 0.09, 0.06, 0.02)), tin, -0.02, 0.28)
+      for (const s of [-1, 1]) { const lamp = put(once('lamp', () => new SphereGeometry(0.045, 14, 10)), stuff('#ffe9a0', 0.4, { emissive: '#ffd77a', emissiveIntensity: 0.8 }), 0.29, 0.31, s * 0.14), wing = put(once('wing of the key', () => new TorusGeometry(0.052, 0.018, 8, 20).rotateY(PI / 2)), brass, -0.37, 0.32, s * 0.055); all.add(lamp, wing) }
+      add(all, once('stem of the key', () => new CylinderGeometry(0.016, 0.016, 0.12, 10).rotateZ(PI / 2)), brass, -0.31, 0.32)
+      add(t, once('tower', () => turned([[0.2, 0], [0.175, 0.115], [0, 0.115]], 32)), tin, 0, 0); add(t, once('barrel', () => new CylinderGeometry(0.04, 0.046, 0.44, 18).rotateZ(PI / 2)), tin, 0.38, 0.06); add(t, once('muzzle', () => new CylinderGeometry(0.06, 0.055, 0.09, 20).rotateZ(PI / 2)), cream, 0.61, 0.06)
+      const lid = once(`lid ${color}`, () => drawn(512, 32, (q) => { q.fillStyle = color; q.fillRect(0, 0, 512, 32); q.fillStyle = '#f4ead3'; for (let i = 0; i < n * 2; i++) q.fillRect((i / (n * 2)) * 512 + 100, 0, 34, 32) }))
+      add(t, once('dome', () => new SphereGeometry(0.168, 40, 12, 0, PI * 2, 0, PI / 2).scale(1, 0.72, 1)), stuff('#ffffff', 0.28, { ...shiny, map: lid }), 0, 0.115); add(t, once('knob', () => new SphereGeometry(0.03, 12, 8)), brass, 0, 0.245)
+      t.position.y = 0.36
+      all.add(t)
+      all.scale.setScalar(size)
+      g.add(all)
+      return { all, t }
+    }
+    const [a, b] = [tank('#e23b2e', 1), tank('#2470dc', 2)]
+    g.add(many(once('marble', () => new SphereGeometry(0.0085, 18, 12)), stuff('#ffffff', 0.12, { clearcoat: 1, envMap: shine() }), [[-0.05, high + 0.0085, 0.062, 0, 1, '#7fd0ff'], [0.135, high + 0.0085, -0.03, 0, 1, '#fff3d6'], [-0.128, high + 0.0085, -0.012, 0, 1, '#ff9d7a']]))
+    return { root: g, update(t) {
+      [a, b].forEach(({ all, t: tower }, i) => { const k = t * 0.07 + i * 0.5, [x, z] = spot(k); all.position.set(x, high, z); all.rotation.y = heading(k); tower.rotation.y = 0.5 * sin(t * 0.9 + i * 2) })
+    } }
+  },
 }
 
 const free = new Map() // models nobody shows at the moment
