@@ -21,7 +21,7 @@ export default function Progress() {
   const list = useMemo(() => all.map((g) => ({ ...g, ...gameBySlug(g.game) })).filter((g) => g.title), [all])
   const games = list.filter(isGame), seconds = games.reduce((n, g) => n + g.seconds, 0), levels = games.reduce((n, g) => n + g.levels, 0)
   const sums = [games.length ? [games.length, games.length === 1 ? 'game' : 'games'] : null, levels ? [levels, levels === 1 ? 'level cleared' : 'levels cleared'] : null].filter(Boolean)
-  const time = timeWords(seconds)?.split(' ')
+  const time = seconds >= 60 && timeWords(seconds).split(' ')
 
   return (
     <section className="pl-progress" aria-labelledby="pl-progress">

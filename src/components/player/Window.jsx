@@ -210,8 +210,8 @@ export default function Window({ view: first, dark = false, onClose }) {
         <h2 id={`${id}-t`}>{again ? 'Play on as a guest' : 'Not everything is in your account yet'}</h2>
         <p>{again ? `What you did as ${me.name} waits in this browser until the ID ${me.id} logs in here again. To keep playing with it, make a new account.` : 'If you log out now, the rest stays in this browser and waits until you log in here again.'}</p>
         {loose}
-        {again ? <Button variant="primary" size="large" block onClick={() => go('join')}>Make a new account</Button> : <Button variant="primary" size="large" block loading={busy} onClick={() => leave(false)}>Try once more</Button>}
-        <Button size="large" block disabled={busy} onClick={() => leave(true)}>{again ? 'Play on as a guest' : 'Log out all the same'}</Button>
+        {again ? <Button variant="primary" size="large" block loading={busy} onClick={() => leave(true)}>Play on as a guest</Button> : <Button variant="primary" size="large" block loading={busy} onClick={() => leave(false)}>Try once more</Button>}
+        {again ? <Button size="large" block disabled={busy} onClick={() => go('join')}>Make a new account</Button> : <Button size="large" block disabled={busy} onClick={() => leave(true)}>Log out all the same</Button>}
         <div className="pw-foot"><Button variant="subtle" disabled={busy} onClick={again ? () => go('me') : close}>{again ? 'Back' : 'Stay logged in'}</Button></div>
       </>
     )),
