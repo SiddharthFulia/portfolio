@@ -168,7 +168,7 @@ int loneCard(const vector<int>& cards) {
         const draw = (at, say, vars, tone) => ({ at, say, vars, table: { rows, top, left: ['even', 'odd'], tone } })
         const left = (a, b) => ({ kept: columns(0, a), gone: columns(b + 1, all) })
         let lo = 0, hi = (n - 1) / 2
-        yield draw('begin', `Look for the card without a partner. It is dealt into columns of two and lies at the top of ${all === 1 ? 'the only one' : `one of ${all}`}.`, { lo, hi }, {})
+        yield draw('begin', `Look for the card without a partner. ${all === 1 ? 'There is only one card, so there is only one column' : `Dealt into ${all} columns of two, it is at the top of one of them`}.`, { lo, hi }, {})
         const torn = range(0, all).find((c) => cards[2 * c] !== cards[2 * c + 1])
         if (all > 1) yield draw('begin', `The single card shifts all pairs behind it by one. ${torn ? 'Violet columns are equal, red ones are not' : 'So no column is equal'}. Find the first ${torn ? 'red' : 'unequal'} one.`, { lo, hi }, { kept: columns(0, torn), bad: columns(torn, all) })
         while (lo < hi) {
