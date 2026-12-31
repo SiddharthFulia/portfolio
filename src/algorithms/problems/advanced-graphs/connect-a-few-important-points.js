@@ -79,7 +79,7 @@ export default {
   ],
   limits: [
     { is: '2 to 50 places, up to 150 roads', so: 'Each of the other 45 places is used or not. That makes 35 million million selections.' },
-    { is: '2 to 5 important places', so: 'This number is small, and it may stand in the exponent. The number of places may not.' },
+    { is: '2 to 5 important places', so: 'So the work may triple with each important place. With each other place it must not even double.' },
     { is: 'A road takes 1 to 20 hours', met: ({ roads }) => roads.some((s) => s[2] === 1) && roads.some((s) => s[2] === 20) },
   ],
   hints: [
@@ -122,12 +122,12 @@ export default {
     {
       id: 'try-the-other-places',
       name: 'Try which other places to use',
-      time: 'O(m · 2ⁿ)', space: 'O(n)',
+      time: 'O((m + n²) · 2ⁿ)', space: 'O(n)',
       growth: false,
-      cost: 'm is the number of roads. Each place that is not important is used or left out. That doubles the selections with every place, and for each one all roads are looked at.',
+      cost: 'm is the number of roads. Each place that is not important is used or left out. That doubles the selections with every place, and for each one all roads are looked at. Joining two parts goes through the whole list `part`, n² more for each selection.',
       idea: [
         'If you knew which places are used, the rest would be a known question: the **cheapest network** that connects certain places. Go through the roads from the cheapest to the dearest, and take each one that joins two parts which are still apart.',
-        'So try every selection. The bits of the number `chosen` say which places are used. The important ones, `needed`, always have to be in it. `part` tells for each place to which part it belongs, and `links` counts the roads that were taken.',
+        'So try every selection. The bits of the number `chosen` say which places are used. The important ones, `needed`, always have to be in it. `part` tells for each place to which part it belongs, and `links` counts the roads that were taken. They all hang together when there is one road fewer than places.',
       ],
       right: 'The best solution uses some set of places, and this set is tried. For it the cheapest network is found, so the result is never dearer than the best solution. It is never too cheap either: each network that counts really connects all important places.',
       use: 'For a dozen places, and to check the other ways.',
@@ -143,7 +143,7 @@ export default {
           if (!better && all > 8) continue
           if (better) { best = sum; net = found }
           const who = extra.length ? `With ${list(extra.map(L))}` : 'Only the important places'
-          yield { at: better ? ['count', 'better'] : found ? 'count' : 'apart', say: found ? `${who}: ${found.length > 6 ? `${found.length} roads` : inWords(found)} make ${hours(sum)}. ${best === Infinity ? '' : better ? 'The best so far.' : `Not better than ${best}.`}` : `${who}: these places do not all hang together, so there is no network.`, vars: { best: best === Infinity ? '–' : best }, map: paint({ now: extra }, { [better ? 'good' : 'bad']: (found ?? []).map(([a, b]) => [a, b]) }) }
+          yield { at: better ? ['count', 'better'] : found ? 'count' : 'apart', say: found ? `${who}: ${found.length > 6 ? `${found.length} roads` : inWords(found)} ${found.length > 1 ? 'make' : 'makes'} ${hours(sum)}. ${best === Infinity ? '' : better ? 'The best so far.' : `Not better than ${best}.`}` : `${who}: these places do not all hang together, so there is no network.`, vars: { best: best === Infinity ? '–' : best }, map: paint({ now: extra }, { [better ? 'good' : 'bad']: (found ?? []).map(([a, b]) => [a, b]) }) }
         }
         yield { at: 'end', say: `${all === 1 ? 'There was only this selection' : `All ${all} selections are tried`}${broken && all > 8 ? `, ${broken} of them did not hang together` : ''}. The crew needs ${hours(best)}.`, vars: { best }, map: paint({}, { good: net.map(([a, b]) => [a, b]) }) }
         return best
@@ -270,8 +270,8 @@ int fewestHours(int n, vector<vector<int>> roads, const vector<int>& important) 
       cost: 'k is the number of important places. The shortest ways take n³ steps. Then at most k − 2 forks are chosen among the other places: with 50 places and 5 important ones that is 15,226 selections.',
       idea: [
         'Look at a finished network. A way from A to C has two ends. If B joins it on the way, there is a **fork** and one end more.',
-        'Each end is an important place, or else its last road could stay blocked. So with 4 important places there are at most 4 ends and at most 2 forks. In general it is two forks fewer than important places.',
-        'Call important places and forks **stops**. From stop to stop there are only shortest ways, so work out `dist`, the fewest hours between any two places. Then try every choice of at most k − 2 `forks`. `connect` finds the cheapest network: begin at one stop, and always add the nearest one. `away` says how far each open stop is from those already in.',
+        'Each end is an important place, or else its last road could stay blocked. So with 4 important places there are at most 4 ends and at most 2 forks. With k important places there are at most k − 2 forks.',
+        'Call important places and forks **stops**. From stop to stop there are only shortest ways, so work out `dist`, the fewest hours between any two places. For this allow one place after the other as a stopover, `mid`. Then try every choice of at most k − 2 `forks`. `connect` finds the cheapest network: begin at one stop, and always add the nearest one. `away` says how far each open stop is from those already in.',
       ],
       right: 'Take the best network. Its forks are one of the choices. Between two stops that follow each other its roads form a way, and no way is shorter than `dist`. So the cheapest network over these stops costs no more. If two of its ways should share a road, the road is counted twice, so the number can only be too large, never too small.',
       use: 'Good while the important places are few. It also says what the solution looks like, and that helps with the last way.',
@@ -471,12 +471,12 @@ int fewestHours(int n, const vector<vector<int>>& roads, vector<int> important) 
       name: 'Let groups meet, then go on together',
       time: 'O(n³ + 3ᵏ · n + 2ᵏ · n²)', space: 'O(2ᵏ · n + n²)',
       growth: false,
-      cost: 'k is the number of important places. There are 2ᵏ groups, and all groups together are split in 3ᵏ ways. With 10 important places that is 59,049. The choice of 8 forks among 40 other places would be 77 million.',
+      cost: 'k is the number of important places. In a split each of them is in the one part, in the other or in none. So there are at most 3ᵏ splits. With 10 important places the code tries 18,660. The choice of 8 forks among 40 other places would be 77 million.',
       idea: [
         'Build the network from the ends. A and B set out, meet somewhere, and **go on together**, so from there each hour of work serves both. Later the group AB meets C, and they go on as ABC. In the end they arrive at D.',
         'So `cost[group][p]` is the number of hours that connect all places of the group with the place p. The bits of the number `group` say who is in it. For a single place it is the shortest way, and that stands in `dist`.',
         'For a larger group there are two moves. **Meet**: split the group into `part` and the rest, and add their numbers at the same place q. `meet[q]` keeps the cheapest split. **Go on**: from q take the shortest way to p. Of all places q the cheapest counts.',
-        'The last important place, `last`, is in no group. The others are the `ends`. When the group of all `ends` stands in the table, its number at `last` is the answer.',
+        'The last important place, `last`, is in no group. `ends` are here only the places that set out, all important ones except `last`. When the group of all `ends` stands in the table, its number at `last` is the answer.',
       ],
       right: 'Take the cheapest network for a group and p, and follow it from p until it forks or comes to a place of the group. Call this place q. What was passed is a way from p to q, and at q the network falls into two smaller ones, each for a part of the group. Both moves are tried with all q and all splits, and smaller groups have smaller numbers, so their rows are final.',
       use: 'When few places have to be connected in a large network: cables between a few computers, pipes between a few houses, or wires between a few pins.',
@@ -530,7 +530,7 @@ int fewestHours(int n, const vector<vector<int>>& roads, vector<int> important) 
           first = false
         }
         const split = single(full) ? [full] : [Math.min(from[full][place(full, last)], full ^ from[full][place(full, last)]), Math.max(from[full][place(full, last)], full ^ from[full][place(full, last)]), full]
-        yield state('end', `Read the row ${name(full)} at ${L(last)}: ${hours(best(full, last))} connect all ${important.length} important places. The marked roads are the ones to clear.`, paint({}, { good: net(full, last) }), split, { good: [[split.length - 1, last]] })
+        yield state('end', `Read the row ${name(full)} at ${L(last)}: ${hours(best(full, last))} connect ${important.length === 2 ? 'both' : `all ${important.length}`} important places. The marked roads are the ones to clear.`, paint({}, { good: net(full, last) }), split, { good: [[split.length - 1, last]] })
         return best(full, last)
       },
       code: {
@@ -550,6 +550,7 @@ def fewest_hours(n, roads, important):
         cost[1 << i] = dist[x]                 #@ single
     for group in range(1, len(cost)):
         meet = cost[group][:]
+        # every smaller group inside: 111 has 110, 101, 100, 011, 010 and 001
         part = (group - 1) & group
         while part:
             for q in range(n):
@@ -578,6 +579,7 @@ function fewestHours(n, roads, important) {
   ends.forEach((x, i) => { cost[1 << i] = [...dist[x]]; });   //@ single
   for (let group = 1; group < cost.length; group++) {
     const meet = [...cost[group]];
+    // every smaller group inside: 111 has 110, 101, 100, 011, 010 and 001
     for (let part = (group - 1) & group; part; part = (part - 1) & group) {
       for (let q = 0; q < n; q++) {
         const both = cost[part][q] + cost[group ^ part][q];
@@ -615,6 +617,7 @@ class Solution {
     for (int i = 0; i < ends; i++) cost[1 << i] = dist[important[i]].clone();   //@ single
     for (int group = 1; group < cost.length; group++) {
       int[] meet = cost[group].clone();
+      // every smaller group inside: 111 has 110, 101, 100, 011, 010 and 001
       for (int part = (group - 1) & group; part > 0; part = (part - 1) & group) {
         for (int q = 0; q < n; q++) {
           int both = cost[part][q] + cost[group ^ part][q];
@@ -653,6 +656,7 @@ int fewestHours(int n, const vector<vector<int>>& roads, const vector<int>& impo
   for (int i = 0; i < ends; i++) cost[1 << i] = dist[important[i]];   //@ single
   for (int group = 1; group < 1 << ends; group++) {
     vector<int> meet = cost[group];
+    // every smaller group inside: 111 has 110, 101, 100, 011, 010 and 001
     for (int part = (group - 1) & group; part > 0; part = (part - 1) & group) {
       for (int q = 0; q < n; q++) {
         int both = cost[part][q] + cost[group ^ part][q];
