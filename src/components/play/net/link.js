@@ -4,6 +4,7 @@
 //   const { line, lobby, room, table, live, … } = useRooms()
 //   useRoomsLine()               keeps the connection open while a page needs it
 //   rooms.open({ game, options, isOpen, watch, seats })   rooms.join(code)   rooms.ready(true) …
+//                                a table and a code wait for the line when there is none yet
 //
 //   line     idle, connecting, on, lost and off (nobody has
 //            ever answered; both try again by themselves), old (the page has to be reloaded)
@@ -22,6 +23,8 @@ import { rulesOf } from './rules.js'
 
 const SEAT = 'sid-play-seat:'
 const WAITS = [300, 1000, 2000, 4000, 8000, 15000]
+const PATIENCE = 12000  // ms a wish for a table waits for its answer
+const NO_LINE = 'There is no line to the rooms at the moment. We keep trying.', OLD_PAGE = 'There is a newer version of this page. Load it again and you can come in.'
 
 // A seat belongs to a tab, so that two tabs can be two players.
 const seatOf = (code) => { try { return sessionStorage.getItem(SEAT + code) || undefined } catch { return undefined } }
@@ -40,8 +43,9 @@ export const serverTick = () => (clock.ready ? clock.tick() : null)
 export const pingNow = () => ({ ping: Math.round(clock.ping), jitter: Math.round(clock.jitter) })
 
 let socket = null, coming = false, refused = false, greeted = false, answered = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
-let me = { name: '', look: null }
+let me = { name: '', look: null }, known = null // as the server heard it in the last hello
 let place = null       // { code, watch }: where this tab is or wants to be, also through a broken line
+let wish = null        // { room, sent, late }: a table they want to open. It goes out once, and is over with the answer
 let lobbyWanted = false
 
 const ready = () => socket?.readyState === WebSocket.OPEN
@@ -49,6 +53,16 @@ const tell = (t, fields) => socket.send(JSON.stringify({ t, ...fields }))
 const send = (t, fields) => { if (!greeted || !ready()) return false; tell(t, fields); return true }
 // At the door the host decides about a name, so it stays as it is until they have answered.
 const tellMe = () => { if (me.name && !state.wait) send('me', me) }
+
+const sendWish = () => { if (wish && !wish.sent) wish.sent = send('open', wish.room) }
+const endWish = () => { clearTimeout(wish?.late); wish = null }
+/** No table after all. When the server has been asked already, it hears a leave right behind it. */
+function dropWish(say) {
+  if (!wish) return
+  if (wish.sent) send('leave')
+  endWish()
+  if (say) set({ no: { to: 'open', code: 'LINE', say, n: ++count } })
+}
 const sendBytes = (bytes) => { if (!ready() || socket.bufferedAmount > 4096) return false; socket.send(bytes); return true }
 
 const pingBytes = new Writer(8)
@@ -74,6 +88,7 @@ async function connect() {
   ws.binaryType = 'arraybuffer'
   ws.onopen = () => {
     const games = Object.fromEntries(SHELF.map((id) => [id, GAMES[id].v]))
+    known = me
     tell('hello', { p: PROTOCOL, key: browserKey(), name: me.name, look: me.look, games })
   }
   ws.onmessage = (e) => {
@@ -84,6 +99,7 @@ async function connect() {
     if (ws !== socket) return
     socket = null
     greeted = false
+    if (wish?.sent) dropWish(NO_LINE)
     clearInterval(pinger)
     state.live?.release()
     if (state.line === 'old') return
@@ -119,8 +135,10 @@ const HEARD = {
     for (let i = 1; i < 5; i++) setTimeout(ping, i * 60)
     clearInterval(pinger)
     pinger = setInterval(ping, 1000)
+    if (me !== known) tellMe()
     if (lobbyWanted) send('lobby', { on: true })
     if (place) send('join', { code: place.code, seat: seatOf(place.code), watch: place.watch })
+    sendWish()
   },
   lobby: (m) => set({ lobby: m.rooms }),
   'lobby+'(m) {
@@ -129,6 +147,7 @@ const HEARD = {
   },
   wait: (m) => set({ wait: m }),
   room(m) {
+    endWish()
     const code = m.key && !m.isOpen ? m.key : m.id
     if (place?.code !== code) {
       if (place?.code) keepSeat(code, seatOf(place.code))
@@ -160,6 +179,8 @@ const HEARD = {
   },
   no(m) {
     if (m.code === 'OLD') set({ line: 'old' })
+    if (m.to === 'hello' && m.code === 'OLD' && wish) return dropWish(OLD_PAGE)
+    if (m.to === 'open') endWish()
     if (m.to === 'hello' && m.code === 'MANY') refused = true
     // Also after a broken line, when the room did not outlive it: nothing of it stays on the page.
     if (m.to === 'join') { if (place) keepSeat(place.code, null); place = null; set({ room: null, wait: null, live: null, table: null, result: null }) }
@@ -176,7 +197,7 @@ function hold() {
   return () => {
     holders--
     // From one page to the next nobody has to hang up.
-    letGo = setTimeout(() => { if (!holders) { place = null; clearTimeout(again); socket?.close(1000); set({ ...START }) } }, 1500)
+    letGo = setTimeout(() => { if (!holders) { place = null; dropWish(); clearTimeout(again); socket?.close(1000); set({ ...START }) } }, 1500)
   }
 }
 export const useRoomsLine = () => useEffect(hold, [])
@@ -185,8 +206,21 @@ export const rooms = {
   /** Who I am: for the next connection, and at once for this one. */
   me(name, look) { me = { name, look }; tellMe() },
   lobby(on) { lobbyWanted = on; if (!on) set({ lobby: null }); send('lobby', { on }) },
-  open(room) { place = null; set({ no: null }); return send('open', room) },
+  /** The answer is a room, or a `no` to open. One wish at a time: what is on its way already is not asked for again. */
+  open(room) {
+    if (wish?.sent) return
+    endWish()
+    place = null
+    set({ no: null })
+    wish = { room, sent: false, late: setTimeout(dropWish, PATIENCE, NO_LINE) }
+    if (state.line === 'old') return dropWish(OLD_PAGE)
+    sendWish()
+    if (!wish.sent) now()
+  },
+  /** They don't want that table any more. Nothing happens when they have it already. */
+  unopen: () => dropWish(),
   join(code, { watch = false } = {}) {
+    dropWish()
     place = { code, watch }
     set({ left: null, no: null })
     send('join', { code, seat: seatOf(code), watch })

@@ -31,7 +31,6 @@ import { Button } from '../components/ui'
 import { COUNTS } from '../data/counts'
 import '../components/play/lobby/lobby.css'
 
-const NO_LINE = 'There is no line to the rooms at the moment. We keep trying.'
 const today = SHELF[Math.floor(Date.now() / 864e5) % SHELF.length], quick = SHELF.find((id) => GAMES[id].kind === 'turns') ?? today // against the computer
 
 function JoinBox({ onCode }) {
@@ -61,19 +60,18 @@ export default function Play() {
   const { line, lobby, full, room, code, no } = useRooms(), { me } = useMine(), navigate = useNavigate(), at = useLocation()
   const [named, dressing, dress] = useName(), [setting, setSetting] = useState(() => askedFor(at)), [opening, setOpening] = useState(null), [why, setWhy] = useState('')
 
-  useEffect(() => { rooms.lobby(true); return () => rooms.lobby(false) }, [])
+  useEffect(() => { rooms.lobby(true); return () => { rooms.unopen(); rooms.lobby(false) } }, [])
   useEffect(() => { if (opening && room) navigate(`/play/${code}`, { state: opening }) }, [opening, room, code, navigate])
   // The dialog stays until the table is there, so that a refusal is read where they clicked.
-  const stay = (say) => { setOpening(null); setWhy(say) }
-  useEffect(() => { if (opening && no?.to === 'open') stay(no.say) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (opening && line !== 'on') stay(NO_LINE) }, [line]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (opening && no?.to === 'open') { setOpening(null); setWhy(no.say) } }, [opening, no])
   useEffect(() => { if (at.search || at.state?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = (what, then) => named(({ name, look }) => { rooms.me(name, look); setWhy(''); if (rooms.open(what)) setOpening(then); else stay(NO_LINE) })
+  const open = (what, then) => named(({ name, look }) => { rooms.me(name, look); setWhy(''); setOpening(then); rooms.open(what) })
+  const close = () => { rooms.unopen(); setOpening(null); setSetting(null) }
   const set = useCallback((game, computer) => { setWhy(''); setSetting({ game, computer }) }, [])
 
   // A table everybody has left waits a minute for who comes back. That is nothing for the others.
-  const on = line === 'on', tables = useMemo(() => [...(lobby ?? [])].filter((c) => SHELF.includes(c.game) && c.seats.some((s) => s && !s.bot)).sort((a, b) => canJoin(b) - canJoin(a)), [lobby])
+  const on = line === 'on', shut = on ? full : !['idle', 'connecting', 'lost'].includes(line), tables = useMemo(() => [...(lobby ?? [])].filter((c) => SHELF.includes(c.game) && c.seats.some((s) => s && !s.bot)).sort((a, b) => canJoin(b) - canJoin(a)), [lobby])
   const [first, ...others] = tables, empty = on && lobby && !tables.length, waiting = tables.filter(canJoin).length
   const waits = useMemo(() => tables.filter(canJoin).reduce((all, { game, id }) => ({ ...all, [game]: { n: (all[game]?.n ?? 0) + 1, to: all[game]?.to ?? `/play/${id}` } }), {}), [tables])
   const mySeat = useMemo(() => [{ name: me.name, look: me.look, here: true }, null], [me])
@@ -87,8 +85,8 @@ export default function Play() {
             <SplitHeading text="Come in, *take a seat*" className="text-h1" />
             <p className="mt-4 max-w-[46ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. You need no account, only a name.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button variant="primary" size="large" className="!min-h-[48px]" disabled={!on || full} loading={!!opening} onClick={() => set(today, false)}>Open a table</Button>
-              <Button size="large" className="!min-h-[48px]" disabled={!on || full} onClick={() => set(quick, true)}>Play the computer</Button>
+              <Button variant="primary" size="large" className="!min-h-[48px]" disabled={shut} loading={!!opening} onClick={() => set(today, false)}>Open a table</Button>
+              <Button size="large" className="!min-h-[48px]" disabled={shut} onClick={() => set(quick, true)}>Play the computer</Button>
             </div>
             {full && on && <p role="status" className="mt-3 max-w-[46ch] text-sm text-ink-2">Every table is taken at the moment. You can still sit down where a seat is free, or look on.</p>}
             <div className="mt-5"><JoinBox onCode={(c) => navigate(`/play/${c}`)} /></div>
@@ -140,7 +138,7 @@ export default function Play() {
         </Link>
       </div>
 
-      {setting && <OpenTable {...setting} busy={!!opening} why={why} onOpen={open} onClose={() => setSetting(null)} />}
+      {setting && <OpenTable {...setting} busy={!!opening} why={why} onOpen={open} onClose={close} />}
       {dressing}
     </div>
   )
