@@ -682,17 +682,18 @@ export async function lichessMasters(fen, { moves = 5 } = {}) {
 
 // ─── Chess Puzzles (lichess-imported) ─────────────────────────────
 // Per-user rating + difficulty-tuned random fetch + retry-with-penalty UX.
+// A player belongs to the browser that made it: only its key moves the rating.
 // Library is bulk-imported via `node scripts/import-lichess-puzzles.mjs` on
 // the BE — no per-request hits to lichess.org from the browser.
 export async function chessPuzzleListUsers() {
   try {
-    const data = await get(ENDPOINTS.CHESS_PUZZLES_USERS, {}, { timeout: 8000 });
+    const data = await get(ENDPOINTS.CHESS_PUZZLES_USERS, {}, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function chessPuzzleCreateUser(name) {
   try {
-    const data = await post(ENDPOINTS.CHESS_PUZZLES_USERS, { name }, { timeout: 8000 });
+    const data = await post(ENDPOINTS.CHESS_PUZZLES_USERS, { name }, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message, status: err.status }; }
 }
@@ -715,14 +716,14 @@ export async function chessPuzzleAttempt({ userId, puzzleId, success, attemptsUs
     const data = await post(
       ENDPOINTS.CHESS_PUZZLES_ATTEMPT,
       { userId, puzzleId, success, attemptsUsed, viewedSolution, difficulty },
-      { timeout: 8000 },
+      mine('chess', 8000),
     );
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function chessPuzzleStats(userId) {
   try {
-    const data = await get(ENDPOINTS.CHESS_PUZZLES_STATS, { userId }, { timeout: 8000 });
+    const data = await get(ENDPOINTS.CHESS_PUZZLES_STATS, { userId }, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }

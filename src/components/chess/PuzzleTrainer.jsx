@@ -11,6 +11,9 @@
 //   done     → solved, or missed (no tries left / solution shown). The arrows
 //              under the board now walk through the solution.
 //
+// A player belongs to the browser that made it, so this shows one's own; with the
+// vault open everybody's. A server from before that sends no `mine`: then all.
+//
 // Why not ask the engine for the opponent's reply? Lichess puzzles ship with
 // the FULL solution (UCI moves), starting with the opponent's setup move.
 
@@ -27,6 +30,7 @@ import { MoveNav } from './GamePanel'
 import { prefersStill } from './boardFx'
 import { positionsOf } from '../../lib/chessTrack'
 import FAMOUS, { famousMoves } from '../../lib/famousGames'
+import { useVault } from '../../contexts/VaultContext'
 import {
   chessPuzzleListUsers, chessPuzzleCreateUser, chessPuzzleDeleteUser,
   chessPuzzleNext, chessPuzzleAttempt, chessPuzzleStats, chessPuzzleGlobalStats,
@@ -73,6 +77,7 @@ function CountTo({ value }) {
 }
 
 export default function PuzzleTrainer() {
+  const { isUnlocked } = useVault()
   const [users, setUsers] = useState(null)      // null = still loading
   const [userId, setUserId] = useState(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -112,14 +117,16 @@ export default function PuzzleTrainer() {
   const refreshUsers = useCallback(async () => {
     const { data, error } = await chessPuzzleListUsers()
     if (error) toast.error(error)
-    const items = data?.items || []
+    const items = (data?.items || []).filter(u => isUnlocked || u.mine !== false)
     setUsers(items)
     return items
-  }, [toast])
+  }, [toast, isUnlocked])
   useEffect(() => {
-    refreshUsers().then(items => { if (items.length) setUserId(id => id ?? items[0].id) })
-    chessPuzzleGlobalStats().then(({ data, error }) => { if (!error && data) setGlobalStats(data) })
+    refreshUsers().then(items => setUserId(id => (items.some(u => u.id === id) ? id : (items.find(u => u.mine) ?? items[0])?.id ?? null)))
   }, [refreshUsers])
+  useEffect(() => {
+    chessPuzzleGlobalStats().then(({ data, error }) => { if (!error && data) setGlobalStats(data) })
+  }, [])
   const refreshStats = useCallback(async (id) => {
     const { data, error } = await chessPuzzleStats(id)
     if (!error) setStats(data)
@@ -274,7 +281,7 @@ export default function PuzzleTrainer() {
         <div>
           <h2 className="text-h2">Find the move that wins</h2>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-            Positions from real games with one right answer. You start at 1000, and your rating moves with every puzzle.
+            Positions from real games with one right answer. You start at 1000, and your rating moves with every puzzle. Your player belongs to this browser.
           </p>
           <form className="mt-5 flex gap-2" onSubmit={e => { e.preventDefault(); create() }}>
             <Input size="large" aria-label="Your nickname" placeholder="Your nickname" maxLength={24} value={newName} onChange={e => setNewName(e.target.value)} className="!min-h-[44px] !rounded-xl" />
@@ -411,7 +418,7 @@ export default function PuzzleTrainer() {
         cancelText="Cancel"
       >
         <div className="space-y-3 py-2">
-          <p className="text-[13px] text-ink-2">Pick a nickname. You start at 1000.</p>
+          <p className="text-[13px] text-ink-2">Pick a nickname. You start at 1000, and the player belongs to this browser.</p>
           <Input size="large" aria-label="Nickname" value={newName} onChange={e => setNewName(e.target.value)} onPressEnter={create} placeholder="Your nickname" maxLength={24} autoFocus />
         </div>
       </Modal>
