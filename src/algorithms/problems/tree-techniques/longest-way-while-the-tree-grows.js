@@ -292,7 +292,7 @@ vector<int> longestRides(const vector<int>& joinsAt) {
               const goes = Math.max(x, y), to = joinsAt[goes], first = count === 0
               used.push([goes, to]); if (x > y) x = to; else y = to
               count++
-              yield { at: 'ride', say: `${first ? `The one with the larger number rides towards station 0, from ${goes} to ${to}.` : `Now ${goes} is the larger number, so ride from there to ${to}.`} That makes ${many(count, 'track')}.${x === y ? ` Both are at station ${x}, so from ${i} to ${walk} it is ${count}.` : ''}`, vars: { x, y, count }, net: draw(i + 1, { tone: { now: [x, y] }, paths: { now: [...used] } }) }
+              yield { at: 'ride', say: `${first ? `The one with the larger number rides towards station 0, from ${goes} to ${to}.` : `Now ${goes} is the larger number, so ride from there to ${to}.`} That makes ${many(count, 'track')}.${x === y ? ` Both are at station ${x}, so from ${i} to ${walk} it is ${count}.` : ''}`, vars: { i, a, b, longest, x, y, count }, net: draw(i + 1, { tone: { now: [x, y] }, paths: { now: [...used] } }) }
             }
             if (walk === a) yield { at: 'toB', say: `In the same way you find ${many(toB, 'track')} to end ${b}.`, vars: { i, a, b, longest }, net: look({ now: pairsOf(B) }) }
           }
@@ -464,9 +464,9 @@ vector<int> longestRides(const vector<int>& joinsAt) {
             if (!turns.some((t) => t.taken)) continue
             shown = true
             const pic = (x, y, paths = {}) => ({ net: draw(i + 1, { notes: [...depth], tone: { now: [...new Set([x, y])] }, paths }) })
-            yield { at: 'level', say: `Where do the ways of station ${i} and end ${end} towards station 0 meet? ${turns.level ? `Station ${turns.level.from} is deeper, so it jumps to depth ${depth[turns.x]} first: station ${turns.level.to}.` : `Both have depth ${depth[i]}, so neither has to jump first.`}`, vars: { x: turns.x, y: turns.y }, ...pic(turns.x, turns.y), table: table() }
-            for (const t of turns) yield { at: t.taken ? ['same', 'jump'] : 'same', say: t.taken ? `A jump of ${t.size} leads to stations ${t.toX} and ${t.toY}. They are different, so the ways have not met yet: jump.` : `A jump of ${t.size} would take both to station ${t.toX}. That can be too far already, so leave it out.`, vars: { x: t.taken ? t.toX : t.x, y: t.taken ? t.toY : t.y }, ...(t.taken ? pic(t.toX, t.toY, { now: [...pairsOf(between(joinsAt, t.x, t.toX).way), ...pairsOf(between(joinsAt, t.y, t.toY).way)] }) : pic(t.x, t.y)), table: table({ [t.taken ? 'good' : 'bad']: [[t.j, t.x], [t.j, t.y]] }) }
-            yield { at: 'met', say: `No jump is left. One track farther on, both ways are at station ${turns.meet}. There they meet.`, vars: { x: turns.x2, y: turns.y2 }, ...pic(turns.x2, turns.y2, { good: [[turns.x2, turns.meet], [turns.y2, turns.meet]] }), table: table({ good: [[0, turns.x2], [0, turns.y2]] }) }
+            yield { at: 'level', say: `Where do the ways of station ${i} and end ${end} towards station 0 meet? ${turns.level ? `Station ${turns.level.from} is deeper, so it jumps to depth ${depth[turns.x]} first: station ${turns.level.to}.` : `Both have depth ${depth[i]}, so neither has to jump first.`}`, vars: { i, a, b, longest, x: turns.x, y: turns.y }, ...pic(turns.x, turns.y), table: table() }
+            for (const t of turns) yield { at: t.taken ? ['same', 'jump'] : 'same', say: t.taken ? `A jump of ${t.size} leads to stations ${t.toX} and ${t.toY}. They are different, so the ways have not met yet: jump.` : `A jump of ${t.size} would take both to station ${t.toX}. That can be too far already, so leave it out.`, vars: { i, a, b, longest, x: t.taken ? t.toX : t.x, y: t.taken ? t.toY : t.y }, ...(t.taken ? pic(t.toX, t.toY, { now: [...pairsOf(between(joinsAt, t.x, t.toX).way), ...pairsOf(between(joinsAt, t.y, t.toY).way)] }) : pic(t.x, t.y)), table: table({ [t.taken ? 'good' : 'bad']: [[t.j, t.x], [t.j, t.y]] }) }
+            yield { at: 'met', say: `No jump is left. One track farther on, both ways are at station ${turns.meet}. There they meet.`, vars: { i, a, b, longest, x: turns.x2, y: turns.y2 }, ...pic(turns.x2, turns.y2, { good: [[turns.x2, turns.meet], [turns.y2, turns.meet]] }), table: table({ good: [[0, turns.x2], [0, turns.y2]] }) }
             break
           }
           let change
