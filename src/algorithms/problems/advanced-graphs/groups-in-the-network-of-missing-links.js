@@ -28,7 +28,7 @@ export default {
   level: 'hard',
   tags: ['graph', 'breadth-first search', 'queue', 'counting'],
   topics: ['graph-traversal', 'graphs', 'queues'],
-  about: 'Every whale hears every other one, except where ice lies between two of them. How many groups never get to hear the song of the others?',
+  about: 'Every whale hears every other one, except where ice lies between two of them. All who hear a song sing it on. How many different songs are there?',
 
   task: [
     'The song of a whale carries through half the ocean, and only ice holds it back. The whales are numbered from 0 to `whales - 1`. The list `ice` names each pair with ice between the two. **All other pairs hear each other.**',
@@ -119,7 +119,7 @@ export default {
       cost: 'n is the number of whales and m the number of pairs with ice. Each whale asks all n − 1 others whether they hear it. For 100,000 whales that is ten billion questions.',
       idea: [
         'Follow the song. A whale begins, and everybody who hears it sings it on. These whales wait in a `line` for their turn. When the line is empty, the song has got as far as it can. If there is a whale that does not know it, that one begins the next song.',
-        'When a whale sings, go through all the others. To see quickly who has ice in between, mark those first: `blocked[x]` holds the number of the last whale that x cannot hear.',
+        'When a whale sings, go through all the others. To see quickly who has ice in between, mark those first: `blocked[x]` holds the number of the latest singer that x cannot hear.',
       ],
       right: 'A song goes on over every pair without ice, and every whale that hears it gets its turn. So it reaches exactly the whales that can be reached at all. Each new song begins with a whale that none of the songs before could reach, so it is really another one.',
       use: 'For up to a few thousand whales, or if there is ice between most of them.',
@@ -283,7 +283,7 @@ int countSongs(int whales, const vector<vector<int>>& ice) {
       id: 'begin-with-the-least-ice',
       name: 'Begin with the whale that has the least ice',
       time: 'O(n + m)', space: 'O(n + m)',
-      cost: 'Say the shortest list has k entries. All n lists have at least that many, and together they name each pair twice. So n · k is at most 2m. With 100,000 whales and 100,000 pairs k is 2 at most, so hardly anybody is left over.',
+      cost: 'The shortest list has k entries, so all n lists together have at least n · k. They name each pair twice, so that is at most 2m. The k whales left over ask each other about k · k questions, fewer than n · k. With 100,000 whales and pairs k is 2 at most.',
       idea: [
         'Every whale has a list of those behind the ice. Take the whale with the shortest list. **It hears everybody who is not on it.** So all of these sing one song, and you know it at once, without asking any of them.',
         'Left over are only the few on its list. One of them belongs to the large group if it hears at least one whale there. That is so when its own list does not name the whole group.',
@@ -311,7 +311,7 @@ int countSongs(int whales, const vector<vector<int>>& ice) {
           const whom = size === 1 ? 'whale ' + least : `all ${inWords(size)} of the large group`
           yield draw(x, free === undefined ? [] : [free], way, { now: [x], good: large }, { least, size }, 'walls', free === undefined
             ? `Whale ${x} has ice to ${whom}. So it hears nobody there.`
-            : `Whale ${x} has ice to ${walls.length ? inWords(walls.length) : 'none'} of the ${inWords(size)}. So it hears one at least, whale ${free}, and sings with the large group.`, { cells: left, tone: { now: [x] } })
+            : `Whale ${x} has ice to ${walls.length ? inWords(walls.length) : 'none'} of the ${inWords(size)}. ${size - walls.length === 1 ? `But it hears whale ${free}` : walls.length ? `It hears the other ${inWords(size - walls.length)}` : 'It hears them all'}, so it sings with the large group.`, { cells: left, tone: { now: [x] } })
         }
         // The small question: the large group is one whale, and those left ask each other
         const hear = (x, y) => !few.some(([a, b]) => (a === x && b === y) || (a === y && b === x)), groups = [], reached = new Set()
@@ -330,7 +330,7 @@ int countSongs(int whales, const vector<vector<int>>& ice) {
           yield draw(x, found.filter((f) => f[0] === x).map((f) => f[1]), mainWay, { good: all, now: line, kept: groups.slice(0, -1).flatMap((g) => g.line) }, { least, size }, 'apart', line.length === 1 ? `Whale ${x} hears nobody of those who are left either. So it sings a song of its own.` : `The few that are left ask each other. ${Who(line)} ${line.length === 2 ? 'hear each other. They' : 'can all reach each other. They'} sing a song of their own.`, { cells: left, tone: { now: line } })
         }
         const songs = groups.length + 1
-        yield draw(null, [], [...mainWay, ...groups.flatMap((g) => g.found)], { good: all, pair: groups.filter((_, i) => i % 2 === 0).flatMap((g) => g.line), kept: groups.filter((_, i) => i % 2).flatMap((g) => g.line) }, { least, size }, 'few', groups.length ? `The large group is one, and ${inWords(groups.length)} ${groups.length === 1 ? 'is' : 'are'} left beside it. That makes ${songsSay(songs)}.` : 'Everybody sings with the large group, so there is one song.', { cells: left, tone: { good: left } })
+        yield draw(null, [], [...mainWay, ...groups.flatMap((g) => g.found)], { good: all, pair: groups.filter((_, i) => i % 2 === 0).flatMap((g) => g.line), kept: groups.filter((_, i) => i % 2).flatMap((g) => g.line) }, { least, size }, 'few', groups.length ? `The large group sings one song, and beside it there ${groups.length === 1 ? 'is' : 'are'} ${inWords(groups.length)} more. That makes ${songsSay(songs)}.` : 'Everybody sings with the large group, so there is one song.', { cells: left, tone: { good: left } })
         return songs
       },
       code: {
@@ -548,7 +548,7 @@ int countSongs(int whales, const vector<vector<int>>& ice) {
       cost: 'Each look at the list ends in one of two ways. The whale leaves it for good: n times at most. Or there is ice, and this pair never comes up again: m times at most. For 100,000 whales and 100,000 pairs that is 200,000 looks, not ten billion.',
       idea: [
         'Follow the song as in the first way, but do not ask those who know it already. Keep a list `waiting` with all whales that nobody has reached yet, and let the singer go through this list only.',
-        'Whoever hears the song leaves the list and gets into the `line` of those who sing next. Whoever has ice in between stays: these are the ones in `still`, the list for the next singer.',
+        'Whoever hears the song leaves the list and gets into the `line` of those who sing next. Whoever has ice in between stays: these are the ones in `still`, the list for the next singer. In the code `blocked[x]` is the latest singer that x cannot hear. If the whale that sings now stands there, x stays on the list.',
         '**Only ice can keep a whale on the list.** And ice is what there is little of. So the more whales hear each other, the sooner the list is empty.',
       ],
       right: 'Whoever is not on the list knows a song already, so leaving out the question loses nothing. And why can a pair with ice stop you only once? A singer has left the list itself, and it sings just once. So the two meet only one time, when the first of them sings.',
@@ -794,13 +794,13 @@ function countSongs(whales, ice) {
     { title: 'Taking the ice for a way', text: 'The usual way to count groups joins the two ends of every pair on the list. Here the list says the opposite: these two have nothing to do with each other. Without any ice there is one song, not as many as there are whales.', wrong: 'Counts the groups that are joined by the pairs on the list', shows: { whales: 3, ice: [] } },
     { title: 'Stopping after the first singer', text: 'Whoever has ice to the first whale may still hear the song from a second one. Everybody who is reached has to sing as well.', wrong: 'Forgets that whoever hears a song sings it on', shows: { whales: 3, ice: [[2, 0]] } },
     { title: 'Looking only for single whales', text: 'A whale with ice all around sings alone, that is true. But a group of two or more can be cut off as well, and none of them has ice to everybody.', wrong: 'Counts only whales that have ice to everybody else', shows: { whales: 4, ice: [[0, 1], [0, 3], [2, 1], [2, 3]] } },
-    { title: 'Changing a list while you walk through it', text: 'Whale 2 sings and 0 and 1 are on the list. Take out 0, and 1 moves up to the first place, while you go on with the second. So nobody looks at 1, and it seems to be alone. Write those who stay into a new list.', wrong: 'Takes whales out of the list while going through it', shows: { whales: 3, ice: [[0, 1]] } },
+    { title: 'Changing a list while you walk through it', text: 'Whale 2 sings and 0 and 1 are on the list. Take out 0, and 1 moves up to the first place, while you go on with the second. So whale 2 never looks at 1, and 0 has ice to it. That is why 1 seems to be alone. Write those who stay into a new list.', wrong: 'Takes whales out of the list while going through it', shows: { whales: 3, ice: [[0, 1]] } },
   ],
   questions: [
     { q: 'How many songs can there be?', a: 'With many whales hardly any. To cut off one of 100,000 whales, there has to be ice to all 99,999 others. That uses up nearly the whole list, so there are never more than two songs. With 447 whales and 99,681 pairs each one can have its own.' },
     { q: 'Would union-find help here?', a: 'It joins the two ends of a link, and there are nearly 5 billion links. Going through them is what takes so long, not the joining. After the shortest list has made one large group, union-find would be fine for the few that are left.' },
     { q: 'Why may I throw away whoever was reached?', a: 'Because asking again could only tell you what you know. A walk needs to find each whale once. In a usual network you notice a second visit when you follow the link. Here that would be too late, there are far too many links to follow.' },
-    { q: 'Do I need a queue?', a: 'No. The whales of the line may sing in any order, so a stack does as well. The queue has one advantage: it reaches the whales in the order of how few others the song had to go over.' },
+    { q: 'Do I need a queue?', a: 'No. The whales of the line may sing in any order, so a stack does as well. The queue has one advantage: it reaches those first to whom the song comes over the fewest others.' },
     { q: 'What if both lists are long?', a: 'Then n is small. With 100,000 pairs that are missing and as many that are there, you have about 633 points. For so few it does not matter which of the two lists you use.' },
   ],
   related: ['count-connected-groups', 'colours-when-no-point-has-many-neighbours', 'network-from-the-number-of-links'],
