@@ -98,7 +98,7 @@ export default {
       ],
       right: 'After each piece the list holds exactly the ends that can be reached with all pieces so far in their order. If the last piece has an end, the pieces have places. If one piece has none, no choice for the pieces before it can help.',
       use: 'When all places are wanted, not only a yes or no. For the question here most of the list is never needed.',
-      views: { places: { type: 'grid', look: 'table', label: 'text on top, below it the places of each piece' } },
+      views: { places: { type: 'grid', look: 'table', label: 'below the text the places of each piece' } },
       *steps({ text, pattern }) {
         const n = text.length, parts = partsOf(pattern), left = parts.map((p) => (p.length > 4 ? `${p.slice(0, 3)}…` : p)), rows = parts.length ? parts.map(() => Array(n).fill('')) : [Array(n).fill('')]
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars, places: { rows: rows.map((r) => [...r]), top: [...text], left: parts.length ? left : ['*'], tone } })

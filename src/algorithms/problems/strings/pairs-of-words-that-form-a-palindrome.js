@@ -213,7 +213,7 @@ vector<vector<int>> mirrorPairs(const vector<string>& words) {
             const j = place.get(piece), found = j !== undefined && j !== i
             if (found) pairs.push(side === 'behind' ? [i, j] : [j, i])
             const lead = middle ? `“${middle}” in the middle reads the same from both sides. The word needs “${turned(piece)}” ${side === 'behind' ? 'behind' : 'in front of'} it` : `The whole “${word}” has to come back, so it needs “${turned(piece)}” behind it`
-            return draw(found ? [at, 'note'] : at, `${lead}. ${found ? `Card ${j} has it: [${pairs.at(-1).join(', ')}].` : j === i ? 'Only this card itself has it, and it is used already.' : 'No card has it.'}`, { i, front, back: back || 'empty' }, both, { ...tone, [found ? 'now' : 'gone']: side === 'behind' ? range(m, m + piece.length) : range(0, piece.length) }, found ? { good: [piece] } : j === i ? { bad: [piece] } : {})
+            return draw(found ? [at, side === 'behind' ? 'note' : 'add'] : at, `${lead}. ${found ? `Card ${j} has it: [${pairs.at(-1).join(', ')}].` : j === i ? 'Only this card itself has it, and it is used already.' : 'No card has it.'}`, { i, front, back: back || 'empty' }, both, { ...tone, [found ? 'now' : 'gone']: side === 'behind' ? range(m, m + piece.length) : range(0, piece.length) }, found ? { good: [piece] } : j === i ? { bad: [piece] } : {})
           }
           if (same(back)) yield ask(front, 'behind', word + turned(front), { pair: range(0, cut), good: range(cut, m) }, back, 'behind')
           else yield draw('behind', `Cut “${word}” into “${front}” and “${back}”. “${back}” would be the middle, but it does not read the same from both sides.`, { i, front, back }, word, { pair: range(0, cut), bad: clash(back).map((q) => q + cut) })
@@ -239,7 +239,7 @@ def mirror_pairs(words):
             if back and front == front[::-1]:        #@ before
                 j = place.get(back, i)               #@ before
                 if j != i:
-                    pairs.append([j, i])             #@ note
+                    pairs.append([j, i])             #@ add
     return pairs                                     #@ end
 `,
         js: `
@@ -261,7 +261,7 @@ function mirrorPairs(words) {
       }
       if (back && readsSame(front)) {                //@ before
         const j = place.get(back) ?? i;              //@ before
-        if (j !== i) pairs.push([j, i]);             //@ note
+        if (j !== i) pairs.push([j, i]);             //@ add
       }
     }
   }
@@ -294,7 +294,7 @@ class Solution {
         }
         if (!back.isEmpty() && readsSame(front)) {   //@ before
           int j = place.getOrDefault(back, i);       //@ before
-          if (j != i) pairs.add(new int[] {j, i});   //@ note
+          if (j != i) pairs.add(new int[] {j, i});   //@ add
         }
       }
     }
@@ -333,7 +333,7 @@ vector<vector<int>> mirrorPairs(const vector<string>& words) {
       if (!back.empty() && readsSame(front)) {       //@ before
         auto hit = place.find(back);                 //@ before
         if (hit != place.end() && hit->second != i) {
-          pairs.push_back({hit->second, i});         //@ note
+          pairs.push_back({hit->second, i});         //@ add
         }
       }
     }

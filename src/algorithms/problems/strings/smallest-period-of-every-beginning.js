@@ -312,7 +312,7 @@ vector<int> smallestPeriods(const string& row) {
           let slid = false
           while (p <= i && row[i] !== row[i - p]) {
             const k = i - p, by = k > 0 ? period[k - 1] : 1, part = row.slice(0, k)
-            yield draw(['compare', 'slide'], `${row[i]} and ${row[k]} differ. ${k ? `${tiles(k)} ${k === 1 ? 'has' : 'have'} agreed: “${part}”. ${k === 1 ? 'Its' : 'Their'} own period is ${by}, so slide on by ${by}.` : 'Nothing is left that agrees, so slide on by 1.'}`, i, { bad: [i], kept: range(p, i) }, { bad: [k], kept: range(0, k) }, k ? { pair: [k - 1] } : {})
+            yield draw('slide', `${row[i]} and ${row[k]} differ. ${k ? `${tiles(k)} ${k === 1 ? 'has' : 'have'} agreed: “${part}”. ${k === 1 ? 'Its' : 'Their'} own period is ${by}, so slide on by ${by}.` : 'Nothing is left that agrees, so slide on by 1.'}`, i, { bad: [i], kept: range(p, i) }, { bad: [k], kept: range(0, k) }, k ? { pair: [k - 1] } : {})
             p += by
             slid = true
           }
