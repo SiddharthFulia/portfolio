@@ -163,7 +163,7 @@ vector<int> placeOnSheet(const vector<vector<int>>& sheet, int minute) {
         'The row is a sorted list of its own. Halve it as well: compare the photo in the middle, and go on to its right or to its left.',
       ],
       right: 'All rows below the chosen one begin too late, so everything in them is too late. All rows above it end before the chosen one begins, so everything in them is too early. If the minute is on the sheet, it is in this one row, and halving a sorted row does not miss it.',
-      use: 'When the rows lie in different places, such as one file for each day: you open a single one of them. It also works when the rows are not equally long.',
+      use: 'When the rows lie in different places, such as one file for each day, and you know where each one begins: then you open a single one of them. It also works when the rows are not equally long.',
       views: { sheet: { type: 'grid', label: 'the sheet, what is ruled out is faint' } },
       *steps({ sheet, minute }) {
         const rows = sheet.length, cols = sheet[0].length, firsts = (a, b) => range(a, b).map((r) => [r, 0])

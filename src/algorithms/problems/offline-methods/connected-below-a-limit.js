@@ -268,7 +268,7 @@ vector<bool> canGetThere(int n, const vector<vector<int>>& passages,
         let next = 0
         const draw = (at, say, more = {}) => ({ at, say, vars: more.vars ?? {}, cave: { nodes: range(0, n), edges: passages, pos: spotsOf(n, passages), tone: more.tone ?? {}, paths: { gone: ends(sorted.slice(next)), good: ends(sorted.slice(0, next)), now: ends(more.now ?? []) } }, groups: { cells: range(0, n).map(find), tone: more.groups ?? more.tone ?? {} }, visitors: table(visitors, answer, more.look, turns) })
         yield draw('sort', `Looked for: a way through short passages only. All passages are closed at first. The visitors are served by their torches, the weakest first: ${words(order.map(name))}.`)
-        yield draw('sort', `While no passage is open, each chamber is a group of its own and speaks for itself. Two chambers hang together when they have the same speaker.`, { groups: { pair: range(0, n) } })
+        yield draw(['alone', 'sort'], `While no passage is open, each chamber is a group of its own and speaks for itself. Two chambers hang together when they have the same speaker.`, { groups: { pair: range(0, n) } })
         for (const q of order) {
           const [start, goal, torch] = visitors[q]
           let opened = 0
@@ -290,7 +290,7 @@ vector<bool> canGetThere(int n, const vector<vector<int>>& passages,
       code: {
         python: `
 def can_get_there(n, passages, visitors):
-    speaker = list(range(n))
+    speaker = list(range(n))                     #@ alone
 
     def find(x):
         while speaker[x] != x:
@@ -313,7 +313,7 @@ def can_get_there(n, passages, visitors):
 `,
         js: `
 function canGetThere(n, passages, visitors) {
-  const speaker = Array.from({ length: n }, (_, i) => i);
+  const speaker = Array.from({ length: n }, (_, i) => i);   //@ alone
   function find(x) {
     while (speaker[x] !== x) {
       speaker[x] = speaker[speaker[x]];
@@ -345,8 +345,8 @@ class Solution {
   static int[] speaker;
 
   static boolean[] canGetThere(int n, int[][] passages, int[][] visitors) {
-    speaker = new int[n];
-    for (int i = 0; i < n; i++) speaker[i] = i;
+    speaker = new int[n];                                         //@ alone
+    for (int i = 0; i < n; i++) speaker[i] = i;                   //@ alone
     int[][] sorted = passages.clone();
     Arrays.sort(sorted, Comparator.comparingInt(p -> p[2]));   //@ sort
     Integer[] order = new Integer[visitors.length];
@@ -383,7 +383,7 @@ using namespace std;
 vector<bool> canGetThere(int n, vector<vector<int>> passages,
                          const vector<vector<int>>& visitors) {
   vector<int> speaker(n), order(visitors.size());
-  iota(speaker.begin(), speaker.end(), 0);
+  iota(speaker.begin(), speaker.end(), 0);       //@ alone
   iota(order.begin(), order.end(), 0);
   auto find = [&](int x) {
     while (speaker[x] != x) {
@@ -475,7 +475,7 @@ function canGetThere(n, passages, visitors) {
   questions: [
     { q: 'Why does the order of the visitors matter so much?', a: 'Because opening is cheap and closing is not. A union-find forgets by which passage two groups were joined, so it cannot undo a join. Sorted by the torch, nothing ever has to be undone.' },
     { q: 'How can I answer visitors one at a time?', a: 'Open all passages once, shortest first, always hang the smaller group below the larger one and write the minutes on the new arrow. Do not shorten any ways. Then follow the arrows up from start and goal as long as they are below the limit, and compare where you end.' },
-    { q: 'What if the question is for the smallest torch that is enough?', a: 'That is the largest single passage on the best way. Join the passages from short to long, and the one that first brings start and goal into one group is the answer. For many pairs, note the minutes at each join as above.' },
+    { q: 'What if the question is for the smallest torch that is enough?', a: 'One that burns a minute longer than the largest single passage on the best way. Join the passages from short to long: the one that first brings start and goal into one group is that passage. For many pairs, note the minutes at each join as above.' },
     { q: 'Do I need all the passages?', a: 'No. A passage that joins nothing when its turn comes never matters, for no visitor. The others form a spanning tree, at most `n - 1` of them, and all answers can be read from this tree.' },
     { q: 'What if passages must be longer than a limit?', a: 'Turn everything around: sort passages and visitors from large to small. Then the limit falls from visitor to visitor, and again passages only come in.' },
   ],

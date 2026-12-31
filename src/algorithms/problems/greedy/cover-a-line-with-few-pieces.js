@@ -37,7 +37,7 @@ export default {
   ],
   limits: [
     { is: '0 to 20,000 shifts', so: 'With 40 of them there are a trillion selections. Comparing each two is 200 million looks, sorting about 300,000.' },
-    { is: 'Hours from 0 to 1,000,000', so: 'A long night. Going through it hour by hour is not needed, only the ends of the shifts matter.' },
+    { is: 'Hours from 0 to 1,000,000, `until` is never 0', so: 'A long night. Going through it hour by hour is not needed, only the ends of the shifts matter.' },
   ],
   hints: [
     'Somebody has to be there at hour 0. Which shifts come into question for that, and what else do you want from the one you take?',
@@ -87,7 +87,7 @@ export default {
         'Go through the shifts by their ends, then the numbers of all that can come before are known already. The answer is the smallest number among the shifts that last until the end.',
       ],
       right: 'In a plan with as few helpers as possible each one stays longer than the one before, otherwise somebody would be of no use. So the helper before the last ends earlier, and the part of the plan up to there is itself the best one for that shift. Every shift that could stand there is tried.',
-      use: 'When the shifts also cost different amounts of money. Then add the price instead of 1, and the same loop finds the cheapest plan.',
+      use: 'When the shifts also cost different amounts of money. Then add the price instead of 1, make `none` larger than all prices together, and the same loop finds the cheapest plan.',
       views: { shifts: { type: 'intervals', label: 'shifts, sorted by their ends' }, fewest: { type: 'map', label: 'fewest helpers when this one is the last' } },
       *steps({ shifts, until }) {
         const list = shiftsOf(shifts).sort((x, y) => x.to - y.to), n = list.length, fewest = []
@@ -103,7 +103,7 @@ export default {
           const before = list.map((_, j) => j).filter((j) => j < i && list[j].to >= from && fewest[j] < Infinity)
           const best = before.reduce((a, j) => (a === null || fewest[j] < fewest[a] ? j : a), null)
           fewest.push(best === null ? Infinity : fewest[best] + 1)
-          if (best === null) yield draw('look', `${name} begins at ${from}. No plan without a gap reaches that far, so ${name} cannot be the last one.`, { now: [i] }, { bad: [name] })
+          if (best === null) yield draw('look', `${name} begins at ${from}. No shift before it in this list has a plan that lasts until then, so ${name} cannot be the last one.`, { now: [i] }, { bad: [name] })
           else yield draw(['look', 'better'], `${name} begins at ${from}. ${words(before.map((j) => list[j].name))} ${before.length > 1 ? `last until then. The best of them, ${list[best].name}, needs` : 'lasts until then and needs'} ${fewest[best]}, so ${name} needs ${fewest[i]}.`, { now: [i], pair: before }, { good: [name], pair: before.map((j) => list[j].name) })
         }
         const last = list.map((_, i) => i).filter((i) => list[i].to >= until && fewest[i] < Infinity), best = Math.min(...last.map((i) => fewest[i]))

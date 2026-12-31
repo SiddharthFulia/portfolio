@@ -229,7 +229,7 @@ int fewestSwaps(vector<int> row) {
             yield { at: 'check', say: `Place ${place}: ${x} belongs at place ${other}, and ${y} hangs there.`, vars: { swaps, place, other }, row: { cells: row, at: { place, other }, tone: { good: right(), now: [place], pair: [other] } }, wishes: wishes({ now: [at.get(x)], pair: [at.get(y)] }, { now: [[at.get(x), at.get(y)]] }) }
             ;[row[place], row[other]] = [y, x]
             swaps++
-            yield { at: 'swap', say: both ? `Swap ${x} and ${y}. Both are at home now, the circle is gone. ${swapsOf(swaps)} so far.` : `Swap them. ${x} is at home and drops out of the circle, ${y} takes over its wish. ${swapsOf(swaps)} so far.`, vars: { swaps, place, other }, row: { cells: row, at: { place, other }, tone: { good: right() } }, wishes: wishes() }
+            yield { at: 'swap', say: both ? `Swap ${x} and ${y}. Both are at home now, the circle is gone. ${swapsOf(swaps)} so far.` : `Swap them. ${x} is at home and drops out of the circle, ${y} takes its place there. ${swapsOf(swaps)} so far.`, vars: { swaps, place, other }, row: { cells: row, at: { place, other }, tone: { good: right() } }, wishes: wishes() }
           }
         }
         yield { at: 'end', say: `No arrow is left. It took ${swapsOf(swaps)}.`, vars: { swaps }, row: { cells: row, tone: { good: range(0, n) } }, wishes: wishes() }

@@ -431,7 +431,7 @@ function booksLifted(n, wanted) {
     },
   ],
   mistakes: [
-    { title: 'Not clearing the old place', text: 'The book must be taken out of the count before it is entered in front. Otherwise it stands in the row twice, and later it is lifted from a book on which it does not lie any more.', wrong: 'Leaves the book at its old place as well', shows: { n: 3, wanted: [2, 3] } },
+    { title: 'Not clearing the old place', text: 'The book must be taken out of the count before it is entered in front. Otherwise it stands in the row twice, and for every book behind its old place it is counted twice.', wrong: 'Leaves the book at its old place as well', shows: { n: 3, wanted: [2, 3] } },
     { title: 'Swapping two books', text: 'If the wanted book changes places with the top one, that one lands far down. In a real pile all books that were lifted keep their order.', wrong: 'Swaps the book with the one on top', shows: { n: 3, wanted: [3, 1] } },
     { title: 'Subtracting two places', text: 'In the long row the distance to the front is not the number of books. There may be empty places in between, more of them each evening. That is why somebody has to count the taken ones, and the tree does it.' },
     { title: 'Forgetting that the pile changes', text: 'Only on the first evening does book b lie below b − 1 others. After that its number says nothing about its place.', wrong: 'Puts the book back where it was', shows: { n: 2, wanted: [2, 2] } },

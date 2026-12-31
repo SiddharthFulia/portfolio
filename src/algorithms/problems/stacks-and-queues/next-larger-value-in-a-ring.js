@@ -90,7 +90,7 @@ export default {
           yield {
             at: found ? 'found' : 'walk',
             say: found ? `The ${heights[i]} at place ${i} walks ${steps(step)}${over ? ', past the end of the list,' : ''} to the ${heights[at]}.${step > 1 ? ` ${step === 2 ? 'The tower' : `All ${step - 1} towers`} in between ${step === 2 ? 'is' : 'are'} not taller.` : ' That one is taller already.'}` : n === 1 ? `There is no other tower, so the ${heights[i]} keeps its -1.` : `The ${heights[i]} at place ${i} walks past all the others. None is taller, so its answer stays -1.`,
-            vars: { i, step }, shore: { ...ring, tone: { now: [i], gone: range(1, step).map((k) => (i + k) % n), good: found ? [at] : [] }, paths: { [found ? 'good' : 'now']: path(i, found ? step : n - 1, n) } }, answer: { cells: answer, tone: { [found ? 'good' : 'now']: [i] } },
+            vars: { i, step: found ? step : n - 1 }, shore: { ...ring, tone: { now: [i], gone: range(1, step).map((k) => (i + k) % n), good: found ? [at] : [] }, paths: { [found ? 'good' : 'now']: path(i, found ? step : n - 1, n) } }, answer: { cells: answer, tone: { [found ? 'good' : 'now']: [i] } },
           }
         }
         yield { at: 'end', say: 'Everybody has walked on their own. The same towers were passed again and again.', shore: ring, answer: { cells: answer } }

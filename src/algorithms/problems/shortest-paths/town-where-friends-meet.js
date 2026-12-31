@@ -511,7 +511,7 @@ int meetingTown(int n, const vector<vector<int>>& roads, const vector<int>& home
       time: 'O(h · (n + m) log n)', space: 'O(n + m)',
       cost: 'h is the number of different homes, at most the number of friends and at most n. Nothing is searched twice.',
       idea: [
-        'A search from the home of a friend finds the quickest way to every town in one go. So do not ask for each town how all friends get there. Ask for each friend how long it takes to all towns.',
+        'A search from the home of a friend finds the quickest way to every town in one go: take the nearest town that is not done yet, see which neighbours are reached quicker through it, and go on with the next nearest. So do not ask for each town how all friends get there. Ask for each friend how long it takes to all towns.',
         'Give every town a sum that starts at 0. After the search from a home, every town adds its number. If several friends live there, it adds it that many times, but one search is enough for all of them.',
         'A town that one of the searches does not reach gets an infinite sum and is out.',
       ],
@@ -800,7 +800,7 @@ function meetingTown(n, roads, homes) {
     { q: 'Do they always meet at home if half of them live there?', a: 'Yes, that town is always among the best ones. Moving away from it by one minute costs half of the friends one minute more each, and the others can save at most one minute each. So the sum cannot get smaller.' },
     { q: 'What if roads go in one direction only?', a: 'Then the search from the homes still gives the way there. For the way back you need a second search from each home on the map with all roads turned round. Add both numbers.' },
     { q: 'What if they all meet in one car?', a: 'Then ways are shared, and the question becomes a different one: a cheapest network that joins certain towns, called a Steiner tree. It is much harder for many friends.' },
-    { q: 'When is the table faster than the searches?', a: 'When the map has nearly every possible road. Then a search with a heap costs about n² steps and more, and the three short loops of the table have less to do for each entry.' },
+    { q: 'When is the table faster than the searches?', a: 'When the map has nearly every possible road and the friends live in many different towns. Then each search with a heap costs about n² steps and more, and the three short loops of the table have less to do for each entry.' },
   ],
   related: ['widest-spread-and-best-centre', 'route-with-a-stop-in-between', 'nearest-of-many-starts'],
 }

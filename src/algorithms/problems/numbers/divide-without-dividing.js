@@ -295,6 +295,7 @@ int divide(int a, int b) {
       idea: [
         'Remember dividing on paper: bring down the next digit, ask how often the 7 fits, write that down, go on with the rest. The hard part is the question how often, because with ten digits it can be anything from 0 to 9.',
         'In base two that question becomes easy. There the rest is always so small that `b` fits once or not at all. So bring down the next digit of `a`, which means: double the rest and add the digit. If the rest is now at least `b`, take `b` away and write a 1, otherwise write a 0.',
+        'Writing a digit means: double the result and add the digit. In the code, `size >> place & 1` reads the digit of `a` at this place.',
       ],
       right: 'After each round the rest is smaller than `b`. Doubled and with one more digit it is still below two times `b`, so `b` fits at most once, and the digit 0 or 1 is always right. The digits brought down so far are divided correctly after every round, and after the last round that is the whole number.',
       use: 'When no memory should be used, or to see how a machine does it: small processors divide in just this way, digit by digit in base two.',
@@ -323,7 +324,7 @@ def divide(a, b):
     rest = total = 0                         #@ begin
     for place in range(31, -1, -1):
         rest = rest + rest + (size >> place & 1)   #@ down
-        total += total
+        total += total                       #@ down
         if rest >= piece:
             rest -= piece                    #@ fits
             total += 1                       #@ fits
@@ -337,7 +338,7 @@ function divide(a, b) {
   let rest = 0, total = 0;                   //@ begin
   for (let place = 31; place >= 0; place--) {
     rest = rest + rest + ((size >>> place) & 1);   //@ down
-    total += total;
+    total += total;                          //@ down
     if (rest >= piece) {
       rest -= piece;                         //@ fits
       total++;                               //@ fits
@@ -354,7 +355,7 @@ class Solution {
     long rest = 0, total = 0;                //@ begin
     for (int place = 31; place >= 0; place--) {
       rest = rest + rest + (size >> place & 1);   //@ down
-      total += total;
+      total += total;                        //@ down
       if (rest >= piece) {
         rest -= piece;                       //@ fits
         total++;                             //@ fits
@@ -375,7 +376,7 @@ int divide(int a, int b) {
   long long rest = 0, total = 0;             //@ begin
   for (int place = 31; place >= 0; place--) {
     rest = rest + rest + (size >> place & 1);   //@ down
-    total += total;
+    total += total;                          //@ down
     if (rest >= piece) {
       rest -= piece;                         //@ fits
       total++;                               //@ fits
@@ -434,7 +435,7 @@ function divide(a, b) {
     { title: 'The one result that does not fit', text: 'There is one more negative number with 32 bits than there are positive ones. So -2,147,483,648 divided by -1 would be 2,147,483,648, and that is one too large. Even `Math.abs` goes wrong with this number in Java, unless you change to 64 bits before.' },
   ],
   questions: [
-    { q: 'What if there are no numbers with 64 bits?', a: 'Then turn both numbers negative instead of positive. Every 32-bit number has a negative partner, but -2,147,483,648 has no positive one. The rest stays the same, with the comparisons the other way around.' },
+    { q: 'What if there are no numbers with 64 bits?', a: 'Then work with negative numbers only, for the result too. Every 32-bit number has a negative partner, but -2,147,483,648 has no positive one. The comparisons go the other way around. Double a length only if it is at least -1,073,741,824, or it no longer fits. Answer -2,147,483,648 / -1 at the very beginning.' },
     { q: 'Can I multiply in the same way?', a: 'Yes. For 13 times 7 double the 7: 7, 14, 28, 56. Since 13 is 8 + 4 + 1, add 56, 28 and 7, which is 91. People in Egypt calculated like this nearly 4000 years ago, and they divided like this too.' },
     { q: 'Why do both fast ways find the same 8 + 4 + 2?', a: 'Because 14 is 1110 in base two. The long cuts are the digits 1 of the result: 56 is 8 pieces, 28 is 4, 14 is 2. The single piece was not needed, so the last digit is 0.' },
     { q: 'Do I ever need this?', a: 'Rarely in your own program, since the computer has a command for it. But small chips without that command do it in just this way, and dividing numbers with hundreds of digits is built on the same idea.' },

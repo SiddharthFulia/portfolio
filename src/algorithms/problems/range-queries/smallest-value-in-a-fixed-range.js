@@ -494,7 +494,7 @@ function weakestPlanks(planks, stretches) {
   ],
   questions: [
     { q: 'Why does the table use only the lengths 1, 2, 4, 8 …?', a: 'A table for every beginning and every end would answer each question with one look, but for 50,000 planks it has over a billion entries. With doubled lengths there are 16 rows, and two of their pieces are always enough.' },
-    { q: 'What if a plank is replaced?', a: 'Then many entries are out of date, up to one or more in nearly every column. If numbers change between the questions, take a segment tree: a change costs log n steps there, and so does a question.' },
+    { q: 'What if a plank is replaced?', a: 'Then every entry whose piece holds this plank is out of date. With 50,000 planks that can be 50,000 entries. If numbers change between the questions, take a segment tree: a change costs log n steps there, and so does a question.' },
     { q: 'How do I get the place of the weakest plank, too?', a: 'Store places in the table instead of kilograms and compare the planks at these places. The rest stays as it is.' },
     { q: 'For which other questions does it work?', a: 'For all where looking twice does no harm: largest number, greatest common divisor, “and” and “or” of bits. For sums and products it does not work with overlapping pieces.' },
     { q: 'How do I find the right row without a loop?', a: 'The row is the number of digits of the length in base two, minus 1. Most languages have a quick function for that, such as `bit_length` in Python or `Math.clz32` in JavaScript, which counts the zeros at the front.' },

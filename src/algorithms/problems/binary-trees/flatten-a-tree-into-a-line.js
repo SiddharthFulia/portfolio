@@ -23,7 +23,8 @@ export default {
 
   task: [
     'A group goes for a walk. The guide in front leads at most two others, one by the left hand and one by the right hand. Each of these leads at most two more, and so on: a binary tree. The value of a node is the number on the back of the hiker.',
-    'Now the path gets narrow, and all have to walk in single file. Behind each hiker first comes everybody on the left hand, then everybody on the right hand. At the end nobody holds anyone by the left hand any more, and by the right hand everybody leads the next one of the line. Change the tree that way and return its `root`. Use the nodes that are there, do not make new ones.',
+    'Now the path gets narrow, and all have to walk in single file. Behind each hiker first comes everybody on the left hand, then everybody on the right hand. At the end nobody holds anyone by the left hand any more, and by the right hand everybody leads the next one of the line.',
+    'Change the tree that way and return its `root`. Use the nodes that are there, do not make new ones. The examples list the tree level by level, from left to right. `null` is an empty place, and below it nothing is listed.',
   ],
   call: {
     name: 'singleFile',
@@ -445,8 +446,8 @@ function singleFile(root) {
     { title: 'Forgetting to free the left hand', text: 'If `left` keeps its old target, a hiker is held by two hands. The tree is no tree any more, and whoever walks through it meets the same nodes again and again.' },
   ],
   questions: [
-    { q: 'Is the last way not slow, with its search in every step?', a: 'No. A right hand along which you have searched lies on the finished line afterwards, and no later search goes over it. So all searches together take at most n steps.' },
-    { q: 'Why do they have to hang on the right and not on the left?', a: 'It is only an agreement. The result is a linked list whose arrow is called `right`. For the left side you would swap the two words everywhere.' },
+    { q: 'Is the last way not slow, with its search in every step?', a: 'No. A search goes along right hands inside a left part, and afterwards this part hangs on the right. So none of these hands is searched again, and all searches together take at most n steps.' },
+    { q: 'Why do they have to hang on the right and not on the left?', a: 'It is only an agreement. The result is a linked list whose arrow is called `right`. For the left side link `left` to the next one and set `right` to nothing. The order in which you walk stays the same.' },
     { q: 'What is it good for?', a: 'After that a program can go through all nodes with a plain loop, without a stack and without recursion. The price is that the old shape is gone.' },
     { q: 'Can I get the tree back from the line?', a: 'Not from the line alone. Many trees give the same line. You would need a second order, such as the one with left part, node, right part, and different numbers.' },
   ],

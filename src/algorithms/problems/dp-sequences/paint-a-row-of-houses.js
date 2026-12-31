@@ -308,7 +308,7 @@ int cheapestPainting(const vector<vector<int>>& price) {
         'So of each row remember the lowest total, its colour, and the second lowest total. While you work out the next row, find the same three things for it.',
       ],
       right: 'The lowest total of the row before is allowed for every colour but its own. For its own colour it is ruled out, and the lowest of what is left is by definition the second lowest. So each colour gets exactly the number that a search through the whole row would find.',
-      use: 'When there are many colours, and as the shortest program for few. If the colours themselves are asked for, the whole table has to be kept.',
+      use: 'When there are many colours, and as the shortest program for few. If the colours themselves are asked for, note for each house also the colours of its two lowest totals.',
       views: { price: { type: 'grid', label: 'price: houses down, colours across' }, total: { type: 'grid', label: 'totals, only the two marked ones are kept' } },
       *steps({ price }) {
         const n = price.length, k = price[0].length, total = price.map((row) => row.map(() => ''))
@@ -478,8 +478,8 @@ function cheapestPainting(price) {
   questions: [
     { q: 'How do I find out which colour each house gets?', a: 'Keep the whole table of totals. Begin at the lowest total of the last house. Then go up row by row: take the price of the house away, and look for a total of another colour that is exactly what is left.' },
     { q: 'Why is it enough to know the colour of the last house only?', a: 'Because the rule speaks of neighbours only. The next house has no contact with any house further left. If the rule reached over two houses, the table would need an entry for each pair of colours.' },
-    { q: 'What if there is only one colour?', a: 'Then a single house can be painted, and a longer row cannot be painted at all. With the two lowest totals this shows by itself: the second one stays at infinity. The task leaves this case out.' },
-    { q: 'What if some houses are painted already?', a: 'Give such a house the price 0 for the colour it has and infinity for all others. Everything else stays the same.' },
+    { q: 'What if there is only one colour?', a: 'Then a single house can be painted, and a longer row cannot be painted at all. In Python and JavaScript the second total then stays at infinity. In Java and C++ the sum would overflow, so ask for this case first. The task leaves this case out.' },
+    { q: 'What if some houses are painted already?', a: 'Give such a house the price 0 for the colour it has and 2,000,000 for all others, more than any total can be. Everything else stays the same.' },
   ],
   related: ['largest-sum-without-neighbours', 'colour-a-map-with-k-colours', 'cheapest-way-through-a-grid', 'cheapest-way-up-the-stairs'],
 }

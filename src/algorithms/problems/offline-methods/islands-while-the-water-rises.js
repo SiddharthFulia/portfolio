@@ -62,7 +62,7 @@ export default {
   limits: [
     { is: '1 to 200 rows and columns', so: 'That is up to 40,000 squares. Looking at each of them once is nothing.' },
     { is: '1 to 1,600 levels', so: 'Looking at all squares for each level makes 64 million, each with four neighbours.' },
-    { is: 'Heights and levels from 0 to 1,000,000', so: 'Too many different levels to prepare the answer for each one.' },
+    { is: 'Heights and levels from 0 to 1,000,000', so: 'Counting the pieces anew for every possible level would take 40 billion looks.' },
   ],
   hints: [
     'When the water rises, a piece of land can shrink, vanish or break into several. How would you notice that a piece has broken? Is there a direction in which this trouble does not come up?',
@@ -262,7 +262,7 @@ vector<int> piecesOfLand(const vector<vector<int>>& heights, const vector<int>& 
       time: 'O(n log n + q log q)', space: 'O(n + q)',
       cost: 'With n squares on the whole map and q levels, sorting the two takes the most. After that each square appears once and looks at four neighbours, with a few steps in the union-find for each.',
       idea: [
-        'While the water rises, pieces break apart, and to notice that you would have to walk over them. **Tell it backwards.** Begin with everything flooded and let the water fall. Now land only appears, and pieces only grow and join. For that a union-find is made.',
+        'While the water rises, pieces break apart, and to notice that you would have to walk over them. **Tell it backwards.** Begin with everything flooded and let the water fall. Now land only appears, and pieces only grow and join. For that a union-find is made: each square points to another one of its piece, and the last one on this way is the speaker. Two squares belong together if they have the same speaker.',
         'Sort the squares from the highest to the lowest, and the levels as well. For each level let all squares appear that are higher. A new square is a piece of its own, so the number goes up by 1. Then look at its four neighbours. Each one that is land and belongs to another piece is joined with it, and the number goes down by 1.',
         'After the squares of a level the number is its answer. Write it to the place that the level has in the list.',
       ],

@@ -207,7 +207,7 @@ def pairs_by_row_length(sizes):
     top = max(sizes)
     amount = [0] * (top + 1)                 #@ start
     for size in sizes:
-        amount[size] += 1
+        amount[size] += 1                    #@ start
 
     count = [0] * (top + 1)
     kinds = [size for size in range(1, top + 1) if amount[size] > 0]
@@ -225,7 +225,7 @@ function gcd(a, b) {
 function pairsByRowLength(sizes) {
   const top = sizes.reduce((a, b) => Math.max(a, b));
   const amount = new Array(top + 1).fill(0); //@ start
-  for (const size of sizes) amount[size]++;
+  for (const size of sizes) amount[size]++;  //@ start
 
   const count = new Array(top + 1).fill(0);
   for (let a = 1; a <= top; a++) {
@@ -251,7 +251,7 @@ class Solution {
     int top = 0;
     for (int size : sizes) top = Math.max(top, size);
     long[] amount = new long[top + 1];       //@ start
-    for (int size : sizes) amount[size]++;
+    for (int size : sizes) amount[size]++;               //@ start
 
     long[] count = new long[top + 1];
     for (int a = 1; a <= top; a++) {
@@ -275,7 +275,7 @@ using namespace std;
 vector<long long> pairsByRowLength(vector<int> sizes) {
   int top = *max_element(sizes.begin(), sizes.end());
   vector<long long> amount(top + 1, 0);      //@ start
-  for (int size : sizes) amount[size]++;
+  for (int size : sizes) amount[size]++;                 //@ start
 
   vector<long long> count(top + 1, 0);
   for (int a = 1; a <= top; a++) {

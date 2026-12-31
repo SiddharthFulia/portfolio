@@ -440,7 +440,7 @@ function waysToRead(digits) {
   questions: [
     { q: 'Why is there 1 way to read no digits, and not 0?', a: 'Because the first pair needs it. For 12 there are two ways: 1 and 2, or the pair. The pair comes on top of the count for no digits, and that has to add 1. With a 0 there, every reading that begins with a pair would be missing.' },
     { q: 'How does this differ from climbing stairs in steps of one or two?', a: 'The sum is the same: the last two counts together. But there both steps are always allowed. Here the digits decide each time whether one of them, both or none may be added.' },
-    { q: 'How do I list the words themselves?', a: 'Use the recursion and carry the letters read so far along. Work out the table first and go only where the count is not 0, then no way ends in nothing. Mind that the list can get enormous.' },
+    { q: 'How do I list the words themselves?', a: 'Work out the table first, then go from the back: take off the last letter, carry it along, and go on only where the count is not 0. Then no way ends in nothing. Mind that the list can get enormous.' },
     { q: 'May I take the remainder in between without changing the result?', a: 'Yes. The remainder of a sum depends only on the remainders of its parts. That holds for adding, subtracting and multiplying, but not for dividing or for asking which count is larger.' },
     { q: 'What if letters could have up to three digits?', a: 'Then a new count is made of the last three, and three numbers have to be carried along. In general you need as many old counts as the longest number has digits.' },
   ],

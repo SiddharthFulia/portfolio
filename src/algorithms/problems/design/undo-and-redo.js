@@ -87,7 +87,7 @@ export default {
         'What does a cell hold? What the last valid change of this cell says. So a read walks back from there until it meets the cell.',
       ],
       right: 'The first `count` changes are exactly the writes that count, in their order. The last of them for a cell has written over all earlier ones, so its value is what the cell holds. If there is none, the cell was never written, or all its writes were taken back. In both cases it is empty.',
-      use: 'If changes are frequent and reads are rare. The list is also a full record of what happened, which many programs want to keep anyway.',
+      use: 'If changes are frequent and reads are rare. The list also keeps every write that still counts, in order, which many programs want anyway.',
       views: { list: { type: 'grid', label: 'changes, the pale ones were taken back' } },
       *steps({ calls }) {
         let list = [], count = 0
@@ -325,7 +325,7 @@ class Sheet:
         change = self.done.pop()                 #@ undo
         cell, before, after = change             #@ undo
         # -1 stands for empty here too
-        self.cells[cell] = before
+        self.cells[cell] = before                #@ undo
         self.undone.append(change)               #@ undo
         return True
 
@@ -357,7 +357,7 @@ class Sheet {
     if (!this.done.length) return false;         //@ no-undo
     const change = this.done.pop();              //@ undo
     // -1 stands for empty here too
-    this.cells.set(change.cell, change.before);
+    this.cells.set(change.cell, change.before);  //@ undo
     this.undone.push(change);                    //@ undo
     return true;
   }
@@ -393,7 +393,7 @@ class Sheet {
     if (done.isEmpty()) return false;            //@ no-undo
     int[] change = done.pop();                   //@ undo
     // -1 stands for empty here too
-    cells.put(change[0], change[1]);
+    cells.put(change[0], change[1]);             //@ undo
     undone.push(change);                         //@ undo
     return true;
   }
@@ -435,7 +435,7 @@ class Sheet {
     Change change = done.back();                 //@ undo
     done.pop_back();                             //@ undo
     // -1 stands for empty here too
-    cells[change.cell] = change.before;
+    cells[change.cell] = change.before;          //@ undo
     undone.push_back(change);                    //@ undo
     return true;
   }

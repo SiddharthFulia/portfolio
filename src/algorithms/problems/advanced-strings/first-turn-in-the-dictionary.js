@@ -92,7 +92,7 @@ export default {
         for (let start = 1; start < n; start++) {
           const a = turn(text, best), b = turn(text, start), k = agree(a, b), same = k === n, better = !same && b[k] < a[k], old = best
           if (better) best = start
-          yield { at: better ? ['compare', 'better'] : 'compare', say: `${quote(b)} from ${start}: ${same ? `the same as from ${old}. The smaller place stays.` : `${k ? `${quote(b.slice(0, k))} agrees, then ` : ''}${b[k]} stands ${better ? 'before' : 'behind'} ${a[k]}. ${better ? `So ${start} is the best now.` : `${old} stays the best.`}`}`, vars: { best, start }, text: { cells: text, at: { best: old, start } }, a: { cells: a, tone: { pair: range(0, k), [better ? 'bad' : 'good']: same ? [] : [k] } }, b: { cells: b, tone: { pair: range(0, k), [better ? 'good' : 'bad']: same ? [] : [k] } } }
+          yield { at: better ? ['compare', 'better'] : 'compare', say: `${quote(b)} from ${start}: ${same ? `the same as from ${old}. The smaller place stays.` : `${k ? `${quote(b.slice(0, k))} agrees, then ` : ''}${b[k]} stands ${better ? 'before' : 'behind'} ${a[k]}. ${better ? `So ${start} is the best now.` : `${old} stays the best.`}`}`, vars: { best, start }, text: { cells: text, at: { best, start } }, a: { cells: a, tone: { pair: range(0, k), [better ? 'bad' : 'good']: same ? [] : [k] } }, b: { cells: b, tone: { pair: range(0, k), [better ? 'good' : 'bad']: same ? [] : [k] } } }
         }
         yield { at: 'end', say: `All places are tried. The first turn is ${quote(turn(text, best))}, and it begins at ${best}.`, vars: { best }, text: { cells: text, at: { best } }, a: { cells: turn(text, best), tone: { good: range(0, n) } }, b: { cells: Array(n).fill(''), tone: {} } }
         return best
