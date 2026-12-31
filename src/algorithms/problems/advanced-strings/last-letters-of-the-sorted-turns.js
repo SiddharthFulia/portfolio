@@ -343,5 +343,5 @@ function lastLetters(text) {
     { q: 'Can I do without the sign?', a: 'Yes, if you also pass on in which line the text itself stands. Without either it cannot be undone: “ab” and “ba” have the same turns and so the same last letters.' },
     { q: 'What else is it used for?', a: 'For searching. With the last letters and a few counts a word can be looked up in the packed text without unpacking it. Programs that compare the DNA of a patient with the whole human genome do this.' },
   ],
-  related: ['sort-all-endings-of-a-text', 'first-turn-in-the-dictionary', 'common-beginnings-of-sorted-endings'],
+  related: ['text-from-the-last-letters-of-its-turns', 'sort-all-endings-of-a-text', 'shorten-runs-of-letters', 'first-turn-in-the-dictionary'],
 }
