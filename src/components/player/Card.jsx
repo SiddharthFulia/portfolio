@@ -7,6 +7,7 @@
 //   <Card me={who} strip />                        low, for the top of a window on a phone
 import { useEffect, useId } from 'react'
 import { installCardPointer } from '../../lib/cardPointer'
+import { widthOf } from '../../lib/player/card'
 import Portrait from '../arcade/scoreboard/Portrait'
 import './card.css'
 
@@ -48,7 +49,7 @@ export default function Card({ me, blank = '', back = null, flipped = false, str
           </span>
           <span className="pc-house">Codex</span>
           <p className="pc-who">
-            <b data-blank={!me.name || undefined} style={{ '--long': Math.max(name.length, 9) }}>{name || '\u00a0'}</b>
+            <b data-blank={!me.name || undefined} style={{ '--long': Math.max(name.length, 9, widthOf(name) * 1.27) }}>{name || '\u00a0'}</b>
             <span>{member ? (me.createdAt ? `Member since ${since(me.createdAt)}` : 'Member') : 'Guest'}</span>
           </p>
           <span className="pc-light" />

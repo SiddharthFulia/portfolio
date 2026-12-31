@@ -84,3 +84,6 @@ export function wear(figure) {
   clearTimeout(telling) // while they still try on, nothing is sent
   telling = setTimeout(() => { import('./account.js').then((a) => a.tellFigure()).catch(() => {}) }, 1200)
 }
+
+/** About how wide a name is, in em: a row of m or of Chinese letters takes nearly twice the room of others. */
+export const widthOf = (name) => [...name].reduce((em, c) => em + (/[mw\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7a3]/i.test(c) ? 1 : 0.55), 0)
