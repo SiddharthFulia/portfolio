@@ -314,7 +314,7 @@ bool canBeCut(const string& text, const vector<string>& words) {
       ],
       right: 'The walk from a place follows exactly the beginnings of words that the text has there. So it passes the end of each word that fits, and no other end. That sets the same marks as looking up every piece, only without reading a letter twice from the same place.',
       use: 'For many or long words with common beginnings, and when a lot of texts are checked against the same list. The tree is built once.',
-      views: { text: { type: 'row', label: 'text' }, can: { type: 'row', label: 'can: the first i letters can be cut' }, trie: { type: 'tree', label: 'the words as a tree, their ends in colour' } },
+      views: { text: { type: 'row', label: 'text' }, can: { type: 'row', label: 'can: the first i letters can be cut' }, trie: { type: 'tree', label: 'the words as a tree' } },
       *steps({ text, words }) {
         const n = text.length, { cells, kids, ends } = treeOf(words), can = Array(n + 1).fill('')
         const draw = (at, say, vars, tone = {}, marks = {}, path = []) => ({ at, say, vars, text: { cells: text, shift: 1, tone }, can: { cells: can, tone: { kept: upTo(n + 1).filter((i) => can[i]), ...marks } }, trie: { cells, kids, tone: { kept: [...ends], now: path, good: path.filter((x) => ends.has(x)) } } })

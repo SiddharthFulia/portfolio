@@ -7,11 +7,12 @@ export const SMALLEST = 0.82 // letters get no smaller than this
 const SCALES = [1, 0.94, 0.88, SMALLEST], GAP = 16
 const EVEN = [0.5, 0.58, 0.42, 0.66, 0.34], WIDE = [0.66, 0.58, 0.5, 0.42, 0.34]
 const LAST = [0.54, 0.46, 0.72, 0.28] // only for what fits no other way
+const FINE = Array.from({ length: 23 }, (_, i) => 0.5 + (i % 2 ? 0.02 : -0.02) * Math.ceil(i / 2) + 0.01) // the last try, at the smallest letters: some miss by three pixels
 
 // What has words or numbers between its parts needs room for them, and its column gets as much as the other one can spare.
 function least({ view, states }) {
   if (view.type === 'graph' || view.type === 'plane') return 190
-  if (view.type === 'intervals') return states.some((s) => s.bars.some((bar) => bar[2])) ? 200 : 0
+  if (view.type === 'intervals') return Math.max(...states.map((s) => Math.max(0, ...s.bars.map((bar) => (bar[2] ? (word(bar[2]).length > 2 ? 200 : 160) : 0)))))
   return view.type === 'tree' && states.some((s) => Object.values(s.notes ?? {}).some((x) => word(x).length > 4)) ? 260 : 0
 }
 // Is there room for the number between two points of a map?
@@ -35,10 +36,10 @@ export function beside(parts, width, height) {
   const splits = all.slice(1).map((n) => all.slice(0, n))
   if (parts.length === 3) splits.push([0, 2])
   const open = (list) => list.some((i) => needs[i])
-  for (const last of [false, true]) for (const scale of SCALES) for (const left of splits) {
+  for (const [shares, scales] of [[null, SCALES], [LAST, SCALES], [FINE, [SMALLEST]]]) for (const scale of scales) for (const left of splits) {
     const right = all.filter((i) => !left.includes(i)), here = open(left), there = open(right)
-    const ok = (list, wide) => list.every((i) => size(i, wide, scale).fits) && high(list, wide, scale) <= room
-    const share = (last ? LAST : here === there ? EVEN : WIDE).map((x) => (there && !here ? 1 - x : x)).find((x) => ok(left, (width - GAP) * x) && ok(right, (width - GAP) * (1 - x)))
+    const ok = (list, wide) => list.every((i) => size(i, wide, scale).fits) && high(list, wide, scale) <= room + 1
+    const share = (shares ?? (here === there ? EVEN : WIDE)).map((x) => (there && !here ? 1 - x : x)).find((x) => ok(left, (width - GAP) * x) && ok(right, (width - GAP) * (1 - x)))
     if (share) return { scale, share, left }
   }
   return { scale: SMALLEST, left: null }

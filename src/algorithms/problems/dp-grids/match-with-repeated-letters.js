@@ -122,7 +122,7 @@ export default {
       ],
       right: 'A part with a star takes no bead, or it takes a first one. There is no third case, and both are tried. After the first bead the same part stands in front again, so every number of repetitions can come out. If the chain keeps to the plan, one of these ways follows it.',
       use: 'For short plans. In the tree two ways meet when a red bead was taken once by the point and once by the star: the rests are the same, and everything is asked twice.',
-      views: { chain: { type: 'row', label: 'chain', index: false }, plan: { type: 'row', label: 'parts of the plan', index: false }, calls: { type: 'tree', label: 'beads that are left, below the rest of the plan' } },
+      views: { chain: { type: 'row', label: 'chain', index: false }, plan: { type: 'row', label: 'parts of the plan', index: false }, calls: { type: 'tree', label: 'beads left, below them the plan left' } },
       *steps({ chain, plan }) {
         const parts = partsOf(plan), n = chain.length, m = parts.length, nodes = [], ROOM = 40, LEAVES = 5
         let calls = 0, budget = 200000
