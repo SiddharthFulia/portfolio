@@ -482,11 +482,11 @@ int sweepingMinutes(int n, const vector<vector<int>>& streets) {
           const open = upTo(k).filter((i) => !(done >> i & 1)), [first, ...others] = open, before = ways(done)
           for (const other of others) {
             const [a, b] = [odd[first], odd[other]], now = done | 1 << first | 1 << other, old = best[now], cost = best[done] + dist[a][b], better = cost < old
-            const start = done ? `${list(inSet(done).map(nameOf))} took ${best[done]}.` : 'Nothing is repaired yet.', all = now === 2 ** k - 1
-            const need = done ? `The next open one is ${nameOf(a)}` : `${nameOf(a)} needs a partner in any case`
+            const all = now === 2 ** k - 1, plain = !done && old === Infinity
+            const start = done ? `${list(inSet(done).map(nameOf))} took ${best[done]}. ${other === others[0] ? `The next open one is ${nameOf(a)}. With ${nameOf(b)}` : `${nameOf(a)} with ${nameOf(b)}`}` : other === others[0] ? `Nothing is repaired yet. ${nameOf(a)} needs a partner in any case. With ${nameOf(b)}` : `${nameOf(a)} with ${nameOf(b)} instead`
             if (better) { best[now] = cost; from[now] = [done, a, b] }
-            const end = old === Infinity ? `${all ? 'All are repaired now' : 'This set is new in the table'}, so write down ${cost}.` : better ? `Better than ${old}, so write down ${cost}.` : `${old} was ${old === cost ? 'just as good' : 'better'}, so ${old} stays.`
-            yield state(`${start} ${need}. With ${nameOf(b)}: ${done ? `${best[done]} + ${dist[a][b]} = ` : ''}${min(cost)}. ${end}`, better ? ['partner', 'better'] : 'partner', paint([...lines(before), ...pairsOf(way(a, b))], { bad: odd.filter((x) => !inSet(now).includes(x)), good: inSet(now) }, better ? 'good' : 'bad'), { ...(done ? { pair: [key(done)] } : { pair: ['none'] }), [better ? 'good' : 'bad']: [key(now)] })
+            const end = plain && other !== others[0] ? `Also a new set, write down ${cost}.` : old === Infinity ? `${all ? 'All are repaired now' : 'This set is new in the table'}, so write down ${cost}.` : better ? `Better than ${old}, so write down ${cost}.` : `${old} was ${old === cost ? 'just as good' : 'better'}, so ${old} stays.`
+            yield state(`${start}: ${done ? `${best[done]} + ${dist[a][b]} = ` : ''}${min(cost)}. ${end}`, better ? ['partner', 'better'] : 'partner', paint([...lines(before), ...pairsOf(way(a, b))], { bad: odd.filter((x) => !inSet(now).includes(x)), good: inSet(now) }, better ? 'good' : 'bad'), { ...(done ? { pair: [key(done)] } : { pair: ['none'] }), [better ? 'good' : 'bad']: [key(now)] })
           }
         }
         const full = 2 ** k - 1, some = ways(full)
