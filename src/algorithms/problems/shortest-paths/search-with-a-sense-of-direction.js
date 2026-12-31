@@ -257,7 +257,7 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
           }
           heap.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3])
           const told = [same.length ? `${cells(same.length)} nearer, the sum stays ${total}` : '', more.length ? `${cells(more.length)} further away, the sum grows to ${total + 2}` : ''].filter(Boolean)
-          yield draw('sum', `Take ${cell([r, c])}: ${g} + ${rest} = ${total}. ${told.length ? `New: ${told.join('; ')}.` : 'There is nothing new beside it.'}`, [r, c])
+          yield draw(told.length ? ['sum', 'push'] : 'sum', `Take ${cell([r, c])}: ${g} + ${rest} = ${total}. ${told.length ? `New: ${told.join('; ')}.` : 'There is nothing new beside it.'}`, [r, c])
         }
         yield draw('none', 'Nothing is waiting any more, and the lettuce did not come out. The answer is -1.')
         return -1
@@ -289,7 +289,7 @@ def fewest_steps(garden, snail, lettuce):
             if steps + 1 < best[y][x]:            #@ sum
                 best[y][x] = steps + 1
                 rest = distance(y, x)
-                heapq.heappush(waiting, (steps + 1 + rest, rest, y, x))   #@ sum
+                heapq.heappush(waiting, (steps + 1 + rest, rest, y, x))   #@ push
     return -1                                     #@ none
 `,
         js: `
@@ -309,7 +309,7 @@ function fewestSteps(garden, snail, lettuce) {
       if (steps + 1 >= best[y][x]) continue;
       best[y][x] = steps + 1;
       const left = distance(y, x);
-      add(waiting, [steps + 1 + left, left, y, x]);   //@ sum
+      add(waiting, [steps + 1 + left, left, y, x]);   //@ push
     }
   }
   return -1;                                      //@ none
@@ -369,7 +369,7 @@ class Solution {
         if (garden[y].charAt(x) == '#' || steps + 1 >= best[y][x]) continue;
         best[y][x] = steps + 1;
         int rest = distance(y, x, lettuce);
-        waiting.add(new int[] {steps + 1 + rest, rest, y, x});   //@ sum
+        waiting.add(new int[] {steps + 1 + rest, rest, y, x});   //@ push
       }
     }
     return -1;                                    //@ none
@@ -407,7 +407,7 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
       if (y < 0 || y == rows || x < 0 || x == cols) continue;
       if (garden[y][x] == '#' || steps + 1 >= best[y][x]) continue;
       best[y][x] = steps + 1;
-      waiting.push({steps + 1 + left(y, x), left(y, x), y, x});   //@ sum
+      waiting.push({steps + 1 + left(y, x), left(y, x), y, x});   //@ push
     }
   }
   return -1;                                      //@ none
