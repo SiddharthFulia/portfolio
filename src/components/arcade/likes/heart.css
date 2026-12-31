@@ -55,12 +55,6 @@
   .game-bar > div:has(> button:nth-of-type(5)) > button:disabled,
   .game-bar > div:has(> button:nth-of-type(5)):not(:has(> button:disabled)) > .heart { display: none; }
 }
-/* Four and the heart are five: as close together as five buttons are (scoreboard.css). */
-@media (max-width: 409px) {
-  .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) { padding-inline: 0 4px; }
-  .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > div:has(> h1) { margin-left: -14px; }
-  .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > :is(button, .heart) { margin-left: -6px; }
-}
 @media (min-width: 640px) and (max-width: 767px) { .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > .game-bar-kind { display: none; } }
 
 /* ── In the corner of the end card, so that it needs no room of its own. The number stands
