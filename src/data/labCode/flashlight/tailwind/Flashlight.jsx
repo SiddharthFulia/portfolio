@@ -5,7 +5,8 @@ import { startTorch } from './startTorch'
 // A finger leads the light and still scrolls the page (touch-pan-y).
 const ROOM = [
   'relative isolate grid min-h-[min(62vh,560px)] touch-pan-y place-content-center gap-3 overflow-hidden rounded-2xl',
-  'px-6 pb-[104px] pt-12 text-center text-[17px] font-medium text-[#fff6df] [&_h2]:text-3xl [&_h2]:font-bold',
+  'px-6 pb-[104px] pt-12 text-center text-[17px] font-medium text-[#fff6df]',
+  '[&_h2]:text-[clamp(28px,6vw,48px)] [&_h2]:font-bold [&_h2]:leading-[1.15]',
 ].join(' ')
 
 // Wallpaper, so that the light has something to fall on.
