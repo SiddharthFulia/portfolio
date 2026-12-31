@@ -11,6 +11,7 @@ export default {
   about: 'Build put, get and remove for whole numbers with nothing but lists, and still find each key after a look or two.',
 
   task: [
+    'A game keeps the points of its players: the key is the number of a player, the value is the points. With thousands of players, nobody wants to look through all of them to find one.',
     'Build a class `NumberMap` that keeps pairs of key and value. `put(key, value)` puts a pair in, or changes the value if the key is already there. `get(key)` returns the value, or -1 if the key is not there. `remove(key)` takes the pair out, and does nothing if there is none.',
     'Use only lists. The maps, sets and dictionaries that your language brings along are off limits, because the question is how they work.',
   ],
@@ -39,11 +40,11 @@ export default {
     views: { map: { type: 'map', label: 'what the map should know' } },
     *steps() {
       const draw = (say, pairs, tone = {}, vars = {}) => ({ say, vars, map: { pairs, tone } })
-      yield draw('Two pairs are put in: the key 3 with the value 30, and the key 7 with 70.', [[3, 30], [7, 70]])
+      yield draw('Player 3 has 30 points and player 7 has 70. So two pairs are put in: the key 3 with the value 30, and the key 7 with 70.', [[3, 30], [7, 70]])
       yield draw('get 7 returns the value that belongs to it, 70.', [[3, 30], [7, 70]], { good: [7] }, { answer: 70 })
-      yield draw('put 3 with 31: the key is there already, so its value changes. A key never comes twice.', [[3, 31], [7, 70]], { now: [3] })
+      yield draw('put 3 with 31: player 3 has won a point. The key is there already, so its value changes. A key never comes twice.', [[3, 31], [7, 70]], { now: [3] })
       yield draw('12, 10 and 5 join. In which order the pairs stand does not matter to anybody.', [[3, 31], [7, 70], [12, 5], [10, 1], [5, 9]], { good: [12, 10, 5] })
-      yield draw('remove 3 takes the key out, and its value with it.', [[3, 31], [7, 70], [12, 5], [10, 1], [5, 9]], { bad: [3] })
+      yield draw('Player 3 leaves the game: remove 3 takes the key out, and its value with it.', [[3, 31], [7, 70], [12, 5], [10, 1], [5, 9]], { bad: [3] })
       yield draw('So get 3 returns -1 now. All other keys are as before.', [[7, 70], [12, 5], [10, 1], [5, 9]], {}, { answer: -1 })
     },
   },
@@ -75,7 +76,7 @@ export default {
       name: 'One list of pairs',
       time: 'O(n²)', space: 'O(n)',
       cost: 'For n calls in total. Each call walks through the pairs until it meets its key, and through all of them if the key is not there.',
-      idea: 'Put all pairs into one list. Each call first looks for its key, from the front to the back. Then it changes the value, adds a pair at the end or takes one out. The order does not matter, so the last pair can fill the gap of the one that leaves.',
+      idea: 'Put all pairs into one list. Each call first looks for its key, from the front to the back. Then it changes the value, adds a pair at the end or takes one out. The order does not matter, so the last pair can fill the gap of the one that leaves. With 25,000 pairs in the list, asking for a key that is missing takes 25,000 looks.',
       right: 'Every call looks at all pairs before it says that a key is missing, and a pair is only added if its key is missing. So each key stands in the list at most once, and the pair that is found is the right one.',
       use: 'For up to about ten pairs. Nothing is quicker to write, and with so few pairs it is hardly slower than a real map.',
       views: { pairs: { type: 'map', label: 'list of pairs' } },
@@ -245,17 +246,22 @@ class NumberMap {
       use: 'Always. The maps of all four languages here work with buckets too, or with a close relative of them.',
       views: { buckets: { type: 'grid', label: 'buckets by number, pairs as key:value' } },
       *steps({ calls }) {
-        let buckets = [[], [], [], []], size = 0
+        let buckets = [[], [], [], []], size = 0, first = true, told = false
         const out = []
         const draw = (at, say, tone = {}) => ({ at, say, vars: { size, buckets: buckets.length }, buckets: { rows: buckets.map((b) => (b.length ? b.map(show) : [''])), left: buckets.map((_, i) => i), tone } })
         yield draw('begin', 'Begin with four empty buckets, numbered from 0 to 3.')
         for (const [verb, key, value] of calls) {
           const b = key % buckets.length, bucket = buckets[b], i = bucket.findIndex(([k]) => k === key)
-          const inside = bucket.map((_, j) => [b, j])
-          yield draw(['bucket', 'search', i >= 0 ? 'found' : 'missing'], `${verb} ${key}: ${key} divided by ${buckets.length} has the remainder ${b}. ${i >= 0 ? `The key is in bucket ${b}.` : bucket.length ? `Bucket ${b} does not have this key.` : `Bucket ${b} is empty.`}`, i >= 0 ? { now: [[b, i]], gone: inside.slice(0, i) } : bucket.length ? { gone: inside } : { now: [[b, 0]] })
+          // The buckets that this call never touches are grey
+          const others = buckets.flatMap((q, r) => (r === b ? [] : q.length ? q.map((_, j) => [r, j]) : [[r, 0]])), wrong = bucket.slice(0, i < 0 ? undefined : i)
+          const inside = wrong.length === 0 ? (i < 0 ? `Bucket ${b} is empty.` : `The key is in bucket ${b}.`) : `Bucket ${b} holds ${wrong.length === 1 ? `the ${wrong[0][0]}, which is another key` : `${wrong.length} other keys`}${i < 0 ? '' : `, and behind ${wrong.length === 1 ? 'it' : 'them'} the ${key}`}.`
+          yield draw(['bucket', 'search', i >= 0 ? 'found' : 'missing'], `${verb} ${key}: ${key} divided by ${buckets.length} has the remainder ${b}. ${first ? `So the key itself names the only bucket to look into, number ${b}. It is empty.` : inside}`, { gone: others, bad: wrong.map((_, j) => [b, j]), now: i >= 0 || !bucket.length ? [[b, Math.max(i, 0)]] : [] })
+          first = false
           if (verb === 'get') {
             out.push(i < 0 ? -1 : bucket[i][1])
-            yield draw('answer', i < 0 ? 'It can be nowhere else, so the answer is -1.' : `The answer is its value, ${bucket[i][1]}.`, i < 0 ? {} : { good: [[b, i]] })
+            const quick = !told && i === 0 && size > 2
+            told ||= quick
+            yield draw('answer', i < 0 ? 'It can be nowhere else, so the answer is -1.' : `The answer is its value, ${bucket[i][1]}.${quick ? ` That took one look, and none at the other ${size - 1} pairs. With 50,000 pairs it would still be about one.` : ''}`, i < 0 ? {} : { good: [[b, i]], gone: quick ? others : [] })
           } else if (verb === 'put') {
             out.push(null)
             if (i >= 0) {
@@ -265,12 +271,12 @@ class NumberMap {
             }
             bucket.push([key, value])
             size++
-            yield draw('add', bucket.length > 1 ? `Add ${key} with the value ${value} to it. ${bucket.length === 2 ? 'Two' : bucket.length} pairs share this bucket now.` : `Put ${key} with the value ${value} in there.`, { good: [[b, bucket.length - 1]] })
+            yield draw('add', bucket.length > 1 ? `${bucket.length === 2 ? 'That does no harm, because a bucket is a list. ' : ''}Add ${key} with the value ${value} at its end. ${bucket.length === 2 ? 'Two' : bucket.length} pairs share it now.` : `Put ${key} with the value ${value} in there.`, { good: [[b, bucket.length - 1]] })
             if (size > buckets.length) {
               const old = buckets
               buckets = Array.from({ length: 2 * old.length }, () => [])
               for (const pair of old.flat()) buckets[pair[0] % buckets.length].push(pair)
-              yield draw('grow', `${size} pairs are more than ${old.length} buckets. Take ${buckets.length} buckets and divide every key by ${buckets.length} to find its new one.`, { kept: buckets.flatMap((q, r) => q.map((_, c) => [r, c])) })
+              yield draw('grow', `${size} pairs are more than ${old.length} buckets, and full buckets are slow. Take ${buckets.length} buckets and divide every key by ${buckets.length} to find its new one.`, { kept: buckets.flatMap((q, r) => q.map((_, c) => [r, c])) })
             }
           } else {
             out.push(null)
