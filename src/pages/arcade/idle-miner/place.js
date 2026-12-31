@@ -15,7 +15,7 @@ const down = (g, y0, y1, ...stops) => { const l = g.createLinearGradient(0, y0, 
 
 export function planOf(w, h, count) {
   const sky = round(clamp(h * 0.17, 44, 132)), hall = round(clamp(h * 0.3, 100, 250)), sw = round(clamp(w * 0.055, 26, 60)), lab = h < 460 ? 30 : 40, gap = clamp(w * 0.009, 5, 11), x0 = sw + gap * 2, wide = w - x0 - gap * 0.5, high = h - sky - hall
-  const fits = [3, 4, 6].map((cols) => { const rows = Math.ceil(count / cols), rw = wide / cols - gap, rh = high / rows - lab - gap; return { cols, rows, rw, rh, s: min(rw / 110, rh / 74) } }), { cols, rows, rw, rh, s } = fits.reduce((a, b) => (b.s > a.s ? b : a))
+  const fits = [3, 4, 6].map((cols) => { const rows = Math.ceil(count / cols), rw = max(8, wide / cols - gap), rh = max(8, high / rows - lab - gap); return { cols, rows, rw, rh, s: min(rw / 110, rh / 74) } }), { cols, rows, rw, rh, s } = fits.reduce((a, b) => (b.s > a.s ? b : a))
   const rooms = Array.from({ length: count }, (_, i) => { const x = x0 + (i % cols) * (rw + gap), y = sky + gap + Math.floor(i / cols) * (high / rows); return { x, y, w: rw, h: rh, s, lab, ox: x + rw / 2, oy: y + rh - 4 * s, R: { hw: rw / s / 2, H: rh / s - 4 } } })
   const floor = round(h - hall * 0.2), man = (hall * 0.64) / 100, face = w * (w < 600 ? 0.71 : 0.74)
   return { w, h, sky, hall: h - hall, floor, rail: h - hall * 0.075, shaft: { x: gap * 0.7, w: sw, cx: gap * 0.7 + sw / 2 }, cols, rows, rooms, face, man: { x: face + 6 * man - 71 * man, y: floor + 4 * man, k: man }, heap: { x: gap + sw + (face - 66 * man - sw - gap) * 0.42, y: floor + 3, r: min(hall * 0.62, (face - 66 * man - sw) * 0.36) } }
