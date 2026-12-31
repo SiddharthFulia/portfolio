@@ -4,37 +4,38 @@ import { Bone, Button } from '../../ui'
 import CategoryRail from '../../redesign/ui/CategoryRail'
 import CountRoll from '../../redesign/ui/CountRoll'
 import Columns from './charts/Columns'
+import { EVERY } from './useGuide'
 import { SPANS, calls, count, number, percent, time, wait } from './guide'
 
 const HOUR = 36e5
 const TITLE = { 60: 'Right now', 24: 'The last 24 hours', 168: 'The last 7 days' }
 
-/** Whether the figures move, in a few words. */
-function Pulse({ live, minutes, onAgain }) {
+/** How fresh the figures are, in a few words. The minutes and the hours come from two different questions. */
+function Pulse({ live, usage, minutes, onAgain }) {
   const since = live.data?.since && new Date(live.data.since), young = since && Date.now() - since < HOUR
-  if (live.state === 'none') return <p className="ag-state" role="status">This server doesn't count by the minute yet. The hours are there.</p>
   if (live.state === 'locked') return <p className="ag-state" role="status">The vault is closed. <Button variant="subtle" onClick={onAgain}>Open it</Button></p>
-  if (live.state === 'away') return <p className="ag-state" role="status"><WarningOutlined aria-hidden className="ag-bad" /> {live.at ? `No answer since ${time(live.at)}. Asking again.` : 'No live figures at the moment. Asking again.'}</p>
-  if (!minutes) return <p className="ag-state">Renewed every minute</p>
-  if (live.state === 'asking') return <p className="ag-state">Asking the server</p>
-  return <p className="ag-state"><i key={live.at} aria-hidden className="ag-beat" />{young ? `Live. The server started at ${time(since)} and counts from there.` : 'Live'}</p>
+  const { state, at } = minutes ? live : usage
+  if (state === 'away') return <p className="ag-state" role="status"><WarningOutlined aria-hidden className="ag-bad" /> {at ? `No answer since ${time(at)}. Asking again.` : 'No figures at the moment. Asking again.'}</p>
+  if (state === 'asking') return <p className="ag-state">Asking the server</p>
+  if (!minutes) return <p className="ag-state">{live.state === 'none' && 'This server only counts by the hour. '}Renewed every minute, last at {time(at)}</p>
+  return <p className="ag-state"><i key={live.at} aria-hidden className="ag-beat" />Live, renewed every {EVERY / 1000} seconds{young && `. The server started at ${time(since)}.`}</p>
 }
 
 function Fact({ name, children }) {
   return <div><dt>{name}</dt><dd>{children}</dd></div>
 }
 
-export default function ApisOverview({ shown, live, span, spans, onSpan, onOpen, onAgain, away }) {
+export default function ApisOverview({ shown, live, usage, span, spans, onSpan, onOpen, onAgain, away }) {
   const { whole, busiest, minutes, columns, bad, at } = shown ?? {}, rooms = live.data?.rooms
   const errors = whole && (whole.errors ? <><WarningOutlined aria-hidden className="ag-bad" /> {number(whole.errors)} <small>{percent(whole.errors / Math.max(1, whole.calls))}</small></> : 'None')
   const most = columns?.length ? columns.indexOf(Math.max(...columns)) : -1
   const rest = whole && { value: whole.calls ? calls(whole.calls) : 'Nobody has asked for anything', words: SPANS[span].over, more: minutes && whole.calls && most < columns.length - 1 ? `, the most at ${time(at[most])}` : '' }
   const last = minutes && !whole.now ? columns.map(Boolean).lastIndexOf(true) : -1
   return (
-    <section className="ag-panel ag-lead" aria-label={TITLE[span]} data-stale={(minutes && live.state === 'away') || undefined}>
+    <section className="ag-panel ag-lead" aria-label={TITLE[span]} data-stale={(shown && (minutes ? live : usage).state === 'away') || undefined}>
       <header className="ag-top">
         <h2 className="text-panel font-semibold">{TITLE[span]}</h2>
-        <Pulse live={live} minutes={span === '60'} onAgain={onAgain} />
+        <Pulse live={live} usage={usage} minutes={span === '60'} onAgain={onAgain} />
         {spans.length > 1 && <CategoryRail small marks={false} label="Time" value={span} onChange={onSpan} options={spans.map((key) => ({ key, label: SPANS[key].label }))} />}
       </header>
       {!shown ? away ? <p className="ag-none" role="status">{span !== '60' ? 'The server doesn\'t answer for these hours.' : live.state === 'locked' ? 'The figures are behind the vault.' : 'There are no live figures at the moment.'} <Button variant="subtle" icon={<ReloadOutlined />} onClick={onAgain}>Try again</Button></p>

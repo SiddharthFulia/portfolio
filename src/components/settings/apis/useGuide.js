@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiCatalog, apiGuide, apiLive, apiUsage } from '../../../api/ai'
 
-const EVERY = 4000, SLOWEST = 32000 // ms between two questions; without an answer twice as long each time
+export const EVERY = 4000 // ms between two questions; the page says it too
+const SLOWEST = 32000 // without an answer twice as long each time, up to this
 const HOURS = 60000 // hours change slowly
 
 /** Is it looked at? An inactive tab of Settings stays in the page, but takes no room. */
@@ -23,7 +24,7 @@ export function useLookedAt(ref) {
 /**
  * guide  { data, state }          state: 'asking' | 'here' | 'away' | 'locked'
  * live   { data, state, at }      state: 'asking' | 'here' | 'away' (the last figures stay) | 'none' (an older server) | 'locked'
- * usage  { data, state }          of `hours`, null while no hours are shown
+ * usage  { data, state, at }      of `hours`, null while no hours are shown; `at`: when the figures came
  */
 export default function useGuide(looked, hours) {
   const [guide, setGuide] = useState({ data: null, state: 'asking' })
@@ -71,7 +72,7 @@ export default function useGuide(looked, hours) {
     const ask = async () => {
       const { data } = await apiUsage(hours)
       if (!on) return
-      setUsage((was) => ({ ...was, [hours]: data?.endpoints ? { data, state: 'here' } : { data: was[hours]?.data ?? null, state: 'away' } }))
+      setUsage((was) => ({ ...was, [hours]: data?.endpoints ? { data, state: 'here', at: Date.now() } : { ...was[hours], state: 'away' } }))
       timer = setTimeout(ask, HOURS)
     }
     ask()
@@ -84,5 +85,5 @@ export default function useGuide(looked, hours) {
     setLive((was) => (was.state === 'here' ? was : { ...was, state: was.data ? 'away' : 'asking' }))
     setTurn((n) => n + 1)
   }, [])
-  return { guide, live, usage: usage[hours] ?? { data: null, state: 'asking' }, again }
+  return { guide, live, usage: usage[hours] ?? { data: null, state: 'asking', at: 0 }, again }
 }

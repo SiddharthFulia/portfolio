@@ -42,7 +42,7 @@ export default function ApisTab() {
     <div ref={root} className="ag">
       {!arranged ? <Waiting state={guide.state} onAgain={again} /> : (
         <>
-          <ApisOverview shown={shown} live={live} span={span} spans={plain ? ['24', '168'] : ['60', '24', '168']} onSpan={setPicked} onOpen={open} onAgain={again} away={span === '60' ? live.state !== 'asking' && live.state !== 'here' : usage.state === 'away'} />
+          <ApisOverview shown={shown} live={live} usage={usage} span={span} spans={plain ? ['24', '168'] : ['60', '24', '168']} onSpan={setPicked} onOpen={open} onAgain={again} away={span === '60' ? live.state !== 'asking' && live.state !== 'here' : usage.state === 'away'} />
           <Together section={arranged.sections.find((s) => s.id === arranged.people)} flow={arranged.flow} live={live} onOpen={open} />
           <ApisTable guide={arranged} shown={shown} span={span} wanted={wanted} />
         </>
