@@ -4,18 +4,21 @@
 .seal > svg { width: 100%; height: 100%; box-shadow: none; }
 .seal[data-member] { box-shadow: 0 0 0 1.5px color-mix(in srgb, #f6c667 86%, transparent); }
 
-.who-chip { display: inline-flex; flex: none; align-items: center; gap: 9px; min-height: 48px; padding: 0 17px 0 8px; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-align: left; white-space: nowrap; color: rgb(var(--ink-1-c)); }
+/* A long name is cut, it never pushes what stands beside it. */
+.who-chip { display: inline-flex; flex: 0 1 auto; min-width: 48px; max-width: 17rem; align-items: center; gap: 9px; min-height: 48px; padding: 0 17px 0 8px; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-align: left; white-space: nowrap; color: rgb(var(--ink-1-c)); }
 .who-chip:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
 .who-chip small { display: block; font-size: 0.75rem; font-weight: 500; color: rgb(var(--ink-2-c)); }
 .who-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .who-dot { width: 8px; height: 8px; margin-left: -1px; border-radius: 50%; background: rgb(var(--accent-c)); }
 /* In the bar of a game: as high as the buttons beside it, and only the seal where
-   the title needs the room. On a phone the bar is full, there it stands below the game. */
-.who-game { min-height: 36px; padding: 0 13px 0 5px; font-size: 0.875rem; }
+   the title needs the room. On a phone the bar is full: there it is on /codex and in the menu. */
+.who-game { min-width: 36px; min-height: 36px; padding: 0 13px 0 5px; font-size: 0.875rem; }
 @media (max-width: 899px) { .game-bar .who-game { padding: 0 5px; } .game-bar .who-game .who-name { display: none; } .game-bar .who-game .who-dot { margin-left: -14px; align-self: start; margin-top: 6px; } }
-@media (max-width: 639px) { .game-bar .who-game { display: none; } }
-@media (min-width: 640px) { .game-more .who-game { display: none; } }
-.game-more .who-game { justify-self: start; align-self: flex-start; width: fit-content; min-height: 44px; }
+@media (max-width: 639px), (max-height: 430px) { .game-bar .who-game { display: none; } }
+
+.end-who { display: none; align-items: center; justify-content: center; gap: 7px; min-width: 0; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.end-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 639px), (max-height: 430px) { .end-who { display: flex; } }
 
 .keep-line { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; animation: keep-in 0.5s var(--ease-out) backwards; }
 .keep-line .ant-btn { min-height: 44px; }
@@ -26,15 +29,15 @@
 @media (hover: hover) { .keep-line > button:hover { color: rgb(var(--ink-1-c)); } .keep-line > button:hover b { text-decoration-color: currentColor; } }
 @keyframes keep-in { from { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .keep-line { animation: none; } }
-/* Where the row is short, the name gives way first, and at last only the seal is left. */
-@media (max-width: 639px) {
-  .kind-search:has(.codex-who) { gap: 8px; }
-  .kind-search:has(.codex-who) > label { min-width: 196px; }
-  .codex-who { flex: 0 1 auto; min-width: 48px; gap: 7px; padding-right: 13px; }
-}
-@media (max-width: 479px) { .play-who { padding-right: 8px; } .play-who .who-name { display: none; } }
-@media (max-width: 379px) { .codex-who { padding-right: 8px; } .codex-who .who-name { display: none; } }
-/* /codex: while somebody searches, the count needs the room of the name. */
+/* /codex: the chip stands beside the search, which keeps its room. By the width of the row
+   itself, because it is as wide as the page on a phone and less than half of it on a tablet. */
+.kind-search:has(.codex-who) { container-type: inline-size; gap: 8px; }
+.kind-search:has(.codex-who) > label { flex: 1 0 196px; }
+@container (max-width: 359px) { .codex-who { gap: 7px; padding-right: 13px; } }
+@container (max-width: 339px) { .codex-who { flex: none; padding-right: 8px; } .codex-who .who-name { display: none; } }
+@container (max-width: 399px) { a ~ .codex-who { flex: none; padding-right: 8px; } a ~ .codex-who .who-name { display: none; } }
+@container (max-width: 299px) { a:has(~ .codex-who) { padding-inline: 10px !important; } }
+/* While somebody searches, the count needs the room of the name. */
 .kind-search:has(.count-line:not(.sr-only)) .codex-who { padding-right: 8px; }
 .kind-search:has(.count-line:not(.sr-only)) .codex-who .who-name { display: none; }
 .chess-who { margin-left: auto; min-height: 44px; }

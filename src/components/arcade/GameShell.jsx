@@ -649,7 +649,6 @@ export default function GameShell({
           </div>
           <div className="game-more">
             {showGameOverOverlay && nextPicks.length > 0 && <UpNext games={nextPicks} />}
-            <PlayerChip game onOpen={setWhoOpen} />
             {footer}
           </div>
         </aside>

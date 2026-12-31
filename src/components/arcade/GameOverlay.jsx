@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '../ui'
 import Line from '../support/Line'
+import EndWho from '../player/EndWho'
 import KeepLine from '../player/KeepLine'
 import NewBest from './NewBest'
 import EndLine from './scoreboard/EndLine'
@@ -56,6 +57,7 @@ export default function GameOverlay({
           <dl>{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         )}
         {children}
+        <EndWho after={stats.length > 0} />
         {action || other ? (
           <div ref={go} className="game-overlay-do" onKeyDown={onKeyDown}>
             {action ? <Button variant="primary" size="large" className="game-overlay-go" onClick={() => { if (settled()) onAction?.() }}>{action}</Button> : null}
