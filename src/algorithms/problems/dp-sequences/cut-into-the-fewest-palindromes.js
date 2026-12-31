@@ -323,7 +323,7 @@ int fewestPieces(const string& garland) {
             const own = pieces[left] + 1, old = pieces[right + 1], better = own < old
             pieces[right + 1] = Math.min(own, old)
             const stop = left === 0 || right === n - 1 ? 'The end of the garland is reached.' : garland[left - 1] !== garland[right + 1] ? `${garland[left - 1]} and ${garland[right + 1]} outside stop it.` : 'It can grow on.'
-            yield draw(['grow', 'better'], `Middle in ${place}: ${garland.slice(left, right + 1)} is a piece. ${pieces[left]} + 1 = ${own}, ${better ? `lower than ${old}` : `not lower than ${old}`}. ${stop}`, { left, right }, { now: gap ? [first, middle] : [middle] }, { pair: [left], ...(better ? { good: [right + 1] } : { now: [right + 1] }) }, { piece: [left, right, better ? 'good' : 'now'] })
+            yield draw(better ? ['grow', 'better'] : 'grow', `Middle in ${place}: ${garland.slice(left, right + 1)} is a piece. ${pieces[left]} + 1 = ${own}, ${better ? `lower than ${old}` : `not lower than ${old}`}. ${stop}`, { left, right }, { now: gap ? [first, middle] : [middle] }, { pair: [left], ...(better ? { good: [right + 1] } : { now: [right + 1] }) }, { piece: [left, right, better ? 'good' : 'now'] })
             left--
             right++
           }
@@ -355,7 +355,7 @@ function fewestPieces(garland) {
     for (const first of [middle - 1, middle]) {
       let left = first, right = middle;
       while (left >= 0 && right < n && garland[left] === garland[right]) {   //@ grow
-        pieces[right + 1] = Math.min(pieces[right + 1], pieces[left] + 1);   //@ better
+        pieces[right + 1] = Math.min(pieces[right + 1], pieces[left] + 1);   //@ grow better
         left--;
         right++;
       }
@@ -374,7 +374,7 @@ class Solution {
       for (int first = middle - 1; first <= middle; first++) {
         int left = first, right = middle;
         while (left >= 0 && right < n && garland.charAt(left) == garland.charAt(right)) {   //@ grow
-          pieces[right + 1] = Math.min(pieces[right + 1], pieces[left] + 1);   //@ better
+          pieces[right + 1] = Math.min(pieces[right + 1], pieces[left] + 1);   //@ grow better
           left--;
           right++;
         }
@@ -399,7 +399,7 @@ int fewestPieces(const string& garland) {
     for (int first = middle - 1; first <= middle; first++) {
       int left = first, right = middle;
       while (left >= 0 && right < n && garland[left] == garland[right]) {   //@ grow
-        pieces[right + 1] = min(pieces[right + 1], pieces[left] + 1);   //@ better
+        pieces[right + 1] = min(pieces[right + 1], pieces[left] + 1);   //@ grow better
         left--;
         right++;
       }
