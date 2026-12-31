@@ -28,7 +28,7 @@ import { FOLK } from '../../arcade/runner/folk'
 import { BONES, joints } from '../../arcade/runner/joints'
 import makeLook from '../../arcade/runner/look'
 import * as moves from '../../arcade/runner/moves'
-import { blend, differ, makeRig, newPose } from '../../arcade/runner/rig'
+import { blend, clear, differ, makeRig, newPose } from '../../arcade/runner/rig'
 import { cleanLook } from '../shared/look.js'
 import * as own from './gestures'
 import { wear } from './outfit'
@@ -40,9 +40,6 @@ const ease = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x) }
 const NONE = {}
 const X = new Vector3(1, 0, 0), turnX = new Quaternion(), pivot = new Vector3()
 
-const clear = (p) => {
-  for (const part of [p.body, p.face, ...p.arm, ...p.leg]) for (const k in part) part[k] = 0
-}
 // A hand that holds nothing keeps the last spot, so letting go is no jump.
 const keepHands = (p, from) => { for (let i = 0; i < 2; i++) if (!p.arm[i].hold) { const a = p.arm[i], b = from.arm[i]; a.hx = b.hx; a.hy = b.hy; a.hz = b.hz } }
 
@@ -135,7 +132,7 @@ export default function makeAvatar(given, { cheap = false, shadow = !cheap } = {
     else if (kind === 'jump') moves.jump(next, calls)
     else if (kind === 'slide') moves.slide(next, calls)
     else if (kind === 'stumble') moves.stumble(next, calls)
-    else if (kind === 'cheer') moves.cheer(next, calls)
+    else if (kind === 'cheer') own.cheer(next, calls)
     else if (kind === 'win') { if (look.win !== 'hop' && look.win !== 'dance') moves.idle(next, calls); own.WIN[look.win](next, calls, extra) }
     else if (kind === 'sit' || kind === 'fall' || kind === 'proud' || kind === 'sad') own[kind](next, calls, want)
     else { moves.run(next, calls); moves.land(next, landed) }
