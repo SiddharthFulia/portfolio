@@ -36,7 +36,7 @@ export default {
     { in: { first: 114, many: 13 }, out: [], why: 'From 114 to 126 every number can be divided. A batch may well have no prime at all.' },
   ],
   limits: [
-    { is: 'first from 1 to 1,000,000,000,000', so: 'A sieve over all numbers up to there would need a trillion places. No memory holds that.' },
+    { is: 'first from 1 to 1,000,000,000,000', so: 'A sieve over all numbers up to there would need a trillion places. No ordinary computer has the memory for that.' },
     { is: 'many from 1 to 10,000', so: 'The batch itself is small. And a number near a trillion needs only the primes below about a million.' },
   ],
   hints: [
@@ -51,7 +51,7 @@ export default {
       const draw = (say, tone) => ({ say, vars: { first, many }, batch: { rows, tone } })
       yield draw('The batch begins with 190 and holds 20 numbers. So the last one is 209, not 210.', { now: spots([190, 209]) })
       yield draw('191 can be divided only by 1 and by itself. It is prime and wanted.', { good: spots([191]) })
-      yield draw('All even numbers are out, since 2 divides them. The same goes for those that end with 5.', { gone: spots(all.filter((x) => x % 2 === 0 || x % 5 === 0)) })
+      yield draw('All even numbers are out, since 2 divides them. So are those that end with 5, and 201 and 207, which 3 divides.', { gone: spots(all.filter((x) => x % 2 === 0 || x % 3 === 0 || x % 5 === 0)) })
       yield draw('203 and 209 look like primes, but 203 is 7 · 29 and 209 is 11 · 19. They do not count.', { bad: spots([203, 209]) })
       yield draw('Four primes are left. Return them in rising order: 191, 193, 197, 199.', { good: spots(primes) })
     },
@@ -200,12 +200,12 @@ vector<long long> primeSerials(long long first, int many) {
       ],
       right: 'The smallest factor above 1 of any number is prime, because a factor of it would be a smaller factor of the number. If the number is not prime, this factor is at most the root. So it stands in the list, and trying the list is enough.',
       use: 'When you have many separate numbers to test, all below the same bound.',
-      views: { small: { type: 'set', label: 'primes up to the root of the last number' }, batch: { type: 'grid', label: 'the batch, number by number' } },
+      views: { small: { type: 'set', label: 'small primes to try' }, batch: { type: 'grid', label: 'the batch, number by number' } },
       *steps({ first, many }) {
-        const last = first + many - 1, root = Math.floor(Math.sqrt(last)), small = primesUpTo(root), all = range(first, first + many), rows = inRows(all), primes = [], out = []
+        const last = first + many - 1, root = Math.floor(Math.sqrt(last)), upTo = Math.floor(Math.sqrt(last + 1)) + 1, small = root > 1 ? primesUpTo(upTo) : [], all = range(first, first + many), rows = inRows(all), primes = [], out = []
         const spots = (list) => list.map((x) => at(x - first))
         const draw = (name, say, tone, tried = {}, vars = {}) => ({ at: name, say, vars, small: { cells: small, tone: tried }, batch: { rows, tone: { good: spots(primes), gone: spots(out), ...tone } } })
-        yield draw('small', small.length ? `The last number is ${last}, and its root is ${root * root === last ? 'exactly' : 'a little above'} ${root}. A sieve gives the primes up to there: ${listed(small)}.` : `The last number is ${last}. No prime is small enough to divide it and leave another factor.`, {}, { now: small }, { root })
+        yield draw('small', small.length ? `The last number is ${last}, and its root is ${root * root === last ? 'exactly' : 'a little above'} ${root}. A sieve up to ${upTo}, a little more to be safe, gives these primes: ${listed(small)}.` : `The last number is ${last}. No prime is small enough to divide it and leave another factor.`, {}, { now: small }, { root: upTo })
         let even = 0
         for (const x of all) {
           if (x > 2 && x % 2 === 0 && x < last) { even = x; out.push(x); continue }
@@ -554,7 +554,7 @@ function primeSerials(first, many) {
     },
   ],
   mistakes: [
-    { title: 'Trusting a few small primes', text: 'After 2, 3, 5 and 7 most numbers look prime. But 209 is 11 · 19. All primes up to the root are needed, and near a trillion these are 78,498.', wrong: 'Tests only with 2, 3, 5 and 7', shows: { first: 190, many: 20 } },
+    { title: 'Trusting a few small primes', text: 'A number that 2, 3, 5 and 7 do not divide looks prime. But 209 is 11 · 19. All primes up to the root are needed, and near a trillion these are 78,498.', wrong: 'Tests only with 2, 3, 5 and 7', shows: { first: 190, many: 20 } },
     { title: 'Crossing out the small primes themselves', text: 'If the batch begins low, the first multiple of 3 in it can be the 3. Begin each tour at the square of the prime at the earliest.', wrong: 'Lets a small prime cross out itself', shows: { first: 1, many: 12 } },
     { title: 'Leaving the 1 in', text: 'No prime crosses out the 1, so it stays in the list. It is not a prime number and has to be taken out separately.', wrong: 'Counts the 1 as a prime', shows: { first: 1, many: 12 } },
     { title: 'Forgetting the root itself', text: '169 is 13 · 13, and the only small factor is the root. With `p * p < x` it is never tried, and 169 passes as a prime.', wrong: 'Stops before the root, so squares of primes get through', shows: { first: 160, many: 10 } },
@@ -565,7 +565,7 @@ function primeSerials(first, many) {
     { q: 'How many primes are there in such a batch?', a: 'Near a number b about one in ln b is prime, the natural logarithm. For a trillion that is one in 28, so a batch of 10,000 holds about 360. Near a hundred it is still about one in five.' },
     { q: 'How does this find all primes up to a large bound?', a: 'Take batch after batch and keep only the small primes in memory. A batch that fits into the fast memory of the processor is even quicker than one huge sieve.' },
     { q: 'What if a single number has 100 digits?', a: 'Then even the primes up to its root are far too many. For that there are tests with powers and remainders, such as the one by Miller and Rabin. They say whether a number is prime, but not what its factors are.' },
-    { q: 'Why is it safe to take the root plus one?', a: 'The root of a large number is worked out with a point and can be rounded down by a tiny bit. One prime too many does no harm, since it only crosses out real multiples. One too few lets a square through.' },
+    { q: 'Why is it safe to take the root plus one?', a: 'The root is worked out with a point, and the code should not have to rely on how it is rounded. One prime too many does no harm, since it only crosses out real multiples. One too few would let a square through.' },
   ],
   related: ['all-primes-up-to-n', 'is-it-a-prime-number', 'how-many-primes-in-each-range'],
 }

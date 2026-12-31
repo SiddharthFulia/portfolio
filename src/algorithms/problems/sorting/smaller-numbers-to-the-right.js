@@ -6,7 +6,7 @@ export default {
   rank: 230,
   title: 'How many smaller numbers follow',
   known: ['Lehmer code', 'inversion table'],
-  also: ['count of smaller numbers after self', 'count smaller elements to the right', 'surpasser count'],
+  also: ['count of smaller numbers after self', 'count smaller elements to the right'],
   level: 'hard',
   tags: ['divide and conquer', 'fenwick tree', 'coordinate compression', 'binary search', 'sorting'],
   topics: ['fenwick-trees', 'divide-conquer', 'sorting', 'segment-trees', 'balanced-trees'],
@@ -255,14 +255,14 @@ vector<int> cheaperLater(const vector<int>& prices) {
           yield* sort(middle, to)
           const left = order.slice(from, middle), right = order.slice(middle, to), merged = [], raised = []
           let i = 0, j = 0
-          yield { at: 'halves', say: `Merge ${words(left.map((d) => prices[d]))} on the left with ${words(right.map((d) => prices[d]))} on the right. All days on the right are later.`, vars: { from, to }, order: table({ now: range(from, middle), pair: range(middle, to) }), answer: { cells: answer } }
+          yield { at: 'halves', say: `Merge ${words(left.map((d) => prices[d]))} on the left with ${words(right.map((d) => prices[d]))} on the right. All days on the right are later.`, vars: { from, to: to - 1 }, order: table({ now: range(from, middle), pair: range(middle, to) }), answer: { cells: answer } }
           while (i < left.length || j < right.length) {
             if (i === left.length || (j < right.length && prices[right[j]] < prices[left[i]])) merged.push(right[j++])
             else { answer[left[i]] += j; raised.push([left[i], j]); merged.push(left[i++]) }
           }
           merged.forEach((d, m) => { order[from + m] = d })
           const got = raised.filter(([, x]) => x)
-          yield { at: got.length ? ['left', 'right', 'cheaper'] : ['left', 'right'], say: got.length ? `${got.length > 3 ? `Before each of ${words(got.map(([d]) => prices[d]))}` : got.map(([d, x]) => `Before the ${prices[d]} of day ${d}, ${x === 1 ? 'one' : x} from the right ${x === 1 ? 'was' : 'were'} taken`).join('. ')}${got.length > 3 ? ` smaller ones from the right were taken: ${words(got.map(([, x]) => x))}` : ''}. Add that.` : 'The left ones are taken first, so nothing from the right was cheaper than they are.', vars: { from, to }, order: table({ good: range(from, to) }), answer: { cells: answer, tone: { good: got.map(([d]) => d) } } }
+          yield { at: got.length ? ['left', 'right', 'cheaper'] : ['left', 'right'], say: got.length ? `${got.length > 3 ? `Before each of ${words(got.map(([d]) => prices[d]))}` : got.map(([d, x]) => `Before the ${prices[d]} of day ${d}, ${x === 1 ? 'one' : x} from the right ${x === 1 ? 'was' : 'were'} taken`).join('. ')}${got.length > 3 ? ` smaller ones from the right were taken: ${words(got.map(([, x]) => x))}` : ''}. Add that.` : 'The left ones are taken first, so nothing from the right was cheaper than they are.', vars: { from, to: to - 1 }, order: table({ good: range(from, to) }), answer: { cells: answer, tone: { good: got.map(([d]) => d) } } }
         }
         yield* sort(0, n)
         yield { at: 'end', say: n > 1 ? 'The days are sorted by price, and each answer stands at its own day.' : 'That is the whole answer.', vars: {}, order: table(), answer: { cells: answer, tone: { good: range(0, n) } } }
