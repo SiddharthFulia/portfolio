@@ -13,7 +13,7 @@ const NAMES = { int: 'whole number', long: 'whole number', double: 'number', boo
 /** How a list or a tree is typed, shown with the first entries of a sample. `values` are those of the samples. */
 export function hintOf(type, values) {
   const { base, depth } = typeOf(type), value = values.find((v) => v?.length)
-  if (base === 'ring') { const v = values.find((x) => x.back !== null) ?? values[0]; return `Such as ${typed(type, v)}${v.back === null ? '' : `. The last node leads back to place ${v.back}, counted from 0. Leave this out for a list with an end`}` }
+  if (base === 'ring') { const v = values.find((x) => x.back !== null) ?? values[0]; return `Such as ${typed(type, v)}${v.back === null ? '' : `. The last node leads back to place ${v.back}, counted from 0${values.some((x) => x.back === null && x.cells.length) ? '. Leave this out for a list with an end' : ''}`}` }
   if (!value || base === 'calls' || (!depth && !['tree', 'list'].includes(base))) return ''
   let n = depth === 2 ? 2 : base === 'tree' ? 7 : 4
   while (n > 1 && typed(type, value.slice(0, n)).length > 44) n--
