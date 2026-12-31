@@ -1,7 +1,7 @@
 // The way into /algorithms: all topics on six shelves, one press away. Beside them,
 // where a mouse and enough room are, stands what the topic under the pointer holds
 // (Preview.jsx).
-import { lazy, memo, Suspense, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BY_SECTION } from 'virtual:algorithms/counts'
 import { useMedia } from '../../../components/swarm/lib/hooks'
@@ -35,17 +35,21 @@ export default memo(function Topics({ done }) {
   const roomy = useMedia('(min-width: 1180px) and (hover: hover)')
   const [shown, setShown] = useState(FIRST), [played, setPlayed] = useState(false)
   const from = useRef(null), later = useRef(0), look = useRef(null)
-  const show = (id) => { clearTimeout(later.current); if (id) { setShown(SECTION_BY_ID[id]); setPlayed(true) } }
+  const show = (id) => { if (id) { setShown(SECTION_BY_ID[id]); setPlayed(true) } }
   const over = (e) => {
     if (!roomy || e.pointerType === 'touch') return
     const at = [e.clientX, e.clientY], id = e.target.closest('[data-topic]')?.dataset.topic
     clearTimeout(later.current)
-    if (id && id !== shown.id) { if (from.current && look.current && heads(from.current, at, look.current.getBoundingClientRect())) later.current = setTimeout(show, 260, id); else show(id) }
-    from.current = at
+    if (id && id !== shown.id) {
+      const scrolled = !e.movementX && !e.movementY // the page moved under a resting pointer
+      const wait = scrolled ? 160 : from.current && look.current && heads(from.current, at, look.current.getBoundingClientRect()) ? 260 : 0
+      if (wait) later.current = setTimeout(show, wait, id); else show(id)
+    }
   }
+  useEffect(() => () => clearTimeout(later.current), [])
   return (
     <div className="tp-index">
-      <div className="tp-shelves" onPointerOver={over} onPointerLeave={() => clearTimeout(later.current)} onFocus={(e) => roomy && e.target.matches(':focus-visible') && show(e.target.dataset.topic)} onKeyDown={moveIn}>
+      <div className="tp-shelves" onPointerOver={over} onPointerMove={(e) => { from.current = [e.clientX, e.clientY] }} onPointerLeave={() => clearTimeout(later.current)} onFocus={(e) => roomy && e.target.matches(':focus-visible') && show(e.target.dataset.topic)} onKeyDown={moveIn}>
         {SHELVES.map((f) => (
           <section key={f.id} className="tp-shelf" aria-labelledby={`shelf-${f.id}`}>
             <h2 id={`shelf-${f.id}`}>{f.name}</h2>

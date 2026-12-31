@@ -14,7 +14,7 @@ export default function Preview({ s, done, play }) {
     <div className="tp-look" style={{ '--hue': s.hue }}>
       <Link to={sectionPath(s.id)} className="alg-picture" tabIndex={-1} aria-hidden><SectionPicture key={s.id} id={s.id} play={play} /></Link>
       <div key={s.id} className="tp-look-text">
-        <p className="tp-look-title">{s.title}</p>
+        <p className="tp-look-title">{s.name}</p>
         <p className="tp-look-levels">{done > 0 && <span className="tp-look-done">{done} of {n} solved</span>}{LEVELS.map((l, i) => BY_LEVEL[s.id][i] > 0 && <span key={l.id} style={{ '--hue': l.hue }}>{BY_LEVEL[s.id][i]} {l.id}</span>)}</p>
         {parts.length ? (
           <ul className="tp-look-parts">{parts.map((p) => <li key={p.id}><Link to={partPath(s.id, p.id)}>{p.title}<span>{p.count}</span></Link></li>)}</ul>
