@@ -32,8 +32,11 @@ const HERE = 'src/components/effects/photo-spiral'
 const OUT = path.join(ROOT, HERE, 'pictures')
 const ONLY = process.argv[2]
 
+// With more pictures the quality goes down, never the size: measured against the
+// sharp pictures, 320×200 at 0.26 is closer (8.1) than 240×150 at 0.54 (10.6).
 const LARGE = { w: 320, h: 200, suffix: '', budget: 590_000 }
-const SMALL = { w: 160, h: 100, suffix: '-small', budget: 165_000 }
+const SMALL = { w: 160, h: 100, suffix: '-small', budget: 205_000 }
+const LEAST = 0.14
 const STILLS = [
   { suffix: '', w: 1600, h: 1000, small: false, budget: 190_000 },
   { suffix: '-tall', w: 780, h: 1500, small: true, budget: 150_000 },
@@ -59,7 +62,7 @@ async function open(browser, viewport) {
 
 // ── Atlases ───────────────────────────────────────────────────────────
 // Runs in the page: draws every picture into one canvas and encodes it.
-async function drawAtlas({ pictures, theme, sizes, cols }) {
+async function drawAtlas({ pictures, theme, sizes, cols, least }) {
   const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i }
 
   // The liveliest 16:10 window of a poster: the most colour and contrast
@@ -125,10 +128,11 @@ async function drawAtlas({ pictures, theme, sizes, cols }) {
       g.restore()
     })
     let blob
-    for (let q = 0.86; q > 0.3; q -= 0.04) {
+    for (let q = 0.86; q > least; q -= 0.04) {
       blob = await canvas.convertToBlob({ type: 'image/webp', quality: q })
       if (blob.size <= budget) break
     }
+    if (blob.size > budget) throw new Error(`${pictures.length} pictures don't fit into ${budget} bytes`)
     const bytes = new Uint8Array(await blob.arrayBuffer())
     let text = ''
     for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
@@ -191,7 +195,7 @@ async function atlases(browser) {
   console.log(`${pictures.length} pictures (${kinds}), ${things} for the headline`)
   const page = await open(browser)
   for (const theme of ['dark', 'light']) {
-    const files = await page.evaluate(drawAtlas, { pictures, theme, sizes: [LARGE, SMALL], cols })
+    const files = await page.evaluate(drawAtlas, { pictures, theme, sizes: [LARGE, SMALL], cols, least: LEAST })
     files.forEach((data, i) => {
       const file = path.join(OUT, `${theme}${[LARGE, SMALL][i].suffix}.webp`)
       writeFileSync(file, Buffer.from(data, 'base64'))
