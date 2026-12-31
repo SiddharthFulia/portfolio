@@ -323,7 +323,7 @@ class LightShow {
       idea: [
         'Two straight beams cross at most once. So if one of them is lower over the middle of the valley, it can be the higher one only on one side, left or right, never on both.',
         'Each place gets one note with room for one beam. A new beam goes to the middle and is compared there with the beam on the note. The higher one stays on the note.',
-        'The lower one goes to the middle of the one half where it can still win, and there the same begins again. The other half never hears of it. If a note is empty, the beam is written on it and the walk is over.',
+        'The lower one goes to the one half where it can still win: the right one if it climbs more than the winner, the left one if it climbs less. There the same begins again at the middle of this half. If both climb by the same amount, it never wins again and is dropped. If a note is empty, the beam is written on it and the walk is over.',
         'For a question walk in the same way from the middle towards the place, read every note you come past, and take the highest beam.',
       ],
       right: [
@@ -334,16 +334,18 @@ class LightShow {
       views: { valley: VALLEY, notes: { type: 'grid', label: 'the note at each place' } },
       *steps({ last, calls }) {
         const beams = [], out = [], names = beamsOf(calls), notes = Array(last + 1).fill(null)
-        let told = false
+        let told = false, asked = false
         const draw = (at, say, tone, dots, look = {}, vars = {}) => ({ at, say, vars, valley: valley(last, beams, tone, dots), notes: strip(last, notes.slice(1).map((b) => b?.name ?? ''), look) })
         yield draw('begin', 'Each place on the floor gets a note with room for one beam. All of them are empty.', {}, [])
         for (const [verb, a] of calls) {
           if (verb === 'highest') {
             const path = []
             for (let lo = 1, hi = last, m = 0; m !== a; ) { m = (lo + hi) >> 1; path.push(m); if (a < m) hi = m - 1; else lo = m + 1 }
+            const side = (m) => (a < m ? 'left' : 'right'), long = path.length > 1 && !asked && `${a} lies ${side(path[0])} of the middle ${path[0]}${path.length > 2 ? `, then ${side(path[1])} of the next middle ${path[1]}` : ''}. So read the notes of ${spoken(path)}`
+            if (long) asked = true
             const read = path.filter((m) => notes[m]), best = Math.max(0, ...read.map((m) => over(notes[m], a))), top = read.find((m) => over(notes[m], a) === best)
             out.push(best)
-            yield draw(read.length ? ['read', 'answer'] : 'answer', `highest ${a}: ${path.length > 1 ? `on the way from the middle to ${a} lie the notes of ${spoken(path)}` : 'this is the middle itself, so there is one note to read'}. ${read.length ? `Over ${a}, ${spoken(read.map((m) => `${notes[m].name} is ${level(notes[m], a)}`))}` : `${path.length > 1 ? 'All are' : 'It is'} empty`}. The answer is ${best}.`,
+            yield draw(read.length ? ['read', 'answer'] : 'answer', `highest ${a}: ${long ? long : path.length > 1 ? `on the way from the middle to ${a} lie the notes of ${spoken(path)}` : 'this is the middle itself, so there is one note to read'}. ${read.length ? `Over ${a}, ${spoken(read.map((m) => `${notes[m].name} is ${level(notes[m], a)}`))}` : `${path.length > 1 ? 'All are' : 'It is'} empty`}. The answer is ${best}.`,
               {}, read.map((m) => [notes[m], a, m === top ? 'good' : 'pair']), { pair: path.filter((m) => m !== top), good: top ? [top] : [] }, { place: a, answer: best })
             continue
           }
@@ -652,9 +654,9 @@ class LightShow {
     },
   ],
   mistakes: [
-    { title: 'Throwing the lower beam away', text: 'Over the middle, place 2, the second beam is higher. But over place 1 the first one still is. A beam that loses in the middle is not worthless, it only loses one half.', wrong: 'Keeps one beam only, the one that is higher over the middle', shows: { last: 3, calls: [['beam', 3, -1], ['beam', 0, 1], ['highest', 1]] } },
+    { title: 'Throwing the lower beam away', text: 'One beam falls from 3, the other one climbs from 0. Over the middle, place 2, they are at 1 and 2, but over place 1 at 2 and 1. A beam that loses in the middle is not worthless, it only loses one half.', wrong: 'Keeps one beam only, the one that is higher over the middle', shows: { last: 3, calls: [['beam', 3, -1], ['beam', 0, 1], ['highest', 1]] } },
     { title: 'Sending the loser to the wrong side', text: 'The one that climbs more gains with each place to the right. So the loser goes to the right if its `climb` is the larger one, otherwise to the left. Compare the climbs after the exchange, not before it.', wrong: 'Sends the lower beam into the wrong half', shows: { last: 3, calls: [['beam', 0, 1], ['beam', 5, -1], ['highest', 3]] } },
-    { title: 'Reading only the note of the place', text: 'The note of place 1 is empty here, although a beam shines over it. That one is written at place 2, for all three places together. You have to read every note on the way.', wrong: 'Reads only the note of the place itself', shows: { last: 3, calls: [['beam', 4, 0], ['highest', 1]] } },
+    { title: 'Reading only the note of the place', text: 'The note of place 1 is empty here, although a beam shines over it. The beam is written at place 2, for all three places together. You have to read every note on the way.', wrong: 'Reads only the note of the place itself', shows: { last: 3, calls: [['beam', 4, 0], ['highest', 1]] } },
     { title: 'Stopping when both are equally high', text: 'Two beams that meet exactly over the middle are different everywhere else. Only if they also climb by the same amount can one of them be forgotten.', wrong: 'Forgets a beam that is equally high over the middle', shows: { last: 3, calls: [['beam', 2, 0], ['beam', 0, 1], ['highest', 3]] } },
     { title: 'Beginning the search without the floor', text: 'If the best height starts with the first beam found, a beam that has ended gives a height below 0. Begin with 0, then an empty valley is right as well.' },
   ],
@@ -662,7 +664,7 @@ class LightShow {
     { q: 'Why can two beams cross only once?', a: 'Because both are straight. With each place the distance between them changes by the same amount, the difference of their climbs. So it can pass zero once, and it never comes back.' },
     { q: 'What if I want the lowest line instead?', a: 'Let the lower one keep the note and send the higher one on. For example: ten phone plans, each with a fee and a price per minute. Which one is the cheapest for 300 minutes?' },
     { q: 'Do the places have to be 1, 2, 3 and so on?', a: 'No, they only have to be sorted. If you know all questions beforehand, take the places that are asked for and put one note on each. If you do not know them, create a note only when a beam gets there.' },
-    { q: 'What if a beam is to shine over a part of the valley only?', a: 'Cut this part into pieces that the walk with halves knows, as with a sum over a range. There are at most two for each level. Send the beam into each piece on its own.' },
+    { q: 'What if a beam is to shine over a part of the valley only?', a: 'Then a note may speak only for its own piece of the valley. Cut the valley into halves, these into halves again and so on, and give every piece a note of its own. Put your part together from such pieces, at most two from each round of halving, and send the beam into each of them.' },
     { q: 'Can a beam be switched off again?', a: 'Not with these notes. Beams that lost for good were not written down anywhere, and one of them might be needed again. If all calls are known beforehand, there are ways to deal with that. Otherwise keep the beams in groups and build a group anew.' },
   ],
   related: ['cheapest-jumps-with-a-squared-price', 'first-place-with-a-large-enough-value', 'add-to-a-range-ask-for-one-place'],
