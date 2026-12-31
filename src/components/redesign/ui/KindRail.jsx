@@ -41,7 +41,8 @@ export default function KindRail({ value, shown = value, options, panelId, cell 
 
   useEffect(() => {
     const el = dock.current;
-    return underHeader(el, () => el.toggleAttribute("data-stuck", home.current.getBoundingClientRect().top < el.getBoundingClientRect().top - 0.5));
+    // It may still be asked once when the page has been left.
+    return underHeader(el, () => home.current && el.toggleAttribute("data-stuck", home.current.getBoundingClientRect().top < el.getBoundingClientRect().top - 0.5));
   }, []);
   useListUnderRow({ home, dock, shown });
 
