@@ -70,12 +70,13 @@ export default {
       name: 'Search when asked',
       time: 'O(n²)', space: 'O(n)',
       cost: 'For n calls in total. Putting on and taking off is quick, but each question for the smallest number looks at the whole stack.',
-      idea: 'Keep the numbers in a list. `push` appends to it and `pop` removes the last one. When `min` is called, walk through all numbers and return the smallest.',
+      idea: 'Keep the numbers in a list. `push` appends to it and `pop` removes the last one. When `min` is called, walk through all numbers and return the smallest. With 50,000 numbers in the stack and 50,000 questions that makes 2.5 billion looks.',
       right: 'The list always holds exactly the numbers in the stack, in the order in which they came. Looking at all of them cannot miss the smallest.',
       use: 'If the smallest number is asked for rarely. Otherwise only good as a check for the faster way.',
       views: { stack: { type: 'stack', label: 'stack' } },
       *steps({ calls }) {
         const stack = [], out = []
+        let looks = 0, asked = 0
         for (const [verb, x] of calls) {
           if (verb === 'push') {
             stack.push(x)
@@ -86,11 +87,13 @@ export default {
             out.push(stack.pop())
           } else {
             const least = Math.min(...stack)
+            looks += stack.length
+            asked++
             out.push(least)
             yield { at: 'min', say: `min: look at ${stack.length === 1 ? 'the only number' : `all ${stack.length} numbers`}. The smallest is ${least}.`, vars: { size: stack.length, min: least }, stack: { cells: stack, tone: { now: stack.map((_, i) => i), good: [stack.indexOf(least)] } } }
           }
         }
-        yield { at: 'begin', say: `All ${calls.length} calls are answered.`, vars: { size: stack.length }, stack: { cells: stack } }
+        yield { at: 'begin', say: `All ${calls.length} calls are answered.${asked > 1 && looks > asked ? ` The ${asked} questions for the smallest took ${looks} looks, and each one began again from nothing.` : ''}`, vars: { size: stack.length }, stack: { cells: stack } }
         return out
       },
       code: {
@@ -187,6 +190,7 @@ class MinStack {
       views: { stack: { type: 'stack', label: 'stack' }, least: { type: 'stack', label: 'smallest so far' } },
       *steps({ calls }) {
         const stack = [], least = [], out = []
+        let kept = false, back = false
         const draw = (at, say, tone, note = tone) => ({ at, say, vars: { size: stack.length }, stack: { cells: stack, tone: { [tone]: stack.length ? [stack.length - 1] : [] } }, least: { cells: least, tone: { [note]: least.length ? [least.length - 1] : [] } } })
         for (const [verb, x] of calls) {
           if (verb === 'push') {
@@ -194,9 +198,13 @@ class MinStack {
             stack.push(x)
             least.push(before === undefined ? x : Math.min(x, before))
             out.push(null)
-            yield draw('push', before === undefined ? `push ${x}: the first number is the smallest.` : x < before ? `push ${x}: smaller than ${before}, so the new note is ${x}.` : `push ${x}: not smaller than ${before}, so ${before} is noted again.`, 'good')
+            yield draw('push', before === undefined ? `push ${x}: the first number is the smallest.` : x < before ? `push ${x}: smaller than ${before}, so the new note is ${x}.` : kept ? `push ${x}: not smaller than ${before}, so ${before} is noted again.` : `push ${x}: not smaller than ${before}, so ${before} is noted again. Nothing below the ${x} can change while it lies there, so its note stays true.`, 'good')
+            if (before !== undefined && x >= before) kept = true
           } else if (verb === 'pop') {
-            yield draw('pop', `pop: ${stack[stack.length - 1]} leaves, and its note ${least[least.length - 1]} with it.`, 'bad')
+            const top = stack[stack.length - 1], note = least[least.length - 1], below = least[least.length - 2]
+            const lost = !back && below !== undefined && below !== note
+            yield draw('pop', `pop: ${top} leaves, and its note ${note} with it.${lost ? ` A single variable for the smallest would still say ${note}. Here the note below takes over: ${below}, as before the ${top} came.` : ''}`, 'bad')
+            if (lost) back = true
             out.push(stack.pop())
             least.pop()
           } else {
@@ -204,7 +212,7 @@ class MinStack {
             yield draw('min', `min: the top note says ${least[least.length - 1]}. Nothing has to be searched.`, 'kept', 'now')
           }
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`, 'kept')
+        yield draw('begin', `All ${calls.length} calls are answered, and each one touched only the top of the two stacks.`, 'kept')
         return out
       },
       code: {
