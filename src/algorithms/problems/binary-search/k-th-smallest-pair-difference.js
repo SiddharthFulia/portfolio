@@ -223,7 +223,8 @@ function kthGap(strengths, k) {
   const players = [...strengths].sort((a, b) => a - b);   //@ begin
   const n = players.length, heap = [];
   for (let i = 0; i + 1 < n; i++) {
-    heap.push({ gap: players[i + 1] - players[i], i, j: i + 1 });   //@ begin
+    const gap = players[i + 1] - players[i];
+    heap.push({ gap, i, j: i + 1 });          //@ begin
   }
   heap.sort((a, b) => a.gap - b.gap);
   for (let game = 1; game < k; game++) {
@@ -288,7 +289,9 @@ int kthGap(const vector<int>& strengths, long long k) {
   // Each entry: difference, place of the weaker, place of the stronger player
   using Game = tuple<int, int, int>;
   priority_queue<Game, vector<Game>, greater<Game>> heap;
-  for (int i = 0; i + 1 < n; i++) heap.push({players[i + 1] - players[i], i, i + 1});   //@ begin
+  for (int i = 0; i + 1 < n; i++) {
+    heap.push({players[i + 1] - players[i], i, i + 1});   //@ begin
+  }
   for (long long game = 1; game < k; game++) {
     auto [gap, i, j] = heap.top();            //@ next
     heap.pop();                               //@ next
@@ -364,7 +367,7 @@ def count_games(players, gap):
         js: `
 function kthGap(strengths, k) {
   const players = [...strengths].sort((a, b) => a - b);   //@ begin
-  let lo = -1, hi = players[players.length - 1] - players[0];   //@ begin
+  let lo = -1, hi = players.at(-1) - players[0];   //@ begin
   while (hi - lo > 1) {
     const gap = Math.floor((lo + hi) / 2);
     if (countGames(players, gap) >= k) hi = gap;   //@ enough
