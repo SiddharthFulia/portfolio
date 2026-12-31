@@ -80,7 +80,7 @@ export default {
           while (end < n && used + (1 - lamps[end]) <= k) used += 1 - lamps[end++]
           const long = end - start, more = long > best, put = span(start, end).filter((i) => !lamps[i])
           best = Math.max(best, long)
-          yield { at: ['walk', ...(used ? ['bulb'] : []), ...(end < n ? ['stop'] : []), 'best'], say: `From place ${start}: ${long ? `${lampsOf(long)} with ${used} ${used === 1 ? 'bulb' : 'bulbs'}` : 'this lamp is dead and there is no bulb'}. ${end === n ? 'The path ends here.' : long ? `Place ${end} would need one more.` : ''}${more ? ' The longest row so far.' : ` The best stays ${best}.`}`.replace('  ', ' '), vars: { start, used, best }, lamps: { cells: lamps, at: { start }, span: { row: [start, end - 1] }, tone: { gone: span(0, start), [more ? 'good' : 'pair']: span(start, end), now: put, bad: end < n ? [end] : [] } } }
+          yield { at: ['walk', ...(long ? ['on'] : []), ...(used ? ['bulb'] : []), ...(end < n ? ['stop'] : []), 'best'], say: `From place ${start}: ${long ? `${lampsOf(long)} with ${used} ${used === 1 ? 'bulb' : 'bulbs'}` : 'this lamp is dead and there is no bulb'}. ${end === n ? 'The path ends here.' : long ? `Place ${end} would need one more.` : ''}${more ? ' The longest row so far.' : ` The best stays ${best}.`}`.replace('  ', ' '), vars: { start, used, best }, lamps: { cells: lamps, at: { start }, span: { row: [start, end - 1] }, tone: { gone: span(0, start), [more ? 'good' : 'pair']: span(start, end), now: put, bad: end < n ? [end] : [] } } }
         }
         yield { at: 'end', say: `Every start is tried. The longest row has ${lampsOf(best)}.`, vars: { best }, lamps: { cells: lamps } }
         return best
@@ -97,7 +97,7 @@ def longest_lit(lamps, k):
                 if used == k:                     #@ walk
                     break                         #@ stop
                 used += 1                         #@ bulb
-            end += 1                              #@ walk
+            end += 1                              #@ on
         best = max(best, end - start)             #@ best
     return best                                   #@ end
 `,
@@ -111,7 +111,7 @@ function longestLit(lamps, k) {
         if (used === k) break;                    //@ walk stop
         used++;                                   //@ bulb
       }
-      end++;                                      //@ walk
+      end++;                                      //@ on
     }
     best = Math.max(best, end - start);           //@ best
   }
@@ -129,7 +129,7 @@ class Solution {
           if (used == k) break;                   //@ walk stop
           used++;                                 //@ bulb
         }
-        end++;                                    //@ walk
+        end++;                                    //@ on
       }
       best = Math.max(best, end - start);         //@ best
     }
@@ -151,7 +151,7 @@ int longestLit(const vector<int>& lamps, int k) {
         if (used == k) break;                     //@ walk stop
         used++;                                   //@ bulb
       }
-      end++;                                      //@ walk
+      end++;                                      //@ on
     }
     best = max(best, end - start);                //@ best
   }
