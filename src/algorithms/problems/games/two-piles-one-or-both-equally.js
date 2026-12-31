@@ -92,13 +92,13 @@ export default {
       id: 'all-moves-of-every-lane',
       name: 'Try all moves from every lane',
       time: 'O(n³)', space: 'O(n²)',
-      cost: 'n is the larger number of lanterns. There are up to n · n lanes, and from each one up to 3n moves. For 50,000 lanterns on each side that is far more than a hundred trillion looks.',
+      cost: 'n is the larger number of lanterns. There are up to n · n lanes, and from each one up to 3n moves. For 50,000 lanterns on each side that is more than a hundred trillion looks.',
       idea: [
         'Call a lane **lost** if the one who has the turn there loses against good play. The dark lane, 0 and 0, is lost: the other one has just put out the last lantern.',
         'Draw a board with a cell for each lane. The row says how many lanterns burn on the left, the column how many on the right. Putting out lanterns on the left goes straight up, on the right it goes to the left, and on both sides it goes up on the slant.',
         'Fill in the board from the top. If a move leads to a lost cell, the lane is won: make this move, and the other one has the trouble. If all moves lead to won cells, it is lost.',
       ],
-      right: 'Every move goes up, to the left or both, so all cells it can lead to are filled in before. The dark lane is certain, and each other cell follows from the cells its moves lead to. No move is left out, so nobody is expected to make a mistake.',
+      right: 'Every move goes up, to the left or both, so all cells it can lead to are filled in before. The dark lane is certain, and each other cell follows from the cells its moves lead to. Every move is tried, so the result holds however well the other one plays.',
       use: 'For lanes with a few hundred lanterns, and to see where the lost cells lie. That picture leads to the faster ways.',
       views: { lanes: { type: 'grid', label: 'down: left side, across: right side' } },
       *steps({ left, right }) {
@@ -339,7 +339,8 @@ bool firstOneWins(int left, int right) {
       idea: [
         'Look at two lost pairs. They never share a number. If 1 and 2 is lost, 1 and 6 cannot be: put out 4 on the right, and the other one stands before 1 and 2.',
         'They never have the same difference either. 5 and 6 is not lost: put out 4 on each side, and again 1 and 2 is left.',
-        'So the next lost pair needs two new numbers and a new difference. Take the **smallest number that is not used**, and the **next difference**: 0, 1, 2, 3 and so on. That gives 0 and 0, 1 and 2, 3 and 5, 4 and 7. Go on until the smaller number of the lane has its partner, and compare.',
+        'So the next lost pair needs two new numbers and a new difference. Take the **smallest number that is not used**, and the **next difference**: 0, 1, 2, 3 and so on. That gives 0 and 0, 1 and 2, 3 and 5, 4 and 7. Go on until the smaller number of the lane has its partner. If the larger number is this partner, the lane is lost, otherwise it is won.',
+        'In the code `other` is the partner of the smaller side: of `low` and `high` the one that is not `small`.',
       ],
       right: [
         'Say the smallest free number is 4, and the differences 0, 1 and 2 are used. All numbers below 4 have their partners. Why is 4 and 7 lost? If you put out lanterns on both sides, the difference stays 3, and no earlier pair has that. If only on one side, 4 or 7 is still there, and no earlier pair has these numbers. So no move leads to a lost pair.',
@@ -366,7 +367,7 @@ bool firstOneWins(int left, int right) {
           pairs.push([low, high]); used.add(low); used.add(high)
           const over = jumped.slice(1)
           yield draw(gap ? ['low', 'pair'] : ['start', 'pair'], gap
-            ? `${low} is the smallest unused number${over.length ? ` (${spoken(over)} ${over.length > 1 ? 'have partners' : 'has a partner'})` : ''}, the next difference is ${gap}: ${low} and ${high}. ${gap === 1 ? 'After any move from there the rest can be cleared in one turn, so it is lost.' : gap === 2 ? 'No earlier pair has one of these, so no move leads to one: lost.' : 'Again nothing of it was there before: lost.'}`
+            ? `${low} is the smallest unused number${gap !== 2 && over.length === 1 ? ` (${over[0]} has a partner)` : ''}, the next difference is ${gap}: ${low} and ${high}. ${gap === 1 ? 'After any move from there the rest can be cleared in one turn, so it is lost.' : gap === 2 ? `Every move keeps the ${low}, the ${high} or the difference ${gap}, and no earlier pair has any of these: lost.` : `Again no earlier pair has the ${low}, the ${high} or the difference ${gap}: lost.`}`
             : '0 and 0 is lost: the lane is dark, and the other one has put out the last lantern. The difference is 0.', { low, high, gap }, { now: column }, { now: low === high ? [low] : [low, high] })
           if (gap === 1) {
             yield draw([], 'Can another lost pair have the 1 or the 2 in it, say 1 and 6? No: put out 4 on the right, and 1 and 2 is left. So both numbers are used up.', { low, high, gap }, { pair: [[0, 1], [1, 1]] }, last > 5 ? { pair: [1, 2], bad: [6] } : { pair: [1, 2] })
