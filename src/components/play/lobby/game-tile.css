@@ -60,7 +60,7 @@
 @media (max-width: 639px) { .gt-row { grid-auto-columns: min(80vw, 296px); gap: 12px; } }
 .gt-arrows { display: none; gap: 8px; }
 @media (hover: hover) and (pointer: fine) { .gt-arrows { display: flex; } }
-.gt-arrows .gt-arrow.gt-arrow { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.gt-arrows .gt-arrow.gt-arrow { width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
 
 /* on a broad window the name of the row stands beside it, so that both ways to play fit on one screen */
 @media (min-width: 1024px) {
