@@ -35,7 +35,7 @@ export default {
   asks: {
     views: { heights: { type: 'row', label: 'heights', bars: true } },
     *steps({ heights }) {
-      const draw = (say, tone = {}, water) => ({ say, heights: { cells: heights, tone, span: water ? { water } : {} } })
+      const draw = (say, tone = {}, water) => ({ say, heights: { cells: heights, tone, span: water ? { water: [...water, 'pair', [0, Math.min(heights[water[0]], heights[water[1]])]] } : {} } })
       yield draw('Seven thin walls stand in a row, one metre apart. The numbers are their heights.')
       yield draw('Choose two and take the others away. 7 and 8 are the highest, but only 2 metres apart. They hold 2 · 7 = 14.', { pair: [1, 3] }, [1, 3])
       yield draw('Water runs over the lower wall. So 3 and 8 hold 3 metres times 3. Counting with the 8 would be wrong.', { bad: [0, 3] }, [0, 3])
@@ -72,7 +72,7 @@ export default {
           for (let right = left + 1; right < heights.length; right++) {
             const wide = right - left, low = Math.min(heights[left], heights[right]), water = wide * low, more = water > best
             best = Math.max(best, water)
-            yield { at: 'measure', say: `${heights[left]} and ${heights[right]}, ${wide} apart: ${wide} · ${low} = ${water}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { left, right, water, best }, heights: { cells: heights, at: { left, right }, span: { water: [left, right] }, tone: { gone: places(left), [more ? 'good' : 'pair']: [left, right] } } }
+            yield { at: 'measure', say: `${heights[left]} and ${heights[right]}, ${wide} apart: ${wide} · ${low} = ${water}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { left, right, water, best }, heights: { cells: heights, at: { left, right }, span: { water: [left, right, 'pair', [0, low]] }, tone: { gone: places(left), [more ? 'good' : 'pair']: [left, right] } } }
           }
         }
         yield { at: 'end', say: `All pairs are measured. The most water is ${best}.`, vars: { best }, heights: { cells: heights } }
@@ -152,7 +152,7 @@ int mostWater(const vector<int>& heights) {
           const wall = order[n], far = Math.max(wall - left, right - wall), partner = wall - left >= right - wall ? left : right
           const water = far * heights[wall], more = water > best
           best = Math.max(best, water)
-          yield { at: 'measure', say: `Wall ${wall}, height ${heights[wall]}, as the lower one. Of the higher ones, wall ${partner} is the farthest: ${far} · ${heights[wall]} = ${water}${more ? ', the most so far.' : '.'}`, vars: { wall, left, right, best }, heights: { cells: heights, at: { wall }, span: { water: [Math.min(wall, partner), Math.max(wall, partner)] }, tone: { kept: order.slice(0, n), now: [wall], [more ? 'good' : 'pair']: [partner] } }, order: { cells: order, tone: { kept: places(n), now: [n] } } }
+          yield { at: 'measure', say: `Wall ${wall}, height ${heights[wall]}, as the lower one. Of the higher ones, wall ${partner} is the farthest: ${far} · ${heights[wall]} = ${water}${more ? ', the most so far.' : '.'}`, vars: { wall, left, right, best }, heights: { cells: heights, at: { wall }, span: { water: [Math.min(wall, partner), Math.max(wall, partner), 'pair', [0, heights[wall]]] }, tone: { kept: order.slice(0, n), now: [wall], [more ? 'good' : 'pair']: [partner] } }, order: { cells: order, tone: { kept: places(n), now: [n] } } }
           if (wall < left || wall > right) {
             left = Math.min(left, wall)
             right = Math.max(right, wall)
@@ -252,7 +252,7 @@ int mostWater(const vector<int>& heights) {
           best = Math.max(best, water)
           const goes = a <= b ? 'left' : 'right'
           const why = a === b ? `Both are ${a} high, so either may go.` : `${low} is the lower wall. No closer partner lets it hold more, so it goes.`
-          yield { at: ['measure', goes], say: `${wide} · ${low} = ${water}${more ? ', the most so far' : ''}. ${why}`, vars: { left, right, water, best }, heights: { cells: heights, at: { left, right }, span: { water: [left, right] }, tone: { gone: out(), [more ? 'good' : 'pair']: [left, right], bad: [goes === 'left' ? left : right] } } }
+          yield { at: ['measure', goes], say: `${wide} · ${low} = ${water}${more ? ', the most so far' : ''}. ${why}`, vars: { left, right, water, best }, heights: { cells: heights, at: { left, right }, span: { water: [left, right, 'pair', [0, low]] }, tone: { gone: out(), [more ? 'good' : 'pair']: [left, right], bad: [goes === 'left' ? left : right] } } }
           if (goes === 'left') left++
           else right--
         }

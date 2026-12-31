@@ -93,8 +93,8 @@ export default {
 def rain_between(heights):
     total = 0
     for i, height in enumerate(heights):
-        left = max(heights[:i + 1])               #@ look
-        right = max(heights[i:])                  #@ look
+        left = max(heights[j] for j in range(i + 1))              #@ look
+        right = max(heights[j] for j in range(i, len(heights)))   #@ look
         total += min(left, right) - height        #@ share
     return total                                  #@ end
 `,
@@ -272,7 +272,7 @@ int rainBetween(const vector<int>& heights) {
       *steps({ heights }) {
         const open = []
         let total = 0
-        const draw = (at, say, i, tone = {}, chips = {}, water) => ({ at, say, vars: i === undefined ? { total } : { i, total }, heights: { cells: heights, at: i === undefined ? {} : { i }, tone, span: water ? { layer: water } : {} }, open: { cells: open, tone: chips } })
+        const draw = (at, say, i, tone = {}, chips = {}, water) => ({ at, say, vars: i === undefined ? { total } : { i, total }, heights: { cells: heights, at: i === undefined ? {} : { i }, tone, span: water && water[3][1] > water[3][0] ? { layer: water } : {} }, open: { cells: open, tone: chips } })
         for (let i = 0; i < heights.length; i++) {
           while (open.length && heights[open.at(-1)] < heights[i]) {
             const floor = open.at(-1)
@@ -283,7 +283,7 @@ int rainBetween(const vector<int>& heights) {
             }
             const left = open.at(-2), deep = Math.min(heights[left], heights[i]) - heights[floor], wide = i - left - 1
             total += deep * wide
-            yield draw('fill', deep === 0 ? `Place ${floor} is as high as the open bar before it, so this layer has no depth. The next layer covers both.` : `A layer above place ${floor}, between ${heights[left]} and ${heights[i]}: ${deep} deep, ${wide} wide, so ${deep * wide} more. Together ${total}.`, i, { pair: [left, i], good: [floor] }, { good: [open.length - 1], pair: [open.length - 2] }, [left + 1, i - 1])
+            yield draw('fill', deep === 0 ? `Place ${floor} is as high as the open bar before it, so this layer has no depth. The next layer covers both.` : `A layer above place ${floor}, between ${heights[left]} and ${heights[i]}: ${deep} deep, ${wide} wide, so ${deep * wide} more. Together ${total}.`, i, { pair: [left, i], good: [floor] }, { good: [open.length - 1], pair: [open.length - 2] }, [left + 1, i - 1, 'now', [heights[floor], heights[floor] + deep]])
             open.pop()
           }
           open.push(i)
@@ -538,7 +538,7 @@ function rainBetween(heights) {
   mistakes: [
     { title: 'Looking at the neighbours only', text: 'The rim may stand far away. A dip with several steps in it fills up to its outer rims, not only between two bars that stand next to each other.', wrong: 'Compares each bar only with its two neighbours', shows: { heights: [5, 0, 0, 5] } },
     { title: 'Forgetting the right side', text: 'A high bar on the left holds nothing if the way to the right is open. Water needs a rim on both sides, and the lower one sets the level.', wrong: 'Looks for a higher bar on the left only', shows: { heights: [6, 2, 1] } },
-    { title: 'Filling the whole row to one level', text: 'A high bar in the middle splits the row into two lakes with levels of their own. There is no single level that is right for all places.', wrong: 'Takes the two outermost bars as the rims', shows: { heights: [1, 7, 3, 8, 1] } },
+    { title: 'Filling the whole row to one level', text: 'A high bar in the middle splits the row into two lakes with levels of their own. There is no single level that is right for all places.', wrong: 'Takes the two outermost bars as the rims', shows: { heights: [5, 1, 7, 0, 3] } },
     { title: 'Filling the same depth twice', text: 'With the stack, a layer begins at the height of the bar that was just taken off, not at the ground. The part below was counted with an earlier layer, or is the bar itself.', wrong: 'Forgets the floor under a layer', shows: { heights: [4, 2, 1, 3] } },
   ],
   questions: [

@@ -38,12 +38,12 @@ export default {
     *steps({ heights }) {
       const draw = (say, tone = {}, span = {}, vars = {}) => ({ say, vars, heights: { cells: heights, tone, span } })
       yield draw('Seven houses, wall to wall, each one metre wide. The numbers are their heights.')
-      yield draw('A poster on the highest house alone is 6 high and 1 wide. Its area is 6.', { now: [2] }, { poster: [2, 2] })
-      yield draw('Over two houses it can only be as high as the lower one. On 5 and 6 that makes 5 · 2 = 10.', { now: [1, 2] }, { poster: [1, 2] })
-      yield draw('A poster of height 4 over these four houses does not fit. It would stick out above the 3.', { pair: [1, 2, 4], bad: [3] }, { poster: [1, 4] })
-      yield draw('With height 3 it fits on all four of them: 3 · 4 = 12.', { good: [1, 2, 3, 4] }, { poster: [1, 4] })
-      yield draw('One house further on each side, the lower houses would press it down to 2 or 1.', { good: [1, 2, 3, 4], bad: [0, 5] }, { poster: [1, 4] })
-      yield draw('No poster is larger. The answer is the area, 12.', { good: [1, 2, 3, 4] }, { poster: [1, 4] }, { answer: 12 })
+      yield draw('A poster on the highest house alone is 6 high and 1 wide. Its area is 6.', { now: [2] }, { poster: [2, 2, 'good', [0, 6]] })
+      yield draw('Over two houses it can only be as high as the lower one. On 5 and 6 that makes 5 · 2 = 10.', { now: [1, 2] }, { poster: [1, 2, 'good', [0, 5]] })
+      yield draw('A poster of height 4 over these four houses does not fit. It would stick out above the 3.', { pair: [1, 2, 4], bad: [3] }, { poster: [1, 4, 'bad', [0, 4]] })
+      yield draw('With height 3 it fits on all four of them: 3 · 4 = 12.', { pair: [1, 2, 3, 4] }, { poster: [1, 4, 'good', [0, 3]] })
+      yield draw('One house further on each side, the lower houses would press it down to 2 or 1.', { pair: [1, 2, 3, 4], bad: [0, 5] }, { poster: [1, 4, 'good', [0, 3]] })
+      yield draw('No poster is larger. The answer is the area, 12.', { pair: [1, 2, 3, 4] }, { poster: [1, 4, 'good', [0, 3]] }, { answer: 12 })
     },
   },
   cases: [
@@ -85,7 +85,7 @@ export default {
           }
           const more = top > best
           best = Math.max(best, top)
-          yield { at: ['first', 'add'], say: top ? `Posters that begin at place ${from}: the largest ends at place ${end}, ${high} high and ${end - from + 1} wide. Its area is ${top}${more ? ', the best so far.' : `, the best stays ${best}.`}` : `The house at place ${from} has height 0. No poster can begin here.`, vars: { best, from }, heights: { cells: heights, at: { from }, tone: { gone: range(0, from), [more ? 'good' : 'now']: range(from, end + 1) }, span: top ? { poster: [from, end] } : {} } }
+          yield { at: ['first', 'add'], say: top ? `Posters that begin at place ${from}: the largest ends at place ${end}, ${high} high and ${end - from + 1} wide. Its area is ${top}${more ? ', the best so far.' : `, the best stays ${best}.`}` : `The house at place ${from} has height 0. No poster can begin here.`, vars: { best, from }, heights: { cells: heights, at: { from }, tone: { gone: range(0, from), pair: range(from, end + 1) }, span: top ? { poster: [from, end, more ? 'good' : 'now', [0, high]] } : {} } }
         }
         yield { at: 'end', say: `Every beginning is tried. The largest area is ${best}.`, vars: { best }, heights: { cells: heights } }
         return best
@@ -173,12 +173,12 @@ int largestRectangle(const vector<int>& heights) {
           for (let i = from; i < to; i++) if (heights[i] < heights[low]) low = i
           const area = heights[low] * (to - from), more = area > best, tone = { gone: [...range(0, from), ...range(to, n)], [more ? 'good' : 'pair']: range(from, to), now: [low] }
           best = Math.max(best, area)
-          yield { at: 'area', say: `${places(from, to - 1).replace('p', 'P')}: ${to - from === 1 ? 'one house of height' : 'the lowest house has height'} ${heights[low]}. ${heights[low]} · ${to - from} = ${area}${more ? ' is the best so far.' : `, the best stays ${best}.`}`, vars: { best, from, to, low }, heights: { cells: heights, at: { low }, tone, span: { part: [from, to - 1] } }, todo: { cells: names() } }
+          yield { at: 'area', say: `${places(from, to - 1).replace('p', 'P')}: ${to - from === 1 ? 'one house of height' : 'the lowest house has height'} ${heights[low]}. ${heights[low]} · ${to - from} = ${area}${more ? ' is the best so far.' : `, the best stays ${best}.`}`, vars: { best, from, to: to - 1, low }, heights: { cells: heights, at: { low }, tone, span: { part: [from, to - 1] } }, todo: { cells: names() } }
           const left = low > from, right = low + 1 < to, before = todo.length
           if (left) todo.push([from, low])
           if (right) todo.push([low + 1, to])
           done.push(low)
-          if (left || right) yield { at: 'split', say: `All other posters in this part leave out place ${low}. So ${[left && places(from, low - 1), right && places(low + 1, to - 1)].filter(Boolean).join(' and ')} ${to - from > 2 ? 'are' : 'is'} still to do.`, vars: { best, from, to, low }, heights: { cells: heights, tone: { gone: [...tone.gone, low] }, span: { ...(left && { left: [from, low - 1] }), ...(right && { right: [low + 1, to - 1] }) } }, todo: { cells: names(), tone: { now: range(before, todo.length) } } }
+          if (left || right) yield { at: 'split', say: `All other posters in this part leave out place ${low}. So ${[left && places(from, low - 1), right && places(low + 1, to - 1)].filter(Boolean).join(' and ')} ${to - from > 2 ? 'are' : 'is'} still to do.`, vars: { best, from, to: to - 1, low }, heights: { cells: heights, tone: { gone: [...tone.gone, low] }, span: { ...(left && { left: [from, low - 1] }), ...(right && { right: [low + 1, to - 1] }) } }, todo: { cells: names(), tone: { now: range(before, todo.length) } } }
         }
         yield { at: 'end', say: n ? `No part is left. Each house was the lowest once, and the largest area is ${best}.` : 'The answer is 0.', vars: { best }, heights: { cells: heights }, todo: { cells: [] } }
         return best
@@ -331,7 +331,7 @@ int largestRectangle(const vector<int>& heights) {
       id: 'stack-of-rising-houses',
       name: 'Keep the rising houses on a stack',
       time: 'O(n)', space: 'O(n)',
-      cost: 'Each house goes onto the stack once and is taken off once. Its area is worked out in one step at that moment.',
+      cost: 'Each house goes onto the stack once and is taken off at most once. Its area is worked out in one step at that moment.',
       idea: [
         'For each house we want the poster of exactly its height, as wide as possible. It ends at the first lower house on the left and at the first lower house on the right.',
         'Keep on a stack the houses whose poster can still go on to the right. A new house stops all that are higher. They lie on top, so take them off one by one.',
@@ -351,7 +351,7 @@ int largestRectangle(const vector<int>& heights) {
           while (rising.length && heights[rising.at(-1)] > h) {
             const height = heights[rising.at(-1)], left = rising.length > 1 ? rising.at(-2) + 1 : 0, area = height * (i - left), more = area > best
             best = Math.max(best, area)
-            yield draw('close', `${i < n ? `${h} is lower and ends the poster of height ${height}` : `The poster of height ${height} ends`}. ${left ? `On the left it begins right behind the ${heights[left - 1]} at place ${left - 1}` : 'Nothing lies below it, so it begins at place 0'}: ${height} · ${i - left} = ${area}${more ? ', the best so far.' : `. The best stays ${best}.`}`, i, { tone: { [more ? 'good' : 'pair']: range(left, i), ...(i < n && { now: [i] }) }, span: { poster: [left, i - 1] } }, more ? 'good' : 'pair')
+            yield draw('close', `${i < n ? `${h} is lower and ends the poster of height ${height}` : `The poster of height ${height} ends`}. ${left ? `On the left it begins right behind the ${heights[left - 1]} at place ${left - 1}` : 'Nothing lies below it, so it begins at place 0'}: ${height} · ${i - left} = ${area}${more ? ', the best so far.' : `. The best stays ${best}.`}`, i, { tone: { pair: range(left, i), ...(i < n && { now: [i] }) }, span: { poster: [left, i - 1, more ? 'good' : 'now', [0, height]] } }, more ? 'good' : 'pair')
             rising.pop()
           }
           if (i === n) break

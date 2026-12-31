@@ -76,7 +76,7 @@ const Body = ({ s }) => {
     case 'node': return <><circle className="alg-fill" /><text className="alg-ink" textAnchor="middle" {...LETTER(s.size ?? 14)}>{s.text}</text></>
     case 'over': return <text className="alg-ink alg-over" textAnchor="middle" {...LETTER(s.size)}>{s.text}</text>
     case 'edge': return <><path className="alg-line" />{(s.arrow || s.stop) && <path className={s.stop ? 'alg-line' : 'alg-arrow'} />}</>
-    case 'band': return <><rect rx="12" className="alg-band" />{s.text && <text fontSize={BAND_SIZE} className="alg-name">{s.text}</text>}</>
+    case 'band': return <><rect rx={s.frame ? 3 : 12} className="alg-band" />{s.text && <text fontSize={BAND_SIZE} className="alg-name">{s.text}</text>}</>
     case 'tube': return <path className="alg-tube" />
     case 'poly': return <polygon className="alg-band" />
     case 'tag': return (
@@ -93,10 +93,10 @@ const Body = ({ s }) => {
   }
 }
 // All that Shape and Body read. What is missing here stays as it was when only that changes.
-const LOOK = ['t', 'text', 'value', 'tone', 'hue', 'ground', 'size', 'split', 'round', 'lane', 'queen', 'strong', 'start', 'end', 'arrow', 'stop', 'faint', 'dash', 'open', 'down', 'halo', 'flat']
+const LOOK = ['t', 'text', 'value', 'tone', 'hue', 'ground', 'size', 'split', 'round', 'lane', 'queen', 'strong', 'start', 'end', 'arrow', 'stop', 'faint', 'dash', 'open', 'down', 'halo', 'flat', 'frame']
 const Shape = memo(function Shape({ s, gone, hold }) {
   return (
-    <g ref={(el) => hold(s.k, gone, el)} className={gone ? 'alg-gone' : 'alg-new'} data-tone={s.tone} data-hue={s.hue} data-ground={s.ground} data-faint={s.faint || undefined} data-dash={s.dash || undefined} data-open={s.open || undefined} data-stop={s.stop || undefined} data-down={s.down || undefined}>
+    <g ref={(el) => hold(s.k, gone, el)} className={gone ? 'alg-gone' : 'alg-new'} data-tone={s.tone} data-hue={s.hue} data-ground={s.ground} data-faint={s.faint || undefined} data-dash={s.dash || undefined} data-open={s.open || undefined} data-stop={s.stop || undefined} data-down={s.down || undefined} data-frame={s.frame}>
       <Body s={s} />
     </g>
   )

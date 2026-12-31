@@ -1,4 +1,5 @@
 // An array or a string: { cells, at: { i: 3 }, tone, span: { window: [2, 5] }, shift, ids }
+// Among bars a frame can have a height of its own: span: { poster: [1, 4, 'now', [0, 3]] } reaches from 0 to 3.
 import { word } from '../words.js'
 import { TAG, clamp, fitting, laneCount, lanes, longest, most, tones } from './parts.js'
 
@@ -74,19 +75,24 @@ export const row = {
     const cells = list(s.cells), tone = tones(s.tone), ids = p.ids.get(s) ?? cells.map((_, i) => `n${i}`)
     const shift = s.shift ?? 0
     const x = (i) => p.left + (i + shift) * (p.cell + GAP)
-    const out = []
+    const out = [], above = [], high = (value) => (value / p.high) * (p.tall - 4)
     Array.from(p.spans).forEach(([name, n], i) => {
-      const [a, b, look] = s.span?.[name] ?? []
+      const [a, b, look, reach] = s.span?.[name] ?? []
       if (a === undefined || b < a) return
+      if (reach && p.bars) { out.push({ k: `n-${name}`, t: 'band', text: name, frame: 'name', v: [x(a) - 4, n * 20, x(b) - x(a) + p.cell + 8, 20] }); return }
       out.push({ k: `s-${name}`, t: 'band', text: name, tone: look ?? ['now', 'pair', 'kept'][i % 3], v: [x(a) - 4, n * 20, x(b) - x(a) + p.cell + 8, p.top + p.tall + 4 - n * 20] })
     })
     cells.forEach((value, i) => {
       if (p.bars) {
-        const h = Math.max(3, (value / p.high) * (p.tall - 4))
+        const h = Math.max(3, high(value))
         out.push({ k: ids[i], t: 'cell', round: h < 20 ? 3 : 8, tone: tone(i), v: [x(i), p.top + p.tall - h, p.cell, h] })
-        out.push({ k: `v${ids[i]}`, t: 'text', text: word(value), size: 13, strong: true, v: [x(i) + p.cell / 2, p.top + p.tall - h - 7] })
+        above.push({ k: `v${ids[i]}`, t: 'text', text: word(value), size: 13, strong: true, v: [x(i) + p.cell / 2, p.top + p.tall - h - 7] })
       } else out.push({ k: ids[i], t: 'cell', text: word(value), size: p.size, tone: tone(i), v: [x(i), p.top, p.cell, p.tall] })
     })
+    if (p.bars) for (const [name, [a, b, look, reach]] of Object.entries(s.span ?? {})) {
+      if (reach && b >= a) out.push({ k: `f-${name}`, t: 'band', tone: look ?? 'now', frame: 'size', v: [x(a), p.top + p.tall - high(reach[1]), x(b) - x(a) + p.cell, Math.max(2, high(reach[1]) - high(reach[0]))] })
+    }
+    out.push(...above)
     if (p.index) cells.forEach((_, i) => out.push({ k: `x${i}`, t: 'text', text: i, size: 11, v: [x(i) + p.cell / 2, p.bars ? p.top + p.tall + 14 : p.top - 5] }))
     const foot = p.top + p.tall + (p.bars && p.index ? 18 : 0) + 3
     for (const [name, i, lane] of lanes(s.at)) out.push({ k: `at-${name}`, t: 'tag', text: name, lane, v: [x(i) + p.cell / 2, foot + lane * TAG] })

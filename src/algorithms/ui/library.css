@@ -186,6 +186,8 @@
 [data-faint] > .alg-line { stroke-width: 1.5; }
 [data-dash] > .alg-line { stroke-dasharray: 5 5; stroke-width: 2 !important; }
 .alg-band { fill: var(--rim); fill-opacity: 0.1; stroke: var(--rim); stroke-opacity: 0.55; stroke-width: 1.5; }
+g[data-frame='name'] > .alg-band { display: none; }
+g[data-frame='size'] > .alg-band { fill-opacity: 0.3; stroke-opacity: 1; stroke-width: 2; }
 .alg-tube { fill: none; stroke: var(--cell-line); stroke-width: 2; stroke-linecap: round; }
 .alg-tip { fill: var(--accent); }
 .alg-name { fill: rgb(var(--accent-words-c)); font-weight: 600; }
