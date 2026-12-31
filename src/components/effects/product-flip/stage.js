@@ -101,11 +101,11 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
 
   function measure() {
     if (!root.offsetWidth) return // another kind of game is on show, see Codex.jsx
-    const r = root.getBoundingClientRect(), d = deck.getBoundingClientRect(), g = grab.getBoundingClientRect()
+    const r = root.getBoundingClientRect(), d = deckTop.getBoundingClientRect(), g = grab.getBoundingClientRect()
     W = r.width; H = r.height; top = r.top + window.scrollY
     box = { x: g.left + g.width / 2 - r.left, y: g.top + g.height / 2 - r.top }
-    const slot = d.top - r.top - (s.kick || 0)
-    unit = scaleFor(d.width, slot - 96)
+    const slot = d.bottom - r.top - (s.kick || 0)
+    unit = scaleFor(d.width, slot)
     root.style.setProperty('--pf-u', `${unit}px`)
     if (scene) {
       const w = Math.min(W, Math.max(unit * 5.4, 360)), below = 44

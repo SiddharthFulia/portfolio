@@ -12,5 +12,5 @@ export const DRAW_ONCE = { willReadFrequently: true }
 // Pixels per world unit for a stage of this size.
 export function scaleFor(w, h) {
   const px = Math.min(h * 0.62, w * 0.76 * (CART.h / CART.w), 440)
-  return Math.max(px, 190) / CART.h
+  return Math.max(px, Math.min(h * 0.76, 190)) / CART.h // in a low window it keeps clear of the upper edge
 }
