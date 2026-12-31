@@ -14,6 +14,11 @@
    Low on purpose: the row of kinds stands on the first screen, on a phone too. */
 .osint-head { display: flex; flex-direction: column; gap: 1.5rem 3rem; }
 .osint-intro { max-width: 36rem; margin-top: 1rem; font-size: 1.0625rem; line-height: 1.625; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+/* the longest of the three texts keeps the height, so the row of parts below it stays where it is */
+.osint-intro { display: grid; }
+.osint-intro > span { grid-area: 1 / 1; }
+.osint-intro > [data-room] { visibility: hidden; }
+.osint-intro > [data-room]::before { content: attr(data-room); }
 .osint-ask { margin-top: 2rem; }
 .osint-line { min-height: 3.25rem; margin: 1rem 0 0.75rem; }
 @media (min-width: 640px) { .osint-ask { margin-top: 2.25rem; } .osint-line { min-height: 1.75rem; margin-bottom: 1rem; } }
