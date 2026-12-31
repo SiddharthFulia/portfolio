@@ -84,9 +84,9 @@ export default {
       idea: [
         'Build the ring: `next[c]` is the child who stands behind child c, and the last one leads back to child 1.',
         'Stand on the child before the one who begins. Go on until the next one is the child with the last word. Let the arrow skip this child. The next rhyme begins right behind.',
-        'A full round changes nothing. With `left` children in the ring, (k − 1) % left steps are enough, however long the rhyme is.',
+        'A full round changes nothing. With `left` children in the ring, `(k - 1) % left` steps are enough, however long the rhyme is.',
       ],
-      right: 'The arrows always lead around exactly the children who are still in the game, in their order. After left steps you are where you began, so only the remainder decides who gets the last word. Each round takes out this child, as the task says, until one is left.',
+      right: 'The arrows always lead around exactly the children who are still in the game, in their order. After `left` steps you are where you began, so only the remainder decides who gets the last word. Each round takes out this child, as the task says, until one is left.',
       use: 'When you want to see the game, or need the order in which the children leave. In a ring somebody can go without all others moving up.',
       views: { ring: { type: 'graph', directed: true, label: 'the children in a ring' } },
       *steps({ n, k }) {
