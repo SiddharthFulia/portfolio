@@ -28,6 +28,7 @@ import LevelMap from '../../components/arcade/LevelMap'
 import useSound from '../../components/arcade/useSound'
 import { LEVELS, PARTS } from './line-rider/levels'
 import { LevelPanel, ValleyPanel } from './line-rider/Panel'
+import { clearedIn, timesOf } from '../../lib/player/times'
 import { VALLEY, allStars, loadProgress, saveProgress } from './line-rider/progress'
 import { solve } from './line-rider/ride'
 import { curve, inkOf, rub } from './line-rider/strokes'
@@ -49,9 +50,9 @@ const EMPTY = []
 const HINT = curve(solve(LEVELS[0])[0].pts)
 const SPECIAL = ['fast', 'bounce', 'slow']
 const HUES = ['#6fb4f2', '#55cdb7', '#c69af0', '#86a4ff']
-const mapOf = ({ open, stars }) => PARTS.map((name, part) => {
+const mapOf = ({ open, stars }, times) => PARTS.map((name, part) => {
   const each = LEVELS.length / PARTS.length
-  return { name, hue: HUES[part], levels: LEVELS.slice(part * each, part * each + each).map((level, k) => ({ name: level.name, locked: part * each + k >= open, done: stars[part * each + k] !== undefined, stars: stars[part * each + k] ?? 0 })) }
+  return { name, hue: HUES[part], levels: LEVELS.slice(part * each, part * each + each).map((level, k) => ({ name: level.name, locked: part * each + k >= open, done: stars[part * each + k] !== undefined, stars: stars[part * each + k] ?? 0, time: times[part * each + k + 1] })) }
 })
 const CARDS = ['Made it!', 'Down safely!', 'What a ride!', 'Well drawn!']
 
@@ -125,7 +126,8 @@ export default function LineRider() {
     }
     if (state === 'done') {
       setPhase('done')
-      setWon({ stars, title: CARDS[place % CARDS.length] })
+      // How long he was on his way: how long somebody draws doesn't matter here.
+      setWon({ stars, title: CARDS[place % CARDS.length], took: clearedIn('line-rider', '', place, ride.time * 1000).text })
       setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(LEVELS.length, place + 2)), stars: { ...p.stars, [place]: Math.max(p.stars[place] ?? 0, stars) } }))
       sfx.win()
       return
@@ -219,7 +221,7 @@ export default function LineRider() {
       customValues={custom}
       onCustomChange={setCustom}
       overlay={map ? (
-        <LevelMap parts={mapOf(progress)} here={valley ? -1 : place} summary={<><Star size={18} aria-hidden="true" /> {allStars(progress)} of {LEVELS.length * 3} stars</>} onPick={go} onClose={() => setMap(false)}>
+        <LevelMap parts={mapOf(progress, timesOf('line-rider'))} here={valley ? -1 : place} summary={<><Star size={18} aria-hidden="true" /> {allStars(progress)} of {LEVELS.length * 3} stars</>} onPick={go} onClose={() => setMap(false)}>
           <Button className="lm-more" variant={valley ? 'tonal' : 'secondary'} onClick={() => go(VALLEY)}>The free valley: draw as far as you like</Button>
         </LevelMap>
       ) : won ? (
@@ -232,7 +234,7 @@ export default function LineRider() {
         ) : (
           <GameOverlay
             title={next < LEVELS.length ? won.title : 'You are at the top!'} won
-            text={next < LEVELS.length ? `Level ${next} of ${LEVELS.length} done. Next: ${LEVELS[next].name}.` : `All ${LEVELS.length} levels done. The free valley is yours now.`}
+            text={next < LEVELS.length ? `He was there in ${won.took}. Next: ${LEVELS[next].name}.` : `He was there in ${won.took}. All ${LEVELS.length} levels done. The free valley is yours now.`}
             action={next < LEVELS.length ? 'Next level' : 'Into the free valley'} onAction={forward}
             other={won.stars < 3 ? 'Try for all stars' : 'Once more'} onOther={stop}
           >

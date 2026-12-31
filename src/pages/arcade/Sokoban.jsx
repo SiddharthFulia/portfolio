@@ -20,8 +20,10 @@ import useGameKeys from '../../components/arcade/useGameKeys'
 import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useLater from '../../components/arcade/useLater'
 import useSound from '../../components/arcade/useSound'
+import useTimePlayed from '../../components/arcade/useTimePlayed'
 import useWide from '../../components/arcade/useWide'
 import { Button } from '../../components/ui'
+import { clearedIn, record, timesOf } from '../../lib/player/times'
 import Editor from './sokoban/Editor'
 import Mini from './sokoban/Mini'
 import makeBoard from './sokoban/board'
@@ -86,6 +88,8 @@ export default function Sokoban() {
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const { index, level, moves, won, hint } = run
   const par = index < 0 ? null : Math.round(PAR[index] * cfg.parLenience)
+  const [covered, setCovered] = useState(false) // the rules or the scoreboard lie over it
+  const clock = useTimePlayed(moves > 0 && !won && !open && !covered)
   const hintsLeft = cfg.endless ? Infinity : Math.max(0, cfg.hintBudget - hintsUsed)
   useEffect(() => setHintsUsed(0), [cfg, index])
 
@@ -93,11 +97,17 @@ export default function Sokoban() {
   const now = useRef(run), canvas = useRef(null), board = useRef(null), host = useRef({}), think = useRef(null), guide = useRef(null), order = useRef([])
   const put = (next) => { now.current = host.current.play = next; setRun(next) }
   const change = (next) => { think.current?.drop(); put(next) }
+  const begin = (map, i) => { clock.reset(); change(fresh(map, i)) }
 
   const onStep = (way) => {
     const was = now.current, got = !was.won && move(was.level, way)
     if (!got) return null
-    const done = solved(got.level), past = [...was.past, was.level].slice(-cfg.undoDepth), next = { ...was, level: got.level, moves: was.moves + 1, past, won: done, hint: null }
+    const done = solved(got.level), past = [...was.past, was.level].slice(-cfg.undoDepth), next = { ...was, level: got.level, moves: was.moves + 1, past, won: done, hint: null, took: '' }
+    // Best times are for those who found the way themselves, as on the scoreboard.
+    if (done && was.index >= 0 && !hintsUsed) {
+      next.took = clearedIn('sokoban', '', was.index, clock.ms()).text
+      record({ game: 'sokoban', level: String(was.index + 1), kind: 'moves', value: next.moves, quiet: true })
+    }
     change(next)
     if (done && was.index >= 0) {
       const s = starsOf(next, cfg)
@@ -111,9 +121,9 @@ export default function Sokoban() {
     getSfx().beep({ freq: 300, type: 'sine', dur: 0.05, gain: 0.03, sweep: -80 })
     change({ ...was, level: was.past.at(-1), past: was.past.slice(0, -1), moves: was.moves - 1, won: false, hint: null })
   }
-  const load = (i) => { change(fresh(MAPS[i], i)); setOpen(null) }
-  const restart = () => change(fresh(now.current.first, now.current.index))
-  const playOwn = (text) => { change(fresh(parse(text), -1)); setHintsUsed(0); setOpen(null) }
+  const load = (i) => { begin(MAPS[i], i); setOpen(null) }
+  const restart = () => begin(now.current.first, now.current.index)
+  const playOwn = (text) => { begin(parse(text), -1); setHintsUsed(0); setOpen(null) }
 
   const askHint = () => {
     const was = now.current
@@ -174,10 +184,14 @@ export default function Sokoban() {
     text: `${all} of ${LEVELS.length} solved`,
     onOpen: openMap,
   }), [stars, hall, index, all, openMap])
-  const parts = useMemo(() => open === 'map' && HALLS.map(({ name, hue }, h) => ({
-    name, hue,
-    levels: Array.from({ length: HALL }, (_, k) => { const i = h * HALL + k; return { name: LEVELS[i][0], art: <Mini level={MAPS[i]} hall={h} />, done: !!stars[i], stars: stars[i] || 0 } }),
-  })), [open, stars])
+  const parts = useMemo(() => {
+    if (open !== 'map') return null
+    const times = timesOf('sokoban')
+    return HALLS.map(({ name, hue }, h) => ({
+      name, hue,
+      levels: Array.from({ length: HALL }, (_, k) => { const i = h * HALL + k; return { name: LEVELS[i][0], art: <Mini level={MAPS[i]} hall={h} />, done: !!stars[i], stars: stars[i] || 0, time: times[i + 1] } }),
+    }))
+  }, [open, stars])
   const numbers = useMemo(() => (!wide || index < 0 || !cfg.showCounter ? [] : [{ label: won ? 'Stars' : 'Stars in reach', value: starsOf(run, cfg, won ? moves : moves + 1), of: 3, Icon: Star, gold: true }]), [wide, cfg, run])
 
   const tools = (
@@ -200,7 +214,7 @@ export default function Sokoban() {
       status={won ? 'won' : 'playing'} soundOn={soundOn} onSoundToggle={toggleSound} onRestart={restart}
       rules={RULES} controls={CONTROLS}
       difficulty={difficulty} onDifficultyChange={setDifficulty} customSchema={CUSTOM_SCHEMA} customValues={customValues} onCustomChange={setCustomValues}
-      footer={wide && tools}
+      footer={wide && tools} onRulesOpen={setCovered}
       overlay={
         open === 'map' ? (
           <div className="sk-map contents">
@@ -211,7 +225,7 @@ export default function Sokoban() {
         ) : open === 'editor' ? <Editor text={draft} onText={setDraft} onPlay={playOwn} onClose={() => setOpen(null)} />
           : shows ? (
             <GameOverlay
-              won title={all === LEVELS.length && index === LEVELS.length - 1 ? 'All halls are in order' : 'Solved'} text={`${count(moves, 'move')}${par === null ? '' : `, par ${par}`}${index >= 0 && starsOf(run, cfg) < starsFor(moves, PAR[index] * cfg.parLenience) ? '. Three stars need fewer hints.' : ''}`}
+              won title={all === LEVELS.length && index === LEVELS.length - 1 ? 'All halls are in order' : 'Solved'} text={`${count(moves, 'move')}${par === null ? '' : `, par ${par}`}${index >= 0 && starsOf(run, cfg) < starsFor(moves, PAR[index] * cfg.parLenience) ? '. Three stars need fewer hints.' : ''}${run.took ? `. ${run.took}.` : ''}`}
               action={next === null ? 'All levels' : 'Next level'} onAction={() => (next === null ? setOpen('map') : load(next))}
               other="Play it again" onOther={restart}
             >
