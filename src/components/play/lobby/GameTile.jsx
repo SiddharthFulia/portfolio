@@ -35,7 +35,7 @@ export default function GameTile({ id, waits, wide = false, onPick, as = 'h3' })
 
   useEffect(() => {
     if (!finger) return
-    const io = new IntersectionObserver(([e]) => (e.intersectionRatio > 0.7 ? come(400) : go()), { threshold: [0.7] })
+    const io = new IntersectionObserver((seen) => (seen.at(-1).intersectionRatio > 0.7 ? come(400) : go()), { threshold: [0.7] })
     io.observe(view.current)
     return () => io.disconnect()
   }, [finger]) // eslint-disable-line react-hooks/exhaustive-deps

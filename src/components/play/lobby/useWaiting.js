@@ -10,8 +10,8 @@ export default function useWaiting(box, known) {
   useEffect(() => {
     if (known) return
     let here = true
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
+    const io = new IntersectionObserver((seen) => {
+      if (!seen.some((e) => e.isIntersecting)) return
       io.disconnect()
       import('../net/waiting').then((m) => m.whoWaits()).then((tables) => { if (here) setWaits(Object.fromEntries(Object.entries(tables).map(([id, n]) => [id, { n, to: '/play' }]))) }).catch(() => {})
     }, { threshold: 0.1 })
