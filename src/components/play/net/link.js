@@ -226,11 +226,14 @@ function hold() {
   return () => {
     holders--
     // From one page to the next nobody has to hang up.
+    clearTimeout(letGo)
     letGo = setTimeout(() => { if (!holders) { place = null; dropWish(); clearTimeout(again); giveUp(); set({ ...START }) } }, 1500)
   }
 }
-export const useRoomsLine = () => useEffect(hold, [])
 const EARLY_FOR = 30000 // ms a line waits for the page it was opened for
+let early = null         // lets go of the line that came before its page
+const letEarlyGo = () => { early?.(); early = null }
+export const useRoomsLine = () => useEffect(() => { const free = hold(); letEarlyGo(); return free }, [])
 
 export const rooms = {
   /** Who I am: for the next connection, and at once for this one. */
@@ -277,7 +280,11 @@ export const rooms = {
   drop: (slot) => send('drop', { slot }),
   forget: () => send('forget'),
   /** For a page that is still loading: its line comes up meanwhile. */
-  early() { if (!holders) setTimeout(hold(), EARLY_FOR) },
+  early() {
+    if (holders) return
+    const mine = early = hold()
+    setTimeout(() => { if (early === mine) letEarlyGo() }, EARLY_FOR)
+  },
   /** Tries again at once: for a button beside "no connection". */
   now,
 }
