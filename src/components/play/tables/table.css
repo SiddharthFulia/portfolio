@@ -154,6 +154,9 @@
   .tb-others:has(> :nth-child(5)) .tb-name { gap: 3px; font-size: 0.6875rem; }
 }
 @container tb (max-width: 430px) {
+  .tb-plate { gap: 4px 8px; padding-inline: 10px; } /* room for the name */
+  .tb-name, .tb-clock { gap: 6px; }
+  .tb-clock svg { width: 26px; height: 26px; }
   .tb-plate { padding-inline: 10px; gap: 4px 9px; }
   .tb-clock svg { width: 28px; height: 28px; }
   .tb-clock b { font-size: 1.375rem; }
