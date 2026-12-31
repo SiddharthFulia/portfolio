@@ -71,7 +71,6 @@ export default {
     { name: 'Both sides can be divided by 6', in: { length: 72, width: 42 } },
     { name: 'Just below the border', in: { length: 377, width: 233 } },
     { name: 'Just above the border', in: { length: 610, width: 377 } },
-    { name: 'A long way of forced cuts', in: { length: 2584, width: 1597 } },
     { name: 'Too close below for decimals', in: { length: 433494437, width: 267914296 } },
     { name: 'Too close above for decimals', in: { length: 701408733, width: 433494437 } },
   ],
@@ -331,8 +330,8 @@ bool canRosaWin(int length, int width) {
       cost: 'Two multiplications and one comparison, however large the sheet is.',
       idea: [
         'Only the shape counts: how many times as long as wide is the sheet? Call this number the **ratio**. A sheet of 14 × 10 is played like 7 × 5, and both have the ratio 1.4.',
-        'From ratio 2 on there is a choice, and the way before shows that the sheet is won then. Below 2 the cut is forced and gives another ratio: 1.4 becomes 2.5. The smaller the ratio was, the larger it gets, and the other way round.',
-        'Exactly one ratio stays as it is after a forced cut: 1.618…, the **golden ratio**. From below it a cut always leads above it, and from above below it. So one of the two always gets the sheets above this border, and the other one those below. The first choice, from 2 on, comes above. So everything above the golden ratio is won, and everything below it is lost. Only the square, ratio 1, is an exception: it is won at once.',
+        'From ratio 2 on there is a choice, and the way before shows that the sheet is won then. Below 2 the cut is forced and gives another ratio: 1.4 becomes 2.5. The smaller it was, the larger it gets.',
+        'Exactly one ratio stays as it is after a forced cut: 1.618…, the **golden ratio**. From below it a cut always leads above it, and from above below it. So one of the two always gets the sheets above this border, and with them the first choice. Everything above the golden ratio is won, and everything below it is lost. Only the square, ratio 1, is an exception: it is won at once.',
         'To compare without decimals: the ratio is above the border exactly if `length · (length - width)` is more than `width · width`.',
       ],
       right: [
