@@ -8,6 +8,7 @@ import {
   LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, PerspectiveCamera, Quaternion, Scene, ShadowMaterial, Shape, SphereGeometry, SRGBColorSpace,
   TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three'
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import floorPicture from '../games/ribbon-arena/floor'
 import { shine } from './studio'
 
@@ -45,7 +46,7 @@ const plate = (w, d, h, r, soft = 0.006, holes) => {
   const g = new ExtrudeGeometry(s, { depth: Math.max(0.0005, h - soft * 2), bevelEnabled: true, bevelSize: soft, bevelThickness: soft, bevelSegments: 3, curveSegments: 10 })
   g.rotateX(-PI / 2)
   g.translate(0, soft, 0)
-  return g
+  return toCreasedNormals(g, 0.2) // round along a corner, or one flat piece of it catches a whole lamp
 }
 const turned = (points, n = 28) => new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), n)
 const drawn = (w, h, draw) => {
