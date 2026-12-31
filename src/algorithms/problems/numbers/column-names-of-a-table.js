@@ -410,5 +410,5 @@ function columnName(n) {
     { q: 'Could we count without a zero with our digits too?', a: 'Yes. Take the digits 1 to 9 and one more for ten, say X. Then after 9 comes X, and after X comes 11. The number twenty would be 1X: one ten and ten more. Every number has exactly one such name.' },
     { q: 'How many columns can a table have?', a: 'Widespread table programs end at 16,384 columns. The last one is called XFD. With three letters there would be room for 18,278, up to ZZZ.' },
   ],
-  related: ['roman-numeral-to-number', 'sum-of-digits-until-one-is-left'],
+  related: ['write-a-number-in-another-base', 'roman-numeral-to-number', 'sum-of-digits-until-one-is-left'],
 }
