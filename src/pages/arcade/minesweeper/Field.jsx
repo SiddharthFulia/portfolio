@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import NewBest from '../../../components/arcade/NewBest'
+import { EndChip } from '../../../components/arcade/scoreboard/EndLine'
 import StartHint from '../../../components/arcade/StartHint'
 import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import { Button } from '../../../components/ui'
@@ -205,6 +206,7 @@ export default function Field({ game, over, paused, time, record, onAgain, paint
           <div role="status" className="ms-result">
             {record ? <NewBest row /> : <p>{status === 'won' ? `Cleared in ${time} s` : 'That was a mine'}</p>}
             <Button variant="primary" onClick={onAgain}>{status === 'won' ? 'New board' : 'Try again'}</Button>
+            <EndChip />
           </div>
         ) : (
           <>

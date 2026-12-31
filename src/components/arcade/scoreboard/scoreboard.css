@@ -1,0 +1,176 @@
+/* The scoreboard of a game (BoardWindow.jsx) and its lines on the end card
+   (EndLine.jsx). It stands inside .game-shell, so it is dark in both themes. */
+.board-face { flex: none; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16); }
+
+.bw {
+  --bw-pad: 22px;
+  width: min(840px, 100vw - 48px);
+  height: min(690px, 100dvh - 48px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 26px;
+  background: radial-gradient(120% 60% at 18% 0, color-mix(in srgb, var(--hue, var(--accent)) 13%, transparent), transparent 70%), rgb(var(--bg-c));
+  color: rgb(var(--ink-1-c));
+  box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  animation: bw-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.bw::backdrop { background: rgb(4 4 8 / 0.66); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: overlay-in 0.2s ease-out both; }
+.bw[data-closing] { opacity: 0; transform: translateY(10px); transition: opacity 0.16s ease-in, transform 0.16s ease-in; animation: none; }
+.bw[data-closing]::backdrop { opacity: 0; transition: opacity 0.16s ease-in; }
+@keyframes bw-in { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
+
+.bw-in { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100%; outline: none; }
+.bw header { display: flex; align-items: center; gap: 11px; padding: 14px 14px 10px var(--bw-pad); color: var(--accent); }
+.bw h2 { flex: 1; min-width: 0; font-family: Poppins, sans-serif; font-size: 1.375rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; color: rgb(var(--ink-1-c)); }
+.bw h2 span { margin-left: 6px; font-family: "Work Sans", sans-serif; font-size: 0.9375rem; font-weight: 500; letter-spacing: 0; color: rgb(var(--ink-2-c)); }
+.bw-x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; color: rgb(var(--ink-2-c)); }
+.bw-x:hover { background: rgb(var(--ink-1-c) / 0.08); color: rgb(var(--ink-1-c)); }
+.bw :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bw-pick { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; padding: 0 var(--bw-pad) 16px; border-bottom: 1px solid var(--line); }
+
+.bw-levels { grid-column: 1 / -1; min-width: 0; }
+.bw-levels .rail-line { justify-content: center; }
+.bw-pick[data-levels] { grid-template-columns: minmax(0, 1fr) 252px; }
+.bw-pick[data-levels] .bw-levels { grid-column: auto; }
+
+.bw-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 0; }
+.bw-list, .bw-me { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(var(--ink-1-c) / 0.25) transparent; }
+.bw-list { padding: 12px 12px 16px; }
+.bw-list:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.bw-offer.board-end { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: rgb(var(--ink-1-c) / 0.04); }
+.bw-count { padding: 0 10px 8px; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+
+.bw-line { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 14px 6px 6px; border-radius: 14px; font-variant-numeric: tabular-nums; }
+.bw-line + .bw-line { margin-top: 2px; }
+.bw-line:nth-child(odd) { background: rgb(var(--ink-1-c) / 0.028); }
+.bw-place { flex: none; display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 5px; border-radius: 10px; font-family: Poppins, sans-serif; font-size: 0.9375rem; font-weight: 700; color: rgb(var(--ink-2-c)); }
+.bw-place[data-top] { --m: #f2c14e; background: color-mix(in srgb, var(--m) 17%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m) 48%, transparent); color: color-mix(in srgb, var(--m) 82%, white); }
+.bw-place[data-top="2"] { --m: #c4ccda; }
+.bw-place[data-top="3"] { --m: #db9263; }
+.bw-name { flex: 1; min-width: 0; overflow: hidden; font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.bw-name i, .bw-who i { font-style: normal; font-weight: 500; color: rgb(var(--ink-2-c)); }
+.bw-name em { margin-left: 9px; padding: 2px 8px; border-radius: 99px; background: var(--accent); font-size: 0.75rem; font-style: normal; font-weight: 700; color: var(--accent-ink); }
+.bw-line > b { flex: none; font-family: Poppins, sans-serif; font-size: 1.125rem; font-weight: 700; line-height: 1.2; text-align: right; }
+.bw-line > b i { display: block; font: 500 0.8125rem/1.3 "Work Sans", sans-serif; color: rgb(var(--ink-2-c)); }
+.bw-line[data-mine] { background: color-mix(in srgb, var(--accent) 13%, rgb(var(--bg-c))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+/* The own line, further down than the list goes: always in sight. */
+.bw-line[data-apart] { position: sticky; bottom: -4px; margin-top: 14px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 -10px 22px 6px rgb(var(--bg-c)), 0 14px 0 rgb(var(--bg-c)); }
+
+.bw-none { display: grid; place-content: center; place-items: center; gap: 12px; min-height: min(300px, 100%); padding: 24px; text-align: center; color: rgb(var(--ink-2-c)); }
+.bw-none p { max-width: 30ch; font-size: 1rem; line-height: 1.5; text-wrap: balance; }
+.bw-none svg { color: rgb(var(--ink-1-c) / 0.35); }
+.bw-bones { display: grid; gap: 2px; padding-top: 28px; animation: overlay-in 0.3s ease-out 0.25s both; }
+.bw-bones i { height: 54px; border-radius: 14px; background: rgb(var(--ink-1-c) / 0.045); }
+
+.bw-me { padding: 18px var(--bw-pad) 20px; border-left: 1px solid var(--line); background: rgb(var(--surface-1-c) / 0.5); }
+.bw-me h3 { font-size: 0.9375rem; font-weight: 600; color: rgb(var(--ink-2-c)); }
+.bw-who { display: flex; align-items: center; gap: 13px; margin: 12px 0; }
+.bw-who b { font-family: Poppins, sans-serif; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bw-who span { display: block; font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
+.bw-faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 4px; margin: 0 -4px 8px; }
+.bw-faces button { display: grid; place-items: center; height: 52px; border-radius: 16px; transition: background-color 0.15s; }
+.bw-faces button:hover { background: rgb(var(--ink-1-c) / 0.08); }
+.bw-faces [aria-checked="true"] .board-face { box-shadow: 0 0 0 2px rgb(var(--bg-c)), 0 0 0 4.5px var(--accent); }
+.bw-small { font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.bw-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 8px; border-top: 1px solid var(--line); }
+.bw-switch label { flex: 1; cursor: pointer; padding: 12px 0; font-size: 0.9375rem; font-weight: 600; }
+.bw-me .ant-btn { min-height: 44px; }
+.bw-gone { width: 100%; margin-top: 14px; }
+.bw-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.bw-ask p { grid-column: 1 / -1; font-size: 0.9375rem; font-weight: 600; }
+.bw-ask .ant-btn { padding-inline: 6px; }
+.bw-said:not(:empty) { margin-top: 12px; color: rgb(var(--ink-1-c)); }
+
+/* A phone: a sheet from below that takes the screen, one scroll for everything. */
+@media (max-width: 719px) {
+  .bw { --bw-pad: 14px; width: 100vw; height: calc(100dvh - 8px); margin: auto 0 0; border-width: 1px 0 0; border-radius: 24px 24px 0 0; animation-name: bw-up; }
+  .bw[data-closing] { transform: translateY(40px); }
+  .bw header { padding: 8px 6px 6px 18px; }
+  .bw h2 { font-size: 1.1875rem; }
+  .bw-pick.bw-pick { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 12px; }
+  .bw-body { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .bw-list, .bw-me { overflow: visible; }
+  .bw-list { min-height: 62%; padding: 10px 8px 18px; }
+  .bw-line[data-apart] { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .bw-me { padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); }
+}
+@keyframes bw-up { from { opacity: 0.4; transform: translateY(100%); } to { opacity: 1; transform: none; } }
+/* A phone held sideways: the whole screen, the switches beside the title. */
+@media (min-width: 640px) and (max-height: 540px) {
+  .bw { --bw-pad: 16px; width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .bw-in { grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto; }
+  .bw header { display: contents; }
+  .bw header > svg { display: none; }
+  .bw h2 { align-self: center; padding: 6px 14px 6px max(16px, env(safe-area-inset-left)); font-size: 1.0625rem; }
+  .bw h2 span { display: block; margin: 0; font-size: 0.8125rem; }
+  .bw-x { align-self: center; order: 1; margin: 6px 10px 6px 4px; }
+  .bw-pick.bw-pick { grid-template-columns: 1.15fr 1fr; gap: 6px 8px; padding: 6px 0; border: 0; }
+  .bw-pick.bw-pick[data-levels] { grid-template-columns: minmax(0, 1fr) 224px; }
+  .bw-body { grid-column: 1 / -1; order: 2; display: grid; grid-template-columns: minmax(0, 1fr) 290px; overflow: hidden; border-top: 1px solid var(--line); }
+  .bw-list, .bw-me { overflow-y: auto; }
+  .bw-list { padding-bottom: 16px; }
+  .bw-line[data-apart] { bottom: -4px; }
+  .bw-me { border: 0; border-left: 1px solid var(--line); padding: 12px 16px; }
+}
+
+/* ── The end card ───────────────────────────────────────────────── */
+.board-end { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; text-align: center; }
+.board-end:has(.board-offer, .board-said:not(:empty)) { padding-top: 14px; border-top: 1px solid var(--line); }
+.board-end .board-offer { width: 100%; height: auto; min-height: 48px; padding-block: 6px; font-size: 1rem; }
+.board-sent { font-size: 0.8125rem; line-height: 1.45; text-wrap: balance; color: rgb(var(--ink-2-c)); }
+.board-said { font-size: 0.9375rem; line-height: 1.4; text-wrap: balance; }
+.board-said:empty { display: none; }
+.board-said .ant-btn { display: flex; min-height: 44px; margin: 0 auto; }
+.board-end .board-see { min-height: 44px; }
+.board-chip.ant-btn:not(.puzzle-buttons *) { min-height: 44px; padding-inline: 14px; border-radius: 12px; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+/* A solved puzzle: the tools have nothing left to do and make room for it. */
+.puzzle-buttons:has(.board-chip) > :disabled { display: none; }
+@container stage (min-aspect-ratio: 6 / 5) { .puzzle-buttons .board-chip.ant-btn { flex-basis: 100%; } }
+.desk-slip:has(.board-chip) { flex-direction: column; gap: 6px; }
+/* With the offer the card is longer: what stands above it makes room. */
+@container (min-height: 561px) and (max-height: 700px) {
+  .game-overlay-in:has(.board-end) { gap: 12px; padding: 18px 20px 10px; }
+  .game-overlay-in:has(.board-end) h2 { font-size: 2.125rem; }
+  .game-overlay-in:has(.board-end) .nb-mark { width: 112px; }
+}
+@container (max-height: 600px) {
+  .game-overlay-in:has(.board-end) .nb { flex-direction: row; gap: 10px; }
+  .game-overlay-in:has(.board-end) .nb-mark { width: 60px; }
+}
+@container (min-height: 421px) and (max-height: 520px) {
+  .game-overlay-in:has(.board-end) { gap: 8px; padding-block: 10px 4px; }
+  .game-overlay-in:has(.board-end) h2 { font-size: 1.875rem; }
+  .board-end { gap: 2px; }
+  .board-end:has(.board-offer, .board-said:not(:empty)) { padding-top: 10px; }
+}
+@container (max-height: 420px) {
+  .game-overlay-in:has(.board-end) { gap: 8px; max-width: 34rem; padding-block: 10px; }
+  .board-end { flex-flow: row wrap; justify-content: center; gap: 2px 8px; }
+  .board-end .board-offer { flex: 1 1 14rem; width: auto; min-height: 44px; }
+  .board-end .board-sent { order: 1; flex: 1 1 100%; }
+  .board-end:has(.board-offer, .board-said:not(:empty)) { padding-top: 8px; }
+}
+/* One question at a time where the card is low: the line about a coffee waits for a later result. */
+@container (max-height: 520px) { .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
+@container (max-height: 700px) { .game-overlay .board-end ~ .kofi-spot { margin-bottom: 0; } } /* clear of the edge of the card */
+@container (max-height: 649px) { .nb ~ .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
+
+/* Five buttons in the title bar of a narrow phone: closer together, so that the
+   whole title still fits beside them. */
+@media (max-width: 409px) {
+  .game-bar > div:has(> button:nth-of-type(5)) { padding-inline: 0 4px; }
+  .game-bar > div:has(> button:nth-of-type(5)) > div:has(> h1) { margin-left: -14px; }
+  .game-bar > div:has(> button:nth-of-type(5)) > button { margin-left: -6px; }
+}
+/* A phone held sideways: the kind of game gives way, so that the name stays on one line. */
+@media (min-width: 640px) and (max-width: 767px) { .game-bar > div:has(> button:nth-of-type(5)) > .game-bar-kind { display: none; } }
+@media (max-width: 900px) { .game-bar > div:has(> button:nth-of-type(5)) > .game-bar-goal { font-size: 0.75rem; line-height: 1.2; } } /* its goal on two lines */
+
+@media (prefers-reduced-motion: reduce) {
+  .bw, .bw::backdrop, .bw-bones { animation: none; }
+  .bw-faces button { transition: none; }
+}

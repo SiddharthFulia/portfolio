@@ -38,7 +38,7 @@ const put = (spots, i, to) => spots.map((p, j) => (j === i ? to : p))
 const moves = (n) => `${n} ${n === 1 ? 'move' : 'moves'}`
 
 export default function RushHour() {
-  const game = usePuzzle({ slug: 'rush-hour', deal, start, solved, rank: 'moves' })
+  const game = usePuzzle({ slug: 'rush-hour', deal, start, solved, rank: 'moves', again: true })
   const { mode, puzzle, marks, won, sfx, play, revealed, hints, newPuzzle } = game
   const { cars, fewest } = puzzle, level = useMemo(() => levelOf(mode, puzzle), [mode, puzzle])
   const cursor = useCursor(N, N)
@@ -125,6 +125,8 @@ export default function RushHour() {
       heading={level < 0 ? undefined : `Level ${level + 1} of ${all}`} way={way}
       overlay={map ? <div className="rh-map contents"><LevelMap title={`${mode}: all levels`} summary={<><SquareCheck size={18} aria-hidden="true" /> {count} of {all} solved</>} parts={parts} here={level} onPick={go} onClose={() => setMap(false)} /></div> : null}
       {...game.shell}
+      // For the scoreboard every level has a list of its own.
+      result={level < 0 ? null : { value: game.counts ? game.moves : null, level: String(level + 1), seconds: game.seconds }}
     >
       <Stage
         puzzle={puzzle} looks={looks} spots={spots} won={won} leaves={won} picked={picked} cursor={under >= 0 ? under : null} nudge={nudge}

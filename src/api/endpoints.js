@@ -51,6 +51,7 @@ export const ENDPOINTS = {
   DEEPFAKE_LIST:        '/api/deepfake/list',
   // Runner game — hand-gesture endless runner
   GAMES_SCORES:         '/api/games/scores',
+  GAMES_BOARD:          '/api/games/board',         // the scoreboards of all other games: GET, POST, DELETE
   // Chess (Stockfish via BE)
   CHESS_BEST_MOVE:      '/api/chess/best-move',
   CHESS_ANALYZE:        '/api/chess/analyze',
@@ -93,6 +94,7 @@ export const ENDPOINTS = {
   ADMIN_WORKERS:        '/api/admin/workers',
   ADMIN_PURGE_QUEUE:    '/api/admin/queues/purge',
   ADMIN_ACTIVITY:       '/api/admin/activity',
+  ADMIN_SCOREBOARDS:    '/api/admin/scoreboards',         // the boards of the games; /lines and /lines/:id below it
   ADMIN_LAB_COPIES:     '/api/admin/lab-copies',   // ?weeks=12, copied Lab code by week
   LAB_COPIES:           '/api/lab/copies',         // POST { demo, kit }
   // Database Explorer — Settings → Database tab

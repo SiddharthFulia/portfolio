@@ -46,6 +46,8 @@
 }
 .sdk-end h2 { margin: 0; font: 800 clamp(20px, 2.6cqw, 28px) / 1.15 Poppins, sans-serif; }
 .sdk-end p { margin: 0; font-size: 15px; }
+.sdk-on { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sdk-on .board-chip.ant-btn { padding-inline: 8px; font-size: 0.8125rem; } /* beside New puzzle also on a small phone */
 .sdk:not([data-wide]) .sdk-end { gap: 6px; }
 @keyframes sdk-end { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .sdk-tool.sdk-tool { transition: none; } .sdk-tool:active:not(:disabled) { transform: none; } .sdk-end { animation: none; } }

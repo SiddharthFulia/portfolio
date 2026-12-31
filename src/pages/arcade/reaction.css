@@ -5,7 +5,9 @@
 .rx-tests { position: absolute; top: 10px; left: 10px; width: max-content; max-width: calc(100% - 20px); }
 
 .rx-result { position: absolute; inset: 50% 2.5cqw auto auto; display: grid; justify-items: center; gap: clamp(8px, 2.4cqh, 20px); width: 36cqw; text-align: center; transform: translateY(-50%); pointer-events: none; animation: rx-in 0.3s 0.3s both; }
-.rx-result button { pointer-events: auto; min-height: 48px; padding-inline: 32px; font-weight: 700; }
+.rx-on { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.rx-result button { pointer-events: auto; }
+.rx-on .ant-btn-primary { min-height: 48px; padding-inline: 32px; font-weight: 700; }
 .rx-result strong { font: 800 clamp(2rem, min(8cqw, 18cqh), 6rem) / 1 Poppins, sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
 .rx-result p { font-size: clamp(0.9375rem, 2.6cqh, 1.125rem); line-height: 1.45; color: rgb(255 255 255 / 0.88); text-wrap: balance; }
 @container rx (max-aspect-ratio: 13 / 10) {

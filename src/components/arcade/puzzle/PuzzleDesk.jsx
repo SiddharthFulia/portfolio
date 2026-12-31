@@ -3,6 +3,7 @@ import { Check, Eye, Lightbulb, Plus, Redo2, Undo2 } from 'lucide-react'
 import { Button } from '../../ui'
 import fillCanvas from '../fillCanvas'
 import NewBest from '../NewBest'
+import { EndChip } from '../scoreboard/EndLine'
 import useLater from '../useLater'
 import deskTop from './deskTop'
 import './desk.css'
@@ -63,7 +64,7 @@ export default function PuzzleDesk({ game: p, board, shape = 1, tools, goal, sta
               </>
             )}
           </div>
-          {!over && action}
+          {over ? <EndChip /> : action}
         </div>
         {over ? <Button variant="primary" size="large" className="desk-again" onClick={p.newPuzzle}>{again[0]}</Button> : (
           <>

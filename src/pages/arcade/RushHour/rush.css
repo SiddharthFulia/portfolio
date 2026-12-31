@@ -47,10 +47,20 @@
 .rh-box[data-over] .rh-next { grid-column: span 4; height: auto; min-height: 50px; border-radius: 10px; font-size: 1.0625rem; font-weight: 700; }
 .rh-box[data-over] .rh-key { grid-column: span 2; }
 
+/* The way to the scoreboard: a key like the others. New makes room for it; N still deals one. */
+.rh-box .board-chip.ant-btn { min-width: 0; height: auto; min-height: 50px; padding: 0 10px; border: 0; border-radius: 10px; background: linear-gradient(#e9eef5, #b9c4d2) !important; box-shadow: inset 0 1px 0 #fff, 0 3px 0 #67748a, 0 6px 9px rgb(0 0 0 / 0.5); font-weight: 700; color: #141b26 !important; }
+.rh-keys:has(.board-chip) { grid-template-columns: minmax(0, 1fr) auto; }
+.rh-box[data-over] .rh-keys:has(.board-chip) .rh-next { grid-column: auto; padding: 0 8px; font-size: 1rem; }
+.rh-box[data-over] .rh-keys:has(.board-chip) .rh-key { display: none; }
+
 /* A tall one has room for larger words and a bar code at its foot. */
 @container station (min-height: 240px) {
   .rh-ticket { padding: 10px 16px 40px; background: repeating-linear-gradient(90deg, #1d2430 0 2px, transparent 2px 5px, #1d2430 5px 6px, transparent 6px 11px, #1d2430 11px 14px, transparent 14px 17px) 16px calc(100% - 12px) / calc(100% - 32px) 22px no-repeat, linear-gradient(#cfc7b2, #f6f0e0 12px, #efe7d3); }
   .rh-words { gap: 4px; font-size: 1.0625rem; } .rh-words strong { font-size: 1.75rem; }
+}
+@container station (min-height: 320px) {
+  .rh-box[data-over] .rh-keys:has(.board-chip) .rh-key { display: flex; grid-column: auto; padding: 0 22px; }
+  .rh-box .board-chip.ant-btn { grid-row: 2; grid-column: 1 / -1; }
 }
 /* With a new best: under the result, or two lines and the mark in place of the notes. */
 @container station (min-height: 265px) {
@@ -70,9 +80,27 @@
   .rh-box:not([data-over]) .rh-key { flex-direction: column; grid-column: auto; gap: 2px; min-height: 48px; font-size: 0.75rem; }
   .rh-ticket .nb-mark { width: 48px; }
 }
+/* A narrow one: smaller words, then a row for each, or the cup alone where it is low as well. */
+@container station (max-width: 289px) {
+  .rh-box .board-chip.ant-btn { padding: 0 8px; font-size: 0.8125rem; }
+  .rh-keys:has(.board-chip) { gap: 6px; }
+  .rh-box[data-over] .rh-keys:has(.board-chip) .rh-next { padding: 0 4px; font-size: 0.9375rem; }
+}
+@container station (max-width: 263px) and (min-height: 160px) and (max-height: 319px) {
+  .rh-keys:has(.board-chip) { grid-template-columns: minmax(0, 1fr); }
+  .rh-box[data-over] .rh-keys:has(.board-chip) > .ant-btn { min-height: 44px; }
+  .rh-ticket.rh-ticket { padding: 2px 12px; }
+  .rh-words { gap: 0; font-size: 0.8125rem; } .rh-ticket.rh-ticket .rh-words strong { font-size: 1.0625rem; }
+  .rh-words span ~ span { display: none; }
+  .rh-ticket .nb-label { font-size: 0.8125rem; } .rh-ticket .nb-mark { width: 42px; }
+}
+@container station (max-width: 263px) and (max-height: 159px) {
+  .rh-box .board-chip.ant-btn { width: 52px; }
+  .rh-box .board-chip.ant-btn > :not(.ant-btn-icon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @container station (max-height: 170px) {
   .rh-display { padding: 5px 12px; font-size: 0.9375rem; line-height: 1.3; }
-  .rh-key.rh-key, .rh-box[data-over] .rh-next { min-height: 46px; }
+  .rh-key.rh-key, .rh-box[data-over] .rh-next, .rh-box .board-chip.ant-btn { min-height: 46px; }
   .rh-words { font-size: 0.8125rem; gap: 0; } .rh-ticket .rh-words.rh-words strong { font-size: 1.0625rem; }
   .rh-ticket { padding: 2px 12px; }
   .rh-ticket .nb-label { font-size: 0.8125rem; }
@@ -80,7 +108,12 @@
 @container station (max-height: 126px) {
   .rh-words span ~ span { display: none; }
   .rh-box { gap: 6px; padding: 6px; border-radius: 13px; }
-  .rh-key.rh-key, .rh-box[data-over] .rh-next { min-height: 44px; }
+  .rh-key.rh-key, .rh-box[data-over] .rh-next, .rh-box .board-chip.ant-btn { min-height: 44px; }
+}
+/* No room for a ticket: the keys alone, the result stands beside the stage and is still read out. */
+@container station (max-height: 96px) {
+  .rh-box[data-over] { justify-content: center; }
+  .rh-box[data-over] .rh-display { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 /* On a low phone the goal stands on the display until the first move, not over the vehicles. */
 .game-stage:has(.rh) > .game-says { display: none; }

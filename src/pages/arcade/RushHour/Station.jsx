@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Eye, Lightbulb, Plus, Redo2, Undo2 } from 'lucide-react'
 import NewBest from '../../../components/arcade/NewBest'
+import { EndChip } from '../../../components/arcade/scoreboard/EndLine'
 import useLater from '../../../components/arcade/useLater'
 import { Button } from '../../../components/ui'
 
@@ -30,6 +31,7 @@ export default memo(function Station({ goal, says, title, notes, won, canUndo, c
       {over ? (
         <div className="rh-keys">
           <Button variant="primary" size="large" className="rh-next" onClick={onNext}>Next level</Button>
+          <EndChip />
           <Key icon={Plus} name="New" full="New, dealt at random (N)" onClick={onNew} />
         </div>
       ) : (

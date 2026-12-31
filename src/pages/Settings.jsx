@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Modal, InputNumber, Select, Tabs, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
-import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined } from '@ant-design/icons'
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area,
   XAxis, YAxis, Tooltip, CartesianGrid,
@@ -12,6 +12,7 @@ import { AutoLoad, Bone, NearVideo, WorkerPulse, useAutoLoad } from '../componen
 import DbExplorer from '../components/settings/DbExplorer'
 import KeepAliveTab from '../components/settings/KeepAliveTab'
 import AgentsTab from '../components/settings/AgentsTab'
+import ScoreboardsTab from '../components/settings/ScoreboardsTab'
 import DiskUsage from '../components/settings/DiskUsage'
 import ApisTab from '../components/settings/ApisTab'
 import LabCopies from '../components/settings/LabCopies'
@@ -70,6 +71,7 @@ const TABS = [
   { key: 'cloudinary', label: withIcon(CloudServerOutlined, 'Cloudinary') },
   { key: 'keepalive', label: withIcon(ThunderboltOutlined, 'Keep-alive') },
   { key: 'agents', label: withIcon(RobotOutlined, 'Agents') },
+  { key: 'scoreboards', label: withIcon(TrophyOutlined, 'Scoreboards') },
 ]
 
 function SettingsInner() {
@@ -414,6 +416,10 @@ function SettingsInner() {
               key: 'agents',
               children: <AgentsTab />,
             },
+            {
+              key: 'scoreboards',
+              children: <ScoreboardsTab />,
+            },
           ]}
         />
       </div>
@@ -438,6 +444,7 @@ const TABLE_COLORS = {
   chess_games:     '#fbbf24',
   chess_matches:   '#34d399',
   games_scores:    '#fb7185',
+  scoreboard_lines: '#34d399',
   chat_messages:   '#06b6d4',
 }
 const FALLBACK_PALETTE = ['#06b6d4', '#d946ef', '#fbbf24', '#34d399', '#fb7185']

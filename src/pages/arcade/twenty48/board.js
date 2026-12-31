@@ -39,12 +39,16 @@ export default function makeBoard(canvas, area, host) {
   // The numbers are part of the painted tiles: paint them again in the right letters.
   document.fonts?.load('800 40px Poppins', '0123456789').then(() => { stamp = stamps(); letters++; wake() }).catch(() => {})
 
-  const show = () => host.current.onShow({ score: s.score, size: s.size, most: most(s), left: s.past.length, reached: s.reached, moves: s.moves })
-  const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
+  // The time of the game stands still in a pause and while the tab is hidden.
+  let since = null
+  const count = () => { const now = performance.now(); if (since !== null) s.ms += now - since; since = mode === 'playing' && !document.hidden ? now : null }
+  const show = () => { count(); host.current.onShow({ score: s.score, size: s.size, most: most(s), left: s.past.length, reached: s.reached, moves: s.moves, seconds: Math.ceil(s.ms / 1000) }) }
+  const setMode = (m) => { if (m !== mode) { mode = m; count(); host.current.onMode(m) } }
   const lay = () => { tiles = new Map(s.cells.flatMap((t, at) => { if (!t) return []; const [x, y] = placeOf(at, s.size); return [[t.id, { ...t, x, y, fx: x, fy: y, tx: x, ty: y, t: 1, ms: 1, wait: 0, pop: 1, kind: t.id % 3 }]] })) }
 
   const start = (game) => {
     s = game
+    since = null
     best = most(s)
     Object.assign(look, { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, dim: 0, ends: 0, hint: s.moves ? 0 : 1 })
     held.key = null
@@ -57,6 +61,7 @@ export default function makeBoard(canvas, area, host) {
   // is written down while the board rests and when the page is left.
   const keep = () => {
     if (!s) return
+    count()
     try {
       if (!s.moves || stuck(s)) localStorage.removeItem(SAVE)
       else localStorage.setItem(SAVE, JSON.stringify({ level: host.current.level, ...pack(s) }))

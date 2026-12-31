@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import NewBest from '../../components/arcade/NewBest'
+import { EndChip } from '../../components/arcade/scoreboard/EndLine'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useSound from '../../components/arcade/useSound'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
@@ -122,6 +123,7 @@ export default function Reaction() {
       trackBest={false}
       newBest={record}
       ownEndScreen
+      result={{ value: Math.round(ms ?? 0), level: mode }}
       status={state === 'idle' ? 'ready' : state === 'done' && won ? 'won' : over ? 'over' : 'playing'}
       numbers={[{ label: 'Goal', value: `under ${fmt(limit)}` }, ...(mode === 'single' ? [] : [{ label: 'Tries', value: times.length, of: cfg.trialCount, bar: times.length / cfg.trialCount }])]}
       soundOn={soundOn}
@@ -156,7 +158,10 @@ export default function Reaction() {
               {state === 'done' && <Scale ms={ms} best={best[mode]} limit={limit} stroop={mode === 'stroop'} />}
               {state === 'done' && times.length > 1 && <p data-times>Fastest {fmt(Math.min(...times))}, slowest {fmt(Math.max(...times))}, median {fmt(median(times))}</p>}
               {state === 'failed' && <p>{mode === 'stroop' ? `The balloon was ${ink?.toLowerCase()}. The word does not count.` : 'The balloon was still whole.'}</p>}
-              <Button variant="primary" size="large" onClick={() => board.current.start()}>{state === 'done' ? 'Again' : 'Try again'}</Button>
+              <div className="rx-on">
+                <Button variant="primary" size="large" onClick={() => board.current.start()}>{state === 'done' ? 'Again' : 'Try again'}</Button>
+                <EndChip />
+              </div>
             </div>
           )}
         </div>

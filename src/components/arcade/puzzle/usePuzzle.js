@@ -12,6 +12,8 @@ import stopwatch from './stopwatch'
 //   start(puzzle)         -> marks   what the player has entered, plain JSON
 //   solved(puzzle, marks) -> true when the player's marks finish the puzzle
 //   rank                  -> 'time' (default) or 'moves': what "best" means
+//   again                 -> its puzzles can be picked and played as often as one
+//                            likes, so a second go counts on the scoreboard too
 //   sounds                -> what undo, redo, clear and fresh (a new puzzle) sound
 //                            like: names of sfx.js, silent without
 //
@@ -23,11 +25,12 @@ const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) }
 
 export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES, sounds = {} }) {
+export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES, again = false, sounds = {} }) {
   const saveKey = `codex.${slug}.game`
   const bestKey = (mode) => `codex.${slug}.best.${mode}`
 
-  const fresh = (mode, puzzle = deal(mode)) => ({ mode, puzzle, past: [], marks: start(puzzle), next: [], seconds: 0, hints: 0, revealed: false })
+  // `known`: the same puzzle once more, so its result says nothing on a scoreboard.
+  const fresh = (mode, old) => { const puzzle = old ?? deal(mode); return { mode, puzzle, past: [], marks: start(puzzle), next: [], seconds: 0, hints: 0, revealed: false, known: Boolean(old) && !again } }
   const [game, setGame] = useState(() => {
     const mode = savedDifficulty(slug, 'Easy', modes)
     const old = read(saveKey)
@@ -36,7 +39,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     return fresh(mode)
   })
   const [watch] = useState(() => stopwatch((n) => setGame((g) => (solved(g.puzzle, g.marks) ? g : { ...g, seconds: g.seconds + n })), game.part))
-  const [reading, setReading] = useState(false) // the rules are open
+  const [reading, setReading] = useState(false) // the rules or the scoreboard are open
   const [message, setMessage] = useState('')
   const [soundOn, toggleSound] = useSound()
   const sfx = useRef(getSfx()).current
@@ -50,12 +53,13 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
 
   useEffect(() => { setBest(read(bestKey(mode))) }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Only the last 60 steps are saved, so a long game stays small.
+  // Only the last 60 steps are saved, so a long game stays small. Its moves can
+  // then no longer be counted for the scoreboard.
   const keep = useRef(null)
-  keep.current = () => write(saveKey, won || !moves ? null : { ...game, part: watch.begun(), past: past.slice(-60), next: [] })
+  keep.current = () => write(saveKey, won || !moves ? null : { ...game, part: watch.begun(), past: past.slice(-60), next: [], known: game.known || (rank === 'moves' && moves > 60) })
   useEffect(() => { keep.current() }, [saveKey, game, won, moves, past])
 
-  // The clock starts with the first move. It rests while the rules are open or
+  // The clock starts with the first move. It rests while one reads something or
   // the tab is hidden, which it also is for a moment when the page goes away.
   const running = moves > 0 && !won && !reading
   useEffect(() => {
@@ -97,6 +101,8 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
 
   const undo = useCallback(() => { if (past.length && !won) hear.current('undo'); setMessage(''); setGame((g) => (g.past.length && !solved(g.puzzle, g.marks) ? { ...g, marks: g.past[g.past.length - 1], past: g.past.slice(0, -1), next: [g.marks, ...g.next], stroke: null } : g)) }, [solved, past.length, won])
   const redo = useCallback(() => { if (next.length) hear.current('redo'); setMessage(''); setGame((g) => (g.next.length ? { ...g, marks: g.next[0], past: [...g.past, g.marks], next: g.next.slice(1), stroke: null } : g)) }, [next.length])
+  // For the scoreboard: solved alone, and a puzzle that was new.
+  const counts = won && !revealed && !hints && !game.known
   const open = (m, p) => { hear.current(p ? 'clear' : 'fresh'); watch.reset(); setMessage(''); setRecord(null); setGame(fresh(m, p)) }
 
   // A hint is a move the game makes for you, plus a line saying why.
@@ -109,13 +115,14 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     play, undo, redo, hint, reveal, say: setMessage,
     newPuzzle: () => open(mode),
     clear: () => open(mode, puzzle),
-    result: show(result), bestResult: show(best), rank,
+    result: show(result), bestResult: show(best), rank, counts,
     // Spread into <GameShell>.
     shell: {
       slug, category: 'Puzzle', trackBest: false, newBest: record, ownEndScreen: true,
       score: show(result), scoreLabel: rank === 'moves' ? 'Moves' : 'Time',
       best: show(best), bestLabel: rank === 'moves' ? 'Fewest moves' : 'Best time',
       status: won ? 'won' : 'playing',
+      result: !counts ? null : rank === 'moves' ? { value: moves - puzzle.fewest, seconds } : { value: seconds * 1000 },
       onRestart: () => open(mode, puzzle),
       difficulty: mode, difficultyModes: modes,
       onDifficultyChange: (m) => open(m), onModeRestart: () => {},

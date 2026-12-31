@@ -11,6 +11,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Eraser, Infinity as NoLimit, Lightbulb, PencilLine, Plus, Redo2, Undo2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import NewBest from '../../components/arcade/NewBest'
+import { EndChip } from '../../components/arcade/scoreboard/EndLine'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
@@ -102,6 +103,8 @@ export default function Sudoku() {
       trackBest={false}
       newBest={record}
       ownEndScreen
+      // For the scoreboard: solved without a hint, and by a clock one could see.
+      result={showsClock && game?.hints === cfg.hintBudget ? { value: Math.max(1, seconds) * 1000 } : null}
       status={paused && !won ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
@@ -127,7 +130,10 @@ export default function Sudoku() {
                 <NewBest row={!plan.wide} />
                 <h2>Solved in {clock(Math.max(1, seconds))}</h2>
                 {!record && <p>{forBest(game) ? `Your best time is ${clock(best)}.` : `A best time needs ${cfg.hintBudget} hints or fewer.`}</p>}
-                <Button variant="primary" size="large" onClick={hands.begin}>New puzzle</Button>
+                <div className="sdk-on">
+                  <Button variant="primary" size="large" onClick={hands.begin}>New puzzle</Button>
+                  <EndChip />
+                </div>
               </div>
             ) : (
               <>
