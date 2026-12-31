@@ -59,7 +59,7 @@ export default function Around({ room, code, me, look, result, looks, away, noBo
             <Asks asks={room.asks} />
             {ended && (
               <ol className="luxe-card divide-y divide-[var(--line)] px-5 py-1" aria-label="Result">
-                {people.map((p) => <li key={p.seat} className="flex min-h-[44px] items-center gap-4 text-sm"><span className="w-14 text-ink-2">{place(p.place)}</span><b className="min-w-0 flex-1 truncate font-semibold text-ink-1">{p.name}</b>{points && <span className="tabular-nums text-ink-1">{p.score}{COUNTS[room.game] && ` ${COUNTS[room.game][p.score === 1 ? 0 : 1]}`}</span>}</li>)}
+                {people.map((p) => <li key={p.seat} className="flex min-h-[44px] items-center gap-4 text-sm"><span className="w-14 text-ink-2">{place(p.place)}</span><b className="min-w-0 flex-1 truncate font-semibold text-ink-1">{p.name}</b>{points && <span className="tabular-nums text-ink-1">{p.text ?? p.score}{!p.text && COUNTS[room.game] && ` ${COUNTS[room.game][p.score === 1 ? 0 : 1]}`}</span>}</li>)}
                 {result.note && <li className="py-3 text-sm text-ink-2">{result.note}</li>}
               </ol>
             )}
