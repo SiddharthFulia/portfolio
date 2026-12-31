@@ -6,7 +6,7 @@
 // cloth with a pattern, a full row is pulled out as a ribbon, and what others send is grey
 // wool. Nobody needs the colours to tell the pieces apart. Practice is on pale linen, so
 // that nobody takes it for the match.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bot } from 'lucide-react'
 import useSound from '../../../arcade/useSound'
 import makeScene from './scene'
@@ -24,16 +24,17 @@ export default function View({ live, room, me }) {
   useSound()
   useEffect(() => {
     const steer = me < 0 ? null : makeSteer(area.current, { rules: () => live.rules, cell: () => scene.cell() })
-    const want = steer && ((now, well) => { live.input = steer.read(now, well) })
+    // Pressed before the start doesn't count, held over it does.
+    const want = steer && ((now, well, begun) => { const wish = steer.read(now, well); live.input = begun ? wish : live.rules.input.neutral })
     const scene = makeScene(canvas.current, { live, me, colors: COLORS, onPlan: setPlan, onHud: setHud, want })
     if (!scene) setLost(true)
     return () => { steer?.dispose(); scene?.dispose() }
   }, [live, me])
-  const own = hud?.own, won = hud?.left === 1 && own && !own.place
+  const who = useMemo(() => Array.from({ length: live.seats }, (_, i) => ({ name: `Seat ${i + 1}`, ...room.seats[i] })), [live]) // eslint-disable-line react-hooks/exhaustive-deps -- who leaves keeps the name on the loom
+  const names = who.map((s) => s.name), own = hud?.own, won = hud?.left === 1 && own && !own.place
   useEffect(() => { if (won) sounds.won() }, [won])
 
   if (lost) return <p className="rush-lost">Your browser stopped drawing the looms. Reload the page, or try another browser.</p>
-  const names = Array.from({ length: live.seats }, (_, i) => room.seats[i]?.name || `Seat ${i + 1}`)
   const at = (x, y, more) => ({ transform: `translate(${Math.round(x)}px, ${Math.round(y)}px)`, ...more })
   const o = plan?.own, c = o?.c ?? 0
   const over = (x, y, more) => (plan.low ? more : at(x, y, more)) // over the rim, or all in one column
@@ -45,7 +46,7 @@ export default function View({ live, room, me }) {
         return (
           <div key={seat} className="rush-other" style={at(x - s * 0.6, y, { width: s * 10.2, height: s * 18, '--of': COLORS[seat] })} data-aimed={own?.aim === seat || undefined}>
             {p.place > 0 && <b className="rush-place" style={{ fontSize: Math.max(15, s * 2.6) }}>{nth(p.place)}</b>}
-            <span className="rush-name" style={{ top: s * 18.95, maxWidth: name }}>{room.seats[seat]?.bot && name > 96 ? <Bot size={12} aria-label="Computer" /> : null}<span>{names[seat]}</span></span>
+            <span className="rush-name" style={{ top: s * 18.95, maxWidth: name }}>{who[seat].bot && name > 96 ? <Bot size={12} aria-label="Computer" /> : null}<span>{names[seat]}</span></span>
           </div>
         )
       })}
@@ -60,8 +61,8 @@ export default function View({ live, room, me }) {
       )}
       {me < 0 && hud && <p className="rush-clock">{clock(hud.time)}</p>}
       {own && hud.time < 9 && <p className="rush-hint" style={plan?.hint}><span className="for-keys">Arrows to move, up to turn, space to drop. Two rows at once go to somebody else.</span><span className="for-touch">Pull to move, tap to turn, flick down to drop. Two rows at once go to somebody else.</span></p>}
-      {hud?.rises && hud.time < 176 && <p className="rush-hint" style={plan?.hint}>From now on the ground comes up.</p>}
-      <p className="sr-only" aria-live="polite">{own?.place > 0 ? `You are ${nth(own.place)} of ${live.seats}` : own ? `${hud.left} are still in` : ''}</p>
+      {hud?.rises && <p className="rush-hint" style={plan?.hint}>From now on the ground comes up.</p>}
+      <p className="sr-only" aria-live="polite">{own?.place > 0 ? `You are ${nth(own.place)} of ${live.seats}` : own ? (hud.left > 1 ? `${hud.left} are still in` : 'You are the last one in') : ''}</p>
     </div>
   )
 }

@@ -5,6 +5,8 @@ const W = 9, H = 18
 const HEAD = 2.1, FOOT = 0.95, SIDE = 0.68      // cells around a loom: over the rim, where pieces come in, below, at each side
 const WIDE = W + 2 * SIDE, NAME = 20            // px for the name under a small one
 const BOARD = { across: 5.1, tall: 9.8 }         // cells of the board with the next pieces
+const PIECE = 2.35                               // cells one piece less makes that board shorter
+const WORDS = 122                               // px the words need below it on a low screen
 const LABELS = 44                               // px over the rim that the words there need; with less they go under that board
 const HOOK = 1.7                                // cells over a small one: its beam, and the cord it hangs on
 const stepOf = (c) => Math.max(WIDE * c + 26, 108) // px from one small loom to the next, if there is room: a name of ten letters fits
@@ -27,7 +29,13 @@ function hang(seats, { c, cols, rows }, x, y, w, h) {
   })
 }
 
-const board = (x, y, w) => ({ x, y, w, h: w / BOARD.across * BOARD.tall, c: w / BOARD.across })
+/** The board with the next pieces: four, or fewer when `room` px are not enough for them. */
+function board(x, y, w, room = Infinity) {
+  const c = w / BOARD.across
+  let shows = 4
+  while (shows > 1 && (BOARD.tall - (4 - shows) * PIECE) * c > room) shows--
+  return { x, y, w, h: (BOARD.tall - (4 - shows) * PIECE) * c, c, shows }
+}
 
 export default function plan(w, h, seats, me) {
   const all = Array.from({ length: seats }, (_, i) => i)
@@ -42,5 +50,5 @@ export default function plan(w, h, seats, me) {
   const c = Math.floor((h - 12) / high), low = HEAD * c < LABELS, side = Math.max(low ? 98 : 48, 2.9 * c), own = WIDE * c
   const room = w - 24 - own - side - 20, small = grid(rest.length, room, h - 12, c * (rest.length < 2 ? 0.74 : 0.6)), across = Math.min(room, small.cols * stepOf(small.c))
   const left = Math.max(12, (w - own - side - 20 - across) / 2), beside = left + own + side + 20, y = (h - high * c) / 2 + HEAD * c
-  return { w, h, low, own: { seat: me, x: left + SIDE * c, y, c }, next: board(left + own + 10, y, side - 10), others: hang(rest, small, beside, 6, across, h - 12), hint: { left: beside + Math.max(150, across / 2), bottom: '9%', maxWidth: 300 } }
+  return { w, h, low, own: { seat: me, x: left + SIDE * c, y, c }, next: board(left + own + 10, y, side - 10, low ? h - y - WORDS : Infinity), others: hang(rest, small, beside, 6, across, h - 12), hint: { left: beside + Math.max(150, across / 2), bottom: '9%', maxWidth: 300 } }
 }

@@ -2,7 +2,7 @@
 // pulled out and fly to the loom they are sent to.
 //
 //   const scene = makeScene(canvas, { live, me, colors, onPlan, onHud, want })
-//   want(now, well)   once for every picture, with the own well: sets what the player wants
+//   want(now, well, begun)   once for every picture, with the own well: sets what the player wants
 //   scene.cell() px of a cell of the own loom, scene.dispose()
 import plan from './plan'
 import { makePatches, paintBoard } from './cloth'
@@ -21,7 +21,7 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   let raf = 0, size = null, now = null, looms = [], back = null, patches = new Map(), dpr = 1
-  let ribbons = [], lint = [], hud = '', aimAt = null, seen = null
+  let ribbons = [], lint = [], hud = '', aimAt = null, seen = null, own0 = null, begun = false, groundAt = 0
   const piece = { n: -1, x: 0, y: 0 }
 
   const patchesOf = (c) => { if (!patches.has(c)) patches.set(c, makePatches(c)); return patches.get(c) }
@@ -145,7 +145,7 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
   function drawNext(w) {
     const { x, y, c } = now.next, { TURNS } = live.rules
     let top = (y + NEXT.rim * c) * dpr
-    w.next.slice(0, 4).forEach((kind, i) => {
+    w.next.slice(0, now.next.shows).forEach((kind, i) => {
       if (kind >= live.rules.look.NONE) return
       const s = Math.max(3, Math.floor(c * dpr * (i ? NEXT.later : NEXT.first))), cells = TURNS[kind][0], x0 = Math.min(...cells.map(([a]) => a)), y0 = Math.min(...cells.map(([, b]) => b)), wide = Math.max(...cells.map(([a]) => a)) - x0 + 1, tall = Math.max(...cells.map(([, b]) => b)) - y0 + 1
       const box = NEXT.step * s, left = Math.round((x + now.next.w / 2) * dpr - wide * s / 2), up = Math.round(top + (box - tall * s) / 2), has = (a, b) => cells.some(([p, q]) => p === a && q === b), patch = patchesOf(s)
@@ -179,10 +179,11 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
     return { to: xs.some((x) => x < 3), rows: xs.some((x) => x > 7) }
   }
 
-  function tell(f, wells) {
-    const own = me >= 0 ? wells[me] : null, { RISE } = live.rules.look
+  function tell(f, wells, t) {
+    const own = me >= 0 ? wells[me] : null, { GROUND } = live.rules.look
+    if (!groundAt && wells.some((w) => w.due.some((d) => d[2] >= GROUND))) groundAt = t   // it comes sooner when somebody is out
     const h = {
-      left: wells.filter((w) => w.on && !w.place).length, time: Math.floor(Math.max(0, f.step) / 128), rises: f.step >= RISE,
+      left: wells.filter((w) => w.on && !w.place).length, time: Math.floor(Math.max(0, f.step) / 128), rises: groundAt > 0 && t - groundAt < 6000,
       own: own && { rows: own.rows, aim: own.aim === me ? -1 : own.aim, place: own.place, sweep: own.sweep, due: own.due.reduce((sum, d) => sum + d[0], 0), covered: covered(own) },
       others: wells.map((w) => ({ place: w.place, on: w.on, aim: w.aim })),
     }
@@ -195,9 +196,10 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
     raf = requestAnimationFrame(draw)
     const t = performance.now(), dt = Math.min(60, t - before)
     before = t
+    if (own0) want?.(t, own0.wells[me], begun)       // before the picture, so that a press is in it
     const f = live.frame(t)
     if (!f || !fit()) return
-    want?.(t, f.mine?.wells[me])
+    own0 = f.mine; begun = f.step > 0
     // The own loom is where the page's own reckoning has it, the others where the server had them.
     const wells = f.next.wells.map((w, i) => (i === me && f.mine ? f.mine.wells[i] : w))
     ctx.drawImage(back, 0, 0)
@@ -227,7 +229,7 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
     }
     drawRibbons(t)
     seen = wells.map((w) => ({ ...w, due: w.due.length, deep: w.kind < live.rules.look.NONE ? live.rules.depth(w) : 0 }))
-    tell(f, wells)
+    tell(f, wells, t)
   }
   const again = () => { size = null } // the browser lost all pictures: new ones
   canvas.addEventListener('contextrestored', again)
