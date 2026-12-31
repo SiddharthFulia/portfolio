@@ -439,7 +439,7 @@ int countFillings(int rows, int cols) {
       ],
       right: 'A domino that covers the current cell reaches only the next cell or the one below. Both lie right behind the new edge, so the pattern can hold all that has happened. Everything before the edge is full in every way that is counted. In the last row no domino stands upright any more. So at the end only the pattern with zeros is left.',
       use: 'For counting on narrow boards in general: other pieces, holes in the board, ways through all cells. What changes is only what may happen at a single cell.',
-      views: { board: { ...BOARD, label: 'one of the ways, blue lies behind the edge' }, before: { type: 'grid', label: 'covered behind the edge: ways' }, after: { type: 'grid', label: 'after this cell' } },
+      views: { board: { ...BOARD, label: 'one way, blue lies behind the edge' }, before: { type: 'grid', label: 'covered behind the edge: ways' }, after: { type: 'grid', label: 'after this cell' } },
       *steps({ rows, cols }) {
         let ways = new Map([[0, { count: 1, board: empty(rows, cols) }]]), odd = 0
         const order = (map) => [...map.keys()].sort((a, b) => bits(a, cols).localeCompare(bits(b, cols)))

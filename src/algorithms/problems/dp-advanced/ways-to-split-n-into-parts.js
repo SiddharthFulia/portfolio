@@ -295,7 +295,7 @@ int waysToSplit(int chairs) {
         'Why the sets cancel is told in the questions below: nearly every set has a partner with the same sum and one length more or less.',
       ],
       use: 'For the plain count and large n. It cannot say anything about the number of rows or their lengths. Then the table by rows is the right one.',
-      views: { sets: { type: 'set', label: 'sets of lengths, later the distances that stay' }, ways: { type: 'grid', label: 'ways by chairs, and sign by distance' } },
+      views: { sets: { type: 'set', label: 'sets of lengths, then the distances' }, ways: { type: 'grid', label: 'ways by chairs, and sign by distance' } },
       *steps({ chairs: n }) {
         const ways = [1], left = Array(n + 1).fill('')
         const sign = (x) => (x > 0 ? '+' : x < 0 ? '-' : '0')

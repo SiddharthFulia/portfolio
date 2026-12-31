@@ -24,12 +24,12 @@ export default {
   about: 'A box holds one metal digit of each kind, 0 to 9. Which house numbers from 1 to n can be laid with them, and how many are there?',
 
   task: [
-    'A shop lends out metal digits for house numbers. In the box there is each digit from 0 to 9 exactly once. For the house number 405 you take out the 4, the 0 and the 5. The numbers 88 and 383 cannot be laid, because each of them needs a digit that is there only once two times.',
+    'A shop lends out metal digits for house numbers. In the box there is each digit from 0 to 9 exactly once. For the house number 405 you take out the 4, the 0 and the 5. The numbers 88 and 383 cannot be laid. They need the 8 or the 3 twice, and the box has only one of each.',
     'Return how many of the numbers from 1 to `n` can be laid with this box. House numbers do not begin with a 0.',
   ],
   call: {
     name: 'countPlates',
-    takes: { n: { type: 'long', label: 'Last house number n', min: 1, max: 1000000000000000, most: 9999 } },
+    takes: { n: { type: 'long', label: 'Last number n', min: 1, max: 1000000000000000, most: 9999 } },
     gives: 'int',
   },
   examples: [
@@ -290,34 +290,36 @@ int countPlates(long long n) {
         'A number of the same length that is smaller than `n` begins like `n` for a while and then has a smaller digit. This place is only one, so every number is in exactly one of the products.',
       ],
       use: 'Whenever things are taken without putting them back and the rule is the same for all of them: seats, medals, orders of a list. If some digits had rules of their own, you would have to remember which ones are gone.',
-      views: { choices: { type: 'row', label: 'choices for each place', index: false }, box: { ...BOX, label: 'the box: green is smaller than the digit of n' } },
+      views: { places: { type: 'grid', label: 'choices for each place' }, box: { ...BOX, label: 'the box, green: smaller than in n' } },
       *steps({ n }) {
         const digits = digitsOf(n), size = digits.length, used = []
         let count = 0
-        const draw = (at, say, cells, tone, inBox) => ({ at, say, vars: { count }, choices: { cells, tone }, box: box({ gone: [...used], ...inBox }) })
+        // The choices stand under the digits of n, a shorter number at the right end
+        const draw = (at, say, choices, tone, inBox) => ({ at, say, vars: { count }, places: { rows: [digits, [...Array(size - choices.length).fill(''), ...choices]], left: ['n', 'choices'], tone }, box: box({ gone: [...used], ...inBox }) })
+        const inN = (from, to) => range(from, to).map((i) => [0, i]), below = (from, to) => range(from, to).map((i) => [1, i])
         for (let long = 1; long < size; long++) {
           const factors = [9, ...falling(9, long - 1)], sum = times(factors)
           count += sum
-          yield draw('shorter', long === 1 ? 'Numbers with one digit: nine choices, as 0 alone is no house number. That is 9.' : long === 2 ? `Two digits: nine choices for the first. Whichever it is, nine are left for the second, now with the 0: 9 · 9 = 81. So far ${count}.` : `${LONG[long][0].toUpperCase()}${LONG[long].slice(1)}: one digit fewer is left each time, ${factors.join(' · ')} = ${sum}. So far ${count}.`, factors, { good: range(0, long) }, long === 1 ? { kept: [0] } : {})
+          yield draw('shorter', long === 1 ? 'Numbers with one digit: nine choices, as 0 alone is no house number. That is 9.' : long === 2 ? `Two digits: nine choices for the first. Whichever it is, nine are left for the second, now with the 0: 9 · 9 = 81. So far ${count}.` : `${LONG[long][0].toUpperCase()}${LONG[long].slice(1)}: one digit fewer is left each time, ${factors.join(' · ')} = ${sum}. So far ${count}.`, factors, { good: below(size - long, size) }, long === 1 ? { kept: [0] } : {})
         }
         let twice = false
         for (const [place, limit] of digits.entries()) {
           const smaller = range(place ? 0 : 1, limit).filter((d) => !used.includes(d)), after = falling(9 - place, size - 1 - place), sum = smaller.length * times(after), front = digits.slice(0, place).join(''), without = range(place ? 0 : 1, limit).filter((d) => used.includes(d))
           count += sum
-          const cells = [...digits.slice(0, place), smaller.length, ...after]
+          const kept = inN(0, place)
           const lead = place ? `Begin with ${front}. ` : size > 1 ? `Now ${LONG[size]} like n. ` : ''
           const what = !smaller.length ? `No digit in the box is smaller than ${limit}, so nothing is added.` : `Below the ${limit} there ${smaller.length > 1 ? 'are' : 'is'} ${some(smaller).replace(' or ', ' and ')}${without.length ? `, without the ${spoken(without)} that ${without.length > 1 ? 'are' : 'is'} gone` : ''}. ${after.length ? `${smaller.length > 1 ? 'Whichever it is,' : 'Then'} ${after.length > 1 ? `${after.join(' and then ')} are` : `${after[0]} ${after[0] === 1 ? 'is' : 'are'}`} left: ${[smaller.length, ...after].join(' · ')} = ${sum}` : `That is ${smaller.length}`}, so far ${count}.`
-          yield draw(['smaller', 'behind'], lead + what, cells, { kept: range(0, place), good: [place], pair: range(place + 1, size) }, { good: smaller, pair: used.includes(limit) ? [] : [limit] })
+          yield draw(['smaller', 'behind'], lead + what, [smaller.length, ...after], { kept, now: [[0, place]], good: [[1, place]], pair: below(place + 1, size) }, { good: smaller, pair: used.includes(limit) ? [] : [limit] })
           if (used.includes(limit)) {
             twice = true
-            yield draw('twice', `Now ${n} needs the ${limit} a second time, but it is gone. No other number that begins with ${front}${limit} works. Stop here.`, digits.slice(0, place + 1), { kept: range(0, place), bad: [place] }, {})
+            yield draw('twice', `Now ${n} needs the ${limit} a second time, but it is gone. No other number that begins with ${front}${limit} works. Stop here.`, [], { kept, bad: [[0, place]] }, {})
             break
           }
           used.push(limit)
-          if (place < size - 1) yield draw('use', `Take the ${limit} itself out of the box and go on like n. ${10 - used.length} digits are left.`, digits.slice(0, place + 1), { now: [place], kept: range(0, place) }, {})
+          if (place < size - 1) yield draw('use', `Take the ${limit} itself out of the box and go on like n. ${10 - used.length} digits are left.`, [], { kept: inN(0, place + 1) }, {})
         }
         if (!twice) count++
-        yield draw(twice ? 'twice' : 'last', twice ? `In all ${count} numbers can be laid.` : `All digits of ${n} were in the box, so n itself works too. That makes ${count}.`, digits, twice ? {} : { good: range(0, size) }, {})
+        yield draw(twice ? 'twice' : 'last', twice ? `In all ${count} numbers can be laid.` : `All digits of ${n} were in the box, so n itself works too. That makes ${count}.`, [], twice ? {} : { good: inN(0, size) }, {})
         return count
       },
       code: {
