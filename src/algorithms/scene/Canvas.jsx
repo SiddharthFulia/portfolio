@@ -92,7 +92,8 @@ const Body = ({ s }) => {
     default: return <text fontSize={s.size ?? 13} textAnchor={s.start ? 'start' : s.end ? 'end' : 'middle'} className={`${s.strong ? 'alg-word' : 'alg-quiet'} ${s.halo ? 'alg-halo' : ''}`}>{s.text}</text>
   }
 }
-const LOOK = ['t', 'text', 'value', 'tone', 'hue', 'ground', 'size', 'split', 'round', 'lane', 'queen', 'strong', 'start', 'end']
+// All that Shape and Body read. What is missing here stays as it was when only that changes.
+const LOOK = ['t', 'text', 'value', 'tone', 'hue', 'ground', 'size', 'split', 'round', 'lane', 'queen', 'strong', 'start', 'end', 'arrow', 'stop', 'faint', 'dash', 'open', 'down', 'halo', 'flat']
 const Shape = memo(function Shape({ s, gone, hold }) {
   return (
     <g ref={(el) => hold(s.k, gone, el)} className={gone ? 'alg-gone' : 'alg-new'} data-tone={s.tone} data-hue={s.hue} data-ground={s.ground} data-faint={s.faint || undefined} data-dash={s.dash || undefined} data-open={s.open || undefined} data-stop={s.stop || undefined} data-down={s.down || undefined}>
