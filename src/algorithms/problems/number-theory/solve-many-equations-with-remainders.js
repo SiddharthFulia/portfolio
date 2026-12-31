@@ -7,6 +7,9 @@ const some = (k, j) => `${k} ${k === 1 ? ONE[j] : FRUIT[j]}`
 const often = (k) => (k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`)
 // A result, and what the till makes of it: full rounds of p more or less
 const shows = (x, p) => (x < 0 ? `${x}, plus ${mod(x, p) - x} is ${mod(x, p)}` : x < p ? `${x}` : `${x}, less ${x - mod(x, p)} is ${mod(x, p)}`)
+// What one number of a line becomes when another line is taken away from it, once or more often
+const taken = (name, x, k, y, p) => `${name}: ${x} - ${k === 1 ? y : `${k} · ${y}`} = ${shows(x - k * y, p)}.`
+const Name = (j) => FRUIT[j][0].toUpperCase() + FRUIT[j].slice(1)
 const cells = (r, from, to) => range(from, to).map((c) => [r, c])
 // Receipts for given prices, and the same with one receipt made out of others
 const sumOf = (line, prices, p) => line.reduce((s, x, j) => (s + x * prices[j]) % p, 0)
@@ -241,7 +244,7 @@ vector<int> priceList(vector<vector<int>> amounts, vector<int> shown, int p) {
       time: 'O(n³)', space: 'O(n²)',
       cost: 'For each receipt up to n known lines are taken away and up to n are tidied, with n numbers each. For 100 receipts that is two million steps.',
       idea: [
-        'Keep a small list of what is known. Each of its lines belongs to one fruit: it has 1 piece of it, and no other line has any. For example, 1 pear and 4 plums show 5.',
+        'Keep a small list of what is known. Each of its lines belongs to one fruit: it has 1 piece of it, and no other line has any. For example, 1 pear and 6 plums show 5.',
         'When a new receipt comes, take the known lines away from it until none of their fruits is left. If a number falls below 0, add `p` until it does not, for the till that is the same. Now look at what remains. If there is still fruit on it, the receipt tells something new. Bring one fruit to a single piece, and note the line.',
         'If nothing remains and the till shows 0, the receipt was only a mix of the ones before. If nothing remains and it shows another number, it contradicts them, and you can stop at once.',
       ],
@@ -259,10 +262,10 @@ vector<int> priceList(vector<vector<int>> amounts, vector<int> shown, int p) {
           yield { at: 'take', say: `Receipt ${i + 1} has ${text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${text.at(-1)}` : text[0] ?? 'no fruit'} and shows ${line[n]}.${i ? '' : ' Nothing is known before.'}`, vars: vars(), table: draw('now') }
           for (let j = 0; j < n; j++) {
             if (!line[j] || !known[j]) continue
-            const k = line[j], old = line[n]
+            const k = line[j], old = line, c = known[j].findIndex((x, i) => x && i !== j && i < n)
             has = 'It still has'
             line = line.map((x, c) => mod(x - k * known[j][c], p))
-            yield { at: 'put', say: `There is a known line with 1 ${ONE[j]}. This receipt has ${some(k, j)}, so take that line away ${often(k)}. It then shows ${old} - ${k} · ${known[j][n]} = ${shows(old - k * known[j][n], p)}.`, vars: vars(), table: draw('now', { pair: cells(j, 0, n + 1) }) }
+            yield { at: 'put', say: `The ${ONE[j]} line is known. Here ${k === 1 ? 'is' : 'are'} ${some(k, j)}, so take that line away ${often(k)}. ${c < 0 ? '' : `${taken(old[c] ? Name(c) : `It had no ${FRUIT[c]}`, old[c], k, known[j][c], p)} `}${taken('Shown', old[n], k, known[j][n], p)}`, vars: vars(), table: draw('now', { pair: cells(j, 0, n + 1) }) }
           }
           const j = line.findIndex((x) => x > 0)
           if (j === n) {
@@ -274,13 +277,16 @@ vector<int> priceList(vector<vector<int>> amounts, vector<int> shown, int p) {
             continue
           }
           const k = line[j], times = inverse(k, p)
+          if (times > 1) yield { at: 'look', say: `${has} ${k} ${FRUIT[j]}, and no line has them yet. How often must it be taken to have 1? Try 1, 2, 3 and so on: ${k} · ${times} = ${k * times} shows as 1.`, vars: vars(), table: draw('now') }
+          const before = line, c = line.findIndex((x, i) => x && i !== j && i < n)
           line = line.map((x) => (x * times) % p)
-          if (times > 1) yield { at: ['look', 'one'], say: `${has} ${k} ${FRUIT[j]}, and no line has them yet. ${k} · ${times} = ${k * times} shows as 1, so take it ${often(times)}. Then it has 1 ${ONE[j]}.`, vars: vars(), table: draw('now') }
+          if (times > 1) yield { at: 'one', say: `So take the receipt ${often(times)}, and it has 1 ${ONE[j]}. ${c < 0 ? '' : `${Name(c)}: ${before[c]} · ${times} = ${shows(before[c] * times, p)}. `}Shown: ${before[n]} · ${times} = ${shows(before[n] * times, p)}.`, vars: vars(), table: draw('now') }
           known[j] = line
           count++
           const others = known.flatMap((x, r) => (x && r !== j && x[j] ? [r] : []))
+          const last = others.at(-1), first = others.length ? taken('', known[last][n], known[last][j], line[n], p).slice(2) : ''
           for (const r of others) { const m = known[r][j]; known[r] = known[r].map((x, c) => mod(x - m * line[c], p)) }
-          yield { at: [...(times > 1 ? [] : ['look']), ...(others.length ? ['tidy'] : []), 'note'], say: `${times > 1 ? 'So' : `${has} 1 ${ONE[j]}, and no line has one yet. So`} it goes up as the line for ${FRUIT[j]}.${others.length ? ` Take it away from the other lines that have ${FRUIT[j]}, too.` : ''}`, vars: vars(), table: draw('kept', { good: cells(j, 0, n + 1), ...(others.length && { pair: others.flatMap((r) => cells(r, 0, n + 1)) }) }) }
+          yield { at: [...(times > 1 ? [] : ['look']), ...(others.length ? ['tidy'] : []), 'note'], say: `${times > 1 ? 'So' : `${has} 1 ${ONE[j]}, and no line has one yet. So`} it becomes the ${ONE[j]} line${others.length ? '' : ' above'}.${others.length ? ` Take it away from ${others.length > 1 ? `the others, too. The ${ONE[last]} line now shows` : `the ${ONE[last]} line, too, which now shows`} ${first}` : ''}`, vars: vars(), table: draw('kept', { good: cells(j, 0, n + 1), ...(others.length && { pair: others.flatMap((r) => cells(r, 0, n + 1)) }) }) }
         }
         if (count < n) {
           const open = known.flatMap((x, j) => (x ? [] : [FRUIT[j]]))
@@ -475,18 +481,18 @@ vector<int> priceList(vector<vector<int>> amounts, vector<int> shown, int p) {
           const no = left[from], before = left[done]
           ;[rows[from], rows[done]] = [rows[done], rows[from]]
           ;[left[from], left[done]] = [left[done], left[from]]
-          const k = rows[done][j], times = inverse(k, p), old = rows[done][n]
+          const k = rows[done][j], times = inverse(k, p), old = rows[done], c = old.findIndex((x, i) => x && i !== j && i < n)
           yield { at: 'find', say: from === done ? `Look at the ${FRUIT[j]}. Receipt ${no} has ${k} of them and is not used yet, so take it.` : `Look at the ${FRUIT[j]}. Receipt ${before} has none, but receipt ${no} has ${k}. So the two change places.`, vars: vars(), table: draw({ now: cells(done, 0, n + 1) }) }
           if (times > 1) {
             rows[done] = rows[done].map((x) => (x * times) % p)
-            yield { at: 'one', say: `${k} · ${times} = ${k * times} shows as 1. So ${times} times receipt ${no} has just 1 ${ONE[j]}. It shows ${old} · ${times} = ${shows(old * times, p)}.`, vars: vars(), table: draw({ now: cells(done, 0, n + 1) }) }
+            yield { at: 'one', say: `${k} · ${times} = ${k * times} shows as 1. So ${times} times receipt ${no} has just 1 ${ONE[j]}. ${c < 0 ? '' : `${Name(c)}: ${old[c]} · ${times} = ${shows(old[c] * times, p)}. `}Shown: ${old[n]} · ${times} = ${shows(old[n] * times, p)}.`, vars: vars(), table: draw({ now: cells(done, 0, n + 1) }) }
           }
           for (let r = 0; r < n; r++) {
             const m = rows[r][j]
             if (r === done || !m) continue
-            const was = rows[r][n]
+            const was = rows[r], c = rows[done].findIndex((x, i) => x && i !== j && i < n)
             rows[r] = rows[r].map((x, c) => mod(x - m * rows[done][c], p))
-            yield { at: 'clear', say: `Receipt ${left[r]} has ${some(m, j)}. Take receipt ${no} away from it ${often(m)}: no ${FRUIT[j]} are left, and it shows ${was} - ${m} · ${rows[done][n]} = ${shows(was - m * rows[done][n], p)}.`, vars: vars(), table: draw({ now: cells(done, 0, n + 1), pair: cells(r, 0, n + 1) }) }
+            yield { at: 'clear', say: `Receipt ${left[r]} has ${some(m, j)}. Take receipt ${no} away from it ${often(m)}, and no ${FRUIT[j]} are left. ${c < 0 ? '' : `${taken(Name(c), was[c], m, rows[done][c], p)} `}${taken('Shown', was[n], m, rows[done][n], p)}`, vars: vars(), table: draw({ now: cells(done, 0, n + 1), pair: cells(r, 0, n + 1) }) }
           }
           ready.push([done, j])
           done++
