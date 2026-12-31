@@ -670,7 +670,7 @@ function fewestWalls(cheese) {
   ],
   questions: [
     { q: 'What does 0-1 BFS mean?', a: 'A search ring by ring (breadth-first search) for maps whose steps cost only 0 or 1. It finds the same numbers as a search with a heap, but without the heap and in linear time.' },
-    { q: 'Why may a cell be marked when it is seen and not when it is taken?', a: 'Because all cells for fewer walls are finished at that moment. The first number of a cell is already its best one. With costs other than 0 and 1 this would no longer hold.' },
+    { q: 'Why may a cell be marked when it is seen and not when it is taken?', a: 'Because all cells for fewer walls are finished at that moment, and entering a cell costs the same from every side. So the first number is already the best one. On a map where two roads into a town differ in length, you would have to wait until the town is taken.' },
     { q: 'And if a wall costs 3 bites?', a: 'If all walls cost the same, count walls and multiply at the end. If their thickness differs, use the heap, or a list for each number of bites up to the thickest wall.' },
     { q: 'How do I find out which walls to break?', a: 'Remember for each cell from which one it was reached. From the goal, go back along these marks to the start and write down the walls you pass.' },
   ],
