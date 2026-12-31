@@ -94,7 +94,7 @@
 }
 /* A phone on its side: the topics begin on the first screen there too. */
 @media (max-height: 480px) and (min-width: 640px) {
-  .tp-hub { padding-top: calc(var(--nav-bottom) + 0.8rem); }
+  .tp-hub { padding-top: calc(var(--nav-bottom) + 1.3rem); }
   .tp-hub-top > h1 { font-size: 1.85rem; }
   .tp-hub-top > p { margin-top: 0.3rem; font-size: 1rem; }
   .tp-hub-bar { margin-top: 0.7rem; }
