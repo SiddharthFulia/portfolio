@@ -2,6 +2,7 @@
 //
 //   <MediaPoster slug="chess" alt="Chess engine" className="aspect-[8/5]" />
 //   <MediaPoster slug="codex-tetris" play="inView" />
+//   <MediaPoster slug="play-chess" play={near} />      the card around it says when
 //
 // Reads public/media/manifest.json (written by scripts/capture-media.mjs).
 // Theme-correct poster ({slug}.dark.webp / {slug}.light.webp — paths come
@@ -68,7 +69,8 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
   const theme = useSiteTheme();
   const reduce = useReducedMotion();
   const { entry, ready } = useMediaEntry(slug);
-  const [active, setActive] = useState(false);
+  const [seen, setActive] = useState(false);
+  const active = typeof play === "boolean" ? play : seen;
   const rootRef = useRef(null);
   const videoRef = useRef(null);
 
@@ -134,6 +136,7 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
           autoPlay
           preload="none"
           aria-hidden
+          onPlaying={(e) => e.currentTarget.setAttribute("data-playing", "")}
           className="absolute inset-0 h-full w-full object-cover"
           style={closeUp(frame?.clip)}
         />
