@@ -122,7 +122,11 @@ export const tree = {
     for (const [i] of spot) {
       const { x, y } = xy(i)
       out.push({ k: `n${i}`, t: 'node', text: word(s.cells[i]), size: p.size, tone: tone(i), v: [x, y, p.r] })
-      if (s.notes?.[i] !== undefined) out.push({ k: `o${i}`, t: 'text', text: word(s.notes[i]), size: 11.5, strong: true, halo: true, v: [x, y + p.r + 13] })
+      if (s.notes?.[i] === undefined) continue
+      // A child straight below has its line there, so the note stands beside it.
+      const text = word(s.notes[i]), room = wide(text, 11.5) + 5, straight = (kids[i] ?? []).some((j) => spot.has(j) && Math.abs(xy(j).x - x) < 4)
+      const side = !straight ? 0 : x + room <= p.w ? 1 : x >= room ? -1 : 0
+      out.push({ k: `o${i}`, t: 'text', text, size: 11.5, strong: true, halo: true, start: side > 0, end: side < 0, v: [x + 5 * side, y + p.r + 13] })
     }
     for (const [name, i, lane] of lanes(s.at)) if (spot.has(i)) out.push({ k: `at-${name}`, t: 'tag', text: name, down: true, lane, v: [xy(i).x, xy(i).y - p.r - 3 - lane * TAG] })
     return out
