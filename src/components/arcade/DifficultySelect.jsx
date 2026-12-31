@@ -73,6 +73,12 @@ export default memo(function DifficultySelect({
 
   const overBoard = sideways && isCustom && open
   useEffect(() => { onOverBoard?.(overBoard, !open) }, [overBoard]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!overBoard) return undefined
+    const away = (e) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', away)
+    return () => window.removeEventListener('keydown', away)
+  }, [overBoard])
 
   return (
     <div className="w-full">
