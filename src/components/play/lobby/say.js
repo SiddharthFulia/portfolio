@@ -48,7 +48,7 @@ export function playersLine(id) {
 // Minutes of a match with the usual options. A game that is played for a time says it
 // itself; these end when somebody has won. The middle of 27 matches of computer players
 // each (Tin Tanks and Row Rush from those who built them).
-const MINUTES = { 'glass-hockey': 4, 'thin-floor': 1, 'tin-tanks': 2, 'row-rush': 2 }
+const MINUTES = { 'glass-hockey': 4, 'thin-floor': 1, 'tin-tanks': 2, 'row-rush': 2, 'marigold-mile': 1 }
 function minutesOf(id) {
   const { options, seats } = GAMES[id], [minutes] = options.minutes ?? [], [seconds] = options.seconds ?? [], [clock] = options.clock ?? []
   return MINUTES[id] ?? minutes ?? (seconds ? Math.max(1, Math.round(seconds / 60)) : clock && parseInt(clock, 10) * seats[0])
