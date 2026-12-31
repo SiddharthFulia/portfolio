@@ -501,7 +501,7 @@ int cheapestShare(const vector<vector<int>>& prices) {
       cost: 'n is the number of helpers. For each new one at most n jobs are reached, one after the other, and each time one row is looked through once. With the shares no job has to be looked at a second time.',
       idea: [
         'Split each price in thought: a share for the helper and a share for the job. The two shares of a pair may never be more than its price. What the price has on top of them is left over, and the drawing shows only this rest.',
-        'A new helper raises his share until something is left over no more at one of the jobs. If this job is free, he takes it. If not, its owner looks around as well: all who look raise their shares together, and the shares of the jobs they have reached go down by the same amount. So everything that fitted before still fits.',
+        'A new helper raises his share until nothing is left over at one of the jobs. If this job is free, he takes it. If not, its owner looks around as well: all who look raise their shares together, and the shares of the jobs they have reached go down by the same amount. So everything that fitted before still fits.',
         'When a free job is reached, move along the chain as before. In the end every helper has a job at which nothing is left over.',
       ],
       right: 'Every sharing costs at least the sum of all shares, because each helper and each job comes up in it exactly once, and no pair costs less than its two shares. The sharing at the end consists only of pairs with nothing left over, so it costs exactly this sum. Nothing can be cheaper.',
