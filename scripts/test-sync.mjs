@@ -20,6 +20,7 @@ function account() {
     set(key, value) { if (value === null) kept.delete(key); else kept.set(key, [value, ++now]) },
     async ask(path, { method = 'GET', body } = {}) {
       if (path === 'results') {
+        if (body.results.some((r) => r.value === null)) return { error: 'VALIDATION' }
         const refused = {}; body.results.forEach((r, i) => { if (results.length < this.room) results.push(r); else refused[i] = 'FULL' })
         return { data: { refused }, say: Object.keys(refused).length ? 'There is room tomorrow.' : 'OK' }
       }
@@ -81,6 +82,11 @@ for (const why of ['KEY', 'SIZE', 'FULL']) {
   await a.run(); ok('500 are there, 230 wait here', there.results.length === 500 && left().length === 230); ok('and it is said', a.refused().length === 1 && a.refused()[0].say === 'There is room tomorrow.' && !a.news())
   a.set(RESULTS, JSON.stringify([...left(), { game: 'golf', value: 1 }])); ok('one more is news', a.news()); await a.push(); ok('it waits with them', left().length === 231 && !a.news())
   there.room = Infinity; await a.run(); ok('the next day all of them are there, each once', there.results.length === 731 && new Set(there.results.map((r) => r.game + r.value)).size === 731 && a.get(RESULTS) === null && !a.refused().length)
+}
+/* One result is broken. */
+{
+  const there = account(), a = device(there, { [RESULTS]: '[{"game":"snake","value":1},{"game":"snake","value":null},{"game":"golf","value":2}]' }); await a.run()
+  ok('only the broken one is dropped', there.results.length === 2 && a.get(RESULTS) === null)
 }
 /* Logged out for good: what lies here goes on in a new account, or waits. */
 {

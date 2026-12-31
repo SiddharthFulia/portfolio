@@ -113,9 +113,11 @@ export function makeSync({ box, ask, of, isSave, mergeSave, onlyBetter, toSend, 
 
   const list = () => { const all = read(box.get(RESULTS)); return Array.isArray(all) ? all : [] }
   async function results() {
+    let many = 200
     while (list().length > full) {
-      const part = list().slice(full, full + 200)
+      const part = list().slice(full, full + many)
       const { data, error, say } = await ask('results', { method: 'PUT', body: { results: part } })
+      if (error === 'VALIDATION' && many > 1) { many = 1; continue } // one of them is broken: only that one is dropped
       if (error && error !== 'VALIDATION') return
       // On its first day an account takes fewer. Those wait at the front, for tomorrow.
       const now = list(), wait = part.filter((_, i) => data?.refused?.[i] === 'FULL')
