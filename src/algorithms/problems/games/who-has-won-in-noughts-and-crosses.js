@@ -261,7 +261,7 @@ string whoHasWon(int n, const vector<vector<int>>& moves) {
       right: 'A line that is full now but was not full before the move must contain the field that has just been set. All lines with this field are checked, so no new win is missed. And if one had been there earlier, the game would have ended then.',
       use: 'Whenever a board has to be kept anyway, for example to draw it. Four lines per move are quick on any board people play on.',
       growth: false,
-      views: { board: { type: 'grid', label: 'the board, grey: lines through the move' } },
+      views: { board: { type: 'grid', label: 'the board, violet: lines through the move' } },
       *steps({ n, moves }) {
         const board = emptyBoard(n)
         const draw = (at, say, vars, tone = {}) => ({ at, say, vars, board: { rows: board.map((row) => [...row]), top: upTo(n).map(String), left: upTo(n).map(String), tone } })

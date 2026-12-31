@@ -282,7 +282,7 @@ vector<int> housesCutOff(const vector<int>& waterFrom) {
       ],
       right: 'A house gets into the list only when all it feeds have reported, so its number is complete. And everybody gets there: as long as some house has not reported, go down the pipes from it to one that has nobody below without a report. That one has 0 missing and is in the list.',
       use: 'When only the parents are given and you want to save the lists of children. The same procedure sorts tasks that depend on each other, and finds circles.',
-      views: { tree: { type: 'tree', label: 'in blue who reports, in yellow to whom' }, missing: { type: 'row', label: 'missing: reports still to come' }, size: { type: 'row', label: 'size of each house so far' } },
+      views: { tree: { type: 'tree', label: 'in blue who reports, in orange to whom' }, missing: { type: 'row', label: 'missing: reports still to come' }, size: { type: 'row', label: 'size of each house so far' } },
       *steps({ waterFrom }) {
         const { tree, feeds } = pipes(waterFrom), n = waterFrom.length, size = waterFrom.map(() => 1), missing = feeds.map((f) => f.length), waiting = range(0, n).filter((v) => !missing[v]), done = []
         const draw = (at, say, tone, left, marks, vars = {}) => ({ at, say, vars, tree: tree(tone), missing: { cells: missing, tone: left }, size: { cells: size, tone: marks } })

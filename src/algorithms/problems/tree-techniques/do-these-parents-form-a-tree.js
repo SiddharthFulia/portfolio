@@ -304,7 +304,7 @@ bool oneAnswersAll(const vector<int>& passesTo) {
       ],
       right: 'If an earlier walk had met a circle, we would have stopped with false. So everybody with an older mark leads to the one who answers. A mark of the own walk means that following the arrows leads from this person back to the same person. Any circle is found, because at some time a walk begins in it or comes into it for the first time.',
       use: 'The best choice for a plain list: one number for each person and no further lists. In the same way circles are found in any list of “who comes next”.',
-      views: { people: { type: 'graph', directed: true, label: 'in blue this walk, in grey earlier ones' }, walk: { type: 'row', label: 'walk in which each person was marked' } },
+      views: { people: { type: 'graph', directed: true, label: 'in blue this walk, in violet earlier ones' }, walk: { type: 'row', label: 'walk in which each person was marked' } },
       *steps({ passesTo }) {
         const n = passesTo.length, all = answering(passesTo), walk = Array(n).fill(null)
         const draw = (at, say, state, tone = {}, vars = {}) => ({ at, say, vars, people: people(passesTo, state), walk: { cells: [...walk], tone } })

@@ -352,7 +352,7 @@ int bestEvening(const vector<int>& teacher, const vector<int>& applause) {
       ],
       right: 'For what happens further up only one thing about a magician matters: on stage or not. So the best for both cases is all the teacher has to know, the choices further down can be forgotten. Pupils of one teacher do not disturb each other, therefore their numbers may be added.',
       use: 'The usual form for choices on trees. It also fits other rules, for example a third number for “at home, but a pupil watches the stage”.',
-      views: { tree: { type: 'tree', label: 'in blue who reports, in yellow the teacher' }, table: { type: 'grid', label: 'one column for each magician' } },
+      views: { tree: { type: 'tree', label: 'in blue who reports, in orange the teacher' }, table: { type: 'grid', label: 'one column for each magician' } },
       *steps({ teacher, applause }) {
         const s = school(teacher), { order, pupils, tree } = s, names = range(0, teacher.length), on = [...applause], off = names.map(() => 0), done = []
         const draw = (at, say, tone, marks, vars = {}) => ({ at, say, vars, tree: tree({ kept: [...done], ...tone }), table: { rows: [applause, on, off], left: ['own', 'on', 'off'], top: names, tone: marks } })
