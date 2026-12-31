@@ -128,7 +128,7 @@ async function connect() {
   giveUp = () => { gone(); ws.close(1000) }
 }
 
-function retry(line = !navigator.onLine ? 'offline' : answered || (tries < 2 && state.line !== 'off') ? 'lost' : 'off') {
+function retry(line = !navigator.onLine ? 'offline' : answered ? 'lost' : tries < 2 && state.line !== 'off' ? 'connecting' : 'off') {
   socket = null
   set({ line })
   const wait = Math.min(WAITS[Math.min(tries++, WAITS.length - 1)], wish ? HURRY : Infinity)
