@@ -7,7 +7,6 @@ import { ROUTES, VAULT_PAGES, search } from "../../../../data/routes";
 import { DRAWERS, LIGHTS_OUT } from "../../../../data/workbench";
 import { canDarken, lightsOut } from "../../../effects/flashlight/lights";
 
-const EVERYTHING = [...ROUTES, ...VAULT_PAGES, ...COLLECTION_ITEMS];
 const MOST = 40;
 
 export function useBench({ onClose, field }) {
@@ -17,8 +16,9 @@ export function useBench({ onClose, field }) {
   const darkens = canDarken(useLocation());
   const [whole, setWhole] = useState(false);
   useEffect(() => { withWords().then(() => setWhole(true), () => {}); }, []);
-  // `whole`: the words of the tools have arrived, so the same question can find more
-  const results = useMemo(() => (query.trim() ? search(query, darkens ? [...EVERYTHING, LIGHTS_OUT] : EVERYTHING).slice(0, MOST) : null), [query, darkens, whole]); // eslint-disable-line react-hooks/exhaustive-deps
+  // `whole`: the words of the tools and the problems have arrived in COLLECTION_ITEMS, so the same question can find more
+  const everything = useMemo(() => [...ROUTES, ...VAULT_PAGES, ...COLLECTION_ITEMS, ...(darkens ? [LIGHTS_OUT] : [])], [darkens, whole]); // eslint-disable-line react-hooks/exhaustive-deps
+  const results = useMemo(() => (query.trim() ? search(query, everything).slice(0, MOST) : null), [query, everything]);
 
   const open = (entry) => { onClose(); if (entry === LIGHTS_OUT) lightsOut(); else navigate(entry.path); };
   const back = () => { setQuery(""); setPulled(null); };
