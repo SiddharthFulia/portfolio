@@ -95,7 +95,7 @@ export default {
         const been = Array(all.length).fill(0)
         let best = Infinity, count = 0
         const draw = (at, say, vars, path = [], tone = 'pair') => ({ at, say, vars, river: { ...base, tone: { [tone]: path }, paths: { [tone]: steps(path) } } })
-        yield draw(['left', 'right'], n > 1 ? `From each lock ask in both directions, first to the left. With ${n} rows that makes ${total} trips.` : 'There is only one row, so there is nothing to ask.', { trips: total }, [0])
+        yield draw(['left', 'right'], n > 1 ? `From each lock ask in both directions, first to the left. With ${n} rows that makes ${total} trips.` : 'There is only one row, so there is nothing to ask.', {}, [0])
         function* go(r, c, path) {
           const now = [...path, id(r, c)]
           been[id(r, c)]++
@@ -189,7 +189,7 @@ int cheapestTrip(const vector<vector<int>>& tolls) {
           done.push(me)
         }
         const last = upTo(n).map((c) => id(n - 1, c)), costs = last.map((i) => nodes[i]), best = Math.min(...costs)
-        yield draw('end', n > 1 ? `The trip may end at any lock of the last row. The smallest of ${spoken(costs)} is ${best}.` : `There is no other row, so the answer is ${best}.`, { best }, { pair: last, good: [last[costs.indexOf(best)]] })
+        yield draw('end', n > 1 ? `The trip may end at any lock of the last row. The smallest of ${spoken(costs)} is ${best}.` : `There is no other row, so the answer is ${best}.`, {}, { pair: last, good: [last[costs.indexOf(best)]] })
         return best
       },
       code: {
@@ -268,7 +268,7 @@ int cheapestTrip(const vector<vector<int>>& tolls) {
       ],
       right: 'From every lock two arms lead down, also from those at the edge. So nothing has to be treated in a special way, and no smallest one has to be looked for at the end: all trips begin at the same lock. In the list the place `c` is overwritten first, and only then `c + 1`. The next lock needs `c + 1` and `c + 2`, which are still old.',
       use: 'The one to hand in. Working from the end to the start is worth a try whenever there is one start and many possible ends.',
-      views: { river: { type: 'graph', label: 'what the rest of the trip costs from each lock', directed: true }, best: { type: 'row', label: 'best: the list that is written over' } },
+      views: { river: { type: 'graph', label: 'what the rest of the trip costs', directed: true }, best: { type: 'row', label: 'best: the list that is written over' } },
       *steps({ tolls }) {
         const n = tolls.length, base = river(tolls), nodes = tolls.flat(), done = upTo(n).map((c) => id(n - 1, c)), best = [...tolls[n - 1]]
         const draw = (at, say, vars, tone = {}, from = [], inRow = {}) => ({ at, say, vars, river: { ...base, nodes: [...nodes], tone: { kept: [...done], ...tone }, paths: { good: from } }, best: { cells: best, tone: inRow } })

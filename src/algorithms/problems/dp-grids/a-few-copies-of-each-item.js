@@ -99,7 +99,7 @@ export default {
       *steps({ goods, limit }) {
         let best = upTo(limit + 1).map(() => ({ worth: 0, load: [] }))
         const draw = (at, say, vars, before, after, tone = {}, arrows = []) => ({ at, say, vars, best: { rows: [before, after].map((row) => row.map((x) => x?.worth ?? '')), top: upTo(limit + 1), left: ['before', 'with it'], tone, arrows }, load: mule(goods, (after[limit] ?? before[limit]).load, limit, limit) })
-        yield draw('start', 'Without any sack every load is worth 0, whatever the limit is.', { limit }, best, best.map(() => null))
+        yield draw('start', 'Without any sack every load is worth 0, whatever the limit is.', {}, best, best.map(() => null))
         for (const [k, [kilos, worth, stock]] of goods.entries()) {
           const turns = Math.min(stock, Math.floor(limit / kilos))
           if (!turns) { yield draw('copies', `A sack of ${nameOf(k)} weighs ${kg(kilos)}. That is too much for the mule.`, { kilos, worth }, best, best); continue }
@@ -187,7 +187,7 @@ int worthOfLoad(const vector<vector<int>>& goods, int limit) {
       *steps({ goods, limit }) {
         let best = upTo(limit + 1).map(() => ({ worth: 0, load: [] })), table = { rows: [['']], tone: { gone: [[0, 0]] } }
         const draw = (at, say, vars, before, after, tone = {}, arrows = []) => ({ at, say, vars, bundles: table, best: { rows: [before, after].map((row) => row.map((x) => x?.worth ?? '')), top: upTo(limit + 1), left: ['before', 'with it'], tone, arrows }, load: mule(goods, (after[limit] ?? before[limit]).load, limit, limit) }), none = best.map(() => null)
-        yield draw('start', 'Without any sack every load is worth 0, whatever the limit is.', { limit }, best, none)
+        yield draw('start', 'Without any sack every load is worth 0, whatever the limit is.', {}, best, none)
         for (const [k, [kilos, worth, stock]] of goods.entries()) {
           const count = Math.min(stock, Math.floor(limit / kilos)), sizes = bundlesOf(count)
           if (!count) { yield draw('left', `A sack of ${nameOf(k)} weighs ${kg(kilos)}. That is too much for the mule.`, { kilos, worth }, best, best); continue }
@@ -295,7 +295,7 @@ int worthOfLoad(const vector<vector<int>>& goods, int limit) {
       *steps({ goods, limit }) {
         let best = upTo(limit + 1).map(() => ({ worth: 0, load: [] })), fair = best.map(() => ''), next = best.map(() => null)
         const draw = (at, say, vars, tone = {}, arrows = [], w = limit) => ({ at, say, vars, best: { rows: [best.map((x) => x.worth), fair, next.map((x) => x?.worth ?? '')], top: upTo(limit + 1), left: ['old', 'fair', 'new'], tone, arrows }, load: mule(goods, (next[w] ?? best[w]).load, w, limit) })
-        yield draw('start', 'Without any sack every load is worth 0, whatever the limit is.', { limit })
+        yield draw('start', 'Without any sack every load is worth 0, whatever the limit is.', {})
         for (const [k, [kilos, worth, stock]] of goods.entries()) {
           fair = best.map(() => ''); next = best.map(() => null)
           const lanes = Math.min(kilos, limit + 1)

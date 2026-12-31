@@ -101,7 +101,7 @@ export default {
           return floors
         }
         let best = Infinity, first = 0
-        yield draw('all', `${many(cups, 'cup')} and ${many(floors, 'floor')}. Think through every first floor, and always count the worse end.`, { cups, floors })
+        yield draw('all', `${many(cups, 'cup')} and ${many(floors, 'floor')}. Think through every first floor, and always count the worse end.`, {})
         for (const f of from1(floors)) {
           const low = need[cups - 1][f - 1], high = need[cups][floors - f], worst = 1 + Math.max(low, high), better = worst < best
           if (better) { best = worst; first = f }

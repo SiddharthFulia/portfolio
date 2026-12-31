@@ -93,7 +93,7 @@ export default {
       *steps({ rooms, time }) {
         const n = rooms.length, left = Array(n).fill(0), size = 2 ** n, brief = n > 4
         const draw = (at, say, vars, tour = [], tone = 'pair', grew = []) => ({ at, say, vars, rooms: plan(rooms, left, { [tone]: tour.map((i) => [0, i]), good: [...(tone === 'good' ? tour.map((i) => [0, i]) : []), ...grew.map((i) => [1, i])] }) })
-        yield draw('start', `${size} selections are possible with ${n === 1 ? '1 room' : `${n} rooms`}. The lower row counts for each room the tours that do not need it.`, { selections: size })
+        yield draw('start', `${size} selections are possible with ${n === 1 ? '1 room' : `${n} rooms`}. The lower row counts for each room the tours that do not need it.`, {})
         let found = 0, missed = 0
         for (let m = 0; m < size; m++) {
           const tour = upTo(n).filter((i) => m >> i & 1), sum = tour.reduce((s, i) => s + rooms[i], 0)
@@ -320,7 +320,7 @@ vector<long long> toursLeft(const vector<int>& rooms, int time) {
           if (!i) {
             for (const s of later) {
               without = without.map((c, t) => (t === s ? full[s] : c))
-              yield draw('take', `Length ${s}: ${ways[s] === 1 ? '1 tour' : `${ways[s] || 'no'} tours`} in all. With ${me} the rest lasts ${s - x} and must be without ${me}: ${full[s - x] || 'none'}. ${ways[s]} − ${full[s - x]} = ${full[s]}.`, { x, s }, { pair: [[0, s], [1, s - x]], good: [[1, s]] }, [[[0, s], [1, s]], [[1, s - x], [1, s]]], shut, s, i)
+              yield draw('take', `Length ${s}: ${ways[s] === 1 ? '1 tour' : `${ways[s] || 'no'} tours`} in all. With ${me} the rest lasts ${s - x} and must be without ${me}: ${full[s - x] || 'none'}. So ${ways[s]} − ${full[s - x]} = ${full[s]}.`, { x, s }, { pair: [[0, s], [1, s - x]], good: [[1, s]] }, [[[0, s], [1, s]], [[1, s - x], [1, s]]], shut, s, i)
             }
           } else if (later.length) {
             without = full

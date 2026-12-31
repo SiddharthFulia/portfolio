@@ -38,7 +38,7 @@ export default {
   about: 'Find a shortest text from which each of two words can be got by crossing out letters. What both words share is needed only once.',
 
   task: [
-    'A bistro gets a row of light letters above its door. Each lamp is one letter and can be switched on or off, but it cannot move. By day the lamps that are on shall read `day`, and in the evening `night`, from left to right. Gaps between them do no harm.',
+    'A bistro gets a row of light letters above its door. Each lamp is one letter and can be switched on or off, but it cannot move. By day the lamps that are on shall read `day`, and by night `night`, from left to right. Gaps between them do no harm.',
     'Lamps are expensive, so the row shall have as few as possible. Return the letters of such a row as one text. If there are several rows of the smallest length, return any of them.',
   ],
   call: {
@@ -50,7 +50,7 @@ export default {
     gives: 'string',
   },
   examples: [
-    { in: { day: 'tea', night: 'meat' }, out: 'tmeat', why: 'By day the lamps t, e, a are on, in the evening m, e, a, t. The letters e and a do both jobs. “mteat” is as short, and right too.' },
+    { in: { day: 'tea', night: 'meat' }, out: 'tmeat', why: 'By day the lamps t, e, a are on, by night m, e, a, t. The letters e and a do both jobs. “mteat” is as short, and right too.' },
     { in: { day: 'rice', night: 'ribs' }, out: 'ricebs', why: 'Only r and i can be shared. All letters after them need a lamp of their own.' },
     { in: { day: 'pie', night: 'pie' }, out: 'pie', why: 'The same word by day and by night, so all lamps are always on.' },
   ],
@@ -69,10 +69,10 @@ export default {
     views: { sign: SIGN },
     *steps({ day, night }) {
       const plain = (text, from) => ({ sign: signOf([...text], from) })
-      yield { say: `One row of lamps has to read ${quoted(day)} by day and ${quoted(night)} in the evening.`, ...plain('teameat', ['day', 'day', 'day', 'night', 'night', 'night', 'night']) }
-      yield { say: 'With the words one after the other that takes 7 lamps. By day the first three are on, in the evening the others.', ...plain('teameat', ['day', 'day', 'day', 'night', 'night', 'night', 'night']) }
+      yield { say: `One row of lamps has to read ${quoted(day)} by day and ${quoted(night)} by night.`, ...plain('teameat', ['day', 'day', 'day', 'night', 'night', 'night', 'night']) }
+      yield { say: 'With the words one after the other that takes 7 lamps. By day the first three are on, by night the others.', ...plain('teameat', ['day', 'day', 'day', 'night', 'night', 'night', 'night']) }
       yield { say: 'Letters that both words have in the same order can share a lamp (green). With e and a shared, 5 lamps are enough.', ...plain('tmeat', ['day', 'night', 'both', 'both', 'night']) }
-      yield { say: 'The t is in both words as well. But by day it comes before the e, in the evening after the a. So it needs two lamps.', sign: { ...signOf([...'tmeat'], ['day', 'night', 'both', 'both', 'night']), tone: { bad: [[1, 0], [2, 4]] } } }
+      yield { say: 'The t is in both words as well. But by day it comes before the e, by night after the a. So it needs two lamps.', sign: { ...signOf([...'tmeat'], ['day', 'night', 'both', 'both', 'night']), tone: { bad: [[1, 0], [2, 4]] } } }
       yield { say: 'No row with 4 lamps can do it. Return “tmeat” or another one with 5.', ...plain('tmeat', ['day', 'night', 'both', 'both', 'night']) }
     },
   },
@@ -186,7 +186,7 @@ string shortestSign(const string& day, const string& night) {
         'Ask the question for all beginnings of the two words, and write the answer itself into the cell: a shortest row for the first `i` letters of one word and the first `j` of the other. If one of them is empty, the row is just the other.',
         'Now look at the last lamp. If both beginnings end with the same letter, take the row from the cell diagonally above and add this letter once. If not, the last lamp is one of the two letters: take the row from above and add the letter of `day`, or the row from the left and add that of `night`. The shorter one stays.',
       ],
-      right: 'The last lamp must be on by day or in the evening, otherwise it could go. So it carries the last letter of one of the beginnings. Without it the row is a shortest one for beginnings that are a letter shorter, and these cells are finished already. Both possibilities are compared, so nothing shorter is missed.',
+      right: 'The last lamp must be on by day or by night, otherwise it could go. So it carries the last letter of one of the beginnings. Without it the row is a shortest one for beginnings that are a letter shorter, and these cells are finished already. Both possibilities are compared, so nothing shorter is missed.',
       use: 'To see what a cell stands for. For long words the texts take a lot of room, though most of them are never used.',
       views: { table: { type: 'grid', label: 'the shortest row for each pair of beginnings' }, sign: { ...SIGN, label: 'the row of this cell' } },
       *steps({ day, night }) {
@@ -310,7 +310,7 @@ string shortestSign(const string& day, const string& night) {
           way.push(here)
           if (d === e) { letters.unshift(d); from.unshift('both'); i--; j--; yield draw('both', `Both words end with ${d} here. One lamp for both, and diagonally up.`, v, { kept: [...way], good: [[i, j]] }, [[here, [i, j]]]) }
           else if (up <= back) { letters.unshift(d); from.unshift('day'); i--; yield draw('day', `${d} and ${e} differ. Above stands ${up}, on the left ${back}. ${up === back ? 'Both would do, so go up' : 'Go up'} and write ${d}, the letter by day.`, v, { kept: [...way], good: [[i, j]] }, [[here, [i, j]]]) }
-          else { letters.unshift(e); from.unshift('night'); j--; yield draw('night', `${d} and ${e} differ. Above stands ${up}, on the left ${back}. Go left and write ${e}, the letter in the evening.`, v, { kept: [...way], good: [[i, j]] }, [[here, [i, j]]]) }
+          else { letters.unshift(e); from.unshift('night'); j--; yield draw('night', `${d} and ${e} differ. Above stands ${up}, on the left ${back}. Go left and write ${e}, the letter by night.`, v, { kept: [...way], good: [[i, j]] }, [[here, [i, j]]]) }
         }
         const rest = day.slice(0, i) + night.slice(0, j)
         letters.unshift(...rest); from.unshift(...[...rest].map(() => (i ? 'day' : 'night')))

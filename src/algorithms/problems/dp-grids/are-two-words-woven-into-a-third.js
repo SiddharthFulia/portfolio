@@ -239,7 +239,7 @@ bool couldBeJoined(const string& first, const string& second, const string& trai
             : up ? `The first track gives this ${c}, and the cell above says yes.` : back ? `The second track gives this ${c}, and the cell on the left says yes.`
               : a || b ? `${a && b ? 'Both tracks' : `The ${a ? 'first' : 'second'} track`} could give this ${c}, but the ${a && b ? 'cells before say' : a ? 'cell above says' : 'cell on the left says'} no.` : `${i && j ? `Neither ${first[i - 1]} nor ${second[j - 1]} fits` : `The ${i ? first[i - 1] : second[j - 1]} does not fit`}.`
           const from = [...(up ? [[i - 1, j]] : []), ...(back ? [[i, j - 1]] : [])]
-          yield draw(up ? 'above' : 'left', `${quoted(train.slice(0, k))} from ${quoted(first.slice(0, i))} and ${quoted(second.slice(0, j))}: it ends with ${c}. ${why} ${ok[i][j] ? 'Yes.' : 'No.'}`, { i, j }, k, { pair: from, [ok[i][j] ? 'good' : 'bad']: [[i, j]] }, from.map((q) => [q, [i, j]]))
+          yield draw(up ? 'above' : back ? 'left' : 'look', `${quoted(train.slice(0, k))} from ${quoted(first.slice(0, i))} and ${quoted(second.slice(0, j))}: it ends with ${c}. ${why} ${ok[i][j] ? 'Yes.' : 'No.'}`, { i, j }, k, { pair: from, [ok[i][j] ? 'good' : 'bad']: [[i, j]] }, from.map((q) => [q, [i, j]]))
         }
         if (ok[n][m]) {
           const path = wayBack(ok, first, train), from = path.slice(1).map(([i], s) => (i > path[s][0] ? 0 : 1))
@@ -257,9 +257,9 @@ def could_be_joined(first, second, train):
     ok[0][0] = True                                  #@ begin
     for i in range(n + 1):
         for j in range(m + 1):
-            if i > 0 and ok[i - 1][j] and first[i - 1] == train[i + j - 1]:
+            if i > 0 and ok[i - 1][j] and first[i - 1] == train[i + j - 1]:   #@ look
                 ok[i][j] = True                      #@ above
-            if j > 0 and ok[i][j - 1] and second[j - 1] == train[i + j - 1]:
+            if j > 0 and ok[i][j - 1] and second[j - 1] == train[i + j - 1]:   #@ look
                 ok[i][j] = True                      #@ left
     return ok[n][m]                                  #@ end
 `,
@@ -272,8 +272,8 @@ function couldBeJoined(first, second, train) {
   for (let i = 0; i <= n; i++) {
     for (let j = 0; j <= m; j++) {
       const last = train[i + j - 1];
-      if (i > 0 && ok[i - 1][j] && first[i - 1] === last) ok[i][j] = true;    //@ above
-      if (j > 0 && ok[i][j - 1] && second[j - 1] === last) ok[i][j] = true;   //@ left
+      if (i > 0 && ok[i - 1][j] && first[i - 1] === last) ok[i][j] = true;    //@ above look
+      if (j > 0 && ok[i][j - 1] && second[j - 1] === last) ok[i][j] = true;   //@ left look
     }
   }
   return ok[n][m];                                   //@ end
@@ -290,8 +290,8 @@ class Solution {
       for (int j = 0; j <= m; j++) {
         if (i + j == 0) continue;
         char last = train.charAt(i + j - 1);
-        if (i > 0 && ok[i - 1][j] && first.charAt(i - 1) == last) ok[i][j] = true;    //@ above
-        if (j > 0 && ok[i][j - 1] && second.charAt(j - 1) == last) ok[i][j] = true;   //@ left
+        if (i > 0 && ok[i - 1][j] && first.charAt(i - 1) == last) ok[i][j] = true;    //@ above look
+        if (j > 0 && ok[i][j - 1] && second.charAt(j - 1) == last) ok[i][j] = true;   //@ left look
       }
     }
     return ok[n][m];                                 //@ end
@@ -310,8 +310,8 @@ bool couldBeJoined(const string& first, const string& second, const string& trai
   ok[0][0] = true;                                   //@ begin
   for (int i = 0; i <= n; i++) {
     for (int j = 0; j <= m; j++) {
-      if (i > 0 && ok[i - 1][j] && first[i - 1] == train[i + j - 1]) ok[i][j] = true;    //@ above
-      if (j > 0 && ok[i][j - 1] && second[j - 1] == train[i + j - 1]) ok[i][j] = true;   //@ left
+      if (i > 0 && ok[i - 1][j] && first[i - 1] == train[i + j - 1]) ok[i][j] = true;    //@ above look
+      if (j > 0 && ok[i][j - 1] && second[j - 1] == train[i + j - 1]) ok[i][j] = true;   //@ left look
     }
   }
   return ok[n][m];                                   //@ end
@@ -347,9 +347,10 @@ bool couldBeJoined(const string& first, const string& second, const string& trai
             if (a) { next.add(i + 1); arrows.push([[1, i], [3, i + 1]]); good.push([1, i]) }
             if (b) { next.add(i); arrows.push([[2, i], [3, i]]); good.push([2, i]) }
             if (!a && !b) bad.push([0, i])
-            told.push(a && b ? `${i}: both tracks have it, so ${i + 1} or still ${i}.` : a ? `${i}: the first track has it, so ${i + 1} now.` : b ? `${i}: the second track has it, still ${i}.` : `${i}: neither has it, so this is out.`)
+            const fits = a && b ? `both tracks have it next, so ${i + 1} or still ${i}.` : a ? `the first track has it next, so now ${i + 1}.` : b ? `the second track has it next, so still ${i}.` : 'neither track has it next, so this is out.'
+            told.push(set.size === 1 ? `${i} came from the first track so far. ${fits[0].toUpperCase()}${fits.slice(1)}` : `With ${i}: ${fits}`)
           }
-          yield draw(next.size ? ['first', 'second'] : 'none', `Wagon ${k + 1} is ${c}. ${told.length < 4 ? told.join(' ') : `${told.length} splits look at both tracks, and ${next.size} ${next.size === 1 ? 'is' : 'are'} possible now.`}${next.size ? '' : ' No split is left, so return false.'}`, { k }, k, set, next, { good: [...good, ...[...next].map((i) => [3, i])], bad }, arrows)
+          yield draw(next.size ? [...(good.some(([row]) => row === 1) ? ['first'] : []), ...(good.some(([row]) => row === 2) ? ['second'] : [])] : 'none', `Wagon ${k + 1} is ${c}. ${told.length < 4 ? told.join(' ') : `${told.length} splits look at both tracks, and ${next.size} ${next.size === 1 ? 'is' : 'are'} possible now.`}${next.size ? '' : ' No split is left, so return false.'}`, { k }, k, set, next, { good: [...good, ...[...next].map((i) => [3, i])], bad }, arrows)
           if (!next.size) return false
           set = next
         }
