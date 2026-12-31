@@ -61,7 +61,7 @@ export default {
     },
   },
   examples: [
-    { in: { corners: [[1, 2], [4, 0], [8, 1], [9, 5], [6, 8], [2, 7]], drops: [[5, 4], [8, 7], [9, 5], [2, 1]] }, out: [true, false, true, false], why: '(8, 7) falls just past the slanted side at the upper right. (9, 5) hits a corner, and the rim counts.' },
+    { in: { corners: [[1, 2], [4, 0], [8, 1], [9, 5], [6, 8], [2, 7]], drops: [[5, 4], [8, 7], [9, 5], [1, 0]] }, out: [true, false, true, false], why: '(8, 7) falls just past the slanted side at the upper right. (9, 5) hits a corner, and the rim counts.' },
     { in: { corners: [[0, 0], [7, 0], [0, 7]], drops: [[3, 4], [4, 4], [0, 5]] }, out: [true, false, true], why: 'The sides are the two axes and the line x + y = 7. At (4, 4) the sum is 8.' },
     { in: { corners: [[2, 2], [7, 2], [7, 6], [2, 6]], drops: [[9, 2], [2, 8], [2, 2]] }, out: [false, false, true], why: 'The first two lie on the lines of two sides, but beyond their ends.' },
   ],
@@ -82,7 +82,7 @@ export default {
       yield show('The drop at (5, 4) comes down in the middle of the glass: true.', [true])
       yield show('The drop at (8, 7) falls past the side from (9, 5) to (6, 8): false.', [true, false], { lines: [[3, 4, 'pair']] })
       yield show('(9, 5) is a corner of the roof. The rim is glass too, so this is a hit.', [true, false, true])
-      yield show('(2, 1) is just outside the side from (1, 2) to (4, 0). The answer has one word for each drop.', [true, false, true, false], { lines: [[0, 1, 'pair']] })
+      yield show('(1, 0) is just outside the side from (1, 2) to (4, 0). The answer has one word for each drop.', [true, false, true, false], { lines: [[0, 1, 'pair']] })
     },
   },
   cases: [
