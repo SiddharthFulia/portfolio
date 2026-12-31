@@ -355,7 +355,7 @@ function SettingsInner() {
             )}
           </div>
           <p className="text-sm text-ink-2">
-            Admin only — Sid's monitoring panel.
+            This page shows how the site is doing.
           </p>
           {/* Only where the page asks again: elsewhere nothing would ever clear it. */}
           {err && (tab === 'overview' || tab === 'storage') && (
@@ -1223,7 +1223,7 @@ export default function Settings() {
   return (
     <VaultGate
       label="Settings"
-      subtitle="Admin only · Sid's monitoring panel · server, DB, queues, workers"
+      subtitle="Only the owner can open this page."
     >
       <SettingsInner />
     </VaultGate>
