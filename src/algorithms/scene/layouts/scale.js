@@ -66,7 +66,7 @@ export const line = {
 }
 
 const cornersOf = (s) => s.shape?.of ?? s.shape ?? []
-const WAYS = ['above', 'below', 'right', 'left', 'aboveRight', 'aboveLeft', 'belowRight', 'belowLeft'], NAME = 11
+const WAYS = ['above', 'below', 'right', 'left', 'aboveRight', 'aboveLeft', 'belowRight', 'belowLeft', 'farAbove', 'farBelow', 'farRight', 'farLeft'], NAME = 11
 export const plane = {
   plan(states, W) {
     const all = states.flatMap((s) => s.points)
@@ -81,7 +81,7 @@ export const plane = {
       const places = [...new Map(all.map((q) => [q.join(), q])).values()], lines = new Map()
       for (const s of states) for (const [a, b] of [...(s.lines ?? []), ...cornersOf(s).map((i, n, list) => [i, list[(n + 1) % list.length]])]) { const ends = [s.points[a], s.points[b]]; lines.set(ends.join(), { t: 'edge', v: ends.flatMap((q) => [p.x(q[0]), p.y(q[1])]) }) }
       const spots = places.map((q) => ({ x: p.x(q[0]), y: p.y(q[1]), r: 7, half: wide(q.join(', '), NAME) / 2 }))
-      return new Map(beside(spots, [...lines.values()], { w: W, order: WAYS, size: NAME }).map(({ way }, i) => [places[i].join(), way]))
+      return new Map(beside(spots, [...lines.values()], { w: W, h: H, order: WAYS, size: NAME }).map(({ way }, i) => [places[i].join(), way]))
     }
   },
   draw(s, p) {
@@ -93,7 +93,7 @@ export const plane = {
     // Where two points lie on the same place, it is written once.
     const places = s.points.map((q) => q.join()), named = places.flatMap((q, i) => (places.indexOf(q) === i ? [i] : []))
     const sides = shape.map((i, n) => ({ t: 'edge', v: [...at(i), ...at(shape[(n + 1) % shape.length])] }))
-    const names = beside(named.map((i) => ({ x: at(i)[0], y: at(i)[1], r: 7, half: wide(s.points[i].join(', '), NAME) / 2, first: p.named.get(places[i]) })), [...out.filter((q) => q.t === 'edge'), ...sides], { w: p.w, order: WAYS, size: NAME })
+    const names = beside(named.map((i) => ({ x: at(i)[0], y: at(i)[1], r: 7, half: wide(s.points[i].join(', '), NAME) / 2, first: p.named.get(places[i]) })), [...out.filter((q) => q.t === 'edge'), ...sides], { w: p.w, h: p.h, order: WAYS, size: NAME })
     s.points.forEach((q, i) => {
       out.push({ k: `p${i}`, t: 'node', tone: tone(i), v: [...at(i), 7] })
       const name = names[named.indexOf(i)], [x, y] = at(i)

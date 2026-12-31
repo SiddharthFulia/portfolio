@@ -54,7 +54,7 @@ export const fitting = (size, letters, width) => Math.min(size, (width - 7) / (l
       spots   [{ x, y, r, half, first }], half the width of the word, `first` is tried before all
       busy    shapes of the picture
       → [{ way, dx, dy, start, end }] from the middle of the place to the line of the word */
-export function beside(spots, busy, { w, order = ['below', 'above', 'right', 'left'], size = 12.5 }) {
+export function beside(spots, busy, { w, h = Infinity, order = ['below', 'above', 'right', 'left'], size = 12.5 }) {
   const dots = busy.filter((s) => s.t === 'edge').flatMap(({ v: [x1, y1, x2, y2, bend = 0] }) => {
     const d = Math.hypot(x2 - x1, y2 - y1) || 1, n = Math.ceil(d / 4)
     return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, out = bend * 3 * t * (1 - t); return [x1 + (x2 - x1) * t + ((y2 - y1) / d) * out, y1 + (y2 - y1) * t - ((x2 - x1) / d) * out, 1] })
@@ -66,13 +66,14 @@ export function beside(spots, busy, { w, order = ['below', 'above', 'right', 'le
     const ways = {
       below: { dx: 0, dy: r + 14 }, above: { dx: 0, dy: -r - 6 }, right: { dx: r + 5, dy: 4.5, start: true }, left: { dx: -r - 5, dy: 4.5, end: true },
       aboveRight: { dx: near, dy: -near, start: true }, aboveLeft: { dx: -near, dy: -near, end: true }, belowRight: { dx: near, dy: near + 9, start: true }, belowLeft: { dx: -near, dy: near + 9, end: true },
+      farAbove: { dx: 0, dy: -r - 13 }, farBelow: { dx: 0, dy: r + 21 }, farRight: { dx: r + 13, dy: 4.5, start: true }, farLeft: { dx: -r - 13, dy: 4.5, end: true },
     }
     const box = ({ dx, dy, start, end }) => { const a = x + dx - (start ? 0 : end ? 2 * half : half), foot = y + dy + 1; return [a, foot - size * 0.8, a + 2 * half, foot] }
     const cost = (way) => {
       const [a, head, b, foot] = box(way)
       const meets = ([X, Y, R]) => Math.hypot(X - Math.max(a, Math.min(b, X)), Y - Math.max(head, Math.min(foot, Y))) < R + 1
       const covered = words.filter((q) => a < q[2] + 2 && b > q[0] - 2 && head < q[3] + 1 && foot > q[1] - 1).length
-      return (a < 1 || b > w - 1 || head < 0 ? 1000 : 0) + (rounds.filter(meets).length + covered) * 50 + dots.filter(meets).length
+      return (a < 1 || b > w - 1 || head < 0 || foot > h ? 1000 : 0) + (rounds.filter(meets).length + covered) * 50 + dots.filter(meets).length
     }
     const best = (first ? [first, ...order] : order).reduce((a, b) => (cost(ways[b]) < cost(ways[a]) ? b : a))
     words.push(box(ways[best]))
