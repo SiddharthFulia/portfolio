@@ -300,7 +300,7 @@ int mostGuests(const vector<int>& guests) {
       *steps({ guests }) {
         const n = guests.length
         let a = 0, a2 = 0, b = 0, b2 = 0
-        const draw = (at, say, tone = {}, look = {}) => ({ at, say, vars: { a2, a, b2, b }, sites: { ...lake(guests), tone }, totals: { rows: [[a2, a], [b2, b]], top: ['older', 'newer'], left: ['no last', 'no 0'], tone: look } })
+        const draw = (at, say, tone = {}, look = {}) => ({ at, say, vars: { a2, a, b2, b }, sites: { ...lake(guests), tone }, totals: { rows: [[a2, a], [b2, b]], top: ['older', 'newer'], left: ['a: no last', 'b: no 0'], tone: look } })
         if (n === 1) {
           yield draw('single', `One site has no neighbour and gets a fire: ${guests[0]}.`, { good: [0] })
           return guests[0]
