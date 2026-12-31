@@ -204,9 +204,9 @@ vector<int> rulingClubs(const vector<int>& clubs, const vector<vector<int>>& pic
       cost: 'All parts together have fewer than 2n notes. A picture of 20,000 seats is put together from at most 26 parts, and two searches of about 14 looks count the seats of one club.',
       idea: [
         'Two fans of different clubs go off together to buy a drink, again and again, until one club is left or nobody. A club with more than half of the seats cannot vanish: **each of its fans takes one of the others along**, and there are not enough others.',
-        'Who goes with whom does not matter. So let it happen in small parts of the row first, and note for each part which club stays and with how many fans: for all parts of 2 seats, of 4, of 8 and so on, each from two notes of the size before.',
-        'A picture is put together from a few of these parts. Parts 0 and 1 make a larger one, 2 and 3 too. If `a`, the first open part, is odd, its partner lies outside the picture, so take it alone. The same goes for `b` at the right end.',
-        'Only the club that is left can rule, but it need not. `seats` holds the seats of each club in order, and two searches by halving count those in the picture.',
+        'Who goes with whom does not matter. So let it happen in small parts of the row first, and note who stays: the club and the number of its fans. `levels` holds these notes for all parts of 1 seat, of 2, of 4 and so on, and `join` makes one note out of two.',
+        'A picture is put together from a few parts. On each level parts 0 and 1 make a larger one, 2 and 3 too. If `a`, the first open part, is odd, its partner lies outside the picture, so take it alone. The same goes for `b` at the right end.',
+        'Only the club that is left can rule, but it need not. `own` holds its seats in order, and two searches by halving count those in the picture.',
       ],
       right: 'Say a club has more than half of a picture. Every fan of it who leaves takes one of the others along, and there are fewer others. So somebody of this club stays, whoever goes with whom and in whichever order the parts are joined. The other way round nothing is certain: somebody can also stay because a club too small to rule came late. That is why the club that stays gets counted. If it does not have more than half, no club has, for a ruling one would have stayed.',
       use: 'When there are many long pictures. They may also come one at a time, because everything is prepared without knowing them.',
@@ -257,7 +257,7 @@ vector<int> rulingClubs(const vector<int>& clubs, const vector<vector<int>>& pic
           for (let a = first, b = last + 1, k = 0; a < b; a >>= 1, b >>= 1, k++) { if (a % 2) taken.push([k, a++, 'left']); if (b % 2) taken.push([k, --b, 'right']) }
           const mark = (list) => ({ row: list.filter(([k]) => !k).map(([, i]) => i), bars: list.filter(([k]) => k).map(([k, i]) => key(k, i)) }), whole = mark(taken)
           const inOrder = [...taken].sort((x, y) => (x[1] << x[0]) - (y[1] << y[0])).map(([k, i]) => (k ? `${i << k} to ${((i + 1) << k) - 1}` : String(i)))
-          yield draw('start', `Picture ${name(q)}, ${seat(first, last)}, is ${taken.length === 1 ? 'one ready part' : `made of ${taken.length} ready parts: ${words(inOrder)}`}. ${q ? 'Join their notes, the small parts first.' : taken.length > 1 ? 'Larger parts would show seats outside the picture.' : 'Its note is all that is needed.'}`, { vars: { note: 'none' }, picture: [first, last], tone: { pair: whole.row }, parts: { pair: whole.bars }, look: { now: [q] } })
+          yield draw('start', `Picture ${name(q)}, ${seat(first, last)}, is ${taken.length === 1 ? 'one ready part' : `made of ${taken.length} ready parts: ${words(inOrder)}`}. ${q ? 'Join their notes, the small parts first.' : `${taken.length > 1 ? 'Larger ones would reach outside. ' : ''}Begin with an empty note: club 0, no fans.`}`, { vars: { note: 'none' }, picture: [first, last], tone: { pair: whole.row }, parts: { pair: whole.bars }, look: { now: [q] } })
           for (const [t, [k, i, side]] of taken.entries()) {
             const [club, stay] = levels[k][i], old = note, here = mark([taken[t]]), [m, rest] = [Math.min(stay, old[1]), Math.abs(stay - old[1])], where = big(seat(i << k, ((i + 1) << k) - 1))
             note = join(note, levels[k][i])
