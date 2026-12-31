@@ -83,7 +83,7 @@ export default {
         'Then look at the next letter on each side. If they are equal, the palindrome gets two letters longer. If they differ, or one side has no letter left, write down the length and go on to the next middle.',
       ],
       right: 'A palindrome stays one if its two outer letters are taken off. So all palindromes around one middle lie inside each other, and none is left out by growing in steps of one pair. At the first pair that differs no larger one is possible, because it would hold this pair too.',
-      use: 'For texts of some thousand letters, and for those in which nearly all letters differ from their neighbours.',
+      use: 'For texts of some thousand letters, and for longer ones that hold only short palindromes.',
       views: { text: { type: 'row', label: LETTERS }, lengths: { type: 'row', label: 'longest palindrome around it', index: false } },
       *steps({ text }) {
         const n = text.length, cells = spread(text), out = Array(2 * n - 1).fill('')
@@ -356,7 +356,7 @@ vector<int> mirrorLengths(const string& text) {
       time: 'O(n)', space: 'O(n)',
       cost: 'Every pair that is found equal by reading moves the farthest end on, and it moves n letters at most. All other middles are settled by one look at their partner.',
       idea: [
-        'Keep the palindrome that reaches farthest to the right. Call its middle `center`. Inside it the right half is the mirror image of the left half.',
+        'Keep the palindrome that reaches farthest to the right. Call its middle `center` and the first cell behind it `end`. Inside it the right half is the mirror image of the left half.',
         'A middle in the right half has a partner in the left half, just as far from `center`. If the palindrome of the partner lies inside the known one, there is the same around the new middle. Take over the number.',
         'If the partner reaches the edge or goes over it, only the part up to the edge is certain. Begin with this part and compare on behind the edge, pair by pair.',
         'If the new palindrome reaches farther than the old one, it becomes the known one. A middle outside of it begins with its letter alone, or with nothing at a gap.',
@@ -379,7 +379,7 @@ vector<int> mirrorLengths(const string& text) {
           out[m] = length
           const over = leftOf() < 0 || rightOf() >= n, far = m + length > end, grown = (length - sure) / 2
           const stop = over ? 'no letter is left on one side' : `${text[leftOf()]} and ${text[rightOf()]} differ`
-          if (ready) { yield { at: 'write', say: `Write ${length} below middle ${m}. No letter had to be read.`, vars: { m, center, end }, text: { cells, at: { m }, span: span(), tone: { good: covered(m, length) } }, lengths: { cells: out, tone: { now: [m] } } }; continue }
+          if (ready) { yield { at: ['grow', 'write'], say: `Write ${length} below middle ${m}. Nothing is added: the pair that stopped the partner stops this one too.`, vars: { m, center, end }, text: { cells, at: { m }, span: span(), tone: { good: covered(m, length) } }, lengths: { cells: out, tone: { now: [m] } } }; continue }
           if (far) { center = m; end = m + length }
           yield { at: far ? ['grow', 'write', 'keep'] : ['grow', 'write'], say: `${inside ? 'Behind the edge' : `Middle ${m}, ${nameOf(text, m)}`}: ${grown ? `${grown === 1 ? 'one pair is' : `${grown} pairs are`} equal, then ${stop}` : stop}. Write ${length}.${far && length ? ` “${pieceOf(text, m, length)}” reaches farthest now, so keep it.` : ''}`, vars: { m, center, end }, text: { cells, at: { m }, span: span(), tone: { good: covered(m, length), bad: over ? [] : [2 * leftOf(), 2 * rightOf()] } }, lengths: { cells: out, tone: { now: [m] } } }
         }

@@ -217,7 +217,7 @@ vector<int> sortEndings(const string& text) {
         const pairs = (list) => list.flatMap((r, i) => (list.indexOf(r) !== i || list.lastIndexOf(r) !== i ? [i] : []))
         order.sort((a, b) => rank[a] - rank[b] || a - b)
         const open = () => pairs(rank).length
-        yield { at: 'begin', say: `Wanted is the order of all endings. First by one letter only: ${text[order[0]]} gets rank 1. ${open() ? 'Equal letters get the same rank.' : 'No letter occurs twice.'}`, vars: { size: 1 }, sorted: grid(1), rank: { cells: rank, tone: { pair: pairs(rank) } } }
+        yield { at: ['begin', 'sort', 'number'], say: `Wanted is the order of all endings. First by one letter only: ${text[order[0]]} gets rank 1. ${open() ? 'Equal letters get the same rank.' : 'No letter occurs twice.'}`, vars: { size: 0 }, sorted: grid(1), rank: { cells: rank, tone: { pair: pairs(rank) } } }
         for (let size = 1; Math.max(...rank) < n; size *= 2) {
           const second = (i) => (i + size < n ? rank[i + size] : 0), tied = pairs(rank)
           const a = tied[0], b = rank.indexOf(rank[a], a + 1)
@@ -341,7 +341,7 @@ vector<int> sortEndings(const string& text) {
       id: 'count-instead-of-sorting',
       name: 'The same ranks, counted instead of sorted',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'A round walks over the places a fixed number of times and compares nothing. There are at most about log n rounds.',
+      cost: 'A round walks over the places a fixed number of times. Nothing is sorted by comparing, only neighbours are compared to number the groups. There are at most about log n rounds.',
       idea: [
         'The pairs of ranks can be put in order without comparing, as cards are sorted into boxes: first by the second number, then by the first, and the second time equal ones have to keep their order.',
         'The order by the second number is there already. It belongs to the ending that starts `size` places further on, and those stand sorted in `order` from the last round. So go through `order` and take each place minus `size`. Before them come the endings that are too short to have a second half.',
@@ -355,7 +355,8 @@ vector<int> sortEndings(const string& text) {
         let rank = groupsBy(text, 1), order = range(0, n).sort((a, b) => rank[a] - rank[b] || a - b)
         const seats = (list, tone = {}) => { const sorted = [...rank].sort((a, b) => a - b); return { rows: [list, range(0, n).map((k) => text.slice(list[k], list[k] === '' ? 0 : n) && list[k] !== '' ? text[list[k]] : '')], left: ['place', 'letter'], top: sorted.map(String), tone } }
         const shared = () => rank.flatMap((r, i) => (rank.indexOf(r) !== i || rank.lastIndexOf(r) !== i ? [i] : []))
-        yield { at: 'begin', say: `Wanted is the order of all endings. Seat the places by their first letter. Each letter has a block of seats, as many as it occurs.`, vars: { size: 1 }, second: { cells: range(0, n) }, seats: seats(order), rank: { cells: rank, tone: { pair: shared() } } }
+        yield { at: ['begin', 'number'], say: `Wanted is the order of all endings. Seat the places by their first letter. Each letter has a block of seats, as many as it occurs.`, vars: { size: 0 }, second: { cells: range(0, n) }, seats: seats(order), rank: { cells: rank, tone: { pair: shared() } } }
+        let last = range(0, n)
         for (let size = 1; Math.max(...rank) < n; size *= 2) {
           const short = range(n - size, n).filter((i) => i >= 0), later = order.filter((i) => i >= size).map((i) => i - size), queue = [...short, ...later]
           yield { at: 'second', say: `Order by what comes ${size} further on. ${short.length === 1 ? `Place ${short[0]} has` : `Places ${short.join(', ')} have`} nothing there, so first. The rest is known: the last order, each place minus ${size}.`, vars: { size }, second: { cells: queue, tone: { now: range(0, short.length), pair: range(short.length, n) } }, seats: seats(order), rank: { cells: rank, tone: {} } }
@@ -369,11 +370,12 @@ vector<int> sortEndings(const string& text) {
             yield { at: 'seat', say: `Place ${i} has rank ${rank[i]}: it takes ${alone ? 'the only seat' : sorted.indexOf(rank[i]) === seat ? 'the first seat' : 'the next free seat'} of this block.`, vars: { size, i }, second: { cells: queue, tone: { gone: range(0, k), now: [k] } }, seats: seats(next, { good: [[0, seat], [1, seat]], pair: range(0, n).filter((c) => sorted[c] === rank[i] && c !== seat).map((c) => [0, c]) }), rank: { cells: rank, tone: { now: [i] } } }
           }
           order = next
+          last = queue
           rank = groupsBy(text, 2 * size)
           const left = shared().length
           yield { at: 'number', say: `All sit in the order by ${2 * size} letters. Number the groups anew: ${left ? `${left} endings still share a rank, so go on.` : 'no two endings share a rank.'}`, vars: { size }, second: { cells: queue, tone: { gone: range(0, n) } }, seats: seats(order), rank: { cells: rank, tone: { pair: shared(), good: range(0, n).filter((i) => !shared().includes(i)) } } }
         }
-        yield { at: 'end', say: `Every rank occurs once, so the order is final: ${order.join(', ')}.`, vars: {}, second: { cells: [] }, seats: seats(order, { good: range(0, n).map((c) => [0, c]) }), rank: { cells: rank, tone: { good: range(0, n) } } }
+        yield { at: 'end', say: `Every rank occurs once, so the order is final: ${order.join(', ')}.`, vars: {}, second: { cells: last, tone: { gone: range(0, n) } }, seats: seats(order, { good: range(0, n).map((c) => [0, c]) }), rank: { cells: rank, tone: { good: range(0, n) } } }
         return order
       },
       code: {
@@ -587,13 +589,13 @@ function sortEndings(text) {
   mistakes: [
     { title: 'Forgetting that the shorter one comes first', text: 'If one ending runs out while all letters were equal, it is the smaller one. In “eee” the last e comes first. With doubled ranks this means: behind the end of the text stands a 0, smaller than every rank.', wrong: 'Puts the longer ending first when one begins with the other', shows: { text: 'eee' } },
     { title: 'Stopping after two letters', text: 'One round gives the order by two letters. Endings that agree there still stand in no certain order. Go on doubling until every rank occurs only once.', wrong: 'Compares only the first two letters', shows: { text: 'tatatar' } },
-    { title: 'Mixing up order and rank', text: 'The order says which ending stands at seat k. The rank says at which seat the ending from place i stands. One is the other one read backwards, and for short examples both are sometimes equal.', wrong: 'Returns the rank of each place instead of the order', shows: { text: 'papaya' } },
+    { title: 'Mixing up order and rank', text: 'The order says which ending stands at seat k. The rank says at which seat the ending from place i stands. One undoes the other: if place i sits at seat k, its rank is k. For short examples both are sometimes equal.', wrong: 'Returns the rank of each place instead of the order', shows: { text: 'papaya' } },
     { title: 'Going round at the end', text: 'It is tempting to take the rank at (i + size) % n, so that no place lies behind the end. But then whole turns of the text are sorted, not endings, and what stands at the start gets a say in the order of the last ones.', wrong: 'Goes on reading at the start when the text is over', shows: { text: 'dada' } },
     { title: 'Writing new ranks over the old ones', text: 'While the groups are numbered anew, the old ranks are still needed for comparing neighbours. Write the new ones into a second list and change over only when the round is done.' },
     { title: 'Copying all endings', text: 'A list of all endings as separate texts has n² / 2 letters. For 20,000 letters these are 200 million. Sort the starting places and read the letters from the one text.' },
   ],
   questions: [
-    { q: 'What is this good for?', a: 'All places where a word occurs stand next to each other in the order. So a word is found by halving, in about log n comparisons, no matter how long the text is. Search in genomes works like this.' },
+    { q: 'What is this good for?', a: 'All places where a word occurs stand next to each other in the order. So a word is found by halving, in about log n comparisons: 15 for 20,000 letters, 30 for a billion. Search in genomes works like this.' },
     { q: 'How do I find the longest piece that occurs twice?', a: 'Its two places are neighbours in the order. So compare each ending with the next one in the list and take the largest number of equal letters at the front. With the method of Kasai all these numbers take linear time together.' },
     { q: 'Why are the lengths doubled and not raised by one?', a: 'After sorting by 4 letters the ranks say everything about 4 letters, for every place. Two of them side by side make 8 at once. Going up by one letter would need up to n rounds instead of log n.' },
     { q: 'How does this relate to a suffix tree?', a: 'The tree holds all endings with their common beginnings joined. It can answer the same questions, but takes several times as much memory. The sorted list together with the common lengths of neighbours can replace it.' },

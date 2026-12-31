@@ -128,7 +128,7 @@ export default {
             yield { at: hit ? ['lay', 'hit'] : 'lay', say: hit ? `“${word}” at place ${i}: all letters agree. It ends at ${i + k - 1}, so write down [${i + k - 1}, ${number}].` : `“${word}” at place ${i}: ${text[i + k]} is not ${word[k]}. ${k ? `${k === 1 ? 'One letter was' : `${k} letters were`} compared for nothing.` : 'Go on to the next place.'}`, vars: { number, i }, text: { cells: text, at: { i }, tone: { good: range(i, i + k), bad: hit ? [] : [i + k] } }, word: { cells: word, shift: i, tone: { good: range(0, k), bad: hit ? [] : [k] } }, hits: latest(names, hit ? 1 : 0) }
           }
         }
-        yield { at: 'end', say: `Each letter of the text was read again for each word. ${hits.length === 1 ? 'One place was' : `${hits.length} places were`} found.`, vars: {}, text: { cells: text, at: {}, tone: {} }, word: { cells: [], shift: 0, tone: {} }, hits: latest(names, names.length) }
+        yield { at: 'end', say: `The text was gone through once for each word. ${hits.length === 1 ? 'One place was' : `${hits.length} places were`} found.`, vars: {}, text: { cells: text, at: {}, tone: {} }, word: { cells: [], shift: 0, tone: {} }, hits: latest(names, names.length) }
         return hits
       },
       code: {

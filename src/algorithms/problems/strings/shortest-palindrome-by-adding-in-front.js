@@ -310,10 +310,10 @@ string mirrorInFront(const string& word) {
       id: 'word-in-its-reverse',
       name: 'Search the word in its own reverse',
       time: 'O(n)', space: 'O(n)',
-      cost: 'One walk over the word for the table and one from its end to its beginning. In both `k` rises by one per letter at most, so all steps back together are no more than n.',
+      cost: 'One walk over the word for the table and one from its end to its beginning. In both `k` rises by one per letter at most, so neither walk can take more steps back than the word has letters.',
       idea: [
         'Read the word from the right and lay the word itself under it. How much of it fits at the very end? The letters that fit there are a beginning of the word, and read from the right they are the same.',
-        'That is the search for a word in a text, with the reversed word as the text. Keep `k`, the number of letters that fit up to here. If the next letter does not fit, set `k` to the border of the part that did: the longest proper beginning that is also its end.',
+        'That is the search for a word in a text, with the reversed word as the text. Keep `k`, the number of letters that fit up to here. If the next letter does not fit, set `k` to the border of the part that did: the longest beginning that is also its end and shorter than the part itself.',
         'Only the last `k` matters. So many letters at the front mirror themselves, and the rest is put in front backwards.',
       ],
       right: 'After the last letter `k` is the length of the longest beginning of the word with which the reversed word ends. The last `k` letters of the reversed word are the first `k` letters of the word, read backwards. So this beginning is equal to its own reverse. Each palindrome at the front would fit there in the same way, so there is no longer one.',
@@ -330,7 +330,7 @@ string mirrorInFront(const string& word) {
           const draw = (mark, say, tone, line) => ({ at: mark, say, vars: { k }, reversed: { cells: reversed, at: { next: i }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + i - k)])) }, word: { cells: word, shift: i - k, tone }, border: table(line) })
           while (k && x !== word[k]) {
             const next = border[k - 1]
-            yield draw('back', `${x} does not fit, the word has ${word[k]} here. “${word.slice(0, k)}” fitted and has the border ${next}, so ${next ? `${letters(next)} can stay` : 'nothing of it stays'}.`, { kept: range(0, k), bad: [k] }, { pair: [k - 1] })
+            yield { ...draw('back', `${x} does not fit, the word has ${word[k]} here. “${word.slice(0, k)}” fitted and has the border ${next}, so ${next ? `${letters(next)} can stay` : 'nothing of it stays'}.`, { kept: range(0, k), bad: [k] }, { pair: [k - 1] }), vars: { k: next } }
             k = next
           }
           if (x === word[k]) {
@@ -485,7 +485,7 @@ function mirrorInFront(word) {
   mistakes: [
     { title: 'Mirroring more than needed', text: 'Turning everything behind the first letter around always gives a palindrome, but seldom the shortest. In “ananas” five letters mirror themselves already, so one new letter is enough.', wrong: 'Mirrors everything behind the first letter', shows: { word: 'ananas' } },
     { title: 'Taking a palindrome from the middle of the word', text: '“pepper” holds “eppe”, which is longer than “pep”. But in front of it stands a p that would need a partner at the end, and there nothing can be added.', wrong: 'Takes the longest palindrome anywhere in the word', shows: { word: 'pepper' } },
-    { title: 'Being content with the first beginning', text: 'Going from short to long and stopping at the first palindrome finds “aba” in “abacaba”, although the whole word is one. Go from long to short, or keep the last one that works.', wrong: 'Stops at the shortest beginning that is a palindrome', shows: { word: 'abacaba' } },
+    { title: 'Being content with the first beginning', text: 'Going from short to long and stopping at the first palindrome of two or more letters finds “aba” in “abacaba”, although the whole word is one. Go from long to short, or keep the last one that works.', wrong: 'Stops at the shortest beginning that is a palindrome', shows: { word: 'abacaba' } },
     { title: 'Trusting two equal numbers', text: 'If the two readings give the same remainder, the beginning is a palindrome almost certainly, but not surely. With a small prime such as 97 it goes wrong about once in a hundred. One look at the letters settles it.' },
   ],
   questions: [
