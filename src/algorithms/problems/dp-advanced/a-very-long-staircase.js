@@ -67,7 +67,7 @@ export default {
     { name: 'More digits than a computer number', in: { kinds: [1, 2, 1], stairs: 150 } },
     { name: 'A power of two', in: { kinds: [1, 1, 1], stairs: 1024 } },
     { name: 'All binary digits are 1', in: { kinds: [9, 8, 9, 9], stairs: 4095 } },
-    { name: 'Long steps only', in: { kinds: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1], stairs: 300 } },
+    { name: 'Steps over up to eleven stairs', in: { kinds: [9, 7, 0, 9, 9, 8, 9, 0, 9, 9, 9], stairs: 300 } },
   ],
   large: [100000, 1000000000000000],
   random: (r, n) => ({ kinds: Array.from({ length: n ? r.int(3, 40) : r.int(1, 4) }, () => r.int(0, n ? 9 : 2)), stairs: n ? r.int(Math.ceil(n * 0.7), n) : r.int(1, 10) }),
