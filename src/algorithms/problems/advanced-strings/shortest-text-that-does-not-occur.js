@@ -239,11 +239,11 @@ string shortestMissing(const string& text, int kinds) {
       cost: 'The boxes at least double with each length, so after about log n lengths there are more boxes than places. Each length takes one walk over the log and one over the boxes. The space is for a fixed number of kinds.',
       idea: [
         'Turn the question round and ask the log which pieces it has. One walk gives all pieces of a length. Think of a shelf with a box for every text of this length. Each piece falls into its box, and a box that stays empty is what we want.',
-        'How long can all boxes get filled? Count before you search. In a log of 9 letters a piece of 3 can begin at 7 places, 0 to 6. But there are 8 texts of 3 letters a and b. Seven pieces cannot fill eight boxes, so **one box stays empty**, whatever the log looks like. With each length the boxes double and the places get fewer. So the answer is short even for a very long log.',
-        'The boxes have numbers in dictionary order. Count a as 0 and b as 1, then “aba” is 0 · 4 + 1 · 2 + 0 = 2. Move on by one letter: 2 · 2 + 0 = 4 is “baa”. Once more: 4 · 2 + 0 = 8 would be “baaa”. Its remainder by the 8 boxes is 0, and that drops the b in front: “aaa” lies in box 0.',
+        'Count before you search. In a log of 9 letters a piece of 3 can begin at 7 places. But there are 8 texts of 3 letters a and b. Seven pieces cannot fill eight boxes, so **one box stays empty**, whatever the log looks like. With each length the boxes double, so this comes soon.',
+        'The boxes have numbers in dictionary order. Count a as 0 and b as 1, then “aba” is 0 · 4 + 1 · 2 + 0 = 2. For the next piece every letter moves one place to the front and counts twice as much. Then add the new one: 2 · 2 + 0 = 4 is “baa”. Once more: 4 · 2 + 0 = 8. The b in front counts 8 now, exactly the number of boxes. So the remainder by 8 leaves it out: “aaa” lies in box 0.',
       ],
       right: 'A length is left behind only when all its boxes were filled, so each text of this length came up. The first length with a gap is therefore the shortest one possible. The boxes stand in dictionary order, so the first empty one is the right one. And a gap must come: n letters hold at most n pieces of one length, and at some length there are more texts than that.',
-      use: 'For every log. When it gets twice as long, the answer gets at most one letter longer: a billion letters a and b still leave a text of 30 letters free.',
+      use: 'For every log. The answer stays short: at most 16 letters if the log has 50,000 letters a and b, 17 if it has twice as many, and 30 for a billion.',
       views: { text: { type: 'row', label: 'the log' }, boxes: { type: 'grid', label: 'a box for each text, violet: filled' } },
       *steps({ text, kinds }) {
         const n = text.length, taken = new Set()
@@ -262,13 +262,13 @@ string shortestMissing(const string& text, int kinds) {
           for (const [i, x] of pieces.entries()) {
             const again = taken.has(x), box = boxOf(x, kinds), digits = [...x].map((c) => LETTERS.indexOf(c)), last = i ? boxOf(pieces[i - 1], kinds)[1] : 0, sum = last * kinds + digits.at(-1)
             const why = size === 1 ? `${quote(x)} counts ${box[1]}`
-              : i ? `${last} · ${kinds} + ${digits.at(-1)} = ${sum}${sum === box[1] ? '' : `, remainder by ${boxes}: ${box[1]}`}. So ${quote(x)}`
+              : i ? `${i === 1 ? `every letter counts ${kinds === 2 ? 'twice' : `${kinds} times`} as much now, then add the new ${x.at(-1)}. ` : ''}${last} · ${kinds} + ${digits.at(-1)} = ${sum}${sum === box[1] ? '' : i === 1 ? `, remainder by ${boxes}: ${box[1]}` : `. The ${pieces[i - 1][0]} in front counts ${sum - box[1]} now, and the remainder by ${boxes} leaves it out: ${box[1]}`}. So ${quote(x)}`
                 : `with a = 0, b = 1${kinds > 2 ? ' and so on' : ''}, ${quote(x)} is ${digits.map((d, k) => (k < size - 1 ? `${d} · ${kinds ** (size - 1 - k)}` : d)).join(' + ')} = ${box[1]}. It`
             yield draw(['slide', 'collect'], `Place ${i}: ${why} ${size === 1 ? 'and ' : ''}${again ? `belongs to box ${box[1]}, which is filled already.` : `falls into box ${box[1]}. ${taken.size - before + 1} of ${boxes} ${taken.size === before ? 'is' : 'are'} filled.`}`, size, { now: range(i, i + size) }, { now: [box] }, { number: box[1] })
             taken.add(x)
           }
           const gap = shelf(size, kinds).findIndex((x) => !taken.has(x)), answer = spell(gap, size, kinds)
-          yield draw(['gap', 'end'], `${gap ? `From the left, box ${gap} is the first empty one.` : 'The very first box is empty.'} ${size > 1 && gap ? `${gap} is ${[...answer].map((c, k) => (k < size - 1 ? `${LETTERS.indexOf(c)} · ${kinds ** (size - 1 - k)}` : LETTERS.indexOf(c))).join(' + ')}, so it is the box of` : 'It is the box of'} ${quote(answer)}. Nothing shorter is missing, so that is the answer.`, size, {}, { good: [boxOf(answer, kinds)] }, { gap })
+          yield draw(['gap', 'end'], `${gap ? `From the left, box ${gap} is the first empty one.` : 'The very first box is empty.'} ${size > 1 && gap ? `${gap} = ${[...answer].map((c, k) => (k < size - 1 ? `${LETTERS.indexOf(c)} · ${kinds ** (size - 1 - k)}` : LETTERS.indexOf(c))).join(' + ')}, read as letters: ${[...answer].join(', ')}.` : `It is the box of ${quote(answer)}.`} Nothing shorter is missing, so ${size > 1 && gap ? `${quote(answer)} is` : 'that is'} the answer.`, size, {}, { good: [boxOf(answer, kinds)] }, { gap })
           return answer
         }
       },
@@ -277,6 +277,7 @@ string shortestMissing(const string& text, int kinds) {
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 
+# The letters of a box: 5 = 1 * 4 + 0 * 2 + 1 is b, a, b
 def spell(number, size, kinds):
     piece = ""
     for _ in range(size):
@@ -301,6 +302,7 @@ def shortest_missing(text, kinds):
         js: `
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 
+// The letters of a box: 5 = 1 * 4 + 0 * 2 + 1 is b, a, b
 function spell(number, size, kinds) {
   let piece = '';
   for (let k = 0; k < size; k++) {
@@ -332,6 +334,7 @@ function shortestMissing(text, kinds) {
 `,
         java: `
 class Solution {
+  // The letters of a box: 5 = 1 * 4 + 0 * 2 + 1 is b, a, b
   static String spell(int number, int size, int kinds) {
     char[] piece = new char[size];
     for (int k = size - 1; k >= 0; k--) {
@@ -368,6 +371,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
+// The letters of a box: 5 = 1 * 4 + 0 * 2 + 1 is b, a, b
 string spell(int number, int size, int kinds) {
   string piece(size, 'a');
   for (int k = size - 1; k >= 0; k--) {
