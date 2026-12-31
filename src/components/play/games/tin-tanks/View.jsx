@@ -9,7 +9,7 @@ import makeSteer from './steer'
 import './tin-tanks.css'
 
 export default function View({ live, room, me }) {
-  const area = useRef(null), map = useRef(null), labels = useRef([]), drive = useRef(null), aim = useRef(null)
+  const area = useRef(null), map = useRef(null), bar = useRef(null), labels = useRef([]), drive = useRef(null), aim = useRef(null)
   const [hud, setHud] = useState(null)
   useSound()
   const { names, looks } = useMemo(() => {
@@ -20,7 +20,7 @@ export default function View({ live, room, me }) {
   }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { canvas, turn, broken } = useScene((el, onLost) => {
-    const made = makeScene(el, { live, looks, me, labels: labels.current, map: map.current, onHud: setHud, onLost })
+    const made = makeScene(el, { live, looks, me, labels: labels.current, bar, map: map.current, onHud: setHud, onLost })
     if (!made) return null
     if (me < 0) return () => made.dispose()
     const shows = (el, rests) => (s) => {
@@ -43,7 +43,7 @@ export default function View({ live, room, me }) {
       <canvas key={turn} ref={canvas} className="tanks-scene" role="img" aria-label="The sandbox with its walls and the tanks" />
       {names.map((name, i) => <span key={i} className="tanks-name" ref={(el) => { labels.current[i] = el }}><i style={{ background: COLORS[i] }} />{name}</span>)}
       {hud && (
-        <div className="tanks-top">
+        <div className="tanks-top" ref={bar}>
           <b>First to {hud.goal}</b>
           {hud.list.map((t, i) => t.on ? (
             <span key={i} className={`tanks-score${t.in ? '' : ' is-out'}${i === me ? ' is-me' : ''}`} style={{ '--ink': COLORS[i] }} role="img" aria-label={`${i === me ? 'You' : names[i]}: ${t.wins} of ${hud.goal} rounds${t.in ? t.lid ? '' : ', the lid is off' : ', out of this round'}`}>

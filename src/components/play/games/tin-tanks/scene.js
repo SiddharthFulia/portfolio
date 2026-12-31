@@ -1,7 +1,7 @@
 // The picture of a match of Tin Tanks. It asks the live game for the moment in every
 // frame and shows it; nothing in here decides anything.
 //
-//   const scene = makeScene(canvas, { live, looks, me, labels, map, onHud, onLost })     null without WebGL
+//   const scene = makeScene(canvas, { live, looks, me, labels, bar, map, onHud, onLost })     null without WebGL
 //   scene.want(steer, dt)   scene.toFloor(px, py) → [x, y] in the rules' metres   scene.dispose()
 import { Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
@@ -25,7 +25,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const turnTo = (a, b, k) => a + wrap(b - a) * k
 const toward = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
 
-export default function makeScene(canvas, { live, looks, me, labels, map, onHud, onLost }) {
+export default function makeScene(canvas, { live, looks, me, labels, bar, map, onHud, onLost }) {
   let built = false
   const stage = makeStage(canvas, { fov: FOV, near: 0.5, far: 200, onFrame: frame, onSize: () => built && fit(), onLost })
   if (!stage) return null
@@ -208,13 +208,21 @@ export default function makeScene(canvas, { live, looks, me, labels, map, onHud,
     return dots
   }
 
+  // A name stands above its tank. Where it would slide under the bar with the rounds, it stands
+  // below, and never higher than the bar's lower edge. How far down the bar reaches is asked now and then: with six it wraps on a phone.
+  const below = [], TAG = 34
+  let low = 0, turns = 0
   function label(drawn) {
+    if (turns++ % 40 === 0) low = bar?.current ? bar.current.offsetTop + bar.current.offsetHeight : 0
     labels.forEach((el, i) => {
       if (!el) return
       const p = drawn[i], shows = p && i !== me
       if (shows) {
+        const tall = () => ((1 - spot.y) / 2) * stage.size.h
         spot.set(X(p.x), 0.72, Z(p.y)).project(camera)
-        el.style.transform = `translate(${((spot.x + 1) / 2) * stage.size.w}px, ${((1 - spot.y) / 2) * stage.size.h}px) translate(-50%, -100%) translateY(-12px)`
+        below[i] = tall() - TAG < low + (below[i] ? 12 : 3)
+        if (below[i]) spot.set(X(p.x), 0, Z(p.y) + 0.55).project(camera)
+        el.style.transform = `translate(${((spot.x + 1) / 2) * stage.size.w}px, ${below[i] ? Math.max(tall() + 6, low + 4) : tall() - 12}px) translate(-50%, ${below[i] ? 0 : -100}%)`
       }
       el.style.opacity = shows && Math.abs(spot.x) < 1.04 && Math.abs(spot.y) < 0.98 ? 1 : 0
     })
