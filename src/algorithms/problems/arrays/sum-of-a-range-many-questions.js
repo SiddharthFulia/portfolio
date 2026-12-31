@@ -182,7 +182,7 @@ vector<int> sumRanges(const vector<int>& nums, const vector<vector<int>>& questi
       idea: [
         'The counter in a car never says how long a trip was. You read it at the start and at the end and take the difference. A running total is such a counter for the list.',
         'Let `totals[i]` be the sum of the first `i` numbers. `totals[0]` is 0, because no number is in it yet. Each next total is the one before plus one more number.',
-        'The numbers from `from` to `to` are the first `to + 1` numbers without the first `from` ones. So the answer is `totals[to + 1] - totals[from]`.',
+        'The range is the first `to + 1` numbers without the first `from` ones. So the answer is `totals[to + 1] - totals[from]`.',
       ],
       right: 'Both totals begin at the front of the list, so everything before `from` is contained in both and disappears in the difference. What remains is exactly the range, with both of its ends. It holds for negative numbers too, because nothing but adding and subtracting is used.',
       use: 'Whenever many ranges of a list are asked for and the list stays as it is. When numbers change in between, take a Fenwick tree or a segment tree.',
@@ -195,7 +195,7 @@ vector<int> sumRanges(const vector<int>& nums, const vector<vector<int>>& questi
         const one = questions.findIndex(([from]) => from > 0)
         if (one >= 0) {
           const [from, to] = questions[one], all = first(to + 1), front = first(from)
-          yield { at: [], say: `Take question ${one + 1}, ${stages(from, to)}. How high are you when stage ${to} is over? The first ${to + 1} stages make ${all}.`, vars: {}, nums: { cells: nums, span: { after: [0, to, 'now'] }, tone: { pair: range(0, to + 1) } }, totals: { cells: [] }, answer: { cells: answer } }
+          yield { at: [], say: `Take question ${one + 1}, ${stages(from, to)}. How high are you when stage ${to} is over? Stages 0 ${to > 1 ? 'to' : 'and'} ${to} are ${to + 1} stages, and together they make ${all}.`, vars: {}, nums: { cells: nums, span: { after: [0, to, 'now'] }, tone: { pair: range(0, to + 1) } }, totals: { cells: [] }, answer: { cells: answer } }
           yield { at: [], say: `Before stage ${from} you were at ${front}. ${from > 1 ? `Stages 0 ${from > 2 ? 'to' : 'and'} ${from - 1} are` : 'Stage 0 is'} in both heights and ${from > 1 ? 'fall' : 'falls'} away: ${all} − ${less(front)} = ${all - front}. Only ${stages(from, to)} ${from === to ? 'is' : 'are'} left.`, vars: {}, nums: bands(from, to) }
         }
         yield { at: 'begin', say: `${one >= 0 ? 'So all you need is the height after every stage, noted down once.' : 'Note down the height after every stage, once.'} After 0 stages it is 0.`, vars: {}, nums: { cells: nums }, totals: { cells: [...totals], tone: { now: [0] } }, answer: { cells: answer } }
@@ -209,7 +209,7 @@ vector<int> sumRanges(const vector<int>& nums, const vector<vector<int>>& questi
         for (const [q, [from, to]] of questions.entries()) {
           answer[q] = totals[to + 1] - totals[from]
           const marks = { from, 'to + 1': to + 1 }, name = stages(from, to)
-          yield { at: 'ask', say: `${name[0].toUpperCase()}${name.slice(1)}: after ${from === to ? 'it' : 'them'} you are at ${totals[to + 1]}, before at ${totals[from]}${from ? '' : ', the start'}. ${totals[to + 1]} − ${less(totals[from])} = ${answer[q]}.${from || questions.findIndex(([a]) => !a) !== q ? '' : ' That is what the 0 in front is for.'}`, vars: { from, to }, nums: bands(from, to), totals: { cells: totals, at: marks, tone: { gone: [from], good: [to + 1] } }, answer: { cells: [...answer], tone: { good: [q] } } }
+          yield { at: 'ask', say: q === Math.max(0, one) ? `${name[0].toUpperCase()}${name.slice(1)}: \`totals[${to + 1}]\` holds ${to ? `stages 0 ${to > 1 ? 'to' : 'and'} ${to}` : 'stage 0'}, \`totals[${from}]\` ${from ? `only ${stages(0, from - 1)}` : 'none'}. So take \`totals[${to + 1}] - totals[${from}]\`: ${totals[to + 1]} − ${less(totals[from])} = ${answer[q]}.` : `${name[0].toUpperCase()}${name.slice(1)}: after ${from === to ? 'it' : 'them'} you are at ${totals[to + 1]}, before at ${totals[from]}${from ? '' : ', the start'}. ${totals[to + 1]} − ${less(totals[from])} = ${answer[q]}.${from || questions.findIndex(([a]) => !a) !== q ? '' : ' That is what the 0 in front is for.'}`, vars: { from, to }, nums: bands(from, to), totals: { cells: totals, at: marks, tone: { gone: [from], good: [to + 1] } }, answer: { cells: [...answer], tone: { good: [q] } } }
           if (q === Math.max(0, one)) yield { at: [], say: `Mind the left end. In \`totals[${from + 1}]\` stage ${from} is contained already: ${totals[to + 1]} − ${less(totals[from + 1])} = ${totals[to + 1] - totals[from + 1]} would lose it. So it has to be \`totals[${from}]\`.`, vars: { from, to }, nums: { ...bands(from, to), tone: { gone: range(0, from), bad: [from], good: range(from + 1, to + 1) } }, totals: { cells: totals, at: marks, tone: { gone: [from], bad: [from + 1], good: from < to ? [to + 1] : [] } } }
         }
         yield { at: 'end', say: questions.length ? 'Every question took one subtraction, short range or long.' : 'There is no question, so there are no answers.', vars: {}, nums: { cells: nums }, totals: { cells: totals }, answer: { cells: answer } }
@@ -312,8 +312,8 @@ function sumRanges(nums, questions) {
   ],
   mistakes: [
     { title: 'Losing the right end', text: 'The range contains place `to`, so the larger total must contain it too. That is `totals[to + 1]`, the sum of the first `to + 1` numbers.', wrong: 'Leaves out the number at the right end', shows: { nums: [1, 10, 100], questions: [[0, 1]] } },
-    { title: 'Losing the left end', text: 'If a total already contains the number at its own place, subtracting `totals[from]` removes the first number of the range.', wrong: 'Takes away the number at the left end as well', shows: { nums: [1, 10, 100], questions: [[0, 2]] } },
-    { title: 'Having no total before the first number', text: 'With `totals[from - 1]` a range from place 0 asks for place −1. A 0 at the front of the totals makes every range the same case.', wrong: 'Has no total for ranges that begin at place 0', shows: { nums: [5, 1], questions: [[0, 0]] } },
+    { title: 'Losing the left end', text: 'Here `totals[from + 1]` contains stage `from` already, and subtracting it removes the first number of the range. Some people build the totals so that `totals[i]` includes place `i`. Then `totals[from]` does the same harm.', wrong: 'Takes away the number at the left end as well', shows: { nums: [1, 10, 100], questions: [[0, 2]] } },
+    { title: 'Having no total before the first number', text: 'Whoever builds the totals so that `totals[i]` includes place `i` has to subtract `totals[from - 1]`. Then a range from place 0 asks for place −1. A 0 at the front of the totals makes every range the same case.', wrong: 'Has no total for ranges that begin at place 0', shows: { nums: [5, 1], questions: [[0, 0]] } },
     { title: 'Changing the list afterwards', text: 'Each total contains all numbers before it. If one number changes, all totals behind it are wrong and have to be worked out again.' },
   ],
   questions: [
