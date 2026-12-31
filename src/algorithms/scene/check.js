@@ -92,7 +92,8 @@ const nameOf = ({ t, text, v }) => {
 export function checkDrawing(view, states, W, { rows, random = false, typed = random } = {}) {
   const layout = LAYOUTS[view.type], out = new Set()
   const plan = layout.plan(states, W, view, rows)
-  if (!(plan.w >= W && plan.h > 0 && plan.h < 720)) out.add(`it is ${Math.round(plan.w)} by ${Math.round(plan.h)} large, at a width of ${W}`)
+  if (!Number.isFinite(plan.w) || !Number.isFinite(plan.h)) out.add(`its size is no number (${plan.w} by ${plan.h}). Is there an input with nothing in it?`)
+  else if (!(plan.w >= W && plan.h > 0 && plan.h < 720)) out.add(`it is ${Math.round(plan.w)} by ${Math.round(plan.h)} large, at a width of ${W}`)
   if (plan.w > 2.6 * W && W < 400) out.add(`it is ${(plan.w / W).toFixed(1)} times as wide as a phone`)
   for (const s of states) {
     const shapes = layout.draw(s, plan), keys = new Set()

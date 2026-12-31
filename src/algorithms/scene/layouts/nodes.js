@@ -225,6 +225,7 @@ export const graph = {
     const big = states.reduce((a, s) => (s.nodes.length > a.nodes.length || s.edges.length > a.edges.length ? s : a), states[0])
     const letters = longest(states.flatMap((s) => s.nodes)), r = clamp(letters * 4.4 + 9, 17, 24)
     const notes = states.some((s) => s.notes), above = states.some((s) => s.at || s.edges.some(([a, b]) => a === b)) ? 20 : 0, H = clamp(W * 0.52, 210, 320), side = r + 8 + (notes ? 14 : 0)
+    if (!big.nodes.length) return { w: W, r, at: [], directed, h: 2 * side }
     const spots = big.pos ?? place(big.nodes.length, big.edges, W / H)
     const xs = spots.map((q) => q[0]), ys = spots.map((q) => q[1])
     const [x, y] = [Math.min(...xs), Math.min(...ys)], dx = Math.max(...xs) - x || 1, dy = Math.max(...ys) - y || 1
