@@ -4,11 +4,15 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, I
 
 export const PETALS = ['#ff9a1f', '#ffc93f', '#ff7a2a', '#ffe08a'], DUST = ['#e8cfae', '#d9b78e', '#f2e2c6'], PAPER = ['#e5243f', '#ffd23f', '#1b6fd0', '#12a08c', '#ff4f9a', '#ffffff']
 
+// Drawn once before anybody needs it: the program is ready then, and nothing halts in the race.
+const early = (mesh) => { let drawn = false; mesh.onAfterRender = () => { drawn = true }; return (show) => { mesh.visible = show || !drawn } }
+
 export default function makeBits(most = 260) {
   const mesh = new InstancedMesh(new PlaneGeometry(1, 0.72), new MeshStandardMaterial({ roughness: 0.85, side: DoubleSide }), most), list = Array.from({ length: most }, () => ({ left: 0 }))
   const m = new Matrix4(), q = new Quaternion(), at = new Vector3(), big = new Vector3(), color = new Color()
   mesh.frustumCulled = false
   for (let i = 0; i < most; i++) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.setColorAt(i, color.set('#fff')) }
+  const show = early(mesh)
   let next = 0, busy = false
   return {
     mesh,
@@ -20,8 +24,10 @@ export default function makeBits(most = 260) {
       }
       mesh.instanceColor.needsUpdate = true
       busy = true
+      show(true)
     },
     step(dt) {
+      show(busy)
       if (!busy) return
       busy = false
       list.forEach((b, i) => {
@@ -96,11 +102,12 @@ export function makeStreaks(n = 22) {
   const mesh = new InstancedMesh(new PlaneGeometry(0.016, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: new Color('#fff3d6'), transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }), n), m = new Matrix4()
   mesh.frustumCulled = false
   mesh.renderOrder = 4
+  const show = early(mesh)
   return {
     mesh,
     update(t, x, z, much) {
-      mesh.visible = much > 0.01
-      if (!mesh.visible) return
+      show(much > 0.01)
+      if (much <= 0.01) return
       mesh.material.opacity = 0.75 * much
       for (let i = 0; i < n; i++) {
         const u = (i * 0.618 + t * (2.2 + (i % 5) * 0.25)) % 1, a = i * 2.399, r = 0.5 + ((i * 0.37) % 1) * 0.75, long = 0.7 + (i % 4) * 0.35
