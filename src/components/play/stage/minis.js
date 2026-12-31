@@ -10,6 +10,7 @@ import {
 } from 'three'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import floorPicture from '../games/ribbon-arena/floor'
+import { DYES } from '../games/row-rush/cloth'
 import { PLAIN, shine } from './studio'
 
 const { sin, cos, PI, abs, hypot } = Math
@@ -515,6 +516,37 @@ const MINIS = {
       [a, b].forEach(({ all, t: tower }, i) => { const k = t * 0.07 + i * 0.5, [x, z] = spot(k); all.position.set(x, high, z); all.rotation.y = heading(k); tower.rotation.y = 0.5 * sin(t * 0.9 + i * 2) })
     } }
   },
+
+  // A loom that stands: woven cloth, grey wool at the foot, and a last piece that fits.
+  'row-rush'() {
+    const g = new Group(), s = 0.0315, tall = 12, w = 9 * s, h = tall * s, foot = 0.034
+    const wood = stuff('#c58a4a', 0.4, { clearcoat: 0.5, envMap: shine() }), dark = stuff('#7a4722', 0.45, { clearcoat: 0.5, envMap: shine() })
+    const warp = once('warp', () => drawn(576, 768, (q, W, H) => {
+      q.fillStyle = '#2c1a22'; q.fillRect(0, 0, W, H)
+      for (let i = 0; i < 54; i++) { q.fillStyle = i % 6 ? '#ffe2b41c' : '#ffe2b445'; q.fillRect((i / 54) * W, 0, 2.5, H) }
+    }))
+    g.add(put(new BoxGeometry(w, h, 0.004), stuff('#ffffff', 0.9, { map: warp }), 0, foot + h / 2, -0.007))
+    for (const o of [-1, 1]) g.add(put(new BoxGeometry(0.022, h + 0.045, 0.03), wood, o * (w / 2 + 0.012), foot + h / 2 + 0.004), put(plate(0.034, 0.17, 0.026, 0.012, 0.006), dark, o * (w / 2 + 0.012)))
+    const beam = once('beam', () => turned([[0, -0.178], [0.014, -0.178], [0.016, -0.17], [0.0115, -0.162], [0.0115, 0.162], [0.016, 0.17], [0.014, 0.178], [0, 0.178]], 24).rotateZ(PI / 2))
+    g.add(put(beam, dark, 0, foot - 0.006, 0.004), put(beam, dark, 0, foot + h + 0.014, 0.004))
+    const patch = once('patch', () => topped(plate(s * 0.985, s * 0.985, 0.0095, 0.004, 0.002), s, s).rotateX(PI / 2))
+    const cloth = (n) => stuff('#ffffff', 0.85, { map: once(`cloth ${n}`, () => drawn(96, 96, (q) => {
+      const { dye, second, on } = DYES[n] ?? { dye: '#9d938b', second: '#c3b9ae', on: [0, 1, 2, 3, 4, 5].map((y) => [0, 1, 2, 3, 4, 5].map((x) => +((x + y) % 3 === 0))) }
+      q.fillStyle = dye; q.fillRect(0, 0, 96, 96)
+      for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { if (on[y][x]) { q.fillStyle = second; q.fillRect(x * 16, y * 16, 16.5, 16.5) } q.fillStyle = (x + y) % 2 ? '#ffffff21' : '#14040a29'; q.fillRect(x * 16, y * 16, 16, 7) }
+    })) })
+    // From the foot upwards, a letter for the dye of each piece: a gap is left for the one that falls.
+    const rows = ['wwwwww.ww', 'eeedd.bbc', 'ebbdd.hbc', 'fbggg.hhc', 'fffg...hc'], tones = new Map(), at = (x, y) => [(x - 4) * s, foot + (y + 0.5) * s, -0.004]
+    rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') tones.set(c, [...(tones.get(c) ?? []), at(x, y)]) }))
+    for (const [c, spots] of tones) g.add(many(patch, cloth('abcdefghi'.indexOf(c)), spots))
+    const last = many(patch, cloth(0), [0, 1, 2].map((y) => [0, y * s, 0]))
+    g.add(last)
+    return { root: g, update(t) {
+      const k = t % 4.2, fall = Math.min(1, Math.max(0, k - 0.5) / 1.5), down = fall < 0.8 ? fall * 0.75 : 0.6 + (fall - 0.8) * 2, [x, low, z] = at(5, 1)
+      last.position.set(x, low + (1 - down) * 8 * s, z)
+      last.visible = k < 4
+    } }
+  },
 }
 
 const free = new Map() // models nobody shows at the moment
@@ -527,7 +559,7 @@ export default function mini(id) {
   return { ...m, release() { m.root.removeFromParent(); free.set(id, [...(free.get(id) ?? []), m]) } }
 }
 
-const FLAT = new Set(['chess', 'reversi', 'checkers', 'chinese-checkers', 'nine-mens-morris']) // looked at from nearer
+const FLAT = new Set(['chess', 'reversi', 'checkers', 'chinese-checkers', 'nine-mens-morris']), STANDS = new Set(['connect-four', 'row-rush']) // looked at from nearer; upright
 export function makeMini(game, day) {
   const scene = new Scene(), camera = new PerspectiveCamera(22, 1, 0.1, 10), thing = mini(game), floor = new Mesh(new CircleGeometry(0.7, 40).rotateX(-PI / 2), new ShadowMaterial({ opacity: day ? 0.2 : 0.45 }))
   const sun = new DirectionalLight('#ffe2b4', day ? 2.6 : 2.9), rim = new DirectionalLight('#ff86b4', day ? 0.8 : 1.8)
@@ -544,13 +576,13 @@ export function makeMini(game, day) {
   return {
     scene, camera, ready: null,
     fit(aspect) {
-      const d = (FLAT.has(game) ? 1.55 : 1.95) / Math.min(1, aspect / 1.25), high = game === 'connect-four' ? 0.2 : game === 'thin-floor' ? 0.14 : 0.03
+      const d = (FLAT.has(game) ? 1.55 : 1.95) / Math.min(1, aspect / 1.25), high = STANDS.has(game) ? 0.2 : game === 'thin-floor' ? 0.14 : 0.03
       camera.aspect = aspect
       camera.position.set(0, high + d * 0.46, d * 0.89)
       camera.lookAt(0, high, 0)
       camera.updateProjectionMatrix()
     },
-    update(dt, now) { turn += dt * 0.35; thing.root.rotation.y = game === 'connect-four' ? sin(turn) * 0.6 : turn; if (dt) thing.update?.(now) },
+    update(dt, now) { turn += dt * 0.35; thing.root.rotation.y = STANDS.has(game) ? sin(turn) * 0.6 : turn; if (dt) thing.update?.(now) },
     dispose() { thing.release(); floor.geometry.dispose(); floor.material.dispose(); sun.shadow.map?.dispose() },
   }
 }
