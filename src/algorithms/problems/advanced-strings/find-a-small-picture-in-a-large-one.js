@@ -1,6 +1,8 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const some = (n, one, more) => (n === 1 ? `1 ${one}` : `${n} ${more}`)
 const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
+// A wide floor of a visitor would make very long sentences
+const brief = (list) => (list.length > 9 ? `${list.slice(0, 8).join(', ')}, …` : list.join(', '))
 const gridOf = (rows) => rows.map((row) => [...row])
 const digitOf = (stone) => stone.charCodeAt(0) - 96
 const piecesOf = (row, w) => range(0, row.length - w + 1).map((c) => row.slice(c, c + w))
@@ -217,7 +219,7 @@ int countPlaces(const vector<string>& floor, const vector<string>& picture) {
         yield { at: 'number', say: `Number the rows of the picture: ${pairs.map(([row, k]) => `“${row}” is ${k}`).join(', ')}. ${pairs.length < d.h ? 'Equal rows have the same number. ' : ''}So the picture is ${d.wanted.join(', ')} from top to bottom.`, ...draw(0, {}, {}, { good: pairs.map(([row]) => row) }) }
         for (let r = 0; r < d.high; r++) {
           const pieces = piecesOf(floor[r], d.w), hits = d.found[r].flatMap((x, c) => (x ? [[r, c]] : []))
-          yield { at: d.wide ? 'look' : [], say: d.wide ? `Row ${r}: ${pieces.length > 1 ? `the pieces are ${pieces.join(', ')}. They get` : `the only piece is ${pieces[0]}. It gets`} ${d.found[r].join(', ')}.${d.found[r].includes(0) ? ' A 0 means: no row of the picture.' : ''}` : `Row ${r} is too short for a piece of ${d.w} stones.`, ...draw(r + 1, { now: range(0, floor[r].length).map((c) => [r, c]) }, { good: hits, gone: d.found[r].flatMap((x, c) => (x ? [] : [[r, c]])) }) }
+          yield { at: d.wide ? 'look' : [], say: d.wide ? `Row ${r}: ${pieces.length > 1 ? `the pieces are ${brief(pieces)}. They get` : `the only piece is ${pieces[0]}. It gets`} ${brief(d.found[r])}.${d.found[r].includes(0) ? ' A 0 means: no row of the picture.' : ''}` : `Row ${r} is too short for a piece of ${d.w} stones.`, ...draw(r + 1, { now: range(0, floor[r].length).map((c) => [r, c]) }, { good: hits, gone: d.found[r].flatMap((x, c) => (x ? [] : [[r, c]])) }) }
         }
         for (let c = 0; c < d.wide; c++) {
           const rows = d.starts(c), room = d.h <= d.high, on = rows.flatMap((r) => d.seen(r, c))
@@ -376,7 +378,7 @@ int countPlaces(const vector<string>& floor, const vector<string>& picture) {
         for (let r = 0; r < d.high; r++) {
           const pieces = piecesOf(floor[r], d.w).map(code), row = d.found[r]
           if (!d.wide) { yield { at: 'in', say: `Row ${r} is over before ${d.w} digits are together. The picture is too wide.`, ...draw(0, { now: range(0, floor[r].length).map((c) => [r, c]) }) }; continue }
-          if (r) { yield { at: d.wide > 1 ? ['in', 'out', 'look'] : ['in', 'look'], say: `Row ${r} in the same way: ${pieces.join(', ')}. The table makes ${row.join(', ')} of ${pieces.length > 1 ? 'them' : 'it'}.`, ...draw(r + 1, { now: range(0, floor[r].length).map((c) => [r, c]) }, { good: row.flatMap((x, c) => (x ? [[r, c]] : [])), gone: row.flatMap((x, c) => (x ? [] : [[r, c]])) }) }; continue }
+          if (r) { yield { at: d.wide > 1 ? ['in', 'out', 'look'] : ['in', 'look'], say: `Row ${r} in the same way: ${brief(pieces)}. The table makes ${brief(row)} of ${pieces.length > 1 ? 'them' : 'it'}.`, ...draw(r + 1, { now: range(0, floor[r].length).map((c) => [r, c]) }, { good: row.flatMap((x, c) => (x ? [[r, c]] : [])), gone: row.flatMap((x, c) => (x ? [] : [[r, c]])) }) }; continue }
           for (const [c, piece] of pieces.entries()) {
             const window = range(c, c + d.w).map((x) => [0, x]), low = { [row[c] ? 'good' : 'gone']: [[0, c]] }
             if (!c) yield { at: ['in', 'look'], say: `Row 0. Put its first ${d.w > 1 ? `${d.w} digits` : 'digit'} together: ${piece}. ${means(row[c])}`, ...draw(0, { pair: window }, low, row[c] ? { good: [piece] } : {}, 1) }
