@@ -1,6 +1,6 @@
 // Tells search engines which pages are new, changed or gone: IndexNow, one message
-// that Bing, Yandex, Seznam, Naver and Yep share among themselves (indexnow.org).
-// Google does not take part, it reads the sitemap.
+// that Bing, Yandex, Seznam, Naver, Yep, Amazon and the Internet Archive share among
+// themselves (indexnow.org/searchengines.json). Google does not take part, it reads the sitemap.
 //
 //   node scripts/announce.mjs                      what the live version changed. Only shows it
 //   node scripts/announce.mjs --send               and sends it, but only if the variable ANNOUNCE is "on"
