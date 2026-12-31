@@ -17,9 +17,16 @@ export const CASTS = {
     { id: 'bruno', name: 'Bruno', line: 'Expedition cook. The kitchen comes along.' },
     { id: 'lin', name: 'Lin', line: 'Kite maker. Came for the wind up here.' },
   ],
+  hand: [
+    { id: 'lin', name: 'Lin', line: 'Kite maker. Out here the wind never stops.' },
+    { id: 'marta', name: 'Marta', line: 'Lamp keeper tonight. One of the great lamps has gone out.' },
+    { id: 'kwame', name: 'Kwame', line: 'Mapmaker. No map shows this sea.' },
+    { id: 'noor', name: 'Noor', line: 'Dancer. The path rings under her feet.' },
+    { id: 'hedda', name: 'Hedda', line: 'Botanist. Somewhere above the clouds grows a garden.' },
+  ],
 }
 
-const KEY = { subway: 'codex.subway-runner.figure', temple: 'codex.temple-runner.figure' }
+const KEY = { subway: 'codex.subway-runner.figure', temple: 'codex.temple-runner.figure', hand: 'codex.hand-runner.figure' }
 
 /** The chosen figure of a game, remembered: const [id, choose] = useFigure('subway') */
 export function useFigure(game) {

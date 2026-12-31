@@ -18,15 +18,16 @@ export const languageOf = (id) => LANGUAGES.find((l) => l.id === id)
 // A mark at the end of a line, "#@ look" or "//@ look found", gives the line a name.
 // Steps say which name they belong to. The visitor sees the code without the marks.
 const MARK = /[ \t]*(?:#|\/\/)@[ \t]*([\w -]+?)[ \t]*$/
+// The room that the marks took goes too, or a comment behind the code would stand far to the right.
+const FAR = /(\S)[ \t]{3,}(?=(?:#|\/\/) )/
 const read = new Map()
 export function withoutMarks(code) {
   if (read.has(code)) return read.get(code)
   const lines = {}
   const text = code.replace(/^\n+|\s+$/g, '').split('\n').map((line, i) => {
     const mark = line.match(MARK)
-    if (!mark) return line
-    for (const name of mark[1].split(/\s+/)) (lines[name] ??= []).push(i + 1)
-    return line.slice(0, mark.index)
+    for (const name of mark?.[1].split(/\s+/) ?? []) (lines[name] ??= []).push(i + 1)
+    return (mark ? line.slice(0, mark.index) : line).replace(FAR, '$1  ')
   }).join('\n')
   const out = { text, lines }
   read.set(code, out)

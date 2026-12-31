@@ -366,10 +366,10 @@
 .wb-pages .wb-name { font-size: 21px; letter-spacing: -0.025em; }
 .wb-pocket-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; padding-top: 6px; }
 .wb-pocket-picks .wb-name { font-size: 15.5px; }
-.wb-pocket-part { display: grid; gap: 18px; padding-top: 26px; }
+.wb-pocket-part { display: grid; gap: 18px; padding-top: 4px; }
 .wb-pocket .wb-shelf { grid-column: auto; }
 .wb-pocket .wb-shelf > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.wb-pocket-fronts { display: grid; gap: 4px; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wb-pocket-fronts { display: grid; gap: 4px; }
 .wb-pocket .wb-front { gap: 10px; }
 .wb-pocket .wb-front .wb-name { font-size: 18px; }
 .wb-pocket .wb-vault { flex-wrap: wrap; padding: 10px; border: 1px solid var(--line-strong); border-radius: 20px; }

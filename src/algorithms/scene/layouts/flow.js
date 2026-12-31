@@ -1,5 +1,6 @@
-// Things that come and go: stack, queue, map and set.
+// Things that come and go: stack, queue, items, map and set.
 //   stack, queue   { cells, tone, at }      the last cell is the top, the first is the front
+//   items          { cells, tone }          a plain list, in the order in which things were found
 //   map            { pairs: [[key, value]], tone: { now: [key] } }
 //   set            { cells, tone: { now: [value] } }
 import { word } from '../words.js'
@@ -50,7 +51,7 @@ export const stack = tube(false)
 export const queue = tube(true)
 
 const chip = ([k, v]) => widthOf(word(k)) + (v === undefined ? 0 : widthOf(word(v)) - 8)
-const chips = (read) => ({
+const chips = (read, none = 'empty', byPlace = false) => ({
   plan(states, W) {
     let lines = 1, widest = 0
     for (const s of states) {
@@ -63,15 +64,16 @@ const chips = (read) => ({
   draw(s, p) {
     const tone = tones(s.tone), out = []
     let x = 0, y = 1
-    for (const [k, v] of read(s)) {
-      const kw = widthOf(word(k)), w = chip([k, v])
+    for (const [i, [k, v]] of read(s).entries()) {
+      const kw = widthOf(word(k)), w = chip([k, v]), id = byPlace ? i : word(k)
       if (x && x + w > p.W) { x = 0; y += H + 8 }
-      out.push({ k: `k${word(k)}`, t: v === undefined ? 'cell' : 'pair', text: word(k), value: v === undefined ? undefined : word(v), split: kw, size: 14, tone: tone(word(k)), v: [x + 1, y, w - 2, H] })
+      out.push({ k: `k${id}`, t: v === undefined ? 'cell' : 'pair', text: word(k), value: v === undefined ? undefined : word(v), split: kw, size: 14, tone: tone(id), v: [x + 1, y, w - 2, H] })
       x += w + 8
     }
-    if (!out.length) out.push({ k: 'none', t: 'text', text: 'empty', size: 13, start: true, v: [2, H / 2 + 6] })
+    if (!out.length) out.push({ k: 'none', t: 'text', text: none, size: 13, start: true, v: [2, H / 2 + 6] })
     return out
   },
 })
 export const map = chips((s) => (Array.isArray(s.pairs) ? s.pairs : Object.entries(s.pairs ?? {})))
 export const set = chips((s) => s.cells.map((c) => [c]))
+export const items = chips((s) => s.cells.map((c) => [c]), 'none yet', true)

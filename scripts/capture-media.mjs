@@ -120,6 +120,8 @@ function buildTargets() {
     seen.add(slug)
     targets.push({ slug, url: `/codex/${g.slug}`, title: g.title, kind: 'game', postersOnly: !GAME_LOOPS })
   }
+  // a game with a page of its own: its card is that of the route, only the film is made here
+  for (const [slug, { path: url }] of GAMES && process.env.HOW === '1' ? Object.entries(GAME_SHOTS).filter(([, g]) => g.path) : []) targets.push({ slug: `codex-${slug}`, url, title: slug, kind: 'game', postersOnly: true })
   for (const t of TOPICS ? TOPIC_LIST : []) {
     targets.push({ slug: `algorithms-${t.slug}`, url: `/algorithms/${t.slug}`, title: t.title, kind: 'topic', postersOnly: true, shot: TOPIC_SHOTS[t.slug] ?? {} })
   }

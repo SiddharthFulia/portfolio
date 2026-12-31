@@ -78,6 +78,9 @@
 .alg-vars > div { display: inline-flex; gap: 8px; min-width: 64px; padding: 5px 11px; border-radius: 10px; background: rgb(var(--ink-1-c) / 0.06); font-family: var(--font-mono); font-size: 0.9375rem; }
 .alg-vars dt { color: rgb(var(--ink-2-c)); }
 .alg-vars dd { font-weight: 600; }
+.alg-vars [data-new] { background: var(--hot); }
+.alg-vars [data-new] dt { color: inherit; }
+.alg-was { font-weight: 400; }
 .alg-vars [data-off] dd { font-weight: 400; color: rgb(var(--ink-2-c)); }
 .alg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .alg-track { display: flex; flex: 1 1 120px; align-items: center; gap: 12px; min-width: 100px; }
@@ -122,6 +125,8 @@
   .alg-say { font-size: 0.9375rem; line-height: 1.4; }
   .alg-vars { gap: 6px; margin-top: 8px; }
   .alg-vars > div { padding: 3px 9px; font-size: 0.8125rem; }
+  .alg-vars dd { min-width: 0 !important; }
+  .alg-was { display: none; }
   .alg-strip { max-height: calc(4.65em + 10px); margin-top: 8px; padding-block: 5px; font-size: 0.75rem; }
   .alg-sticky { margin: 6px -12px 0; padding: 6px 12px; border-radius: 0 0 24px 0; }
   .alg-controls .ant-btn { flex: none; min-width: 44px; }
@@ -373,6 +378,15 @@
 
 /* ── The hub ── */
 .alg-anchor { scroll-margin-top: 104px; }
+/* The top of /algorithms. A low window has the search beside the heading and the text
+   in lines as wide as the page, so the levels still stand on the first screen. */
+@media (max-height: 480px), (max-width: 639px) and (max-height: 720px) { .alg-roomy { display: none; } }
+@media (min-width: 640px) and (max-width: 1159px) and (max-height: 480px) {
+  .alg-top.kind-top:has(.kind-search) { grid-template-columns: minmax(0, 1fr) 17rem; column-gap: 1.5rem; }
+  .alg-top.alg-top > h1 { grid-column: 1; font-size: 1.85rem; }
+  .alg-top > .kind-search { grid-area: 1 / 2; }
+  .alg-top > .kind-intro { grid-column: 1 / -1; max-width: none; }
+}
 .alg-found-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .alg-found-links a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-weight: 500; color: rgb(var(--ink-2-c)); transition: color 160ms; }
 .alg-found-links a:hover { color: rgb(var(--accent-words-c)); }

@@ -2,7 +2,7 @@
 // front label, facts sticker on the back, title strip on the top edge.
 import { artFor } from './art'
 import { DRAW_ONCE } from './cart'
-import { paletteFor } from './palettes'
+import { paletteFor, sealFor } from './palettes'
 
 export const LABEL = { w: 1024, h: 872, band: 232 }
 const SANS = '"Work Sans", Geist, system-ui, sans-serif'
@@ -54,7 +54,7 @@ export function drawFront(game, no, width = LABEL.w) {
   c.letterSpacing = '0px'
 
   // number seal
-  c.fillStyle = p.shell; c.beginPath(); c.arc(918, LABEL.band / 2 - 4, 70, 0, 7); c.fill()
+  c.fillStyle = sealFor(p); c.beginPath(); c.arc(918, LABEL.band / 2 - 4, 70, 0, 7); c.fill()
   c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `800 66px ${SANS}`; c.fillText(String(no).padStart(2, '0'), 918, LABEL.band / 2)
   return cv
 }

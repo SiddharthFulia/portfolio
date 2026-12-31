@@ -80,7 +80,7 @@ const Body = ({ s }) => {
     case 'tag': return (
       <>
         {!s.lane && <path className="alg-tip" />}
-        <text y={s.down ? -10 : 19} textAnchor="middle" fontSize={TAG_SIZE} className="alg-name">{s.text}</text>
+        <text y={s.down ? -10 : 19} textAnchor="middle" fontSize={TAG_SIZE} className={s.down ? 'alg-name alg-halo' : 'alg-name'}>{s.text}</text>
       </>
     )
     case 'pill': {

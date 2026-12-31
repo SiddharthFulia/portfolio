@@ -66,7 +66,7 @@
 .rail[data-wrap]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 4px; }
 .rail[data-wrap] .rail-more { display: none !important; }
 .rail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cell)), 1fr)); }
-.rail-grid .rail-option[data-wide], .rail-grid[data-alone] > .rail-option:last-child { grid-column: 1 / -1; }
+.rail-grid .rail-option[data-wide] { grid-column: 1 / -1; }
 .rail[data-grid]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 0; }
 .rail[data-upright] { width: auto !important; }
 .rail[data-upright] .rail-strip { grid-auto-flow: row; grid-auto-columns: auto !important; -webkit-mask-image: none; mask-image: none; }
@@ -276,16 +276,19 @@ body:has(.rail-dock) { overflow-x: clip; }
 /* What scrolls by above and around the row fades into the page. */
 .rail-dock:not(.shelf-dock)::before { content: ""; position: absolute; z-index: -1; inset: -10px -1.5rem -18px; background: linear-gradient(rgb(var(--bg-c)) 60%, transparent); pointer-events: none; opacity: 0; transition: opacity 200ms; }
 .rail-dock[data-stuck]:not(.shelf-dock)::before { opacity: 1; }
+/* never wider than the margin of the page, or a phone could be pushed sideways */
+@media (max-width: 639px) { .rail-dock:not(.shelf-dock)::before { inset-inline: -1rem; } }
 
 /* ── Headings and counts in words ───────────────────────────────── */
 .cat-head { display: flex; flex-direction: column; gap: 8px; }
 .cat-head-marks { --stand: 1; margin-bottom: 12px; height: 14px; opacity: 1; }
 .cat-head-marks > i[data-off] { opacity: 0.2; transform: scaleY(0.4); }
-.cat-head-title { color: rgb(var(--ink-1-c)); }
+.cat-head-title { white-space: nowrap; color: rgb(var(--ink-1-c)); } /* name and number are one line; the sentence beside them gives way */
 .cat-head-count { margin-left: 0.42em; font-weight: 400; color: color-mix(in srgb, rgb(var(--ink-3-c)) 60%, rgb(var(--ink-2-c))); }
 .cat-head-about { font-size: 15px; line-height: 1.6; color: rgb(var(--ink-2-c)); }
 @media (min-width: 640px) {
   .cat-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .cat-head > :first-child { flex: none; }
   .cat-head-about { max-width: 64ch; padding-bottom: 6px; text-align: right; text-wrap: balance; }
 }
 .count-line { font-size: 14px; line-height: 20px; color: rgb(var(--ink-2-c)); }

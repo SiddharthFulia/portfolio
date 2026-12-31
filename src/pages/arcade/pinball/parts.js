@@ -2,7 +2,7 @@
 // the drums of the score, and lamps that are lit. Pictures are kept as sprites.
 import { glow } from '../../../components/arcade/canvasArt'
 import { put, sprite } from '../../../components/arcade/sprite'
-import { BALL_R, BUMPERS, FLIPPERS, H, MAX_PLUNGE, REST, SLINGS, TARGETS, W } from './rules.js'
+import { BALL_R, BUMPERS, FLIPPERS, H, REST, SLINGS, TARGETS, W, aimOf } from './rules.js'
 import { COLOURS, DIAL, LANES, SCORE, STARS, TROUGH, arrowShape, starShape } from './table.js'
 
 const TAU = Math.PI * 2, { cream, red, wine, pale, gold } = COLOURS
@@ -204,8 +204,8 @@ export default function makeParts() {
       const ky = H + 19 + far * 0.7
       ctx.fillStyle = 'rgba(0,0,0,0.4)'; disc(ctx, x + 2, ky + 4, 11); ctx.fill()
       ctx.fillStyle = radial(ctx, x, ky, 1, 11, [[0, '#ff9a7a'], [0.5, red], [1, '#6d160b']], -3, -4); disc(ctx, x, ky, 10.5); ctx.fill()
-      // how hard: nine lamps in the side wall
-      const full = pull / MAX_PLUNGE
+      // how hard: nine lamps in the side wall, dark as long as it is only a click
+      const full = aimOf(pull)
       for (let i = 0; i < 9; i++) {
         const y = 553 - i * 15, on = full > i / 9 + 0.01, hue = i > 6 ? '#ff5b3a' : i > 3 ? '#ffc23d' : '#bfe08a'
         if (on && !calm) glow(ctx, W - 12, y, 15, hue, 0.8)

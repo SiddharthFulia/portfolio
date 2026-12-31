@@ -79,7 +79,7 @@ const Cap = ({ d }) => (
   </svg>
 );
 
-export default function ModuleWheel({ modules, title, switcher }) {
+export default function ModuleWheel({ modules, title }) {
   const n = modules.length;
   const stage = useRef(null);
   const ring = useRef(null);
@@ -229,7 +229,7 @@ export default function ModuleWheel({ modules, title, switcher }) {
           </span>
           {next}
         </div>
-        {switcher}
+        <span aria-hidden="true" className="mw-room" />
       </div>
       <p className="sr-only" aria-live="polite">{spoken}</p>
     </div>
