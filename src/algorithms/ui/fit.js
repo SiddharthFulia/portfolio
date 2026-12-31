@@ -20,7 +20,7 @@ const PLACES = {
   narrow: { pad: 12, edge: 12, look: { ...OPEN, under: 22 }, size: 17, line: 25.5, bar: 68 },
   tight: { pad: 8, edge: 12, look: { label: 21, letter: 7.3, under: 16 }, size: 16, line: 22.5, bar: 60 }, // a phone that is low as well
 }
-const LOW = 700
+const LOW = 700, LEAST = 160 // no drawing can be laid out in less
 
 // The height of a text that wraps, a little more rather than less.
 const THIN = /[ijltfrI.,:;'’()|!1 ]/, FAT = /[mwMW]/, CAPITAL = /[A-Z]/
@@ -83,8 +83,8 @@ function measure(parts) {
 const ROUNDS = [[null, SCALES], [LAST, SCALES], [FINE, [SMALLEST]]]
 
 /** A phone held sideways: { scale, share, left }, `left` are the places of the views in the left column, null for one above the other. */
-export function beside(parts, width, height) {
-  const { one, two } = measure(parts)
+export function beside(parts, wide, height) {
+  const { one, two } = measure(parts), width = Math.max(wide, LEAST)
   for (const room of [height - 20, height + 4]) { // at last without the edges above and below the drawing
     const single = SCALES.find((k) => one(width, k, CLOSE) <= room)
     if (single) return { scale: single, left: null }
@@ -104,7 +104,7 @@ const LETTERS = new Map([[1, 0], [0.94, 1], [0.88, 3], [SMALLEST, 8]]) // what s
     { side: words and buttons beside the drawing, sheet: they stay at the lower edge while a
     drawing that is too high passes, tight: less air, low: the meaning of the colours below the buttons, scale, share, left } */
 export function arrange(parts, { wide, high, bar, narrow, say, chips, tones }) {
-  const { one, two, fits } = measure(parts), tight = narrow && high < LOW, place = PLACES[tight ? 'tight' : narrow ? 'narrow' : 'wide'], { pad, look } = place, across = wide - 2 * place.edge
+  const { one, two, fits } = measure(parts), tight = narrow && high < LOW, place = PLACES[tight ? 'tight' : narrow ? 'narrow' : 'wide'], { pad, look } = place, across = Math.max(wide - 2 * place.edge, LEAST)
   const text = pad + linesOf(say, across, place.size) * place.line + 8, values = chips.length ? 14 + wrap(chips.map((n) => Math.max(64, n * 9 + 30)), across, 8) * 42 - 8 : 0
   const legend = tones.length ? 13 + wrap(tones.map((n) => n * 7.7 + 21), across, 18) * 28 : 0, free = high - bar - 2 * pad - text - place.bar + look.under - 8 // the last view has nothing under it
   // What is there besides, and what it costs to go without.

@@ -30,7 +30,9 @@ function useSpace() {
   const box = useRef(null), [space, setSpace] = useState(null)
   useLayoutEffect(() => {
     const look = () => {
-      const el = box.current, pane = el.closest('[data-work] .alg-asks'), rule = document.createElement('i')
+      const el = box.current
+      if (!el.clientWidth) return // out of sight, for example behind the other tab of the work view
+      const pane = el.closest('[data-work] .alg-asks'), rule = document.createElement('i')
       rule.style.cssText = 'position:fixed;top:0;height:100svh;visibility:hidden'
       document.body.append(rule)
       const next = { wide: el.clientWidth, high: pane?.clientHeight ?? (rule.offsetHeight || window.innerHeight), bar: pane ? 0 : parseFloat(getComputedStyle(el).scrollMarginTop) || 0 }
