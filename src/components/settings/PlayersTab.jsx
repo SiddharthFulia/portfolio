@@ -15,6 +15,7 @@ import { adminPlayer, adminPlayerRemove, adminPlayers, adminPlayersSummary } fro
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import useMedia from '../../hooks/useMedia'
 import { notice } from '../../lib/notice'
+import { plain } from '../../lib/plainError'
 import { clockOf } from '../arcade/scoreboard/boards'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
@@ -149,18 +150,21 @@ function Saves({ saves }) {
 function Player({ no, known, onGone, onRemoved }) {
   const { data, error, status, old, again } = useAnswer(no, () => adminPlayer(no))
   const p = old || !data ? known : { ...known, ...data.player }, there = !old && data
-  const games = useMemo(() => byGame(there?.results ?? []), [there])
+  const games = useMemo(() => byGame(there?.results ?? []), [there]), [failed, setFailed] = useState('')
   if (!old && error && !data) return status === 404 ? <div className="hs-state"><p className="hs-state-head">This account is gone</p><p>It was deleted since the list was loaded.</p><Button size="large" className="!min-h-[44px]" onClick={onGone}>Take it off the list</Button></div> : <NoAnswer status={status} what="The players" onAgain={again} />
   if (!p) return <div className="hs-card" aria-busy><Bone className="h-24" /><Bone className="mt-8 h-64" /></div>
 
   const [time, unit] = spentParts(p.seconds), sessions = p.sessions ?? 0
+  const over = () => document.querySelector('.hs-over[open]') // the card on a narrow window: it has an Escape of its own
   const remove = () => Modal.confirm({
+    ...(over() && { getContainer: over(), keyboard: false }),
     title: `Delete ${p.name} for good?`,
     content: `The account "${p.id}" goes, with its results${p.games ? ` in ${count(p.games, 'game', 'games')}` : ''} and everything that is saved. It can't be brought back, and ${p.name} isn't told.`,
     okText: `Delete ${p.name}`, okButtonProps: { danger: true, className: '!min-h-[44px]' }, cancelText: 'Keep the account', cancelButtonProps: { className: '!min-h-[44px]' }, focusable: { autoFocusButton: 'cancel' }, centered: true,
     onOk: async () => {
       const { error: why, status: s } = await adminPlayerRemove(no)
-      if (why && s !== 404) { notice.error(why); return }
+      setFailed(why && s !== 404 ? plain(why) : '')
+      if (why && s !== 404) return
       notice.success(`${p.name} is deleted`)
       onRemoved(no)
     },
@@ -181,7 +185,10 @@ function Player({ no, known, onGone, onRemoved }) {
       {!there ? <Bone className="h-56" /> : games.length ? <Games games={games} /> : <p className="hs-none">No result yet.</p>}
       <h4>Saved progress</h4>
       {!there ? <Bone className="h-14" /> : <Saves key={no} saves={there.saves ?? []} />}
-      <div className="hs-last"><Button variant="danger" className="!min-h-[44px]" onClick={remove}>Delete this account</Button></div>
+      <div className="hs-last">
+        <Button variant="danger" className="!min-h-[44px]" onClick={remove}>Delete this account</Button>
+        {failed && <p role="alert" className="hs-stale">The server didn't confirm that. {failed}</p>}
+      </div>
     </div>
   )
 }

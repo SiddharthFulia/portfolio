@@ -186,7 +186,7 @@ html:has(.hs-over[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .hs-days > svg:not(.hs-at) { animation: hs-grow 0.7s var(--ease-out); transform-origin: 50% 100%; }
   .hs-over { transition: translate 0.3s var(--ease-out), display 0.3s allow-discrete, overlay 0.3s allow-discrete; translate: 100% 0; }
-  .hs-over[open] { translate: 0 0; }
+  .hs-over[open] { translate: none; } /* not 0: a question in it would scroll with the card */
   @starting-style { .hs-over[open] { translate: 100% 0; } }
 }
 @keyframes hs-grow { from { transform: scaleY(0); } }
