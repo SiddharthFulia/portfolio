@@ -221,7 +221,7 @@ class SolarPark {
       id: 'a-tree-for-each-row',
       name: 'One Fenwick tree for each row',
       time: 'O(r · c + q · r · log c)', space: 'O(r · c)', growth: false,
-      cost: 'In a row of 200 panels a sum takes at most 16 cells. But a rectangle over all 200 rows needs that 200 times.',
+      cost: 'In a row of 200 panels a sum takes at most 14 cells. But a rectangle over all 200 rows needs that 200 times.',
       idea: [
         'A **Fenwick tree** keeps the numbers of a list in cells. A cell holds the sum of a few neighbours and stands at the last one of them. Counted from 1, cell 3 holds one number, cell 6 two, cell 8 eight: as many as the largest power of two by which its number can be divided.',
         'Give each row such a tree. A change corrects only the cells of its row that hold the panel. A question asks each row: the sum up to `right`, minus the sum before `left`.',

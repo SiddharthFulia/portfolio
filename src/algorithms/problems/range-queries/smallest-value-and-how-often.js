@@ -49,7 +49,7 @@ export default {
   limits: [
     { is: '1 to 50,000 stations' },
     { is: '1 to 20,000 calls', so: 'A look at each station for every question would mean a billion looks.' },
-    { is: 'Each price between 1 and 999 cents', so: 'With so few prices for so many stations the lowest one often occurs hundreds of times.' },
+    { is: 'Each price between 1 and 999 cents', so: 'With so few prices for so many stations the lowest one often occurs dozens of times.' },
   ],
   hints: [
     'Two neighbouring pieces of the way, and for each one you know the lowest price and how often it occurs. Which three cases are there when you put them together?',
