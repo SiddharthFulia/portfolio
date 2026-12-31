@@ -147,6 +147,12 @@
   .tb-others:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
   .tb-others:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* Five of them in one row of a small phone: the name gets the room. */
+@container tb (max-width: 430px) and (min-aspect-ratio: 53 / 100) {
+  .tb-others:has(> :nth-child(5)) { gap: 5px; }
+  .tb-others:has(> :nth-child(5)) .tb-plate { padding-inline: 5px; }
+  .tb-others:has(> :nth-child(5)) .tb-name { gap: 3px; font-size: 0.6875rem; }
+}
 @container tb (max-width: 430px) {
   .tb-plate { padding-inline: 10px; gap: 4px 9px; }
   .tb-clock svg { width: 28px; height: 28px; }
