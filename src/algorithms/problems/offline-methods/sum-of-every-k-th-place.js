@@ -230,7 +230,7 @@ def bushes_on_the_way(berries, hops):
     for q, (start, width) in enumerate(hops):
         same_width.setdefault(width, []).append(q)   #@ group
     answer = [0] * len(hops)
-    for width, group in same_width.items():
+    for width, group in sorted(same_width.items()):
         note = berries[:]                        #@ note
         for i in range(n - 1 - width, -1, -1):   #@ note
             note[i] += note[i + width]           #@ note
@@ -246,7 +246,7 @@ function bushesOnTheWay(berries, hops) {
     sameWidth.get(width).push(q);                //@ group
   });
   const answer = Array(hops.length).fill(0);
-  for (const [width, group] of sameWidth) {
+  for (const [width, group] of [...sameWidth].sort((a, b) => a[0] - b[0])) {
     const note = [...berries];                   //@ note
     for (let i = n - 1 - width; i >= 0; i--) {   //@ note
       note[i] += note[i + width];                //@ note

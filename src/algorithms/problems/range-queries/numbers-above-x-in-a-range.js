@@ -223,7 +223,7 @@ class RiverLog {
           for (const [k, i] of cover.entries()) {
             const list = lists[i], cut = list.filter((x) => x <= mark).length, more = list.length - cut
             count += more
-            const head = k > 0 ? '' : `above ${a} ${b} ${mark}: ${cover.length === 1 ? 'one part is the whole range.' : `${cover.length} parts make up the range.`} `
+            const head = k > 0 ? '' : `above ${a} ${b} ${mark}: ${cover.length === 1 ? 'one part is the whole range.' : `${cover.length} parts make up the range, in any order.`} `
             const found = list.length === 1 ? `has ${list[0]}, ${more ? `that is above ${mark}` : `not above ${mark}`}` : more === 0 ? `have nothing above ${mark}, the last one is ${list.at(-1)}` : cut === 0 ? `have only levels above ${mark}, all ${more}` : `have the first one above ${mark} at place ${cut}, so ${list.length} − ${cut} = ${more}`
             yield draw(['part', 'cut'], `${head}${big(name(i))} ${found}.${k > 0 ? ` Together ${count}.` : ''}`, { mark, count }, i, { good: cover.slice(0, k), pair: cover.slice(k + 1) }, { tone: { gone: range(0, cut), good: range(cut, list.length) }, at: more && list.length > 1 ? { cut } : {} }, [a, b])
           }

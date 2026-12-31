@@ -293,7 +293,7 @@ class BusLine {
           for (let x = a + size, y = b + size + 1; x < y; x >>= 1, y >>= 1) { if (x % 2) cover.push(x++); if (y % 2) cover.push(--y) }
           cover.sort((x, y) => start(x) - start(y))
           let far = cells[cover[0]], to = end(cover[0])
-          yield draw('part', `gain ${a} ${b}: ${cover.length === 1 ? 'one part is the whole range. Its four numbers are known already.' : `these ${cover.length} parts make up the range. Join them from left to right, beginning with ${name(cover[0])}.`}`, {}, { now: [cover[0]], pair: cover.slice(1) }, [['so far', line(far)]], {}, [a, b])
+          yield draw('part', `gain ${a} ${b}: ${cover.length === 1 ? 'one part is the whole range. Its four numbers are known already.' : `these ${cover.length} parts make up the range. Join them from left to right, beginning with ${name(cover[0])}. The code may group them in another way, with the same result.`}`, {}, { now: [cover[0]], pair: cover.slice(1) }, [['so far', line(far)]], {}, [a, b])
           for (const [k, i] of cover.entries()) {
             if (k === 0) continue
             const next = cells[i], c = both(far, next)

@@ -450,7 +450,7 @@ class SolarPark {
           const main = pieces(c + 1, d + 1)
           for (const [k, [r, j]] of main.entries()) {
             sum += cells[r][j]
-            yield draw('add', `${k === 0 ? `sum ${[a, b, c, d].join(' ')}: first everything up to row ${c}, column ${d}. ` : ''}${k === 0 ? 'This' : 'The next'} rectangle has ${cells[r][j]}${k ? `, together ${sum}` : ''}.`, { total: sum }, { now: block(...area(r, j)), pair: main.slice(0, k).flatMap(([x, y]) => block(...area(x, y))) }, { now: [[r, j]], pair: main.slice(0, k) })
+            yield draw('add', `${k === 0 ? `sum ${[a, b, c, d].join(' ')}: first everything up to row ${c}, column ${d}. ` : ''}${k === 0 ? 'Its first' : 'The next'} rectangle has ${cells[r][j]}${k ? `, together ${sum}` : ''}.`, { total: sum }, { now: block(...area(r, j)), pair: main.slice(0, k).flatMap(([x, y]) => block(...area(x, y))) }, { now: [[r, j]], pair: main.slice(0, k) })
           }
           if (a > 0) {
             const list = pieces(a, d + 1), x = worth(list)
