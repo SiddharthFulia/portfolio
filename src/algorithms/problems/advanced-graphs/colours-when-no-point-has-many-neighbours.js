@@ -3,20 +3,18 @@ const upTo = (k) => Array.from({ length: k }, (_, i) => i)
 const nearby = (n, close) => { const near = upTo(n).map(() => []); for (const [a, b] of close) { near[a].push(b); near[b].push(a) } return near }
 const potsFor = (n, close) => Math.max(...nearby(n, close).map((x) => x.length)) + 1
 const firstFree = (taken) => { let pot = 0; while (taken.includes(pot)) pot++; return pot }
-// Pots 0 to 4 have a paint of their own in the drawing, all others only their number
-const PAINT = ['pair', 'good', 'kept', 'now', 'bad']
-const inPaint = (pots) => Object.fromEntries(PAINT.map((tone, k) => [tone, pots.flatMap((p, i) => (p === k ? [i] : []))]))
 // In the first sample the hives stand so that no two lines cross
 const MEADOW = { '6;0,1;0,3;0,4;1,2;1,4;2,5;3,5;4,5': [[0, 0], [1.2, 0], [2.4, 0], [0, 1.5], [1.2, 0.8], [2.4, 1.5]] }
 function painter(n, close) {
   const pos = MEADOW[[n, ...close].join(';')]
   // Red lines: both ends are painted alike
-  return (paint, paths = {}) => {
+  return (paint, tone = {}, paths = {}) => {
     const clash = close.filter(([a, b]) => paint[a] >= 0 && paint[a] === paint[b])
-    return { nodes: upTo(n), edges: close, ...(pos ? { pos } : {}), notes: Object.fromEntries(paint.flatMap((p, i) => (p < 0 ? [] : [[i, `pot ${p}`]]))), tone: inPaint(paint), paths: { ...paths, bad: clash } }
+    return { nodes: upTo(n), edges: close, ...(pos ? { pos } : {}), notes: Object.fromEntries(paint.flatMap((p, i) => (p < 0 ? [] : [[i, `pot ${p}`]]))), tone, paths: { ...paths, bad: clash } }
   }
 }
-const shelf = (pots, taken) => ({ cells: upTo(pots), tone: { ...Object.fromEntries(Object.entries(inPaint(upTo(pots))).map(([t, xs]) => [t, xs.filter((p) => !taken.includes(p))])), gone: upTo(pots).filter((p) => taken.includes(p)) } })
+const shelf = (pots, taken = [], chosen = []) => ({ cells: upTo(pots), tone: { gone: upTo(pots).filter((p) => taken.includes(p)), good: chosen } })
+const linesOf = (hive, others) => others.map((x) => [hive, x])
 const MEADOW_VIEW = { type: 'graph', label: 'a line: the two hives stand close' }
 
 export default {
@@ -72,10 +70,10 @@ export default {
     *steps({ n, close }) {
       const draw = painter(n, close), none = Array(n).fill(-1)
       yield { say: 'Six hives in a meadow. A line joins two that stand close to each other.', meadow: draw(none), pots: { cells: [] } }
-      yield { say: 'Hive 4 has three neighbours: 0, 1 and 5. No hive has more. So d = 3, and there are 3 + 1 = 4 pots of paint.', meadow: draw(none, { now: [[0, 4], [1, 4], [4, 5]] }), pots: shelf(4, []) }
-      yield { say: 'Here 0 and 4 are both painted from pot 0, and they stand close. Their bees would mix up the hives.', meadow: draw([0, -1, -1, -1, 0, -1]), pots: shelf(4, []) }
-      yield { say: 'Hives 0 and 2 may look the same. There is no line between them.', meadow: draw([0, -1, 0, -1, -1, -1]), pots: shelf(4, []) }
-      yield { say: 'Now each line has two different ends. Return the pot of each hive: [0, 1, 0, 1, 2, 3].', meadow: draw([0, 1, 0, 1, 2, 3]), pots: shelf(4, []) }
+      yield { say: 'Hive 4 has three neighbours: 0, 1 and 5. No hive has more. So d = 3, and there are 3 + 1 = 4 pots of paint.', meadow: draw(none, { now: [4], pair: [0, 1, 5] }, { pair: linesOf(4, [0, 1, 5]) }), pots: shelf(4) }
+      yield { say: 'Here 0 and 4 are both painted from pot 0, and they stand close. Their bees would mix up the hives.', meadow: draw([0, -1, -1, -1, 0, -1], { bad: [0, 4] }), pots: shelf(4) }
+      yield { say: 'Hives 0 and 2 may look the same. There is no line between them.', meadow: draw([0, -1, 0, -1, -1, -1], { good: [0, 2] }), pots: shelf(4) }
+      yield { say: 'Now each line has two different ends. Return the pot of each hive: [0, 1, 0, 1, 2, 3].', meadow: draw([0, 1, 0, 1, 2, 3], { good: upTo(6) }), pots: shelf(4) }
     },
   },
   cases: [
@@ -119,10 +117,10 @@ export default {
       ],
       right: 'The counter reaches every way to paint. And one of them must be right, as the next approaches show. So it stops at some point with a correct answer.',
       use: 'Only for a handful of hives, or to test a better program.',
-      views: { meadow: MEADOW_VIEW, counter: { type: 'row', label: 'pot of each hive' } },
+      views: { meadow: { type: 'graph', label: 'a red line: both hives look the same' }, counter: { type: 'row', label: 'pot of each hive' } },
       *steps({ n, close }) {
         const draw = painter(n, close), pots = potsFor(n, close), paint = Array(n).fill(0), runs = []
-        const show = (at, say, p, tries) => ({ at, say, vars: { tries }, meadow: draw(p), counter: { cells: [...p], tone: inPaint(p) } })
+        const show = (at, say, p, tries, tone = {}) => ({ at, say, vars: { tries }, meadow: draw(p, tone), counter: { cells: [...p], tone } })
         yield show('begin', `${pots === 1 ? 'There is 1 pot' : `There are ${pots} pots`}. Begin with pot 0 for every hive and count through all ways to paint.`, paint, 0)
         let tries = 0
         for (;;) {
@@ -135,10 +133,10 @@ export default {
           paint[hive]++
         }
         for (const { pair: [a, b], from, to, paint: p } of runs.slice(0, 12)) {
-          yield show(['check', 'count'], from === to ? `Try ${from}: ${a} and ${b} look the same. Count on.` : `Tries ${from} to ${to} all fail at the same place: ${a} and ${b} look the same. This is the last of them.`, p, to)
+          yield show(['check', 'count'], from === to ? `Try ${from}: ${a} and ${b} look the same. Count on.` : `Tries ${from} to ${to} all fail at the same place: ${a} and ${b} look the same. This is the last of them.`, p, to, { bad: [a, b] })
         }
-        if (runs.length > 12) yield show(['check', 'count'], `So it goes on up to try ${(tries - 1).toLocaleString('en')}. Each time some pair looks the same.`, runs.at(-1).paint, tries - 1)
-        yield show('end', `Try ${tries.toLocaleString('en')}: no two close hives look the same. Done.`, paint, tries)
+        if (runs.length > 12) yield show(['check', 'count'], `So it goes on up to try ${(tries - 1).toLocaleString('en')}. Each time some pair looks the same.`, runs.at(-1).paint, tries - 1, { bad: runs.at(-1).pair })
+        yield show('end', `Try ${tries.toLocaleString('en')}: no two close hives look the same. Done.`, paint, tries, { good: upTo(n) })
         return paint
       },
       code: {
@@ -242,16 +240,16 @@ vector<int> paintHives(int n, const vector<vector<int>>& close) {
       *steps({ n, close }) {
         const draw = painter(n, close), near = nearby(n, close), pots = potsFor(n, close), paint = Array(n).fill(0)
         const clashes = () => close.filter(([a, b]) => paint[a] === paint[b]).length
-        const show = (at, say, taken = [], paths) => ({ at, say, vars: { clashes: clashes() }, meadow: draw(paint, paths), pots: shelf(pots, taken) })
+        const show = (at, say, tone, paths, taken, chosen) => ({ at, say, vars: { clashes: clashes() }, meadow: draw(paint, tone, paths), pots: shelf(pots, taken, chosen) })
         yield show('begin', close.length ? 'Paint every hive from pot 0. Of course now all lines are red. Mend them one after the other.' : 'Paint every hive from pot 0. No two stand close, so nothing clashes.')
         for (const [a, b] of close) {
-          if (paint[a] !== paint[b]) { yield show('fine', `${a} and ${b}: pot ${paint[a]} and pot ${paint[b]}. They differ, so leave them.`, [], { now: [[a, b]] }); continue }
+          if (paint[a] !== paint[b]) { yield show('fine', `${a} and ${b}: pot ${paint[a]} and pot ${paint[b]}. They differ, so leave them.`, { now: [a, b] }, { now: [[a, b]] }); continue }
           const taken = [...new Set(near[b].map((x) => paint[x]))].sort((x, y) => x - y), old = paint[b], before = clashes()
           paint[b] = firstFree(taken)
           const gone = before - clashes()
-          yield show('mend', `${a} and ${b} both have pot ${old}. The neighbours of ${b} use ${taken.length > 1 ? 'pots' : 'pot'} ${list(taken)}, so repaint ${b} from pot ${paint[b]}. ${gone === 1 ? 'One red line is' : `${gone} red lines are`} gone.`, taken, { now: [[a, b]] })
+          yield show('mend', `${a} and ${b} both have pot ${old}. The neighbours of ${b} use ${taken.length > 1 ? 'pots' : 'pot'} ${list(taken)}, so repaint ${b} from pot ${paint[b]}. ${gone === 1 ? 'One red line is' : `${gone} red lines are`} gone.`, { now: [b], pair: near[b] }, { pair: linesOf(b, near[b]) }, taken, [paint[b]])
         }
-        yield show('end', 'All pairs are checked, and no line is red any more. Return the pots.')
+        yield show('end', 'All pairs are checked, and no line is red any more. Return the pots.', { good: upTo(n) })
         return paint
       },
       code: {
@@ -355,16 +353,16 @@ vector<int> paintHives(int n, const vector<vector<int>>& close) {
       views: { meadow: MEADOW_VIEW, pots: { type: 'set', label: 'pots, faint: used by a neighbour' } },
       *steps({ n, close }) {
         const draw = painter(n, close), near = nearby(n, close), pots = potsFor(n, close), paint = Array(n).fill(-1)
-        const show = (at, say, taken = [], paths) => ({ at, say, vars: { painted: paint.filter((p) => p >= 0).length }, meadow: draw(paint, paths), pots: shelf(pots, taken) })
+        const show = (at, say, tone, paths, taken, chosen) => ({ at, say, vars: { painted: paint.filter((p) => p >= 0).length }, meadow: draw(paint, tone, paths), pots: shelf(pots, taken, chosen) })
         yield show('begin', `No hive is painted yet. No hive has more than ${pots - 1} ${pots === 2 ? 'neighbour' : 'neighbours'}, so there ${pots === 1 ? 'is 1 pot' : `are ${pots} pots`}.`)
         for (let hive = 0; hive < n; hive++) {
           const done = near[hive].filter((x) => paint[x] >= 0), taken = [...new Set(done.map((x) => paint[x]))].sort((x, y) => x - y)
           paint[hive] = firstFree(taken)
           yield show(done.length ? ['cross', 'take'] : 'take', done.length
             ? `Hive ${hive}: ${list(done.sort((x, y) => x - y))} next to it ${done.length > 1 ? 'are' : 'is'} painted and ${done.length > 1 ? 'use' : 'uses'} ${taken.length > 1 ? 'pots' : 'pot'} ${list(taken)}. The smallest free one is pot ${paint[hive]}.`
-            : `Hive ${hive}: no neighbour is painted yet, so take pot 0.`, taken, { now: done.map((x) => [hive, x]) })
+            : `Hive ${hive}: no neighbour is painted yet, so take pot 0.`, { now: [hive], pair: done, kept: upTo(hive).filter((x) => !done.includes(x)) }, { pair: linesOf(hive, done) }, taken, [paint[hive]])
         }
-        yield show('end', `All hives are painted: ${paint.join(', ')}. Not one had to be painted again.`)
+        yield show('end', `All hives are painted: ${paint.join(', ')}. Not one had to be painted again.`, { good: upTo(n) })
         return paint
       },
       code: {
