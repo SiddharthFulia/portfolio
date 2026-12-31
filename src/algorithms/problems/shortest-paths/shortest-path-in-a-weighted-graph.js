@@ -79,7 +79,7 @@ export default {
       cost: 'With m roads: at most n − 1 rounds over all of them. It ends early when a round changes nothing.',
       idea: [
         'Give every town a distance: 0 for the start, endless for all others. Then go through all roads. If a town becomes nearer by using a road, write down the better distance.',
-        'One improvement can make another possible, so repeat the round until nothing changes any more.',
+        'One improvement can make another possible, so repeat the round until nothing changes any more. In the worst case each round helps only one more town: 10,000 rounds over 20,000 roads are 200 million steps.',
       ],
       right: 'After k rounds the distance of each town is at most the length of the best way with k roads. A shortest way never visits a town twice, so it has at most n − 1 roads. After that many rounds everything is final.',
       use: 'Short, needs no heap, and still works when some roads have a negative length, as long as there is no circle that gets shorter each time around.',
@@ -215,7 +215,7 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
       time: 'O((n + m) log n)', space: 'O(n + m)',
       cost: 'Each road puts at most one entry per direction into the heap, and each entry costs a logarithm to put in and take out.',
       idea: [
-        'Known as the algorithm of Dijkstra. Keep a heap of towns that can be reached, with the distance found so far. Take out the nearest one: its distance is final.',
+        'Known as the algorithm of Dijkstra. Keep a heap of towns that can be reached, with the distance found so far. A heap always hands out its smallest entry, so out comes the nearest town. Its distance is final.',
         'Look at the roads that leave it. If a neighbour becomes nearer this way, write down the new distance and put the neighbour into the heap. Older entries of the same town stay there and are skipped when they come out.',
       ],
       right: 'When the nearest town comes out of the heap, any other way to it would first have to pass a town that is still waiting, and that one is at least as far away. Since no road is shorter than 0, such a way cannot be shorter.',
@@ -228,10 +228,13 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
         const push = (x) => { heap.push(x); for (let i = heap.length - 1; i && less(heap[i], heap[(i - 1) >> 1]) < 0; i = (i - 1) >> 1) [heap[i], heap[(i - 1) >> 1]] = [heap[(i - 1) >> 1], heap[i]] }
         const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { let k = 2 * i + 1; if (k + 1 < heap.length && less(heap[k + 1], heap[k]) < 0) k++; if (k >= heap.length || less(heap[k], heap[i]) >= 0) break; [heap[i], heap[k]] = [heap[k], heap[i]]; i = k } } return top }
         const wayTo = (x) => { const way = []; while (from[x] !== undefined) { way.push([from[x], x]); x = from[x] } return way }
-        const draw = (at, say, vars = {}, now, fresh = [], end) => ({
+        // The nearest of the other towns that wait, old entries left out
+        const next = (town) => heap.filter(([d, x]) => x !== town && d === distance[x]).sort(less)[0]
+        let told = false, seen
+        const draw = (at, say, vars = {}, now, fresh = [], end, other) => ({
           at, say, vars,
-          graph: { nodes, edges: roads, notes: distance, tone: { good: done, kept: fresh, now: now === undefined ? [] : [now] }, paths: { good: end ? wayTo(goal) : done.filter((x) => from[x] !== undefined).map((x) => [from[x], x]), now: fresh.map((x) => [now, x]) } },
-          waiting: { cells: heap.map(([d, x]) => `${d}: ${x}`), tone: { kept: heap.map((_, i) => i).filter((i) => fresh.includes(heap[i][1]) && heap[i][0] === distance[heap[i][1]]) } },
+          graph: { nodes, edges: roads, notes: distance, tone: { good: done, kept: other === undefined ? fresh : [other], now: now === undefined ? [] : [now] }, paths: { good: end ? wayTo(goal) : done.filter((x) => from[x] !== undefined).map((x) => [from[x], x]), now: fresh.map((x) => [now, x]) } },
+          waiting: { cells: heap.map(([d, x]) => `${d}: ${x}`), tone: { kept: heap.map((_, i) => i).filter((i) => (fresh.includes(heap[i][1]) || heap[i][1] === other) && heap[i][0] === distance[heap[i][1]]) } },
         })
         distance[start] = 0
         push([0, start])
@@ -241,8 +244,14 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
           if (d > distance[town]) { yield draw('old', `Out comes ${town} with ${d}. That is an old entry, ${distance[town]} is known. Skip it.`, { town, d }, town); continue }
           if (town === goal) {
             done.push(town)
-            yield draw('goal', `Out comes the goal ${town} with ${d}. No other way can be shorter.`, { town, d }, town, [], true)
+            yield draw('goal', seen > d ? `Now the goal ${town} comes out, with ${d} and not with the ${seen} it was first seen with. Nothing that waits is nearer, so stop.` : `The goal ${town} comes out with ${d}. Nothing that waits is nearer, so this is final: stop.`, { town, d }, town, [], true)
             return d
+          }
+          // Say once why nothing better can come
+          const wait = done.length && !told ? next(town) : undefined
+          if (wait) {
+            told = true
+            yield draw('take', `${town} is the nearest with ${d}. A way over any other waiting town, such as ${wait[1]}, takes ${wait[0] === d ? `${d} as well` : `at least ${wait[0]} already`}. So ${d} is final.`, { town, d }, town, [], false, wait[1])
           }
           const fresh = []
           for (const [other, length] of near[town]) {
@@ -252,8 +261,13 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
             push([d + length, other])
             if (!fresh.includes(other)) fresh.push(other)
           }
-          yield draw(fresh.length ? ['take', 'nearer'] : 'take', `${town} is the nearest, its distance ${d} is final. ${fresh.length ? `Nearer now: ${fresh.map((x) => `${x} with ${distance[x]}`).join(', ')}.` : 'It makes no other town nearer.'}`, { town, d }, town, fresh)
+          yield draw([...(wait ? [] : ['take']), ...(fresh.length ? ['nearer'] : [])], `${wait ? `Follow the roads of ${town}.` : `${town} is the nearest, its distance ${d} is final.`} ${fresh.length ? `Nearer now: ${fresh.map((x) => `${x} with ${distance[x]}`).join(', ')}.` : 'It makes no other town nearer.'}`, { town, d }, town, fresh)
           done.push(town)
+          if (seen === undefined && fresh.includes(goal)) {
+            seen = distance[goal]
+            const nearer = next(goal)
+            yield draw([], `The goal ${goal} is in sight with ${seen}. ${nearer?.[0] < seen ? `Do not stop yet: that is only the first way found. Town ${nearer[1]} waits with ${nearer[0]}, and a shorter way may lead over it.` : 'It is final only when it comes out of the heap.'}`, {}, goal, [], false, nearer?.[0] < seen ? nearer[1] : undefined)
+          }
         }
         yield draw('none', `The heap is empty and ${goal} never came out. There is no way, the answer is -1.`)
         return -1
