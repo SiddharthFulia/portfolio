@@ -91,7 +91,7 @@ export default {
       ],
       right: 'The coins have to be enough for each answer, so the dearer side counts. With this many coins both sides can be finished, because they have been worked out in the same way. And as every first guess is tried, no cheaper beginning is missed. Each guess makes the range shorter, so it comes to an end.',
       use: 'For up to about 15 numbers. It is the rule itself, written down as a program.',
-      views: { numbers: { type: 'row', label: 'numbers that are still possible', index: false }, looks: { type: 'grid', label: 'times looked at: row = lowest, column = highest' } },
+      views: { numbers: { type: 'row', label: 'numbers that are still possible', index: false }, looks: { type: 'grid', label: 'times looked at: from (row) to (column)' } },
       *steps({ n }) {
         const cost = costsOf(n), looks = new Map(), key = (lo, hi) => lo * 1000 + hi, known = new Set(), done = []
         const inside = (lo, hi, times = 1) => { if (lo >= hi) return times; let sum = times; looks.set(key(lo, hi), (looks.get(key(lo, hi)) ?? 0) + times); for (let x = lo; x <= hi; x++) sum += inside(lo, x - 1, times) + inside(x + 1, hi, times); return sum }
@@ -199,7 +199,7 @@ int coinsNeeded(int n) {
       ],
       right: 'It is the same rule as before, and each range is worked out once. When its turn comes, all shorter ranges are in the table. The ranges with one number or none cost 0, and the table begins with these zeros.',
       use: 'The usual way for a few hundred numbers. It shows how to deal with all games in which a range falls into two parts.',
-      views: { cost: { type: 'grid', label: 'coins: row = lowest, column = highest number' }, guess: { type: 'grid', label: 'top: the guess, below: what it leads to' } },
+      views: { cost: { type: 'grid', label: 'coins: from (row) to (column)' }, guess: { type: 'grid', label: 'top: the guess, below: what it leads to' } },
       *steps({ n }) {
         const cost = costsOf(n), done = new Set(from1(n).map((x) => x * 1000 + x))
         const draw = (where, say, vars, tone = {}, guess = ONE) => ({ at: where, say, vars, cost: table(n, (a, b) => (done.has(a * 1000 + b) ? cost[a][b] : ''), tone), guess })
@@ -212,7 +212,7 @@ int coinsNeeded(int n) {
           last = { rows: [left, right, sums], top: xs, left: ['left', 'right', 'in all'], tone: { pair: xs.map((_, k) => [left[k] > right[k] ? 0 : 1, k]).filter(([r, k]) => [left, right][r][k] > 0), good: [[2, i]] } }
           yield draw(['try', 'best'], size === 2 ? `${lo} to ${hi}: name ${lo}, and if it is wrong, you know that it is ${hi}. That costs ${lo}.` : `${lo} to ${hi}: name ${x}. Lower ${side(lo, x - 1, left[i])}, higher ${side(x + 1, hi, right[i])}. That is ${x} + ${Math.max(left[i], right[i])} = ${sums[i]} in the worst case, and no other guess is cheaper.`, { size, lo, hi, x }, { pair: sides, now: [at(lo, hi)] }, last)
         }
-        yield draw('end', `1 to ${n} is the whole range. It costs ${cost[1][n]}, so return ${cost[1][n]}.`, { size: n }, { good: [at(1, n)] }, last)
+        yield draw('end', `1 to ${n} is the whole range. It costs ${cost[1][n]}, so return ${cost[1][n]}.`, { size: n, lo: 1, hi: n, x: bestGuess(cost, 1, n) }, { good: [at(1, n)] }, last)
         return cost[1][n]
       },
       code: {
@@ -301,10 +301,10 @@ int coinsNeeded(int n) {
       ],
       right: 'If the range grows downwards, each left side gets dearer or stays, and the right sides do not change. So the turning point never moves up, and what has left at the front is not needed again. A guess that was thrown out had a cheaper or equal one below it, which stays in the queue longer. So the smaller one of the front and the turning point is the cheapest guess.',
       use: 'For many numbers, if the table still fits into memory. The same thought helps wherever one side rises and the other falls.',
-      views: { cost: { type: 'grid', label: 'coins: row = lowest, column = highest number' }, guess: { type: 'grid', label: 'top: the guess, below: what it leads to' } },
+      views: { cost: { type: 'grid', label: 'coins: from (row) to (column)' }, guess: { type: 'grid', label: 'top: the guess, below: what it leads to' } },
       *steps({ n }) {
         const cost = costsOf(n), done = new Set(from1(n).map((x) => x * 1000 + x))
-        let last = ONE
+        let last = ONE, point = 1
         const draw = (where, say, vars, tone = {}, guess = ONE) => ({ at: where, say, vars, cost: table(n, (a, b) => (done.has(a * 1000 + b) ? cost[a][b] : ''), tone), guess })
         yield draw('begin', 'A single number costs nothing. Fill the table column by column: keep the highest number hi, and let the range grow downwards.', { hi: 1 }, { now: from1(n).map((x) => at(x, x)) })
         for (let hi = 2; hi <= n; hi++) {
@@ -319,6 +319,7 @@ int coinsNeeded(int n) {
             while (wait.length && wait[0] >= turn) wait.shift()
             const own = turn + cost[lo][turn - 1], xs = upTo(hi - lo + 1).map((i) => lo + i), front = wait.length ? wait[0] : null, best = front !== null && price(front) < own ? front : turn
             done.add(lo * 1000 + hi)
+            point = turn
             const text = hi - lo === 1 ? `${lo} to ${hi}: on both sides of ${lo} nothing is left to pay. So ${lo} is the turning point, and it costs ${lo}.`
               : `${lo} to ${hi}: ${turn < before ? `the turning point moves down to ${turn}. There` : `at the turning point ${turn}`} the left side costs ${cost[lo][turn - 1]}, the right side ${cost[turn + 1][hi]}: ${turn} + ${cost[lo][turn - 1]} = ${own}. ${front === null ? 'No guess below it is waiting' : `Below it the cheapest guess is ${front}, for ${price(front)}`}. Write ${cost[lo][hi]}.`
             last = {
@@ -328,7 +329,7 @@ int coinsNeeded(int n) {
             yield draw(['join', 'turn', 'best'], text, { lo, hi, turn }, { now: [at(lo, hi)] }, last)
           }
         }
-        yield draw('end', `The cell for 1 to ${n} holds ${cost[1][n]}. Return ${cost[1][n]}.`, { hi: n }, { good: [at(1, n)] }, last)
+        yield draw('end', `The cell for 1 to ${n} holds ${cost[1][n]}. Return ${cost[1][n]}.`, { hi: n, lo: 1, turn: point }, { good: [at(1, n)] }, last)
         return cost[1][n]
       },
       code: {
@@ -349,9 +350,8 @@ def coins_needed(n):
                 turn -= 1                              #@ turn
             while wait and wait[0][0] >= turn:
                 wait.popleft()
-            cost[lo][hi] = turn + cost[lo][turn - 1]   #@ best
-            if wait:
-                cost[lo][hi] = min(cost[lo][hi], wait[0][1])   #@ best
+            cheapest = wait[0][1] if wait else float('inf')
+            cost[lo][hi] = min(cheapest, turn + cost[lo][turn - 1])   #@ best
     return cost[1][n]                                  #@ end
 `,
         js: `
@@ -365,9 +365,8 @@ function coinsNeeded(n) {
       wait.push(lo);                                   //@ join
       while (turn > lo && cost[lo][turn - 2] >= cost[turn][hi]) turn--;   //@ turn
       while (front < wait.length && wait[front] >= turn) front++;
-      let best = turn + cost[lo][turn - 1];            //@ best
-      if (front < wait.length) best = Math.min(best, price(wait[front]));   //@ best
-      cost[lo][hi] = best;
+      const cheapest = front < wait.length ? price(wait[front]) : Infinity;
+      cost[lo][hi] = Math.min(cheapest, turn + cost[lo][turn - 1]);   //@ best
     }
   }
   return cost[1][n];                                   //@ end
@@ -388,9 +387,8 @@ class Solution {
         wait.addLast(new int[] {lo, price});           //@ join
         while (turn > lo && cost[lo][turn - 2] >= cost[turn][hi]) turn--;   //@ turn
         while (!wait.isEmpty() && wait.peekFirst()[0] >= turn) wait.pollFirst();
-        int best = turn + cost[lo][turn - 1];          //@ best
-        if (!wait.isEmpty()) best = Math.min(best, wait.peekFirst()[1]);   //@ best
-        cost[lo][hi] = best;
+        int cheapest = wait.isEmpty() ? Integer.MAX_VALUE : wait.peekFirst()[1];
+        cost[lo][hi] = Math.min(cheapest, turn + cost[lo][turn - 1]);   //@ best
       }
     }
     return cost[1][n];                                 //@ end
@@ -399,6 +397,7 @@ class Solution {
 `,
         cpp: `
 #include <algorithm>
+#include <climits>
 #include <deque>
 #include <vector>
 using namespace std;
@@ -414,9 +413,8 @@ int coinsNeeded(int n) {
       wait.push_back({lo, price});                     //@ join
       while (turn > lo && cost[lo][turn - 2] >= cost[turn][hi]) turn--;   //@ turn
       while (!wait.empty() && wait.front().first >= turn) wait.pop_front();
-      int best = turn + cost[lo][turn - 1];            //@ best
-      if (!wait.empty()) best = min(best, wait.front().second);   //@ best
-      cost[lo][hi] = best;
+      int cheapest = wait.empty() ? INT_MAX : wait.front().second;
+      cost[lo][hi] = min(cheapest, turn + cost[lo][turn - 1]);   //@ best
     }
   }
   return cost[1][n];                                   //@ end

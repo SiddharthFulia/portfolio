@@ -281,7 +281,7 @@ int chestsOpened(const vector<int>& coins) {
       views: { cellar: { type: 'tree', label: 'M: Mia, T: Tom, below: what is known so far' } },
       *steps({ coins }) {
         const n = coins.length, seen = Array(n).fill(null), skipped = [], { mia } = shape(n)
-        let opened = 0
+        let opened = 0, ends = [0, Infinity]
         const draw = (at, say, low, high, i, way = []) => ({ at, say, vars: { low, high: coin(high), opened }, cellar: garden(seen, { gone: skipped, kept: way, now: i === undefined ? [] : [i] }) })
         yield draw('begin', 'Mia has nothing for sure yet, so low = 0. Tom cannot hold her down to anything yet, so high = ∞. Go down, and always the left way first.', 0, Infinity)
         function* visit(i, low, high, way) {
@@ -295,6 +295,7 @@ int chestsOpened(const vector<int>& coins) {
           if (who) low = Math.max(low, left)
           else high = Math.min(high, left)
           const moved = (who ? low : high) !== before
+          if (!i) ends = [low, high]
           if (low >= high) {
             skipped.push(...below(2 * i + 2, n))
             const gone = skipped.filter((x) => x >= n - 1 && below(2 * i + 2, n).includes(x)).length
@@ -311,7 +312,7 @@ int chestsOpened(const vector<int>& coins) {
           return best
         }
         const value = yield* visit(0, 0, Infinity, [])
-        yield draw('end', `Mia gets ${value}. The scout has opened ${opened} of ${chests(n)}. Return ${opened}.`, 0, Infinity)
+        yield draw('end', `Mia gets ${value}. The scout has opened ${opened} of ${chests(n)}. Return ${opened}.`, ...ends)
         return opened
       },
       code: {

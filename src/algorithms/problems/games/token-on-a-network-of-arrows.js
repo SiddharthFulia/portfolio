@@ -67,8 +67,8 @@ export default {
       const draw = (say, vars = {}, tone = {}, paths = {}) => ({ say, vars, slope: slope(n, runs, { tone, paths }) })
       yield draw('Eight huts on a mountain. An arrow is a run, and all of them go down. At each hut the one whose turn it is chooses the next run.')
       yield draw('No run leads on from 3 and 7. Whoever has to choose there has lost.', {}, { bad: [3, 7] })
-      yield draw('Say they begin at 0. The first chooses the run to 2, the second the one to 1.', { turn: 'first' }, { now: [1], pair: [0, 2] }, { good: [[0, 2]], pair: [[2, 1]] })
-      yield draw('The first is stuck between two bad runs: from 6 the second rides to 3, from 5 to 7. Each time the first has lost.', { turn: 'first' }, { now: [1], bad: [3, 7] }, { good: [[1, 6], [1, 5]], pair: [[6, 3], [5, 7]] })
+      yield draw('Say they begin at 0. The first chooses the run to 2, the second the one to 1. Now it is the turn of the first again.', {}, { now: [1], pair: [0, 2] }, { good: [[0, 2]], pair: [[2, 1]] })
+      yield draw('The first is stuck between two bad runs: from 6 the second rides to 3, from 5 to 7. Each time the first has lost.', {}, { now: [1], bad: [3, 7] }, { good: [[1, 6], [1, 5]], pair: [[6, 3], [5, 7]] })
       yield draw('With another first run the first wins from 0. So 0 belongs to the answer, together with 2, 5 and 6.', {}, { good: [0, 2, 5, 6], bad: [1, 3, 4, 7] })
     },
   },
