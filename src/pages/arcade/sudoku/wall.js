@@ -15,7 +15,7 @@ const EDGE = 0.4, JOINT = 0.09, ACROSS = 9 + JOINT * 2 + EDGE * 2
 
 export function layOut(w, h, touch = false) {
   const wide = w > h * 1.12, low = !wide && h < 500, small = Math.min(w, h) < 420, gap = clamp(Math.min(w, h) * 0.026, 7, 20)
-  const fit = (size) => Math.floor((size / ACROSS) * 4) / 4
+  const fit = (size) => Math.max(4, Math.floor((size / ACROSS) * 4) / 4) // for a moment the stage can have no room at all
   let C, x, y, col
   if (wide) {
     const side = clamp(w * 0.27, 200, 316)
@@ -36,7 +36,7 @@ export function layOut(w, h, touch = false) {
   const [across, rows] = wide ? [3, 3] : low ? [7, 2] : [5, 2], tools = low ? 0 : wide ? 2 : 1
   const g = low ? 4 : clamp(col.w * 0.03, 6, 12), plate = clamp(col.h * (wide ? 0.13 : 0.17), small ? (low ? 30 : wide ? 40 : 34) : 40, 92), tool = tools && clamp(col.h * (wide ? 0.075 : 0.2), touch || !wide ? 44 : 38, 54)
   const block = tools * tool + Math.max(0, tools - 1) * g, free = col.h - plate - block - g * 2, ledge = low || (wide && small) ? 1.11 : 1.2
-  const size = Math.min((col.w - g * (across - 1)) / across, free / rows / ledge, 86), step = size * ledge
+  const size = Math.max(4, Math.min((col.w - g * (across - 1)) / across, free / rows / ledge, 86)), step = size * ledge
   // What is left over goes to the lemons, above the plate.
   const used = plate + block + rows * step, lemons = wide ? Math.max(0, Math.min(h * 0.25, col.h - used - g * 6)) : 0
   const top = col.y + lemons, spare = Math.min(40, Math.max(low ? 6 : g, (col.h - lemons - used) / (wide || low ? 2 : 2.4)))
