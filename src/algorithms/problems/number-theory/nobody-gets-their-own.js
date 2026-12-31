@@ -76,7 +76,7 @@ export default {
         'Let one guest after the other take an umbrella. Each of them can take any that is still there, except their own. When everybody has one, a way is complete and counts 1.',
         'Then go back to the last guest who had another choice, and let them take that one.',
       ],
-      right: 'Every guest tries every umbrella that is allowed and still there. So each way without an own umbrella is reached, and only on one walk, because two different ways part at the first guest who takes something else.',
+      right: 'Every guest tries every umbrella that is allowed and still there. So every way in which nobody has their own is reached. It is reached only once, because two different ways part at the first guest who takes something else.',
       use: 'To see the ways themselves, and to check a faster solution for up to about ten guests.',
       views: { hands: { type: 'grid', label: 'who takes whose umbrella' }, found: { type: 'items', label: 'ways found, written with first letters' } },
       *steps({ guests: n }) {
@@ -454,5 +454,5 @@ function nobodyHasOwn(guests) {
     { q: 'How do I draw names for presents so that nobody gets their own?', a: 'Mix all names and look. If somebody has their own, mix all of them again. As about 37 of 100 tries are good, you need about three on average, for ten people as well as for a thousand.' },
     { q: 'In how many ways does exactly one guest have their own?', a: 'Choose the lucky one, that is `n` ways, and let all others be wrong: `n` times the answer for `n - 1`. For four guests that is 4 · 2 = 8, one less than the 9 ways without any.' },
   ],
-  related: ['all-arrangements-of-a-list', 'choose-k-of-n-with-a-remainder', 'numbers-divisible-by-one-of-a-list', 'share-things-among-people'],
+  related: ['all-arrangements-of-a-list', 'choose-k-of-n-with-a-remainder', 'row-of-the-number-triangle', 'numbers-divisible-by-one-of-a-list', 'share-things-among-people'],
 }
