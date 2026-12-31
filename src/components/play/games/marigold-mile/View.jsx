@@ -43,7 +43,7 @@ export default function View({ live, room, me }) {
     <div className="marigold-mile" ref={area}>
       <canvas key={turn} ref={canvas} role="img" aria-label="The roofs and everybody who runs over them" />
       {names.map((name, i) => <span key={i} className="roofs-name" ref={(el) => { labels.current[i] = el }}>{name}</span>)}
-      <div className="roofs-top">
+      <div className={`roofs-top ${me < 0 ? 'is-watching' : ''}`}>
         {me >= 0 && hud && <b className="roofs-place" data-first={(hud.begun && hud.place === 1) || undefined}>{hud.begun ? <>{nth(hud.place)}<small>of {hud.of}</small></> : 'Ready'}</b>}
         <div className="roofs-way" role="img" aria-label={me >= 0 && hud ? `${nth(hud.place)} of ${hud.of}, ${hud.left} metres to go` : 'The way to the end'}>
           <i aria-hidden="true" />
@@ -64,7 +64,7 @@ export default function View({ live, room, me }) {
       {home && <p className="roofs-home"><b>{hud.place === 1 ? 'First!' : nth(hud.place)}</b>{(hud.time / 1000).toFixed(2)} s{hud.ends > 0 && hud.of > 1 && !hud.over ? <span>The others have {hud.ends} s left</span> : null}</p>}
       <p className="sr-only" aria-live="polite">{home ? `You are home, ${nth(hud.place)}, after ${(hud.time / 1000).toFixed(2)} seconds` : won ? `${names[hud.leader]} was first` : ''}</p>
       {hud && me < 0 && !hud.over && hud.watching >= 0 && (
-        <Button className="roofs-watch" icon={<Eye size={18} />} onClick={() => scene.current?.watch()} aria-label={`Watching ${names[hud.watching]}. Watch the next one`}>{names[hud.watching]}</Button>
+        <Button className="roofs-watch" icon={<Eye size={18} />} onClick={() => scene.current?.watch()} aria-label={`Watching ${names[hud.watching]}. Watch the next one`}>Watching {names[hud.watching]}</Button>
       )}
     </div>
   )

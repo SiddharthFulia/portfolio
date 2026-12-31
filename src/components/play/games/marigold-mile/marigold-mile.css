@@ -4,6 +4,7 @@
 .roofs-name { position: absolute; left: 0; top: 0; padding: 1px 8px 2px; border-radius: 6px; background: var(--plate); font-size: 13px; font-weight: 650; line-height: 1.35; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s; will-change: transform; max-width: 130px; overflow: hidden; text-overflow: ellipsis; transform-origin: 50% 100%; }
 
 .roofs-top { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(720px, calc(100% - 24px)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; pointer-events: none; }
+.roofs-top.is-watching { grid-template-columns: 1fr auto; }
 .roofs-place, .roofs-time { padding: 5px 14px 6px; border-radius: 12px; background: var(--plate); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .roofs-place { min-width: 104px; font-size: 24px; font-weight: 750; text-align: center; }
 .roofs-place[data-first] { background: #ffc53a; color: #35122a; }
@@ -36,7 +37,7 @@
 @media (max-width: 640px) {
   .roofs-top { grid-template-columns: auto 1fr; gap: 8px; }
   .roofs-way { grid-column: 1 / -1; grid-row: 2; }
-  .roofs-time { justify-self: end; }
+  .roofs-time { grid-column: 2; justify-self: end; }
   .roofs-place { min-width: 96px; font-size: 21px; }
   .roofs-hint { top: auto; bottom: 3%; }
 }
