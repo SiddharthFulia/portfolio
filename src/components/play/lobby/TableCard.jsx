@@ -19,7 +19,7 @@ export default function TableCard({ card, live }) {
       <span className="spot-view"><Table game={game} seats={seats.map((s) => s && { name: s.name, look: s.look, here: true })} live={live || near} greet={near} /></span>
       <span className="spot-plate">
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold text-ink-1">{GAMES[game].name}</span>
+          <span className="block font-semibold leading-snug text-ink-1">{GAMES[game].name}</span>
           <span className="flex gap-2 text-sm text-ink-2"><span className="truncate">{who}</span>{far && <span className="shrink-0 tabular-nums" title={`${far} to the server and back`}>{far}</span>}</span>
           <span className="block truncate text-xs text-ink-2">{optionsLine(options)}</span>
         </span>
