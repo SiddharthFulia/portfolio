@@ -5,5 +5,7 @@ import { useHref, useLinkClickHandler } from 'react-router-dom'
 import Button from './Button'
 
 export default function ButtonLink({ to, ...rest }) {
-  return <Button href={useHref(to)} onClick={useLinkClickHandler(to)} {...rest} />
+  const follow = useLinkClickHandler(to)
+  // Where ViewTransitionNav has taken the click it leads there itself. A second time would cost Back a second press.
+  return <Button href={useHref(to)} onClick={(e) => { if (!e.defaultPrevented) follow(e) }} {...rest} />
 }
