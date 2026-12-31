@@ -151,9 +151,22 @@
   .game-overlay-in:has(.board-end) { gap: 8px; max-width: 34rem; padding-block: 10px; }
   .board-end { flex-flow: row wrap; justify-content: center; gap: 2px 8px; }
   .board-end .board-offer { flex: 1 1 14rem; width: auto; min-height: 44px; }
-  .board-end .board-sent { order: 1; flex: 1 1 100%; }
+  .board-end .board-sent { flex: 1 1 100%; }
   .board-end:has(.board-offer, .board-said:not(:empty)) { padding-top: 8px; }
 }
+/* The sentence is in sight before anybody presses. A wide card has both buttons in one line,
+   however long the name is, and the sentence below them; a narrow one has it right under
+   the offer it belongs to. */
+@container (max-height: 420px) and (min-width: 480px) {
+  .board-end:has(.board-offer) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .board-end .board-offer { white-space: normal; line-height: 1.2; }
+  .board-end :is(.board-sent, .board-said) { order: 1; grid-column: 1 / -1; }
+}
+@container (max-height: 420px) and (max-width: 479px) {
+  .game-overlay-in:has(.board-offer) dl { gap: 6px; }
+  .game-overlay-in:has(.board-offer) dl > div { display: flex; align-items: baseline; justify-content: center; gap: 7px; min-width: 0; padding: 3px 11px; }
+}
+@container (max-height: 320px) and (max-width: 479px) { .game-overlay-in:has(.board-offer) { gap: 5px; padding-block: 6px; } }
 /* One question at a time where the card is low: the line about a coffee waits for a later result. */
 @container (max-height: 520px) { .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
 @container (max-height: 700px) { .game-overlay .board-end ~ .kofi-spot { margin-bottom: 0; } } /* clear of the edge of the card */
