@@ -1,5 +1,5 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
-const LINE = { type: 'line', label: 'time in seconds, the band is what counts now' }
+const LINE = { type: 'line', label: 'time in seconds, the band is what counts' }
 // The band covers the last `span` seconds up to `now`. Two calls in one second share a dot.
 const timeline = (all, span) => {
   const to = Math.max(...all.map(([, t]) => t), span)
@@ -49,7 +49,7 @@ export default {
     'If the phone rings a million times in one second, do you have to keep a million times? How many numbers are enough for 300 seconds, and which place is free again when a new second begins?',
   ],
   asks: {
-    views: { time: { type: 'line', label: 'time in seconds, the band is what counts' }, rang: { type: 'row', label: 'the seconds at which somebody rang', index: false } },
+    views: { time: LINE, rang: { type: 'row', label: 'the seconds at which somebody rang', index: false } },
     *steps({ span, calls }) {
       const all = [3, 3, 5, 9, 17], line = timeline(calls, span)
       const draw = (say, n, now, tone = {}, vars = {}) => ({ say, vars, time: line(all.slice(0, n), now, Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, list.map((i) => all[i])]))), rang: { cells: all.slice(0, n), tone } })
@@ -101,7 +101,7 @@ export default {
           }
           const good = range(0, rang.length).filter((i) => rang[i] > t - span), bad = range(0, rang.length).filter((i) => rang[i] <= t - span)
           out.push(good.length)
-          yield { at: 'recent', say: rang.length ? `recent ${t}: which are larger than ${t} − ${span} = ${t - span}? Look at ${rang.length === 1 ? 'the only entry' : `all ${rang.length} entries`}. ${!bad.length ? (rang.length > 1 ? 'All of them count' : 'It counts') : !good.length ? (rang.length > 1 ? 'All of them are too old' : 'It is too old') : `${good.length} ${good.length === 1 ? 'counts' : 'count'}, ${bad.length} ${bad.length === 1 ? 'is' : 'are'} too old`}.` : `recent ${t}: the list is empty, so the answer is 0.`, vars: { looked: rang.length, answer: good.length }, time: line(rang, t, { good: good.map((i) => rang[i]), bad: bad.map((i) => rang[i]) }), rang: { cells: rang, tone: { good, bad } } }
+          yield { at: 'recent', say: rang.length ? `recent ${t}: which are larger than ${t} − ${span} = ${t - span}? Look at ${rang.length === 1 ? 'the only entry' : rang.length === 2 ? 'both entries' : `all ${rang.length} entries`}. ${!bad.length ? (rang.length > 1 ? `${rang.length === 2 ? 'Both' : 'All of them'} count` : 'It counts') : !good.length ? (rang.length > 1 ? `${rang.length === 2 ? 'Both' : 'All of them'} are too old` : 'It is too old') : `${good.length} ${good.length === 1 ? 'counts' : 'count'}, ${bad.length} ${bad.length === 1 ? 'is' : 'are'} too old`}.` : `recent ${t}: the list is empty, so the answer is 0.`, vars: { looked: rang.length, answer: good.length }, time: line(rang, t, { good: good.map((i) => rang[i]), bad: bad.map((i) => rang[i]) }), rang: { cells: rang, tone: { good, bad } } }
         }
         return out
       },

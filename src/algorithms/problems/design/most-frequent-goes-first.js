@@ -95,12 +95,12 @@ export default {
           const most = Math.max(...count.values()), best = [...count].filter(([, n]) => n === most).map(([x]) => x)
           let i = box.length - 1
           while (count.get(box[i]) !== most) i--
-          yield draw('count', `play: count all ${slips(box.length).replace('one slip', 'slips, it is only one')}. ${best.length === 1 ? `Song ${best[0]} is there ${times(most)}, more than any other.` : `Songs ${best.join(' and ').replace(/ and (?=.* and )/g, ', ')} are there ${times(most)} each, no song more often.`}`.replace('all slips, it is only one', 'the only slip'), {}, { most }, count, best)
+          yield draw('count', `play: count ${box.length === 1 ? 'the only slip' : box.length === 2 ? 'both slips' : `all ${box.length} slips`}. ${best.length === 1 ? `Song ${best[0]} is there ${times(most)}, more than any other.` : `Songs ${best.join(' and ').replace(/ and (?=.* and )/g, ', ')} are there ${times(most)} each, no song more often.`}`, {}, { most }, count, best)
           out.push(box[i])
           yield draw('take', `Go back from the newest slip. ${i === box.length - 1 ? 'It' : 'The first one that fits'} is a ${box[i]}, so take it out and play song ${box[i]}.`, { good: [i], bad: range(i + 1, box.length) }, { most, answer: box[i] }, count, [box[i]])
           box.splice(i, 1)
         }
-        yield draw('begin', box.length ? `${box.length === 1 ? 'One slip is' : `${box.length} slips are`} left in the box.` : 'The box is empty at the end.')
+        yield draw([], box.length ? `${box.length === 1 ? 'One slip is' : `${box.length} slips are`} left in the box.` : 'The box is empty at the end.')
         return out
       },
       code: {
@@ -236,7 +236,7 @@ class WishBox {
           yield draw(['pop', 'lower'], `play: ${same === 1 ? `the only slip with the number ${top.number} is on top` : `${same} slips have the number ${top.number}, and the newest of them is on top`}. Play song ${top.song}. It has ${top.number === 1 ? 'no slip' : slips(top.number - 1)} left.`, { good: 0 }, { answer: top.song }, { good: [top.song] })
           heap.shift()
         }
-        yield draw('begin', heap.length ? `The ${heap.length === 1 ? 'slip that is' : `${heap.length} slips that are`} left still ${heap.length === 1 ? 'has its' : 'have their'} first number. No number was ever changed.` : 'The box is empty. No number on a slip was ever changed.')
+        yield draw([], heap.length ? `The ${heap.length === 1 ? 'slip that is' : `${heap.length} slips that are`} left still ${heap.length === 1 ? 'has its' : 'have their'} first number. No number was ever changed.` : 'The box is empty. No number on a slip was ever changed.')
         return out
       },
       code: {
@@ -368,7 +368,7 @@ class WishBox {
       ],
       right: 'A song with v slips lies once in each of the stacks 1 to v. So the highest stack holds exactly the most frequent songs. In a stack the slips lie in the order in which they came, so the newest is on top. If the highest stack becomes empty, the song just played still has a slip in the stack below. So the largest number goes down by one and never further.',
       use: 'The quickest way, and at the same time the shortest one.',
-      views: { stacks: { type: 'grid', label: 'stacks by number, the newest slip on the right' }, count: { type: 'map', label: 'slips of each song' } },
+      views: { stacks: { type: 'grid', label: 'stacks by number, newest slip on the right' }, count: { type: 'map', label: 'slips of each song' } },
       *steps({ calls }) {
         const stacks = [], count = new Map(), out = []
         const draw = (at, say, tone = {}, vars = {}, songs = {}) => ({ at, say, vars, stacks: { rows: [...stacks].reverse(), left: range(0, stacks.length).map((i) => stacks.length - i), tone: Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, list.map(([number, c]) => [stacks.length - number, c])])) }, count: { pairs: [...count], tone: songs } })
@@ -392,7 +392,7 @@ class WishBox {
           top.pop()
           if (last) stacks.pop()
         }
-        yield draw('begin', stacks.length ? 'All calls are done. No slip was ever moved from one stack to another.' : 'The box is empty. No slip was ever moved from one stack to another.')
+        yield draw([], stacks.length ? 'All calls are done. No slip was ever moved from one stack to another.' : 'The box is empty. No slip was ever moved from one stack to another.')
         return out
       },
       code: {

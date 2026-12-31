@@ -125,7 +125,7 @@ export default {
           }
         }
         yield* unpack(0)
-        yield draw('begin', `All ${boxes.length === 1 ? 'is' : `${boxes.length} boxes are`} open, and ${cards(list.length)} ${list.length === 1 ? 'is' : 'are'} written down. Only now the first call can come.`, { pair: nodes }, { i }, 0)
+        yield draw('begin', `${boxes.length === 1 ? 'The box is' : boxes.length === 2 ? 'Both boxes are' : `All ${boxes.length} boxes are`} open, and ${cards(list.length)} ${list.length === 1 ? 'is' : 'are'} written down. Only now the first call can come.`, { pair: nodes }, { i }, 0)
         for (const [verb] of calls) {
           if (verb === 'more') {
             out.push(i < list.length)
@@ -140,7 +140,7 @@ export default {
           }
         }
         const left = list.length - i
-        yield draw('begin', left ? `${left === 1 ? 'One card was' : `${left} cards were`} written down for nothing, nobody has asked for ${left === 1 ? 'it' : 'them'}.` : 'Every card was needed this time.', { kept: nodes.slice(0, i), bad: nodes.slice(i) }, { i }, null, null, true)
+        yield draw([], left ? `${left === 1 ? 'One card was' : `${left} cards were`} written down for nothing, nobody has asked for ${left === 1 ? 'it' : 'them'}.` : 'Every card was needed this time.', { kept: nodes.slice(0, i), bad: nodes.slice(i) }, { i }, null, null, true)
         return out
       },
       code: {
@@ -266,7 +266,7 @@ class BoxWalk {
       ],
       right: 'The bookmarks tell exactly which things have been passed: in every open box those before the bookmark. The next card in the order lies in the innermost open box at or behind its bookmark, or, if nothing is left there, in the box around it. That is just the way the walk goes, so no card is skipped and none comes twice.',
       use: 'When the inner lists are large, come from far away or are only half needed. Reading folders in folders or a long answer with parts in parts works like this.',
-      views: { tree: TREE, open: { type: 'grid', label: 'open boxes and their bookmarks, innermost below' } },
+      views: { tree: TREE, open: { type: 'grid', label: 'open boxes, the innermost below' } },
       *steps({ boxes, calls }) {
         const t = treeOf(boxes), open = [[0, 0]], opened = new Set([0]), done = [], out = []
         const text = (x) => (x < 0 ? `B${-x}` : x)
@@ -303,7 +303,7 @@ class BoxWalk {
           top[1]++
         }
         const shut = boxes.map((_, b) => b).filter((b) => !opened.has(b))
-        yield draw('begin', shut.length ? `${shut.length === 1 ? `Box ${shut[0]} was` : `${shut.length} boxes were`} never opened, because nobody has asked for what is inside.` : 'Each box was opened only when a call came to it.')
+        yield draw([], shut.length ? `${shut.length === 1 ? `Box ${shut[0]} was` : `${shut.length} boxes were`} never opened, because nobody has asked for what is inside.` : 'Each box was opened only when a call came to it.')
         return out
       },
       code: {

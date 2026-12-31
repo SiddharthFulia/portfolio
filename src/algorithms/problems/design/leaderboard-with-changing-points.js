@@ -112,7 +112,7 @@ export default {
         for (const [verb, who, by] of calls) {
           if (verb === 'best') {
             const sorted = [...points.values()].sort((a, b) => b - a), k = Math.min(who, sorted.length), sum = sorted.slice(0, k).reduce((a, b) => a + b, 0)
-            yield draw('sort', `best ${who}: which are the largest totals? Copy ${sorted.length === 1 ? 'the only one' : `all ${sorted.length}`} and sort them. Every climber is touched for that.`, { now: [...points.keys()] }, sorted, 0, { k: who })
+            yield draw('sort', `best ${who}: which are the largest totals? Copy ${sorted.length === 1 ? 'the only one' : sorted.length === 2 ? 'both' : `all ${sorted.length}`} and sort them. Every climber is touched for that.`, { now: [...points.keys()] }, sorted, 0, { k: who })
             yield draw('add', `${k > 1 ? `${sorted.slice(0, k).join(' + ')} = ${sum}` : `The sum is ${sum}`}. After that the sorted list is thrown away.`, {}, sorted, k, { k: who, answer: sum })
             out.push(sum)
             continue
@@ -418,7 +418,7 @@ class ClimbBoard {
             const rest = at < top && left ? left * (top - at) : 0
             sum += rest
             out.push(sum)
-            yield draw('rest', rest ? `The ${left === 1 ? 'climber' : `${left} climbers`} still missing ${left === 1 ? 'has' : 'have'} ${pts(top - at)}${left > 1 ? ' each' : ''}. So add ${left > 1 ? `${left} · ${top - at}` : rest}, and the answer is ${sum}.` : `${left ? 'Nobody else has points' : `All ${who === 1 ? 'that was wanted is' : `${who} are`} found`}. The answer is ${sum}.`, {}, { good: taken }, { sum })
+            yield draw('rest', rest ? `The ${left === 1 ? 'climber' : `${left} climbers`} still missing ${left === 1 ? 'has' : 'have'} ${pts(top - at)}${left > 1 ? ' each' : ''}. So add ${left > 1 ? `${left} · ${top - at}` : rest}, and the answer is ${sum}.` : `${left ? 'Nobody else has points' : who === 1 ? 'The one that was wanted is found' : who === 2 ? 'Both are found' : `All ${who} are found`}. The answer is ${sum}.`, {}, { good: taken }, { sum })
             continue
           }
           const old = points.get(who) ?? 0, now = verb === 'reset' ? 0 : old + by, less = upFrom(old), more = upFrom(now), both = less.filter((i) => more.includes(i))

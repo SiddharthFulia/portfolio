@@ -107,7 +107,7 @@ export default {
           yield { at: seen ? ['look', 'enter'] : 'enter', say: seen ? `${name(ask)}: compared with ${seen === 1 ? 'the only booking' : seen === 2 ? 'both bookings' : `all ${seen} bookings`}, it meets none. Write it down and answer true.` : `${name(ask)}: nobody has the hall yet. Write it down and answer true.`, vars: { bookings: seen + 1, compared: seen, answer: true }, hall: timeline(taken, ask, 'good', { kept: range(0, seen) }) }
           taken.push(ask)
         }
-        yield { at: 'begin', say: `${taken.length === 1 ? 'One booking is' : `${taken.length} bookings are`} in the diary. The next request would be compared with ${taken.length === 1 ? 'it' : 'all of them'} again, also with those far away.`, vars: { bookings: taken.length }, hall: timeline(taken) }
+        yield { at: [], say: `${taken.length === 1 ? 'One booking is' : `${taken.length} bookings are`} in the diary. The next request would be compared with ${taken.length === 1 ? 'it' : 'all of them'} again, also with those far away.`, vars: { bookings: taken.length }, hall: timeline(taken) }
         return out
       },
       code: {
