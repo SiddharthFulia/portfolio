@@ -114,8 +114,8 @@ export default {
     takes: {
       rows: { type: 'int', label: 'Rows', min: 1, max: 8, most: 4 },
       cols: { type: 'int', label: 'Columns', min: 1, max: 8, most: 5 },
-      row: { type: 'int', label: 'Row of the first field', min: 0, max: 7 },
-      col: { type: 'int', label: 'Column of the first field', min: 0, max: 7 },
+      row: { type: 'int', label: 'Start row', min: 0, max: 7 },
+      col: { type: 'int', label: 'Start column', min: 0, max: 7 },
     },
     gives: 'int[][]',
     valid: ({ rows, cols, row, col }) => (row >= rows || col >= cols ? 'The first field has to be on the board. Rows and columns are counted from 0.' : undefined),
@@ -480,7 +480,7 @@ vector<vector<int>> knightWalk(int rows, int cols, int row, int col) {
       id: 'fewest-ways-on',
       name: 'Go first where the fewest ways lead on',
       time: 'O(n · 8ⁿ)', space: 'O(n)',
-      cost: 'In theory the bound is the same. In practice it mostly walks straight through. On 5 by 5, 6 by 6 and 8 by 8 fields, with this order of jumps, there is only one field each from which it has to step back at all.',
+      cost: 'In theory the bound is the same. In practice it mostly walks straight through. On 5 by 5, 6 by 6 and 8 by 8 fields, wherever there is a walk, it has to step back from just one first field on each board.',
       idea: [
         'Until now the order of the jumps was fixed. But the fields are not equal. A corner has two neighbours, a field in the middle of a large board has eight. Corners and edges get cut off first, the middle can wait.',
         'So before each jump, count for every field that can be reached how many ways lead on from there. Go to the one with the fewest. If that fails, take the next one.',
