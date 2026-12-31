@@ -81,7 +81,7 @@ export default {
       time: 'O(2ⁿ)', space: 'O(n)',
       cost: 'Each lever doubles the number of settings. 20 levers have about a million of them, and 40 levers have about a million times as many.',
       idea: [
-        'Go through the levers one after the other, and let each of them be up in one half of the tries and down in the other half. `flow` is what comes out of the fountain so far. A lever that is up changes nothing. A lever that is down switches its nozzles, and that is `flow ^ levers[i]`.',
+        'Go through the levers one after the other, and let each of them be up in one half of the tries and down in the other half. `flow` is what comes out of the fountain so far. A lever that is up changes nothing. A lever that is down switches its nozzles, and that is `flow ^ levers[i]`. `^`, called XOR, turns exactly these places round: a 1 becomes 0, and a 0 becomes 1.',
         '`rest(i, flow)` gives the litres of all settings in which the levers before number `i` stand as they do now. It adds two parts: `up` are the litres with lever `i` up, `down` those with this lever down. When no lever is left, the setting is complete and runs for its minute.',
       ],
       right: 'For each lever both positions are followed to the end. So every combination comes up exactly once. `^` gives a 1 where exactly one of two numbers has a 1, and that is what a lever does: it opens what is shut and shuts what is open.',
@@ -96,11 +96,12 @@ export default {
           return { at, say, vars: { total }, tried: { rows: [...shown.map((k) => (k <= upTo ? [...bitsOf(flows[k], width), flows[k]] : Array(width + 1).fill(''))), [...minutes, total]], top: [...worth, 'litres'], left: [...shown.map((k) => (k <= upTo ? called(all[k]) : '')), 'min'], tone: { good: shown.flatMap((k, r) => (k <= upTo ? bitsOf(flows[k], width).flatMap((b, c) => (b ? [[r, c]] : [])) : [])), ...tone } } }
         }
         yield draw('begin', `${many(n, 'lever')} can stand in ${all.length} ways. Try each of them for a minute. The last row counts the minutes in which a nozzle is open.`, -1)
+        const firstTwo = all.findIndex((down) => down.length === 2 && levers[down[0]] & levers[down[1]])
         for (const [k, down] of all.entries()) {
           total += flows[k]
           bitsOf(flows[k], width).forEach((b, c) => { minutes[c] += b })
           const who = down.length === n && n > 1 ? 'All levers are down' : down.length > 1 ? `${listed(down.map((i) => NAMES[i]))} are down` : down.length ? `${n > 1 ? 'Only ' : ''}${NAMES[down[0]]} is down` : n > 1 ? 'All levers are up' : 'The lever is up'
-          const sum = down.length > 1 ? `: ${down.map((i) => levers[i]).join(' ^ ')} is ${flows[k]}` : ''
+          const sum = down.length > 1 ? `${k === firstTwo ? '. A nozzle that both switch is shut again' : ''}: ${down.map((i) => levers[i]).join(' ^ ')} is ${flows[k]}` : ''
           yield draw(down.length ? ['down', 'run'] : 'run', `${who}${sum}. ${flows[k] ? `${many(flows[k], 'litre')} flow${flows[k] === 1 ? 's' : ''}` : 'Nothing flows'} in this minute, that makes ${total} so far.`, k, { now: [[Math.min(k, high - 1), width]] })
         }
         const open = worth.filter((_, c) => minutes[c])
@@ -168,7 +169,7 @@ int allLitres(const vector<int>& levers) {
       cost: 'b is the number of nozzles, 20 here. For each of them there is one walk through the levers. For 100,000 levers that makes 2 million steps.',
       idea: [
         'Do not ask what flows in one setting. Ask for one nozzle in how many settings it is open. For this, two numbers are enough: `shut` and `opened` count the settings of the levers so far with this nozzle shut and with it open.',
-        'A new lever doubles all settings. Up, it leaves everything as it was. Down, it swaps the two sides if it switches this nozzle: each side then gets the other one added. If it does not switch it, each side just doubles.',
+        'A new lever doubles all settings. Up, it leaves everything as it was. Down, it swaps the two sides if it switches this nozzle: each side then gets the other one added. If it does not switch it, each side just doubles. `lever & nozzle` is 0 exactly when the lever does not switch this nozzle.',
         '`1 << place` is the worth of a nozzle, a 1 with `place` zeros behind it. The settings with it open, times its litres, go into `total`. All counts are kept as remainders by `DIVISOR`, the 1,000,000,007 of the task. That changes nothing in the remainder of the sum.',
       ],
       right: 'Every setting of the levers so far is counted in `shut` or in `opened`, and each new lever extends each of them in its two ways. The nozzles do not influence each other. So minutes open times litres a minute, added up over all nozzles, is all the water.',
@@ -197,8 +198,11 @@ int allLitres(const vector<int>& levers) {
           total += open * nozzle
           minutes[c] = open
           const how = first < 0 ? `no lever switches it. It is shut in all ${all} settings and adds nothing.` : `it is open in ${many(open, 'setting')} of ${all}. ${open} · ${nozzle} = ${many(open * nozzle, 'litre')}, that makes ${total} so far.`
-          const why = c && first >= 0 && n > 1 ? `${NAMES[first]} makes both sides equal, and equal they stay. So ` : ''
-          yield draw('add', `Nozzle ${nozzle}: ${why}${how}`, c, table, n + 1, { now: [], good: [[n, 1]] })
+          const before = first > 0 ? `${listed(NAMES.slice(0, first))} ${first > 1 ? 'do' : 'does'} not switch it, so 1 and 0 double to ${2 ** first} and 0. ` : ''
+          const say = first < 0 || n === 1 ? `Nozzle ${nozzle}: ${how}`
+            : c ? `Nozzle ${nozzle}: ${before}${NAMES[first]} makes both sides ${2 ** Math.max(first, 0)}${first < n - 1 ? `, and from then on they double: ${open} and ${open}` : ''}. ${open} · ${nozzle} = ${many(open * nozzle, 'litre')}, ${total} so far.`
+              : `Nozzle ${nozzle} is open in ${open} of the settings, so for ${many(open, 'minute')}: note it in the row “min”. ${many(open, 'minute')} · ${many(nozzle, 'litre')} = ${many(open * nozzle, 'litre')}, that makes ${total} so far.`
+          yield draw('add', say, c, table, n + 1, { now: [], good: [[n, 1]] })
         }
         yield { at: 'done', say: `All nozzles are counted. The answer is ${total}.`, vars: { total } }
         return total % DIVISOR
@@ -332,7 +336,7 @@ int allLitres(const vector<int>& levers) {
         }
         total = used
         const done = fountain({ good: bitsOf(used, width).flatMap((b, c) => (b ? [[n, c]] : [])) })
-        yield { at: 'one', say: used ? `The used nozzles let out ${many(used, 'litre')} a minute, in half of all minutes. One lever has 2 settings, and half of that is 1 minute: ${many(used, 'litre')}.` : 'No nozzle is used at all, so nothing ever flows.', vars: show(), fountain: done }
+        yield { at: 'one', say: used ? `${count(used) === 1 ? `The used nozzle is open in half of all settings and lets out ${many(used, 'litre')} a minute.` : `Each used nozzle is open in half of all settings. Together they let out ${count(used) < 5 ? `${worth.filter((w) => used & w).join(' + ')} = ` : ''}${used} litres a minute.`} One lever has 2 settings, half of that is 1 minute: ${many(used, 'litre')}.` : 'No nozzle is used at all, so nothing ever flows.', vars: show(), fountain: done }
         for (let i = 1; i < n; i++) {
           total *= 2
           yield { at: 'double', say: `${i === 1 ? 'A second' : i === 2 ? 'A third' : 'A fourth'} lever doubles the settings to ${2 ** (i + 1)}. Half of them are ${2 ** i} minutes: ${2 ** i} · ${used} = ${many(total, 'litre')}.`, vars: show() }
