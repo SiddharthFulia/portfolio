@@ -98,8 +98,8 @@ export default {
     {
       id: 'choose-the-flights',
       name: 'Try every choice of flights',
-      time: 'O(C(m, k) · n · m)', space: 'O(n)',
-      cost: 'C(m, k) is the number of ways to choose k of the m paths. For each choice, up to n rounds over all paths measure the way.',
+      time: 'O(C(m, k) · n · m)', space: 'O(n + m)',
+      cost: 'C(m, k) is the number of ways to choose k of the m paths. Choices with fewer flights come on top, few of them if m is much larger than k. For each choice, up to n rounds over all paths measure the way.',
       idea: [
         'Decide on which paths you fly. Those take 0 minutes, all others take their time on foot. Now it is an ordinary map, and you can measure the shortest way to the palace.',
         'Do this for every choice of at most `k` paths and remember the smallest number of minutes.',
@@ -315,7 +315,7 @@ int quickestTrip(int n, const vector<vector<int>>& paths, int k) {
       idea: [
         'In a town it matters how many flights you have used, because this decides what is still possible. So one place becomes several: the town with 0 flights used, with 1, and so on.',
         'Imagine a house in which every floor shows the whole map. You start on the top floor. Walking along a path keeps you on your floor and takes its minutes. Flying along it takes 0 minutes and brings you to the other end, one floor down. There is no way up again, and on the lowest floor the carpet is gone.',
-        'What is left is one large map without any special rule. Always go on from the place that is reached soonest. As soon as the palace turns up on some floor, that is the answer.',
+        'What is left is one large map without any special rule. Always go on from the place that is reached soonest. As soon as it is the turn of the palace, on any floor, that is the answer.',
       ],
       right: 'Each trip with at most `k` flights is a way through the house and takes the same time, and each way through the house is such a trip. No step takes less than 0 minutes. So the place that is reached soonest cannot be reached any sooner over another one that is still waiting.',
       use: 'Whenever a rule says "at most so many times": put the number into the place, and an ordinary search does the rest.',
@@ -351,7 +351,7 @@ int quickestTrip(int n, const vector<vector<int>>& paths, int k) {
             if (!to.some((q) => q[1] === other)) to.push([u, other])
           }
           const told = [walk.length ? `On foot: ${walk.map(([u, t]) => `${t} after ${soonest[u][t]}`).join(', ')}.` : '', fly.length ? `By carpet, one floor down: ${list(fly.map((q) => q[1]))} after ${d}.` : '']
-          yield draw('take', `Next is ${where}, after ${d}. ${walk.length + fly.length ? told.filter(Boolean).join(' ') : 'From there nothing is reached sooner.'}`, { d, used, town }, [used, town], [...walk, ...fly])
+          yield draw(['take', ...(walk.length ? ['walk'] : []), ...(fly.length ? ['fly'] : [])], `Next is ${where}, after ${d}. ${walk.length + fly.length ? told.filter(Boolean).join(' ') : 'From there nothing is reached sooner.'}`, { d, used, town }, [used, town], [...walk, ...fly])
           done.push(spot(used, town))
         }
         yield draw('none', 'Nothing is waiting any more, and the palace was not reached on any floor. The answer is -1.')
@@ -378,11 +378,11 @@ def quickest_trip(n, paths, k):
             continue                              #@ old
         for other, minutes in near[town]:
             if d + minutes < soonest[used][other]:   #@ take
-                soonest[used][other] = d + minutes
-                heapq.heappush(waiting, (d + minutes, used, other))
+                soonest[used][other] = d + minutes #@ walk
+                heapq.heappush(waiting, (d + minutes, used, other))  #@ walk
             if used < k and d < soonest[used + 1][other]:   #@ take
-                soonest[used + 1][other] = d
-                heapq.heappush(waiting, (d, used + 1, other))
+                soonest[used + 1][other] = d      #@ fly
+                heapq.heappush(waiting, (d, used + 1, other))  #@ fly
     return -1                                     #@ none
 `,
         js: `
@@ -402,12 +402,12 @@ function quickestTrip(n, paths, k) {
     if (d > soonest[used][town]) continue;        //@ old
     for (const [other, minutes] of near[town]) {
       if (d + minutes < soonest[used][other]) {   //@ take
-        soonest[used][other] = d + minutes;
-        add(waiting, [d + minutes, used, other]);
+        soonest[used][other] = d + minutes;       //@ walk
+        add(waiting, [d + minutes, used, other]); //@ walk
       }
       if (used < k && d < soonest[used + 1][other]) {   //@ take
-        soonest[used + 1][other] = d;
-        add(waiting, [d, used + 1, other]);
+        soonest[used + 1][other] = d;             //@ fly
+        add(waiting, [d, used + 1, other]);       //@ fly
       }
     }
   }
@@ -462,12 +462,12 @@ class Solution {
       for (int[] path : near.get(town)) {
         int other = path[0], minutes = path[1];
         if (d + minutes < soonest[used][other]) { //@ take
-          soonest[used][other] = d + minutes;
-          waiting.add(new int[] {d + minutes, used, other});
+          soonest[used][other] = d + minutes;     //@ walk
+          waiting.add(new int[] {d + minutes, used, other}); //@ walk
         }
         if (used < k && d < soonest[used + 1][other]) {   //@ take
-          soonest[used + 1][other] = d;
-          waiting.add(new int[] {d, used + 1, other});
+          soonest[used + 1][other] = d;           //@ fly
+          waiting.add(new int[] {d, used + 1, other}); //@ fly
         }
       }
     }
@@ -502,12 +502,12 @@ int quickestTrip(int n, const vector<vector<int>>& paths, int k) {
     if (d > soonest[used][town]) continue;        //@ old
     for (auto [other, minutes] : near[town]) {
       if (d + minutes < soonest[used][other]) {   //@ take
-        soonest[used][other] = d + minutes;
-        waiting.push({d + minutes, used, other});
+        soonest[used][other] = d + minutes;       //@ walk
+        waiting.push({d + minutes, used, other}); //@ walk
       }
       if (used < k && d < soonest[used + 1][other]) {   //@ take
-        soonest[used + 1][other] = d;
-        waiting.push({d, used + 1, other});
+        soonest[used + 1][other] = d;             //@ fly
+        waiting.push({d, used + 1, other});       //@ fly
       }
     }
   }
@@ -844,7 +844,7 @@ function quickestTrip(n, paths, k) {
   mistakes: [
     { title: 'Choosing the way first and the flights later', text: 'The quickest way on foot need not be the best one for the carpet. A way that is short except for one very long path is bad on foot, but the best one with a flight. Way and flights have to be chosen together.', wrong: 'Flies over the longest paths of the quickest walk', shows: { n: 4, paths: [[0, 1, 5], [1, 3, 5], [0, 2, 1], [2, 3, 30]], k: 1 } },
     { title: 'Keeping only one time for each town', text: 'To be somewhere later, but with a flight left, can be worth more than being there early without one. If you throw the later arrival away, you lose the best trip. Each town needs one number for each count of flights.', wrong: 'Keeps one time per town, whatever flights are left', shows: { n: 3, paths: [[0, 1, 2], [1, 2, 30]], k: 1 } },
-    { title: 'Reading only the last floor', text: 'With more flights than paths, nobody ends on the lowest floor without going to and fro. Either stop when the palace turns up on any floor, or let a row take over the times of the one above.', wrong: 'Insists on using up all flights', shows: { n: 2, paths: [[0, 1, 5]], k: 2 } },
+    { title: 'Reading only the last floor', text: 'With more flights than paths, nobody ends on the lowest floor without going to and fro. Either stop when it is the turn of the palace on any floor, or let a row take over the times of the one above.', wrong: 'Insists on using up all flights', shows: { n: 2, paths: [[0, 1, 5]], k: 2 } },
     { title: 'Flying over the longest paths of the map', text: 'A long path is only worth a flight if your way leads along it. The longest one may lie at the other end of the map.', wrong: 'Makes the k longest paths of the whole map free', shows: { n: 4, paths: [[0, 1, 4], [1, 3, 5], [1, 2, 30]], k: 1 } },
   ],
   questions: [

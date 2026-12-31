@@ -138,7 +138,7 @@ def second_shortest(n, roads):
     def offer(town, d):
         if d < first[town]:                       #@ offer
             second[town] = first[town]            #@ offer
-            first[town] = d
+            first[town] = d                       #@ offer
         elif first[town] < d < second[town]:
             second[town] = d                      #@ offer
         else:
@@ -164,7 +164,7 @@ function secondShortest(n, roads) {
   function offer(town, d) {
     if (d < first[town]) {                        //@ offer
       second[town] = first[town];                 //@ offer
-      first[town] = d;
+      first[town] = d;                           //@ offer
     } else if (d > first[town] && d < second[town]) {
       second[town] = d;                           //@ offer
     } else return false;
@@ -194,7 +194,7 @@ class Solution {
   static boolean offer(int town, long d) {
     if (d < first[town]) {                        //@ offer
       second[town] = first[town];                 //@ offer
-      first[town] = d;
+      first[town] = d;                           //@ offer
     } else if (d > first[town] && d < second[town]) {
       second[town] = d;                           //@ offer
     } else return false;
@@ -232,7 +232,7 @@ const long long FAR_AWAY = 1e18;
 bool offer(vector<long long>& first, vector<long long>& second, int town, long long d) {
   if (d < first[town]) {                          //@ offer
     second[town] = first[town];                   //@ offer
-    first[town] = d;
+    first[town] = d;                             //@ offer
   } else if (d > first[town] && d < second[town]) {
     second[town] = d;                             //@ offer
   } else return false;
@@ -285,15 +285,15 @@ int secondShortest(int n, const vector<vector<int>>& roads) {
           const [d, town] = pop(), twice = d > first[town]
           if (d > second[town]) { yield draw('old', `Out comes ${town} with ${d}. It has ${first[town]} and ${second[town]} already, both are better. Skip it.`, town, [], { d, town }); continue }
           if (town === goal && twice) { yield draw('goal', `Out comes the goal for the second time, with ${d}. The painting needed ${first[goal]}, so ${d} is the answer.`, town, [], { d, town }); return d }
-          const fresh = []
+          const fresh = [], how = new Set()
           for (const [other, l] of near[town]) {
             const x = d + l
-            if (x < first[other]) { second[other] = first[other]; first[other] = x } else if (x > first[other] && x < second[other]) second[other] = x
+            if (x < first[other]) { second[other] = first[other]; first[other] = x; how.add('better') } else if (x > first[other] && x < second[other]) { second[other] = x; how.add('second') }
             else continue
             push([x, other])
             if (!fresh.includes(other)) fresh.push(other)
           }
-          yield draw(fresh.length ? ['take', 'better'] : 'take', `Out comes ${town} with ${d}, its ${twice ? 'second' : 'shortest'} length. ${fresh.length ? `Better numbers for ${list(fresh)}.` : 'It brings no better number anywhere.'}`, town, fresh, { d, town })
+          yield draw(['take', ...how], `Out comes ${town} with ${d}, its ${twice ? 'second' : 'shortest'} length. ${fresh.length ? `Better numbers for ${list(fresh)}.` : 'It brings no better number anywhere.'}`, town, fresh, { d, town })
         }
         yield draw('none', `The heap is empty, and ${goal} never came out. No way leads there: -1.`)
         return -1
@@ -322,8 +322,8 @@ def second_shortest(n, roads):
             x = d + length
             if x < first[other]:                  #@ take
                 second[other], first[other] = first[other], x   #@ better
-            elif first[other] < x < second[other]:
-                second[other] = x
+            elif first[other] < x < second[other]:   #@ second
+                second[other] = x                 #@ second
             else:
                 continue
             heapq.heappush(waiting, (x, other))
@@ -349,8 +349,8 @@ function secondShortest(n, roads) {
       if (x < first[other]) {                     //@ take
         second[other] = first[other];             //@ better
         first[other] = x;
-      } else if (x > first[other] && x < second[other]) {
-        second[other] = x;
+      } else if (x > first[other] && x < second[other]) {   //@ second
+        second[other] = x;                        //@ second
       } else continue;
       add(waiting, [x, other]);
     }
@@ -409,8 +409,8 @@ class Solution {
         if (x < first[other]) {                   //@ take
           second[other] = first[other];           //@ better
           first[other] = x;
-        } else if (x > first[other] && x < second[other]) {
-          second[other] = x;
+        } else if (x > first[other] && x < second[other]) {   //@ second
+          second[other] = x;                      //@ second
         } else continue;
         waiting.add(new int[] {x, other});
       }
@@ -448,8 +448,8 @@ int secondShortest(int n, const vector<vector<int>>& roads) {
       if (x < first[other]) {                     //@ take
         second[other] = first[other];             //@ better
         first[other] = x;
-      } else if (x > first[other] && x < second[other]) {
-        second[other] = x;
+      } else if (x > first[other] && x < second[other]) {   //@ second
+        second[other] = x;                        //@ second
       } else continue;
       waiting.push({x, other});
     }
@@ -755,7 +755,7 @@ function secondShortest(n, roads) {
     { title: 'Turning round only on the best way', text: 'Driving to and fro on the shortest road of the best way gives a length that is longer, but not always the next one. The short road may lie beside the way, or another way is only a little longer.', wrong: 'Always turns round on the way of the painting', shows: { n: 3, roads: [[0, 2, 5], [0, 1, 1], [1, 2, 8]] } },
   ],
   questions: [
-    { q: 'Why not remove one road of the shortest way after the other?', a: 'That finds the best way that avoids some road of the shortest one. It is the right idea when no town may be visited twice, with the search repeated for each road. Here the van may turn round, and such ways would be missed.' },
+    { q: 'Why not remove one road of the shortest way after the other?', a: 'That finds the best way that avoids some road of the shortest one. It is the right idea when no town may be visited twice and a way of equal length counts as well. Here the van may turn round, and such ways would be missed.' },
     { q: 'Is there always a second way?', a: 'If the goal can be reached at all, yes. The van can drive to and fro on the last road, which adds twice its length. So the answer is -1 only when there is no way.' },
     { q: 'How do I find the k-th shortest way?', a: 'With turning round allowed, let every town come out of the heap k times. With each town visited only once it gets harder: the method of Yen repeats the search with parts of the known ways closed.' },
     { q: 'What changes if roads lead in one direction only?', a: 'Turning round is then only possible on a circle of roads, so there may be a way but no second one. For the search towards the goal all roads have to be turned around.' },

@@ -64,7 +64,7 @@ export default {
       yield draw('Six islands. A portal with a price above 0 takes coins, one below 0 pays. Wanted: is there a round trip that ends with more coins than it began?')
       yield draw('Round 0, 1, 2, 0: the prices are 3, -2 and 1. Together 2, so every round costs 2 coins, although one portal pays.', [0, 1, 2, 0], 'bad', { total: 2 })
       yield draw('Round 3, 4, 5, 3: the prices are 2, -4 and 1. Together -1, so every round brings a coin.', [3, 4, 5, 3], 'good', { total: -1 })
-      yield draw('From 3 to 1 and from 5 to 2 there is no way back, so these portals are in no round trip.', [3, 1], 'pair')
+      yield { ...draw('From 3 to 1 and from 5 to 2 there is no way back, so these portals are in no round trip.'), map: map(n, portals, { tone: { pair: [3, 1, 5, 2] }, paths: { pair: [[3, 1], [5, 2]] } }) }
       yield draw('One round with a negative sum is enough, wherever it lies. The answer is true.', [3, 4, 5, 3], 'good', { total: -1 })
     },
   },
@@ -104,7 +104,7 @@ export default {
       id: 'every-round-trip',
       name: 'Walk every round trip',
       time: 'O(n!)', space: 'O(n + m)',
-      cost: 'From each island the walk splits at every portal. With 15 islands that are all joined there are over a hundred billion round trips.',
+      cost: 'From each island the walk splits at every portal. With 15 islands that are all joined there are about 250 billion round trips.',
       idea: [
         'Start on an island and go through portals to islands that are not used yet. Add up the prices. Whenever a portal leads back to the start, a round trip is complete: is its sum below 0?',
         'Then take the last portal back and try the next one. To see each round only once, count its smallest island as the start and never go to a smaller one.',

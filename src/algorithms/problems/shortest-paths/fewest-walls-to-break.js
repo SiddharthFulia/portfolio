@@ -290,7 +290,7 @@ int fewestWalls(vector<string> cheese) {
       id: 'fewest-walls-first',
       name: 'Always go on from the cell with fewest walls',
       time: 'O(r · c · log(r · c))', space: 'O(r · c)',
-      cost: 'Each of the r · c cells goes into the heap up to four times, once from each side.',
+      cost: 'Each of the r · c cells goes into the heap once at most: entering it costs the same from every side, so its first number is its best.',
       idea: [
         'Every cell gets a number: how many walls the mouse has eaten when it gets there. A step into a hole adds 0, a step into a wall adds 1. That is a map with roads of length 0 and 1, and the shortest way is wanted.',
         'Keep all cells that wait in a heap. Take out the one with the fewest walls, and give its four neighbours their numbers, if these are better than before. When the goal comes out, its number is the answer.',
@@ -455,7 +455,7 @@ int fewestWalls(const vector<string>& cheese) {
       id: 'one-bite-after-the-other',
       name: 'All cells for 0 walls, then for 1, then for 2',
       time: 'O(r · c)', space: 'O(r · c)',
-      cost: 'Each cell goes into one of the two lists exactly once, and comes out once.',
+      cost: 'Each cell goes into one of the two lists at most once, and comes out at most once.',
       idea: [
         'Only two costs exist, 0 and 1, so no heap is needed. Two lists are enough: `now` holds cells that can be reached with the present number of walls, `later` those that need one wall more.',
         'Take a cell out of `now` and look at its neighbours. A hole goes into `now` as well, because walking on is free. A wall goes into `later`. Every cell is marked when it is seen, and never put into a list again.',
@@ -479,7 +479,7 @@ int fewestWalls(const vector<string>& cheese) {
             for (const q of beside(cheese, at)) if (!seen.has(String(q))) { const wall = cheese[q[0]][q[1]] === '#'; seen.set(String(q), bites + (wall ? 1 : 0)); from.set(String(q), String(at)); (wall ? later : now).push(q); (wall ? fresh : holes).push(q) }
             if (holes.length + fresh.length) yield draw(holes.length && fresh.length ? ['hole', 'wall'] : holes.length ? 'hole' : 'wall', `Take ${cell(at)}. ${holes.length ? `Into now: ${count(holes.length, 'new hole', 'new holes', `with ${bites}`)}. ` : ''}${fresh.length ? `Into later: ${count(fresh.length, 'new wall', 'new walls', `with ${bites + 1}`)}.` : ''}`.trim(), { kept: old(), pair: later, now: [at] })
           }
-          yield draw('eat', `Everything that costs ${walls(bites)} is found. Eat one more: the ${later.length === 1 ? 'blue wall is' : `${later.length} blue walls are`} next.`, { kept: old(), pair: later })
+          yield { ...draw('eat', `Everything that costs ${walls(bites)} is found. Eat one more: the ${later.length === 1 ? 'blue wall is' : `${later.length} blue walls are`} next.`, { kept: old(), pair: later }), vars: { walls: bites + 1, now: later.length, later: 0 } }
           now = later
           later = []
           bites++
