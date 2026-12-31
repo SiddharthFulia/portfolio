@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Toggle, Now, Legend, Chip, Lane, Row, MultiLangCode,
-  ComplexityTable, RealWorldCard, IntInput, SeedInput, fitBox, useSideways,
+  ComplexityTable, RealWorldCard, IntInput, SeedInput, fitBox, useSideways, usePhone,
 } from '../../components/algorithms'
 import { CODE as TOPO_CODE, KAHN_SAMPLES, DFS_TOPO_SAMPLES } from './code/TopologicalSort'
 
@@ -149,10 +149,23 @@ function dfsTopoFrames(n, edges) {
   return { frames, order, hasCycle }
 }
 
+// Beside a node, the first corner that no arrow of this node runs through.
+const CORNERS = [-45, -135, 45, 135, 0, 180].map(d => (d * Math.PI) / 180)
+function freeCorner(node, nodes, edges) {
+  const lines = edges.filter(e => e.from === node.id || e.to === node.id).map(e => {
+    const o = nodes[e.from === node.id ? e.to : e.from]
+    return Math.atan2(o.y - node.y, o.x - node.x)
+  })
+  const room = a => Math.min(Math.PI, ...lines.map(l => Math.abs(Math.atan2(Math.sin(a - l), Math.cos(a - l)))))
+  const best = CORNERS.find(a => room(a) > 0.55) ?? CORNERS.reduce((a, b) => (room(b) > room(a) ? b : a))
+  return { x: node.x + 27 * Math.cos(best), y: node.y + 25 * Math.sin(best) }
+}
+
 function GraphSVG({ nodes, edges, frame, kahn }) {
-  const big = useSideways()
+  const big = useSideways(), phone = usePhone()
+  const corners = useMemo(() => nodes.map(n => freeCorner(n, nodes, edges)), [nodes, edges])
   return (
-    <svg viewBox={fitBox(nodes)} className='h-auto max-h-[380px] w-full'>
+    <svg viewBox={fitBox(nodes, phone ? 33 : 44)} className='h-auto max-h-[380px] w-full'>
       {edges.map((e, i) => {
         const a = nodes[e.from], b = nodes[e.to]
         const dx = b.x - a.x, dy = b.y - a.y
@@ -203,7 +216,7 @@ function GraphSVG({ nodes, edges, frame, kahn }) {
               {n.id}
             </text>
             {kahn && (
-              <text x={n.x + 19} y={n.y - 17} textAnchor='middle' fontSize={big ? 17 : 13} fontWeight={600} fill='rgb(var(--accent-c))' fontFamily='var(--font-mono)'>
+              <text x={corners[n.id].x} y={corners[n.id].y + (big ? 6 : 5)} textAnchor='middle' fontSize={big ? 17 : 14} fontWeight={600} fill='rgb(var(--accent-c))' fontFamily='var(--font-mono)'>
                 {frame?.indeg?.[n.id] ?? 0}
               </text>
             )}
@@ -237,14 +250,14 @@ export default function TopologicalSort() {
       <VisualiserSection>
         <VizPanel>
           <Sides names={['Kahn', 'Depth first']}>
-            <div>
+            <div className='topic-low topic-beside'>
               <Lane name='Kahn' step={kEng.i} of={kahn.frames.length} />
               <GraphSVG nodes={nodes} edges={edges} frame={kF} kahn={true} />
               <Row label='Ready' items={kF?.q} slots={n} tone='rose' />
               <Row label='Order' slots={n} items={kF?.order} tone='emerald' />
               <Now name='Kahn' of={kahn.frames} err={!!kF?.hasCycle}>{kF?.msg}</Now>
             </div>
-            <div>
+            <div className='topic-low topic-beside'>
               <Lane name='Depth first' step={dEng.i} of={dfs.frames.length} />
               <GraphSVG nodes={nodes} edges={edges} frame={dF} kahn={false} />
               <Row label='Finished' slots={n} items={dF?.finished} tone='cyan' />
