@@ -201,7 +201,7 @@ int fewestSwaps(const vector<int>& ring) {
           const outside = plain ? horses - part : part, better = outside < best
           best = Math.min(best, outside)
           const say = plain
-            ? `From place ${start} there is no seam. Inside are ${before[b]} − ${before[a]} = ${part} ${part === 1 ? 'horse' : 'horses'}, so ${horses} − ${part} = ${outside} outside`
+            ? `From place ${start} there is no seam. Inside ${part === 1 ? 'is' : 'are'} ${before[b]} − ${before[a]} = ${part} ${part === 1 ? 'horse' : 'horses'}, so ${horses} − ${part} = ${outside} outside`
             : `From place ${start} the stretch runs over the seam. The rest is one piece, places ${a} to ${b - 1}, with ${before[b]} − ${before[a]} = ${part} ${part === 1 ? 'horse' : 'horses'}`
           yield { at: [plain ? 'plain' : 'over', 'best'], say: `${say}: ${swaps(outside)}${better ? ', the fewest so far.' : '.'}`, vars: { start, outside, best }, ring: { ...circle(ring), tone: colours(ring, arc), paths: { now: links(arc), ...(plain ? {} : { pair: links(range(a, b)) }) } }, before: { cells: before, tone: { [plain ? 'good' : 'pair']: [a, b] } } }
         }
