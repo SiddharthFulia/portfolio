@@ -63,7 +63,7 @@ export default {
     { in: { grid: ['SU', 'ON'], words: ['SUN', 'SON', 'NOUS', 'UNO'] }, out: ['SUN', 'SON', 'UNO'], why: 'O and U touch only at a corner, so there is no way for NOUS.' },
   ],
   limits: [
-    { is: 'Grid from 1 by 1 to 8 by 8', met: ({ grid }) => grid.length === 8 && grid[0].length === 8, so: '64 tiles to begin on, and up to three ways on at each step.' },
+    { is: 'Grid from 1 by 1 to 8 by 8', met: ({ grid }) => grid.length === 8 && grid[0].length === 8, so: '64 tiles to begin on, up to four ways on from the first tile and up to three from each later one.' },
     { is: '1 to 30 different words', so: 'With 30 words the same tiles are walked again and again, if every word is searched on its own.' },
     { is: 'Words of 1 to 8 letters', met: ({ words }) => words.some((w) => w.length === 8) && words.some((w) => w.length === 1), so: 'Many words of a list begin alike. That is what a quick solution lives on.' },
   ],
@@ -81,7 +81,7 @@ export default {
       yield draw('From tile to tile you go up, down, left or right. T, E, N lie side by side, so TEN counts.', [[0, 0], [0, 1], [0, 2]], 'good', { good: ['TEN'] })
       yield draw('One step further down lies another T. So TENT is there too, although TEN is a part of it.', [[0, 0], [0, 1], [0, 2], [1, 2]], 'good', { good: ['TEN', 'TENT'] })
       yield draw('TEA is not there. The A touches the E only at a corner, and slanted steps are not allowed.', [[0, 1], [1, 0]], 'bad', { good: ['TEN', 'TENT'], bad: ['TEA'] })
-      yield draw('The first T may be used again, because this is another word. For TOE the lower T fits.', [[1, 2], [1, 1], [0, 1]], 'good', { good: ['TEN', 'TENT', 'TOE'] })
+      yield draw('All tiles are free again, because this is another word. TOE begins at the lower T, which TENT has used before.', [[1, 2], [1, 1], [0, 1]], 'good', { good: ['TEN', 'TENT', 'TOE'] })
       yield draw('Return the three words that can be walked, in any order.', [], 'now', { good: ['TEN', 'TENT', 'TOE'] })
     },
   },
@@ -285,12 +285,12 @@ vector<string> walkableWords(const vector<string>& grid, const vector<string>& w
     {
       id: 'grid-and-trie-together',
       name: 'Walk the grid and a trie at the same time',
-      time: 'O(r · c · 4ᵏ)', space: 'O(w · k)',
-      cost: 'The number of words w is gone from the time: each way through the grid is walked once for all words that begin like it. Building the trie takes one step per letter, up to w · k in all, and that is its largest size.',
+      time: 'O(r · c · 4ᵏ)', space: 'O(w · k + r · c)',
+      cost: 'The number of words w is gone from the time: each way is walked once for all words that begin like it. Building the trie takes one step per letter, up to w · k in all, and that is its largest size. The marks on the tiles take r · c more.',
       idea: [
         'Put all words into a trie first. That is a tree of letters in which words with the same beginning share their path. A mark at a node says: here a word ends.',
         'Then begin on every tile and move in both at once: one step on the floor, one step down in the trie. If the trie has no branch for the letter of a tile, no word goes on like this, and the step is not made at all.',
-        'When you come to a mark, write the word down and take the mark away, so that it cannot be found twice. If a node has no branches any more when you step back, take it out as well. Its own mark is gone by then. The search gets shorter with every word it finds.',
+        'When you come to a mark, write the word down and take the mark away, so that it cannot be found twice. If a node has no branches any more when you step back, take it out as well. Its own mark is gone by then. So the search can get shorter with the words it finds.',
       ],
       right: 'After each step the letters walked are a beginning of some word in the trie, and every way with this property is followed. If a word can be walked, its way has it at each letter, so the search arrives at its mark. A node is taken out only when no missing word lies below it.',
       use: 'When many words are searched in the same grid, or in the same text. The trie answers “does any word begin like this?” in one step, for the whole list at once.',
@@ -603,7 +603,7 @@ function walkableWords(grid, words) {
   questions: [
     { q: 'What is a trie?', a: 'A tree in which each step down is one letter. All words with the same beginning go through the same nodes, and a mark says where a word ends. You see at once whether any word goes on with a certain letter. The name comes from the word “retrieval”.' },
     { q: 'Would a set of all beginnings do as well?', a: 'Yes. Put every beginning of every word into a hash set and ask it at each step. The idea is the same, and it saves the same ways. The trie only spares you from building a new text for each step, and it can get smaller during the search.' },
-    { q: 'Why are finished branches taken out of the trie?', a: 'They would send you down ways on which nothing new can be found. On a floor of equal letters that is most of the work: with all 30 words of one letter found, the search still goes through every way unless the trie is empty.' },
+    { q: 'Why are finished branches taken out of the trie?', a: 'They would send you down ways on which nothing new can be found. On a floor of 64 equal letters that is most of the work: with A, AA and so on up to AAAAAAAA the search steps on 8 tiles, and without it on more than 93,000.' },
     { q: 'Which way is better for a single word?', a: 'The first one. For one word the trie is a single line of letters and saves nothing. The gain grows with the number of words that begin alike.' },
     { q: 'How can long searches be avoided?', a: 'Count the letters of the floor first. A word that needs more of some letter than there are tiles with it cannot be walked, so it does not have to go into the trie at all.' },
   ],

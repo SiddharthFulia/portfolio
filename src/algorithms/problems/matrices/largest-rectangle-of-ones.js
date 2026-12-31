@@ -81,7 +81,7 @@ export default {
       cost: 'With r rows and c columns: any two tiles can be the upper left and the lower right corner. Each pair takes four looks into a table of totals.',
       idea: [
         'A rectangle is fixed by its upper left and its lower right corner. Try all pairs. A rectangle is free if it has as many ones as tiles.',
-        'To count the ones without walking over them, prepare a table: each entry holds the number of ones in the whole rectangle from the upper left corner of the roof to there. The count for any other rectangle comes from four of these entries.',
+        'To count the ones without walking over them, prepare a table: each entry holds the number of ones in the whole rectangle from the upper left corner of the roof to there. For any other rectangle take the entry at its lower right corner, subtract the part above and the part on the left, and add the corner that was subtracted twice.',
       ],
       right: 'Every rectangle has exactly one upper left and one lower right corner, so none is left out. If the number of ones equals the number of tiles, no tile can be a 0.',
       use: 'For small grids, and as the slow solution to compare a faster one with.',
@@ -90,7 +90,7 @@ export default {
         const rows = roof.length, cols = roof[0].length
         let best = 0, top = []
         const draw = (at, say, tone = {}) => ({ at, say, vars: { best }, roof: { ...named(roof), tone } })
-        yield draw('totals', 'First count, for every tile, the ones from the upper left corner of the roof to there. From that table four numbers tell how many ones a rectangle has.')
+        yield draw('totals', 'First count, for every tile, the ones from the upper left corner of the roof to there. From that table four entries tell how many ones a rectangle has.')
         for (const r of range(0, rows)) for (const c of range(0, cols)) {
           if (roof[r][c] === '0') continue
           let area = 0, list = [], wide = cols
@@ -559,7 +559,7 @@ function largestPanel(roof) {
     { title: 'Not letting the bar fall to 0', text: 'A 0 in the ground row carries no panel, no matter how many ones lie above it. The bar has to begin again from 0.', wrong: 'Lets a bar go on above a 0', shows: { roof: ['1', '0', '1'] } },
     { title: 'Leaving panels open', text: 'If the bars rise up to the last column, nothing ends the panels. One more bar of height 0 behind the last column closes them all.', wrong: 'Forgets the panels that are still open at the end of a row', shows: { roof: ['11', '11'] } },
     { title: 'Letting the new panel begin at its own column', text: 'If higher bars were taken off before it, a lower panel also fits under them. So it begins where the last of them began.' },
-    { title: 'Joining the best row with the best column', text: 'The longest line of ones is a panel of width 1. The largest panel is often made of shorter lines that lie side by side.', wrong: 'Takes the longest line of ones', shows: { roof: ['11', '11'] } },
+    { title: 'Taking the longest line of ones', text: 'A line of ones is a panel that is only one tile wide. The largest panel is often made of shorter lines that lie side by side.', wrong: 'Takes the longest line of ones', shows: { roof: ['111', '110'] } },
   ],
   questions: [
     { q: 'Why is every row used as the ground once, and not only the last one?', a: 'The largest panel may end anywhere, and below it there can be zeros. In the last row its bars would be cut off. In the row on which it stands they have their full height.' },

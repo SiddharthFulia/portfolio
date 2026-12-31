@@ -76,7 +76,7 @@ export default {
       id: 'pieces',
       name: 'Cut the values into groups and build a new list',
       time: 'O(n)', space: 'O(n)',
-      cost: 'One walk to read the values, one over the groups and one to build the new nodes. All values lie in memory once more.',
+      cost: 'One walk to read the values, one over the groups and one to build the new nodes. Each value is stored three more times: in both arrays and in a new node.',
       idea: [
         'Write all values into an array. In an array a group is a piece from one index to another, and whether it is full can be seen from the indices alone.',
         'Go from group to group. Copy a full one from behind, and the last one, if it is too short, from the front. Then make a new list out of the result. The old list stays as it was.',
@@ -200,7 +200,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
           while (pile.length) {
             const top = pile.pop()
             next[end] = top
-            yield draw('take', `Take ${cells[top]} from the top and hang it behind ${name(end)}.`, { end, node: node < n ? node : null }, { now: [top] })
+            yield draw('take', `Take ${cells[top]} from the top and hang it behind ${name(end)}.`, { end: top, node: node < n ? node : null }, { now: [top] })
             done.push(top)
             end = top
           }
@@ -216,7 +216,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
       code: {
         python: `
 def reverse_groups(head, k):
-    gate = ListNode(0)                    #@ gate
+    gate = ListNode(0, head)              #@ gate
     end, node, pile = gate, head, []      #@ gate
     while node:
         pile.append(node)                 #@ pile
@@ -230,7 +230,7 @@ def reverse_groups(head, k):
 `,
         js: `
 function reverseGroups(head, k) {
-  const gate = new ListNode(0), pile = [];  //@ gate
+  const gate = new ListNode(0, head), pile = [];  //@ gate
   let end = gate, node = head;              //@ gate
   while (node) {
     pile.push(node);                        //@ pile
@@ -251,7 +251,7 @@ import java.util.*;
 
 class Solution {
   static ListNode reverseGroups(ListNode head, int k) {
-    ListNode gate = new ListNode(0);   //@ gate
+    ListNode gate = new ListNode(0, head);   //@ gate
     Deque<ListNode> pile = new ArrayDeque<>();
     ListNode end = gate, node = head;  //@ gate
     while (node != null) {
@@ -274,7 +274,7 @@ class Solution {
 using namespace std;
 
 ListNode* reverseGroups(ListNode* head, int k) {
-  ListNode gate(0);                              //@ gate
+  ListNode gate(0, head);                        //@ gate
   vector<ListNode*> pile;
   ListNode *end = &gate, *node = head;           //@ gate
   while (node) {
@@ -298,7 +298,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
       id: 'in-place',
       name: 'Count ahead, then turn the group in place',
       time: 'O(n)', space: 'O(1)',
-      cost: 'Each node is visited once to count and once to turn it, so 2n steps. Six names are enough, however large k is.',
+      cost: 'Each node is visited once to count and once to turn it, so 2n steps. Eight names are enough, however large k is.',
       idea: [
         'Stand on `before`, the node ahead of the group. At the beginning that is a gate in front of the belt. Go k steps ahead. If you fall off the end, the rest is too short and you are done.',
         'Otherwise you know the `last` node of the group and the `rest` behind it. Turn the arrows of the group one after the other. Let the first one lead to `rest` right away, then the end of the group is hooked in already.',
@@ -317,7 +317,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
           const group = []
           for (let at = next[before]; at !== null && group.length < k; at = next[at]) group.push(at)
           if (group.length < k) {
-            yield draw('short', group.length ? `Go ${k} steps ahead from ${name(before)}. After ${group.length} the belt is over, so ${names(group.map((i) => cells[i]))} ${group.length === 1 ? 'stays' : 'stay'}.` : `Behind ${name(before)} is nothing any more. All groups are done.`, { before }, { kept: group })
+            yield draw('short', group.length ? `Go ${k} steps ahead from ${name(before)}. The belt is over after ${group.length} ${group.length === 1 ? 'step' : 'steps'}, so ${names(group.map((i) => cells[i]))} ${group.length === 1 ? 'stays' : 'stay'}.` : `Behind ${name(before)} is nothing any more. All groups are done.`, { before }, { kept: group })
             break
           }
           const tail = group[0], last = group.at(-1), rest = next[last]
@@ -327,7 +327,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
             const old = turned
             next[node] = turned
             turned = node
-            yield draw('turn', node === tail ? `${cells[node]} will be the end of the group. ${old === null ? 'Nothing comes behind it.' : `Its arrow leads to the rest at once, to ${cells[old]}.`}` : `Turn the arrow of ${cells[node]}. It leads back to ${cells[old]}.`, { before, node, rest }, { now: group, pair: [node] })
+            yield draw('turn', node === tail ? `${cells[node]} will be the end of the group. ${old === null ? 'Nothing comes behind it.' : `Its arrow leads to the rest at once, to ${cells[old]}.`}` : `Turn the arrow of ${cells[node]}. It leads back to ${cells[old]}.`, { before, turned: node, rest }, { now: group, pair: [node] })
           }
           next[before] = last
           done.push(...group)
