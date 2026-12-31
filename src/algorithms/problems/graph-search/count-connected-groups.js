@@ -88,7 +88,7 @@ export default {
         const near = Array.from({ length: n }, () => [])
         for (const [a, b] of links) { near[a].push(b); near[b].push(a) }
         const nodes = near.map((_, i) => i), done = [], waiting = [], reached = new Set(), used = []
-        let groups = 0
+        let groups = 0, old = 0
         const draw = (at, say, now = []) => ({
           at, say, vars: { groups },
           graph: { nodes, edges: links, tone: { good: done, kept: waiting, now }, paths: { good: used } },
@@ -100,7 +100,9 @@ export default {
           groups++
           reached.add(start)
           waiting.push(start)
-          yield draw('start', start ? `No walk has reached ${start}, so no link leads there from the groups before. It starts group ${groups}.` : `Begin with point ${start}. It starts group ${groups}.`, [start])
+          const known = nodes.slice(old + 1, start)
+          old = start
+          yield draw('start', start ? `${known.length ? `${known.length > 4 ? `${known[0]} to ${known.at(-1)}` : list(known)} ${known.length === 1 ? 'is' : 'are'} reached already. ` : ''}No walk has reached ${start}, so no link leads there from the groups before. It starts group ${groups}.` : `Begin with point ${start}. It starts group ${groups}.`, [start])
           while (waiting.length) {
             const point = waiting.pop(), fresh = [...new Set(near[point])].filter((x) => !reached.has(x))
             for (const other of fresh) {
@@ -251,7 +253,7 @@ int countGroups(int n, const vector<vector<int>>& links) {
       idea: [
         'Start with n groups of one point each. Every point has a parent. The one at the top of a group is its own parent, and it speaks for the whole group. Each group has exactly **one top**, so there are as many groups as tops.',
         'For each link, climb from both ends to the top and compare only these two. Different tops mean two groups become one: the top of the smaller group is hung below the top of the larger one. It is no top any more, so the count goes down by one. The same top means the link changes nothing.',
-        'While climbing, each point is hung one level higher, below its grandparent. That keeps later climbs short.',
+        'While climbing, every second point on the way is hung one level higher, below the parent of its parent. That keeps later climbs short. In a chain 2, 1, 0 the 2 would then hang directly below 0. In the example no point hangs that deep.',
       ],
       right: 'After each link, two points have the same top exactly when the links read so far connect them: joining two tops puts just these two groups together, and nothing else moves between groups. The count starts at n and drops only when two groups really become one.',
       use: 'When links arrive one after the other and you want the number of groups after each of them. It needs no list of neighbours, and the walk would have to begin again after every link.',
@@ -289,11 +291,12 @@ int countGroups(int n, const vector<vector<int>>& links) {
             continue
           }
           if (size[ra] < size[rb]) [ra, rb] = [rb, ra]
+          const reason = size[ra] > size[rb] ? `The group of ${ra} has ${size[ra]} points, that of ${rb} only ${size[rb]}` : used.length ? 'Both groups are of the same size' : 'Both have one point, so either may go below the other'
           parent[rb] = ra
           size[ra] += size[rb]
           groups--
           used.push([a, b])
-          yield draw('join', `Different tops, ${ra} and ${rb}${used.length > 1 ? '.' : ': two groups become one.'} ${rb} is hung below ${ra} and is no top any more: ${groups + 1} - 1 = ${many(groups)}.`, { good: [ra], now: [rb] }, { a, b }, [a, b])
+          yield draw('join', `Different tops${used.length > 1 ? '' : `, ${ra} and ${rb}`}: two groups become one. ${reason}. Hang ${rb} below ${ra}. It is no top any more: ${groups + 1} - 1 = ${many(groups)}.`, { good: [ra], now: [rb] }, { a, b }, [a, b])
         }
         yield draw('end', `All links are read. ${groups === 1 ? 'Only the top' : 'The tops'} ${groups > 9 ? '' : `${list(tops())} `}${groups === 1 ? 'is' : 'are'} left: ${many(groups)}.`)
         return groups
