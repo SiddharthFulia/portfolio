@@ -323,7 +323,7 @@ export default function makeScene(canvas, box, { bare = false, you = BLACK, plat
       g.save(); g.translate(x, y); g.rotate(turn); const s = size * (1 + push * 0.02); g.drawImage(pic, -s / 2, -s / 2, s, s); g.restore()
     }
     if (spots.flower) {
-      const open = state.over?.winner === BLACK && t > quiet - 900 ? 1 : 0.12, was = bloom
+      const open = state.over?.winner === BLACK && (calm.matches || t > quiet - 900) ? 1 : 0.12, was = bloom
       bloom += (open - bloom) * (calm.matches ? 1 : 1 - 0.9975 ** dt)
       if (Math.abs(open - bloom) < 0.004) bloom = open
       if (!flower || Math.abs(flower.at - bloom) > 0.004) paintFlower()
