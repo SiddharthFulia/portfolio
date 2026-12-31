@@ -70,15 +70,19 @@ export default {
       *steps({ prices }) {
         let best = 0
         yield { at: 'begin', say: 'Without a trade the gain is 0. That is what every trade has to beat.', vars: { best }, prices: { cells: prices } }
-        for (let buy = 0; buy < prices.length; buy++) {
-          if (buy === prices.length - 1) break
-          for (let sell = buy + 1; sell < prices.length; sell++) {
-            const gain = prices[sell] - prices[buy], more = gain > best
-            best = Math.max(best, gain)
-            yield { at: [...(sell === buy + 1 ? ['buy'] : []), 'sell', ...(more ? ['best'] : [])], say: `Buy for ${prices[buy]} on day ${buy}, sell for ${prices[sell]} on day ${sell}: ${gain < 0 ? `a loss of ${-gain}` : gain ? `a gain of ${gain}` : 'no gain'}${more ? ', the best so far.' : `. The best stays ${best}.`}`, vars: { best, buy, sell, gain }, prices: { cells: prices, at: { buy, sell }, tone: { gone: range(0, buy), ...(more ? { good: [buy, sell] } : { now: [buy], [gain > 0 ? 'pair' : 'bad']: [sell] }) } } }
-          }
+        const last = prices.length - 1, result = (gain) => (gain < 0 ? `a loss of ${-gain}` : gain ? `a gain of ${gain}` : 'no gain')
+        const draw = (at, start, buy, sell) => {
+          const gain = prices[sell] - prices[buy], more = gain > best
+          best = Math.max(best, gain)
+          return { at: more ? [...at, 'best'] : at, say: `${start}: ${result(gain)}${more ? ', the best so far.' : `. The best stays ${best}.`}`, vars: { best, buy, sell, gain }, prices: { cells: prices, at: { buy, sell }, tone: { gone: range(0, buy), ...(more ? { good: [buy, sell] } : { now: [buy], [gain > 0 ? 'pair' : 'bad']: [sell] }) } } }
         }
-        yield { at: 'end', say: `All pairs of days are tried. The largest gain is ${best}.`, vars: { best }, prices: { cells: prices } }
+        const dearest = (from) => range(from, prices.length).reduce((top, day) => (prices[day] > prices[top] ? day : top), from)
+        // The first three selling days one by one. After that only the best selling day for each buying day.
+        for (const sell of range(1, Math.min(4, prices.length))) yield draw(sell === 1 ? ['buy', 'sell'] : ['sell'], `Buy for ${prices[0]} on day 0, sell for ${prices[sell]} on day ${sell}`, 0, sell)
+        if (last > 3) yield draw(['sell'], `Go on like this to day ${last}. ${last === 4 ? 'It' : 'The best of these days'} pays ${prices[dearest(4)]}`, 0, dearest(4))
+        for (const buy of range(1, last)) yield draw(['buy', 'sell'], `Buy for ${prices[buy]} on day ${buy} and try ${['the last day. It', 'both days after it. The better one'][last - buy - 1] ?? `all ${last - buy} days after it. The best one`} pays ${prices[dearest(buy + 1)]}`, buy, dearest(buy + 1))
+        const pairs = (last * (last + 1)) / 2
+        yield { at: 'end', say: `${pairs > 1 ? `All ${pairs} pairs of days are tried` : pairs ? 'The only pair of days is tried' : 'With one day there is nothing to try'}. The largest gain is ${best}. ${pairs > 9 ? 'With 10,000 days it would be 49,995,000 pairs.' : ''}`.trim(), vars: { best }, prices: { cells: prices } }
         return best
       },
       code: {
