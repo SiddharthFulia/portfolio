@@ -312,10 +312,10 @@ int largestGain(const vector<int>& price) {
         python: `
 def largest_gain(price):
     full, sold, ready = -price[0], 0, 0              #@ begin
-    for p in price[1:]:
+    for d in range(1, len(price)):
         full, sold, ready = (
-            max(full, ready - p),                    #@ full
-            full + p,                                #@ sold
+            max(full, ready - price[d]),             #@ full
+            full + price[d],                         #@ sold
             max(ready, sold),                        #@ ready
         )
     return max(sold, ready)                          #@ end

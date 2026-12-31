@@ -102,9 +102,9 @@ export default {
         python: `
 def cable_length(places):
     total = 0                                    #@ begin
-    for i, a in enumerate(places):
-        for b in places[i + 1:]:
-            total += abs(a - b)                  #@ add
+    for i in range(len(places)):
+        for j in range(i + 1, len(places)):
+            total += abs(places[i] - places[j])  #@ add
     return total                                 #@ end
 `,
         js: `

@@ -315,7 +315,8 @@ int bestStretch(const vector<int>& nums) {
         python: `
 def best_stretch(nums):
     here = best = nums[0]          #@ begin
-    for x in nums[1:]:
+    for i in range(1, len(nums)):
+        x = nums[i]
         if here > 0:
             here += x              #@ append
         else:

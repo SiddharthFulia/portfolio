@@ -412,7 +412,10 @@ def next_arrangement(cards):
         while cards[j] <= cards[i]:                  #@ partner
             j -= 1                                   #@ next
         cards[i], cards[j] = cards[j], cards[i]      #@ swap
-    cards[i + 1:] = reversed(cards[i + 1:])          #@ turn
+    lo, hi = i + 1, len(cards) - 1
+    while lo < hi:
+        cards[lo], cards[hi] = cards[hi], cards[lo]  #@ turn
+        lo, hi = lo + 1, hi - 1
     return cards                                     #@ end
 `,
         js: `

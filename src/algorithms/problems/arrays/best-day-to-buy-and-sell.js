@@ -175,7 +175,8 @@ int bestGain(const vector<int>& prices) {
 def best_gain(prices):
     lowest = prices[0]                          #@ begin
     best = 0                                    #@ begin
-    for price in prices[1:]:
+    for day in range(1, len(prices)):
+        price = prices[day]
         if price < lowest:
             lowest = price                      #@ lower
         else:

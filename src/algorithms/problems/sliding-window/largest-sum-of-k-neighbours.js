@@ -90,7 +90,7 @@ export default {
 def best_days(profit, k):
     best = None
     for start in range(len(profit) - k + 1):
-        total = sum(profit[start:start + k])       #@ sum
+        total = sum(profit[i] for i in range(start, start + k))   #@ sum
         if best is None or total > best:           #@ best
             best = total                           #@ more
     return best                                    #@ end
@@ -249,7 +249,7 @@ int bestDays(const vector<int>& profit, int k) {
       code: {
         python: `
 def best_days(profit, k):
-    total = best = sum(profit[:k])            #@ first
+    total = best = sum(profit[i] for i in range(k))   #@ first
     for i in range(k, len(profit)):
         total += profit[i] - profit[i - k]    #@ push
         best = max(best, total)               #@ best

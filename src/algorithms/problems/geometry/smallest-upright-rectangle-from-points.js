@@ -120,8 +120,9 @@ export default {
         python: `
 def smallest_pen(posts):
     best = 0                                 #@ start
-    for i, (x1, y1) in enumerate(posts):
-        for x2, y2 in posts[i + 1:]:
+    for i in range(len(posts)):
+        for j in range(i + 1, len(posts)):
+            (x1, y1), (x2, y2) = posts[i], posts[j]
             if x1 == x2 or y1 == y2:         #@ skip
                 continue                     #@ skip
             if [x1, y2] in posts and [x2, y1] in posts:   #@ search

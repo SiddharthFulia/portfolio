@@ -195,7 +195,7 @@ int bestCards(const vector<int>& cards, int k) {
 def best_cards(cards, k):
     rest = len(cards) - k
     total = sum(cards)                           #@ total
-    middle = sum(cards[:rest])                   #@ first
+    middle = sum(cards[i] for i in range(rest))  #@ first
     cheapest = middle                            #@ first
     for i in range(rest, len(cards)):
         middle += cards[i] - cards[i - rest]     #@ slide
@@ -282,7 +282,7 @@ int bestCards(const vector<int>& cards, int k) {
       code: {
         python: `
 def best_cards(cards, k):
-    total = sum(cards[:k])                       #@ front
+    total = sum(cards[i] for i in range(k))      #@ front
     best = total                                 #@ front
     for back in range(1, k + 1):
         total += cards[-back] - cards[k - back]  #@ swap

@@ -298,7 +298,8 @@ int bestProduct(const vector<int>& factors) {
         python: `
 def best_product(factors):
     high = low = best = factors[0]                    #@ begin
-    for x in factors[1:]:
+    for i in range(1, len(factors)):
+        x = factors[i]
         high, low = (max(x, high * x, low * x),       #@ three
                      min(x, high * x, low * x))       #@ three
         best = max(best, high)                        #@ note

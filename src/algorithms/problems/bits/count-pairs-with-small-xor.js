@@ -102,9 +102,9 @@ export default {
         python: `
 def same_hand(cards, limit):
     pairs = 0                                 #@ begin
-    for i, a in enumerate(cards):
-        for b in cards[i + 1:]:
-            if a ^ b < limit:                 #@ compare
+    for i in range(len(cards)):
+        for j in range(i + 1, len(cards)):
+            if cards[i] ^ cards[j] < limit:   #@ compare
                 pairs += 1                    #@ count
     return pairs                              #@ done
 `,

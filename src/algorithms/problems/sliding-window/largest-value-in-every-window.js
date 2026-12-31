@@ -111,7 +111,7 @@ export default {
 def window_maxima(nums, k):
     shown = []
     for start in range(len(nums) - k + 1):
-        best = max(nums[start:start + k])     #@ search
+        best = max(nums[i] for i in range(start, start + k))   #@ search
         shown.append(best)                    #@ store
     return shown                              #@ end
 `,

@@ -117,7 +117,7 @@ def fill_notebook(takings):
     book, place, size = [0] * (2 * n), 1, n       #@ begin
     while size >= 1:
         for start in range(0, n, size):           #@ part
-            book[place] = sum(takings[start:start + size])   #@ add
+            book[place] = sum(takings[i] for i in range(start, start + size))   #@ add
             place += 1
         size //= 2
     return book                                   #@ end

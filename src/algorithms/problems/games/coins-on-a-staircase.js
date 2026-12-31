@@ -310,12 +310,11 @@ bool canLenaWin(const vector<int>& coins) {
       code: {
         python: `
 def can_lena_win(coins):
-    piles = coins[0::2]                                #@ begin
     size = 1 << 29
     while size > 0:
         count = 0
-        for pile in piles:
-            if pile & size:
+        for i in range(0, len(coins), 2):              #@ begin
+            if coins[i] & size:
                 count += 1
         if count % 2 == 1:                             #@ check
             return True                                #@ alone
@@ -324,11 +323,10 @@ def can_lena_win(coins):
 `,
         js: `
 function canLenaWin(coins) {
-  const piles = coins.filter((c, i) => i % 2 === 0);   //@ begin
   for (let size = 1 << 29; size > 0; size >>= 1) {
     let count = 0;
-    for (const pile of piles) {
-      if (pile & size) count++;
+    for (let i = 0; i < coins.length; i += 2) {        //@ begin
+      if (coins[i] & size) count++;
     }
     if (count % 2 === 1) {                             //@ check
       return true;                                     //@ alone

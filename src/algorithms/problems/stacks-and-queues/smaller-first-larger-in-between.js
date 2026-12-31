@@ -216,7 +216,7 @@ def low_high_middle(heights):
         if high <= low:
             low = high                             #@ low
             continue
-        if any(low < x < high for x in heights[j + 1:]):   #@ look
+        if any(low < heights[k] < high for k in range(j + 1, len(heights))):   #@ look
             return True
     return False                                   #@ end
 `,

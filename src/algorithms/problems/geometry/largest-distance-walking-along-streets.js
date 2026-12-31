@@ -107,7 +107,8 @@ export default {
 def longest_walk(kiosks):
     longest = 0                              #@ start
     for i, (x, y) in enumerate(kiosks):
-        for u, v in kiosks[i + 1:]:
+        for j in range(i + 1, len(kiosks)):
+            u, v = kiosks[j]
             blocks = abs(u - x) + abs(v - y)   #@ measure
             if blocks > longest:
                 longest = blocks             #@ better

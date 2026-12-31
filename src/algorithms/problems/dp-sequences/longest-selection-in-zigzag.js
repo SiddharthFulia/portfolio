@@ -325,10 +325,10 @@ int mostPlanks(const vector<int>& planks) {
         python: `
 def most_planks(planks):
     up = down = 1                                #@ begin
-    for before, plank in zip(planks, planks[1:]):   #@ look
-        if plank > before:
+    for i in range(1, len(planks)):              #@ look
+        if planks[i] > planks[i - 1]:
             up = down + 1                        #@ up
-        elif plank < before:
+        elif planks[i] < planks[i - 1]:
             down = up + 1                        #@ down
     return max(up, down)                         #@ end
 `,

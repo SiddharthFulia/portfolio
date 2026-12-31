@@ -255,8 +255,8 @@ int longestRisingStretch(const vector<int>& levels) {
         python: `
 def longest_rising_stretch(levels):
     run = best = 1                               #@ begin
-    for before, today in zip(levels, levels[1:]):
-        if today > before:
+    for i in range(1, len(levels)):
+        if levels[i] > levels[i - 1]:
             run += 1                             #@ longer
         else:
             run = 1                              #@ again

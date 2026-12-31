@@ -126,7 +126,7 @@ def fewest_swaps(ring):
         js: `
 function fewestSwaps(ring) {
   const n = ring.length;
-  const horses = ring.filter((x) => x === 1).length;       //@ count
+  const horses = ring.reduce((sum, x) => sum + x, 0);      //@ count
   let best = n;
   for (let start = 0; start < n; start++) {
     let benches = 0;
@@ -317,7 +317,7 @@ int fewestSwaps(const vector<int>& ring) {
         python: `
 def fewest_swaps(ring):
     n, horses = len(ring), sum(ring)
-    benches = horses - sum(ring[:horses])        #@ first
+    benches = horses - sum(ring[i] for i in range(horses))   #@ first
     best = benches                               #@ first
     for start in range(1, n):
         if ring[start - 1] == 0:                 #@ leave
@@ -331,7 +331,7 @@ def fewest_swaps(ring):
         js: `
 function fewestSwaps(ring) {
   const n = ring.length;
-  const horses = ring.filter((x) => x === 1).length;
+  const horses = ring.reduce((sum, x) => sum + x, 0);
   let benches = 0;
   for (let i = 0; i < horses; i++) if (ring[i] === 0) benches++;   //@ first
   let best = benches;                                      //@ first

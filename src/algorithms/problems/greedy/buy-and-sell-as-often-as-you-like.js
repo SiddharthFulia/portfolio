@@ -189,7 +189,8 @@ int gainOfAllTrades(const vector<int>& prices) {
         python: `
 def gain_of_all_trades(prices):
     empty, full = 0, -prices[0]             #@ begin
-    for price in prices[1:]:
+    for day in range(1, len(prices)):
+        price = prices[day]
         sold = full + price                 #@ sell
         bought = empty - price              #@ buy
         empty = max(empty, sold)            #@ sell

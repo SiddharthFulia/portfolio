@@ -124,8 +124,8 @@ def fewest_cuts(wall):
     best = len(wall)                 #@ begin
     for row in wall:
         x = 0
-        for width in row[:-1]:
-            x += width               #@ place
+        for i in range(len(row) - 1):
+            x += row[i]              #@ place
             best = min(best, cuts_at(wall, x))   #@ best
     return best                      #@ end
 

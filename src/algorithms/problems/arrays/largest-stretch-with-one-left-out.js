@@ -340,9 +340,9 @@ int mostFun(const vector<int>& fun) {
         python: `
 def most_fun(fun):
     whole = one = best = fun[0]          #@ begin
-    for x in fun[1:]:
-        one = max(one + x, whole)        #@ bob
-        whole = max(whole, 0) + x        #@ ann
+    for i in range(1, len(fun)):
+        one = max(one + fun[i], whole)   #@ bob
+        whole = max(whole, 0) + fun[i]   #@ ann
         best = max(best, one, whole)     #@ best
     return best                          #@ end
 `,
