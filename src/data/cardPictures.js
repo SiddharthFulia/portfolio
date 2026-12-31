@@ -24,6 +24,7 @@ export const CARD_PICTURES = {
   'lab/glitch': 'clip',
   'lab/matrix': 'clip',
   'lab/fractal': 'clip',
+  'lab/scroll-reveal': 'clip',
   'lab/holographic': 'clip',
   'lab/thinking-orbs': 'clip',
   'lab/magnetic': 'clip',
