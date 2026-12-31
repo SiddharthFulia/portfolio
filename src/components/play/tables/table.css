@@ -173,7 +173,9 @@
   .tb-board { align-self: center; }
   .tb-place { flex-direction: column; gap: 0; align-self: start; width: 100%; max-width: 292px; padding: 0; }
   .tb-aside { height: 100%; max-width: 292px; padding: 0; }
-  .tb-foot { max-width: 292px; padding: 0; }
+  /* The buttons come when the match runs. Their place is free before, or the seat over them would jump up onto the pieces beside the board. */
+  .tb-foot { align-items: flex-start; max-width: 292px; min-height: 44px; padding: 0; }
+  .tb-foot[data-two] { min-height: 96px; }
   .tb-niche { width: min(86%, 26cqh, 50cqh - 200px); height: auto; margin-bottom: -10px; }
   .tb-plate { z-index: 1; flex: none; flex-wrap: wrap; width: 100%; padding: 10px 14px 12px; }
   .tb-who { flex: 1 1 60%; }
@@ -205,6 +207,7 @@
 /* The low screen of a laptop: the buttons side by side, so that both seats keep their characters. */
 @container tb (min-aspect-ratio: 23 / 20) and (max-height: 660px) {
   .tb-niche { width: min(86%, 26cqh, 50cqh - 172px); }
+  .tb-foot[data-two] { min-height: 44px; }
   .tb-acts { flex-direction: row; gap: 6px; }
   .tb-acts .ant-btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; }
   .tb-acts .ant-btn .ant-btn-icon { display: none; }

@@ -128,6 +128,7 @@ export default function Table({ room, table, me, figure, children }) {
     )
   }
   const others = Array.from({ length: seats - 1 }, (_, i) => (bottom + 1 + i) % seats)
+  const two = !many && !room.seats[others[0]]?.bot // a draw needs somebody to agree
   const plays = shown && me >= 0 && me < seats && playing && !end && !shown.view.out?.includes(((me - first + seats) % seats) + 1)
 
   return (
@@ -145,7 +146,7 @@ export default function Table({ room, table, me, figure, children }) {
         {shown && (many ? <div className="tb-others">{others.map(place)}</div> : place(others[0]))}
         <div ref={setAside} className="tb-aside" />
         {shown && place(bottom)}
-        <div className="tb-foot">{plays ? <Acts offer={shown.offer} me={me} other={room.seats[shown.offer]?.name || 'The other player'} two={!many && !room.seats[others[0]]?.bot} /> : end || !playing ? children : null}</div>
+        <div className="tb-foot" data-two={(two && me >= 0) || undefined}>{plays ? <Acts offer={shown.offer} me={me} other={room.seats[shown.offer]?.name || 'The other player'} two={two} /> : end || !playing ? children : null}</div>
       </div>
     </div>
   )
