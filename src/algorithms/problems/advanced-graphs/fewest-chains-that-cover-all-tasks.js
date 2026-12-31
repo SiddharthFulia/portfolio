@@ -114,7 +114,7 @@ export default {
       id: 'try-every-follower',
       name: 'Try every follower for each firing',
       time: 'O(n · 2ᵐ)', space: 'O(n + m)',
-      cost: 'Each of the m pairs is used or not used. In the worst case all these combinations come up, and each one is n decisions long.',
+      cost: 'Each of the m pairs is used or not used. That makes 2ᵐ combinations at most, each up to n decisions long. Many of them never come up, because their pairs do not go together.',
       idea: [
         'Without any pair there are `n` heatings. Every pair that is used joins two chains and **saves one heating**. So look for the largest number of pairs that can be used together. Two rules hold: a firing has at most one follower, and it follows at most one other.',
         'Go through the firings that have an arrow at all. For each one try all followers that are not taken, and also having none. If even a follower for each one still to come would not beat the best number, go back.',

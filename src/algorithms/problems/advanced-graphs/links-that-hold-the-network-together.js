@@ -266,14 +266,14 @@ vector<vector<int>> criticalCables(int n, const vector<vector<int>>& cables) {
       id: 'mark-every-circle',
       name: 'Build a tree and mark every circle',
       time: 'O((n + m) log n)', space: 'O(n + m)',
-      cost: 'Building the tree takes n + m steps. Then each tree cable is marked only once, and jumping over marked ones takes log n steps on average at most, mostly two or three.',
+      cost: 'Building the tree takes n + m steps. Then each tree cable is marked only once, and jumping over marked ones takes log n steps on average at most, mostly one or two.',
       idea: [
         'A cable is critical exactly when it lies on no circle. So find all cables that lie on circles, and the rest is the answer.',
         'First walk through the network and keep only the cables over which a village was found for the first time. They form a tree: every village has one `parent`, and there is no circle. Every cable left over closes a circle: from one of its ends up the tree, and down again to the other.',
         'So for each cable left over, climb from both ends until they meet, and mark the tree cables on the way as safe. `top` says how far up you can jump over cables that are safe already, so nobody climbs the same way twice.',
       ],
       right: 'Cables that are not in the tree lie on a circle, so they are never critical. If a tree cable stays without a mark, no left over cable joins the village below it, or anybody further down, to the rest. Then this tree cable is the only connection, and it is critical.',
-      use: 'When you prefer two plain ideas to one tricky walk. It needs no numbers and no function that calls itself, and it works when the cables arrive one after the other and the tree is known.',
+      use: 'When you prefer two plain ideas to one tricky walk. It needs only the depth of each village and no function that calls itself, and it works when the cables arrive one after the other and the tree is known.',
       views: { net: { type: 'graph', label: 'the tree, marked cables, the cable in question' }, top: { type: 'row', label: 'top: jump up to here over safe cables' } },
       *steps({ n, cables }) {
         const nodes = upTo(n), pos = spotsOf(cables), near = nearOf(n, cables), parent = Array(n).fill(-1), depth = Array(n).fill(-1), top = [...nodes], roots = []
@@ -341,8 +341,8 @@ def critical_cables(n, cables):
 
     for a, b in cables:
         if parent[a] == b or parent[b] == a:   #@ close
-            continue                           #@ close
-        a, b = up(a), up(b)
+            continue
+        a, b = up(a), up(b)                    #@ close
         while a != b:                          #@ climb
             if depth[a] < depth[b]:
                 a, b = b, a
@@ -384,8 +384,8 @@ function criticalCables(n, cables) {
 
   for (let [a, b] of cables) {
     if (parent[a] === b || parent[b] === a) continue;   //@ close
-    a = up(a);
-    b = up(b);
+    a = up(a);                                 //@ close
+    b = up(b);                                 //@ close
     while (a !== b) {                          //@ climb
       if (depth[a] < depth[b]) [a, b] = [b, a];
       top[a] = parent[a];                      //@ safe
@@ -444,7 +444,7 @@ class Solution {
     for (int i = 0; i < n; i++) top[i] = i;
     for (int[] cable : cables) {
       if (parent[cable[0]] == cable[1] || parent[cable[1]] == cable[0]) continue;   //@ close
-      int a = up(cable[0]), b = up(cable[1]);
+      int a = up(cable[0]), b = up(cable[1]);  //@ close
       while (a != b) {                         //@ climb
         if (depth[a] < depth[b]) { int t = a; a = b; b = t; }
         top[a] = parent[a];                    //@ safe
@@ -501,8 +501,8 @@ vector<vector<int>> criticalCables(int n, const vector<vector<int>>& cables) {
   for (const auto& cable : cables) {
     int a = cable[0], b = cable[1];
     if (parent[a] == b || parent[b] == a) continue;   //@ close
-    a = up(top, a);
-    b = up(top, b);
+    a = up(top, a);                            //@ close
+    b = up(top, b);                            //@ close
     while (a != b) {                           //@ climb
       if (depth[a] < depth[b]) swap(a, b);
       top[a] = parent[a];                      //@ safe
@@ -529,7 +529,7 @@ vector<vector<int>> criticalCables(int n, const vector<vector<int>>& cables) {
         'When you go back over a cable from `at` to `before`, look at `low` of `at`. If it is larger than the number of `before`, nobody behind the cable has a shortcut to `before` or to anybody earlier. So the cable is critical.',
       ],
       right: 'When a village is left, everything that can be reached behind it was visited already. So the villages behind a cable have only two ways out: this cable, or a shortcut to an earlier village. `low` knows about every shortcut, as it is handed on from the back to the front. The cable you have just come over does not count as a shortcut, or none would ever be critical.',
-      use: 'The usual way, with nothing but two numbers for each village. A small change in the last comparison finds the villages that hold the network together.',
+      use: 'The usual way: a single walk and a few numbers for each village. With another comparison and a rule of its own for the start, it finds the villages that hold the network together.',
       views: { net: { type: 'graph', label: 'below each village: number / low' }, path: { type: 'stack', label: 'the way from the start to here' }, answer: { type: 'row', label: 'critical', index: false } },
       *steps({ n, cables }) {
         const nodes = upTo(n), pos = spotsOf(cables), near = nearOf(n, cables), number = Array(n).fill(0), low = Array(n).fill(0), path = [], found = [], done = []
@@ -556,7 +556,7 @@ vector<vector<int>> criticalCables(int n, const vector<vector<int>>& cables) {
           if (low[x] > number[before]) {
             found.push([before, x])
             yield draw(['hand', 'found'], `Back from ${x} to ${before}. \`low\` of ${x} is ${low[x]}, but ${before} has the smaller number ${number[before]}. Nobody behind this cable gets back without it, so it is critical.`, { now: [before] }, [], found)
-          } else yield draw('hand', `Back from ${x} to ${before}. \`low\` of ${x} is ${low[x]}, and ${before} has the number ${number[before]}. ${low[x] < number[before] ? `So there is a detour, even past ${before}. ` : `So there is another way to ${before}. `}${low[before] === low[x] && low[x] < number[before] ? `Hand the ${low[x]} on.` : `The \`low\` of ${before} stays ${low[before]}.`}`, { now: [before] })
+          } else yield draw(['hand', 'test'], `Back from ${x} to ${before}. \`low\` of ${x} is ${low[x]}, and ${before} has the number ${number[before]}. ${low[x] < number[before] ? `So there is a detour, even past ${before}. ` : `So there is another way to ${before}. `}${low[before] === low[x] && low[x] < number[before] ? `Hand the ${low[x]} on.` : `The \`low\` of ${before} stays ${low[before]}.`}`, { now: [before] })
         }
         for (const s of nodes) if (!number[s]) yield* walk(s)
         yield draw('end', found.length ? `Every village was entered once. Critical ${found.length === 1 ? 'is' : 'are'} ${list(found.map(cable))}.` : 'Every village was entered once. There was always a shortcut back, so no cable is critical.')
@@ -593,7 +593,7 @@ def critical_cables(n, cables):
             path.pop()
             if before >= 0:
                 low[before] = min(low[before], low[at])   #@ hand
-                if low[at] > number[before]:   #@ found
+                if low[at] > number[before]:   #@ found test
                     critical.append([before, at])   #@ found
     return critical                            #@ end
 `,
@@ -627,7 +627,7 @@ function criticalCables(n, cables) {
       path.pop();
       if (before >= 0) {
         low[before] = Math.min(low[before], low[at]);   //@ hand
-        if (low[at] > number[before]) critical.push([before, at]);   //@ found
+        if (low[at] > number[before]) critical.push([before, at]);   //@ found test
       }
     }
   }
@@ -671,7 +671,7 @@ class Solution {
         length--;
         if (before >= 0) {
           low[before] = Math.min(low[before], low[at]);   //@ hand
-          if (low[at] > number[before]) critical.add(new int[] {before, at});   //@ found
+          if (low[at] > number[before]) critical.add(new int[] {before, at});   //@ found test
         }
       }
     }
@@ -713,7 +713,7 @@ vector<vector<int>> criticalCables(int n, const vector<vector<int>>& cables) {
       path.pop_back();
       if (before >= 0) {
         low[before] = min(low[before], low[at]);   //@ hand
-        if (low[at] > number[before]) critical.push_back({before, at});   //@ found
+        if (low[at] > number[before]) critical.push_back({before, at});   //@ found test
       }
     }
   }
@@ -796,7 +796,7 @@ function criticalCables(n, cables) {
   questions: [
     { q: 'What if two villages are joined by two cables?', a: 'Then neither of the two is critical, because each is the detour for the other. In the walk you must then skip only the one cable you came over, not the village. Give the cables numbers and compare these.' },
     { q: 'How many critical cables can there be?', a: 'At most n - 1, namely all of them if the network has no circle. If it has no critical cable at all, any single cable may break without harm.' },
-    { q: 'How do I repair a network with few new cables?', a: 'Pull every part without critical cables together to one point. What is left is a tree. Joining its ends in pairs closes circles over all critical cables: with k ends you need half as many cables, rounded up.' },
+    { q: 'How do I repair a network with few new cables?', a: 'Pull every part without critical cables together to one point. In a connected network that leaves a tree. Join its ends in pairs, chosen so that every critical cable gets onto a circle: with k ends you need half as many cables, rounded up.' },
     { q: 'What if two cables break at once?', a: 'Then this answer is not enough, since two safe cables of one circle can cut off somebody together. The usual method for such questions is the largest flow: it tells how many ways between two points share no cable.' },
     { q: 'Why does the walk have to go deep first?', a: 'Because then every cable outside of the tree joins a village with one of its ancestors, never two separate branches. So one number for each village is enough to say how far back somebody can reach.' },
   ],

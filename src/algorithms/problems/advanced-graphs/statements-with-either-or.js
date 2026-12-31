@@ -219,7 +219,7 @@ vector<int> arrangeWindows(int n, const vector<vector<int>>& wishes) {
       id: 'decide-and-follow',
       name: 'Decide one window and follow what it forces',
       time: 'O(n · (n + m))', space: 'O(n + m)',
-      cost: 'Each of the n windows is decided at most twice, once open and once shut. Each time the arrows are followed, and there are 2 · m of them.',
+      cost: 'Each of the n windows begins a try at most twice, once open and once shut. In each try the arrows are followed, and there are 2 · m of them.',
       idea: [
         'Turn every guest into two arrows. “2 open or 1 shut” says: if 1 is open, this wish fails, so 2 **has to** be open. That is the arrow 1 → 2. In the same way 2 shut forces 1 shut, the arrow -2 → -1.',
         'Open the first window that is not decided and follow the arrows. All that they lead to has to hold as well. If a window would have to be open and shut at once, the beginning was wrong: take all of it back and try the same window shut.',
@@ -263,7 +263,7 @@ vector<int> arrangeWindows(int n, const vector<vector<int>>& wishes) {
           }
         }
         const answer = upTo(n).map((i) => (chosen[2 * i] ? 1 : 0))
-        yield draw('end', `Every window is decided, and no arrow leads from a chosen point to another one. The answer is ${answer.join(', ')}.`)
+        yield draw('end', `Every window is decided, and no arrow leads from a chosen point to one that is not chosen. The answer is ${answer.join(', ')}.`)
         return answer
       },
       code: {
@@ -779,7 +779,7 @@ function arrangeWindows(n, wishes) {
     },
   ],
   mistakes: [
-    { title: 'Granting the first wish that comes along', text: 'The first guest would like 1 open and gets it. That shuts out the other two, who would both have been content with 1 shut or with 2 shut. A window that suits one guest can take the last chance from another, so each decision has to be followed to its end.', wrong: 'Grants each guest the first wish that is still possible', shows: { n: 2, wishes: [[1, 2], [-1, 2], [-1, -2]] } },
+    { title: 'Granting the first wish that comes along', text: 'The first guest would like 1 open and gets it. Now the second needs 2 open and the third needs 2 shut, so one of them goes empty. With 1 shut and 2 open all three would have been content. A window that suits one guest can take the last chance from another, so each decision has to be followed to its end.', wrong: 'Grants each guest the first wish that is still possible', shows: { n: 2, wishes: [[1, 2], [-1, 2], [-1, -2]] } },
     { title: 'Reading an either-or in one direction', text: '“1 open or 2 open” means that 1 shut forces 2 open, and also that 2 shut forces 1 open. With only one of the two arrows, half of what follows is never noticed.', wrong: 'Draws only one of the two arrows for each guest', shows: { n: 2, wishes: [[-2, -1], [2, 2]] } },
     { title: 'Stopping at the first clash', text: 'If open leads to a clash, only one thing is certain: this window is not open. Shut may still be fine. There is no plan only when both lead to a clash.', wrong: 'Never tries a window shut after open has failed', shows: { n: 1, wishes: [[-1, -1]] } },
     { title: 'Asking for each window alone', text: 'Window 1 may be open, and window 2 may be open, but perhaps not both in the same night. What you decide for one window has to count for all that follow.', wrong: 'Decides each window on its own, without telling the others', shows: { n: 2, wishes: [[-1, -2]] } },

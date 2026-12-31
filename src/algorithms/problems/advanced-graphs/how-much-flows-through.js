@@ -154,7 +154,7 @@ export default {
       idea: [
         'Look for a way from the spring to the village on which every pipe has room left. Send as much through it as its narrowest place allows. Then look for the next way, until there is none.',
         'That alone can end too early, because a first way may take a pipe that others need. So allow the search to **take water back**: where 3 litres run from A to B, the search may also go from B to A, with a room of 3.',
-        'In the code every pipe is stored as two lines next to each other: `room` of the first is what still fits, `room` of the second what can be taken back. Sending something makes one smaller and the other larger. `e ^ 1` is the partner of line `e`.',
+        'In the code every pipe is stored as two lines next to each other: `room` of the first is what still fits, `room` of the second what can be taken back. Sending something makes one smaller and the other larger. `e ^ 1` flips the last bit of `e` and gives its partner: 0 and 1 belong together, 2 and 3, and so on.',
       ],
       right: 'Taking back does not break any rule: A sends the litre elsewhere, and B gets it from the new way. When no way is left, draw a line around all junctions you still can reach. Every pipe that leads out of it is full, and nothing comes back in. So no other division can get more water across this line.',
       use: 'When the answer is a small number, for example when every pipe has the limit 1. With large limits an unlucky choice of ways can take very long.',

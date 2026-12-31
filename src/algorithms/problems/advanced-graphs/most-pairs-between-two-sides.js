@@ -125,10 +125,10 @@ export default {
         let best = 0, record = []
         const draw = (at, say, tone = {}, now = [], good = pairs) => ({ at, say, vars: { pairs: pairs.length, best }, cafe: { ...p, tone: { good: points(helpers, good), ...tone }, paths: { good: lines(helpers, good), now: lines(helpers, now) } } })
         yield draw('begin', 'Wanted is the largest number of pairs. Ask the helpers in turn, and try every device each of them knows. `best` is the best number so far.')
-        const choose = function* (h) {
+        const choose = function* (h, before = '') {
           if (h === helpers) return
           if (pairs.length + helpers - h <= best) {
-            yield draw('skip', `${pairsOf(pairs.length)[0].toUpperCase()}${pairsOf(pairs.length).slice(1)} so far. Even a device for ${helpers - h === 1 ? `${H(h)}` : helpers - h === 2 ? `both ${H(h)} and ${H(h + 1)}` : `each of ${H(h)} to ${H(helpers - 1)}`} would give no more than ${pairs.length + helpers - h}. So skip this and go back.`, { gone: upTo(helpers - h).map((i) => h + i) })
+            yield draw(before ? ['leave', 'skip'] : 'skip', `${before}${pairsOf(pairs.length)[0].toUpperCase()}${pairsOf(pairs.length).slice(1)} so far. Even a device for ${helpers - h === 1 ? `${H(h)}` : helpers - h === 2 ? `both ${H(h)} and ${H(h + 1)}` : `each of ${H(h)} to ${H(helpers - 1)}`} would give no more than ${pairs.length + helpers - h}. So skip this and go back.`, { gone: upTo(helpers - h).map((i) => h + i) })
             return
           }
           for (const d of can[h]) {
@@ -141,8 +141,9 @@ export default {
             pairs.pop()
           }
           const free = can[h].some((d) => !pairs.some((q) => q[1] === d))
-          if (free || pairs.length + helpers - h - 1 > best) yield draw('leave', free ? `${H(h)} has tried all it can. Now see what happens if it takes nothing.` : can[h].length ? `${H(h)} knows only ${list(can[h].map(D))}, and ${can[h].length === 1 ? 'that is' : 'they are'} taken. It takes nothing.` : `${H(h)} knows no device. It takes nothing.`, { now: [h] })
-          yield* choose(h + 1)
+          const told = free || pairs.length + helpers - h - 1 > best
+          if (told) yield draw('leave', free ? `${H(h)} has tried all it can. Now see what happens if it takes nothing.` : can[h].length ? `${H(h)} knows only ${list(can[h].map(D))}, and ${can[h].length === 1 ? 'that is' : 'they are'} taken. It takes nothing.` : `${H(h)} knows no device. It takes nothing.`, { now: [h] })
+          yield* choose(h + 1, told ? '' : `${H(h)} finds nothing free and takes nothing. `)
         }
         yield* choose(0)
         yield draw('end', `Every choice was tried, or could not be better. The answer is ${best}${best ? ', for example with these pairs' : ''}.`, {}, [], record)
@@ -267,7 +268,7 @@ int mostRepairs(int helpers, int devices, const vector<vector<int>>& skills) {
       id: 'move-others-along-a-chain',
       name: 'Let others move on along a chain',
       time: 'O(n · m)', space: 'O(n + m)',
-      cost: 'One search for each of the n helpers. In a search every device is looked at once only, so it takes m steps at most.',
+      cost: 'One search for each of the n helpers. In a search every helper stands in the line at most once, so each of the m skills is looked at once at most.',
       idea: [
         'Give the helpers a device one after the other. If all devices a helper knows are taken, that is not the end: perhaps the one who has it can **move on** to another device, and make room.',
         'Search for this step by step. The new helper stands in a line. Take the first in line and look at its devices. If one is taken, its owner joins the line, because the owner would have to move. If one is free, the chain is complete.',
@@ -480,7 +481,7 @@ int mostRepairs(int helpers, int devices, const vector<vector<int>>& skills) {
       cost: 'A round looks at each of the m skills a few times. After √n rounds the chains are longer than √n, and there is only room for √n of them, so there are never more than about 2 · √n rounds.',
       idea: [
         'Searching anew for every helper repeats much work. So look for chains for **all** helpers without a device at the same time.',
-        'First give everybody a `level`. Helpers without a device have 0. Who owns a device that a helper of level 0 knows gets 1, and so on. Stop at the first level where somebody knows a free device: that is the length of the shortest chains.',
+        'First give everybody a `level`. Helpers without a device have 0. Who owns a device that a helper of level 0 knows gets 1, and so on. Stop at the first level where somebody knows a free device: the shortest chains end there.',
         'Then follow the chains, but only from a level to the next one. Every chain that ends at a free device is used right away. Each helper remembers with `turn` which devices it has tried, so nobody asks for the same one twice in a round. Then begin the next round with new levels.',
       ],
       right: 'Each chain is used on the pairs as they are at this moment, so every one adds a pair. When no level reaches a free device, there is no chain left, and then no arrangement is better. After a round all chains of this length are used up, and those of the next round are longer.',
@@ -509,7 +510,7 @@ int mostRepairs(int helpers, int devices, const vector<vector<int>>& skills) {
             return pairs
           }
           const ready = ring.filter((h) => can[h].some((d) => ownerOf[d] < 0))
-          yield draw('level', last === 0 ? `Round ${round}: ${pairs ? 'the helpers without a device' : 'nobody has a device yet, so all'} get level 0. ${ready.length === ring.length && ready.length > 2 ? 'All of them know' : `${list(ready.map(H))} ${ready.length === 1 ? 'knows' : 'know'}`} a free device, so the shortest chains end right here.` : `Round ${round}: ${list(upTo(helpers).filter((h) => level[h] === 0).map(H))} ${level.filter((l) => l === 0).length === 1 ? 'has' : 'have'} level 0. Go from owner to owner, until level ${last}: there ${list(ready.map(H))} ${ready.length === 1 ? 'knows' : 'know'} a free device.`, { now: ready }, looked)
+          yield draw(last === 0 ? 'level' : ['level', 'further'], last === 0 ? `Round ${round}: ${pairs ? 'the helpers without a device' : 'nobody has a device yet, so all'} get level 0. ${ready.length === ring.length && ready.length > 2 ? 'All of them know' : `${list(ready.map(H))} ${ready.length === 1 ? 'knows' : 'know'}`} a free device, so the shortest chains end right here.` : `Round ${round}: ${list(upTo(helpers).filter((h) => level[h] === 0).map(H))} ${level.filter((l) => l === 0).length === 1 ? 'has' : 'have'} level 0. Go from owner to owner, until level ${last}: there ${list(ready.map(H))} ${ready.length === 1 ? 'knows' : 'know'} a free device.`, { now: ready }, looked)
           const turn = Array(helpers).fill(0)
           for (const start of upTo(helpers).filter((h) => level[h] === 0)) {
             const path = [start]
@@ -547,7 +548,7 @@ def most_repairs(helpers, devices, skills):
                 for device in can[helper]:
                     owner = owner_of[device]
                     if level[owner] < 0:
-                        level[owner] = level[helper] + 1   #@ level
+                        level[owner] = level[helper] + 1   #@ further
                         wider.append(owner)
             ring = wider
         if not ring:                           #@ end
@@ -589,7 +590,7 @@ function mostRepairs(helpers, devices, skills) {
         for (const device of can[helper]) {
           const owner = ownerOf[device];
           if (level[owner] >= 0) continue;
-          level[owner] = level[helper] + 1;    //@ level
+          level[owner] = level[helper] + 1;    //@ further
           wider.push(owner);
         }
       }
@@ -652,7 +653,7 @@ class Solution {
           for (int device : can.get(helper)) {
             int owner = ownerOf[device];
             if (level[owner] >= 0) continue;
-            level[owner] = level[helper] + 1;  //@ level
+            level[owner] = level[helper] + 1;  //@ further
             wider.add(owner);
           }
         }
@@ -714,7 +715,7 @@ int mostRepairs(int helpers, int devices, const vector<vector<int>>& skills) {
         for (int device : can[helper]) {
           int owner = ownerOf[device];
           if (level[owner] >= 0) continue;
-          level[owner] = level[helper] + 1;    //@ level
+          level[owner] = level[helper] + 1;    //@ further
           wider.push_back(owner);
         }
       }
@@ -808,7 +809,7 @@ function mostRepairs(helpers, devices, skills) {
     { title: 'Relying on a clever order', text: 'To begin with those who have the least choice is a good rule and often right, but not always. As soon as several have the same choice, it depends on luck which device they take.', wrong: 'Begins with those who know the fewest devices', shows: { helpers: 3, devices: 3, skills: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 0], [2, 1]] } },
   ],
   questions: [
-    { q: 'How can I prove that no better answer exists?', a: 'Take all helpers and devices that can be reached from a helper without a device by such chains. These helpers know nothing but devices from this set, and there are fewer of them than helpers. In the first sample these are helpers 0 to 3 with devices 0 to 2.' },
+    { q: 'How can I prove that no better answer exists?', a: 'Take all helpers and devices that can be reached from a helper without a device by such chains. These helpers know nothing but devices from this set, and there are fewer of them than helpers. In the first sample these are helpers 2 and 3 with device 0.' },
     { q: 'What does this have to do with flows?', a: 'Think of a source with a pipe of width 1 to every helper, a pipe of width 1 for every skill, and one from every device to a drain. The largest flow is the largest number of pairs. Moving on along a chain is then nothing but sending something back.' },
     { q: 'What if some pairs are worth more than others?', a: 'Then the largest number is no longer enough, and one asks for the largest sum. For that there are other methods, for example the Hungarian algorithm, which takes about n³ steps.' },
     { q: 'Does it work if everybody can be paired with everybody, without two sides?', a: 'Not in this form. In a circle of three points a chain can come back to a helper who has already given up something. Such networks need an additional trick that pulls these circles together, found by Jack Edmonds in the 1960s.' },

@@ -132,7 +132,7 @@ export default {
           }
           const [first, ...others] = near[x], seen = around(near, first, x), lost = others.filter((y) => !seen.includes(y))
           if (lost.length) found.push(x)
-          yield draw(lost.length ? ['search', 'found'] : 'search', `Close ${x}. From its neighbour ${first} you get ${seen.length > 1 ? `to ${list(seen.filter((y) => y !== first))}` : 'nowhere'}. ${lost.length ? `Neighbour${lost.length > 1 ? 's' : ''} ${list(lost)} ${lost.length > 1 ? 'are' : 'is'} not among them, so ${x} is indispensable.` : `All other neighbours are among them: ${list(others)}. So nobody is cut off.`}`, { pair: seen, now: [first], bad: lost }, x)
+          yield draw(['search', lost.length ? 'found' : 'look'], `Close ${x}. From its neighbour ${first} you get ${seen.length > 1 ? `to ${list(seen.filter((y) => y !== first))}` : 'nowhere'}. ${lost.length ? `Neighbour${lost.length > 1 ? 's' : ''} ${list(lost)} ${lost.length > 1 ? 'are' : 'is'} not among them, so ${x} is indispensable.` : `All other neighbours are among them: ${list(others)}. So nobody is cut off.`}`, { pair: seen, now: [first], bad: lost }, x)
         }
         yield draw('end', found.length ? `Every room was closed once. Indispensable ${found.length === 1 ? 'is' : 'are'} ${list(found)}.` : 'Every room was closed once, and nobody was ever cut off. The list is empty.', { good: found })
         return found
@@ -157,7 +157,7 @@ def indispensable_rooms(n, doors):
                 if other not in seen:
                     seen.add(other)
                     line.append(other)
-        if any(other not in seen for other in near[closed]):   #@ found
+        if any(other not in seen for other in near[closed]):   #@ found look
             answer.append(closed)              #@ found
     return answer                              #@ end
 `,
@@ -184,7 +184,7 @@ function indispensableRooms(n, doors) {
         }
       }
     }
-    if (near[closed].some((other) => !seen[other])) {   //@ found
+    if (near[closed].some((other) => !seen[other])) {   //@ found look
       answer.push(closed);                     //@ found
     }
   }
@@ -219,7 +219,7 @@ class Solution {
         }
       }
       for (int other : near.get(closed)) {
-        if (!seen[other]) {                    //@ found
+        if (!seen[other]) {                    //@ found look
           answer.add(closed);                  //@ found
           break;
         }
@@ -256,7 +256,7 @@ vector<int> indispensableRooms(int n, const vector<vector<int>>& doors) {
       }
     }
     for (int other : near[closed]) {
-      if (!seen[other]) {                      //@ found
+      if (!seen[other]) {                      //@ found look
         answer.push_back(closed);              //@ found
         break;
       }
@@ -279,7 +279,7 @@ vector<int> indispensableRooms(int n, const vector<vector<int>>& doors) {
       ],
       right: 'Two branches of the same room are never joined by a door, or the walk would have gone from one into the other. So if the room is closed, a branch can only be saved by a door to an earlier room, and `low` knows whether there is one. Before the start there is nobody, therefore its branches always fall apart when it is closed, and a single one cannot.',
       use: 'The usual way for networks of any size. In the same walk you can find the links that hold the network together: then `low` has to be larger than the number.',
-      views: { net: { type: 'graph', label: 'below each room: number / low' }, path: { type: 'stack', label: 'the way from the start to here' }, answer: { type: 'row', label: 'indispensable', index: false } },
+      views: { net: { type: 'graph', label: 'next to each room: number / low' }, path: { type: 'stack', label: 'the way from the start to here' }, answer: { type: 'row', label: 'indispensable', index: false } },
       *steps({ n, doors }) {
         const nodes = upTo(n), pos = spotsOf(doors), near = nearOf(n, doors), number = Array(n).fill(0), low = Array(n).fill(0), path = [], done = []
         const key = new Set()
@@ -300,11 +300,11 @@ vector<int> indispensableRooms(int n, const vector<vector<int>>& doors) {
               low[x] = Math.min(low[x], low[y])
               if (before === undefined) {
                 if (branches > 1) key.add(x)
-                yield draw(branches > 1 ? ['hand', 'start'] : 'hand', branches > 1 ? `Back in the start ${x}, and ${y} was branch number ${branches}. No door joins the branches, or the first walk would have found this one too. So ${x} is indispensable.` : `Back in the start ${x} after its first branch. There is nobody earlier, so count branches instead: one is not enough to be indispensable.`, { now: [x] })
+                yield draw(['hand', 'count', ...(branches > 1 ? ['start'] : [])], branches > 1 ? `Back in the start ${x}, and ${y} was branch number ${branches}. No door joins the branches, or the first walk would have found this one too. So ${x} is indispensable.` : `Back in the start ${x} after its first branch. There is nobody earlier, so count branches instead: one is not enough to be indispensable.`, { now: [x] })
               } else if (low[y] >= number[x]) {
                 key.add(x)
                 yield draw(['hand', 'found'], `Back in ${x}, number ${number[x]}. The branch behind ${y} has \`low\` ${low[y]}: nobody there gets past ${x} to an earlier room. So ${x} is indispensable.`, { now: [x] })
-              } else yield draw('hand', `Back in ${x}, number ${number[x]}. The branch behind ${y} has \`low\` ${low[y]}, so it gets past ${x} to an earlier room.${low[x] < was ? ` ${x} takes over the ${low[y]}.` : ''}`, { now: [x] })
+              } else yield draw(['hand', 'test'], `Back in ${x}, number ${number[x]}. The branch behind ${y} has \`low\` ${low[y]}, so it gets past ${x} to an earlier room.${low[x] < was ? ` ${x} takes over the ${low[y]}.` : ''}`, { now: [x] })
             } else if (y !== before && number[y] < number[x]) {
               const was = low[x]
               low[x] = Math.min(low[x], number[y])
@@ -352,8 +352,8 @@ def indispensable_rooms(n, doors):
             if before >= 0:
                 low[before] = min(low[before], low[at])   #@ hand
                 if before == start:
-                    branches += 1              #@ start
-                elif low[at] >= number[before]:   #@ found
+                    branches += 1              #@ count
+                elif low[at] >= number[before]:   #@ found test
                     answer.add(before)         #@ found
         if branches > 1:                       #@ start
             answer.add(start)                  #@ start
@@ -390,8 +390,8 @@ function indispensableRooms(n, doors) {
       path.pop();
       if (before < 0) continue;
       low[before] = Math.min(low[before], low[at]);   //@ hand
-      if (before === start) branches++;        //@ start
-      else if (low[at] >= number[before]) answer.add(before);   //@ found
+      if (before === start) branches++;        //@ count
+      else if (low[at] >= number[before]) answer.add(before);   //@ found test
     }
     if (branches > 1) answer.add(start);       //@ start
   }
@@ -435,8 +435,8 @@ class Solution {
         length--;
         if (before < 0) continue;
         low[before] = Math.min(low[before], low[at]);   //@ hand
-        if (before == start) branches++;       //@ start
-        else if (low[at] >= number[before]) answer.add(before);   //@ found
+        if (before == start) branches++;       //@ count
+        else if (low[at] >= number[before]) answer.add(before);   //@ found test
       }
       if (branches > 1) answer.add(start);     //@ start
     }
@@ -481,8 +481,8 @@ vector<int> indispensableRooms(int n, const vector<vector<int>>& doors) {
       path.pop_back();
       if (before < 0) continue;
       low[before] = min(low[before], low[at]); //@ hand
-      if (before == start) branches++;         //@ start
-      else if (low[at] >= number[before]) answer.insert(before);   //@ found
+      if (before == start) branches++;         //@ count
+      else if (low[at] >= number[before]) answer.insert(before);   //@ found test
     }
     if (branches > 1) answer.insert(start);    //@ start
   }
@@ -570,9 +570,9 @@ function indispensableRooms(n, doors) {
     { title: 'Listing a room twice', text: 'A room with several branches can turn out indispensable several times, once for each. Collect the answer in a set, or mark each room with yes or no.' },
   ],
   questions: [
-    { q: 'Why is the smallest number of a door taken, and not the `low` of the other room?', a: 'With the `low` of an earlier room you would count a way that leads through this very room. For the doors this does no harm, but for the rooms it does: a branch would seem to get past a room that it has to pass through.' },
+    { q: 'Why is the number of the room behind a door taken, and not its `low`?', a: 'With the `low` of an earlier room you would count a way that leads through this very room. For the doors this does no harm, but for the rooms it does: a branch would seem to get past a room that it has to pass through.' },
     { q: 'How many indispensable rooms can there be?', a: 'At most n - 2. That happens in a row, where only the two ends can be closed. In a connected museum at least two rooms can always be closed, for example the two that lie furthest apart.' },
-    { q: 'How do I find out which rooms are cut off?', a: 'When a branch turns out to depend on a room, it consists of all rooms entered since then. Keep the entered rooms on a stack and take off the top ones, just as with groups in which everyone reaches everyone.' },
+    { q: 'How do I find out which rooms are cut off?', a: 'When a branch turns out to depend on a room, it consists of all rooms entered since the walk went into this branch. Keep the rooms in a list in the order of entering and leave them there: the branch runs from its first room to the end of the list.' },
     { q: 'What if I want to be safe against two closed rooms at once?', a: 'Then every pair of rooms needs three separate ways between them. That can be tested with the largest flow. For two rooms at a time there are also special walks, but they are much more difficult.' },
   ],
   related: ['links-that-hold-the-network-together', 'strongly-connected-groups', 'walk-a-graph-to-the-end-first'],

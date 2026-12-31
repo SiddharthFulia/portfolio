@@ -83,7 +83,7 @@ export default {
   ],
   limits: [
     { is: '2 to 200 junctions, 0 to 1,000 roads', so: 'There are more ways through the town than you could ever list, and more sets of roads too.' },
-    { is: '1 to 1,000 stewards for a road', met: ({ roads }) => roads.some((r) => r[2] === 1000), so: 'What a method costs should not grow with these numbers. Then roads for 1,000 are no slower than roads for 1.' },
+    { is: '1 to 1,000 stewards for a road', met: ({ roads }) => roads.some((r) => r[2] === 1000), so: 'What a method costs should hardly grow with these numbers, so that roads for 1,000 are only a little slower than roads for 1.' },
   ],
   hints: [
     'After closing, some junctions can still be reached from the start and the others cannot. Which roads have to be closed if you know these two parts?',
@@ -752,7 +752,7 @@ function roadsToClose(n, roads, start, goal) {
   ],
   questions: [
     { q: 'Why are the most cars and the fewest stewards the same number?', a: 'Every car crosses every border, so no border can take fewer stewards than there are cars. And when no car gets through any more, all roads out of the part you still reach are full. At this border there are exactly as many stewards as cars, so neither number can be improved.' },
-    { q: 'What if it is junctions that are closed, not roads?', a: 'Make two of each junction, an entrance and an exit, and join them with a road that costs as much as closing the junction. The real roads get a price so high that nobody would close them.' },
+    { q: 'What if it is junctions that are closed, not roads?', a: 'Make two of each junction, an entrance and an exit, and join them with a one-way road that costs as much as closing the junction. Each real road becomes two one-way roads from an exit to an entrance, with a price so high that nobody would close them.' },
     { q: 'How do I find the choice with the fewest roads among the cheapest?', a: 'Multiply every price by 10,000 and add 1. Then the price still decides, and among equal sums the smaller number of roads wins, because each road costs 1 extra.' },
     { q: 'Is it a different border if I search from the goal?', a: 'It can be. The search from the start gives the border that is nearest to the start, the search from the goal against the cars the one nearest to the goal. If both are the same, there is only one cheapest choice.' },
     { q: 'What is it used for besides roads?', a: 'To find the weak place of a network, to cut a picture into foreground and background, or to choose projects that depend on each other so that the profit is largest. In all of these something is divided into two parts as cheaply as possible.' },

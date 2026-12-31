@@ -477,7 +477,7 @@ int mostLoungers(const vector<string>& roof) {
           } else {
             other[start] = end
             other[end] = start
-            yield show(['ask', 'shift'], `The plain square ${at(start)} finds the violet one at ${at(end)}, which is free. Lounger ${nameOf(start)} stands there.`, { now: [start, end] })
+            yield show(['look', 'shift'], `The plain square ${at(start)} finds the violet one at ${at(end)}, which is free. Lounger ${nameOf(start)} stands there.`, { now: [start, end] })
           }
         }
         const put = pairs()
@@ -506,7 +506,7 @@ def most_loungers(roof):
             for b in near[a]:
                 if b in came:
                     continue
-                came[b] = a                    #@ ask
+                came[b] = a                    #@ ask look
                 if b in other:
                     line.append(other[b])      #@ ask
                     continue
@@ -535,7 +535,7 @@ function mostLoungers(roof) {
     for (const a of line) {
       for (let b of beside(a)) {
         if (came.has(b)) continue;
-        came.set(b, a);                        //@ ask
+        came.set(b, a);                        //@ ask look
         if (other[b] >= 0) {
           line.push(other[b]);                 //@ ask
           continue;
@@ -574,7 +574,7 @@ class Solution {
     for (int k = 0; k < line.size(); k++) {
       for (int b : near.get(line.get(k))) {
         if (came[b] >= 0) continue;
-        came[b] = line.get(k);                 //@ ask
+        came[b] = line.get(k);                 //@ ask look
         if (other[b] >= 0) {
           line.add(other[b]);                  //@ ask
           continue;
@@ -628,7 +628,7 @@ struct Roof {
     for (size_t k = 0; k < line.size(); k++) {
       for (int b : near[line[k]]) {
         if (came[b] >= 0) continue;
-        came[b] = line[k];                     //@ ask
+        came[b] = line[k];                     //@ ask look
         if (other[b] >= 0) {
           line.push_back(other[b]);            //@ ask
           continue;

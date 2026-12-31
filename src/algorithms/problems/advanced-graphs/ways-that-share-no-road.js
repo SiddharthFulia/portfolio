@@ -63,7 +63,7 @@ export default {
     { in: { n: 6, paths: [[3, 0], [3, 1], [0, 2], [1, 2], [2, 4], [4, 5], [2, 5]], start: 3, goal: 5 }, out: 2, why: 'Both groups come through 2. They arrive and leave on different paths, so that is allowed.' },
   ],
   limits: [
-    { is: '2 to 1,000 places', so: 'Trying all ways is hopeless: with 10 places in a row and two paths between each of them there are 1,024 ways already.' },
+    { is: '2 to 1,000 places', so: 'Trying all ways is hopeless: with 11 places in a row and two paths from each to the next there are 1,024 ways already.' },
     { is: '0 to 10,000 paths', so: 'One look at every path costs next to nothing. So it is no problem to search the whole map once for each group.' },
   ],
   hints: [
@@ -297,7 +297,7 @@ int mostGroups(int n, const vector<vector<int>>& paths, int start, int goal) {
         'Every way that is found brings one more group. When none is left, you are done.',
       ],
       right: 'Swapping keeps the rule: every path still has one group at most. When the search ends, take all places that it reached. Each path that leads out of this area is taken, and no group ever comes back into it, or a turned arrow would lead on. So the groups are exactly as many as there are paths out of the area, and every group of any other plan needs one of these paths too.',
-      use: 'Whenever the answer is not huge. To get the ways themselves, follow the turned arrows from the start.',
+      use: 'Whenever the answer is not huge. To get the ways themselves, follow the turned arrows from the goal back to the start.',
       views: VIEWS('green arrows are turned round: taken'),
       *steps({ n, paths, start, goal }) {
         const paint = painter({ n, paths, start, goal }), foot = paths.map((p) => p[0]), touching = upTo(n).map((a) => upTo(paths.length).filter((r) => paths[r].includes(a))), other = (r, a) => paths[r][0] + paths[r][1] - a
@@ -308,13 +308,13 @@ int mostGroups(int n, const vector<vector<int>>& paths, int start, int goal) {
           const came = new Map([[start, -1]]), line = [start]
           for (const a of line) for (const r of touching[a]) if (foot[r] === a && !came.has(other(r, a))) { came.set(other(r, a), r); line.push(other(r, a)) }
           if (!came.has(goal)) {
-            yield draw('look', line.length > 1 ? `From ${start} the arrows only lead to ${list(line.slice(1))}. All paths out of this area are taken, so no further group gets through.` : `No arrow leads away from ${start} any more${touching[start].some((r) => paths[r][0] === start) ? ': all its paths are taken' : ''}. So no further group can set out.`, { bad: line })
+            yield draw(['look', 'stuck'], line.length > 1 ? `From ${start} the arrows only lead to ${list(line.slice(1))}. All paths out of this area are taken, so no further group gets through.` : `No arrow leads away from ${start} any more${touching[start].some((r) => paths[r][0] === start) ? ': all its paths are taken' : ''}. So no further group can set out.`, { bad: line })
             break
           }
           const way = []
           for (let b = goal; b !== start; b = foot[came.get(b)]) way.unshift(came.get(b))
           const stops = [start, ...way.map((r) => other(r, foot[r]))], back = way.filter((r) => foot[r] !== paths[r][0])
-          yield draw('look', `There is a way: ${arrow(stops)}.${back.length ? ` ${list(back.map((r) => arrow([paths[r][1], paths[r][0]])))} ${back.length > 1 ? 'are turned arrows' : 'is a turned arrow'}, so here the new group meets one that is on its way already.` : ''}`, {}, { now: way })
+          yield draw(['look', 'note'], `There is a way: ${arrow(stops)}.${back.length ? ` ${list(back.map((r) => arrow([paths[r][1], paths[r][0]])))} ${back.length > 1 ? 'are turned arrows' : 'is a turned arrow'}, so here the new group meets one that is on its way already.` : ''}`, {}, { now: way })
           for (const r of way) foot[r] = other(r, foot[r])
           k++
           yield draw('turn', back.length ? `They swap the rest of their ways. Nobody needs ${list(back.map((r) => arrow(paths[r])))} now, so ${back.length > 1 ? 'these arrows point' : 'this arrow points'} forward again. That makes ${groups(k)}.` : `Turn ${way.length > 1 ? `its ${way.length} arrows` : 'its arrow'} round${k > 1 ? ' as well' : '. Turned means: taken, but it can be given back'}. That makes ${groups(k)}.`, {}, { kept: back })
@@ -339,9 +339,9 @@ def most_groups(n, paths, start, goal):
             for r in touching[place]:          #@ look
                 there = sum(paths[r]) - place
                 if foot[r] == place and there not in came:   #@ look
-                    came[there] = r            #@ look
+                    came[there] = r            #@ note
                     line.append(there)
-        if goal not in came:
+        if goal not in came:                    #@ stuck
             return False
         place = goal
         while place != start:
@@ -370,11 +370,11 @@ function mostGroups(n, paths, start, goal) {
       for (const r of touching[place]) {       //@ look
         const there = paths[r][0] + paths[r][1] - place;
         if (foot[r] !== place || came.has(there)) continue;   //@ look
-        came.set(there, r);                    //@ look
+        came.set(there, r);                    //@ note
         line.push(there);
       }
     }
-    if (!came.has(goal)) return false;
+    if (!came.has(goal)) return false;          //@ stuck
     for (let place = goal; place !== start;) {
       const r = came.get(place), before = foot[r];
       foot[r] = place;                         //@ turn
@@ -403,11 +403,11 @@ class Solution {
       for (int r : touching.get(place)) {      //@ look
         int there = paths[r][0] + paths[r][1] - place;
         if (foot[r] != place || there == start || came[there] >= 0) continue;   //@ look
-        came[there] = r;                       //@ look
+        came[there] = r;                       //@ note
         line.add(there);
       }
     }
-    if (came[goal] < 0) return false;
+    if (came[goal] < 0) return false;           //@ stuck
     for (int place = goal; place != start;) {
       int r = came[place], before = foot[r];
       foot[r] = place;                         //@ turn
@@ -449,11 +449,11 @@ struct Hike {
       for (int r : touching[place]) {          //@ look
         int there = paths[r][0] + paths[r][1] - place;
         if (foot[r] != place || there == start || came[there] >= 0) continue;   //@ look
-        came[there] = r;                       //@ look
+        came[there] = r;                       //@ note
         line.push_back(there);
       }
     }
-    if (came[goal] < 0) return false;
+    if (came[goal] < 0) return false;           //@ stuck
     for (int place = goal; place != start;) {
       int r = came[place], before = foot[r];
       foot[r] = place;                         //@ turn
@@ -492,7 +492,7 @@ int mostGroups(int n, const vector<vector<int>>& paths, int start, int goal) {
         'In the end it is the same search, so the answer is the same. But why so few rounds? After each round the shortest way that is left has become longer by at least one step.',
         'So after √m rounds every way that is left has more than √m steps. These ways share no arrow, and there are only m arrows in all. So at most √m groups can still follow, and even one round for each of them does not hurt.',
       ],
-      use: 'For large maps with many groups. The same argument shows why large nets can be paired up so quickly, where every line can also be used only once.',
+      use: 'For large maps with many groups. In the same way two large groups, such as people and jobs, can be paired up quickly.',
       views: VIEWS('numbers: steps from the start, green: taken'),
       *steps({ n, paths, start, goal }) {
         const paint = painter({ n, paths, start, goal }), foot = paths.map((p) => p[0]), touching = upTo(n).map((a) => upTo(paths.length).filter((r) => paths[r].includes(a))), other = (r, a) => paths[r][0] + paths[r][1] - a
@@ -502,8 +502,8 @@ int mostGroups(int n, const vector<vector<int>>& paths, int start, int goal) {
         for (let round = 1; ; round++) {
           step = new Map([[start, 0]])
           for (const [a, s] of step) for (const r of touching[a]) if (foot[r] === a && !step.has(other(r, a))) step.set(other(r, a), s + 1)
-          if (!step.has(goal)) { yield draw('count', `Round ${round}: ${step.size > 1 ? `the arrows only lead to ${list([...step.keys()].slice(1))}` : `no arrow leads away from ${start} any more`}. ${goal} is out of reach, so nobody else gets through.`, { bad: [...step.keys()] }); break }
-          yield draw('count', `Round ${round}: count the steps along the arrows as they point now. ${goal} is ${step.get(goal)} ${step.get(goal) === 1 ? 'step' : 'steps'} away. Now only walk from a number to the next higher one.`)
+          if (!step.has(goal)) { yield draw(step.size > 1 ? ['count', 'more', 'stuck'] : ['count', 'stuck'], `Round ${round}: ${step.size > 1 ? `the arrows only lead to ${list([...step.keys()].slice(1))}` : `no arrow leads away from ${start} any more`}. ${goal} is out of reach, so nobody else gets through.`, { bad: [...step.keys()] }); break }
+          yield draw(['count', 'more'], `Round ${round}: count the steps along the arrows as they point now. ${goal} is ${step.get(goal)} ${step.get(goal) === 1 ? 'step' : 'steps'} away. Now only walk from a number to the next higher one.`)
           const next = Array(n).fill(0)
           const walk = (a) => { if (a === goal) return []; while (next[a] < touching[a].length) { const r = touching[a][next[a]++], b = other(r, a); if (foot[r] !== a || step.get(b) !== step.get(a) + 1) continue; const rest = walk(b); if (rest) return [r, ...rest] } return null }
           for (let way; (way = walk(start));) {
@@ -550,9 +550,9 @@ def most_groups(n, paths, start, goal):
             for r in touching[a]:
                 b = sum(paths[r]) - a
                 if foot[r] == a and step[b] < 0:
-                    step[b] = step[a] + 1      #@ count
+                    step[b] = step[a] + 1      #@ more
                     line.append(b)
-        if step[goal] < 0:
+        if step[goal] < 0:                      #@ stuck
             return groups                      #@ end
         rest = [some[::-1] for some in touching]
         while walk(start):
@@ -575,11 +575,11 @@ function mostGroups(n, paths, start, goal) {
       for (const r of touching[a]) {
         const b = paths[r][0] + paths[r][1] - a;
         if (foot[r] !== a || step[b] >= 0) continue;
-        step[b] = step[a] + 1;                 //@ count
+        step[b] = step[a] + 1;                 //@ more
         line.push(b);
       }
     }
-    if (step[goal] < 0) return groups;         //@ end
+    if (step[goal] < 0) return groups;         //@ stuck end
 
     const walk = (place) => {
       if (place === goal) return true;
@@ -627,7 +627,7 @@ class Solution {
       for (int r : touching.get(a)) {
         int b = paths[r][0] + paths[r][1] - a;
         if (foot[r] != a || step[b] >= 0) continue;
-        step[b] = step[a] + 1;                 //@ count
+        step[b] = step[a] + 1;                 //@ more
         line.add(b);
       }
     }
@@ -645,7 +645,7 @@ class Solution {
     }
 
     int groups = 0;                            //@ begin
-    for (countSteps(n, start); step[goal] >= 0; countSteps(n, start)) {
+    for (countSteps(n, start); step[goal] >= 0; countSteps(n, start)) {   //@ stuck
       next = new int[n];
       while (walk(start, goal)) groups++;      //@ turn
     }
@@ -686,11 +686,11 @@ struct Hike {
       for (int r : touching[a]) {
         int b = paths[r][0] + paths[r][1] - a;
         if (foot[r] != a || step[b] >= 0) continue;
-        step[b] = step[a] + 1;                 //@ count
+        step[b] = step[a] + 1;                 //@ more
         line.push_back(b);
       }
     }
-    return step[goal] >= 0;
+    return step[goal] >= 0;                     //@ stuck
   }
 };
 
@@ -785,7 +785,7 @@ function mostGroups(n, paths, start, goal) {
   ],
   questions: [
     { q: 'What does Menger’s theorem say?', a: 'The largest number of ways without a common path is as large as the smallest number of paths that you have to close so that nobody gets through. The area that the last search reaches shows which ones these are: all paths that lead out of it.' },
-    { q: 'What if no place may be used twice either?', a: 'Make two places out of each one, an entrance and an exit, and join them by a single path. All arrivals go to the entrance, all departures leave from the exit. Then only one group fits through.' },
+    { q: 'What if no place may be used twice either?', a: 'Make two places out of each one except the start and the goal, an entrance and an exit, and join them by a single path. All arrivals go to the entrance, all departures leave from the exit. Then only one group fits through.' },
     { q: 'What if a path can be walked in both directions?', a: 'Enter it twice, once for each direction. Should two groups walk along it in opposite directions, let them swap the rest of their ways when they meet. Then neither of them needs it.' },
     { q: 'What if I want the shortest ways, not just many?', a: 'Then each new way has to be the one with the least extra length, where a path that is given back counts negative. That is the cheapest flow, and a search such as Bellman-Ford finds these ways.' },
     { q: 'What is this used for?', a: 'To judge how safe a network is. If there are three ways without a common line between two computers, any two lines can fail and they can still talk to each other.' },

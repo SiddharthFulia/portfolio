@@ -114,7 +114,7 @@ export default {
       id: 'decide-each-string',
       name: 'Decide each string: its north or its south house',
       time: 'O(m · 2ⁿ)', space: 'O(n + m)',
-      cost: 'n is the number of houses, m the number of strings. Every dark string has two possibilities, and at most n boxes stand at once, so there can be 2ⁿ cases with a look at all strings in each.',
+      cost: 'n is the number of houses, m the number of strings. Every dark string has two possibilities, and at most n boxes stand at once, so there are about 2ⁿ cases at most, with a look at all strings in each. Mostly it is far fewer.',
       idea: [
         'Take the first string that is still dark. One of its two houses **has to** get a box, there is no third possibility. So try the house in the north and solve the rest, then try the house in the south.',
         'When nothing is dark any more, compare the number of boxes with the best so far. And if a string is dark while only one box is left to be better, go back at once.',
@@ -159,13 +159,13 @@ def place_boxes(north, south, strings):
 
     def choose(count):
         nonlocal best
-        dark = [s for s in strings if not boxed[s[0]] and not boxed[north + s[1]]]
-        if count + (len(dark) > 0) >= sum(best):   #@ skip
+        dark = next((s for s in strings if not (boxed[s[0]] or boxed[north + s[1]])), None)
+        if count + (dark is not None) >= sum(best):   #@ skip
             return                             #@ skip
-        if not dark:
+        if dark is None:
             best = boxed[:]                    #@ best
             return
-        for house in (dark[0][0], north + dark[0][1]):
+        for house in (dark[0], north + dark[1]):
             boxed[house] = True                #@ try
             choose(count + 1)                  #@ try
             boxed[house] = False

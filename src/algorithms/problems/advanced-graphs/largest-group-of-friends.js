@@ -244,7 +244,7 @@ vector<int> largestGroup(int n, const vector<vector<int>>& friends) {
           for (const x of rest) if (known(x) > known(top)) top = x
           const others = rest.filter((x) => x !== top && !knows[top][x])
           yield show('pick', rest.length === 1 ? `${name}: ${top} is the only one who can still join, so try ${top}.`
-            : `${name}. ${rest.length === n ? 'All' : list(rest)} can still join. ${known(top) ? `${top} has the most friends among them` : 'No two of them are friends, so choose the first'}. Try ${top}${others.length ? ` and those who are not friends with ${top}: ${list(others)}` : ' only, as all others are friends with ' + top}.`, group, rest, { now: [top] })
+            : `${name}. ${rest.length === n ? 'All' : list(rest)} can still join. ${known(top) ? `Nobody has more friends among them than ${top}` : 'No two of them are friends, so choose the first'}. Try ${top}${others.length ? ` and those who are not friends with ${top}: ${list(others)}` : ' only, as all others are friends with ' + top}.`, group, rest, { now: [top] })
           for (const x of [top, ...others].sort((a, b) => a - b)) yield* grow([...group, x], rest.filter((y) => knows[x][y]))
         }
         yield* grow([], upTo(n))

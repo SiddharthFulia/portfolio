@@ -545,12 +545,12 @@ vector<vector<int>> roundTripGroups(int n, const vector<vector<int>>& streets) {
       cost: 'A single walk: each of the n squares is entered and left once, and each of the m streets is looked at once.',
       idea: [
         'Give the squares numbers in the order in which the walk enters them. A square whose group is not known yet is **open**, and the open squares lie on a stack.',
-        'From every open square there is a way to the place where you are now. So if a street leads to an open square with a smaller number, a loop is closed, and all squares on it belong together. `low` holds the smallest number of an open square that you can come back to from here. When a square is finished, it hands its `low` on to the one before.',
+        'From every open square there is a way to the place where you are now. So if a street leads to an open square with a smaller number, a loop is closed, and all squares on it belong together. `low` holds the smallest number of an open square to which a single street leads back, from here or from a square found behind it. When a square is finished, it hands its `low` on to the one before.',
         'If a square is finished and `low` is still its own number, nobody behind it found a way further back. So the group ends here: the square itself and everything above it on the stack.',
       ],
       right: 'A square with `low` below its own number can drive back to an earlier open one, and from there to itself. So its group reaches further down and must not be closed yet. If `low` is its own number, nothing found after it can come back to an earlier square, and all that still lies above it on the stack can come back to it. Closed squares are ignored, for no street leads from them to an open one.',
       use: 'When one walk has to be enough. With the same two numbers you can also find links and points whose loss would split a network.',
-      views: { town: { type: 'graph', label: 'below each square: number / low', directed: true }, open: { type: 'stack', label: 'open: squares whose group is not known yet' }, groups: { type: 'map', label: 'groups found' } },
+      views: { town: { type: 'graph', label: 'next to each square: number / low', directed: true }, open: { type: 'stack', label: 'open: squares whose group is not known yet' }, groups: { type: 'map', label: 'groups found' } },
       *steps({ n, streets }) {
         const nodes = upTo(n), pos = spotsOf(streets), next = lists(n, streets), number = Array(n).fill(0), low = Array(n).fill(0), open = [], path = [], groups = [], closed = []
         let count = 0
@@ -578,7 +578,7 @@ vector<vector<int>> roundTripGroups(int n, const vector<vector<int>>& streets) {
             closed.push(...group)
             groups.push(group)
             yield draw('close', `${x} is finished, and \`low\` is its own number ${number[x]}. Nobody behind it comes further back, so close the group: ${group.length === 1 ? `${x} alone` : `${list(group)}, all from ${x} upwards in the stack`}.`, { good: group })
-          } else yield draw('leave', `${x} is finished. Its \`low\` ${low[x]} is smaller than its number ${number[x]}, so the group reaches further back. Hand the ${low[x]} on to ${up}.`, { now: [up] }, [])
+          } else yield draw(['leave', 'test'], `${x} is finished. Its \`low\` ${low[x]} is smaller than its number ${number[x]}, so the group reaches further back. Hand the ${low[x]} on to ${up}.`, { now: [up] }, [])
         }
         for (const s of nodes) if (!number[s]) yield* walk(s)
         yield draw('end', `Every square was entered once and has its group: ${inWords(groups)}.`, colours(groups))
@@ -615,7 +615,7 @@ def round_trip_groups(n, streets):
             path.pop()
             if path:                           #@ leave
                 low[path[-1]] = min(low[path[-1]], low[square])   #@ leave
-            if low[square] == number[square]:  #@ close
+            if low[square] == number[square]:  #@ close test
                 group = []
                 while square not in group[-1:]:   #@ close
                     group.append(still_open.pop())   #@ close
@@ -655,7 +655,7 @@ function roundTripGroups(n, streets) {
       if (path.length > 0) {                   //@ leave
         low[path.at(-1)] = Math.min(low[path.at(-1)], low[square]);   //@ leave
       }
-      if (low[square] === number[square]) {    //@ close
+      if (low[square] === number[square]) {    //@ close test
         const group = [];
         do {
           group.push(open.pop());              //@ close
@@ -706,7 +706,7 @@ class Solution {
         if (!path.isEmpty()) {                 //@ leave
           low[path.peek()] = Math.min(low[path.peek()], low[square]);   //@ leave
         }
-        if (low[square] == number[square]) {   //@ close
+        if (low[square] == number[square]) {   //@ close test
           List<Integer> group = new ArrayList<>();
           int member;
           do {
@@ -759,7 +759,7 @@ vector<vector<int>> roundTripGroups(int n, const vector<vector<int>>& streets) {
       if (!path.empty()) {                     //@ leave
         low[path.back()] = min(low[path.back()], low[square]);   //@ leave
       }
-      if (low[square] == number[square]) {     //@ close
+      if (low[square] == number[square]) {     //@ close test
         vector<int> group;
         do {
           group.push_back(open.back());        //@ close
