@@ -171,7 +171,7 @@ export default function RoomsTab() {
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="space-y-4">
           <section aria-label="Rooms now" className={`${BOX} p-4`}><h3 className="text-sm font-semibold text-ink-1">Now</h3><Now now={now} onEnd={end} /></section>
-          <section aria-label="May more live rooms run at once?" className={`${BOX} p-4`}><h3 className="text-sm font-semibold text-ink-1">May more live rooms run at once?</h3><More days={days} limits={now?.limits} /></section>
+          <section aria-label="May more live rooms run at once?" className={`${BOX} p-4`}><h3 className="text-sm font-semibold text-ink-1">May more live rooms run at once?</h3><p className="mt-1 text-sm text-ink-2">From the last {Math.min(span, 31)} days.</p><More days={days} limits={now?.limits} /></section>
         </div>
         <section aria-label="When people play" className={`${BOX} space-y-4 p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink-1">When people play</h3><CategoryRail label="Days" value={span} onChange={setSpan} options={SPANS} small marks={false} /></div>
