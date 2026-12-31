@@ -94,6 +94,7 @@ export default {
     { name: 'The shortest way blocks two others', in: { n: 8, paths: [[0, 1], [1, 2], [2, 7], [0, 3], [3, 4], [4, 2], [1, 5], [5, 6], [6, 7]], start: 0, goal: 7 } },
     { name: 'Two groups have to give way', in: { n: 9, paths: [[0, 1], [0, 2], [0, 3], [1, 5], [1, 4], [2, 6], [2, 5], [3, 6], [4, 8], [5, 8], [6, 8]], start: 0, goal: 8 } },
     { name: 'Paths that lead back to the start', in: { n: 6, paths: [[2, 0], [0, 1], [1, 2], [2, 3], [3, 4], [3, 5], [5, 4]], start: 2, goal: 4 } },
+    { name: 'A path that leads towards you', in: { n: 6, paths: [[0, 1], [0, 2], [2, 3], [3, 1], [3, 4], [3, 5], [5, 4]], start: 0, goal: 4 } },
     { name: 'Straight on and around', in: { n: 5, paths: [[0, 4], [0, 1], [1, 4], [0, 2], [2, 4], [0, 3], [3, 4]], start: 0, goal: 4 } },
   ],
   large: [60, 1000],
