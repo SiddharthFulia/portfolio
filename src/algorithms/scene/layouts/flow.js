@@ -7,7 +7,7 @@ import { word } from '../words.js'
 import { TAG, most, tones } from './parts.js'
 
 const H = 38, GAP = 4, PAD = 6
-const widthOf = (text) => Math.max(38, String(text).length * 8.4 + 18)
+const widthOf = (text, close = false) => (close ? Math.max(30, String(text).length * 8.4 + 11) : Math.max(38, String(text).length * 8.4 + 18))
 
 // A queue moves on: what left at the front must not look as if every value changed.
 function runs(states) {
@@ -24,10 +24,11 @@ function runs(states) {
 
 const tube = (open) => ({
   plan(states, W) {
-    const inside = most(states, (s) => s.cells.reduce((x, c) => x + widthOf(word(c)) + GAP, 0))
+    const long = (close) => most(states, (s) => s.cells.reduce((x, c) => x + widthOf(word(c), close) + GAP, 0))
+    const close = long(false) + 2 * PAD > W, inside = long(close) // cells with less room beside the text, before all of it gets smaller
     const w = Math.max(W, inside + 2 * PAD)
     const start = open ? new Map(runs(states).map((x, i) => [states[i], x])) : null
-    return { w, box: Math.min(w, Math.max(190, inside + 2 * PAD + 26)), start, h: H + 2 * PAD + TAG * (open ? 2 : 1) + 6 }
+    return { w, close, box: Math.min(w, Math.max(190, inside + 2 * PAD + 26)), start, h: H + 2 * PAD + TAG * (open ? 2 : 1) + 6 }
   },
   draw(s, p) {
     const tone = tones(s.tone), first = p.start?.get(s) ?? 0
@@ -35,7 +36,7 @@ const tube = (open) => ({
     let x = PAD + 1
     const middle = []
     s.cells.forEach((c, i) => {
-      const w = widthOf(word(c))
+      const w = widthOf(word(c), p.close)
       out.push({ k: `c${first + i}`, t: 'cell', text: word(c), size: 14, tone: tone(i), v: [x, PAD + 1, w, H] })
       middle.push(x + w / 2)
       x += w + GAP
