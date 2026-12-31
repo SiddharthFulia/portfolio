@@ -2,6 +2,7 @@
 // src/algorithms/problems when the site is built:
 //
 //   virtual:algorithms/counts       how many there are, by section and level
+//   virtual:algorithms/parts        topic → its parts, [id, title, how many]
 //   virtual:algorithms/names        a short row for each (src/algorithms/entry.js)
 //   virtual:algorithms/sections     section → its problems with their sentences
 //   virtual:algorithms/topics       topic page → the problems that belong to it, by the same rows
@@ -17,7 +18,7 @@ import { transformWithEsbuild } from 'vite'
 import { bestTime } from '../../src/algorithms/cost.js'
 import { LEVELS, SECTIONS } from '../../src/algorithms/sections.js'
 import { packed, shardOf } from '../../src/algorithms/entry.js'
-import { allProblems, relatedTo } from './files.mjs'
+import { allProblems, partsOf, relatedTo } from './files.mjs'
 
 const NAME = 'virtual:algorithms/', INSIDE = '\0algorithms/'
 const PER_SHARD = 48
@@ -25,10 +26,13 @@ const js = JSON.stringify
 
 export default function algorithmLists() {
   let all, config
-  const problems = () => (all ??= allProblems())
-  const line = (p) => ({ slug: p.slug, title: p.title, section: p.section, level: p.level, about: p.about, tags: p.tags, time: bestTime(p.approaches), ways: p.approaches.length })
+  // Inside a topic they stand in the order of its parts, and each knows its part.
+  const arrange = async (list) => (await Promise.all(SECTIONS.map(async ({ id }) => (await partsOf(id, list)).flatMap((part) => part.problems.map((p) => ({ ...p, part })))))).flat()
+  const problems = () => (all ??= allProblems().then(arrange))
+  const line = (p) => ({ slug: p.slug, title: p.title, section: p.section, part: p.part.id, level: p.level, about: p.about, tags: p.tags, time: bestTime(p.approaches), ways: p.approaches.length })
   const short = ({ slug, title, level, section, about, approaches }) => ({ slug, title, level, section, about, time: bestTime(approaches) })
   const inSection = (list, id) => list.filter((p) => p.section === id)
+  const inParts = (list) => [...new Set(list.map((p) => p.part))]
 
   async function address(p) {
     if (config.command === 'serve') return js(p.file)
@@ -41,7 +45,8 @@ export default function algorithmLists() {
 export const BY_LEVEL = ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, LEVELS.map((l) => inSection(list, s.id).filter((p) => p.level === l.id).length)]).filter(([, of]) => of.some(Boolean))))}`,
     names: (list) => `export default ${js(list.map(packed))}`,
     sections: (list) => `export default {${SECTIONS.filter((s) => inSection(list, s.id).length).map((s) => `${js(s.id)}: () => import(${js(`${NAME}section/${s.id}`)})`).join(',')}}`,
-    section: (list, id) => `export default ${js(inSection(list, id).map(line))}`,
+    section: (list, id) => `export default ${js(inSection(list, id).map(line))}\nexport const parts = ${js(inParts(inSection(list, id)).map(({ id, title, about }) => ({ id, title, about })))}`,
+    parts: (list) => `export default ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, inParts(inSection(list, s.id)).map((part) => [part.id, part.title, part.problems.length])]).filter(([, of]) => of.length)))}`,
     topics: (list) => `export default {${[...new Set(list.flatMap((p) => p.topics ?? []))].map((t) => `${js(t)}: () => import(${js(`${NAME}topic/${t}`)})`).join(',')}}`,
     topic: (list, slug) => `export default ${js(list.filter((p) => p.topics?.includes(slug)).map(line))}`,
     shards: (list) => `export default [${Array.from({ length: Math.ceil(list.length / PER_SHARD) || 1 }, (_, k) => `() => import(${js(`${NAME}shard/${k}`)})`).join(',')}]`,
@@ -49,7 +54,7 @@ export const BY_LEVEL = ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, LEVEL
       const n = Math.ceil(list.length / PER_SHARD) || 1
       const rows = await Promise.all(list.filter((p) => shardOf(p.slug, n) === +k).map(async (p) => {
         const row = inSection(list, p.section), i = row.indexOf(p)
-        const around = { section: p.section, related: relatedTo(p, list).map(short), before: row[i - 1] && short(row[i - 1]), after: row[i + 1] && short(row[i + 1]) }
+        const around = { section: p.section, part: { id: p.part.id, title: p.part.title }, related: relatedTo(p, list).map(short), before: row[i - 1] && short(row[i - 1]), after: row[i + 1] && short(row[i + 1]) }
         return `${js(p.slug)}: { load: () => import(${await address.call(this, p)}), ...${js(around)} }`
       }))
       return `export default {${rows.join(',\n')}}`

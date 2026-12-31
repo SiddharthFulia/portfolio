@@ -4,7 +4,8 @@
 //   problemFiles()          [{ slug, section, file }] in the order of the list
 //   await allProblems()     the same with everything that is in the files
 //   relatedTo(p, all)       what to go on with: what the file names, then the nearest others
-import { readdirSync } from 'node:fs'
+//   await partsOf(id, all)  one topic in its parts: [{ id, title, about, problems }], from src/algorithms/parts/<id>.js
+import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const FOLDER = fileURLToPath(new URL('../../src/algorithms/problems/', import.meta.url)).replaceAll('\\', '/')
@@ -23,4 +24,15 @@ export function relatedTo(p, all, most = 4) {
   const rest = named.length >= most ? [] : all.filter((x) => x !== p && !named.includes(x)).map((x) => [near(x), x]).filter(([n]) => n > 1)
     .sort(([a, x], [b, y]) => b - a || Math.abs(x.rank - p.rank) - Math.abs(y.rank - p.rank)).map(([, x]) => x)
   return [...named, ...rest.slice(0, Math.max(0, most - named.length))]
+}
+
+const PARTS = fileURLToPath(new URL('../../src/algorithms/parts/', import.meta.url)).replaceAll('\\', '/')
+/** What parts/<id>.js says, null when there is no such file. */
+export const partList = async (id) => (existsSync(`${PARTS}${id}.js`) ? (await import(pathToFileURL(`${PARTS}${id}.js`).href)).default : null)
+/** A problem that no part names stands at the end under "More", and scripts/check-parts.mjs says so. */
+export async function partsOf(id, all) {
+  const left = new Map(all.filter((p) => p.section === id).map((p) => [p.slug, p]))
+  const parts = (await partList(id) ?? []).map((part) => ({ ...part, problems: part.problems.flatMap((slug) => { const p = left.get(slug); left.delete(slug); return p ?? [] }) }))
+  if (left.size) parts.push({ id: 'more', title: parts.length ? 'More' : 'All problems', about: '', problems: [...left.values()] })
+  return parts.filter((part) => part.problems.length)
 }

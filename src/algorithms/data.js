@@ -11,7 +11,10 @@ export const loadNames = once(() => import('virtual:algorithms/names').then((m) 
 /** The problems of one section with their sentences, null when there is no such section. */
 export const loadSection = (id) => import('virtual:algorithms/sections').then((m) => own(m.default, id)?.().then((s) => s.default) ?? null)
 
-/** One problem: { problem, related, before, after }, null when there is none. */
+/** The same with the parts of the topic: { list, parts: [{ id, title, about }] }, each problem names its `part`. */
+export const loadParts = (id) => import('virtual:algorithms/sections').then((m) => own(m.default, id)?.().then((s) => ({ list: s.default, parts: s.parts })) ?? null)
+
+/** One problem: { problem, part: { id, title }, related, before, after }, null when there is none. */
 export const loadProblem = async (slug) => {
   const { default: shards } = await import('virtual:algorithms/shards')
   const entry = own((await shards[shardOf(slug, shards.length)]()).default, slug)

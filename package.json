@@ -8,7 +8,7 @@
     "build": "node --max-old-space-size=6144 node_modules/vite/bin/vite.js build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
-    "check:site": "node scripts/check-heads.mjs && node scripts/check-workbench.mjs && node scripts/check-rooms.mjs",
+    "check:site": "node scripts/check-heads.mjs && node scripts/check-parts.mjs && node scripts/check-workbench.mjs && node scripts/check-rooms.mjs",
     "test:tools": "node scripts/test-tools.mjs",
     "test:panels": "node scripts/test-panels.mjs",
     "smoke": "node scripts/smoke-clickthrough.mjs",
