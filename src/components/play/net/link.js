@@ -23,7 +23,8 @@ import { rulesOf } from './rules.js'
 
 const SEAT = 'sid-play-seat:'
 const WAITS = [300, 1000, 2000, 4000, 8000, 15000]
-const GREETING = 6000   // ms a new line has to say welcome, or the next one is tried
+const GREETING = 6000   // ms a new line has to stand, and as many again to say welcome, or the next one is tried
+const QUIET = 8         // pings in a row without a word from the server, one a second: the line is dead
 const PATIENCE = 12000  // ms a wish for a table waits for its answer
 const NO_LINE = 'There is no line to the rooms at the moment. We keep trying.', OLD_PAGE = 'There is a newer version of this page. Load it again and you can come in.'
 
@@ -44,6 +45,7 @@ export const serverTick = () => (clock.ready ? clock.tick() : null)
 export const pingNow = () => ({ ping: Math.round(clock.ping), jitter: Math.round(clock.jitter) })
 
 let socket = null, coming = false, refused = false, greeted = false, answered = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
+let quiet = 0, giveUp = () => {} // lets go of a line that is dead and doesn't say so
 let me = { name: '', look: null }, known = null // as the server heard it in the last hello
 let place = null       // { code, watch }: where this tab is or wants to be, also through a broken line
 let wish = null        // { room, sent, late }: a table they want to open. It goes out once, and is over with the answer
@@ -72,6 +74,12 @@ function ping() {
   pingBytes.start().u8(BIN.PING).u32(Math.round(performance.now()) >>> 0)
   socket.send(pingBytes.bytes().slice())
 }
+/** Once a second. When the network goes away, or a phone changes from one to another, nobody closes the line: it only gets quiet. */
+function beat() {
+  if (++quiet > (navigator.onLine ? QUIET : 2)) giveUp(); else ping()
+}
+/** The network is back, or somebody looks at the page again. Is the line still the one we know? */
+function doubt() { quiet = Math.max(quiet, QUIET >> 1); ping() }
 
 async function connect() {
   clearTimeout(again)
@@ -87,17 +95,24 @@ async function connect() {
   socket = ws
   refused = false
   ws.binaryType = 'arraybuffer'
+  // One that never comes to stand, or stands and says nothing, would hold up all others for minutes.
+  const inTime = () => setTimeout(() => { if (ws === socket && !greeted) giveUp() }, GREETING)
+  let late = inTime()
   ws.onopen = () => {
+    clearTimeout(late)
+    late = inTime()
     const games = Object.fromEntries(SHELF.map((id) => [id, GAMES[id].v]))
     known = me
     tell('hello', { p: PROTOCOL, key: browserKey(), name: me.name, look: me.look, games })
   }
   ws.onmessage = (e) => {
     if (ws !== socket) return
+    quiet = 0
     if (typeof e.data === 'string') heard(JSON.parse(e.data)); else heardBytes(new Uint8Array(e.data))
   }
   const gone = () => {
     if (ws !== socket) return
+    clearTimeout(late)
     socket = null
     greeted = false
     if (wish?.sent) dropWish(NO_LINE)
@@ -107,8 +122,7 @@ async function connect() {
     if (holders) retry(refused ? 'many' : undefined); else set({ line: 'idle' })
   }
   ws.onclose = gone
-  // One that never comes to stand, or stands and says nothing, would hold up all others for minutes.
-  setTimeout(() => { if (ws === socket && !greeted) { gone(); ws.close() } }, GREETING)
+  giveUp = () => { gone(); ws.close(1000) }
 }
 
 function retry(line = !navigator.onLine ? 'offline' : answered || (tries < 2 && state.line !== 'off') ? 'lost' : 'off') {
@@ -138,7 +152,7 @@ const HEARD = {
     ping()
     for (let i = 1; i < 5; i++) setTimeout(ping, i * 60)
     clearInterval(pinger)
-    pinger = setInterval(ping, 1000)
+    pinger = setInterval(beat, 1000)
     if (me !== known) tellMe()
     if (lobbyWanted) send('lobby', { on: true })
     if (place) send('join', { code: place.code, seat: seatOf(place.code), watch: place.watch })
@@ -201,7 +215,7 @@ function hold() {
   return () => {
     holders--
     // From one page to the next nobody has to hang up.
-    letGo = setTimeout(() => { if (!holders) { place = null; dropWish(); clearTimeout(again); socket?.close(1000); set({ ...START }) } }, 1500)
+    letGo = setTimeout(() => { if (!holders) { place = null; dropWish(); clearTimeout(again); giveUp(); set({ ...START }) } }, 1500)
   }
 }
 export const useRoomsLine = () => useEffect(hold, [])
@@ -258,6 +272,6 @@ export const rooms = {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', now)
-  document.addEventListener('visibilitychange', () => { if (document.hidden) state.live?.release(); else { now(); ping() } })
+  window.addEventListener('online', () => { now(); doubt() })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) state.live?.release(); else { now(); doubt() } })
 }
