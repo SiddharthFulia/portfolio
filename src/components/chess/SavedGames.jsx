@@ -49,7 +49,8 @@ function filmOf(row) {
     : positionsOf({ mode: 'standard', moves: sanToUci(g.history()) })
 }
 
-// Whose games the list holds, as the server says it.
+// Whose games the list holds, as the server says it, and that it can't take any just now.
+const PAUSED = 'No game can be saved right now. Please try again in a few minutes.'
 const whose = (scope) => (scope === 'everyone' ? 'The vault is open, so these are the games of everybody.'
   : scope !== 'browser' ? null
   : keyStays('chess') ? "Saved games belong to this browser: another device doesn't show them."
@@ -115,6 +116,7 @@ export default function SavedGames({ refreshKey, onLoad, onPlay }) {
   const { isUnlocked } = useVault()
   const [items, setItems] = useState(null)
   const [scope, setScope] = useState(null)
+  const [paused, setPaused] = useState(false)
   const [error, setError] = useState(null)
   const [find, setFind] = useState('')
   const [modal, modalHolder] = Modal.useModal()
@@ -133,6 +135,7 @@ export default function SavedGames({ refreshKey, onLoad, onPlay }) {
       const had = rows.size
       for (const row of data?.items || []) rows.set(row.id, row)
       setScope(data?.scope ?? null)
+      setPaused(data?.saving === false)
       if (rows.size === had || rows.size >= (data?.total ?? 0)) break
     }
     setError(null)
@@ -207,6 +210,7 @@ export default function SavedGames({ refreshKey, onLoad, onPlay }) {
           <h2 className="text-h2">Keep the games worth keeping</h2>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">Press Save during a game or after it. It shows up here as a small board that plays its last moves when you point at it.</p>
           {whose(scope) && <p className="mt-2 text-[14px] leading-relaxed text-ink-2">{whose(scope)}</p>}
+          {paused && <p className="mt-2 text-[14px] leading-relaxed text-ink-1">{PAUSED}</p>}
           <Button variant="primary" onClick={onPlay} className="mt-5 !min-h-[44px] !rounded-xl !px-5 !font-semibold">Play a game</Button>
         </div>
       </section>
@@ -219,6 +223,7 @@ export default function SavedGames({ refreshKey, onLoad, onPlay }) {
         <div className="min-w-0 text-[14px] leading-relaxed text-ink-2">
           <p ref={countRef} tabIndex={-1} className="focus:outline-none">{items.length} saved {items.length === 1 ? 'game' : 'games'}. Point at one to see how it ended, open it to play on.</p>
           {whose(scope) && <p>{whose(scope)}</p>}
+          {paused && <p className="text-ink-1">{PAUSED}</p>}
         </div>
         <label className="relative w-full sm:w-64">
           <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-2" />
