@@ -33,6 +33,7 @@ import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
 import { powerOf } from '../src/algorithms/cost.js'
 import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
+import { arrange, beside } from '../src/algorithms/ui/fit.js'
 import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.mjs'
 import { allProblems } from './algorithms/files.mjs'
 import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
@@ -192,6 +193,9 @@ function checkLarge(p, tests, runs) {
 /* ── The views of all steps, on a phone and on a wide screen ── */
 const partsOf = (views, frames) => Object.entries(views).map(([name, view]) => ({ name, view, states: frames.map((f) => f.views[name]).filter(Boolean) }))
 const drawn = (parts, random, typed) => parts.filter((p) => p.states.length).flatMap(({ name, view, states }) => [296, 700].flatMap((W) => checkDrawing(view, states, W, { random, typed, rows: view.type === 'row' ? rowsOf(parts) : undefined }).slice(0, 2).map((t) => `${name}: ${t}`)))
+// The player finds a place for the drawing at every size, also where there is next to no room or none yet.
+const SIZES = [[0, 0], [240, 60], [270, 560], [430, 700], [600, 90], [760, 300], [980, 640]]
+const placed = (parts) => { try { for (const [wide, high] of SIZES) { arrange(parts, { wide, high, bar: 74, narrow: wide < 520, say: 'A sentence.', chips: [6], tones: [8] }); beside(parts, wide - 300, high) } return [] } catch (e) { return [`the player has no place for it: ${e.message}`] } }
 
 /* ── Answers and steps, in JavaScript ── */
 const jobs = { python: [], java: [], cpp: [] }
@@ -235,7 +239,7 @@ for (const p of sound) {
     if (!error) {
       const parts = partsOf(p.asks.views, frames)
       for (const { name, states } of parts) if (!states.length) say(`the view ${name} is never drawn`)
-      drawn(parts).forEach((t) => say(t))
+      drawn(parts).concat(placed(parts)).forEach((t) => say(t))
     }
     if (flags.has('--show')) { console.log(`\n${p.slug}, the question`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${f.say}`)) }
   }
@@ -289,7 +293,7 @@ for (const p of sound) {
         for (const [k, v] of Object.entries(f.vars)) if (k.length > 16 || spell(v).length > 40) step(`the variable ${k} is too long to show`)
       })
       if (told) continue
-      drawn(partsOf(a.views, frames), i >= named.length, i >= examples.length).forEach((t) => { say(`${of}, ${t}`); told++ })
+      drawn(partsOf(a.views, frames), i >= named.length, i >= examples.length).concat(i < examples.length ? placed(partsOf(a.views, frames)) : []).forEach((t) => { say(`${of}, ${t}`); told++ })
       if (flags.has('--show') && !i) { console.log(`\n${p.slug}, ${a.id}`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${[f.at].flat().join(' ').padEnd(9)} ${f.say}`)) }
     }
     for (const name of Object.keys(a.views)) if (!seen.views.has(name)) say(`the view ${name} is never drawn`)
