@@ -87,7 +87,7 @@ export default {
     { name: 'Plugged, undone and plugged elsewhere', in: { n: 5, calls: [['plug', 0, 1], ['plug', 2, 3], ['undo'], ['plug', 3, 1], ['together', 3, 0], ['together', 2, 3], ['undo'], ['together', 3, 1]] } },
     { name: 'Questions before each undo', in: { n: 8, calls: [['plug', 0, 1], ['plug', 2, 3], ['plug', 0, 2], ['plug', 4, 5], ['plug', 6, 7], ['plug', 4, 6], ['plug', 0, 4], ['together', 7, 3], ['undo'], ['together', 7, 4], ['undo'], ['together', 7, 6], ['together', 5, 6], ['together', 3, 1]] } },
     { name: 'A large piece below a small one', in: { n: 6, calls: [['plug', 0, 1], ['plug', 0, 2], ['plug', 0, 3], ['plug', 5, 1], ['together', 5, 3], ['undo'], ['together', 5, 0], ['together', 2, 3], ['together', 1, 2]] } },
-    { name: 'Brick 0 joins a larger piece and leaves it', in: { n: 3, calls: [['plug', 1, 2], ['plug', 0, 1], ['together', 0, 2], ['undo'], ['together', 0, 2], ['together', 2, 1]] } },
+    { name: 'Brick 0 leaves a piece that grows on', in: { n: 6, calls: [['plug', 1, 2], ['plug', 0, 1], ['together', 0, 2], ['undo'], ['together', 0, 2], ['plug', 3, 4], ['plug', 3, 5], ['plug', 3, 1], ['together', 2, 5], ['together', 0, 5]] } },
     { name: 'A useless joint between two useful ones', in: { n: 4, calls: [['plug', 0, 1], ['plug', 1, 2], ['plug', 2, 0], ['plug', 2, 3], ['undo'], ['undo'], ['together', 0, 2], ['together', 0, 3], ['undo'], ['together', 0, 2]] } },
   ],
   large: [2000, 50000],
