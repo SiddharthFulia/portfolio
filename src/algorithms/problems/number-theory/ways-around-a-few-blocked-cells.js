@@ -4,6 +4,8 @@ const said = (n) => n.toLocaleString('en-US')
 const choose = (n, k) => { let out = 1; for (let i = 1; i <= k; i++) out = (out * (n + 1 - i)) / i; return out }
 /** Ways from one point to another, only to the right and down */
 const between = (a, b) => (b[0] < a[0] || b[1] < a[1] ? 0 : choose(b[0] - a[0] + b[1] - a[1], b[0] - a[0]))
+/** The sum behind it: with 2 steps down and 3 to the right (5 · 4) / (2 · 1) */
+const sumFor = (down, right) => { const k = Math.min(down, right); return `(${range(0, k).map((i) => down + right - i).join(' · ')}) / (${range(0, k).map((i) => k - i).join(' · ')})` }
 const inOrder = (points) => [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
 const name = ([r, c]) => `(${r}, ${c})`
 const wires = (n) => `${said(n)} ${n === 1 ? 'wire' : 'wires'}`
@@ -49,7 +51,7 @@ export default {
     { in: { rows: 4, cols: 5, faulty: [[1, 1], [2, 3]] }, out: 7, why: 'Without faulty points there are 35 ways. 28 of them touch at least one of the two points.' },
     { in: { rows: 3, cols: 3, faulty: [[1, 1]] }, out: 2, why: 'The point in the middle is faulty. So the wire has to go round it on one side or the other.' },
     { in: { rows: 2, cols: 4, faulty: [[1, 1], [0, 2]] }, out: 0, why: 'In the upper row the wire gets to column 1. There the next point on the right is faulty, and the one below as well.' },
-    { in: { rows: 3, cols: 4, faulty: [] }, out: 10, why: 'All points work: 2 steps down and 3 to the right, in any order.' },
+    { in: { rows: 3, cols: 4, faulty: [] }, out: 10, why: 'All points work. 2 of the 5 steps go down, and they can be chosen in 5 · 4 / 2 = 10 ways.' },
   ],
   limits: [
     { is: 'Up to 20,000 rows and 20,000 columns', so: 'These are 400 million points. Whoever looks at every point needs a long time.' },
@@ -230,13 +232,14 @@ int waysForTheWire(int rows, int cols, const vector<vector<int>>& faulty) {
       time: 'O(r + c + k²)', space: 'O(r + c + k)',
       cost: 'k is the number of faulty points. One look at each pair of them, and two lists with a product for each number up to r + c. The points in between are never visited.',
       idea: [
-        'From one point to another the ways can be counted without walking. With 3 steps down and 4 to the right, only their order is open: choose which 3 of the 7 steps go down. That is possible in 35 ways.',
+        'From one point to another the ways can be counted without walking. With 3 steps down and 4 to the right, choose which 3 of the 7 steps go down. One after the other they can be picked in 7 · 6 · 5 ways, but each three comes up in 3 · 2 · 1 orders. 210 / 6 = 35 ways.',
         'Now sort the bad ways by the first faulty point they meet. For each faulty point, count the ways that come there without meeting another one before. Begin with all ways to it. Take off those that met an earlier faulty point first: the number written there, times the ways that lead on from it to here.',
         'Go through the points row by row, and in a row from left to right. Then all points that can come before are done already. At the end do the same for the goal, as if it were the last faulty point. What is left there is the answer.',
       ],
       right: [
         'Every bad way has exactly one first faulty point. So it is taken off once, no matter how many others it touches later. That is why the number at a point has to count only the ways that meet nothing before.',
         'A way to a point `b` that has its first faulty point at `a` is made of two parts. The first part comes to `a` without another faulty point, and that number is known. The second part leads from `a` to `b` in any way at all. Each first part goes with each second part, so multiply.',
+        'In the code 7 · 6 · 5 is the product from 1 to 7 divided by the one from 1 to 4. Rests cannot be divided, so it multiplies by an inverse instead, which is the divisor to the power of `P - 2`. The list `undo` holds this number for each product.',
       ],
       use: 'When the raster is huge and only a few points are blocked. It loses its lead when the pairs of faulty points become more than the points of the raster.',
       views: { chip: { type: 'grid', label: 'ways that meet their first × here' } },
@@ -245,7 +248,9 @@ int waysForTheWire(int rows, int cols, const vector<vector<int>>& faulty) {
         const rows = range(0, R).map((r) => range(0, C).map((c) => (r === R - 1 && c === C - 1 ? 'G' : r + c === 0 ? 'S' : '')))
         points.forEach(([r, c]) => { rows[r][c] = '×' })
         const draw = (tone) => ({ chip: { rows, top: range(0, C), left: range(0, R), tone: { bad: points, ...tone, ...(tone.pair && { pair: tone.pair.filter((p) => !points.some((q) => q[0] === p[0] && q[1] === p[1])) }) } } })
-        yield { at: [], say: `From S to G it is ${steps(R - 1)} down and ${C - 1} to the right. ${R > 1 && C > 1 ? `Only their order is open, and that gives ${said(every)} ways.` : 'So there is only 1 way.'} ${points.length ? 'Which of them touch a faulty point?' : 'No point is faulty.'}`, vars: {}, ...draw({}) }
+        const down = R - 1, right = C - 1, k = Math.min(down, right), aim = down <= right ? 'down' : 'to the right', ask = points.length ? 'Which of them touch a faulty point?' : 'No point is faulty.'
+        yield { at: [], say: `From S to G it is ${steps(down)} down and ${right} to the right. ${k ? `Only their order is open: choose which ${k === 1 ? 'one' : k} of the ${down + right} steps ${k === 1 ? 'goes' : 'go'} ${aim}.` : 'So there is only 1 way.'}`, vars: {}, ...draw({}) }
+        if (k) yield { at: [], say: k === 1 ? `Any of the ${down + right} steps can be that one, so there are ${every} ways. ${ask}` : `Pick ${k} steps one after the other, and divide by the orders in which the same ${k} can come: ${sumFor(down, right)} = ${said(every)} ways. ${ask}`, vars: {}, ...draw({}) }
         const two = points.flatMap((a, i) => points.slice(i + 1).map((b) => [a, b])).find(([a, b]) => between(a, b))
         if (two) {
           const [a, b] = two, way = [...wayTo([0, 0], a), ...wayTo(a, b), ...wayTo(b, goal)]
@@ -257,7 +262,7 @@ int waysForTheWire(int rows, int cols, const vector<vector<int>>& faulty) {
         for (let i = 0; i < all.length; i++) {
           const here = all[i], last = i === points.length
           let left = between([0, 0], here)
-          yield { at: 'all', say: `${last ? 'The goal' : name(here)}: ${steps(here[0])} down and ${here[1]} to the right. All in all ${waysOf(left)} ${left === 1 ? 'leads' : 'lead'} there.`, vars: { left }, ...draw({ pair: area([0, 0], here), now: [here] }) }
+          yield { at: 'all', say: `${last ? 'The goal' : name(here)}: ${steps(here[0])} down and ${here[1]} to the right. ${Math.min(...here) > 1 ? `${sumFor(...here)} = ` : Math.min(...here) ? `The step ${here[0] === 1 ? 'down' : 'to the right'} can be any of the ${here[0] + here[1]}, so ` : 'There is only one order, so '}${waysOf(left)} ${left === 1 ? 'leads' : 'lead'} there.`, vars: { left }, ...draw({ pair: area([0, 0], here), now: [here] }) }
           for (let j = 0; j < i; j++) {
             const on = between(all[j], here)
             if (!on) {
@@ -265,14 +270,15 @@ int waysForTheWire(int rows, int cols, const vector<vector<int>>& faulty) {
               continue
             }
             left -= first[j] * on
-            yield { at: 'off', say: `${first[j]} of them met ${name(all[j])} first${first[j] ? `, and from there ${waysOf(on)} ${on === 1 ? 'leads' : 'lead'} on` : ''}. ${first[j]} · ${on} = ${first[j] * on}, so ${left} ${is(left)} left.`, vars: { left }, ...draw({ pair: area(all[j], here), now: [here] }) }
+            const to = first[j] === between([0, 0], all[j]) ? `${waysOf(first[j])} ${first[j] === 1 ? 'leads' : 'lead'} to ${name(all[j])}` : `${waysOf(first[j])} ${first[j] === 1 ? 'comes' : 'come'} to ${name(all[j])} with no × before`
+            yield { at: 'off', say: first[j] ? `${to}, and ${on} ${on === 1 ? 'leads' : 'lead'} on from there. So ${first[j]} · ${on} = ${first[j] * on} of the ${between([0, 0], here)} met ${name(all[j])} first, and ${left} ${is(left)} left.` : `No way comes to ${name(all[j])} with no × before, so none has its first one there. Take off 0.`, vars: { left }, ...draw({ pair: area(all[j], here), now: [here] }) }
           }
           first.push(left)
           rows[here[0]][here[1]] = left
           if (!last) yield { at: 'note', say: `So for ${wires(left)} this is the first faulty point. Write ${left} here.`, vars: { left }, ...draw({ now: [here] }) }
         }
-        const own = points.reduce((sum, p) => sum - between([0, 0], p) * between(p, goal), every)
-        yield { at: 'end', say: `${first.at(-1) === every ? 'Nothing had to be taken off' : 'Every bad way was taken off once'}. ${waysOf(first.at(-1))} ${is(first.at(-1))} left.${own === first.at(-1) ? '' : ` Taking off all ways through each point would have given ${own}.`}`, vars: { left: first.at(-1) }, ...draw({ good: [goal] }) }
+        const each = points.map((p) => between([0, 0], p) * between(p, goal)), own = each.reduce((a, b) => a - b, every)
+        yield { at: 'end', say: `${first.at(-1) === every ? 'Nothing had to be taken off' : 'Every bad way was taken off once'}. ${waysOf(first.at(-1))} ${is(first.at(-1))} left.${own === first.at(-1) ? '' : ` Taking off all ways through each point would give ${[every, ...each].join(' - ')} = ${own}.`}`, vars: { left: first.at(-1) }, ...draw({ good: [goal] }) }
         return first.at(-1) % P
       },
       code: {
@@ -505,7 +511,7 @@ function waysForTheWire(rows, cols, faulty) {
     },
   ],
   mistakes: [
-    { title: 'Taking off a way twice', text: 'In the first sample 20 of the 35 ways go through (1, 1), and 20 go through (2, 3). Taking off both leaves -5. The 12 ways that touch both points were taken off two times.', wrong: 'Takes off all ways through each faulty point', shows: { rows: 4, cols: 5, faulty: [[1, 1], [2, 3]] } },
+    { title: 'Taking off a way twice', text: 'In the first sample 2 · 10 = 20 of the 35 ways go through (1, 1), and 10 · 2 = 20 through (2, 3). 35 - 20 - 20 is -5. The 2 · 3 · 2 = 12 ways that touch both points were taken off two times.', wrong: 'Takes off all ways through each faulty point', shows: { rows: 4, cols: 5, faulty: [[1, 1], [2, 3]] } },
     { title: 'Forgetting to sort', text: 'The number of a point needs the numbers of all points that a wire can meet before. If (2, 3) is worked out first, nobody knows yet how many ways came through (1, 1).', wrong: 'Goes through the points as they are listed', shows: { rows: 4, cols: 5, faulty: [[2, 3], [1, 1]] } },
     { title: 'Ones along the whole edge', text: 'In the upper row the wire can only come from the left. Behind a faulty point nothing arrives any more, so all points after it get a 0 and not a 1.', wrong: 'Writes a 1 on every point along the upper and the left edge', shows: { rows: 2, cols: 4, faulty: [[0, 1]] } },
     { title: 'Stopping after the pairs', text: 'You can also add back what was taken off twice. But a way through three faulty points is then taken off three times and added back three times, so it counts again. It would go on with triples, then groups of four and so on.', wrong: 'Adds back the ways through two faulty points and stops there', shows: { rows: 5, cols: 5, faulty: [[1, 1], [2, 2], [3, 3]] } },
