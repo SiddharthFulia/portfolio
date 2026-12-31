@@ -143,7 +143,12 @@ function StartHere({ topics }) {
 const glide = (e) => {
   e.preventDefault()
   const to = document.querySelector(e.currentTarget.hash), go = (behavior) => to.scrollIntoView({ behavior, block: 'start' })
-  if (!still()) { go('smooth'); return }
+  if (!still()) {
+    go('smooth')
+    // The rows it passed may be a little higher than thought.
+    window.addEventListener('scrollend', () => { if (Math.abs(to.getBoundingClientRect().top) < window.innerHeight) go('smooth') }, { once: true })
+    return
+  }
   // A jump lands before the cards on the way are drawn. They change the height, so it is put right.
   const grown = new ResizeObserver(() => go('instant'))
   grown.observe(document.body)
@@ -276,7 +281,7 @@ export default function Algorithms() {
               const items = grouped[cat] || []
               if (!items.length) return null
               return (
-                <section key={cat} className={`mb-20 ${listed === 'all' && !query ? 'cv-auto-lg' : ''}`} aria-label={cat}>
+                <section key={cat} className={`mb-20 ${listed === 'all' ? 'cv-auto-lg' : ''}`} aria-label={cat}>
                   <Reveal>
                     <CategoryHead
                       className="mb-6"

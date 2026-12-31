@@ -47,6 +47,11 @@ const ENTER = {
   },
 }
 
+const skips = '.cv-auto, .cv-auto-lg'
+// In a skipped section far from the screen nobody sees anything travel, and asking
+// where its cards are would make the browser draw up all of it.
+const asleep = (host) => { const box = host.closest(skips); return !!box && box.style.contentVisibility !== 'visible' && !inView(box.getBoundingClientRect()) }
+
 // A list counts as changed when its entries did, not when it was built anew.
 const same = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]))
 
@@ -71,7 +76,6 @@ function arrive(items, how) {
 // leaves their box, so they are opened while cards travel through it.
 const opened = new WeakMap()
 function openSection(host) {
-  const skips = '.cv-auto, .cv-auto-lg'
   for (let box = host.closest(skips); box; box = box.parentElement?.closest(skips)) {
     const el = box
     clearTimeout(opened.get(el))
@@ -119,7 +123,7 @@ export default class Arrive extends Component {
   }
 
   getSnapshotBeforeUpdate(prev) {
-    if (same(prev.watch, this.props.watch) || !this.host || still()) return null
+    if (same(prev.watch, this.props.watch) || !this.host || still() || asleep(this.host)) return null
     return { host: this.host, was: new Map(cards(this.host).map((el) => [el, el.getBoundingClientRect()])) }
   }
 
