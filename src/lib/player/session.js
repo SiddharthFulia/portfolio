@@ -72,8 +72,27 @@ function arrived({ changed: keys = [] }) {
   sessionStorage.setItem('sid-fresh', String(Date.now()))
   reload()
 }
+/* The same game in two tabs: each holds the best of its own in its memory, and the one
+   with the lower best writes it over the higher. What another tab has written is
+   remembered here, and of two the better one stays. */
+const seen = new Map()
+const sameHere = () => { try { return !held && !box.get(MOVING) && JSON.parse(box.get(PLAYER))?.id === who().id } catch { return false } }
+function keepBest() {
+  if (!sameHere()) return
+  for (const [key, best] of seen) {
+    const is = box.get(key), better = mergeSave(key, is, best)
+    if (is !== null && better !== is) try { box.set(key, better) } catch { /* no room */ }
+  }
+}
+window.addEventListener('storage', ({ key, oldValue, newValue }) => {
+  if (!sync || !key || !isSave(key) || !onlyBetter(key) || newValue === null || !sameHere()) return
+  seen.set(key, mergeSave(key, mergeSave(key, seen.get(key) ?? null, oldValue), newValue))
+  keepBest()
+})
+
 async function go(work) {
   if (!sync || who().trouble === 'out') return { ok: false, why: 'LOGGED_OUT' }
+  keepBest()
   const done = await work(sync).catch(() => ({ ok: false, why: 'AWAY' }))
   const refused = sync?.refused() ?? [], full = refused.find(({ why }) => why === 'FULL')
   if (done.why === 'LOGGED_OUT') trouble('out')
