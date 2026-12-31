@@ -341,7 +341,7 @@ int mostMoney(vector<vector<int>> repairs) {
         const push = (p) => { let i = heap.push(p) - 1; while (i > 0 && less(i, (i - 1) >> 1)) { swap(i, (i - 1) >> 1); i = (i - 1) >> 1 } }
         const pop = () => { const top = heap[0], last = heap.pop(); if (!heap.length) return top; heap[0] = last; for (let i = 0; ;) { let kid = 2 * i + 1; if (kid + 1 < heap.length && less(kid + 1, kid)) kid++; if (kid >= heap.length || !less(kid, i)) return top; swap(i, kid); i = kid } }
         let total = 0
-        const draw = (at, say, tone = {}, mark = {}) => ({ at, say, vars: { total, taken: heap.length }, repairs: drawList(list, { kept: heap.filter((i) => !Object.values(tone).flat().includes(i)), gone: out.filter((i) => !Object.values(tone).flat().includes(i)), ...tone }), heap: { cells: heap.map((i) => `${list[i].name} ${list[i].pay}`), tone: mark } })
+        const draw = (at, say, tone = {}, mark = {}) => ({ at, say, vars: { total, taken: heap.length - (mark.bad?.length ?? 0) }, repairs: drawList(list, { kept: heap.filter((i) => !Object.values(tone).flat().includes(i)), gone: out.filter((i) => !Object.values(tone).flat().includes(i)), ...tone }), heap: { cells: heap.map((i) => `${list[i].name} ${list[i].pay}`), tone: mark } })
         yield draw('sort', 'Looked for is the largest total pay. Sort the repairs by their last day, the most urgent first.')
         for (let i = 0; i < list.length; i++) {
           const { name, pay, last } = list[i], days = last === 1 ? 'is 1 day' : `are ${last} days`
@@ -349,8 +349,9 @@ int mostMoney(vector<vector<int>> repairs) {
           if (heap.length <= last) { yield draw('add', `Take in ${name} for ${pay}. By day ${last} there ${days}, and ${heap.length} ${heap.length > 1 ? 'repairs are' : 'repair is'} taken in. That fits. The total is ${total}.`, { now: [i] }, { now: [heap.indexOf(i)] }); continue }
           yield draw('add', `Take in ${name} for ${pay}. By day ${last} there ${days}, but now ${heap.length} repairs are taken in. One is too many.`, { now: [i] }, { now: [heap.indexOf(i)] })
           const top = heap[0], left = heap.length - 1
-          yield draw('drop', `${list[top].name} is on top and pays least, ${list[top].pay}. ${top === i ? `So ${name} goes out again at once.` : `Without it there is room for ${name}.`} ${left === 1 ? '1 repair stays' : `${left} repairs stay`} in, and the total is ${total - list[top].pay}.`, { bad: [top] }, { bad: [0] })
-          pop(); total -= list[top].pay; out.push(top)
+          total -= list[top].pay
+          yield draw('drop', `${list[top].name} is on top and pays least, ${list[top].pay}. ${top === i ? `So ${name} goes out again at once.` : `Without it there is room for ${name}.`} ${left === 1 ? '1 repair stays' : `${left} repairs stay`} in, and the total is ${total}.`, { bad: [top] }, { bad: [0] })
+          pop(); out.push(top)
         }
         yield draw('end', `All repairs have been looked at. What is left in the heap can be done in time and brings in ${total}.`, {}, { good: range(heap.length) })
         return total
