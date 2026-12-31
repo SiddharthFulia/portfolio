@@ -158,7 +158,7 @@ vector<int> findPair(const vector<int>& nums, int target) {
         'Walk through the list once. For each number you know at once which partner it needs: `target` minus the number. So the only question is whether that partner has already gone by. If it comes later, that is no problem: then it needs this number and finds it.',
         'A hash map from number to place answers this in one step. If the partner is missing, put the number itself into the map and go on.',
       ],
-      right: 'Take any pair that fits, and look at the moment the walk reaches its right one. The left one was put into the map before, so the lookup finds it, or an equal number that does as well. A number is stored only after its own lookup, so it can never be its own partner.',
+      right: 'Take any pair that fits, and look at the moment the walk reaches the later of its two numbers. The earlier one was put into the map before, so the lookup finds it, or an equal number that does as well. A number is stored only after its own lookup, so it can never be its own partner.',
       use: 'The usual choice when the list is not sorted and there is room for a map.',
       views: { nums: { type: 'row', label: 'nums' }, needs: { type: 'row', label: 'the partner each one needs', index: false }, seen: { type: 'map', label: 'seen: number → place' } },
       *steps({ nums, target }) {
@@ -170,13 +170,13 @@ vector<int> findPair(const vector<int>& nums, int target) {
           needs[i] = need
           if (place !== undefined) {
             yield draw('need', `${sum}. Did ${a(need)} go by? This time the notebook says yes: at place ${place}.`, i, { now: [i], kept: past }, { now: [i] }, { now: [need] })
-            yield draw('found', `Look at place ${place}: the ${need} needs ${a(x)}, and here it is. One look into the notebook was enough, nothing was searched. The answer is ${place} and ${i}.`, i, { good: [place, i] }, { good: [place, i] }, { good: [need] })
+            yield draw('found', `Look at place ${place}: the ${need} needs ${a(x)}, and here it is. The answer is ${place} and ${i}. That took ${i + 1} looks into the notebook, one for each number, and no searching.`, i, { good: [place, i] }, { good: [place, i] }, { good: [need] })
             return [place, i]
           }
           if (i === 0 || need === x) {
             yield draw('need', need === x ? `${sum}, so a second ${x}. ${i ? 'None has gone by' : 'The notebook is empty'}. This ${x} is not in it yet, and that is right: it must not be its own partner.` : `${sum}. This one number and no other. So do not add up pairs, ask only: did ${a(need)} go by? The notebook is empty, so no.`, i, { now: [i], kept: past }, { now: [i] })
             seen.set(x, i)
-            yield draw('store', `Now write down that ${x} stands at place ${i}. ${need === x ? 'Always look first and write afterwards.' : 'Always look first and write afterwards. Otherwise a single 6 would be its own partner when 12 is wanted.'}`, i, { kept: past.concat(i) }, {}, { kept: [x] })
+            yield draw('store', `Now write down that ${x} stands at place ${i}. ${need === x ? 'Always look first and write afterwards.' : 'Always look first and write afterwards. Otherwise, with the target 12, a single 6 would find itself.'}`, i, { kept: past.concat(i) }, {}, { kept: [x] })
             continue
           }
           seen.set(x, i)
@@ -252,10 +252,10 @@ vector<int> findPair(const vector<int>& nums, int target) {
       time: 'O(n log n)', space: 'O(n)',
       cost: 'Sorting takes the most time, the walk after it only n steps. The places have to be kept next to the numbers.',
       idea: [
-        'Sort the numbers, but keep the old place with each of them. Put one finger on the smallest and one on the largest.',
+        'Sort the numbers, but keep the old place with each of them. The code sorts only the places: `order` holds them in the order of their numbers. Put one finger, `lo`, on the smallest number and one, `hi`, on the largest. So `nums[order[lo]]` is the number under the left finger.',
         'If the sum is too small, only a larger left number can help, so the left finger moves up. If it is too large, the right finger moves down.',
       ],
-      right: 'Suppose the sum is too small. The left number is already paired with the largest one still in play, so with any other partner it would be smaller still. It can be dropped without losing an answer. The same goes for the right number when the sum is too large.',
+      right: 'Suppose the sum is too small. The left number is already paired with the largest one still in play, so with any other partner the sum would be smaller still. This left number can be dropped without losing an answer. The same goes for the right number when the sum is too large.',
       use: 'Good when the list is sorted already: then it needs no extra memory at all.',
       views: { sorted: { type: 'row', label: 'numbers in order' }, places: { type: 'row', label: 'where they stood', index: false } },
       *steps({ nums, target }) {
@@ -399,7 +399,7 @@ function findPair(nums, target) {
   mistakes: [
     { title: 'Pairing a number with itself', text: 'With target 12 and a single 6, storing the 6 before looking for its partner finds the 6 itself. Look first, store afterwards.', wrong: 'Pairs a number with itself', shows: { nums: [6, 1, 4], target: 12 } },
     { title: 'Returning the numbers', text: 'The places are asked for. After sorting they have changed, so the old places must be carried along.', wrong: 'Returns the places after sorting', shows: { nums: [9, 1, 4], target: 10 } },
-    { title: 'Losing a repeated number', text: 'When a number comes twice, the map keeps only its last place. That does no harm here, because the pair is found the moment the second one is reached.' },
+    { title: 'Losing a repeated number', text: 'When a number comes twice, the map keeps only its last place. That does no harm here. If the two equal ones are the pair, they are found before the first place is overwritten. If not, the last place is as good as the first, because any pair may be returned.' },
   ],
   questions: [
     { q: 'Which way is the fastest?', a: 'The hash map, with one walk through the list. For a short list or a sorted one the two ends are just as quick and need no map.' },
