@@ -3,19 +3,21 @@
 // canvas of its own, so a page can show as many as it likes.
 //
 //   const v = show(canvas, set, { live, onDraw })     v.live(on)  v.dirty()  v.stop()
-//   const c = await picture(key, w, h, makeSet)       one picture, kept for the next time
+//   const stop = photo(canvas, key, w, h, makeSet, onDraw)    one picture, kept for the next time
 //
 // set = { scene, camera, ready, update(dt, now), fit(aspect), dispose() }
 //
 // Nothing is drawn while a canvas is off the screen or the tab is in the background.
 // If the frames come late, each scene is drawn less often, the page stays smooth.
+// When the browser loses its graphics process, everything is drawn again by itself.
 import { ACESFilmicToneMapping, CanvasTexture, EquirectangularReflectionMapping, PCFSoftShadowMap, SRGBColorSpace, WebGLRenderer } from 'three'
 
 const KEPT = 90          // finished pictures
 const IDLE = 20_000      // ms after which the context is given back
 const SLOW = 23, FAST = 18 // ms between frames: draw less often above, more often below
+const AGAIN = 500, TRIES = 8 // ms until the next try without a context, and tries for one picture
 
-let renderer = null, broken = false, rest = 0, W = 0, H = 0
+let renderer = null, worked = false, broken = false, pause = 0, rest = 0, W = 0, H = 0
 const views = new Set()
 const pictures = new Map(), jobs = []
 
@@ -40,16 +42,28 @@ export function shine() {
 }
 
 function open() {
-  if (renderer || broken) return renderer
+  if (renderer || broken || pause) return renderer
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
-  } catch { broken = true; return null }
+  } catch {
+    // Where it worked before, the graphics process is only starting anew.
+    if (worked) pause = setTimeout(() => { pause = 0; wake() }, AGAIN)
+    else broken = true
+    return null
+  }
+  worked = true
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFSoftShadowMap
-  renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); close(); for (const v of views) v.drawn = false; wake() })
+  const mine = renderer
+  mine.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (mine === renderer) lost() })
   return renderer
+}
+function lost() {
+  close()
+  for (const v of views) v.drawn = false
+  wake()
 }
 function close() {
   renderer?.dispose()
@@ -59,8 +73,9 @@ function close() {
 }
 const sleepSoon = () => { clearTimeout(rest); rest = setTimeout(() => { if (!views.size && !jobs.length) close() }, IDLE) }
 
+/** False when there is no context at the moment. */
 function paint(set, w, h, to) {
-  if (!open()) return
+  if (!open()) return false
   if (w > W || h > H) { W = Math.max(W, w); H = Math.max(H, h); renderer.setPixelRatio(1); renderer.setSize(W, H, false) }
   set.fit?.(w / h)
   renderer.setViewport(0, 0, w, h)
@@ -71,6 +86,7 @@ function paint(set, w, h, to) {
   const g = to.getContext('2d')
   g.clearRect(0, 0, w, h)
   g.drawImage(renderer.domElement, 0, H - h, w, h, 0, 0, w, h)
+  return true
 }
 
 // ── the loop ────────────────────────────────────────────────────────
@@ -96,13 +112,12 @@ function tick(t) {
     if (v.drawn && (count + v.n) % every) continue
     v.set.update?.(v.moving ? v.due : 0, t / 1000)
     v.due = 0
-    v.drawn = true
-    paint(v.set, v.w, v.h, v.canvas)
-    v.onDraw?.()
+    v.drawn = paint(v.set, v.w, v.h, v.canvas)
+    if (v.drawn) v.onDraw?.()
   }
   const job = jobs.shift()
   if (job) job()
-  if (more || jobs.length) frame = requestAnimationFrame(tick)
+  if (!frame && (more || jobs.length)) frame = requestAnimationFrame(tick)
 }
 document.addEventListener('visibilitychange', wake)
 
@@ -118,35 +133,64 @@ export function show(canvas, set, { live = false, onDraw } = {}) {
     wake()
   }
   const box = new ResizeObserver(size), eye = new IntersectionObserver(([e]) => { v.seen = e.isIntersecting; if (v.seen) wake() }, { rootMargin: '120px' })
+  const dirty = () => { v.drawn = false; wake() }
   box.observe(canvas)
   eye.observe(canvas)
+  canvas.addEventListener('contextrestored', dirty)
   size()
   views.add(v)
   Promise.resolve(set.ready).then(() => { v.here = true; wake() }, () => {})
   return {
     live(on) { v.moving = on; if (on) wake() },
-    dirty() { v.drawn = false; wake() },
-    stop() { views.delete(v); box.disconnect(); eye.disconnect(); set.dispose?.(); sleepSoon() },
+    dirty,
+    stop() { views.delete(v); box.disconnect(); eye.disconnect(); canvas.removeEventListener('contextrestored', dirty); set.dispose?.(); sleepSoon() },
   }
 }
 
-export function picture(key, w, h, makeSet) {
+const isEmpty = (c) => {
+  const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height)
+  for (let i = 3; i < data.length; i += 4) if (data[i]) return false
+  return true
+}
+
+function picture(key, w, h, makeSet) {
   const name = `${key} ${w}x${h}`, known = pictures.get(name)
   if (known) { pictures.delete(name); pictures.set(name, known); return known }
   clearTimeout(rest)
   const set = makeSet()
-  const done = Promise.resolve(set.ready).then(() => new Promise((ok) => {
-    jobs.push(() => {
+  const done = Promise.resolve(set.ready).then(() => new Promise((ok, no) => {
+    let left = TRIES
+    const ask = () => { jobs.push(job); wake() }
+    // The browser says some time later that a context is lost. Until then everything seems to
+    // work and nothing is drawn, so what came out is looked at. It lies in plain memory, which
+    // no graphics process can take away.
+    const job = () => {
       const c = document.createElement('canvas')
-      paint(set, w, h, c)
+      c.getContext('2d', { willReadFrequently: true })
+      const good = paint(set, w, h, c) && !isEmpty(c)
+      if (!good && !broken && --left) { if (renderer) lost(); setTimeout(ask, AGAIN); return }
       set.dispose?.()
       sleepSoon()
-      ok(c)
-    })
-    wake()
+      if (good) ok(c); else no(new Error('no picture'))
+    }
+    ask()
   }))
   done.catch(() => pictures.delete(name))
   pictures.set(name, done)
   if (pictures.size > KEPT) pictures.delete(pictures.keys().next().value)
   return done
+}
+
+/** Puts it into the canvas, and once more when the canvas has lost what was in it. */
+export function photo(canvas, key, w, h, makeSet, onDraw) {
+  let on = true
+  const put = () => picture(key, w, h, makeSet).then((c) => {
+    if (!on) return
+    canvas.width = w; canvas.height = h
+    canvas.getContext('2d').drawImage(c, 0, 0)
+    onDraw?.()
+  }, () => {})
+  canvas.addEventListener('contextrestored', put)
+  put()
+  return () => { on = false; canvas.removeEventListener('contextrestored', put) }
 }
