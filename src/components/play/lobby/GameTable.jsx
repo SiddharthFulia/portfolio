@@ -20,6 +20,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
 import { Clock, Users } from 'lucide-react'
 import useMedia from '../../../hooks/useMedia'
+import Heart from '../../arcade/likes/Heart'
 import MediaPoster, { useMediaEntry } from '../../redesign/media/MediaPoster'
 import { play } from '../../redesign/motion'
 import { returning } from '../../redesign/motion/usePlace'
@@ -228,6 +229,7 @@ export default function GameTable({ games = SHELF, label, children }) {
       <div ref={words} className="gtb-words">
         <div className="gtb-say">
           <div key={id} className="gtb-game">
+            <Heart game={`play-${id}`} title={GAMES[id].name} look="card" className="float-right -my-[9px]" />
             <h3 className="gtb-name">{GAMES[id].name}</h3>
             <About id={id} />
           </div>
