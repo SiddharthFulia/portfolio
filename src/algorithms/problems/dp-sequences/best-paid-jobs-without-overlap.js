@@ -49,7 +49,7 @@ export default {
     *steps({ jobs }) {
       const draw = (say, tone = {}) => ({ say, jobs: { ...bars(jobs), tone } })
       yield draw('Six requests for the crane. A bar shows from when to when, and the number in it is the pay.')
-      yield draw('The job from 4 to 8 pays most, 9. But three others overlap with it on the left or on the right.', { pair: [0], bad: [2, 3, 5] })
+      yield draw('The job from 4 to 8 pays most, 9. But four others overlap with it on the left or on the right.', { pair: [0], bad: [2, 3, 4, 5] })
       yield draw('Beside the 9 only the 6 fits. Even the 4 does not, for it begins at 7 and the 9 ends at 8. That makes 9 + 6 = 15.', { pair: [0, 1], bad: [4] })
       yield draw('Without the 9 three jobs fit behind each other: 6 + 7 + 4 = 17.', { good: [1, 3, 4] })
       yield draw('One ends at 2 and the next begins at 2, that is allowed. There is nothing better, so return 17.', { good: [1, 3, 4] })
@@ -192,7 +192,7 @@ int bestPay(vector<vector<int>> jobs) {
         const sorted = byStart(jobs), n = sorted.length, best = range(0, n + 1).map(() => ''), after = range(0, n).map((i) => nextOf(sorted, i))
         best[n] = 0
         const draw = (at, say, vars, tone = {}, look = {}) => ({ at, say, vars, jobs: { ...bars(sorted), tone }, best: { cells: best, tone: look } })
-        yield draw(['sort', 'begin'], `Sorted by start. An entry says how much can be earned with this job and all that begin later. Behind the last job there is nothing left: best[${n}] is 0.`, {}, {}, { good: [n] })
+        yield draw(['sort', 'begin'], `Sorted by start. An entry says how much can be earned with this job and all behind it in the list. Behind the last job there is nothing left: best[${n}] is 0.`, {}, {}, { good: [n] })
         for (let i = n - 1; i >= 0; i--) {
           const pay = sorted[i][2], j = after[i], leave = best[i + 1], take = pay + best[j], skipped = range(i + 1, j)
           best[i] = Math.max(leave, take)
@@ -201,7 +201,7 @@ int bestPay(vector<vector<int>> jobs) {
         }
         const taken = []
         for (let i = 0; i < n;) if (best[i] === best[i + 1]) i++; else { taken.push(i); i = after[i] }
-        yield draw('end', `The first entry is the answer: ${best[0]}. Go from the front, and take a job wherever the entry is larger than the next one: ${taken.length ? added(taken.map((k) => sorted[k][2])) : 0}.`, { answer: best[0] }, { good: taken }, { good: taken.length ? taken : [0] })
+        yield draw('end', `The answer is ${best[0]}. From the front: where an entry is larger than the next, take the job and jump to the first one that fits behind it: ${taken.length ? added(taken.map((k) => sorted[k][2])) : 0}.`, { answer: best[0] }, { good: taken }, { good: taken.length ? taken : [0] })
         return best[0]
       },
       code: {
@@ -435,7 +435,7 @@ function bestPay(jobs) {
     { title: 'Comparing the pay for each hour', text: 'A short job with a high pay for each hour can leave the crane idle before and after it. The idle hours do not show in this number.', wrong: 'Goes by the pay for each hour', shows: { jobs: [[0, 9, 9], [3, 4, 5]] } },
   ],
   questions: [
-    { q: 'Can the jobs be sorted by their end instead?', a: 'Yes, then everything runs the other way round. An entry says what can be earned with the first k jobs, and for each job you search for the last one that ends before it begins. The result is the same.' },
+    { q: 'Can the jobs be sorted by their end instead?', a: 'Yes, then everything runs the other way round. An entry says what can be earned with the first k jobs, and for each job you look for the last one that ends when it begins or earlier. The result is the same.' },
     { q: 'How do I find out which jobs to accept?', a: 'Walk through the finished table from the front. If an entry is the same as the next one, the job is not needed. If it is larger, accept the job and jump to the first one that begins at its end or later.' },
     { q: 'What if I have two cranes?', a: 'Then one number for each job is not enough, because the times at which both cranes get free count. For a few cranes a flow in a network with costs solves it, and that is a much larger tool.' },
     { q: 'Does this also solve the question with equal pay?', a: 'Yes, give every job the pay 1. But then the rule that takes the first one to end is shorter and needs no table. It pays to notice when a question is the easier one.' },

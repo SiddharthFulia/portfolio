@@ -98,7 +98,7 @@ export default {
       id: 'try-every-plan-of-trades',
       name: 'Try every plan',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'Every set of trades that fits is tried once. With many permits each further day more than doubles the number of plans.',
+      cost: 'Every set of trades that fits is tried once. With many permits and prices that only rise, each further day doubles the number of plans.',
       idea: [
         'Ask: how much can be gained from day `d` on, if `left` permits are left? Wait, and the same question comes for the next day. Or buy today.',
         'If you buy, try each later day with a higher price for the sale. Then go on from the day after it with one permit less. When the days or the permits are used up, the plan is complete.',

@@ -72,8 +72,8 @@ export default {
     {
       id: 'lay-on-whatever-fits',
       name: 'Lay on whatever fits',
-      time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'If all cards fit into each other, every choice of cards is a stack, and all of them are built. The space is for the stack in hand.',
+      time: 'O(n · 2ⁿ)', space: 'O(n)',
+      cost: 'If all cards fit into each other, every choice of cards is a stack, and all of them are built. For each stack all n cards are looked at once. The space is for the stack in hand.',
       idea: [
         'Take any card as the lowest one. Then lay on each card that fits, one after the other, and from there go on in the same way.',
         'The function returns how many cards a stack on this card can have at most, the card itself included. The best start of all is the answer.',
@@ -300,7 +300,7 @@ int mostCards(vector<vector<int>> cards) {
           ends[k] = h
           const under = k ? `The largest stack that fits on it has ${cardsOf(k)} and ends with height ${ends[k - 1]}.` : `${i ? 'No height in the list is lower' : 'It is the first card'}, so nothing lies on it.`
           const then = old === undefined ? `Now there is a stack of ${k + 1}, with ${h} at the bottom.` : old === h ? `A stack of ${k + 1} with height ${h} is known already.` : `A stack of ${k + 1} ended with ${old} before. ${h} is better, more cards are higher.`
-          yield draw(['find', 'set'], `${size(sorted[i])}. ${under} ${then}`, { h, k }, { now: [[1, i]], gone: range(0, i).flatMap((j) => [[0, j], [1, j]]) }, { pair: range(0, k), good: [k] })
+          yield draw(['find', old === undefined ? 'more' : 'better'], `${size(sorted[i])}. ${under} ${then}`, { h, k }, { now: [[1, i]], gone: range(0, i).flatMap((j) => [[0, j], [1, j]]) }, { pair: range(0, k), good: [k] })
         }
         yield draw('end', `All cards are done. The list has ${ends.length} ${ends.length === 1 ? 'entry' : 'entries'}, so the largest stack has ${cardsOf(ends.length)}. The heights in the list need not belong to one stack.`, { answer: ends.length }, {}, { good: range(0, ends.length) })
         return ends.length
@@ -313,10 +313,10 @@ def most_cards(cards):
     ends = []
     for width, height in sorted(cards, key=lambda c: (c[0], -c[1])):   #@ sort
         k = bisect_left(ends, height)                #@ find
-        if k == len(ends):                           #@ set
-            ends.append(height)                      #@ set
-        else:                                        #@ set
-            ends[k] = height                         #@ set
+        if k == len(ends):                           #@ more better
+            ends.append(height)                      #@ more
+        else:                                        #@ better
+            ends[k] = height                         #@ better
     return len(ends)                                 #@ end
 `,
         js: `
@@ -330,7 +330,7 @@ function mostCards(cards) {
       if (ends[mid] >= height) high = mid;           //@ find
       else low = mid + 1;                            //@ find
     }
-    ends[low] = height;                              //@ set
+    ends[low] = height;                              //@ more better
   }
   return ends.length;                                //@ end
 }
@@ -351,8 +351,8 @@ class Solution {
         if (ends[mid] >= card[1]) high = mid;        //@ find
         else low = mid + 1;                          //@ find
       }
-      ends[low] = card[1];                           //@ set
-      if (low == count) count++;                     //@ set
+      ends[low] = card[1];                           //@ more better
+      if (low == count) count++;                     //@ more
     }
     return count;                                    //@ end
   }
@@ -370,8 +370,8 @@ int mostCards(vector<vector<int>> cards) {
   vector<int> ends;
   for (const vector<int>& card : cards) {
     auto place = lower_bound(ends.begin(), ends.end(), card[1]);   //@ find
-    if (place == ends.end()) ends.push_back(card[1]);   //@ set
-    else *place = card[1];                           //@ set
+    if (place == ends.end()) ends.push_back(card[1]);   //@ more
+    else *place = card[1];                           //@ better
   }
   return ends.size();                                //@ end
 }
@@ -439,7 +439,7 @@ function mostCards(cards) {
     { title: 'Sorting equal widths the wrong way', text: 'With 3 by 2 before 3 by 4 the heights rise, and a search for rising heights takes both. Put the higher one first, then this cannot happen.', wrong: 'Sorts equal widths with rising heights', shows: { cards: [[3, 2], [3, 4]] } },
     { title: 'Allowing equal sides', text: 'The rim has to show on all sides, so both numbers must be truly smaller. In the binary search this means looking for the first end that is not smaller than the height.', wrong: 'Lets equal sides fit onto each other', shows: { cards: [[1, 4], [2, 4]] } },
     { title: 'Turning the cards', text: 'If turning were allowed, you would lay the shorter side of each card across before you begin. Here that gives stacks that do not exist. Read the question twice.', wrong: 'Turns the cards so that they fit', shows: { cards: [[2, 5], [6, 3]] } },
-    { title: 'Going by the area', text: 'A larger area does not mean that a card is larger in both directions. 8 by 2 is small and still blocks every card that is narrower than 9.', wrong: 'Begins with the smallest area and adds whatever fits next', shows: { cards: [[8, 1], [3, 4], [4, 5]] } },
+    { title: 'Going by the area', text: 'A larger area does not mean that a card is larger in both directions. 8 by 1 is small and still blocks every card that is narrower than 9.', wrong: 'Begins with the smallest area and adds whatever fits next', shows: { cards: [[8, 1], [3, 4], [4, 5]] } },
   ],
   questions: [
     { q: 'Why may I throw the widths away after sorting?', a: 'Because the order remembers what matters about them. Of two cards in a rising choice of heights, the right one is at least as wide, and it cannot be equally wide since equal widths stand with falling heights. So it is wider.' },

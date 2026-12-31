@@ -92,8 +92,8 @@ export default {
     {
       id: 'try-every-first-piece',
       name: 'Try every first piece',
-      time: 'O(n · 2ⁿ)', space: 'O(n)',
-      cost: 'If all flags are alike, each of the n - 1 gaps can be cut or not. For 30 flags that is more than 500 million ways.',
+      time: 'O(2ⁿ)', space: 'O(n²)',
+      cost: 'If all flags are alike, each of the n - 1 gaps can be cut or not. For 30 flags that is more than 500 million ways. Every question that is still open keeps its own copy of the rest.',
       idea: [
         'The first piece has 1, 2, 3 … flags. Take each length for which it is a palindrome, cut the piece off, and ask the same question for the rest of the garland.',
         'If the rest needs k pieces, this way needs k + 1. The lowest of these numbers is the answer. For an empty rest it is 0.',
@@ -119,7 +119,7 @@ export default {
             best = Math.min(best, rest + 1)
           }
           known[from] = best
-          yield draw('piece', `${garland.slice(from)} is done: every first piece has been tried, and ${many(best)} ${best === 1 ? 'is' : 'are'} enough.`, from, { kept: range(0, from), good: range(from, n) }, { good: [from] })
+          yield draw('done', `${garland.slice(from)} is done: every first piece has been tried, and ${many(best)} ${best === 1 ? 'is' : 'are'} enough.`, from, { kept: range(0, from), good: range(from, n) }, { good: [from] })
           return best
         }
         const best = yield* cut(0, [])
@@ -136,7 +136,7 @@ def fewest_pieces(garland):
         piece = garland[:length]
         if piece == piece[::-1]:                     #@ piece
             best = min(best, 1 + fewest_pieces(garland[length:]))   #@ ask
-    return best                                      #@ end
+    return best                                      #@ end done
 `,
         js: `
 function fewestPieces(garland) {
@@ -148,7 +148,7 @@ function fewestPieces(garland) {
       best = Math.min(best, 1 + fewestPieces(garland.slice(length)));   //@ ask
     }
   }
-  return best;                                       //@ end
+  return best;                                       //@ end done
 }
 `,
         java: `
@@ -162,7 +162,7 @@ class Solution {
         best = Math.min(best, 1 + fewestPieces(garland.substring(length)));   //@ ask
       }
     }
-    return best;                                     //@ end
+    return best;                                     //@ end done
   }
 }
 `,
@@ -180,7 +180,7 @@ int fewestPieces(const string& garland) {
       best = min(best, 1 + fewestPieces(garland.substr(length)));   //@ ask
     }
   }
-  return best;                                       //@ end
+  return best;                                       //@ end done
 }
 `,
       },
@@ -474,7 +474,7 @@ function fewestPieces(garland) {
   ],
   mistakes: [
     { title: 'Making the first piece as long as possible', text: 'abba is the longest piece at the front, but then c, a and b stay behind as single flags. With a, b and bacab three pieces are enough, although the first two are short.', wrong: 'Always cuts off the longest piece at the front', shows: { garland: 'abbacab' } },
-    { title: 'Beginning with the longest palindrome', text: 'aba in the middle tears the pair aa apart and leaves c and a behind it. With aa, b and aca it is one piece less. A long piece is only good if both sides of it are easy to cut.', wrong: 'Takes the longest palindrome out of the middle first', shows: { garland: 'aabaca' } },
+    { title: 'Beginning with the longest palindrome', text: 'aabaa in the middle is the longest, but it leaves a in front of it and b behind it. With aaa and baab it is one piece less. A long piece is only good if both sides of it are easy to cut.', wrong: 'Takes the longest palindrome out of the middle first', shows: { garland: 'aaabaab' } },
     { title: 'Forgetting the gaps as middles', text: 'aa and abba have no flag in the middle, their middle is a gap. If you grow only from single flags, no piece with 2, 4 or 6 flags is ever found.', wrong: 'Forgets pieces with an even number of flags', shows: { garland: 'aabbccdd' } },
     { title: 'Looking at the two ends only', text: 'Equal ends are not enough, everything in between has to match as well. When a piece grows from its middle, that is clear by itself.', wrong: 'Compares only the first and the last flag', shows: { garland: 'abca' } },
     { title: 'Mixing up pieces and cuts', text: 'Three pieces need two cuts. Some versions of this question ask for the cuts, so take off 1 at the end there, and only there.' },
