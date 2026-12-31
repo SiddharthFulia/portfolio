@@ -950,7 +950,7 @@ export default function ChessPage() {
       >
         <div className="space-y-3 py-2">
           <p className="text-[13px] text-ink-2">
-            {Math.ceil(history.length / 2)} moves, {over ? 'finished' : 'still going'}. You find it under Saved, in this browser.
+            {Math.ceil(history.length / 2)} moves, {over ? 'finished' : 'still going'}. You find it under Saved.
           </p>
           <Input
             size="large"

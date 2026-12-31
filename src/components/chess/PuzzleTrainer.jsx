@@ -281,7 +281,7 @@ export default function PuzzleTrainer() {
         <div>
           <h2 className="text-h2">Find the move that wins</h2>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-            Positions from real games with one right answer. You start at 1000, and your rating moves with every puzzle. Your player belongs to this browser.
+            Positions from real games with one right answer. You start at 1000, and your rating moves with every puzzle.
           </p>
           <form className="mt-5 flex gap-2" onSubmit={e => { e.preventDefault(); create() }}>
             <Input size="large" aria-label="Your nickname" placeholder="Your nickname" maxLength={24} value={newName} onChange={e => setNewName(e.target.value)} className="!min-h-[44px] !rounded-xl" />
@@ -418,7 +418,7 @@ export default function PuzzleTrainer() {
         cancelText="Cancel"
       >
         <div className="space-y-3 py-2">
-          <p className="text-[13px] text-ink-2">Pick a nickname. You start at 1000, and the player belongs to this browser.</p>
+          <p className="text-[13px] text-ink-2">Pick a nickname. You start at 1000.</p>
           <Input size="large" aria-label="Nickname" value={newName} onChange={e => setNewName(e.target.value)} onPressEnter={create} placeholder="Your nickname" maxLength={24} autoFocus />
         </div>
       </Modal>

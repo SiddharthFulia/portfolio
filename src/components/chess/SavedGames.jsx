@@ -52,8 +52,7 @@ function filmOf(row) {
 // Whose games the list holds, as the server says it, and that it can't take any just now.
 const PAUSED = 'No game can be saved right now. Please try again in a few minutes.'
 const whose = (scope) => (scope === 'everyone' ? 'The vault is open, so these are the games of everybody.'
-  : scope !== 'browser' ? null
-  : keyStays('chess') ? "Saved games belong to this browser: another device doesn't show them."
+  : scope !== 'browser' || keyStays('chess') ? null
   : 'This browser keeps no data, so saved games leave this list with a reload.')
 
 const RESULT = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' }
