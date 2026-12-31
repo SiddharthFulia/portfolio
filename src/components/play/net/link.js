@@ -23,6 +23,7 @@ import { rulesOf } from './rules.js'
 
 const SEAT = 'sid-play-seat:'
 const WAITS = [300, 1000, 2000, 4000, 8000, 15000]
+const GREETING = 6000   // ms a new line has to say welcome, or the next one is tried
 const PATIENCE = 12000  // ms a wish for a table waits for its answer
 const NO_LINE = 'There is no line to the rooms at the moment. We keep trying.', OLD_PAGE = 'There is a newer version of this page. Load it again and you can come in.'
 
@@ -95,7 +96,7 @@ async function connect() {
     if (ws !== socket) return
     if (typeof e.data === 'string') heard(JSON.parse(e.data)); else heardBytes(new Uint8Array(e.data))
   }
-  ws.onclose = () => {
+  const gone = () => {
     if (ws !== socket) return
     socket = null
     greeted = false
@@ -105,6 +106,9 @@ async function connect() {
     if (state.line === 'old') return
     if (holders) retry(refused ? 'many' : undefined); else set({ line: 'idle' })
   }
+  ws.onclose = gone
+  // One that never comes to stand, or stands and says nothing, would hold up all others for minutes.
+  setTimeout(() => { if (ws === socket && !greeted) { gone(); ws.close() } }, GREETING)
 }
 
 function retry(line = !navigator.onLine ? 'offline' : answered || (tries < 2 && state.line !== 'off') ? 'lost' : 'off') {
