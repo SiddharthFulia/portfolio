@@ -393,7 +393,7 @@ bool canTrace(const vector<string>& grid, const string& word) {
         }
         const first = there.get(word[0]), last = there.get(word.at(-1))
         if (first > last) word = [...word].reverse().join('')
-        yield { at: 'turn', say: first > last ? `There are ${first} tiles to begin with ${given[0]}, but only ${last} with ${given.at(-1)}. So search for the word from its end: ${word}.` : `Beginning at the end would not help: there are ${last} tiles with ${given.at(-1)} and ${first} with ${given[0]}. Keep the word as it is.`, vars: { word }, grid: { ...plain, tone: {} }, word: { cells: word, tone: { now: [0] } }, letters: table(names.length) }
+        yield { at: first > last ? ['turn', 'flip'] : 'turn', say: first > last ? `There are ${first} tiles to begin with ${given[0]}, but only ${last} with ${given.at(-1)}. So search for the word from its end: ${word}.` : `Beginning at the end would not help: there are ${last} tiles with ${given.at(-1)} and ${first} with ${given[0]}. Keep the word as it is.`, vars: { word }, grid: { ...plain, tone: {} }, word: { cells: word, tone: { now: [0] } }, letters: table(names.length) }
         return yield* walkAlong(grid, word, (at, say, way, look, k) => ({ at, say, vars: { word, k }, grid: { rows: tilesOf(grid), tone: { [look === 'good' ? 'good' : 'now']: way, ...(look === 'bad' ? { bad: way.slice(-1) } : {}) }, arrows: links(way) }, word: { cells: word, tone: { [look === 'good' ? 'good' : 'kept']: range(0, k) } } }))
       },
       code: {
@@ -406,7 +406,7 @@ def can_trace(grid, word):
         if needed > there[letter]:                       #@ count
             return False                                 #@ short
     if there[word[0]] > there[word[-1]]:                 #@ turn
-        word = word[::-1]                                #@ turn
+        word = word[::-1]                                #@ flip
 
     rows, cols = len(grid), len(grid[0])
     used = [[False] * cols for _ in range(rows)]
@@ -443,7 +443,7 @@ function canTrace(grid, word) {
     if (needed > (there.get(letter) ?? 0)) return false;   //@ count short
   }
   if (there.get(word[0]) > there.get(word[word.length - 1])) {   //@ turn
-    word = [...word].reverse().join("");                 //@ turn
+    word = [...word].reverse().join("");                 //@ flip
   }
 
   const rows = grid.length, cols = grid[0].length;
@@ -483,7 +483,7 @@ class Solution {
     }
     char first = word.charAt(0), last = word.charAt(word.length() - 1);
     if (there[first - 'A'] > there[last - 'A']) {        //@ turn
-      word = new StringBuilder(word).reverse().toString();   //@ turn
+      word = new StringBuilder(word).reverse().toString();   //@ flip
     }
     boolean[][] used = new boolean[grid.length][grid[0].length()];
     for (int r = 0; r < grid.length; r++) {
@@ -539,7 +539,7 @@ bool canTrace(const vector<string>& grid, string word) {
     if (needed[i] > there[i]) return false;              //@ count short
   }
   if (there[word.front() - 'A'] > there[word.back() - 'A']) {   //@ turn
-    reverse(word.begin(), word.end());                   //@ turn
+    reverse(word.begin(), word.end());                   //@ flip
   }
 
   int rows = grid.size(), cols = grid[0].size();

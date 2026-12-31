@@ -162,7 +162,7 @@ int findOnBelt(const vector<int>& nums, int target) {
           yield draw(after ? 'after' : 'before', after ? `${x} is larger than ${last}, so it stands before the drop. The smallest number comes later: lo moves to ${lo}.` : `${x} is not larger than ${last}, so there is no drop between them. The smallest is at place ${middle} or before it: hi moves to ${hi}.`, { middle }, { at: was, tone: { now: [middle], pair: middle === n - 1 ? [] : [n - 1], gone: outside(was.lo, was.hi, n - 1) } })
         }
         const start = lo, second = target <= last
-        yield draw('part', `The smallest number is ${nums[start]}, at place ${start}. ${target} is ${second ? `at most ${last}, so it can only be from place ${start} on` : start ? `larger than ${last}, so it can only be before place ${start}` : `larger than ${last}, the largest of all`}.`, { start }, { at: { start }, tone: { kept: second ? range(start, n) : range(0, start) } })
+        yield draw(['part', second ? 'from-there' : 'up-to-there'], `The smallest number is ${nums[start]}, at place ${start}. ${target} is ${second ? `at most ${last}, so it can only be from place ${start} on` : start ? `larger than ${last}, so it can only be before place ${start}` : `larger than ${last}, the largest of all`}.`, { start }, { at: { start }, tone: { kept: second ? range(start, n) : range(0, start) } })
         lo = second ? start : 0; hi = second ? n - 1 : start - 1
         while (lo <= hi) {
           const middle = (lo + hi) >> 1, x = nums[middle], hit = x === target, less = x < target, was = { lo, middle, hi }
@@ -185,9 +185,9 @@ def find_on_belt(nums, target):
             hi = middle                     #@ before
     start = lo                              #@ part
     if nums and target <= nums[-1]:         #@ part
-        lo, hi = start, len(nums) - 1       #@ part
+        lo, hi = start, len(nums) - 1       #@ from-there
     else:
-        lo, hi = 0, start - 1               #@ part
+        lo, hi = 0, start - 1               #@ up-to-there
     while lo <= hi:
         middle = (lo + hi) // 2
         if nums[middle] == target:
@@ -208,8 +208,8 @@ function findOnBelt(nums, target) {
     else hi = middle;                       //@ before
   }
   const start = lo;                         //@ part
-  if (target <= last) hi = nums.length - 1; //@ part
-  else { lo = 0; hi = start - 1; }          //@ part
+  if (target <= last) hi = nums.length - 1; //@ part from-there
+  else { lo = 0; hi = start - 1; }          //@ up-to-there
   while (lo <= hi) {
     const middle = (lo + hi) >> 1;
     if (nums[middle] === target) return middle;   //@ found
@@ -231,8 +231,8 @@ class Solution {
       else hi = middle;                     //@ before
     }
     int start = lo;                         //@ part
-    if (target <= last) hi = nums.length - 1;     //@ part
-    else { lo = 0; hi = start - 1; }        //@ part
+    if (target <= last) hi = nums.length - 1;     //@ part from-there
+    else { lo = 0; hi = start - 1; }        //@ up-to-there
     while (lo <= hi) {
       int middle = (lo + hi) / 2;
       if (nums[middle] == target) return middle;  //@ found
@@ -257,8 +257,8 @@ int findOnBelt(const vector<int>& nums, int target) {
     else hi = middle;                       //@ before
   }
   int start = lo;                           //@ part
-  if (target <= last) hi = n - 1;           //@ part
-  else { lo = 0; hi = start - 1; }          //@ part
+  if (target <= last) hi = n - 1;           //@ part from-there
+  else { lo = 0; hi = start - 1; }          //@ up-to-there
   while (lo <= hi) {
     int middle = (lo + hi) / 2;
     if (nums[middle] == target) return middle;    //@ found

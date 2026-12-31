@@ -131,7 +131,7 @@ export default {
         }
         let place = 0
         while (place < row.length && cells[row[place]] < value) {
-          yield draw('look', `${cells[row[place]]} is smaller than ${value}, so ${value} comes later.`, { place }, { pair: [row[place]] }, { now: [place] })
+          yield draw(['look', 'on'], `${cells[row[place]]} is smaller than ${value}, so ${value} comes later.`, { place }, { pair: [row[place]] }, { now: [place] })
           place++
         }
         const smaller = place ? row[place - 1] : null, larger = place < row.length ? row[place] : null
@@ -151,7 +151,7 @@ def insert_value(root, value):
         return fresh                                    #@ empty
     place = 0
     while place < len(row) and row[place].value < value:   #@ look
-        place += 1                                      #@ look
+        place += 1                                      #@ on
     if place > 0 and not row[place - 1].right:
         row[place - 1].right = fresh                    #@ before
     else:
@@ -171,7 +171,7 @@ function insertValue(root, value) {
   read(root, row);                                      //@ read
   if (row.length === 0) return fresh;                   //@ empty
   let place = 0;
-  while (place < row.length && row[place].value < value) place++;   //@ look
+  while (place < row.length && row[place].value < value) place++;   //@ look on
   if (place > 0 && !row[place - 1].right) {
     row[place - 1].right = fresh;                       //@ before
   } else {
@@ -197,7 +197,7 @@ class Solution {
     read(root, row);                                        //@ read
     if (row.isEmpty()) return fresh;                        //@ empty
     int place = 0;
-    while (place < row.size() && row.get(place).value < value) place++;   //@ look
+    while (place < row.size() && row.get(place).value < value) place++;   //@ look on
     if (place > 0 && row.get(place - 1).right == null) {
       row.get(place - 1).right = fresh;                     //@ before
     } else {
@@ -231,7 +231,7 @@ TreeNode* insertValue(TreeNode* root, int value) {
   read(root, row);                                          //@ read
   if (row.empty()) return fresh;                            //@ empty
   size_t place = 0;
-  while (place < row.size() && row[place]->value < value) place++;   //@ look
+  while (place < row.size() && row[place]->value < value) place++;   //@ look on
   if (place > 0 && !row[place - 1]->right) {
     row[place - 1]->right = fresh;                          //@ before
   } else {

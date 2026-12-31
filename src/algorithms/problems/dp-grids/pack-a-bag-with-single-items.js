@@ -297,7 +297,7 @@ int bestRide(const vector<vector<int>>& parcels, int limit) {
           for (let w = limit; w >= kilos; w--) {
             const old = best[w], take = best[w - kilos] + pay
             best[w] = Math.max(old, take)
-            yield draw('take', `Limit ${w}: without it ${old}, with it ${best[w - kilos]} + ${pay} = ${take}. ${take > old ? `Write ${take}.` : `It stays at ${old}.`}`, { w }, { pair: [w - kilos], [take > old ? 'good' : 'now']: [w], kept: upTo(limit + 1).slice(w + 1) })
+            yield draw(take > old ? ['take', 'better'] : 'take', `Limit ${w}: without it ${old}, with it ${best[w - kilos]} + ${pay} = ${take}. ${take > old ? `Write ${take}.` : `It stays at ${old}.`}`, { w }, { pair: [w - kilos], [take > old ? 'good' : 'now']: [w], kept: upTo(limit + 1).slice(w + 1) })
           }
         }
         yield draw('end', `All parcels had their turn. The last entry says ${best[limit]} euros.`, {}, { good: [limit] })
@@ -311,7 +311,7 @@ def best_ride(parcels, limit):
         for w in range(limit, kilos - 1, -1):        #@ take
             with_it = best[w - kilos] + pay          #@ take
             if with_it > best[w]:
-                best[w] = with_it                    #@ take
+                best[w] = with_it                    #@ better
     return best[limit]                               #@ end
 `,
         js: `
@@ -319,7 +319,7 @@ function bestRide(parcels, limit) {
   const best = new Array(limit + 1).fill(0);         //@ begin
   for (const [kilos, pay] of parcels) {              //@ parcel
     for (let w = limit; w >= kilos; w--) {           //@ take
-      best[w] = Math.max(best[w], best[w - kilos] + pay);   //@ take
+      best[w] = Math.max(best[w], best[w - kilos] + pay);   //@ take better
     }
   }
   return best[limit];                                //@ end
@@ -332,7 +332,7 @@ class Solution {
     for (int[] parcel : parcels) {
       int kilos = parcel[0], pay = parcel[1];        //@ parcel
       for (int w = limit; w >= kilos; w--) {         //@ take
-        best[w] = Math.max(best[w], best[w - kilos] + pay);   //@ take
+        best[w] = Math.max(best[w], best[w - kilos] + pay);   //@ take better
       }
     }
     return best[limit];                              //@ end
@@ -349,7 +349,7 @@ int bestRide(const vector<vector<int>>& parcels, int limit) {
   for (const auto& parcel : parcels) {
     int kilos = parcel[0], pay = parcel[1];          //@ parcel
     for (int w = limit; w >= kilos; w--) {           //@ take
-      best[w] = max(best[w], best[w - kilos] + pay);   //@ take
+      best[w] = max(best[w], best[w - kilos] + pay);   //@ take better
     }
   }
   return best[limit];                                //@ end

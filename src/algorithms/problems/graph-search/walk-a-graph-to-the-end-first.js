@@ -227,7 +227,7 @@ vector<int> exploreCave(const vector<vector<int>>& near, int entrance) {
           yield draw('take', `Take ${here} from the top. It is new, so mark it and write it down.`, { now: [here] })
           const fresh = near[here].filter((x) => !seen.has(x)).reverse()
           stack.push(...fresh)
-          yield draw('put', fresh.length > 1 ? `New neighbours of ${here}: ${list(fresh)}. Put the larger number on first, so that ${fresh.at(-1)} lies on top.` : fresh.length ? `The only new neighbour of ${here} is ${fresh[0]}. Put it on top.` : `${here} leads to nothing new. The next one on the stack belongs to an earlier chamber, so this is the way back.`, { now: [here] }, { now: fresh.map((_, i) => stack.length - 1 - i) }, { now: fresh.map((x) => [here, x]) })
+          yield draw(fresh.length ? ['put', 'push'] : 'put', fresh.length > 1 ? `New neighbours of ${here}: ${list(fresh)}. Put the larger number on first, so that ${fresh.at(-1)} lies on top.` : fresh.length ? `The only new neighbour of ${here} is ${fresh[0]}. Put it on top.` : `${here} leads to nothing new. The next one on the stack belongs to an earlier chamber, so this is the way back.`, { now: [here] }, { now: fresh.map((_, i) => stack.length - 1 - i) }, { now: fresh.map((x) => [here, x]) })
         }
         const left = nodes.filter((i) => !seen.has(i))
         yield draw('end', `The stack is empty, so nothing new is left.${left.length ? ` Nothing leads to ${list(left)}.` : ''}`, { gone: left })
@@ -248,7 +248,7 @@ def explore_cave(near, entrance):
         order.append(here)                     #@ take
         for other in reversed(near[here]):     #@ put
             if not seen[other]:                #@ put
-                stack.append(other)            #@ put
+                stack.append(other)            #@ push
 
     return order                               #@ end
 `,
@@ -265,7 +265,7 @@ function exploreCave(near, entrance) {
     order.push(here);                          //@ take
     for (let i = near[here].length - 1; i >= 0; i--) {   //@ put
       const other = near[here][i];             //@ put
-      if (!seen[other]) stack.push(other);     //@ put
+      if (!seen[other]) stack.push(other);     //@ put push
     }
   }
 
@@ -289,7 +289,7 @@ class Solution {
       order.add(here);                         //@ take
       for (int i = near[here].length - 1; i >= 0; i--) {   //@ put
         int other = near[here][i];             //@ put
-        if (!seen[other]) stack.push(other);   //@ put
+        if (!seen[other]) stack.push(other);   //@ put push
       }
     }
 
@@ -314,7 +314,7 @@ vector<int> exploreCave(const vector<vector<int>>& near, int entrance) {
     order.push_back(here);                     //@ take
     for (int i = (int)near[here].size() - 1; i >= 0; i--) {   //@ put
       int other = near[here][i];               //@ put
-      if (!seen[other]) stack.push_back(other);   //@ put
+      if (!seen[other]) stack.push_back(other);   //@ put push
     }
   }
 

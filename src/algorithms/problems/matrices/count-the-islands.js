@@ -105,7 +105,7 @@ export default {
               waiting.push([ny, nx])
               fresh.push([ny, nx])
             }
-            yield draw('visit', fresh.length ? `Look around from ${cell(y, x)}. ${fresh.length === 1 ? 'One neighbour is' : `${fresh.length} neighbours are`} new land and ${fresh.length === 1 ? 'belongs' : 'belong'} to island ${islands} too.` : `Look around from ${cell(y, x)}. Nothing new here.${waiting.length ? '' : ` The stack is empty, so island ${islands} is complete.`}`, { now: [[y, x]] })
+            yield draw(fresh.length ? ['visit', 'fresh'] : 'visit', fresh.length ? `Look around from ${cell(y, x)}. ${fresh.length === 1 ? 'One neighbour is' : `${fresh.length} neighbours are`} new land and ${fresh.length === 1 ? 'belongs' : 'belong'} to island ${islands} too.` : `Look around from ${cell(y, x)}. Nothing new here.${waiting.length ? '' : ` The stack is empty, so island ${islands} is complete.`}`, { now: [[y, x]] })
           }
         }
         yield draw('end', `All cells are read. The chart has ${islands} ${islands === 1 ? 'island' : 'islands'}.`)
@@ -130,8 +130,8 @@ def count_islands(chart):
                     if not (0 <= ny < rows and 0 <= nx < cols):
                         continue
                     if chart[ny][nx] == "#" and not marked[ny][nx]:
-                        marked[ny][nx] = True          #@ visit
-                        waiting.append((ny, nx))       #@ visit
+                        marked[ny][nx] = True          #@ fresh
+                        waiting.append((ny, nx))       #@ fresh
     return islands                                     #@ end
 `,
         js: `
@@ -150,8 +150,8 @@ function countIslands(chart) {
         for (const [ny, nx] of [[y - 1, x], [y + 1, x], [y, x - 1], [y, x + 1]]) {   //@ visit
           if (ny < 0 || ny === rows || nx < 0 || nx === cols) continue;
           if (chart[ny][nx] === "#" && !marked[ny][nx]) {
-            marked[ny][nx] = true;                            //@ visit
-            waiting.push([ny, nx]);                           //@ visit
+            marked[ny][nx] = true;                            //@ fresh
+            waiting.push([ny, nx]);                           //@ fresh
           }
         }
       }
@@ -183,8 +183,8 @@ class Solution {
             int y = at[0] + step[0], x = at[1] + step[1];
             if (y < 0 || y == rows || x < 0 || x == cols) continue;
             if (chart[y].charAt(x) == '#' && !marked[y][x]) {
-              marked[y][x] = true;                            //@ visit
-              waiting.push(new int[]{y, x});                  //@ visit
+              marked[y][x] = true;                            //@ fresh
+              waiting.push(new int[]{y, x});                  //@ fresh
             }
           }
         }
@@ -218,8 +218,8 @@ int countIslands(const vector<string>& chart) {
           int y = cy + dy, x = cx + dx;
           if (y < 0 || y == rows || x < 0 || x == cols) continue;
           if (chart[y][x] == '#' && !marked[y][x]) {
-            marked[y][x] = true;                              //@ visit
-            waiting.push_back({y, x});                        //@ visit
+            marked[y][x] = true;                              //@ fresh
+            waiting.push_back({y, x});                        //@ fresh
           }
         }
       }

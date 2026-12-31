@@ -87,7 +87,7 @@ export default {
             level.push(cells[node])
             waiting.push(...kids[node])
             const born = kids[node].map((k) => cells[k])
-            yield draw('node', `Take ${cells[node]} from the front. ${born.length ? `Its ${born.length === 1 ? 'child' : 'children'} ${born.join(' and ')} ${born.length === 1 ? 'goes' : 'go'} to the back.` : 'It has no children.'}`, node, count)
+            yield draw(born.length ? ['node', 'child'] : 'node', `Take ${cells[node]} from the front. ${born.length ? `Its ${born.length === 1 ? 'child' : 'children'} ${born.join(' and ')} ${born.length === 1 ? 'goes' : 'go'} to the back.` : 'It has no children.'}`, node, count)
             done.push(node)
           }
           result.push(level)
@@ -111,9 +111,9 @@ def levels(root):
             node = waiting.popleft()         #@ node
             level.append(node.value)         #@ node
             if node.left:                    #@ node
-                waiting.append(node.left)    #@ node
+                waiting.append(node.left)    #@ child
             if node.right:                   #@ node
-                waiting.append(node.right)   #@ node
+                waiting.append(node.right)   #@ child
         result.append(level)                 #@ store
     return result                            #@ end
 `,
@@ -126,8 +126,8 @@ function levels(root) {
     const level = [], next = [];             //@ level
     for (const node of waiting) {
       level.push(node.value);                //@ node
-      if (node.left) next.push(node.left);   //@ node
-      if (node.right) next.push(node.right); //@ node
+      if (node.left) next.push(node.left);   //@ node child
+      if (node.right) next.push(node.right); //@ node child
     }
     result.push(level);                      //@ store
     waiting = next;
@@ -149,8 +149,8 @@ class Solution {
       for (int count = waiting.size(); count > 0; count--) {   //@ level
         TreeNode node = waiting.remove();                //@ node
         level.add(node.value);                           //@ node
-        if (node.left != null) waiting.add(node.left);   //@ node
-        if (node.right != null) waiting.add(node.right); //@ node
+        if (node.left != null) waiting.add(node.left);   //@ node child
+        if (node.right != null) waiting.add(node.right); //@ node child
       }
       result.add(level);                                 //@ store
     }
@@ -174,8 +174,8 @@ vector<vector<int>> levels(TreeNode* root) {
       TreeNode* node = waiting.front();                  //@ node
       waiting.pop();                                     //@ node
       level.push_back(node->value);                      //@ node
-      if (node->left) waiting.push(node->left);          //@ node
-      if (node->right) waiting.push(node->right);        //@ node
+      if (node->left) waiting.push(node->left);          //@ node child
+      if (node->right) waiting.push(node->right);        //@ node child
     }
     result.push_back(level);                             //@ store
   }
@@ -212,7 +212,7 @@ vector<vector<int>> levels(TreeNode* root) {
           const first = depth === result.length
           if (first) result.push([])
           result[depth].push(cells[i])
-          yield draw('store', `${cells[i]} has depth ${depth}. ${first ? 'Nobody was here before: begin a new list.' : 'Add it to the list of this depth.'}`, depth, first ? 'good' : 'now')
+          yield draw(first ? ['store', 'new'] : 'store', `${cells[i]} has depth ${depth}. ${first ? 'Nobody was here before: begin a new list.' : 'Add it to the list of this depth.'}`, depth, first ? 'good' : 'now')
           for (const k of kids[i]) yield* walk(k, depth + 1)
           open.pop()
           done.push(i)
@@ -231,7 +231,7 @@ def levels(root):
         if not node:
             return
         if depth == len(result):             #@ store
-            result.append([])                #@ store
+            result.append([])                #@ new
         result[depth].append(node.value)     #@ store
         walk(node.left, depth + 1)           #@ deeper
         walk(node.right, depth + 1)          #@ deeper
@@ -245,7 +245,7 @@ function levels(root) {
 
   function walk(node, depth) {
     if (!node) return;
-    if (depth === result.length) result.push([]);   //@ store
+    if (depth === result.length) result.push([]);   //@ store new
     result[depth].push(node.value);                 //@ store
     walk(node.left, depth + 1);                     //@ deeper
     walk(node.right, depth + 1);                    //@ deeper
@@ -267,7 +267,7 @@ class Solution {
 
   static void walk(TreeNode node, int depth, List<List<Integer>> result) {
     if (node == null) return;
-    if (depth == result.size()) result.add(new ArrayList<>());   //@ store
+    if (depth == result.size()) result.add(new ArrayList<>());   //@ store new
     result.get(depth).add(node.value);                           //@ store
     walk(node.left, depth + 1, result);                          //@ deeper
     walk(node.right, depth + 1, result);                         //@ deeper
@@ -280,7 +280,7 @@ using namespace std;
 
 void walk(TreeNode* node, int depth, vector<vector<int>>& result) {
   if (!node) return;
-  if (depth == (int)result.size()) result.push_back({});         //@ store
+  if (depth == (int)result.size()) result.push_back({});         //@ store new
   result[depth].push_back(node->value);                          //@ store
   walk(node->left, depth + 1, result);                           //@ deeper
   walk(node->right, depth + 1, result);                          //@ deeper

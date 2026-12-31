@@ -92,7 +92,7 @@ export default {
             const say = good
               ? length === 1 ? `Only single letters are left, and each is a palindrome. The first one is ${piece}, that is the answer.` : `“${piece}” reads the same from both ends. All longer pieces have failed, so it is the answer.`
               : `“${piece}”: ${k ? `the outer ${k === 1 ? 'letters fit' : `${k} pairs fit`}, but then ` : ''}${text[from + k]} and ${text[to - k]} differ.${from ? '' : length === text.length ? ' Try pieces with one letter less.' : ''}`
-            yield { at: good ? ['piece', 'found'] : 'piece', say, vars: { length, from }, text: { cells: text, span: { piece: [from, to] }, tone: good ? { good: range(from, to + 1) } : { pair: pairs, bad: [from + k, to - k] } } }
+            yield { at: ['piece', ...(k ? ['fit'] : []), ...(good ? ['found'] : [])], say, vars: { length, from }, text: { cells: text, span: { piece: [from, to] }, tone: good ? { good: range(from, to + 1) } : { pair: pairs, bad: [from + k, to - k] } } }
             if (good) return piece
           }
         }
@@ -105,8 +105,8 @@ def longest_palindrome(text):
         for start in range(len(text) - length + 1):
             left, right = start, start + length - 1             #@ piece
             while left < right and text[left] == text[right]:   #@ piece
-                left += 1                                       #@ piece
-                right -= 1                                      #@ piece
+                left += 1                                       #@ fit
+                right -= 1                                      #@ fit
             if left >= right:
                 return text[start:start + length]               #@ found
     return ""
@@ -117,8 +117,8 @@ function longestPalindrome(text) {
     for (let from = 0; from + length <= text.length; from++) {
       let left = from, right = from + length - 1;               //@ piece
       while (left < right && text[left] === text[right]) {      //@ piece
-        left++;                                                 //@ piece
-        right--;                                                //@ piece
+        left++;                                                 //@ fit
+        right--;                                                //@ fit
       }
       if (left >= right) return text.slice(from, from + length);   //@ found
     }
@@ -133,8 +133,8 @@ class Solution {
       for (int from = 0; from + length <= text.length(); from++) {
         int left = from, right = from + length - 1;                       //@ piece
         while (left < right && text.charAt(left) == text.charAt(right)) {   //@ piece
-          left++;                                                         //@ piece
-          right--;                                                        //@ piece
+          left++;                                                         //@ fit
+          right--;                                                        //@ fit
         }
         if (left >= right) return text.substring(from, from + length);    //@ found
       }
@@ -153,8 +153,8 @@ string longestPalindrome(const string& text) {
     for (int from = 0; from + length <= n; from++) {
       int left = from, right = from + length - 1;          //@ piece
       while (left < right && text[left] == text[right]) {  //@ piece
-        left++;                                            //@ piece
-        right--;                                           //@ piece
+        left++;                                            //@ fit
+        right--;                                           //@ fit
       }
       if (left >= right) return text.substr(from, length);   //@ found
     }
@@ -190,7 +190,7 @@ string longestPalindrome(const string& text) {
             const more = good && length > best
             const why = !equal ? `${text[start]} and ${text[end]} differ, so no.` : length < 3 ? 'both letters are equal, so yes.' : good ? `equal ends, and the table says yes to “${inside}”. So yes.` : `the ends are equal, but “${inside}” is none, so no.`
             if (more) { best = length; from = start }
-            yield { at: more ? ['piece', 'best'] : 'piece', say: `“${piece}”: ${why}${more ? ` With ${letters(length)} it is the longest so far.` : ''}`, vars: { length, best }, text: { cells: text, span: { piece: [start, end] }, tone: { [good ? 'good' : equal ? 'pair' : 'bad']: [start, end] } }, table: grid({ tone: { [good ? 'good' : 'bad']: [[start, end]], ...(equal && length > 2 ? { pair: [[start + 1, end - 1]] } : {}) }, arrows: equal && length > 2 ? [[[start + 1, end - 1], [start, end]]] : [] }) }
+            yield { at: ['piece', ...(good ? ['yes'] : []), ...(more ? ['best'] : [])], say: `“${piece}”: ${why}${more ? ` With ${letters(length)} it is the longest so far.` : ''}`, vars: { length, best }, text: { cells: text, span: { piece: [start, end] }, tone: { [good ? 'good' : equal ? 'pair' : 'bad']: [start, end] } }, table: grid({ tone: { [good ? 'good' : 'bad']: [[start, end]], ...(equal && length > 2 ? { pair: [[start + 1, end - 1]] } : {}) }, arrows: equal && length > 2 ? [[[start + 1, end - 1], [start, end]]] : [] }) }
           }
         }
         yield { at: 'end', say: `The table is full. The longest palindrome is “${text.slice(from, from + best)}” with ${letters(best)}.`, vars: { best }, text: { cells: text, tone: { good: range(from, from + best) } }, table: grid({ tone: { good: [[from, from + best - 1]] }, arrows: [] }) }
@@ -208,7 +208,7 @@ def longest_palindrome(text):
         for start in range(n - length + 1):
             end = start + length - 1
             if text[start] == text[end] and (length < 3 or table[start + 1][end - 1]):   #@ piece
-                table[start][end] = True                #@ piece
+                table[start][end] = True                #@ yes
                 if length > best:
                     first, best = start, length         #@ best
     return text[first:first + best]                     #@ end
@@ -223,7 +223,7 @@ function longestPalindrome(text) {
     for (let start = 0; start + length <= n; start++) {
       const end = start + length - 1;
       if (text[start] === text[end] && (length < 3 || table[start + 1][end - 1])) {   //@ piece
-        table[start][end] = true;                       //@ piece
+        table[start][end] = true;                       //@ yes
         if (length > best) {
           best = length;                                //@ best
           from = start;                                 //@ best
@@ -246,7 +246,7 @@ class Solution {
         int end = start + length - 1;
         boolean equal = text.charAt(start) == text.charAt(end);
         if (equal && (length < 3 || table[start + 1][end - 1])) {   //@ piece
-          table[start][end] = true;                     //@ piece
+          table[start][end] = true;                     //@ yes
           if (length > best) {
             best = length;                              //@ best
             from = start;                               //@ best
@@ -272,7 +272,7 @@ string longestPalindrome(const string& text) {
     for (int start = 0; start + length <= n; start++) {
       int end = start + length - 1;
       if (text[start] == text[end] && (length < 3 || table[start + 1][end - 1])) {   //@ piece
-        table[start][end] = true;                       //@ piece
+        table[start][end] = true;                       //@ yes
         if (length > best) {
           best = length;                                //@ best
           from = start;                                 //@ best

@@ -176,7 +176,7 @@ vector<int>& moveZeros(vector<int>& nums) {
         for (let i = 0; i < nums.length; i++) nums[i] = others[i] ?? 0
         yield { at: 'write', say: others.length ? `Write the ${others.length === 1 ? 'one number' : `${others.length} numbers`} back, beginning at slot 0.` : 'The second list is empty, so there is nothing to write back.', vars: {}, nums: { cells: nums, tone: { good: span(0, others.length) } }, others: { cells: others } }
         const zeros = nums.length - others.length
-        yield { at: 'fill', say: zeros ? `The ${zeros === 1 ? 'last slot gets the 0' : `${zeros} slots behind them get the zeros`} that ${zeros === 1 ? 'was' : 'were'} left out. Done.` : 'No zero was left out, so there is nothing to fill up. Done.', vars: {}, nums: { cells: nums, tone: { gone: span(others.length, nums.length), good: span(0, others.length) } }, others: { cells: others } }
+        yield { at: zeros ? ['fill', 'zero'] : 'fill', say: zeros ? `The ${zeros === 1 ? 'last slot gets the 0' : `${zeros} slots behind them get the zeros`} that ${zeros === 1 ? 'was' : 'were'} left out. Done.` : 'No zero was left out, so there is nothing to fill up. Done.', vars: {}, nums: { cells: nums, tone: { gone: span(others.length, nums.length), good: span(0, others.length) } }, others: { cells: others } }
         return nums
       },
       code: {
@@ -185,14 +185,14 @@ def move_zeros(nums):
     others = [x for x in nums if x != 0]           #@ collect
     nums[:len(others)] = others                    #@ write
     for i in range(len(others), len(nums)):        #@ fill
-        nums[i] = 0                                #@ fill
+        nums[i] = 0                                #@ zero
     return nums
 `,
         js: `
 function moveZeros(nums) {
   const others = nums.filter((x) => x !== 0);                    //@ collect
   for (let i = 0; i < others.length; i++) nums[i] = others[i];   //@ write
-  nums.fill(0, others.length);                                   //@ fill
+  nums.fill(0, others.length);                                   //@ fill zero
   return nums;
 }
 `,
@@ -207,7 +207,7 @@ class Solution {
       if (x != 0) others[size++] = x;                            //@ collect
     }
     for (int i = 0; i < size; i++) nums[i] = others[i];          //@ write
-    Arrays.fill(nums, size, nums.length, 0);                     //@ fill
+    Arrays.fill(nums, size, nums.length, 0);                     //@ fill zero
     return nums;
   }
 }
@@ -223,7 +223,7 @@ vector<int>& moveZeros(vector<int>& nums) {
     if (x != 0) others.push_back(x);                             //@ collect
   }
   copy(others.begin(), others.end(), nums.begin());              //@ write
-  fill(nums.begin() + others.size(), nums.end(), 0);             //@ fill
+  fill(nums.begin() + others.size(), nums.end(), 0);             //@ fill zero
   return nums;
 }
 `,

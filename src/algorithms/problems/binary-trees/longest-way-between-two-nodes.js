@@ -100,7 +100,7 @@ export default {
           const better = sum > best
           if (better) { best = sum; where = [i, ...arms.flat()] }
           waiting.push(...kids[i].filter((k) => k !== null))
-          yield { at: ['measure', 'best', 'next'], say: sum ? `Turn at ${cells[i]}: ${left} down on the left, ${right} on the right, together ${steps(sum)}. ${better ? 'That is the best so far.' : `Not better than ${best}.`}` : `${cells[i]} is a leaf. A way that turns here has no steps.`, vars: { left, right, best }, tree: { cells, tone: { now: [i], [better ? 'good' : 'pair']: arms.flat() } } }
+          yield { at: sum ? ['measure', 'best', 'next', 'child'] : ['measure', 'best', 'next'], say: sum ? `Turn at ${cells[i]}: ${left} down on the left, ${right} on the right, together ${steps(sum)}. ${better ? 'That is the best so far.' : `Not better than ${best}.`}` : `${cells[i]} is a leaf. A way that turns here has no steps.`, vars: { left, right, best }, tree: { cells, tone: { now: [i], [better ? 'good' : 'pair']: arms.flat() } } }
         }
         yield { at: 'end', say: `Every node was the turning point once. The longest way has ${steps(best)}.`, vars: { best }, tree: { cells, tone: { good: where ?? [] } } }
         return best
@@ -123,7 +123,7 @@ def longest_way(root):
         best = max(best, left + right)                       #@ best
         for child in (node.left, node.right):                #@ next
             if child:                                        #@ next
-                waiting.append(child)                        #@ next
+                waiting.append(child)                        #@ child
     return best                                              #@ end
 `,
         js: `
@@ -139,8 +139,8 @@ function longestWay(root) {
     const node = waiting[i];
     const left = height(node.left), right = height(node.right);  //@ measure
     best = Math.max(best, left + right);                         //@ best
-    if (node.left) waiting.push(node.left);                      //@ next
-    if (node.right) waiting.push(node.right);                    //@ next
+    if (node.left) waiting.push(node.left);                      //@ next child
+    if (node.right) waiting.push(node.right);                    //@ next child
   }
   return best;                                                   //@ end
 }
@@ -162,8 +162,8 @@ class Solution {
       TreeNode node = waiting.remove();
       int left = height(node.left), right = height(node.right);  //@ measure
       best = Math.max(best, left + right);                       //@ best
-      if (node.left != null) waiting.add(node.left);             //@ next
-      if (node.right != null) waiting.add(node.right);           //@ next
+      if (node.left != null) waiting.add(node.left);             //@ next child
+      if (node.right != null) waiting.add(node.right);           //@ next child
     }
     return best;                                                 //@ end
   }
@@ -188,8 +188,8 @@ int longestWay(TreeNode* root) {
     waiting.pop();
     int left = height(node->left), right = height(node->right);  //@ measure
     best = max(best, left + right);                              //@ best
-    if (node->left) waiting.push(node->left);                    //@ next
-    if (node->right) waiting.push(node->right);                  //@ next
+    if (node->left) waiting.push(node->left);                    //@ next child
+    if (node->right) waiting.push(node->right);                  //@ next child
   }
   return best;                                                   //@ end
 }

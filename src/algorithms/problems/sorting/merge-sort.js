@@ -83,7 +83,7 @@ export default {
           let place = i
           while (place > 0 && far(sorted[place - 1]) > far(x)) place--
           const past = sorted.slice(place), before = sorted[place - 1]
-          if (i) yield { at: 'search', say: `${x}: ${past.length ? `go past ${words(past)}, ${past.length === 1 ? 'which is' : past.length === 2 ? 'both' : 'all'} farther from zero.` : `${before} at the end is not farther from zero.`} ${past.length ? (place ? `${before} is not, so stop behind it.` : 'Nothing is left, so it goes to the front.') : 'No need to move.'}`, vars: { x, place }, nums: { cells: nums, at: { x: i }, tone: { now: [i], gone: range(0, i) } }, sorted: { cells: sorted, at: { place }, tone: { pair: range(place, i) } } }
+          if (i) yield { at: past.length ? ['search', 'past'] : 'search', say: `${x}: ${past.length ? `go past ${words(past)}, ${past.length === 1 ? 'which is' : past.length === 2 ? 'both' : 'all'} farther from zero.` : `${before} at the end is not farther from zero.`} ${past.length ? (place ? `${before} is not, so stop behind it.` : 'Nothing is left, so it goes to the front.') : 'No need to move.'}`, vars: { x, place }, nums: { cells: nums, at: { x: i }, tone: { now: [i], gone: range(0, i) } }, sorted: { cells: sorted, at: { place }, tone: { pair: range(place, i) } } }
           sorted.splice(place, 0, x)
           yield { at: 'insert', say: i ? `Put ${x} at place ${place}. ${place && far(before) === far(x) ? `It is as far away as ${before}, and came later, so it stands behind it.` : `The first ${i + 1} numbers are sorted.`}` : `${x} is the first one. A list of one number is sorted.`, vars: { x, place }, nums: { cells: nums, at: { x: i }, tone: { gone: range(0, i + 1) } }, sorted: { cells: sorted, at: { place }, tone: { good: [place] } } }
         }
@@ -97,7 +97,7 @@ def sort_by_distance(nums):
     for x in nums:
         place = len(ordered)                                      #@ search
         while place > 0 and abs(ordered[place - 1]) > abs(x):     #@ search
-            place -= 1                                            #@ search
+            place -= 1                                            #@ past
         ordered.insert(place, x)                                  #@ insert
     return ordered                                                #@ end
 `,
@@ -107,7 +107,7 @@ function sortByDistance(nums) {
   for (const x of nums) {
     let place = sorted.length;                                    //@ search
     while (place > 0 && Math.abs(sorted[place - 1]) > Math.abs(x)) {   //@ search
-      place--;                                                    //@ search
+      place--;                                                    //@ past
     }
     sorted.splice(place, 0, x);                                   //@ insert
   }
@@ -123,7 +123,7 @@ class Solution {
     for (int x : nums) {
       int place = sorted.size();                                  //@ search
       while (place > 0 && Math.abs(sorted.get(place - 1)) > Math.abs(x)) {   //@ search
-        place--;                                                  //@ search
+        place--;                                                  //@ past
       }
       sorted.add(place, x);                                       //@ insert
     }
@@ -141,7 +141,7 @@ vector<int> sortByDistance(const vector<int>& nums) {
   for (int x : nums) {
     int place = sorted.size();                                    //@ search
     while (place > 0 && abs(sorted[place - 1]) > abs(x)) {        //@ search
-      place--;                                                    //@ search
+      place--;                                                    //@ past
     }
     sorted.insert(sorted.begin() + place, x);                     //@ insert
   }

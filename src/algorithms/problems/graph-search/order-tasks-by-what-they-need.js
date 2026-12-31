@@ -110,7 +110,7 @@ export default {
           const blocked = Array(n).fill(false)
           for (const [before, after] of rules) if (!done[before]) blocked[after] = true
           const closed = nodes.filter((i) => blocked[i]), free = nodes.filter((i) => !done[i] && !blocked[i])
-          yield draw('look', closed.length ? `Round ${order.length + 1}: go through all rules. ${list(closed)} still ${closed.length === 1 ? 'needs' : 'need'} a job that is not done.` : `Round ${order.length + 1}: go through all rules. None of them blocks a job any more.`, { bad: closed, pair: free })
+          yield draw(closed.length ? ['look', 'block'] : 'look', closed.length ? `Round ${order.length + 1}: go through all rules. ${list(closed)} still ${closed.length === 1 ? 'needs' : 'need'} a job that is not done.` : `Round ${order.length + 1}: go through all rules. None of them blocks a job any more.`, { bad: closed, pair: free })
           if (!free.length) {
             yield draw('stuck', `Every job that is left is blocked, and always by another one that is left. So there is no order.`, { bad: closed })
             return []
@@ -133,7 +133,7 @@ def order_jobs(n, rules):
         blocked = [False] * n                  #@ look
         for before, after in rules:            #@ look
             if not done[before]:               #@ look
-                blocked[after] = True          #@ look
+                blocked[after] = True          #@ block
 
         job = 0                                #@ take
         while job < n and (done[job] or blocked[job]):   #@ take
@@ -153,7 +153,7 @@ function orderJobs(n, rules) {
   while (order.length < n) {
     const blocked = Array(n).fill(false);      //@ look
     for (const [before, after] of rules) {     //@ look
-      if (!done[before]) blocked[after] = true;   //@ look
+      if (!done[before]) blocked[after] = true;   //@ look block
     }
 
     let job = 0;                               //@ take
@@ -176,7 +176,7 @@ class Solution {
     while (size < n) {
       boolean[] blocked = new boolean[n];      //@ look
       for (int[] rule : rules) {               //@ look
-        if (!done[rule[0]]) blocked[rule[1]] = true;   //@ look
+        if (!done[rule[0]]) blocked[rule[1]] = true;   //@ look block
       }
 
       int job = 0;                             //@ take
@@ -201,7 +201,7 @@ vector<int> orderJobs(int n, const vector<vector<int>>& rules) {
   while ((int)order.size() < n) {
     vector<bool> blocked(n, false);            //@ look
     for (const auto& rule : rules) {           //@ look
-      if (!done[rule[0]]) blocked[rule[1]] = true;   //@ look
+      if (!done[rule[0]]) blocked[rule[1]] = true;   //@ look block
     }
 
     int job = 0;                               //@ take
@@ -247,7 +247,7 @@ vector<int> orderJobs(int n, const vector<vector<int>>& rules) {
             needs[after]--
             crossed.push([job, after])
             if (!needs[after]) free.push(after)
-            yield draw('cross', needs[after] ? `Cross off the arrow from ${job} to ${after}. ${needs[after] === 1 ? 'One more rule holds' : `${needs[after]} more rules hold`} ${after} back, so it has to wait.` : `Cross off the arrow from ${job} to ${after}. Nothing holds ${after} back any more, so it joins the queue.`, { now: [after] }, { now: [[job, after]] })
+            yield draw(needs[after] ? 'cross' : ['cross', 'ready'], needs[after] ? `Cross off the arrow from ${job} to ${after}. ${needs[after] === 1 ? 'One more rule holds' : `${needs[after]} more rules hold`} ${after} back, so it has to wait.` : `Cross off the arrow from ${job} to ${after}. Nothing holds ${after} back any more, so it joins the queue.`, { now: [after] }, { now: [[job, after]] })
           }
         }
         const left = nodes.filter((i) => needs[i])
@@ -273,7 +273,7 @@ def order_jobs(n, rules):
         for after in later[job]:               #@ cross
             needs[after] -= 1                  #@ cross
             if needs[after] == 0:              #@ cross
-                free.append(after)             #@ cross
+                free.append(after)             #@ ready
 
     return order if len(order) == n else []    #@ end
 `,
@@ -295,7 +295,7 @@ function orderJobs(n, rules) {
     const job = order[next];                   //@ take
     for (const after of later[job]) {          //@ cross
       needs[after]--;                          //@ cross
-      if (needs[after] === 0) order.push(after);   //@ cross
+      if (needs[after] === 0) order.push(after);   //@ cross ready
     }
   }
 
@@ -326,7 +326,7 @@ class Solution {
       order[size++] = job;                     //@ take
       for (int after : later.get(job)) {       //@ cross
         needs[after]--;                        //@ cross
-        if (needs[after] == 0) free.add(after);   //@ cross
+        if (needs[after] == 0) free.add(after);   //@ cross ready
       }
     }
 
@@ -358,7 +358,7 @@ vector<int> orderJobs(int n, const vector<vector<int>>& rules) {
     order.push_back(job);                      //@ take
     for (int after : later[job]) {             //@ cross
       needs[after]--;                          //@ cross
-      if (needs[after] == 0) free.push(after); //@ cross
+      if (needs[after] == 0) free.push(after); //@ cross ready
     }
   }
 

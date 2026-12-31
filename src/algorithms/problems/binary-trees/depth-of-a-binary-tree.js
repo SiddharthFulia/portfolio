@@ -165,7 +165,7 @@ int depthOf(TreeNode* root) {
           const below = level.flatMap((i) => kids[i].filter((k) => k !== null))
           const from = level.map((i) => cells[i]).join(', ')
           level = below
-          yield draw('next', below.length ? `The children of ${from} are the next level: ${below.map((i) => cells[i]).join(', ')}.` : `Below ${from} hangs nothing more. The next level is empty.`)
+          yield draw(below.length ? ['next', 'child'] : 'next', below.length ? `The children of ${from} are the next level: ${below.map((i) => cells[i]).join(', ')}.` : `Below ${from} hangs nothing more. The next level is empty.`)
         }
         yield draw('end', `${count(depth, 'level')} ${depth === 1 ? 'was' : 'were'} counted. That is the depth.`)
         return depth
@@ -180,9 +180,9 @@ def depth_of(root):
         below = []
         for node in level:                #@ next
             if node.left:                 #@ next
-                below.append(node.left)   #@ next
+                below.append(node.left)   #@ child
             if node.right:                #@ next
-                below.append(node.right)  #@ next
+                below.append(node.right)  #@ child
         level = below                     #@ next
     return depth                          #@ end
 `,
@@ -194,8 +194,8 @@ function depthOf(root) {
     depth++;                                   //@ count
     const below = [];
     for (const node of level) {                //@ next
-      if (node.left) below.push(node.left);    //@ next
-      if (node.right) below.push(node.right);  //@ next
+      if (node.left) below.push(node.left);    //@ next child
+      if (node.right) below.push(node.right);  //@ next child
     }
     level = below;                             //@ next
   }
@@ -214,8 +214,8 @@ class Solution {
       depth++;                                          //@ count
       List<TreeNode> below = new ArrayList<>();
       for (TreeNode node : level) {                     //@ next
-        if (node.left != null) below.add(node.left);    //@ next
-        if (node.right != null) below.add(node.right);  //@ next
+        if (node.left != null) below.add(node.left);    //@ next child
+        if (node.right != null) below.add(node.right);  //@ next child
       }
       level = below;                                    //@ next
     }
@@ -235,8 +235,8 @@ int depthOf(TreeNode* root) {
     depth++;                                          //@ count
     vector<TreeNode*> below;
     for (TreeNode* node : level) {                    //@ next
-      if (node->left) below.push_back(node->left);    //@ next
-      if (node->right) below.push_back(node->right);  //@ next
+      if (node->left) below.push_back(node->left);    //@ next child
+      if (node->right) below.push_back(node->right);  //@ next child
     }
     level = below;                                    //@ next
   }

@@ -109,7 +109,7 @@ export default {
             }
             const fresh = once(needs[cell]).filter((x) => !seen.has(x))
             for (const other of fresh) { seen.add(other); waiting.push(other) }
-            yield draw('visit', fresh.length ? `${cell} needs ${list(once(needs[cell]))}. ${fresh.length < once(needs[cell]).length ? `Only ${list(fresh)} ${fresh.length === 1 ? 'is' : 'are'}` : fresh.length === 1 ? 'This one is' : fresh.length === 2 ? 'Both are' : 'All of them are'} new, so look there next.` : needs[cell].length ? `${cell} needs ${list(once(needs[cell]))}, which ${once(needs[cell]).length === 1 ? 'was' : 'were'} found before.` : `${cell} needs nothing. Here the way ends.`, { kept: [...seen], pair: waiting, now: [start, cell] }, { now: fresh.map((x) => [cell, x]) }, waiting, start)
+            yield draw(fresh.length ? ['visit', 'fresh'] : 'visit', fresh.length ? `${cell} needs ${list(once(needs[cell]))}. ${fresh.length < once(needs[cell]).length ? `Only ${list(fresh)} ${fresh.length === 1 ? 'is' : 'are'}` : fresh.length === 1 ? 'This one is' : fresh.length === 2 ? 'Both are' : 'All of them are'} new, so look there next.` : needs[cell].length ? `${cell} needs ${list(once(needs[cell]))}, which ${once(needs[cell]).length === 1 ? 'was' : 'were'} found before.` : `${cell} needs nothing. Here the way ends.`, { kept: [...seen], pair: waiting, now: [start, cell] }, { now: fresh.map((x) => [cell, x]) }, waiting, start)
           }
         }
         yield draw('end', 'No start was ever reached again. There is no circle, so the answer is false.')
@@ -131,8 +131,8 @@ def has_circle(n, uses):
                 if other == start:             #@ back
                     return True                #@ back
                 if not seen[other]:            #@ visit
-                    seen[other] = True         #@ visit
-                    waiting.append(other)      #@ visit
+                    seen[other] = True         #@ fresh
+                    waiting.append(other)      #@ fresh
 
     return False                               #@ end
 `,
@@ -149,8 +149,8 @@ function hasCircle(n, uses) {
       for (const other of needs[cell]) {       //@ visit
         if (other === start) return true;      //@ back
         if (!seen[other]) {                    //@ visit
-          seen[other] = true;                  //@ visit
-          waiting.push(other);                 //@ visit
+          seen[other] = true;                  //@ fresh
+          waiting.push(other);                 //@ fresh
         }
       }
     }
@@ -177,8 +177,8 @@ class Solution {
         for (int other : needs.get(cell)) {    //@ visit
           if (other == start) return true;     //@ back
           if (!seen[other]) {                  //@ visit
-            seen[other] = true;                //@ visit
-            waiting.push(other);               //@ visit
+            seen[other] = true;                //@ fresh
+            waiting.push(other);               //@ fresh
           }
         }
       }
@@ -205,8 +205,8 @@ bool hasCircle(int n, const vector<vector<int>>& uses) {
       for (int other : needs[cell]) {          //@ visit
         if (other == start) return true;       //@ back
         if (!seen[other]) {                    //@ visit
-          seen[other] = true;                  //@ visit
-          waiting.push_back(other);            //@ visit
+          seen[other] = true;                  //@ fresh
+          waiting.push_back(other);            //@ fresh
         }
       }
     }
@@ -247,7 +247,7 @@ bool hasCircle(int n, const vector<vector<int>>& uses) {
             missing[user]--
             ticked.push([user, cell])
             if (!missing[user]) ready.push(user)
-            yield draw('tick', missing[user] ? `Tick off the arrow from ${user} to ${cell}. ${user} still misses ${missing[user] === 1 ? 'one value' : `${missing[user]} values`}.` : `Tick off the arrow from ${user} to ${cell}. ${user} misses nothing any more, so it is possible now.`, { now: [user] }, { now: [[user, cell]] })
+            yield draw(missing[user] ? 'tick' : ['tick', 'free'], missing[user] ? `Tick off the arrow from ${user} to ${cell}. ${user} still misses ${missing[user] === 1 ? 'one value' : `${missing[user]} values`}.` : `Tick off the arrow from ${user} to ${cell}. ${user} misses nothing any more, so it is possible now.`, { now: [user] }, { now: [[user, cell]] })
           }
         }
         const left = nodes.filter((i) => missing[i])
@@ -271,7 +271,7 @@ def has_circle(n, uses):
         for user in used_by[cell]:             #@ tick
             missing[user] -= 1                 #@ tick
             if missing[user] == 0:             #@ tick
-                ready.append(user)             #@ tick
+                ready.append(user)             #@ free
 
     return done < n                            #@ end
 `,
@@ -294,7 +294,7 @@ function hasCircle(n, uses) {
     done++;                                    //@ take
     for (const user of usedBy[cell]) {         //@ tick
       missing[user]--;                         //@ tick
-      if (missing[user] === 0) ready.push(user);   //@ tick
+      if (missing[user] === 0) ready.push(user);   //@ tick free
     }
   }
 
@@ -324,7 +324,7 @@ class Solution {
       done++;                                  //@ take
       for (int user : usedBy.get(cell)) {      //@ tick
         missing[user]--;                       //@ tick
-        if (missing[user] == 0) ready.push(user);   //@ tick
+        if (missing[user] == 0) ready.push(user);   //@ tick free
       }
     }
 
@@ -355,7 +355,7 @@ bool hasCircle(int n, const vector<vector<int>>& uses) {
     done++;                                    //@ take
     for (int user : usedBy[cell]) {            //@ tick
       missing[user]--;                         //@ tick
-      if (missing[user] == 0) ready.push_back(user);   //@ tick
+      if (missing[user] == 0) ready.push_back(user);   //@ tick free
     }
   }
 
