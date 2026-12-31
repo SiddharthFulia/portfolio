@@ -1283,5 +1283,75 @@
       "light": "/media/play.light.webp"
     },
     "video": "/media/play.webm"
+  },
+  "play-glass-hockey": {
+    "title": "Glass Hockey",
+    "poster": {
+      "dark": "/media/play-glass-hockey.webp"
+    },
+    "video": "/media/play-glass-hockey.webm"
+  },
+  "play-ribbon-arena": {
+    "title": "Ribbon Arena",
+    "poster": {
+      "dark": "/media/play-ribbon-arena.webp"
+    },
+    "video": "/media/play-ribbon-arena.webm"
+  },
+  "play-chess": {
+    "title": "Chess",
+    "poster": {
+      "dark": "/media/play-chess.webp"
+    },
+    "video": "/media/play-chess.webm"
+  },
+  "play-reversi": {
+    "title": "Reversi",
+    "poster": {
+      "dark": "/media/play-reversi.webp"
+    },
+    "video": "/media/play-reversi.webm"
+  },
+  "play-checkers": {
+    "title": "Checkers",
+    "poster": {
+      "dark": "/media/play-checkers.webp"
+    },
+    "video": "/media/play-checkers.webm"
+  },
+  "play-chinese-checkers": {
+    "title": "Chinese Checkers",
+    "poster": {
+      "dark": "/media/play-chinese-checkers.webp"
+    },
+    "video": "/media/play-chinese-checkers.webm"
+  },
+  "play-thin-floor": {
+    "title": "Thin Floor",
+    "poster": {
+      "dark": "/media/play-thin-floor.webp"
+    },
+    "video": "/media/play-thin-floor.webm"
+  },
+  "play-nine-mens-morris": {
+    "title": "Nine Men's Morris",
+    "poster": {
+      "dark": "/media/play-nine-mens-morris.webp"
+    },
+    "video": "/media/play-nine-mens-morris.webm"
+  },
+  "play-wet-paint": {
+    "title": "Wet Paint",
+    "poster": {
+      "dark": "/media/play-wet-paint.webp"
+    },
+    "video": "/media/play-wet-paint.webm"
+  },
+  "play-connect-four": {
+    "title": "Connect Four",
+    "poster": {
+      "dark": "/media/play-connect-four.webp"
+    },
+    "video": "/media/play-connect-four.webm"
   }
 }
