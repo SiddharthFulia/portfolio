@@ -120,7 +120,7 @@ def most_visits(shows):
     for day in range(1, max(last for _, last in shows) + 1):
         best = -1
         for i, (first, last) in enumerate(shows):
-            if not seen[i] and first <= day <= last:         #@ look
+            if not seen[i] and first <= day <= last:
                 if best < 0 or last < shows[best][1]:        #@ look
                     best = i
         if best >= 0:
@@ -137,7 +137,7 @@ function mostVisits(shows) {
     let best = -1;
     for (let i = 0; i < shows.length; i++) {
       const [first, last] = shows[i];
-      if (seen[i] || day < first || day > last) continue;    //@ look
+      if (seen[i] || day < first || day > last) continue;
       if (best < 0 || last < shows[best][1]) best = i;       //@ look
     }
     if (best >= 0) {
@@ -157,7 +157,7 @@ class Solution {
     for (int day = 1; day <= end; day++) {
       int best = -1;
       for (int i = 0; i < shows.length; i++) {
-        if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue; //@ look
+        if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue;
         if (best < 0 || shows[i][1] < shows[best][1]) best = i;          //@ look
       }
       if (best >= 0) {
@@ -181,7 +181,7 @@ int mostVisits(const vector<vector<int>>& shows) {
   for (int day = 1; day <= end; day++) {
     int best = -1;
     for (int i = 0; i < n; i++) {
-      if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue;   //@ look
+      if (seen[i] || day < shows[i][0] || day > shows[i][1]) continue;
       if (best < 0 || shows[i][1] < shows[best][1]) best = i;            //@ look
     }
     if (best >= 0) {
