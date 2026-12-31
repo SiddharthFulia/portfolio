@@ -78,6 +78,7 @@ export default {
     { name: 'A chain, read from both ends', in: { notes: [['aa', 'bb'], ['ee', 'ff'], ['bb', 'cc'], ['dd', 'ee'], ['cc', 'dd']] } },
     { name: 'Joined, and joined again', in: { notes: [['hut', 'inn'], ['jar', 'keg'], ['inn', 'jar'], ['log', 'mug'], ['keg', 'log']] } },
     { name: 'One key is on all notes', in: { notes: [['sun', 'red'], ['sky', 'sun'], ['sun'], ['tan', 'sun', 'tea']] } },
+    { name: 'Three notes in a circle', in: { notes: [['fig', 'oat'], ['oat', 'rye'], ['fig', 'rye']] } },
     { name: 'Four keys on a note', in: { notes: [['oar', 'net', 'rod', 'eel'], ['bay', 'eel'], ['tin', 'can']] } },
   ],
   large: [1000, 10000],
