@@ -265,7 +265,7 @@ int longestClaim(const vector<int>& sales) {
           yield {
             at: low ? ['low', 'keep'] : 'low',
             say: i === 0 ? `Month 0 with ${sales[0]} is a useful start. Nothing is earlier.` : low ? `Month ${i}: ${sales[i]} is lower than all before it. A useful start.` : `Month ${i}: ${sales[i]} is not below the ${sales[top]} of month ${top}, which is earlier. As a start it can never win.`,
-            vars: { best }, sales: { cells: sales, at: { i }, tone: { kept: pile.filter((p) => p !== i), [low ? 'now' : 'bad']: [i] } },
+            vars: {}, sales: { cells: sales, at: { i }, tone: { kept: pile.filter((p) => p !== i), [low ? 'now' : 'bad']: [i] } },
             pile: { cells: [...pile], tone: low ? { now: [pile.length - 1] } : {} },
           }
         }

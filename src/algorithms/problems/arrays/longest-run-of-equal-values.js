@@ -83,7 +83,7 @@ export default {
           const length = end - first, better = length > best, tail = first && rolls[first - 1] === rolls[first]
           if (better) best = length
           yield {
-            at: better ? ['count', 'best'] : 'count',
+            at: ['count', ...(end - first > 1 ? ['longer'] : []), ...(better ? ['best'] : [])],
             say: `From place ${first} on: ${length === 1 ? `one ${rolls[first]}` : `${length} times a ${rolls[first]}`}. ${better ? 'That is the longest run so far.' : tail ? 'This is only the rest of a run that was counted before.' : `Not longer than ${best}.`}`,
             vars: { best, length },
             rolls: { cells: rolls, at: { first }, span: { run: [first, end - 1] }, tone: { [better ? 'good' : 'now']: range(first, end) } },
@@ -99,7 +99,7 @@ def longest_run(rolls):
     for first in range(len(rolls)):
         end = first
         while end < len(rolls) and rolls[end] == rolls[first]:   #@ count
-            end += 1                            #@ count
+            end += 1                            #@ longer
         if end - first > best:
             best = end - first                  #@ best
     return best                                 #@ end
@@ -110,7 +110,7 @@ function longestRun(rolls) {
   for (let first = 0; first < rolls.length; first++) {
     let end = first;
     while (end < rolls.length && rolls[end] === rolls[first]) {   //@ count
-      end++;                                    //@ count
+      end++;                                    //@ longer
     }
     if (end - first > best) {
       best = end - first;                       //@ best
@@ -126,7 +126,7 @@ class Solution {
     for (int first = 0; first < rolls.length; first++) {
       int end = first;
       while (end < rolls.length && rolls[end] == rolls[first]) {   //@ count
-        end++;                                  //@ count
+        end++;                                  //@ longer
       }
       if (end - first > best) {
         best = end - first;                     //@ best
@@ -146,7 +146,7 @@ int longestRun(const vector<int>& rolls) {
   for (int first = 0; first < n; first++) {
     int end = first;
     while (end < n && rolls[end] == rolls[first]) {   //@ count
-      end++;                                    //@ count
+      end++;                                    //@ longer
     }
     if (end - first > best) {
       best = end - first;                       //@ best
@@ -281,7 +281,7 @@ int longestRun(const vector<int>& rolls) {
           seen.add(goal)
           if (best) yield {
             at: 'jump', say: `A run longer than ${best} that begins at place ${start} must still go on at place ${goal}. Look there first: a ${x}.`,
-            vars: { best }, rolls: { cells: rolls, at: { start }, tone: { now: [goal] }, span: { best: spot, 'has to be equal': [start, goal] } },
+            vars: { best }, rolls: { cells: rolls, at: { start }, tone: { now: [goal] }, span: { 'has to be equal': [start, goal], best: spot } },
           }
           let i = goal
           while (i > start && rolls[i - 1] === rolls[i]) { seen.add(i - 1); i-- }

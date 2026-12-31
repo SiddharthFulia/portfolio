@@ -276,7 +276,7 @@ vector<int> favourites(const vector<int>& scoops) {
           if (own) {
             const back = !own.open.length
             own.open.push(i)
-            yield { at: 'same', say: back ? `${x} had this seat before, and nobody has taken it. The scoop waits there.` : `Another ${x}. It waits with the others of its kind, ${own.open.length} now.`, vars: {}, scoops: { cells: scoops, at: { i }, tone: { gone, kept: waiting().filter((p) => p !== i), now: [i] } }, seats: { pairs: pairs(), tone: { now: [x] } } }
+            yield { at: own === seat[0] ? 'more-a' : 'more-b', say: back ? `${x} had this seat before, and nobody has taken it. The scoop waits there.` : `Another ${x}. It waits with the others of its kind, ${own.open.length} now.`, vars: {}, scoops: { cells: scoops, at: { i }, tone: { gone, kept: waiting().filter((p) => p !== i), now: [i] } }, seats: { pairs: pairs(), tone: { now: [x] } } }
           } else if (free) {
             free.x = x
             free.open.push(i)
@@ -293,7 +293,7 @@ vector<int> favourites(const vector<int>& scoops) {
         for (const x of left) {
           const places = placesOf(scoops, x), count = places.length, much = 3 * count > n
           if (much) answer.push(x)
-          yield { at: 'recount', say: `Flavour ${x} has ${count} of all ${n} scoops. 3 · ${count} = ${3 * count} is ${much ? `more than ${n}, so it is a favourite` : `not more than ${n}, so it drops out`}.`, vars: { count }, scoops: { cells: scoops, tone: { [much ? 'good' : 'bad']: places } }, seats: { pairs: pairs(), tone: { [much ? 'good' : 'bad']: [x] } } }
+          yield { at: 'recount', say: `Flavour ${x} has ${count} of all ${n} scoops. 3 · ${count} = ${3 * count} is ${much ? `more than ${n}, so it is a favourite` : `not more than ${n}, so it drops out`}.`, vars: {}, scoops: { cells: scoops, tone: { [much ? 'good' : 'bad']: places } }, seats: { pairs: pairs(), tone: { [much ? 'good' : 'bad']: [x] } } }
         }
         answer.sort((p, q) => p - q)
         yield { at: 'end', say: `${told(answer)}.`, vars: {}, scoops: { cells: scoops, tone: { good: answer.flatMap((x) => placesOf(scoops, x)) } }, seats: { pairs: pairs(), tone: { good: answer } } }
@@ -306,9 +306,9 @@ def favourites(scoops):
     count_a = count_b = 0                     #@ begin
     for flavour in scoops:
         if flavour == a:
-            count_a += 1                      #@ same
+            count_a += 1                      #@ more-a
         elif flavour == b:
-            count_b += 1                      #@ same
+            count_b += 1                      #@ more-b
         elif count_a == 0:
             a, count_a = flavour, 1           #@ first
         elif count_b == 0:
@@ -325,9 +325,9 @@ function favourites(scoops) {
   let countA = 0, countB = 0;                 //@ begin
   for (const flavour of scoops) {
     if (flavour === a) {
-      countA++;                               //@ same
+      countA++;                               //@ more-a
     } else if (flavour === b) {
-      countB++;                               //@ same
+      countB++;                               //@ more-b
     } else if (countA === 0) {
       a = flavour; countA = 1;                //@ first
     } else if (countB === 0) {
@@ -356,9 +356,9 @@ class Solution {
     int countA = 0, countB = 0;               //@ begin
     for (int flavour : scoops) {
       if (flavour == a) {
-        countA++;                             //@ same
+        countA++;                             //@ more-a
       } else if (flavour == b) {
-        countB++;                             //@ same
+        countB++;                             //@ more-b
       } else if (countA == 0) {
         a = flavour; countA = 1;              //@ first
       } else if (countB == 0) {
@@ -390,9 +390,9 @@ vector<int> favourites(const vector<int>& scoops) {
   int countA = 0, countB = 0;                 //@ begin
   for (int flavour : scoops) {
     if (flavour == a) {
-      countA++;                               //@ same
+      countA++;                               //@ more-a
     } else if (flavour == b) {
-      countB++;                               //@ same
+      countB++;                               //@ more-b
     } else if (countA == 0) {
       a = flavour; countA = 1;                //@ first
     } else if (countB == 0) {
