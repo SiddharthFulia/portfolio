@@ -46,7 +46,7 @@ export const list = {
       else v = [a.x + p.node * 0.64, a.y, b.x + p.node * 0.36, b.y - 1, ((b.c > a.c ? 1 : -1) * rise(b.c - a.c)) / 0.75]
       out.push({ k: `e${i}`, t: 'edge', arrow: true, tone: hot, v })
     })
-    s.cells.forEach((c, i) => out.push({ k: `c${i}`, t: 'cell', round: true, text: word(c), size: 15, tone: tone(i), v: [spot[i].x, spot[i].y, p.node, H] }))
+    s.cells.forEach((c, i) => out.push({ k: `c${i}`, t: 'cell', round: 12, text: word(c), size: 15, tone: tone(i), v: [spot[i].x, spot[i].y, p.node, H] }))
     for (const [name, i, lane] of lanes(s.at)) if (spot[i]) out.push({ k: `at-${name}`, t: 'tag', text: name, lane, v: [spot[i].x + p.node / 2, spot[i].y + H + 3 + lane * TAG] })
     return out
   },
