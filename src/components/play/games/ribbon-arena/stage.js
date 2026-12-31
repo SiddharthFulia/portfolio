@@ -70,7 +70,7 @@ export default function buildStage(stage, radius) {
   Object.assign(lamps.sun.shadow.camera, { far: radius * 5 })
   lamps.sun.shadow.camera.updateProjectionMatrix()
 
-  const floor = new Mesh(new CircleGeometry(radius, 96), new MeshStandardMaterial({ map: floorPicture(stage.quality > 1 ? 2048 : 1024), roughness: 0.42, metalness: 0.05 }))
+  const floor = new Mesh(new CircleGeometry(radius, 96), new MeshStandardMaterial({ map: floorPicture(stage.quality > 1 ? 2048 : 1024), roughness: 0.42, metalness: 0.05, depthWrite: false }))
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   const step = new Mesh(new RingGeometry(radius, radius * 1.12, 96), new MeshStandardMaterial({ color: '#1c1018', roughness: 0.8, depthWrite: false }))
@@ -79,9 +79,10 @@ export default function buildStage(stage, radius) {
   const hall = new Mesh(new CircleGeometry(radius * 5, 48), new MeshBasicMaterial({ map: hallPicture(0.2), depthWrite: false }))
   hall.rotation.x = -Math.PI / 2
   hall.position.y = -1.2
-  // Everything else lies on top of these two. They don't count for the depth, or they would cut the lamps in half.
-  hall.renderOrder = -2
-  step.renderOrder = -1
+  // Everything else lies on top of these three. They don't count for the depth, or they would cut the lamps and lights in half.
+  hall.renderOrder = -3
+  step.renderOrder = -2
+  floor.renderOrder = -1
   const rail = new Mesh(new TorusGeometry(radius + 0.25, 0.3, 14, 160), new MeshStandardMaterial({ color: '#d7a24e', roughness: 0.26, metalness: 0.85, emissive: '#5a3510', emissiveIntensity: 0.6 }))
   rail.rotation.x = Math.PI / 2
   rail.position.y = 0.12
