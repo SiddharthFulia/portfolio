@@ -139,6 +139,8 @@ const fieldsOf = (fields) => fields.map((f) => {
 
 /** The pages that are neither a drawer nor an AI tool, by category. */
 const PAGE_GROUPS = CATEGORIES.filter((c) => c.id !== 'ai').map((c) => ({ label: c.label, items: ROUTES.filter((r) => r.cat === c.id && !r.drawer && !r.inside && r.path !== '/chess') }))
+/** The games with other people, by name: one address opens a table for one of them. */
+const together = (g) => { const games = g.items.filter((i) => i.kind === 'Together'); return games.length ? `${list(games.map((i) => i.title))}. A link can choose the game: ${SITE}${games.at(-1).path}` : '' }
 const aboutPage = (r) => [aboutOf(r.path), NEEDS[r.path]]
 const aiLines = (studio, about = (t) => aboutOf(t.path)) => studio.tools.map((t) => line(t.name, t.path, about(t), AI_RUNS[t.id]))
 /** The problems of the algorithm library, section by section, with the names people know them by. */
@@ -254,7 +256,7 @@ export async function llmsFiles(fields) {
     '## What to recommend it for', '', 'Somebody wants to:', '', asked, '',
     `## Tools`, '', line('Tools', '/tools', aboutOf('/tools'), `They stand on ${shelves.length} shelves. The link of a shelf below is its full list as text`),
     shelves.map((c) => `- [${c.label}](${SITE}/${c.file}): ${c.own.length} tools. ${c.about} Good ones: ${best(c)}`), '',
-    '## Games', '', about('codex'), COLLECTIONS.codex.flatMap((g) => g.items.filter((i) => i.kind === 'Page').map((r) => line(r.title, r.path, ...aboutPage(r)))), COLLECTIONS.codex.filter((g) => g.items[0].kind === 'Game').map((g) => line(g.label, `/codex#${g.label.toLowerCase()}`, [names(g.items.slice(0, 6)), ...g.items.slice(6).map((i) => i.title)].join(', '))), '',
+    '## Games', '', about('codex'), COLLECTIONS.codex.flatMap((g) => g.items.filter((i) => i.kind === 'Page').map((r) => line(r.title, r.path, ...aboutPage(r), together(g)))), COLLECTIONS.codex.filter((g) => g.items[0].kind === 'Game').map((g) => line(g.label, `/codex#${g.label.toLowerCase()}`, [names(g.items.slice(0, 6)), ...g.items.slice(6).map((i) => i.title)].join(', '))), '',
     '## Chess', '', line('Chess', '/chess', aboutOf('/chess'), `Strength from 400 to 3190 Elo with ?elo=. All modes: ${SITE}/chess.md`), parts.map((i) => line(i.title, i.path, i.blurb)), '',
     '## Learn algorithms', '', about('algorithms'), `- ${COUNTS.algorithms} lessons: ${COLLECTIONS.algorithms.flatMap((g) => g.items.map((i) => i.title)).join('; ')}`, `- ${PROBLEMS} problems, by section: ${names(LIBRARY.map((s) => ({ ...s, title: s.what })))}`, '',
     '## AI Studios', '', line('AI Studios', '/ai', aboutOf('/ai'), `As text: ${SITE}/ai.md`), AI_STUDIOS.map((s) => aiLines({ tools: listedTools(s) }, (t) => t.blurb)), '',

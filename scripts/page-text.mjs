@@ -271,6 +271,7 @@ const PAGES = {
     return section('Main projects', list(main.map(row))) + section('Open source', list(projects.filter((x) => x.order == null).map(row)))
   },
   '/tools': () => COLLECTIONS.tools.map((g) => section(g.label, p(TOOL_CATEGORIES.find((c) => c.id === g.id).about), names(g.items))).join(''),
+  '/play': () => section('The games', entries(COLLECTIONS.codex[0].items.filter((i) => i.kind === 'Together'))),
   '/contact': () => list([link('https://www.linkedin.com/in/siddharth-fulia/', 'LinkedIn'), link('https://github.com/SiddharthFulia', 'GitHub')]),
   '/osint': () => section('Lookups', entries(EXTRAS['/osint'])),
   '/chess': () => section('Ways to play', entries(EXTRAS['/chess'])),
