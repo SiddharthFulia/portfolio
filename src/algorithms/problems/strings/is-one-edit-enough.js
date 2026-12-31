@@ -94,7 +94,7 @@ export default {
       *steps({ word, other }) {
         const [longer, shorter] = word.length >= other.length ? [word, other] : [other, word]
         const n = longer.length, m = shorter.length
-        yield { at: 'length', say: n - m > 1 ? `${letters(n)} and ${m}: the lengths differ by ${n - m}. One edit changes the length by one at most, so the answer is false.` : `${letters(n)} and ${m}. ${n === m ? 'Equally long, so one letter could have been replaced' : 'The longer word has one letter too many, so one must go'}.`, vars: {}, longer: { cells: longer }, shorter: { cells: shorter } }
+        yield { at: n - m > 1 ? ['length', 'too-far'] : 'length', say: n - m > 1 ? `${letters(n)} and ${m}: the lengths differ by ${n - m}. One edit changes the length by one at most, so the answer is false.` : `${letters(n)} and ${m}. ${n === m ? 'Equally long, so one letter could have been replaced' : 'The longer word has one letter too many, so one must go'}.`, vars: {}, longer: { cells: longer }, shorter: { cells: shorter } }
         if (n - m > 1) return false
         if (longer === shorter) {
           yield { at: 'equal', say: 'Both words are the same. No edit is needed, so the answer is true.', vars: {}, longer: { cells: longer, tone: { good: range(0, n) } }, shorter: { cells: shorter, tone: { good: range(0, m) } } }
@@ -115,8 +115,8 @@ export default {
         python: `
 def one_edit_enough(word, other):
     longer, shorter = (word, other) if len(word) >= len(other) else (other, word)
-    if len(longer) - len(shorter) > 1:
-        return False                                            #@ length
+    if len(longer) - len(shorter) > 1:                          #@ length
+        return False                                            #@ too-far
     if longer == shorter:
         return True                                             #@ equal
     for place in range(len(longer)):
@@ -131,7 +131,7 @@ def one_edit_enough(word, other):
         js: `
 function oneEditEnough(word, other) {
   const [longer, shorter] = word.length >= other.length ? [word, other] : [other, word];
-  if (longer.length - shorter.length > 1) return false;         //@ length
+  if (longer.length - shorter.length > 1) return false;         //@ length too-far
   if (longer === shorter) return true;                          //@ equal
   for (let place = 0; place < longer.length; place++) {
     const rest = longer.slice(0, place) + longer.slice(place + 1);   //@ cut
@@ -149,7 +149,7 @@ class Solution {
   static boolean oneEditEnough(String word, String other) {
     String longer = word.length() >= other.length() ? word : other;
     String shorter = word.length() >= other.length() ? other : word;
-    if (longer.length() - shorter.length() > 1) return false;   //@ length
+    if (longer.length() - shorter.length() > 1) return false;   //@ length too-far
     if (longer.equals(shorter)) return true;                    //@ equal
     for (int place = 0; place < longer.length(); place++) {
       String rest = longer.substring(0, place) + longer.substring(place + 1);   //@ cut
@@ -170,7 +170,7 @@ using namespace std;
 bool oneEditEnough(const string& word, const string& other) {
   const string& longer = word.size() >= other.size() ? word : other;
   const string& shorter = word.size() >= other.size() ? other : word;
-  if (longer.size() - shorter.size() > 1) return false;         //@ length
+  if (longer.size() - shorter.size() > 1) return false;         //@ length too-far
   if (longer == shorter) return true;                           //@ equal
   for (size_t place = 0; place < longer.size(); place++) {
     string rest = longer.substr(0, place) + longer.substr(place + 1);   //@ cut
@@ -335,7 +335,7 @@ bool oneEditEnough(const string& word, const string& other) {
       *steps({ word, other }) {
         const [longer, shorter] = word.length >= other.length ? [word, other] : [other, word]
         const n = longer.length, m = shorter.length
-        yield { at: 'length', say: n - m > 1 ? `The lengths are ${n} and ${m}. No single edit bridges that, so the answer is false.` : `The lengths are ${n} and ${m}. ${n === m ? 'So only replacing a letter comes into question.' : 'So one letter of the longer word has to go.'}`, vars: {}, longer: { cells: longer }, shorter: { cells: shorter } }
+        yield { at: n - m > 1 ? ['length', 'too-far'] : 'length', say: n - m > 1 ? `The lengths are ${n} and ${m}. No single edit bridges that, so the answer is false.` : `The lengths are ${n} and ${m}. ${n === m ? 'So only replacing a letter comes into question.' : 'So one letter of the longer word has to go.'}`, vars: {}, longer: { cells: longer }, shorter: { cells: shorter } }
         if (n - m > 1) return false
         let place = 0
         while (place < m && longer[place] === shorter[place]) {
@@ -346,7 +346,7 @@ bool oneEditEnough(const string& word, const string& other) {
         if (place < n) yield { at: 'skip', say: place === m ? `“${shorter}” is over, only ${longer[place]} is left. This one letter is the edit.` : n === m ? `${longer[place]} and ${shorter[place]} differ. This is the edit: one was replaced by the other. Go on behind both.` : `${longer[place]} and ${shorter[place]} differ. This is the edit: the ${longer[place]} is too many. Only the longer word moves on.`, vars: { place }, longer: { cells: longer, at: { place }, tone: { ...before, bad: [place] } }, shorter: { cells: under, tone: { ...before, bad: n === m ? [place] : [] } } }
         for (let i = place + 1; i < n; i++) {
           const good = longer[i] === under[i], done = range(place + 1, i)
-          yield { at: 'rest', say: good ? `${longer[i]} and ${under[i]} are equal${n > m ? ', now that the letters are moved' : ''}.` : `${longer[i]} and ${under[i]} differ as well. That is a second edit, so the answer is false.`, vars: { place, i }, longer: { cells: longer, at: { i }, tone: { kept: [...range(0, place), ...done], gone: [place], [good ? 'good' : 'bad']: [i] } }, shorter: { cells: under, tone: { kept: [...range(0, place), ...done], ...(n === m ? { gone: [place] } : {}), [good ? 'good' : 'bad']: [i] } } }
+          yield { at: good ? 'rest' : ['rest', 'second'], say: good ? `${longer[i]} and ${under[i]} are equal${n > m ? ', now that the letters are moved' : ''}.` : `${longer[i]} and ${under[i]} differ as well. That is a second edit, so the answer is false.`, vars: { place, i }, longer: { cells: longer, at: { i }, tone: { kept: [...range(0, place), ...done], gone: [place], [good ? 'good' : 'bad']: [i] } }, shorter: { cells: under, tone: { kept: [...range(0, place), ...done], ...(n === m ? { gone: [place] } : {}), [good ? 'good' : 'bad']: [i] } } }
           if (!good) return false
         }
         yield { at: 'end', say: `${place < n ? 'There is no second difference' : 'There is no difference at all'}, so the answer is true.`, vars: {}, longer: { cells: longer, at: {}, tone: { good: range(0, n).filter((i) => i !== place), gone: place < n ? [place] : [] } }, shorter: { cells: under, tone: { good: range(0, n).filter((i) => i !== place), gone: n === m && place < n ? [place] : [] } } }
@@ -357,15 +357,15 @@ bool oneEditEnough(const string& word, const string& other) {
 def one_edit_enough(word, other):
     longer, shorter = (word, other) if len(word) >= len(other) else (other, word)
     n, m = len(longer), len(shorter)
-    if n - m > 1:
-        return False                                            #@ length
+    if n - m > 1:                                               #@ length
+        return False                                            #@ too-far
     place = 0
     while place < m and longer[place] == shorter[place]:        #@ equal
         place += 1                                              #@ equal
     j = place + 1 if n == m else place                          #@ skip
     for i in range(place + 1, n):
         if longer[i] != shorter[j]:                             #@ rest
-            return False                                        #@ rest
+            return False                                        #@ second
         j += 1
     return True                                                 #@ end
 `,
@@ -373,14 +373,14 @@ def one_edit_enough(word, other):
 function oneEditEnough(word, other) {
   const [longer, shorter] = word.length >= other.length ? [word, other] : [other, word];
   const n = longer.length, m = shorter.length;
-  if (n - m > 1) return false;                                  //@ length
+  if (n - m > 1) return false;                                  //@ length too-far
   let place = 0;
   while (place < m && longer[place] === shorter[place]) {       //@ equal
     place++;                                                    //@ equal
   }
   let j = n === m ? place + 1 : place;                          //@ skip
   for (let i = place + 1; i < n; i++, j++) {
-    if (longer[i] !== shorter[j]) return false;                 //@ rest
+    if (longer[i] !== shorter[j]) return false;                 //@ rest second
   }
   return true;                                                  //@ end
 }
@@ -391,14 +391,14 @@ class Solution {
     String longer = word.length() >= other.length() ? word : other;
     String shorter = word.length() >= other.length() ? other : word;
     int n = longer.length(), m = shorter.length();
-    if (n - m > 1) return false;                                //@ length
+    if (n - m > 1) return false;                                //@ length too-far
     int place = 0;
     while (place < m && longer.charAt(place) == shorter.charAt(place)) {   //@ equal
       place++;                                                  //@ equal
     }
     int j = n == m ? place + 1 : place;                         //@ skip
     for (int i = place + 1; i < n; i++, j++) {
-      if (longer.charAt(i) != shorter.charAt(j)) return false;   //@ rest
+      if (longer.charAt(i) != shorter.charAt(j)) return false;   //@ rest second
     }
     return true;                                                //@ end
   }
@@ -412,14 +412,14 @@ bool oneEditEnough(const string& word, const string& other) {
   const string& longer = word.size() >= other.size() ? word : other;
   const string& shorter = word.size() >= other.size() ? other : word;
   size_t n = longer.size(), m = shorter.size();
-  if (n - m > 1) return false;                                  //@ length
+  if (n - m > 1) return false;                                  //@ length too-far
   size_t place = 0;
   while (place < m && longer[place] == shorter[place]) {        //@ equal
     place++;                                                    //@ equal
   }
   size_t j = n == m ? place + 1 : place;                        //@ skip
   for (size_t i = place + 1; i < n; i++, j++) {
-    if (longer[i] != shorter[j]) return false;                  //@ rest
+    if (longer[i] != shorter[j]) return false;                  //@ rest second
   }
   return true;                                                  //@ end
 }

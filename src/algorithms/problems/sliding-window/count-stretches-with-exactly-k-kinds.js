@@ -94,7 +94,7 @@ export default {
           }
           total += hits.length
           const end = last < n ? ` Day ${last} brings one soup too many.` : ''
-          yield { at: ['grow', 'count'], say: hits.length ? `From day ${first} on: ${soupsOf(k)} when the period ends on ${days(hits[0], hits.at(-1))}. That is ${hits.length} more, ${total} in all.${end}` : `From day ${first} on there are never ${soupsOf(k)}. The list ends before that.`, vars: { first, total }, soups: { cells: soups, at: { first }, span: { period: [first, last - 1] }, tone: { gone: range(0, first), good: hits, pair: range(first, last).filter((d) => !hits.includes(d)), bad: last < n ? [last] : [] } }, kinds: { cells: kinds } }
+          yield { at: ['grow', ...(last < n ? ['stop'] : []), 'count', ...(hits.length ? ['hit'] : [])], say: hits.length ? `From day ${first} on: ${soupsOf(k)} when the period ends on ${days(hits[0], hits.at(-1))}. That is ${hits.length} more, ${total} in all.${end}` : `From day ${first} on there are never ${soupsOf(k)}. The list ends before that.`, vars: { first, total }, soups: { cells: soups, at: { first }, span: { period: [first, last - 1] }, tone: { gone: range(0, first), good: hits, pair: range(first, last).filter((d) => !hits.includes(d)), bad: last < n ? [last] : [] } }, kinds: { cells: kinds } }
         }
         yield { at: 'end', say: `Every first day is done. ${periods(total)} ${total === 1 ? 'has' : 'have'} exactly ${soupsOf(k)}.`, vars: { total }, soups: { cells: soups }, kinds: { cells: [] } }
         return total
@@ -108,9 +108,9 @@ def count_periods(soups, k):
         for last in range(first, len(soups)):
             kinds.add(soups[last])               #@ grow
             if len(kinds) > k:                   #@ grow
-                break                            #@ grow
+                break                            #@ stop
             if len(kinds) == k:                  #@ count
-                total += 1                       #@ count
+                total += 1                       #@ hit
     return total                                 #@ end
 `,
         js: `
@@ -120,8 +120,8 @@ function countPeriods(soups, k) {
     const kinds = new Set();
     for (let last = first; last < soups.length; last++) {
       kinds.add(soups[last]);                    //@ grow
-      if (kinds.size > k) break;                 //@ grow
-      if (kinds.size === k) total++;             //@ count
+      if (kinds.size > k) break;                 //@ grow stop
+      if (kinds.size === k) total++;             //@ count hit
     }
   }
   return total;                                  //@ end
@@ -137,8 +137,8 @@ class Solution {
       Set<Integer> kinds = new HashSet<>();
       for (int last = first; last < soups.length; last++) {
         kinds.add(soups[last]);                  //@ grow
-        if (kinds.size() > k) break;             //@ grow
-        if (kinds.size() == k) total++;          //@ count
+        if (kinds.size() > k) break;             //@ grow stop
+        if (kinds.size() == k) total++;          //@ count hit
       }
     }
     return total;                                //@ end
@@ -157,8 +157,8 @@ long long countPeriods(const vector<int>& soups, int k) {
     unordered_set<int> kinds;
     for (int last = first; last < n; last++) {
       kinds.insert(soups[last]);                 //@ grow
-      if ((int)kinds.size() > k) break;          //@ grow
-      if ((int)kinds.size() == k) total++;       //@ count
+      if ((int)kinds.size() > k) break;          //@ grow stop
+      if ((int)kinds.size() == k) total++;       //@ count hit
     }
   }
   return total;                                  //@ end

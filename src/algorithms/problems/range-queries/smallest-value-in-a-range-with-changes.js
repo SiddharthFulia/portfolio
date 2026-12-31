@@ -104,7 +104,7 @@ export default {
           for (let i = a + 1; i <= b; i++) {
             const old = nums[best], less = nums[i] < old
             if (less) best = i
-            yield { at: 'look', say: less ? `${nums[i]} is smaller than ${old}. Note it.` : `${nums[i]} is not smaller than ${old}.`, vars: { least: nums[best] }, nums: { cells: nums, at: { i }, span: { range: [a, b] }, tone: { gone: range(a, i).filter((j) => j !== best), now: [i], good: [best] } } }
+            yield { at: less ? ['look', 'less'] : 'look', say: less ? `${nums[i]} is smaller than ${old}. Note it.` : `${nums[i]} is not smaller than ${old}.`, vars: { least: nums[best] }, nums: { cells: nums, at: { i }, span: { range: [a, b] }, tone: { gone: range(a, i).filter((j) => j !== best), now: [i], good: [best] } } }
           }
           out.push(nums[best])
           yield { at: 'answer', say: `The range is at its end. The answer is ${nums[best]}.`, vars: { least: nums[best] }, nums: { cells: nums, at: {}, span: { range: [a, b] }, tone: { good: [best] } } }
@@ -124,7 +124,7 @@ class RangeMinimum:
         least = self.nums[first]                        #@ first
         for i in range(first + 1, last + 1):
             if self.nums[i] < least:                    #@ look
-                least = self.nums[i]                    #@ look
+                least = self.nums[i]                    #@ less
         return least                                    #@ answer
 `,
         js: `
@@ -138,7 +138,7 @@ class RangeMinimum {
   min(first, last) {
     let least = this.nums[first];                       //@ first
     for (let i = first + 1; i <= last; i++) {
-      if (this.nums[i] < least) least = this.nums[i];   //@ look
+      if (this.nums[i] < least) least = this.nums[i];   //@ look less
     }
     return least;                                       //@ answer
   }
@@ -159,7 +159,7 @@ class RangeMinimum {
   int min(int first, int last) {
     int least = nums[first];                                //@ first
     for (int i = first + 1; i <= last; i++) {
-      if (nums[i] < least) least = nums[i];                 //@ look
+      if (nums[i] < least) least = nums[i];                 //@ look less
     }
     return least;                                           //@ answer
   }
@@ -183,7 +183,7 @@ class RangeMinimum {
   int min(int first, int last) {
     int least = nums[first];                                //@ first
     for (int i = first + 1; i <= last; i++) {
-      if (nums[i] < least) least = nums[i];                 //@ look
+      if (nums[i] < least) least = nums[i];                 //@ look less
     }
     return least;                                           //@ answer
   }

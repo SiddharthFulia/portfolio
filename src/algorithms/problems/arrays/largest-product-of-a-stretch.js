@@ -103,7 +103,7 @@ export default {
             product = product * factors[last] + 0
             const more = product > best
             if (more) best = product
-            yield { at: last === first ? ['first', 'times'] : 'times', say: `${last === first ? `Start at machine ${first}: ${product}` : `Switch on machine ${last}: ${old} · ${factors[last]} = ${product}`}${more ? ', the largest so far.' : `. The best stays ${best}.`}`, vars: { first, last, product, best }, factors: { cells: factors, at: { first, last }, span: { on: [first, last] }, tone: { gone: range(0, first), ...(more ? { good: range(first, last + 1) } : { now: [last] }) } } }
+            yield { at: [...(last === first ? ['first'] : []), 'times', ...(more ? ['best'] : [])], say: `${last === first ? `Start at machine ${first}: ${product}` : `Switch on machine ${last}: ${old} · ${factors[last]} = ${product}`}${more ? ', the largest so far.' : `. The best stays ${best}.`}`, vars: { first, last, product, best }, factors: { cells: factors, at: { first, last }, span: { on: [first, last] }, tone: { gone: range(0, first), ...(more ? { good: range(first, last + 1) } : { now: [last] }) } } }
           }
         }
         yield { at: 'end', say: `No stretch is left. The largest product was ${best}.`, vars: { best }, factors: { cells: factors } }
@@ -118,7 +118,7 @@ def best_product(factors):
         for last in range(first, len(factors)):
             product *= factors[last]          #@ times
             if product > best:                #@ times
-                best = product                #@ times
+                best = product                #@ best
     return best                               #@ end
 `,
         js: `
@@ -128,7 +128,7 @@ function bestProduct(factors) {
     let product = 1;                                        //@ first
     for (let last = first; last < factors.length; last++) {
       product *= factors[last];                             //@ times
-      if (product > best) best = product;                   //@ times
+      if (product > best) best = product;                   //@ times best
     }
   }
   return best;                                              //@ end
@@ -142,7 +142,7 @@ class Solution {
       int product = 1;                                        //@ first
       for (int last = first; last < factors.length; last++) {
         product *= factors[last];                             //@ times
-        if (product > best) best = product;                   //@ times
+        if (product > best) best = product;                   //@ times best
       }
     }
     return best;                                              //@ end
@@ -159,7 +159,7 @@ int bestProduct(const vector<int>& factors) {
     int product = 1;                            //@ first
     for (int last = first; last < n; last++) {
       product *= factors[last];                 //@ times
-      if (product > best) best = product;       //@ times
+      if (product > best) best = product;       //@ times best
     }
   }
   return best;                                  //@ end

@@ -130,8 +130,8 @@ export default {
         const near = at[0] >= Math.min(...xs) - room && at[0] <= Math.max(...xs) + room && at[1] >= Math.min(...ys) - room && at[1] <= Math.max(...ys) + room
         const more = near ? [at] : [], look = (ok, i, j) => (near && !ok ? [[tunnel < 0 && i === 0 ? 0 : i === 0 ? 1 : pipe < 0 ? 2 : 3, 4, 'bad']] : [])
         const place = (top, ok) => `${flip ? `${-top || 0}/${-bottom}, which is ` : ''}${top}/${bottom}, so ${ok ? (top === 0 ? 'at its beginning' : top === bottom ? 'at its end' : 'between its ends') : top < 0 ? 'before its beginning' : 'past its end'}`
-        yield { at: ['tunnel', 'sign'], say: `The lines meet at ${at.some((v, i) => Math.abs(v - (a[i] + (tunnel / bottom) * [dx, dy][i])) > 1e-9) ? 'about ' : ''}${name(at)}. Along the tunnel that is at ${place(tunnel, onTunnel)}.`, vars: { bottom, tunnel }, ...draw(more, look(onTunnel, 0), near ? { [onTunnel ? 'good' : 'bad']: [4] } : {}) }
-        yield { at: ['pipe', 'sign'], say: `Along the pipe the same place is at ${place(pipe, onPipe)}.`, vars: { bottom, pipe }, ...draw(more, look(onPipe, 2), near ? { [onPipe ? 'good' : 'bad']: [4] } : {}) }
+        yield { at: flip ? ['tunnel', 'sign'] : 'tunnel', say: `The lines meet at ${at.some((v, i) => Math.abs(v - (a[i] + (tunnel / bottom) * [dx, dy][i])) > 1e-9) ? 'about ' : ''}${name(at)}. Along the tunnel that is at ${place(tunnel, onTunnel)}.`, vars: { bottom, tunnel }, ...draw(more, look(onTunnel, 0), near ? { [onTunnel ? 'good' : 'bad']: [4] } : {}) }
+        yield { at: flip ? ['pipe', 'sign'] : 'pipe', say: `Along the pipe the same place is at ${place(pipe, onPipe)}.`, vars: { bottom, pipe }, ...draw(more, look(onPipe, 2), near ? { [onPipe ? 'good' : 'bad']: [4] } : {}) }
         const hit = onTunnel && onPipe
         yield { at: 'inside', say: hit ? 'Both parts are between 0 and 1. So the place belongs to both, and the tunnel hits the pipe.' : `The place is not on the ${!onTunnel && !onPipe ? 'tunnel and not on the pipe' : onTunnel ? 'pipe' : 'tunnel'}. So there is no hit.`, vars: { bottom, tunnel, pipe }, ...draw(more, [], near ? { [hit ? 'good' : 'bad']: [4] } : {}) }
         return hit
@@ -254,7 +254,7 @@ bool doesItHit(const Point& a, const Point& b, const Point& c, const Point& d) {
         const draw = (tone = {}, lines = []) => ({ ground: { points, lines: [[0, 1, 'now'], [2, 3, 'pair'], ...lines], tone: { now: [0, 1], pair: [2, 3], ...tone } } })
         for (const k of [0, 1]) {
           const ok = overlap(a[k], b[k], c[k], d[k]), [t, p] = [bars[2 * k], bars[2 * k + 1]]
-          yield { at: 'reach', say: `In ${k ? 'y' : 'x'} the tunnel reaches from ${t[0]} to ${t[1]}, the pipe from ${p[0]} to ${p[1]}. ${ok ? 'That overlaps, so they may meet.' : 'There is a gap between, so they cannot meet.'}`, vars: {}, ...draw(), reach: { bars, tone: { [ok ? 'good' : 'bad']: [2 * k, 2 * k + 1], ...(k ? { kept: [0, 1] } : {}) } } }
+          yield { at: ok ? 'reach' : ['reach', 'no-reach'], say: `In ${k ? 'y' : 'x'} the tunnel reaches from ${t[0]} to ${t[1]}, the pipe from ${p[0]} to ${p[1]}. ${ok ? 'That overlaps, so they may meet.' : 'There is a gap between, so they cannot meet.'}`, vars: {}, ...draw(), reach: { bars, tone: { [ok ? 'good' : 'bad']: [2 * k, 2 * k + 1], ...(k ? { kept: [0, 1] } : {}) } } }
           if (!ok) return false
         }
         const rest = { reach: { bars, tone: { kept: [0, 1, 2, 3] } } }
@@ -262,7 +262,7 @@ bool doesItHit(const Point& a, const Point& b, const Point& c, const Point& d) {
           const [s, t] = ends.map((i) => Math.sign(turn(p, q, points[i])) || 0), [i, j] = ends
           yield { at, say: `${name(points[i])}, one end of the ${piece}, is ${SIDE[s]} the line of the ${line}. The sign is ${s}.`, vars: { first: s }, ...draw({ [s ? 'good' : 'kept']: [i] }), ...rest }
           const ok = s * t <= 0
-          yield { at, say: `${name(points[j])}, the other end, is ${SIDE[t]} it. ${ok ? (s && t ? `So the ${piece} gets from one side to the other.` : s || t ? `So the ${piece} reaches the line.` : 'So both ends are on it.') : `That is the same side, so the ${piece} never reaches the line.`}`, vars: { first: s, second: t }, ...draw(ok ? { good: ends } : { bad: ends }), ...rest }
+          yield { at: ok ? at : [at, `no-${at}`], say: `${name(points[j])}, the other end, is ${SIDE[t]} it. ${ok ? (s && t ? `So the ${piece} gets from one side to the other.` : s || t ? `So the ${piece} reaches the line.` : 'So both ends are on it.') : `That is the same side, so the ${piece} never reaches the line.`}`, vars: { first: s, second: t }, ...draw(ok ? { good: ends } : { bad: ends }), ...rest }
           if (!ok) return false
         }
         yield { at: 'yes', say: 'Nothing speaks against it: the reach overlaps, and each one gets to the line of the other. The tunnel hits the pipe.', vars: {}, ...draw({ good: [0, 1, 2, 3] }), ...rest }
@@ -280,11 +280,11 @@ def side(a, b, p):
 def does_it_hit(a, b, c, d):
     for k in (0, 1):
         if not overlap(a[k], b[k], c[k], d[k]):     #@ reach
-            return False                            #@ reach
+            return False                            #@ no-reach
     if side(a, b, c) * side(a, b, d) > 0:           #@ pipe
-        return False                                #@ pipe
+        return False                                #@ no-pipe
     if side(c, d, a) * side(c, d, b) > 0:           #@ tunnel
-        return False                                #@ tunnel
+        return False                                #@ no-tunnel
     return True                                     #@ yes
 `,
         js: `
@@ -300,10 +300,10 @@ function side(a, b, p) {
 
 function doesItHit(a, b, c, d) {
   for (const k of [0, 1]) {
-    if (!overlap(a[k], b[k], c[k], d[k])) return false;   //@ reach
+    if (!overlap(a[k], b[k], c[k], d[k])) return false;   //@ reach no-reach
   }
-  if (side(a, b, c) * side(a, b, d) > 0) return false;    //@ pipe
-  if (side(c, d, a) * side(c, d, b) > 0) return false;    //@ tunnel
+  if (side(a, b, c) * side(a, b, d) > 0) return false;    //@ pipe no-pipe
+  if (side(c, d, a) * side(c, d, b) > 0) return false;    //@ tunnel no-tunnel
   return true;                                     //@ yes
 }
 `,
@@ -322,10 +322,10 @@ class Solution {
 
   static boolean doesItHit(int[] a, int[] b, int[] c, int[] d) {
     for (int k = 0; k < 2; k++) {
-      if (!overlap(a[k], b[k], c[k], d[k])) return false;   //@ reach
+      if (!overlap(a[k], b[k], c[k], d[k])) return false;   //@ reach no-reach
     }
-    if (side(a, b, c) * side(a, b, d) > 0) return false;    //@ pipe
-    if (side(c, d, a) * side(c, d, b) > 0) return false;    //@ tunnel
+    if (side(a, b, c) * side(a, b, d) > 0) return false;    //@ pipe no-pipe
+    if (side(c, d, a) * side(c, d, b) > 0) return false;    //@ tunnel no-tunnel
     return true;                                   //@ yes
   }
 }
@@ -348,10 +348,10 @@ int side(const Point& a, const Point& b, const Point& p) {
 
 bool doesItHit(const Point& a, const Point& b, const Point& c, const Point& d) {
   for (int k = 0; k < 2; k++) {
-    if (!overlap(a[k], b[k], c[k], d[k])) return false;   //@ reach
+    if (!overlap(a[k], b[k], c[k], d[k])) return false;   //@ reach no-reach
   }
-  if (side(a, b, c) * side(a, b, d) > 0) return false;    //@ pipe
-  if (side(c, d, a) * side(c, d, b) > 0) return false;    //@ tunnel
+  if (side(a, b, c) * side(a, b, d) > 0) return false;    //@ pipe no-pipe
+  if (side(c, d, a) * side(c, d, b) > 0) return false;    //@ tunnel no-tunnel
   return true;                                     //@ yes
 }
 `,

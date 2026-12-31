@@ -89,7 +89,7 @@ export default {
         const tell = (s) => { const { d, whole } = outside(s); return whole ? 'Now it reads the same from both ends.' : d ? `The outer ${d === 1 ? 'pair fits' : `${d} pairs fit`}, then ${s[d]} meets ${s[s.length - 1 - d]}.` : `Already the outer two differ, ${s[0]} and ${s.at(-1)}.` }
         const tone = (s) => { const { d, whole } = outside(s); return whole ? { good: range(0, s.length) } : { good: both(d, s.length), bad: [d, s.length - 1 - d] } }
         const { whole } = outside(beads)
-        yield { at: 'asis', say: `Wanted is a row that reads the same from both ends. ${whole ? 'This one does so already, so the answer is true.' : `As it is, this one does not: ${beads[outside(beads).d]} meets ${beads[n - 1 - outside(beads).d]}.`}`, vars: {}, beads: { cells: beads, tone: tone(beads) }, after: { cells: [] } }
+        yield { at: whole ? ['asis', 'whole'] : 'asis', say: `Wanted is a row that reads the same from both ends. ${whole ? 'This one does so already, so the answer is true.' : `As it is, this one does not: ${beads[outside(beads).d]} meets ${beads[n - 1 - outside(beads).d]}.`}`, vars: {}, beads: { cells: beads, tone: tone(beads) }, after: { cells: [] } }
         if (whole) return true
         for (let k = 0; k < n; k++) {
           const rest = beads.slice(0, k) + beads.slice(k + 1), ok = outside(rest).whole
@@ -103,7 +103,7 @@ export default {
         python: `
 def can_be_mirrored(beads):
     if beads == beads[::-1]:                     #@ asis
-        return True                              #@ asis
+        return True                              #@ whole
     for k in range(len(beads)):
         rest = beads[:k] + beads[k + 1:]         #@ take
         if rest == rest[::-1]:                   #@ take
@@ -112,7 +112,7 @@ def can_be_mirrored(beads):
 `,
         js: `
 function canBeMirrored(beads) {
-  if (mirrored(beads)) return true;                //@ asis
+  if (mirrored(beads)) return true;                //@ asis whole
   for (let k = 0; k < beads.length; k++) {
     const rest = beads.slice(0, k) + beads.slice(k + 1);  //@ take
     if (mirrored(rest)) return true;               //@ fits
@@ -130,7 +130,7 @@ function mirrored(row) {
         java: `
 class Solution {
   static boolean canBeMirrored(String beads) {
-    if (mirrored(beads)) return true;              //@ asis
+    if (mirrored(beads)) return true;              //@ asis whole
     for (int k = 0; k < beads.length(); k++) {
       String rest = beads.substring(0, k) + beads.substring(k + 1);  //@ take
       if (mirrored(rest)) return true;             //@ fits
@@ -158,7 +158,7 @@ bool mirrored(const string& row) {
 }
 
 bool canBeMirrored(const string& beads) {
-  if (mirrored(beads)) return true;                //@ asis
+  if (mirrored(beads)) return true;                //@ asis whole
   for (size_t k = 0; k < beads.size(); k++) {
     string rest = beads.substr(0, k) + beads.substr(k + 1);  //@ take
     if (mirrored(rest)) return true;               //@ fits
@@ -194,7 +194,7 @@ bool canBeMirrored(const string& beads) {
           for (const [at, out, side] of [['left', lo, 'left'], ['right', hi, 'right']]) {
             const rest = at === 'left' ? beads.slice(lo + 1, hi + 1) : beads.slice(lo, hi), { d, whole } = outside(rest)
             yield {
-              at,
+              at: whole && at === 'left' ? ['left', 'works'] : at,
               say: `Without the ${side} one, ${[...rest].join(' ')} is left. ${whole ? 'That reads the same from both ends, so the answer is true.' : `${rest[d]} meets ${rest[rest.length - 1 - d]}, and no second bead may go. ${at === 'left' ? 'This way fails.' : 'This way fails too.'}`}`,
               vars: { lo, hi },
               beads: { cells: beads, at: { lo, hi }, tone: { good: [...fit], gone: [out], pair: range(lo, hi + 1).filter((x) => x !== out) } },
@@ -222,7 +222,7 @@ def can_be_mirrored(beads):
     while lo < hi:
         if beads[lo] != beads[hi]:               #@ differ
             if mirrored(lo + 1, hi):              #@ left
-                return True                      #@ left
+                return True                      #@ works
             return mirrored(lo, hi - 1)           #@ right
         lo, hi = lo + 1, hi - 1                  #@ same
     return True                                  #@ end
@@ -232,7 +232,7 @@ function canBeMirrored(beads) {
   let lo = 0, hi = beads.length - 1;             //@ begin
   while (lo < hi) {
     if (beads[lo] !== beads[hi]) {               //@ differ
-      if (mirrored(beads, lo + 1, hi)) return true;  //@ left
+      if (mirrored(beads, lo + 1, hi)) return true;  //@ left works
       return mirrored(beads, lo, hi - 1);          //@ right
     }
     lo++;                                        //@ same
@@ -254,7 +254,7 @@ class Solution {
     int lo = 0, hi = beads.length() - 1;         //@ begin
     while (lo < hi) {
       if (beads.charAt(lo) != beads.charAt(hi)) {  //@ differ
-        if (mirrored(beads, lo + 1, hi)) return true;  //@ left
+        if (mirrored(beads, lo + 1, hi)) return true;  //@ left works
         return mirrored(beads, lo, hi - 1);        //@ right
       }
       lo++;                                      //@ same
@@ -286,7 +286,7 @@ bool canBeMirrored(const string& beads) {
   int lo = 0, hi = (int)beads.size() - 1;        //@ begin
   while (lo < hi) {
     if (beads[lo] != beads[hi]) {                //@ differ
-      if (mirrored(beads, lo + 1, hi)) return true;  //@ left
+      if (mirrored(beads, lo + 1, hi)) return true;  //@ left works
       return mirrored(beads, lo, hi - 1);          //@ right
     }
     lo++;                                        //@ same
@@ -347,7 +347,7 @@ def can_be_mirrored(beads):
         if free == 0:
             return False                             #@ empty
         if fits(lo + 1, hi, free - 1):               #@ left
-            return True                              #@ left
+            return True
         return fits(lo, hi - 1, free - 1)            #@ right
 
     return fits(0, len(beads) - 1, 1)                #@ begin

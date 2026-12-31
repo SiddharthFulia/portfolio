@@ -98,7 +98,7 @@ export default {
             const more = total > best, places = walk(n, start, count), look = more ? 'good' : 'pair'
             if (more) best = total
             const seam = at === 0 && count > 1
-            yield { at: count === 1 ? ['start', 'add'] : 'add', say: `${count === 1 ? `Join at station ${start}: ${total}` : `${seam ? 'Over the seam to station 0' : `On to station ${at}`}, ${points[at] < 0 ? 'lose' : 'get'} ${Math.abs(points[at])}: ${total}`}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { start, count, total, best }, ring: { ...ring, at: { start }, tone: { [look]: places, ...(more ? {} : { now: [at] }) }, paths: { [look]: links(places) } } }
+            yield { at: [...(count === 1 ? ['start'] : []), 'add', ...(more ? ['best'] : [])], say: `${count === 1 ? `Join at station ${start}: ${total}` : `${seam ? 'Over the seam to station 0' : `On to station ${at}`}, ${points[at] < 0 ? 'lose' : 'get'} ${Math.abs(points[at])}: ${total}`}${more ? ', the most so far.' : `. The best stays ${best}.`}`, vars: { start, count, total, best }, ring: { ...ring, at: { start }, tone: { [look]: places, ...(more ? {} : { now: [at] }) }, paths: { [look]: links(places) } } }
           }
         }
         yield { at: 'end', say: `A full round from every station is done. The largest total was ${best}.`, vars: { best }, ring: { ...ring, tone: {} } }
@@ -114,7 +114,7 @@ def best_round(points):
         for count in range(n):
             total += points[(start + count) % n]    #@ add
             if total > best:                    #@ add
-                best = total                    #@ add
+                best = total                    #@ best
     return best                                 #@ end
 `,
         js: `
@@ -125,7 +125,7 @@ function bestRound(points) {
     let total = 0;                               //@ start
     for (let count = 0; count < n; count++) {
       total += points[(start + count) % n];      //@ add
-      if (total > best) best = total;            //@ add
+      if (total > best) best = total;            //@ add best
     }
   }
   return best;                                   //@ end
@@ -139,7 +139,7 @@ class Solution {
       int total = 0;                               //@ start
       for (int count = 0; count < n; count++) {
         total += points[(start + count) % n];      //@ add
-        if (total > best) best = total;            //@ add
+        if (total > best) best = total;            //@ add best
       }
     }
     return best;                                   //@ end
@@ -156,7 +156,7 @@ int bestRound(const vector<int>& points) {
     int total = 0;                               //@ start
     for (int count = 0; count < n; count++) {
       total += points[(start + count) % n];      //@ add
-      if (total > best) best = total;            //@ add
+      if (total > best) best = total;            //@ add best
     }
   }
   return best;                                   //@ end

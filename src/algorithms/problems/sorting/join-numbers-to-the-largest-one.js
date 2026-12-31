@@ -201,7 +201,7 @@ string largestRow(vector<int> nums) {
         for (const [i, j] of asked) {
           const a = plates[i], b = plates[j], one = a + b, two = b + a, first = one > two ? i : j, second = one > two ? j : i
           const pairs = [[`${a}, ${b}`, one], ...(a === b ? [] : [[`${b}, ${a}`, two]])]
-          yield { at: 'compare', say: one === two ? `Is ${a} first, or ${b}? Both ways read ${one}. It makes no difference.` : `Is ${a} first, or ${b}? ${one} is ${one > two ? 'more' : 'less'} than ${two}, so ${plates[first]} goes before ${plates[second]}.`, vars: { a, b }, plates: { cells: nums, tone: one === two ? { now: [i, j] } : { good: [first], now: [second] } }, joined: { pairs, tone: one === two ? {} : { good: [`${plates[first]}, ${plates[second]}`] } } }
+          yield { at: ['compare', one === two ? 'tie' : 'order'], say: one === two ? `Is ${a} first, or ${b}? Both ways read ${one}. It makes no difference.` : `Is ${a} first, or ${b}? ${one} is ${one > two ? 'more' : 'less'} than ${two}, so ${plates[first]} goes before ${plates[second]}.`, vars: { a, b }, plates: { cells: nums, tone: one === two ? { now: [i, j] } : { good: [first], now: [second] } }, joined: { pairs, tone: one === two ? {} : { good: [`${plates[first]}, ${plates[second]}`] } } }
         }
         const sorted = order.map((i) => plates[i]), text = sorted.join(''), zero = text[0] === '0'
         yield { at: 'sort', say: asked.length ? `After ${asked.length === 1 ? 'one question' : `${asked.length} questions`} the sort knows the order: ${words(sorted)}.` : 'One plate needs no comparison.', vars: {}, plates: { cells: order.map((i) => nums[i]), tone: { kept: range(0, sorted.length) } }, joined: { pairs: [] } }
@@ -218,8 +218,8 @@ def largest_row(nums):
 
     def rule(a, b):
         if a + b == b + a:                       #@ compare
-            return 0                             #@ compare
-        return -1 if a + b > b + a else 1        #@ compare
+            return 0                             #@ tie
+        return -1 if a + b > b + a else 1        #@ order
 
     plates.sort(key=cmp_to_key(rule))            #@ sort
     return "0" if plates[0] == "0" else "".join(plates)   #@ end
@@ -228,8 +228,8 @@ def largest_row(nums):
 function largestRow(nums) {
   const plates = nums.map(String);               //@ begin
   const rule = (a, b) => {
-    if (a + b === b + a) return 0;               //@ compare
-    return a + b > b + a ? -1 : 1;               //@ compare
+    if (a + b === b + a) return 0;               //@ compare tie
+    return a + b > b + a ? -1 : 1;               //@ order
   };
   plates.sort(rule);                             //@ sort
   return plates[0] === '0' ? '0' : plates.join('');   //@ end
@@ -244,7 +244,7 @@ class Solution {
     for (int i = 0; i < nums.length; i++) {
       plates[i] = String.valueOf(nums[i]);       //@ begin
     }
-    Comparator<String> rule = (a, b) -> (b + a).compareTo(a + b);   //@ compare
+    Comparator<String> rule = (a, b) -> (b + a).compareTo(a + b);   //@ compare tie order
     Arrays.sort(plates, rule);                   //@ sort
     return plates[0].equals("0") ? "0" : String.join("", plates);   //@ end
   }
@@ -260,7 +260,7 @@ string largestRow(const vector<int>& nums) {
   vector<string> plates;
   for (int x : nums) plates.push_back(to_string(x));      //@ begin
   auto rule = [](const string& a, const string& b) {
-    return a + b > b + a;                        //@ compare
+    return a + b > b + a;                        //@ compare tie order
   };
   sort(plates.begin(), plates.end(), rule);      //@ sort
   if (plates[0] == "0") return "0";              //@ end

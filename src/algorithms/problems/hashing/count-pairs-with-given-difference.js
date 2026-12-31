@@ -314,7 +314,7 @@ int pairsApart(vector<int> boards, int gap) {
           const say = gap === 0
             ? `${x} is there ${often === 1 ? 'once' : `${often} times`}. ${fits ? `Two of them make a pair, that is number ${count}.` : 'A pair needs two.'}`
             : `${x} as the shorter one needs ${x} + ${gap} = ${wanted}. ${fits ? `It is in the map: pair number ${count}.` : 'There is no such board.'}`
-          yield { at: gap === 0 ? 'twins' : 'partner', say, vars: { gap, x, count }, boards: { cells: boards }, amount: { pairs: amount, tone: { kept: hits.filter((y) => y !== x), ...(fits ? { good: [x], ...(gap ? { pair: [wanted] } : {}) } : { now: [x] }) } } }
+          yield { at: gap === 0 ? (fits ? ['twins', 'two'] : 'twins') : fits ? ['partner', 'found'] : 'partner', say, vars: { gap, x, count }, boards: { cells: boards }, amount: { pairs: amount, tone: { kept: hits.filter((y) => y !== x), ...(fits ? { good: [x], ...(gap ? { pair: [wanted] } : {}) } : { now: [x] }) } } }
         }
         yield { at: 'end', say: `Every length was asked once. ${count === 1 ? 'There is 1 pair' : `There are ${count || 'no'} pairs`}.`, vars: { gap, count }, boards: { cells: boards }, amount: { pairs: amount, tone: { kept: hits } } }
         return count
@@ -329,9 +329,9 @@ def pairs_apart(boards, gap):
     for x in amount:
         if gap == 0:
             if amount[x] > 1:                 #@ twins
-                count += 1                    #@ twins
+                count += 1                    #@ two
         elif x + gap in amount:               #@ partner
-            count += 1                        #@ partner
+            count += 1                        #@ found
     return count                              #@ end
 `,
         js: `
@@ -343,9 +343,9 @@ function pairsApart(boards, gap) {
   let count = 0;
   for (const [x, often] of amount) {
     if (gap === 0) {
-      if (often > 1) count++;                   //@ twins
+      if (often > 1) count++;                   //@ twins two
     } else if (amount.has(x + gap)) {           //@ partner
-      count++;                                  //@ partner
+      count++;                                  //@ found
     }
   }
   return count;                                 //@ end
@@ -363,9 +363,9 @@ class Solution {
     int count = 0;
     for (int x : amount.keySet()) {
       if (gap == 0) {
-        if (amount.get(x) > 1) count++;         //@ twins
+        if (amount.get(x) > 1) count++;         //@ twins two
       } else if (amount.containsKey(x + gap)) { //@ partner
-        count++;                                //@ partner
+        count++;                                //@ found
       }
     }
     return count;                               //@ end
@@ -385,9 +385,9 @@ int pairsApart(const vector<int>& boards, int gap) {
   int pairs = 0;
   for (const auto& [x, often] : amount) {
     if (gap == 0) {
-      if (often > 1) pairs++;             //@ twins
+      if (often > 1) pairs++;             //@ twins two
     } else if (amount.count(x + gap)) {   //@ partner
-      pairs++;                            //@ partner
+      pairs++;                            //@ found
     }
   }
   return pairs;                           //@ end

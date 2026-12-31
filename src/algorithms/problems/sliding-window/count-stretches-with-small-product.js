@@ -89,7 +89,7 @@ export default {
           for (; last < n; last++) { product *= lenses[last]; products.push(product); if (product >= limit) break }
           const more = last - first, over = last < n
           total += more
-          yield { at: ['multiply', 'count'], say: `${more ? `From place ${first}: ${products.slice(0, more).join(', ')} ${more === 1 ? 'stays' : 'stay'} below ${limit}. That makes ${more} more, ${total} in all.` : `From place ${first}: ${products[0]} is not below ${limit}, so no group begins here.`}${over && more ? ` ${product} is too much.` : ''}`, vars: { first, limit, total }, lenses: { cells: lenses, at: { first }, tone: { gone: range(0, first), good: range(first, last), bad: over ? [last] : [] } }, products: { cells: products, shift: first, tone: { good: range(0, more), bad: over ? [more] : [] } } }
+          yield { at: ['multiply', ...(over ? ['stop'] : []), ...(more ? ['count'] : [])], say: `${more ? `From place ${first}: ${products.slice(0, more).join(', ')} ${more === 1 ? 'stays' : 'stay'} below ${limit}. That makes ${more} more, ${total} in all.` : `From place ${first}: ${products[0]} is not below ${limit}, so no group begins here.`}${over && more ? ` ${product} is too much.` : ''}`, vars: { first, limit, total }, lenses: { cells: lenses, at: { first }, tone: { gone: range(0, first), good: range(first, last), bad: over ? [last] : [] } }, products: { cells: products, shift: first, tone: { good: range(0, more), bad: over ? [more] : [] } } }
         }
         yield { at: 'end', say: `Every lens has been the first one. ${groupsOf(total)} ${total === 1 ? 'stays' : 'stay'} below ${limit}.`, vars: { total }, lenses: { cells: lenses }, products: { cells: [] } }
         return total
@@ -103,7 +103,7 @@ def count_groups(lenses, limit):
         for last in range(first, len(lenses)):
             product *= lenses[last]              #@ multiply
             if product >= limit:                 #@ multiply
-                break                            #@ multiply
+                break                            #@ stop
             total += 1                           #@ count
     return total                                 #@ end
 `,
@@ -114,7 +114,7 @@ function countGroups(lenses, limit) {
     let product = 1;
     for (let last = first; last < lenses.length; last++) {
       product *= lenses[last];                   //@ multiply
-      if (product >= limit) break;               //@ multiply
+      if (product >= limit) break;               //@ multiply stop
       total++;                                   //@ count
     }
   }
@@ -129,7 +129,7 @@ class Solution {
       int product = 1;
       for (int last = first; last < lenses.length; last++) {
         product *= lenses[last];                 //@ multiply
-        if (product >= limit) break;             //@ multiply
+        if (product >= limit) break;             //@ multiply stop
         total++;                                 //@ count
       }
     }
@@ -148,7 +148,7 @@ long long countGroups(const vector<int>& lenses, int limit) {
     int product = 1;
     for (int last = first; last < n; last++) {
       product *= lenses[last];                   //@ multiply
-      if (product >= limit) break;               //@ multiply
+      if (product >= limit) break;               //@ multiply stop
       total++;                                   //@ count
     }
   }
