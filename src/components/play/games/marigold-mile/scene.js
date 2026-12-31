@@ -234,7 +234,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
 
   // What stands beside the way to the end changes its width.
   let way = 400
-  const wide = new ResizeObserver(([e]) => { way = e.contentRect.width || way })
+  const wide = new ResizeObserver(([e]) => { way = e.contentRect.width || way; toldAt = 0 })
   if (marks[0]) wide.observe(marks[0].parentElement)
   stage.start()
   return {
