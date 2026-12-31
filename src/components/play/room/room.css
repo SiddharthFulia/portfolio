@@ -8,13 +8,13 @@
 
 /* the table everybody gathers around */
 .room-stage { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; position: relative; height: clamp(260px, 56vh, 620px); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: radial-gradient(56% 46% at 50% 56%, color-mix(in srgb, var(--beam) 26%, transparent), transparent 76%), linear-gradient(var(--wall-1), var(--wall-2) 50%, var(--floor-1) 50.3%, var(--floor-2) 95%); }
-.room-tag { position: absolute; transform: translate(-50%, -100%); max-width: 9.5rem; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; color: #fff7ea; background: #140d16c4; border: 1px solid #ffffff24; }
+.room-tag { position: absolute; transform: translate(var(--side, -50%), -100%); max-width: 9.5rem; padding: 3px 8px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; color: #fff7ea; background: #140d16c4; border: 1px solid #ffffff24; }
 .room-tag[data-ready] { border-color: #35c98a; }
 .room-tag[data-said] { z-index: 1; max-width: 13rem; background: #fff6e6; color: #221420; border-color: #fff6e6; white-space: normal; border-radius: 14px; border-bottom-left-radius: 3px; animation: say-in .28s cubic-bezier(.2, 1.4, .4, 1); }
 .room-free { position: absolute !important; transform: translate(-50%, -50%); width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #ffe3b0; border: 1.5px dashed #ffc56eaa; background: #1a101a99; animation: call 2.4s ease-in-out infinite; }
 .room-free:hover, .room-free:focus-visible { background: #ffc56e; color: #2a1712; outline: none; }
 @keyframes call { 50% { box-shadow: 0 0 0 9px #ffc56e1f; } }
-@keyframes say-in { from { transform: translate(-50%, -86%) scale(.8); opacity: 0; } }
+@keyframes say-in { from { transform: translate(var(--side, -50%), -86%) scale(.8); opacity: 0; } }
 
 .seat { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 8px 8px 8px 16px; border-radius: 16px; border: 1px solid var(--line); background: rgb(var(--surface-1-c) / .7); transition: border-color .25s; }
 .seat[data-ready] { border-color: color-mix(in srgb, var(--ok) 65%, transparent); }
