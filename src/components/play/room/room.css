@@ -38,6 +38,8 @@
 .frame-person { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; }
 .frame-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .frame-person[data-whole] { flex: none; }
+.frame-person[data-whole] > span:last-child { max-width: none; }
+.frame-person[data-heads] > span:last-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .frame-game { position: relative; flex: 1; min-height: 0; }
 .frame-net { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); white-space: nowrap; }
 .frame-net i { width: 8px; height: 8px; border-radius: 50%; background: var(--net); }
