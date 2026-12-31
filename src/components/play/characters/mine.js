@@ -11,6 +11,7 @@ import { rooms, useRooms } from '../net/link'
 
 const KEY = 'sid-play-characters', MOST = LIMITS.characters
 const fresh = (slot) => ({ slot, name: '', look: anyLook(Math.random) })
+const known = (c) => ({ slot: c.slot, name: c.name, look: cleanLook(c.look) })
 
 function read() {
   try {
@@ -68,10 +69,12 @@ export function useMeInRooms() {
   useEffect(() => { const t = setTimeout(rooms.me, 250, me.name, me.look); return () => clearTimeout(t) }, [me])
   useEffect(() => {
     if (!chars) return
+    // Nobody has named the ones here: then those the rooms know from before are the right ones.
+    if (chars.length && !now().list.some((c) => c.name)) { put({ at: 0, list: chars.slice(0, MOST).map(known) }); return }
     const { list, gone } = now(), missing = chars.filter((c) => !list.some((l) => l.slot === c.slot))
     for (const c of missing) if (gone.includes(c.slot)) rooms.drop(c.slot)
     const back = missing.filter((c) => !gone.includes(c.slot)).slice(0, MOST - list.length)
-    if (back.length) put({ list: [...list, ...back.map((c) => ({ slot: c.slot, name: c.name, look: cleanLook(c.look) }))] })
+    if (back.length) put({ list: [...list, ...back.map(known)] })
     for (const l of list) if (l.name && !isKept(l, chars)) rooms.save(l)
   }, [chars])
 }
