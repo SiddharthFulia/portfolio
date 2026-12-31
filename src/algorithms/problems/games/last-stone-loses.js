@@ -410,7 +410,7 @@ bool canLeaveTheLast(const vector<int>& stacks) {
         const draw = (at, say, tone, done, cell) => ({
           at, say, vars: { x, large },
           digits: { rows: [...stacks.map((s, r) => (r < done ? bits(s) : sizes.map(() => ''))), bits(x)], top: sizes.length < 8 ? sizes.map(String) : undefined, left: [...stacks.map(String), 'x'], tone },
-          rule: { rows: [['lost', 'won'], ['won', 'lost']], top: ['x = 0', 'x ≠ 0'], left: ['a large stack', 'only singles'], tone: cell ? { [cell[0] === cell[1] ? 'bad' : 'good']: [cell] } : {} },
+          rule: { rows: [['lost', 'won'], ['won', 'lost']], top: ['x=0', 'x≠0'], left: ['a large stack', 'only singles'], tone: cell ? { [cell[0] === cell[1] ? 'bad' : 'good']: [cell] } : {} },
         })
         const all = (r) => sizes.map((_, c) => [r, c])
         yield draw('begin', 'x collects the groups that have no partner so far. At the start it is 0. large will say whether some stack has more than one log.', { now: all(n) }, 0)

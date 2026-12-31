@@ -1,7 +1,7 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const task = (k, from, to) => `${k}: ${from}→${to}`
 const smaller = (k) => (k === 2 ? 'disk 1' : `the ${k - 1} smaller disks`)
-const PEGS = { type: 'grid', label: 'the three pegs' }
+const PEGS = { type: 'grid', label: 'the pegs 0, 1 and 2' }
 
 // Three pegs, each a list of disks from the bottom to the top
 function table(n) {
@@ -16,7 +16,7 @@ function table(n) {
       pegs[from].pop(); pegs[to].push(disk)
       return { disk, under, a, b: at(to) }
     },
-    draw: (tone = {}, arrows = []) => ({ rows: range(0, n).map((r) => pegs.map((peg) => peg[n - 1 - r] ?? '')), top: ['peg 0', 'peg 1', 'peg 2'], tone, arrows }),
+    draw: (tone = {}, arrows = []) => ({ rows: range(0, n).map((r) => pegs.map((peg) => peg[n - 1 - r] ?? '')), top: [0, 1, 2], tone, arrows }),
     whole: (peg) => range(0, n).map((r) => [r, peg]).filter(([r]) => pegs[peg][n - 1 - r]),
   }
 }

@@ -113,9 +113,9 @@ export default {
       idea: 'Every price is one of `p` numbers, so there is only a limited number of lists. Take one after the other, work out all receipts with it, and compare with what the till showed. Count how many lists fit. A receipt that tells something new leaves only one list in `p`.',
       right: 'Every possible list is tried once. So the count is exact, and it tells the three cases apart: none, one or more than one.',
       use: 'For two or three kinds of fruit and a small `p`, and to check the other ways.',
-      views: { table: { type: 'grid', label: 'how many lists fit receipt 1, then 2 too' } },
+      views: { table: { type: 'grid', label: 'lists that fit receipt 1, then 2 too' } },
       *steps({ amounts, shown, p }) {
-        const n = amounts.length, rows = [], top = [ONE[0], 'lists', ...range(1, n + 1).map((i) => `fit ${i}`)]
+        const n = amounts.length, rows = [], top = [ONE[0], 'lists', ...range(1, n + 1)]
         let fitting = 0, found = null
         for (let first = 0; first < p; first++) {
           const fit = Array(n).fill(0)

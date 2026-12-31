@@ -308,13 +308,13 @@ int allLitres(const vector<int>& levers) {
       ],
       right: 'Every setting belongs to exactly one pair: the partner is found by moving the one lever, and moving it again leads back. The other levers stand the same in both settings of a pair, so they do not matter. That is why each used nozzle runs for exactly half of the minutes. All used nozzles together let out `used` litres a minute, so the sum is `used` times half the number of settings.',
       use: 'As the usual answer. It is a few lines long and needs no table. The same pairs show at once that the average of all XOR results is half of the OR of the list.',
-      views: { pairs: { type: 'grid', label: 'each row: the other levers that are down' }, fountain: { type: 'grid', label: 'what each lever switches' } },
+      views: { pairs: { type: 'grid', label: 'levers that are down, above and on the left' }, fountain: { type: 'grid', label: 'what each lever switches' } },
       *steps({ levers }) {
         const width = widthOf(levers), worth = worthOf(width), n = levers.length, bits = levers.map((x) => bitsOf(x, width)), half = 2 ** (n - 1)
         let used = 0, total
         const pairsOf = (lever, c) => { const others = settings(range(0, n).filter((i) => i !== lever)); return { left: others.map(called), rows: others.map((s) => { const on = s.reduce((x, i) => x ^ bits[i][c], 0); return [on, on ^ bits[lever][c]] }) } }
         const words = (rows) => rows.map((r) => r.map((x) => (x ? 'open' : 'shut')))
-        const blank = () => ({ rows: Array.from({ length: half }, () => ['', '']), top: ['up', 'down'], left: settings(range(1, n)).map(called), tone: {} })
+        const blank = () => ({ rows: Array.from({ length: half }, () => ['', '']), top: ['none', NAMES[0]], left: settings(range(1, n)).map(called), tone: {} })
         const fountain = (tone) => ({ rows: [...bits, bitsOf(used, width)], top: worth, left: [...rowNames(levers), 'used'], tone })
         const show = () => (total === undefined ? { used } : { used, total })
         yield { at: 'begin', say: `First find out which nozzles are switched by any lever at all. They are noted in the row “used”. So far there are none.`, vars: show(), pairs: blank(), fountain: fountain({}) }
@@ -332,7 +332,7 @@ int allLitres(const vector<int>& levers) {
               ? `Nozzle ${nozzle}: lever ${name} switches it. The settings of a row differ only in ${name}, so in one of them the nozzle is open and in the other one shut.${who.length > 1 ? ` ${listed(who.slice(1).map((i) => NAMES[i]))} ${who.length > 2 ? 'do' : 'does'} not matter.` : ''}`
               : `Nozzle ${nozzle}: ${who.length > 1 ? `${listed(who.map((i) => NAMES[i]))} switch it. Make the pairs with ${name}` : `only ${name} switches it, so make the pairs with ${name}`}. In each row it is open once: in ${half} of ${2 * half} settings.`
           if (who.length) told = true
-          yield { at: [], say, vars: show(), pairs: { rows: words(rows), top: [`${name} up`, `${name} down`], left, tone: { good: rows.flatMap((r, k) => r.flatMap((x, j) => (x ? [[k, j]] : []))) } }, fountain: fountain({ now: who.map((i) => [i, c]), good: used & nozzle ? [[n, c]] : [] }) }
+          yield { at: [], say, vars: show(), pairs: { rows: words(rows), top: ['none', name], left, tone: { good: rows.flatMap((r, k) => r.flatMap((x, j) => (x ? [[k, j]] : []))) } }, fountain: fountain({ now: who.map((i) => [i, c]), good: used & nozzle ? [[n, c]] : [] }) }
         }
         total = used
         const done = fountain({ good: bitsOf(used, width).flatMap((b, c) => (b ? [[n, c]] : [])) })

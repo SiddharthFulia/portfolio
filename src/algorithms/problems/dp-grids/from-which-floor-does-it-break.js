@@ -178,10 +178,10 @@ int triesNeeded(int cups, int floors) {
       ],
       right: 'It is the same rule as in the first way, only that every question is answered once. A break needs a cell with one cup less, a survival a cell with fewer floors. Both stand in the table already when the columns are filled one after the other from the top.',
       use: 'When you also want to know from which floor to begin: write it down next to the number. For very tall houses the next way is far quicker.',
-      views: { need: { type: 'grid', label: 'tries for so many floors (rows) and cups' }, house: HOUSE },
+      views: { need: { type: 'grid', label: 'tries: floors on the left, cups above' }, house: HOUSE },
       *steps({ cups, floors }) {
         const need = needOf(cups, floors), rows = upTo(floors + 1).map((n) => [n, ...Array(cups - 1).fill('')])
-        const draw = (at, say, vars, cells, tone = {}, inHouse = {}, arrows = []) => ({ at, say, vars, need: { rows, top: from1(cups).map((c) => (c === 1 ? '1 cup' : `${c} cups`)), left: upTo(floors + 1), tone, arrows }, house: { cells, tone: inHouse } })
+        const draw = (at, say, vars, cells, tone = {}, inHouse = {}, arrows = []) => ({ at, say, vars, need: { rows, top: from1(cups), left: upTo(floors + 1), tone, arrows }, house: { cells, tone: inHouse } })
         yield draw('one', 'With one cup go up floor by floor. So the first column says: as many tries as there are floors.', { c: 1 }, from1(floors), { good: upTo(floors + 1).map((n) => [n, 0]) })
         for (let c = 2; c <= cups; c++) {
           rows[0][c - 1] = 0

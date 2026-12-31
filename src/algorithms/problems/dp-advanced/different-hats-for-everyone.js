@@ -6,11 +6,11 @@ const named = (set) => [...PEOPLE].filter((_, i) => set >> i & 1).join('') || 'â
 const hatsOf = (likes) => [...new Set(likes.flat())].sort((a, b) => a - b)
 const fansOf = (likes, hat) => upTo(likes.length).filter((i) => likes[i].includes(hat))
 // Who likes which hat: a row for each person, a column for each hat that anybody likes. Of many hats, six around the one in question.
-const TABLE = { type: 'grid', label: 'who likes which hat' }
+const TABLE = { type: 'grid', label: 'who likes which hat, hats from left to right' }
 const table = (likes, tone = {}) => {
   const all = hatsOf(likes), last = all.indexOf(Object.values(tone).flat().at(-1)?.[1]), from = Math.max(0, Math.min(last - 2, all.length - 6)), hats = all.slice(from, from + 6)
   const at = ([i, hat]) => [i, hats.indexOf(hat)], seen = ([, hat]) => hats.includes(hat)
-  return { rows: likes.map((list) => hats.map((hat) => (list.includes(hat) ? hat : ''))), top: hats.map((hat) => (all.length > 6 ? hat : `hat ${hat}`)), left: likes.map((_, i) => PEOPLE[i]), tone: Object.fromEntries(Object.entries(tone).map(([look, pairs]) => [look, pairs.filter(seen).map(at)])) }
+  return { rows: likes.map((list) => hats.map((hat) => (list.includes(hat) ? hat : ''))), top: hats, left: likes.map((_, i) => PEOPLE[i]), tone: Object.fromEntries(Object.entries(tone).map(([look, pairs]) => [look, pairs.filter(seen).map(at)])) }
 }
 // All ways in which the people of a set wear hats up to a number, each as a list of [person, hat]
 const outfits = (likes, set, most) => {

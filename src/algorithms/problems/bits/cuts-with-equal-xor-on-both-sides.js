@@ -198,9 +198,9 @@ long long countWays(const vector<int>& moves) {
       ],
       right: 'Combine what she has with what he has, and you get the whole stretch: `hers ^ his` is `whole`. Two numbers are equal exactly when their XOR is 0. So `whole` = 0 means equal rows at every cut, and any other value means different rows at every cut. Each stretch is looked at once.',
       use: 'As a step on the way to the fast one. For lists of a few thousand moves it is quick enough, and it needs no memory.',
-      views: { moves: { type: 'row', label: 'moves' }, cuts: { type: 'grid', label: 'how both rows look, for each cut' } },
+      views: { moves: { type: 'row', label: 'moves' }, cuts: { type: 'grid', label: 'how both rows look, for cut 1, 2, 3 …' } },
       *steps({ moves }) {
-        const n = moves.length, wide = Math.max(1, n - 1), names = range(1, n).map((c) => `cut ${c}`), blank = [Array(wide).fill(''), Array(wide).fill('')]
+        const n = moves.length, wide = Math.max(1, n - 1), names = range(1, n), blank = [Array(wide).fill(''), Array(wide).fill('')]
         let count = 0
         yield { at: 'begin', say: n > 1 ? 'Look at each stretch as a whole. For once write down both rows for every cut, to see how they go together.' : 'There is only one move. It cannot be cut into two parts.', vars: { count }, moves: { cells: moves }, cuts: { rows: blank, top: names, left: ['hers', 'his'] } }
         for (let start = 0; start < n; start++) {
