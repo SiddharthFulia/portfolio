@@ -26,7 +26,7 @@ export default {
     },
   },
   examples: [
-    { in: { bed: [0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0] }, out: 4, why: 'New plants fit on places 0, 4, 6 and 10. Whoever takes place 5 in the middle gets only three.' },
+    { in: { bed: [1, 0, 0, 0, 0, 0, 1, 0, 0] }, out: 3, why: 'New plants fit on places 2, 4 and 8. Whoever takes place 3 in the middle of the gap gets only two.' },
     { in: { bed: [1, 0, 0, 1, 0, 0, 0, 1] }, out: 1, why: 'Of two free places between plants each has a neighbour. Of three the one in the middle can be used.' },
     { in: { bed: [0, 0, 0, 0] }, out: 2, why: 'At the edges there is only one neighbour. Places 0 and 2 work, for example.' },
   ],
@@ -42,14 +42,14 @@ export default {
   asks: {
     views: { bed: { type: 'row', label: 'places, 1 is a plant' } },
     *steps() {
-      const now = [0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0], put = (...at) => now.map((x, i) => (at.includes(i) ? 1 : x))
+      const now = [1, 0, 0, 0, 0, 0, 1, 0, 0], put = (...at) => now.map((x, i) => (at.includes(i) ? 1 : x))
       const draw = (say, cells, tone = {}) => ({ say, bed: { cells, tone } })
-      yield draw('Eleven places in a row. On places 2 and 8 there are plants already, all the others are free.', now, { kept: [2, 8] })
-      yield draw('Next to a plant nothing may grow. So places 1, 3, 7 and 9 can never be used.', now, { kept: [2, 8], bad: [1, 3, 7, 9] })
-      yield draw('At the edge there is only one neighbour. Place 0 can be used, because place 1 stays free.', put(0), { kept: [2, 8], good: [0] })
-      yield draw('Between the two plants there is room for one, on place 5 for example. Then 4 and 6 are blocked as well.', put(0, 5), { kept: [2, 8], good: [0, 5], bad: [4, 6] })
-      yield draw('Or for two, if you choose 4 and 6. So it matters where a new one goes.', put(0, 4, 6), { kept: [2, 8], good: [0, 4, 6] })
-      yield draw('With one more on place 10 that makes 4 new plants. No choice gives more, so the answer is 4.', put(0, 4, 6, 10), { kept: [2, 8], good: [0, 4, 6, 10] })
+      yield draw('Nine places in a row. On places 0 and 6 there are plants already, all the others are free.', now, { kept: [0, 6] })
+      yield draw('Next to a plant nothing may grow. So places 1, 5 and 7 can never be used.', now, { kept: [0, 6], bad: [1, 5, 7] })
+      yield draw('At the edge there is only one neighbour. Place 8 can be used, because place 7 stays free.', put(8), { kept: [0, 6], good: [8] })
+      yield draw('Between the two plants there is room for one, on place 3 for example. Then 2 and 4 are blocked as well.', put(3, 8), { kept: [0, 6], good: [3, 8], bad: [2, 4] })
+      yield draw('Or for two, if you choose 2 and 4. So it matters where a new one goes.', put(2, 4, 8), { kept: [0, 6], good: [2, 4, 8] })
+      yield draw('That makes 3 new plants. No choice gives more, so the answer is 3.', put(2, 4, 8), { kept: [0, 6], good: [2, 4, 8] })
     },
   },
   cases: [
@@ -58,6 +58,7 @@ export default {
     { name: 'Two free places', in: { bed: [0, 0] } },
     { name: 'Seven free places', in: { bed: [0, 0, 0, 0, 0, 0, 0] } },
     { name: 'Already full', in: { bed: [1, 0, 1, 0, 1] } },
+    { name: 'Both edges and a gap of five', in: { bed: [0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0] } },
     { name: 'Room at both edges', in: { bed: [0, 0, 1, 0, 1, 0, 0] } },
     { name: 'Only one plant, near the edge', in: { bed: [0, 1, 0, 0, 0, 0, 0] } },
     { name: 'Four free places between two plants', in: { bed: [1, 0, 0, 0, 0, 1] } },
@@ -304,7 +305,7 @@ int mostNewPlants(const vector<int>& bed) {
 def most_new_plants(bed):
     more = left = 0                                          #@ start
     for i, here in enumerate(bed):
-        right = bed[i + 1] if i + 1 < len(bed) else 0        #@ look
+        right = bed[i + 1] if i + 1 < len(bed) else 0
         if here == left == right == 0:                       #@ look
             here = 1                                         #@ plant
             more += 1                                        #@ plant
@@ -315,7 +316,7 @@ def most_new_plants(bed):
 function mostNewPlants(bed) {
   let more = 0, left = 0;                                    //@ start
   for (let i = 0; i < bed.length; i++) {
-    const right = i + 1 < bed.length ? bed[i + 1] : 0;       //@ look
+    const right = i + 1 < bed.length ? bed[i + 1] : 0;
     let here = bed[i];
     if (here === 0 && left === 0 && right === 0) {           //@ look
       here = 1;                                              //@ plant
@@ -331,7 +332,7 @@ class Solution {
   static int mostNewPlants(int[] bed) {
     int more = 0, left = 0;                                  //@ start
     for (int i = 0; i < bed.length; i++) {
-      int right = i + 1 < bed.length ? bed[i + 1] : 0;       //@ look
+      int right = i + 1 < bed.length ? bed[i + 1] : 0;
       int here = bed[i];
       if (here == 0 && left == 0 && right == 0) {            //@ look
         here = 1;                                            //@ plant
@@ -350,7 +351,7 @@ using namespace std;
 int mostNewPlants(const vector<int>& bed) {
   int n = bed.size(), more = 0, left = 0;                    //@ start
   for (int i = 0; i < n; i++) {
-    int right = i + 1 < n ? bed[i + 1] : 0;                  //@ look
+    int right = i + 1 < n ? bed[i + 1] : 0;
     int here = bed[i];
     if (here == 0 && left == 0 && right == 0) {              //@ look
       here = 1;                                              //@ plant
@@ -427,7 +428,7 @@ function mostNewPlants(bed) {
     },
   ],
   mistakes: [
-    { title: 'Putting the new ones as far from all others as possible', text: 'The middle of a gap looks generous, but the plant there blocks a place on both sides. Of five places between two plants only the middle one is then used, though 4 and 6 give two new plants. Close together is right here.', wrong: 'Always takes the middle of the longest gap', shows: { bed: [0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0] } },
+    { title: 'Putting the new ones as far from all others as possible', text: 'The middle of a gap looks generous, but the plant there blocks a place on both sides. Of five places between two plants only the middle one is then used, though 2 and 4 give two new plants. Close together is right here.', wrong: 'Always takes the middle of the longest gap', shows: { bed: [1, 0, 0, 0, 0, 0, 1, 0, 0] } },
     { title: 'Not counting the new plants as taken', text: 'After planting, the next place has a neighbour. Whoever keeps looking into the old list plants right beside it. Remember what stands on the place before, or write the 1 into a copy.', wrong: 'Forgets the plants it has just put in', shows: { bed: [0, 0, 0, 0] } },
     { title: 'Being afraid of the edge', text: 'The first and the last place have only one neighbour each. A loop from the second to the last but one never uses them. Count a missing neighbour as free instead.', wrong: 'Never uses the two places at the edges', shows: { bed: [0, 0, 1, 0, 1, 0, 0] } },
     { title: 'Looking back but not ahead', text: 'The place to the right may be taken by a plant that was there from the start. So the walk needs a look at both sides.', wrong: 'Looks only at the plant before', shows: { bed: [1, 0, 0, 1, 0, 0, 0, 1] } },
