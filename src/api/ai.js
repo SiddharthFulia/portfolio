@@ -945,7 +945,8 @@ export const adminRoomDays = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/d
 export const adminRoomEnd = (id) => settled(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
 export const adminRoomName = (name) => settled(post(`${ENDPOINTS.ADMIN_ROOMS}/names`, { name }, { timeout: 10000 }));
 // Accounts, and how much each game is liked and played: Settings → Players and Settings → Games.
-export const adminPlayers = (params) => settled(get(ENDPOINTS.ADMIN_PLAYERS, params, { timeout: 10000 }));
+// A search goes in the body: web servers keep every address in their logs, and a name or an ID has no business there.
+export const adminPlayers = ({ q, ...list }) => settled(q ? post(`${ENDPOINTS.ADMIN_PLAYERS}/search`, { q, ...list }, { timeout: 10000 }) : get(ENDPOINTS.ADMIN_PLAYERS, list, { timeout: 10000 }));
 export const adminPlayersSummary = () => settled(get(`${ENDPOINTS.ADMIN_PLAYERS}/summary`, {}, { timeout: 10000 }));
 export const adminPlayer = (no) => settled(get(`${ENDPOINTS.ADMIN_PLAYERS}/${no}`, {}, { timeout: 10000 }));
 export const adminPlayerRemove = (no) => settled(del(`${ENDPOINTS.ADMIN_PLAYERS}/${no}`, { timeout: 15000 }));
