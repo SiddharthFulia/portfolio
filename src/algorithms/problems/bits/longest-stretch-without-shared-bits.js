@@ -204,7 +204,7 @@ int dishesInARow(const vector<int>& dishes) {
           while (used & dish) {
             const old = used, shared = used & dish, out = dishes[start], dirty = `${toolsOf(shared)} ${many(shared) ? 'are' : 'is'}`
             used ^= out
-            const why = !out ? `Dish ${start} leaves, but it took no tool.` : told ? `Dish ${start} leaves with its tools: ${old} ^ ${out} is ${used}.` : `Dish ${start} leaves. No other dish of the run took its tools, so they are clean again: ${old} ^ ${out} is ${used}.`
+            const why = !out ? `Dish ${start} leaves, but it took no tool.` : told ? `Dish ${start} leaves with its tools: ${old} ^ ${out} is ${used}.` : `Dish ${start} leaves. No other dish of the run took its tools, so they are clean: ${old} ^ ${out} is ${used}.`
             if (out) told = true
             yield {
               at: ['check', 'out'], say: `${start === first ? `Dish ${end} does not fit: ${dirty} dirty.` : `${dirty[0].toUpperCase()}${dirty.slice(1)} still dirty.`} ${why}`, vars: { start: start + 1, end, used, best },
