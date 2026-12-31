@@ -1,3 +1,5 @@
+import { HASH } from '../hash'
+
 // A place is a stack of sheets, drawn from far to near. Each sheet is a flat
 // picture on a fine grid; a second small picture (the "map") says how far away
 // every point is (its left half), and the grid is bent to that and looked at by
@@ -30,7 +32,7 @@ void main() {
 }`;
 
 const NOISE = `
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+${HASH}
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
@@ -162,7 +164,7 @@ uniform vec4 uMoveA, uMoveB; // where the eye is heading (x, y), how fast, and t
 uniform vec3 uDoor;          // x, y of the door, and how far it is open (0..1)
 uniform float uAspect, uTime;
 out vec4 outColor;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+${HASH}
 vec3 along(sampler2D t, vec4 move, float j) {
   vec2 v = (vU - move.xy) * move.z + vec2(move.w, 0.0);
   if (dot(v, v) < 1e-7) return texture(t, vU).rgb;

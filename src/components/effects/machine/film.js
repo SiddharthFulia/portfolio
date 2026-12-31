@@ -2,6 +2,7 @@
 // range with smooth edges, a bloom that only glints reach, ACES tone curve, a
 // little grain. The page's background is mixed in here, so its colour is exactly
 // the one of the site, and the blurred outline of the card is its soft shadow.
+import { HASH } from '../hash';
 import { BufferGeometry, Color, Float32BufferAttribute, HalfFloatType, LinearFilter, Mesh, NoBlending, OrthographicCamera, Scene, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -20,6 +21,7 @@ void main() { vec4 s = vec4(0.0); for (int x = -1; x <= 1; x++) for (int y = -1;
 
 const DEVELOP = `uniform sampler2D uMap, uGlow; uniform vec3 uPaper, uPool, uInk; uniform vec2 uSize, uAt; uniform float uBloom, uShade, uGrain, uSeed, uWipe, uPx, uCut;
 varying vec2 vUv;
+${HASH}
 vec3 aces(vec3 v) { // Stephen Hill's fit
   const mat3 a = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
   const mat3 b = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
@@ -41,7 +43,7 @@ void main() {
   vec3 col = own + paper * (1.0 - c.a);
   float seam = step(0.001, uWipe) * step(uWipe, 0.999);
   col += uInk * seam * exp(-abs(vUv.x - uWipe) * uSize.x * 0.35) * 0.9;
-  float grain = fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  float grain = hash(gl_FragCoord.xy + uSeed) - 0.5;
   col += grain * uGrain * (0.4 + 1.2 * c.a);
   gl_FragColor = vec4(col, 1.0);
   if (uCut > 0.5) { // cut out, for the still pictures

@@ -1,3 +1,5 @@
+import { HASH } from '../hash'
+
 // The mesh is finer than the points of the cloth: a smooth curve (cubic
 // B-spline) runs through them, and its slopes light the silk.
 const CURVE = `#version 300 es
@@ -53,7 +55,7 @@ uniform float uFold;       // depth of the folds, CSS px
 in vec3 vPoint, vAlong, vDown;
 in vec2 vHome, vSeen;
 out vec4 color;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+${HASH}
 // Uneven threads: long and thin, running down the sheet.
 float threads(vec2 p) {
   p *= vec2(0.42, 0.016);

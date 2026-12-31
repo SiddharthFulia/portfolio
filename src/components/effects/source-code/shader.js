@@ -4,6 +4,8 @@
 // canvas goes clear and the real picture underneath is what you see.
 //
 // The letters are the text of this shader (see letters.js).
+import { HASH } from '../hash'
+
 export const VERT = `#version 300 es
 in vec2 at;
 out vec2 uv;
@@ -30,17 +32,13 @@ uniform vec3 hue;
 in vec2 uv;
 out vec4 color;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(0.1031, 0.1130) + seed);
-  p += dot(p, p.yx + 33.33);
-  return fract((p.x + p.y) * p.x * 7.31);
-}
+${HASH}
 
 void main() {
   vec2 p = uv * size;
   vec2 id = floor(p / cell);
   vec2 inside = fract(p / cell);
-  float luck = hash(id);
+  float luck = hash(id + floor(seed * 997.0));
 
   float edge = front + (luck - 0.5) * band * 0.7;
   float past = edge - (id.y + 0.5) * cell.y;
