@@ -173,7 +173,7 @@ int lastChild(int n, int k) {
       cost: 'Finding the child is one calculation. But when it leaves, all behind it move up by one place, up to n of them.',
       idea: [
         'Put the children into an array and think of its end as joined to its beginning. `place` says where the next rhyme begins.',
-        'The last word falls k − 1 places further on. Beyond the end it goes on at the front, and that is what the remainder does: (place + k − 1) % left.',
+        'The last word falls k − 1 places further on. Beyond the end it goes on at the front: divide place + k − 1 by the number of children who are left, and take the remainder.',
         'Take this child out. The others move up, so the next child now stands at the same `place`, and the rhyme begins there.',
       ],
       right: 'The row always holds the children who are left, in the order of the ring. A step from the last place to the first one is a step in the ring, so the remainder finds the right child. After it was taken out, its place belongs to the one behind it, and if it was the last in the row, the next remainder leads to the front.',
