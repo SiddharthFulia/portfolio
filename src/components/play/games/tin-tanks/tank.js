@@ -133,14 +133,15 @@ const parts = () => (shared ??= { belts: [belt(-0.215), belt(0.215)], wheels: [w
 export default function makeTank(look, { color, seat, env, own, cheap, shadow }) {
   const all = parts(), group = new Group(), body = new Group(), tower = new Group()
   const tin = new MeshStandardMaterial({ vertexColors: true, roughness: 0.30, metalness: 0.42, envMap: env, envMapIntensity: 1.15 }), brass = new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.75, envMap: env, envMapIntensity: 1.3 })
-  const mesh = (g, m = tin) => { const o = new Mesh(g, m); o.castShadow = o.receiveShadow = true; return o }
-  const lower = mesh(hull(color)), winds = mesh(all.key, brass), top = mesh(turret(color)), gun = mesh(barrel(color)), cap = mesh(lid(color, seat + 1))
-  const belts = all.belts.map((g) => { const map = all.ridges.clone(); map.needsUpdate = true; return mesh(g, new MeshStandardMaterial({ map, roughness: 0.9 })) }), sides = all.wheels.map((g) => mesh(g))
+  // What is small or lies under the hull throws no shadow of its own: each one more is drawn twice.
+  const mesh = (g, m = tin, shade = true) => { const o = new Mesh(g, m); o.castShadow = shade; o.receiveShadow = true; return o }
+  const chassis = hull(color), lower = mesh(mergeGeometries([chassis, ...all.wheels])), winds = mesh(all.key, brass, false), top = mesh(turret(color)), gun = mesh(barrel(color)), cap = mesh(lid(color, seat + 1))
+  const belts = all.belts.map((g) => { const map = all.ridges.clone(); map.needsUpdate = true; return mesh(g, new MeshStandardMaterial({ map, roughness: 0.9 }), false) })
   winds.position.set(0, 0.30, 0.29)
   gun.position.y = TOP - 0.055
   cap.position.y = TOP
   tower.add(top, gun, cap)
-  body.add(lower, ...belts, ...sides, winds, tower)
+  body.add(lower, ...belts, winds, tower)
   group.add(body)
   const under = own ? new Mesh(new PlaneGeometry(1.45, 1.45).rotateX(-Math.PI / 2), ring(color)) : null
   if (under) { under.position.y = 0.012; under.renderOrder = 3; group.add(under) }
@@ -153,9 +154,9 @@ export default function makeTank(look, { color, seat, env, own, cheap, shadow })
   const loose = new Group(), bits = []
   const bit = (o, high) => { const b = { o, high, on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, va: 0, b: 0, vb: 0, still: false }; o.visible = false; loose.add(o); bits.push(b); return b }
   const flown = bit(mesh(cap.geometry), 0.02), rest = [
-    bit(mesh(lower.geometry), -0.09), bit(mesh(top.geometry.clone().translate(0, -TOP + 0.06, 0)), 0.05), bit(mesh(gun.geometry.clone().translate(0, 0, 0.4)), 0.05),
-    ...all.wheels.map((g, i) => bit(mesh(g.clone().translate(i ? -0.215 : 0.215, -R, 0).rotateZ(Math.PI / 2)), 0.07)), bit(mesh(all.key, brass), 0.03),
-    bit(mesh(all.gear, brass), 0.02), bit(mesh(all.gear, brass), 0.02), bit(mesh(all.gear, brass), 0.02), bit(mesh(all.spring, brass), 0.05), bit(mesh(all.spring, brass), 0.05),
+    bit(mesh(chassis), -0.09), bit(mesh(top.geometry.clone().translate(0, -TOP + 0.06, 0)), 0.05), bit(mesh(gun.geometry.clone().translate(0, 0, 0.4)), 0.05),
+    ...all.wheels.map((g, i) => bit(mesh(g.clone().translate(i ? -0.215 : 0.215, -R, 0).rotateZ(Math.PI / 2)), 0.07)), bit(mesh(all.key, brass, false), 0.03),
+    ...[all.gear, all.gear, all.gear].map((g) => bit(mesh(g, brass, false), 0.02)), ...[all.spring, all.spring].map((g) => bit(mesh(g, brass, false), 0.05)),
   ]
   const toss = (b, x, y, z, out, up) => {
     const a = Math.random() * Math.PI * 2, v = out * (0.5 + 0.7 * Math.random())
