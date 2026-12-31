@@ -447,9 +447,11 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-numbers > :first-child:not(:only-child) { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
   .game-modes .rail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .game-modes .rail-grid > .rail-option:last-child:nth-child(even) { grid-column: 1 / -1; }
-  /* The settings of Custom lie on the board, beside the levels (DifficultySelect.jsx). */
-  .game-body { position: relative; }
-  .game-custom { position: absolute; z-index: 35; top: var(--gap); left: calc(10.5rem + var(--gap) * 2); width: min(21rem, calc(100% - 10.5rem - var(--gap) * 3)); max-height: calc(100svh - 46px - var(--gap) * 2); margin: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; background: rgb(var(--bg-c) / 0.96); }
+  /* The settings of Custom lie on the board, beside the levels (DifficultySelect.jsx),
+     and stay in the window however far the page is scrolled. */
+  .game-numbers:has(.game-custom-away) { z-index: 35; }
+  .game-custom-away { position: fixed; z-index: -1; inset: 0; touch-action: pinch-zoom; }
+  .game-custom { position: fixed; top: calc(45px + var(--gap)); width: min(21rem, calc(100% - 10.5rem - var(--gap) * 3)); max-height: calc(100svh - 46px - var(--gap) * 2); margin: 0 0 0 calc(10.5rem + var(--gap)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; background: rgb(var(--bg-c) / 0.96); }
   .gp { padding: 8px 10px; }
   .gp-head { position: relative; display: block; }
   .gp-head p { white-space: normal; }
