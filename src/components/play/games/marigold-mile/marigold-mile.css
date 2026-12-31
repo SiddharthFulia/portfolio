@@ -47,8 +47,9 @@
   .roofs-time { font-size: 15px; }
   .roofs-way { height: 34px; }
   .roofs-way > svg { top: 8px; }
-  .roofs-hint { top: 52px; bottom: auto; padding: 7px 16px 8px; font-size: 14px; }
+  .roofs-hint { left: 12px; top: 54px; bottom: auto; transform: none; max-width: 42%; padding: 7px 16px 8px; font-size: 14px; }
   .roofs-hint p { margin-bottom: 4px; font-size: 16px; }
+  .marigold-mile .roofs-watch { left: auto; right: 12px; bottom: 12px; transform: none; }
   .roofs-home { top: 18%; padding: 5px 18px 7px; font-size: 15px; }
   .roofs-home b { font-size: 26px; }
 }
