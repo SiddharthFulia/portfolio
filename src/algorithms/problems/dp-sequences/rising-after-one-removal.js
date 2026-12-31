@@ -314,7 +314,7 @@ bool canRise(const vector<int>& cards) {
         'Whether a new card fits depends on two things about the cards before it: which number is the last one, and whether a card has been taken out already. So carry two answers along. `all` is the last number if every card has stayed, `one` is the last number if exactly one has been taken out.',
         'A new card gives both anew. `all` becomes the card if it is larger than `all`, otherwise that way is closed. For `one` there are two ways: the card itself is taken out, then the old `all` remains the last number. Or one was taken out before and the card fits behind it. Keep the smaller last number of the two.',
       ],
-      right: 'Two different ways to put the front right need not both be remembered: every card that fits behind the larger last number also fits behind the smaller one. So one number for "none out" and one for "one out" hold everything the later cards can ask for. At the end the answer is true if at least one of the two ways is still open.',
+      right: 'Two different ways to put the front right need not both be remembered: every card that fits behind the larger last number also fits behind the smaller one. So one number for “none out” and one for “one out” hold everything the later cards can ask for. At the end the answer is true if at least one of the two ways is still open.',
       use: 'When two or three cards may go: carry one more number for each. Trying the cards at each fall gets confusing then.',
       views: { cards: { type: 'row', label: 'cards' }, last: { type: 'map', label: 'last number, by how many cards are out' } },
       *steps({ cards }) {
