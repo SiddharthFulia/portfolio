@@ -37,8 +37,10 @@
 @container (max-width: 339px) { .codex-who { flex: none; padding-right: 8px; } .codex-who .who-name { display: none; } }
 @container (max-width: 399px) { a ~ .codex-who { flex: none; padding-right: 8px; } a ~ .codex-who .who-name { display: none; } }
 @container (max-width: 299px) { a:has(~ .codex-who) { padding-inline: 10px !important; } }
-/* While somebody searches, the count needs the room of the name. */
+/* While somebody searches, the count needs the room of the name, and on a phone some of the field. */
+.kind-search:has(.codex-who):has(.count-line:not(.sr-only)) > label { flex: 1 1 130px; }
 .kind-search:has(.count-line:not(.sr-only)) .codex-who { padding-right: 8px; }
 .kind-search:has(.count-line:not(.sr-only)) .codex-who .who-name { display: none; }
+@container (max-width: 299px) { .count-line:not(.sr-only) ~ .codex-who { display: none; } } /* no room for all three until the search is over */
 .chess-who { margin-left: auto; min-height: 44px; }
 @media (max-width: 639px) { .chess-who { order: 0; padding: 0 6px; } .chess-who .who-name { display: none; } }
