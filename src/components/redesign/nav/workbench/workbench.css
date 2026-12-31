@@ -284,7 +284,7 @@
   .wb-caption-text { font-size: 14px; -webkit-line-clamp: 3; }
 
   .wb-fronts { display: flex; gap: 6px; margin: 10px calc(-1 * var(--side)) 0; padding: 8px var(--side) 9px; background: rgb(var(--ink-1-c) / 0.035); }
-  .wb-front { flex: 1 1 auto; gap: 0; padding: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 20%, var(--line)); background: color-mix(in srgb, var(--h) 6%, transparent); }
+  .wb-front { flex: 1 1 auto; flex-direction: row; align-items: center; gap: 0; padding: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 20%, var(--line)); background: color-mix(in srgb, var(--h) 6%, transparent); }
   .wb-front > div { flex: 1; }
   .wb-front .wb-tool, .wb-pull-all, .wb-front .wb-fan-card:not(:last-child) { display: none; }
   .wb-pull { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 8px; margin: 0; padding: 0 14px 0 64px; border-radius: 14px; text-decoration: none; }
