@@ -147,7 +147,7 @@ def pieces_of_land(heights, levels):
                         if not (0 <= b < rows and 0 <= a < cols):
                             continue
                         if not marked[b][a] and heights[b][a] > level:
-                            marked[b][a] = True    #@ walk
+                            marked[b][a] = True
                             waiting.append((b, a))
         answer.append(pieces)                      #@ save
     return answer                                  #@ end

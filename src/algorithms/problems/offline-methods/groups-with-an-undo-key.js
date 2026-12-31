@@ -336,7 +336,7 @@ class BrickTable {
           const [x, y] = change
           members[x].length -= members[y].length
           for (const z of members[y]) piece[z] = y
-          yield show(['undo', 'back'], `undo(): the note says that ${y} had become ${x}. So ${bricks([...members[y]].sort((p, q) => p - q))} ${members[y].length === 1 ? 'gets its' : 'get their'} old name ${y} back.`, { now: members[y] }, { now: members[y] })
+          yield show('back', `undo(): the note says that ${y} had become ${x}. So ${bricks([...members[y]].sort((p, q) => p - q))} ${members[y].length === 1 ? 'gets its' : 'get their'} old name ${y} back.`, { now: members[y] }, { now: members[y] })
         }
         yield draw('ask', 'All calls are done. The questions were cheap, but every joint and every undo had to touch all bricks of the smaller piece.')
         return out

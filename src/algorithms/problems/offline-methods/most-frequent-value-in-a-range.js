@@ -129,9 +129,8 @@ def favourite_words(said, spans):
         count, word, times = {}, 0, 0
         for i in range(first, last + 1):
             w = said[i]
-            c = count.get(w, 0) + 1      #@ add
-            count[w] = c                 #@ add
-            if c > times or c == times and w < word:   #@ add
+            c = count[w] = count.get(w, 0) + 1   #@ add
+            if c > times or c == times and w < word:
                 word, times = w, c
         answer.append(word)              #@ save
     return answer                        #@ end
@@ -143,8 +142,8 @@ function favouriteWords(said, spans) {
     let word = 0, times = 0;
     for (let i = first; i <= last; i++) {
       const w = said[i], c = (count.get(w) ?? 0) + 1;   //@ add
-      count.set(w, c);                   //@ add
-      if (c > times || (c === times && w < word)) {   //@ add
+      count.set(w, c);
+      if (c > times || (c === times && w < word)) {
         word = w;
         times = c;
       }
@@ -165,7 +164,7 @@ class Solution {
       for (int i = spans[q][0]; i <= spans[q][1]; i++) {
         int w = said[i];
         int c = count.merge(w, 1, Integer::sum);     //@ add
-        if (c > times || (c == times && w < word)) {   //@ add
+        if (c > times || (c == times && w < word)) {
           word = w;
           times = c;
         }
@@ -188,7 +187,7 @@ vector<int> favouriteWords(const vector<int>& said, const vector<vector<int>>& s
     int word = 0, times = 0;
     for (int i = s[0]; i <= s[1]; i++) {
       int w = said[i], c = ++count[w];   //@ add
-      if (c > times || (c == times && w < word)) {   //@ add
+      if (c > times || (c == times && w < word)) {
         word = w;
         times = c;
       }
@@ -253,14 +252,14 @@ def favourite_words(said, spans):
         while i <= last:
             w = said[i]
             c = count[w] = count.get(w, 0) + 1           #@ grow
-            if c > times or c == times and w < word:     #@ grow
+            if c > times or c == times and w < word:
                 word, times = w, c
             i += 1
         note = word, times
         left = said[first:min(border, last + 1)]
         for w in left:
             c = count[w] = count.get(w, 0) + 1           #@ visit
-            if c > times or c == times and w < word:     #@ visit
+            if c > times or c == times and w < word:
                 word, times = w, c
         answer[q] = word                                 #@ read
         for w in left:
@@ -285,7 +284,7 @@ function favouriteWords(said, spans) {
   for (const q of order) {
     const [first, last] = spans[q], end = (block(q) + 1) * size;
     if (end !== border) {
-      border = next = end;                               //@ fresh
+      border = next = end;
       count = new Map();                                 //@ fresh
       word = times = 0;                                  //@ fresh
     }
@@ -317,7 +316,7 @@ class Solution {
     for (int q : order) {
       int first = spans[q][0], last = spans[q][1], end = (first / size + 1) * size;
       if (end != border) {
-        border = next = end;                             //@ fresh
+        border = next = end;
         count = new HashMap<>();                         //@ fresh
         word = times = 0;                                //@ fresh
       }
@@ -327,7 +326,7 @@ class Solution {
       answer[q] = word;                                  //@ read
       for (int i = first; i < stop; i++) count.merge(said[i], -1, Integer::sum);   //@ back
       word = oldWord;                                    //@ back
-      times = oldTimes;                                  //@ back
+      times = oldTimes;
     }
     return answer;                                       //@ end
   }
@@ -367,7 +366,7 @@ vector<int> favouriteWords(const vector<int>& said, const vector<vector<int>>& s
   for (int q : order) {
     int first = spans[q][0], last = spans[q][1], end = (first / size + 1) * size;
     if (end != border) {
-      border = next = end;                               //@ fresh
+      border = next = end;
       count.clear();                                     //@ fresh
       word = times = 0;                                  //@ fresh
     }
@@ -458,13 +457,13 @@ def favourite_words(said, spans):
         for i in range(first, min(b * size, last + 1)):
             w, own = said[i], places[said[i]]
             k = rank[i] + times - (w < word)             #@ left
-            while k < len(own) and own[k] <= last:       #@ left
+            while k < len(own) and own[k] <= last:
                 word, times = w, k - rank[i] + 1         #@ leftwin
                 k += 1
         for i in range(max(b, c) * size, last + 1):
             w, own = said[i], places[said[i]]
             k = rank[i] - times + (w < word)             #@ right
-            while k >= 0 and own[k] >= first:            #@ right
+            while k >= 0 and own[k] >= first:
                 word, times = w, rank[i] - k + 1         #@ rightwin
                 k -= 1
         answer.append(word)                              #@ read
@@ -484,7 +483,7 @@ function favouriteWords(said, spans) {
     for (let i = start; i < n; i++) {
       const w = said[i], c = (count.get(w) ?? 0) + 1;    //@ table
       count.set(w, c);
-      if (c > times || (c === times && w < word)) [word, times] = [w, c];   //@ table
+      if (c > times || (c === times && w < word)) [word, times] = [w, c];
       if ((i + 1) % size === 0) row.push([word, times]);   //@ table
     }
     winner.push(row);
@@ -496,14 +495,14 @@ function favouriteWords(said, spans) {
     for (let i = first; i < Math.min(b * size, last + 1); i++) {
       const w = said[i], own = places.get(w);
       let k = rank[i] + times - (w < word ? 1 : 0);      //@ left
-      for (; k < own.length && own[k] <= last; k++) {    //@ left
+      for (; k < own.length && own[k] <= last; k++) {
         [word, times] = [w, k - rank[i] + 1];            //@ leftwin
       }
     }
     for (let i = Math.max(b, c) * size; i <= last; i++) {
       const w = said[i], own = places.get(w);
       let k = rank[i] - times + (w < word ? 1 : 0);      //@ right
-      for (; k >= 0 && own[k] >= first; k--) {           //@ right
+      for (; k >= 0 && own[k] >= first; k--) {
         [word, times] = [w, rank[i] - k + 1];            //@ rightwin
       }
     }
@@ -530,7 +529,7 @@ class Solution {
       int word = 0, times = 0;
       for (int i = b * size; i < blocks * size; i++) {
         int w = said[i], c = count.merge(w, 1, Integer::sum);   //@ table
-        if (c > times || (c == times && w < word)) {     //@ table
+        if (c > times || (c == times && w < word)) {
           word = w;
           times = c;
         }
@@ -548,7 +547,7 @@ class Solution {
       for (int i = first; i < Math.min(b * size, last + 1); i++) {
         List<Integer> own = places.get(said[i]);
         int k = rank[i] + times - (said[i] < word ? 1 : 0);   //@ left
-        for (; k < own.size() && own.get(k) <= last; k++) {   //@ left
+        for (; k < own.size() && own.get(k) <= last; k++) {
           word = said[i];                                //@ leftwin
           times = k - rank[i] + 1;                       //@ leftwin
         }
@@ -556,7 +555,7 @@ class Solution {
       for (int i = Math.max(b, c) * size; i <= last; i++) {
         List<Integer> own = places.get(said[i]);
         int k = rank[i] - times + (said[i] < word ? 1 : 0);   //@ right
-        for (; k >= 0 && own.get(k) >= first; k--) {     //@ right
+        for (; k >= 0 && own.get(k) >= first; k--) {
           word = said[i];                                //@ rightwin
           times = rank[i] - k + 1;                       //@ rightwin
         }
@@ -590,7 +589,7 @@ vector<int> favouriteWords(const vector<int>& said, const vector<vector<int>>& s
     int word = 0, times = 0;
     for (int i = b * size; i < blocks * size; i++) {
       int w = said[i], c = ++count[w];                   //@ table
-      if (c > times || (c == times && w < word)) word = w, times = c;   //@ table
+      if (c > times || (c == times && w < word)) word = w, times = c;
       if ((i + 1) % size == 0) winner[b][i / size] = {word, times};   //@ table
     }
   }
@@ -601,14 +600,14 @@ vector<int> favouriteWords(const vector<int>& said, const vector<vector<int>>& s
     for (int i = first; i < min(b * size, last + 1); i++) {
       const vector<int>& own = places[said[i]];
       int k = rank[i] + times - (said[i] < word);        //@ left
-      for (; k < int(own.size()) && own[k] <= last; k++) {   //@ left
+      for (; k < int(own.size()) && own[k] <= last; k++) {
         word = said[i], times = k - rank[i] + 1;         //@ leftwin
       }
     }
     for (int i = max(b, c) * size; i <= last; i++) {
       const vector<int>& own = places[said[i]];
       int k = rank[i] - times + (said[i] < word);        //@ right
-      for (; k >= 0 && own[k] >= first; k--) {           //@ right
+      for (; k >= 0 && own[k] >= first; k--) {
         word = said[i], times = rank[i] - k + 1;         //@ rightwin
       }
     }
