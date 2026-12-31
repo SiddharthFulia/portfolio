@@ -2,7 +2,17 @@
 //   { rows: [[…]], top: [names], left: [names], tone: { now: [[r, c]] }, arrows: [[[r, c], [r, c]]] }
 // look  "table" (default)   "map": "#" is a wall   "board": chequered, "Q" is a queen
 import { word } from '../words.js'
-import { CHAR, clamp, fitting, longest, most, tones } from './parts.js'
+import { CHAR, clamp, fitting, longest, most, tones, wide } from './parts.js'
+
+/** Does an arrow (drawn as in Canvas.jsx, `bend` to one side) pass over the middle of a cell? */
+const passes = ([x1, y1, x2, y2, bend], x, y, w, h) => {
+  const d = Math.hypot(x2 - x1, y2 - y1) || 1, cx = (x1 + x2) / 2 + ((y2 - y1) / d) * bend * 1.5, cy = (y1 + y2) / 2 - ((x2 - x1) / d) * bend * 1.5
+  for (let t = 0; t <= 1; t += 0.04) {
+    const u = 1 - t, px = u * u * x1 + 2 * u * t * cx + t * t * x2, py = u * u * y1 + 2 * u * t * cy + t * t * y2
+    if (Math.abs(px - x) < w / 2 + 3 && Math.abs(py - y) < h / 2 + 3) return true
+  }
+  return false
+}
 
 export const grid = {
   plan(states, W, { look = 'table' } = {}) {
@@ -36,11 +46,20 @@ export const grid = {
         ground: wall ? 'wall' : p.look === 'board' ? ((r + c) % 2 ? 'dark' : 'light') : undefined, flat: p.look === 'board',
       })
     }))
+    // An arrow begins and ends beside the texts, and one that it passes over on the way is written on top of it.
+    const over = new Map(), textOf = ([r, c]) => wide(word(s.rows[r]?.[c] ?? ''), p.font)
     s.arrows?.forEach(([a, b], n) => {
       const from = { x: x(a[1]) + p.size / 2, y: y(a[0]) + p.tall / 2 }, to = { x: x(b[1]) + p.size / 2, y: y(b[0]) + p.tall / 2 }
       const dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1, off = Math.min(p.size, p.tall) * 0.36
-      out.push({ k: `a${n}`, t: 'edge', tone: 'now', arrow: true, v: [from.x + (dx / d) * off, from.y + (dy / d) * off, to.x - (dx / d) * off, to.y - (dy / d) * off, d > p.size * 1.8 ? 16 : 0] })
+      const from0 = a[0] === b[0] ? clamp(textOf(a) / 2 + 2, off, p.size / 2 - 3) : off, to0 = a[0] === b[0] ? clamp(textOf(b) / 2 + 2, off, p.size / 2 - 3) : off
+      const v = [from.x + (dx / d) * from0, from.y + (dy / d) * from0, to.x - (dx / d) * to0, to.y - (dy / d) * to0, d > p.size * 1.8 ? 16 : 0]
+      out.push({ k: `a${n}`, t: 'edge', tone: 'now', arrow: true, v })
+      s.rows.forEach((cells, r) => cells.forEach((value, c) => {
+        if (word(value) === '' || p.look !== 'table' || [a, b].some((q) => q[0] === r && q[1] === c)) return
+        if (passes(v, x(c) + p.size / 2, y(r) + p.tall / 2, textOf([r, c]), p.font * 0.7)) over.set(`${r},${c}`, { k: `o${r},${c}`, t: 'over', tone: tone(`${r},${c}`), size: p.font, text: word(value), v: [x(c) + p.size / 2, y(r) + p.tall / 2] })
+      }))
     })
+    out.push(...over.values())
     return out
   },
 }

@@ -180,6 +180,7 @@
 /* Darker than the ground in the dark, lighter in the light: the line stops before the digits. */
 .alg-pill { fill: rgb(var(--bg-c)); stroke: var(--edge); transition: stroke 200ms; }
 .alg-svg g[data-tone] > .alg-pill { stroke: var(--rim); stroke-width: 1.5; }
+.alg-over { paint-order: stroke; stroke: var(--fill); stroke-width: 4px; stroke-linejoin: round; }
 .alg-halo { paint-order: stroke; stroke: rgb(var(--surface-1-c)); stroke-width: 4px; stroke-linejoin: round; }
 .alg-new { animation: alg-in 260ms ease-out; }
 .alg-gone { animation: alg-out 260ms ease-out forwards; pointer-events: none; }

@@ -54,6 +54,7 @@ const put = {
   },
 }
 put.pill = put.text
+put.over = put.text
 
 const LETTER = (size) => ({ fontSize: size, dy: '0.355em' })
 const Body = ({ s }) => {
@@ -73,6 +74,7 @@ const Body = ({ s }) => {
       </>
     )
     case 'node': return <><circle className="alg-fill" /><text className="alg-ink" textAnchor="middle" {...LETTER(s.size ?? 14)}>{s.text}</text></>
+    case 'over': return <text className="alg-ink alg-over" textAnchor="middle" {...LETTER(s.size)}>{s.text}</text>
     case 'edge': return <><path className="alg-line" />{(s.arrow || s.stop) && <path className={s.stop ? 'alg-line' : 'alg-arrow'} />}</>
     case 'band': return <><rect rx="12" className="alg-band" />{s.text && <text fontSize={BAND_SIZE} className="alg-name">{s.text}</text>}</>
     case 'tube': return <path className="alg-tube" />
