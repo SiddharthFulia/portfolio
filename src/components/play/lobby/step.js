@@ -2,7 +2,8 @@
 // leads to where they were before, not to the table they have just left.
 //
 //   useStepIn()                on /play
-//   const out = useStepOut()   in a room: out() leads to /play
+//   const out = useStepOut()   in a room: out() leads to /play, and out({ game, computer })
+//                              opens the dialog for a new table there, see wished()
 //
 // The router numbers the steps of the history, and the browser keeps the number over a reload.
 import { useCallback, useEffect } from 'react'
@@ -18,7 +19,16 @@ export const useStepIn = () => useEffect(() => {
 
 const behind = () => { try { return sessionStorage.getItem(NOTE) === String(step()) } catch { return false } }
 
+// A step back can carry nothing with it, so what the lobby is to do waits here for it.
+let wish = null
+export const wished = () => wish
+export const granted = () => { wish = null }
+
 export function useStepOut() {
   const navigate = useNavigate()
-  return useCallback(() => (behind() ? navigate(-1) : navigate('/play', { replace: true })), [navigate])
+  return useCallback((set = null) => {
+    if (!behind()) { navigate('/play', { replace: true, state: set && { set } }); return }
+    wish = set
+    navigate(-1)
+  }, [navigate])
 }

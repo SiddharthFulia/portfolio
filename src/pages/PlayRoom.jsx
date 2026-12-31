@@ -112,7 +112,7 @@ export default function PlayRoom() {
 
   const out = useStepOut(), leave = () => { rooms.leave(); out() }
   const lobby = <Button size="large" className="!min-h-[44px]" onClick={leave}>Back to the lobby</Button>
-  const fresh = (game) => <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => navigate('/play', { replace: true, state: { set: { game, computer: true } } })}>Set a new table</Button>
+  const fresh = (game) => <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => out({ game, computer: true })}>Set a new table</Button>
   const again = <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Try again</Button>
 
   let view

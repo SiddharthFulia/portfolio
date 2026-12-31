@@ -18,7 +18,7 @@ import GameWall from '../components/play/lobby/GameWall'
 import LineNote from '../components/play/lobby/LineNote'
 import OpenTable from '../components/play/lobby/OpenTable'
 import { canJoin, codeIn } from '../components/play/lobby/say'
-import { useStepIn } from '../components/play/lobby/step'
+import { granted, useStepIn, wished } from '../components/play/lobby/step'
 import TableCard from '../components/play/lobby/TableCard'
 import useName from '../components/play/lobby/useName'
 import { rooms, useRooms, useRoomsLine } from '../components/play/net/link'
@@ -50,7 +50,7 @@ function JoinBox({ onCode }) {
 /** What an address or another page asks for: a table for this game. */
 function askedFor({ search, state }) {
   const p = new URLSearchParams(search), game = p.get('game')
-  return state?.set ?? (SHELF.includes(game) ? { game, computer: p.get('with') === 'computer' } : null)
+  return state?.set ?? wished() ?? (SHELF.includes(game) ? { game, computer: p.get('with') === 'computer' } : null)
 }
 
 export default function Play() {
@@ -64,7 +64,7 @@ export default function Play() {
   useEffect(() => { if (opening && room) navigate(`/play/${code}`, { state: opening }) }, [opening, room, code, navigate])
   // The dialog stays until the table is there, so that a refusal is read where they clicked.
   useEffect(() => { if (opening && no?.to === 'open') { setOpening(null); setWhy(no.say) } }, [opening, no])
-  useEffect(() => { if (at.search || at.state?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { granted(); if (at.search || at.state?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The rooms wanted another name, and here it is: once more. The new name can be there before their no to the table is.
   const again = useRef(null) // { name, go }: with which name they asked
