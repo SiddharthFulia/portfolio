@@ -1353,5 +1353,12 @@
       "dark": "/media/play-connect-four.webp"
     },
     "video": "/media/play-connect-four.webm"
+  },
+  "play-tin-tanks": {
+    "title": "Tin Tanks",
+    "poster": {
+      "dark": "/media/play-tin-tanks.webp"
+    },
+    "video": "/media/play-tin-tanks.webm"
   }
 }
