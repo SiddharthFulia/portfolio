@@ -48,6 +48,7 @@ const MATCHES = {
   'wet-paint': { seats: 4, wait: 20, sharp: 2 },
   'tin-tanks': { seats: 6, wait: 8, sharp: 2 },
   'row-rush': { seats: 4, wait: 14, sharp: 2 },
+  'marigold-mile': { seats: 6, wait: 8, sharp: 2 },
   chess: { moves: 15 }, 'connect-four': { moves: 12 }, reversi: { moves: 18 }, checkers: { moves: 12 }, 'nine-mens-morris': { moves: 11 },
   'chinese-checkers': { seats: 4, moves: 44 },
 }
@@ -204,9 +205,13 @@ function cut() {
   const n = LONG * FPS, f = FADE * FPS
   const round = (width) => `[0:v]fps=${FPS},${near},scale=${width}:-2:flags=lanczos:out_range=tv,format=yuv420p,split[p][q];[p]trim=start_frame=${f}:end_frame=${n + f},setpts=PTS-STARTPTS[body];[q]trim=end_frame=${f},setpts=PTS-STARTPTS[head];`
     + `[body][head]xfade=transition=fade:duration=${FADE}:offset=${LONG - FADE},format=yuv420p`
-  for (const [crf, width] of [[34, 640], [38, 640], [42, 640], [46, 640], [50, 640], [53, 640], [56, 640], [56, 560], [58, 480]]) {
-    ffmpeg([...list(a, a + LONG + FADE + 0.2), '-filter_complex', round(width), '-color_range', 'tv', '-an', '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-g', '240', '-cpu-used', '2', '-row-mt', '1', '-threads', '8', clip])
-    if (statSync(clip).size <= 250_000) { console.log(`  clip: ${width} px wide, quality ${crf}, ${Math.round(statSync(clip).size / 1000)} KB`); break }
+  const encode = (width, rate, to) => ffmpeg([...list(a, a + LONG + FADE + 0.2), '-filter_complex', round(width), '-color_range', 'tv', '-an', '-c:v', 'libvpx-vp9', ...rate, '-g', '240', '-row-mt', '1', '-threads', '8', ...to])
+  const size = () => Math.round(statSync(clip).size / 1000), fits = [34, 38, 42, 46, 50, 53, 56].find((crf) => { encode(640, ['-crf', String(crf), '-b:v', '0', '-cpu-used', '2'], [clip]); return size() <= 250 })
+  if (fits) console.log(`  clip: 640 px wide, quality ${fits}, ${size()} KB`)
+  else { // where the whole picture moves, as in a race: a little smaller, and in two rounds, which knows beforehand what is hard
+    for (const pass of ['1', '2']) encode(560, ['-b:v', '385k', '-cpu-used', '1', '-pass', pass, '-passlogfile', path.join(DIR, 'rounds')], pass === '1' ? ['-f', 'null', '-'] : [clip])
+    console.log(`  clip: 560 px wide, in two rounds, ${size()} KB`)
+    if (size() > 250) throw new Error('the clip is too heavy for a tile')
   }
   const book = path.join(OUT, 'manifest.json'), manifest = existsSync(book) ? JSON.parse(readFileSync(book, 'utf8')) : {}
   manifest[`play-${id}`] = { title: game.name, poster: { dark: `/media/play-${id}.webp` }, video: `/media/play-${id}.webm` }
