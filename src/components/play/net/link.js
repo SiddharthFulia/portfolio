@@ -48,7 +48,7 @@ const clock = makeClock()
 export const serverTick = () => (clock.ready ? clock.tick() : null)
 export const pingNow = () => ({ ping: Math.round(clock.ping), jitter: Math.round(clock.jitter) })
 
-let socket = null, coming = false, greeted = false, answered = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
+let socket = null, coming = false, refused = false, greeted = false, answered = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
 let me = { name: '', look: null }
 let place = null       // { code, watch }: where this tab is or wants to be, also through a broken line
 let lobbyWanted = false
@@ -67,9 +67,11 @@ function ping() {
   socket.send(pingBytes.bytes().slice())
 }
 
-/** Whom this connection counts for. Who has none shares the limits with all the others without one. */
+/** Says whom a connection counts for. A new one every time: it is good for a minute. */
 async function ticket() {
-  try { return (await (await fetch(`${API}/api/rooms/ticket`, { cache: 'no-store', signal: AbortSignal.timeout(4000) })).json()).data.ticket } catch { return null }
+  const res = await fetch(`${API}/api/rooms/ticket`, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
+  if (!res.ok) throw Object.assign(new Error('no ticket'), { line: res.status === 429 ? 'busy' : undefined })
+  return (await res.json()).data.ticket
 }
 
 async function connect() {
@@ -77,12 +79,14 @@ async function connect() {
   if (socket || coming || !holders) return
   if (!tries) set({ line: 'connecting' })
   coming = true
-  const mine = await ticket()
+  let mine, ws, why
+  try { mine = await ticket() } catch (err) { why = err }
   coming = false
   if (!holders) return
-  let ws
+  if (why) return retry(why.line)
   try { ws = new WebSocket(`${ADDRESS}/ws/rooms`, mine ? ['rooms', mine] : ['rooms']) } catch { return retry() }
   socket = ws
+  refused = false
   ws.binaryType = 'arraybuffer'
   ws.onopen = () => {
     const games = Object.fromEntries(Object.entries(GAMES).map(([id, g]) => [id, g.v]))
@@ -99,13 +103,13 @@ async function connect() {
     clearInterval(pinger)
     state.live?.release()
     if (state.line === 'old') return
-    if (holders) retry(); else set({ line: 'idle' })
+    if (holders) retry(refused ? 'many' : undefined); else set({ line: 'idle' })
   }
 }
 
-function retry() {
+function retry(line = !navigator.onLine ? 'offline' : answered || (tries < 2 && state.line !== 'off') ? 'lost' : 'off') {
   socket = null
-  set({ line: answered || (tries < 2 && state.line !== 'off') ? 'lost' : 'off' })
+  set({ line })
   const wait = WAITS[Math.min(tries++, WAITS.length - 1)]
   clearTimeout(again)
   again = setTimeout(connect, wait * (0.8 + Math.random() * 0.4))
@@ -172,6 +176,7 @@ const HEARD = {
   },
   no(m) {
     if (m.code === 'OLD') set({ line: 'old' })
+    if (m.to === 'hello' && m.code === 'MANY') refused = true
     // Also after a broken line, when the room did not outlive it: nothing of it stays on the page.
     if (m.to === 'join') { if (place) keepSeat(place.code, null); place = null; set({ room: null, wait: null, live: null, table: null, result: null }) }
     if (m.to === 'me' || m.to === 'save') { if (m.code !== 'BUSY') set({ unkept: { code: m.code, say: m.say } }) } else set({ no: { to: m.to, code: m.code, say: m.say, n: ++count } })
