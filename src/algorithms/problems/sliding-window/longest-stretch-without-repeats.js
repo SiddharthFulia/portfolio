@@ -11,7 +11,7 @@ export default {
 
   task: [
     'You get a `text`. Look at all pieces of it that stand together, without gaps, and find the longest one in which no letter appears twice.',
-    'Return its length. An empty text has the length 0. Upper and lower case count as different letters.',
+    'Return its length. An empty text has the length 0. Upper and lower case count as different letters. Digits, signs and spaces count as letters too.',
   ],
   call: {
     name: 'longestStretch',
@@ -24,7 +24,7 @@ export default {
     { in: { text: 'tomato' }, out: 4, why: 'Both “toma” and “mato” have 4 letters. Only the length is asked for.' },
   ],
   limits: [
-    { is: '0 to 100,000 letters', so: 'All pieces together would be 5 billion. Looking at each one is too slow.' },
+    { is: '0 to 100,000 letters', so: 'There are 5 billion pieces, too many to look at each one. But a start is done at its first repeat, so even the simple way skips most of them.' },
     { is: 'Letters, digits, signs and spaces, 95 different ones', so: 'The answer can never be more than 95.', met: ({ text }) => new Set(text).size === 95 },
   ],
   hints: [
@@ -162,7 +162,7 @@ int longestStretch(const string& text) {
         'Keep a window over the text in which no letter is repeated, and a set of the letters in it. Move its right end one letter at a time.',
         'If the new letter is already inside, take letters away on the left until it is gone. Then the new one may enter.',
       ],
-      right: 'A piece that contains the repeat can never become good again by growing, so every start before the earlier copy is finished for good. After each move the window is the longest good piece that ends at `right`, and the best of all ends is the answer.',
+      right: 'A piece that contains the repeat can never become good again by growing, so every start up to and including the earlier copy is finished for good. After each move the window is the longest good piece that ends at `right`, and the best of all ends is the answer.',
       use: 'The general form: it also works when the rule is “at most two repeats” or “at most three different letters”.',
       views: { text: { type: 'row', label: 'text' }, inside: { type: 'set', label: 'letters in the window' } },
       *steps({ text }) {
@@ -174,10 +174,10 @@ int longestStretch(const string& text) {
           const letter = text[right]
           let first = true
           while (inside.has(letter)) {
-            const out = text[left]
+            const out = text[left], copy = text.indexOf(letter, left)
             yield draw('shrink', out === letter
               ? `${first ? `${letter} is in the window already, at its left end. That copy leaves` : `Now the first ${letter} itself leaves, at place ${left}`}, and no letter is there twice any more.`
-              : first ? `${letter} is in the window already. Every piece from this ${out} to here holds both, so ${out} can go for good.` : `The same for ${out}: from there on ${letter} is still there twice.`, right, { bad: [left], now: [right] }, { bad: [out], now: out === letter ? [] : [letter] })
+              : first ? `${letter} is in the window already, at place ${copy}. Every piece from this ${out} to here has ${letter} twice, so ${out} can go for good.` : `The same for ${out}: from there on ${letter} is still there twice.`, right, { bad: [left], now: [right], ...(copy > left && { pair: [copy] }) }, { bad: [out], now: out === letter ? [] : [letter] })
             inside.delete(out)
             first = false
             left++
@@ -268,6 +268,7 @@ int longestStretch(const string& text) {
       idea: [
         'The window from before moves its left end step by step, although it is clear where it has to go: right behind the earlier copy of the letter.',
         'So remember for each letter where it stood last. When a letter comes again and its last place lies inside the window, set `left` to the place after it.',
+        'A letter that has not been seen yet counts as last seen at place -1. That is left of every window, so nothing jumps. In C++ a list with a place for each of the 256 possible signs does the work of the map.',
       ],
       right: 'Everything up to the earlier copy has to leave, and nothing after it is repeated, because the window was good before. A copy that lies left of the window does not matter any more, which is why `left` must never move backwards.',
       use: 'When speed counts and the rule is exactly “no repeats”.',
@@ -286,7 +287,7 @@ int longestStretch(const string& text) {
           const long = right - left + 1, more = long > best
           best = Math.max(best, long)
           const old = before !== undefined && before < left - 1 ? `The ${letter} at place ${before} lies outside. ` : ''
-          yield { at: 'grow', say: `${old}Write down ${letter} at place ${right}. The window has ${long}${more ? ', a new best.' : `, the best stays ${best}.`}`, vars: { best, left, right }, text: { cells: text, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left), ...(more ? { good: range(left, right + 1) } : { now: [right] }) } }, last: { pairs: last, tone: { good: [letter] } } }
+          yield { at: 'grow', say: `${old}Write down ${letter} at place ${right}. The window has ${long} ${long === 1 ? 'letter' : 'letters'}${more ? ', a new best.' : `, the best stays ${best}.`}`, vars: { best, left, right }, text: { cells: text, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left), ...(more ? { good: range(left, right + 1) } : { now: [right] }) } }, last: { pairs: last, tone: { good: [letter] } } }
         }
         yield { at: 'end', say: `Done after one walk. The longest window had ${best} ${best === 1 ? 'letter' : 'letters'}.`, vars: { best, left }, text: { cells: text }, last: { pairs: last } }
         return best
@@ -403,7 +404,7 @@ function longestStretch(text) {
   questions: [
     { q: 'Why is the window fast although it has two loops?', a: 'Because the inner loop only moves `left`, and `left` never goes back. Over the whole run it moves at most n times, so both loops together take at most 2n steps.' },
     { q: 'How do I get the piece itself, not only its length?', a: 'Keep the value of `left` whenever the best length grows. At the end the piece starts there and has the best length.' },
-    { q: 'What changes if a letter may appear twice?', a: 'Count the letters in a map instead of keeping a set, and shrink the window while the new letter is in it more than twice. Everything else stays the same.' },
+    { q: 'What changes if a letter may appear twice?', a: 'Count the letters in a map instead of keeping a set, and shrink the window while the new letter is in it twice already. Everything else stays the same.' },
     { q: 'What does O(k) memory mean here?', a: 'The set or map holds each different letter at most once. For English text that is a small fixed number, however long the text is.' },
   ],
   related: ['pair-with-given-sum', 'longest-increasing-subsequence'],
