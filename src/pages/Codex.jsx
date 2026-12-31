@@ -56,6 +56,7 @@ import { CardHeart } from '../components/arcade/likes/Heart'
 import { OrderChoice, useOrder } from '../components/arcade/likes/order'
 import { Button, ButtonLink } from '../components/ui'
 import { useKindAndSearch } from '../hooks/useKind'
+import PlayerChip from '../components/player/Chip'
 import './codex.css'
 
 /* ── Category hue — for marks and dots. Nine categories, nine colours: the
@@ -388,9 +389,10 @@ export default function Codex() {
                     className="min-h-[48px] w-full rounded-full border border-line-strong bg-surface-1 pl-10 pr-4 text-base text-ink-1 outline-none transition-colors placeholder:text-ink-2 focus:border-accent"
                   />
                 </label>
-                <CountLine count={count} total={PLAYABLE_GAMES.length + among} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} className="shrink-0" />
+                <CountLine count={count} total={PLAYABLE_GAMES.length + among} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} className={query ? 'shrink-0' : 'sr-only'} />
               </>
             ) : <ButtonLink to="/play" variant="primary" size="large" className="!min-h-[48px] !px-6">See who is at the tables</ButtonLink>}
+            <PlayerChip className="codex-who" />
           </div>
         </header>
 

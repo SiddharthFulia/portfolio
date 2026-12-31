@@ -29,6 +29,7 @@ import { Arrive } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { Button } from '../components/ui'
 import { COUNTS } from '../data/counts'
+import PlayerChip from '../components/player/Chip'
 import '../components/play/lobby/lobby.css'
 
 const today = SHELF[Math.floor(Date.now() / 864e5) % SHELF.length], quick = SHELF.find((id) => GAMES[id].kind === 'turns') ?? today // against the computer
@@ -96,6 +97,7 @@ export default function Play() {
                 <p className="text-sm text-ink-2">{me.name ? <>You are <b className="font-semibold text-ink-1">{me.name}</b></> : <>This is you, as {PEOPLE[me.look.who].name}</>}</p>
                 <Button variant="subtle" className="!-ml-2 !min-h-[44px]" icon={<Shirt size={17} aria-hidden />} onClick={dress}>Change clothes</Button>
               </div>
+              <PlayerChip className="play-who ml-auto" />
             </div>
           </div>
 

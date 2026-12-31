@@ -1,0 +1,40 @@
+/* Who plays here, small (Chip.jsx, Seal.jsx), and the quiet line for a guest (KeepLine.jsx). */
+.seal { display: grid; flex: none; place-items: center; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 50% 28%, #3d3b46, #1b1a21); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24); color: #efece6; }
+.seal > i { font: italic 400 calc(var(--s) * 0.7)/1 var(--font-serif); translate: calc(var(--s) * -0.03) calc(var(--s) * -0.04); }
+.seal > svg { width: 100%; height: 100%; box-shadow: none; }
+.seal[data-member] { box-shadow: 0 0 0 1.5px color-mix(in srgb, #f6c667 86%, transparent); }
+
+.who-chip { display: inline-flex; flex: none; align-items: center; gap: 9px; min-height: 48px; padding: 0 17px 0 8px; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-align: left; white-space: nowrap; color: rgb(var(--ink-1-c)); }
+.who-chip:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
+.who-chip small { display: block; font-size: 0.75rem; font-weight: 500; color: rgb(var(--ink-2-c)); }
+.who-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.who-dot { width: 8px; height: 8px; margin-left: -1px; border-radius: 50%; background: rgb(var(--accent-c)); }
+/* In the bar of a game: as high as the buttons beside it, and only the seal where
+   the title needs the room. On a phone the bar is full, there it stands below the game. */
+.who-game { min-height: 36px; padding: 0 13px 0 5px; font-size: 0.875rem; }
+@media (max-width: 899px) { .game-bar .who-game { padding: 0 5px; } .game-bar .who-game .who-name { display: none; } .game-bar .who-game .who-dot { margin-left: -14px; align-self: start; margin-top: 6px; } }
+@media (max-width: 639px) { .game-bar .who-game { display: none; } }
+@media (min-width: 640px) { .game-more .who-game { display: none; } }
+.game-more .who-game { align-self: flex-start; min-height: 44px; }
+
+.keep-line { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; animation: keep-in 0.5s var(--ease-out) backwards; }
+.keep-line .ant-btn { min-height: 44px; }
+.keep-line > button:first-child { min-height: 44px; font-size: 0.9375rem; line-height: 1.35; text-align: left; color: rgb(var(--ink-2-c)); }
+.keep-line b { font-weight: 600; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.6); text-underline-offset: 0.28em; }
+.keep-line > button:last-child { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: rgb(var(--ink-3-c)); }
+@media (hover: hover) { .keep-line > button:hover { color: rgb(var(--ink-1-c)); } .keep-line > button:hover b { text-decoration-color: currentColor; } }
+@keyframes keep-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .keep-line { animation: none; } }
+/* Where the row is short, the name gives way first, and at last only the seal is left. */
+@media (max-width: 639px) {
+  .kind-search:has(.codex-who) { gap: 8px; }
+  .kind-search:has(.codex-who) > label { min-width: 196px; }
+  .codex-who { flex: 0 1 auto; min-width: 48px; gap: 7px; padding-right: 13px; }
+}
+@media (max-width: 479px) { .play-who { padding-right: 8px; } .play-who .who-name { display: none; } }
+@media (max-width: 379px) { .codex-who { padding-right: 8px; } .codex-who .who-name { display: none; } }
+/* /codex: while somebody searches, the count needs the room of the name. */
+.kind-search:has(.count-line:not(.sr-only)) .codex-who { padding-right: 8px; }
+.kind-search:has(.count-line:not(.sr-only)) .codex-who .who-name { display: none; }
+.chess-who { margin-left: auto; min-height: 44px; }
+@media (max-width: 639px) { .chess-who { order: 0; padding: 0 6px; } .chess-who .who-name { display: none; } }

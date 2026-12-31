@@ -9,6 +9,7 @@ import { routeAt } from "../../../../data/routes";
 import { THINGS } from "../../../../data/things";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
 import LightsOut from "../../../effects/flashlight/LightsOut";
+import PlayerChip from "../../../player/Chip";
 import { DrawerInside, Results } from "./covers";
 import { DrawerFront, Shelf, Tool, VaultLine, useIsHere } from "./parts";
 import { Crop } from "./pictures";
@@ -78,7 +79,8 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
           {part === "drawers" && <section data-part="drawers" aria-label="Games, demos and more" className="wb-pocket-fronts">
             {DRAWERS.map((d) => <DrawerFront key={d.id} drawer={d} open={false} here={isHere(d.page)} onPull={() => pull(d.id)} onClose={onClose} />)}
           </section>}
-          <VaultLine isHere={isHere} onClose={onClose} className="mt-6" />
+          <PlayerChip link onClick={onClose} className="mt-6 w-full" />
+          <VaultLine isHere={isHere} onClose={onClose} className="mt-3" />
           <div className="mt-4 flex items-center gap-2 pb-2">
             <Button variant="primary" href="/resume.pdf" target="_blank" rel="noreferrer" className="!min-h-[48px] !flex-1 !rounded-full !text-[15px] !font-semibold">Resume</Button>
             <LightsOut onUse={onClose} className="!min-h-[48px] !flex-1 !rounded-full !text-[15px] !font-semibold" />

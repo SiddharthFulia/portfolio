@@ -75,6 +75,7 @@ import Heart, { HeartOf } from './likes/Heart'
 import { gameId } from './likes/store'
 import usePlayed from './likes/usePlayed'
 import { prepareSfx } from './sfx'
+import PlayerChip from '../player/Chip'
 import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -392,7 +393,8 @@ export default function GameShell({
   // The scoreboard, for a game that has one (scoreboard/boards.js), else null.
   const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, numbers, result, rests: rulesOpen || settingsOver })
   const boardOpen = Boolean(scoreboard?.open)
-  const covered = rulesOpen || settingsOver || boardOpen
+  const [whoOpen, setWhoOpen] = useState(false) // the window of the player (player/Chip.jsx)
+  const covered = rulesOpen || settingsOver || boardOpen || whoOpen
   usePlayed(resolvedSlug, { status, rests: covered, handsFree: resolvedSlug === 'hand-runner' })
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
@@ -560,6 +562,7 @@ export default function GameShell({
 
           {goal && <p className="game-bar-goal" aria-hidden="true">{goal}</p>}
           <div className="ml-auto" />
+          <PlayerChip game onOpen={setWhoOpen} />
 
           <Heart key={showGameOverOverlay} game={gameId(resolvedSlug)} title={title} />
           {hasRules && (
@@ -645,6 +648,7 @@ export default function GameShell({
           </div>
           <div className="game-more">
             {showGameOverOverlay && nextPicks.length > 0 && <UpNext games={nextPicks} />}
+            <PlayerChip game onOpen={setWhoOpen} />
             {footer}
           </div>
         </aside>

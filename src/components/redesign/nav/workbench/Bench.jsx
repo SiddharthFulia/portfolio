@@ -9,6 +9,7 @@ import { THINGS } from "../../../../data/things";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
 import useMedia from "../../../../hooks/useMedia";
 import LightsOut from "../../../effects/flashlight/LightsOut";
+import PlayerChip from "../../../player/Chip";
 import { DrawerInside, Results } from "./covers";
 import { DrawerFront, Shelf, Tool, VaultLine, useIsHere } from "./parts";
 import { Crop, Stage } from "./pictures";
@@ -111,6 +112,7 @@ export default function Bench({ onClose }) {
           Surprise me
         </button>
         <LightsOut data-wb-item onUse={onClose} className="wb-dark !min-h-[50px] !rounded-full !px-5 !font-semibold max-[1199px]:!hidden" />
+        <PlayerChip link onClick={onClose} data-wb-item />
         <VaultLine isHere={isHere} onPoint={point} onClose={onClose} />
       </div>
 

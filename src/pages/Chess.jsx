@@ -53,6 +53,7 @@ import { localPlay, localAnalyze, localBeginner, localEngineAwake } from '../lib
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import Heart from '../components/arcade/likes/Heart'
 import usePlayed from '../components/arcade/likes/usePlayed'
+import PlayerChip from '../components/player/Chip'
 
 const GameShape = lazy(() => import('../components/chess/shape/GameShape'))
 
@@ -793,7 +794,8 @@ export default function ChessPage() {
           <Heart game="chess" title="Chess" className="-ml-2" />
           <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, with an engine or a friend. Free, without an account.</p>
           {topTab === 'play' && <VariantButton value={mode} onChange={pickVariant} className="ml-auto sm:order-last sm:ml-0 xl:hidden" />}
-          <Segmented direct label="Section" options={TABS} value={topTab} onChange={setTopTab} className="max-sm:w-full sm:ml-auto sm:w-[404px]" />
+          <PlayerChip className="chess-who" />
+          <Segmented direct label="Section" options={TABS} value={topTab} onChange={setTopTab} className="max-sm:w-full sm:w-[404px]" />
         </header>
 
         {topTab === 'play' && (
