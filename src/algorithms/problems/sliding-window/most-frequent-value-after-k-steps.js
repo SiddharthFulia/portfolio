@@ -96,7 +96,7 @@ export default {
           const next = left > 0 ? heights[top] - heights[left - 1] : 0
           const paid = left === top ? '' : `${towersOf(size)} for ${bricks(cost)}`
           const say = `Goal ${heights[top]}: ${left === top ? 'one tower without any brick' : paid}. ${left ? `The next lower one needs ${next}, and that is more than the ${k - cost} left.` : 'There is no lower one.'}${better ? ' The most so far.' : ''}`
-          yield { at: ['pay', 'best'], say, vars: { cost, best }, towers: { cells: heights, at: { top }, tone: { good: range(left, top), now: [top], bad: left ? [left - 1] : [] } }, needs: { cells: range(0, n).map((i) => (i >= left - 1 && i <= top ? heights[top] - heights[i] : '')), tone: { good: range(left, top), now: [top], bad: left ? [left - 1] : [] } } }
+          yield { at: left === top ? ['next', 'best'] : ['next', 'pay', 'best'], say, vars: { cost, best }, towers: { cells: heights, at: { top }, tone: { good: range(left, top), now: [top], bad: left ? [left - 1] : [] } }, needs: { cells: range(0, n).map((i) => (i >= left - 1 && i <= top ? heights[top] - heights[i] : '')), tone: { good: range(left, top), now: [top], bad: left ? [left - 1] : [] } } }
         }
         yield { at: 'end', say: `Every height has been the goal. At most ${towersOf(best)} can be equal.`, vars: { best }, towers: { cells: heights }, needs: { cells: Array(n).fill('') } }
         return best
@@ -108,7 +108,7 @@ def most_equal(towers, k):
     best = 0
     for top in range(len(heights)):
         left, bricks = top, k
-        while left > 0 and heights[top] - heights[left - 1] <= bricks:
+        while left > 0 and heights[top] - heights[left - 1] <= bricks:   #@ next
             left -= 1
             bricks -= heights[top] - heights[left]   #@ pay
         best = max(best, top - left + 1)         #@ best
@@ -120,7 +120,7 @@ function mostEqual(towers, k) {
   let best = 0;
   for (let top = 0; top < heights.length; top++) {
     let left = top, bricks = k;
-    while (left > 0 && heights[top] - heights[left - 1] <= bricks) {
+    while (left > 0 && heights[top] - heights[left - 1] <= bricks) {   //@ next
       left--;
       bricks -= heights[top] - heights[left];              //@ pay
     }
@@ -139,7 +139,7 @@ class Solution {
     int best = 0;
     for (int top = 0; top < heights.length; top++) {
       int left = top, bricks = k;
-      while (left > 0 && heights[top] - heights[left - 1] <= bricks) {
+      while (left > 0 && heights[top] - heights[left - 1] <= bricks) {   //@ next
         left--;
         bricks -= heights[top] - heights[left];            //@ pay
       }
@@ -160,7 +160,7 @@ int mostEqual(vector<int> towers, int k) {
   int best = 0;
   for (int top = 0; top < (int)heights.size(); top++) {
     int left = top, bricks = k;
-    while (left > 0 && heights[top] - heights[left - 1] <= bricks) {
+    while (left > 0 && heights[top] - heights[left - 1] <= bricks) {   //@ next
       left--;
       bricks -= heights[top] - heights[left];              //@ pay
     }

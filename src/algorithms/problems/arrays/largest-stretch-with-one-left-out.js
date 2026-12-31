@@ -190,12 +190,12 @@ int mostFun(const vector<int>& fun) {
         for (let i = 0; i < n; i++) {
           const from = i ? ends[i - 1] : 0
           ends[i] = Math.max(from, 0) + fun[i]
-          yield { at: 'left', say: i ? `Episode ${i}, from the left. ${word(from, fun[i], ends[i])}` : `From the left. What ends at episode 0 is only this episode: ${signed(fun[0])}.`, vars: {}, fun: { cells: fun, at: { i }, tone: { now: [i] } }, ends: { cells: ends, tone: { now: [i], pair: i ? [i - 1] : [] } }, begins: { cells: begins } }
+          yield { at: i ? 'left' : 'copy', say: i ? `Episode ${i}, from the left. ${word(from, fun[i], ends[i])}` : `From the left. What ends at episode 0 is only this episode: ${signed(fun[0])}.`, vars: {}, fun: { cells: fun, at: { i }, tone: { now: [i] } }, ends: { cells: ends, tone: { now: [i], pair: i ? [i - 1] : [] } }, begins: { cells: begins } }
         }
         for (let i = n - 1; i >= 0; i--) {
           const from = i < n - 1 ? begins[i + 1] : 0
           begins[i] = Math.max(from, 0) + fun[i]
-          yield { at: 'back', say: i < n - 1 ? `Episode ${i}, from the right. ${word(from, fun[i], begins[i])}` : `From the right. What begins at the last episode is only this one: ${signed(fun[i])}.`, vars: {}, fun: { cells: fun, at: { i }, tone: { now: [i] } }, ends: { cells: ends }, begins: { cells: begins, tone: { now: [i], pair: i < n - 1 ? [i + 1] : [] } } }
+          yield { at: i < n - 1 ? 'back' : 'copy', say: i < n - 1 ? `Episode ${i}, from the right. ${word(from, fun[i], begins[i])}` : `From the right. What begins at the last episode is only this one: ${signed(fun[i])}.`, vars: {}, fun: { cells: fun, at: { i }, tone: { now: [i] } }, ends: { cells: ends }, begins: { cells: begins, tone: { now: [i], pair: i < n - 1 ? [i + 1] : [] } } }
         }
         let best = Math.max(...ends)
         yield { at: 'plain', say: `Without a skip, the largest number of the first list is the best: ${signed(best)}.`, vars: { best }, fun: { cells: fun }, ends: { cells: ends, tone: { good: [ends.indexOf(best)] } }, begins: { cells: begins } }
@@ -211,7 +211,7 @@ int mostFun(const vector<int>& fun) {
         python: `
 def most_fun(fun):
     n = len(fun)
-    ends, begins = fun[:], fun[:]
+    ends, begins = fun[:], fun[:]                     #@ copy
     for i in range(1, n):
         ends[i] = max(ends[i - 1], 0) + fun[i]        #@ left
     for i in range(n - 2, -1, -1):
@@ -225,7 +225,7 @@ def most_fun(fun):
 `,
         js: `
 function mostFun(fun) {
-  const n = fun.length, ends = [...fun], begins = [...fun];
+  const n = fun.length, ends = [...fun], begins = [...fun];   //@ copy
   for (let i = 1; i < n; i++) {
     ends[i] = Math.max(ends[i - 1], 0) + fun[i];      //@ left
   }
@@ -247,7 +247,7 @@ function mostFun(fun) {
 class Solution {
   static int mostFun(int[] fun) {
     int n = fun.length;
-    int[] ends = fun.clone(), begins = fun.clone();
+    int[] ends = fun.clone(), begins = fun.clone();   //@ copy
     for (int i = 1; i < n; i++) {
       ends[i] = Math.max(ends[i - 1], 0) + fun[i];    //@ left
     }
@@ -273,7 +273,7 @@ using namespace std;
 
 int mostFun(const vector<int>& fun) {
   int n = fun.size();
-  vector<int> ends = fun, begins = fun;
+  vector<int> ends = fun, begins = fun;               //@ copy
   for (int i = 1; i < n; i++) {
     ends[i] = max(ends[i - 1], 0) + fun[i];           //@ left
   }
