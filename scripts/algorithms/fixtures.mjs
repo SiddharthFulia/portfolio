@@ -84,3 +84,19 @@ export const LOUD = {
     return ''
   },
 }
+
+// A sum that no longer fits into an int. Only a long input shows it, and that has to find
+// its place in the 20 KB of the compiler service: `narrow` must not be accepted there.
+const sums = (total, one) => ({
+  java: `class Solution {\n  static long[] sums(int[] a, int[][] b, String c) {\n    ${total} x = 0, y = 0, z = 0;\n    for (int v : a) x += v;\n    for (int[] r : b) for (int v : r) y += v;\n    for (char v : c.toCharArray()) z += v == 'a' ? 1 : 0;\n    return new long[]{x, y, z};\n  }\n}`,
+  cpp: `#include <string>\n#include <vector>\nusing namespace std;\nvector<long long> sums(vector<int>& a, vector<vector<int>>& b, string c) {\n  ${one} x = 0, y = 0, z = 0;\n  for (int v : a) x += v;\n  for (auto& r : b) for (int v : r) y += v;\n  for (char v : c) z += v == 'a';\n  return {(long long)x, (long long)y, (long long)z};\n}`,
+})
+export const WIDE = {
+  slug: 'fixture-wide', title: 'fixture-wide', call: { name: 'sums', takes: { a: { type: 'int[]' }, b: { type: 'int[][]' }, c: { type: 'string' } }, gives: 'long[]' },
+  examples: [{ in: { a: [1, 2], b: [[3], [4, 5]], c: 'aba' }, out: [3, 12, 2] }],
+  large: [2000, 100000],
+  random: (r, n = 5) => ({ a: r.ints(n, 0, 1e6), b: r.list(3, () => r.ints(2, 0, 9)), c: r.word(5) }),
+  worst: (n) => ({ a: Array(n).fill(1000000), b: Array.from({ length: n / 2 }, (_, i) => [100000, i % 7]), c: 'ab'.repeat(n / 2) }),
+  approaches: [{ id: 'only', code: { js: "function sums(a, b, c) { const add = (x) => x.reduce((s, v) => s + v, 0); return [add(a), add(b.flat()), [...c].filter((v) => v === 'a').length] }", ...sums('long', 'long long') } }],
+  narrow: sums('int', 'unsigned'),
+}

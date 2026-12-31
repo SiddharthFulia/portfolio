@@ -22,6 +22,7 @@
 //   after   so many frames later, 0 if not said
 //   still   which of the 150 frames of the clip is the picture on the card
 //   first   true: the first round the game makes is the one, not the newest
+//   path    where the game is, if not at /codex/<slug>: then only `how` is filmed
 //   rest    real milliseconds a frame waits, for games that think in a worker
 //   how     the film in "How to play" (components/arcade/how), with HOW=1:
 //             seconds   how long it is
@@ -1170,6 +1171,44 @@ export const GAME_SHOTS = {
       },
     },
   },
+  'hand-runner': {
+    path: '/runner',
+    store: { 'sid-runner-difficulty': 'easy', 'codex.hand-runner.known': '1' },
+    peek: /level:[\w$]+,seed:[\w$]+,rand:[\w$]+\([\w$]+\),practice:/,
+    rest: 6,
+    // The last 146 m before the goal of Easy, on a course that has everything.
+    how: {
+      seconds: 14.5,
+      lines: [[0, 'Left and right change the lane.'], [4.2, 'Up jumps over amber, down slides under blue.'], [8.2, 'A shield breaks what is in the way, a magnet draws in coins.'], [12.2, 'Run as far as the goal and you have made it.']],
+      touch: ['Swipe left or right to change the lane.', 'Swipe up over amber, swipe down under blue.', 'A shield breaks what is in the way, a magnet draws in coins.', 'Run as far as the goal and you have made it.'],
+      from: (s) => s.way > 1054,
+      play: (s, hand, n) => {
+        if (n === 90) document.querySelectorAll('.hr-start button')[1].click()
+        if (!s.things || n < 130) return
+        const START = 1054
+        if (!s.dealt) {
+          s.dealt = true
+          s.way = START - 40
+          s.speed = 11.3
+          s.next = START + 176
+          s.things.length = s.gold.length = s.gifts.length = 0
+          let id = 1e6
+          const row = (at, ...kinds) => kinds.forEach((kind, lane) => kind && s.things.push({ id: ++id, at: START + at, lane, kind, reach: kind === 'wall' ? 2.3 : 0.55, gone: false, met: false }))
+          const gold = (at, lane, many = 6, y = () => 0) => { for (let i = 0; i < many; i++) s.gold.push({ id: ++id, at: START + at + i * 1.6, lane, y: y(i / (many - 1)), gone: false }) }
+          const give = (at, kind) => s.gifts.push({ id: ++id, at: START + at, lane: 1, kind, gone: false })
+          row(21, 0, 'wall', 'low'); gold(14, 0, 8)
+          row(43, 'wall', 0, 'high'); gold(37, 1, 8)
+          row(63, 'wall', 'low', 0); gold(58.5, 1, 7, (k) => Math.sin(k * Math.PI) * 1.7)
+          row(82, 0, 'high', 'wall'); gold(86, 1, 4)
+          give(97, 'shield'); give(99.6, 'magnet')
+          for (let i = 0; i < 7; i++) for (const lane of [0, 1, 2]) gold(106 + i * 4 + lane * 1.3, lane, 1, () => 0)
+          row(121, 0, 'wall', 0)
+          s.keys = [[9, 'ArrowLeft'], [31, 'ArrowRight'], [58, 'ArrowUp'], [79, 'ArrowDown']]
+        }
+        while (s.keys[0] && s.way >= START + s.keys[0][0]) hand.tap(s.keys.shift()[1])
+      },
+    },
+  },
   'temple-runner': {
     store: { ...MODE('temple-runner', 'Easy') },
     peek: /rand:\w+,seed:\w+,speedBonus:/,
@@ -1975,7 +2014,7 @@ export async function openGame(browser, base, slug, how) {
       if (open !== code) found = true
       await r.fulfill({ response: res, body: open })
     })
-    await page.goto(`${base}/codex/${slug}`, { timeout: 30000 })
+    await page.goto(`${base}${GAME_SHOTS[slug].path ?? `/codex/${slug}`}`, { timeout: 30000 })
     await page.waitForSelector('.game-play > *', { state: 'attached' })
     await page.addStyleTag({ content: STAGE_ONLY })
     await page.evaluate(() => document.fonts.ready)

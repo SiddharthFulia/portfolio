@@ -40,8 +40,10 @@ export const row = {
     const before = ends.includes(-1) ? 1 : 0
     const slots = before + Math.max(1, most(rows, (s) => list(s.cells).length + (s.shift ?? 0)), ...ends.map((i) => i + 1))
     const letters = most(rows, (s) => longest(list(s.cells)))
-    const least = Math.max(28, letters * 8 + 10)
-    const w = clamp((W - (slots - 1) * GAP) / slots, least, Math.max(least, 50))
+    const room = (W - (slots - 1) * GAP) / slots, usual = Math.max(28, letters * 8 + 10)
+    const crowd = most(rows, (s) => Object.values(s.at ?? {}).filter((i) => i !== null && i !== undefined).length) > 2 // three names need the room
+    const least = !crowd && room >= Math.max(24, letters * 8 + 8) ? Math.min(room, usual) : usual // a little narrower where the whole row then fits, else it scrolls
+    const w = clamp(room, least, Math.max(least, 50))
     const h = bars ? 128 : clamp(w, 36, 48)
     const total = slots * w + (slots - 1) * GAP
     const spans = [...new Set(states.flatMap((s) => Object.keys(s.span ?? {})))]
