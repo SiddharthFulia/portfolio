@@ -4,6 +4,7 @@
 //   node scripts/test-sync.mjs
 import { makeMoves } from '../src/lib/player/moves.js'
 import { isSave, mergeSave, onlyBetter } from '../src/lib/player/saves.js'
+import { PLAYER, RESULTS } from '../src/lib/player/keys.js'
 import { makeSync } from '../src/lib/player/sync.js'
 import { ROOM, arrives, staysHere, toSend } from '../src/lib/player/travel.js'
 
@@ -11,14 +12,17 @@ let wrong = 0, checks = 0
 const ok = (what, yes, more = '') => { checks += 1; if (!yes) { wrong += 1; console.log('NO  ', what, more) } }
 
 function account() {
-  const kept = new Map()
+  const kept = new Map(), results = []
   let now = 1000, puts = 0
   const as = ([value, rev]) => ({ value, rev })
   return {
-    has: (key) => kept.get(key)?.[0] ?? null, puts: () => puts, no: {}, lose: false,
+    has: (key) => kept.get(key)?.[0] ?? null, puts: () => puts, no: {}, lose: false, results, room: Infinity,
     set(key, value) { if (value === null) kept.delete(key); else kept.set(key, [value, ++now]) },
     async ask(path, { method = 'GET', body } = {}) {
-      if (path === 'results') return { data: {} }
+      if (path === 'results') {
+        const refused = {}; body.results.forEach((r, i) => { if (results.length < this.room) results.push(r); else refused[i] = 'FULL' })
+        return { data: { refused }, say: Object.keys(refused).length ? 'There is room tomorrow.' : 'OK' }
+      }
       if (method === 'GET') return { data: { saves: Object.fromEntries([...kept].map(([k, v]) => [k, as(v)])) } }
       puts += 1
       const saved = {}, conflicts = {}, refused = {}
@@ -34,9 +38,8 @@ function account() {
   }
 }
 const browser = (start = {}) => { const all = new Map(Object.entries(start)); return { keys: () => [...all.keys()], get: (k) => all.get(k) ?? null, set: (k, v) => all.set(k, v), drop: (k) => all.delete(k) } }
-function device(there, start) {
-  const box = browser(start)
-  return { box, get: box.get, set: box.set, drop: box.drop, ...makeSync({ box, ask: (...a) => there.ask(...a), id: 'ann', isSave, mergeSave, onlyBetter, toSend, arrives }) }
+function device(there, start, of = 'ann 1', box = browser(start)) {
+  return { box, get: box.get, set: box.set, drop: box.drop, ...makeSync({ box, ask: (...a) => there.ask(...a), of, isSave, mergeSave, onlyBetter, toSend, arrives }) }
 }
 const both = async (...devices) => { for (let i = 0; i < 3; i += 1) for (const d of devices) await d.run() }
 
@@ -64,6 +67,28 @@ for (const why of ['KEY', 'SIZE', 'FULL']) {
   ok(`${why}: the rest goes, it stays, and it is known`, there.has('codex.flappy.best') === '4' && !there.has('codex.snake.best') && a.get('codex.snake.best') === '9' && a.refused().length === 1 && a.refused()[0].why === why)
   const before = there.puts(); await a.push(); ok(`${why}: not offered again and again`, there.puts() === before)
   there.no = {}; await a.run(); ok(`${why}: later it goes along`, there.has('codex.snake.best') === '9' && a.refused().length === 0)
+}
+/* The account was deleted, and somebody joined again with the same ID. */
+{
+  const a = device(account(), { 'codex.sudoku.game': '{"puzzle":"x"}', 'codex.snake.best': '9' }); await a.run()
+  const there = account(), again = device(there, null, 'ann 2', a.box); await again.run()
+  ok('a new account with the old ID deletes nothing here', again.get('codex.sudoku.game') === '{"puzzle":"x"}' && again.get('codex.snake.best') === '9'); ok('and has it all', there.has('codex.sudoku.game') !== null && there.has('codex.snake.best') === '9')
+}
+/* More results than an account takes on its first day. */
+{
+  const there = account(), all = Array.from({ length: 730 }, (_, value) => ({ game: 'snake', level: String(value), value })), a = device(there, { [RESULTS]: JSON.stringify(all) }); there.room = 500
+  const left = () => JSON.parse(a.get(RESULTS) ?? '[]')
+  await a.run(); ok('500 are there, 230 wait here', there.results.length === 500 && left().length === 230); ok('and it is said', a.refused().length === 1 && a.refused()[0].say === 'There is room tomorrow.' && !a.news())
+  a.set(RESULTS, JSON.stringify([...left(), { game: 'golf', value: 1 }])); ok('one more is news', a.news()); await a.push(); ok('it waits with them', left().length === 231 && !a.news())
+  there.room = Infinity; await a.run(); ok('the next day all of them are there, each once', there.results.length === 731 && new Set(there.results.map((r) => r.game + r.value)).size === 731 && a.get(RESULTS) === null && !a.refused().length)
+}
+/* Logged out for good: what lies here goes on in a new account, or waits. */
+{
+  const start = () => { const box = browser({ 'codex.snake.best': '9', [RESULTS]: '[{"game":"snake"}]', [PLAYER]: '{"id":"ann"}', 'sid-aside:guest': '{"codex.snake.best":"3"}' }); return [box, makeMoves({ box, isSave, mergeSave })] }
+  let [box, moves] = start(); ok('a new account takes it over', moves.join('bea', 'ann') && box.get('codex.snake.best') === '9' && box.get(RESULTS) !== null)
+  ok('the guest and the old account keep theirs', box.get('sid-aside:guest') === '{"codex.snake.best":"3"}' && JSON.parse(box.get('sid-aside:ann'))['codex.snake.best'] === '9')
+  ;[box, moves] = start(); moves.swap({ leaves: 'ann', keep: 'ann', bring: 'bea', player: { id: 'bea' } }); ok('somebody else gets neither progress nor results', box.get('codex.snake.best') === null && box.get(RESULTS) === null)
+  moves.swap({ leaves: 'bea', keep: null, bring: 'ann', player: { id: 'ann' } }); ok('they come back with both', box.get('codex.snake.best') === '9' && box.get(RESULTS) === '[{"game":"snake"}]')
 }
 /* Line Rider: more drawings than an account takes. */
 {

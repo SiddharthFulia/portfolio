@@ -2,10 +2,11 @@
 // Loaded only for somebody who is logged in. Nothing in here touches the browser
 // itself, so a test can run two devices against one account.
 //
-//   const sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, arrives })
+//   const sync = makeSync({ box, ask, of, isSave, mergeSave, onlyBetter, toSend, arrives })
 //   await sync.run()        fetches, merges, sends     { ok, changed: [keys that are new here] } or { ok: false, why }
 //   await sync.push()       only sends
 //   sync.waiting()          what this browser has and the account doesn't
+//   sync.news()             is there something that wasn't offered yet?
 //   sync.refused()          what of it the account doesn't take: [{ why: 'KEY' | 'SIZE' | 'FULL', say }]
 //
 // For every key it remembers the value both sides had last ('sid-sync'). So it can
@@ -14,19 +15,22 @@
 // merged in any case: a second tab may still hold an old one in its memory.
 // What is too large for the account goes along in part (travel.js): then it has the
 // last of what was sent, and not what lies here.
+// `of` says which account it is, and an ID alone doesn't: it can be deleted and taken
+// again. Then what the old one had would look like something deleted on another device.
 import { RESULTS, SYNC } from './keys.js'
 
 const PART = 300_000        // characters in one request
 const LAST_BREATH = 55_000  // what a browser still sends for a page that is being closed
 const read = (raw) => { try { return JSON.parse(raw) } catch { return null } }
 
-export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, arrives, lock = (work) => work() }) {
+export function makeSync({ box, ask, of, isSave, mergeSave, onlyBetter, toSend, arrives, lock = (work) => work() }) {
   const no = new Map() // key → { value, why, say }: the server didn't take it, so it isn't offered again before it changes
   let changed = new Set()
+  let full = 0, fullSay // so many results at the front of the list found no room, and what the server said
 
   // { key: [number of the version, value] }
-  const load = () => { const all = read(box.get(SYNC)); return all?.of === id && all.base ? all.base : {} }
-  const keep = (base) => { try { box.set(SYNC, JSON.stringify({ of: id, base })) } catch { /* no room: then everything is compared once more next time */ } }
+  const load = () => { const all = read(box.get(SYNC)); return all?.of === of && all.base ? all.base : {} }
+  const keep = (base) => { try { box.set(SYNC, JSON.stringify({ of, base })) } catch { /* no room: then everything is compared once more next time */ } }
   const put = (key, value) => {
     if (box.get(key) === value) return
     if (value === null) box.drop(key); else box.set(key, value)
@@ -86,7 +90,7 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, 
   }
 
   async function pull() {
-    no.clear() // there may be room again
+    no.clear(); full = 0 // there may be room again
     // Taken before asking: what a game writes while the answer is on its way
     // comes from its memory and is not a step forward.
     const before = load(), had = Object.fromEntries(box.keys().filter(isSave).map((key) => [key, box.get(key)]))
@@ -107,13 +111,19 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, 
     return { ok: true }
   }
 
+  const list = () => { const all = read(box.get(RESULTS)); return Array.isArray(all) ? all : [] }
   async function results() {
-    const all = read(box.get(RESULTS))
-    if (!Array.isArray(all) || !all.length) return
-    const { error } = await ask('results', { method: 'PUT', body: { results: all.slice(0, 200) } })
-    if (error && error !== 'VALIDATION') return
-    const now = read(box.get(RESULTS)) ?? [], rest = now.slice(Math.min(200, all.length)) // more may have come in
-    if (rest.length) box.set(RESULTS, JSON.stringify(rest)); else box.drop(RESULTS)
+    while (list().length > full) {
+      const part = list().slice(full, full + 200)
+      const { data, error, say } = await ask('results', { method: 'PUT', body: { results: part } })
+      if (error && error !== 'VALIDATION') return
+      // On its first day an account takes fewer. Those wait at the front, for tomorrow.
+      const now = list(), wait = part.filter((_, i) => data?.refused?.[i] === 'FULL')
+      const rest = [...now.slice(0, full), ...wait, ...now.slice(full + part.length)] // more may have come in
+      if (rest.length) box.set(RESULTS, JSON.stringify(rest)); else box.drop(RESULTS)
+      full += wait.length
+      if (wait.length) fullSay = say
+    }
   }
 
   const during = (work) => lock(async () => {
@@ -123,7 +133,8 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, 
   })
   return {
     waiting,
-    refused: () => { const base = load(); return [...no].filter(([key, { value }]) => toSend(key, box.get(key), base[key]?.[1] ?? null) === value).map(([, not]) => not) },
+    news: () => waiting().length > 0 || list().length > full,
+    refused: () => { const base = load(); return [...[...no].filter(([key, { value }]) => toSend(key, box.get(key), base[key]?.[1] ?? null) === value).map(([, not]) => not), ...(full ? [{ why: 'FULL', say: fullSay }] : [])] },
     push: (how) => during(async () => { const done = await push(how); if (done.ok && !how?.closing) await results(); return done }),
     run: () => during(async () => { const got = await pull(); if (!got.ok) return got; const done = await push(); if (done.ok) await results(); return done }),
   }

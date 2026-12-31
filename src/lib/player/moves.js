@@ -9,14 +9,15 @@
 // `box` is localStorage, or a stand-in in a test: keys(), get(key), set(key, v), drop(key).
 // What is about to happen is written down first ('sid-moving'). A tab that is
 // closed in the middle leaves nothing halfway: finish() can run any number of times.
-import { MOVING, PLAYER, SYNC } from './keys.js'
+import { MOVING, PLAYER, RESULTS, SYNC } from './keys.js'
 
 const aside = (whose) => `sid-aside:${whose}`
 const read = (raw) => { try { return JSON.parse(raw) } catch { return null } }
 
 export function makeMoves({ box, isSave, mergeSave }) {
-  // What sync.js knows about the account goes with its progress.
-  const own = () => box.keys().filter((key) => isSave(key) || key === SYNC)
+  // What sync.js knows about the account goes with its progress, and so do results on their way.
+  const ALSO = [SYNC, RESULTS]
+  const own = () => box.keys().filter((key) => isSave(key) || ALSO.includes(key))
   const drop = (key) => { try { box.drop(key) } catch { /* it wasn't there */ } }
 
   function finish() {
@@ -31,6 +32,14 @@ export function makeMoves({ box, isSave, mergeSave }) {
     return true
   }
 
+  function putAside(whose) {
+    const all = JSON.stringify(Object.fromEntries(own().map((key) => [key, box.get(key)])))
+    try { box.set(aside(whose), all) } catch { /* full */ }
+    if (box.get(aside(whose)) === all) return true
+    drop(aside(whose))
+    return false
+  }
+
   return {
     has: () => box.keys().some(isSave),
     unfinished: () => box.get(MOVING) !== null,
@@ -39,22 +48,22 @@ export function makeMoves({ box, isSave, mergeSave }) {
     /** `keep`: under which name the progress here is put aside, null when it is safe in the account.
         `bring`: whose progress comes back, if there is some. False: there was no room, nothing has changed. */
     swap({ leaves, keep, bring, player }) {
-      if (keep) {
-        const all = JSON.stringify(Object.fromEntries(own().map((key) => [key, box.get(key)])))
-        try { box.set(aside(keep), all) } catch { /* full */ }
-        if (box.get(aside(keep)) !== all) { drop(aside(keep)); return false }
-      } else drop(aside(leaves)) // an old copy would come back as something new one day
+      if (keep) { if (!putAside(keep)) return false } else drop(aside(leaves)) // an old copy would come back as something new one day
       try { box.set(MOVING, JSON.stringify({ bring, player })) } catch { if (keep) drop(aside(keep)); return false }
       try { finish() } catch { /* full: the next page finishes it */ }
       return true
     },
 
-    /** The guest's progress stays here and belongs to this player now, together with what they once left here. */
-    join(id) {
+    /** What is here stays and belongs to this player now, together with what they once left here.
+        It was the guest's. Or that of `before`, who was logged out and whose account may be gone:
+        then a copy waits for them, and the guest's stays where it is. False: there was no room for it. */
+    join(id, before) {
+      if (before && !putAside(before)) return false
       const left = read(box.get(aside(id)))
-      for (const [key, value] of Object.entries(left ?? {})) box.set(key, key === SYNC ? value : mergeSave(key, box.get(key), value))
+      for (const [key, value] of Object.entries(left ?? {})) box.set(key, ALSO.includes(key) ? value : mergeSave(key, box.get(key), value))
       drop(aside(id))
-      drop(aside('guest'))
+      if (!before) drop(aside('guest'))
+      return true
     },
   }
 }

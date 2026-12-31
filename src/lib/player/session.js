@@ -107,10 +107,10 @@ const run = () => { last = Date.now(); return (busy ??= go((s) => s.run()).final
 export const send = () => (sync ? go((s) => s.push()) : Promise.resolve({ ok: true }))
 
 function start() {
-  const { id } = who()
-  sync = makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, toSend, arrives, lock })
+  const { id, createdAt } = who()
+  sync = makeSync({ box, ask, of: `${id} ${createdAt}`, isSave, mergeSave, onlyBetter, toSend, arrives, lock })
   clearInterval(timer)
-  timer = setInterval(() => { if (!held && (sync.waiting().length || box.get(RESULTS) || who().trouble === 'away')) (who().trouble === 'away' ? run() : send()) }, EVERY)
+  timer = setInterval(() => { if (!held && (sync.news() || who().trouble === 'away')) (who().trouble === 'away' ? run() : send()) }, EVERY)
   return run()
 }
 document.addEventListener('visibilitychange', () => {
@@ -123,23 +123,26 @@ window.addEventListener('online', () => { if (sync && !held) run() })
 export function result(line) {
   let all = []
   try { all = JSON.parse(box.get(RESULTS)) ?? [] } catch { /* broken: begin again */ }
-  try { box.set(RESULTS, JSON.stringify([...all, line].slice(-500))) } catch { /* no room */ }
+  try { box.set(RESULTS, JSON.stringify([...all, line].slice(-1000))) } catch { /* no room */ }
 }
 
 /* ── Coming and going ────────────────────────────────────────────────── */
 
-/** True: the page has to load afresh when the window is done with (settle). */
-export async function enter(player, along) {
+const NO_ROOM = { error: 'NO_ROOM', say: 'This browser has no room left to put your progress aside. Nothing was changed.' }
+/** `isNew`: the account was made just now. { reload: true }: the page has to load afresh when the window is done with. */
+export async function enter(player, along, isNew) {
   const me = who()
   const same = me.kind === 'player' && me.id === player.id
   if (box.get(LEAVING)) box.drop(LEAVING)
   if (!same) {
     if (me.kind === 'guest' && (along || !moves.has())) moves.join(player.id)
+    // Logged out, and they made a new account: perhaps the old one was deleted. What is here goes on in the new one.
+    else if (isNew && me.trouble === 'out') { if (!moves.join(player.id, me.id)) { await ask('logout', { method: 'POST' }); return NO_ROOM } }
     else {
       await others()
       if (!moves.swap({ leaves: me.id ?? 'guest', keep: me.id ?? 'guest', bring: player.id, player })) {
         await ask('logout', { method: 'POST' })
-        return { error: 'NO_ROOM', say: 'This browser has no room left to put your progress aside. Nothing was changed.' }
+        return NO_ROOM
       }
       hold()
     }
@@ -153,7 +156,7 @@ export async function leave(anyway) {
   const { id } = who()
   const done = await run()
   // Also what the account doesn't take: here is the only place where it is.
-  const open = !done.ok || sync.waiting().length > 0 || sync.refused().length > 0
+  const open = !done.ok || sync.waiting().length > 0 || sync.refused().length > 0 || box.get(RESULTS) !== null
   if (open && !anyway) return { waiting: true, why: done.why }
   const gone = await ask('logout', { method: 'POST' })
   if (gone.error && !anyway) return gone
@@ -162,7 +165,6 @@ export async function leave(anyway) {
   const keep = open || box.keys().some((key) => staysHere(key, box.get(key)))
   if (!moves.swap({ leaves: id, keep: keep ? id : null, bring: 'guest', player: null })) return { error: 'NO_ROOM', say: 'This browser has no room left. Nothing was changed, you are still logged in.' }
   if (gone.error) box.set(LEAVING, '1')
-  box.drop(RESULTS)
   reload()
   return { left: true }
 }
@@ -171,7 +173,6 @@ export async function leave(anyway) {
 export async function gone() {
   await others()
   moves.swap({ leaves: who().id, keep: null, bring: 'guest', player: null })
-  box.drop(RESULTS)
   sessionStorage.setItem('sid-player-gone', '1')
   reload()
 }
