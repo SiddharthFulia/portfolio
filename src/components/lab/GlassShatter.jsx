@@ -33,8 +33,8 @@ const GlassShatter = () => {
       <Dial label='Spin' say={`${spin}° a second`} min={0} max={600} step={20} value={spin} onChange={setSpin} />
       <p className='text-[15px] leading-relaxed text-ink-2'>Every piece is a copy of the whole card, cut to its own shape. That is why the picture and the words break with it.</p>
     </>}>
-      <Screen className='grid place-items-center p-6'>
-        <div className='relative w-full max-w-[320px]'>
+      <Screen className='grid place-items-center p-6 [container-type:size]'>
+        <div className='relative w-[min(100cqw,320px,75cqh)]'>
           <Button ref={button} variant='bare' className={styles.card} style={{ background: card.look }} onClick={press}>
             <strong>{card.title}</strong>
             <span>{card.line}</span>
