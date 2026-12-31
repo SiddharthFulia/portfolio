@@ -155,9 +155,9 @@ function PatiencePanel({ a, frame, most }) {
           )
         })}
       </div>
-      <div className='mt-5 flex items-start gap-2' style={{ minHeight: most * 40 + 16 }}>
+      <div className='mt-5 flex items-start gap-2 [--lap:40px] [@media(max-height:500px)]:[--lap:30px]' style={{ minHeight: `calc(${most - 1} * var(--lap) + 56px)` }}>
         {(frame?.piles || []).map((pile, k) => (
-          <div key={k} className='mo-pop min-w-0 max-w-[56px] flex-1 [&>*+*]:-mt-4'>
+          <div key={k} className='mo-pop min-w-0 max-w-[56px] flex-1 [&>*+*]:mt-[calc(var(--lap)-56px)]'>
             {pile.map((c, m) => (
               <div key={m} className='cell h-14 content-start pt-1.5 text-base shadow-[inset_0_0_0_1.5px_var(--cat-sim),0_-6px_12px_-8px_rgb(0_0_0/0.6)] !bg-[var(--mark)] !transition-none'>
                 {c}
