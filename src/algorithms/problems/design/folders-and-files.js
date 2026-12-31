@@ -3,6 +3,8 @@ const listed = (all) => (all.length < 3 ? all.join(' and ') : `${all.slice(0, -1
 const files = (n) => (n === 1 ? 'one file' : `${n} files`)
 const quoted = (text) => `“${text}”`
 const WAY = '(/[a-z]{1,6})', FILE = new RegExp(`^${WAY}{0,4}/[a-z]{1,6}\\.txt$`), FOLDER = new RegExp(`^${WAY}{1,4}$`)
+// What stands in the circles. The longest one decides how large they are, at most 7 letters fit. A wide / at the top gives the others some room.
+const circles = ([, ...names]) => ['\u00a0\u00a0\u00a0/\u00a0\u00a0\u00a0', ...names.map((x) => (x.length > 7 ? `${x.slice(0, 6)}…` : x))]
 const TREE = { type: 'tree', label: 'folders and files, below each file its text' }
 
 export default {
@@ -16,7 +18,7 @@ export default {
   about: 'Write and read files in folders, list what a folder holds, and give a folder with all its contents another name.',
 
   task: [
-    'Build a class `Folders` that keeps files with their texts. Folder names have only letters, file names end in `.txt`. A path begins with `/`, the top folder, and names all folders on the way, as in `/trips/alps/map.txt`. `write(path, text)` gives a file its text, new or in place of the old one, and makes all folders on the way that are missing.',
+    'Build a class `Folders` that keeps files with their texts. Folder names have only letters, file names end in `.txt`. A path begins with `/`, the top folder, and names all folders on the way, as in `/trips/alps/up.txt`. `write(path, text)` gives a file its text, new or in place of the old one, and makes all folders on the way that are missing.',
     '`read(path)` returns the text, or an empty text if there is no such file. `names(path)` returns the names of all folders and files that lie directly in a folder, in alphabetical order, or an empty list if the folder does not exist.',
     '`rename(path, name)` gives a folder a new name in the same place, and everything in it stays. If the folder does not exist, or if a folder with the new name is already there, nothing happens.',
   ],
@@ -35,7 +37,7 @@ export default {
     },
   },
   examples: [
-    { in: { calls: [['write', '/trips/alps/map.txt', 'north'], ['write', '/trips/day.txt', 'june'], ['write', '/pay.txt', 'done'], ['names', '/'], ['names', '/trips'], ['rename', '/trips', 'hikes'], ['read', '/hikes/alps/map.txt'], ['read', '/trips/day.txt'], ['write', '/trips/map.txt', 'south'], ['names', '/']] }, out: [null, null, null, ['pay.txt', 'trips'], ['alps', 'day.txt'], null, 'north', '', null, ['hikes', 'pay.txt', 'trips']], why: 'After the renaming both files are found under hikes, and there is nothing under trips any more. The last write makes a new folder trips.' },
+    { in: { calls: [['write', '/trips/alps/up.txt', 'north'], ['write', '/trips/go.txt', 'june'], ['write', '/do.txt', 'pay'], ['names', '/'], ['names', '/trips'], ['rename', '/trips', 'hikes'], ['read', '/hikes/alps/up.txt'], ['read', '/trips/go.txt'], ['write', '/trips/up.txt', 'south'], ['names', '/']] }, out: [null, null, null, ['do.txt', 'trips'], ['alps', 'go.txt'], null, 'north', '', null, ['do.txt', 'hikes', 'trips']], why: 'After the renaming both files are found under hikes, and there is nothing under trips any more. The last write makes a new folder trips.' },
     { in: { calls: [['write', '/a/x.txt', 'one'], ['write', '/b/x.txt', 'two'], ['rename', '/a', 'b'], ['read', '/a/x.txt'], ['read', '/b/x.txt'], ['write', '/a/x.txt', 'six'], ['read', '/a/x.txt']] }, out: [null, null, null, 'one', 'two', null, 'six'], why: 'A folder b is there already, so nothing is renamed. The second write to /a/x.txt puts a new text in place of the old one.' },
     { in: { calls: [['names', '/'], ['read', '/sea/x.txt'], ['write', '/sea/ice/x.txt', 'cold'], ['names', '/sea'], ['names', '/ice']] }, out: [[], '', null, ['ice'], []], why: 'Folder ice lies in sea and not at the top, so /ice does not exist.' },
   ],
@@ -52,15 +54,15 @@ export default {
   asks: {
     views: { tree: TREE },
     *steps() {
-      const cells = ['/', 'trips', 'alps', 'map.txt', 'day.txt', 'pay.txt'], kids = [[5, 1], [2, 4], [3], [], [], []], notes = { 3: 'north', 4: 'june', 5: 'done' }
+      const cells = circles(['/', 'trips', 'alps', 'up.txt', 'go.txt', 'do.txt']), kids = [[5, 1], [2, 4], [3], [], [], []], notes = { 3: 'north', 4: 'june', 5: 'pay' }
       const draw = (say, tone = {}, vars = {}, over = {}) => ({ say, vars, tree: { cells, kids, notes, tone, ...over } })
       yield draw('Three files were written. The folders on the way to them were made along with them.')
-      yield draw('names / returns what lies directly in the top folder, in alphabetical order: pay.txt and trips.', { now: [0], good: [5, 1] }, { answer: ['pay.txt', 'trips'] })
-      yield draw('names /trips returns alps and day.txt. The file map.txt lies one folder deeper and is not named.', { now: [1], good: [2, 4] }, { answer: ['alps', 'day.txt'] })
-      const later = { cells: cells.with(1, 'hikes'), kids: kids.with(0, [1, 5]) }
+      yield draw('names / returns what lies directly in the top folder, in alphabetical order: do.txt and trips.', { now: [0], good: [5, 1] }, { answer: ['do.txt', 'trips'] })
+      yield draw('names /trips returns alps and go.txt. The file up.txt lies one folder deeper and is not named.', { now: [1], good: [2, 4] }, { answer: ['alps', 'go.txt'] })
+      const later = { cells: cells.with(1, 'hikes') }
       yield draw('rename /trips hikes gives the folder another name. What is in it stays there.', { good: [1] }, {}, later)
-      yield draw('So the map is found on the way /hikes/alps/map.txt now.', { pair: [0, 1, 2], good: [3] }, { answer: 'north' }, later)
-      yield draw('The way /trips/day.txt does not exist any more. read returns an empty text.', { bad: [0] }, { answer: '“”' }, later)
+      yield draw('So up.txt is found on the way /hikes/alps/up.txt now.', { pair: [0, 1, 2], good: [3] }, { answer: 'north' }, later)
+      yield draw('The way /trips/go.txt does not exist any more. read returns an empty text.', { bad: [0] }, { answer: '“”' }, later)
     },
   },
   cases: [
@@ -298,7 +300,7 @@ class Folders {
       views: { tree: TREE },
       *steps({ calls }) {
         const cells = ['/'], kids = [[]], notes = {}, out = []
-        const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars, tree: { cells, kids, notes, tone } })
+        const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars, tree: { cells: circles(cells), kids, notes, tone } })
         const child = (at, name) => kids[at].find((j) => cells[j] === name), add = (at, name) => { cells.push(name); kids.push([]); kids[at].push(cells.length - 1); return cells.length - 1 }
         const below = (at) => (at in notes ? 1 : kids[at].reduce((s, j) => s + below(j), 0))
         const follow = (way) => { const seen = [0]; for (const name of way) { const j = child(seen.at(-1), name); if (j === undefined) return { seen, missing: name }; seen.push(j) } return { seen } }
