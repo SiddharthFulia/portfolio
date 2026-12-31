@@ -59,7 +59,7 @@ export default {
   },
   examples: [
     { in: { n: 3, moves: [[0, 0], [1, 1], [2, 2], [0, 2], [2, 0], [1, 0], [2, 1]] }, out: 'X', why: 'With the last move X has all three fields of row 2.' },
-    { in: { n: 3, moves: [[0, 0], [1, 1], [0, 1], [0, 2], [2, 2], [2, 0]] }, out: 'O', why: 'O has the rising diagonal, from the bottom left to the top right.' },
+    { in: { n: 3, moves: [[0, 0], [1, 1], [0, 1], [0, 2], [2, 2], [2, 0]] }, out: 'O', why: 'O gets three in a row with move 6, on the diagonal that rises to the right.' },
     { in: { n: 3, moves: [[0, 0], [1, 0], [0, 1], [1, 1], [2, 2], [1, 2], [0, 2]] }, out: 'O', why: 'O fills row 1 with move 6. That X fills row 0 afterwards does not count any more.' },
     { in: { n: 3, moves: [[1, 1], [0, 0], [0, 2], [2, 0], [1, 0], [1, 2], [0, 1], [2, 1], [2, 2]] }, out: 'draw', why: 'All nine fields are taken, and each line has both marks in it.' },
     { in: { n: 3, moves: [[1, 1], [0, 1]] }, out: 'open', why: 'Seven fields are free and nobody has a line.' },
