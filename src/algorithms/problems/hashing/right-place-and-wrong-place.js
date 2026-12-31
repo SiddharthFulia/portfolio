@@ -361,8 +361,10 @@ vector<int> rateGuess(const string& secret, const string& guess) {
       },
       code: {
         python: `
+from string import ascii_lowercase
+
 def rate_guess(secret, guess):
-    balance = dict.fromkeys(secret + guess, 0)   #@ begin
+    balance = dict.fromkeys(ascii_lowercase, 0)   #@ begin
     right = wrong = 0                    #@ begin
     for s, g in zip(secret, guess):
         if s == g:

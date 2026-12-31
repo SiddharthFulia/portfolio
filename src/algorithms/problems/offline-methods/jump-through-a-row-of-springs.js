@@ -91,7 +91,7 @@ export default {
       id: 'follow-every-ball',
       name: 'Follow every ball',
       time: 'O(n · q)', space: 'O(1)',
-      cost: 'n springs and q calls. A ball makes up to n jumps, if every spring has power 1. An exchange takes one step.',
+      cost: 'n springs and q calls. A ball makes up to n jumps, if every spring has power 1. An exchange takes one step. The copy at the start only leaves the input as it was.',
       idea: 'Do exactly what the ball does. Begin at its place, add the power of the spring, count one jump, and go on until the place lies behind the row. To exchange a spring, write the new power into the list.',
       right: 'Every jump is made and counted one by one, with the springs that stand there at this moment. Each jump leads to the right, so it comes to an end.',
       use: 'For short rows, or when most springs throw far. It is also the way to check the faster ones.',

@@ -285,11 +285,14 @@ long long longestWalk(const vector<vector<int>>& kiosks) {
       code: {
         python: `
 def longest_walk(kiosks):
-    across = [x + y for x, y in kiosks]      # the turned map   #@ start
-    up = [y - x for x, y in kiosks]          #@ start
-    wide = max(across) - min(across)         #@ across
-    high = max(up) - min(up)                 #@ up
-    return max(wide, high)                   #@ end
+    left = low = float("inf")                # the box on the turned map   #@ start
+    right = top = float("-inf")              #@ start
+    for x, y in kiosks:
+        left = min(left, x + y)              #@ across
+        right = max(right, x + y)            #@ across
+        low = min(low, y - x)                #@ up
+        top = max(top, y - x)                #@ up
+    return max(right - left, top - low)      #@ end
 `,
         js: `
 function longestWalk(kiosks) {
@@ -299,7 +302,7 @@ function longestWalk(kiosks) {
     left = Math.min(left, x + y);            //@ across
     right = Math.max(right, x + y);          //@ across
     low = Math.min(low, y - x);              //@ up
-    top = Math.max(top, y - x);
+    top = Math.max(top, y - x);              //@ up
   }
   return Math.max(right - left, top - low);  //@ end
 }
@@ -314,7 +317,7 @@ class Solution {
       left = Math.min(left, across);         //@ across
       right = Math.max(right, across);       //@ across
       low = Math.min(low, up);               //@ up
-      top = Math.max(top, up);
+      top = Math.max(top, up);               //@ up
     }
     return Math.max(right - left, top - low);   //@ end
   }
@@ -334,7 +337,7 @@ long long longestWalk(const vector<vector<int>>& kiosks) {
     left = min(left, across);                //@ across
     right = max(right, across);              //@ across
     low = min(low, up);                      //@ up
-    top = max(top, up);
+    top = max(top, up);                      //@ up
   }
   return max(right - left, top - low);       //@ end
 }

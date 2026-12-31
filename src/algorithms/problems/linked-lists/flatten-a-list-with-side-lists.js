@@ -372,7 +372,7 @@ vector<int> inOneLine(vector<int> next, vector<int> side) {
       id: 'hang',
       name: 'Lead the end of the detour back',
       time: 'O(n)', space: 'O(1)',
-      cost: 'Each stop is visited once by `at`, and passed by `last` at most once more. Besides the answer only two names are needed.',
+      cost: 'Each stop is visited once by `at`, and passed by `last` at most once more. Besides the answer only two names are needed. The copy of `next` only leaves the input as it was.',
       idea: [
         'At a stop with a detour go ahead to the last stop of this detour. Its arrow leads nowhere. Let it lead to the stop that would have come next.',
         'Then let the arrow of the stop itself lead into the detour. So the detour is part of the way now, and nothing has to be remembered: the end of the detour knows where to go on.',

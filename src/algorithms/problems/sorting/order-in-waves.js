@@ -72,7 +72,7 @@ export default {
       id: 'smallest-then-largest',
       name: 'The lowest plank, the highest, and so on in turn',
       time: 'O(n²)', space: 'O(1)',
-      cost: 'For each place the whole rest is searched, together n · n / 2 looks. For 50,000 planks that is 1.25 billion.',
+      cost: 'For each place the whole rest is searched, together n · n / 2 looks. For 50,000 planks that is 1.25 billion. The copy at the start only leaves the input as it was.',
       idea: [
         'A valley needs a low plank, a top needs a high one. So put up the lowest of all planks first, then the highest of the rest, then the lowest of the rest, and so on.',
         'Each time the chosen plank changes places with the one that stands where it has to go. So no second list is needed.',

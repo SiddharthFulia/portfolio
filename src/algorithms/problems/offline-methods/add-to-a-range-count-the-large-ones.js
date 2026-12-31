@@ -97,7 +97,7 @@ export default {
       id: 'touch-every-plant',
       name: 'Touch every plant',
       time: 'O(n · q)', space: 'O(1)',
-      cost: 'n plants and q calls. A call that lifts touches up to n plants, and a call that asks looks at all n of them.',
+      cost: 'n plants and q calls. A call that lifts touches up to n plants, and a call that asks looks at all n of them. The copy at the start only leaves the input as it was.',
       idea: 'Keep the height of each plant up to date. When boards are put under a stretch, add their thickness to each plant in it. When the light is set to `x`, go along the row and count the plants that end at `x` or higher.',
       right: 'At any time the list holds the real heights, and every plant is compared with x. So exactly those in the light are counted.',
       use: 'For a few hundred plants, or when there are only a few calls.',

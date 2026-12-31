@@ -354,7 +354,8 @@ def copy_cards(cards):
         cards.append(cards[at][:])                        #@ weave
         cards[at][1] = len(cards) - 1                     #@ weave
         at = after
-    for card in cards[n:]:
+    for i in range(n, len(cards)):
+        card = cards[i]
         if card[2] != -1:                                 #@ see
             card[2] = cards[card[2]][1]                   #@ write
     at = 0 if cards else -1
