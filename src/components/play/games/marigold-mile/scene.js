@@ -2,7 +2,7 @@
 // frame and shows it; nothing in here decides anything.
 //
 //   const scene = makeScene(canvas, { live, looks, me, labels, marks, onHud, onLost })     null without WebGL
-//   scene.want(steer)   scene.watch()  the next one to look at   scene.dispose()
+//   scene.ask(steer.read)   scene.watch()  the next one to look at   scene.dispose()
 import { Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
 import game, { GAP, WALL, courseOf } from '../../shared/games/marigold-mile.js'
@@ -83,11 +83,13 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
   const overRoof = (d) => { for (const g of course.rows) { if (g.gap && d > g.d && d < g.end) return false; if (g.d > d) break } return true }
 
   // ── one picture ──
+  let hand = null
   function frame(dt, now) {
     const went = seenAt ? Math.min(0.5, (now - seenAt) / 1000) : dt // the stage counts 0.05 s at most: on a slow device everybody would run away from the camera
     seenAt = now
     time += dt
     calmNow = calm.matches
+    if (hand) live.input = hand(performance.now(), was[me]?.lane ?? 1)
     const f = live.frame(now)
     if (!f) return
     if (!course) build(f.next.seed)
@@ -236,8 +238,8 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
   if (marks[0]) wide.observe(marks[0].parentElement)
   stage.start()
   return {
-    /** Asks the hand what it wants, and tells it in which lane the own runner is. */
-    want(steer) { live.input = steer.read(performance.now(), was[me]?.lane ?? 1) },
+    /** What the player wants is read right before every picture, so that a press is in it. */
+    ask(read) { hand = read },
     watch() { for (let k = 1; k <= seats; k++) { const i = (watching + k) % seats; if (was[i] && live.newest?.runners[i]?.on) { watching = i; lens.set = false; return } } },
     dispose() { wide.disconnect(); sounds.stop(); people.forEach((p) => p.dispose()); town?.dispose(); stage.dispose() },
   }

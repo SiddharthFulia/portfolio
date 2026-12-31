@@ -31,10 +31,8 @@ export default function View({ live, room, me }) {
     scene.current = made
     if (me < 0) return () => { scene.current = null; made.dispose() }
     const steer = makeSteer(area.current)
-    let raf = 0
-    const ask = () => { raf = requestAnimationFrame(ask); made.want(steer) }
-    raf = requestAnimationFrame(ask)
-    return () => { cancelAnimationFrame(raf); steer.dispose(); made.dispose(); scene.current = null }
+    made.ask(steer.read)
+    return () => { steer.dispose(); made.dispose(); scene.current = null }
   }, [live, looks, me])
 
   if (broken) return <div className="roofs-lost">Your browser stopped drawing the roofs. Reload the page, or try another browser.</div>
