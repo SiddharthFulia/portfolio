@@ -12,7 +12,7 @@ export default {
   about: 'Cross out as few numbers as possible so that the rest rises from left to right.',
 
   task: [
-    'You get a list `nums`. Cross out any of the numbers, or none, and leave the others where they are. What remains must rise strictly from left to right.',
+    'A row of numbers stands on a blackboard, `nums` from left to right. Cross out any of them, or none, and leave the others where they are. What remains must rise strictly from left to right.',
     'Return how many numbers can remain at most.',
   ],
   call: {
@@ -38,7 +38,7 @@ export default {
     views: { nums: { type: 'row', label: 'nums' } },
     *steps({ nums }) {
       const draw = (say, tone = {}) => ({ say, nums: { cells: nums, tone } })
-      yield draw('You get a list of numbers. You may cross out any of them.')
+      yield draw('Seven numbers stand on the blackboard. You may cross out any of them.')
       yield draw('Cross out all but 6, 8 and 7. That does not count: 7 is smaller than 8, so it does not rise.', { gone: [1, 3, 4, 5], pair: [0], bad: [2, 6] })
       yield draw('The order must stay. Sorting the numbers is not allowed.')
       yield draw('Keep 2, 5 and 7. They rise, and it does not matter that they do not stand side by side.', { gone: [0, 2, 3, 5], pair: [1, 4, 6] })
@@ -64,7 +64,8 @@ export default {
       time: 'O(n²)', space: 'O(n)',
       cost: 'For each number all earlier ones are looked at. For 50,000 numbers that is more than a billion comparisons.',
       idea: [
-        'Ask a smaller question for each place: how long is the best selection whose last number stands right here? It is one longer than the best selection that ends at an earlier, smaller number.',
+        'Trying every selection is hopeless: 50 numbers have more than a million billion of them. But most of them have the same end, and only the end decides what may follow.',
+        'So ask a smaller question for each place: how long is the best selection whose last number stands right here? It is one longer than the best selection that ends at an earlier, smaller number.',
         'Fill in these answers from left to right in a list `best`. The largest of them is the answer to the whole question.',
       ],
       right: 'Take the best selection that ends at place i and remove its last number. What is left ends at an earlier, smaller number, and it must be a best one there, or it could be swapped for a longer one. So trying all smaller numbers before i cannot miss it.',
@@ -76,10 +77,10 @@ export default {
         for (let i = 0; i < nums.length; i++) {
           const fit = nums.map((_, j) => j).filter((j) => j < i && nums[j] < nums[i])
           const j = fit.reduce((a, b) => (a === undefined || best[b] > best[a] ? b : a), undefined)
-          yield { at: 'look', say: fit.length ? `Which earlier numbers are smaller than ${nums[i]}? ${fit.map((k) => nums[k]).join(', ')}.` : `No earlier number is smaller than ${nums[i]}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { now: [i], pair: fit } }, best: { cells: best, at: { i }, tone: { pair: fit } } }
+          if (fit.length) yield { at: 'look', say: `Which earlier numbers are smaller than ${nums[i]}? ${fit.map((k) => nums[k]).join(', ')}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { now: [i], pair: fit } }, best: { cells: best, at: { i }, tone: { pair: fit } } }
           from[i] = j
           best[i] = j === undefined ? 1 : best[j] + 1
-          yield { at: 'write', say: j === undefined ? `So it can only stand alone: best is 1.` : `The longest of them ends at ${nums[j]} with ${best[j]}. With ${nums[i]} it is ${best[i]}.`, vars: { i, 'best[i]': best[i] }, nums: { cells: nums, at: { i }, tone: { good: chain(i) } }, best: { cells: best, at: { i }, tone: { good: [i], pair: j === undefined ? [] : [j] } } }
+          yield { at: j === undefined ? ['look', 'write'] : 'write', say: j === undefined ? `${i ? 'No earlier number is' : 'There is no earlier number, so none is'} smaller than ${nums[i]}. It can only stand alone: best is 1.` : `The longest of them ends at ${nums[j]} with ${best[j]}. With ${nums[i]} it is ${best[i]}.`, vars: { i, 'best[i]': best[i] }, nums: { cells: nums, at: { i }, tone: { good: chain(i) } }, best: { cells: best, at: { i }, tone: { good: [i], pair: j === undefined ? [] : [j] } } }
         }
         const top = Math.max(...best), end = best.indexOf(top)
         yield { at: 'end', say: `The largest value is ${top}. One such selection: ${chain(end).reverse().map((k) => nums[k]).join(', ')}.`, vars: { longest: top }, nums: { cells: nums, tone: { good: chain(end) } }, best: { cells: best, tone: { good: [end] } } }
@@ -168,13 +169,27 @@ int longestRise(const vector<int>& nums) {
         const tails = []
         const draw = (at, say, i, tone = {}, vars = {}, at2) => ({ at, say, vars, nums: { cells: nums, at: { i: i ?? null }, tone: i === undefined ? {} : { gone: nums.map((_, k) => k).filter((k) => k < i), now: [i] } }, tails: { cells: tails, tone, at: at2 ?? {} } })
         yield draw('begin', `The list of tails is empty. ${plural(nums.length)} to go through.`)
+        let swaps = 0, warned = false
         for (let i = 0; i < nums.length; i++) {
-          const x = nums[i], place = smaller(tails, x), old = tails[place]
-          if (tails.length) yield draw('search', old === undefined ? `All tails are smaller than ${x}.` : `The first tail that is not smaller than ${x} is ${old}, at place ${place}.`, i, { kept: tails.map((_, k) => k).filter((k) => k < place), pair: old === undefined ? [] : [place] }, { x, place }, old === undefined ? {} : { place })
-          tails[place] = x
-          yield draw(old === undefined ? 'append' : 'replace', old === undefined ? `Append ${x}. A selection with ${plural(tails.length)} exists now.` : old === x ? `${x} stands there already, so nothing changes.` : `Put ${x} in the place of ${old}. ${place ? `Length ${place + 1} now ends lower.` : 'The best start is lower now.'}`, i, { good: [place] }, { x, place })
+          const x = nums[i], place = smaller(tails, x), old = tails[place], more = old === undefined, inner = !more && old !== x && place < tails.length - 1
+          const search = `The first tail that is not smaller than ${x} is ${old}`
+          if (!more && old !== x && !swaps++) {
+            yield draw('search', `${search}, at place ${place}.`, i, { kept: tails.map((_, k) => k).filter((k) => k < place), pair: [place] }, { x, place }, { place })
+            tails[place] = x
+            yield draw('replace', `Put ${x} in its place. A selection with ${plural(place + 1)} can end with ${x} now, and more numbers can follow a ${x} than a ${old}.`, i, { good: [place] }, { x, place })
+          } else {
+            tails[place] = x
+            yield draw(tails.length > 1 || i ? ['search', more ? 'append' : 'replace'] : 'append', more
+              ? `${tails.length > 1 ? `All tails are smaller than ${x}, so it can follow the last one. ` : ''}Append ${x}: a selection with ${plural(tails.length)} exists now.`
+              : old === x ? `${x} is a tail already, at place ${place}. Nothing changes.`
+                : `${search}. Put ${x} there: length ${place + 1} now has the smaller end.`, i, { good: [place], kept: tails.map((_, k) => k).filter((k) => k < place) }, { x, place })
+          }
+          if (inner && !warned) {
+            warned = true
+            yield draw('replace', `Careful: the tails now read ${tails.join(', ')}, and that is no selection. The ${x} came last. Each tail only says how low its own length can end.`, i, { bad: [place] }, { x, place })
+          }
         }
-        yield draw('end', `There ${tails.length === 1 ? 'is 1 tail' : `are ${tails.length} tails`}, so the longest selection has ${plural(tails.length)}.`, undefined, {}, { longest: tails.length })
+        yield draw('end', `There ${tails.length === 1 ? 'is 1 tail' : `are ${tails.length} tails`}, so the longest selection has ${plural(tails.length)}.${warned ? ' Take only their number from here, not the tails themselves.' : ''}`, undefined, {}, { longest: tails.length })
         return tails.length
       },
       code: {
