@@ -94,7 +94,7 @@ export default {
     { name: 'There and back for nothing', in: { rates: [[1, 100], [0.01, 1]] } },
     { name: 'Colour 0 leads in, but not back', in: { rates: [[1, 5, 0, 0], [0, 1, 3, 0], [0, 0, 1, 0.5], [0, 0.8, 0, 1]] } },
     { name: 'A round through all colours', in: { rates: [[1, 0, 0, 2, 0], [0, 1, 0, 0, 3], [0.5, 0, 1, 0, 0.1], [0, 0.5, 0, 1, 0], [0.2, 0, 1, 0, 1]] } },
-    { name: 'Numbers going down along the round', in: { rates: [[1, 0, 0, 4], [0.5, 1, 0, 0], [0, 2, 1, 0], [0, 0, 0.5, 1]] } },
+    { name: 'Eight colours, the numbers go down', in: { rates: [[1, 0, 0, 0, 0, 0, 0, 4], [0.5, 1, 0, 0, 0, 0, 0, 0], [0, 2, 1, 0, 0, 0, 0, 0], [0, 0, 0.5, 1, 0, 0, 0, 0], [0, 0, 0, 2, 1, 0, 0, 0], [0, 0, 0, 0, 0.5, 1, 0, 0], [0, 0, 0, 0, 0, 2, 1, 0], [0, 0, 0, 0, 0, 0, 0.5, 1]] } },
     { name: 'A gain of two per cent', in: { rates: [[1, 1.2, 0.3], [0.85, 1, 0.5], [0.5, 0.5, 1]] } },
     { name: 'Back to one gram, rounded on the way', in: { rates: [[1, 0.2, 0], [0, 1, 0.2], [25, 0, 1]] } },
     { name: 'A way out of exactly one gram', in: { rates: [[1, 0.4, 0, 0], [0, 1, 0.4, 0], [6.25, 0, 1, 2], [0, 0, 0.5, 1]] } },
