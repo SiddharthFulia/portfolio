@@ -11,6 +11,7 @@ import { pingNow, serverTick, useRooms } from '../net/link'
 import { GAMES } from '../shared/games/list.js'
 import { Bubbles, SayButton } from './Say'
 import { Asks } from './Side'
+import { TurnButton } from './Turn'
 
 // The frame of the table games draws clocks, names and the board (../tables/Table.jsx).
 const Board = lazy(Object.values(import.meta.glob('../tables/Table.jsx'))[0] ?? (() => Promise.resolve({ default: () => null })))
@@ -58,6 +59,7 @@ export default function Frame({ room, me, live, table, look, away, bubbles, onEn
               : <span className="truncate text-sm font-semibold">{g.name}</span>}
         </div>
         <Line live={isLive} />
+        <TurnButton game={room.game} />
         <Button variant="bare" className="frame-button" aria-label="Sound" aria-pressed={sound} title={sound ? 'Sound is on' : 'Sound is off'} onClick={toggleSound}><Speaker size={20} aria-hidden /></Button>
         <SayButton look={look} />
       </header>

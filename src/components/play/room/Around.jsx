@@ -9,6 +9,7 @@ import { Podium, Table } from '../stage/Scene'
 import { inWords, SayBar } from './Say'
 import Seats from './Seats'
 import { Asks, Invite, Rules } from './Side'
+import { YourView } from './Turn'
 import namePlaces from './namePlaces'
 import { place } from '../lobby/say'
 
@@ -71,6 +72,7 @@ export default function Around({ room, code, me, look, result, looks, away, noBo
             </div>
             {taken < room.seats.length && <Invite room={room} code={code} />}
             <Rules room={room} />
+            <YourView game={room.game} />
           </aside>
         </div>
       </div>

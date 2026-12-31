@@ -32,7 +32,8 @@
 .frame { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: rgb(var(--bg-c)); color: rgb(var(--ink-1-c)); overscroll-behavior: none; }
 .frame-bar { display: flex; align-items: center; gap: 4px 10px; min-height: 48px; padding: 2px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left)); padding-top: max(2px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); background: rgb(var(--surface-1-c)); }
 .frame-button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; color: rgb(var(--ink-2-c)); }
-.frame-button:hover { background: rgb(var(--ink-1-c) / .08); color: rgb(var(--ink-1-c)); }
+@media (hover: hover) { .frame-button:hover { background: rgb(var(--ink-1-c) / .08); color: rgb(var(--ink-1-c)); } } /* a finger leaves no mark behind */
+.frame-button:focus-visible { outline-offset: -2px; } /* the bar is as low as its buttons */
 .frame-people { display: flex; align-items: center; gap: 4px 14px; min-width: 0; flex: 1; justify-content: center; overflow: hidden; }
 .frame-person { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; }
 .frame-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
