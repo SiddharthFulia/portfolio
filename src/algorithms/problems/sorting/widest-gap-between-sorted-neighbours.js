@@ -91,9 +91,9 @@ export default {
 def widest_gap(lamps):
     widest = 0                                   #@ begin
     for a in lamps:
-        behind = [x for x in lamps if x > a]     #@ next
-        if behind:
-            widest = max(widest, min(behind) - a)   #@ gap
+        nearest = min((x for x in lamps if x > a), default=None)   #@ next
+        if nearest is not None:
+            widest = max(widest, nearest - a)    #@ gap
     return widest                                #@ end
 `,
         js: `
@@ -243,11 +243,11 @@ int widestGap(vector<int> lamps) {
           if (first || over) highs[b] = x
           dropped.push(x)
           const say = `${x} falls into the piece that begins at ${starts[b]}. ${first ? 'It is the first one there, so it is the lowest and the highest.' : under ? 'It is the lowest there now.' : over ? 'It is the highest there now.' : x === lows[b] || x === highs[b] ? 'It was noted already.' : `It lies between ${lows[b]} and ${highs[b]}. Nobody will ask for it again.`}`
-          yield { at: first || under || over ? ['piece', 'keep'] : 'piece', say, vars: { width, x, b }, road: { ...road, tone: { kept: dropped, now: [x] }, span: { piece: [starts[b], end(b)] } }, pieces: pieces({ now: [[0, b]], good: [...(first || under ? [[1, b]] : []), ...(first || over ? [[2, b]] : [])] }) }
+          yield { at: ['piece', ...(first || under ? ['low'] : []), ...(first || over ? ['high'] : [])], say, vars: { width, x, b }, road: { ...road, tone: { kept: dropped, now: [x] }, span: { piece: [starts[b], end(b)] } }, pieces: pieces({ now: [[0, b]], good: [...(first || under ? [[1, b]] : []), ...(first || over ? [[2, b]] : [])] }) }
         }
         let widest = 0, last = low
         for (let b = 0; b < count; b++) {
-          if (lows[b] === '') { yield { at: 'empty', say: `The piece from ${starts[b]} to ${starts[b] + width - 1} has no lamp. The dark stretch that began at ${last} goes on.`, vars: { widest, last, b }, road: { ...road, tone: { pair: [last] }, span: { piece: [starts[b], end(b)] } }, pieces: pieces({ gone: [[0, b], [1, b], [2, b]] }) }; continue }
+          if (lows[b] === '') { yield { at: 'empty', say: `The piece from ${starts[b]} to ${starts[b] + width - 1} has no lamp. The dark stretch that began at ${last} goes on.`, vars: { widest, last, b }, road: { ...road, tone: { pair: [last] }, span: { dark: [last, end(b)] } }, pieces: pieces({ gone: [[0, b], [1, b], [2, b]] }) }; continue }
           const gap = lows[b] - last, more = gap > widest, from = last
           if (more) widest = gap
           last = highs[b]
@@ -267,9 +267,9 @@ def widest_gap(lamps):
     for x in lamps:
         b = (x - low) // width                   #@ piece
         if lows[b] is None or x < lows[b]:
-            lows[b] = x                          #@ keep
+            lows[b] = x                          #@ low
         if highs[b] is None or x > highs[b]:
-            highs[b] = x                         #@ keep
+            highs[b] = x                         #@ high
     widest, last = 0, low
     for b in range(n):
         if lows[b] is None:                      #@ empty
@@ -291,8 +291,8 @@ function widestGap(lamps) {
   const lows = Array(n).fill(Infinity), highs = Array(n).fill(-1);
   for (const x of lamps) {
     const b = Math.floor((x - low) / width);     //@ piece
-    lows[b] = Math.min(lows[b], x);              //@ keep
-    highs[b] = Math.max(highs[b], x);            //@ keep
+    lows[b] = Math.min(lows[b], x);              //@ low
+    highs[b] = Math.max(highs[b], x);            //@ high
   }
   let widest = 0, last = low;
   for (let b = 0; b < n; b++) {
@@ -320,8 +320,8 @@ class Solution {
     Arrays.fill(highs, -1);
     for (int x : lamps) {
       int b = (x - low) / width;                 //@ piece
-      lows[b] = Math.min(lows[b], x);            //@ keep
-      highs[b] = Math.max(highs[b], x);          //@ keep
+      lows[b] = Math.min(lows[b], x);            //@ low
+      highs[b] = Math.max(highs[b], x);          //@ high
     }
     int widest = 0, last = low;
     for (int b = 0; b < n; b++) {
@@ -348,8 +348,8 @@ int widestGap(const vector<int>& lamps) {
   vector<int> lows(n, INT_MAX), highs(n, -1);
   for (int x : lamps) {
     int b = (x - low) / width;                   //@ piece
-    lows[b] = min(lows[b], x);                   //@ keep
-    highs[b] = max(highs[b], x);                 //@ keep
+    lows[b] = min(lows[b], x);                   //@ low
+    highs[b] = max(highs[b], x);                 //@ high
   }
   int widest = 0, last = low;
   for (int b = 0; b < n; b++) {
@@ -435,7 +435,7 @@ function widestGap(lamps) {
   questions: [
     { q: 'Why can the widest gap not be smaller than the average?', a: 'If every gap were smaller than the average, their sum would be smaller than the whole length. But the gaps together are exactly the whole length. So at least one is as wide as the average or wider.' },
     { q: 'Is this a way to sort faster?', a: 'No. The lamps inside a piece stay unsorted, and that is where the time is saved. The question needs less than the whole order, so less work is enough.' },
-    { q: 'Why is the average rounded up and not down?', a: 'A piece of w metres holds lamps that are at most w − 1 apart. If w is the average rounded up, the widest gap, a whole number, is at least w. Rounded down, up to twice as many pieces are needed, and with more lamps than metres the length would be 0.' },
+    { q: 'Why is the average rounded up and not down?', a: 'A piece of w metres holds lamps that are at most w − 1 apart. If w is the average rounded up, the widest gap, a whole number, is at least w. Rounded down, up to twice as many pieces are needed, and with more gaps than metres the length would be 0.' },
     { q: 'What about numbers with fractions?', a: 'Take n pieces for the n lamps, so that a piece is a little shorter than the average gap. Everything else stays the same. Only take care that the last lamp does not fall behind the last piece.' },
     { q: 'Is it worth the trouble in practice?', a: 'For 50,000 numbers hardly, since sorting takes only a few thousandths of a second. The idea pays off with very long lists, and with data that is spread over several machines: each of them keeps only two numbers per piece.' },
   ],

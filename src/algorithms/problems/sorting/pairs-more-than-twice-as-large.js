@@ -27,7 +27,7 @@ export default {
   ],
   limits: [
     { is: '0 to 50,000 weeks', so: 'There can be 1,249,975,000 pairs. Looking at each of them takes seconds, not moments.' },
-    { is: 'Each number between 0 and 2,000,000,000', so: 'Twice such a number does not fit into 32 bits. Work out the double in a wider type.' },
+    { is: 'Each number between 0 and 2,000,000,000', so: 'An ordinary 32-bit number ends at about 2.1 billion, so twice such a number does not fit. Work out the double in a wider type.' },
   ],
   hints: [
     'Suppose the earlier numbers were sorted. How would you find out how many of them are more than twice the number in your hand?',
