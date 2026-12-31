@@ -81,7 +81,7 @@ export default {
         'Begin with the first house. In each round find the shortest cable from a house that is connected to one that is not. Lay it, and one more house is connected.',
         'For that, go through all pairs of a connected and a waiting house and remember the pair with the fewest blocks.',
       ],
-      right: 'Some cable has to lead out of the connected part at some time. Take any network that contains the cables laid so far. If it leaves this part over a longer cable, swap that one for the shortest: all houses stay connected, and the sum does not grow. So the shortest one is never a mistake.',
+      right: 'Some cable has to lead out of the connected part at some time. Take any network that contains the cables laid so far. In it, some way also leads to the house at the end of the shortest cable. Where this way leaves the connected part, swap its cable for the shortest one: all houses stay connected, and the sum does not grow. So the shortest one is never a mistake.',
       use: 'When there are only a few dozen houses. It needs no preparation and remembers almost nothing.',
       views: { map: { type: 'plane', label: 'green: connected and laid' } },
       *steps({ houses }) {

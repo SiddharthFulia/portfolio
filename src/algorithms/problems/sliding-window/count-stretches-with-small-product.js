@@ -168,7 +168,7 @@ long long countGroups(const vector<int>& lenses, int limit) {
         'The hop that fails shows where the groups end. All places before it are good last lenses, so the count is a subtraction.',
       ],
       right: 'Between two real lenses the product stays the same, so either all groups that end there count or none of them does. It is enough to check at the real lenses. The first one that would reach the limit ends the row, and everything from the first lens up to just before it has been found good.',
-      use: 'When a window does not help, for example to count the groups with a product of exactly L. The hops look at every product that a first lens can reach.',
+      use: 'When a window does not help, for example to count the groups below L whose product is a square number. The hops look at every product that a first lens can reach.',
       views: { lenses: { type: 'row', label: 'lenses' }, next: { type: 'row', label: 'where the next lens larger than 1 stands', index: false } },
       *steps({ lenses, limit }) {
         const n = lenses.length, next = Array(n + 1).fill(n)

@@ -170,7 +170,7 @@ vector<long long> waysIntoSlots(int n) {
       cost: 'One addition for each place of the triangle, for 50 rows that is 1,225. Only one row is stored, the answer itself.',
       idea: [
         'Begin at the top instead of the bottom. If a row is finished, every number of the next one is a single addition. No place is worked out twice.',
-        'One list is enough. Put a 1 at its end for the new slot, and then add to each place its left neighbour. Do this from right to left: then the left neighbour is still the old number, the one from the row above.',
+        'One list is enough. Put a 1 at its end for the new slot, and then add to each place between the two ends its left neighbour. Do this from right to left: then the left neighbour is still the old number, the one from the row above.',
       ],
       right: 'Going from right to left, the new number at a place is written after it was used for its right neighbour. So every sum is made of two numbers of the old row, just as the rule says. The first place is always 1 and is never touched.',
       use: 'As the usual way. It needs only additions, so it also works when just the rest of a division is wanted.',
@@ -371,7 +371,7 @@ function waysIntoSlots(n) {
   mistakes: [
     { title: 'Going from left to right', text: 'Then the left neighbour has been changed already and belongs to the new row. For three rows this gives 1, 3, 4, 1 and not 1, 3, 3, 1. Go from right to left, or keep the old row in a second list.', wrong: 'Goes from left to right in the same list', shows: { n: 4 } },
     { title: 'Dividing before multiplying', text: 'For five rows the step from slot 1 to slot 2 is 5 · 4 / 2. Dividing first gives 5 / 2, and the half is lost. The product can always be divided, a single factor often cannot.', wrong: 'Divides first and then multiplies', shows: { n: 5 } },
-    { title: 'Guessing the pattern from a small row', text: 'The first rows look as if the numbers doubled towards the middle: 1, 2, 1 and 1, 3, 3, 1. The row 1, 4, 6, 4, 1 shows that they do not. Trust the rule with the two above, not the look.', wrong: 'Doubles up to the middle and halves after it', shows: { n: 4 } },
+    { title: 'Guessing the pattern from a small row', text: 'The row 1, 2, 1 looks as if the numbers doubled towards the middle. The row 1, 4, 6, 4, 1 shows that they do not: 6 is not twice 4. Trust the rule with the two above, not the look.', wrong: 'Doubles up to the middle and halves after it', shows: { n: 4 } },
     { title: 'One number too few', text: 'After `n` rows of pegs there are `n + 1` slots. A list of length `n` loses the last 1. Check it with `n` = 0: the answer is one number, not an empty list.' },
     { title: 'Numbers with 32 bits', text: 'From 34 rows on the middle number is above two billion. In the last approach the product runs over even earlier, because it is multiplied before it is divided. In Java and C++ use 64 bits.' },
   ],

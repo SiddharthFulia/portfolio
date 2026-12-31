@@ -230,6 +230,7 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
         'For each cell add two numbers: the steps up to here, and the straight distance that is left. The sum says how long a way over this cell is at least.',
         'Always go on from the cell with the smallest sum, and among equal ones from the cell nearest to the lettuce. A step towards the lettuce leaves the sum as it is: one step more, one less to go. A step away makes it larger by 2.',
         'So cells in the right direction come first by themselves, and cells behind the snail have to wait. Often their turn never comes.',
+        'If a shorter way to a waiting cell turns up, the cell goes into the heap again. Its old entry is skipped later.',
       ],
       right: 'The sum never becomes smaller along a way, because one step changes the distance by 1 at most. When the lettuce comes out of the heap, its sum is the number of its steps. Every cell that still waits has at least this sum, so no way over it can be shorter.',
       use: 'The standard for finding ways in games and on maps, known as A*. The guide may be any number that is never larger than the real rest of the way.',
@@ -238,13 +239,14 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
       *steps({ garden, snail, lettuce }) {
         const goal = String(lettuce), best = new Map([[String(snail), 0]]), from = new Map(), done = new Set(), first = straight(snail, lettuce), heap = [[first, first, ...snail]]
         const sum = (r, c) => { const g = best.get(`${r},${c}`); return g === undefined ? (`${r},${c}` === goal ? 'L' : undefined) : g + straight([r, c], lettuce) }
-        const draw = (at, say, now, good) => ({ at, say, vars: { taken: done.size, waiting: heap.length }, garden: field(garden, sum, good ? { kept: rest(done, good), good } : { now: now ? [now] : [], pair: heap.map((h) => h.slice(2)), kept: spots(done) }) })
+        const waiting = () => [...new Set(heap.map((h) => `${h[2]},${h[3]}`))].filter((k) => !done.has(k))
+        const draw = (at, say, now, good) => ({ at, say, vars: { taken: done.size, waiting: waiting().length }, garden: field(garden, sum, good ? { kept: rest(done, good), good } : { now: now ? [now] : [], pair: spots(waiting()), kept: spots(done) }) })
         yield draw('begin', `The snail has 0 steps behind it and a straight distance of ${first} left. The sum is ${first}.`, snail)
         while (heap.length) {
           const [total, rest, r, c] = heap.shift(), key = `${r},${c}`, g = total - rest
           if (done.has(key)) continue
           done.add(key)
-          if (!rest) { yield draw('goal', `The lettuce comes out, after ${steps(g)}. Only ${cells(done.size)} had to be taken out, the others lie in the wrong direction.`.replace(done.size > 1 ? '' : ', the others lie in the wrong direction', ''), null, wayTo(from, lettuce)); return g }
+          if (!rest) { yield draw('goal', `The lettuce comes out, after ${steps(g)}. Only ${cells(done.size)} had to be taken out, the others never had their turn.`.replace(done.size > 1 ? '' : ', the others never had their turn', ''), null, wayTo(from, lettuce)); return g }
           const same = [], more = []
           for (const q of beside(garden, [r, c])) {
             const k = String(q)
@@ -424,7 +426,7 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
         'Only when `now` is empty, one more step away is allowed, and `later` becomes the new `now`.',
       ],
       right: 'While the list `now` is worked off for a number of steps away, all cells for smaller numbers are finished. So a cell that is taken has its smallest number. It must be marked when it is taken and not when it is seen: a cell in `later` may still be reached by a step towards the lettuce.',
-      use: 'On grids where every step costs the same. It looks at as few cells as the search with the sum and needs no heap.',
+      use: 'On grids where every step costs the same. It looks at about as many cells as the search with the sum and needs no heap.',
       growth: false,
       views: { garden: { type: 'grid', label: 'steps away so far, blue: for later', look: 'map' } },
       *steps({ garden, snail, lettuce }) {
