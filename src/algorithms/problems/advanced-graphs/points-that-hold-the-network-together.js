@@ -78,6 +78,7 @@ export default {
     { name: 'One hall in the middle', in: { n: 6, doors: [[5, 0], [5, 1], [5, 2], [5, 3], [5, 4]] } },
     { name: 'The start is one of several branches', in: { n: 5, doors: [[0, 1], [0, 2], [1, 3], [3, 0], [2, 4], [4, 0]] } },
     { name: 'The start has many doors into one circle', in: { n: 5, doors: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [2, 3], [3, 4]] } },
+    { name: 'Two circles that touch in one room', in: { n: 6, doors: [[0, 1], [1, 3], [3, 0], [3, 2], [2, 5], [5, 3], [4, 5], [2, 4]] } },
     { name: 'Two museums', in: { n: 8, doors: [[0, 2], [2, 4], [4, 0], [4, 6], [1, 3], [3, 5], [5, 7], [7, 3]] } },
     { name: 'Two halves with one door between them', in: { n: 6, doors: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]] } },
   ],
