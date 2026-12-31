@@ -93,11 +93,11 @@ export default {
           const row = quilt[r], column = columnOf(quilt, c), same = agree(row, column)
           if (same === n) {
             twins++
-            yield draw(['compare', 'twins'], `Row ${r} and column ${c} both read ${row.join(', ')}. That is a pair.`, { good: [...rowCells(r, n), ...columnCells(c, n)] }, { r, c })
+            yield draw(['compare', 'same', 'twins'], `Row ${r} and column ${c} both read ${row.join(', ')}. That is a pair.`, { good: [...rowCells(r, n), ...columnCells(c, n)] }, { r, c })
           } else {
             const [across, down] = [rowCells(r, n), columnCells(c, n)], not = (cells, ...but) => cells.filter(([y, x]) => !but.flat().some((q) => q[0] === y && q[1] === x))
             const bad = [across[same], down[same]], good = not([...across.slice(0, same), ...down.slice(0, same)], bad), pair = not([...across, ...down], bad, good)
-            yield draw('compare', `Row ${r} and column ${c}: ${same ? `${count(same, 'patch agrees', 'patches agree')}, then ` : 'at once '}${row[same]} stands against ${column[same]}. No pair.`, { bad, good, pair }, { r, c })
+            yield draw(same ? ['compare', 'same'] : 'compare', `Row ${r} and column ${c}: ${same ? `${count(same, 'patch agrees', 'patches agree')}, then ` : 'at once '}${row[same]} stands against ${column[same]}. No pair.`, { bad, good, pair }, { r, c })
           }
         }
         yield draw('end', `All pairs are compared. ${count(twins, 'pair is', 'pairs are')} twins.`)
@@ -112,7 +112,7 @@ def twin_lines(quilt):
         for c in range(n):
             i = 0
             while i < n and quilt[r][i] == quilt[i][c]:   #@ compare
-                i += 1                           #@ compare
+                i += 1                           #@ same
             if i == n:
                 twins += 1                       #@ twins
     return twins                                 #@ end
@@ -124,7 +124,7 @@ function twinLines(quilt) {
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       let i = 0;
-      while (i < n && quilt[r][i] === quilt[i][c]) i++;   //@ compare
+      while (i < n && quilt[r][i] === quilt[i][c]) i++;   //@ compare same
       if (i === n) twins++;                      //@ twins
     }
   }
@@ -139,7 +139,7 @@ class Solution {
     for (int r = 0; r < n; r++) {
       for (int c = 0; c < n; c++) {
         int i = 0;
-        while (i < n && quilt[r][i] == quilt[i][c]) i++;   //@ compare
+        while (i < n && quilt[r][i] == quilt[i][c]) i++;   //@ compare same
         if (i == n) twins++;                     //@ twins
       }
     }
@@ -157,7 +157,7 @@ int twinLines(const vector<vector<int>>& quilt) {
   for (int r = 0; r < n; r++) {
     for (int c = 0; c < n; c++) {
       int i = 0;
-      while (i < n && quilt[r][i] == quilt[i][c]) i++;   //@ compare
+      while (i < n && quilt[r][i] == quilt[i][c]) i++;   //@ compare same
       if (i == n) twins++;                       //@ twins
     }
   }

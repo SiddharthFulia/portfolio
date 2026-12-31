@@ -195,7 +195,7 @@ long long coveredGrass(const vector<int>& a, const vector<int>& b) {
         const cut = function* (at, where, piece, edge) {
           const size = area(piece), [w, h] = [piece[2] - piece[0], piece[3] - piece[1]]
           total += size
-          if (size) yield { at, say: `The second blanket reaches further ${where} than ${edge}. Cut this piece off: ${w} · ${h} = ${size}. Together ${total}.`, vars: { total }, grass: lawn(a, b, { part: piece, tone: 'now' }) }
+          if (size) yield { at: [at, `${at}Add`], say: `The second blanket reaches further ${where} than ${edge}. Cut this piece off: ${w} · ${h} = ${size}. Together ${total}.`, vars: { total }, grass: lawn(a, b, { part: piece, tone: 'now' }) }
         }
         const quiet = { vars: { total }, grass: lawn(a, b) }
         if (l < a[0]) { const end = Math.min(r, a[0]); yield* cut('left', 'to the left', [l, low, end, top], a[0]); l = end } else yield { at: 'left', say: `On the left the second blanket begins at ${l}, the first at ${a[0]}. Nothing sticks out there.`, ...quiet }
@@ -215,19 +215,19 @@ def covered_grass(a, b):
     total = (a[2] - a[0]) * (a[3] - a[1])          #@ start
     if left < a[0]:                                #@ left
         end = min(right, a[0])
-        total += (end - left) * (top - bottom)     #@ left
+        total += (end - left) * (top - bottom)     #@ leftAdd
         left = end
     if right > a[2]:                               #@ right
         start = max(left, a[2])
-        total += (right - start) * (top - bottom)  #@ right
+        total += (right - start) * (top - bottom)  #@ rightAdd
         right = start
     if bottom < a[1]:                              #@ below
         end = min(top, a[1])
-        total += (right - left) * (end - bottom)   #@ below
+        total += (right - left) * (end - bottom)   #@ belowAdd
         bottom = end
     if top > a[3]:                                 #@ above
         start = max(bottom, a[3])
-        total += (right - left) * (top - start)    #@ above
+        total += (right - left) * (top - start)    #@ aboveAdd
     return total                                   #@ end
 `,
         js: `
@@ -236,22 +236,22 @@ function coveredGrass(a, b) {
   let total = (a[2] - a[0]) * (a[3] - a[1]);       //@ start
   if (left < a[0]) {                               //@ left
     const end = Math.min(right, a[0]);
-    total += (end - left) * (top - bottom);        //@ left
+    total += (end - left) * (top - bottom);        //@ leftAdd
     left = end;
   }
   if (right > a[2]) {                              //@ right
     const start = Math.max(left, a[2]);
-    total += (right - start) * (top - bottom);     //@ right
+    total += (right - start) * (top - bottom);     //@ rightAdd
     right = start;
   }
   if (bottom < a[1]) {                             //@ below
     const end = Math.min(top, a[1]);
-    total += (right - left) * (end - bottom);      //@ below
+    total += (right - left) * (end - bottom);      //@ belowAdd
     bottom = end;
   }
   if (top > a[3]) {                                //@ above
     const start = Math.max(bottom, a[3]);
-    total += (right - left) * (top - start);       //@ above
+    total += (right - left) * (top - start);       //@ aboveAdd
   }
   return total;                                    //@ end
 }
@@ -263,22 +263,22 @@ class Solution {
     long total = (long) (a[2] - a[0]) * (a[3] - a[1]);   //@ start
     if (left < a[0]) {                             //@ left
       long end = Math.min(right, a[0]);
-      total += (end - left) * (top - bottom);      //@ left
+      total += (end - left) * (top - bottom);      //@ leftAdd
       left = end;
     }
     if (right > a[2]) {                            //@ right
       long start = Math.max(left, a[2]);
-      total += (right - start) * (top - bottom);   //@ right
+      total += (right - start) * (top - bottom);   //@ rightAdd
       right = start;
     }
     if (bottom < a[1]) {                           //@ below
       long end = Math.min(top, a[1]);
-      total += (right - left) * (end - bottom);    //@ below
+      total += (right - left) * (end - bottom);    //@ belowAdd
       bottom = end;
     }
     if (top > a[3]) {                              //@ above
       long start = Math.max(bottom, a[3]);
-      total += (right - left) * (top - start);     //@ above
+      total += (right - left) * (top - start);     //@ aboveAdd
     }
     return total;                                  //@ end
   }
@@ -294,22 +294,22 @@ long long coveredGrass(const vector<int>& a, const vector<int>& b) {
   long long total = (long long)(a[2] - a[0]) * (a[3] - a[1]);   //@ start
   if (left < a[0]) {                               //@ left
     long long end = min<long long>(right, a[0]);
-    total += (end - left) * (top - bottom);        //@ left
+    total += (end - left) * (top - bottom);        //@ leftAdd
     left = end;
   }
   if (right > a[2]) {                              //@ right
     long long start = max<long long>(left, a[2]);
-    total += (right - start) * (top - bottom);     //@ right
+    total += (right - start) * (top - bottom);     //@ rightAdd
     right = start;
   }
   if (bottom < a[1]) {                             //@ below
     long long end = min<long long>(top, a[1]);
-    total += (right - left) * (end - bottom);      //@ below
+    total += (right - left) * (end - bottom);      //@ belowAdd
     bottom = end;
   }
   if (top > a[3]) {                                //@ above
     long long start = max<long long>(bottom, a[3]);
-    total += (right - left) * (top - start);       //@ above
+    total += (right - left) * (top - start);       //@ aboveAdd
   }
   return total;                                    //@ end
 }

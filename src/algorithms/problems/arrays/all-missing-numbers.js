@@ -175,7 +175,7 @@ vector<int> emptyPlaces(vector<int>& stickers) {
           yield { at: 'tick', say: again ? `Another ${x}. Its box has a tick already, so nothing changes.` : `The sticker is ${a(x)}, so tick box ${x}.`, vars: { sticker: x }, stickers: { cells: stickers, tone: { kept: range(0, i), now: [i] } }, numbers: { cells: all, tone: { now: [x - 1] } }, seen: { cells: ticks(), tone: { kept: done(), now: [x - 1] } } }
         }
         const missing = all.filter((x) => !seen[x - 1])
-        yield { at: 'read', say: `The pile is through. Now read the sheet: ${missing.length ? `${missing.length === 1 ? 'the box' : 'the boxes'} without a tick ${missing.length === 1 ? 'is' : 'are'} ${and(missing)}` : 'every box has a tick'}.`, vars: {}, stickers: { cells: stickers }, numbers: { cells: all, tone: { good: missing.map((x) => x - 1) } }, seen: { cells: ticks(), tone: { kept: done(), good: missing.map((x) => x - 1) } } }
+        yield { at: missing.length ? ['read', 'take'] : 'read', say: `The pile is through. Now read the sheet: ${missing.length ? `${missing.length === 1 ? 'the box' : 'the boxes'} without a tick ${missing.length === 1 ? 'is' : 'are'} ${and(missing)}` : 'every box has a tick'}.`, vars: {}, stickers: { cells: stickers }, numbers: { cells: all, tone: { good: missing.map((x) => x - 1) } }, seen: { cells: ticks(), tone: { kept: done(), good: missing.map((x) => x - 1) } } }
         yield { at: 'end', say: `${told(missing)}.`, vars: { missing }, stickers: { cells: stickers }, numbers: { cells: all, tone: { good: missing.map((x) => x - 1) } }, seen: { cells: ticks() } }
         return missing
       },
@@ -189,7 +189,7 @@ def empty_places(stickers):
     missing = []
     for number in range(1, n + 1):
         if not seen[number]:              #@ read
-            missing.append(number)        #@ read
+            missing.append(number)        #@ take
     return missing                        #@ end
 `,
         js: `
@@ -202,7 +202,7 @@ function emptyPlaces(stickers) {
   const missing = [];
   for (let number = 1; number <= n; number++) {
     if (!seen[number]) {                  //@ read
-      missing.push(number);               //@ read
+      missing.push(number);               //@ take
     }
   }
   return missing;                         //@ end
@@ -221,7 +221,7 @@ class Solution {
     List<Integer> missing = new ArrayList<>();
     for (int number = 1; number <= n; number++) {
       if (!seen[number]) {                //@ read
-        missing.add(number);              //@ read
+        missing.add(number);              //@ take
       }
     }
     return missing.stream().mapToInt(Integer::intValue).toArray();   //@ end
@@ -241,7 +241,7 @@ vector<int> emptyPlaces(vector<int>& stickers) {
   vector<int> missing;
   for (int number = 1; number <= n; number++) {
     if (!seen[number]) {                  //@ read
-      missing.push_back(number);          //@ read
+      missing.push_back(number);          //@ take
     }
   }
   return missing;                         //@ end
