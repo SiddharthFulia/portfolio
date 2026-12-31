@@ -54,13 +54,16 @@ export const queue = tube(true)
 const chip = ([k, v]) => widthOf(word(k)) + (v === undefined ? 0 : widthOf(word(v)) - 8)
 const chips = (read, none = 'empty', byPlace = false) => ({
   plan(states, W) {
-    let lines = 1, widest = 0
+    let lines = 1, widest = 0, some = false
+    const over = new Set()
     for (const s of states) {
+      if (some) over.add(s)
+      some ||= read(s).length > 0
       let x = 0, n = 1
       for (const one of read(s)) { const w = chip(one); widest = Math.max(widest, w); if (x && x + w > W) { x = 0; n++ } x += w + 8 }
       lines = Math.max(lines, n)
     }
-    return { w: Math.max(W, widest), lines, W, h: lines * (H + 8) - 2 }
+    return { over, w: Math.max(W, widest), lines, W, h: lines * (H + 8) - 2 }
   },
   draw(s, p) {
     const tone = tones(s.tone), out = []
@@ -71,7 +74,7 @@ const chips = (read, none = 'empty', byPlace = false) => ({
       out.push({ k: `k${id}`, t: v === undefined ? 'cell' : 'pair', text: word(k), value: v === undefined ? undefined : word(v), split: kw, size: 14, tone: tone(id), v: [x + 1, y, w - 2, H] })
       x += w + 8
     }
-    if (!out.length) out.push({ k: 'none', t: 'text', text: none, size: 13, start: true, v: [2, H / 2 + 6] })
+    if (!out.length) out.push({ k: 'none', t: 'text', text: none === 'none yet' && p.over.has(s) ? 'none' : none, size: 13, start: true, v: [2, H / 2 + 6] })
     return out
   },
 })
