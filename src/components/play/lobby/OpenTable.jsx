@@ -27,9 +27,11 @@ export default function OpenTable({ game: first, computer = false, busy, why, on
   return (
     <Modal open onCancel={onClose} footer={null} width={900} title={null} aria-label="Open a table" destroyOnHidden centered className="open-table">
       <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className="hall spot !rounded-none !border-0 md:min-h-[480px]">
-          <div className="relative h-[200px] md:h-auto md:flex-1"><Mini key={game} game={game} live /></div>
-          <p className="relative px-5 pb-5 text-center text-sm text-ink-1">{g.goal}</p>
+        <div className="flex flex-col">
+          <div className="hall spot flex-1 !rounded-none !border-0 md:!sticky md:top-0 md:max-h-[100dvh] md:min-h-[min(480px,100dvh)]">
+            <div className="relative h-[200px] md:h-auto md:flex-1"><Mini key={game} game={game} live /></div>
+            <p className="relative px-5 pb-5 text-center text-sm text-ink-1">{g.goal}</p>
+          </div>
         </div>
         <div className="flex flex-col gap-5 p-5 md:p-6">
           <h2 className="text-panel pr-8 text-ink-1">Open a table</h2>
