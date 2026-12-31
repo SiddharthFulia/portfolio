@@ -35,7 +35,7 @@ export function readProgress(all = savesHere()) {
     const v = parse(raw), n = Number(v) || 0
     const built = BUILT.find(([re]) => re.test(key))
     if (/\.time$/.test(key)) g.seconds = n
-    else if (/\.times$/.test(key)) g.timed = Object.keys(map(v)).length
+    else if (/\.times$/.test(key)) g.timed = Object.keys(map(v)).filter((at) => /\|./.test(at)).length // 'Easy|3'. Without a number it is a game that has no levels
     else if (DONE[key]) g.levels += DONE[key](map(v))
     else if (key === 'codex.rhythm-tap.won') { if (v?.length) g.facts.set('won', many(v.length, 'song') + ' won') }
     else if (key === 'algo-progress') { if (Object.keys(map(v?.solved)).length) g.facts.set('solved', many(Object.keys(v.solved).length, 'problem') + ' solved') }
@@ -54,8 +54,12 @@ export function readProgress(all = savesHere()) {
   })).filter((g) => g.facts.length || g.seconds >= 60).sort((a, b) => b.seconds - a.seconds || b.levels - a.levels || a.game.localeCompare(b.game))
 }
 
+/** The algorithm problems stand in the same list, but nobody plays them. */
+export const isGame = ({ game }) => game !== 'algorithms'
+
 /** "4 games, 23 levels cleared", or null when there is nothing yet. */
 export function progressWords() {
-  const all = readProgress(), levels = all.reduce((n, g) => n + g.levels, 0)
-  return all.length ? [many(all.length, 'game'), levels ? many(levels, 'level') + ' cleared' : null].filter(Boolean).join(', ') : null
+  const all = readProgress(), games = all.filter(isGame), levels = games.reduce((n, g) => n + g.levels, 0)
+  if (!games.length) return all[0]?.facts[0] ?? null
+  return [many(games.length, 'game'), levels ? many(levels, 'level') + ' cleared' : null].filter(Boolean).join(', ')
 }

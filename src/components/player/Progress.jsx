@@ -2,7 +2,7 @@
 // browser, so it is there at once, for a guest as well.
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { readProgress, timeWords } from '../../lib/player/progress'
+import { isGame, readProgress, timeWords } from '../../lib/player/progress'
 import MediaPoster from '../redesign/media/MediaPoster'
 import CountUp from '../redesign/ui/CountUp'
 import { Button, ButtonLink } from '../ui'
@@ -18,27 +18,27 @@ export default function Progress() {
     window.addEventListener('focus', again) // played in another tab meanwhile
     return () => { window.removeEventListener('sid-progress', again); window.removeEventListener('focus', again) }
   }, [])
-  const games = useMemo(() => all.map((g) => ({ ...g, ...gameBySlug(g.game) })).filter((g) => g.title), [all])
-  const seconds = games.reduce((n, g) => n + g.seconds, 0), levels = games.reduce((n, g) => n + g.levels, 0)
-  const sums = [[games.length, games.length === 1 ? 'game' : 'games'], levels ? [levels, levels === 1 ? 'level cleared' : 'levels cleared'] : null].filter(Boolean)
+  const list = useMemo(() => all.map((g) => ({ ...g, ...gameBySlug(g.game) })).filter((g) => g.title), [all])
+  const games = list.filter(isGame), seconds = games.reduce((n, g) => n + g.seconds, 0), levels = games.reduce((n, g) => n + g.levels, 0)
+  const sums = [games.length ? [games.length, games.length === 1 ? 'game' : 'games'] : null, levels ? [levels, levels === 1 ? 'level cleared' : 'levels cleared'] : null].filter(Boolean)
   const time = timeWords(seconds)?.split(' ')
 
   return (
     <section className="pl-progress" aria-labelledby="pl-progress">
       <h2 id="pl-progress">Your progress</h2>
-      {!games.length ? (
+      {!list.length ? (
         <div className="pl-none">
           <p>Nothing yet. What you do in the games shows up here.</p>
           <ButtonLink size="large" to="/codex">To the games</ButtonLink>
         </div>
       ) : (
         <>
-          <dl className="pl-sums">
+          {games.length > 0 && <dl className="pl-sums">
             {sums.map(([n, what]) => <div key={what}><dt>{what}</dt><dd><CountUp to={n} /></dd></div>)}
             {time && <div><dt>{time.slice(1).join(' ')} played</dt><dd>{time[0]}</dd></div>}
-          </dl>
+          </dl>}
           <ul className="pl-games">
-            {(every ? games : games.slice(0, FEW)).map((g) => (
+            {(every ? list : list.slice(0, FEW)).map((g) => (
               <li key={g.game}>
                 <Link to={g.to}>
                   <MediaPoster slug={g.picture} small play={false} frame={g.frame} className="pl-pic" />
@@ -48,7 +48,7 @@ export default function Progress() {
               </li>
             ))}
           </ul>
-          {games.length > FEW && !every && <Button size="large" block className="pl-every" onClick={() => setEvery(true)}>All {games.length} games</Button>}
+          {list.length > FEW && !every && <Button size="large" block className="pl-every" onClick={() => setEvery(true)}>Show {list.length - FEW} more</Button>}
         </>
       )}
     </section>
