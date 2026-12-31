@@ -296,7 +296,7 @@ def fewest_throws(jumps):
                 best[end] = best[field] + 1    #@ new
                 if end == n - 1:               #@ found
                     return best[end]           #@ found
-                queue.append(end)              #@ new
+                queue.append(end)
     return -1                                  #@ never
 `,
         js: `
@@ -310,7 +310,7 @@ function fewestThrows(jumps) {
       if (best[end] < 0) {
         best[end] = best[field] + 1;           //@ new
         if (end === n - 1) return best[end];   //@ found
-        queue.push(end);                       //@ new
+        queue.push(end);
       }
     }
   }
@@ -335,7 +335,7 @@ class Solution {
         if (best[end] < 0) {
           best[end] = best[field] + 1;         //@ new
           if (end == n - 1) return best[end];  //@ found
-          queue.add(end);                      //@ new
+          queue.add(end);
         }
       }
     }
@@ -362,7 +362,7 @@ int fewestThrows(const vector<int>& jumps) {
       if (best[end] < 0) {
         best[end] = best[field] + 1;           //@ new
         if (end == n - 1) return best[end];    //@ found
-        line.push(end);                        //@ new
+        line.push(end);
       }
     }
   }
