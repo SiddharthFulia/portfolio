@@ -940,7 +940,7 @@ export const adminScoreboardLines = (params) => settled(get(`${ENDPOINTS.ADMIN_S
 export const adminScoreboardRemove = (id) => settled(del(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines/${id}`, { timeout: 10000 }));
 // Rooms, where people play with each other: Settings → Rooms tab.
 export const adminRooms = () => settled(get(ENDPOINTS.ADMIN_ROOMS, {}, { timeout: 10000 }));
-export const adminRoomMatches = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/matches`, params, { timeout: 10000 }));
+export const adminRoomMatches = ({ q, ...list }) => settled(q ? post(`${ENDPOINTS.ADMIN_ROOMS}/matches/search`, { q, ...list }, { timeout: 10000 }) : get(`${ENDPOINTS.ADMIN_ROOMS}/matches`, list, { timeout: 10000 })); // a name stays out of the address, as below
 export const adminRoomDays = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/days`, params, { timeout: 10000 }));
 export const adminRoomEnd = (id) => settled(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
 export const adminRoomName = (name) => settled(post(`${ENDPOINTS.ADMIN_ROOMS}/names`, { name }, { timeout: 10000 }));
