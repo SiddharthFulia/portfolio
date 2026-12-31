@@ -77,7 +77,7 @@ export default {
     },
   },
   examples: [
-    { in: { root: [60, 30, 90, 10, 50, 75, null, null, null, 35, null, null, 84, null, 41], first: 38, last: 80 }, out: [60, 50, 75, 41], why: '30 goes, but 50 and 41 below it stay. 35 goes as well, and 41 moves up below 50. On the right 75 takes the place of 90.' },
+    { in: { root: [60, 30, 90, 10, 50, 75, null, null, null, 35, 55, null, 84, null, 41], first: 38, last: 80 }, out: [60, 50, 75, 41, 55], why: '30 goes, but 41, 50 and 55 below it stay. 35 goes as well, and 41 moves up below 50. On the right 75 takes the place of 90.' },
     { in: { root: [20, 8, null, 5, 12], first: 1, last: 6 }, out: [5], why: 'The root is too large, and so is the 8 that would move up next. Only the 5 stays and is the new root.' },
     { in: { root: [4, 2, 6], first: 7, last: 9 }, out: [], why: 'None of the pictures belongs to the journey.' },
   ],
@@ -95,9 +95,9 @@ export default {
     views: { tree: { type: 'tree', label: 'pictures by their number' } },
     *steps({ root, first, last }) {
       const kids = kidsOf(root), at = (x) => root.indexOf(x), out = outside(root, first, last), all = under(kids, 0), done = cut(root, first, last), stay = all.filter((i) => !out.includes(i))
-      yield { say: 'Nine pictures hang in a search tree. Only those from 38 to 80 belong to the journey.', tree: shown(root, kids, 0) }
+      yield { say: 'Ten pictures hang in a search tree. Only those from 38 to 80 belong to the journey.', tree: shown(root, kids, 0) }
       yield { say: 'These five are outside of the range and have to go: 10, 30 and 35 are too small, 84 and 90 too large.', tree: shown(root, kids, 0, { bad: out }) }
-      yield { say: 'But 50 and 41 hang below the 30, and 75 hangs below the 90. They must not get lost.', tree: shown(root, kids, 0, { bad: out, now: [at(50), at(41), at(75)] }) }
+      yield { say: 'But 41, 50 and 55 hang below the 30, and 75 hangs below the 90. They must not get lost.', tree: shown(root, kids, 0, { bad: out, now: [at(41), at(50), at(55), at(75)] }) }
       yield { say: 'This is what is left. 41 was below 50 before, and it still is, only closer. Building a new shape does not count.', tree: shown(root, done.kids, done.root, { good: stay }) }
     },
   },
@@ -367,10 +367,10 @@ TreeNode* keepRange(TreeNode* root, int first, int last) {
           const [word, other, much] = side ? ['right', 'left', 'large'] : ['left', 'right', 'small'], fits = (i) => (side ? cells[i] <= last : cells[i] >= first), [walk, off] = side ? ['high', 'offHigh'] : ['low', 'offLow']
           let node = root
           while (node !== null) {
-            const kid = kids[node][side], safe = under(kids, kids[node][1 - side]), kept = whole.filter((i) => i !== node)
+            const kid = kids[node][side], safe = kid === null ? [] : under(kids, kids[kid][1 - side]), kept = whole.filter((i) => i !== node)
             if (kid === null) { yield draw(walk, `Nothing hangs on the ${word} of ${cells[node]}. ${side ? 'The upper' : 'The lower'} edge is done.`, { kept, now: [node] }, { node: cells[node] }); break }
             if (fits(kid)) {
-              yield draw(walk, `${cells[kid]} on the ${word} of ${cells[node]} fits. So nothing between the two is too ${much}. Go down to ${cells[kid]}.`, { kept, now: [node], good: [kid], pair: node === root ? [] : safe }, { node: cells[node] })
+              yield draw(walk, `${cells[kid]} on the ${word} of ${cells[node]} fits. ${safe.length ? `All on its ${other} is ${side ? 'smaller' : 'larger'} still, so nobody has to look at it.` : `Nothing hangs on its ${other}.`} Go down to ${cells[kid]}.`, { kept, now: [node], good: [kid], pair: safe }, { node: cells[node] })
               node = kid
               whole.push(kid)
               continue
