@@ -32,7 +32,7 @@ import { clearedIn, timesOf } from '../../lib/player/times'
 import { VALLEY, allStars, loadProgress, saveProgress } from './line-rider/progress'
 import { solve } from './line-rider/ride'
 import { curve, inkOf, rub } from './line-rider/strokes'
-import { CUSTOM_SCHEMA, DIFFICULTIES, demo, loadBest, loadTrack, saveBest, saveTrack } from './line-rider/valley'
+import { CUSTOM_SCHEMA, DIFFICULTIES, demo, loadBest, loadTrack, onlyHere, saveBest, saveTrack } from './line-rider/valley'
 import { whatHappened } from './line-rider/words'
 import './line-rider/line-rider.css'
 
@@ -112,6 +112,7 @@ export default function LineRider() {
   const stop = () => { board.current.stop(); setPhase('draw'); setWon(null) }
   const showMe = () => { if (riding) return; setNote({ text: 'Watch: this is one way to do it.' }); setPhase('ride'); setTrail(null); board.current.show() }
   const showMap = () => { if (riding) stop(); setWon(null); setMap((m) => !m) }
+  const keep = () => { saveTrack(strokes); setSaved(true); if (onlyHere()) setNote({ text: 'Saved in this browser only: the track is too long for your account.' }) }
   const showDemo = () => { if (riding) return; shown.current = demo(); change(shown.current); setNote(null); board.current.reset(); setPhase('ride'); requestAnimationFrame(() => board.current?.send()) }
 
   const onEnd = ({ state, ride, stars, shown: showed, way, best: far }) => {
@@ -261,7 +262,7 @@ export default function LineRider() {
           ready={!valley && place < 3 && strokes.length > 0 && !tries && progress.stars[place] === undefined} helps={!valley && tries > 1}
           onKind={(k) => { setTool('draw'); setKind(k) }} onTool={setTool} onUndo={undo} onRedo={redo} onClear={wipe}
           onMap={showMap} onSend={send} onStop={stop} onShow={showMe}
-          onHome={() => board.current.home()} onDemo={showDemo} onSave={() => { saveTrack(strokes); setSaved(true) }}
+          onHome={() => board.current.home()} onDemo={showDemo} onSave={keep}
         />
       </div>
     </GameShell>

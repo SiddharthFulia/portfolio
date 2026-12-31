@@ -1,6 +1,7 @@
 // The free valley: no end, no goal but your own. The flag stands near the end of
 // the track that leads furthest, so an own track has a finish as well.
 
+import { staysHere } from '../../../lib/player/travel.js'
 import { createRide } from './ride.js'
 import { curve, lengthOf, even, tidy, through } from './strokes.js'
 
@@ -68,5 +69,7 @@ export function loadTrack() {
   } catch { return [] }
 }
 export const saveTrack = (strokes) => { try { localStorage.setItem(TRACK_KEY, JSON.stringify(strokes.map(({ kind, pts }) => ({ kind, pts: pts.map(([x, y]) => ({ x, y })) })))) } catch { /* private mode */ } }
+/** Somebody is logged in, and the track that has just been saved is too long to go along. */
+export const onlyHere = () => { try { return Boolean(localStorage.getItem('sid-player')) && staysHere(TRACK_KEY, localStorage.getItem(TRACK_KEY)) } catch { return false } }
 export const loadBest = () => { try { return Math.max(0, Number(localStorage.getItem(BEST_KEY)) || 0) } catch { return 0 } }
 export const saveBest = (d) => { try { localStorage.setItem(BEST_KEY, String(d)) } catch { /* private mode */ } }
