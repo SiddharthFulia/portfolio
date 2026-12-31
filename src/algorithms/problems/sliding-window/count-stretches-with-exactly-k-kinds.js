@@ -309,12 +309,13 @@ long long countPeriods(const vector<int>& soups, int k) {
         for (let right = 0; right < n; right++) {
           const soup = soups[right]
           count.set(soup, (count.get(soup) ?? 0) + 1)
-          if (count.size > k) {
+          const over = count.size > k
+          if (over) {
             const out = soups[left], had = spare
             count.delete(out)
             left++
             spare = 0
-            yield draw('swap', `Soup ${soup} is one too many. Soup ${out} was in the window only once, so day ${left - 1} goes${had ? `, and with it the ${had === 1 ? 'spare day' : `${had} spare days`} in front` : ''}.`, right, { bad: [left - 1], now: [right], pair: range(left, right) })
+            yield draw(['take', 'swap'], `Soup ${soup} is one too many. Soup ${out} was in the window only once, so day ${left - 1} goes${had ? `, and with it the ${had === 1 ? 'spare day' : `${had} spare days`} in front` : ''}.`, right, { bad: [left - 1], now: [right], pair: range(left, right) })
           }
           if (count.size < k) {
             yield draw('take', `Soup ${soup} comes in. The window has ${count.size} of ${soupsOf(k)}, so no period ends here yet.`, right, { pair: range(left, right + 1) })
@@ -324,7 +325,7 @@ long long countPeriods(const vector<int>& soups, int k) {
           while (count.get(soups[left]) > 1) { count.set(soups[left], count.get(soups[left]) - 1); left++; spare++ }
           total += spare + 1
           const moved = left > from ? `${days(from, left - 1).replace('d', 'D')} ${left - from === 1 ? 'is' : 'are'} not needed, the soup comes again later. ` : `Day ${left} is needed for its soup. `
-          yield draw(left > from ? ['take', 'spare', 'count'] : ['take', 'count'], `${moved}First day ${spare ? `${left - spare}${spare > 1 ? ' to' : ' or'} ${left}` : `can only be ${left}`}: ${spare + 1} more, ${total} in all.`, right, { good: range(left - spare, left + 1), pair: range(left + 1, right + 1) })
+          yield draw([!over && 'take', left > from && 'spare', 'count'].filter(Boolean), `${moved}First day ${spare ? `${left - spare}${spare > 1 ? ' to' : ' or'} ${left}` : `can only be ${left}`}: ${spare + 1} more, ${total} in all.`, right, { good: range(left - spare, left + 1), pair: range(left + 1, right + 1) })
         }
         yield { at: 'end', say: `The last day is done. ${periods(total)} ${total === 1 ? 'has' : 'have'} exactly ${soupsOf(k)}.`, vars: { total }, soups: { cells: soups }, count: { pairs: count } }
         return total

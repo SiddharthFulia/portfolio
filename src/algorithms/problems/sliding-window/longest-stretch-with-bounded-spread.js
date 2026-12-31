@@ -337,7 +337,7 @@ int longestLevel(const vector<int>& heights, int d) {
       id: 'two-queues',
       name: 'Two queues that stay in order',
       time: 'O(n)', space: 'O(n)',
-      cost: 'Each value goes into each queue once and leaves it once, at the front or at the back. The left end makes at most n steps. No sorting, no heap.',
+      cost: 'Each value goes into each queue once and leaves it at most once, at the front or at the back. The left end makes at most n steps. No sorting, no heap.',
       idea: [
         'Most values of the window can be forgotten. If a value is lower than one that came later, it will never be the highest again, because the later one stays longer. The same holds the other way round for the lowest.',
         'So keep two queues. In one the heights fall from front to back, in the other they rise. A new value first drives out at the back whatever it makes useless, then it lines up. The fronts are the highest and the lowest value of the window.',
@@ -544,7 +544,7 @@ function longestLevel(heights, d) {
     { title: 'Not knowing who comes next', text: 'If the highest value leaves the window, two numbers for highest and lowest are not enough: they still speak of a value that is gone. The queues have the next one ready.', wrong: 'Keeps the highest and lowest value of the whole walk', shows: { heights: [30, 1, 2, 1, 2], d: 5 } },
   ],
   questions: [
-    { q: 'Why are two loops inside the main loop still only O(n)?', a: 'Because every round of an inner loop throws out a value or moves the left end, and that can happen at most n times for each queue and for the left end. How unevenly it is spread over the steps does not matter.' },
+    { q: 'Why are three loops inside the main loop still only O(n)?', a: 'Because every round of an inner loop throws out a value or moves the left end, and that can happen at most n times for each queue and for the left end. How unevenly it is spread over the steps does not matter.' },
     { q: 'Why does a value leave when an equal one comes?', a: 'The later one is just as high and stays longer, so the older one is no longer needed. If you keep equal values, the result is the same, but then each of them has to leave at the front one after the other.' },
     { q: 'Can I use a sorted set instead?', a: 'Yes, if it may hold equal values: a `multiset` in C++, or a `TreeMap` with counts in Java. It gives the first and the last value and can remove any value in log n steps, so no old ones stay behind.' },
     { q: 'How do I count all level stretches?', a: 'Add the length of the window after each step instead of comparing it. For each last value, every start inside the window gives a level stretch, and no other start does.' },

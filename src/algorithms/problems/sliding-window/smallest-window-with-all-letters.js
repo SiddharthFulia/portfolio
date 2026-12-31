@@ -32,7 +32,7 @@ export default {
   ],
   limits: [
     { is: 'A text of 0 to 100,000 letters', so: 'It has 5 billion pieces. You cannot look at each one, let alone count its letters.' },
-    { is: 'A word of 1 to 100,000 letters', so: 'Comparing all counts at every step costs too much. One number has to say whether something is missing.' },
+    { is: 'A word of 1 to 100,000 letters', so: 'Comparing the counts of all its letters at every step is far more work than needed. One number can say whether something is missing.' },
   ],
   hints: [
     'Suppose a piece holds everything. Which other pieces with the same left end are then of no interest?',
