@@ -68,6 +68,7 @@ export default {
     { name: 'Ten guests, five teams', in: { guests: 10, teams: 5 } },
     { name: 'The first count with six digits', in: { guests: 11, teams: 4 } },
     { name: 'Eleven guests, five teams', in: { guests: 11, teams: 5 } },
+    { name: 'The first count with seven digits', in: { guests: 12, teams: 5 } },
   ],
   large: [12, 1000],
   random: (r, n) => (n ? { guests: n, teams: r.int(Math.ceil(n / 8), Math.ceil(n / 4)) } : { guests: r.int(1, 6), teams: r.int(1, 6) }),
