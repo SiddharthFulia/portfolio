@@ -281,7 +281,7 @@ string letterOrder(const vector<string>& words) {
           order.push(c)
           const out = arrows.filter(([p]) => p === id(c))
           for (const [, q] of out) if (--missing[q] === 0) { free.push(letters[q]); fresh.push(letters[q]) }
-          yield draw(out.length ? ['take', 'cross'] : 'take', `${c} is free, so write it down. ${out.length ? `Its ${out.length > 1 ? 'arrows' : 'arrow'} to ${list(out.map(([, q]) => letters[q]))} ${out.length > 1 ? 'fall' : 'falls'} away${fresh.length ? `, and nothing is left before ${list(fresh)}: free now` : ', but others still come before'}.` : 'No arrow leaves it.'}`, { free: free.slice(next + 1).join(' ') }, {}, { good: free.slice(next + 1).map(id) })
+          yield draw(out.length ? ['take', 'cross'] : 'take', `${c} is free, so write it down. ${out.length ? `Its ${out.length > 1 ? 'arrows' : 'arrow'} to ${list(out.map(([, q]) => letters[q]))} ${out.length > 1 ? 'fall' : 'falls'} away${fresh.length ? `, and nothing is left before ${list(fresh)}: free now` : ', but others still come before'}.` : 'No arrow leaves it.'}`, { free: free.join(' ') }, {}, { good: free.slice(next + 1).map(id) })
         }
         const whole = order.length === letters.length
         yield draw('end', whole ? `All ${letters.length} letters are written down, each after everything that has to come before it. An answer is ${order.join('')}.` : `${list(letters.filter((c) => !order.includes(c)))} were never free: each waits for another one, in a circle. No order fits, so the answer is an empty text.`, {}, {}, whole ? {} : { bad: letters.map((_, i) => i).filter((i) => !order.includes(letters[i])) })

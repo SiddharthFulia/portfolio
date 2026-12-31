@@ -270,7 +270,7 @@ int fewestDoors(int n, const vector<vector<int>>& doors) {
       id: 'one-number-for-each-set',
       name: 'One number for each set and last hall',
       time: 'O(n² · 2ⁿ)', space: 'O(n · 2ⁿ)', growth: false,
-      cost: 'There are 2ⁿ sets of halls, in each of them up to n halls can be the last one, and from there up to n halls can come next. With 12 halls that is about half a million steps.',
+      cost: 'There are 2ⁿ sets of halls, in each of them up to n halls can be the last one, and from there up to n halls can come next. With 12 halls that is less than 600,000 steps.',
       idea: [
         'Say he has seen the halls 0, 1 and 2 and stands in 2. For the rest of the night it does not matter in which order he saw them. Only the smallest number of doors so far is worth keeping.',
         'So keep one number for each **set** of seen halls and each **last** hall. A set with one hall costs 0, for he may start there.',
@@ -467,7 +467,7 @@ int fewestDoors(int n, const vector<vector<int>>& doors) {
           const news = fresh.length ? `New: ${fresh.length > 2 ? `${fresh.slice(0, 2).join(', ')} and ${fresh.length - 2} more` : fresh.join(', ')}.` : ''
           const gone = old.length ? `${news ? ' ' : ''}${old.length > 1 ? `Going to ${old.slice(0, -1).join(', ')} or ${old.at(-1)}` : `Going to ${old[0]}`} brings nothing new.` : ''
           // Said once, where a hall comes up for the second time: this is what the way is about.
-          const start = `He is in ${hall} and has seen ${words(set)}, after ${doorsOf(count)}. `, again = `He was in ${hall} before, but had seen only ${hall}. That is another situation, so it counts. `
+          const start = `He is in ${hall} and has seen ${words(set)}, after ${doorsOf(count)}. `, again = `Hall ${hall} was taken before, but with only ${hall} seen. That is another situation, so it counts. `
           const why = !told && k >= n && (start + again + news + gone).length <= 170 ? again : ''
           if (why) told = true
           yield { at: fresh.length ? ['take', 'new'] : 'take', say: `${start}${why}${news}${gone}`, vars: { doors: count }, museum: museum(n, doors, { now: [hall], kept: seen }, walk), queue: waiting(k + 1, fresh.length) }
@@ -668,7 +668,7 @@ function fewestDoors(n, doors) {
     },
   ],
   mistakes: [
-    { title: 'Starting only in hall 0', text: 'He may start where he likes, and the best place is often a hall at the edge. Put all halls into the queue at the start. That costs nothing more than starting in one of them.', wrong: 'Always starts in hall 0', shows: { n: 3, doors: [[0, 1], [0, 2]] } },
+    { title: 'Starting only in hall 0', text: 'He may start where he likes, and the best place is often a hall at the edge. Put all halls into the queue at the start. Each situation is still taken only once, so the bound for the time stays the same.', wrong: 'Always starts in hall 0', shows: { n: 3, doors: [[0, 1], [0, 2]] } },
     { title: 'Marking only the hall as visited', text: 'If a hall may not be entered again, he is stuck in the first dead end. Mark the pair of the hall and the set of halls seen, and nothing else.', wrong: 'Never goes back into a hall he has seen', shows: { n: 4, doors: [[0, 1], [0, 2], [0, 3]] } },
     { title: 'Always going to the nearest open hall', text: 'Among several halls next door, the wrong one can lead away from a room that has to be fetched later on a long way back. The rings try all of them side by side.', wrong: 'Goes to the nearest hall that is still open', shows: { n: 5, doors: [[0, 1], [0, 2], [0, 4], [1, 2], [1, 3]] } },
     { title: 'Using the rule for trees everywhere', text: 'Going through each door twice, but only once along the longest way, is right when there is just one way between any two halls. As soon as there are rings, he can do better.', wrong: 'Every door twice, but the longest way once', shows: { n: 4, doors: [[0, 1], [1, 2], [2, 3], [3, 0]] } },

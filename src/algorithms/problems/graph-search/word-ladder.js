@@ -261,7 +261,7 @@ int fewestChanges(string first, string last, const vector<string>& words) {
           const pairs = fitting(word, words), all = [...new Set(pairs.flatMap(([, ws]) => ws))], fresh = all.filter((w) => !changes.has(w)), known = all.filter((w) => changes.has(w)), now = []
           for (const other of fresh) { changes.set(other, so + 1); line.push(other); links.push([p.at(word), p.at(other)]); now.push([p.at(word), p.at(other)]) }
           const more = known.length ? ` ${list(known)} ${known.length === 1 ? 'was' : 'were'} found before, over a chain at most as long, so skip ${known.length === 1 ? 'it' : 'them'}.` : ''
-          yield draw(fresh.length ? ['take', 'found'] : 'take', fresh.length ? `Next is ${word}. New in its drawers: ${list(fresh)}, ${times(so + 1)}.${more || ' Whoever is not in there differs in more than one letter, so nobody has to look at the rest.'}` : `Next is ${word}. ${known.length ? `Its drawers hold nothing new.${more}` : 'Nobody else is in its drawers, so no change is possible here.'}`, { now: [word], pair: [...line] }, now, pairs)
+          yield draw(['take', ...(all.length ? ['test'] : []), ...(fresh.length ? ['found'] : [])], fresh.length ? `Next is ${word}. New in its drawers: ${list(fresh)}, ${times(so + 1)}.${more || ' Whoever is not in there differs in more than one letter, so nobody has to look at the rest.'}` : `Next is ${word}. ${known.length ? `Its drawers hold nothing new.${more}` : 'Nobody else is in its drawers, so no change is possible here.'}`, { now: [word], pair: [...line] }, now, pairs)
           done.push(word)
         }
         yield draw('none', `The line is empty, and ${last} was never found. No chain leads there: -1.`, words.includes(last) ? { bad: [last] } : {})
@@ -284,7 +284,7 @@ def fewest_changes(first, last, words):
         for i in range(len(word)):
             gap = word[:i] + "_" + word[i + 1:]
             for other in fits.get(gap, []):    #@ take
-                if other not in changes:       #@ found
+                if other not in changes:       #@ test
                     changes[other] = changes[word] + 1   #@ found
                     line.append(other)         #@ found
     return -1                                  #@ none
@@ -308,7 +308,7 @@ function fewestChanges(first, last, words) {
     if (word === last) return changes.get(word);   //@ goal
     for (let i = 0; i < word.length; i++) {
       for (const other of fits.get(gapAt(word, i)) ?? []) {   //@ take
-        if (changes.has(other)) continue;      //@ found
+        if (changes.has(other)) continue;      //@ test
         changes.set(other, changes.get(word) + 1);   //@ found
         line.push(other);                      //@ found
       }
@@ -343,7 +343,7 @@ class Solution {
       if (word.equals(last)) return next - 1;  //@ goal
       for (int i = 0; i < word.length(); i++) {
         for (String other : fits.getOrDefault(gapAt(word, i), List.of())) {   //@ take
-          if (changes.containsKey(other)) continue;   //@ found
+          if (changes.containsKey(other)) continue;   //@ test
           changes.put(other, next);            //@ found
           line.add(other);                     //@ found
         }
@@ -382,7 +382,7 @@ int fewestChanges(string first, string last, const vector<string>& words) {
     if (word == last) return next - 1;         //@ goal
     for (int i = 0; i < k; i++) {
       for (const string& other : fits[gapAt(word, i)]) {   //@ take
-        if (changes.count(other)) continue;    //@ found
+        if (changes.count(other)) continue;    //@ test
         changes[other] = next;                 //@ found
         line.push(other);                      //@ found
       }
@@ -428,13 +428,13 @@ int fewestChanges(string first, string last, const vector<string>& words) {
           if (a > b) [here, there] = [there, here]
           const mine = side.get(here[0]), next = [], now = [], other = mine === 'front' ? 'back' : 'front'
           steps++
-          const why = a === b ? 'Both rings are equally large' : `The ring at the ${mine} is smaller, ${here.length} against ${there.length}`
+          const why = a === b ? `Both rings are equally large, so ${steps === 1 ? 'begin' : 'stay'} at the ${mine}` : `The ring at the ${mine} is smaller, ${here.length} against ${there.length}. Extend it`
           for (const word of here) for (const [, ws] of fitting(word, words)) for (const w of ws) {
             const who = side.get(w)
             if (who === undefined) { side.set(w, mine); from.set(w, word); next.push(w); links.push([p.at(word), p.at(w)]); now.push([p.at(word), p.at(w)]) }
             else if (who !== mine) {
               links.push([p.at(word), p.at(w)])
-              yield draw('meet', `${why}. Extend it at the ${mine}: from ${word} you come to ${w}, and ${w} was found from the ${other}. The two sides have met.`, { now: [word, w] }, [[p.at(word), p.at(w)]])
+              yield draw('meet', `${why}: from ${word} you come to ${w}, and ${w} was found from the ${other}. The two sides have met.`, { now: [word, w] }, [[p.at(word), p.at(w)]])
               const one = wayTo(word), two = wayTo(w).reverse(), chain = mine === 'front' ? [...one, ...two] : [...one, ...two].reverse(), unseen = words.filter((x) => !side.has(x))
               yield draw('meet', `${chain.length < 6 ? `The chain is ${list(chain)}. ` : ''}Each of the ${steps === 1 ? 'one' : steps} rings made it one change longer, so the answer is ${steps}.${unseen.length && unseen.length < 4 ? ` ${list(unseen)} ${unseen.length === 1 ? 'was' : 'were'} never looked at.` : ''}`, { now: chain }, chain.slice(1).map((x, i) => [p.at(chain[i]), p.at(x)]))
               return steps
@@ -442,7 +442,7 @@ int fewestChanges(string first, string last, const vector<string>& words) {
           }
           const old = here
           here = next
-          yield draw(['smaller', ...(a > b ? ['swap'] : []), ...(next.length ? ['grow'] : [])], next.length ? `${why}. Extend it at the ${mine}: ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to ${list(next)}. Nobody there has the mark of the other side, so go on.` : `${why}. But ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to nothing new.`, { now: next }, now)
+          yield draw(['smaller', ...(a > b ? ['swap'] : []), ...(next.length ? ['grow'] : [])], next.length ? `${why}: ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to ${list(next)}. Nobody there has the mark of the other side, so go on.` : `${why}. But ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to nothing new.`, { now: next }, now)
         }
         yield draw('none', 'One of the rings is empty. This side has seen all words it can reach, and the other end is not among them: -1.')
         return -1
