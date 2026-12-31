@@ -252,7 +252,7 @@ vector<vector<int>> hutsByDay(const vector<vector<int>>& near, int start) {
           for (const hut of today) {
             const fresh = near[hut].filter((x) => !found[x])
             for (const other of fresh) { found[other] = true; tomorrow.push(other) }
-            yield draw('ask', fresh.length ? `Ask ${hut}. ${list(fresh)} ${fresh.length === 1 ? 'is' : 'are'} new, so ${fresh.length === 1 ? 'it belongs' : 'they belong'} to tomorrow.` : near[hut].length ? `Ask ${hut}. Its ${near[hut].length === 1 ? `neighbour ${near[hut][0]} was` : `neighbours ${list(near[hut])} were`} found before, so nothing is added.` : `Ask ${hut}. It has no neighbours.`, { now: [hut] }, { now: fresh.map((x) => [hut, x]) })
+            yield draw(fresh.length ? ['ask', 'add'] : 'ask', fresh.length ? `Ask ${hut}. ${list(fresh)} ${fresh.length === 1 ? 'is' : 'are'} new, so ${fresh.length === 1 ? 'it belongs' : 'they belong'} to tomorrow.` : near[hut].length ? `Ask ${hut}. Its ${near[hut].length === 1 ? `neighbour ${near[hut][0]} was` : `neighbours ${list(near[hut])} were`} found before, so nothing is added.` : `Ask ${hut}. It has no neighbours.`, { now: [hut] }, { now: fresh.map((x) => [hut, x]) })
           }
           today = tomorrow
         }
@@ -273,8 +273,8 @@ def huts_by_day(near, start):
         for hut in today:                      #@ ask
             for other in near[hut]:            #@ ask
                 if not found[other]:           #@ ask
-                    found[other] = True        #@ ask
-                    tomorrow.append(other)     #@ ask
+                    found[other] = True        #@ add
+                    tomorrow.append(other)     #@ add
         today = tomorrow
 
     return days                                #@ end
@@ -292,8 +292,8 @@ function hutsByDay(near, start) {
     for (const hut of today) {                 //@ ask
       for (const other of near[hut]) {         //@ ask
         if (!found[other]) {                   //@ ask
-          found[other] = true;                 //@ ask
-          tomorrow.push(other);                //@ ask
+          found[other] = true;                 //@ add
+          tomorrow.push(other);                //@ add
         }
       }
     }
@@ -319,8 +319,8 @@ class Solution {
       for (int hut : today) {                  //@ ask
         for (int other : near[hut]) {          //@ ask
           if (!found[other]) {                 //@ ask
-            found[other] = true;               //@ ask
-            tomorrow.add(other);               //@ ask
+            found[other] = true;               //@ add
+            tomorrow.add(other);               //@ add
           }
         }
       }
@@ -347,8 +347,8 @@ vector<vector<int>> hutsByDay(const vector<vector<int>>& near, int start) {
     for (int hut : today) {                    //@ ask
       for (int other : near[hut]) {            //@ ask
         if (!found[other]) {                   //@ ask
-          found[other] = true;                 //@ ask
-          tomorrow.push_back(other);           //@ ask
+          found[other] = true;                 //@ add
+          tomorrow.push_back(other);           //@ add
         }
       }
     }
@@ -385,10 +385,10 @@ vector<vector<int>> hutsByDay(const vector<vector<int>>& near, int start) {
           const hut = waiting.shift()
           if (day[hut] === days.length) days.push([])
           days[day[hut]].push(hut)
-          yield draw('take', days[day[hut]].length === 1 ? `Take ${hut} from the front. It is the first hut of day ${day[hut]}, so a new list begins.` : `Take ${hut} from the front. It belongs to day ${day[hut]} as well.`, { now: [hut] })
+          yield draw(days[day[hut]].length === 1 ? ['take', 'new'] : 'take', days[day[hut]].length === 1 ? `Take ${hut} from the front. It is the first hut of day ${day[hut]}, so a new list begins.` : `Take ${hut} from the front. It belongs to day ${day[hut]} as well.`, { now: [hut] })
           const fresh = near[hut].filter((x) => day[x] < 0)
           for (const other of fresh) { day[other] = day[hut] + 1; waiting.push(other) }
-          yield draw('look', fresh.length ? `${list(fresh)} ${fresh.length === 1 ? 'has' : 'have'} no day yet. From ${hut} it is one day more: ${day[hut]} + 1 = ${day[hut] + 1}. Put ${fresh.length === 1 ? 'it' : 'them'} at the back.` : near[hut].length ? `${near[hut].length === 1 ? `The neighbour ${near[hut][0]} has` : `The neighbours ${list(near[hut])} have`} a day already. An earlier hut found ${near[hut].length === 1 ? 'it' : 'them'}, so nothing changes.` : `${hut} has no neighbours, so nobody joins the queue.`, { now: [hut] }, { now: fresh.map((x) => [hut, x]) })
+          yield draw(fresh.length ? ['look', 'join'] : 'look', fresh.length ? `${list(fresh)} ${fresh.length === 1 ? 'has' : 'have'} no day yet. From ${hut} it is one day more: ${day[hut]} + 1 = ${day[hut] + 1}. Put ${fresh.length === 1 ? 'it' : 'them'} at the back.` : near[hut].length ? `${near[hut].length === 1 ? `The neighbour ${near[hut][0]} has` : `The neighbours ${list(near[hut])} have`} a day already. An earlier hut found ${near[hut].length === 1 ? 'it' : 'them'}, so nothing changes.` : `${hut} has no neighbours, so nobody joins the queue.`, { now: [hut] }, { now: fresh.map((x) => [hut, x]) })
         }
         const left = nodes.filter((i) => day[i] < 0)
         yield draw('end', `The queue is empty.${left.length ? ` ${list(left)} never got a day, because no path leads there.` : ' Every hut has its day.'}`, { gone: left })
@@ -407,12 +407,12 @@ def huts_by_day(near, start):
     while waiting:
         hut = waiting.popleft()                #@ take
         if day[hut] == len(days):              #@ take
-            days.append([])                    #@ take
+            days.append([])                    #@ new
         days[day[hut]].append(hut)             #@ take
         for other in near[hut]:                #@ look
             if day[other] == -1:               #@ look
-                day[other] = day[hut] + 1      #@ look
-                waiting.append(other)          #@ look
+                day[other] = day[hut] + 1      #@ join
+                waiting.append(other)          #@ join
 
     return days                                #@ end
 `,
@@ -426,12 +426,12 @@ function hutsByDay(near, start) {
   // The queue begins at \`front\`. Nothing is moved when a hut leaves.
   for (let front = 0; front < waiting.length; front++) {
     const hut = waiting[front];                //@ take
-    if (day[hut] === days.length) days.push([]);   //@ take
+    if (day[hut] === days.length) days.push([]);   //@ take new
     days[day[hut]].push(hut);                  //@ take
     for (const other of near[hut]) {           //@ look
       if (day[other] === -1) {                 //@ look
-        day[other] = day[hut] + 1;             //@ look
-        waiting.push(other);                   //@ look
+        day[other] = day[hut] + 1;             //@ join
+        waiting.push(other);                   //@ join
       }
     }
   }
@@ -453,12 +453,12 @@ class Solution {
 
     while (!waiting.isEmpty()) {
       int hut = waiting.remove();              //@ take
-      if (day[hut] == days.size()) days.add(new ArrayList<>());   //@ take
+      if (day[hut] == days.size()) days.add(new ArrayList<>());   //@ take new
       days.get(day[hut]).add(hut);             //@ take
       for (int other : near[hut]) {            //@ look
         if (day[other] == -1) {                //@ look
-          day[other] = day[hut] + 1;           //@ look
-          waiting.add(other);                  //@ look
+          day[other] = day[hut] + 1;           //@ join
+          waiting.add(other);                  //@ join
         }
       }
     }
@@ -482,12 +482,12 @@ vector<vector<int>> hutsByDay(const vector<vector<int>>& near, int start) {
   while (!waiting.empty()) {
     int hut = waiting.front();                 //@ take
     waiting.pop();                             //@ take
-    if (day[hut] == (int)days.size()) days.push_back({});   //@ take
+    if (day[hut] == (int)days.size()) days.push_back({});   //@ take new
     days[day[hut]].push_back(hut);             //@ take
     for (int other : near[hut]) {              //@ look
       if (day[other] == -1) {                  //@ look
-        day[other] = day[hut] + 1;             //@ look
-        waiting.push(other);                   //@ look
+        day[other] = day[hut] + 1;             //@ join
+        waiting.push(other);                   //@ join
       }
     }
   }

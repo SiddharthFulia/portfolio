@@ -104,9 +104,9 @@ export default {
             distance[to] = distance[from] + length
             by[to] = [from, to]
             changed = true
-            yield draw('better', `Round ${round}: ${to} over ${from} takes ${distance[from]} + ${length} = ${distance[to]}, ${before === Infinity ? 'the first way there' : `less than ${before}`}.`, { round }, road, [to])
+            yield draw(from === a ? 'better' : 'back', `Round ${round}: ${to} over ${from} takes ${distance[from]} + ${length} = ${distance[to]}, ${before === Infinity ? 'the first way there' : `less than ${before}`}.`, { round }, road, [to])
           }
-          yield draw('round', changed ? `Round ${round} is over. Something changed, so ${round + 1 < n ? 'go through all roads once more' : 'this was the last round that can be needed'}.` : `Round ${round} changed nothing. All distances are final.`, { round, changed })
+          yield draw(changed ? 'round' : ['round', 'stop'], changed ? `Round ${round} is over. Something changed, so ${round + 1 < n ? 'go through all roads once more' : 'this was the last round that can be needed'}.` : `Round ${round} changed nothing. All distances are final.`, { round, changed })
           if (!changed) break
         }
         const answer = distance[goal] === Infinity ? -1 : distance[goal]
@@ -124,11 +124,11 @@ def shortest_path(n, roads, start, goal):
             if distance[a] + length < distance[b]:   #@ better
                 distance[b] = distance[a] + length   #@ better
                 changed = True
-            if distance[b] + length < distance[a]:   #@ better
-                distance[a] = distance[b] + length   #@ better
+            if distance[b] + length < distance[a]:   #@ back
+                distance[a] = distance[b] + length   #@ back
                 changed = True
         if not changed:                              #@ round
-            break                                    #@ round
+            break                                    #@ stop
     return distance[goal] if distance[goal] < float("inf") else -1   #@ end
 `,
         js: `
@@ -142,12 +142,12 @@ function shortestPath(n, roads, start, goal) {
         distance[b] = distance[a] + length;          //@ better
         changed = true;
       }
-      if (distance[b] + length < distance[a]) {      //@ better
-        distance[a] = distance[b] + length;          //@ better
+      if (distance[b] + length < distance[a]) {      //@ back
+        distance[a] = distance[b] + length;          //@ back
         changed = true;
       }
     }
-    if (!changed) break;                             //@ round
+    if (!changed) break;                             //@ round stop
   }
   return distance[goal] < Infinity ? distance[goal] : -1;   //@ end
 }
@@ -169,12 +169,12 @@ class Solution {
           distance[b] = distance[a] + length;        //@ better
           changed = true;
         }
-        if (distance[b] + length < distance[a]) {    //@ better
-          distance[a] = distance[b] + length;        //@ better
+        if (distance[b] + length < distance[a]) {    //@ back
+          distance[a] = distance[b] + length;        //@ back
           changed = true;
         }
       }
-      if (!changed) break;                           //@ round
+      if (!changed) break;                           //@ round stop
     }
     return distance[goal] < FAR ? distance[goal] : -1;   //@ end
   }
@@ -197,12 +197,12 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
         distance[b] = distance[a] + length;          //@ better
         changed = true;
       }
-      if (distance[b] + length < distance[a]) {      //@ better
-        distance[a] = distance[b] + length;          //@ better
+      if (distance[b] + length < distance[a]) {      //@ back
+        distance[a] = distance[b] + length;          //@ back
         changed = true;
       }
     }
-    if (!changed) break;                             //@ round
+    if (!changed) break;                             //@ round stop
   }
   return distance[goal] < FAR ? distance[goal] : -1; //@ end
 }
@@ -252,7 +252,7 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
             push([d + length, other])
             if (!fresh.includes(other)) fresh.push(other)
           }
-          yield draw('take', `${town} is the nearest, its distance ${d} is final. ${fresh.length ? `Nearer now: ${fresh.map((x) => `${x} with ${distance[x]}`).join(', ')}.` : 'It makes no other town nearer.'}`, { town, d }, town, fresh)
+          yield draw(fresh.length ? ['take', 'nearer'] : 'take', `${town} is the nearest, its distance ${d} is final. ${fresh.length ? `Nearer now: ${fresh.map((x) => `${x} with ${distance[x]}`).join(', ')}.` : 'It makes no other town nearer.'}`, { town, d }, town, fresh)
           done.push(town)
         }
         yield draw('none', `The heap is empty and ${goal} never came out. There is no way, the answer is -1.`)
@@ -279,8 +279,8 @@ def shortest_path(n, roads, start, goal):
             continue                                 #@ old
         for other, length in near[town]:             #@ take
             if d + length < distance[other]:         #@ take
-                distance[other] = d + length         #@ take
-                heapq.heappush(waiting, (d + length, other))   #@ take
+                distance[other] = d + length         #@ nearer
+                heapq.heappush(waiting, (d + length, other))   #@ nearer
     return -1                                        #@ none
 `,
         js: `
@@ -300,8 +300,8 @@ function shortestPath(n, roads, start, goal) {
     if (d > distance[town]) continue;                //@ old
     for (const [other, length] of near[town]) {      //@ take
       if (d + length < distance[other]) {            //@ take
-        distance[other] = d + length;                //@ take
-        add(waiting, [d + length, other]);           //@ take
+        distance[other] = d + length;                //@ nearer
+        add(waiting, [d + length, other]);           //@ nearer
       }
     }
   }
@@ -357,8 +357,8 @@ class Solution {
       for (int[] road : near.get(town)) {                        //@ take
         int other = road[0], length = road[1];
         if (d + length < distance[other]) {                      //@ take
-          distance[other] = d + length;                          //@ take
-          waiting.add(new int[] {d + length, other});            //@ take
+          distance[other] = d + length;                          //@ nearer
+          waiting.add(new int[] {d + length, other});            //@ nearer
         }
       }
     }
@@ -392,8 +392,8 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
     if (d > distance[town]) continue;                            //@ old
     for (auto [other, length] : near[town]) {                    //@ take
       if (d + length < distance[other]) {                        //@ take
-        distance[other] = d + length;                            //@ take
-        waiting.push({d + length, other});                       //@ take
+        distance[other] = d + length;                            //@ nearer
+        waiting.push({d + length, other});                       //@ nearer
       }
     }
   }

@@ -109,7 +109,7 @@ export default {
         function* all(i, top, right) {
           if (i === null) return true
           const x = cells[i], limit = cells[top], side = right ? 'right' : 'left', ok = right ? x > limit : x < limit
-          yield draw(right ? 'larger' : 'smaller', ok ? `${x} hangs on the ${side} of ${limit} and is ${right ? 'larger' : 'smaller'}. That fits.` : `${x} hangs on the ${side} of ${limit}, but it is not ${right ? 'larger' : 'smaller'}. So this is no search tree.`, { 'node.value': x, limit }, { now: [top], [ok ? 'good' : 'bad']: [i] })
+          yield draw(right ? (ok ? 'larger' : ['larger', 'low']) : ok ? 'smaller' : ['smaller', 'high'], ok ? `${x} hangs on the ${side} of ${limit} and is ${right ? 'larger' : 'smaller'}. That fits.` : `${x} hangs on the ${side} of ${limit}, but it is not ${right ? 'larger' : 'smaller'}. So this is no search tree.`, { 'node.value': x, limit }, { now: [top], [ok ? 'good' : 'bad']: [i] })
           return ok && (yield* all(kids[i][0], top, right)) && (yield* all(kids[i][1], top, right))
         }
         function* check(i) {
@@ -140,7 +140,7 @@ def all_smaller(node, limit):
     if not node:
         return True
     if node.value >= limit:                             #@ smaller
-        return False                                    #@ smaller
+        return False                                    #@ high
     return all_smaller(node.left, limit) and all_smaller(node.right, limit)
 
 
@@ -148,7 +148,7 @@ def all_larger(node, limit):
     if not node:
         return True
     if node.value <= limit:                             #@ larger
-        return False                                    #@ larger
+        return False                                    #@ low
     return all_larger(node.left, limit) and all_larger(node.right, limit)
 `,
         js: `
@@ -161,13 +161,13 @@ function isSearchTree(root) {
 
 function allSmaller(node, limit) {
   if (!node) return true;
-  if (node.value >= limit) return false;                //@ smaller
+  if (node.value >= limit) return false;                //@ smaller high
   return allSmaller(node.left, limit) && allSmaller(node.right, limit);
 }
 
 function allLarger(node, limit) {
   if (!node) return true;
-  if (node.value <= limit) return false;                //@ larger
+  if (node.value <= limit) return false;                //@ larger low
   return allLarger(node.left, limit) && allLarger(node.right, limit);
 }
 `,
@@ -182,13 +182,13 @@ class Solution {
 
   static boolean allSmaller(TreeNode node, int limit) {
     if (node == null) return true;
-    if (node.value >= limit) return false;                  //@ smaller
+    if (node.value >= limit) return false;                  //@ smaller high
     return allSmaller(node.left, limit) && allSmaller(node.right, limit);
   }
 
   static boolean allLarger(TreeNode node, int limit) {
     if (node == null) return true;
-    if (node.value <= limit) return false;                  //@ larger
+    if (node.value <= limit) return false;                  //@ larger low
     return allLarger(node.left, limit) && allLarger(node.right, limit);
   }
 }
@@ -196,13 +196,13 @@ class Solution {
         cpp: `
 bool allSmaller(TreeNode* node, int limit) {
   if (!node) return true;
-  if (node->value >= limit) return false;                   //@ smaller
+  if (node->value >= limit) return false;                   //@ smaller high
   return allSmaller(node->left, limit) && allSmaller(node->right, limit);
 }
 
 bool allLarger(TreeNode* node, int limit) {
   if (!node) return true;
-  if (node->value <= limit) return false;                   //@ larger
+  if (node->value <= limit) return false;                   //@ larger low
   return allLarger(node->left, limit) && allLarger(node->right, limit);
 }
 

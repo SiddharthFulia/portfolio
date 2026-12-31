@@ -88,7 +88,7 @@ export default {
       views: { a: { type: 'row', label: 'a' }, rest: { type: 'row', label: 'what is left of b' } },
       *steps({ a, b }) {
         const rest = [...b]
-        yield { at: 'length', say: a.length === b.length ? `Both words have ${a.length} ${a.length === 1 ? 'letter' : 'letters'}, so they may match.` : `${a.length} letters and ${b.length} letters: some tile is missing or left over. The answer is false.`, a: { cells: a }, rest: { cells: rest } }
+        yield { at: a.length === b.length ? 'length' : ['length', 'unequal'], say: a.length === b.length ? `Both words have ${a.length} ${a.length === 1 ? 'letter' : 'letters'}, so they may match.` : `${a.length} letters and ${b.length} letters: some tile is missing or left over. The answer is false.`, a: { cells: a }, rest: { cells: rest } }
         if (a.length !== b.length) return false
         for (let i = 0; i < a.length; i++) {
           const letter = a[i], place = rest.indexOf(letter)
@@ -107,7 +107,7 @@ export default {
         python: `
 def same_letters(a, b):
     if len(a) != len(b):         #@ length
-        return False             #@ length
+        return False             #@ unequal
     rest = list(b)
     for letter in a:
         if letter not in rest:   #@ search
@@ -117,7 +117,7 @@ def same_letters(a, b):
 `,
         js: `
 function sameLetters(a, b) {
-  if (a.length !== b.length) return false;    //@ length
+  if (a.length !== b.length) return false;    //@ length unequal
   const rest = [...b];
   for (const letter of a) {
     const place = rest.indexOf(letter);       //@ search
@@ -130,7 +130,7 @@ function sameLetters(a, b) {
         java: `
 class Solution {
   static boolean sameLetters(String a, String b) {
-    if (a.length() != b.length()) return false;    //@ length
+    if (a.length() != b.length()) return false;    //@ length unequal
     StringBuilder rest = new StringBuilder(b);
     for (char letter : a.toCharArray()) {
       int place = rest.indexOf(String.valueOf(letter));    //@ search
@@ -146,7 +146,7 @@ class Solution {
 using namespace std;
 
 bool sameLetters(const string& a, const string& b) {
-  if (a.size() != b.size()) return false;     //@ length
+  if (a.size() != b.size()) return false;     //@ length unequal
   string rest = b;
   for (char letter : a) {
     size_t place = rest.find(letter);         //@ search
@@ -244,7 +244,7 @@ bool sameLetters(const string& a, const string& b) {
       views: { a: { type: 'row', label: 'a' }, b: { type: 'row', label: 'b' }, count: { type: 'map', label: 'count: tiles in the pile' } },
       *steps({ a, b }) {
         const count = new Map()
-        yield { at: 'length', say: a.length === b.length ? 'The words are equally long, so counting is worth it. The pile is empty.' : `${a.length} letters against ${b.length}: they cannot use the same tiles. The answer is false.`, a: { cells: a }, b: { cells: b }, count: { pairs: count } }
+        yield { at: ['length', a.length === b.length ? 'begin' : 'unequal'], say: a.length === b.length ? 'The words are equally long, so counting is worth it. The pile is empty.' : `${a.length} letters against ${b.length}: they cannot use the same tiles. The answer is false.`, a: { cells: a }, b: { cells: b }, count: { pairs: count } }
         if (a.length !== b.length) return false
         for (let i = 0; i < a.length; i++) {
           const x = a[i], n = (count.get(x) ?? 0) + 1
@@ -267,8 +267,8 @@ bool sameLetters(const string& a, const string& b) {
         python: `
 def same_letters(a, b):
     if len(a) != len(b):                #@ length
-        return False                    #@ length
-    count = [0] * 26                    #@ length
+        return False                    #@ unequal
+    count = [0] * 26                    #@ begin
     for letter in a:
         count[ord(letter) - 97] += 1    #@ up
     for letter in b:
@@ -279,8 +279,8 @@ def same_letters(a, b):
 `,
         js: `
 function sameLetters(a, b) {
-  if (a.length !== b.length) return false;    //@ length
-  const count = new Array(26).fill(0);        //@ length
+  if (a.length !== b.length) return false;    //@ length unequal
+  const count = new Array(26).fill(0);        //@ begin
   for (let i = 0; i < a.length; i++) {
     count[a.charCodeAt(i) - 97]++;            //@ up
   }
@@ -295,8 +295,8 @@ function sameLetters(a, b) {
         java: `
 class Solution {
   static boolean sameLetters(String a, String b) {
-    if (a.length() != b.length()) return false;   //@ length
-    int[] count = new int[26];                    //@ length
+    if (a.length() != b.length()) return false;   //@ length unequal
+    int[] count = new int[26];                    //@ begin
     for (int i = 0; i < a.length(); i++) {
       count[a.charAt(i) - 'a']++;                 //@ up
     }
@@ -314,8 +314,8 @@ class Solution {
 using namespace std;
 
 bool sameLetters(const string& a, const string& b) {
-  if (a.size() != b.size()) return false;     //@ length
-  int count[26] = {};                         //@ length
+  if (a.size() != b.size()) return false;     //@ length unequal
+  int count[26] = {};                         //@ begin
   for (char letter : a) {
     count[letter - 'a']++;                    //@ up
   }

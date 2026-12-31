@@ -161,7 +161,7 @@ vector<int> primesUpTo(int n) {
           if (!by) primes.push(x)
           const next = primes.find((p) => p * p > x)
           yield {
-            at: by ? 'look' : 'prime',
+            at: by ? 'look' : [primes.length > 1 ? 'past' : 'none', 'prime'],
             say: by ? `${by} divides ${x}, so ${x} is out${tried.length > 1 ? `. Only ${tried.length} divisions were needed` : ''}.` : tried.length ? `${some(tried)} ${tried.length === 1 ? 'does' : 'do'} not divide ${x}. The next prime, ${next}, has its square ${next * next} past ${x}. ${x} is prime.` : `No prime has a square up to ${x}. There is nothing to try, so ${x} is prime.`,
             vars: { x, found: primes.length },
             numbers: board(n, { gone: out, good: primes, [by ? 'bad' : 'now']: [x] }), divisors: { cells: tried, tone: by ? { bad: [by] } : {} },
@@ -178,11 +178,11 @@ def primes_up_to(n):
 
     def is_prime(x):
         for p in primes:
-            if p * p > x:         #@ prime
-                return True       #@ prime
+            if p * p > x:         #@ past
+                return True       #@ past
             if x % p == 0:        #@ look
                 return False      #@ look
-        return True
+        return True               #@ none
 
     for x in range(2, n + 1):
         if is_prime(x):
@@ -194,10 +194,10 @@ function primesUpTo(n) {
   const primes = [];
   const isPrime = (x) => {
     for (const p of primes) {
-      if (p * p > x) return true;      //@ prime
+      if (p * p > x) return true;      //@ past
       if (x % p === 0) return false;   //@ look
     }
-    return true;
+    return true;                       //@ none
   };
   for (let x = 2; x <= n; x++) {
     if (isPrime(x)) primes.push(x);    //@ prime
@@ -219,10 +219,10 @@ class Solution {
 
   static boolean isPrime(int x, List<Integer> primes) {
     for (int p : primes) {
-      if (p * p > x) return true;      //@ prime
+      if (p * p > x) return true;      //@ past
       if (x % p == 0) return false;    //@ look
     }
-    return true;
+    return true;                       //@ none
   }
 }
 `,
@@ -232,10 +232,10 @@ using namespace std;
 
 bool isPrime(int x, const vector<int>& primes) {
   for (int p : primes) {
-    if (p * p > x) return true;        //@ prime
+    if (p * p > x) return true;        //@ past
     if (x % p == 0) return false;      //@ look
   }
-  return true;
+  return true;                         //@ none
 }
 
 vector<int> primesUpTo(int n) {

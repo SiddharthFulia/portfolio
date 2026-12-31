@@ -97,7 +97,7 @@ export default {
               continue
             }
             out.push(pairs[i][1])
-            yield draw('find', `get ${key}: found after ${i ? `${i + 1} looks` : 'one look'}. The answer is ${pairs[i][1]}.`, { gone: passed, now: [key] })
+            yield draw(['find', 'found'], `get ${key}: found after ${i ? `${i + 1} looks` : 'one look'}. The answer is ${pairs[i][1]}.`, { gone: passed, now: [key] })
             pairs.push(...pairs.splice(i, 1))
             yield draw('renew', i === last ? `The ${key} was the last one used already, so it stays at the end.` : `It was used just now, so it moves to the end. Now ${pairs[0][0]} stands in front.`, { good: [key] })
             continue
@@ -105,7 +105,7 @@ export default {
           const full = i < 0 && pairs.length === room
           out.push(null)
           if (i >= 0) {
-            yield draw('find', `put ${key}: the key is already there, so nobody has to leave.`, { gone: passed, now: [key] })
+            yield draw(['find', 'found'], `put ${key}: the key is already there, so nobody has to leave.`, { gone: passed, now: [key] })
             pairs.splice(i, 1)
           } else if (full) {
             yield draw('drop', `put ${key}: the store is full. The ${pairs[0][0]} in front was not used for the longest time and leaves.`, { bad: [pairs[0][0]] })
@@ -142,7 +142,7 @@ class RecentStore:
     def place_of(self, key):
         for i, pair in enumerate(self.pairs):    #@ find
             if pair[0] == key:                   #@ find
-                return i                         #@ find
+                return i                         #@ found
         return -1
 `,
         js: `
@@ -169,7 +169,7 @@ class RecentStore {
   }
   placeOf(key) {
     for (let i = 0; i < this.pairs.length; i++) {   //@ find
-      if (this.pairs[i][0] === key) return i;    //@ find
+      if (this.pairs[i][0] === key) return i;    //@ find found
     }
     return -1;
   }
@@ -206,7 +206,7 @@ class RecentStore {
 
   private int placeOf(int key) {
     for (int i = 0; i < pairs.size(); i++) {     //@ find
-      if (pairs.get(i)[0] == key) return i;      //@ find
+      if (pairs.get(i)[0] == key) return i;      //@ find found
     }
     return -1;
   }
@@ -223,7 +223,7 @@ class RecentStore {
 
   int placeOf(int key) {
     for (int i = 0; i < (int)pairs.size(); i++) {   //@ find
-      if (pairs[i].first == key) return i;       //@ find
+      if (pairs[i].first == key) return i;       //@ find found
     }
     return -1;
   }

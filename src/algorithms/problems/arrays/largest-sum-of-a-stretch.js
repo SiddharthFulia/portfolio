@@ -81,7 +81,7 @@ export default {
             const more = total > best
             best = Math.max(best, total)
             const what = end === start ? `Start at place ${start}. ${nums[start]} alone makes ${total}` : `Add ${nums[end]}. Places ${start} to ${end} make ${total}`
-            yield { at: end === start ? ['start', 'add'] : 'add', say: `${what}${more ? ', the most so far.' : `, the best stays ${best}.`}`, vars: { best, start, end, total }, nums: { cells: nums, at: { start, end }, span: { stretch: [start, end] }, tone: { gone: range(0, start), ...(more ? { good: range(start, end + 1) } : { now: [end] }) } } }
+            yield { at: [...(end === start ? ['start'] : []), 'add', ...(more ? ['best'] : [])], say: `${what}${more ? ', the most so far.' : `, the best stays ${best}.`}`, vars: { best, start, end, total }, nums: { cells: nums, at: { start, end }, span: { stretch: [start, end] }, tone: { gone: range(0, start), ...(more ? { good: range(start, end + 1) } : { now: [end] }) } } }
           }
         }
         yield { at: 'end', say: `Every start is tried with every end. The largest total was ${best}.`, vars: { best }, nums: { cells: nums } }
@@ -96,7 +96,7 @@ def best_stretch(nums):
         for end in range(start, len(nums)):
             total += nums[end]              #@ add
             if total > best:                #@ add
-                best = total                #@ add
+                best = total                #@ best
     return best                             #@ end
 `,
         js: `
@@ -106,7 +106,7 @@ function bestStretch(nums) {
     let total = 0;                                     //@ start
     for (let end = start; end < nums.length; end++) {
       total += nums[end];                              //@ add
-      if (total > best) best = total;                  //@ add
+      if (total > best) best = total;                  //@ add best
     }
   }
   return best;                                         //@ end
@@ -120,7 +120,7 @@ class Solution {
       int total = 0;                                     //@ start
       for (int end = start; end < nums.length; end++) {
         total += nums[end];                              //@ add
-        if (total > best) best = total;                  //@ add
+        if (total > best) best = total;                  //@ add best
       }
     }
     return best;                                         //@ end
@@ -137,7 +137,7 @@ int bestStretch(const vector<int>& nums) {
     int total = 0;                             //@ start
     for (int end = start; end < n; end++) {
       total += nums[end];                      //@ add
-      if (total > best) best = total;          //@ add
+      if (total > best) best = total;          //@ add best
     }
   }
   return best;                                 //@ end

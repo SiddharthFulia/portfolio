@@ -86,11 +86,11 @@ export default {
           yield { at: 'take', say: `Place ${i} holds a vote for ${x}. How many of the ${n} votes are for ${x}? Go through all of them.`, vars: { candidate: x, count: 0 }, votes: { cells: votes, tone: { now: [i] } } }
           for (let j = 0; j < n; j++) {
             if (votes[j] === x) places.push(j)
-            yield { at: 'count', say: votes[j] === x ? `Place ${j} is a vote for ${x}. That makes ${places.length}.` : `Place ${j} is a vote for ${votes[j]}, so it does not count here.`, vars: { candidate: x, count: places.length }, votes: { cells: votes, at: { vote: j }, tone: { pair: places, now: [j] } } }
+            yield { at: votes[j] === x ? ['count', 'match'] : 'count', say: votes[j] === x ? `Place ${j} is a vote for ${x}. That makes ${places.length}.` : `Place ${j} is a vote for ${votes[j]}, so it does not count here.`, vars: { candidate: x, count: places.length }, votes: { cells: votes, at: { vote: j }, tone: { pair: places, now: [j] } } }
           }
           const count = places.length
           if (2 * count > n) {
-            yield { at: 'found', say: `${x} has ${count} of ${n} votes. That is more than half, so ${x} is the answer.`, vars: { candidate: x, count }, votes: { cells: votes, tone: { good: places } } }
+            yield { at: ['found', 'answer'], say: `${x} has ${count} of ${n} votes. That is more than half, so ${x} is the answer.`, vars: { candidate: x, count }, votes: { cells: votes, tone: { good: places } } }
             return x
           }
           yield { at: 'found', say: `${x} has ${count} of ${n} votes. That is not more than half, so try the next one.`, vars: { candidate: x, count }, votes: { cells: votes, tone: { bad: places } } }
@@ -103,9 +103,9 @@ def find_winner(votes):
         count = 0                           #@ take
         for vote in votes:                  #@ count
             if vote == candidate:           #@ count
-                count += 1                  #@ count
+                count += 1                  #@ match
         if 2 * count > len(votes):          #@ found
-            return candidate                #@ found
+            return candidate                #@ answer
     return -1
 `,
         js: `
@@ -113,10 +113,10 @@ function findWinner(votes) {
   for (const candidate of votes) {              //@ take
     let count = 0;                              //@ take
     for (const vote of votes) {                 //@ count
-      if (vote === candidate) count++;          //@ count
+      if (vote === candidate) count++;          //@ count match
     }
     if (2 * count > votes.length) {             //@ found
-      return candidate;                         //@ found
+      return candidate;                         //@ answer
     }
   }
   return -1;
@@ -128,10 +128,10 @@ class Solution {
     for (int candidate : votes) {               //@ take
       int count = 0;                            //@ take
       for (int vote : votes) {                  //@ count
-        if (vote == candidate) count++;         //@ count
+        if (vote == candidate) count++;         //@ count match
       }
       if (2 * count > votes.length) {           //@ found
-        return candidate;                       //@ found
+        return candidate;                       //@ answer
       }
     }
     return -1;
@@ -147,9 +147,9 @@ int findWinner(const vector<int>& votes) {
   for (int candidate : votes) {                 //@ take
     int count = 0;                              //@ take
     for (int vote : votes) {                    //@ count
-      if (vote == candidate) count++;           //@ count
+      if (vote == candidate) count++;           //@ count match
     }
-    if (2 * count > n) return candidate;        //@ found
+    if (2 * count > n) return candidate;        //@ found answer
   }
   return -1;
 }

@@ -75,7 +75,7 @@ export default {
           for (let sell = buy + 1; sell < prices.length; sell++) {
             const gain = prices[sell] - prices[buy], more = gain > best
             best = Math.max(best, gain)
-            yield { at: sell === buy + 1 ? ['buy', 'sell'] : 'sell', say: `Buy for ${prices[buy]} on day ${buy}, sell for ${prices[sell]} on day ${sell}: ${gain < 0 ? `a loss of ${-gain}` : gain ? `a gain of ${gain}` : 'no gain'}${more ? ', the best so far.' : `. The best stays ${best}.`}`, vars: { best, buy, sell, gain }, prices: { cells: prices, at: { buy, sell }, tone: { gone: range(0, buy), ...(more ? { good: [buy, sell] } : { now: [buy], [gain > 0 ? 'pair' : 'bad']: [sell] }) } } }
+            yield { at: [...(sell === buy + 1 ? ['buy'] : []), 'sell', ...(more ? ['best'] : [])], say: `Buy for ${prices[buy]} on day ${buy}, sell for ${prices[sell]} on day ${sell}: ${gain < 0 ? `a loss of ${-gain}` : gain ? `a gain of ${gain}` : 'no gain'}${more ? ', the best so far.' : `. The best stays ${best}.`}`, vars: { best, buy, sell, gain }, prices: { cells: prices, at: { buy, sell }, tone: { gone: range(0, buy), ...(more ? { good: [buy, sell] } : { now: [buy], [gain > 0 ? 'pair' : 'bad']: [sell] }) } } }
           }
         }
         yield { at: 'end', say: `All pairs of days are tried. The largest gain is ${best}.`, vars: { best }, prices: { cells: prices } }
@@ -89,7 +89,7 @@ def best_gain(prices):
         for sell in range(buy + 1, len(prices)):    #@ sell
             gain = prices[sell] - prices[buy]       #@ sell
             if gain > best:                         #@ sell
-                best = gain                         #@ sell
+                best = gain                         #@ best
     return best                                     #@ end
 `,
         js: `
@@ -98,7 +98,7 @@ function bestGain(prices) {
   for (let buy = 0; buy < prices.length; buy++) {           //@ buy
     for (let sell = buy + 1; sell < prices.length; sell++) {   //@ sell
       const gain = prices[sell] - prices[buy];              //@ sell
-      if (gain > best) best = gain;                         //@ sell
+      if (gain > best) best = gain;                         //@ sell best
     }
   }
   return best;                                              //@ end
@@ -111,7 +111,7 @@ class Solution {
     for (int buy = 0; buy < prices.length; buy++) {         //@ buy
       for (int sell = buy + 1; sell < prices.length; sell++) {   //@ sell
         int gain = prices[sell] - prices[buy];              //@ sell
-        if (gain > best) best = gain;                       //@ sell
+        if (gain > best) best = gain;                       //@ sell best
       }
     }
     return best;                                            //@ end
@@ -127,7 +127,7 @@ int bestGain(const vector<int>& prices) {
   for (int buy = 0; buy < n; buy++) {             //@ buy
     for (int sell = buy + 1; sell < n; sell++) {  //@ sell
       int gain = prices[sell] - prices[buy];      //@ sell
-      if (gain > best) best = gain;               //@ sell
+      if (gain > best) best = gain;               //@ sell best
     }
   }
   return best;                                    //@ end

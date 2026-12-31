@@ -83,7 +83,7 @@ export default {
               yield { at: ['compare', 'swap'], say: `${a} is larger than its neighbour ${b}. Swap them, so that ${a} moves on to the right.`, vars: { end, i }, nums: { cells: nums, at: { i }, tone: { kept: done, now: [i + 1], pair: [i] } } }
             } else yield { at: 'compare', say: `${a} and ${b} are ${a === b ? 'equal' : 'in the right order'}. Leave them.`, vars: { end, i }, nums: { cells: nums, at: { i }, tone: { kept: done, pair: [i, i + 1] } } }
           }
-          yield { at: 'round', say: swaps ? `The round is over. ${nums[end]} is the largest of these ${end + 1} numbers and stands at place ${end} for good.` : 'Not a single swap in this round. Every number fits its neighbour, so the list is sorted.', vars: { end, swapped: swaps > 0 }, nums: { cells: nums, tone: { kept: swaps ? range(end, n) : all } } }
+          yield { at: swaps ? 'round' : ['round', 'stop'], say: swaps ? `The round is over. ${nums[end]} is the largest of these ${end + 1} numbers and stands at place ${end} for good.` : 'Not a single swap in this round. Every number fits its neighbour, so the list is sorted.', vars: { end, swapped: swaps > 0 }, nums: { cells: nums, tone: { kept: swaps ? range(end, n) : all } } }
           if (!swaps) break
         }
         yield { at: 'end', say: n > 1 ? 'All numbers are in rising order.' : 'With fewer than two numbers there is nothing to compare.', vars: { n }, nums: { cells: nums, tone: { good: all } } }
@@ -99,7 +99,7 @@ def sort_numbers(nums):
                 nums[i], nums[i + 1] = nums[i + 1], nums[i]       #@ swap
                 swapped = True                                    #@ swap
         if not swapped:                                           #@ round
-            break                                                 #@ round
+            break                                                 #@ stop
     return nums                                                   #@ end
 `,
         js: `
@@ -112,7 +112,7 @@ function sortNumbers(nums) {
         swapped = true;                                           //@ swap
       }
     }
-    if (!swapped) break;                                          //@ round
+    if (!swapped) break;                                          //@ round stop
   }
   return nums;                                                    //@ end
 }
@@ -130,7 +130,7 @@ class Solution {
           swapped = true;                                         //@ swap
         }
       }
-      if (!swapped) break;                                        //@ round
+      if (!swapped) break;                                        //@ round stop
     }
     return nums;                                                  //@ end
   }
@@ -150,7 +150,7 @@ vector<int> sortNumbers(vector<int> nums) {
         swapped = true;                                           //@ swap
       }
     }
-    if (!swapped) break;                                          //@ round
+    if (!swapped) break;                                          //@ round stop
   }
   return nums;                                                    //@ end
 }
