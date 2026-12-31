@@ -76,6 +76,7 @@ export default {
     { name: 'All but one hook on one line', in: { hooks: [[4, 0], [8, 0], [0, 0], [6, 0], [2, 0], [5, 3]] } },
     { name: 'The odd hook is below the line', in: { hooks: [[1, 5], [7, 5], [3, 5], [5, 5], [4, 1]] } },
     { name: 'Three hooks on the last ray', in: { hooks: [[3, 3], [10, 4], [9, 0], [5, 2], [7, 1], [6, 7]] } },
+    { name: 'A row that falls to the right', in: { hooks: [[0, 6], [6, 0], [2, 4], [4, 2], [1, 9]] } },
     { name: 'Three hooks on the first ray', in: { hooks: [[7, 3], [3, 1], [1, 0], [5, 2], [2, 6]] } },
     { name: 'A grid of three by three', in: { hooks: [[1, 1], [0, 0], [2, 2], [0, 2], [2, 0], [1, 0], [0, 1], [2, 1], [1, 2]] } },
     { name: 'Two upright rows', in: { hooks: [[0, 0], [5, 1], [0, 3], [5, 4], [0, 6], [5, 7]] } },
