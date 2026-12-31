@@ -33,6 +33,18 @@ export function follow(states) {
   })
 }
 
+// Frames around cells stand one level apart, but names that never come in the same step share a level.
+function levels(states) {
+  const level = new Map(), steps = states.map((s) => Object.entries(s.span ?? {}).filter(([, [a, b]]) => b >= a).map(([name]) => name))
+  for (const name of new Set(states.flatMap((s) => Object.keys(s.span ?? {})))) {
+    const taken = new Set(steps.filter((x) => x.includes(name)).flat().map((x) => level.get(x)))
+    let n = 0
+    while (taken.has(n)) n++
+    level.set(name, n)
+  }
+  return level
+}
+
 export const row = {
   plan(states, W, { bars = false, index = true } = {}, rows = states) {
     const all = states.map((s) => list(s.cells))
@@ -46,8 +58,8 @@ export const row = {
     const w = clamp(room, least, Math.max(least, 50))
     const h = bars ? 128 : clamp(w, 36, 48)
     const total = slots * w + (slots - 1) * GAP
-    const spans = [...new Set(states.flatMap((s) => Object.keys(s.span ?? {})))]
-    const top = spans.length * 20 + (index && !bars ? 17 : 0) + (bars ? 18 : 0)
+    const spans = levels(states)
+    const top = (spans.size ? Math.max(...spans.values()) + 1 : 0) * 20 + (index && !bars ? 17 : 0) + (bars ? 18 : 0)
     const ids = new Map(follow(states).map((x, i) => [states[i], x]))
     const w0 = Math.max(W, total)
     return {
@@ -63,10 +75,10 @@ export const row = {
     const shift = s.shift ?? 0
     const x = (i) => p.left + (i + shift) * (p.cell + GAP)
     const out = []
-    p.spans.forEach((name, n) => {
+    Array.from(p.spans).forEach(([name, n], i) => {
       const [a, b, look] = s.span?.[name] ?? []
       if (a === undefined || b < a) return
-      out.push({ k: `s-${name}`, t: 'band', text: name, tone: look ?? ['now', 'pair', 'kept'][n % 3], v: [x(a) - 4, n * 20, x(b) - x(a) + p.cell + 8, p.top + p.tall + 4 - n * 20] })
+      out.push({ k: `s-${name}`, t: 'band', text: name, tone: look ?? ['now', 'pair', 'kept'][i % 3], v: [x(a) - 4, n * 20, x(b) - x(a) + p.cell + 8, p.top + p.tall + 4 - n * 20] })
     })
     cells.forEach((value, i) => {
       if (p.bars) {
