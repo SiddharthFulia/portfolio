@@ -22,7 +22,6 @@ const fmtDate = (iso) => {
 }
 
 const PAGE = 24
-const WHOSE = { mine: ' made in this browser', all: ' of all visitors' }
 const MODE = { upload: 'Uploaded video', live: 'Live camera' }
 
 // The recording itself is its picture: it plays while the mouse is on the card.
@@ -66,7 +65,7 @@ export default function RecordingsTab() {
     <div className='space-y-4'>
       {items.length > 0 && (
         <div className='flex items-center justify-between gap-3'>
-          <p className='text-[16px] text-ink-2'><Roll quiet value={items.length} />{feed.status === 'done' ? '' : '+'} recording{items.length === 1 ? '' : 's'}{WHOSE[feed.meta]}, newest first</p>
+          <p className='text-[16px] text-ink-2'><Roll quiet value={items.length} />{feed.status === 'done' ? '' : '+'} recording{items.length === 1 ? '' : 's'}{feed.meta === 'all' && ' of all visitors'}, newest first</p>
           <Button icon={<ReloadOutlined />} onClick={() => feed.refresh()}>Refresh</Button>
         </div>
       )}
@@ -79,7 +78,7 @@ export default function RecordingsTab() {
             <img src='/samples/factory.webp' alt='A factory gate in Lyon, filmed in 1895' className='h-full max-h-[380px] w-full object-cover' />
             <div className='p-6 sm:p-10'>
               <h2 className='text-[clamp(1.6rem,2.6vw,2.1rem)] font-extrabold leading-tight tracking-tight'>Nothing recorded yet</h2>
-              <p className='mt-3 text-[16px] leading-relaxed text-ink-2'>Each video you upload ends up here with its boxes, its curve and its alerts, ready to play again.{!isUnlocked && ' The list is only for this browser; whoever has the link of a recording can watch it.'}</p>
+              <p className='mt-3 text-[16px] leading-relaxed text-ink-2'>Each video you upload ends up here with its boxes, its curve and its alerts, ready to play again.{!isUnlocked && ' Only you see this list. Whoever has the link to a recording can open it.'}</p>
               <Link to='/ai/vision/sentinel' tabIndex={-1} className='mt-6 inline-block'><Button variant='primary' size='large' icon={<UploadOutlined />}>Upload the first one</Button></Link>
             </div>
           </div>
