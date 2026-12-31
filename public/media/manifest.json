@@ -1354,6 +1354,13 @@
     },
     "video": "/media/play-connect-four.webm"
   },
+  "play-row-rush": {
+    "title": "Row Rush",
+    "poster": {
+      "dark": "/media/play-row-rush.webp"
+    },
+    "video": "/media/play-row-rush.webm"
+  },
   "play-tin-tanks": {
     "title": "Tin Tanks",
     "poster": {
