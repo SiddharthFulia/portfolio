@@ -63,13 +63,17 @@
 }
 @media (min-width: 640px) and (max-width: 767px) { .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > .game-bar-kind { display: none; } }
 
-/* ── In the corner of the end card, so that it needs no room of its own ── */
+/* ── In the corner of the end card, so that it needs no room of its own. The number stands
+   under the heart: with 999.9K it is as wide as with 1, and the title keeps clear of it
+   (scripts/smoke-end-heart.mjs measures that) ── */
 .game-overlay-in:has(> .heart) { position: relative; }
-.game-overlay-in:has(> .heart) > [role='status'] { padding-inline: 26px; }
+.game-overlay-in:has(> .heart) > [role='status'] { padding-inline: max(26px, 44px - var(--side)); }
+.game-overlay-in:has(> .heart b) > [role='status'] { padding-inline: calc(54px - var(--side)); }
 .heart[data-look='end'] { position: absolute; top: 8px; right: 8px; }
-.heart[data-look='end'] .heart-press { padding: 0 9px; }
-.heart[data-look='end'] .heart-drawn { width: 24px; height: 24px; }
-.heart[data-look='end'] b { font-size: 0.9375rem; }
+.heart[data-look='end'] .heart-press { width: 44px; padding: 0; }
+.heart[data-look='end'] .heart-in { flex-direction: column; gap: 3px; }
+.heart[data-look='end'] .heart-drawn { width: 23px; height: 23px; }
+.heart[data-look='end'] b { font-size: 0.75rem; }
 .heart-played { font-size: 0.875rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
 @container (max-height: 640px) { .heart-played { display: none; } }
 

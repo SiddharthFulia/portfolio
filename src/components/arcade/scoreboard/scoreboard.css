@@ -133,7 +133,7 @@
 .desk-slip:has(.board-chip) { flex-direction: column; gap: 6px; }
 /* With the offer the card is longer: what stands above it makes room. */
 @container (min-height: 561px) and (max-height: 700px) {
-  .game-overlay-in:has(.board-end) { gap: 12px; padding: 18px 20px 10px; }
+  .game-overlay-in:has(.board-end) { gap: 12px; --side: 20px; padding: 18px var(--side) 10px; }
   .game-overlay-in:has(.board-end) h2 { font-size: 2.125rem; }
   .game-overlay-in:has(.board-end) .nb-mark { width: 112px; }
 }
