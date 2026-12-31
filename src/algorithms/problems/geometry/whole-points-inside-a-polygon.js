@@ -50,7 +50,7 @@ const field = (q, more = {}) => ({ points: q, shape: q.map((_, i) => i), lines: 
 // The level line of row y, from one edge of the frame to the other
 function level(q, y) {
   const { l, r } = frame(q), points = [...q], find = (p) => { const i = points.findIndex((c) => c[0] === p[0] && c[1] === p[1]); return i < 0 ? points.push(p) - 1 : i }
-  const ends = [find([l, y]), find([r, y])], own = q.map((_, i) => [i, (i + 1) % q.length])
+  const ends = [find([l - 1, y]), find([r + 1, y])], own = q.map((_, i) => [i, (i + 1) % q.length])
   return { points, shape: q.map((_, i) => i), lines: [...own.filter(([a, b]) => !(ends.includes(a) && ends.includes(b))), [...ends, 'now']], tone: { gone: ends.filter((i) => i >= q.length) } }
 }
 const FIELD = { type: 'plane', label: 'the field and its fence' }
