@@ -118,7 +118,7 @@ export default {
             continue
           }
           const a = row[place], b = row[least]
-          yield { at: ['search', 'check'], say: `The smallest of the ${left} left is ${b}. It hangs at place ${least}, but it belongs here, where ${a} hangs.`, vars: { swaps, place, least }, row: { cells: row, at: { place, least }, tone: { kept: range(0, place), now: [place], pair: [least] } } }
+          yield { at: ['search', 'lower', 'check'], say: `The smallest of the ${left} left is ${b}. It hangs at place ${least}, but it belongs here, where ${a} hangs.`, vars: { swaps, place, least }, row: { cells: row, at: { place, least }, tone: { kept: range(0, place), now: [place], pair: [least] } } }
           ;[row[place], row[least]] = [b, a]
           swaps++
           yield { at: ['swap', 'count'], say: `Swap ${a} and ${b}. Place ${place} is done, that makes ${swapsOf(swaps)}.`, vars: { swaps, place, least }, row: { cells: row, at: { place, least }, tone: { kept: range(0, place), good: [place], pair: [least] } } }
@@ -135,7 +135,7 @@ def fewest_swaps(pictures):
         least = place
         for i in range(place + 1, len(row)):
             if row[i] < row[least]:              #@ search
-                least = i
+                least = i                        #@ lower
         if least != place:                       #@ check
             row[place], row[least] = row[least], row[place]   #@ swap
             swaps += 1                           #@ count
@@ -148,7 +148,7 @@ function fewestSwaps(pictures) {
   for (let place = 0; place < row.length; place++) {
     let least = place;
     for (let i = place + 1; i < row.length; i++) {
-      if (row[i] < row[least]) least = i;        //@ search
+      if (row[i] < row[least]) least = i;        //@ search lower
     }
     if (least !== place) {                       //@ check
       [row[place], row[least]] = [row[least], row[place]];   //@ swap
@@ -166,7 +166,7 @@ class Solution {
     for (int place = 0; place < row.length; place++) {
       int least = place;
       for (int i = place + 1; i < row.length; i++) {
-        if (row[i] < row[least]) least = i;      //@ search
+        if (row[i] < row[least]) least = i;      //@ search lower
       }
       if (least != place) {                      //@ check
         int moved = row[place];
@@ -189,7 +189,7 @@ int fewestSwaps(vector<int> row) {
   for (int place = 0; place < n; place++) {
     int least = place;
     for (int i = place + 1; i < n; i++) {
-      if (row[i] < row[least]) least = i;        //@ search
+      if (row[i] < row[least]) least = i;        //@ search lower
     }
     if (least != place) {                        //@ check
       swap(row[place], row[least]);              //@ swap

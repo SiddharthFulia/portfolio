@@ -212,10 +212,10 @@ def merge(nums, start, middle, end):
     while i < middle or j < end:
         if j == end or (i < middle and abs(nums[i]) <= abs(nums[j])):   #@ take
             merged.append(nums[i])                      #@ take-left
-            i += 1
+            i += 1                                      #@ take-left
         else:
             merged.append(nums[j])                      #@ take-right
-            j += 1
+            j += 1                                      #@ take-right
     nums[start:end] = merged                            #@ back
 `,
         js: `

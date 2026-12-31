@@ -193,7 +193,7 @@ vector<int> mirrorLengths(const string& text) {
             else high = arm - 1
             const done = low === high
             if (done) out[m] = right - left - 1 + 2 * low
-            yield { at: done ? ['half', 'write'] : 'half', say: `Middle ${m}, at most ${top}: try arms of ${arm}. “${a}” to the right, “${b}” to the left: ${same ? 'the same' : 'not the same'}. ${done ? `The longest arm is ${low}, so write ${out[m]}${odd && low ? ', the middle letter counts once' : ''}.` : same ? 'Try longer ones.' : 'Try shorter ones.'}`, vars: { m, low, high }, text: { cells, at: { m }, tone: arms }, lengths: { cells: out, tone: done ? { now: [m] } : {} } }
+            yield { at: ['half', same ? 'longer' : 'shorter', ...(done ? ['write'] : [])], say: `Middle ${m}, at most ${top}: try arms of ${arm}. “${a}” to the right, “${b}” to the left: ${same ? 'the same' : 'not the same'}. ${done ? `The longest arm is ${low}, so write ${out[m]}${odd && low ? ', the middle letter counts once' : ''}.` : same ? 'Try longer ones.' : 'Try shorter ones.'}`, vars: { m, low, high }, text: { cells, at: { m }, tone: arms }, lengths: { cells: out, tone: done ? { now: [m] } : {} } }
           }
           if (!tried.length) { out[m] = right - left - 1 }
         }
@@ -229,9 +229,9 @@ def mirror_lengths(text):
         while low < high:
             arm = (low + high + 1) // 2                          #@ half
             if piece(ahead, right, arm) == piece(back, n - 1 - left, arm):   #@ half
-                low = arm
+                low = arm                                        #@ longer
             else:
-                high = arm - 1
+                high = arm - 1                                   #@ shorter
         lengths.append(right - left - 1 + 2 * low)               #@ write
     return lengths                                               #@ end
 `,
@@ -262,8 +262,8 @@ function mirrorLengths(text) {
     let low = 0, high = Math.min(left + 1, n - right);
     while (low < high) {
       const arm = (low + high + 1) >> 1;                         //@ half
-      if (piece(ahead, right, arm) === piece(back, n - 1 - left, arm)) low = arm;   //@ half
-      else high = arm - 1;
+      if (piece(ahead, right, arm) === piece(back, n - 1 - left, arm)) low = arm;   //@ half longer
+      else high = arm - 1;                                       //@ shorter
     }
     lengths.push(right - left - 1 + 2 * low);                    //@ write
   }
@@ -301,8 +301,8 @@ class Solution {
       while (low < high) {
         int arm = (low + high + 1) / 2;                          //@ half
         long out = piece(ahead, power, right, arm);              //@ half
-        if (out == piece(back, power, n - 1 - left, arm)) low = arm;   //@ half
-        else high = arm - 1;
+        if (out == piece(back, power, n - 1 - left, arm)) low = arm;   //@ half longer
+        else high = arm - 1;                                     //@ shorter
       }
       lengths[middle] = right - left - 1 + 2 * low;              //@ write
     }
@@ -340,8 +340,8 @@ vector<int> mirrorLengths(const string& text) {
     int low = 0, high = min(left + 1, n - right);
     while (low < high) {
       int arm = (low + high + 1) / 2;                            //@ half
-      if (piece(ahead, right, arm) == piece(back, n - 1 - left, arm)) low = arm;   //@ half
-      else high = arm - 1;
+      if (piece(ahead, right, arm) == piece(back, n - 1 - left, arm)) low = arm;   //@ half longer
+      else high = arm - 1;                                       //@ shorter
     }
     lengths.push_back(right - left - 1 + 2 * low);               //@ write
   }

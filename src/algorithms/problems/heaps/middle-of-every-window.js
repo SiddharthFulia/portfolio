@@ -391,13 +391,13 @@ def middle_of_windows(nums, k):
             value, place = heapq.heappop(low)
             heapq.heappush(high, (-value, place))             #@ down
             in_low[place] = False
-            more -= 2
+            more -= 2                                         #@ down
             clean(low, start)                                 #@ down
         elif more < 0:                                        #@ up
             value, place = heapq.heappop(high)
             heapq.heappush(low, (-value, place))              #@ up
             in_low[place] = True
-            more += 2
+            more += 2                                         #@ up
             clean(high, start)                                #@ up
         if start >= 0 and k % 2 == 1:
             middles.append(-low[0][0])                        #@ odd
@@ -422,13 +422,13 @@ function middleOfWindows(nums, k) {
       const [value, place] = takeTop(low);
       add(high, [-value, place]);                             //@ down
       inLow[place] = false;
-      more -= 2;
+      more -= 2;                                              //@ down
       clean(low, start);                                      //@ down
     } else if (more < 0) {                                    //@ up
       const [value, place] = takeTop(high);
       add(low, [-value, place]);                              //@ up
       inLow[place] = true;
-      more += 2;
+      more += 2;                                              //@ up
       clean(high, start);                                     //@ up
     }
     if (start >= 0 && k % 2 === 1) {
@@ -489,12 +489,12 @@ class Solution {
       if (more > 1) {                                              //@ down
         inLow[low.peek()] = false;
         high.add(low.poll());                                      //@ down
-        more -= 2;
+        more -= 2;                                                 //@ down
         clean(low, start);                                         //@ down
       } else if (more < 0) {                                       //@ up
         inLow[high.peek()] = true;
         low.add(high.poll());                                      //@ up
-        more += 2;
+        more += 2;                                                 //@ up
         clean(high, start);                                        //@ up
       }
       if (start >= 0 && k % 2 == 1) {
@@ -549,11 +549,11 @@ vector<double> middleOfWindows(const vector<int>& nums, int k) {
     clean(high, start);                                            //@ leave
     if (more > 1) {                                                //@ down
       inLow[moveTop(low, high)] = false;                           //@ down
-      more -= 2;
+      more -= 2;                                                   //@ down
       clean(low, start);                                           //@ down
     } else if (more < 0) {                                         //@ up
       inLow[moveTop(high, low)] = true;                            //@ up
-      more += 2;
+      more += 2;                                                   //@ up
       clean(high, start);                                          //@ up
     }
     if (start >= 0 && k % 2 == 1) {

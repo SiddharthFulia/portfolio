@@ -216,7 +216,7 @@ int countLines(TreeNode* root, int target) {
           const hits = sums.map((s, k) => (s === target ? k : -1)).filter((k) => k >= 0)
           count += hits.length
           const first = hits.at(-1), green = hits.length ? open.slice(Math.min(...hits)) : []
-          yield draw(['enter', 'back'], `Backwards from ${cells[i]} the sums are ${[...sums].reverse().join(', ')}. ${hits.length ? `${hits.length === 1 ? 'One line ends' : `${hits.length} lines end`} here${hits.length === 1 && open.length > 1 ? `: ${open.slice(first).map((k) => cells[k]).join(', ')}` : ''}.` : `None is ${target}.`}`, hits.length ? { good: green } : { now: [i] }, sums, { [hits.length ? 'good' : 'now']: hits.length ? hits : [open.length - 1] })
+          yield draw(['enter', 'back', ...(hits.length ? ['hit'] : [])], `Backwards from ${cells[i]} the sums are ${[...sums].reverse().join(', ')}. ${hits.length ? `${hits.length === 1 ? 'One line ends' : `${hits.length} lines end`} here${hits.length === 1 && open.length > 1 ? `: ${open.slice(first).map((k) => cells[k]).join(', ')}` : ''}.` : `None is ${target}.`}`, hits.length ? { good: green } : { now: [i] }, sums, { [hits.length ? 'good' : 'now']: hits.length ? hits : [open.length - 1] })
           const below = kids[i].filter((k) => k !== null)
           for (const k of below) yield* walk(k)
           yield draw('leave', `${below.length ? `All below ${cells[i]} is done` : `Nothing hangs below ${cells[i]}`}. Take it off the list and go back up.`, { now: [i] }, [], { gone: [open.length - 1] })
@@ -242,7 +242,7 @@ def count_lines(root, target):
         for value in reversed(way):        #@ back
             total += value
             if total == target:            #@ back
-                count += 1
+                count += 1                 #@ hit
         walk(node.left)
         walk(node.right)
         way.pop()                          #@ leave
@@ -260,7 +260,7 @@ function countLines(root, target) {
     let sum = 0;
     for (let i = way.length - 1; i >= 0; i--) {   //@ back
       sum += way[i];
-      if (sum === target) count++;                //@ back
+      if (sum === target) count++;                //@ back hit
     }
     walk(node.left);
     walk(node.right);
@@ -284,7 +284,7 @@ class Solution {
     int count = 0, sum = 0;
     for (int i = way.size() - 1; i >= 0; i--) {           //@ back
       sum += way.get(i);
-      if (sum == target) count++;                         //@ back
+      if (sum == target) count++;                         //@ back hit
     }
     count += walk(node.left, target, way) + walk(node.right, target, way);
     way.remove(way.size() - 1);                           //@ leave
@@ -302,7 +302,7 @@ int walk(TreeNode* node, int target, vector<int>& way) {
   int count = 0, sum = 0;
   for (int i = (int)way.size() - 1; i >= 0; i--) {        //@ back
     sum += way[i];
-    if (sum == target) count++;                           //@ back
+    if (sum == target) count++;                           //@ back hit
   }
   count += walk(node->left, target, way) + walk(node->right, target, way);
   way.pop_back();                                         //@ leave

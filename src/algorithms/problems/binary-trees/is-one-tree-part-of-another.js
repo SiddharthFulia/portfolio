@@ -236,7 +236,7 @@ bool canCutOut(TreeNode* large, TreeNode* small) {
           if (text[i] === word[j]) {
             j++
             const all = j === m
-            yield draw(all ? ['fit', 'found'] : 'fit', all ? `${moved || 'Place '}${i}: ${text[i]} fits as well, and the short row is complete. This piece is the small mobile: true.` : `Place ${i}: ${text[i]} fits. Next must come ${word[j]}.`, start, { text: { good: span(start, j) }, word: { good: span(0, j) } }, { good: order.slice(start, i + 1) }, { i, j })
+            yield draw(all ? ['fit', 'next', 'found'] : ['fit', 'next'], all ? `${moved || 'Place '}${i}: ${text[i]} fits as well, and the short row is complete. This piece is the small mobile: true.` : `Place ${i}: ${text[i]} fits. Next must come ${word[j]}.`, start, { text: { good: span(start, j) }, word: { good: span(0, j) } }, { good: order.slice(start, i + 1) }, { i, j })
             if (all) return true
           } else yield draw('fit', `Place ${i}: ${text[i]} is not ${word[0]}. Move on by one.`, Math.min(start, text.length - 1), { text: { bad: [i] }, word: { bad: [0] } }, { bad: [order[i]] }, { i, j })
         }
@@ -268,7 +268,7 @@ def can_cut_out(large, small):
         while j and figure != word[j]:
             j = border[j - 1]                          #@ move
         if figure == word[j]:                          #@ fit
-            j += 1
+            j += 1                                     #@ next
         if j == len(word):
             return True                                #@ found
     return False                                       #@ end
@@ -295,7 +295,7 @@ function canCutOut(large, small) {
   let j = 0;
   for (const figure of text) {
     while (j > 0 && figure !== word[j]) { j = border[j - 1]; }  //@ move
-    if (figure === word[j]) j++;                       //@ fit
+    if (figure === word[j]) j++;                       //@ fit next
     if (j === word.length) return true;                //@ found
   }
   return false;                                        //@ end
@@ -329,7 +329,7 @@ class Solution {
     int j = 0;
     for (int figure : text) {
       while (j > 0 && figure != word[j]) j = border[j - 1];  //@ move
-      if (figure == word[j]) j++;                      //@ fit
+      if (figure == word[j]) j++;                      //@ fit next
       if (j == word.length) return true;               //@ found
     }
     return false;                                      //@ end
@@ -362,7 +362,7 @@ bool canCutOut(TreeNode* large, TreeNode* small) {
   int j = 0;
   for (int figure : text) {
     while (j > 0 && figure != word[j]) j = border[j - 1];  //@ move
-    if (figure == word[j]) j++;                        //@ fit
+    if (figure == word[j]) j++;                        //@ fit next
     if (j == m) return true;                           //@ found
   }
   return false;                                        //@ end

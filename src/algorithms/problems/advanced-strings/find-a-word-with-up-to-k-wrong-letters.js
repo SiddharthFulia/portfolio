@@ -112,7 +112,7 @@ export default {
           const fits = bad.length <= k, good = range(0, j).filter((x) => !bad.includes(x))
           read += j
           if (fits) places.push(i)
-          yield { at: fits ? ['compare', 'fits'] : ['compare', 'out'], say: fits ? `Place ${i}: ${bad.length ? `${bad.length === 1 ? 'one note is' : `${bad.length} notes are`} wrong` : 'every note is right'}${j > 1 ? `, after reading all ${j}` : ''}. The place fits.` : `Place ${i}: ${bad.length === 1 ? 'a wrong note' : `${bad.length} wrong notes`} after reading ${notes(j)}. That is too many, so stop here.`, vars: { i, wrong: bad.length }, piece: { cells: piece, tone: { good: good.map((x) => i + x), bad: bad.map((x) => i + x) } }, theme: { cells: theme, shift: i, tone: { good, bad } }, places: { cells: places, tone: { now: fits ? [i] : [] } } }
+          yield { at: ['compare', ...(bad.length ? ['wrong'] : []), fits ? 'fits' : 'out'], say: fits ? `Place ${i}: ${bad.length ? `${bad.length === 1 ? 'one note is' : `${bad.length} notes are`} wrong` : 'every note is right'}${j > 1 ? `, after reading all ${j}` : ''}. The place fits.` : `Place ${i}: ${bad.length === 1 ? 'a wrong note' : `${bad.length} wrong notes`} after reading ${notes(j)}. That is too many, so stop here.`, vars: { i, wrong: bad.length }, piece: { cells: piece, tone: { good: good.map((x) => i + x), bad: bad.map((x) => i + x) } }, theme: { cells: theme, shift: i, tone: { good, bad } }, places: { cells: places, tone: { now: fits ? [i] : [] } } }
         }
         yield { at: 'end', say: `${places.length ? `The theme fits at ${listed(places)}.` : 'The theme fits nowhere.'}${read ? ` ${read === 1 ? '1 note was' : `${read} notes were`} read for it.` : ''}`, vars: {}, piece: { cells: piece }, theme: { cells: '', shift: 0 }, places: { cells: places, tone: { good: places } } }
         return places
@@ -126,7 +126,7 @@ def places_of_theme(piece, theme, k):
         wrong = 0
         for j in range(m):
             if piece[i + j] != theme[j]:                  #@ compare
-                wrong += 1
+                wrong += 1                                #@ wrong
                 if wrong > k:
                     break                                 #@ out
         if wrong <= k:
@@ -141,7 +141,7 @@ function placesOfTheme(piece, theme, k) {
     let wrong = 0;
     for (let j = 0; j < m; j++) {
       if (piece[i + j] !== theme[j]) {                    //@ compare
-        wrong++;
+        wrong++;                                          //@ wrong
         if (wrong > k) break;                             //@ out
       }
     }
@@ -163,7 +163,7 @@ class Solution {
       int wrong = 0;
       for (int j = 0; j < m; j++) {
         if (piece.charAt(i + j) != theme.charAt(j)) {     //@ compare
-          wrong++;
+          wrong++;                                        //@ wrong
           if (wrong > k) break;                           //@ out
         }
       }
@@ -187,7 +187,7 @@ vector<int> placesOfTheme(const string& piece, const string& theme, int k) {
     int wrong = 0;
     for (int j = 0; j < m; j++) {
       if (piece[i + j] != theme[j]) {                     //@ compare
-        wrong++;
+        wrong++;                                          //@ wrong
         if (wrong > k) break;                             //@ out
       }
     }

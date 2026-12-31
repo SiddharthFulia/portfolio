@@ -116,7 +116,7 @@ export default {
         for (let p = 0; p < n; p++) {
           const below = upTo(n).filter((b) => beats[p][b]), above = upTo(n).filter((a) => beats[a][p]), sure = below.length + above.length === n - 1
           if (sure) counts.push(p)
-          yield draw('count', `Player ${p}: ${below.length} in the row, ${above.length} in the column, together ${below.length + above.length} of ${n - 1}. ${sure ? `Place ${above.length + 1} is certain.` : 'Not certain.'}`, { certain: counts.length }, { [sure ? 'good' : 'bad']: [...below.map((b) => [p, b]), ...above.map((a) => [a, p])] }, { now: [p], good: counts.filter((x) => x !== p) })
+          yield draw(sure ? ['count', 'sure'] : 'count', `Player ${p}: ${below.length} in the row, ${above.length} in the column, together ${below.length + above.length} of ${n - 1}. ${sure ? `Place ${above.length + 1} is certain.` : 'Not certain.'}`, { certain: counts.length }, { [sure ? 'good' : 'bad']: [...below.map((b) => [p, b]), ...above.map((a) => [a, p])] }, { now: [p], good: counts.filter((x) => x !== p) })
         }
         yield draw('end', `${counts.length ? `Certain ${counts.length === 1 ? 'is the place of' : 'are the places of'} ${list(counts)}` : 'No place is certain'}. The answer is ${counts.length}.`, { certain: counts.length }, {}, { good: counts })
         return counts.length
@@ -141,7 +141,7 @@ def certain_places(n, games):
         below = sum(stronger[p])                  #@ count
         above = sum(row[p] for row in stronger)   #@ count
         if below + above == n - 1:                #@ count
-            certain += 1
+            certain += 1                          #@ sure
     return certain                                #@ end
 `,
         js: `
@@ -164,7 +164,7 @@ function certainPlaces(n, games) {
     for (let other = 0; other < n; other++) {
       if (stronger[p][other] || stronger[other][p]) known++;   //@ count
     }
-    if (known === n - 1) certain++;               //@ count
+    if (known === n - 1) certain++;               //@ count sure
   }
   return certain;                                 //@ end
 }
@@ -190,7 +190,7 @@ class Solution {
       for (int other = 0; other < n; other++) {
         if (stronger[p][other] || stronger[other][p]) known++;   //@ count
       }
-      if (known == n - 1) certain++;              //@ count
+      if (known == n - 1) certain++;              //@ count sure
     }
     return certain;                               //@ end
   }
@@ -219,7 +219,7 @@ int certainPlaces(int n, const vector<vector<int>>& games) {
     for (int other = 0; other < n; other++) {
       if (stronger[p][other] || stronger[other][p]) known++;   //@ count
     }
-    if (known == n - 1) certain++;                //@ count
+    if (known == n - 1) certain++;                //@ count sure
   }
   return certain;                                 //@ end
 }
@@ -245,7 +245,7 @@ int certainPlaces(int n, const vector<vector<int>>& games) {
           const draw = (at, say, tone, paths) => ({ at, say, vars: { player: p, certain: sure.length }, map: map(n, games, { tone, paths }) })
           const down = games.filter(([a]) => a === p || below.includes(a)), up = games.filter(([, b]) => b === p || above.includes(b))
           if (!rest.length) sure.push(p)
-          yield draw('search', `Player ${p}: ${below.length ? `weaker ${below.length === 1 ? 'is' : 'are'} ${list(below)}` : 'nobody is known to be weaker'}, ${above.length ? `stronger ${above.length === 1 ? 'is' : 'are'} ${list(above)}` : 'nobody is known to be stronger'}. ${rest.length ? `Nothing is known about ${list(rest)}.` : `These are all others, so place ${above.length + 1} is certain.`}`, { now: [p], good: below, pair: above, bad: rest }, { good: down, pair: up })
+          yield draw(rest.length ? 'search' : ['search', 'sure'], `Player ${p}: ${below.length ? `weaker ${below.length === 1 ? 'is' : 'are'} ${list(below)}` : 'nobody is known to be weaker'}, ${above.length ? `stronger ${above.length === 1 ? 'is' : 'are'} ${list(above)}` : 'nobody is known to be stronger'}. ${rest.length ? `Nothing is known about ${list(rest)}.` : `These are all others, so place ${above.length + 1} is certain.`}`, { now: [p], good: below, pair: above, bad: rest }, { good: down, pair: up })
         }
         yield { at: 'end', say: `All players are checked. ${sure.length} of ${n} places are certain.`, vars: { certain: sure.length }, map: map(n, games, { tone: { good: sure } }) }
         return sure.length
@@ -275,7 +275,7 @@ def certain_places(n, games):
     for p in range(n):
         known = reached(losers, p) + reached(winners, p)   #@ search
         if known == n - 1:                        #@ search
-            certain += 1
+            certain += 1                          #@ sure
     return certain                                #@ end
 `,
         js: `
@@ -305,7 +305,7 @@ function certainPlaces(n, games) {
   let certain = 0;
   for (let p = 0; p < n; p++) {
     const known = reached(losers, p) + reached(winners, p);   //@ search
-    if (known === n - 1) certain++;               //@ search
+    if (known === n - 1) certain++;                           //@ search sure
   }
   return certain;                                 //@ end
 }
@@ -345,7 +345,7 @@ class Solution {
     int certain = 0;
     for (int p = 0; p < n; p++) {
       int known = reached(losers, p) + reached(winners, p);   //@ search
-      if (known == n - 1) certain++;              //@ search
+      if (known == n - 1) certain++;                          //@ search sure
     }
     return certain;                               //@ end
   }
@@ -383,7 +383,7 @@ int certainPlaces(int n, const vector<vector<int>>& games) {
   int certain = 0;
   for (int p = 0; p < n; p++) {
     int known = reached(losers, p) + reached(winners, p);   //@ search
-    if (known == n - 1) certain++;                //@ search
+    if (known == n - 1) certain++;                          //@ search sure
   }
   return certain;                                 //@ end
 }

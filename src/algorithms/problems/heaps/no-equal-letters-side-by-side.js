@@ -366,7 +366,7 @@ string threadBeads(const string& word) {
           const mine = []
           for (let k = 0; k < counts.get(c); k++) { if (place >= n) place = 1; row[place] = c; mine.push(place); place += 2 }
           const wraps = mine.some((p, i) => i && p < mine[i - 1]), k = mine.length
-          yield draw('fill', `${c === most ? `${c} goes first, to ${k === 1 ? 'place' : 'the places'} ${words(mine)}.` : wraps ? `${c} takes the last even ${mine.filter((p) => p % 2 === 0).length === 1 ? 'place' : 'places'} and goes on at place 1: ${words(mine)}. The two ends are far enough apart.` : `${c} goes to the next free ${k === 1 ? 'place' : 'places'}, ${words(mine)}.`}${place >= n && row.includes('') && !wraps ? ' The even places are full, so go on at place 1.' : ''}`, { now: [c] }, { now: mine }, { most, place: place >= n ? 1 : place })
+          yield draw(wraps || place >= n ? ['fill', 'wrap'] : 'fill', `${c === most ? `${c} goes first, to ${k === 1 ? 'place' : 'the places'} ${words(mine)}.` : wraps ? `${c} takes the last even ${mine.filter((p) => p % 2 === 0).length === 1 ? 'place' : 'places'} and goes on at place 1: ${words(mine)}. The two ends are far enough apart.` : `${c} goes to the next free ${k === 1 ? 'place' : 'places'}, ${words(mine)}.`}${place >= n && row.includes('') && !wraps ? ' The even places are full, so go on at place 1.' : ''}`, { now: [c] }, { now: mine }, { most, place: place >= n ? 1 : place })
           done.push(c)
         }
         yield draw('end', `All ${n === 1 ? 'one bead is' : `${n} beads are`} threaded: ${row.join('')}. Equal ones are never neighbours.`, {}, { good: range(0, n) }, { most })
@@ -387,7 +387,7 @@ def thread_beads(word):
             row[place] = letter                         #@ fill
             place += 2                                  #@ fill
             if place >= n:                              #@ fill
-                place = 1
+                place = 1                               #@ wrap
     return "".join(row)                                 #@ end
 `,
         js: `
@@ -407,7 +407,7 @@ function threadBeads(word) {
     for (let k = counts.get(letter); k > 0; k--) {
       row[place] = letter;                              //@ fill
       place += 2;                                       //@ fill
-      if (place >= n) place = 1;                        //@ fill
+      if (place >= n) place = 1;                        //@ fill wrap
     }
   };
   thread(most);
@@ -430,7 +430,7 @@ class Solution {
         row[place] = (char) ('a' + letter);             //@ fill
         counts[letter]--;
         place += 2;                                     //@ fill
-        if (place >= n) place = 1;                      //@ fill
+        if (place >= n) place = 1;                      //@ fill wrap
       }
     }
     return new String(row);                             //@ end
@@ -455,7 +455,7 @@ string threadBeads(const string& word) {
       row[place] = 'a' + letter;                        //@ fill
       counts[letter]--;
       place += 2;                                       //@ fill
-      if (place >= n) place = 1;                        //@ fill
+      if (place >= n) place = 1;                        //@ fill wrap
     }
   }
   return row;                                           //@ end

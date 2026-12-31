@@ -89,7 +89,7 @@ export default {
           const equal = range(0, i).filter((j) => all[j] === figure), n = equal.length
           if (n === 1) found.push(figure)
           const say = !i ? `${figure} is the first figure. There is none to the left of it.` : !n ? `${figure} is not among the ${i === 1 ? 'one' : i} before it. This is its first time.` : n === 1 ? `${figure} stands at place ${equal[0]} already. This is its second time, so it belongs to the answer.` : `${figure} stands at the places ${list(equal.map(String))} already. It has been named, so leave it.`
-          yield { at: n === 1 ? ['look', 'second'] : 'look', say, vars: { k, found, i, equal: n }, dance: { cells: dance, span: { figure: [i, i + k - 1] }, tone: { [n === 1 ? 'good' : 'now']: range(i, i + k) } }, figures: { cells: all, tone: { [n === 1 ? 'good' : 'now']: [i], [n === 1 ? 'pair' : 'kept']: equal } } }
+          yield { at: n ? ['look', 'equal', ...(n === 1 ? ['second'] : [])] : 'look', say, vars: { k, found, i, equal: n }, dance: { cells: dance, span: { figure: [i, i + k - 1] }, tone: { [n === 1 ? 'good' : 'now']: range(i, i + k) } }, figures: { cells: all, tone: { [n === 1 ? 'good' : 'now']: [i], [n === 1 ? 'pair' : 'kept']: equal } } }
         }
         yield { at: 'end', say: found.length ? `All places are tried. ${list(found)} ${found.length === 1 ? 'comes' : 'come'} back.` : 'No figure comes back, so the answer is an empty list.', vars: { k, found }, dance: { cells: dance }, figures: { cells: all, tone: { good: range(0, all.length).filter((i) => found.includes(all[i])) } } }
         return found
@@ -103,7 +103,7 @@ def figures_that_return(dance, k):
         equal = 0
         for j in range(i):                    #@ look
             if dance[j:j + k] == figure:      #@ look
-                equal += 1
+                equal += 1                    #@ equal
         if equal == 1:
             found.append(figure)              #@ second
     return found                              #@ end
@@ -115,7 +115,7 @@ function figuresThatReturn(dance, k) {
     const figure = dance.slice(i, i + k);     //@ look
     let equal = 0;
     for (let j = 0; j < i; j++) {             //@ look
-      if (dance.slice(j, j + k) === figure) equal++;   //@ look
+      if (dance.slice(j, j + k) === figure) equal++;   //@ look equal
     }
     if (equal === 1) {
       found.push(figure);                     //@ second
@@ -134,7 +134,7 @@ class Solution {
       String figure = dance.substring(i, i + k);   //@ look
       int equal = 0;
       for (int j = 0; j < i; j++) {           //@ look
-        if (dance.startsWith(figure, j)) equal++;   //@ look
+        if (dance.startsWith(figure, j)) equal++;   //@ look equal
       }
       if (equal == 1) {
         found.add(figure);                    //@ second
@@ -156,7 +156,7 @@ vector<string> figuresThatReturn(const string& dance, int k) {
     string figure = dance.substr(i, k);       //@ look
     int equal = 0;
     for (int j = 0; j < i; j++) {             //@ look
-      if (dance.compare(j, k, figure) == 0) equal++;   //@ look
+      if (dance.compare(j, k, figure) == 0) equal++;   //@ look equal
     }
     if (equal == 1) {
       found.push_back(figure);                //@ second

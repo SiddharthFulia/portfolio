@@ -78,7 +78,7 @@ export default {
         while (i + 1 < text.length) {
           if (text[i] !== text[i + 1]) { i++; continue }
           round++
-          yield { at: 'pair', say: `${i ? `Nothing equal touches before place ${i}. There` : 'Right at the front'} two ${text[i]} stand side by side. Both vanish.`, vars: { i, round }, text: { cells: text, at: { i }, tone: { kept: range(0, i), bad: [i, i + 1] } } }
+          yield { at: i ? ['pair', 'next'] : 'pair', say: `${i ? `Nothing equal touches before place ${i}. There` : 'Right at the front'} two ${text[i]} stand side by side. Both vanish.`, vars: { i, round }, text: { cells: text, at: { i }, tone: { kept: range(0, i), bad: [i, i + 1] } } }
           const joint = i > 0 && i + 2 < text.length ? [text[i - 1], text[i + 2]] : null
           text = text.slice(0, i) + text.slice(i + 2)
           yield { at: 'again', say: `${joint ? `The row closes up, and ${joint[0]} meets ${joint[1]}.` : 'The row closes up.'} Begin again at the front.`, vars: { i: 0, round }, text: { cells: text, tone: joint ? { now: [i - 1, i] } : {} } }
@@ -96,7 +96,7 @@ def close_up(text):
             text = text[:i] + text[i + 2:]       #@ pair
             i = 0                                #@ again
         else:
-            i += 1
+            i += 1                               #@ next
     return text                                  #@ end
 `,
         js: `
@@ -107,7 +107,7 @@ function closeUp(text) {
       text = text.slice(0, i) + text.slice(i + 2);   //@ pair
       i = 0;                                     //@ again
     } else {
-      i++;
+      i++;                                       //@ next
     }
   }
   return text;                                   //@ end
@@ -122,7 +122,7 @@ class Solution {
         text = text.substring(0, i) + text.substring(i + 2);   //@ pair
         i = 0;                                   //@ again
       } else {
-        i++;
+        i++;                                     //@ next
       }
     }
     return text;                                 //@ end
@@ -140,7 +140,7 @@ string closeUp(string text) {
       text.erase(i, 2);                          //@ pair
       i = 0;                                     //@ again
     } else {
-      i++;
+      i++;                                       //@ next
     }
   }
   return text;                                   //@ end

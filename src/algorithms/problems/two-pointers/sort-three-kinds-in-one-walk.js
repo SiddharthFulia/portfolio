@@ -295,7 +295,7 @@ def sort_belt(belt):
     while i <= high:
         if belt[i] == 0:                                   #@ glass
             belt[i], belt[low] = belt[low], belt[i]        #@ glass
-            low += 1
+            low += 1                                       #@ glass
             i += 1                                         #@ glass
         elif belt[i] == 2:                                 #@ metal
             belt[i], belt[high] = belt[high], belt[i]      #@ metal
@@ -309,9 +309,9 @@ function sortBelt(belt) {
   let low = 0, i = 0, high = belt.length - 1;       //@ begin
   while (i <= high) {
     if (belt[i] === 0) {                            //@ glass
-      belt[i] = belt[low];
+      belt[i] = belt[low];                          //@ glass
       belt[low] = 0;                                //@ glass
-      low++;
+      low++;                                        //@ glass
       i++;                                          //@ glass
     } else if (belt[i] === 2) {                     //@ metal
       belt[i] = belt[high];                         //@ metal
@@ -330,9 +330,9 @@ class Solution {
     int low = 0, i = 0, high = belt.length - 1;     //@ begin
     while (i <= high) {
       if (belt[i] == 0) {                           //@ glass
-        belt[i] = belt[low];
+        belt[i] = belt[low];                        //@ glass
         belt[low] = 0;                              //@ glass
-        low++;
+        low++;                                      //@ glass
         i++;                                        //@ glass
       } else if (belt[i] == 2) {                    //@ metal
         belt[i] = belt[high];                       //@ metal
@@ -356,7 +356,7 @@ vector<int>& sortBelt(vector<int>& belt) {
   while (i <= high) {
     if (belt[i] == 0) {                             //@ glass
       swap(belt[i], belt[low]);                     //@ glass
-      low++;
+      low++;                                        //@ glass
       i++;                                          //@ glass
     } else if (belt[i] == 2) {                      //@ metal
       swap(belt[i], belt[high]);                    //@ metal

@@ -105,7 +105,7 @@ def shortest(n):
         count = 0
         for top in range(1, bottom + 1):
             if gcd(top, bottom) == 1:        #@ try
-                count += 1
+                count += 1                   #@ try
         counts.append(count)                 #@ write
     return counts                            #@ end
 `,

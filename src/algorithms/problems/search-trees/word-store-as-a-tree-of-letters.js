@@ -223,8 +223,8 @@ class WordStore {
         python: `
 class WordStore:
     def __init__(self):
-        self.words = set()                              #@ begin
-        self.starts = set()                             #@ begin
+        self.words = set()
+        self.starts = set()
 
     def add(self, word):
         self.words.add(word)                            #@ word
@@ -240,8 +240,8 @@ class WordStore:
         js: `
 class WordStore {
   constructor() {
-    this.words = new Set();                             //@ begin
-    this.starts = new Set();                            //@ begin
+    this.words = new Set();
+    this.starts = new Set();
   }
   add(word) {
     this.words.add(word);                               //@ word
@@ -261,8 +261,8 @@ class WordStore {
 import java.util.*;
 
 class WordStore {
-  private final Set<String> words = new HashSet<>();        //@ begin
-  private final Set<String> starts = new HashSet<>();       //@ begin
+  private final Set<String> words = new HashSet<>();
+  private final Set<String> starts = new HashSet<>();
 
   void add(String word) {
     words.add(word);                                        //@ word
@@ -286,7 +286,7 @@ class WordStore {
 using namespace std;
 
 class WordStore {
-  unordered_set<string> words, starts;                      //@ begin
+  unordered_set<string> words, starts;
 
  public:
   void add(const string& word) {
