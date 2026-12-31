@@ -15,6 +15,8 @@ function twins(colours, mark) {
 // At most nine ends, the one in question among them
 const few = (pairs, key) => { if (pairs.length <= 9) return pairs; const i = Math.max(0, pairs.findIndex(([k]) => k === key)), from = Math.min(Math.max(0, i - 4), pairs.length - 8); return [...pairs.slice(from, from + 8), ['…', '']] }
 
+const rest = (sum) => (sum > 99999 ? ` Divided by 100,000 that leaves ${sum % 100000}.` : '')
+
 export default {
   rank: 767,
   title: 'How many texts avoid a word',
@@ -117,7 +119,7 @@ export default {
           allowed += row.length - bad.length
           yield { at: 'check', say: `${row.join(', ')}: ${bad.length === row.length ? (row.length === 1 ? 'it shows the mark' : 'all of them show the mark') : bad.length ? `${bad.join(' and ')} ${bad.length === 1 ? 'shows' : 'show'} the mark` : 'no mark'}. So far ${allowed} allowed.`, vars: { allowed }, ribbons: draw(r) }
         }
-        yield { at: 'end', say: `Every ribbon was looked at. ${allowed} of ${all.length} ${allowed === 1 ? 'is' : 'are'} allowed. One stripe more would mean ${a === 1 ? 'the same work again' : `${a === 2 ? 'twice' : `${a} times`} as many ribbons`}.`, vars: { allowed }, ribbons: draw(rows.length - 1) }
+        yield { at: 'end', say: `Every ribbon was looked at. ${allowed} of ${all.length} ${allowed === 1 ? 'is' : 'are'} allowed.${rest(allowed)} One stripe more would mean ${a === 1 ? 'the same work again' : `${a === 2 ? 'twice' : `${a} times`} as many ribbons`}.`, vars: { allowed }, ribbons: draw(rows.length - 1) }
         return allowed % 100000
       },
       code: {
@@ -220,7 +222,7 @@ int countRibbons(int stripes, const string& colours, const string& mark) {
           ribbons = longer
         }
         const sum = [...ribbons.values()].reduce((x, y) => x + y, 0)
-        yield { at: 'end', say: `All stripes are there. Which end a ribbon has does not matter any more: ${ribbons.size > 1 && ribbons.size < 9 ? `${[...ribbons.values()].join(' + ')} = ` : ''}${some(sum)}.`, vars: { stripe: stripes }, before: show(ribbons, undefined, { good: [...ribbons.keys()] }), after: { pairs: [] } }
+        yield { at: 'end', say: `All stripes are there. Which end a ribbon has does not matter any more: ${ribbons.size > 1 && ribbons.size < 9 ? `${[...ribbons.values()].join(' + ')} = ` : ''}${some(sum)}.${rest(sum)}`, vars: { stripe: stripes }, before: show(ribbons, undefined, { good: [...ribbons.keys()] }), after: { pairs: [] } }
         return sum % 100000
       },
       code: {
@@ -321,14 +323,14 @@ int countRibbons(int stripes, const string& colours, const string& mark) {
       name: 'Count by how much of the mark is there',
       time: 'O(n · m · a + a · m³)', space: 'O(m · a)',
       growth: false,
-      cost: 'Each of n stripes moves m counters in a ways: 2.6 million moves for 5,000 stripes, 26 colours and a mark of 20. The rule for the moves is worked out once before, by trying every length.',
+      cost: 'Each of n stripes moves m counters in a ways: 2.6 million moves for 5,000 stripes, 26 colours and a mark of 20. The rule for the moves is made once before: each of m numbers and a colours tries up to m lengths and compares up to m stripes each time.',
       idea: [
-        'With the mark `rbr`, do the ends “rr” and “br” make a difference? No. In both only the last r can be the beginning of a mark. So one number says enough: how many stripes of the mark the end of the ribbon already has, the longest such piece.',
-        'For each number and each colour work out once which number comes next. The wanted colour adds 1. After a wrong one the number does not have to be 0: the end may still have a shorter beginning of the mark.',
+        'With the mark `rbr`, do the ends “rr” and “br” make a difference? No. In both only the last r can be the beginning of a mark. So one number says enough: how many stripes of the mark, counted from its front, stand at the end of the ribbon. If several numbers fit, take the largest.',
+        'For each number and each colour work out once which number comes next (the table `after`, and `fit` is the length being tried). The wanted colour adds 1. After a wrong one the number does not have to be 0: the end may still have a shorter beginning of the mark.',
         'Then keep one counter for each number from 0 to m − 1. A new stripe moves every counter to its next numbers, once for each colour. Whatever reaches m has the whole mark and is out. At the end add up all counters.',
       ],
       right: [
-        'All copies of the mark that have begun and may still be completed stand at the end of the ribbon. The longest of them tells the shorter ones too, because they are ends of the same stripes. So two ribbons with the same number can go on in exactly the same ways, and one counter for both loses nothing.',
+        'All copies of the mark that have begun and may still be completed stand at the end of the ribbon. The longest of them tells the shorter ones as well: with the mark `rbrb`, a ribbon that ends in rbr also ends in r. So two ribbons with the same number can go on in exactly the same ways, and one counter for both loses nothing.',
         'Every ribbon has exactly one number, and its next stripe leads to exactly one next number. So each allowed ribbon is counted once.',
       ],
       use: 'Whenever texts are counted by what they contain or must not contain. The number of counters is the length of the word, not the number of possible ends.',
@@ -343,8 +345,14 @@ int countRibbons(int stripes, const string& colours, const string& mark) {
         if (two) {
           const n = two[0].length
           yield { at: 'rule', say: `How much of the mark does the end of a ribbon have already? In “${two[0]}” and in “${two[1]}” it is “${mark.slice(0, k)}”, so both get the number ${k}. What stands before it does not matter.`, vars: {}, pair: pair('', { pair: ends(n - k, n), gone: ends(0, n - k) }), counts: table() }
-          yield { at: [], say: `If ${[...mark.slice(k)].join(', ')} ${m - k === 1 ? 'follows' : 'follow'}, both show the mark. And whatever else follows, it does the same to both. So one counter is enough for the two of them.`, vars: {}, pair: pair(mark.slice(k), { gone: ends(0, n - k), bad: ends(n - k, n - k + m) }), counts: table() }
+          yield { at: [], say: `If “${mark.slice(k)}” follows, both show the mark. And whatever else follows, it does the same to both. So one counter is enough for the two of them.`, vars: {}, pair: pair(mark.slice(k), { gone: ends(0, n - k), bad: ends(n - k, n - k + m) }), counts: table() }
         } else yield { at: 'rule', say: 'The number of a ribbon says how many stripes of the mark its end already has. Nothing else of the ribbon is needed.', vars: {}, pair: pair('', { bad: range(0, m).map((c) => [0, c]) }), counts: table() }
+        // One wrong stripe after which something of the mark is left, and one after which nothing is
+        const wrong = range(1, m).flatMap((n) => [...colours].flatMap((c, i) => (c === mark[n] ? [] : [[mark.slice(0, n), c, after[n][i]]])))
+        const stays = wrong.find(([, , fit]) => fit), falls = wrong.find(([, , fit]) => !fit)
+        const told = [stays && `“${stays[0]}” and then ${stays[1]}: the last ${stays[2] > 1 ? `${stays[2]} stripes begin` : 'stripe begins'} the mark again, so the number is ${stays[2]}.`, falls && `“${falls[0]}” and then ${falls[1]}: no end of it begins the mark, so 0.`]
+        const shown = [stays, falls].filter((x, i) => x && `What does a wrong stripe do? ${told.slice(0, i + 1).filter(Boolean).join(' ')}`.length <= 170)
+        if (shown.length) yield { at: 'rule', say: `What does a wrong stripe do? ${told.filter((x, i) => shown.includes([stays, falls][i])).join(' ')}`, vars: {}, pair: { rows: shown.map(([front, c]) => [...front, c]), tone: { pair: shown.flatMap(([front, , fit], r) => range(front.length + 1 - fit, front.length + 1).map((c) => [r, c])), gone: shown.flatMap(([front, , fit], r) => range(0, front.length + 1 - fit).map((c) => [r, c])) } }, counts: table() }
         let counts = [1, ...Array(m - 1).fill(0)]
         rows[0] = [...counts, '']
         yield { at: 'begin', say: 'Without any stripe there is one ribbon, the empty one, and it has nothing of the mark. So 1 stands under the number 0.', vars: { stripe: 0 }, counts: table({ good: [[0, 0]] }) }
@@ -368,7 +376,7 @@ int countRibbons(int stripes, const string& colours, const string& mark) {
           counts = fresh
         }
         const sum = counts.reduce((x, y) => x + y, 0)
-        yield { at: 'end', say: `The last stripe is woven. Every ribbon that is still there is allowed, whatever its number: ${m > 1 ? `${counts.join(' + ')} = ` : ''}${sum}.`, vars: { stripe: stripes }, counts: table({ good: range(0, m).map((c) => [stripes, c]) }) }
+        yield { at: 'end', say: `All stripes are woven. Every ribbon still there is allowed: ${m > 1 ? `${counts.join(' + ')} = ` : ''}${sum}.${rest(sum)}`, vars: { stripe: stripes }, counts: table({ good: range(0, m).map((c) => [stripes, c]) }) }
         return sum % 100000
       },
       code: {
