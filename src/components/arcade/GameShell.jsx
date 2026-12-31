@@ -76,6 +76,7 @@ import { gameId } from './likes/store'
 import usePlayed from './likes/usePlayed'
 import { prepareSfx } from './sfx'
 import PlayerChip from '../player/Chip'
+import KeepLine from '../player/KeepLine'
 import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -706,7 +707,7 @@ export default function GameShell({
               ))}
             </div>
           )}
-          <div className="game-foot-rest">{showGameOverOverlay && ownEnd && <Line kind="game" ready />}</div>
+          <div className="game-foot-rest">{showGameOverOverlay && ownEnd && <KeepLine good={status === 'won' || Boolean(record)}><Line kind="game" ready /></KeepLine>}</div>
           {onRestart && (
             <Button
               variant="bare"
