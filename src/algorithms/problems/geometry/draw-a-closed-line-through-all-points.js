@@ -547,7 +547,7 @@ vector<int> chainOrder(const vector<vector<int>>& hooks) {
       ],
       right: 'Between two neighbouring rays lies a sector like a slice of cake, and the chain has only one piece in each of them. Pieces in different sectors cannot meet, except on the ray between them, and there the chain passes each hook once. The first piece leaves the lowest hook along the first ray, and the last one comes back along the last ray. These two rays differ, as not all hooks are on one line.',
       use: 'The usual way. It gives a shape with a useful property: from the lowest hook you can see every place inside it.',
-      views: { hall: { type: 'plane', label: 'the view from the lowest hook, and the chain' }, order: VIEWS.order },
+      views: { hall: { type: 'plane', label: 'the view from the lowest hook' }, order: VIEWS.order },
       *steps({ hooks }) {
         const n = hooks.length
         const low = range(0, n).reduce((a, i) => (hooks[i][1] < hooks[a][1] || (hooks[i][1] === hooks[a][1] && hooks[i][0] < hooks[a][0]) ? i : a), 0)

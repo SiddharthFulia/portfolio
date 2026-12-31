@@ -123,7 +123,7 @@ export default {
       ],
       right: 'On a closed way that never crosses itself you turn round exactly once, whatever the shape. Take a round lake: the walk with the clock turns to the right all the time, 360 degrees together. Press bays into its shore bit by bit. The sum changes without a jump, but it always has to be a full circle, so it stays the same.',
       use: 'To understand why bays do not matter. The angles are rounded, but -360 and 360 are far enough apart.',
-      views: { path: { ...WAY, label: 'the way, and at each stone the turn in degrees' } },
+      views: { path: { ...WAY, label: 'the way, and the turn in degrees' } },
       *steps({ stones }) {
         const n = stones.length, notes = stones.map(() => '')
         let sum = 0
@@ -213,7 +213,7 @@ bool waterOnTheRight(const vector<vector<int>>& stones) {
       ],
       right: 'Think of an upright line anywhere over the lake. It meets the path several times, and from top to bottom the pieces there go right, left, right, left, if the walk goes with the clock. So each stretch over water is added once and all below it cancels out. The sum is twice the area of the lake, above 0. Against the clock all signs are swapped.',
       use: 'The best known way, and the right one if you need the area as well. Mind that the sum gets much larger than a single product.',
-      views: { lake: { type: 'plane', label: 'strip between a piece of the path and height 0' } },
+      views: { lake: { type: 'plane', label: 'strip from the path down to height 0' } },
       *steps({ stones }) {
         const n = stones.length, look = stones.map((p, i) => Math.sign(stones[(i + 1) % n][0] - p[0])), TONE = { 1: 'good', '-1': 'bad', 0: undefined }
         const rest = (skip, upTo) => range(0, n).filter((i) => i !== skip).map((i) => [i, (i + 1) % n, i < upTo ? TONE[look[i]] : undefined])

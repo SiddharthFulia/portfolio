@@ -199,7 +199,7 @@ int lastBuoy(const Places& buoys, const vector<int>& wave) {
       ],
       right: 'The difference of the numbers of two buoys is exactly the sum from the first way, the one that says which of them comes later. So a larger number always means later, and equal numbers mean the same moment. The largest number belongs to the last buoy. It is replaced only by a larger one, so among equal ones the first stays.',
       use: 'Whenever “furthest in a direction” is asked. It is the basic step for finding outlines, for collisions in games, and for the best corner in a planning problem.',
-      views: { sea: SEA, scale: { type: 'line', label: 'number of each buoy: how far along the way it is' } },
+      views: { sea: SEA, scale: { type: 'line', label: 'how far along the way each buoy is' } },
       *steps({ buoys, wave }) {
         const d = wave, all = buoys.map((p) => along(d, p)), from = Math.min(...all), to = Math.max(...all)
         let best = 0

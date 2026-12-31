@@ -50,7 +50,8 @@ const field = (q, more = {}) => ({ points: q, shape: q.map((_, i) => i), lines: 
 // The level line of row y, from one edge of the frame to the other
 function level(q, y) {
   const { l, r } = frame(q), points = [...q], find = (p) => { const i = points.findIndex((c) => c[0] === p[0] && c[1] === p[1]); return i < 0 ? points.push(p) - 1 : i }
-  const ends = [find([l - 1, y]), find([r + 1, y])], own = q.map((_, i) => [i, (i + 1) % q.length])
+  const corner = (x) => q.some((c) => c[0] === x && c[1] === y)
+  const ends = [find([corner(l) ? l : l - 1, y]), find([corner(r) ? r : r + 1, y])], own = q.map((_, i) => [i, (i + 1) % q.length])
   return { points, shape: q.map((_, i) => i), lines: [...own.filter(([a, b]) => !(ends.includes(a) && ends.includes(b))), [...ends, 'now']], tone: { gone: ends.filter((i) => i >= q.length) } }
 }
 const FIELD = { type: 'plane', label: 'the field and its fence' }
@@ -300,7 +301,7 @@ int treesInside(const vector<vector<int>>& corners) {
       ],
       right: 'Around a place inside there is field in all directions, so also a hair above and below. A place on a slanted side is the end of a stretch each time and does not count. On a level side there is no field either above or below. At a corner one of these two things holds. So exactly the places inside are left. Every side is cut a hair above its lower end but not a hair above its upper one, and the other way round below.',
       use: 'If the places themselves are needed, for example to colour the inside of a shape on a screen. Drawing programs work like this, row by row.',
-      views: { field: { type: 'plane', label: 'the row that is cut' }, cuts: { type: 'intervals', label: 'the field a hair above and a hair below the row' }, places: { type: 'grid', label: 'trees found so far' } },
+      views: { field: { type: 'plane', label: 'the row that is cut' }, cuts: { type: 'intervals', label: 'the field just above and below the row' }, places: { type: 'grid', label: 'trees found so far' } },
       *steps({ corners: q }) {
         const { l, r, low, top } = frame(q), small = isSmall(frame(q))
         const cut = (y, above) => q.flatMap(([ax, ay], i) => {
@@ -488,7 +489,7 @@ int treesInside(const vector<vector<int>>& corners) {
       ],
       right: 'In an upright rectangle the parts add up to the area, as you can count. A slanted cut through it leaves two equal triangles, each with half of the area and half of the parts. Any field with whole corners can be built from such pieces, by adding and taking away, and where two of them meet, the parts of a place add up as well. So the sum fits every field. At its n corners the slices make n - 2 half circles, while n halves were counted, and that is one full circle too much.',
       use: 'Whenever only the number is asked for and all corners are whole. If a corner is not whole, the rule does not hold, and you need the rows.',
-      views: { field: FIELD, places: { type: 'grid', label: 'how much of a small circle there is in the field' } },
+      views: { field: FIELD, places: { type: 'grid', label: 'part of a small circle in the field' } },
       *steps({ corners: q }) {
         const n = q.length, box = [[0, 0], [4, 0], [4, 3], [0, 3]], half = [[0, 0], [4, 0], [4, 3]], part = { 1: '1', 0: '½', '-1': '' }, isCorner = (list, x, y) => list.findIndex((p) => p[0] === x && p[1] === y)
         const show = (list, corner) => places(list, { text: (at, x, y) => (isCorner(list, x, y) >= 0 ? corner[isCorner(list, x, y)] : part[at]), tone: (at, x, y) => (isCorner(list, x, y) >= 0 ? 'now' : at === 1 ? 'good' : at === 0 ? 'pair' : undefined) })
