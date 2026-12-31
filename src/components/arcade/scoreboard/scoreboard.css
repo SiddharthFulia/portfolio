@@ -161,11 +161,20 @@
 
 /* Five buttons in the title bar of a narrow phone: closer together, so that the
    whole title still fits beside them. */
-@media (max-width: 409px) {
+@media (max-width: 479px) {
   .game-bar > div:has(> button:nth-of-type(5)) { padding-inline: 0 4px; }
-  .game-bar > div:has(> button:nth-of-type(5)) > div:has(> h1) { margin-left: -14px; }
+  .game-bar > div:has(> button:nth-of-type(5)) > div:has(> h1) { margin-left: -14px; pointer-events: none; }
   .game-bar > div:has(> button:nth-of-type(5)) > button { margin-left: -6px; }
 }
+/* On the narrowest ones four stand as close. Beside five the arrow moves to the
+   edge (the place to press stays as large) and the name is a little smaller. */
+@media (max-width: 360px) {
+  .game-bar > div:has(> button:nth-of-type(4)) > button { margin-left: -6px; }
+  .game-bar > div:has(> button:nth-of-type(5)) > a { justify-content: flex-start; padding-left: 3px; }
+  .game-bar > div:has(> button:nth-of-type(5)) > div:has(> h1) { margin-left: -25px; }
+  .game-bar > div:has(> button:nth-of-type(5)) h1 { font-size: 12px; }
+}
+@media (max-width: 339px) { .game-bar > div:has(> button:nth-of-type(5)) h1 { font-size: 11px; letter-spacing: -0.035em; } }
 /* A phone held sideways: the kind of game gives way, so that the name stays on one line. */
 @media (min-width: 640px) and (max-width: 767px) { .game-bar > div:has(> button:nth-of-type(5)) > .game-bar-kind { display: none; } }
 @media (max-width: 900px) { .game-bar > div:has(> button:nth-of-type(5)) > .game-bar-goal { font-size: 0.75rem; line-height: 1.2; } } /* its goal on two lines */
