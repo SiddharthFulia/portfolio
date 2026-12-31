@@ -220,8 +220,8 @@ import java.util.*;
 class Solution {
   static int firstSingle(String text) {
     Map<Character, Integer> count = new HashMap<>();    //@ begin
-    for (char letter : text.toCharArray()) {
-      count.merge(letter, 1, Integer::sum);     //@ count
+    for (int i = 0; i < text.length(); i++) {
+      count.merge(text.charAt(i), 1, Integer::sum);   //@ count
     }
     for (int i = 0; i < text.length(); i++) {
       if (count.get(text.charAt(i)) == 1) {     //@ walk
@@ -293,7 +293,7 @@ def first_single(text):
     waiting = deque()                           #@ begin
     for i, letter in enumerate(text):
         count[letter] = count.get(letter, 0) + 1    #@ arrive
-        if count[letter] == 1:
+        if count[letter] == 1:                  #@ arrive
             waiting.append(i)                   #@ arrive
         while waiting and count[text[waiting[0]]] > 1:
             waiting.popleft()                   #@ drop

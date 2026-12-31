@@ -214,8 +214,8 @@ function fewestToAdd(log) {
 class Solution {
   static int fewestToAdd(String log) {
     int inside = 0, missing = 0;               //@ begin
-    for (char bracket : log.toCharArray()) {
-      if (bracket == '(') {
+    for (int i = 0; i < log.length(); i++) {
+      if (log.charAt(i) == '(') {
         inside++;                              //@ come
       } else if (inside > 0) {
         inside--;                              //@ go

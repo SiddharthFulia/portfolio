@@ -133,8 +133,8 @@ class Solution {
     int best = -1, most = 0;                                //@ begin
     for (int r = 0; r < plan.length; r++) {
       int count = 0;
-      for (char seat : plan[r].toCharArray()) {
-        if (seat == '1') count++;                           //@ count guest
+      for (int c = 0; c < plan[r].length(); c++) {
+        if (plan[r].charAt(c) == '1') count++;              //@ count guest
       }
       if (count > most) {
         best = r;                                           //@ better

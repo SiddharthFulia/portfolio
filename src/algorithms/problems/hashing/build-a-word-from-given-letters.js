@@ -226,10 +226,11 @@ function canLay(box, sign) {
 class Solution {
   static boolean canLay(String box, String sign) {
     int[] stock = new int[26];
-    for (char c : box.toCharArray()) {
-      stock[c - 'a']++;                       //@ count
+    for (int i = 0; i < box.length(); i++) {
+      stock[box.charAt(i) - 'a']++;           //@ count
     }
-    for (char c : sign.toCharArray()) {
+    for (int i = 0; i < sign.length(); i++) {
+      char c = sign.charAt(i);
       if (stock[c - 'a'] == 0) {              //@ ask
         return false;                         //@ missing
       }

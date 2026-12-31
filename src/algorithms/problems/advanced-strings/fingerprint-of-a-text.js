@@ -284,8 +284,8 @@ function fingerprint(text, base, m) {
 class Solution {
   static int fingerprint(String text, int base, int m) {
     long value = 0;                                 //@ begin
-    for (char letter : text.toCharArray()) {
-      int digit = letter - 'a' + 1;
+    for (int i = 0; i < text.length(); i++) {
+      int digit = text.charAt(i) - 'a' + 1;
       value = (value * base + digit) % m;           //@ step
     }
     return (int) value;                             //@ end

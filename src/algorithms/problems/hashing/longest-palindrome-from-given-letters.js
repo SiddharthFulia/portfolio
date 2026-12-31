@@ -367,7 +367,8 @@ import java.util.*;
 class Solution {
   static int longestMirrorRow(String letters) {
     Set<Character> waiting = new HashSet<>();   //@ begin
-    for (char letter : letters.toCharArray()) {
+    for (int i = 0; i < letters.length(); i++) {
+      char letter = letters.charAt(i);
       if (waiting.contains(letter)) {
         waiting.remove(letter);      //@ twin
       } else {

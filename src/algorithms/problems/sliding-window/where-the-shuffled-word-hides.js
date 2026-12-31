@@ -144,7 +144,7 @@ class Solution {
   static List<Integer> hidingPlaces(String belt, String word) {
     int m = word.length();
     int[] need = new int[26];                      //@ need
-    for (char c : word.toCharArray()) need[c - 'a']++;   //@ need
+    for (int i = 0; i < word.length(); i++) need[word.charAt(i) - 'a']++;   //@ need
     List<Integer> places = new ArrayList<>();
     for (int start = 0; start + m <= belt.length(); start++) {
       int[] rest = need.clone();
@@ -278,7 +278,7 @@ class Solution {
     diff = new int[26];
     wrong = 0;
     int m = word.length();
-    for (char c : word.toCharArray()) change(c, -1);   //@ begin
+    for (int i = 0; i < word.length(); i++) change(word.charAt(i), -1);   //@ begin
     List<Integer> places = new ArrayList<>();
     for (int right = 0; right < belt.length(); right++) {
       change(belt.charAt(right), 1);               //@ enter
@@ -393,7 +393,7 @@ import java.util.*;
 class Solution {
   static List<Integer> hidingPlaces(String belt, String word) {
     int[] supply = new int[26];
-    for (char c : word.toCharArray()) supply[c - 'a']++;   //@ begin
+    for (int i = 0; i < word.length(); i++) supply[word.charAt(i) - 'a']++;   //@ begin
     List<Integer> places = new ArrayList<>();
     int left = 0;
     for (int right = 0; right < belt.length(); right++) {
@@ -491,8 +491,8 @@ function hidingPlaces(belt, word) {
     { q: 'How do I only find out whether the word occurs at all?', a: 'Stop at the first place that fits and return true. The loops stay the same, and at the end of the belt the answer is false.' },
     { q: 'Why is one number enough to see that all counts are right?', a: 'A count can only become right or wrong at the moment when it changes, and each step changes two of them. So it is enough to correct the number of wrong counts at these two moments. Nobody has to look at the others.' },
     { q: 'Can a rolling hash do this too?', a: 'Yes, with one that does not depend on the order. Give each letter a large random number and add them up. Equal sums are then very probably a match, but only the counts make it certain.' },
-    { q: 'What if a word may have one wrong letter?', a: 'Take the way with the differences. One wrong letter means that one difference is +1 and another one is −1. So keep the sum of all positive differences and accept a grab when it is at most 1.' },
-    { q: 'Does it work with any characters, not only a to z?', a: 'With a map for the counts, yes. In Python and JavaScript the code already uses one. In Java and C++ put a map in the place of the 26 numbers.' },
+    { q: 'What if a word may have one wrong letter?', a: 'Take the way with the differences. One wrong letter means that one difference is +1 and another one is −1. So keep the sum of all positive differences. As soon as the grab is full, accept it whenever this sum is at most 1.' },
+    { q: 'Does it work with any characters, not only a to z?', a: 'With a map for the counts, yes. In Python the code already uses one. In the other languages put a map wherever there are 26 numbers.' },
   ],
   related: ['smallest-window-with-all-letters', 'same-letters-in-another-order', 'group-words-with-the-same-letters'],
 }

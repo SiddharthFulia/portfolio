@@ -151,7 +151,7 @@ function smallestWindow(text, letters) {
 class Solution {
   static String smallestWindow(String text, String letters) {
     int[] wanted = new int[128];
-    for (char c : letters.toCharArray()) wanted[c]++;                 //@ count
+    for (int i = 0; i < letters.length(); i++) wanted[letters.charAt(i)]++;   //@ count
     String best = "";
     for (int start = 0; start < text.length(); start++) {
       int[] need = wanted.clone();
@@ -313,7 +313,7 @@ function smallestWindow(text, letters) {
 class Solution {
   static String smallestWindow(String text, String letters) {
     int[] wanted = new int[128];
-    for (char c : letters.toCharArray()) wanted[c]++;
+    for (int i = 0; i < letters.length(); i++) wanted[letters.charAt(i)]++;
     int lo = letters.length(), hi = text.length();
     String best = "";
     while (lo <= hi) {
@@ -461,7 +461,7 @@ function smallestWindow(text, letters) {
 class Solution {
   static String smallestWindow(String text, String letters) {
     int[] need = new int[128];
-    for (char c : letters.toCharArray()) need[c]++;               //@ count
+    for (int i = 0; i < letters.length(); i++) need[letters.charAt(i)]++;   //@ count
     int missing = letters.length();                               //@ count
     int left = 0, start = 0, size = text.length() + 1;
     for (int right = 0; right < text.length(); right++) {

@@ -144,11 +144,13 @@ class Solution {
     int best = 0;                                 //@ begin
     for (int i = 0; i < words.length; i++) {
       boolean[] letters = new boolean[26];
-      for (char letter : words[i].toCharArray()) letters[letter - 'a'] = true;   //@ first
+      for (int k = 0; k < words[i].length(); k++) {
+        letters[words[i].charAt(k) - 'a'] = true; //@ first
+      }
       for (int j = i + 1; j < words.length; j++) {
         boolean fits = true;
-        for (char letter : words[j].toCharArray()) {
-          if (letters[letter - 'a']) fits = false;   //@ check
+        for (int k = 0; k < words[j].length(); k++) {
+          if (letters[words[j].charAt(k) - 'a']) fits = false;   //@ check
         }
         if (fits) {
           best = Math.max(best, words[i].length() * words[j].length());   //@ fit

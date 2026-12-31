@@ -368,7 +368,8 @@ function canBeInOrder(row) {
 class Solution {
   static boolean canBeInOrder(String row) {
     int low = 0, high = 0;                         //@ begin
-    for (char sign : row.toCharArray()) {
+    for (int i = 0; i < row.length(); i++) {
+      char sign = row.charAt(i);
       if (sign == '(') { low++; high++; }          //@ open
       else if (sign == ')') { low--; high--; }     //@ close
       else { low--; high++; }                      //@ blot

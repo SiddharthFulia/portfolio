@@ -118,8 +118,8 @@ class Solution {
   static int luckyDigit(String digits) {
     while (digits.length() > 1) {
       int sum = 0;
-      for (char d : digits.toCharArray()) {
-        sum += d - '0';                      //@ add
+      for (int i = 0; i < digits.length(); i++) {
+        sum += digits.charAt(i) - '0';       //@ add
       }
       digits = String.valueOf(sum);          //@ again
     }
@@ -202,8 +202,8 @@ function luckyDigit(digits) {
 class Solution {
   static int luckyDigit(String digits) {
     int rest = 0;                            //@ begin
-    for (char d : digits.toCharArray()) {
-      rest += d - '0';                       //@ add
+    for (int i = 0; i < digits.length(); i++) {
+      rest += digits.charAt(i) - '0';        //@ add
       if (rest > 9) {
         rest -= 9;                           //@ nine
       }
