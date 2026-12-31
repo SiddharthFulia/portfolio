@@ -121,6 +121,19 @@ const LOOK = () => {
   for (const svg of main.querySelectorAll('svg.alg-svg')) if (svg.checkVisibility() && svg.getBoundingClientRect().width < 40) out.push('an empty drawing')
   return [...new Set(out)]
 }
+// With the top of the drawing right below the navigation, its sentence and its buttons are on the screen too,
+// and nothing lies on the drawing. Where a drawing is too high for a phone, at least sentence and buttons stay.
+const TOGETHER = async () => {
+  const out = [], bar = innerWidth < 640 ? 70 : 74, frame = () => new Promise((r) => requestAnimationFrame(r))
+  for (const s of document.querySelectorAll('.alg-stage')) if (s.checkVisibility()) {
+    const box = (q) => s.querySelector(q).getBoundingClientRect(), sheet = s.dataset.sheet
+    for (let i = 0; i < 2; i++) { window.scrollBy({ top: box('.alg-views').top - bar, behavior: 'instant' }); await frame() }
+    const low = Math.max(...[...s.querySelectorAll('.alg-views svg')].map((x) => x.getBoundingClientRect().bottom)), say = box('.alg-say'), buttons = box('.alg-controls'), free = s.dataset.side ? innerHeight : buttons.top
+    if (buttons.bottom > innerHeight + 1 || say.bottom > buttons.top + 1 || (!sheet && low > free + 1)) out.push(`${innerWidth} by ${innerHeight}: drawing to ${Math.round(low)}, sentence to ${Math.round(say.bottom)}, buttons from ${Math.round(buttons.top)} to ${Math.round(buttons.bottom)} are not on the screen together`)
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  return out
+}
 const look = async (path, name) => {
   for (const [w, theme] of once ? [[390, path.length % 2 ? 'dark' : 'light']] : [[1440, 'dark'], [1024, 'light'], [390, 'dark'], [360, 'light']]) {
     const page = await open({ w, theme, touch: w < 600, ...(once && { h: 844 }) })
@@ -138,6 +151,11 @@ const look = async (path, name) => {
       await page.keyboard.press('End')
       await page.waitForTimeout(60)
       found = found.concat(await page.evaluate(LOOK))
+      if (w === 390) { await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(60); found = found.concat(await page.evaluate(TOGETHER)) }
+    }
+    if (name && w === 1440) {
+      await page.setViewportSize({ width: 1366, height: 768 })
+      for (const tab of await page.locator('.alg-ways [role=tab]').all()) { await tab.click(); await page.waitForTimeout(60); found = found.concat(await page.evaluate(TOGETHER)) }
     }
     if (name && w === 1440) for (const [width, height] of [[1200, 800], [1440, 900]]) {
       await page.setViewportSize({ width, height })
@@ -355,7 +373,7 @@ if (!names.length) {
   await phone.locator('.alg-editor textarea').fill(long)
   const [field, colours, sideways] = await phone.evaluate(() => { const t = document.querySelector('.alg-editor textarea'), pre = document.querySelector('.alg-editor pre'), box = document.querySelector('.alg-editor'); t.style.height = '10px'; const h = t.scrollHeight; t.style.height = ''; return [h, pre.scrollHeight, box.scrollWidth - box.clientWidth] })
   say(Math.abs(field - colours) < 2 && !sideways, `long lines on a phone: the field is ${field} px high, the colours ${colours} px, nothing to push sideways`)
-  const up = phone.locator('button.fixed[aria-label="Back to top"]'), bar = phone.locator('.alg-sticky')
+  const up = phone.locator('button.fixed[aria-label="Back to top"]'), bar = phone.locator('#solutions .alg-controls')
   await phone.goto(`${BASE}/algorithms/shortest-path-in-a-weighted-graph`); await phone.waitForSelector('#solutions .alg-stage')
   await phone.evaluate(() => document.querySelector('#solutions .alg-ground').scrollIntoView({ block: 'start' })); await phone.waitForTimeout(400)
   const [low, under] = await bar.evaluate((el) => { const r = el.getBoundingClientRect(), v = document.querySelector('#solutions .alg-vars').getBoundingClientRect(); return [Math.round(innerHeight - r.bottom), Math.round(r.top - v.bottom)] })
