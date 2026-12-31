@@ -201,6 +201,7 @@
 /* ── The line above a problem ── */
 .tp-crumbs { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
 .tp-crumbs > .alg-trail { gap: 0 10px; min-width: 0; }
+.tp-crumbs > .tp-opener { flex: none; }
 .tp-crumbs > .alg-trail a:not(:last-child)::after { content: '/'; margin-left: 2px; color: rgb(var(--ink-3-c)); }
 
 @media (max-width: 639px) { .tp-crumbs > .tp-opener { width: 44px; padding: 0; } .tp-crumbs > .tp-opener > span:not(.ant-btn-icon) { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); } }
