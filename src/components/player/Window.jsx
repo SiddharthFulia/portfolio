@@ -7,15 +7,14 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import { Switch } from 'antd'
 import { Dices, X } from 'lucide-react'
-import { anotherName, join, login, logout, recover, useWho } from '../../lib/player/account'
+import { anotherName, join, login, logout, newCode, recover, useWho } from '../../lib/player/account'
 import { progressWords } from '../../lib/player/progress'
 import { cleanName } from '../play/shared/names.js'
-import { PEOPLE } from '../arcade/scoreboard/boards'
 import { Button, ButtonLink } from '../ui'
 import Card from './Card'
 import { asCode, Field, Figures, Send } from './fields'
 import { CodeBack, CodeKeep } from './RestoreCode'
-import { TROUBLE } from './trouble'
+import { troubleWords } from './trouble'
 import './window.css'
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -27,6 +26,20 @@ const WHY = {
   password: (f) => (f.password.length >= 8 ? '' : 'A password has at least 8 characters.'),
   given: (f) => (f.password ? '' : 'Your password is missing.'),
   code: (f) => (f.code.length === 24 ? '' : 'The code has five groups of four letters and digits.'),
+}
+
+// The answer to a join can get lost on its way. Then the account exists, and at the
+// next press its ID is taken, by the very person who sits here.
+let lost = ''
+async function joinOnce(f, along) {
+  const got = await join(f, along)
+  if (got.error === 'AWAY') lost = f.id
+  return got.error === 'TAKEN' && lost === f.id ? { ...got, mine: true } : got
+}
+/** In with what was typed, and a restore code, because the first one was never seen. */
+async function joinedBefore(f, along) {
+  const got = await login(f, along)
+  return got.data ? { data: { ...got.data, code: (await newCode(f.password)).data?.code } } : got
 }
 
 /** Everything in this browser comes along, or it waits here. */
@@ -45,7 +58,7 @@ export default function Window({ view: first, dark = false, onClose }) {
   const me = useWho(), ref = useRef(null), id = useId()
   const sends = useRef(false) // two quick presses are one
   const [view, setView] = useState(first), [busy, setBusy] = useState(false), [fault, setFault] = useState({})
-  const [f, setF] = useState(() => ({ id: me.trouble === 'out' ? me.id : '', name: me.name, password: '', code: '', figure: PEOPLE[Math.floor(Math.random() * PEOPLE.length)].id }))
+  const [f, setF] = useState(() => ({ id: me.trouble === 'out' ? me.id : '', name: me.name, password: '', code: '', figure: me.figure }))
   const [along, setAlong] = useState(true), [got, setGot] = useState(null) // { player, code?, reload }
   const locked = view === 'code' || view === 'in', again = me.trouble === 'out'
 
@@ -88,9 +101,9 @@ export default function Window({ view: first, dark = false, onClose }) {
     if (field) { setFault({ field, say }); e.currentTarget.querySelector(`[name="${field}"]`)?.focus(); return }
     const form = e.currentTarget
     sends.current = true; setFault({}); setBusy(true)
-    const { data, say: no, field: where } = await act({ ...f, id: f.id.trim().toLowerCase(), name: f.name.trim() }, along)
+    const { data, say: no, field: where, mine } = await act({ ...f, id: f.id.trim().toLowerCase(), name: f.name.trim() }, along)
     sends.current = false; setBusy(false)
-    if (!data) { setFault({ field: where, say: no }); requestAnimationFrame(() => form.querySelector(`[name="${where}"]`)?.focus()); return }
+    if (!data) { setFault({ field: where, say: mine ? 'This ID is taken. It may be yours, from a moment ago.' : no, mine }); requestAnimationFrame(() => form.querySelector(`[name="${where}"]`)?.focus()); return }
     setF((all) => ({ ...all, password: '', code: '' }))
     setGot(data)
     setView(data.code ? 'code' : 'in')
@@ -128,22 +141,23 @@ export default function Window({ view: first, dark = false, onClose }) {
       </>
     ),
     join: () => (
-      <form onSubmit={send(join, ['name', 'id', 'password'])} noValidate>
+      <form onSubmit={send(joinOnce, ['name', 'id', 'password'])} noValidate>
         <h2 id={`${id}-t`}>Keep your progress</h2>
         <Field label="Your name" name="name" value={f.name} onChange={type('name')} wrong={wrong('name')} autoComplete="nickname" autoCapitalize="words" maxLength={20} />
         <Figures value={f.figure} onChange={type('figure')} />
         <div className="pw-two">{idField}<Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} hint="8 characters or more." autoComplete="new-password" maxLength={128} /></div>
         <Along on={along} onChange={setAlong} />
         {loose}
+        {fault.mine && <Button size="large" block onClick={send(joinedBefore, ['id', 'given'])}>Log in with it</Button>}
         <Send size="large" block busy={busy}>Join</Send>
-        <p className="pw-kept">We keep your ID, name, figure, a scrambled form of your password and your progress, and you can delete it all at any time.</p>
+        <p className="pw-kept">Your password is kept scrambled, and you can delete everything at any time.</p>
         <div className="pw-foot"><Button variant="subtle" onClick={() => go('login')}>I have an account</Button></div>
       </form>
     ),
     login: () => (
       <form onSubmit={send(login, ['id', 'given'])} noValidate>
         <h2 id={`${id}-t`}>Welcome back</h2>
-        {again && <p>{TROUBLE.out}</p>}
+        {again && <p>{troubleWords(me)}</p>}
         {idField}
         <Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} autoComplete="current-password" maxLength={128} />
         {!again && <Along on={along} onChange={setAlong} />}
@@ -183,7 +197,7 @@ export default function Window({ view: first, dark = false, onClose }) {
     me: () => (
       <>
         <h2 id={`${id}-t`}>You play as {me.name}</h2>
-        {me.trouble && <p>{TROUBLE[me.trouble]}</p>}
+        {me.trouble && <p>{troubleWords(me)}</p>}
         {loose}
         {again ? <Button variant="primary" size="large" block onClick={() => go('login')}>Log in again</Button> : <ButtonLink variant="primary" size="large" block to="/player" onClick={onClose}>My card and my progress</ButtonLink>}
         <Button size="large" block loading={busy} onClick={() => leave(false)}>Log out</Button>

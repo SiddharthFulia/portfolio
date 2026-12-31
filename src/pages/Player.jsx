@@ -8,9 +8,10 @@ import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { Button } from '../components/ui'
 import Account from '../components/player/Account'
 import Card from '../components/player/Card'
+import { Figures } from '../components/player/fields'
 import Progress from '../components/player/Progress'
-import { TROUBLE } from '../components/player/trouble'
-import { anotherName, useWho } from '../lib/player/account'
+import { troubleWords } from '../components/player/trouble'
+import { anotherName, useWho, wear } from '../lib/player/account'
 import './player.css'
 
 const Window = lazy(() => import('../components/player/Window'))
@@ -30,12 +31,13 @@ export default function Player() {
       <div className="pl-in mx-auto max-w-container px-4 sm:px-6">
         <SplitHeading key={me.name} text={`${hello}, *${me.name}*`} className="text-h1" />
         {gone && <p role="status" className="pl-note">Your account is deleted. You play as a guest again.</p>}
-        {me.trouble && <p role="status" className="pl-note">{TROUBLE[me.trouble]} {me.trouble === 'out' && <Button variant="primary" onClick={() => setView('login')}>Log in again</Button>}</p>}
+        {me.trouble && <p role="status" className="pl-note">{troubleWords(me)} {me.trouble === 'out' && <Button variant="primary" onClick={() => setView('login')}>Log in again</Button>}</p>}
         <div className="pl-two">
           <div className="pl-left">
             <Card me={me} />
             {guest ? (
               <div className="pl-guest">
+                <Figures value={me.figure} onChange={wear} />
                 <p>You play as a guest, and every game is open to you. With an account all of this is there on every device you use.</p>
                 <div className="pl-do">
                   <Button variant="primary" size="large" onClick={() => setView('join')}>Keep my progress</Button>

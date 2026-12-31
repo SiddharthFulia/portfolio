@@ -6,6 +6,7 @@
 //   await sync.run()        fetches, merges, sends     { ok, changed: [keys that are new here] } or { ok: false, why }
 //   await sync.push()       only sends
 //   sync.waiting()          what this browser has and the account doesn't
+//   sync.refused()          what of it the account doesn't take: [{ why: 'KEY' | 'SIZE' | 'FULL', say }]
 //
 // For every key it remembers the value both sides had last ('sid-sync'). So it can
 // tell who has changed something: what only one side changed takes the place of the
@@ -18,7 +19,7 @@ const LAST_BREATH = 55_000  // what a browser still sends for a page that is bei
 const read = (raw) => { try { return JSON.parse(raw) } catch { return null } }
 
 export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (work) => work() }) {
-  const no = new Map() // key → { value, why }: the server didn't take it, so it isn't offered again before it changes
+  const no = new Map() // key → { value, why, say }: the server didn't take it, so it isn't offered again before it changes
   let changed = new Set()
 
   // { key: [number of the version, value] }
@@ -64,7 +65,7 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (
         const size = JSON.stringify(part).length
         if (size > room) return { ok: false, why: 'LATER' }
         room -= size
-        const { data, error } = await ask('saves', { method: 'PUT', body: { changes: part }, keepalive: closing })
+        const { data, error, say } = await ask('saves', { method: 'PUT', body: { changes: part }, keepalive: closing })
         if (error) return { ok: false, why: error }
         const base = load()
         for (const { key, value } of part) {
@@ -73,7 +74,7 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (
           else if (rev) base[key] = [rev, value]
           else if (rev === 0) delete base[key] // it is gone on both sides
           if (theirs || rev !== undefined) no.delete(key)
-          else no.set(key, { value, why: data.refused?.[key] })
+          else no.set(key, { value, why: data.refused?.[key], say })
         }
         keep(base)
       }
@@ -116,10 +117,11 @@ export function makeSync({ box, ask, id, isSave, mergeSave, onlyBetter, lock = (
   const during = (work) => lock(async () => {
     changed = new Set()
     const done = await work()
-    return { ...done, changed: [...changed], full: [...no.values()].some(({ why }) => why === 'FULL') }
+    return { ...done, changed: [...changed] }
   })
   return {
     waiting,
+    refused: () => [...no].filter(([key, { value }]) => box.get(key) === value).map(([, not]) => not),
     push: (how) => during(async () => { const done = await push(how); if (done.ok && !how?.closing) await results(); return done }),
     run: () => during(async () => { const got = await pull(); if (!got.ok) return got; const done = await push(); if (done.ok) await results(); return done }),
   }

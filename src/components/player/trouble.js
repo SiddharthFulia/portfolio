@@ -1,6 +1,9 @@
-// Why progress is waiting (account.js), as a sentence.
-export const TROUBLE = {
-  away: 'There is no connection right now. Your progress stays here and goes on its way later.',
+// Why progress is waiting (account.js), in words.
+const TROUBLE = {
+  away: 'Your account can’t be reached right now. Your progress stays here and goes on its way later.',
   out: 'You were logged out. Log in again, and everything goes on from here.',
-  full: 'There is no room left for more progress. What is there stays.',
+  full: 'This account has no more room. What is saved stays.', // the server knows more, for instance that there is room again tomorrow
+  size: 'One of your games has grown too large for your account. It stays in this browser.',
 }
+
+export const troubleWords = ({ trouble, say }) => (trouble === 'full' ? `${say ?? TROUBLE.full} What has no room waits in this browser.` : TROUBLE[trouble])

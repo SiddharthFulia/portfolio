@@ -6,10 +6,10 @@
 // When somebody else plays from now on, that must not end up with them. So this tab
 // first stops writing (hold), then the progress changes hands, then the page loads
 // afresh. Other tabs do the same.
-import { ask, remember, trouble, who } from './account.js'
+import { ask, remember, tellFigure, trouble, who } from './account.js'
 import { LEAVING, MOVING, PLAYER, RESULTS } from './keys.js'
 import { makeMoves } from './moves.js'
-import { isSave, mergeSave, onlyBetter } from './saves.js'
+import { gameOf, isSave, mergeSave, onlyBetter } from './saves.js'
 import { makeSync } from './sync.js'
 
 const EVERY = 30_000   // while something has changed
@@ -57,12 +57,16 @@ function check() {
 
 let sync = null, timer = 0, last = 0, busy = null
 
-// What a running game holds in its memory is older than what has just come in, and
-// it would write that over it. A best score can't get lost that way, a city can.
+// What the open game holds in its memory is older than what has just come in for it,
+// and it would write that over it. A city can get lost that way, or a game that
+// waits to be finished. Not a best score, and not levels: they are read again first.
+const READ_FIRST = /levels$|\.seen\.|streak|^algo-progress$/
+const openGame = () => /^\/codex\/([^/]+)/.exec(location.pathname)?.[1] ?? { '/chess': 'chess' }[location.pathname]
 function arrived({ changed: keys = [] }) {
   if (!keys.length) return
   window.dispatchEvent(new CustomEvent('sid-progress', { detail: keys }))
-  if (held || !document.querySelector('.game-shell') || !keys.some((key) => !onlyBetter(key))) return
+  const game = openGame()
+  if (held || !game || !keys.some((key) => gameOf(key) === game && !onlyBetter(key) && !READ_FIRST.test(key))) return
   const before = Number(sessionStorage.getItem('sid-fresh')) || 0
   if (Date.now() - before < 20_000) return
   sessionStorage.setItem('sid-fresh', String(Date.now()))
@@ -71,9 +75,10 @@ function arrived({ changed: keys = [] }) {
 async function go(work) {
   if (!sync || who().trouble === 'out') return { ok: false, why: 'LOGGED_OUT' }
   const done = await work(sync).catch(() => ({ ok: false, why: 'AWAY' }))
+  const refused = sync?.refused() ?? [], full = refused.find(({ why }) => why === 'FULL')
   if (done.why === 'LOGGED_OUT') trouble('out')
-  else if (done.why === 'AWAY') trouble('away')
-  else trouble(done.full ? 'full' : null)
+  else if (!done.ok && done.why !== 'LATER') trouble('away')
+  else trouble(full ? 'full' : refused.some(({ why }) => why === 'SIZE') ? 'size' : null, full?.say)
   arrived(done)
   return done
 }
@@ -127,7 +132,8 @@ export async function enter(player, along) {
 export async function leave(anyway) {
   const { id } = who()
   const done = await run()
-  const open = !done.ok || sync.waiting().length > 0
+  // Also what the account doesn't take: here is the only place where it is.
+  const open = !done.ok || sync.waiting().length > 0 || sync.refused().length > 0
   if (open && !anyway) return { waiting: true, why: done.why }
   const gone = await ask('logout', { method: 'POST' })
   if (gone.error && !anyway) return gone
@@ -156,8 +162,8 @@ export async function wake() {
   }
   const me = who()
   if (me.kind !== 'player') return
-  const { data, error } = await ask('me')
-  if (data && data.player?.id !== me.id) { trouble('out'); return }
+  const { data, error } = await (me.owes ? tellFigure() : ask('me'))
+  if (error === 'LOGGED_OUT' || (data && data.player?.id !== me.id)) { trouble('out'); return }
   if (data) remember(data.player)
   if (error) trouble('away')
   await start()
