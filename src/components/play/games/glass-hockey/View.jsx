@@ -1,11 +1,13 @@
 // Glass Hockey on the screen. The drawing is in scene.js, the puck's clock in puckClock.js.
 import { useState } from 'react'
 import useSound from '../../../arcade/useSound'
+import { useLying } from '../lying'
 import useScene from '../useScene'
 import makeScene from './scene.js'
+import './glass-hockey.css'
 
 export default function GlassHockey({ live, me }) {
-  const [score, setScore] = useState(null), [begun, setBegun] = useState(false)
+  const [score, setScore] = useState(null), [begun, setBegun] = useState(false), { across } = useLying('glass-hockey')
   useSound()
   const { canvas, turn, broken } = useScene((el, onLost) => {
     setBegun(false)
@@ -18,7 +20,7 @@ export default function GlassHockey({ live, me }) {
       {!broken && <canvas key={turn} ref={canvas} className={`h-full w-full touch-none select-none ${me >= 0 ? 'cursor-none' : ''}`} role="img" aria-label="The table of Glass Hockey" />}
       <p className="sr-only" aria-live="polite">{me >= 0 ? `You ${mine[0]}, the others ${mine[1]}` : `${a} to ${b}`}</p>
       {me >= 0 && !begun && !broken && (
-        <p className="pointer-events-none absolute bottom-[12%] left-1/2 w-max max-w-[90%] -translate-x-1/2 rounded-2xl bg-black/70 px-5 py-3 text-center text-base text-white">
+        <p className="hockey-hint" data-upright={!across || undefined}>
           <span className="[@media(pointer:coarse)]:hidden">Your mallet follows the mouse, or the arrow keys.</span>
           <span className="hidden [@media(pointer:coarse)]:inline">Your mallet stays just above your finger.</span>
         </p>

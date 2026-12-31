@@ -6,22 +6,24 @@
 import { Color, Group, Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
 import game from '../../shared/games/glass-hockey.js'
+import { lying } from '../lying.js'
 import { makeLight, TEAMS } from './glass.js'
 import { makeMallet, makePuck, makeSparks, makeTrail } from './pieces.js'
 import makePuckClock from './puckClock.js'
 import makeSounds from './sounds.js'
 import makeSteer from './steer.js'
-import makeTable from './table.js'
+import makeTable, { THICK } from './table.js'
 
 const { look, teamOf, wishFor } = game
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+const TURN = 0.42 // seconds from sideways to upright
 const toward = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
 const mix = (a, b, k) => a + (b - a) * k
 const WHITE = new Color('#fff4e2')
 
 export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost }) {
   let built = false // the stage tells its size at once, before there is anything to fit in
-  const stage = makeStage(canvas, { fov: 24, near: 0.5, far: 40, onFrame: frame, onSize: () => built && fit(), onLost })
+  const stage = makeStage(canvas, { fov: 24, near: 0.5, far: 40, onFrame: frame, onSize: () => built && lay(false), onLost })
   if (!stage) return null
   const { scene, camera, renderer } = stage
   renderer.shadowMap.enabled = false
@@ -39,18 +41,27 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
 
   const clock = makePuckClock(live, { ...look, teamOf }, seat), sounds = makeSounds()
   const tints = TEAMS.map((c) => new Color(c))
-  let across = false, time = 0, angle = 0, struck = Array(seats).fill(0), next = 0, score = null, shake = 0, waited = 0, warned = 0, lit = 0, ended = 0
+  let across = false, gone = 0, turn = 0, time = 0, angle = 0, struck = Array(seats).fill(0), next = 0, score = null, shake = 0, waited = 0, warned = 0, lit = 0, ended = 0
   const eye = new Vector3(), aim = new Vector3(), ray = new Vector3()
 
-  // The camera: as near as the whole table allows. On a wide screen the table lies
-  // across, with the own goal on the left.
-  function fit() {
-    const { w, h } = stage.size
+  // The table turns softly when the player asks for it, at once with a new window.
+  function lay(soft) {
+    const { w, h } = stage.size, was = across
     if (!w) return
-    across = w > h * 1.15
-    const short = Math.min(w, h) < 480, high = across ? (short ? 1.24 : 1.08) : (h > w * 1.7 ? 1.2 : 1.05)
-    const turn = across ? Math.PI / 2 : 0, flat = Math.cos(high), away = new Vector3(Math.sin(turn) * flat, Math.sin(high), Math.cos(turn) * flat)
-    const edge = { x: 1 - 2 * Math.min(0.05, 12 / w), y: 1 - 2 * Math.min(0.05, 10 / h) }
+    across = lying.lay(game.id, w, h)
+    if (calm.matches || (!soft && across !== was)) gone = +across
+    fit()
+  }
+
+  // The camera: as near as the whole table allows, also while it turns. Sideways the
+  // own goal is on the left, upright it is below.
+  function fit() {
+    const { w, h } = stage.size, k = gone * gone * (3 - 2 * gone)
+    // How steeply it looks down: more on a phone, and more where a table lies sideways under much empty room.
+    const high = mix(h > w * 1.7 ? 1.2 : 1.05, Math.min(1.33, (Math.min(w, h) < 480 ? 1.24 : 1.08) + Math.max(0, h / w - 0.9) * 0.6), k)
+    turn = k * Math.PI / 2
+    const c = Math.cos(turn), s = Math.sin(turn), flat = Math.cos(high), away = new Vector3(s * flat, Math.sin(high), c * flat)
+    const edge = { x: 1 - 2 * Math.min(0.05, 12 / w), y: 1 - 2 * Math.min(0.05, 6 / h) }
     let d = 6
     aim.set(0, 0, 0)
     for (let i = 0; i < 14; i++) {
@@ -59,19 +70,20 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
       camera.lookAt(aim)
       camera.updateMatrixWorld()
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9
-      for (const [x, y] of table.corners) for (const up of [-0.03, 0.03]) {
+      for (const [x, y] of table.corners) for (const up of [-THICK, 0.03]) {
         ray.set(x, up, -y).project(camera)
         x0 = Math.min(x0, ray.x); x1 = Math.max(x1, ray.x); y0 = Math.min(y0, ray.y); y1 = Math.max(y1, ray.y)
       }
       d *= Math.max((x1 - x0) / (2 * edge.x), (y1 - y0) / (2 * edge.y))
-      const half = d * Math.tan((camera.fov * Math.PI) / 360), middle = (y0 + y1) / 2 * half / Math.sin(high)
-      aim.x -= Math.sin(turn) * middle
-      aim.z -= Math.cos(turn) * middle
+      const half = d * Math.tan((camera.fov * Math.PI) / 360), right = (x0 + x1) / 2 * half * camera.aspect, ahead = (y0 + y1) / 2 * half / Math.sin(high)
+      aim.x += c * right - s * ahead
+      aim.z -= s * right + c * ahead
     }
     scale.value = stage.size.ratio * h / (2 * Math.tan((camera.fov * Math.PI) / 360))
     // The numbers stand upright for the one who looks.
     const a = turn + (team ? Math.PI : 0)
     light.uTurn.value.set(Math.cos(a), Math.sin(a))
+    steer?.again()
   }
 
   const flip = team ? -1 : 1
@@ -81,7 +93,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
       const t = -eye.y / Math.min(-1e-3, ray.y)
       return [(eye.x + ray.x * t) * flip, -(eye.z + ray.z * t) * flip]
     },
-    along: () => (across ? [[0, flip], [-flip, 0]] : [[flip, 0], [0, flip]]),
+    along() { const c = Math.cos(turn) * flip, s = Math.sin(turn) * flip; return [[c, s], [-s, c]] },
     stay: ([x, y]) => [Math.max(look.MALLET - look.W, Math.min(look.W - look.MALLET, x)), flip * Math.max(look.MALLET - look.L, Math.min(-look.MALLET, y * flip))],
   })
 
@@ -117,6 +129,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
     light.uHit.value.forEach((h) => { h.z += dt })
     light.uScore.value.multiplyScalar(Math.exp(-dt * 1.1))
     struck = struck.map((v) => v * Math.exp(-dt * 9))
+    if (gone !== +across) { gone = across ? Math.min(1, gone + dt / TURN) : Math.max(0, gone - dt / TURN); fit() }
     const f = live.frame()
     if (f) show(f, dt)
     sparks.step(dt)
@@ -187,7 +200,8 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
   }
 
   built = true
-  fit()
+  lay(false)
+  const deaf = lying.hear(() => lay(true))
   stage.start()
-  return { dispose() { live.onStep = null; steer?.dispose(); sounds.stop(); light.uDigits.value?.dispose(); stage.dispose() } }
+  return { dispose() { live.onStep = null; deaf(); steer?.dispose(); sounds.stop(); light.uDigits.value?.dispose(); stage.dispose() } }
 }
