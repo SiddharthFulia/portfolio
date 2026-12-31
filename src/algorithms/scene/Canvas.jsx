@@ -181,11 +181,12 @@ export default function Canvas({ view, states, rows, mates, state, width, scale 
     const about = (is) => shapes.filter((s) => is(s) && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
     me.at = about((s) => s.tone === 'now' || s.t === 'tag')
     me.marked = ['bad', 'pair', 'good'].map((tone) => about((s) => s.tone === tone)).find((x) => x.length) ?? []
-    // Without a place in focus it is about what is marked, if that can be seen at once.
+    // Without a place in focus it is about what is marked: all of it, or its beginning if that is too wide.
     const all = mates ? [...mates] : [me], focus = all.flatMap((m) => m.at), at = focus.length ? focus : all.flatMap((m) => m.marked)
     if (!at.length) return
-    const box = mates ? all[0].box : scroller.current, left = Math.min(...at) * scale, right = (Math.max(...at) + 50) * scale
-    if (!focus.length && right - left > box.clientWidth) return
+    const box = mates ? all[0].box : scroller.current, left = Math.min(...at) * scale, end = (Math.max(...at) + 50) * scale
+    const long = !focus.length && end - left > box.clientWidth, right = long ? left + 50 * scale : end
+    if (long && at.some((x) => x * scale >= box.scrollLeft && (x + 50) * scale <= box.scrollLeft + box.clientWidth)) return
     if (left < box.scrollLeft + 16 || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, (left + right) / 2 - box.clientWidth / 2), behavior: ms < 60 ? 'auto' : 'smooth' })
   }, [shapes, over, scale, ms, mates, me])
 
