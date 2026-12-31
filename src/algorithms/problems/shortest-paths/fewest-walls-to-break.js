@@ -477,7 +477,7 @@ int fewestWalls(const vector<string>& cheese) {
             const at = now.pop(), holes = [], fresh = []
             if (String(at) === goal) { yield draw('goal', `Here is the goal, and the mouse has eaten ${walls(bites)}. With fewer it was not among the cells. The answer is ${bites}.`, { kept: old(), pair: later, good: wayTo(from, goal) }); return bites }
             for (const q of beside(cheese, at)) if (!seen.has(String(q))) { const wall = cheese[q[0]][q[1]] === '#'; seen.set(String(q), bites + (wall ? 1 : 0)); from.set(String(q), String(at)); (wall ? later : now).push(q); (wall ? fresh : holes).push(q) }
-            if (holes.length + fresh.length) yield draw(holes.length && fresh.length ? ['hole', 'wall'] : holes.length ? 'hole' : 'wall', `Take ${cell(at)}. ${holes.length ? `${count(holes.length, 'new hole gets', 'new holes get', bites)}, for now. ` : ''}${fresh.length ? `${count(fresh.length, 'new wall gets', 'new walls get', bites + 1)}, for later.` : ''}`.trim(), { kept: old(), pair: later, now: [at] })
+            if (holes.length + fresh.length) yield draw(holes.length && fresh.length ? ['hole', 'wall'] : holes.length ? 'hole' : 'wall', `Take ${cell(at)}. ${holes.length ? `Into now: ${count(holes.length, 'new hole', 'new holes', `with ${bites}`)}. ` : ''}${fresh.length ? `Into later: ${count(fresh.length, 'new wall', 'new walls', `with ${bites + 1}`)}.` : ''}`.trim(), { kept: old(), pair: later, now: [at] })
           }
           yield draw('eat', `Everything that costs ${walls(bites)} is found. Eat one more: the ${later.length === 1 ? 'blue wall is' : `${later.length} blue walls are`} next.`, { kept: old(), pair: later })
           now = later
