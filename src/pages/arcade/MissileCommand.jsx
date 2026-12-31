@@ -58,7 +58,7 @@ export default function MissileCommand() {
     { label: 'Cities', value: cities, Icon: Building2, low: cities === 1 },
     { label: 'Still to come', value: toCome },
   ], [cities, toCome])
-  const count = `${ui.hits} missiles brought down with ${ui.fired} shots.`
+  const count = `${ui.hits} ${ui.hits === 1 ? 'missile' : 'missiles'} brought down with ${ui.fired} ${ui.fired === 1 ? 'shot' : 'shots'}.`
   const end = status === 'won' ? {
     title: cities === 1 ? 'A city stands' : 'The cities stand',
     text: `Eight waves, and ${cities === 1 ? 'one city is' : `${cities} cities are`} still there. ${count}`,
