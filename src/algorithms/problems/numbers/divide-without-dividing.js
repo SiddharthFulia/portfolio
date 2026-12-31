@@ -297,7 +297,7 @@ int divide(int a, int b) {
         'In base two that question becomes easy. There the rest is always so small that `b` fits once or not at all. So bring down the next digit of `a`, which means: double the rest and add the digit. If the rest is now at least `b`, take `b` away and write a 1, otherwise write a 0.',
       ],
       right: 'After each round the rest is smaller than `b`. Doubled and with one more digit it is still below two times `b`, so `b` fits at most once, and the digit 0 or 1 is always right. The digits brought down so far are divided correctly after every round, and after the last round that is the whole number.',
-      use: 'When no memory should be used, or to see how a machine does it: many processors divide in this way, digit by digit in base two.',
+      use: 'When no memory should be used, or to see how a machine does it: small processors divide in just this way, digit by digit in base two.',
       views: { paper: { type: 'grid', label: 'both numbers in base two, digit under digit' } },
       *steps({ a, b }) {
         const whole = Math.abs(a), piece = Math.abs(b), bits = whole.toString(2).split('').map(Number), n = bits.length, out = Array(n).fill('')
