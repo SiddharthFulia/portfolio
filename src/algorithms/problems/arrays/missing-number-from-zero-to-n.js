@@ -211,7 +211,7 @@ int findMissing(const vector<int>& nums) {
       time: 'O(n)', space: 'O(1)',
       cost: 'One walk with two XOR operations per place, and one number that is remembered.',
       idea: [
-        'XOR compares two numbers bit by bit: equal bits give 0, different bits give 1. So a number XOR itself is 0, and a number XOR 0 stays what it is. The order does not matter.',
+        'XOR compares two numbers bit by bit: equal bits give 0, different bits give 1. In bits 6 is 110 and 5 is 101, so 6 XOR 5 is 011, and that is 3. A number XOR itself is 0, and a number XOR 0 stays what it is. The order does not matter.',
         'Join all numbers from 0 to n and all numbers of the list with XOR. A number that came back takes part twice, once as a seat and once in the list. The two are partners and cancel each other out. The missing one never finds a partner, so it is what remains.',
       ],
       right: 'Because the order does not matter, you can think of equal numbers as standing side by side. Each such pair is 0 and changes nothing. After all pairs are gone, a single number is left, the one that has no partner in the list.',
@@ -219,8 +219,9 @@ int findMissing(const vector<int>& nums) {
       views: { nums: { type: 'row', label: 'nums' }, open: { type: 'set', label: 'without a partner so far' } },
       *steps({ nums }) {
         const n = nums.length
+        const missing = range(0, n + 1).find((v) => !nums.includes(v))
         let rest = n, open = [n]
-        yield { at: 'begin', say: `All seats from 0 to ${n} take part, and all numbers that came back. The places of the list stand for the seats, but they end at ${n - 1}. So begin with the ${n}.`, vars: { rest }, nums: { cells: nums }, open: { cells: open, tone: { now: [n] } } }
+        yield { at: 'begin', say: `All seats from 0 to ${n} and all numbers that came back take part. ${n > 1 ? `The place numbers 0 to ${n - 1} serve as the seats` : 'The place number 0 serves as a seat'}. Only seat ${n} has no place, so begin with the ${n}.`, vars: { rest }, nums: { cells: nums }, open: { cells: open, tone: { now: [n] } } }
         for (let i = 0; i < n; i++) {
           const x = nums[i], both = i === x ? [i] : [i, x]
           const paired = i === x ? [i] : both.filter((v) => open.includes(v)), fresh = both.filter((v) => !paired.includes(v))
@@ -237,7 +238,7 @@ int findMissing(const vector<int>& nums) {
                   ? `Seat ${i} has to wait. The number ${x} finds its partner: ${x} XOR ${x} is 0, so the pair is gone.`
                   : `The number ${x} has to wait. Seat ${i} finds its partner: ${i} XOR ${i} is 0, so the pair is gone.`
           yield { at: 'join', say, vars: { i, rest }, nums: { cells: nums, at: { i }, tone: { kept: range(0, i), now: [i] } }, open: { cells: shown, tone: { gone: paired, now: fresh } } }
-          if (i === 0 && n > 1) yield { at: 'join', say: `The code does not write down who is waiting. It keeps one number, rest: all that wait, joined with XOR. Here that is ${open.join(' XOR ')}${open.length > 1 ? ` = ${rest}` : ''}. A pair drops out of it by itself.`, vars: { i, rest }, nums: { cells: nums, at: { i }, tone: { kept: [0] } }, open: { cells: open } }
+          if (i === 0 && n > 1) yield { at: 'join', say: `The code keeps only one number, rest: all that wait, joined with XOR. Here that is ${open.join(' XOR ')}${open.length > 1 ? ` = ${rest}` : ''}. ${open.length > 1 && rest === missing ? 'That is the answer already, but only by chance. It still changes.' : 'A pair drops out of it by itself.'}`, vars: { i, rest }, nums: { cells: nums, at: { i }, tone: { kept: [0] } }, open: { cells: open } }
         }
         yield { at: 'end', say: `Only the ${rest} never found a partner. So rest is ${rest}, and that is the number nobody handed in.`, vars: { rest }, nums: { cells: nums }, open: { cells: open, tone: { good: [rest] } } }
         return rest
@@ -299,7 +300,7 @@ int findMissing(const vector<int>& nums) {
       *steps({ nums }) {
         const n = nums.length, seats = range(0, n + 1), trail = [(n * (n + 1)) / 2]
         yield { at: 'full', say: `How much would all seats from 0 to ${n} make? The first and the last one make 0 + ${n} = ${n}.`, vars: {}, nums: { cells: nums }, seats: { cells: seats, tone: { pair: [0, n] } }, left: { cells: [] } }
-        yield { at: 'full', say: `${n > 2 ? `1 + ${n - 1} is ${n} again, and so on towards the middle. ` : ''}So a seat is worth half of ${n} on average, and ${n + 1} seats make ${n} · ${n + 1} / 2 = ${trail[0]}.`, vars: { left: trail[0] }, nums: { cells: nums }, seats: { cells: seats, tone: n > 2 ? { kept: [0, n], pair: [1, n - 1] } : { kept: seats } }, left: { cells: trail, tone: { now: [0] } } }
+        yield { at: 'full', say: `${n > 2 ? `1 + ${n - 1} is ${n} again, and so on. ` : ''}${n % 2 ? '' : `The ${n / 2} in the middle is alone, but it is half of ${n} itself. `}So each seat is worth half of ${n} on average, and ${n + 1} seats make ${n} · ${n + 1} / 2 = ${trail[0]}.`, vars: { left: trail[0] }, nums: { cells: nums }, seats: { cells: seats, tone: n > 2 ? { kept: [0, n], pair: [1, n - 1] } : { kept: seats } }, left: { cells: trail, tone: { now: [0] } } }
         for (let i = 0; i < n; i++) {
           const old = trail[i], x = nums[i]
           trail.push(old - x)
