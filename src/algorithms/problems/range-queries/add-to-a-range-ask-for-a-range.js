@@ -487,7 +487,7 @@ class WateredBeds {
       idea: [
         'An addition is two events. From bed `first` on, every bed gets `amount` more. From the bed behind `last` on, every bed gets `amount` less again.',
         'What does an event at bed `p` give to the first `k` beds, if `p` lies among them? It counts for `k − p` beds, so `amount · k − amount · p`. Add this up for all events: the sum of the amounts times `k`, minus the sum of all `amount · p`.',
-        'So keep two rows: the amounts, and the amounts times their place. Both only need changes at single places and sums of a beginning, and a Fenwick tree does both quickly. The water from the start is in plain running totals.',
+        'So keep two rows: the amounts, and the amounts times their place. Both only need changes at single places and sums of a beginning, and a Fenwick tree does both quickly: each of its cells holds the sum of 1, 2, 4, 8 or more neighbours, so a few cells are enough. The water from the start is in plain running totals.',
       ],
       right: 'An event before `k` counts for exactly the beds from `p` to `k − 1`, and an event at `k` or later for none of them. Behind `last` the two events of an addition cancel each other. So the first `k` beds get the right amount from every addition, and a range is the difference of two such beginnings.',
       use: 'When sums are all you need: it is shorter than the tree with waiting parts, takes less memory and is quicker.',
@@ -769,7 +769,7 @@ class WateredBeds {
     { title: 'Overwriting what waits', text: 'Two additions can wait at the same part. The second one is added to the first, it does not take its place. Children may be waiting too when something is handed on to them.', wrong: 'Replaces an amount that is still waiting', shows: { nums: [0, 0], calls: [['add', 0, 1, 5], ['add', 0, 1, 2], ['sum', 0, 0]] } },
     { title: 'Not noting where the addition stops', text: 'An amount that begins at a place counts for everything behind it. Without the second note all later beds get it too.', wrong: 'Lets the amount run on behind the last bed', shows: { nums: [0, 0, 0], calls: [['add', 0, 0, 4], ['sum', 0, 2]] } },
     { title: 'Forgetting how many beds a part has', text: 'The amount is meant for each bed. A part with four beds grows by four times the amount.', wrong: 'Adds the amount once and not once per bed', shows: { nums: [0, 0], calls: [['add', 0, 1, 3], ['sum', 0, 1]] } },
-    { title: 'Counting with 32 bits', text: 'Every single bed stays small enough, but sums and products with a place do not. In Java and C++ the result would wrap around and can even become negative.' },
+    { title: 'Counting with 32 bits', text: 'A single bed is too large for 32 bits after some 2,150 of the largest additions, a sum over many beds or a product with a place already after one. In Java and C++ the result would wrap around and can even become negative.' },
   ],
   questions: [
     { q: 'Do I have to hand the amount on at all?', a: 'No. You can leave it where it is and, on the way down, collect the amounts of all parts above. A question then adds each of them times the number of beds that lie in the range. That works for sums, but not for operations whose order matters, such as setting all beds to a value.' },

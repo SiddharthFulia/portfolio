@@ -167,8 +167,8 @@ vector<int> speciesInRanges(const vector<int>& birds, const vector<vector<int>>&
     {
       id: 'move-a-window',
       name: 'Move one window, questions in blocks',
-      time: 'O((n + q)√n)', space: 'O(n + q)',
-      cost: 'Blocks of √n minutes, 316 for the longest list. Inside a block the left end moves at most 316 steps from question to question, and the right end once through the list. That is about 60 million steps, not 10 billion.',
+      time: 'O((n + q)√n)', space: 'O(n + q + u)',
+      cost: 'Blocks of √n minutes, 316 for the longest list. Inside a block the left end moves at most 316 steps from question to question, and the right end once through the list. About 60 million steps, not 10 billion. The counters need u places, one for each species.',
       idea: [
         'Keep a **window**: all minutes from a left end to a right end, with a counter for each species in it and the number of species whose counter is not 0. Taking in a minute at either end, or dropping one, changes a single counter. So the next answer costs only as many steps as the two ends have to move.',
         'Now choose an order in which they move little. Cut the minutes into blocks of about √n. Take the questions by the block of their first minute, and within a block by their last minute. This is known as Mo’s order.',

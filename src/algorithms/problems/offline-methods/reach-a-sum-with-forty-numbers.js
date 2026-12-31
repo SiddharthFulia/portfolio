@@ -164,7 +164,7 @@ bool canBeSum(const vector<long long>& invoices, long long paid) {
       id: 'remember-one-half',
       name: 'Remember all sums of one half',
       time: 'O(2^(n/2))', space: 'O(2^(n/2))',
-      cost: 'Each half has 20 invoices and about a million sums. One million is stored, and the other million is looked up. That replaces a trillion tries.',
+      cost: 'Each half has 20 invoices and about a million sums. Both lists are stored, and each sum on the right looks for its partner on the left. That replaces a trillion tries.',
       idea: [
         'Cut the invoices into a left and a right half. Every selection is a part of the left half and a part of the right half, and each part may be empty. This is called **meet in the middle**.',
         'Put all sums of the left half into a set. Then go through the sums of the right half. If one of them is `s`, the left half has to give exactly `paid − s`. Whether it can, the set says in one look.',
@@ -176,7 +176,7 @@ bool canBeSum(const vector<long long>& invoices, long long paid) {
         const n = invoices.length, half = n >> 1, left = partsOf(invoices, range(0, half)), right = partsOf(invoices, range(half, n))
         const halves = half ? { left: [0, half - 1], right: [half, n - 1] } : { right: [0, n - 1] }
         const draw = (cells, tone = {}, sums = {}) => ({ invoices: { cells: invoices, span: halves, tone }, sums: { cells, tone: sums } })
-        yield { at: 'cut', say: `Looked for: invoices that make ${paid}. Whichever they are, some lie in the left half and the others in the right one. So look for two parts that fit together.`, vars: {}, ...draw([0]) }
+        yield { at: 'cut', say: `Looked for: invoices that make ${paid}. Each of them lies in the left half or in the right one. So look for two parts that fit together. One may be empty.`, vars: {}, ...draw([0]) }
         let sums = [0]
         for (let i = 0; i < half; i++) {
           sums = [...new Set([...sums, ...sums.map((s) => s + invoices[i])])]
@@ -203,9 +203,9 @@ def can_be_sum(invoices, paid):
     known = {0}
     for x in invoices[:half]:
         known |= {s + x for s in known}          #@ left
-    right = {0}
+    right = [0]
     for x in invoices[half:]:
-        right |= {s + x for s in right}
+        right += [s + x for s in right]
     for s in right:
         if paid - s in known:                    #@ ask
             return True                          #@ found
@@ -317,7 +317,7 @@ bool canBeSum(const vector<long long>& invoices, long long paid) {
             yield { at: ['add', 'found'], say: `${a} + ${b} = ${sum}. That is what was paid, for example as ${plus(taken)}. The answer is true.`, vars: { sum }, left: row('left', { at: { i }, tone: { gone: range(0, i), good: [i] } }), right: row('right', { at: { j }, tone: { gone: range(j + 1, right.length), good: [j] } }) }
             return true
           }
-          yield { at: ['add', sum < paid ? 'more' : 'less'], say: sum > paid ? `${a} + ${b} = ${sum} is too much. All other left sums are at least ${a}, so ${b} never fits. Drop it.` : `${a} + ${b} = ${sum} is too little. No right sum above ${b} is left, so ${a} never fits. Drop it.`, vars: { sum }, ...draw('bad') }
+          yield { at: ['add', sum < paid ? 'more' : 'less'], say: sum > paid ? `${a} + ${b} = ${sum} is too much. No left sum below ${a} is left, so ${b} never fits. Drop it.` : `${a} + ${b} = ${sum} is too little. No right sum above ${b} is left, so ${a} never fits. Drop it.`, vars: { sum }, ...draw('bad') }
           if (sum < paid) i++
           else j--
         }

@@ -201,13 +201,13 @@ vector<int> takenBooks(int n, const vector<int>& picks) {
           while (part < size) {
             count[part]--
             way.push(part)
-            const l = 2 * part, start = part === 1 ? `Look for the ${st(pick)}. ` : ''
+            const l = 2 * part, start = part === 1 ? `Look for the ${st(pick)}. Each part on the way counts 1 off. ` : ''
             if (count[l] >= k) {
-              yield draw('left', `${start}The left half has ${count[l]}, so the ${st(k)} is in it: ${name(l)}. The right half need not be looked at.`, { gone: [...skipped, l + 1], pair: [...way], now: [l] }, { now: within(l) }, { k })
+              yield draw(['down', 'left'], `${start}The left half has ${count[l]}, so the ${st(k)} is in it: ${name(l)}.${start ? '' : ' The right half need not be looked at.'}`, { gone: [...skipped, l + 1], pair: [...way], now: [l] }, { now: within(l) }, { k })
               skipped.push(l + 1)
               part = l
             } else {
-              yield draw('right', `${start}${count[l] ? `The left half has only ${count[l]}, all before ours. So it is in the right half, ${name(l + 1)}, as number ${k} − ${count[l]} = ${k - count[l]}.` : `The left half is empty by now. So it is in the right half, ${name(l + 1)}, still as number ${k}.`}`, { gone: [...skipped, l], pair: [...way], now: [l + 1] }, { now: within(l + 1) }, { k: k - count[l] })
+              yield draw(['down', 'left', 'right'], `${start}${count[l] ? `The left half has only ${count[l]}, all before ours. So it is in the right half, ${name(l + 1)}, as number ${k} − ${count[l]} = ${k - count[l]}.` : `The left half is empty by now. So it is in the right half, ${name(l + 1)}, still as number ${k}.`}`, { gone: [...skipped, l], pair: [...way], now: [l + 1] }, { now: within(l + 1) }, { k: k - count[l] })
               skipped.push(l)
               k -= count[l]
               part = l + 1
@@ -235,9 +235,9 @@ def taken_books(n, picks):
     for k in picks:
         part = 1
         while part < size:
-            count[part] -= 1
+            count[part] -= 1                  #@ down
             part *= 2                         #@ left
-            if count[part] < k:
+            if count[part] < k:               #@ down
                 k -= count[part]              #@ right
                 part += 1                     #@ right
         count[part] = 0                       #@ take
@@ -255,9 +255,9 @@ function takenBooks(n, picks) {
   return picks.map((k) => {
     let part = 1;
     while (part < size) {
-      count[part]--;
+      count[part]--;                          //@ down
       part *= 2;                              //@ left
-      if (count[part] < k) {
+      if (count[part] < k) {                  //@ down
         k -= count[part];                     //@ right
         part++;                               //@ right
       }
@@ -279,9 +279,9 @@ class Solution {
     for (int i = 0; i < picks.length; i++) {
       int part = 1, k = picks[i];
       while (part < size) {
-        count[part]--;
+        count[part]--;                        //@ down
         part *= 2;                            //@ left
-        if (count[part] < k) {
+        if (count[part] < k) {                //@ down
           k -= count[part];                   //@ right
           part++;                             //@ right
         }
@@ -307,9 +307,9 @@ vector<int> takenBooks(int n, const vector<int>& picks) {
   for (int k : picks) {
     int part = 1;
     while (part < size) {
-      count[part]--;
+      count[part]--;                          //@ down
       part *= 2;                              //@ left
-      if (count[part] < k) {
+      if (count[part] < k) {                  //@ down
         k -= count[part];                     //@ right
         part++;                               //@ right
       }
@@ -332,8 +332,8 @@ vector<int> takenBooks(int n, const vector<int>& picks) {
         'Look for the last place that still has fewer than k books up to it. Begin before the shelf and try long jumps first: 8, 4, 2, 1. Jump over a stretch only if fewer than k books are in it, and subtract them from k.',
         'After the shortest jump the next book is the wanted one. Take 1 off in every cell that contains it.',
       ],
-      right: 'After each try we stand at a place with fewer than k books before us, and the stretch that was refused reaches at least up to the wanted book. So it lies within the next jump length. At the end this length is 1, which means the next place. The cell for a jump of length j from here is just the one at the new place, because its lowest 1 is j.',
-      use: 'The quickest way with the least memory: one list and two short loops. With the same jumps you find any place where a running total passes a certain value.',
+      right: 'After each try we stand at a place with fewer than k books before us, and the stretch that was refused reaches at least up to the wanted book. So it is never further away than the jump just tried is long. After the last one, of length 1, that means the next place. The cell for a jump of length j from here is just the one at the new place, because its lowest 1 is j.',
+      use: 'About as quick as the counts for halves and quarters, with half their memory or less: one list and two short loops. With the same jumps you find any place where a running total passes a certain value.',
       views: { cells: { type: 'intervals', label: 'books left in each cell' }, shelf: SHELF },
       *steps({ n, picks }) {
         const cell = range(0, n + 1).map(lowest), gone = new Set(), out = [], places = range(1, n + 1), top = Math.floor(Math.log2(n))
@@ -494,7 +494,7 @@ function takenBooks(n, picks) {
     },
   ],
   mistakes: [
-    { title: 'Mixing up place and number', text: 'As soon as one book is gone, the k-th from the left is no longer book k, but one with a larger number. You need the count of those that are left, not the number on the book.', wrong: 'Takes the book with the number k', shows: { n: 3, picks: [1, 1] } },
+    { title: 'Mixing up place and number', text: 'As soon as a book further left is gone, the k-th from the left is no longer book k, but one with a larger number. You need the count of those that are left, not the number on the book.', wrong: 'Takes the book with the number k', shows: { n: 3, picks: [1, 1] } },
     { title: 'Shifting only once', text: 'Two books before k are gone, so you go on by two. But on this way further books may be missing. Either repeat it until nothing changes, or count what is left.', wrong: 'Counts the missing books before k only once', shows: { n: 4, picks: [2, 2, 2] } },
     { title: 'Jumping with “at most” instead of “fewer”', text: 'If exactly k books are in a stretch, the k-th is one of them and must not be jumped over. With “at most k” you land behind it, perhaps at a place that is empty already.', wrong: 'Goes on over empty places behind the book', shows: { n: 3, picks: [2, 1] } },
     { title: 'Cutting the book out of a list', text: 'In a list the k-th entry is found at once, but taking it out moves all behind it. That is one line of code and still up to n steps for each visitor.' },
