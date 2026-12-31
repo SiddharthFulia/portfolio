@@ -380,7 +380,7 @@ for (const file of files) {
   // Comments may say what they like.
   let text = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{}])\/\/.*$/gm, '$1')
   if (file.startsWith('src/tools/')) text = text.replace(/<(?:link|a) [^>]*>/g, '') // HTML that a tool writes or reads; links of our own are <Link>
-  numbersIn(file, text)
+  if (!file.startsWith('src/algorithms/problems/')) numbersIn(file, text) // the exercises tell of games and feeds of their own
   for (const [, , quoted] of text.matchAll(/(?:\b(?:to|href|route)\s*[=:]\s*\{?\s*|\bnavigate\(\s*)(["'`])(\/(?!\/)[^"'`\n]*)\1/g)) {
     // `/codex/${slug}` is fine when there is any route like it; anything cleverer is skipped.
     const to = address(quoted.replace(/(?<=\/)\$\{[^{}]*\}/g, '…'))

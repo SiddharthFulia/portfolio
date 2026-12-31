@@ -369,8 +369,11 @@ if (!names.length) {
   await hub.evaluate(() => document.querySelector('#problems').scrollIntoView()); await hub.waitForTimeout(900)
   say(await hub.locator('.alg-sections .alg-picture svg').count() === cards, 'every section has its drawing')
   await hub.getByRole('radio', { name: /^Hard/ }).first().click(); await hub.waitForSelector('.alg-found')
-  const hard = await hub.locator('.alg-found .alg-problem').count()
-  say(hard === all.filter((x) => x.level === 'hard').length && await lessons() === before, `the filter of the problems leaves ${hard} hard ones and does not touch the ${before} lessons`)
+  // Rows are drawn as somebody scrolls to them.
+  const found = hub.locator('.alg-found .alg-problem'), wanted = all.filter((x) => x.level === 'hard').length
+  for (let i = 0; i < 40 && await found.count() < wanted; i++) { await found.last().scrollIntoViewIfNeeded(); await hub.waitForTimeout(200) }
+  const hard = await found.count(), others = (await found.allTextContents()).filter((t) => !/hard/i.test(t)).length
+  say(hard === wanted && !others && await lessons() === before, `the filter of the problems leaves ${hard} hard ones${others ? `, ${others} of them not hard` : ''} and does not touch the ${before} lessons`)
   // The way back from a problem leads to the same list, and so does the address.
   await hub.getByLabel('Search lessons and problems').fill('tree'); await hub.waitForTimeout(900)
   const left = await hub.locator('.alg-found .alg-problem').count(), where = hub.url()
