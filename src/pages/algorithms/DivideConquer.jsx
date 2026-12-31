@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
-  RealWorldCard, lineMap, IntInput, SeedInput,
+  RealWorldCard, lineMap, IntInput, SeedInput, useSideways,
 } from '../../components/algorithms'
 
 // ─── Seeded RNG ────────────────────────────────────────────────
@@ -479,6 +479,7 @@ function PointCloud({ points, frame }) {
 
 // ─── Recursion tree viz ─────────────────────────────────────
 function RecursionTree({ treeNodes, layout, frame }) {
+  const big = useSideways()
   if (!treeNodes.length) return null
   const { positions, width, height } = layout
   const activeId = frame?.id
@@ -502,7 +503,7 @@ function RecursionTree({ treeNodes, layout, frame }) {
               stroke={isActive ? 'var(--cell-ink)' : isLeaf ? 'var(--cat-game)' : 'var(--cell-line)'}
               strokeWidth={2}
             />
-            <text x={p.x} y={p.y + 4} textAnchor='middle' fontSize={12} fontFamily='var(--font-mono)' fill={isActive ? 'rgb(var(--accent-ink-c, 20 16 8))' : 'var(--cell-ink)'}>
+            <text x={p.x} y={p.y + (big ? 6 : 4)} textAnchor='middle' fontSize={big ? 17 : 12} fontFamily='var(--font-mono)' fill={isActive ? 'rgb(var(--accent-ink-c, 20 16 8))' : 'var(--cell-ink)'}>
               {n.hi - n.lo}
             </text>
           </g>

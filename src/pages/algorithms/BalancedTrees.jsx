@@ -24,7 +24,7 @@ import { motion } from 'framer-motion'
 import {
   ExplanationBlock, Sides, Now, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
   Field, TextInput, FormNote, Legend, Chip, MultiLangCode, ComplexityTable,
-  RealWorldCard, readInt, svgTone,
+  RealWorldCard, readInt, svgTone, usePhone,
 } from '../../components/algorithms'
 import { AVL_CODE, AVL_SAMPLES } from './code/BalancedTrees'
 import { Button } from '../../components/ui'
@@ -128,6 +128,7 @@ function heightOf(n) { return n ? 1 + Math.max(heightOf(n.left), heightOf(n.righ
 
 // `room`: how many levels and nodes the trees will have at the end, so that the drawing keeps its size.
 function TreePanel({ root, kind, title, latest, room }) {
+  const phone = usePhone()
   if (!root) return <p className="text-ink-2">Empty</p>
   const pos = layout(root)
   const byNode = new Map(pos.map(p => [p.node, p]))
@@ -167,7 +168,7 @@ function TreePanel({ root, kind, title, latest, room }) {
             <motion.g key={`${n.v}-${p.x}-${p.y}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
               <circle r={15} fill={fill} stroke={stroke} strokeWidth={2} />
               <text y={4} textAnchor="middle" fontSize={12} fill={text} fontFamily="var(--font-mono)">{n.v}</text>
-              {kind === 'avl' && <text y={-16} textAnchor="middle" fontSize={10} fill={svgTone('var(--cat-sim)')} fontFamily="var(--font-mono)">{avlBF(n)}</text>}
+              {kind === 'avl' && <text y={-16} textAnchor="middle" fontSize={phone ? 11.5 : 10} fill={svgTone('var(--cat-sim)')} fontFamily="var(--font-mono)">{avlBF(n)}</text>}
             </motion.g>
           )
         })}

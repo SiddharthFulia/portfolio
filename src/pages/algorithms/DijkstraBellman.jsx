@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Toggle, Now, Lane, MultiLangCode, ComplexityTable,
-  RealWorldCard, IntInput, SeedInput, TONE, fitBox,
+  RealWorldCard, IntInput, SeedInput, TONE, fitBox, useSideways,
 } from '../../components/algorithms'
 import { CODE as SP_CODE, DIJKSTRA_SAMPLES, BELLMAN_SAMPLES } from './code/DijkstraBellman'
 
@@ -147,6 +147,7 @@ function Distances({ dist }) {
 }
 
 function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
+  const big = useSideways(), r = big ? 25 : 21
   const isVisited = (id) => frame?.visited?.has(id)
   const toneColor = tone === 'amber' ? 'var(--accent)' : 'var(--cat-eng)'
   const rimColor = tone === 'amber' ? 'var(--accent)' : 'var(--cat-eng)'
@@ -158,7 +159,7 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
         const dx = b.x - a.x, dy = b.y - a.y
         const len = Math.hypot(dx, dy) || 1
         const nx = dx / len, ny = dy / len
-        const t = 23
+        const t = r + 2
         const x2 = b.x - nx * t, y2 = b.y - ny * t
         const isInTree = frame?.parent?.[e.to] === e.from
         const isCur = frame?.u === e.from && frame?.v === e.to
@@ -177,15 +178,15 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
               markerEnd='url(#arrow)'
             />
             <rect
-              x={lx - 10}
-              y={ly - 8}
-              width={20} height={16} rx={6}
+              x={lx - (big ? 14 : 10)}
+              y={ly - (big ? 10 : 8)}
+              width={big ? 28 : 20} height={big ? 20 : 16} rx={6}
               fill='rgb(var(--surface-1-c))'
             />
             <text
               x={lx}
-              y={ly + 4}
-              textAnchor='middle' fontSize={11} fontFamily='var(--font-mono)'
+              y={ly + (big ? 5.5 : 4)}
+              textAnchor='middle' fontSize={big ? 16 : 11} fontFamily='var(--font-mono)'
               fill={negFlag ? 'var(--rose)' : 'var(--cell-ink)'}
             >
               {e.w}
@@ -204,21 +205,21 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
         return (
         <g key={n.id}>
           <circle
-            cx={n.x} cy={n.y} r={21}
+            cx={n.x} cy={n.y} r={r}
             fill={isLit ? (tone === 'amber' ? 'var(--hot)' : 'var(--cool)') : isVisited(n.id) ? 'var(--good)' : 'var(--cell)'}
             stroke={frame?.u === n.id ? rimColor : isVisited(n.id) ? toneColor : 'var(--cell-line)'}
             strokeWidth={frame?.u === n.id ? 3 : 1.5}
           />
           <text
-            x={n.x} y={n.y - 6}
-            textAnchor='middle' fontSize={11} fontFamily='var(--font-mono)'
+            x={n.x} y={n.y - (big ? 5 : 6)}
+            textAnchor='middle' fontSize={big ? 16 : 11} fontFamily='var(--font-mono)'
             fill='var(--cell-ink)'
           >
             {n.id}
           </text>
           <text
-            x={n.x} y={n.y + 10}
-            textAnchor='middle' fontSize={15} fontWeight={600} fontFamily='var(--font-mono)'
+            x={n.x} y={n.y + (big ? 13 : 10)}
+            textAnchor='middle' fontSize={big ? 17 : 15} fontWeight={600} fontFamily='var(--font-mono)'
             fill='var(--cell-ink)'
           >
             {(frame?.dist?.[n.id] ?? INF) >= INF ? '∞' : frame.dist[n.id]}

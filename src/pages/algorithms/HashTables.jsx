@@ -201,7 +201,7 @@ function rehashProbe(state, newCap) {
 function ChainViz({ state, touch }) {
   const table = state?.table ?? []
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div className="topic-chains grid grid-cols-1 gap-2 sm:grid-cols-2">
       {table.map((chain, i) => {
         const hi = i === touch
         return (

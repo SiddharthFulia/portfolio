@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Toggle, Now, Legend, Chip, Lane, Row, MultiLangCode,
-  ComplexityTable, RealWorldCard, IntInput, SeedInput, fitBox,
+  ComplexityTable, RealWorldCard, IntInput, SeedInput, fitBox, useSideways,
 } from '../../components/algorithms'
 import { CODE as TOPO_CODE, KAHN_SAMPLES, DFS_TOPO_SAMPLES } from './code/TopologicalSort'
 
@@ -150,6 +150,7 @@ function dfsTopoFrames(n, edges) {
 }
 
 function GraphSVG({ nodes, edges, frame, kahn }) {
+  const big = useSideways()
   return (
     <svg viewBox={fitBox(nodes)} className='h-auto max-h-[380px] w-full'>
       {edges.map((e, i) => {
@@ -195,14 +196,14 @@ function GraphSVG({ nodes, edges, frame, kahn }) {
           <g key={n.id}>
             <circle cx={n.x} cy={n.y} r={19} fill={fill} stroke={stroke} strokeWidth={isCur ? 3 : 1.5} />
             <text
-              x={n.x} y={n.y + 5}
-              textAnchor='middle' fontSize={15} fontFamily='var(--font-mono)'
+              x={n.x} y={n.y + (big ? 6 : 5)}
+              textAnchor='middle' fontSize={big ? 17 : 15} fontFamily='var(--font-mono)'
               fill={isCur ? 'var(--accent-ink)' : 'var(--cell-ink)'}
             >
               {n.id}
             </text>
             {kahn && (
-              <text x={n.x + 19} y={n.y - 17} textAnchor='middle' fontSize={13} fontWeight={600} fill='rgb(var(--accent-c))' fontFamily='var(--font-mono)'>
+              <text x={n.x + 19} y={n.y - 17} textAnchor='middle' fontSize={big ? 17 : 13} fontWeight={600} fill='rgb(var(--accent-c))' fontFamily='var(--font-mono)'>
                 {frame?.indeg?.[n.id] ?? 0}
               </text>
             )}

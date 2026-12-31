@@ -41,6 +41,8 @@
   .topic-lap { height: 22px; }
   .topic-numbers { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); }
   .topic-numbers > .cell { height: 32px; font-size: 14px; }
+  .topic-chains { gap: 4px; }
+  .topic-chains > div { min-height: 44px; padding-block: 2px; }
   .topic-sieve { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; gap: 3px; }
   .topic-sieve > .cell { aspect-ratio: auto; height: 24px; font-size: 12px; }
 }

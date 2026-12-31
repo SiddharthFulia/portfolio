@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, Sides, Now, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Lane, Row, MultiLangCode, ComplexityTable,
-  RealWorldCard, IntInput, SeedInput, fitBox,
+  RealWorldCard, IntInput, SeedInput, fitBox, useSideways,
 } from '../../components/algorithms'
 import { CODE as TRAVERSAL_CODE, BFS_SAMPLES, DFS_SAMPLES } from './code/GraphTraversal'
 
@@ -108,6 +108,7 @@ function dfsFrames(adj, start) {
 }
 
 function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
+  const big = useSideways()
   const isVisited = (id) => frame?.visited?.has(id)
   const isCurrent = (id) => frame?.u === id
   const isFrontier = (id) => (frame?.q || frame?.stack || []).includes(id)
@@ -139,8 +140,8 @@ function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
             strokeWidth={isCurrent(n.id) ? 4 : isFrontier(n.id) ? 2.5 : 1.5}
           />
           <text
-            x={n.x} y={n.y + 5}
-            textAnchor='middle' fontSize={15} fontFamily='var(--font-mono)'
+            x={n.x} y={n.y + (big ? 6 : 5)}
+            textAnchor='middle' fontSize={big ? 18 : 15} fontFamily='var(--font-mono)'
             fill='var(--cell-ink)'
           >
             {n.id}
