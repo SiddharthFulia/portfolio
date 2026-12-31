@@ -498,5 +498,5 @@ function harvests(pears, plots) {
     { q: 'Does it work with three dimensions?', a: 'Yes, with eight looks. Three slabs are taken away, the three edges where two of them meet are added back, and the corner where all three meet is taken away again.' },
     { q: 'Do numbers below zero do any harm?', a: 'No. Adding and taking away work for any numbers. Only the largest possible total has to fit into the type you use.' },
   ],
-  related: ['sum-of-a-range-many-questions', 'turn-a-grid-by-a-quarter'],
+  related: ['sum-of-a-range-many-questions', 'largest-rectangle-of-ones', 'build-a-fenwick-tree'],
 }

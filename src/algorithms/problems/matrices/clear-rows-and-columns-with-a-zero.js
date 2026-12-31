@@ -487,5 +487,5 @@ function shutPipes(litres) {
     { q: 'Is it possible with a single variable?', a: 'Yes. Let the corner be the note for row 0 and use a variable for column 0 only. Then the last walk has to go from the last row up to the first, so that the notes are read before they are cleared.' },
     { q: 'Does it matter whether I return a new grid or change the old one?', a: 'Not for the answer. If somebody else still needs the old numbers, work with a copy. The last way is worth it only when the grid may be changed.' },
   ],
-  related: ['turn-a-grid-by-a-quarter'],
+  related: ['cells-that-live-and-die', 'turn-a-grid-by-a-quarter'],
 }
