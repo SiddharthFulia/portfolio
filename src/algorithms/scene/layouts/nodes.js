@@ -111,18 +111,25 @@ export const tree = {
     const col = clamp((W - 2 * r - 4) / Math.max(1, cols - 1), r + 3, 46)
     const w = Math.max(W, (cols - 1) * col + 2 * r + 4)
     const notes = states.some((s) => s.notes)
-    return { w, r, col, split, shape, size, top: r + 3 + (states.some((s) => s.at) ? 20 : 0), h: depth * LEVEL + 2 * r + 8 + (notes ? 16 : 0) + (states.some((s) => s.at) ? 20 : 0) }
+    // The name above a child must not lie on the note of a parent straight above it.
+    const meets = (s) => { const { kids, spot } = shape.get(s), named = new Set(Object.values(s.at ?? {})); return kids.some((k, i) => s.notes[i] !== undefined && k?.some((j) => named.has(j) && spot.get(j)?.col === spot.get(i)?.col)) }
+    const level = states.some((s) => s.notes && s.at && meets(s)) ? LEVEL + 20 : LEVEL
+    return { w, r, col, level, split, shape, size, top: r + 3 + (states.some((s) => s.at) ? 20 : 0), h: depth * level + 2 * r + 8 + (notes ? 16 : 0) + (states.some((s) => s.at) ? 20 : 0) }
   },
   draw(s, p) {
     const { kids, spot, cols } = p.shape.get(s) ?? treeState(s, p.split)
     const tone = tones(s.tone), out = []
     const left = (p.w - (cols - 1) * p.col) / 2
-    const xy = (i) => ({ x: left + spot.get(i).col * p.col, y: p.top + spot.get(i).depth * LEVEL })
+    const xy = (i) => ({ x: left + spot.get(i).col * p.col, y: p.top + spot.get(i).depth * p.level })
     for (const [i] of spot) for (const j of kids[i] ?? []) if (j !== null && j !== undefined && spot.has(j) && spot.get(j).depth > spot.get(i).depth) out.push({ k: `e${j}`, t: 'edge', tone: tone(i) && tone(i) === tone(j) ? tone(j) : undefined, v: [...between(xy(i), xy(j), p.r), 0] })
     for (const [i] of spot) {
       const { x, y } = xy(i)
       out.push({ k: `n${i}`, t: 'node', text: word(s.cells[i]), size: p.size, tone: tone(i), v: [x, y, p.r] })
-      if (s.notes?.[i] !== undefined) out.push({ k: `o${i}`, t: 'text', text: word(s.notes[i]), size: 11.5, strong: true, halo: true, v: [x, y + p.r + 13] })
+      if (s.notes?.[i] === undefined) continue
+      // A child straight below has its line there, so the note stands beside it.
+      const text = word(s.notes[i]), room = wide(text, 11.5) + 5, straight = (kids[i] ?? []).some((j) => spot.has(j) && Math.abs(xy(j).x - x) < 4)
+      const side = !straight ? 0 : x + room <= p.w ? 1 : x >= room ? -1 : 0
+      out.push({ k: `o${i}`, t: 'text', text, size: 11.5, strong: true, halo: true, start: side > 0, end: side < 0, v: [x + 5 * side, y + p.r + 13] })
     }
     for (const [name, i, lane] of lanes(s.at)) if (spot.has(i)) out.push({ k: `at-${name}`, t: 'tag', text: name, down: true, lane, v: [xy(i).x, xy(i).y - p.r - 3 - lane * TAG] })
     return out

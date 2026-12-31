@@ -1,124 +1,192 @@
 // Label art: Arcade and Retro packs. bits = scenery pieces, art = the label.
-import { box, dot, oval, poly, line, arc, shape, at, pixels, star, grid, field } from './brush'
+// Each label shows the place and the hero of the game as it looks in src/pages/arcade.
+import { box, dot, oval, poly, line, arc, shape, star, field, pair, put, specks, frill } from './brush'
+import { beacon } from './shared'
 
-const rock = (c, p) => { poly(c, p.c, [-0.9, -0.2, -0.45, -0.85, 0.2, -0.7, 0.8, -0.75, 0.95, 0.1, 0.5, 0.8, -0.15, 0.65, -0.7, 0.75]); dot(c, p.b, -0.25, -0.15, 0.2); dot(c, p.b, 0.4, 0.25, 0.13) }
-const ship = (c, p) => { poly(c, p.hi, [0, -1, 0.75, 0.85, 0, 0.45, -0.75, 0.85]); poly(c, p.b, [-0.25, 0.65, 0.25, 0.65, 0, 1.2]) }
-const CREATURE = ['...#####...', '..#######..', '.###ooo###.', '.##ooooo##.', '.###ooo###.', '..#######..', '.#.#.#.#.#.', '#..#.#.#..#']
-const creature = (col, alt) => (c) => pixels(c, CREATURE, -0.99, -0.72, 0.18, col, alt)
-const missile = (c, p) => { box(c, p.hi, -0.25, -0.6, 0.5, 1.1, 0.12); poly(c, p.b, [-0.25, -0.5, 0, -1, 0.25, -0.5]); poly(c, p.a, [-0.25, 0.2, -0.6, 0.65, 0.6, 0.65, 0.25, 0.2]); poly(c, p.c, [-0.18, 0.65, 0.18, 0.65, 0, 1.1]) }
+/* ── the hall with the bricks of glass ── */
+const brick = (k) => (c, p) => { box(c, p[k], -1, -0.5, 2, 1, 0.14); box(c, `${p.hi}66`, -0.84, -0.36, 1.68, 0.2, 0.1) }
+const shard = (c, p) => { poly(c, p.b, [-0.7, -0.3, 0.1, -0.8, 0.8, 0.1, -0.1, 0.8]); poly(c, p.hi, [-0.7, -0.3, 0.1, -0.8, 0, 0.1]) }
+
+/* ── sunset over the mesas ── */
+const saucer = (c, p) => {
+  shape(c, p.hi, (k) => k.arc(0, -0.02, 0.44, Math.PI, 0)); oval(c, p.c, 0, 0.1, 1, 0.3); oval(c, p.b, 0, 0.2, 0.72, 0.15)
+  for (const x of [-0.66, -0.23, 0.23, 0.66]) dot(c, p.hi, x, 0.06, 0.09)
+}
+const tank = (c, p) => {
+  box(c, p.c, -0.13, -1, 0.26, 0.7, 0.06); box(c, p.c, -0.2, -1.06, 0.4, 0.24, 0.08); poly(c, p.c, [-0.4, -0.4, 0.4, -0.4, 0.86, 0.36, -0.86, 0.36])
+  box(c, p.b, -0.26, -0.2, 0.52, 0.16, 0.08); box(c, p.ink, -0.96, 0.3, 1.92, 0.5, 0.25); for (const x of [-0.66, -0.22, 0.22, 0.66]) dot(c, p.a, x, 0.55, 0.15)
+}
+const mesa = (c, p) => poly(c, p.b, [-1, 0.7, -0.74, 0.2, -0.64, -0.6, -0.1, -0.6, 0, -0.2, 0.44, -0.2, 0.56, 0.3, 1, 0.7])
+
+/* ── rocks in the low sun ── */
+const rock = (c, p) => {
+  poly(c, p.b, [-0.9, -0.2, -0.45, -0.85, 0.2, -0.7, 0.8, -0.75, 0.95, 0.1, 0.5, 0.8, -0.15, 0.65, -0.7, 0.75])
+  poly(c, p.c, [-0.9, -0.2, -0.45, -0.85, 0.2, -0.7, 0.8, -0.75, 0.44, -0.1, 0.2, 0.3, -0.3, 0.3, -0.7, 0.75])
+  oval(c, p.d, -0.3, -0.26, 0.25, 0.2, 0.4); oval(c, p.d, 0.34, -0.36, 0.13, 0.1); oval(c, p.d, 0.4, 0.36, 0.16, 0.12, -0.5)
+}
+const dart = (c, p) => {
+  pair((s) => poly(c, p.a, [s * 0.18, 0, s * 0.8, 0.95, s * 0.2, 0.66])); poly(c, p.hi, [0, -1.1, 0.42, 0.7, 0, 0.5, -0.42, 0.7])
+  poly(c, p.b, [0, -1.1, 0.42, 0.7, 0, 0.5]); oval(c, p.ink, 0, -0.12, 0.13, 0.27)
+}
+
+/* ── the bay at night ── */
+const rocket = (c, p) => { poly(c, p.c, [-0.2, 0.6, 0.2, 0.6, 0, 1.2]); pair((s) => poly(c, p.a, [s * 0.2, 0.05, s * 0.56, 0.66, s * 0.16, 0.6])); shape(c, p.hi, (k) => { k.moveTo(0, -1); k.quadraticCurveTo(0.42, -0.4, 0.24, 0.62); k.lineTo(-0.24, 0.62); k.quadraticCurveTo(-0.42, -0.4, 0, -1) }); shape(c, p.a, (k) => { k.moveTo(0, -1); k.quadraticCurveTo(0.24, -0.7, 0.27, -0.42); k.lineTo(-0.27, -0.42); k.quadraticCurveTo(-0.24, -0.7, 0, -1) }) }
+const wheel = (c, p) => { line(c, p.c, 0.1, [-0.42, 1, 0, 0, 0.42, 1]); arc(c, p.c, 0.11, 0, 0, 0.78); for (let i = 0; i < 8; i++) { const t = (i * Math.PI) / 4, x = Math.cos(t) * 0.78, y = Math.sin(t) * 0.78; line(c, p.c, 0.05, [0, 0, x, y]); dot(c, i % 2 ? p.a : p.hi, x, y, 0.16) } }
+
+/* ── across the river, home to the lotus ── */
+const lotus = (c, p) => { for (const t of [-1.15, 1.15, -0.6, 0.6, 0]) oval(c, t ? p.b : p.hi, Math.sin(t) * 0.5, 0.25 - Math.cos(t) * 0.5, 0.25, 0.62, t); oval(c, p.b, 0, 0.3, 0.2, 0.42) }
 const frog = (c, p) => {
-  for (const s of [-1, 1]) { line(c, p.a, 0.26, [s * 0.5, 0.35, s * 0.95, 0.1, s * 0.85, 0.75]); line(c, p.a, 0.2, [s * 0.45, -0.1, s * 0.85, -0.45]) }
-  oval(c, p.a, 0, 0.12, 0.68, 0.62)
-  for (const s of [-1, 1]) { dot(c, p.a, s * 0.36, -0.5, 0.28); dot(c, p.hi, s * 0.36, -0.52, 0.18); dot(c, p.ink, s * 0.36, -0.5, 0.09) }
-  arc(c, p.ink, 0.07, 0, 0.02, 0.34, 0.4, 2.74)
+  pair((s) => { line(c, p.a, 0.26, [s * 0.5, 0.35, s * 0.95, 0.1, s * 0.85, 0.75]); line(c, p.a, 0.2, [s * 0.45, -0.1, s * 0.85, -0.45]) })
+  oval(c, p.a, 0, 0.12, 0.68, 0.62); oval(c, p.hi, 0, 0.36, 0.44, 0.34)
+  pair((s) => { dot(c, p.a, s * 0.36, -0.5, 0.28); dot(c, p.hi, s * 0.36, -0.52, 0.19); dot(c, p.ink, s * 0.36, -0.5, 0.1) })
+  arc(c, p.ink, 0.07, 0, -0.16, 0.34, 0.5, 2.64)
 }
-const pad = (c, p) => { shape(c, p.a, (k) => { k.moveTo(0, 0); k.arc(0, 0, 0.95, 0.35, 5.9) }); dot(c, p.b, -0.1, 0.1, 0.2) }
-const chomper = (c, p) => { shape(c, p.c, (k) => { k.moveTo(0, 0); k.arc(0, 0, 0.98, 0.6, 5.68) }); dot(c, p.ink, 0.1, -0.5, 0.13) }
-const ghost = (col) => (c, p) => {
-  shape(c, col ?? p.b, (k) => { k.arc(0, -0.15, 0.78, Math.PI, 0); k.lineTo(0.78, 0.9); k.lineTo(0.4, 0.6); k.lineTo(0, 0.9); k.lineTo(-0.4, 0.6); k.lineTo(-0.78, 0.9) })
-  for (const s of [-0.32, 0.32]) { oval(c, p.hi, s, -0.15, 0.2, 0.26); dot(c, p.ink, s - 0.07, -0.1, 0.1) }
+const koi = (c, p) => {
+  poly(c, p.c, [-0.6, 0, -1.06, -0.42, -0.94, 0, -1.06, 0.42]); poly(c, p.c, [-0.1, -0.3, 0.1, -0.56, 0.34, -0.28]); oval(c, p.hi, 0.08, 0, 0.84, 0.36)
+  c.save(); c.beginPath(); c.ellipse(0.08, 0, 0.84, 0.36, 0, 0, 7); c.clip(); oval(c, p.c, -0.4, -0.12, 0.24, 0.3); oval(c, p.c, 0.18, 0.1, 0.24, 0.4); oval(c, p.c, 0.78, -0.16, 0.24, 0.26); c.restore()
+  dot(c, p.ink, 0.66, -0.06, 0.065)
 }
-const mushroom = (c, p) => { box(c, p.hi, -0.28, 0, 0.56, 0.85, 0.2); shape(c, p.b, (k) => { k.arc(0, 0.1, 0.95, Math.PI, 0) }); dot(c, p.hi, -0.4, -0.3, 0.16); dot(c, p.hi, 0.25, -0.5, 0.2) }
-const fighter = (c, p) => { poly(c, p.hi, [0, -1, 0.28, -0.1, 0.95, 0.55, 0.3, 0.5, 0, 0.9, -0.3, 0.5, -0.95, 0.55, -0.28, -0.1]); box(c, p.a, -0.12, -0.35, 0.24, 0.6, 0.1); box(c, p.b, -0.95, 0.1, 0.14, 0.5); box(c, p.b, 0.81, 0.1, 0.14, 0.5) }
-const moth = (c, p) => { for (const s of [-1, 1]) { poly(c, p.b, [s * 0.15, -0.1, s * 0.95, -0.75, s * 0.85, 0.2]); poly(c, p.c, [s * 0.15, 0.1, s * 0.75, 0.3, s * 0.45, 0.85]) } oval(c, p.a, 0, 0, 0.26, 0.6); dot(c, p.hi, 0, -0.5, 0.18) }
-const saucer = (c, p) => { shape(c, p.c, (k) => { k.arc(0, -0.05, 0.5, Math.PI, 0) }); oval(c, p.hi, 0, 0.08, 1, 0.3); for (const x of [-0.6, 0, 0.6]) dot(c, p.b, x, 0.1, 0.11) }
-const ring = (n, r, rot = 0) => Array.from({ length: n * 2 }, (_, i) => { const t = rot + (Math.floor(i / 2) / n) * Math.PI * 2; return (i % 2 ? Math.sin(t) : Math.cos(t)) * r })
+
+/* ── the carpet, the crumbs and the cleaners ── */
+const bunny = (c, p) => {
+  pair((s) => { oval(c, p.hi, s * 0.3, -0.72, 0.2, 0.5, s * 0.16); oval(c, p.b, s * 0.31, -0.72, 0.1, 0.34, s * 0.16) })
+  frill(c, p.hi, 0, 0.24, 0.84, 13, 0.17); pair((s) => { oval(c, p.ink, s * 0.27, 0.14, 0.09, 0.14); oval(c, p.b, s * 0.46, 0.36, 0.13, 0.08) }); arc(c, p.ink, 0.06, 0, 0.28, 0.14, 0.5, 2.64)
+}
+const cleaner = (c, p) => {
+  pair((s) => { for (const t of [-0.5, 0, 0.5]) line(c, p.hi, 0.08, [s * 0.74, 0.5 + t * 0.4, s * 1.04, 0.56 + t * 0.7]) }); dot(c, p.c, 0, 0, 0.88); dot(c, `${p.ink}2e`, 0, 0.1, 0.78); dot(c, p.c, 0, 0, 0.76)
+  box(c, p.ink, -0.58, -0.32, 1.16, 0.62, 0.28); pair((s) => box(c, p.hi, s * 0.26 - 0.1, -0.18, 0.2, 0.34, 0.08)); line(c, p.c, 0.09, [0, -0.86, 0, -1.08]); dot(c, p.b, 0, -1.14, 0.12)
+}
+const biscuit = (c, p) => { frill(c, p.a, 0, 0, 0.86, 16, 0.08); for (const [x, y] of [[-0.34, -0.3], [0.3, -0.38], [0.1, 0.1], [-0.38, 0.34], [0.44, 0.36]]) dot(c, p.ink, x, y, 0.13) }
+
+/* ── the floor of the wood ── */
+const toadstool = (c, p) => { box(c, p.hi, -0.28, 0, 0.56, 0.85, 0.2); shape(c, p.b, (k) => { k.arc(0, 0.1, 0.95, Math.PI, 0) }); dot(c, p.hi, -0.4, -0.3, 0.16); dot(c, p.hi, 0.25, -0.5, 0.2); dot(c, p.hi, 0.62, -0.1, 0.12) }
+const beetle = (c, p) => {
+  pair((s) => { for (const [y, z] of [[-0.3, -0.62], [0.1, 0.12], [0.44, 0.84]]) line(c, p.c, 0.1, [s * 0.4, y, s * 0.84, z]) }); poly(c, p.a, [-0.16, -0.6, -0.08, -1.1, 0.08, -1.1, 0.16, -0.6])
+  dot(c, p.c, 0, -0.44, 0.34); oval(c, p.c, 0, 0.22, 0.56, 0.68); line(c, p.ink, 0.07, [0, -0.24, 0, 0.88]); line(c, p.ink, 0.07, [-0.46, -0.16, 0.46, -0.16]); oval(c, p.hi, -0.26, 0.1, 0.08, 0.2, 0.2)
+}
+
+/* ── the tube of glass ── */
+const RIM = Array.from({ length: 14 }, (_, i) => { const t = (i / 14) * Math.PI * 2 + 0.22, k = (v) => Math.sign(v) * Math.abs(v) ** 0.55; return [k(Math.cos(t)), k(Math.sin(t))] })
+const tube = (c, col, w, x, y, rx, ry) => line(c, col, w, RIM.flatMap(([u, v]) => [x + u * rx, y + v * ry]), true)
+const claw = (c, p) => { poly(c, p.a, [-1, -0.5, -0.5, 0.36, 0.5, 0.36, 1, -0.5, 0.62, -0.7, 0.3, -0.06, -0.3, -0.06, -0.62, -0.7]); line(c, p.hi, 0.07, [-0.8, -0.5, -0.4, 0.14, 0.4, 0.14, 0.8, -0.5]) }
+const flipper = (c, p) => line(c, p.b, 0.2, [-0.9, -0.5, 0, 0, 0.9, -0.5, 0.6, 0, 0.9, 0.5, 0, 0, -0.9, 0.5, -0.6, 0], true)
+
+/* ── the swarm above the planet ── */
+const butterfly = (c, p) => {
+  pair((s) => { oval(c, p.b, s * 0.56, -0.32, 0.5, 0.36, s * -0.5); oval(c, p.b, s * 0.42, 0.36, 0.34, 0.28, s * 0.6); dot(c, p.hi, s * 0.66, -0.36, 0.16); dot(c, p.ink, s * 0.66, -0.36, 0.08); line(c, p.a, 0.06, [s * 0.05, -0.6, s * 0.26, -0.95]) })
+  oval(c, p.a, 0, 0.06, 0.17, 0.62); dot(c, p.a, 0, -0.56, 0.2)
+}
+const bee = (c, p) => {
+  pair((s) => { oval(c, `${p.hi}cc`, s * 0.62, -0.2, 0.46, 0.2, s * -0.35); oval(c, `${p.hi}88`, s * 0.52, 0.2, 0.34, 0.15, s * 0.3) })
+  oval(c, p.c, 0, 0.16, 0.34, 0.66); for (const y of [-0.06, 0.24, 0.54]) box(c, p.ink, -0.3, y, 0.6, 0.13, 0.05); dot(c, p.c, 0, -0.52, 0.27); pair((s) => dot(c, p.ink, s * 0.12, -0.54, 0.08))
+}
+const racer = (c, p) => {
+  pair((s) => { poly(c, p.hi, [s * 0.2, 0.1, s * 0.74, 0.42, s * 0.74, 0.7, s * 0.2, 0.6]); box(c, p.a, s * 0.74 - 0.13, -0.3, 0.26, 1.06, 0.12); poly(c, p.c, [s * 0.2 - 0.14, 0.72, s * 0.2 + 0.14, 0.72, s * 0.2, 1.24]) })
+  shape(c, p.hi, (k) => { k.moveTo(0, -1.06); k.quadraticCurveTo(0.42, -0.3, 0.3, 0.78); k.lineTo(-0.3, 0.78); k.quadraticCurveTo(-0.42, -0.3, 0, -1.06) }); poly(c, p.a, [0, -1.06, 0.2, -0.56, -0.2, -0.56]); oval(c, p.b, 0, -0.08, 0.15, 0.32)
+}
+
+/* ── under the northern lights ── */
+const plane = (c, p) => {
+  poly(c, p.b, [-0.62, -0.18, -0.96, -0.78, -0.5, -0.74, -0.08, -0.22]); poly(c, p.hi, [-0.92, -0.2, -1.5, 0.02, -0.92, 0.24]); box(c, p.d, -0.98, -0.26, 0.24, 0.52, 0.06)
+  shape(c, p.a, (k) => { k.moveTo(-0.8, -0.3); k.quadraticCurveTo(0.4, -0.46, 1.06, 0.12); k.quadraticCurveTo(0.4, 0.44, -0.8, 0.34) }); oval(c, p.hi, 0.36, -0.1, 0.28, 0.13, 0.2); poly(c, p.b, [-0.4, 0.1, 0.14, 0.12, -0.5, 0.74, -0.76, 0.7])
+}
+const parka = (c, p) => { box(c, p.ink, -0.26, 0.5, 0.2, 0.45, 0.06); box(c, p.ink, 0.06, 0.5, 0.2, 0.45, 0.06); line(c, p.b, 0.22, [-0.3, 0, -0.66, -0.44]); line(c, p.b, 0.22, [0.3, 0, 0.66, -0.44]); box(c, p.b, -0.38, -0.16, 0.76, 0.76, 0.24); dot(c, p.b, 0, -0.44, 0.36); dot(c, p.hi, 0, -0.42, 0.22); box(c, p.hi, -0.38, 0.24, 0.76, 0.1) }
+const flake = (c, p) => { for (let i = 0; i < 3; i++) { const t = (i * Math.PI) / 3 + 0.52, x = Math.cos(t), y = Math.sin(t); line(c, p.hi, 0.13, [-x * 0.9, -y * 0.9, x * 0.9, y * 0.9]) } dot(c, p.hi, 0, 0, 0.22) }
 
 export default {
   breakout: {
-    bits: [(c, p) => box(c, p.a, -1, -0.45, 2, 0.9, 0.16), (c, p) => dot(c, p.hi, 0, 0, 0.7), (c, p) => box(c, p.b, -1, -0.4, 2, 0.8, 0.16)],
+    bits: [brick('a'), shard, brick('b')],
     art(c, p) {
-      field(c, p.bg)
-      grid(7, 4, (i, j) => { if ((j === 3 && i > 2 && i < 5) || (j === 2 && i === 4)) return; box(c, [p.a, p.b, p.hi, p.c][j], -6 + i * 17 + (j % 2) * -6, 3 + j * 8.4, 15.6, 7, 1.2) })
-      line(c, p.hi, 1, [30, 56, 58, 34]); for (let i = 0; i < 3; i++) dot(c, p.hi, 52 - i * 7, 39 + i * 6, 1.8 - i * 0.4)
-      dot(c, p.ink, 60, 32, 4.4); box(c, p.ink, 16, 53, 28, 5, 2.5); box(c, p.a, 16, 53, 7, 5, 2.5); box(c, p.a, 37, 53, 7, 5, 2.5)
+      field(c, p.bg); for (const x of [16, 50, 84]) shape(c, p.d, (k) => { k.arc(x, 44, 14, Math.PI, 0); k.lineTo(x + 14, 64); k.lineTo(x - 14, 64) })
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) if (!(j === 2 && i > 2) && !(j === 1 && i === 4)) put(c, p, brick(j % 2 ? 'b' : 'a'), 8.6 + i * 16.6, 7 + j * 9.6, 7.9)
+      poly(c, `${p.hi}55`, [21, 46, 62, 26, 67, 32]); for (const [x, y, s, r] of [[76, 21, 3.4, 0.3], [85, 32, 2.6, 1.4], [55, 23, 2.5, 2], [73, 38, 2.8, 2.6]]) put(c, p, shard, x, y, s, r)
+      star(c, p.b, 66, 27, 9, 8, 0.5); dot(c, p.hi, 65, 29, 5.2); box(c, p.b, 4, 46, 32, 5.6, 2.8); box(c, p.hi, 4, 46, 6, 5.6, 2.8); box(c, p.hi, 30, 46, 6, 5.6, 2.8)
     },
   },
   'space-invaders': {
-    bits: [(c, p) => creature(p.a, p.b)(c), (c, p) => creature(p.c, p.b)(c), (c, p) => star(c, p.hi, 0, 0, 0.7, 4, 0.3)],
+    bits: [saucer, tank, mesa],
     art(c, p) {
-      field(c, p.bg)
-      for (const [x, y] of [[8, 8], [93, 30], [48, 4], [4, 40], [70, 44]]) star(c, p.hi, x, y, 1.6, 4, 0.3)
-      grid(3, 2, (i, j) => at(c, 22 + i * 28, 13 + j * 17, 10, 0, creature([p.b, p.a][j], p.bg)))
-      box(c, p.hi, 49, 41, 2, 9, 1); poly(c, p.a, [38, 58, 40, 52, 47, 52, 48.5, 47.5, 51.5, 47.5, 53, 52, 60, 52, 62, 58])
-      box(c, p.c, 0, 59.5, 100, 3)
+      field(c, p.bg); specks(c, p.hi, 9, 0.7, 18); box(c, p.b, 0, 22, 100, 42); box(c, p.a, 0, 35, 100, 30)
+      poly(c, p.d, [-2, 64, -2, 34, 11, 34, 16, 48, 27, 48, 34, 58, 52, 58, 58, 45, 64, 45, 67, 28, 84, 28, 88, 42, 102, 42, 102, 64]); poly(c, `${p.hi}59`, [22, 18, 44, 18, 62, 62, 4, 62]); box(c, p.ink, 0, 57, 100, 6)
+      put(c, { ...p, c: '#9fc4ff' }, saucer, 33, 14, 23); put(c, p, tank, 33, 50, 10.5)
+      shape(c, p.c, (k) => { k.moveTo(64, 57); k.lineTo(64, 38); k.lineTo(69, 38); k.lineTo(69, 33); k.lineTo(90, 33); k.lineTo(90, 38); k.lineTo(95, 38); k.lineTo(95, 57); k.lineTo(87, 57); k.lineTo(87, 52); k.arc(79.5, 52, 7.5, 0, Math.PI, true); k.lineTo(72, 57) })
+      for (const [x0, x1, y] of [[69, 90, 38], [65, 94, 43]]) line(c, p.d, 0.8, [x0, y, x1, y]); for (const [x, y] of [[76, 33.5], [84, 33.5], [70, 38.5], [80, 38.5], [89, 38.5], [68, 43.5], [91, 43.5]]) line(c, p.d, 0.8, [x, y, x, y + 4])
     },
   },
   asteroids: {
-    bits: [rock, ship, rock],
+    bits: [rock, dart, rock],
     art(c, p) {
-      field(c, p.bg); for (let i = 0; i < 18; i++) dot(c, p.hi, (i * 37) % 100, (i * 23) % 62, 0.5)
-      at(c, 80, 17, 19, 0.3, (k) => rock(k, p)); at(c, 14, 12, 9, 1.2, (k) => rock(k, { ...p, c: p.b, b: p.ink })); at(c, 88, 54, 9, 2, (k) => rock(k, { ...p, c: p.a, b: p.ink }))
-      at(c, 32, 43, 14, 0.95, (k) => ship(k, p)); for (let i = 0; i < 3; i++) dot(c, p.a, 48 + i * 7, 33 - i * 5, 1.3)
+      field(c, p.bg); specks(c, p.hi, 16, 0.6); star(c, '#a8762f', 10, 7, 36, 11, 0.22, 0.2); star(c, '#ffd98a', 10, 7, 20, 11, 0.34, 0.2); dot(c, p.hi, 10, 7, 7)
+      dot(c, p.b, 88, 57, 33); dot(c, p.d, 90.5, 60, 32); for (const [x, y, r] of [[76, 44, 5], [90, 40, 6.4], [83, 57, 4]]) { dot(c, `${p.ink}8c`, x, y, r); arc(c, p.b, 1.1, x, y, r, 0.6, 3.4) }
+      put(c, p, rock, 71, 14, 13, 0.3); put(c, p, rock, 12, 52, 8, 2.2)
+      put(c, p, dart, 37, 41, 17, 0.78); for (const [x, y] of [[53, 26.5], [58.5, 21.5]]) line(c, '#5ff0b0', 2, [x, y, x + 2.6, y - 2.6])
     },
   },
   'missile-command': {
-    bits: [missile, (c, p) => star(c, p.a, 0, 0, 1, 9, 0.6), missile],
+    bits: [rocket, wheel, rocket],
     art(c, p) {
-      field(c, p.bg)
-      for (const [x0, x1, y1] of [[12, 34, 26], [58, 48, 20], [94, 74, 33]]) { line(c, p.b, 1.4, [x0, 0, x1, y1]); dot(c, p.hi, x1, y1, 1.6) }
-      star(c, p.a, 70, 30, 15, 11, 0.62); star(c, p.hi, 70, 30, 9, 11, 0.6); star(c, p.a, 27, 24, 8, 9, 0.6)
-      box(c, p.ink, 0, 54, 100, 9)
-      ;[[4, 9, 11], [15, 8, 7], [25, 10, 13], [64, 9, 9], [75, 8, 14], [86, 11, 8]].forEach(([x, w, h], i) => { box(c, i % 2 ? p.c : p.hi, x, 55 - h, w, h); box(c, p.ink, x + 2, 58 - h, 2, 2); box(c, p.ink, x + 5, 58 - h, 2, 2) })
-      poly(c, p.a, [40, 55, 46, 45, 54, 45, 60, 55])
+      field(c, p.bg); specks(c, p.hi, 12, 0.5, 40); poly(c, `${p.hi}30`, [21, 57, 34, -2, 60, -2]); poly(c, `${p.hi}30`, [73, 57, 22, -2, 50, -2])
+      shape(c, p.b, (k) => { k.moveTo(-2, 64); k.lineTo(-2, 47); k.quadraticCurveTo(18, 38, 38, 47); k.quadraticCurveTo(64, 40, 102, 45); k.lineTo(102, 64) })
+      for (const [x0, y0, x1, y1] of [[2, -4, 14, 16], [98, -4, 82, 15]]) { line(c, `${p.a}99`, 2.4, [x0, y0, x1, y1]); put(c, { ...p, hi: p.a }, rocket, x1, y1, 7, Math.atan2(y1 - y0, x1 - x0) + 1.57) }
+      star(c, p.a, 50, 14, 13, 11, 0.62); star(c, p.c, 50, 14, 9, 11, 0.6); dot(c, p.hi, 50, 14, 3.4); line(c, `${p.hi}aa`, 1.8, [47, 50, 48.6, 40]); put(c, p, rocket, 49.4, 33, 7.4, 0.08)
+      for (const [x, y, w] of [[24, 45, 7], [31, 39, 7], [58, 42, 7], [65, 46, 6]]) { box(c, p.d, x, y, w, 14); for (const v of [3, 7]) box(c, p.c, x + 1.6, y + v, 1.4, 1.6) } shape(c, p.d, (k) => k.arc(47, 56, 7, Math.PI, 0))
+      put(c, p, beacon(), 13, 41, 17); put(c, p, wheel, 84, 42, 14.5); box(c, p.ink, 0, 56, 100, 8); for (const [x, col] of [[13, p.a], [32, p.c], [62, p.c], [84, p.c]]) box(c, `${col}99`, x - 4, 58, 8, 1.2, 0.6)
     },
   },
   frogger: {
-    bits: [frog, pad, frog],
+    bits: [frog, lotus, koi],
     art(c, p) {
-      field(c, p.a); box(c, p.bg, 0, 0, 100, 13); box(c, p.ink, 0, 40, 100, 22)
-      at(c, 14, 22, 9, 0.6, (k) => pad(k, { ...p, a: p.bg })); at(c, 87, 31, 9, 2.4, (k) => pad(k, { ...p, a: p.bg }))
-      box(c, p.b, 56, 16, 30, 7, 3.5); box(c, p.b, 4, 31, 26, 7, 3.5)
-      for (let i = 0; i < 6; i++) box(c, p.hi, 2 + i * 18, 50, 9, 1.4)
-      box(c, p.c, 70, 44, 22, 9, 2.4); box(c, p.hi, 75, 45.5, 6, 6, 1); at(c, 47, 33, 17, 0, (k) => frog(k, { ...p, a: p.c }))
+      field(c, p.bg); for (const [x, y, w] of [[4, 8, 20], [70, 34, 26], [6, 32, 14], [38, 5, 18]]) line(c, p.d, 1.8, [x, y, x + w, y]); box(c, p.d, 0, 55, 100, 10)
+      put(c, p, koi, 52, 48, 37); c.save(); c.translate(88, 20); c.scale(-1, 1); put(c, p, koi, 0, 0, 14); c.restore(); put(c, p, lotus, 13, 22, 11); put(c, p, frog, 47, 27, 20); put(c, p, lotus, 47, 9, 7)
     },
   },
   pacman: {
-    bits: [chomper, (c, p) => ghost()(c, p), (c, p) => dot(c, p.hi, 0, 0, 0.45)],
+    bits: [bunny, cleaner, biscuit],
     art(c, p) {
-      field(c, p.bg)
-      line(c, p.a, 1.6, [-4, 8, 40, 8, 40, 18, 60, 18, 60, 8, 104, 8]); line(c, p.a, 1.6, [-4, 54, 40, 54, 40, 50, 60, 50, 60, 54, 104, 54])
-      at(c, 28, 33, 15, 0, (k) => chomper(k, p)); for (let i = 0; i < 3; i++) dot(c, p.hi, 49 + i * 8, 33, i === 2 ? 3 : 1.6)
-      at(c, 83, 33, 12, 0, (k) => ghost()(k, p))
+      field(c, p.bg); for (let i = 0; i < 14; i++) for (const y of [20, 32, 44]) dot(c, '#ffffff10', 4 + i * 8 - (y === 32 ? 4 : 0), y, 1.2)
+      const cushion = (x, y, w, h) => { box(c, p.ink, x, y + 2.4, w, h, 4); box(c, p.d, x, y, w, h, 4); c.setLineDash([2.4, 2]); line(c, p.b, 0.8, [x + 2.6, y + 2.6, x + w - 2.6, y + 2.6, x + w - 2.6, y + h - 2.6, x + 2.6, y + h - 2.6], true); c.setLineDash([]) }
+      cushion(-8, -8, 52, 18); cushion(58, -8, 52, 18); cushion(-8, 53, 74, 18); cushion(79, 53, 30, 18)
+      for (const x of [49, 57]) dot(c, p.a, x, 34, 1.8); put(c, p, biscuit, 66, 33.6, 4.2); put(c, p, bunny, 25, 32, 19, 0.06); put(c, p, cleaner, 85, 33, 13); dot(c, p.a, 51, 6, 1.8); dot(c, p.a, 72.5, 57, 1.8)
     },
   },
   centipede: {
-    bits: [mushroom, (c, p) => { dot(c, p.a, 0, 0, 0.9); dot(c, p.hi, -0.3, -0.2, 0.22); dot(c, p.hi, 0.3, -0.2, 0.22) }, mushroom],
+    bits: [toadstool, beetle, toadstool],
     art(c, p) {
-      field(c, p.bg); at(c, 84, 46, 12, 0, (k) => mushroom(k, p)); at(c, 12, 48, 8, 0, (k) => mushroom(k, p)); at(c, 74, 12, 6, 0, (k) => mushroom(k, p))
+      field(c, p.bg); for (const [x, y, r] of [[30, 50, 16], [66, 12, 13], [8, 8, 10]]) dot(c, p.d, x, y, r); box(c, p.hi, 88, -1, 13, 66); for (const [x, y, w] of [[88, 9, 6], [95, 22, 6], [88, 37, 5], [94, 50, 7]]) box(c, p.ink, x, y, w, 2.2, 1.1)
+      put(c, p, toadstool, 11, 50, 9); put(c, p, toadstool, 77, 50, 10); put(c, p, toadstool, 31, 9, 6)
       for (let i = 9; i >= 0; i--) {
-        const x = 60 - i * 7.4, y = 26 + Math.sin(i * 0.9) * 9
-        line(c, p.ink, 1.2, [x - 3, y + 11, x, y, x + 3, y + 11]); dot(c, i % 2 ? p.c : p.a, x, y, 7 - i * 0.18)
+        const x = 61 - i * 7.6, y = 27 + Math.sin(i * 0.8) * 9
+        line(c, p.b, 1.7, [x - 3, y - 12, x, y, x - 3, y + 12]); dot(c, p.ink, x, y, 8.2); dot(c, i % 2 ? '#ff9b2e' : p.a, x, y, 7)
       }
-      for (const s of [-1, 1]) { dot(c, p.hi, 60 + s * 2.8, 27.5 - 3, 2.3); dot(c, p.ink, 60 + s * 2.8, 25, 1.1); line(c, p.ink, 0.9, [60 + s * 2, 20, 60 + s * 6, 13]) }
+      pair((s) => line(c, p.b, 1.4, [64, 27 + s * 4, 71, 27 + s * 7, 74, 27 + s * 12])); dot(c, p.ink, 62, 27, 9.4); dot(c, p.a, 62, 27, 8.2); pair((s) => { dot(c, p.hi, 65, 27 + s * 3.7, 3); dot(c, p.ink, 66, 27 + s * 3.5, 1.5) })
+      put(c, p, beetle, 33, 52, 8.4)
     },
   },
   tempest: {
-    bits: [(c, p) => { line(c, p.b, 0.12, ring(6, 0.9), true); line(c, p.a, 0.1, ring(6, 0.45), true) }, (c, p) => poly(c, p.a, [-0.8, 0.5, 0, -0.7, 0.8, 0.5, 0, 0.1])],
+    bits: [claw, (c, p) => { tube(c, p.c, 0.1, 0, 0, 0.95, 0.75); tube(c, p.a, 0.08, 0, 0, 0.42, 0.33) }, flipper],
     art(c, p) {
-      field(c, p.bg); c.save(); c.translate(50, 30)
-      const o = ring(8, 50, 0.39), n = ring(8, 7, 0.39)
-      for (let i = 0; i < 8; i++) { const j = ((i + 1) % 8) * 2, k = i * 2; if (i % 2) poly(c, p.ink, [o[k], o[k + 1], o[j], o[j + 1], n[j], n[j + 1], n[k], n[k + 1]]) }
-      for (const [r, col] of [[36, p.c], [23, p.b], [14, p.a], [7, p.hi]]) line(c, col, 1.3, ring(8, r, 0.39), true)
-      for (let i = 0; i < 8; i++) line(c, p.c, 0.8, [n[i * 2], n[i * 2 + 1], o[i * 2], o[i * 2 + 1]])
-      c.restore(); poly(c, p.a, [35, 54, 50, 45, 65, 54, 58, 60, 50, 53, 42, 60]); poly(c, p.b, [29, 20, 37, 17, 34, 25])
+      field(c, p.bg); const X = (i, k) => 50 + RIM[i % 14][0] * 38 * k, Y = (i, k) => 29 + RIM[i % 14][1] * 24 * k, lane = (i, col) => poly(c, col, [X(i, 1), Y(i, 1), X(i + 1, 1), Y(i + 1, 1), X(i + 1, 0.1), Y(i + 1, 0.1), X(i, 0.1), Y(i, 0.1)])
+      for (let i = 0; i < 14; i++) lane(i, i % 2 ? p.d : '#3d2280'); lane(4, `${p.a}88`); for (let i = 0; i < 14; i++) line(c, p.c, 0.9, [X(i, 1), Y(i, 1), X(i, 0.1), Y(i, 0.1)])
+      tube(c, p.c, 1, 50, 29, 20, 12.6); tube(c, '#7d45e0', 4.4, 50, 29, 38, 24); tube(c, p.hi, 1.8, 50, 29, 38, 24)
+      star(c, p.a, 50, 29, 15, 14, 0.4); dot(c, p.hi, 50, 29, 5); put(c, p, flipper, 70, 17, 7, 0.5); put(c, p, claw, (X(4, 1) + X(5, 1)) / 2 - 2.4, (Y(4, 1) + Y(5, 1)) / 2 + 2.2, 12.5, 0.72); dot(c, p.hi, 38, 40, 2.2); dot(c, p.hi, 43, 35.4, 1.6)
     },
   },
   galaga: {
-    bits: [fighter, moth, fighter],
+    bits: [racer, butterfly, bee],
     art(c, p) {
-      field(c, p.bg); for (let i = 0; i < 16; i++) box(c, p.b, (i * 41) % 100, (i * 17) % 62, 0.7, 3.4, 0.3)
-      grid(4, 1, (i) => at(c, 17 + i * 22, 12 + (i % 2) * 4, 8, 0, (k) => moth(k, p)))
-      at(c, 30, 32, 7, 0.7, (k) => moth(k, { ...p, b: p.a, a: p.b })); at(c, 50, 47, 13, 0, (k) => fighter(k, p)); box(c, p.hi, 49.2, 25, 1.6, 6, 0.8)
+      field(c, p.bg); specks(c, p.hi, 20, 0.6, 50); oval(c, '#3f86e6', 50, 84, 78, 34); oval(c, p.d, 50, 86, 78, 34)
+      put(c, p, butterfly, 19, 14, 12, 0.12); put(c, p, bee, 50, 13, 10.5); put(c, p, butterfly, 80, 16, 14, -0.12); put(c, p, bee, 72, 40, 9, 0.7)
+      line(c, '#7fe3ff', 2.4, [24, 25, 24, 28.6]); put(c, p, racer, 24, 43, 13)
     },
   },
   defender: {
-    bits: [saucer, (c, p) => poly(c, p.b, [-1, 0.7, -0.4, -0.5, 0, 0.1, 0.4, -0.7, 1, 0.7]), saucer],
+    bits: [plane, flake, parka],
     art(c, p) {
-      field(c, p.bg); dot(c, p.a, 80, 15, 8)
-      poly(c, p.c, [0, 62, 0, 47, 12, 38, 24, 50, 38, 40, 52, 53, 68, 41, 84, 52, 100, 42, 100, 62]); poly(c, p.ink, [0, 62, 0, 55, 18, 49, 34, 58, 56, 52, 74, 59, 100, 53, 100, 62])
-      poly(c, p.a, [22, 24, 38, 24, 46, 48, 14, 48]); at(c, 30, 20, 15, 0, (k) => saucer(k, p)); dot(c, p.ink, 30, 36, 2.2); line(c, p.ink, 2, [30, 39, 30, 43]); line(c, p.ink, 1.2, [26, 37, 30, 40, 34, 37])
-      poly(c, p.hi, [92, 32, 68, 27, 72, 33, 66, 36, 88, 37]); box(c, p.b, 47, 31.5, 17, 1.8, 0.9)
+      field(c, p.bg); specks(c, p.hi, 14, 0.5, 30)
+      const veil = (col, y, h) => shape(c, col, (k) => { k.moveTo(-2, y); k.bezierCurveTo(24, y - 14, 44, y + 12, 102, y - 12); k.lineTo(102, y - 12 + h); k.bezierCurveTo(44, y + 12 + h, 24, y - 14 + h, -2, y + h) }); veil('#7a55e066', 4, 14); veil(`${p.c}55`, 13, 15); veil(`${p.c}cc`, 14, 4)
+      poly(c, p.d, [-2, 58, -2, 44, 10, 32, 24, 50, 46, 26, 66, 50, 82, 30, 102, 48, 102, 58]); poly(c, p.hi, [10, 32, 4, 38, 9, 40, 12, 38, 15, 39]); poly(c, p.hi, [46, 26, 37, 36, 43, 39, 47, 36, 54, 38]); poly(c, p.hi, [82, 30, 75, 37, 81, 40, 84, 37, 91, 39])
+      shape(c, p.hi, (k) => { k.moveTo(-2, 64); k.lineTo(-2, 53); k.quadraticCurveTo(50, 47, 102, 54); k.lineTo(102, 64) }); oval(c, '#7fd8c8', 34, 59, 26, 3.6)
+      for (const [x, y] of [[64, 15], [74, 19]]) line(c, '#ffe08a', 1.8, [x, y, x + 12, y]); put(c, p, plane, 39, 18, 19, -0.06); put(c, p, parka, 78, 48, 11)
     },
   },
 }

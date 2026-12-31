@@ -10,6 +10,7 @@
 // India draws them. See shapes.js and CountryStage.jsx.
 
 import { useState, useMemo } from 'react'
+import useKind from '../../hooks/useKind'
 import { Select } from 'antd'
 import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
 import { Dialog, FilterChips, Notice, SearchField, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
@@ -22,6 +23,7 @@ import { fetchCountries } from '../../api/nasa'
 import './explore.css'
 
 const REGIONS = ['All', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map((key) => ({ key, label: key === 'All' ? 'Whole world' : key }))
+const REGION_KEYS = REGIONS.map((r) => r.key)
 const MLEDOZE_URL = 'https://cdn.jsdelivr.net/gh/mledoze/countries@master/countries.json'
 
 const normalise = (rows) => rows.map((c) => ({
@@ -148,7 +150,7 @@ const CountryExplorer = () => {
   const [flagUp, setFlagUp] = useState(false)
   const shapes = useShapes(flagUp)
   const [search, setSearch] = useState('')
-  const [region, setRegion] = useState('All')
+  const [region, setRegion] = useKind(REGION_KEYS)
   const [sortBy, setSortBy] = useState('name')
   const [picked, setPicked] = useState(null)
   const [open, setOpen] = useState(null)

@@ -5,11 +5,13 @@
 //   runs                       "here" in the visitor's browser, "server" in the public sandbox
 //   type(type)                 int[][] in its own words
 //   value(type, v)             a value as source
+//   many(type, steps, v)       a long regular one in short form, see code/short.js; only for "server"
 //   parts                      node classes (tree, list), and what turns values into them and back
 //   build({ problem, code, inputs, wants, token })   a whole program, see programs.js
 //   starter(problem)           an empty solution
 //
 // Types: see code/values.js.
+import { short } from '../short.js'
 import { typeOf } from '../values.js'
 
 export { typeOf }
@@ -30,7 +32,10 @@ const needs = (problem, name) => !isNode(name) || uses(problem, name.slice(0, 4)
 export const some = (lang, problem, names, between = '\n') => names.filter((n) => needs(problem, n)).map((n) => lang.parts[n]).join(between)
 
 /** The arguments of a call as source: findPair(new int[]{2, 7}, 9). */
-export const given = (lang, problem, input) => Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls').map(([key, t]) => lang.value(t.type, input[key]))
+export const given = (lang, problem, input) => Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls').map(([key, t]) => {
+  const steps = lang.many && short(t.type, input[key])
+  return steps ? lang.many(t.type, steps, input[key]) : lang.value(t.type, input[key])
+})
 /** [key, type] of what a solution, or the constructor of a class, takes. */
 export const fieldsOf = (problem) => Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls').map(([k, t]) => [k, t.type])
 /** The names of the arguments that have to be the same after the call (stays: true). */

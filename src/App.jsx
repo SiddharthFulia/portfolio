@@ -289,13 +289,16 @@ const LegacyChatRedirect = () => {
 };
 
 /* ── Conditional footer ── */
+// Games with the frame of the Codex around them: it has a bar of its own above and below.
+const ownsWindow = (pathname) => /^\/(codex|arcade)\/[^/]+/.test(pathname) || /^\/(runner|game)\/?$/.test(pathname);
+
 const ConditionalFooter = () => {
   const { pathname } = useLocation();
   // Codex individual game routes own the entire viewport (GameShell owns
   // its own top + bottom bars). Rendering the site footer under them
   // stacks another sticky/absolute strip against the shell's sticky
   // footer — spacing gets awkward and the "immersive" feel breaks.
-  if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname)) return null;
+  if (ownsWindow(pathname)) return null;
   // The chat is an app surface: it fills the viewport, nothing scrolls under it.
   // So is a room, where a game may run.
   if (isChatPath(pathname) || isEditorPath(pathname) || isRoomPath(pathname)) return null;
@@ -313,7 +316,7 @@ const ConditionalFooter = () => {
  * for wayfinding. */
 const ConditionalNavbar = () => {
   const { pathname } = useLocation();
-  if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname) || isEditorPath(pathname) || isRoomPath(pathname)) return null;
+  if (ownsWindow(pathname) || isEditorPath(pathname) || isRoomPath(pathname)) return null;
   return <Navbar />;
 };
 

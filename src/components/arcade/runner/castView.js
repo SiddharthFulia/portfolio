@@ -1,6 +1,6 @@
 // The chosen figure in the scene, and the camera from the choosing to the run.
 //
-//   const cast = makeCast(stage, { id })
+//   const cast = makeCast(stage, { id, game })   game: whose cast the others are from
 //   cast.choose(id, dir)      another one steps in, from the side of the arrow
 //   cast.start({ swing })     it turns and runs, the camera swings behind it;
 //                             swing: false for the next run after a crash
@@ -58,7 +58,7 @@ function makeGlow() {
   }
 }
 
-export default function makeCast(stage, { id }) {
+export default function makeCast(stage, { id, game }) {
   const root = new Group()
   stage.scene.add(root)
   const made = new Map()
@@ -72,7 +72,7 @@ export default function makeCast(stage, { id }) {
   root.add(figure.root, wait.glow)
   // The others get their bodies meanwhile, so that they step in at once.
   figure.ready.then(async () => {
-    for (const { id: who } of Object.values(CASTS).find((c) => c.some((x) => x.id === id))) await body(who)
+    for (const { id: who } of CASTS[game] ?? Object.values(CASTS).find((c) => c.some((x) => x.id === id))) await body(who)
   })
   const at = new Vector3(), to = new Vector3(), near = new Vector3(), look = new Vector3()
 

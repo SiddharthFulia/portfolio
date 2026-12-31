@@ -20,7 +20,7 @@ import { getTier } from '../../../lib/perfTier'
 const MOST = 2.4e6 // pixels in the picture: a 4K window must not cost more than it shows
 const SHARP = [0.75, 1, 1.5, 2]
 const SHADOW = [0, 512, 1024, 2048]
-const STRAIGHT = 10 // metres before the camera in which the track is not bent
+export const STRAIGHT = 10 // metres before the camera in which the track is not bent
 
 export default function makeStage(canvas, { fov = 55, near = 0.1, far = 260, onFrame, onSize, onLost } = {}) {
   let renderer

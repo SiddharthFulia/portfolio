@@ -5,6 +5,7 @@
 // shown. Pictures come from the GitHub CDN of PokeAPI, which has no others.
 
 import { useEffect, useMemo, useState } from 'react'
+import useKind from '../../hooks/useKind'
 import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
 import { Draw, Result, Roll } from '../redesign/motion'
 import { Dialog, Facts, FilterChips, FriendlyError, Notice, SearchField, Stage } from '../science/ModuleShell'
@@ -29,6 +30,7 @@ const plain = (name) => name.replaceAll('-', ' ')
 
 const GEN_MAP = { 'Gen 1': [1, 151], 'Gen 2': [152, 251], 'Gen 3': [252, LAST], 'All': [1, LAST] }
 const GENS = Object.entries(GEN_MAP).map(([key, [start, end]]) => ({ key, label: key === 'All' ? 'All three' : key.replace('Gen', 'Generation'), count: end - start + 1 }))
+const GEN_KEYS = Object.keys(GEN_MAP)
 
 /** The details of one Pokemon: {} while they are on their way. */
 const usePokemon = (id) => {
@@ -108,7 +110,7 @@ const Pokedex = () => {
   const [lead, setLead] = useState(() => (Math.floor(Date.now() / 86_400_000) % LAST) + 1) // another one every day
   const [selected, setSelected] = useState(null)
   const [search, setSearch] = useState('')
-  const [gen, setGen] = useState('Gen 1')
+  const [gen, setGen] = useKind(GEN_KEYS)
 
   const feed = useAutoLoad({
     key: gen,

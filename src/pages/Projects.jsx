@@ -7,7 +7,7 @@ import CountUp from "../components/redesign/ui/CountUp";
 import FlyThrough from "../components/effects/flythrough/FlyThrough";
 import FlagshipTile from "../components/projects/FlagshipTile";
 import OssGroup from "../components/projects/OpenSource";
-import CategoryRail from "../components/redesign/ui/CategoryRail";
+import KindRail from "../components/redesign/ui/KindRail";
 import { useTravel } from "../components/projects/useTravel";
 import { inWords } from "../lib/inWords";
 import "../components/projects/projects.css";
@@ -25,8 +25,8 @@ const TOTAL = flagships.length + ossRepos.length;
 /* type = its name in the address, about = the sentence next to the heading,
    lead = the repo on the feature card, layout = which side its picture is on. */
 const OSS_GROUPS = {
-  AI: { type: "ai", label: "AI tooling", hue: "var(--cat-ai)", about: "for prompts, retrieval, model choice and GPU queues.", layout: "left", lead: "comfy-workflow-builder" },
-  Video: { type: "video", label: "Video tooling", hue: "var(--cat-sim)", about: "for cutting, stitching, film grain, titles and smooth motion.", layout: "right", lead: "scene-cut-detector" },
+  AI: { type: "ai", label: "AI tooling", short: "AI", hue: "var(--cat-ai)", about: "for prompts, retrieval, model choice and GPU queues.", layout: "left", lead: "comfy-workflow-builder" },
+  Video: { type: "video", label: "Video tooling", short: "Video", hue: "var(--cat-sim)", about: "for cutting, stitching, film grain, titles and smooth motion.", layout: "right", lead: "scene-cut-detector" },
   "3D": { type: "3d", label: "3D & splats", hue: "var(--cat-game)", about: "for hand tracking and Gaussian splats.", layout: "left", lead: "handflow-3d" },
   Frontend: { type: "frontend", label: "Frontend", hue: "var(--cat-tool)", about: "for scroll stories and login gates.", layout: "row" },
 };
@@ -48,7 +48,7 @@ const ossGroups = (() => {
 const FILTERS = [
   { key: "all", label: "All", count: TOTAL, whole: true },
   { key: "flagship", label: "Flagship", hue: "var(--cat-eng)", count: flagships.length },
-  ...ossGroups.map((g) => ({ key: g.key, label: g.label, hue: g.hue, count: g.items.length })),
+  ...ossGroups.map((g) => ({ key: g.key, label: g.label, short: g.short, hue: g.hue, count: g.items.length })),
 ];
 
 /* The first flagship is the full-width feature. The rest stand three to a
@@ -86,7 +86,7 @@ const Projects = () => {
   const shown = FILTERS.find((f) => f.key === filter);
 
   return (
-    <section className="relative min-h-screen overflow-hidden bg-bg pb-10 pt-28 text-ink-1">
+    <section className="kind-page relative min-h-screen overflow-clip bg-bg pb-10 text-ink-1">
       <AmbientBackdrop hues={["var(--accent)", "var(--cat-eng)", "var(--fuchsia)"]} className="fly-ambient" />
       <FlyThrough stageRef={stageRef} layoutKey={filter} />
       <div ref={ghostsRef} aria-hidden className="pointer-events-none absolute inset-0" />
@@ -94,7 +94,7 @@ const Projects = () => {
 
         {/* ── Page header ── (data-fly marks what the 3D flight moves).
               Still from the first paint: the arriving tiles are the entrance. */}
-        <div data-fly="sign">
+        <div data-fly="sign" className="mb-8 max-sm:mb-5">
           <h1 ref={followText} className="text-h1">
             Work that <span className="serif-accent text-grad">shipped</span>
           </h1>
@@ -105,13 +105,14 @@ const Projects = () => {
           <p className="mt-3 text-[15px] tabular-nums text-ink-2">
             <CountUp to={TOTAL} /> projects · <CountUp to={publications.length} /> research papers
           </p>
-          <CategoryRail label="Show projects" unit={["project", "projects"]} options={FILTERS} value={filter} onChange={choose} className="mt-8" />
-          <p role="status" className="sr-only">{filter === "all" ? "Showing all projects" : `Showing ${shown.count} projects: ${shown.label}`}</p>
         </div>
+        <KindRail kind="filter" fly label="Show projects" unit={["project", "projects"]} options={FILTERS} value={filter} onChange={choose} />
+        <p role="status" className="sr-only">{filter === "all" ? "Showing all projects" : `Showing ${shown.count} projects: ${shown.label}`}</p>
 
+        <div className="kind-panel">
         {/* ── Flagship work ── */}
         {showFlagships && (
-          <div className="cv-auto-lg pt-14">
+          <div className={filter === "all" ? "cv-auto-lg" : ""}>
             <div data-fly="sign" data-travel="sign flagship">
               <h2 className="text-h2">
                 Flagship <span className="serif-accent">work</span>
@@ -127,7 +128,7 @@ const Projects = () => {
 
         {/* ── Open source: a block per category, everything visible ── */}
         {visibleGroups.length > 0 && (
-          <div className={`cv-auto-lg ${showFlagships ? "pt-24 sm:pt-28" : "pt-14"}`}>
+          <div className={showFlagships ? "cv-auto-lg pt-24 sm:pt-28" : ""}>
             <div data-fly="sign" data-travel="sign open source">
               <h2 className="text-h2">
                 Open <span className="serif-accent">source</span>
@@ -136,6 +137,7 @@ const Projects = () => {
             {visibleGroups.map((group) => <OssGroup key={group.key} group={group} />)}
           </div>
         )}
+        </div>
       </div>
     </section>
   );

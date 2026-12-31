@@ -1,6 +1,6 @@
 // The Workbench on phones and tablets: a sheet with the same tools, drawers and
 // search. What you reach for most is along the bottom edge, next to the thumb.
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { BulbFilled, BulbOutlined, CloseCircleFilled, CloseOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button } from "../../../ui";
 import CategoryRail from "../../ui/CategoryRail";
@@ -13,6 +13,7 @@ import { DrawerInside, Results } from "./covers";
 import { DrawerFront, Shelf, Tool, VaultLine, useIsHere } from "./parts";
 import { Crop } from "./pictures";
 import { useBench, walk } from "./useBench";
+import { play } from "../../motion/play";
 
 const TOTAL = toolRoutes.length + COLLECTION_ITEMS.length;
 const isAI = (shelf) => shelf.items[0].cat === "ai";
@@ -31,21 +32,15 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
   const [part, setPart] = useState("start");
   const covered = !!(results || pulled);
 
-  // The button of the part you are reading is lit.
-  const onScroll = () => {
-    const root = scroller.current;
-    const line = root.scrollTop + root.clientHeight * 0.35;
-    const read = [...root.querySelectorAll("[data-part]")].filter((el) => el.offsetTop <= line).at(-1);
-    setPart(root.scrollTop < 40 || !read ? "start" : read.dataset.part);
-  };
-
-  const jump = (id) => {
-    back();
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const root = scroller.current;
-    const el = root.querySelector(`[data-part="${id}"]`);
-    root.scrollTo({ top: el.offsetTop - 8, behavior: calm ? "auto" : "smooth" });
-  };
+  // One part at a time, from its start.
+  const show = (id) => { back(); setPart(id); };
+  const was = useRef(part);
+  useLayoutEffect(() => {
+    if (was.current === part) return;
+    was.current = part;
+    scroller.current.scrollTop = 0;
+    play(scroller.current.firstElementChild, [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: 300 });
+  }, [part]);
 
   const shelves = (list) => list.map((s) => <Shelf key={s.id} shelf={s} isHere={isHere} onClose={onClose} />);
   return (
@@ -64,8 +59,8 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
       </label>
 
       <div className="relative min-h-0 flex-1">
-        <div ref={scroller} onScroll={onScroll} className="wb-scroll" inert={covered ? "" : undefined} data-covered={covered || undefined}>
-          <section data-part="start" aria-label="Pages">
+        <div ref={scroller} className="wb-scroll" inert={covered ? "" : undefined} data-covered={covered || undefined}>
+          {part === "start" && <section data-part="start" aria-label="Pages">
             <ul className="wb-pages">
               {pages.map((p) => { const r = routeAt(p.to); return <li key={p.to}><Tool entry={{ ...r, title: p.label }} here={isHere(r)} onClose={onClose} /></li>; })}
               <li><SupportEntry /></li>
@@ -78,12 +73,12 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
                 </li>
               ))}
             </ul>
-          </section>
-          <section data-part="ai" aria-label="AI tools" className="wb-pocket-part">{shelves(SHELVES.filter(isAI))}</section>
-          <section data-part="tools" aria-label="More tools" className="wb-pocket-part">{shelves(SHELVES.filter((s) => !isAI(s)))}</section>
-          <section data-part="drawers" aria-label="Games, demos and more" className="wb-pocket-fronts">
+          </section>}
+          {part === "ai" && <section data-part="ai" aria-label="AI tools" className="wb-pocket-part">{shelves(SHELVES.filter(isAI))}</section>}
+          {part === "tools" && <section data-part="tools" aria-label="More tools" className="wb-pocket-part">{shelves(SHELVES.filter((s) => !isAI(s)))}</section>}
+          {part === "drawers" && <section data-part="drawers" aria-label="Games, demos and more" className="wb-pocket-fronts">
             {DRAWERS.map((d) => <DrawerFront key={d.id} drawer={d} open={false} here={isHere(d.page)} onPull={() => pull(d.id)} onClose={onClose} />)}
-          </section>
+          </section>}
           <VaultLine isHere={isHere} onClose={onClose} className="mt-6" />
           <div className="mt-4 flex items-center gap-2 pb-2">
             <Button variant="primary" href="/resume.pdf" target="_blank" rel="noreferrer" className="!min-h-[48px] !flex-1 !rounded-full !text-[15px] !font-semibold">Resume</Button>
@@ -96,7 +91,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
       </div>
 
       <div className="wb-thumb">
-        <CategoryRail small label="Parts of the menu" options={PARTS} value={covered ? null : part} onChange={jump} />
+        <CategoryRail small label="Parts of the menu" options={PARTS} value={covered ? null : part} onChange={show} />
         <Button variant="subtle" onClick={onClose} aria-label="Close the menu" icon={<CloseOutlined />} className="!ml-auto !min-h-[48px] !w-12 !rounded-full" />
       </div>
     </div>

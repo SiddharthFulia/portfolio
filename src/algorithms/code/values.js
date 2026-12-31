@@ -144,7 +144,10 @@ const sorted = (v) => [...v].sort((a, b) => { const [x, y] = [JSON.stringify(a),
  */
 export function sameAnswer(problem, got, want, input) {
   const { same, call } = problem, equal = hasPoint(call) ? nearly : exactly
-  if (/^(tree|list)$/.test(call.gives)) { got ??= []; want ??= [] } // no first node: an empty one
+  // No first node: an empty tree or list. Some languages say null for it, others []. In a class each call has an answer of its own.
+  const none = (v, type) => (/^(tree|list)$/.test(type) ? v ?? [] : v), calls = call.does && input?.[Object.keys(call.takes).find((k) => call.takes[k].type === 'calls')]
+  const whole = (v) => (calls && Array.isArray(v) ? v.map((x, i) => none(x, call.does[calls[i]?.[0]]?.gives)) : none(v, call.gives))
+  got = whole(got); want = whole(want)
   if (typeof same === 'function') { try { return !!same(got, want, input) } catch { return false } }
   if (!same || !Array.isArray(got) || !Array.isArray(want)) return equal(got, want)
   if (same === 'any order inside') return equal(got.map((x) => (Array.isArray(x) ? sorted(x) : x)), want.map((x) => (Array.isArray(x) ? sorted(x) : x)))

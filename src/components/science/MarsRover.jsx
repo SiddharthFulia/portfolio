@@ -6,6 +6,7 @@
 // The newest photo fills the stage, the others follow by Martian day.
 
 import { memo, useState, useMemo } from 'react'
+import useKind from '../../hooks/useKind'
 import { Link } from 'react-router-dom'
 import { fetchMarsPhotos, formatNumber } from '../../api/nasa'
 import { AutoLoad, Bone, OutsidePicture, useAutoLoad } from '../ui'
@@ -17,6 +18,7 @@ const ROVERS = [
   { key: 'curiosity',    label: 'Curiosity',    place: 'Gale Crater',   landed: '6 August 2012' },
   { key: 'perseverance', label: 'Perseverance', place: 'Jezero Crater', landed: '18 February 2021' },
 ]
+const ROVER_KEYS = ROVERS.map((r) => r.key)
 
 const dayOf = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
@@ -45,7 +47,7 @@ const Photo = memo(function Photo({ photo: p, onOpen }) {
 })
 
 const MarsRover = () => {
-  const [rover, setRover] = useState('curiosity')
+  const [rover, setRover] = useKind(ROVER_KEYS)
   const [open, setOpen] = useState(null)
   // Both feeds count from page 0, 100 frames each, of which about a third is
   // left once there is only one per minute. So the feed's total is no end count.

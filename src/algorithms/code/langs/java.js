@@ -105,7 +105,54 @@ const self = {
     if (base === 'long') return `${v}L`
     return v === -2147483648 ? 'Integer.MIN_VALUE' : String(v)
   },
+  many(t, steps, v) {
+    const { base, depth } = typeOf(t), list = (x) => `Page.many(${x.map((n) => (Math.abs(n) > 2147483647 ? `${n}L` : n)).join(', ')})`, all = list(steps.all)
+    if (base === 'tree') return `Page.tree(Page.holes(${list(steps.gone)}, ${all}))`
+    if (base === 'list') return `Page.list(Page.holes(null, ${all}))`
+    if (base === 'ring') return `Page.ring(${v.back ?? -1}, (int[]) Page.row(int.class, ${all}, 0, ${v.cells.length}))`
+    const of = base === 'string' ? 'char' : TYPES[base]
+    if (steps.wide) return `(${type(t)}) Page.rows(new ${TYPES[base]}[${v.length}]${'[]'.repeat(depth - 1)}, ${of}.class, ${list(steps.wide)}, ${all})`
+    return base === 'string' ? `new String((char[]) Page.row(char.class, ${all}, 0, ${v.length}))` : `(${type(t)}) Page.row(${of}.class, ${all}, 0, ${v.length})`
+  },
   parts: {
+    many: `  static long[] many(long... steps) {
+    int n = 0, at = 0;
+    for (int i = 0; i < steps.length; i += steps[i] > 0 ? 3 : 1 - (int) steps[i]) n += Math.abs(steps[i]);
+    long[] x = new long[n];
+    for (int i = 0; i < steps.length;) {
+      long k = steps[i++];
+      if (k < 0) { while (k++ < 0) x[at++] = steps[i++]; continue; }
+      int back = (int) steps[i++];
+      long add = steps[i++];
+      for (; k > 0; k--, at++) x[at] = x[at - back] + add;
+    }
+    return x;
+  }
+  static Object row(Class<?> of, long[] x, int from, int n) {
+    Object all = java.lang.reflect.Array.newInstance(of, n);
+    for (int i = 0; i < n; i++) {
+      long v = x[from + i];
+      if (of == int.class) ((int[]) all)[i] = (int) v;
+      else if (of == long.class) ((long[]) all)[i] = v;
+      else if (of == char.class) ((char[]) all)[i] = (char) v;
+      else ((boolean[]) all)[i] = v != 0;
+    }
+    return all;
+  }
+  static Object[] rows(Object[] all, Class<?> of, long[] wide, long[] x) {
+    for (int i = 0, at = 0; i < all.length; at += (int) wide[i++]) {
+      Object r = row(of, x, at, (int) wide[i]);
+      all[i] = all instanceof String[] ? new String((char[]) r) : r;
+    }
+    return all;
+  }
+`,
+    treeMany: `  static Integer[] holes(long[] gone, long[] x) {
+    Integer[] all = new Integer[gone == null ? x.length : gone.length];
+    for (int i = 0, at = 0; i < all.length; i++) if (gone == null || gone[i] == 0) all[i] = (int) x[at++];
+    return all;
+  }
+`,
     tree: 'class TreeNode {\n  int value;\n  TreeNode left, right;\n  TreeNode(int value) { this.value = value; }\n}\n',
     list: 'class ListNode {\n  int value;\n  ListNode next;\n  ListNode(int value) { this.value = value; }\n  ListNode(int value, ListNode next) { this.value = value; this.next = next; }\n}\n',
     treeOf: `  static TreeNode tree(Integer... values) {
@@ -207,7 +254,7 @@ const self = {
     }
     Page.end();`
     const pick = wants ? '' : `  static Object run(int i) {\n    switch (i) {\n${inputs.map((_, i) => `      case ${i}: return run${i}();`).join('\n')}\n      default: return null;\n    }\n  }\n`
-    return `${mainFirst(code)}\n\n// ── ${wants ? 'Runs the examples' : 'Added by the page'} ──\n${some(self, problem, ['tree', 'list'])}class Page {\n${some(self, problem, ['treeOf', 'listOf', 'ringOf'])}${same.length ? self.parts.keep : ''}  static String show(Object x) {\n${some(self, problem, ['treeShow', 'listShow', 'show'])}  }\n${wants ? '' : tell(token, room, inputs.length, howOf(problem))}}\n\nclass Runs {\n${each.join('\n')}\n${pick}\n  public static void main(String[] args) {\n${main}\n  }\n}\n`
+    return `${mainFirst(code)}\n\n// ── ${wants ? 'Runs the examples' : 'Added by the page'} ──\n${some(self, problem, ['tree', 'list'])}class Page {\n${some(self, problem, ['treeOf', 'listOf', 'ringOf'])}${same.length ? self.parts.keep : ''}${each.some((e) => e.includes('Page.many(')) ? self.parts.many + (each.some((e) => e.includes('Page.holes(')) ? self.parts.treeMany : '') : ''}  static String show(Object x) {\n${some(self, problem, ['treeShow', 'listShow', 'show'])}  }\n${wants ? '' : tell(token, room, inputs.length, howOf(problem))}}\n\nclass Runs {\n${each.join('\n')}\n${pick}\n  public static void main(String[] args) {\n${main}\n  }\n}\n`
   },
   starter(problem) {
     const { call } = problem, list = (of) => of.map(([k, t]) => `${type(t)} ${k}`).join(', ')
