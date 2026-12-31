@@ -41,8 +41,8 @@ export default {
       const draw = (say, tone = {}, vars = {}) => ({ say, vars, log: { cells: log, tone } })
       yield draw('Each ( is a visitor who comes in, each ) one who goes out. At the start and at the end of the day the museum is empty.')
       yield draw('Here two come in and two go out again. These four brackets are in order.', { pair: [0, 1, 2, 3] })
-      yield draw('Two more go out, but nobody is inside. Two ( must have been forgotten before them.', { gone: [0, 1, 2, 3], bad: [4, 5] })
-      yield draw('Later three come in and only one goes out. Two ) must have been forgotten.', { gone: range(0, 6), pair: [7, 8], now: [6, 9] })
+      yield draw('Two more go out, but nobody is inside. Two\u00a0( must have been forgotten before them.', { gone: [0, 1, 2, 3], bad: [4, 5] })
+      yield draw('Later three come in and only one goes out. Two\u00a0) must have been forgotten.', { gone: range(0, 6), pair: [7, 8], now: [6, 9] })
       yield draw('There are five of each kind, so the numbers match. That does not help: the order is wrong.', { bad: range(0, 10) })
       yield draw('At least four brackets have to be written in. Only the number 4 is asked for, not the places.', { bad: [4, 5], now: [6, 9] }, { answer: 4 })
     },
@@ -167,7 +167,7 @@ int fewestToAdd(string log) {
             const who = waiting.pop()
             done.push(who, i)
             at = 'go'; look = 'good'
-            say = `One goes out, and somebody was inside. So this ) has its partner, and ${inside === 0 ? 'nobody is' : inside === 1 ? 'one is' : `${inside} are`} left inside.`
+            say = `One goes out, and somebody was inside. So this\u00a0) has its partner, and ${inside === 0 ? 'nobody is' : inside === 1 ? 'one is' : `${inside} are`} left inside.`
           } else {
             missing++
             early.push(i)
@@ -179,7 +179,7 @@ int fewestToAdd(string log) {
           yield draw(at, say, i, look)
         }
         const answer = missing + inside
-        yield { ...draw('end', `The museum closes with ${people(inside)} inside${inside ? `, so ${inside} ) ${inside === 1 ? 'is' : 'are'} missing too` : ''}. ${missing} + ${inside} = ${answer} ${answer === 1 ? 'bracket has' : 'brackets have'} to be added.`), log: { cells: log, tone: { kept: done, bad: early, now: waiting } }, inside: { cells: counts, tone: { now: log ? [log.length - 1] : [] } }, missing: { cells: lost, tone: { bad: log ? [log.length - 1] : [] } } }
+        yield { ...draw('end', `The museum closes with ${people(inside)} inside${inside ? `, so ${inside}\u00a0) ${inside === 1 ? 'is' : 'are'} missing too` : ''}. ${missing} + ${inside} = ${answer} ${answer === 1 ? 'bracket has' : 'brackets have'} to be added.`), log: { cells: log, tone: { kept: done, bad: early, now: waiting } }, inside: { cells: counts, tone: { now: log ? [log.length - 1] : [] } }, missing: { cells: lost, tone: { bad: log ? [log.length - 1] : [] } } }
         return answer
       },
       code: {
