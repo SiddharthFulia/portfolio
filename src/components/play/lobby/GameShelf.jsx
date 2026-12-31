@@ -6,9 +6,11 @@
 //
 // Both ask the rooms once in a visit who waits, when the first of them is in sight
 // (net/waiting.js). Pass `waits` where a page knows it already.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
+import { returning } from '../../redesign/motion/usePlace'
 import { Button } from '../../ui'
 import { SHELF } from '../games'
 import { GAMES } from '../shared/games/list.js'
@@ -31,11 +33,27 @@ function useWaiting(box, known) {
   return known ?? waits
 }
 
+// How far a row was swept, for each entry of the history: after Back the pressed tile
+// lies where it lay. How far down the page is the site's own matter (usePlace.js).
+const STORE = 'sid-rows', MOST = 20
+const read = () => { try { return JSON.parse(sessionStorage.getItem(STORE)) || [] } catch { return [] } }
+function useSwept(row) {
+  const { key } = useLocation()
+  useLayoutEffect(() => {
+    const el = row.current, left = returning() && read().find(([k]) => k === key)?.[1]
+    if (left) el.scrollTo({ left, behavior: 'instant' })
+    const note = () => { try { sessionStorage.setItem(STORE, JSON.stringify([...read().filter(([k]) => k !== key), [key, Math.round(el.scrollLeft)]].slice(-MOST))) } catch { /* private mode */ } }
+    window.addEventListener('pagehide', note)
+    return () => { window.removeEventListener('pagehide', note); note() }
+  }, [row, key])
+}
+
 const WAYS = { ArrowRight: 1, ArrowLeft: -1 }
 
 /** `children` is what stands beside the row: its heading, and what belongs to it. */
 export function GameShelf({ games = SHELF, label, waits: known, onPick, children }) {
   const row = useRef(null), [more, setMore] = useState([false, true]), calm = useReducedMotion(), waits = useWaiting(row, known)
+  useSwept(row)
   const slide = useCallback((left) => row.current.scrollTo({ left, behavior: calm ? 'auto' : 'smooth' }), [calm])
 
   useEffect(() => {
@@ -70,7 +88,7 @@ export function GameShelf({ games = SHELF, label, waits: known, onPick, children
         {(more[0] || more[1]) && <div className="gt-arrows">{Arrow({ way: -1, say: 'Games before these', Icon: ArrowLeft })}{Arrow({ way: 1, say: 'More games', Icon: ArrowRight })}</div>}
       </div>
       <ul ref={row} className="gt-row" data-lenis-prevent-horizontal onKeyDown={onKeyDown}>
-        {games.map((id) => <li key={id}><GameTile id={id} waits={waits[id]} onPick={onPick} /></li>)}
+        {games.map((id) => <li key={id} data-stay={`play-${id}`}><GameTile id={id} waits={waits[id]} onPick={onPick} /></li>)}
       </ul>
     </section>
   )
