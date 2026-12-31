@@ -4,24 +4,37 @@
 //   steer.read(now, well) -> { b, col }           once for every picture; `well` of the own prediction
 //
 // A finger may be anywhere on the screen. Pulled sideways it takes the piece along, from
-// where the piece is. A tap turns, a flick down drops, a slow pull down lets it fall faster.
+// where the piece is. A tap turns, also with a second finger, a flick down drops, also at
+// the end of a pull, and a slow pull down lets it fall faster.
 const LEFT = 1, RIGHT = 2, DOWN = 4, DROP = 8, TURN = 16, BACK = 32
 const KEYS = { ArrowLeft: LEFT, KeyA: LEFT, ArrowRight: RIGHT, KeyD: RIGHT, ArrowDown: DOWN, KeyS: DOWN, ArrowUp: TURN, KeyW: TURN, KeyX: TURN, KeyZ: BACK, KeyQ: BACK, Space: DROP, Enter: DROP }
-const TAP = { ms: 260, px: 12 }, FLICK = { ms: 300, px: 42 }
+const TAP = { ms: 350, px: 12 }, SLOW = 300        // px and ms of a tap; from then on a pull down is a slow one
+const FLICK = { ms: 100, px: 42, slant: 1.15 }   // so far down in the last ms before the finger leaves, and how steeply
 const GOES_ON = 150                 // ms a piece still has, after the finger is up, to get to where it was pulled
 const PRESS_MS = 26                 // so long a tap is held, and so long nothing after it, that the server hears two taps as two
 
 export default function makeSteer(area, { rules, cell }) {
   const held = new Map(), taps = []
-  let finger = null, after = null, tap = 0, tapAt = -Infinity, fresh = 0 // fresh: keys that went down since the last picture, some may be up again
+  let finger = null, second = null, after = null, tap = 0, tapAt = -Infinity, fresh = 0 // fresh: keys that went down since the last picture, some may be up again
   const writes = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable || e.target?.closest?.('[role="dialog"]')
 
   // The column the finger has pulled the piece to, from 1; 0 while it doesn't pull sideways.
   const pulled = () => {
     const px = Math.max(20, cell()), dx = finger.x - finger.from
     if (Math.abs(dx) > px * 0.45 && Math.abs(dx) > Math.abs(finger.y - finger.fromY) * 0.8) finger.pulls = true
-    return finger.pulls ? Math.max(1, Math.min(rules().look.W, finger.col + Math.round(dx / px) + 1)) : 0
+    if (!finger.pulls) return 0
+    if (flicks()) return finger.to                     // on the way down the hand sways, the piece doesn't
+    // At a wall the finger may go on, and the piece comes back with it at once.
+    const [low, high] = finger.reach, to = finger.col + dx / px, past = to < low - 0.5 ? to - low + 0.5 : to > high + 0.5 ? to - high - 0.5 : 0
+    finger.from += past * px
+    return (finger.to = Math.max(low, Math.min(high, Math.round(to - past))) + 1)
   }
+  // Does the finger shoot down just now?
+  const flicks = () => {
+    const { x, y, trail } = finger, now = performance.now(), then = trail.find((q) => now - q[0] <= FLICK.ms) ?? [0, x, y], down = y - then[2]
+    return down > FLICK.px && down > Math.abs(x - then[1]) * FLICK.slant
+  }
+  const goes = (e) => { finger.x = e.clientX; finger.y = e.clientY; finger.trail.push([performance.now(), e.clientX, e.clientY]); if (finger.trail.length > 40) finger.trail.shift() }
 
   const press = (e) => {
     const b = KEYS[e.code]
@@ -34,28 +47,28 @@ export default function makeSteer(area, { rules, cell }) {
   }
   const release = (e) => held.delete(e.code)
   const down = (e) => {
-    if (finger || e.button > 0 || e.target.closest?.('button, a')) return
-    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now(), piece: null, pulls: false, sinks: false }
+    if (e.button > 0 || e.target.closest?.('button, a')) return
+    if (finger) { second = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() }; return }
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now(), piece: null, pulls: false, sinks: false, to: 0, trail: [[performance.now(), e.clientX, e.clientY]] }
     after = null
     area.setPointerCapture?.(e.pointerId)
   }
-  const move = (e) => {
-    if (e.pointerId !== finger?.id) return
-    finger.x = e.clientX; finger.y = e.clientY
-  }
+  const move = (e) => { if (e.pointerId === finger?.id) goes(e) }
+  const isTap = (e, { x, y, at }) => performance.now() - at < TAP.ms && Math.hypot(e.clientX - x, e.clientY - y) < TAP.px
   const up = (e) => {
+    if (e.pointerId === second?.id) { if (isTap(e, second)) taps.push(TURN); second = null; return }
     if (e.pointerId !== finger?.id) return
-    const { x0, y0, at } = finger, ms = performance.now() - at, dx = e.clientX - x0, dy = e.clientY - y0
-    if (ms < TAP.ms && Math.hypot(dx, dy) < TAP.px) taps.push(TURN)
-    else if (ms < FLICK.ms && dy > FLICK.px && dy > Math.abs(dx) * 1.6) taps.push(DROP)
+    goes(e)
+    const down = e.clientY - finger.y0, short = performance.now() - finger.at < SLOW && down > FLICK.px && down > Math.abs(e.clientX - finger.x0) * FLICK.slant
+    if (isTap(e, { x: finger.x0, y: finger.y0, at: finger.at })) taps.push(TURN)
+    else if (short || flicks()) taps.push(DROP)
     else if (finger.piece > 0) {                      // a quick pull: the finger is gone before the piece is there
-      finger.x = e.clientX; finger.y = e.clientY
       after = { piece: finger.piece, col: pulled(), till: performance.now() + GOES_ON }
     }
     finger = null
   }
-  const cancel = (e) => { if (e.pointerId === finger?.id) finger = null }
-  const drop = () => { held.clear(); taps.length = 0; finger = after = null; fresh = 0 }
+  const cancel = (e) => { if (e.pointerId === finger?.id) finger = null; else if (e.pointerId === second?.id) second = null }
+  const drop = () => { held.clear(); taps.length = 0; finger = second = after = null; fresh = 0 }
 
   area.addEventListener('pointerdown', down)
   area.addEventListener('pointermove', move)
@@ -79,10 +92,11 @@ export default function makeSteer(area, { rules, cell }) {
         // A new piece: the finger holds it from where both are now, it does not jump to the finger.
         // The first one it holds from where it came down.
         const first = finger.piece === null
-        if (finger.piece !== well.n) Object.assign(finger, { piece: well.n, col: here, from: first ? finger.x0 : finger.x, fromY: first ? finger.y0 : finger.y, sinks: false, pulls: false })
-        const dy = finger.y - finger.fromY
+        if (finger.piece !== well.n) Object.assign(finger, { piece: well.n, col: here, from: first ? finger.x0 : finger.x, fromY: first ? finger.y0 : finger.y, sinks: false, pulls: false, to: here + 1 })
+        const dy = finger.y - finger.fromY, xs = rules().TURNS[well.kind][well.turn].map(([x]) => x), mid = rules().MIDDLE[well.kind][well.turn]
+        finger.reach = [mid - Math.min(...xs), rules().look.W - 1 + mid - Math.max(...xs)]
         col = pulled()
-        if (now - finger.at > FLICK.ms && dy > Math.max(20, cell()) * 1.1 && dy > Math.abs(finger.x - finger.from)) finger.sinks = true
+        if (now - finger.at > SLOW && dy > Math.max(20, cell()) * 1.1 && dy > Math.abs(finger.x - finger.from)) finger.sinks = true
         if (finger.sinks) b |= DOWN
       }
       if (after && (now > after.till || well.n !== after.piece || here === after.col - 1)) after = null
