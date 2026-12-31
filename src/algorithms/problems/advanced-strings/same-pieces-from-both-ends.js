@@ -91,7 +91,7 @@ export default {
           const j = n - i, sizes = pairs(text, i, j), gone = [...range(0, i), ...range(j, n)]
           best[i] = i < j ? 1 : 0
           if (!sizes.length) {
-            yield { at: 'whole', say: i < j ? `${quote(text.slice(i, j))}: ${j - i > 1 ? 'no piece stands at both ends, so' : 'one letter is'} 1 piece.` : 'The text has an even length, so in the very middle nothing is left. That is 0 pieces.', vars: { i }, text: { cells: text, tone: { now: range(i, j), gone } }, best: { cells: [...best], tone: { now: [i] } } }
+            yield { at: j - i > 1 ? ['whole', 'try'] : 'whole', say: i < j ? `${quote(text.slice(i, j))}: ${j - i > 1 ? 'no piece stands at both ends, so' : 'one letter is'} 1 piece.` : 'The text has an even length, so in the very middle nothing is left. That is 0 pieces.', vars: { i }, text: { cells: text, tone: { now: range(i, j), gone } }, best: { cells: [...best], tone: { now: [i] } } }
             continue
           }
           const with2 = sizes.map((size) => 2 + best[i + size]), top = Math.max(...with2), size = sizes[with2.indexOf(top)], ends = both(i, j, size)
@@ -313,7 +313,7 @@ int mostPieces(const string& text) {
           b = (y * power + b) % P
           const sums = size === 1 ? `Take ${text[left]} and ${text[right - 1]}, that is ${a} and ${b}.` : size < 5 ? `Add a letter to each. Left ${oldA} · 31 + ${x} = ${a}, right ${y} · ${power} + ${oldB} = ${b}.` : `Add a letter to each piece. The numbers are ${a} and ${b}.`
           const equal = a === b && text.slice(left, left + size) === text.slice(right - size, right), cells = [...ends.left, ...ends.right]
-          yield { at: equal ? ['grow', 'cut'] : ['grow', 'longer'], say: `${sums} ${equal ? `Equal, and the letters agree too. Cut off ${quote(text.slice(left, left + size))}, that makes ${pieces + 2} pieces.` : 'Not equal, so take one letter more.'}`, vars: { size, pieces: equal ? pieces + 2 : pieces }, text: { cells: text, tone: { [equal ? 'good' : 'pair']: cells, gone: gone() }, at: { left, right: right - 1 } }, prints: prints({ [equal ? 'good' : 'bad']: [[0, 1], [1, 1]] }) }
+          yield { at: equal ? ['grow', 'alike', 'cut'] : ['grow', 'alike', 'longer'], say: `${sums} ${equal ? `Equal, and the letters agree too. Cut off ${quote(text.slice(left, left + size))}, that makes ${pieces + 2} pieces.` : 'Not equal, so take one letter more.'}`, vars: { size, pieces: equal ? pieces + 2 : pieces }, text: { cells: text, tone: { [equal ? 'good' : 'pair']: cells, gone: gone() }, at: { left, right: right - 1 } }, prints: prints({ [equal ? 'good' : 'bad']: [[0, 1], [1, 1]] }) }
           power = power * 31 % P
           size++
           if (!equal) continue
@@ -338,7 +338,7 @@ def most_pieces(text):
     while left + 2 * size <= right:
         a = (a * 31 + ord(text[left + size - 1]) - 96) % P   #@ grow
         b = ((ord(text[right - size]) - 96) * power + b) % P   #@ grow
-        if a == b and text[left:left + size] == text[right - size:right]:
+        if a == b and text[left:left + size] == text[right - size:right]:   #@ alike
             pieces += 2                                   #@ cut
             left += size                                  #@ cut
             right -= size                                 #@ cut
@@ -358,7 +358,7 @@ function mostPieces(text) {
   while (left + 2 * size <= right) {
     a = (a * 31 + code(left + size - 1)) % P;             //@ grow
     b = (code(right - size) * power + b) % P;             //@ grow
-    if (a === b && text.slice(left, left + size) === text.slice(right - size, right)) {
+    if (a === b && text.slice(left, left + size) === text.slice(right - size, right)) {   //@ alike
       pieces += 2;                                        //@ cut
       left += size;                                       //@ cut
       right -= size;                                      //@ cut
@@ -381,7 +381,7 @@ class Solution {
     while (left + 2 * size <= right) {
       a = (a * 31 + text.charAt(left + size - 1) - 96) % P;   //@ grow
       b = ((text.charAt(right - size) - 96) * power + b) % P;   //@ grow
-      if (a == b && text.regionMatches(left, text, right - size, size)) {
+      if (a == b && text.regionMatches(left, text, right - size, size)) {   //@ alike
         pieces += 2;                                      //@ cut
         left += size;                                     //@ cut
         right -= size;                                    //@ cut
@@ -407,7 +407,7 @@ int mostPieces(const string& text) {
   while (left + 2 * size <= right) {
     a = (a * 31 + text[left + size - 1] - 96) % P;        //@ grow
     b = ((text[right - size] - 96) * power + b) % P;      //@ grow
-    if (a == b && text.compare(left, size, text, right - size, size) == 0) {
+    if (a == b && text.compare(left, size, text, right - size, size) == 0) {   //@ alike
       pieces += 2;                                        //@ cut
       left += size;                                       //@ cut
       right -= size;                                      //@ cut

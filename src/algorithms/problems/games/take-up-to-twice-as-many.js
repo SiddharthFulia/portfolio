@@ -38,7 +38,7 @@ export default {
   },
   examples: [
     { in: { plates: [7, 6, 5, 2, 9, 8, 9] }, out: 29, why: 'The first takes one plate only. Two plates would bring 13 at once, but then the other one may take four and gets 24 in one go.' },
-    { in: { plates: [1, 5, 8, 2, 3, 4, 7, 8] }, out: 21, why: 'If someone has taken 2 plates, up to 4 stay allowed for the rest of the meal, also after a turn of a single plate.' },
+    { in: { plates: [1, 5, 8, 2, 3, 4, 7, 8] }, out: 21, why: 'The first takes 1 + 5, the other one takes four plates with 17, and the last two bring 7 + 8. That makes 21. Beginning with one plate brings only 17.' },
     { in: { plates: [5, 1, 6] }, out: 6, why: 'With 2 plates the first gets 5 + 1 = 6, and so does the other one. With 1 plate it would be 5 against 7.' },
     { in: { plates: [4, 9] }, out: 13, why: 'Two plates are allowed right away, so the first takes them all.' },
   ],
@@ -361,7 +361,9 @@ int mostDumplings(const vector<int>& plates) {
       *steps({ plates }) {
         const n = plates.length, rest = restOf(plates), wide = Math.floor((n - 1) / 2) + 1
         // From this column on everything may be taken in every row, so one column stands for all larger m
-        const most = upTo(n).map(() => Array(wide).fill('')), never = upTo(n).flatMap((start) => upTo(wide).slice(Math.floor(start / 2) + 1).map((c) => [start, c]))
+        // So many plates are gone at least when m is reached: the turn of m plates itself, and before it one of half as many
+        const gone = (m) => (m < 2 ? 0 : m + gone(Math.ceil(m / 2)))
+        const most = upTo(n).map(() => Array(wide).fill('')), never = upTo(n).flatMap((start) => upTo(wide).filter((c) => gone(c + 1) > start).map((c) => [start, c]))
         const cellOf = (start, m) => [start, Math.min(m, wide) - 1]
         const draw = (at, say, start, vars = {}, tone = {}, tones = {}) => ({
           at, say, vars, table: { rows: most, top: upTo(wide).map((c) => (c + 1 < wide ? `m=${c + 1}` : `m≥${wide}`)), left: upTo(n), tone },

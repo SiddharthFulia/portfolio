@@ -51,10 +51,10 @@ export default {
   examples: [
     { in: { n: 6, canals: [[0, 1, 9], [0, 2, 4], [1, 2, 7], [1, 3, 8], [2, 4, 6], [3, 4, 5], [3, 5, 3], [4, 5, 6]], start: 0, goal: 5 }, out: 6, why: 'Over 0, 1, 2, 4, 5 the narrowest canal is 6 wide. Every other way has a narrower one in it.' },
     { in: { n: 4, canals: [[0, 1, 5], [0, 1, 8], [1, 3, 7], [2, 0, 9]], start: 3, goal: 0 }, out: 7, why: 'Between 0 and 1 there are two canals, and the boat takes the one with 8. So the 7 between 3 and 1 decides.' },
-    { in: { n: 4, canals: [[0, 1, 6], [2, 3, 6]], start: 0, goal: 3 }, out: 0, why: 'From 0 only 1 can be reached, with a boat of any width.' },
+    { in: { n: 4, canals: [[0, 1, 6], [2, 3, 6]], start: 0, goal: 3 }, out: 0, why: 'From 0 only 1 can be reached, however narrow the boat is.' },
   ],
   limits: [
-    { is: '2 to 20,000 harbours', so: 'The number of ways between two harbours grows far faster than that. Trying them all is out of the question.' },
+    { is: '2 to 20,000 harbours', so: '`start` and `goal` are two of them, never the same one. There are far too many ways between them to try them all.' },
     { is: '0 to 40,000 canals', so: 'Sorting them or looking at each one a few times is fine. A new search through the whole network for each canal is over a billion steps.' },
     { is: 'Widths from 1 to 100,000', so: 'The answer is always the width of one of the canals, or 0.', met: ({ canals }) => canals.some((x) => x[2] === 1) || canals.some((x) => x[2] === 100000) },
   ],
@@ -118,7 +118,7 @@ export default {
       *steps({ n, canals, start, goal }) {
         const widths = [...new Set(canals.map((x) => x[2]))].sort((a, b) => a - b)
         let best = 0, shown = 0
-        yield { at: 'begin', say: `Wanted is the widest boat from ${start} to ${goal}. ${widths.length ? `Try the widths of the canals from small to large: ${widths.slice(0, 10).join(', ')}${widths.length > 10 ? ' and so on' : ''}.` : 'But there are no canals at all.'}`, vars: { best }, map: map(n, canals, { tone: { now: [start], kept: [goal] } }) }
+        yield { at: 'begin', say: `Wanted is the widest boat from ${start} to ${goal}. ${widths.length ? `Try the widths of the canals from small to large: ${widths.slice(0, 10).join(', ')}${widths.length > 10 ? ' and so on' : ''}.` : 'But there are no canals at all.'}`, vars: { best }, map: map(n, canals, { tone: { now: [start], pair: [goal] } }) }
         for (const width of widths) {
           const { seen, from } = sail(n, canals, start, width), closed = canals.filter((x) => x[2] < width), there = seen.includes(goal), fresh = canals.filter((x) => x[2] < width && !(widths[widths.indexOf(width) - 1] > x[2]))
           const wide = canals.filter((x) => x[2] >= width), way = there ? wayTo(from, goal) : []
@@ -282,12 +282,12 @@ int widestBoat(int n, const vector<vector<int>>& canals, int start, int goal) {
       ],
       right: 'When `start` and `goal` get into one group, all filled canals are at least as wide as the last one, so a boat of this width gets there. Just before that, all wider canals were filled already and there was no way. So no wider boat gets there.',
       use: 'Short, and there is nothing to walk through. A structure of this kind is called union-find. If the same map is asked many times, the canals that joined two groups are all you have to keep.',
-      views: { map: { type: 'graph', label: 'green: filled, dashed: still dry' }, groups: { type: 'sets', label: 'groups: each arrow leads to a parent' } },
+      views: { map: { type: 'graph', label: 'green: filled, violet: the way, dashed: dry' }, groups: { type: 'sets', label: 'groups: each arrow leads to a parent' } },
       *steps({ n, canals, start, goal }) {
         const parent = ports(n), count = Array(n).fill(1), wet = [], sorted = [...canals].sort((a, b) => b[2] - a[2])
         const top = (x) => { while (parent[x] !== x) x = parent[x]; return x }
         const both = ([a, b]) => wet.some((x) => (x[0] === a && x[1] === b) || (x[0] === b && x[1] === a))
-        const draw = (at, say, now, vars = {}, good = []) => ({ at, say, vars, map: map(n, canals, { tone: { kept: [start, goal].filter((x) => !good.includes(x) && !now?.includes(x)), now: now ? now.slice(0, 2) : [], good }, paths: { gone: links(canals).filter((x) => !both(x)), [good.length ? 'pair' : 'good']: links(wet), ...(good.length ? { good: pairs(good) } : now ? { now: [now.slice(0, 2)] } : {}) } }), groups: { parent: [...parent] } })
+        const draw = (at, say, now, vars = {}, good = []) => ({ at, say, vars, map: map(n, canals, { tone: { kept: [start, goal].filter((x) => !good.includes(x) && !now?.includes(x)), now: now ? now.slice(0, 2) : [], good }, paths: { gone: links(canals).filter((x) => !both(x)), good: links(wet), ...(good.length ? { kept: pairs(good) } : now ? { now: [now.slice(0, 2)] } : {}) } }), groups: { parent: [...parent] } })
         yield draw('begin', `Wanted is the widest boat from ${start} to ${goal}. All canals are dry, so each harbour is a group of its own. Fill the widest ones first.`)
         for (const canal of sorted) {
           const [a, b, width] = canal, p = top(a), q = top(b)
@@ -435,7 +435,7 @@ int widestBoat(int n, const vector<vector<int>>& canals, int start, int goal) {
       cost: 'A harbour is entered into the heap again whenever a wider way to it turns up, at most once per canal and direction. Adding and removing take about log n steps.',
       idea: [
         'Write a number at each harbour: the widest boat that gets there, as far as is known. At the start there is no canal yet, so any width fits.',
-        'Keep the harbours with a number in a heap that gives out the largest one first. Take it out. Each canal that leaves this harbour lets through a boat as wide as the smaller of two numbers: the one of the harbour and the width of the canal. If that is more than what is written at the other end, write it there.',
+        'Keep the harbours with a number in a heap that gives out the largest one first. Take it out. Each canal that leaves this harbour lets through a boat as wide as the smaller of two numbers: the one of the harbour and the width of the canal. If that is more than what is written at the other end, write it there. The older, smaller entry of that harbour stays in the heap and is skipped if it comes out later.',
         'Go on until `goal` itself is taken out. The boat written there is the one to build.',
       ],
       right: 'The harbour that comes out is final. Any other way to it would first have to pass a harbour that is still waiting. No boat wider than the largest waiting number gets there, and on the rest of the way the boat cannot become wider. So this harbour never has to be looked at again.',
@@ -699,7 +699,7 @@ function widestBoat(n, canals, start, goal) {
     },
   ],
   mistakes: [
-    { title: 'Following the widest canal', text: 'The widest canal at a harbour may lead to a place from which only narrow ones go on. A boat that has sailed there cannot come back and try another way, a search can.', wrong: 'Always sails into the widest canal next to it', shows: { n: 4, canals: [[0, 1, 9], [1, 3, 1], [0, 2, 5], [2, 3, 5]], start: 0, goal: 3 } },
+    { title: 'Following the widest canal', text: 'The widest canal at a harbour may lead to a place from which only narrow ones go on. Whoever only follows the widest canal never goes back to try another way, a search does.', wrong: 'Always sails into the widest canal next to it', shows: { n: 4, canals: [[0, 1, 9], [1, 3, 1], [0, 2, 5], [2, 3, 5]], start: 0, goal: 3 } },
     { title: 'Looking for a short way', text: 'A walk in rings finds the way with the fewest canals. How many there are does not matter here. A detour over ten wide canals is better than a single narrow one.', wrong: 'Takes the way with the fewest canals', shows: { n: 3, canals: [[0, 2, 1], [0, 1, 6], [1, 2, 6]], start: 0, goal: 2 } },
     { title: 'Forgetting the smaller of the two', text: 'What gets through a canal depends on the canal and on what could get to it. A wide canal after a narrow one does not make the boat wider.', wrong: 'Writes down the last canal, not the narrowest', shows: { n: 3, canals: [[0, 1, 2], [1, 2, 9]], start: 0, goal: 2 } },
     { title: 'Sailing one way only', text: 'A canal is listed once, but can be used in both directions. Enter it at both of its harbours.', wrong: 'Uses the canals in one direction only', shows: { n: 2, canals: [[1, 0, 4]], start: 0, goal: 1 } },

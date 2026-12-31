@@ -34,7 +34,7 @@ export default {
     { in: { a: 13, b: 8 }, out: [-3, 5], why: '5 · 8 is 40 and 3 · 13 is 39. The two have no common divisor above 1.' },
   ],
   limits: [
-    { is: 'a and b from 1 to 1,000,000,000,000,000', so: 'Putting on weights one by one can take two quadrillion moves. Euclid’s remainders need about 70 rounds.' },
+    { is: 'a and b from 1 to 1,000,000,000,000,000', so: 'Putting on weights one by one can take two quadrillion moves. Euclid’s remainders need about 30 rounds for most pairs, and never more than 72.' },
     { is: 'At most 15 digits for x and y', so: 'Every sensible way stays far inside: there is always an answer with x not above b and y not above a.', met: ({ a, b }) => a > 1e14 && b > 1e14 },
   ],
   hints: [
@@ -185,7 +185,7 @@ vector<long long> weightsFor(long long a, long long b) {
       id: 'the-smaller-pair-first',
       name: 'Solve the smaller pair first',
       time: 'O(log b)', space: 'O(log b)',
-      cost: 'One call for each remainder in Euclid’s algorithm, about 70 for the largest numbers. All of them wait until the last one has its answer.',
+      cost: 'One call for each remainder in Euclid’s algorithm: about 30 for most large numbers, 73 at worst. All of them wait until the last one has its answer.',
       idea: [
         'The greatest common divisor of `a` and `b` is also that of `b` and the rest `a % b`. So ask for the weights of this smaller pair first. It goes on like that until the second number is 0, and then `[1, 0]` is the answer: one time the first number.',
         'On the way back replace the rest by what it is: `a` minus some times `b`. If the smaller pair needs `x` times `b` and `y` times the rest, then the larger pair needs `y` times `a` and `x - times · y` times `b`.',
@@ -255,7 +255,7 @@ vector<long long> weightsFor(long long a, long long b) {
       id: 'carry-both-numbers-along',
       name: 'Carry both numbers through the remainders',
       time: 'O(log b)', space: 'O(1)',
-      cost: 'One division and three subtractions in each round. After two rounds the remainder is less than half as large.',
+      cost: 'One division, three multiplications and three subtractions in each round. After two rounds the remainder is less than half as large.',
       idea: [
         'Write a table with three columns: an amount and the numbers `x` and `y` that weigh it. The first two lines are known. `a` grams are one weight of the first kind, `b` grams are one of the second.',
         'Now make a new line from the last two: see how often the lower amount fits into the upper one, and take the lower line away that many times, in all three columns. The new amount is the remainder of Euclid’s algorithm, and next to it stands how to weigh it.',
