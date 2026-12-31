@@ -32,14 +32,15 @@ const WHOLE = new Set([
 const [SHORTEST, LONGEST] = [2, 14];
 
 // Who a player must not pretend to be: the people behind the site, and its computers.
-const RESERVED = /^(admin|moderator|administra)|^(mods?|support|system|server|staff|official|owner|webmaster|root|sysadmin|helpdesk|computer|bot|fulia|админ|модератор|администратор|поддержка|管理员|管理員|客服|系统|系統|運営|관리자|운영자)$/u;
-const THE_OWNER = /s[iy]d+(h?art?h?a?)?.{0,3}ful+[iy]a/;
+const RESERVED = /^(admin|moderator|administra)|^(mods?|support|system|server|staff|official|owner|webmaster|root|sysadmin|helpdesk|computer|bot|fu[li]ia|админ|модератор|администратор|поддержка|管理员|管理員|客服|系统|系統|運営|관리자|운영자)$/u;
+// In many typefaces a capital I, a small l and a 1 are the same line, so all of them are an i here.
+const THE_OWNER = /s[iy]d+(h?art?h?a?)?.{0,3}fui+[iy]a/, isTheOwner = (text) => THE_OWNER.test(text.replace(/[l1]/g, 'i'));
 
-// Greek, Cyrillic, small capitals, Cherokee, Lisu.
+// Greek, Cyrillic, small capitals, Cherokee, Lisu, and what else looks the same.
 const LOOK_ALIKES = Object.fromEntries(Object.entries({
-  a: 'аαɑᴀᎪꓮ', b: 'вβʙᏴᏏꓐ', c: 'сϲᴄᏟꓚ', d: 'ԁđᴅᎠᏧꓓ', e: 'еεєᴇᎬꓰ', f: 'ꓝ', g: 'ɡɢᏀᏳꓖ', h: 'нһʜᎻᏂꓧ',
+  a: 'аαɑᴀᎪꓮ', b: 'вβʙᏴᏏꓐ', c: 'сϲᴄᏟꓚ', d: 'ԁđᴅᎠᏧꓓ', e: 'еεєᴇᎬꓰ', f: 'ꓝᖴ', g: 'ɡɢᏀᏳꓖ', h: 'нһʜᎻᏂꓧ',
   i: 'іιıɪᎥꓲ', j: 'јᴊᎫꓙ', k: 'кκᴋᏦꓗ', l: 'ӏłʟᏞꓡ', m: 'мᴍᎷꓟ', n: 'ηпɴꓠ', o: 'оοσøᴏꓳ', p: 'рρᴘᏢꓑ',
-  q: 'ԛ', r: 'гʀᎡᏒꓣ', s: 'ѕꜱᏕᏚꓢ', t: 'тτᴛᎢꓔ', u: 'υцᴜꓴ', v: 'νѵᴠᏙꓦ', w: 'ѡԝωᴡᎳᏔꓪ', x: 'хχꓫ',
+  q: 'ԛ', r: 'гʀᎡᏒꓣ', s: 'ѕꜱᏕᏚꓢ', t: 'тτᴛᎢꓔ', u: 'υцᴜꓴս', v: 'νѵᴠᏙꓦ', w: 'ѡԝωᴡᎳᏔꓪ', x: 'хχꓫ',
   y: 'уγүʏᎩᎽꓬ', z: 'ᴢᏃꓜ',
 }).flatMap(([letter, others]) => [...others.toLowerCase()].map((o) => [o, letter])));
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g' };
@@ -104,7 +105,7 @@ export function cleanName(raw) {
   if (/^(www|https?)|(^| )(www|https?)( |$)| (com|net|org)$/i.test(name)) return { why: 'No addresses, please.' };
   for (const text of readings(name)) {
     const words = text.split(' '), joined = words.join('');
-    if (words.some((w) => RESERVED.test(w) || RESERVED.test(w.replace(/\p{Nd}+$/u, ''))) || THE_OWNER.test(joined)) return { why: 'This name is not free. Please take another one.' };
+    if (words.some((w) => RESERVED.test(w) || RESERVED.test(w.replace(/\p{Nd}+$/u, ''))) || isTheOwner(joined)) return { why: 'This name is not free. Please take another one.' };
     if (words.some((w) => WHOLE.has(hashOf(w))) || hasInside(joined) || hasInside(joined.replace(/(.)\1+/gu, '$1'))) return { why: 'Please choose another name.' };
   }
   return { name };
