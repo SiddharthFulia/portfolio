@@ -39,7 +39,7 @@
 .tp-drawer::backdrop { background: rgb(0 0 0 / 0.6); }
 .tp-panel { display: flex; flex-direction: column; width: min(330px, 88vw); height: 100%; padding: max(10px, env(safe-area-inset-top)) 10px 0 max(10px, env(safe-area-inset-left)); background: rgb(var(--bg-c)); box-shadow: 0 0 60px rgb(0 0 0 / 0.5); }
 .tp-panel-top { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 0 0 8px 12px; }
-.tp-panel-top a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; color: rgb(var(--ink-2-c)); }
+.tp-panel-top a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1rem; font-weight: 500; color: rgb(var(--ink-2-c)); }
 .tp-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(var(--ink-1-c) / 0.07); }
 .tp-close:hover { background: rgb(var(--ink-1-c) / 0.12); }
 .tp-panel .tp-list a { min-height: 44px; font-size: 1rem; }
@@ -188,6 +188,12 @@
 .tp-crumbs > .alg-trail { gap: 0 10px; min-width: 0; }
 .tp-crumbs > .alg-trail a:not(:first-child)::before { content: '/'; margin-right: 2px; color: rgb(var(--ink-3-c)); }
 
-@media (max-width: 639px) { .tp-crumbs > .tp-opener { width: 44px; padding: 0; } .tp-crumbs > .tp-opener > span:not(.ant-btn-icon) { position: absolute; clip-path: inset(50%); } }
+@media (max-width: 639px) { .tp-crumbs > .tp-opener { width: 44px; padding: 0; } .tp-crumbs > .tp-opener > span:not(.ant-btn-icon) { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* In the view to work in, one line has to hold everything. */
+[data-work] .tp-crumbs { flex: none; flex-direction: row-reverse; align-items: center; gap: 12px; }
+[data-work] .tp-crumbs > .tp-opener { width: 44px; padding: 0; }
+[data-work] .tp-crumbs > .tp-opener > span:not(.ant-btn-icon) { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-work] .tp-crumbs > .alg-trail a:nth-child(2)::before { content: none; }
+@media (max-width: 1599px) { [data-work] .tp-crumbs > .alg-trail a:nth-child(3) { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { .tp-frame :is(a, button, svg, summary) { transition: none !important; } }
