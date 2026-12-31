@@ -295,7 +295,7 @@ long long closestStars(const vector<vector<int>>& stars) {
         function* solve(lo, hi) {
           if (hi - lo === 1) return [by[lo]]
           const mid = Math.floor((lo + hi) / 2), cut = points[by[mid]][0], halves = { pair: by.slice(lo, mid), kept: by.slice(mid, hi) }
-          if (hi - lo > 2) yield { at: 'cut', say: `${hi - lo} stars from x = ${points[by[lo]][0]} to x = ${points[by[hi - 1]][0]}. Cut them at x = ${cut}: ${mid - lo} on the left, ${hi - mid} on the right. Solve both halves first.`, vars: { cut }, ...draw(lo, mid, hi, { tone: halves }) }
+          if (hi - lo > 2) yield { at: 'cut', say: `${hi - lo} stars from x = ${points[by[lo]][0]} to x = ${points[by[hi - 1]][0]}. Cut them at x = ${cut}: ${mid - lo} on the left, ${hi - mid} on the right. Solve both halves first.`, vars: { cut, ...(pair && { best }) }, ...draw(lo, mid, hi, { tone: halves }) }
           const left = yield* solve(lo, mid), right = yield* solve(mid, hi)
           const both = [...left, ...right].sort((i, j) => points[i][1] - points[j][1]), strip = []
           if (hi - lo > 2) {

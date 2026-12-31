@@ -347,7 +347,7 @@ long long longestCall(const vector<vector<int>>& hikers) {
       cost: 'After sorting, the outline is built in one walk each way. Then i goes round it once, and the opposite corner j goes round at most twice.',
       idea: [
         'Clamp the outline between two parallel boards, the way a carpenter measures a stone. One board lies flat on a side of the outline. The other touches the corner that is farthest from this side, the opposite corner. Only the two ends of the side and the opposite corner are candidates.',
-        'How do you find the opposite corner? The triangle over the side with its tip in a corner is larger the farther this corner is from the side. So go on from corner to corner as long as the triangle grows. Its doubled area is the difference of two products again.',
+        'How do you find the opposite corner? The triangle over the side with its tip in a corner is larger the farther this corner is from the side. So go on from corner to corner as long as the triangle grows. Its doubled area is the difference of two products.',
         'Now turn the boards on to the next side. The opposite corner can only move on in the same direction, never back. So it goes on from where it is, instead of searching from the start.',
       ],
       right: [
@@ -367,11 +367,11 @@ long long longestCall(const vector<vector<int>>& hikers) {
             const now = turn(a, b, points[c[j]]), next = turn(a, b, points[c[(j + 1) % h]])
             if (next <= now) break
             j = (j + 1) % h
-            yield { at: 'grow', say: `${side}: with the tip in ${name(points[c[j]])} the doubled area is ${next}, more than ${now}. So this corner is farther from the side. Go on.`, vars: { i, j, area: next }, ...draw(i, j, 'now') }
+            yield { at: 'grow', say: `${side}: with the tip in ${name(points[c[j]])} the doubled area is ${next}, more than ${now}. So this corner is farther from the side. Go on.`, vars: { i, j, area: next, best }, ...draw(i, j, 'now') }
           }
           const p = points[c[j]], d = Math.max(far(a, p), far(b, p)), more = d > best, stop = turn(a, b, points[c[(j + 1) % h]])
           if (more) { best = d; pair = far(a, p) >= far(b, p) ? [c[i], c[j]] : [c[(i + 1) % h], c[j]] }
-          yield { at: 'measure', say: `${h > 2 ? `${side}: the next corner gives ${stop}, not more. Opposite lies ${name(p)}` : `From ${name(a)} and ${name(b)} to ${name(p)}`}, with ${far(a, p)} and ${far(b, p)} to the two ends. ${more ? `The best is now ${best}.` : `The best stays ${best}.`}`, vars: { i, j, best }, ...draw(i, j, 'good') }
+          yield { at: 'measure', say: `${h > 2 ? `${side}: the next corner gives ${stop}, not more. Opposite lies ${name(p)}` : `From ${name(a)} and ${name(b)} to ${name(p)}`}, with ${far(a, p)} and ${far(b, p)} to the two ends. ${more ? `The best is now ${best}.` : `The best stays ${best}.`}`, vars: { i, j, area: stop, best }, ...draw(i, j, 'good') }
         }
         yield { at: 'end', say: `Every side had its turn. ${best ? `The farthest two are ${name(points[pair[0]])} and ${name(points[pair[1]])}` : 'All stand at one place'}: ${best}.`, vars: { best }, plain: { points, lines: lines(best ? [[...pair, 'good']] : [], round(c, 'kept')), tone: { gone: rest, good: pair } } }
         return best
