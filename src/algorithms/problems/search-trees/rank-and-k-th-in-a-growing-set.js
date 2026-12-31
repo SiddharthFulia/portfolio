@@ -510,7 +510,7 @@ class LockersInUse {
       name: 'The same counts in a Fenwick tree',
       time: 'O(n log m)', space: 'O(m)',
       growth: false,
-      cost: 'For n calls and numbers up to m, the limit. Each call visits at most one cell for each digit of a number in base two, 17 digits for 100,000. One array with m + 1 places is enough, a quarter of the tree before.',
+      cost: 'For n calls and numbers up to m, the limit. Each call visits at most one cell for each digit of a number in base two, 17 digits for 100,000. One array with m + 1 places is enough, between a quarter and half of the tree before.',
       idea: [
         'In the tree of halves only the left halves were asked for their count, by `kth` and by `smaller`. So the right halves need not be stored. What is left is a Fenwick tree.',
         'Cell `i` counts the numbers in use among the last few up to `i`. How many these are is the value of the lowest 1 of `i` in base two: 6 is 110, so cell 6 covers two numbers, 5 and 6.',
@@ -814,7 +814,7 @@ class LockersInUse {
   ],
   questions: [
     { q: 'What if the numbers are large or no whole numbers?', a: 'If all calls are known beforehand, collect the values, sort them and use their places 1, 2, 3 and so on instead. If not, take a balanced search tree in which each node also knows how many nodes hang below it.' },
-    { q: 'How does such a search tree answer kth?', a: 'In the same way: the left child knows its count `c`. If `k` is at most `c`, go left. If it is `c + 1`, the node itself is the answer. Otherwise go right with `k - c - 1`. After each change and each turn the counts on the way are worked out anew.' },
+    { q: 'How does such a search tree answer kth?', a: 'In the same way: the left child knows its count `c`. If `k` is at most `c`, go left. If it is `c + 1`, the node itself is the answer. Otherwise go right with `k - c - 1`. After each change, and each time the tree is rebuilt to stay flat, the counts on the way are worked out anew.' },
     { q: 'Do the usual sets of a language know this?', a: 'No. The sorted sets of Java and C++ find a value and its neighbours quickly, but not the k-th one, because their nodes do not count. Python has no sorted set in its standard library at all.' },
     { q: 'May a number be there more than once?', a: 'Yes, without any change. Then a single number has a count too, and `add` raises it by one. `kth` returns the same number several times in a row.' },
     { q: 'How do I get the median at any time?', a: 'Ask for the k-th value with `k` as half of the count, rounded up. Two heaps can do that as well and are quicker to write, but they cannot remove any number you like, and they know no other rank.' },

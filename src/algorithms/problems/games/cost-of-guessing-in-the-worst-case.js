@@ -195,7 +195,7 @@ int coinsNeeded(int n) {
       idea: [
         'A range is fixed by its lowest and its highest number. So there are few of them, and a table has room for all: row `lo`, column `hi`.',
         'Both sides of a guess are shorter than the range itself. So fill in all ranges with 2 numbers first, then those with 3, and so on. Then both sides can be looked up for every guess.',
-        'Look at the two rows for left and right while x moves to the right: the left side becomes dearer, the right side cheaper. And x itself costs more and more. That is why the best guess lies above the middle for long ranges.',
+        'Look at the two rows for left and right while x moves to the right: the left side becomes dearer, the right side cheaper. The numbers above are dearer than those below, so the right side has to be shorter. That is why the best guess lies above the middle for long ranges.',
       ],
       right: 'It is the same rule as before, and each range is worked out once. When its turn comes, all shorter ranges are in the table. The ranges with one number or none cost 0, and the table begins with these zeros.',
       use: 'The usual way for a few hundred numbers. It shows how to deal with all games in which a range falls into two parts.',

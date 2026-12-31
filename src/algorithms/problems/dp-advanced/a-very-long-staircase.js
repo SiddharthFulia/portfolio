@@ -78,7 +78,7 @@ export default {
       id: 'stair-by-stair',
       name: 'Stair by stair',
       time: 'O(n · k)', space: 'O(k)',
-      cost: 'n is the number of stairs, k the longest step. Each stair adds up at most k counts. A million stairs take a moment, 10¹⁵ take weeks.',
+      cost: 'n is the number of stairs, k the longest step. Each stair adds up at most k counts. A million stairs take a moment, 10¹⁵ take many months or even years.',
       growth: false,
       idea: [
         'The last step to a stair came from 1, 2 or up to k stairs below. So the number of ways to a stair is the sum of the ways to those stairs, each times the kinds of steps from there.',
@@ -180,7 +180,7 @@ int waysToTheTop(vector<int>& kinds, long long stairs) {
         const grid = (tone = {}) => ({ rows: table.map((r) => [...r]), top: up, left: up, tone })
         const empty = { rows: range(0, k).map(() => Array(k).fill('')), top: up, left: up }, half = n >> 1
         const draw = (at, say, more) => ({ at, say, vars: { tableFor: size, line }, ...more })
-        if (half && ways[half] * ways[n - half] < ways[n]) yield draw('start', `Cut at stair ${half}? ${ways[half]} · ${ways[n - half]} = ${ways[half] * ways[n - half]} ways stand on it. But a longer step can go from below it to above it, and those are missing.`, { stairs: row(half, { kept: [], pair: [half - 1, half + 1] }), here: { ...land(), rows: [Array(k).fill('')] }, table: empty })
+        if (half && ways[half] * ways[n - half] < ways[n]) yield draw('start', `Cut at stair ${half}? ${ways[half]} · ${ways[n - half]} = ${ways[half] * ways[n - half]} ways stand on it. But a longer step can go from below it to above it, and those are missing.`, { stairs: row(half, { kept: [], pair: [half - 1, half + 1] }), here: { ...land(), rows: [Array(k).fill('')] }, table: empty, vars: {} })
         yield draw('start', `So note where the robot lands at a line: on it (+0)${k > 1 ? ` or up to ${k - 1} above` : ''}. At the ground it stands on the line.`, { stairs: row(0), here: land({ good: [[0, 0]] }), table: empty })
         yield draw('one', `Table for 1 stair. From +0 a step of ${sizes(kinds).length ? spoken(sizes(kinds), 'or') : 'any size'} ${sizes(kinds).length ? `lands at ${spoken(sizes(kinds).map((d) => `+${d - 1}`), 'or')}, counted from the next line` : 'does not exist'}.${k > 1 ? ' If it is above the line already, it does nothing: +1 becomes +0.' : ''}`, { table: grid({ good: sizes(kinds).map((d) => [0, d - 1]), pair: range(1, k).map((r) => [r, r - 1]) }) })
         while (rest > 0) {
@@ -317,7 +317,7 @@ int waysToTheTop(vector<int>& kinds, long long stairs) {
         'The tokens for stair m say how m is made of the first stairs. The rule is the same everywhere, so 2 · m is made in the same way of the stairs m, m + 1, m + 2. Swap each of these too: tokens on i and on j together give a token on i + j. That reaches at most stair 2k - 2, and from there it is a short way down.',
       ],
       right: 'A swap uses only the rule “the ways to a stair are the sum over its last steps”, so it never changes the worth. The rule holds for every stair from k on, wherever you begin to count. This is why the picture for m may be moved up by m, and why products of tokens on i and j belong to i + j.',
-      use: 'When the longest step is large, some hundred stairs, or when there are many staircases with the same rule. It works for every row in which each number is a fixed mix of the last k.',
+      use: 'When the longest step is large, some hundred stairs, or when there are many staircases with the same rule. It works for every row in which each number is a fixed mix of the last k. In JavaScript take the remainder more often from about 90 stairs on.',
       views: { digits: { type: 'row', label: 'number of stairs in base two', index: false }, pairs: { type: 'grid', label: 'tokens times tokens: i and j go to i + j' }, tokens: { type: 'grid', label: 'tokens on each stair' } },
       *steps({ kinds, stairs: n }) {
         const k = kinds.length, digits = n.toString(2), first = waysUp(kinds, k - 1), wide = 2 * k
@@ -530,7 +530,7 @@ function waysToTheTop(kinds, stairs) {
   mistakes: [
     { title: 'Multiplying the two halves', text: 'The product counts only ways that stand on the stair in the middle. With steps of 1 and 2 there are 5 · 5 = 25 of them for 8 stairs, but 9 more go over stair 4.', wrong: 'Cuts the staircase in half and multiplies', shows: { kinds: [1, 1], stairs: 8 } },
     { title: 'Forgetting the order', text: 'One step of three and one of one can be done in two orders, and these are two ways. If you handle one size after the other, as with coins, both count as one.', wrong: 'Does not count the order of the steps', shows: { kinds: [1, 0, 1], stairs: 4 } },
-    { title: 'Letting the numbers grow', text: 'In JavaScript numbers are exact only up to 16 digits. For steps of 1 and 2 that ends at stair 77. Cut to seven digits after every sum.' },
+    { title: 'Letting the numbers grow', text: 'In JavaScript whole numbers are exact only up to about 9 · 10¹⁵. For steps of 1 and 2 that ends at stair 77. Cut to seven digits after every sum.' },
     { title: 'Being off by one', text: 'After no stair at all there is one way. So begin with 1 on the ground, and use the table exactly `stairs` times, not once more. Check it with one stair.', wrong: 'Climbs one stair too many', shows: { kinds: [1, 1], stairs: 1 } },
   ],
   questions: [

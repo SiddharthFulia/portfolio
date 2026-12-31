@@ -75,6 +75,7 @@ export default {
       idea: [
         'The front digit decides most: every number of box 3 is smaller than every number of box 4. So deal by the digit at the highest place that occurs, and count a missing digit as 0.',
         'Now each box is a smaller task of the same kind. Deal its numbers by the next digit, into ten new boxes, and so on. A box with a single number is done. In the end put the boxes behind each other, from 0 to 9.',
+        'The program looks for the largest number only to know how many digits there are. Nine rounds would always be enough.',
       ],
       right: 'Two numbers in different boxes agree in all digits read before, and the one in the lower box has the smaller digit here. So it is smaller, whatever its other digits are, and it never has to meet the other one again. Numbers that share a box down to the last digit are equal, and equal numbers may stand in any order.',
       use: 'When the front digits already tell most numbers apart, and for words of different lengths. It has to keep track of many small boxes.',
@@ -211,7 +212,7 @@ vector<int> sortParcels(const vector<int>& nums) {
       growth: false,
       idea: [
         'Begin with the digit that seems to matter least. Deal all numbers by their ones, then empty the boxes from 0 to 9 into one row, each box in the order in which it was filled.',
-        'Deal this whole row again by the tens, empty the boxes, and go on until the longest number has no digit left. There are never boxes inside boxes, only the same ten, used again and again.',
+        'Deal this whole row again by the tens, empty the boxes, and go on until the longest number has no digit left. There are never boxes inside boxes, only the same ten, used again and again. The program looks for the largest number only to know how many rounds are needed. Nine would always be enough.',
       ],
       right: 'After the first round the row is in order as far as the ones are concerned. Suppose it is in order by the last two digits, and the hundreds are dealt next. Numbers with different hundreds are put right by the boxes. Numbers with the same hundreds land in one box, and there they keep the order they had, which was right for the last two digits. So the row is now in order by the last three, and after the last round by all of them.',
       use: 'The usual form for whole numbers of a fixed length: a plain loop, no recursion, and equal numbers keep their order.',
@@ -314,7 +315,7 @@ vector<int> sortParcels(const vector<int>& nums) {
       growth: false,
       idea: [
         'Nobody says that a round may only look at one digit. Take two together, and there are 100 possible values, 00 to 99, but only half as many rounds.',
-        'Instead of 100 growing boxes use 100 counters. First count how many numbers have each pair of digits. Then add up: a pair begins where all smaller pairs end. Now every number can be put straight to its place in a second list.',
+        'Instead of 100 growing boxes use 100 counters. First count how many numbers have each pair of digits. Then add up: a pair begins where all smaller pairs end. Now every number can be put straight to its place in a second list. The largest number is only needed to know how many rounds there are.',
       ],
       right: 'A round still sorts by one part of the number and keeps the order of numbers that agree in it, because they are placed from left to right, one behind the other. That is all the argument of the last solution needs, no matter whether a part is one digit wide or two.',
       use: 'What fast libraries do for long lists of numbers, mostly with 256 counters, so that one round reads one byte.',
@@ -501,7 +502,7 @@ function sortParcels(nums) {
     { title: 'Going from the front digit back with one row', text: 'Front digit first needs boxes inside boxes. If all numbers are thrown together after each round, the last round decides, and that is the one by the ones: 21 comes before 13.', wrong: 'Deals all numbers by the front digit first, by the ones last', shows: { nums: [13, 21] } },
     { title: 'Emptying a box from the wrong end', text: 'Numbers with the same digit have to keep their order, because the rounds before have worked for it. Emptying a box like a stack turns that order around.', wrong: 'Empties each box from the number that came last', shows: { nums: [11, 12] } },
     { title: 'Stopping too early', text: 'The number of rounds comes from the longest number, not from the first one in the list. Shorter numbers just fall into box 0 in the later rounds.', wrong: 'Does as many rounds as the first number has digits', shows: { nums: [7, 20, 10] } },
-    { title: 'Sorting the digits as text', text: 'In JavaScript, `sort()` without a comparison turns numbers into text. A dictionary puts 10 before 9, because it looks at the first letter only.', wrong: 'Compares the numbers as text', shows: { nums: [9, 10] } },
+    { title: 'Sorting the digits as text', text: 'In JavaScript, `sort()` without a comparison turns numbers into text. A dictionary puts 10 before 9, because it compares the first letters first, and 1 comes before 9.', wrong: 'Compares the numbers as text', shows: { nums: [9, 10] } },
     { title: 'Letting the unit grow too large', text: 'With two digits per round the unit goes 1, 100, 10,000 and so on up to 10,000,000,000. That does not fit into 32 bits: an `int` turns into 1,410,065,408 without a word. Here this is large enough to end the loop as well, but only by luck. With a `long` in Java and a `long long` in C++ it ends because it should.' },
   ],
   questions: [
