@@ -5,8 +5,8 @@ import { BulbFilled, BulbOutlined, CloseCircleFilled, CloseOutlined, SearchOutli
 import { Button } from "../../../ui";
 import CategoryRail from "../../ui/CategoryRail";
 import { SupportEntry } from "../../../Kofi";
-import { COLLECTION_ITEMS } from "../../../../data/collections";
-import { routeAt, toolRoutes } from "../../../../data/routes";
+import { routeAt } from "../../../../data/routes";
+import { THINGS } from "../../../../data/things";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
 import LightsOut from "../../../effects/flashlight/LightsOut";
 import { DrawerInside, Results } from "./covers";
@@ -15,7 +15,6 @@ import { Crop } from "./pictures";
 import { useBench, walk } from "./useBench";
 import { play } from "../../motion/play";
 
-const TOTAL = toolRoutes.length + COLLECTION_ITEMS.length;
 const isAI = (shelf) => shelf.items[0].cat === "ai";
 const PARTS = [
   { key: "start", label: "Start" },
@@ -51,7 +50,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
         <input
           ref={field} data-wb-item value={query} type="text" autoComplete="off" spellCheck={false} enterKeyHint="go"
           aria-label="Search the Workbench"
-          placeholder={`Search ${TOTAL} things`}
+          placeholder={`Search ${THINGS.length} things`}
           onChange={(e) => type(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && results?.[0]) open(results[0]); }}
         />

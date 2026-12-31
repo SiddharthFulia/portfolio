@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { SearchOutlined } from "@ant-design/icons";
 import { COLLECTION_ITEMS } from "../../../../data/collections";
 import { toolRoutes } from "../../../../data/routes";
+import { THINGS } from "../../../../data/things";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
 import useMedia from "../../../../hooks/useMedia";
 import LightsOut from "../../../effects/flashlight/LightsOut";
@@ -13,7 +14,6 @@ import { DrawerFront, Shelf, Tool, VaultLine, useIsHere } from "./parts";
 import { Crop, Stage } from "./pictures";
 import { useBench, walk } from "./useBench";
 
-const TOTAL = toolRoutes.length + COLLECTION_ITEMS.length;
 const deal = () => { const all = [...toolRoutes, ...COLLECTION_ITEMS]; return all[Math.floor(Math.random() * all.length)]; };
 
 /** The entry on show, and the side it should come in from. */
@@ -87,7 +87,7 @@ export default function Bench({ onClose }) {
           <input
             ref={field} data-wb-item value={query} type="text" autoComplete="off" spellCheck={false} enterKeyHint="go"
             aria-label="Search the Workbench"
-            placeholder={`Search ${TOTAL} tools, games and demos`}
+            placeholder={`Search ${THINGS.length} tools, games and demos`}
             onChange={(e) => type(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && best) open(best); }}
           />

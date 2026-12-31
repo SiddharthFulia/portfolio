@@ -30,6 +30,7 @@ import { LAB_DEMOS } from '../src/data/labDemos.js'
 import { EXPLORE_MODULES, SCIENCE_MODULES } from '../src/data/modules.js'
 import { OSINT_CATEGORIES, OSINT_TOOLS } from '../src/data/osintTools.js'
 import { ALIASES, ROUTES, VAULT_PAGES, byCategory, mediaSlug, routeAt, search, toolRoutes } from '../src/data/routes.js'
+import { THINGS } from '../src/data/things.js'
 import { DRAWERS, FOCUS, PICKS, SHELVES } from '../src/data/workbench.js'
 import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
 import { OWN_TOOLS } from '../src/tools/registry.js'
@@ -167,6 +168,9 @@ await withWords()
 const everything = [...ROUTES, ...VAULT_PAGES, ...COLLECTION_ITEMS]
 for (const r of everything) if (search(r.title, everything)[0]?.title !== r.title) fail(`searching “${r.title}” does not find it first`)
 same('the search', everything.map((r) => r.path), listed.keys())
+// The number that the header, the end of a page and the menu say. The problems are found, but not counted.
+same('the number of the Workbench', THINGS.map((t) => t.entry.path), [...toolRoutes, ...COLLECTION_ITEMS].map((r) => r.path).filter((p) => !EXTRAS['/algorithms'].some((x) => x.path === p)))
+if (new Set(THINGS.map((t) => t.entry.path)).size !== THINGS.length) fail('src/data/things.js counts something twice')
 
 // ── The footer and the AI page ───────────────────────────────────────
 const footerFile = read('src/components/redesign/sections/MegaFooter.jsx')
@@ -373,6 +377,7 @@ const COUNTED = [
   [COUNTS.osint, '(?:lookup tools|OSINT tools)'],
   [COUNTS.chess, '(?:ways to play|variants|modes)', /chess|engine/i],
   [toolRoutes.length, 'interactive tools'],
+  [THINGS.length, 'tools, games and demos'],
   [things, 'things (?:built|I built)'],
 ].map(([n, noun, about]) => [n, about, new RegExp(`(?<![\\w.,×/-])(\\d+|${WORDS.join('|')})(\\+?) ((?:[a-z]+(?:-[a-z]+)? ){0,2}?${noun})`, 'gi')])
 const numbersIn = (file, text) => {

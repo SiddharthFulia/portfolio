@@ -1,4 +1,4 @@
-// "This is one of 881 tools, games and demos": every one of them as a spine on
+// "This is one of so many tools, games and demos": every one of them as a spine on
 // a few long shelves, coloured as in the Workbench. The page somebody is on
 // opens there as a card, and a press on it opens the Workbench. A pointer, or a
 // finger going sideways, riffles through the others; each of those leads to itself.
@@ -8,12 +8,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DownOutlined } from "@ant-design/icons";
+import { THINGS, placeOf } from "../../../../data/things";
 import { openWorkbench } from "../../../../lib/workbench";
 import { useCalm } from "../../../effects/calm";
 import { Crop } from "../../nav/workbench/pictures";
 import { useSiteTheme } from "../../theme";
 import { Button } from "../../../ui";
-import { THINGS, placeOf } from "./things";
 import "./shelf.css";
 
 const N = THINGS.length;

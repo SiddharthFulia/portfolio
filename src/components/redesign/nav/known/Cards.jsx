@@ -9,15 +9,13 @@
 // glass beside it says what they were.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { COLLECTIONS, EXTRAS, countOf } from "../../../../data/collections";
-import { toolRoutes } from "../../../../data/routes";
+import { THINGS } from "../../../../data/things";
 import { DRAWERS } from "../../../../data/workbench";
 import { cardsDue, countCards } from "../../../../lib/workbench";
 import { Crop } from "../workbench/pictures";
 import "./known.css";
 
-// The same number as in the search field of the menu. Not the length of its list, which grows once somebody searches.
-const TOTAL = toolRoutes.length + Object.keys(COLLECTIONS).reduce((n, id) => n + countOf(id), 0) + Object.values(EXTRAS).flat().length;
+const TOTAL = THINGS.length;
 
 // One picture of each drawer in turn. Of the large game posters only the first.
 const FANS = DRAWERS.map((d) => d.fan).reverse();
