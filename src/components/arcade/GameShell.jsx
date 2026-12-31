@@ -290,7 +290,8 @@ export default function GameShell({
   tall = false,              // a page of panels rather than one board: on a phone
                              // the stage then grows with them and the page scrolls
   rules = null,              // [{ heading, body }] — surfaces a "?" button
-  onRulesOpen,               // (open) => …, for a clock that waits without a pause card
+  onRulesOpen,               // (open) => …, for a clock that waits without a pause card;
+                             // open too while the settings of Custom lie on the board
   difficulty,                // current mode string; if omitted, picker is hidden
   onDifficultyChange,        // (mode) => void
   onModeRestart,             // optional — run after a mode change instead of
@@ -371,6 +372,8 @@ export default function GameShell({
   }, [])
 
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [settingsOver, setSettingsOver] = useState(false) // on the board (DifficultySelect.jsx)
+  const covered = rulesOpen || settingsOver
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
   const ownEnd = ownEndScreen || Boolean(overlay)
@@ -381,18 +384,28 @@ export default function GameShell({
   // re-rendered on the same keypress used to swallow the shell's shortcut.
   const keysRef = useRef({})
   const keyNames = status === 'playing' || status === 'ready' ? controls.map((c) => c.key).join(' ') : ''
-  keysRef.current = { keyNames, onPause: showGameOverOverlay ? undefined : onPause, onRestart, pauseKey, restartKey, rulesOpen, onDifficultyChange, onModeRestart: onModeRestart || onRestart }
+  keysRef.current = { keyNames, onPause: showGameOverOverlay ? undefined : onPause, onRestart, pauseKey, restartKey, covered, status, onDifficultyChange, onModeRestart: onModeRestart || onRestart }
   // Who reads the rules does not lose a life meanwhile. The game goes on from the
-  // pause card, not by itself: closing the window is no time to react.
-  const running = useRef(false)
-  running.current = status === 'playing'
+  // pause card, not by itself: closing the window is no time to react. After the
+  // settings it goes on at once, unless it stood still before they were opened.
+  const goesOn = useRef(false)
   useEffect(prepareSfx, [])
-  useEffect(() => { if (rulesOpen && running.current) keysRef.current.onPause?.() }, [rulesOpen])
-  useEffect(() => { onRulesOpen?.(rulesOpen) }, [rulesOpen, onRulesOpen])
+  useEffect(() => {
+    if (!covered || status !== 'playing') return
+    goesOn.current = settingsOver
+    keysRef.current.onPause?.()
+  }, [covered, status]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onRulesOpen?.(covered) }, [covered, onRulesOpen])
+  const onSettings = useCallback((over, shut) => {
+    setSettingsOver(over)
+    if (over) return
+    if (goesOn.current && shut && keysRef.current.status === 'paused') keysRef.current.onPause?.()
+    goesOn.current = false
+  }, [])
   useEffect(() => {
     const onKey = (e) => {
-      const { keyNames, onPause, onRestart, pauseKey, restartKey, rulesOpen } = keysRef.current
-      if (e.ctrlKey || e.metaKey || e.altKey || rulesOpen) return
+      const { keyNames, onPause, onRestart, pauseKey, restartKey, covered } = keysRef.current
+      if (e.ctrlKey || e.metaKey || e.altKey || covered) return
       const t = e.target
       const tag = t?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || t?.isContentEditable) return
@@ -422,7 +435,7 @@ export default function GameShell({
   }, [begun])
 
   const accent = CATEGORY_ACCENTS[category] || CATEGORY_ACCENTS.Arcade
-  const showPausedOverlay   = status === 'paused' && pausedCover
+  const showPausedOverlay   = status === 'paused' && pausedCover && !settingsOver
 
   const hasRules = Array.isArray(rules) && rules.length > 0
   const openRules = useCallback(() => setRulesOpen(true), [])
@@ -552,7 +565,7 @@ export default function GameShell({
           {onPause && !showGameOverOverlay && (
             <IconBtn
               onClick={onPause}
-              disabled={status === 'ready'}
+              disabled={status === 'ready' || settingsOver}
               tone={status === 'paused' ? 'primary' : 'default'}
               title={status === 'paused' ? 'Resume' : 'Pause'}
               ariaLabel={status === 'paused' ? 'Resume game' : 'Pause game'}
@@ -596,6 +609,7 @@ export default function GameShell({
                   customSchema={customSchema}
                   customValues={customValues}
                   onCustomChange={onCustomChange}
+                  onOverBoard={onSettings}
                 />
               </div>
             )}

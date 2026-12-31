@@ -29,11 +29,12 @@
 //     away: open right after Custom is picked, closed when the page is opened.
 //   • On a phone held sideways there is no height to spare. The settings lie on
 //     the board beside the levels, a second press on Custom or one on the board
-//     puts them away.
+//     puts them away. They are a dialog, so the keys and clocks of the games wait
+//     as they do for the rules, and `onOverBoard` tells GameShell to pause.
 //   • Slider changes are debounced only visually; caller receives every
 //     update so games can live-tune where sensible.
 
-import { memo, useEffect, useId, useRef, useState } from 'react'
+import { memo, useEffect, useId, useState } from 'react'
 import { Switch } from 'antd'
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import CategoryRail from '../redesign/ui/CategoryRail'
@@ -50,11 +51,11 @@ export default memo(function DifficultySelect({
   customSchema,
   customValues = {},
   onCustomChange,
+  onOverBoard,      // (over, shut) => …; not shut when the phone was only turned upright
 }) {
   const id = useId()
   const wide = useWide(), sideways = useSideways()
   const [open, setOpen] = useState(false)
-  const box = useRef(null)
   const setCustom = (key, v) => {
     if (!onCustomChange) return
     onCustomChange({ ...customValues, [key]: v })
@@ -71,15 +72,10 @@ export default memo(function DifficultySelect({
     : { label: m })
 
   const overBoard = sideways && isCustom && open
-  useEffect(() => {
-    if (!overBoard) return
-    const away = (e) => { if (!box.current.contains(e.target)) setOpen(false) }
-    document.addEventListener('pointerdown', away)
-    return () => document.removeEventListener('pointerdown', away)
-  }, [overBoard])
+  useEffect(() => { onOverBoard?.(overBoard, !open) }, [overBoard]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={box} className="w-full">
+    <div className="w-full">
       <CategoryRail
         small
         cell={52}
@@ -95,11 +91,13 @@ export default memo(function DifficultySelect({
           <ChevronDown size={16} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
         </Button>
       )}
+      {/* Takes the press that puts the settings away, so it is no move in the game. */}
+      {overBoard && <div aria-hidden="true" className="game-custom-away" onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(false)} />}
       {isCustom && (sideways ? open : wide || open) && (
-        <div id={`${id}-panel`} className="game-custom mt-3 rounded-xl glass-surface px-4 py-3 space-y-3 max-lg:mt-1">
+        <div id={`${id}-panel`} role={overBoard ? 'dialog' : undefined} aria-labelledby={overBoard ? `${id}-title` : undefined} className="game-custom mt-3 rounded-xl glass-surface px-4 py-3 space-y-3 max-lg:mt-1">
           {sideways && (
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold">Your settings</span>
+              <span id={`${id}-title`} className="text-sm font-semibold">Your settings</span>
               <Button variant="subtle" className="-mr-2 !min-h-[44px] !w-[44px]" aria-label="Close the settings" onClick={() => setOpen(false)}><X size={18} aria-hidden="true" /></Button>
             </div>
           )}
