@@ -340,7 +340,7 @@ export const projects = [
     // ── 3D / Splat ──
     {
         name: 'handflow-3d',
-        description: 'Endless runner in the browser, steered by hand. MediaPipe follows your palm: move to change lane, raise to jump, lower to roll.',
+        description: 'Endless runner in the browser, steered by hand. MediaPipe follows your palm in the browser: move it to change lane, up to jump, down to slide.',
         link: 'https://github.com/SiddharthFulia/handflow-3d',
         linkLabel: 'GitHub',
         tag: '3D · OSS',

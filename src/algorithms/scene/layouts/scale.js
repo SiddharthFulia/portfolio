@@ -85,11 +85,15 @@ export const plane = {
     if (shape.length) out.push({ k: `shape${shape.join()}`, t: 'poly', tone: s.shape.tone ?? 'good', v: shape.flatMap(at) })
     for (const [a, b, look] of s.lines ?? []) out.push({ k: `l${a}-${b}`, t: 'edge', tone: look, v: [...at(a), ...at(b), 0] })
     // A name keeps its place, and moves aside for the steps in which a line runs through it.
+    // Where two points lie on the same place, it is written once.
+    const places = s.points.map((q) => q.join()), named = places.flatMap((q, i) => (places.indexOf(q) === i ? [i] : []))
     const sides = shape.map((i, n) => ({ t: 'edge', v: [...at(i), ...at(shape[(n + 1) % shape.length])] }))
-    const names = beside(s.points.map((q, i) => ({ x: at(i)[0], y: at(i)[1], r: 7, half: wide(q.join(', '), NAME) / 2, first: p.named.get(q.join()) })), [...out.filter((q) => q.t === 'edge'), ...sides], { w: p.w, order: WAYS, size: NAME })
+    const names = beside(named.map((i) => ({ x: at(i)[0], y: at(i)[1], r: 7, half: wide(s.points[i].join(', '), NAME) / 2, first: p.named.get(places[i]) })), [...out.filter((q) => q.t === 'edge'), ...sides], { w: p.w, order: WAYS, size: NAME })
     s.points.forEach((q, i) => {
       out.push({ k: `p${i}`, t: 'node', tone: tone(i), v: [...at(i), 7] })
-      const { dx, dy, start, end } = names[i], [x, y] = at(i)
+      const name = names[named.indexOf(i)], [x, y] = at(i)
+      if (!name) return
+      const { dx, dy, start, end } = name
       out.push({ k: `n${i}`, t: 'text', text: `${q[0]}, ${q[1]}`, size: NAME, start, end, v: [x + dx, y + dy] })
     })
     return out

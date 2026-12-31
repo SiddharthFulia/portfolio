@@ -7,7 +7,7 @@
 //             { label: 'Fuel', value: '62%', bar: 0.62 }]          with a bar
 //   way:     { dots: [{ done, open, here }], text: '4 of 20 done', onOpen }   the button to the level map,
 //            on a phone a small one beside the name
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { ChevronRight, CirclePlay, Heart, Map, Star } from 'lucide-react'
 import { Button } from '../ui'
 
@@ -39,16 +39,19 @@ function Row({ label, value, of, Icon, bar, low, gold }) {
 }
 
 // `best` is what to beat in this run, 0 before there is one.
-function Score({ label, value, best, bestLabel }) {
+function Score({ label, value: given, follow, best, bestLabel }) {
+  const [now, setNow] = useState(given)
+  useEffect(() => follow?.(setNow), [follow])
+  const value = follow ? now : given
   const says = useRef(null), was = useRef({ value, at: 0 })
   const number = typeof value === 'number'
   useEffect(() => {
     const up = number && value > was.current.value, now = performance.now()
     was.current.value = value
-    if (!up || calm.matches || now - was.current.at < 320) return
+    if (!up || follow || calm.matches || now - was.current.at < 320) return // a number that never rests needs no pulse
     was.current.at = now
     says.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' })
-  }, [value, number])
+  }, [value, number, follow])
   const beaten = number && best > 0 && value > best
   return (
     <div className="gp-score" data-beaten={beaten || undefined}>
@@ -64,7 +67,7 @@ function Score({ label, value, best, bestLabel }) {
   )
 }
 
-export default memo(function GamePanel({ heading, name, goal, score, scoreLabel, best, bestLabel, numbers, way, onRules, film }) {
+export default memo(function GamePanel({ heading, name, goal, score, follow, scoreLabel, best, bestLabel, numbers, way, onRules, film }) {
   const shown = score !== null && score !== undefined
   return (
     <div className="gp" data-count={numbers.length + (shown ? 1 : 0)}>
@@ -72,7 +75,7 @@ export default memo(function GamePanel({ heading, name, goal, score, scoreLabel,
       {goal && <p className="gp-goal">{goal}{onRules && <Button variant="bare" className="gp-rules" onClick={onRules}>{film ? <><CirclePlay size={17} aria-hidden="true" />See how it is played</> : 'How to play'}</Button>}</p>}
       {(shown || numbers.length > 0) && (
         <div className="gp-count">
-          {shown && <Score label={scoreLabel} value={score} best={best} bestLabel={bestLabel} />}
+          {shown && <Score label={scoreLabel} value={score} follow={follow} best={best} bestLabel={bestLabel} />}
           {numbers.length > 0 && <dl className="gp-rows">{numbers.map((n) => <Row key={n.label} {...n} />)}</dl>}
         </div>
       )}

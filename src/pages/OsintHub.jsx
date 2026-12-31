@@ -188,7 +188,10 @@ export default function OsintHub() {
               <header className="osint-head">
                 <div className="min-w-0">
                   <SplitHeading as="h1" quiet text={HEADS[view][0]} className="pond-over text-h1 text-ink-1" />
-                  <p data-needed={id ? '' : undefined} className="osint-intro">{id ? `There is no lookup called “${id}”. These are the ones there are.` : HEADS[view][1]}</p>
+                  <p data-needed={id ? '' : undefined} className="osint-intro">
+                    <span>{id ? `There is no lookup called “${id}”. These are the ones there are.` : HEADS[view][1]}</span>
+                    {!id && Object.values(HEADS).map(([, text]) => <span key={text} data-room={text} aria-hidden="true" />)}
+                  </p>
                 </div>
                 <CategoryRail kind="tabs" marks={false} panelId="osint-panel" label="Parts of this page" unit={['entry', 'entries']} value={view} onChange={setView} options={VIEWS} className="shrink-0" />
               </header>

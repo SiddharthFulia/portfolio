@@ -10,12 +10,20 @@
 export const W = 420, H = 680
 export const GRAVITY = 0.32, BALL_R = 9, AIR = 0.9985
 export const MAX_PLUNGE = 27 // enough to clear the top arch at full charge
-// The plunger is back far enough for a real shot after a tenth of a second
-// (SOFT) and all the way after three quarters. A click is no aim: it gives a
-// good shot up to the bumpers.
-const SOFT = 16, QUICK = 6, FULL = 45, CLICK = 150, GOOD = 26
-const slower = (MAX_PLUNGE - SOFT) / (FULL - QUICK)
-export const pullOf = (ms) => (ms < CLICK ? GOOD : Math.min(MAX_PLUNGE, SOFT + (ms * 0.06 - QUICK) * slower))
+// A press of up to 300 ms is no aim, many people hold a click that long: it gives
+// a good shot. Meanwhile the plunger goes back to START, the weakest shot that
+// reaches the bumpers. From there the strength grows, up to the longest pull after
+// three quarters of a second. It skips DEAD, where most balls roll straight back.
+const CLICK = 300, FULL = 750, GOOD = 26, START = 19.4, DEAD = [22.75, 24.95]
+const gap = DEAD[1] - DEAD[0], reach = MAX_PLUNGE - START - gap
+const drawn = (ms) => {
+  if (ms < CLICK) return START * Math.min(1, ms / 150)
+  if (ms >= FULL) return MAX_PLUNGE
+  const p = START + ((ms - CLICK) / (FULL - CLICK)) * reach
+  return p > DEAD[0] ? p + gap : p
+}
+export const pullOf = (ms) => (ms < CLICK ? GOOD : drawn(ms))
+export const aimOf = (pull) => Math.max(0, pull - START - (pull > DEAD[0] ? gap : 0)) / reach // 0 to 1, for the lamps
 export const TILT_STEPS = 300, NUDGE_STEPS = 240
 export const MULTI = 3 // so often in one game
 
@@ -76,7 +84,7 @@ const touch = (x1, y1, x2, y2, cx, cy, r) => {
 export function newGame(cfg, any = Math.random) {
   const s = {
     cfg, any, score: 0, left: cfg.ballCount, over: false, time: 0,
-    balls: [], waiting: false, pull: 0,
+    balls: [], waiting: false, pull: 0, held: 0, // steps the plunger is held
     saver: (cfg.saver || 0) * 60, // steps in which a lost ball comes back, one count for each ball
     flips: FLIPPERS.map((f) => ({ at: f.rest, turn: 0 })),
     targets: TARGETS.map((t) => ({ ...t, hit: false, cooldown: 0 })),
@@ -183,7 +191,8 @@ export function step(s, hands, tell) {
   })
 
   if (s.waiting && s.balls.length) {
-    if (hands.pull) s.pull = Math.min(MAX_PLUNGE, s.pull + (s.pull < SOFT - 0.1 ? SOFT / QUICK : slower))
+    s.held = hands.pull ? s.held + 1 : 0
+    if (hands.pull) s.pull = drawn(s.held * 1000 / 60)
     else if (s.pull > 0) {
       const b = s.balls[0], power = s.pull
       b.vy = -power; b.vx = s.any() - 0.5

@@ -18,7 +18,7 @@ import { CUSTOM_SCHEMA, DIFFICULTIES, MULTI } from './pinball/rules'
 
 const RULES = [
   { heading: 'Goal', body: 'Light all twelve lamps of the dial: that takes 8,000 points, and then the game is won. The multiball begins, and you play on for as long as you have a ball. The drums at the top of the table count along, and the machine knocks once when you beat your best.' },
-  { heading: 'Controls', body: '← or A moves the left flipper, → or D the right one, for as long as you hold it. Hold Space or ↓ to pull the plunger, let go to launch. The longer you hold, the harder the shot, and a short tap gives a good one too. With a finger or the mouse, press the left or the right half of the table. P pauses.' },
+  { heading: 'Controls', body: '← or A moves the left flipper, → or D the right one, for as long as you hold it. A short press of Space or ↓ launches the ball with a good shot. Hold it to set the strength yourself: the longer, the harder, and the lamps beside the plunger show how hard. Let go to launch. With a finger or the mouse, press the left or the right half of the table. P pauses.' },
   { heading: 'What pays', body: '• The three round bumpers: 100 points and a hard kick.\n• The bands of the two triangles above the flippers: 25 points and a throw across the table.\n• The three drop targets in the middle: 250 points each, and 1,000 more when all three are down. Then they come up again.' },
   { heading: 'Multiball', body: 'The twelve lamps round the sun and the moon show how far it is. When all of them are lit, two more balls drop onto the table: first at 8,000 points, then twice more further up. A star above the dial lights up for each time. You only lose a ball when the last one on the table is gone.' },
   { heading: 'Ball saver', body: 'As long as the lamp below the flippers is lit, a ball that you lose comes back. It is lit for the first 20 seconds of every ball, 15 on Hard, and blinks before it goes out.' },
@@ -71,7 +71,7 @@ export default function Pinball() {
     title: ui.multi ? 'The dial is lit' : 'Last ball gone',
     text: ui.multi
       ? `Multiball ${['once', 'twice', 'three times'][ui.multi - 1]}, and ${ui.hits.toLocaleString()} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.`
-      : ui.score ? `${ui.short?.toLocaleString()} points short of multiball, with ${ui.hits} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.` : 'No points this time. Pull the plunger further back to reach the bumpers.',
+      : ui.score ? `${ui.short?.toLocaleString()} points short of multiball, with ${ui.hits} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.` : 'No points this time. Hold the plunger and let go while its lamps are green: that reaches the bumpers.',
   }
 
   return (
