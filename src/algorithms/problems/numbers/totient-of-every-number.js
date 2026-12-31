@@ -193,7 +193,7 @@ vector<int> shortest(int n) {
       views: { fractions: { type: 'grid', label: 'fractions with the last bottom, shortened' }, counts: { type: 'grid', label: 'bottom, and what is left of its count' } },
       *steps({ n }) {
         const list = range(0, n + 1), draw = (d, tone) => (n <= DRAWN && { fractions: fractions(n, short, (k) => { const own = n / gcd(k, n); return own === d ? tone : own < d ? 'gone' : null }) })
-        yield { at: 'begin', say: `Begin with all fractions: bottom ${n} has ${n} of them. In the picture each one is already written as short as possible.`, vars: { n }, ...draw(0), counts: counts(list, n) }
+        yield { at: 'begin', say: `Begin with all fractions: bottom ${n} has ${n} of them.${n <= DRAWN ? ' In the picture each one is already written as short as possible.' : ''}`, vars: { n }, ...draw(0), counts: counts(list, n) }
         const last = Math.floor(n / 2)
         for (const d of range(1, last + 1)) {
           const multiples = range(2, Math.floor(n / d) + 1).map((k) => k * d)
@@ -275,7 +275,7 @@ vector<int> shortest(int n) {
       views: { fractions: { type: 'grid', label: 'fractions with the last bottom' }, counts: { type: 'grid', label: 'bottom, and what is left of its count' } },
       *steps({ n }) {
         const list = range(0, n + 1), used = [], draw = (p) => (n <= DRAWN && { fractions: fractions(n, (k) => `${k}/${n}`, (k) => (p === 'end' ? (gcd(k, n) === 1 ? 'good' : 'gone') : used.some((q) => n % q === 0 && k % q === 0) ? 'gone' : p && n % p === 0 && k % p === 0 ? 'bad' : null)) })
-        yield { at: 'begin', say: `Begin with all fractions. The number ${n} at the bottom allows ${n} tops.`, vars: { n }, ...draw(), counts: counts(list, n) }
+        yield { at: 'begin', say: `Begin with all fractions: for the bottom ${n} the tops go from 1 to ${n}.`, vars: { n }, ...draw(), counts: counts(list, n) }
         for (const p of range(2, n + 1)) {
           if (list[p] !== p) continue
           const before = list[n], multiples = range(1, Math.floor(n / p) + 1).map((k) => k * p)

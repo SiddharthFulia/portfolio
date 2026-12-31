@@ -290,7 +290,7 @@ long long countOnes(long long n) {
           total += last
           yield { at: 'last', say: `The last turn has come to ${count(rest)}. ${!last ? `The 1 would begin at ${count(p)}, so nothing is added.` : last === p ? `The 1 has passed completely, that is ${count(p)} more.` : `The 1 is in view since ${count(p)}, that is ${count(last)} more.`}`, vars: { p, rest, total }, counter: counter(n, [p]), turns: turns(n, p, 'last') }
         }
-        yield { at: 'end', say: `All wheels are counted. Together they showed the 1 in ${count(total)} places.`, vars: { total }, counter: counter(n, []), turns: turns(n, top, 'good') }
+        yield { at: 'end', say: `All wheels are counted. Together they showed the 1 ${times(total)}.`, vars: { total }, counter: counter(n, []), turns: turns(n, top, 'good') }
         return total
       },
       code: {

@@ -190,7 +190,7 @@ int lampsOn(long long n) {
           yield { at: ['shines', 'jump'], say: far ? `Jump on like this. The last one that shines is lamp ${lamp}, number ${k}.` : `Lamp ${lamp} is ${k} · ${k} and shines. ${k > 1 ? `It is the only one in its corner of ${2 * k - 1}. ` : ''}The next one is ${2 * k + 1} further.`, vars: { count: k, lamp: lamp + 2 * k + 1, gap: 2 * k + 3 }, corners: corners(lamp, { kept: range(1, k).map((x) => x * x), now: [lamp], pair: range((k - 1) * (k - 1) + 1, lamp) }) }
         }
         const next = (total + 1) ** 2
-        yield { at: 'end', say: `Lamp ${next} would be the next, but there are only ${n}. ${total > 1 ? `So ${total} lamps shine` : 'So only one lamp shines'}${total > 2 && total <= 6 ? `, with ${list(range(1, total).map((k) => 2 * k))} dark ones between them` : ''}.`, vars: { count: total, lamp: next, gap: 2 * total + 3 }, corners: corners(n, { good: range(1, total + 1).map((x) => x * x), gone: range(1, Math.min(n, SIDE * SIDE) + 1).filter((x) => root(x) ** 2 !== x) }) }
+        yield { at: 'end', say: `Lamp ${next} would be the next, but the corridor ends at lamp ${n}. ${total > 1 ? `So ${total} lamps shine` : 'So only one lamp shines'}${total > 2 && total <= 6 ? `, with ${list(range(1, total).map((k) => 2 * k))} dark ones between them` : ''}.`, vars: { count: total, lamp: next, gap: 2 * total + 3 }, corners: corners(n, { good: range(1, total + 1).map((x) => x * x), gone: range(1, Math.min(n, SIDE * SIDE) + 1).filter((x) => root(x) ** 2 !== x) }) }
         return total
       },
       code: {
@@ -256,7 +256,7 @@ int lampsOn(long long n) {
       views: { corners: { type: 'grid', label: 'lamps laid in corners (at most 36)' } },
       *steps({ n }) {
         const k = root(n), exact = Math.sqrt(n), squares = range(1, Math.min(k, SIDE) + 1).map((x) => x * x), inside = range(1, Math.min(k * k, 36) + 1)
-        yield { at: 'root', say: `The root of ${n} is ${Number.isInteger(exact) ? exact : `about ${exact.toFixed(2)}`}. Without the part after the point that is ${k}.`, vars: { k }, corners: corners(n, {}) }
+        yield { at: 'root', say: Number.isInteger(exact) ? `The root of ${n} is exactly ${k}.` : `The root of ${n} is about ${exact.toFixed(2)}. Without the part after the point that is ${k}.`, vars: { k }, corners: corners(n, {}) }
         yield { at: 'high', say: `${k} · ${k} is ${k * k}, not more than ${n}. So a square with side ${k} is full, and k is not too large.`, vars: { k }, corners: corners(n, { pair: inside }) }
         yield { at: 'low', say: `${k + 1} · ${k + 1} is ${(k + 1) * (k + 1)}, and there are not that many lamps. So k is not too small either.`, vars: { k }, corners: corners(n, { pair: inside, bad: range(k * k + 1, Math.min(n, 36) + 1) }) }
         yield { at: 'end', say: `Each of the ${k} corners has one lamp that shines, at its end in the top row. The answer is ${k}.`.replace('Each of the 1 corners has one lamp that shines, at its end in the top row', 'Only the first lamp shines'), vars: { k }, corners: corners(n, { good: squares }) }

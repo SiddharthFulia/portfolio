@@ -88,7 +88,7 @@ export default {
           const far = !stops.includes(x - 1)
           yield {
             at: x === 1 || longer ? ['longer', ...(turned ? ['back'] : [])] : turned ? ['back', 'next'] : 'next',
-            say: x === 1 ? 'Begin with nothing. Column 1 gets the first letter, A.' : longer ? `After ${before} the ${zs > 1 ? `letters go` : 'letter goes'} back to A. Nothing stands in front, so a new A comes there: ${name}.` : turned ? `After ${before} the last letter goes back to A, and the one in front moves on: ${name}.` : far ? `The last letter moves on again and again, up to column ${count(x)}: ${name}.` : `The last letter moves on: column ${count(x)} is ${name}.`,
+            say: x === 1 ? 'Begin with nothing. Column 1 gets the first letter, A.' : longer ? `After ${before} the ${zs > 1 ? `letters go` : 'letter goes'} back to A. Nothing stands in front, so a new A comes there: ${name}.` : turned ? `After ${before} the last letter goes back to A, and the one in front moves on: ${name}.` : far ? `Go on like this, up to column ${count(x)}: ${name}.` : `The last letter moves on: column ${count(x)} is ${name}.`,
             vars: { column: x, name }, strip: strip(list, { now: [x], ...(x > 2 && { kept: range(x - 3, x) }), ...(x === 2 && { kept: [1] }) }),
           }
         }
