@@ -18,7 +18,7 @@ export default {
   about: 'List the values of a binary tree so that each node comes after its left part and before its right part.',
 
   task: [
-    'Draw a binary tree so that no node stands above another one, and read the values from left to right. That is the order asked for.',
+    'Give each node of a binary tree a column of its own, with its whole left part on the left of it and its whole right part on the right. Now read the values from left to right. That is the order asked for.',
     'You get the `root`. Return the values in this order: for every node first all of its left part, then the node, then all of its right part. An empty tree gives an empty list. When you are done, the tree has to be the same as before. The tests look at that too.',
   ],
   call: {
@@ -52,7 +52,7 @@ export default {
         return { say, tree: { nodes: [...cells, ...order.map((i, p) => (p < fallen ? cells[i] : ''))], edges: [...edges, ...falls], pos, tone, paths: { good: falls } } }
       }
       const line = (from, to) => order.slice(from, to).map((_, p) => n + from + p)
-      yield draw('A binary tree. No node stands above another one: each has a place of its own on the line below.', {}, 0)
+      yield draw('A binary tree. Each node has a column of its own, and in it a place on the line below.', {}, 0)
       yield draw('Let the values fall straight down. 5, 3 and 1 stand on the left of the root, so they land before the 7.', { good: [3, 1, 4, ...line(0, 3)] }, 3)
       yield draw('The 3 lands between its two children: after the 5 on its left, before the 1 on its right.', { pair: [3, 4, n, n + 2], good: [1, n + 1] }, 3)
       yield draw('Then the root 7, and then the right part. There the 4 hangs on the left of the 9 and lands first.', { kept: [3, 1, 4, ...line(0, 3)], good: [0, 5, 2, ...line(3, 6)] }, 6)
@@ -81,7 +81,7 @@ export default {
       cost: 'Each node is entered and left once. As many calls are open as the tree is deep, h.',
       idea: [
         'The rule already says how to do it: first list the left part, then write down the node, then list the right part.',
-        'Both parts are trees themselves and follow the same rule. An empty part adds nothing.',
+        'Both parts are trees themselves and follow the same rule. So `walk` calls itself for the left part. Meanwhile the call for the node stays open, and when the left part is through, it goes on with its next line. An empty part adds nothing.',
       ],
       right: 'If the call lists smaller trees in the right order, it does so for this one too: all of the left part stands before the node and all of the right part behind it. The smallest tree is the empty one, and its list is empty.',
       use: 'The one to learn by heart. Swap the three lines and you get the other two orders: node first, or node last.',
@@ -178,7 +178,7 @@ vector<int> valuesInOrder(TreeNode* root) {
         'Go to the left as far as you can, and put every node you pass onto a stack: it is not due yet.',
         'When it goes no further, take the top node off and write it down. Then step to its right child and begin again: from there to the left as far as you can.',
       ],
-      right: 'On the stack lie the nodes whose left part is being worked on, the nearest one on top. If there is no way left any more, the left part of the top node is complete, so it is its turn. Its right part comes before the node below it on the stack, since it belongs to the left part of that one.',
+      right: 'On the stack lie the nodes whose left part is being worked on, the nearest one on top. When you cannot go further to the left, the left part of the top node is complete, so it is its turn. Its right part comes before the node below it on the stack, since it belongs to the left part of that one.',
       use: 'When the tree can be deep, or when you want to stop in between and go on later, as for the k-th smallest value of a search tree.',
       views: { tree: { type: 'tree', label: 'tree' }, waiting: { type: 'stack', label: 'waiting' }, result: { type: 'row', label: 'result', index: false } },
       *steps({ root: cells }) {
@@ -288,7 +288,7 @@ vector<int> valuesInOrder(TreeNode* root) {
       cost: 'Looking for the last node of a left part uses each right arrow twice at most: once to lay the way back, once to remove it.',
       idea: [
         'The stack only serves to find the way back up. The last node of a left part, the one farthest to the right in it, has an empty right arrow. Let it point back to the node that waits.',
-        'So at a node with a left part, look for that last node. If its arrow is empty, lend it and go left. If it leads here already, you have come back over it: the left part is through. Take the arrow away again, write the node down and go right.',
+        'So at a node with a left part, look for that last node: one step to the left, then to the right as long as it goes, but never over an arrow that leads back here. If its arrow is empty, let it point to this node and go left. If it leads here already, you have come back over it: the left part is through. Take the arrow away again, write the node down and go right.',
       ],
       right: 'The last node of the left part is written down right before the waiting node, so an arrow between them leads exactly to the one that is due. Each borrowed arrow is found again when the walk returns to its target, and is removed there. So in the end the tree is as it was.',
       use: 'When there is no memory for a stack. Not while others read the same tree, because in between its arrows are different.',
@@ -318,7 +318,7 @@ vector<int> valuesInOrder(TreeNode* root) {
             delete lent[before]
             write(node)
             const home = lent[node]
-            yield draw('back', `The arrow of ${cells[before]} leads here, so the left part is through. Remove it and write down ${cells[node]}.${home !== undefined ? ` Go back to ${cells[home]}.` : ''}`, { now: [node], pair: [before] })
+            yield draw('back', `The arrow of ${cells[before]} leads here, so the left part is through. Remove it and write down ${cells[node]}.${home !== undefined ? ` Go back to ${cells[home]}.` : r !== null ? ` Then go right, to ${cells[r]}.` : ''}`, { now: [node], pair: [before] })
             node = home ?? r
           }
         }
