@@ -301,14 +301,16 @@
 @media (max-height: 609px) and (min-width: 560px) {
   .mw {
     --line: clamp(1.75rem, 8.5svh, 3.25rem);
-    --h: clamp(104px, min((100svh - var(--nav-bottom) - var(--line) - var(--more) - 124px) / 1.09, 26vw), 520px);
+    /* So far below the header that its glass doesn't mirror the title. */
+    --air: clamp(8px, 100svh - 340px, 22px);
+    --h: clamp(104px, min((100svh - var(--nav-bottom) - var(--line) - var(--more) - var(--air) - 116px) / 1.09, 26vw), 520px);
     --w: calc(var(--h) * 16 / 9);
     --more: 0px;
     --name: clamp(1.375rem, 7svh, 2.5rem);
     --gap: min(39vw, 40rem);
     --aside: 0;
     min-height: 100svh;
-    padding-top: calc(var(--nav-bottom) + 8px);
+    padding-top: calc(var(--nav-bottom) + var(--air));
   }
   .mw-title { margin-top: 0; }
   .mw-title > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 18px; }
