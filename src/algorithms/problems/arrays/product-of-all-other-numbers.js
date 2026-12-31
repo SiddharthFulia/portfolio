@@ -1,6 +1,8 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const times = (list) => list.reduce((a, b) => a * b, 1)
 const MOST = 1000000000
+const named = (xs) => (xs.length < 2 ? `${xs[0]}` : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+const piece = (xs) => (xs.length < 2 ? `${xs[0]}` : `${xs.join(' · ')} = ${times(xs)}`)
 
 export default {
   rank: 25,
@@ -13,8 +15,8 @@ export default {
   about: 'For each place of a list, give the product of all numbers except the one that stands there.',
 
   task: [
-    'You get a list of whole numbers `nums`. Return a list of the same length. At each place it holds the product of all numbers of `nums` except the one at this place.',
-    'Do it without dividing. Zeros and negative numbers may occur. No answer gets too large: even when you multiply all numbers except the zeros, the result lies between minus one billion and one billion.',
+    'Cards with whole numbers lie in a row on the table, and `nums` names them from left to right. One card is covered, and you multiply all the others. Then the next card is covered instead, and so on.',
+    'Return a list of the same length. At each place it holds the product of all numbers of `nums` except the one at this place. Do it without dividing. Zeros and negative numbers may occur. No answer gets too large: even when you multiply all numbers except the zeros, the result lies between minus one billion and one billion.',
   ],
   call: {
     name: 'productOfOthers',
@@ -42,12 +44,13 @@ export default {
     *steps({ nums }) {
       const wanted = nums.map((_, i) => times(nums.filter((_, k) => k !== i)))
       const draw = (say, tone, n, mark = {}) => ({ say, nums: { cells: nums, tone }, answer: { cells: wanted.map((x, i) => (i < n ? x : '')), tone: mark } })
-      yield draw('You get a list of numbers. The answer has one entry for each of them.', {}, 0)
-      yield draw('For place 0, leave out the 3 and multiply all the others: 2 · −1 · 4 · 5 = −40.', { gone: [0], pair: [1, 2, 3, 4] }, 1, { good: [0] })
-      yield draw('Place 1 leaves out the 2: 3 · −1 · 4 · 5 = −60.', { gone: [1], pair: [0, 2, 3, 4] }, 2, { good: [1] })
+      yield draw('Five cards lie in a row. One after the other is covered, and the rest is multiplied. The answer has one entry for each card.', {}, 0)
+      yield draw('For place 0, cover the 3 and multiply all the others: 2 · −1 · 4 · 5 = −40.', { gone: [0], pair: [1, 2, 3, 4] }, 1, { good: [0] })
+      yield draw('For place 1, cover the 2: 3 · −1 · 4 · 5 = −60.', { gone: [1], pair: [0, 2, 3, 4] }, 2, { good: [1] })
       yield draw('The neighbours alone are not enough. For place 2, 2 · 4 = 8 is wrong, the 3 and the 5 belong to it.', { gone: [2], bad: [1, 3], pair: [0, 4] }, 2, { now: [2] })
       yield draw('3 · 2 · 4 · 5 = 120 is right. The last two places work the same way.', { gone: [2], pair: [0, 1, 3, 4] }, 5, { good: [2] })
-      yield draw('Asked for is this list. Dividing the product of all numbers is not allowed.', {}, 5, { good: range(0, 5) })
+      yield draw('It is tempting to multiply all cards, −120, and to divide by the covered one. But if a card shows 0, you would divide by 0, and that has no result.', {}, 5, {})
+      yield draw('So dividing is not allowed. Asked for is this list.', {}, 5, { good: range(0, 5) })
     },
   },
   cases: [
@@ -81,14 +84,18 @@ export default {
       use: 'For short lists, and to check a faster version.',
       views: { nums: { type: 'row', label: 'nums' }, answer: { type: 'row', label: 'answer' } },
       *steps({ nums }) {
-        const answer = Array(nums.length).fill('')
-        for (let i = 0; i < nums.length; i++) {
-          yield { at: 'place', say: `Place ${i} is next. Leave out the ${nums[i]} and start with 1.`, vars: { i, product: 1 }, nums: { cells: nums, at: { i }, tone: { gone: [i] } }, answer: { cells: answer, tone: { now: [i] } } }
-          const others = nums.filter((_, j) => j !== i)
-          answer[i] = times(others)
-          yield { at: ['times', 'write'], say: `${others.join(' · ')} = ${answer[i]}. Write it to place ${i}.`, vars: { i, product: answer[i] }, nums: { cells: nums, at: { i }, tone: { gone: [i], pair: nums.map((_, j) => j).filter((j) => j !== i) } }, answer: { cells: answer, tone: { good: [i] } } }
+        const n = nums.length, answer = Array(n).fill(''), rest = (i) => range(0, n).filter((j) => j !== i)
+        yield { at: 'place', say: `Place 0 is next. Cover the ${nums[0]} and start with 1.`, vars: { i: 0, product: 1 }, nums: { cells: nums, at: { i: 0 }, tone: { gone: [0] } }, answer: { cells: answer, tone: { now: [0] } } }
+        for (let i = 0; i < Math.min(n, 2); i++) {
+          answer[i] = times(rest(i).map((j) => nums[j]))
+          const what = n > 2 ? piece(rest(i).map((j) => nums[j])) : `Only the ${answer[i]} is left`
+          yield { at: i ? ['place', 'times', 'write'] : ['times', 'write'], say: i ? `Now cover the ${nums[1]}${n > 2 ? ':' : '.'} ${what}.${n > 3 ? ` Only two cards have changed, the ${nums[0]} and the ${nums[1]}. Still all the others are multiplied once more.` : ''}` : `${what}. Write it to place 0.`, vars: { i, product: answer[i] }, nums: { cells: nums, at: { i }, tone: { gone: [i], pair: rest(i) } }, answer: { cells: answer, tone: { good: [i] } } }
         }
-        yield { at: 'end', say: `All ${nums.length} places are filled.`, vars: {}, nums: { cells: nums }, answer: { cells: answer } }
+        if (n > 2) {
+          for (let i = 2; i < n; i++) answer[i] = times(rest(i).map((j) => nums[j]))
+          yield { at: ['place', 'times', 'write'], say: n > 3 ? `The same for the other places, each time from the start: ${named(answer.slice(2))}.` : `At last cover the ${nums[2]}: ${piece(nums.slice(0, 2))}.`, vars: { i: n - 1, product: answer[n - 1] }, nums: { cells: nums, at: { i: n - 1 }, tone: { gone: [n - 1], pair: rest(n - 1) } }, answer: { cells: answer, tone: { good: range(2, n) } } }
+        }
+        yield { at: 'end', say: `${n} places with ${n - 1} ${n > 2 ? 'numbers' : 'number'} each: ${n * (n - 1)} ${n * (n - 1) > 1 ? 'multiplications' : 'multiplication'}. With 100,000 cards it would be 10 billion.`, vars: {}, nums: { cells: nums }, answer: { cells: answer } }
         return answer
       },
       code: {
@@ -156,7 +163,7 @@ vector<int> productOfOthers(const vector<int>& nums) {
       time: 'O(n)', space: 'O(n)',
       cost: 'Three walks through the list with one multiplication per place. The two lists of products need room for 2n numbers.',
       idea: [
-        'Without the number at place `i`, the list falls into two pieces: what stands to the left of `i` and what stands to the right. The answer is the product of the left piece times the product of the right piece.',
+        'Cover the card at place `i`, and the row falls into two pieces: what lies to the left of it and what lies to the right. The answer is the product of the left piece times the product of the right piece.',
         'The left products build on each other. `left[i]` is `left[i - 1]` times the number that has just moved to the left side. So one walk gives all of them, and a walk from the other end gives all right products.',
       ],
       right: '`left[i]` contains exactly the numbers before place `i`, `right[i]` exactly those after it. Together that is every number but the one at `i`, each of them once. Before the first and after the last place there is nothing, and a product of nothing is 1.',
@@ -164,23 +171,35 @@ vector<int> productOfOthers(const vector<int>& nums) {
       views: { nums: { type: 'row', label: 'nums' }, left: { type: 'row', label: 'left: product of all numbers before', index: false }, right: { type: 'row', label: 'right: product of all numbers after', index: false }, answer: { type: 'row', label: 'answer: left times right', index: false } },
       *steps({ nums }) {
         const n = nums.length, left = Array(n).fill(''), right = Array(n).fill(''), answer = Array(n).fill('')
+        if (n > 2) {
+          // One place first, then the next one: the left piece only grows by one card
+          const m = Math.floor((n - 1) / 2), before = nums.slice(0, m), after = nums.slice(m + 1), one = (k, x) => Array(n).fill('').map((_, i) => (i === k ? x : ''))
+          const apart = { cells: nums, tone: { gone: [m], pair: range(0, n).filter((k) => k !== m) }, span: { left: [0, m - 1], right: [m + 1, n - 1] } }, l = times(before), r = times(after)
+          yield { at: [], say: `Take one place first and cover the ${nums[m]}. The row falls into two pieces: ${named(before)} on the left, ${named(after)} on the right.`, vars: {}, nums: apart, left: { cells: left }, right: { cells: right }, answer: { cells: answer } }
+          yield { at: [], say: `The left piece makes ${piece(before)}, the right one ${piece(after)}. Together that is ${l} · ${r} = ${l * r || 0}.`, vars: {}, nums: apart, left: { cells: one(m, l), tone: { now: [m] } }, right: { cells: one(m, r), tone: { now: [m] } }, answer: { cells: one(m, l * r || 0), tone: { good: [m] } } }
+          yield { at: [], say: `Now cover the next card, the ${nums[m + 1]}. The left piece has only gained the ${nums[m]}: ${l} · ${nums[m]} = ${l * nums[m] || 0}. So one walk gives all left pieces.`, vars: {}, nums: { cells: nums, tone: { gone: [m + 1], pair: range(0, m), now: [m] }, span: { left: [0, m] } }, left: { cells: one(m, l).map((x, i) => (i === m + 1 ? l * nums[m] || 0 : x)), tone: { now: [m], good: [m + 1] } } }
+        }
         left[0] = 1
-        yield { at: 'first', say: 'Nothing stands before place 0. A product of nothing is 1, because 1 changes nothing.', vars: {}, nums: { cells: nums, tone: { now: [0] } }, left: { cells: left, tone: { good: [0] } }, right: { cells: right }, answer: { cells: answer } }
+        yield { at: 'first', say: 'Start at the left end. Nothing stands before place 0, and a product of nothing is 1, because 1 changes nothing.', vars: {}, nums: { cells: nums, tone: { gone: [0] } }, left: { cells: left, tone: { good: [0] } }, right: { cells: right }, answer: { cells: answer } }
         for (let i = 1; i < n; i++) {
           left[i] = left[i - 1] * nums[i - 1]
-          yield { at: 'fromLeft', say: `Before place ${i} the ${nums[i - 1]} is new: ${left[i - 1]} · ${nums[i - 1]} = ${left[i]}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { pair: range(0, i) } }, left: { cells: left, tone: { now: [i - 1], good: [i] } } }
+          yield { at: 'fromLeft', say: `Before place ${i} the ${nums[i - 1]} is new: ${left[i - 1]} · ${nums[i - 1]} = ${left[i]}.`, vars: { i }, nums: { cells: nums, tone: { gone: [i], now: [i - 1], pair: range(0, i - 1) }, span: { left: [0, i - 1] } }, left: { cells: left, tone: { now: [i - 1], good: [i] } } }
         }
         right[n - 1] = 1
-        yield { at: 'last', say: `Now from the other end. Nothing stands after place ${n - 1}, so its right product is 1.`, vars: {}, nums: { cells: nums, tone: { now: [n - 1] } }, left: { cells: left }, right: { cells: right, tone: { good: [n - 1] } } }
+        yield { at: 'last', say: `Now from the other end. Nothing stands after place ${n - 1}, so its right product is 1.`, vars: {}, nums: { cells: nums, tone: { gone: [n - 1] } }, left: { cells: left }, right: { cells: right, tone: { good: [n - 1] } } }
         for (let i = n - 2; i >= 0; i--) {
-          right[i] = right[i + 1] * nums[i + 1]
-          yield { at: 'fromRight', say: `After place ${i} the ${nums[i + 1]} is new: ${right[i + 1]} · ${nums[i + 1]} = ${right[i]}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { pair: range(i + 1, n) } }, right: { cells: right, tone: { now: [i + 1], good: [i] } } }
+          right[i] = right[i + 1] * nums[i + 1] || 0
+          if (i && i < n - 2) continue
+          const many = n > 3 && !i
+          yield { at: 'fromRight', say: many ? `Step by step one more card joins the right piece, up to the ${nums[1]}: ${named(right.slice(0, n - 2).reverse())}.` : `After place ${i} the ${nums[i + 1]} is new: ${right[i + 1]} · ${nums[i + 1]} = ${right[i]}.`, vars: { i }, nums: { cells: nums, tone: { gone: [i], now: [i + 1], pair: range(i + 2, n) }, span: { right: [i + 1, n - 1] } }, right: { cells: right, tone: { now: [many ? n - 2 : i + 1], good: many ? range(0, n - 2) : [i] } } }
         }
         for (let i = 0; i < n; i++) {
-          answer[i] = left[i] * right[i]
-          yield { at: 'join', say: `Place ${i}: everything before it makes ${left[i]}, everything after it ${right[i]}. Together ${answer[i]}.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { gone: [i], pair: range(0, n).filter((k) => k !== i) } }, left: { cells: left, tone: { now: [i] } }, right: { cells: right, tone: { now: [i] } }, answer: { cells: answer, tone: { good: [i] } } }
+          answer[i] = left[i] * right[i] || 0
+          if (i > 1 && i < n - 1) continue
+          const many = n > 3 && i === n - 1, cut = { ...(i && { left: [0, i - 1] }), ...(i < n - 1 && { right: [i + 1, n - 1] }) }
+          yield { at: 'join', say: many ? `The same at the other places. Left times right is all that is left to do: ${named(answer.slice(2))}.` : `Place ${i}: everything before it makes ${left[i]}, everything after it ${right[i]}. Together ${answer[i]}.`, vars: { i }, nums: { cells: nums, tone: { gone: [i], pair: range(0, n).filter((k) => k !== i) }, span: cut }, left: { cells: left, tone: { now: many ? range(2, n) : [i] } }, right: { cells: right, tone: { now: many ? range(2, n) : [i] } }, answer: { cells: answer, tone: { good: many ? range(2, n) : [i] } } }
         }
-        yield { at: 'end', say: 'Every place has its product, and nothing was divided.', vars: {}, nums: { cells: nums }, left: { cells: left }, right: { cells: right }, answer: { cells: answer } }
+        yield { at: 'end', say: 'Every place has its product after three multiplications at most, and nothing was divided.', vars: {}, nums: { cells: nums }, left: { cells: left }, right: { cells: right }, answer: { cells: answer } }
         return answer
       },
       code: {
@@ -279,14 +298,14 @@ vector<int> productOfOthers(const vector<int>& nums) {
         for (let i = 0; i < n; i++) {
           answer[i] = before
           before *= nums[i]
-          yield { at: 'forward', say: `Place ${i} gets ${answer[i]}, the product of all before it. Then the ${nums[i]} joins in: ${before}.`, vars: { before, i }, nums: { cells: nums, at: { i }, tone: { pair: range(0, i), now: [i] } }, answer: { cells: answer, tone: { good: [i] } } }
+          yield { at: 'forward', say: `Place ${i} gets ${answer[i]}, ${i ? 'the product of all before it' : 'as nothing stands before it'}. Then the ${nums[i]} joins in: ${before}.`, vars: { before, i }, nums: { cells: nums, tone: { pair: range(0, i), now: [i] }, span: i ? { left: [0, i - 1] } : {} }, answer: { cells: answer, tone: { good: [i] } } }
         }
         yield { at: 'turn', say: 'Every place knows its left side. Walk back and carry the product of the right side, again from 1.', vars: { after }, nums: { cells: nums }, answer: { cells: answer } }
         for (let i = n - 1; i >= 0; i--) {
           const old = answer[i], was = after
           answer[i] = old * after || 0
           after = after * nums[i] || 0
-          yield { at: 'back', say: `Place ${i}: ${old} from the left times ${was} from the right is ${answer[i]}. Then the ${nums[i]} joins in: ${after}.`, vars: { after, i }, nums: { cells: nums, at: { i }, tone: { pair: range(i + 1, n), now: [i] } }, answer: { cells: answer, tone: { good: range(i, n) } } }
+          yield { at: 'back', say: `Place ${i}: ${old} from the left times ${was} from the right is ${answer[i]}. ${i === n - 1 ? `Only then the ${nums[i]} joins in: ${after}. A moment earlier, and it would have counted itself.` : `Then the ${nums[i]} joins in: ${after}.`}`, vars: { after, i }, nums: { cells: nums, tone: { pair: range(i + 1, n), now: [i] }, span: i < n - 1 ? { right: [i + 1, n - 1] } : {} }, answer: { cells: answer, tone: { good: range(i, n) } } }
         }
         yield { at: 'end', say: 'Back at the start. Each entry is now left side times right side.', vars: {}, nums: { cells: nums }, answer: { cells: answer, tone: { good: range(0, n) } } }
         return answer
