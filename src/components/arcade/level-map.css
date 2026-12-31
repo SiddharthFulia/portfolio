@@ -44,21 +44,22 @@
   .lm-in { gap: 10px; padding: 10px 8px; }
   .lm-part { padding: 8px 4px 6px; } .lm-part h3 { padding-left: 8px; }
 }
-/* A small phone: all of it still fits without scrolling. */
+/* A small phone: all of it still fits without scrolling. Between the name of a part and
+   its levels there is room for the ring round the level one is in, here and below. */
 @container (max-width: 660px) and (max-height: 620px) {
-  .lm-in { gap: 6px; padding: 6px 8px; }
+  .lm-in { gap: 6px; padding: 4px 8px; }
   .lm-head h2 { font-size: 1.25rem; }
   .lm-parts { gap: 5px; }
-  .lm-part { padding: 4px 4px 1px; border-radius: 14px; } .lm-part h3 { font-size: 0.9375rem; line-height: 1.2; }
-  .lm-part ol { margin-top: 2px; } .lm-part li { padding-top: 0; }
+  .lm-part { padding: 2px 4px 1px; border-radius: 14px; } .lm-part h3 { font-size: 0.9375rem; line-height: 1.2; }
+  .lm-part ol { margin-top: 6px; } .lm-part li { padding-top: 0; }
   .lm-part ol > svg { height: 44px; } .lm-stop { min-height: 58px; gap: 0; } .lm-stars { margin-top: 2px; }
   .lm-more { min-height: 44px; }
 }
 /* Very low, beside the tools of a phone held sideways. */
 @container (max-height: 400px) and (min-width: 480px) {
-  .lm-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .lm-in { gap: 6px; padding: 6px; }
-  .lm-part { padding: 6px 2px 2px; } .lm-part ol { margin-top: 0; }
+  .lm-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .lm-in { gap: 3px; padding: 3px 6px; }
+  .lm-part { padding: 2px 2px 1px; } .lm-part ol { margin-top: 6px; }
   .lm-more { min-height: 44px; }
 }
 /* With pictures: the names go first, then number and stars share a line. */
