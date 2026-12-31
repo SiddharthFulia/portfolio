@@ -3,7 +3,7 @@
  "engines/checkers.js": "ef345e6f4bd66ef4",
  "engines/chess.js": "f3d7ac6b8c0d49fe",
  "engines/chinese-checkers.js": "4af2e4650040de97",
- "engines/connect-four.js": "3ae75f0f905addaa",
+ "engines/connect-four.js": "5d0cddbfcc9b6f65",
  "engines/nine-mens-morris.js": "270e19186e035b6d",
  "engines/reversi.js": "61d69ced496247f1",
  "games/checkers.js": "2fa9f79c6dbcb646",

@@ -1,6 +1,6 @@
 // Connect Four without a picture: the board, who has won, and the computer's
-// move. The single game uses it on its page and in think.worker.js, the rooms on
-// the server and on their page.
+// move, for the server and for the page of the rooms. The single game has its own, with
+// other levels and the same rules.
 //
 // Negamax with alpha-beta, deeper each round up to the configured depth, the
 // centre columns first, and a table of positions already looked at. A win now
