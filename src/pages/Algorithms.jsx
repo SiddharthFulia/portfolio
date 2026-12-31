@@ -18,7 +18,7 @@
 // No `/api/*` fetches — every topic runs in the browser.
 
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { Input } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { ArrowDown } from 'lucide-react'
@@ -159,12 +159,18 @@ export default function Algorithms() {
   const [asked, setAsked] = useQueryState('q', '')
   const [typed, setQuery] = useState(asked)
   const query = useDeferredValue(typed) // the field first, then what it finds
-  // The address follows when the typing pauses, so that Back leads to the same hits.
+  // The address follows when the typing pauses, or at once when somebody goes on to
+  // something else, so that Back leads to the same hits. While the page of a hit is
+  // still being fetched this one is on show, but the address is no longer its own.
+  const { pathname } = useLocation()
   useEffect(() => {
     if (typed.trim() === asked) return undefined
-    const t = setTimeout(() => setAsked(typed.trim()), 500)
-    return () => clearTimeout(t)
-  }, [typed, asked, setAsked])
+    const follow = () => { if (window.location.pathname === pathname) setAsked(typed.trim()) }
+    const t = setTimeout(follow, 500)
+    const signs = ['pointerdown', 'focusout']
+    signs.forEach((s) => window.addEventListener(s, follow, true))
+    return () => { clearTimeout(t); signs.forEach((s) => window.removeEventListener(s, follow, true)) }
+  }, [typed, asked, setAsked, pathname])
   // The address names the kind of lessons and leads to them. A search starts with all
   // kinds, may be narrowed, and afterwards the kind from before is back.
   const [params] = useSearchParams()

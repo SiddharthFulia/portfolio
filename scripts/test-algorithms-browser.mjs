@@ -379,7 +379,18 @@ if (!names.length) {
   const left = await hub.locator('.alg-found .alg-problem').count(), where = hub.url()
   await hub.locator('.alg-found .alg-problem a, a.alg-problem').first().click(); await hub.waitForSelector('.alg-editor')
   await hub.goBack(); await hub.waitForSelector('.alg-found')
+  await hub.waitForFunction((n) => document.querySelectorAll('.alg-found .alg-problem').length === n, left, { timeout: 5000 }).catch(() => {}) // rows further down are drawn a moment later
   say(left > 0 && left < hard && hub.url() === where && /level=hard/.test(where) && /q=tree/.test(where) && await hub.locator('.alg-found .alg-problem').count() === left, `search and level are in the address (${where.split('?')[1]}): ${left} problems, and as many after the way back`)
+  // Somebody who opens a hit while the address still waits for the end of the typing gets there, and Back finds the search.
+  const thrown = []
+  for (const wait of [0, 150, 300, 450]) {
+    await hub.goto(`${BASE}/algorithms`); await hub.getByLabel('Search lessons and problems').fill('tree')
+    await hub.waitForFunction(() => /tree/i.test(document.querySelector('.alg-found .alg-problem')?.textContent || '')); await hub.waitForTimeout(wait)
+    await hub.locator('.alg-found .alg-problem a, .alg-found a.alg-problem').first().click(); await hub.waitForTimeout(1500)
+    const opened = !new URL(hub.url()).pathname.endsWith('/algorithms'); if (opened) { await hub.goBack(); await hub.waitForTimeout(400) }
+    if (!opened || !/q=tree/.test(hub.url())) thrown.push(`${wait} ms: ${opened ? 'Back forgot the search' : 'led back to the list'}`)
+  }
+  say(!thrown.length, `a hit opened right after typing opens, and Back finds the search ${thrown.join(', ')}`)
   for (const e of hub.errors) say(false, `an error on the overview: ${e}`)
   await hub.context().close()
 
