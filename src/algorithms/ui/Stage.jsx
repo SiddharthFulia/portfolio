@@ -49,10 +49,13 @@ function usedTones(frames) {
 
 // What each value is in each step. One that has just changed says what it was before, as long as both are short,
 // and there is room for the longest from the start, so that nothing below it jumps. A new answer replaces no old one.
+// What only the first step names (n, k, a limit) holds for all the others too, so it stays.
 function valuesOf(frames) {
   const text = (f, name) => (name in f.vars ? word(f.vars[name]) || '–' : '–')
   return [...new Set(frames.flatMap((f) => Object.keys(f.vars)))].map((name) => {
+    const holds = name in frames[0].vars && !frames.some((f, n) => n && name in f.vars)
     const at = frames.map((f, n) => {
+      if (holds) return { now: text(frames[0], name), fresh: false, was: '' }
       const now = text(f, name), old = n ? text(frames[n - 1], name) : now, fresh = now !== old && now !== '–'
       return { now, fresh, was: fresh && name !== 'answer' && old !== '–' && old.length < 5 && now.length < 5 ? old : '' }
     })
