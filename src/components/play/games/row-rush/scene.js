@@ -21,7 +21,7 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   let raf = 0, size = null, now = null, looms = [], back = null, patches = new Map(), dpr = 1
-  let ribbons = [], lint = [], hud = '', aimAt = null, seen = null, own0 = null, begun = false, groundAt = 0
+  let ribbons = [], lint = [], hud = '', aimAt = null, seen = null, own0 = null, begun = false, groundAt = 0, wool = null
   const piece = { n: -1, x: 0, y: 0 }
 
   const patchesOf = (c) => { if (!patches.has(c)) patches.set(c, makePatches(c)); return patches.get(c) }
@@ -183,8 +183,8 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
     const own = me >= 0 ? wells[me] : null, { GROUND } = live.rules.look
     if (!groundAt && wells.some((w) => w.due.some((d) => d[2] >= GROUND))) groundAt = t   // it comes sooner when somebody is out
     const h = {
-      left: wells.filter((w) => w.on && !w.place).length, time: Math.floor(Math.max(0, f.step) / 128), rises: groundAt > 0 && t - groundAt < 6000,
-      own: own && { rows: own.rows, aim: own.aim === me ? -1 : own.aim, place: own.place, sweep: own.sweep, due: own.due.reduce((sum, d) => sum + d[0], 0), covered: covered(own) },
+      left: wells.filter((w) => w.on && !w.place).length, time: Math.floor(Math.max(0, f.step) / 128), rises: groundAt > 0 && t - groundAt < 6000, wool: wool && t - wool.at < 2600 ? { from: wool.from, rows: wool.rows } : null,
+      own: own && { first: own.n < 2, rows: own.rows, aim: own.aim === me ? -1 : own.aim, place: own.place, sweep: own.sweep, due: own.due.reduce((sum, d) => sum + d[0], 0), covered: covered(own) },
       others: wells.map((w) => ({ place: w.place, on: w.on, aim: w.aim })),
     }
     const text = JSON.stringify(h)
@@ -217,7 +217,10 @@ export default function makeScene(canvas, { live, me, colors, onPlan, onHud, wan
         if (said.out) sounds.out()
         if (old && w.due.length > old.due) sounds.coming()
         if (old && old.n === w.n && w.kind < NONE && old.kind === w.kind) { if (old.turn !== w.turn) sounds.turn(); else if (old.x !== w.x) sounds.move() }
-      } else if (said.out) sounds.otherOut()
+      } else {
+        if (said.out) sounds.otherOut()
+        if (old && old.aim === me && w.sent > old.sent) wool = { from: i, rows: w.sent - old.sent, at: t }
+      }
       loom.draw(ctx, w, t, { own: i === me, picture: i === me && f.mine ? f.mine.n : f.next.n })
       if (i !== me && w.kind < NONE && w.on) { ctx.save(); ctx.beginPath(); ctx.rect(loom.x, loom.y, 9 * loom.c, 18 * loom.c); ctx.clip(); ctx.globalAlpha = w.place ? 0.35 : 1; drawPiece(loom, w.kind, w.turn, w.x, w.y); ctx.restore() }
     })

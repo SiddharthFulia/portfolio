@@ -4,8 +4,8 @@
 const W = 9, H = 18
 const HEAD = 2.1, FOOT = 0.95, SIDE = 0.68      // cells around a loom: over the rim, where pieces come in, below, at each side
 const WIDE = W + 2 * SIDE, NAME = 20            // px for the name under a small one
-const BOARD = { across: 5.1, tall: 9.8 }         // cells of the board with the next pieces
-const PIECE = 2.35                               // cells one piece less makes that board shorter
+const BOARD = { across: 5.1, tall: 7.45 }        // cells of the board with the next pieces
+const PIECE = 2.35                               // cells more or less for a piece more or less on that board
 const WORDS = 122                               // px the words need below it on a low screen
 const LABELS = 44                               // px over the rim that the words there need; with less they go under that board
 const HOOK = 1.7                                // cells over a small one: its beam, and the cord it hangs on
@@ -29,12 +29,12 @@ function hang(seats, { c, cols, rows }, x, y, w, h) {
   })
 }
 
-/** The board with the next pieces: four, or fewer when `room` px are not enough for them. */
+/** The board with the next three pieces, or fewer when `room` px are not enough. The fourth isn't always known in time. */
 function board(x, y, w, room = Infinity) {
   const c = w / BOARD.across
-  let shows = 4
-  while (shows > 1 && (BOARD.tall - (4 - shows) * PIECE) * c > room) shows--
-  return { x, y, w, h: (BOARD.tall - (4 - shows) * PIECE) * c, c, shows }
+  let shows = 3
+  while (shows > 1 && (BOARD.tall - (3 - shows) * PIECE) * c > room) shows--
+  return { x, y, w, h: (BOARD.tall - (3 - shows) * PIECE) * c, c, shows }
 }
 
 export default function plan(w, h, seats, me) {

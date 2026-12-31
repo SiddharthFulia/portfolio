@@ -68,12 +68,13 @@ export default function makeLoom({ rules, seat, x, y, c, color, patch, calm }) {
       const { pic, edge } = practice && own ? pale : dark
       ctx.drawImage(pic, x - edge, y - edge)
 
-      const beat = own ? Math.sin(part(t, thud, 130) * Math.PI) * c * 0.05 : 0
+      const beat = own && !calm() ? Math.sin(part(t, thud, 130) * Math.PI) * c * 0.05 : 0
       ctx.save()
       ctx.beginPath(); ctx.rect(x, y, W * c, H * c); ctx.clip()
-      ctx.globalAlpha = practice ? (own ? 0.62 : 0.3) : 1
+      const stays = falls && calm()                    // without movement the full cloth fades instead of sliding out
+      ctx.globalAlpha = practice ? (own ? 0.62 : 0.3) : stays ? 0.45 : 1
       const lift = rose.rows * (1 - out(part(t, rose.at, RISE_MS))) * c
-      const slip = falls && !calm() ? ease(part(t, sweep, SWEEP_MS)) : w.sweep ? 1 : 0
+      const slip = falls && !stays ? ease(part(t, sweep, SWEEP_MS)) : w.sweep && !stays ? 1 : 0
       const drop = fell ? part(t, fell.at + 60, PULL_MS) : 1
       if (drop >= 1) fell = null
       if (slip < 1) for (let r = TOP; r < ROWS; r++) {

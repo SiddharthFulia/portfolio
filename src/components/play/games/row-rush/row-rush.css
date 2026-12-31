@@ -26,6 +26,9 @@
 .rush-sign b { font-size: 19px; }
 .rush-sign span { font-size: 13px; font-weight: 600; }
 
+/* Who sent the wool that is on its way, on the lower beam. */
+.rush-wool { position: absolute; left: 0; top: 0; padding: 2px 10px 3px; translate: -50% -50%; border-radius: 99px; font-size: 13px; line-height: 1.3; white-space: nowrap; pointer-events: none; color: #fff3e2; background: rgb(22 12 18 / 0.9); box-shadow: 0 0 0 1.5px var(--of); }
+
 /* A low screen: all of it in one column, under the next pieces. */
 .rush-words { position: absolute; left: 0; top: 0; pointer-events: none; }
 [data-low] .rush-words { display: grid; gap: 7px; }

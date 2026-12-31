@@ -44,9 +44,9 @@ export default function View({ live, room, me }) {
       {plan && hud && plan.others.map(({ seat, x, y, c: s, name }) => {
         const p = hud.others[seat]
         return (
-          <div key={seat} className="rush-other" style={at(x - s * 0.6, y, { width: s * 10.2, height: s * 18, '--of': COLORS[seat] })} data-aimed={own?.aim === seat || undefined}>
+          <div key={seat} className="rush-other" style={at(x - s * 0.6, y, { width: s * 10.2, height: s * 18, '--of': COLORS[seat] })} data-aimed={(own?.aim === seat && !own.place) || undefined}>
             {p.place > 0 && <b className="rush-place" style={{ fontSize: Math.max(15, s * 2.6) }}>{nth(p.place)}</b>}
-            <span className="rush-name" style={{ top: s * 18.95, maxWidth: name }}>{who[seat].bot && name > 96 ? <Bot size={12} aria-label="Computer" /> : null}<span>{names[seat]}</span></span>
+            <span className="rush-name" style={{ top: s * 18.95, maxWidth: name }}>{who[seat].bot ? <Bot size={12} aria-label="Computer" /> : null}<span>{who[seat].bot && name < 96 ? names[seat].match(/\d+$/)?.[0] ?? 1 : names[seat]}</span></span>
           </div>
         )
       })}
@@ -54,13 +54,15 @@ export default function View({ live, room, me }) {
         <div className="rush-words" style={plan.low ? at(plan.next.x, plan.next.y + plan.next.h + 10, { width: plan.next.w }) : undefined}>
           {own.place > 0
             ? <p className="rush-sign" style={over(o.x + 4.5 * c, Math.max(56, o.y - 1.02 * c))} data-new={own.sweep || undefined}><b>{nth(own.place)} of {live.seats}</b><span>{own.sweep ? 'Your cloth is full' : 'Practice'}</span></p>
+            : won ? <p className="rush-sign" style={over(o.x + 4.5 * c, Math.max(56, o.y - 1.02 * c))} data-new><b>You win</b><span>The last loom</span></p>
             : own.aim >= 0 && <p className="rush-to" data-covered={own.covered.to || undefined} style={over(o.x - 0.5 * c, o.y - 0.98 * c, { '--of': COLORS[own.aim], maxWidth: plan.low ? 'none' : 4 * c })}><span>You send to</span><b key={own.aim}>{names[own.aim]}</b></p>}
           <p className="rush-rows" data-covered={own.covered.rows || undefined} style={over(o.x + 9.5 * c, o.y - 0.98 * c)}><b key={own.rows}>{own.rows}</b> {own.rows === 1 ? 'row' : 'rows'}</p>
           <p className="rush-time" style={over(plan.next.x + plan.next.w / 2, o.y + 18 * c)}>{clock(hud.time)}</p>
         </div>
       )}
       {me < 0 && hud && <p className="rush-clock">{clock(hud.time)}</p>}
-      {own && hud.time < 9 && <p className="rush-hint" style={plan?.hint}><span className="for-keys">Arrows to move, up to turn, space to drop. Two rows at once go to somebody else.</span><span className="for-touch">Pull to move, tap to turn, flick down to drop. Two rows at once go to somebody else.</span></p>}
+      {o && hud?.wool && !own.place && <p className="rush-wool" style={{ ...at(o.x + 4.5 * c, o.y + 18.5 * c), '--of': COLORS[hud.wool.from] }}>{hud.wool.rows} {hud.wool.rows === 1 ? 'row' : 'rows'} from <b>{names[hud.wool.from]}</b></p>}
+      {own && !own.place && (hud.time < 9 || own.first) && <p className="rush-hint" style={plan?.hint}>Fill whole rows. <span className="for-keys">Arrows move, up turns, space drops.</span><span className="for-touch">Pull to move, tap to turn, flick down to drop.</span> Two at once go to somebody else.</p>}
       {hud?.rises && <p className="rush-hint" style={plan?.hint}>From now on the ground comes up.</p>}
       <p className="sr-only" aria-live="polite">{own?.place > 0 ? `You are ${nth(own.place)} of ${live.seats}` : own ? (hud.left > 1 ? `${hud.left} are still in` : 'You are the last one in') : ''}</p>
     </div>
