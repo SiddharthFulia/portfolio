@@ -156,7 +156,7 @@ def hits_roof(corners, drops):
 
     def hits(p):
         for i in range(n):
-            if turn(corners[i - 1], corners[i], p) < 0:   #@ side
+            if turn(corners[i], corners[(i + 1) % n], p) < 0:   #@ side
                 return False                 #@ past
         return True                          #@ hit
 
@@ -241,7 +241,7 @@ vector<bool> hitsRoof(const vector<vector<int>>& corners,
         'For a drop only the piece of the lower border at its own x counts, and the piece of the upper border there. A binary search finds the two: look at the corner in the middle, and go on in the half where the x of the drop lies. The drop hits the glass if it is not below the one piece and not above the other.',
       ],
       right: 'Without a dent, an upright line cuts the roof in one stretch: it enters at the lower border and leaves at the upper one. So a drop is on the glass exactly when it lies between these two places. All other sides belong to other values of x and cannot say anything about it. Further left or right than all corners there is no glass.',
-      use: 'When you also want to know how far it is to the rim above or below the drop. It also works for a shape with dents, as long as every upright line cuts it only once.',
+      use: 'When you also want to know how far it is to the rim above or below the drop. It also works for a shape with dents, as long as every upright line cuts it in one stretch and only the leftmost and the rightmost side are upright.',
       views: { roof: { type: 'plane', label: 'the pieces below and above the drop' }, lower: { type: 'items', label: 'x of the corners of the lower border' }, upper: { type: 'items', label: 'x of the corners of the upper border' } },
       *steps(input) {
         const { corners, drops } = input, n = corners.length, found = []
@@ -267,7 +267,7 @@ vector<bool> hitsRoof(const vector<vector<int>>& corners,
           const search = (chain) => { let lo = 0, hi = chain.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (corners[chain[mid]][0] <= p[0]) lo = mid; else hi = mid } return [lo, hi] }
           const [a, b] = search(low), [c, e] = search(high), under = turn(corners[low[a]], corners[low[b]], p) < 0, over = turn(corners[high[c]], corners[high[e]], p) > 0
           if (under) found.push(false)
-          yield { at: 'below', say: `${name(p)}: x = ${p[0]} lies between ${corners[low[a]][0]} and ${corners[low[b]][0]}. ${under ? 'The drop is below this piece of the lower border, so it falls past: false.' : 'The drop is not below this piece of the lower border.'}`, vars: { x: p[0] }, roof: roof(input, found, { lines: [[low[a], low[b], under ? 'bad' : 'now']], shape: { of: [low[a], low[b], me], tone: under ? 'bad' : 'now' }, tone: under ? {} : { now: [me] } }), lower: row(low, { now: [a, b] }), upper: row(high) }
+          yield { at: under ? ['below', 'miss'] : 'below', say: `${name(p)}: x = ${p[0]} lies between ${corners[low[a]][0]} and ${corners[low[b]][0]}. ${under ? 'The drop is below this piece of the lower border, so it falls past: false.' : 'The drop is not below this piece of the lower border.'}`, vars: { x: p[0] }, roof: roof(input, found, { lines: [[low[a], low[b], under ? 'bad' : 'now']], shape: { of: [low[a], low[b], me], tone: under ? 'bad' : 'now' }, tone: under ? {} : { now: [me] } }), lower: row(low, { now: [a, b] }), upper: row(high) }
           if (under) continue
           found.push(!over)
           yield { at: 'above', say: `Above it, x = ${p[0]} lies between ${corners[high[c]][0]} and ${corners[high[e]][0]}. ${over ? 'The drop is above this piece of the upper border: false.' : 'The drop is not above this piece either, so it hits the glass: true.'}`, vars: { x: p[0] }, roof: roof(input, found, { lines: [[high[c], high[e], over ? 'bad' : 'good']], shape: { of: [high[c], high[e], me], tone: over ? 'bad' : 'good' } }), lower: row(low), upper: row(high, { now: [c, e] }) }
@@ -285,25 +285,25 @@ def hits_roof(corners, drops):
     n = len(corners)
     first = corners.index(min(corners))
     walk = corners[first:] + corners[:first + 1]
-    k = 0                                    #@ split
+    k = 0
     while k < n and walk[k + 1][0] > walk[k][0]:
         k += 1
-    low = walk[:k + 1]
+    low = walk[:k + 1]                       #@ split
     if walk[k + 1][0] == walk[k][0]:
         k += 1
     start = k
     while k < n and walk[k + 1][0] < walk[k][0]:
         k += 1
-    high = walk[start:k + 1][::-1]
+    high = walk[start:k + 1][::-1]           #@ split
     low_x, high_x = [p[0] for p in low], [p[0] for p in high]
 
     def hits(p):
         if p[0] < low_x[0] or p[0] > low_x[-1]:
             return False                     #@ width
-        i = min(bisect_right(low_x, p[0]), len(low) - 1)
+        i = min(bisect_right(low_x, p[0]), len(low) - 1)   #@ below
         if turn(low[i - 1], low[i], p) < 0:  #@ below
-            return False
-        i = min(bisect_right(high_x, p[0]), len(high) - 1)
+            return False                     #@ miss
+        i = min(bisect_right(high_x, p[0]), len(high) - 1)   #@ above
         return turn(high[i - 1], high[i], p) <= 0   #@ above
 
     return [hits(p) for p in drops]
@@ -331,17 +331,17 @@ function hitsRoof(corners, drops) {
     if (x < left || (x === left && y < bottom)) first = i;
   }
   const walk = [...corners.slice(first), ...corners.slice(0, first + 1)];
-  let k = 0;                                 //@ split
+  let k = 0;
   while (k < n && walk[k + 1][0] > walk[k][0]) k++;
-  const low = walk.slice(0, k + 1);
+  const low = walk.slice(0, k + 1);               //@ split
   if (walk[k + 1][0] === walk[k][0]) k++;
   const start = k;
   while (k < n && walk[k + 1][0] < walk[k][0]) k++;
-  const high = walk.slice(start, k + 1).reverse();
+  const high = walk.slice(start, k + 1).reverse();   //@ split
   const from = low[0][0], to = low[low.length - 1][0];
   return drops.map((p) => {
     if (p[0] < from || p[0] > to) return false;   //@ width
-    if (side(low, p) < 0) return false;      //@ below
+    if (side(low, p) < 0) return false;           //@ below miss
     return side(high, p) <= 0;               //@ above
   });
 }
@@ -370,19 +370,19 @@ class Solution {
     int[][] walk = new int[n + 1][];
     for (int i = 0; i <= n; i++) walk[i] = corners[(first + i) % n];
     List<int[]> low = new ArrayList<>(), high = new ArrayList<>();
-    int k = 0;                               //@ split
+    int k = 0;
     low.add(walk[0]);
-    while (k < n && walk[k + 1][0] > walk[k][0]) low.add(walk[++k]);
+    while (k < n && walk[k + 1][0] > walk[k][0]) low.add(walk[++k]);   //@ split
     if (walk[k + 1][0] == walk[k][0]) k++;
     high.add(walk[k]);
-    while (k < n && walk[k + 1][0] < walk[k][0]) high.add(walk[++k]);
+    while (k < n && walk[k + 1][0] < walk[k][0]) high.add(walk[++k]);   //@ split
     Collections.reverse(high);
     int from = low.get(0)[0], to = low.get(low.size() - 1)[0];
     boolean[] found = new boolean[drops.length];
     for (int d = 0; d < drops.length; d++) {
       int[] p = drops[d];
       if (p[0] < from || p[0] > to) continue;     //@ width
-      if (side(low, p) < 0) continue;        //@ below
+      if (side(low, p) < 0) continue;             //@ below miss
       found[d] = side(high, p) <= 0;         //@ above
     }
     return found;
@@ -414,17 +414,17 @@ vector<bool> hitsRoof(const Corners& corners, const Corners& drops) {
   rotate(walk.begin(), min_element(walk.begin(), walk.end()), walk.end());
   vector<int> back = walk[0];
   walk.push_back(back);
-  int k = 0;                                 //@ split
+  int k = 0;
   Corners low = {walk[0]};
-  while (k < n && walk[k + 1][0] > walk[k][0]) low.push_back(walk[++k]);
+  while (k < n && walk[k + 1][0] > walk[k][0]) low.push_back(walk[++k]);   //@ split
   if (walk[k + 1][0] == walk[k][0]) k++;
   Corners high = {walk[k]};
-  while (k < n && walk[k + 1][0] < walk[k][0]) high.push_back(walk[++k]);
+  while (k < n && walk[k + 1][0] < walk[k][0]) high.push_back(walk[++k]);   //@ split
   reverse(high.begin(), high.end());
   vector<bool> found;
   for (const auto& p : drops) {
     bool hit = p[0] >= low[0][0] && p[0] <= low.back()[0];   //@ width
-    if (hit) hit = side(low, p) >= 0;        //@ below
+    if (hit) hit = side(low, p) >= 0;                        //@ below miss
     if (hit) hit = side(high, p) <= 0;       //@ above
     found.push_back(hit);
   }
@@ -445,7 +445,7 @@ vector<bool> hitsRoof(const Corners& corners, const Corners& drops) {
       ],
       right: 'A drop between two neighbouring lines can leave its slice only through the piece of the rim at the end of the slice, unless it is behind corner 0, and that is ruled out at the beginning. So all other sides cannot matter, and one test is enough. The lines are sorted because the corners go round against the clock and there is no dent, and therefore half of them may be dropped after each look.',
       use: 'For many points and one shape that stays the same. It works straight on the list of the corners.',
-      views: { roof: { type: 'plane', label: 'the slices, seen from corner 0' }, left: { type: 'row', label: 'corners that may border the slice' }, found: { type: 'items', label: 'does it hit?' } },
+      views: { roof: { type: 'plane', label: 'the slices, seen from corner 0' }, left: { type: 'row', label: 'corners that may border the slice', index: false }, found: { type: 'items', label: 'does it hit?' } },
       *steps(input) {
         const { corners, drops } = input, n = corners.length, found = [], cells = range(1, n)
         const row = (lo, hi, mid) => ({ cells, tone: { gone: cells.map((c) => c - 1).filter((c) => c < lo - 1 || c > hi - 1), ...(mid ? { now: [mid - 1] } : { now: [lo - 1, hi - 1] }) } })
@@ -487,7 +487,7 @@ def hits_roof(corners, drops):
         lo, hi = 1, n - 1
         while hi - lo > 1:
             mid = (lo + hi) // 2             #@ halve
-            if turn(tip, corners[mid], p) >= 0:
+            if turn(tip, corners[mid], p) >= 0:   #@ halve
                 lo = mid                     #@ up
             else:
                 hi = mid                     #@ down
@@ -509,7 +509,7 @@ function hitsRoof(corners, drops) {
     let lo = 1, hi = n - 1;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;            //@ halve
-      if (turn(tip, corners[mid], p) >= 0) lo = mid;   //@ up
+      if (turn(tip, corners[mid], p) >= 0) lo = mid;   //@ up halve
       else hi = mid;                         //@ down
     }
     return turn(corners[lo], corners[hi], p) >= 0;     //@ rim
@@ -531,7 +531,7 @@ class Solution {
     int lo = 1, hi = n - 1;
     while (hi - lo > 1) {
       int mid = (lo + hi) / 2;               //@ halve
-      if (turn(tip, corners[mid], p) >= 0) lo = mid;   //@ up
+      if (turn(tip, corners[mid], p) >= 0) lo = mid;   //@ up halve
       else hi = mid;                         //@ down
     }
     return turn(corners[lo], corners[hi], p) >= 0;     //@ rim
@@ -562,7 +562,7 @@ bool hits(const vector<vector<int>>& corners, const vector<int>& p) {
   int lo = 1, hi = n - 1;
   while (hi - lo > 1) {
     int mid = (lo + hi) / 2;                 //@ halve
-    if (turn(tip, corners[mid], p) >= 0) lo = mid;   //@ up
+    if (turn(tip, corners[mid], p) >= 0) lo = mid;   //@ up halve
     else hi = mid;                           //@ down
   }
   return turn(corners[lo], corners[hi], p) >= 0;     //@ rim
@@ -648,12 +648,12 @@ function hitsRoof(corners, drops) {
     { title: 'Losing the rim', text: 'A `turn` of 0 means that the drop is exactly on the line. Here the rim is glass, so all the comparisons have to let 0 pass. Check the first line, the last line and the last test, each with a drop on it.', wrong: 'Does not count drops on the rim', shows: { corners: [[0, 0], [7, 0], [0, 7]], drops: [[3, 4], [4, 4], [0, 5]] } },
     { title: 'Forgetting the space beside the slices', text: 'The halving always ends at some slice, even for a drop that lies in none. A drop below the first line can still be on the inner side of the rim of slice one. Test the first and the last line before you start.', wrong: 'Searches a slice for drops that are in none', shows: { corners: [[2, 2], [6, 2], [8, 5], [6, 8], [2, 8]], drops: [[4, 1], [1, 5]] } },
     { title: 'Forgetting that the slices go on', text: 'The lines from corner 0 do not end at the rim. A drop can lie between two of them and still have fallen past the glass. Only the last test, with the piece of the rim, decides.', wrong: 'Counts every drop between the first and the last line', shows: { corners: [[4, 0], [8, 4], [4, 8], [0, 4]], drops: [[7, 7]] } },
-    { title: 'Corners in the other direction', text: 'All signs here belong to a walk against the clock. If your corners go with the clock, every drop seems to be outside. Turn the list round first. The sign of the area tells you the direction.' },
+    { title: 'Corners in the other direction', text: 'All signs here belong to a walk against the clock. If your corners go with the clock, the answers are wrong: mostly every drop seems to be outside. Turn the list round first. The sign of the area tells you the direction.' },
   ],
   questions: [
     { q: 'Why does this not work with a dent?', a: 'With a dent the lines from corner 0 are not in order any more, or they run outside the shape. Then halving can throw away the right part. You can cut such a shape into parts without dents first, or count crossings of a ray.' },
     { q: 'Which corner is best as corner 0?', a: 'Any corner works, the number of slices is the same. The first one in the list saves turning the list.' },
-    { q: 'What if three corners lie on one line?', a: 'In the middle of the roof that does no harm. At corner 0 it does: the first two lines lie on top of each other, and a drop beyond the first corner can get into the wrong slice. Take the needless corners out before.' },
+    { q: 'What if three corners lie on one line?', a: 'Testing all sides still works. The slices go wrong if the last two lines from corner 0 lie on top of each other: the last test then gives 0 for every drop on this line, however far out. The two borders go wrong if the extra corner is on an upright right side. So take needless corners out before.' },
     { q: 'Can a drop be answered even faster?', a: 'If all drops are known in advance, sort them by x and walk along the lower and the upper border once. After sorting each drop costs almost nothing. With a prepared table of directions the search gets shorter too, but it needs more memory.' },
     { q: 'Where is this used?', a: 'In games and robots, where shapes are often wrapped into an outline without dents. A quick test with this outline shows whether the exact test with the real shape is needed at all.' },
   ],
