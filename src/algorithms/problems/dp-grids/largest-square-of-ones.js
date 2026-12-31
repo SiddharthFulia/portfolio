@@ -357,7 +357,7 @@ int largestTent(const vector<vector<int>>& ground) {
         yield draw('begin', 'Before the first row there is no square anywhere, so all entries are 0. The first place is a border and stays 0.', {}, {}, { gone: [0], now: upTo(cols + 1).slice(1) })
         for (let r = 0; r < rows; r++) {
           let corner = 0
-          if (told < 16) yield draw('row', r ? `Now row ${r}. The entries still belong to row ${r - 1}. They are written over from left to right, those with 0 or 1 without a word.` : 'Row 0: there is nothing above, so each dry piece gets a 1 and each puddle a 0.', { r }, { now: upTo(cols).map((c) => [r, c]) }, r ? { kept: upTo(cols + 1).slice(1), gone: [0] } : { gone: [0] })
+          if (told < 16) yield draw('row', r ? `Now row ${r}. The entries still belong to row ${r - 1}. They are written over from left to right, those with 0 or 1 without a word.` : 'Row 0: there is nothing above, so each dry piece gets a 1 and each puddle a 0.', { row: r }, { now: upTo(cols).map((c) => [r, c]) }, r ? { kept: upTo(cols + 1).slice(1), gone: [0] } : { gone: [0] })
           for (let c = 0; c < cols; c++) {
             const above = side[c + 1], left = side[c]
             side[c + 1] = ground[r][c] ? 1 + Math.min(above, left, corner) : 0
