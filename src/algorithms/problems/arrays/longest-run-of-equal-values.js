@@ -281,7 +281,7 @@ int longestRun(const vector<int>& rolls) {
           seen.add(goal)
           if (best) yield {
             at: 'jump', say: `A run longer than ${best} that begins at place ${start} must still go on at place ${goal}. Look there first: a ${x}.`,
-            vars: { best }, rolls: { cells: rolls, at: { start }, tone: { now: [goal] }, span: { 'has to be equal': [start, goal], best: spot } },
+            vars: { best }, rolls: { cells: rolls, at: { start }, tone: { now: [goal] }, span: { best: [...spot, 'pair'], 'has to be equal': [start, goal, 'now'] } },
           }
           let i = goal
           while (i > start && rolls[i - 1] === rolls[i]) { seen.add(i - 1); i-- }
@@ -290,7 +290,7 @@ int longestRun(const vector<int>& rolls) {
             const free = unseen().filter((p) => p >= start && p < i - 1)
             yield {
               at: 'back', say: `${i === goal ? '' : `Walk back over the ${x}s. `}At place ${i - 1} stands a ${rolls[i - 1]}, so the ${x}s begin at place ${i}. Go on there.${free.length ? ` ${free.length === 1 ? `Place ${free[0]} is` : `Places ${and(free)} are`} never looked at.` : ''}`,
-              vars: { best }, rolls: { cells: rolls, at: { start }, tone: { gone: free, bad: [i - 1], pair: range(i, goal + 1) }, span: { best: spot } },
+              vars: { best }, rolls: { cells: rolls, at: { start }, tone: { gone: free, bad: [i - 1], pair: range(i, goal + 1) }, span: { best: spot && [...spot, 'pair'] } },
             }
             start = i
           } else {
@@ -301,7 +301,7 @@ int longestRun(const vector<int>& rolls) {
             best = end - start; spot = [start, end - 1]
             yield {
               at: ['found', 'follow'], say: `${old ? `All the way back only ${x}s, so this run is longer than ${old}` : `A run of the ${x} begins here`}. Follow it to its end: ${times(best)}.`,
-              vars: { best }, rolls: { cells: rolls, at: { start }, tone: { good: range(start, end) }, span: { best: spot } },
+              vars: { best }, rolls: { cells: rolls, at: { start }, tone: { good: range(start, end) }, span: { best: [...spot, 'pair'] } },
             }
             start = end
           }
