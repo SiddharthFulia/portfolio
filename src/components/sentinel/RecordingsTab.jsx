@@ -1,6 +1,6 @@
-// Past sessions as a card grid — click through to /ai/vision/sentinel/r/:id for
-// the synced replay (B4's page). Every card gets a Delete per the
-// contract's "every session/recording has Delete" rule.
+// Past sessions as a card grid: a click leads to /ai/vision/sentinel/r/:id, where one
+// plays again. The server lists what this browser made, and everything with the Vault
+// open, so whatever stands here can be deleted from here.
 
 import { Link } from 'react-router-dom'
 import { Modal } from 'antd'
@@ -9,6 +9,7 @@ import { AutoLoad, Bone, Button, NearVideo, useAutoLoad } from '../ui'
 import { notice } from '../../lib/notice'
 import { listRecordings, deleteRecording } from './api'
 import { fmtDuration, PRESETS } from './constants'
+import { useVault } from '../../contexts/VaultContext'
 import { Roll } from '../redesign/motion'
 
 const fmtDate = (iso) => {
@@ -21,6 +22,7 @@ const fmtDate = (iso) => {
 }
 
 const PAGE = 24
+const WHOSE = { mine: ' made in this browser', all: ' of all visitors' }
 const MODE = { upload: 'Uploaded video', live: 'Live camera' }
 
 // The recording itself is its picture: it plays while the mouse is on the card.
@@ -28,12 +30,13 @@ const run = (e) => { const v = e.currentTarget.querySelector('video'); v?.play()
 const rest = (e) => { const v = e.currentTarget.querySelector('video'); if (v) { v.pause(); v.currentTime = 0 } }
 
 export default function RecordingsTab() {
+  const { isUnlocked } = useVault()
   // The server sends no total: a part that is not full is the last one.
   const feed = useAutoLoad({
-    key: 'recordings', size: PAGE, remember: 'recordings',
+    key: isUnlocked ? 'all' : 'mine', size: PAGE, remember: 'recordings',
     load: async ({ page, limit }) => {
-      const items = await listRecordings(limit, (page - 1) * PAGE)
-      return { items, done: items.length < limit }
+      const { items, scope } = await listRecordings(limit, (page - 1) * PAGE)
+      return { items, done: items.length < limit, meta: scope }
     },
   })
   const { items } = feed
@@ -63,7 +66,7 @@ export default function RecordingsTab() {
     <div className='space-y-4'>
       {items.length > 0 && (
         <div className='flex items-center justify-between gap-3'>
-          <p className='text-[16px] text-ink-2'><Roll quiet value={items.length} />{feed.status === 'done' ? '' : '+'} recording{items.length === 1 ? '' : 's'}, newest first</p>
+          <p className='text-[16px] text-ink-2'><Roll quiet value={items.length} />{feed.status === 'done' ? '' : '+'} recording{items.length === 1 ? '' : 's'}{WHOSE[feed.meta]}, newest first</p>
           <Button icon={<ReloadOutlined />} onClick={() => feed.refresh()}>Refresh</Button>
         </div>
       )}
@@ -76,7 +79,7 @@ export default function RecordingsTab() {
             <img src='/samples/factory.webp' alt='A factory gate in Lyon, filmed in 1895' className='h-full max-h-[380px] w-full object-cover' />
             <div className='p-6 sm:p-10'>
               <h2 className='text-[clamp(1.6rem,2.6vw,2.1rem)] font-extrabold leading-tight tracking-tight'>Nothing recorded yet</h2>
-              <p className='mt-3 text-[16px] leading-relaxed text-ink-2'>Each video you upload ends up here with its boxes, its curve and its alerts, ready to play again.</p>
+              <p className='mt-3 text-[16px] leading-relaxed text-ink-2'>Each video you upload ends up here with its boxes, its curve and its alerts, ready to play again.{!isUnlocked && ' The list is only for this browser; whoever has the link of a recording can watch it.'}</p>
               <Link to='/ai/vision/sentinel' tabIndex={-1} className='mt-6 inline-block'><Button variant='primary' size='large' icon={<UploadOutlined />}>Upload the first one</Button></Link>
             </div>
           </div>

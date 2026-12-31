@@ -12,7 +12,7 @@ Any gap or needed change → append to `sentinel/REQUESTS.md`, do NOT improvise 
 | Path | Who | Notes |
 |---|---|---|
 | `/ws/live-worker?token=<SENTINEL_WS_TOKEN>` | GPU worker | Exactly one; a new connection replaces the old. 401 on bad/missing token. Multiplexes ALL sessions — every message to/from it carries `sid`. |
-| `/ws/live-client/:sessionId` | Browser viewers | Receive `aframe` binaries + text events for that session. May send text control (`start`/`stop`). Multiple clients per session (Set). |
+| `/ws/live-client/:sessionId` | Browser viewers | Receive `aframe` binaries + text events for that session, open for whoever has the id. Text control (`start`/`stop`) is taken from the owner (`?vault=<jwt>`) and from the browser that made the session (`?k=<key>`); others get `{t:"error"}`. The page sends none, it uses the REST routes. Multiple clients per session (Set). |
 | `/ws/live-camera/:sessionId?vault=<jwt>` | Browser camera upstream | Vault-gated (verify JWT with the existing vault middleware logic at upgrade time; reject 401). Sends binary `h264`/`jpeg` frames. One per session. |
 
 Heartbeat: BE pings all sockets every 30s, terminates dead ones. BE broadcasts `{t:"worker_status",online}` to clients on connect and on worker connect/disconnect.
@@ -76,18 +76,20 @@ All presets: ByteTrack via `supervision` (person class). Faces: InsightFace `buf
 
 ## 5 · REST (sid-be, mounted at `/api/sentinel`) — Vault = existing vault JWT middleware
 
+Maker = the browser that made it, known by its key in `X-Client-Key` (src/lib/browserKey.js); the server keeps only the hash. The Vault may do everything a maker may. A session made without a key is nobody's: it runs by its id, only the Vault deletes it, and no list but the Vault's names it. Others get 403 `NOT_YOURS`.
+
 | Route | Auth | Behaviour |
 |---|---|---|
 | `POST /api/sentinel/sessions` `{mode,preset,budgetMs?,detect?}` | live mode: Vault; upload: public | create SQLite row (status `created`), → `{sessionId}` (crypto.randomUUID) |
-| `POST /api/sentinel/sessions/:id/upload-chunk` | public | multipart field `chunk` + headers `x-chunk-index`, `x-total-chunks`, `x-filename`; assemble on last chunk → `{received:i}` / `{assembled:true, videoUrl}` (absolute URL to `GET /api/sentinel/sessions/:id/video`) |
+| `POST /api/sentinel/sessions/:id/upload-chunk` | Maker | multipart field `chunk` + headers `x-chunk-index`, `x-total-chunks`, `x-filename`; assemble on last chunk → `{received:i}` / `{assembled:true, videoUrl}` (absolute URL to `GET /api/sentinel/sessions/:id/video`) |
 | `GET /api/sentinel/sessions/:id/video` | public | stream source file, Range support |
-| `POST /api/sentinel/sessions/:id/start` | matches session mode | upload ⇒ publish RabbitMQ `live.process` `{sessionId,mode,preset,budgetMs,detect,videoUrl,faces,vault}` + wakeWorker (reuse existing); live ⇒ send `start` directly over worker WS. → `{ok}` (503 `{error:"worker offline"}` for live when worker WS down) |
-| `POST /api/sentinel/sessions/:id/stop` | public | forward `{t:"stop"}` → `{ok}` |
-| `GET /api/sentinel/sessions/:id` | public | row |
-| `DELETE /api/sentinel/sessions/:id` | public | delete row + recording row + Cloudinary assets (destroy by stored public_ids) + local temp files |
-| `GET /api/sentinel/recordings?limit&offset` | public | list recordings (joined session meta), newest first |
-| `GET /api/sentinel/recordings/:id` | public | one recording (urls + stats + events url) |
-| `DELETE /api/sentinel/recordings/:id` | public | delete recording row + Cloudinary assets |
+| `POST /api/sentinel/sessions/:id/start` | live mode: Vault; upload: Maker | upload ⇒ publish RabbitMQ `live.process` `{sessionId,mode,preset,budgetMs,detect,videoUrl,faces,vault}` + wakeWorker (reuse existing); live ⇒ send `start` directly over worker WS. → `{ok}` (503 `{error:"worker offline"}` for live when worker WS down) |
+| `POST /api/sentinel/sessions/:id/stop` | Maker | forward `{t:"stop"}` → `{ok}` |
+| `GET /api/sentinel/sessions/:id` | public, by its id | row |
+| `DELETE /api/sentinel/sessions/:id` | Maker | delete row + recording row + Cloudinary assets (destroy by stored public_ids) + local temp files |
+| `GET /api/sentinel/recordings?limit&offset` | Maker or Vault | the maker's own recordings, with the Vault all of them (joined session meta), newest first → `{items, scope:"mine"\|"all"}` |
+| `GET /api/sentinel/recordings/:id` | public, by its id | one recording (urls + stats + events url), `mine` when this browser may delete it |
+| `DELETE /api/sentinel/recordings/:id` | Maker | delete recording row + Cloudinary assets |
 | `POST /api/sentinel/faces` | **Vault** | multipart `photos` (1–3) + field `name` → store photos (local uploads dir, served statically or via route) → `{id,name,urls}` |
 | `GET /api/sentinel/faces` / `DELETE /api/sentinel/faces/:id` | **Vault** | list / delete |
 | `GET /api/sentinel/status` | public | `{workerOnline}` |

@@ -10,6 +10,7 @@
 import { get, post, del } from '../../api/request'
 import { ENDPOINTS } from '../../api/endpoints'
 import { readAnswer, unparsed } from '../../lib/plainError'
+import { keyFor } from '../../lib/browserKey'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -38,10 +39,10 @@ export async function stopSession(id) {
   return unwrap(await post(`${ENDPOINTS.SENTINEL_SESSIONS}/${id}/stop`))
 }
 
+/** scope: 'mine' are the ones of this browser, 'all' come with the Vault open. */
 export async function listRecordings(limit = 60, offset = 0) {
-  const res = unwrap(await get(ENDPOINTS.SENTINEL_RECORDINGS, { limit, offset }))
-  if (Array.isArray(res)) return res
-  return res?.items || res?.recordings || []
+  const { items = [], scope } = unwrap(await get(ENDPOINTS.SENTINEL_RECORDINGS, { limit, offset }))
+  return { items, scope }
 }
 
 export async function deleteRecording(id) {
@@ -94,6 +95,7 @@ export async function uploadChunk(sessionId, chunk, index, total, filename) {
     method: 'POST',
     headers: {
       ...vaultHeaders(),
+      ...keyFor(ENDPOINTS.SENTINEL_SESSIONS),
       'x-chunk-index': String(index),
       'x-total-chunks': String(total),
       'x-filename': encodeURIComponent(filename || 'video.mp4'),

@@ -17,6 +17,7 @@ import { get, del } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
 import { loadEvents, createOverlay } from '../lib/sentinel'
 import { notice } from '../lib/notice'
+import { useVault } from '../contexts/VaultContext'
 import { Button } from '../components/ui'
 import LuxeLoader from '../components/loaders/LuxeLoader'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -43,6 +44,7 @@ const normalizeRecording = (r) => ({
   peakPeople: pick(r, 'peak_people', 'peakPeople'),
   alertCount: pick(r, 'alert_count', 'alertCount'),
   createdAt: pick(r, 'created_at', 'createdAt'),
+  mine: r?.mine !== false,   // made in this browser
 })
 
 const fmtClock = (ms) => {
@@ -122,6 +124,7 @@ function Course({ counts, alerts, length, at, onSeek }) {
 export default function SentinelReplay() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { isUnlocked } = useVault()
 
   const [rec, setRec] = useState(null)
   const [eventsIndex, setEventsIndex] = useState(null)
@@ -248,7 +251,7 @@ export default function SentinelReplay() {
 
   const back = (
     <Link to="/ai/vision/sentinel?tab=recordings" className="-ml-1 inline-flex min-h-[44px] items-center gap-2 px-1 text-[15px] font-medium text-ink-2 hover:text-ink-1">
-      <ArrowLeftOutlined aria-hidden /> All recordings
+      <ArrowLeftOutlined aria-hidden /> Recordings
     </Link>
   )
 
@@ -286,7 +289,7 @@ export default function SentinelReplay() {
           className="mt-1 text-h1" />
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {sources.length > 1 && <CategoryRail label="Which video" options={sources} value={source} onChange={switchSource} marks={false} className="min-w-0" />}
-          <Button variant="subtle" icon={<DeleteOutlined />} loading={deleting} onClick={confirmDelete} className="sm:ml-auto !min-h-[44px]">Delete recording</Button>
+          {(rec.mine || isUnlocked) && <Button variant="subtle" icon={<DeleteOutlined />} loading={deleting} onClick={confirmDelete} className="sm:ml-auto !min-h-[44px]">Delete recording</Button>}
         </div>
 
         <div className="mt-5">
