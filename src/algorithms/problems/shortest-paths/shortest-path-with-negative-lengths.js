@@ -235,7 +235,7 @@ vector<int> leastEnergy(int n, const vector<vector<int>>& roads, int start) {
     },
     {
       id: 'rounds-over-all-roads',
-      name: 'Go over all roads, up to n - 1 times',
+      name: 'Go over all roads, up to n − 1 times',
       time: 'O(n · m)', space: 'O(n)',
       cost: 'At most n - 1 rounds, and in each of them every one of the m roads is looked at once.',
       idea: [

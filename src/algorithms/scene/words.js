@@ -11,6 +11,9 @@ export const word = (v) => {
   return String(v)
 }
 
+// A sentence with a real minus sign, as wide as a plus, wherever the short stroke of the keyboard means one.
+export const signs = (text) => text.replace(/ - /g, ' − ').replace(/(^|[\s([{=+·−:,<>])-(?=[\d∞])/g, '$1−')
+
 // The same as an answer: strings keep their quotes, nothing is left blank.
 export const spell = (v) => {
   if (v === null || v === undefined) return 'null'

@@ -17,6 +17,7 @@ import { moreFrom, relatedTo, toolAt, whereOf } from '../src/tools/registry.js'
 import { toolNotes } from './tool-notes.mjs'
 import { toolTexts } from './tool-text.mjs'
 import { problemText, problemsOn, sectionText, topicOf } from './algorithms/text.mjs'
+import { signs } from '../src/algorithms/scene/words.js'
 
 const src = (file) => new URL(`../src/${file}`, import.meta.url)
 const read = (file) => readFileSync(src(file), 'utf8').replaceAll('\r\n', '\n')
@@ -39,7 +40,7 @@ export const entries = (items) => list(items.map((i) => [link(i.path, i.title ??
 const names = (items) => list(items.map((i) => link(i.path, i.title ?? i.name)))
 const inRow = (items) => items.flatMap((i, n) => [n ? ', ' : '', link(i.path, i.title)])
 /** A text of the algorithm library, with `code` and **bold** in it. */
-const rich = (text) => new Html(esc(text).replace(/`([^`]*)`|\*\*([^*]*)\*\*/g, (_, x, bold) => (bold === undefined ? `<code>${x}</code>` : `<strong>${bold}</strong>`)))
+const rich = (text) => new Html(text.split(/(`[^`]*`|\*\*[^*]*\*\*)/).map((x, i) => (i % 2 === 0 ? esc(signs(x)) : x[0] === '`' ? `<code>${esc(x.slice(1, -1))}</code>` : `<strong>${esc(signs(x.slice(2, -2)))}</strong>`)).join(''))
 const about = (items) => entries(items.map((i) => ({ ...i, blurb: i.about })))
 
 const LANGUAGES = { pseudo: 'Pseudocode', c: 'C', cpp: 'C++', python: 'Python', js: 'JavaScript', java: 'Java', go: 'Go', rust: 'Rust' }
