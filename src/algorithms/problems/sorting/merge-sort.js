@@ -336,7 +336,7 @@ vector<int> sortByDistance(vector<int> nums) {
           rows.push([...list]); left.push(String(2 * width))
           yield draw('double', `${alone.length ? `${words(alone)} ${alone.length === 1 ? 'has' : 'have'} no partner and ${alone.length === 1 ? 'waits' : 'wait'}. ` : ''}${2 * width < n ? `All pieces of length ${2 * width} are sorted. Double the length.` : `Length ${2 * width} covers all ${n} numbers.`}`, { width: 2 * width }, {}, { [2 * width < n ? 'kept' : 'good']: whole(rows.length - 1) })
         }
-        yield draw('end', n > 1 ? 'One piece is left, and it is sorted.' : 'Return the list as it is.', { width: n }, { tone: { good: range(0, n) } }, { good: whole(rows.length - 1) })
+        yield draw('end', n > 1 ? 'One piece is left, and it is sorted.' : 'Return the list as it is.', { width: 2 ** (rows.length - 1) }, { tone: { good: range(0, n) } }, { good: whole(rows.length - 1) })
         return list
       },
       code: {

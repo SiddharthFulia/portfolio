@@ -430,7 +430,7 @@ class DutyRoster {
           yield draw('ask', begin ? `total ${v}: its group stands at ${places(begin + 1, end)}. So take all people up to place ${end}, less those up to place ${begin}.` : `total ${v}: that is the whole line, ${places(1, end)}. Nobody stands in front of it.`, { pair: group(v), now: [v] }, { pair: mine }, { begin, end })
           yield draw('read', `Up to place ${end}: cell${upTo.length > 1 ? 's' : ''} ${said(upTo)} cover${upTo.length > 1 ? '' : 's'} each of these places once. ${upTo.length > 1 ? `${upTo.map((i) => cells[i]).join(' + ')} = ` : 'That is '}${sumOf(upTo)}.`, { pair: group(v), now: [v] }, { pair: range(0, end).map((c) => [1, c]), good: upTo.map((i) => [2, i - 1]) }, { begin, end })
           out.push(sum)
-          yield draw('answer', begin ? `In front of the group: cell${front.length > 1 ? 's' : ''} ${said(front)} with ${sumOf(front)}. ${sumOf(upTo)} − ${sumOf(front)} = ${sum}. That is the answer.` : `Nothing has to be taken away. The answer is ${sum}.`, { good: group(v) }, { good: mine, bad: front.map((i) => [2, i - 1]) }, { begin, end, total: sum })
+          yield draw('answer', begin ? `In front of the group: cell${front.length > 1 ? 's' : ''} ${said(front)} with ${sumOf(front)}. ${sumOf(upTo)} − ${sumOf(front)} = ${sum}. That is the answer.` : `Nothing has to be taken away. The answer is ${sum}.`, { good: group(v) }, { good: mine, bad: front.map((i) => [2, i - 1]) }, { begin, end, answer: sum })
         }
         return out
       },

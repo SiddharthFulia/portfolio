@@ -94,7 +94,7 @@ export default {
       *steps({ heights: h, fee }) {
         const n = h.length
         let best = Infinity
-        const draw = (at, say, path, tone) => ({ at, say, vars: { best: best === Infinity ? '-' : best }, climb: { rows: [h, h.map((_, i) => { const k = path.indexOf(i); return k > 0 ? square(h[i] - h[path[k - 1]]) + fee : '' })], left: ['height', 'stage'], tone: { [tone]: path.flatMap((i, k) => (k ? [[0, i], [1, i]] : [[0, i]])) } } })
+        const draw = (at, say, path, tone) => ({ at, say, vars: { 'best so far': best === Infinity ? '-' : best }, climb: { rows: [h, h.map((_, i) => { const k = path.indexOf(i); return k > 0 ? square(h[i] - h[path[k - 1]]) + fee : '' })], left: ['height', 'stage'], tone: { [tone]: path.flatMap((i, k) => (k ? [[0, i], [1, i]] : [[0, i]])) } } })
         if (n === 1) { yield draw('top', 'The first hut is the last one. Nothing to pay.', [0], 'good'); return 0 }
         const list = paths(n)
         for (const [k, path] of list.entries()) {

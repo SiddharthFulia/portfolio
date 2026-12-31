@@ -625,7 +625,7 @@ class RangeSums {
           }
           const upTo = yield* walk(b + 1, plus, false), before = yield* walk(a, minus, true)
           out.push(upTo - before)
-          yield draw('answer', a ? `Take away what comes before place ${a}: ${upTo} − ${before} = ${upTo - before}. That is the answer.` : `Nothing comes before place 0, so nothing is taken away. The answer is ${upTo}.`, { total: upTo - before }, { good: plus, bad: minus }, marks)
+          yield draw('answer', a ? `Take away what comes before place ${a}: ${upTo} − ${before} = ${upTo - before}. That is the answer.` : `Nothing comes before place 0, so nothing is taken away. The answer is ${upTo}.`, { answer: upTo - before }, { good: plus, bad: minus }, marks)
         }
         return out
       },

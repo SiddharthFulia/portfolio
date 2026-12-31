@@ -82,7 +82,7 @@ export default {
       *steps({ rows, cols }) {
         const asked = upTo(rows).map(() => Array(cols).fill('')), path = []
         let found = 0, last = ''
-        const draw = (at, say, tone = {}, arrows = []) => ({ at, say, vars: { ways: found }, bar: { rows: asked, tone, arrows } })
+        const draw = (at, say, tone = {}, arrows = []) => ({ at, say, vars: { found }, bar: { rows: asked, tone, arrows } })
         yield draw('right', 'From each piece go to the right first. Later come back and go down instead.', { now: [[0, 0]] })
         function* from(r, c, moves) {
           asked[r][c] = (asked[r][c] || 0) + 1

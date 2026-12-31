@@ -113,7 +113,7 @@ export default {
       *steps({ n, friends }) {
         const draw = painter(n, friends), knows = whoKnows(n, friends)
         let best = [], fails = 0, hidden = 0
-        const show = (at, say, set, tone = {}, paths = {}, rowTone = {}) => ({ at, say, vars: { best: best.length }, people: draw(tone, paths), choice: { cells: upTo(n).map((x) => (set >> x) & 1), tone: rowTone } })
+        const show = (at, say, set, tone = {}, paths = {}, rowTone = {}) => ({ at, say, vars: { 'best size': best.length }, people: draw(tone, paths), choice: { cells: upTo(n).map((x) => (set >> x) & 1), tone: rowTone } })
         yield show('begin', `Six people make 63 choices. Go through all of them, and check only those with more people than the best group so far.`.replace('Six people make 63', `${n} ${n === 1 ? 'person makes' : 'people make'} ${2 ** n - 1}`).replace('1 choices', '1 choice'), 0)
         for (let set = 1; set < 2 ** n; set++) {
           const group = inSet(set, n)
@@ -230,7 +230,7 @@ vector<int> largestGroup(int n, const vector<vector<int>>& friends) {
         const draw = painter(n, friends), knows = whoKnows(n, friends)
         let best = []
         const row = (xs) => (xs.length ? xs : ['·'])
-        const show = (at, say, group, rest, extra = {}, cut = false) => ({ at, say, vars: { best: best.length }, people: draw({ good: group, [cut ? 'bad' : 'pair']: rest.filter((x) => !extra.now?.includes(x)), ...extra }, { good: linksIn(friends, group), [cut ? 'bad' : 'pair']: linksOut(friends, group, rest) }), lists: { rows: [row(group), row(rest), row(best)], left: ['group', 'rest', 'best'], tone: { good: group.map((_, c) => [0, c]), [cut ? 'bad' : 'pair']: rest.map((_, c) => [1, c]), kept: best.map((_, c) => [2, c]) } } })
+        const show = (at, say, group, rest, extra = {}, cut = false) => ({ at, say, vars: { 'best size': best.length }, people: draw({ good: group, [cut ? 'bad' : 'pair']: rest.filter((x) => !extra.now?.includes(x)), ...extra }, { good: linksIn(friends, group), [cut ? 'bad' : 'pair']: linksOut(friends, group, rest) }), lists: { rows: [row(group), row(rest), row(best)], left: ['group', 'rest', 'best'], tone: { good: group.map((_, c) => [0, c]), [cut ? 'bad' : 'pair']: rest.map((_, c) => [1, c]), kept: best.map((_, c) => [2, c]) } } })
         const grow = function* (group, rest) {
           const name = group.length ? `Group ${list(group)}` : 'The group is empty', better = group.length > best.length
           if (better) best = group
@@ -392,7 +392,7 @@ vector<int> largestGroup(int n, const vector<vector<int>>& friends) {
         const draw = painter(n, friends), knows = whoKnows(n, friends), h = n >> 1, table = [[]], short = (xs) => (xs.length ? xs.join('') : '·')
         let best = []
         const names = upTo(1 << h).map((s) => short(inSet(s, h)))
-        const show = (at, say, tone, paths, cells) => ({ at, say, vars: { best: best.length }, people: draw(tone, paths), table: { rows: [names.map((_, s) => (table[s] ? short(table[s]) : ' '))], top: names, tone: cells } })
+        const show = (at, say, tone, paths, cells) => ({ at, say, vars: { 'best size': best.length }, people: draw(tone, paths), table: { rows: [names.map((_, s) => (table[s] ? short(table[s]) : ' '))], top: names, tone: cells } })
         const col = (s) => [[0, s]]
         yield show('begin', h ? `On the left ${h === 1 ? 'is' : 'are'} ${list(upTo(h))}, on the right ${list(upTo(n - h).map((x) => x + h))}. First fill the table for the left half. It has ${1 << h} choices, and 34 means 3 and 4.`.replace('34 means 3 and 4', h > 1 ? '01 means 0 and 1' : '· means nobody') : 'The first half is empty, so the table only knows the choice with nobody.', { pair: upTo(h) }, {}, {})
         for (let s = 1; s < 1 << h; s++) {

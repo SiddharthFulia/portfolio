@@ -83,16 +83,16 @@ export default {
         const names = NAMES.slice(0, n), taken = [], found = []
         const draw = (tone) => ({ hands: { rows: [names.map((_, c) => (taken[c] === undefined ? '' : names[taken[c]]))], top: names, tone }, found: { cells: found, tone: tone.good ? { now: [found.length - 1] } : {} } })
         const cells = () => names.map((_, c) => [0, c])
-        yield { at: 'start', say: n === 1 ? 'Ida is the only guest, and there is one umbrella.' : `${listed(names)} take one umbrella each, one guest after the other. Nobody may take their own.`, vars: { ways: 0 }, ...draw({}) }
+        yield { at: 'start', say: n === 1 ? 'Ida is the only guest, and there is one umbrella.' : `${listed(names)} take one umbrella each, one guest after the other. Nobody may take their own.`, vars: { found: 0 }, ...draw({}) }
         function* next(guest) {
           if (guest === n) {
             found.push(taken.map((i) => names[i][0]).join(''))
-            yield { at: 'full', say: `${listed(taken.map((i, g) => `${names[g]} ${g ? '' : 'has '}${own(names[i])}`))}. Nobody has their own, so this is way ${found.length}.`, vars: { ways: found.length }, ...draw({ good: cells() }) }
+            yield { at: 'full', say: `${listed(taken.map((i, g) => `${names[g]} ${g ? '' : 'has '}${own(names[i])}`))}. Nobody has their own, so this is way ${found.length}.`, vars: { found: found.length }, ...draw({ good: cells() }) }
             return
           }
           const free = names.map((_, i) => i).filter((i) => !taken.includes(i))
           if (free.length === 1 && free[0] === guest) {
-            yield { at: 'try', say: `Only ${own(names[guest])} own umbrella is left for ${names[guest]}. This way is no good, go back.`, vars: { ways: found.length }, ...draw({ bad: [[0, guest]] }) }
+            yield { at: 'try', say: `Only ${own(names[guest])} own umbrella is left for ${names[guest]}. This way is no good, go back.`, vars: { found: found.length }, ...draw({ bad: [[0, guest]] }) }
             return
           }
           for (const i of free) if (i !== guest) { taken.push(i); yield* next(guest + 1); taken.pop() }

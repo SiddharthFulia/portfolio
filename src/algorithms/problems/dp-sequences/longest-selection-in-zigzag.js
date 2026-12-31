@@ -77,7 +77,7 @@ export default {
       *steps({ planks }) {
         const n = planks.length, met = new Map()
         let best = [], all = 0
-        const draw = (at, say, vars, good = []) => ({ at, say, vars: { ...vars, best: best.length }, planks: { cells: planks, tone: good.length ? { good, gone: range(0, good.at(-1)).filter((k) => !good.includes(k)) } : {} } })
+        const draw = (at, say, vars, good = []) => ({ at, say, vars: { ...vars, 'best so far': best.length }, planks: { cells: planks, tone: good.length ? { good, gone: range(0, good.at(-1)).filter((k) => !good.includes(k)) } : {} } })
         yield draw('begin', 'Build every zigzag there is, plank by plank. A step may only go the other way than the step before it.', {})
         function* build(fence, last) {
           all++

@@ -410,7 +410,7 @@ int fewestSwaps(const vector<vector<double>>& rates) {
         for (let i = tables.length - 3; i >= 0; i--) {
           const step = 2 ** i, longer = join(now, tables[i]), s = show(longer)
           if (!s.hit.length) { now = longer; done += step }
-          yield draw('back', s.hit.length ? `${done} are too few. Add ${step}: a gain, so up to ${done + step} are enough. ${s.text} Do not take it over.` : `Add ${step}: still no gain, so ${done} are too few. Take it over.`, { swaps: done + (s.hit.length ? step : 0), done }, longer, s.tone, s.more)
+          yield draw('back', s.hit.length ? `${done} are too few. Add ${step}: a gain, so up to ${done + step} are enough. ${s.text} Do not take it over.` : `Add ${step}: still no gain, so ${done} are too few. Take it over.`, { done, step }, longer, s.tone, s.more)
         }
         yield draw('end', `With ${swaps(done)} there is no gain, with one more there is. The answer is ${done + 1}.`, { done }, now, { kept: diagonal }, {})
         return done + 1

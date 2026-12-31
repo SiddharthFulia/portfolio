@@ -88,7 +88,7 @@ export default {
       *steps({ a, b }) {
         const total = (a + b) | 0, width = widthOf(a, b, total), worth = worthOf(width)
         const [rowA, rowB] = [bitsOf(a, width), bitsOf(b, width)], carried = Array(width).fill(''), sum = Array(width).fill('')
-        const draw = (at, say, c, tone) => ({ at, say, vars: { carry: c }, bits: { rows: [[...carried], rowA, rowB, [...sum]], top: worth, left: ['carry', a, b, 'sum'], tone } })
+        const draw = (at, say, c, tone) => ({ at, say, vars: { 'carried digit': c }, bits: { rows: [[...carried], rowA, rowB, [...sum]], top: worth, left: ['carry', a, b, 'sum'], tone } })
         const below = (c) => range(c, width).map((k) => [3, k])
         let carry = 0
         yield draw('begin', `Add ${a} and ${b} as on paper: begin with the column on the right. Nothing has been carried yet.`, 0, {})

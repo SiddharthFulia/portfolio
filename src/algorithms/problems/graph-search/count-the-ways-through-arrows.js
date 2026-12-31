@@ -123,8 +123,8 @@ export default {
       *steps({ n, tubes, start, goal }) {
         const nodes = Array.from({ length: n }, (_, i) => i), pos = spotsOf(tubes), out = outOf(n, tubes), path = [], entered = Array(n).fill(0)
         let found = 0
-        const draw = (at, say, tone = {}) => ({ at, say, vars: { found: found % LAST }, run: { nodes, edges: tubes, pos, tone: { kept: [goal], pair: path, ...tone }, paths: { pair: path.slice(1).map((b, i) => [path[i], b]) } }, path: { cells: path } })
-        yield draw('begin', `Wanted is the number of ways from ${start} to ${goal}. \`found\` counts how often the marble arrives. It starts in ${start}.`, { now: [start] })
+        const draw = (at, say, tone = {}) => ({ at, say, vars: { arrived: found % LAST }, run: { nodes, edges: tubes, pos, tone: { kept: [goal], pair: path, ...tone }, paths: { pair: path.slice(1).map((b, i) => [path[i], b]) } }, path: { cells: path } })
+        yield draw('begin', `Wanted is the number of ways from ${start} to ${goal}. So count how often the marble arrives. It starts in ${start}.`, { now: [start] })
         const roll = function* (bowl) {
           path.push(bowl)
           entered[bowl]++

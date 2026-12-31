@@ -83,7 +83,7 @@ export default {
           yield { at: j === undefined ? ['look', 'write'] : 'write', say: j === undefined ? `${i ? 'No earlier number is' : 'There is no earlier number, so none is'} smaller than ${nums[i]}. It can only stand alone: best is 1.` : `The longest selection before it ends at ${nums[j]} and has length ${best[j]}. With the ${nums[i]} it has length ${best[i]}.`, vars: { i, 'best[i]': best[i] }, nums: { cells: nums, at: { i }, tone: { good: chain(i) } }, best: { cells: best, at: { i }, tone: { good: [i], pair: j === undefined ? [] : [j] } } }
         }
         const top = Math.max(...best), end = best.indexOf(top)
-        yield { at: 'end', say: `The largest value is ${top}. One such selection: ${chain(end).reverse().map((k) => nums[k]).join(', ')}.`, vars: { longest: top }, nums: { cells: nums, tone: { good: chain(end) } }, best: { cells: best, tone: { good: [end] } } }
+        yield { at: 'end', say: `The largest value is ${top}. One such selection: ${chain(end).reverse().map((k) => nums[k]).join(', ')}.`, vars: { answer: top }, nums: { cells: nums, tone: { good: chain(end) } }, best: { cells: best, tone: { good: [end] } } }
         return top
       },
       code: {

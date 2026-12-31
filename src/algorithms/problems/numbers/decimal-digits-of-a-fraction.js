@@ -103,14 +103,14 @@ export default {
       views: { paper: { type: 'grid', label: 'each rest, and the digit it gives' } },
       *steps({ top, bottom }) {
         const d = divide(top, bottom), n = d.digits.length, out = written(d)
-        yield { at: 'begin', say: `${top} / ${bottom} is ${d.whole}, and ${d.rests[0] || 'nothing'} is left over. ${n ? `Write ${d.whole} and a point.` : 'So there is nothing after the point.'}`, vars: { rest: d.rests[0], text: n ? `${d.whole}.` : out }, paper: paper(d, 0, { now: [[0, 0]] }) }
+        yield { at: 'begin', say: `${top} / ${bottom} is ${d.whole}, and ${d.rests[0] || 'nothing'} is left over. ${n ? `Write ${d.whole} and a point.` : 'So there is nothing after the point.'}`, vars: { rest: d.rests[0], written: n ? `${d.whole}.` : out }, paper: paper(d, 0, { now: [[0, 0]] }) }
         for (const i of stopsOf(n)) {
           const rest = d.rests[i], next = d.rests[i + 1], far = i > 0 && !stopsOf(n).includes(i - 1)
-          yield { at: ['look', 'digit'], say: far ? `Go on like this until digit ${i + 1}: ${rest}0 / ${bottom} gives ${d.digits[i]}, and ${next} is left.` : `${rest} is ${i ? 'not among the rests so far' : 'the first rest'}. Append a 0: ${rest * 10} / ${bottom} is ${d.digits[i]}, and ${next || 'nothing'} is left.`, vars: { rest: next, text: clip(`${d.whole}.${d.digits.slice(0, i + 1).join('')}`) }, paper: paper(d, i + 1, { now: [[0, i + 1]], pair: [[0, i], [1, i]] }) }
+          yield { at: ['look', 'digit'], say: far ? `Go on like this until digit ${i + 1}: ${rest}0 / ${bottom} gives ${d.digits[i]}, and ${next} is left.` : `${rest} is ${i ? 'not among the rests so far' : 'the first rest'}. Append a 0: ${rest * 10} / ${bottom} is ${d.digits[i]}, and ${next || 'nothing'} is left.`, vars: { rest: next, written: clip(`${d.whole}.${d.digits.slice(0, i + 1).join('')}`) }, paper: paper(d, i + 1, { now: [[0, i + 1]], pair: [[0, i], [1, i]] }) }
         }
-        if (d.start >= 0) yield { at: 'back', say: `The rest ${d.rests[n]} stands on the paper already, at place ${d.start + 1}. From there on the same digits come again.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { now: [[0, n]], good: both(d.start, n) }) }
-        else if (n) yield { at: 'ends', say: 'Nothing is left over, so the digits end here.', vars: { rest: 0, text: clip(out) }, paper: paper(d, n, { now: [[0, n]] }) }
-        yield { at: n ? (d.start >= 0 ? 'write' : 'ends') : 'begin', say: `${top} / ${bottom} is “${clip(out)}”.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }) }
+        if (d.start >= 0) yield { at: 'back', say: `The rest ${d.rests[n]} stands on the paper already, at place ${d.start + 1}. From there on the same digits come again.`, vars: { rest: d.rests[n], written: clip(out) }, paper: paper(d, n, { now: [[0, n]], good: both(d.start, n) }) }
+        else if (n) yield { at: 'ends', say: 'Nothing is left over, so the digits end here.', vars: { rest: 0, written: clip(out) }, paper: paper(d, n, { now: [[0, n]] }) }
+        yield { at: n ? (d.start >= 0 ? 'write' : 'ends') : 'begin', say: `${top} / ${bottom} is “${clip(out)}”.`, vars: { rest: d.rests[n], written: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }) }
         return out
       },
       code: {
@@ -211,14 +211,14 @@ string asDecimal(int top, int bottom) {
       views: { paper: { type: 'grid', label: 'each rest, and the digit it gives' }, seats: { type: 'grid', label: 'one seat for every possible rest' } },
       *steps({ top, bottom }) {
         const d = divide(top, bottom), n = d.digits.length, out = written(d), room = (k, tone) => (bottom <= SEATS && { seats: seats(bottom, { kept: d.rests.slice(0, k).filter((x) => !Object.values(tone).flat().includes(x)), ...tone }) })
-        yield { at: 'begin', say: `${top} / ${bottom} is ${d.whole}, rest ${d.rests[0]}. ${n ? `There are only ${bottom} possible rests, so put up ${bottom} seats.` : 'Nothing comes after the point.'}`, vars: { rest: d.rests[0], text: n ? `${d.whole}.` : out }, paper: paper(d, 0, { now: [[0, 0]] }), ...room(0, {}) }
+        yield { at: 'begin', say: `${top} / ${bottom} is ${d.whole}, rest ${d.rests[0]}. ${n ? `There are only ${bottom} possible rests, so put up ${bottom} seats.` : 'Nothing comes after the point.'}`, vars: { rest: d.rests[0], written: n ? `${d.whole}.` : out }, paper: paper(d, 0, { now: [[0, 0]] }), ...room(0, {}) }
         for (const i of stopsOf(n)) {
           const rest = d.rests[i], next = d.rests[i + 1], far = i > 0 && !stopsOf(n).includes(i - 1)
-          yield { at: ['sit', 'digit'], say: `${far ? 'So it goes on. ' : ''}Seat ${rest} is free, so ${rest} sits down with the note “place ${i + 1}”. ${rest * 10} / ${bottom} gives the digit ${d.digits[i]}, rest ${next}.`, vars: { rest: next, text: clip(`${d.whole}.${d.digits.slice(0, i + 1).join('')}`) }, paper: paper(d, i + 1, { now: [[0, i]], pair: [[1, i]] }), ...room(i, { now: [rest] }) }
+          yield { at: ['sit', 'digit'], say: `${far ? 'So it goes on. ' : ''}Seat ${rest} is free, so ${rest} sits down with the note “place ${i + 1}”. ${rest * 10} / ${bottom} gives the digit ${d.digits[i]}, rest ${next}.`, vars: { rest: next, written: clip(`${d.whole}.${d.digits.slice(0, i + 1).join('')}`) }, paper: paper(d, i + 1, { now: [[0, i]], pair: [[1, i]] }), ...room(i, { now: [rest] }) }
         }
-        if (d.start >= 0) yield { at: 'back', say: `Seat ${d.rests[n]} is taken, by the same rest from place ${d.start + 1}. So the bracket begins at place ${d.start + 1} and ends here.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { now: [[0, n]], good: both(d.start, n) }), ...room(n, { bad: [d.rests[n]] }) }
-        else if (n) yield { at: 'ends', say: 'The rest is 0. Nothing is left to divide, so the digits end.', vars: { rest: 0, text: clip(out) }, paper: paper(d, n, { now: [[0, n]] }), ...room(n, { now: [0] }) }
-        yield { at: n ? (d.start >= 0 ? 'write' : 'ends') : 'begin', say: `The text is “${clip(out)}”.`, vars: { rest: d.rests[n], text: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }), ...room(n, {}) }
+        if (d.start >= 0) yield { at: 'back', say: `Seat ${d.rests[n]} is taken, by the same rest from place ${d.start + 1}. So the bracket begins at place ${d.start + 1} and ends here.`, vars: { rest: d.rests[n], written: clip(out) }, paper: paper(d, n, { now: [[0, n]], good: both(d.start, n) }), ...room(n, { bad: [d.rests[n]] }) }
+        else if (n) yield { at: 'ends', say: 'The rest is 0. Nothing is left to divide, so the digits end.', vars: { rest: 0, written: clip(out) }, paper: paper(d, n, { now: [[0, n]] }), ...room(n, { now: [0] }) }
+        yield { at: n ? (d.start >= 0 ? 'write' : 'ends') : 'begin', say: `The text is “${clip(out)}”.`, vars: { rest: d.rests[n], written: clip(out) }, paper: paper(d, n, { good: both(Math.max(0, d.start), n) }), ...room(n, {}) }
         return out
       },
       code: {

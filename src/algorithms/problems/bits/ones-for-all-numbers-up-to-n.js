@@ -167,7 +167,7 @@ vector<int> lampsFor(int n) {
           const last = size + from.length - 1, some = range(0, Math.min(from.length, 4)), lamp = places - 1 - Math.log2(size)
           yield draw('copy', `${span(size, last)} ${from.length === 1 ? 'is' : 'are'} ${span(0, from.length - 1)} with the lamp worth ${size} on as well. So copy ${listed(from.slice(0, 8))}, and add one ${from.length === 1 ? 'to it' : 'to each'}.`, { size }, [...some, ...some.map((x) => size + x)], { pair: some.flatMap((x) => onesAt(x, places, x)), good: some.flatMap((x) => onesAt(x, places, some.length + x)), now: some.map((x) => [some.length + x, lamp]) }, { pair: range(0, from.length), good: range(size, last + 1) })
         }
-        yield draw('done', `The list has reached ${n}. That makes ${n + 1} ${n ? 'entries' : 'entry'}.`, { size: counts.length }, [n], {}, { good: range(0, n + 1) })
+        yield draw('done', `The list has reached ${n}. That makes ${n + 1} ${n ? 'entries' : 'entry'}.`, { entries: counts.length }, [n], {}, { good: range(0, n + 1) })
         return counts
       },
       code: {

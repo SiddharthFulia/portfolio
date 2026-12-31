@@ -440,7 +440,7 @@ int longestWay(const vector<vector<int>>& strings) {
             start = low
           } else {
             answer = deep[low]
-            yield draw('answer', n === 1 ? 'There is only one bead. The answer is 0.' : `From bead ${start} the lowest one is bead ${low}, at ${answer}. No two beads are further apart. The answer is ${answer}.`, { good: beads([...way, [start, low]]) }, { good: way }, { good: [low], now: [start] }, { low })
+            yield draw('answer', n === 1 ? 'There is only one bead. The answer is 0.' : `From bead ${start} the lowest one is bead ${low}, at ${answer}. No two beads are further apart. The answer is ${answer}.`, { good: beads([...way, [start, low]]) }, { good: way }, { good: [low], now: [start] })
           }
         }
         return answer

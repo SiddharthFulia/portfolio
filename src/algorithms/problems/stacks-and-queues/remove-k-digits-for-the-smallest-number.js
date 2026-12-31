@@ -304,7 +304,6 @@ string smallestNumber(string digits, int k) {
           const cut = kept.splice(kept.length - left)
           out.push(...cut)
           const many = cut.length
-          left = 0
           yield draw('cut', `${many === 1 ? 'One strike is' : `${many} strikes are`} left, and nothing falls any more. The last ${many === 1 ? 'digit goes' : `${many} digits go`}.`, undefined, { bad: cut })
         }
         const rest = kept.map((j) => all[j]).join(''), result = number(rest)

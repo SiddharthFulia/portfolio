@@ -190,7 +190,7 @@ long long fullRounds(long long n) {
           const hit = all.filter((k) => k % q === 0), twice = hit.filter((k) => primes.some((x) => k % x === 0)), old = parts.length
           parts.push(...parts.map((x) => -x / q))
           primes.push(q)
-          return draw(at, `${q} is a prime factor. Take away its ${hit.length} multiple${hit.length === 1 ? '' : 's'}${twice.length ? `, and add the ${twice.length} back that ${twice.length > 1 ? 'were' : 'was'} gone already` : ''}. The parts add up to ${sum()}.`, { gone: spots(all.filter((k) => primes.slice(0, -1).some((x) => k % x === 0))), bad: spots(hit), ...(twice.length && { pair: spots(twice) }) }, { now: range(old, parts.length) }, { n: rest, p: q, sum: sum() })
+          return draw(at, `${q} is a prime factor. Take away its ${hit.length} multiple${hit.length === 1 ? '' : 's'}${twice.length ? `, and add the ${twice.length} back that ${twice.length > 1 ? 'were' : 'was'} gone already` : ''}. The parts add up to ${sum()}.`, { gone: spots(all.filter((k) => primes.slice(0, -1).some((x) => k % x === 0))), bad: spots(hit), ...(twice.length && { pair: spots(twice) }) }, { now: range(old, parts.length) }, { n: rest, p, sum: sum() })
         }
         yield draw('begin', `Begin with all ${n} number${n === 1 ? '' : 's'}. That is the first part.`, { now: spots(all) }, { now: [0] }, { n, sum: n })
         for (; p * p <= rest; p++) {
@@ -302,7 +302,7 @@ long long fullRounds(long long n) {
           const before = count, gone = lost(), hit = all.filter((k) => k % q === 0 && !gone.includes(k))
           count -= count / q
           primes.push(q)
-          return draw(at, `${why} Of the ${before} numbers that are left, ${q === 2 ? 'every other one' : `one in ${q}`} is a multiple of ${q}. ${before} - ${before / q} is ${count}.`, { gone: spots(gone), bad: spots(hit) }, { n: rest, p: q })
+          return draw(at, `${why} Of the ${before} numbers that are left, ${q === 2 ? 'every other one' : `one in ${q}`} is a multiple of ${q}. ${before} - ${before / q} is ${count}.`, { gone: spots(gone), bad: spots(hit) }, { n: rest, p })
         }
         yield draw('begin', `Begin with the count ${n}, as if every number were fine. Then take off those that share a prime with ${n}.`, { now: spots(all) }, { n })
         for (; p * p <= rest; p++) {

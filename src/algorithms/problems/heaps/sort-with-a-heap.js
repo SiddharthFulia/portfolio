@@ -295,7 +295,7 @@ vector<int> heapSort(vector<int> nums) {
           if (size > 1) yield* sink(0, size === last && size === n - 1 ? `The heap has ${size} places now, and only its top can be wrong. ` : '')
         }
         size = 0
-        yield draw('end', `The last one, ${nums[0]}, is the lightest and stands in front. Heap and sorted part shared the same ${n} places all the time.`, {}, { good: range(0, n) })
+        yield { ...draw('end', `The last one, ${nums[0]}, is the lightest and stands in front. Heap and sorted part shared the same ${n} places all the time.`, {}, { good: range(0, n) }), vars: {} }
         return nums
       },
       code: {

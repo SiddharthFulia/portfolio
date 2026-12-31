@@ -105,7 +105,7 @@ export default {
         python: `
 def ways_to_the_top(kinds, stairs):
     last = [1] + [0] * (len(kinds) - 1)          #@ start
-    for stair in range(stairs):
+    for stair in range(1, stairs + 1):
         ways = sum(kind * w for kind, w in zip(kinds, last))   #@ sum
         last = [ways % 10_000_000] + last[:-1]   #@ keep
     return last[0]                               #@ end
@@ -331,7 +331,7 @@ int waysToTheTop(vector<int>& kinds, long long stairs) {
         const become = (count, s) => spoken(lands(s).map((x) => `${count * kinds[s - 1 - x]} on stair ${x}`))
         const bit = (i) => ({ cells: digits, tone: i < 0 ? {} : { now: [i], kept: range(0, i) } })
         // Without new pairs the last ones stay in the picture
-        const draw = (at, say, i, list, tone, pairs) => ({ at, say, vars: { stair: m }, digits: bit(i), ...(pairs && { pairs }), tokens: row(list, tone) })
+        const draw = (at, say, i, list, tone, pairs) => ({ at, say, vars: { 'stair so far': m }, digits: bit(i), ...(pairs && { pairs }), tokens: row(list, tone) })
         const lone = zero(); lone[k] = 1
         yield draw('first', `Stairs 0 to ${k - 1} are known: ${spoken(first)} ways. A token on stair ${k} is worth the ways to stair ${k}.`, -1, lone, { now: [[0, k]], kept: names.map((s) => [1, s]) }, none)
         yield draw('push', `${lands(k).length ? `The last step to ${k} came from ${spoken(lands(k), 'or')}. So the token becomes ${become(1, k)}` : 'No step leads there, so the token is worth nothing'}. The worth is the same.`, -1, push(lone, k), { good: lands(k).map((s) => [0, s]) })

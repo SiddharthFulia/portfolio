@@ -120,7 +120,7 @@ export default {
         cells[0] = 'A'
         const draw = (at, say, way, tone, tree = {}, vars = {}) => ({ at, say, vars, ...country(minutes, way, tone, { now: way.length ? [] : [0] }), ...(small && { orders: { cells, kids, notes, tone: tree } }) })
         const orders = (way) => (way.length === n ? [way] : upTo(n).filter((t) => !way.includes(t)).flatMap((t) => orders([...way, t])))
-        yield draw('go', `Start in A. Behind it the other ${n - 1 === 1 ? 'town comes' : `${n - 1} towns can come in any order`}. Drive each to its end and then home. \`least\` is the shortest whole round so far.`, [], 'now', { now: [0] })
+        yield draw('go', `Start in A. Behind it the other ${n - 1 === 1 ? 'town comes' : `${n - 1} towns can come in any order`}. Drive each to its end and then home, and note the shortest round so far.`, [], 'now', { now: [0] })
         let least = Infinity, best = null
         for (const way of orders([0])) {
           const round = [...way, 0], sum = lengthOf(minutes, round), less = sum < least, path = nodes.flatMap((x, id) => (way.slice(0, x.way.length).join() === x.way.join() ? [id] : []))
@@ -128,14 +128,14 @@ export default {
           if (small) notes[path.at(-1)] = sum
           const had = least
           if (less) { least = sum; best = round }
-          yield draw(['home', 'least'], `${spell(way)} and home: ${legs(round).map(([a, b]) => minutes[a][b]).join(' + ')} = ${sum}.${had === Infinity ? ' The first round.' : less ? ` That is less than ${had}.` : sum === had ? ' No better than before.' : ` That is more than ${had}.`}`, round, less ? 'good' : 'pair', { [less ? 'good' : 'pair']: path }, { least })
+          yield draw(['home', 'least'], `${spell(way)} and home: ${legs(round).map(([a, b]) => minutes[a][b]).join(' + ')} = ${sum}.${had === Infinity ? ' The first round.' : less ? ` That is less than ${had}.` : sum === had ? ' No better than before.' : ` That is more than ${had}.`}`, round, less ? 'good' : 'pair', { [less ? 'good' : 'pair']: path }, { 'shortest so far': least })
         }
         if (n === 4) {
           const { best: table } = solve(minutes), one = lengthOf(minutes, [0, 1, 2, 3]), two = lengthOf(minutes, [0, 2, 1, 3]), low = Math.min(one, two)
           const find = (way) => nodes.findIndex((x) => x.way.join() === way.join())
           if (table[15][3] < Infinity) yield draw('home', `Two orders end in D after B and C: A B C D takes ${one} minutes, A C B D ${two}. From D on both go the same way home.${one === two ? ' One of them is enough.' : ` The one with ${Math.max(one, two)} can never win, it was not needed.`}`, one === low ? [0, 1, 2, 3] : [0, 2, 1, 3], 'good', { [one === low ? 'good' : 'bad']: [find([0, 1, 2, 3])], [one === low ? 'bad' : 'good']: one === two ? [find([0, 1, 2, 3])] : [find([0, 2, 1, 3])] })
         }
-        yield draw('end', `${orders([0]).length === 1 ? 'There is no other order' : `All ${orders([0]).length} orders were driven`}. The shortest round takes ${least} minutes: ${spell(best)}.`, best, 'good', {}, { least })
+        yield draw('end', `${orders([0]).length === 1 ? 'There is no other order' : `All ${orders([0]).length} orders were driven`}. The shortest round takes ${least} minutes: ${spell(best)}.`, best, 'good', {}, { answer: least })
         return least
       },
       code: {

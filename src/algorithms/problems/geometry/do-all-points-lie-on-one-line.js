@@ -198,12 +198,12 @@ bool inOneRow(const vector<vector<int>>& stakes) {
           if (!first) {
             first = [dx, dy]
             seen.push([0, i, 'good'])
-            yield { at: 'first', say: `${head} This is the direction for all others.`, vars: { i, dx, dy }, ground: { points, lines: [...seen], tone: { kept: [0], now: [i] } } }
+            yield { at: 'first', say: `${head} This is the direction for all others.`, vars: { i, dx: raw[0], dy: raw[1], step: `${dx}, ${dy}` }, ground: { points, lines: [...seen], tone: { kept: [0], now: [i] } } }
           } else if (first[0] === dx && first[1] === dy) {
             seen.push([0, i, 'good'])
-            yield { at: 'compare', say: `${head} The same direction as before.`, vars: { i, dx, dy }, ground: { points, lines: [...seen], tone: { kept: [0], good: seen.slice(0, -1).map((l) => l[1]), now: [i] } } }
+            yield { at: 'compare', say: `${head} The same direction as before.`, vars: { i, dx: raw[0], dy: raw[1], step: `${dx}, ${dy}` }, ground: { points, lines: [...seen], tone: { kept: [0], good: seen.slice(0, -1).map((l) => l[1]), now: [i] } } }
           } else {
-            yield { at: ['compare', 'bent'], say: `${head} The others lie at ${first[0]} and ${first[1]}, so this one is not in the row: false.`, vars: { i, dx, dy }, ground: { points, lines: [...seen, [0, i, 'bad']], tone: { kept: [0], good: seen.map((l) => l[1]), bad: [i] } } }
+            yield { at: ['compare', 'bent'], say: `${head} The others lie at ${first[0]} and ${first[1]}, so this one is not in the row: false.`, vars: { i, dx: raw[0], dy: raw[1], step: `${dx}, ${dy}` }, ground: { points, lines: [...seen, [0, i, 'bad']], tone: { kept: [0], good: seen.map((l) => l[1]), bad: [i] } } }
             return false
           }
         }

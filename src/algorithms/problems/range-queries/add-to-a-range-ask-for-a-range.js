@@ -244,7 +244,7 @@ class WateredBeds {
         function* ask(i, a, b) {
           if (inside(i, a, b)) {
             total += sums[i]
-            yield draw('take', `${name(i)} lie${wide(i) === 1 ? 's' : ''} in the range${wide(i) === 1 ? '' : ' as a whole'}. Take ${sums[i]}, that makes ${total}.${late[i] ? ' What waits is counted in it already.' : ''}`, { total }, { now: [i] })
+            yield draw('take', `${name(i)} lie${wide(i) === 1 ? 's' : ''} in the range${wide(i) === 1 ? '' : ' as a whole'}. Take ${sums[i]}, that makes ${total}.${late[i] ? ' What waits is counted in it already.' : ''}`, { 'so far': total }, { now: [i] })
             used.push(i)
             return
           }
@@ -258,7 +258,7 @@ class WateredBeds {
           if (verb === 'add') { yield* add(1, a, b, v); out.push(null); continue }
           yield* ask(1, a, b)
           out.push(total)
-          yield draw('answer', `${used.length === 1 ? 'one part covers' : `${used.length} parts cover`} the range. The answer is ${total}.`, { total })
+          yield draw('answer', `${used.length === 1 ? 'one part covers' : `${used.length} parts cover`} the range. The answer is ${total}.`, { answer: total })
         }
         return out
       },

@@ -78,7 +78,7 @@ export default {
       *steps({ heights }) {
         const n = heights.length, asked = range(0, n).map(() => 0)
         let best = []
-        const draw = (at, say, vars, tone) => ({ at, say, vars: { ...vars, best: best.length }, heights: { cells: heights, tone } })
+        const draw = (at, say, vars, tone) => ({ at, say, vars: { ...vars, 'best so far': best.length }, heights: { cells: heights, tone } })
         let count = 0, own = 0, all = 0
         function* walk(tour, falling) {
           const i = tour.at(-1)

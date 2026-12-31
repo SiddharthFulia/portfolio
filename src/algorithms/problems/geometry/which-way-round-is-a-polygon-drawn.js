@@ -293,17 +293,17 @@ bool waterOnTheRight(const vector<vector<int>>& stones) {
       *steps({ stones }) {
         const n = stones.length
         let low = 0
-        yield { at: 'start', say: `At which stone does the turn surely tell the truth? At the lowest one. Begin with stone 1 at ${name(stones[0])} and look for a lower one.`, vars: { low: 1 }, path: way(stones, { tone: { kept: [0] } }) }
+        yield { at: 'start', say: `At which stone does the turn surely tell the truth? At the lowest one. Begin with stone 1 at ${name(stones[0])} and look for a lower one.`, vars: { 'lowest stone': 1 }, path: way(stones, { tone: { kept: [0] } }) }
         for (let i = 1; i < n; i++) {
           const p = stones[i], q = stones[low], lower = p[1] < q[1] || (p[1] === q[1] && p[0] < q[0]), was = low
           if (lower) low = i
           const how = p[1] === q[1] ? `is just as low as stone ${was + 1}, ${lower ? 'but further left' : 'but not further left'}` : lower ? `is lower than stone ${was + 1}` : `is higher than stone ${was + 1}`
-          yield { at: lower ? ['compare', 'lower'] : 'compare', say: `Stone ${i + 1} at ${name(p)} ${how}. ${lower ? 'Take it.' : `Stone ${low + 1} stays.`}`, vars: { low: low + 1 }, path: way(stones, { tone: { kept: [low], now: i === low ? [] : [i], ...(lower ? { now: [i], kept: [] } : {}) } }) }
+          yield { at: lower ? ['compare', 'lower'] : 'compare', say: `Stone ${i + 1} at ${name(p)} ${how}. ${lower ? 'Take it.' : `Stone ${low + 1} stays.`}`, vars: { 'lowest stone': low + 1 }, path: way(stones, { tone: { kept: [low], now: i === low ? [] : [i], ...(lower ? { now: [i], kept: [] } : {}) } }) }
         }
         const from = (low + n - 1) % n, to = (low + 1) % n, a = stones[from], b = stones[low], c = stones[to], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], t = u[0] * v[1] - u[1] * v[0]
-        yield { at: 'corner', say: `All stones are above stone ${low + 1}${stones.some((p, i) => i !== low && p[1] === b[1]) ? ' or level with it on the right' : ''}. So here the path cannot bend into a bay: the lake lies between the way in and the way out.`, vars: { low: low + 1 }, path: way(stones, { hot: [from, low], tone: { now: [low], pair: [from, to] } }) }
-        yield { at: 'turn', say: `The way in is ${name(u)}, the way out ${name(v)}. ${put(u[0])} · ${put(v[1])} - ${put(u[1])} · ${put(v[0])} = ${t}, ${t < 0 ? 'below 0: a turn to the right' : 'above 0: a turn to the left'}.`, vars: { low: low + 1, turn: t }, path: way(stones, { hot: [from, low], tone: { now: [low], pair: [from, to] } }) }
-        yield { at: 'turn', say: t < 0 ? 'The path turns right here, towards the water. So the water is on the right on the whole walk: true.' : 'The path turns left here, towards the water. So the water is on the left on the whole walk: false.', vars: { low: low + 1, turn: t }, path: way(stones, { hot: range(0, n), look: 'good', tone: { good: [low] } }) }
+        yield { at: 'corner', say: `All stones are above stone ${low + 1}${stones.some((p, i) => i !== low && p[1] === b[1]) ? ' or level with it on the right' : ''}. So here the path cannot bend into a bay: the lake lies between the way in and the way out.`, vars: { 'lowest stone': low + 1 }, path: way(stones, { hot: [from, low], tone: { now: [low], pair: [from, to] } }) }
+        yield { at: 'turn', say: `The way in is ${name(u)}, the way out ${name(v)}. ${put(u[0])} · ${put(v[1])} - ${put(u[1])} · ${put(v[0])} = ${t}, ${t < 0 ? 'below 0: a turn to the right' : 'above 0: a turn to the left'}.`, vars: { 'lowest stone': low + 1, turn: t }, path: way(stones, { hot: [from, low], tone: { now: [low], pair: [from, to] } }) }
+        yield { at: 'turn', say: t < 0 ? 'The path turns right here, towards the water. So the water is on the right on the whole walk: true.' : 'The path turns left here, towards the water. So the water is on the left on the whole walk: false.', vars: { 'lowest stone': low + 1, turn: t }, path: way(stones, { hot: range(0, n), look: 'good', tone: { good: [low] } }) }
         return t < 0
       },
       code: {

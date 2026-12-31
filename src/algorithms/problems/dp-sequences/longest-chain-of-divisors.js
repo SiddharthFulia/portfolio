@@ -222,9 +222,9 @@ vector<int> largestSet(vector<int> cups) {
         }
         const most = Math.max(...best), chain = []
         for (let i = best.indexOf(most); i >= 0; i = before[i]) chain.push(i)
-        yield draw('walk', `The highest number is ${most}, at ${sorted[chain[0]]}.${chain.length > 1 ? ` Go back to where each number came from: ${chain.map((i) => sorted[i]).join(', ')}.` : ''}`, { most }, { good: chain }, { good: chain })
+        yield draw('walk', `The highest number is ${most}, at ${sorted[chain[0]]}.${chain.length > 1 ? ` Go back to where each number came from: ${chain.map((i) => sorted[i]).join(', ')}.` : ''}`, { i: chain[0], 'best[i]': most }, { good: chain }, { good: chain })
         const out = chain.map((i) => sorted[i])
-        yield draw('end', `${out.length === 1 ? `Return ${out[0]} alone.` : `Return these ${out.length} cups.`} Any order is right.`, { most }, { good: chain }, {})
+        yield draw('end', `${out.length === 1 ? `Return ${out[0]} alone.` : `Return these ${out.length} cups.`} Any order is right.`, {}, { good: chain }, {})
         return out
       },
       code: {

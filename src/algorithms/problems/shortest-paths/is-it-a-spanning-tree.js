@@ -112,7 +112,7 @@ export default {
           yield draw(fresh.length ? ['follow', 'light'] : 'follow', fresh.length ? `Follow the cables of ${lamp}. Now ${lamps(fresh)} ${fresh.length === 1 ? 'gets' : 'get'} power too.` : `The cables of ${lamp} lead to no new lamp.`, { pair: fresh, now: [lamp] })
         }
         const dark = nodes.filter((x) => !lit.includes(x)), metres = cables.reduce((s, c) => s + c[2], 0)
-        yield draw(dark.length ? 'dark' : 'end', dark.length ? `The walk is over, but ${lamps(dark)} ${dark.length === 1 ? 'is' : 'are'} dark. The answer is -1.` : `All ${n === 1 ? 'is lit' : `${n} lamps are lit`}. The plan is good, and its cables have ${metres} metres.`, { bad: dark }, dark.length ? {} : { metres })
+        yield draw(dark.length ? 'dark' : 'end', dark.length ? `The walk is over, but ${lamps(dark)} ${dark.length === 1 ? 'is' : 'are'} dark. The answer is -1.` : `All ${n === 1 ? 'is lit' : `${n} lamps are lit`}. The plan is good, and its cables have ${metres} metres.`, { bad: dark }, dark.length ? {} : { total: metres })
         return dark.length ? -1 : metres
       },
       code: {
@@ -242,7 +242,7 @@ int cableForPlan(int n, const vector<vector<int>>& cables) {
         const nodes = nodesOf(n), parent = nodesOf(n), laid = []
         const top = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x] } return x }
         let groups = n, metres = 0
-        const draw = (at, say, now, line = 'now', tone = {}) => ({ at, say, vars: { groups, metres }, graph: { nodes, edges: cables, tone: { [line]: now ? ends(now) : [], ...tone }, paths: { good: laid, [line === 'now' ? 'now' : 'bad']: now ? [ends(now)] : [] } }, groups: { parent, tone: { [line]: now ? ends(now) : [] } } })
+        const draw = (at, say, now, line = 'now', tone = {}) => ({ at, say, vars: { groups, total: metres }, graph: { nodes, edges: cables, tone: { [line]: now ? ends(now) : [], ...tone }, paths: { good: laid, [line === 'now' ? 'now' : 'bad']: now ? [ends(now)] : [] } }, groups: { parent, tone: { [line]: now ? ends(now) : [] } } })
         yield draw('begin', `No cable is laid yet, so there ${n === 1 ? 'is 1 group' : `are ${n} groups`}.`)
         for (const cable of cables) {
           const [a, b, m] = cable, [ta, tb] = [top(a), top(b)]

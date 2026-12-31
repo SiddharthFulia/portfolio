@@ -116,9 +116,9 @@ export default {
               yield { at: 'length', say: `${first}${name} has ${name.length} letters, not ${badge.length}. Skip it.`, names: { cells: names, tone: { gone, bad: [name] } }, badge: { cells: badge }, name: { cells: name } }
               continue
             }
-            const off = apart(badge, name), good = range(0, name.length).filter((i) => !off.includes(i))
+            const all = apart(badge, name), off = all.slice(0, 2), good = range(0, all.length > 1 ? off[1] : name.length).filter((i) => !off.includes(i))
             hit = off.length === 1
-            yield { at: ['count', ...(off.length ? ['differ'] : []), ...(hit ? ['fits'] : [])], say: `${first}${name}: ${off.length === 0 ? 'no letter is different. The name itself does not count.' : hit ? `only the ${nth(off[0])} letter is different. The answer is true.` : `${off.length === name.length ? `all ${off.length}` : off.length} letters are different, that is too many.`}`, vars: { wrong: off.length }, names: { cells: names, tone: { gone, [hit ? 'good' : 'bad']: [name] } }, badge: { cells: badge, tone: { good, bad: off } }, name: { cells: name, tone: { good, bad: off } } }
+            yield { at: ['count', ...(off.length ? ['differ'] : []), ...(hit ? ['fits'] : [])], say: `${first}${name}: ${off.length === 0 ? 'no letter is different. The name itself does not count.' : hit ? `only the ${nth(off[0])} letter is different. The answer is true.` : `the ${nth(off[0])} letter is different, and so is the ${nth(off[1])}. That is one too many.`}`, vars: { wrong: off.length }, names: { cells: names, tone: { gone, [hit ? 'good' : 'bad']: [name] } }, badge: { cells: badge, tone: { good, bad: off } }, name: { cells: name, tone: { good, bad: off } } }
             if (hit) break
           }
           if (!hit) yield { at: 'none', say: `No name is left for ${badge}. The answer is false.`, names: { cells: names, tone: { gone: names } }, badge: { cells: badge }, name: { cells: '' } }

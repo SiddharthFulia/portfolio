@@ -106,16 +106,16 @@ export default {
         go(0, [])
         const full = all.filter((s) => s.length === most), sum = (s) => s.reduce((x, v) => x + gain[v], 0)
         let best = 0, how = []
-        yield { at: 'go', say: `Decide for skill 0, then for 1 and so on: learn it or leave it out. ${points ? `At most ${pointsSaid(points)} can be spent.` : 'There are no points to spend.'}`, vars: { best }, tree: tree() }
+        yield { at: 'go', say: `Decide for skill 0, then for 1 and so on: learn it or leave it out. ${points ? `At most ${pointsSaid(points)} can be spent.` : 'There are no points to spend.'}`, vars: { 'best so far': best }, tree: tree() }
         for (const s of full.slice(0, 60)) {
           const x = sum(s), more = x > best || !how.length
           if (more) { best = x; how = s }
           if (!s.length) break
-          yield { at: 'take', say: `Learn ${said(s)}: ${s.map((v) => gain[v]).join(' + ')}${s.length > 1 ? ` = ${x}` : ''}. ${more ? 'That is the best so far.' : `Not more than ${best}.`}`, vars: { sum: x, best }, tree: tree(more ? { good: s } : { pair: s }) }
+          yield { at: 'take', say: `Learn ${said(s)}: ${s.map((v) => gain[v]).join(' + ')}${s.length > 1 ? ` = ${x}` : ''}. ${more ? 'That is the best so far.' : `Not more than ${best}.`}`, vars: { sum: x, 'best so far': best }, tree: tree(more ? { good: s } : { pair: s }) }
         }
-        if (all.length > full.length) yield { at: 'skip', say: `${all.length - full.length} more choices spend fewer points. Each of them could be made larger by one more skill, so none is better.`, vars: { best }, tree: tree() }
+        if (all.length > full.length) yield { at: 'skip', say: `${all.length - full.length} more choices spend fewer points. Each of them could be made larger by one more skill, so none is better.`, vars: { 'best so far': best }, tree: tree() }
         best = Math.max(...all.map(sum))
-        yield { at: 'go', say: `All ${all.length} allowed choices were tried. The best sum is ${best}.`, vars: { best }, tree: tree({ good: how }) }
+        yield { at: 'go', say: `All ${all.length} allowed choices were tried. The best sum is ${best}.`, vars: { answer: best }, tree: tree({ good: how }) }
         return best
       },
       code: {

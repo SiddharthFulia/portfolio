@@ -98,7 +98,7 @@ export default {
       views: { sheet: { type: 'grid', look: 'map', label: 'one sheet, green or red: the first cut' }, known: { type: 'map', label: 'for the one at turn this sheet is' } },
       *steps({ length, width }) {
         const known = new Map()
-        const draw = (at, say, a, b, tone = {}, now = [], pair = []) => ({ at, say, vars: { length: a, width: b }, sheet: { rows: blank(a, b), tone }, known: { pairs: [...known].map(([k, v]) => [k, v ? 'won' : 'lost']), tone: { now, pair } } })
+        const draw = (at, say, a, b, tone = {}, now = [], pair = []) => ({ at, say, vars: at === 'begin' || at === 'end' ? { length: a, width: b } : { a, b }, sheet: { rows: blank(a, b), tone }, known: { pairs: [...known].map(([k, v]) => [k, v ? 'won' : 'lost']), tone: { now, pair } } })
         const left = (a, b, c) => [Math.max(a - c * b, b), Math.min(a - c * b, b)]
         const part = (a, b, c) => Array.from({ length: b }, (_, r) => Array.from({ length: c * b }, (_, col) => [r, col])).flat()
         yield draw('begin', `Rosa has the sheet ${name(length, width)}. Is it won or lost for her? That depends on the sheets which she can leave to Emil. So follow the cuts down to the end first.`, length, width)

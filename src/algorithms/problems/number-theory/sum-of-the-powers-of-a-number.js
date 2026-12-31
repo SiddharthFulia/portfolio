@@ -266,24 +266,24 @@ int bowsFromLastPack(int a, long long n, int m) {
         const depths = []
         for (let x = n; x >= 1; x = Math.floor(x / 2)) depths.unshift(x)
         let deep = 1, sum = 1 % m, next = a % m
-        yield { at: ['half', 'one'], say: n > 1 ? `${n} sizes are made from half as many, rounded down${depths.length > 2 ? ', and so on' : ''}: ${depths.slice().reverse().join(', ')}. So begin with 1 size, a single box.` : 'With one size there is a single box, and nothing to halve.', vars: { sizes: 1, sum, power: next }, nest: { cells: [n > 1 ? '' : sum], kids: [[]], tone: { now: [0] } } }
+        yield { at: ['half', 'one'], say: n > 1 ? `${n} sizes are made from half as many, rounded down${depths.length > 2 ? ', and so on' : ''}: ${depths.slice().reverse().join(', ')}. So begin with 1 size, a single box.` : 'With one size there is a single box, and nothing to halve.', vars: { 'sizes so far': 1, sum, power: next }, nest: { cells: [n > 1 ? '' : sum], kids: [[]], tone: { now: [0] } } }
         for (const goal of depths.slice(1)) {
           const count = power(a, deep), many = a ** deep, before = a ** Math.floor(deep / 2), half = sum, step = next, product = half * (1 + step)
-          if (deep > 1) yield { at: 'half', say: `The nest with ${sizes(deep)} is known. Its number of boxes ${half === range(0, deep).reduce((s, i) => s + a ** i, 0) ? 'is' : 'leaves'} ${half}. One size more would add ${many === 1 ? 'one box' : `${many < 1e6 ? `${big(before)} · ${big(before)}${deep % 2 ? ` · ${a}` : ''} = ` : ''}${count} boxes`} at the bottom${many === step ? '' : `, and that leaves ${step}`}.`, vars: { sizes: deep, sum, power: next }, nest: drawable(a, deep + 1) ? nest(a, deep + 1, deep) : star(half, 1, many) }
+          if (deep > 1) yield { at: 'half', say: `The nest with ${sizes(deep)} is known. Its number of boxes ${half === range(0, deep).reduce((s, i) => s + a ** i, 0) ? 'is' : 'leaves'} ${half}. One size more would add ${many === 1 ? 'one box' : `${many < 1e6 ? `${big(before)} · ${big(before)}${deep % 2 ? ` · ${a}` : ''} = ` : ''}${count} boxes`} at the bottom${many === step ? '' : `, and that leaves ${step}`}.`, vars: { 'sizes so far': deep, sum, power: next }, nest: drawable(a, deep + 1) ? nest(a, deep + 1, deep) : star(half, 1, many) }
           deep *= 2
           sum = product % m
           next = (step * step) % m
           const each = many === 1 ? 'This box is' : many < 1e6 ? `Each of these ${count} boxes is` : 'Each box at the bottom is'
-          yield { at: 'double', say: `${deep > 2 ? `With ${deep} sizes ${each.toLowerCase()} the top of the same nest once more` : `The upper half is 1 box, and ${a === 1 ? 'the same comes once more' : `${a} times the same comes`} below`}: ${half} + ${step} · ${half} = ${big(product)}${by(product, m)}.`, vars: { sizes: deep, sum, power: next }, nest: deep === 2 ? nest(a, 2, 1) : star(half, half, many) }
+          yield { at: 'double', say: `${deep > 2 ? `With ${deep} sizes ${each.toLowerCase()} the top of the same nest once more` : `The upper half is 1 box, and ${a === 1 ? 'the same comes once more' : `${a} times the same comes`} below`}: ${half} + ${step} · ${half} = ${big(product)}${by(product, m)}.`, vars: { 'sizes so far': deep, sum, power: next }, nest: deep === 2 ? nest(a, 2, 1) : star(half, half, many) }
           if (goal > deep) {
             const old = sum, total = 1 + a * old
             deep++
             sum = total % m
             next = (next * (a % m)) % m
-            yield { at: 'more', say: `${goal} is odd, so one size is missing. Put ${a === 1 ? 'the nest' : `${a} of these nests`} into one new box: 1 + ${a} · ${old} = ${big(total)}${by(total, m)}.`, vars: { sizes: deep, sum, power: next }, nest: star(1, old, a) }
+            yield { at: 'more', say: `${goal} is odd, so one size is missing. Put ${a === 1 ? 'the nest' : `${a} of these nests`} into one new box: 1 + ${a} · ${old} = ${big(total)}${by(total, m)}.`, vars: { 'sizes so far': deep, sum, power: next }, nest: star(1, old, a) }
           }
         }
-        if (n > 1) yield { at: 'end', say: `All ${n} sizes are counted. ${sum ? `The number of bows leaves ${sum}, and so many come out of the last pack.` : 'The number of bows leaves 0, so no pack is left open.'}`, vars: { sizes: deep, sum, power: next }, nest: { cells: [sum], kids: [[]], tone: { good: [0] } } }
+        if (n > 1) yield { at: 'end', say: `All ${n} sizes are counted. ${sum ? `The number of bows leaves ${sum}, and so many come out of the last pack.` : 'The number of bows leaves 0, so no pack is left open.'}`, vars: { 'sizes so far': deep, sum, power: next }, nest: { cells: [sum], kids: [[]], tone: { good: [0] } } }
         return sum
       },
       code: {

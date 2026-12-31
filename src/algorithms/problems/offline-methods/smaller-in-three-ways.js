@@ -437,7 +437,7 @@ long long clearWins(const vector<int>& swim, const vector<int>& bike,
         }
         for (const [k, [a, b]] of TWO.entries()) {
           line = range(0, n).sort((i, j) => lists[a][i] - lists[a][j])
-          const read = line.map((i) => lists[b][i]), row = range(0, P).map((p) => [k, p]), vars = { ticks: sum.slice(0, k + 1).reduce((x, y) => x + y) }, was = { ticks: sum.slice(0, k).reduce((x, y) => x + y, 0) }
+          const read = line.map((i) => lists[b][i]), row = range(0, P).map((p) => [k, p]), vars = { 'ticks so far': sum.slice(0, k + 1).reduce((x, y) => x + y) }, was = { 'ticks so far': sum.slice(0, k).reduce((x, y) => x + y, 0) }
           if (n < 2) { if (!k) yield draw(['line', 'single'], 'With one athlete there is no pair, so there are no ticks.', { vars }); continue }
           if (k) {
             yield draw(['line', 'inside', 'add'], `Line up by ${SPORT[a]}, read the places in ${SPORT[b]}: ${words(read)}. ${sum[k] === 0 ? 'No pair has' : inOrder(sum[k]).replace(/ is$/, ' has').replace(/ are$/, ' have')} the smaller number in front, so row ${['S+B', 'B+R', 'S+R'][k]} has ${sum[k] === 1 ? '1 tick' : `${sum[k]} ticks`}.`, { vars, tone: { pair: line.map((i) => [a, i]), now: line.map((i) => [b, i]) }, own: { now: row } })

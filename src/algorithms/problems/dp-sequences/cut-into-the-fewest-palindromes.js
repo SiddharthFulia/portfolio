@@ -219,10 +219,10 @@ int fewestPieces(const string& garland) {
         python: `
 def fewest_pieces(garland):
     pieces = [0]                                     #@ begin
-    for end in range(1, len(garland) + 1):
-        best = end
-        for start in range(end):
-            last = garland[start:end]
+    for end in range(len(garland)):
+        best = end + 1
+        for start in range(end + 1):
+            last = garland[start:end + 1]
             if last == last[::-1]:                   #@ check
                 best = min(best, pieces[start] + 1)  #@ better
         pieces.append(best)

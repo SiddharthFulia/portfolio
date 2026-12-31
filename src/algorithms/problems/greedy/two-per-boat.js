@@ -96,7 +96,7 @@ export default {
           if (second >= 0) {
             away.push(second)
             boats.at(-1).push(people[second])
-            yield draw(['second', 'count'], `The heaviest who fits beside them weighs ${people[second]}. Together that is ${people[first] + people[second]} of ${limit}.`, { room: room - people[second] }, { now: [first], good: [second] })
+            yield draw(['second', 'count'], `The heaviest who fits beside them weighs ${people[second]}. Together that is ${people[first] + people[second]} of ${limit}.`, { room }, { now: [first], good: [second] })
           } else if (away.length < people.length) {
             yield draw(['search', 'count'], `Nobody on the shore weighs ${room} or less. The boat leaves with one person.`, { room }, { now: [first], bad: range(0, people.length).filter((i) => !away.includes(i)) })
           }

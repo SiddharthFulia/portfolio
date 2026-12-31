@@ -195,14 +195,15 @@ vector<bool> beansInBed(const vector<Point>& corners, const vector<Point>& beans
         'Start at the first post. Go some way along the first side, then turn and go some way in the direction of the second side, the one to the third post. Every place can be reached like this. Say you need the share `s` of the first side and the share `t` of the second.',
         'You are in the bed if neither share is below 0, and if both together are at most 1. Both are quotients with the area of the bed below, so compare the numbers above it with 0 and with the area, and nothing has to be divided.',
       ],
-      right: 'A share below 0 means walking backwards, away from the bed. With `s + t` = 1 you stand exactly on the third side: all of the first side leads to the second post, all of the second to the third post, and mixtures lie between them. More than 1 goes beyond it. If the posts are named with the clock, all three numbers have the other sign, so turn them round together.',
+      right: 'A share below 0 means walking backwards, away from the bed. With `s + t` = 1 you stand exactly on the third side: all of the first side leads to the second post, all of the second to the third post, and mixtures lie between them. More than 1 goes beyond it. If the posts are named with the clock, all three numbers have the other sign. Swapping the last two posts puts that right.',
       use: 'When the place within the triangle is needed too. Graphics cards mix the colours of the three corners with just these shares.',
       views: { map: { type: 'plane', label: 'first along one side, then beside the other' } },
       *steps(input) {
-        const { corners, beans } = input, [a, b, c] = corners, out = [], raw = turn(a, b, c), sign = raw < 0 ? -1 : 1, whole = raw * sign
-        yield { at: 'whole', say: `Every place can be reached from ${name(a)} by a share of the way to ${name(b)} and a share of the way to ${name(c)}. A full share is ${whole} here.`, vars: { whole }, map: bed(input, out, { lines: [[0, 1, 'now'], [0, 2, 'pair']] }) }
+        const { corners, beans } = input, clock = turn(...corners) < 0, [first, second] = clock ? [2, 1] : [1, 2], [a, b, c] = [corners[0], corners[first], corners[second]], out = [], whole = turn(a, b, c)
+        const told = clock ? `The posts are named with the clock, so swap the last two. The first side leads from ${name(a)} to ${name(b)} now, the second to ${name(c)}.` : `Every place can be reached from ${name(a)} by a share of the way to ${name(b)} and a share of the way to ${name(c)}.`
+        yield { at: clock ? ['whole', 'swap'] : 'whole', say: `${told} A full share is ${whole} here.`, vars: { whole }, map: bed(input, out, { lines: [[0, first, 'now'], [0, second, 'pair']] }) }
         for (const [i, p] of beans.entries()) {
-          const s = -turn(a, c, p) * sign || 0, t = turn(a, b, p) * sign || 0, yes = s >= 0 && t >= 0 && s + t <= whole
+          const s = -turn(a, c, p) || 0, t = turn(a, b, p), yes = s >= 0 && t >= 0 && s + t <= whole
           const mid = [cut(a[0] + (b[0] - a[0]) * s / whole), cut(a[1] + (b[1] - a[1]) * s / whole)]
           const last = beans.length + 3, far = Math.abs(s) > 3 * whole || Math.abs(t) > 3 * whole
           const why = s < 0 ? 'The first one is below 0, so it is outside.' : t < 0 ? 'The second one is below 0, so it is outside.' : yes ? `Together ${s + t}${s + t === whole ? `, all of ${whole}: it is on the third side` : `, not above ${whole}. It is in the bed`}.` : `Together ${s + t}, more than ${whole}. That is beyond the third side.`
@@ -221,7 +222,7 @@ def beans_in_bed(corners, beans):
     a, b, c = corners
     whole = turn(a, b, c)              #@ whole
     if whole < 0:
-        b, c, whole = c, b, -whole     #@ whole
+        b, c, whole = c, b, -whole     #@ swap
     answer = []
     for p in beans:
         s, t = -turn(a, c, p), turn(a, b, p)                    #@ shares
@@ -237,7 +238,7 @@ function beansInBed(corners, beans) {
   let [a, b, c] = corners;
   let whole = turn(a, b, c);           //@ whole
   if (whole < 0) {
-    [b, c, whole] = [c, b, -whole];    //@ whole
+    [b, c, whole] = [c, b, -whole];    //@ swap
   }
   const answer = [];
   for (const p of beans) {
@@ -258,9 +259,9 @@ class Solution {
     int[] a = corners[0], b = corners[1], c = corners[2];
     long whole = turn(a, b, c);        //@ whole
     if (whole < 0) {
-      b = corners[2];                  //@ whole
-      c = corners[1];                  //@ whole
-      whole = -whole;
+      b = corners[2];                  //@ swap
+      c = corners[1];                  //@ swap
+      whole = -whole;                  //@ swap
     }
     boolean[] answer = new boolean[beans.length];
     for (int i = 0; i < beans.length; i++) {
@@ -286,8 +287,8 @@ vector<bool> beansInBed(const vector<Point>& corners, const vector<Point>& beans
   Point a = corners[0], b = corners[1], c = corners[2];
   long long whole = turn(a, b, c);     //@ whole
   if (whole < 0) {
-    swap(b, c);                        //@ whole
-    whole = -whole;                    //@ whole
+    swap(b, c);                        //@ swap
+    whole = -whole;                    //@ swap
   }
   vector<bool> answer;
   for (const Point& p : beans) {

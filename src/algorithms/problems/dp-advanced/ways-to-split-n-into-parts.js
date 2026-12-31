@@ -92,9 +92,9 @@ export default {
           const say = i === 0 ? `Begin with the longest row possible: all ${n === 1 ? 'of the 1 chair' : `${n} chairs`}. No chair is left, 1 way.`
             : i === 1 ? `Now a row of ${way[0]}. ${many(n - way[0], 'chair')} ${n - way[0] === 1 ? 'is' : 'are'} left for the next row. ${i + 1} ways.`
               : `${way.join(' + ')}. ${same === 0 ? `The first row gets shorter: ${way[0]}. All rows behind it have at most ${way[0]}.` : `Row ${same + 1} gets shorter, the rest is filled up again.`} ${i + 1} ways.`
-          yield { at: ['row', 'full'], say, vars: { count: i + 1 }, rows: seats(way, { kept: cellsOf(way.slice(0, same)), now: cellsOf(way, same) }) }
+          yield { at: ['row', 'full'], say, vars: { found: i + 1 }, rows: seats(way, { kept: cellsOf(way.slice(0, same)), now: cellsOf(way, same) }) }
         }
-        yield { at: 'end', say: `The first row cannot get any shorter. In all there ${list.length === 1 ? 'is 1 way' : `are ${list.length} ways`}.`, vars: { count: list.length }, rows: seats(list.at(-1), { good: cellsOf(list.at(-1)) }) }
+        yield { at: 'end', say: `The first row cannot get any shorter. In all there ${list.length === 1 ? 'is 1 way' : `are ${list.length} ways`}.`, vars: { found: list.length }, rows: seats(list.at(-1), { good: cellsOf(list.at(-1)) }) }
         return list.length
       },
       code: {
@@ -308,13 +308,13 @@ int waysToSplit(int chairs) {
           const say = s === 3 ? 'Sum 3: plus for a row of 3. Ways that have a row of 1 and one of 2 were added twice, so minus once for 1 and 2 together. They cancel.' : `Sum ${s}: ${many(plus.length, 'set')} with plus${minus.length ? `, ${minus.length} with minus because of an even number of lengths` : ''}. ${rest ? `One ${rest > 0 ? 'plus' : 'minus'} is left over` : 'They cancel'}.`
           yield { at: rest ? (gapsUpTo(s).length % 2 ? 'near' : 'far') : [], say, vars: { distance: s }, sets: { cells: text(sets), tone: { good: text(plus), bad: text(minus) } }, ways: { ...table({ [rest > 0 ? 'good' : rest < 0 ? 'bad' : 'gone']: [[1, s]] }), rows: [Array(n + 1).fill(''), [...left]] } }
         }
-        yield { at: 'start', say: 'Now count. For 0 chairs there is one way: no row at all.', vars: { chairs: 0 }, sets: { cells: gapsUpTo(n).map(([gap]) => `${gap}`), tone: { good: gapsUpTo(n).filter((g) => g[1] > 0).map(([gap]) => `${gap}`), bad: gapsUpTo(n).filter((g) => g[1] < 0).map(([gap]) => `${gap}`) } }, ways: table({ good: [[0, 0]] }) }
+        yield { at: 'start', say: 'Now count. For 0 chairs there is one way: no row at all.', vars: { n: 0 }, sets: { cells: gapsUpTo(n).map(([gap]) => `${gap}`), tone: { good: gapsUpTo(n).filter((g) => g[1] > 0).map(([gap]) => `${gap}`), bad: gapsUpTo(n).filter((g) => g[1] < 0).map(([gap]) => `${gap}`) } }, ways: table({ good: [[0, 0]] }) }
         for (let m = 1; m <= n; m++) {
           const gaps = gapsUpTo(m), sum = add(gaps.map(([gap, s]) => s * ways[m - gap]))
           const say = `${many(m, 'chair')}: ${gaps.map(([gap, s], i) => `${i ? ` ${s > 0 ? '+' : '-'} ` : ''}${ways[m - gap]}`).join('')} = ${sum}, from distance ${spoken(gaps.map(([gap]) => gap))}.`
           const used = (s) => gaps.filter((g) => g[1] === s).flatMap(([gap]) => [[0, m - gap], [1, gap]])
           ways.push(sum)
-          yield { at: ['add', 'keep'], say, vars: { chairs: m }, ways: table({ good: used(1), bad: used(-1), now: [[0, m]] }) }
+          yield { at: ['add', 'keep'], say, vars: { n: m }, ways: table({ good: used(1), bad: used(-1), now: [[0, m]] }) }
         }
         yield { at: 'end', say: `For ${many(n, 'chair')} there ${ways[n] === 1 ? 'is 1 way' : `are ${ways[n]} ways`}.`, vars: { chairs: n }, ways: table({ good: [[0, n]] }) }
         return ways[n]

@@ -124,7 +124,7 @@ export default {
           const d = far[n - 1], way = d === FAR ? [] : [n - 1]
           while (way.length && from[way[0]] !== null) way.unshift(from[way[0]])
           const flown = fly.map((p) => paths[p].slice(0, 2)), where = fly.length ? `Fly over ${list(flown.map(([a, b]) => `${a} to ${b}`))}` : 'Do not fly at all'
-          if (d < best) { best = d; bestShow = [way, flown]; yield draw(['measure', 'better'], `${where}: over ${way.join(', ')} it takes ${d} minutes. That is the best so far.`, way, flown, 'good', { minutes: d }) } else if (d < FAR && shown++ < 12) yield draw('measure', `${where}: ${d} minutes over ${way.join(', ')}. Not less than ${best}.`, way, flown, 'kept', { minutes: d })
+          if (d < best) { best = d; bestShow = [way, flown]; yield draw(['measure', 'better'], `${where}: over ${way.join(', ')} it takes ${d} minutes. That is the best so far.`, way, flown, 'good', { trip: d }) } else if (d < FAR && shown++ < 12) yield draw('measure', `${where}: ${d} minutes over ${way.join(', ')}. Not less than ${best}.`, way, flown, 'kept', { trip: d })
         }
         yield* choose(0, k, [])
         yield draw('end', best === FAR ? 'No choice led to the palace. The answer is -1.' : `All ${tried} choices are measured. The quickest trip takes ${best} minutes.`, ...(bestShow ?? [[], []]), 'good')

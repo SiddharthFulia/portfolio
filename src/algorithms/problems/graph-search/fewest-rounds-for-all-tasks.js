@@ -97,7 +97,7 @@ export default {
       *steps({ n, rules }) {
         const nodes = nodesOf(n), done = []
         let shifts = 0
-        const draw = (at, say, tone = {}, paths = {}) => ({ at, say, vars: { shifts, left: n - done.length }, jobs: { nodes, edges: rules, tone: { good: done, ...tone }, paths: { gone: rules.filter(([a]) => done.includes(a)), ...paths } } })
+        const draw = (at, say, tone = {}, paths = {}) => ({ at, say, vars: { shifts, left: n - done.length - (tone.now?.length ?? 0) }, jobs: { nodes, edges: rules, tone: { good: done, ...tone }, paths: { gone: rules.filter(([a]) => done.includes(a)), ...paths } } })
         yield draw('begin', `${n === 1 ? 'One job is' : `All ${n} jobs are`} still to be done.`)
         while (done.length < n) {
           const holding = rules.filter(([a]) => !done.includes(a)), blocked = once(holding.map((r) => r[1]))

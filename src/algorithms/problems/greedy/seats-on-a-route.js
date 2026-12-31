@@ -95,8 +95,8 @@ export default {
         const list = peopleOf(trips).sort((x, y) => x.from - y.from), away = [], done = []
         let board = [], stop = null
         const draw = (at, say, tone = {}, keys = {}) => ({
-          at, say, vars: { seats, ...(stop !== null && { stop }), away: tone.bad?.length ?? away.length },
-          trips: { bars: barsOf(list), tone: { bad: [...away], kept: [...done], pair: board.filter((i) => !Object.values(tone).flat().includes(i)), ...tone }, at: { stop } },
+          at, say, vars: { seats, ...(stop !== null && { start: stop }), away: tone.bad?.length ?? away.length },
+          trips: { bars: barsOf(list), tone: { bad: [...away], kept: [...done], pair: board.filter((i) => !Object.values(tone).flat().includes(i)), ...tone }, at: { start: stop } },
           board: { pairs: board.map((i) => [list[i].name, list[i].to]), tone: keys },
         })
         yield draw('sort', `Looked for are as few people to turn away as possible, with ${chairs(seats)}. All trips are known, so let the bus run in your head first.`)

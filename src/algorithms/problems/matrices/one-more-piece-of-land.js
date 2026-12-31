@@ -260,8 +260,8 @@ int largestAfterFilling(const vector<string>& lake) {
       views: { lake: { type: 'grid', label: 'letter = island, number = size if filled', look: 'map' }, sizes: { type: 'map', label: 'island: its size' } },
       *steps({ lake }) {
         const text = lake.map((row) => [...row]), islands = islandsOf(lake), sizes = [], water = waterIn(lake), nameOf = ([r, c]) => (lake[r]?.[c] === '#' ? islands.findIndex((one) => has(one, [r, c])) : -1)
-        let best = 0, top = []
-        const draw = (at, say, tone = {}, light = {}, arrows = []) => ({ at, say, vars: { best }, lake: { ...named(text), tone, arrows }, sizes: { pairs: sizes.map((n, i) => [letter(i), n]), tone: light } })
+        let best = null, top = []
+        const draw = (at, say, tone = {}, light = {}, arrows = []) => ({ at, say, vars: best === null ? {} : { best }, lake: { ...named(text), tone, arrows }, sizes: { pairs: sizes.map((n, i) => [letter(i), n]), tone: light } })
         yield draw('begin', 'First go through the map and give every island a name. No island has one yet.')
         for (const [i, one] of islands.entries()) {
           one.forEach(([r, c]) => { text[r][c] = letter(i) })

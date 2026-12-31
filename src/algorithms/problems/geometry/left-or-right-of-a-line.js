@@ -108,7 +108,7 @@ export default {
       use: 'When you want the height itself, for example to say how far a house is above the line. For the side alone the other way is shorter.',
       views: { map: { type: 'plane', label: 'the canal, and its height at one x' } },
       *steps(input) {
-        const { a, b, points } = input, out = []
+        const { a, b, points } = input, out = [], updown = (v) => (v < 0 ? `${-v} down` : `${v} up`)
         const flip = b[0] < a[0] || (b[0] === a[0] && b[1] < a[1]), way = flip ? -1 : 1
         const run = (b[0] - a[0]) * way, rise = (b[1] - a[1]) * way
         const upright = run === 0
@@ -121,12 +121,12 @@ export default {
             out.push(side)
             continue
           }
-          const product = rise * x, rest = ((product % run) + run) % run, height = (product - rest) / run, exact = a[1] + product / run
-          const shown = Math.round(exact * 100) / 100, side = y > height ? way : y === height && rest === 0 ? 0 : -way
+          const product = rise * x, rest = ((product % run) + run) % run, height = (product - rest) / run, risen = Math.round(product / run * 100) / 100
+          const shown = Math.round((a[1] + product / run) * 100) / 100, side = y > height ? way : y === height && rest === 0 ? 0 : -way
           // Where the house is past an end of the canal, the line is drawn on from that end.
           const foot = [p[0], shown], end = Math.abs(p[0] - a[0]) < Math.abs(p[0] - b[0]) ? 0 : 1, inside = p[0] >= Math.min(a[0], b[0]) && p[0] <= Math.max(a[0], b[0])
           const last = points.length + 2
-          yield { at: side === 0 ? ['height', 'on'] : y > height ? ['height', 'above'] : ['height', 'below'], say: `At x = ${p[0]} the line is ${shown === exact ? '' : 'about '}${shown} high. ${name(p)} is ${side === 0 ? 'just as high, so it is on the line' : `${y > height ? 'above' : 'below'} it, so it is ${SIDE[side]}`}.`, vars: { height: a[1] + height, rest, y: p[1] }, map: map(input, out, side === 0 ? { tone: { pair: [i + 2] }, lines: inside ? [] : [[end, i + 2, 'kept']] } : { points: [foot], lines: [[i + 2, last, 'pair'], ...(inside ? [] : [[end, last, 'kept']])], tone: { pair: [i + 2], now: [last] } }) }
+          yield { at: side === 0 ? ['height', 'on'] : y > height ? ['height', 'above'] : ['height', 'below'], say: `Seen from ${name(a)}, ${name(p)} lies ${x < 0 ? `${-x} to the left` : `${x} to the right`} and ${updown(y)}. ${side === 0 ? 'The line is just as high there, so the house is on it.' : `There the line is ${risen * run === product ? '' : 'about '}${updown(risen)}. The house is ${y > height ? 'above' : 'below'} it, so it is ${SIDE[side]}.`}`, vars: { x, y, height, rest }, map: map(input, out, side === 0 ? { tone: { pair: [i + 2] }, lines: inside ? [] : [[end, i + 2, 'kept']] } : { points: [foot], lines: [[i + 2, last, 'pair'], ...(inside ? [] : [[end, last, 'kept']])], tone: { pair: [i + 2], now: [last] } }) }
           out.push(side)
         }
         yield { at: 'end', say: `Every house has its side: ${out.filter((s) => s > 0).length} left, ${out.filter((s) => s < 0).length} right, ${out.filter((s) => s === 0).length} on the line.`, vars: {}, map: map(input, out) }

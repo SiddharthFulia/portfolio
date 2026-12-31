@@ -95,13 +95,13 @@ export default {
           const last = found.slice(-LINES), r = last.length - 1
           return { shares: { rows: [...last, ...range(last.length, LINES).map(() => names.map(() => ''))], top: names, tone: { now: tone && r >= 0 ? names.map((_, c) => [r, c]) : [] } }, tally: { cells: tally, tone: tone ? { now: [found.at(-1)[0]] } : {} } }
         }
-        yield { at: 'start', say: `${n ? buns(n) : 'No bun'} for ${listed(names)}. Ann may take ${n ? `0 to ${n}` : 'nothing only'}. Whatever she leaves goes on to the next one.`, vars: { ways: 0 }, ...draw(false) }
+        yield { at: 'start', say: `${n ? buns(n) : 'No bun'} for ${listed(names)}. Ann may take ${n ? `0 to ${n}` : 'nothing only'}. Whatever she leaves goes on to the next one.`, vars: { found: 0 }, ...draw(false) }
         function* share(left, taken) {
           if (taken.length === k - 1) {
             const all = [...taken, left]
             found.push(all)
             tally[all[0]]++
-            yield { at: 'rest', say: k === 1 ? `Ann is the only one, so she gets ${n === 1 ? 'the bun' : n ? `all ${n}` : 'the empty tray'}. That is way 1.` : `${listed(names.slice(0, -1).map((x, i) => `${x} takes ${all[i] || 'none'}`))}, so ${left ? `${left} ${left === 1 ? 'is' : 'are'} left for ${names.at(-1)}` : `nothing is left for ${names.at(-1)}`}. That is way ${found.length}.`, vars: { ways: found.length }, ...draw(true) }
+            yield { at: 'rest', say: k === 1 ? `Ann is the only one, so she gets ${n === 1 ? 'the bun' : n ? `all ${n}` : 'the empty tray'}. That is way 1.` : `${listed(names.slice(0, -1).map((x, i) => `${x} takes ${all[i] || 'none'}`))}, so ${left ? `${left} ${left === 1 ? 'is' : 'are'} left for ${names.at(-1)}` : `nothing is left for ${names.at(-1)}`}. That is way ${found.length}.`, vars: { found: found.length }, ...draw(true) }
             return
           }
           for (let take = 0; take <= left; take++) yield* share(left - take, [...taken, take])

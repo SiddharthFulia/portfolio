@@ -95,7 +95,7 @@ export default {
       *steps({ days, prices }) {
         const n = days.length, asked = days.map(() => 0)
         let best = Infinity, plan = [], count = 0, shown = 0
-        const draw = (at, say, tickets = [], tone = {}, look = {}) => { shown++; return { at, say, vars: { best }, plan: strip(days, tickets, tone), asked: { rows: [asked.map((x) => x || '')], top: days, left: ['asked'], tone: look } } }
+        const draw = (at, say, tickets = [], tone = {}, look = {}) => { shown++; return { at, say, vars: { 'best so far': best }, plan: strip(days, tickets, tone), asked: { rows: [asked.map((x) => x || '')], top: days, left: ['asked'], tone: look } } }
         const mark = (chosen) => ({ pair: range(n, n + chosen.length) })
         yield draw('cover', `Day ${days[n - 1]} is the last travel day, and some ticket covers it. Let it end there. It can be good for 1, 7 or 30 days.`, SIZES.map((size, t) => [days[n - 1], size, t + 1, called(size)]), { now: [n - 1], pair: range(n, n + 3) })
         function* ask(left, chosen, total) {

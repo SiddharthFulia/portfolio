@@ -122,7 +122,7 @@ export default {
             if (minutes < least) { least = minutes; ways = 1 } else if (minutes === least) ways++
             const at = minutes < before ? 'quicker' : minutes === before ? 'equal' : 'slower', look = at === 'slower' ? 'bad' : 'good'
             const say = at === 'quicker' ? `This way takes ${minutes} minutes, ${was ? `less than ${before}. The ${count(was)} so far ${was > 1 ? 'do' : 'does'} not count any more` : 'the first one that is known'}: begin again with 1.` : at === 'equal' ? `This way takes ${minutes} minutes too, as long as the quickest so far. One more: ${count(ways)}.` : `This way takes ${minutes} minutes, more than ${least}. It does not count.`
-            if (tried <= shown) yield { at, say: say.replace('This way', way.length < 9 ? `The way ${way.join(', ')}` : 'This way'), vars: { minutes, ...vars() }, map: map(n, streets, { tone: { [look]: way }, paths: { [look]: pairs(way) } }), line: { cells: way, tone: { [look]: places(way.length) } } }
+            if (tried <= shown) yield { at, say: say.replace('This way', way.length < 9 ? `The way ${way.join(', ')}` : 'This way'), vars: { time: minutes, ...vars() }, map: map(n, streets, { tone: { [look]: way }, paths: { [look]: pairs(way) } }), line: { cells: way, tone: { [look]: places(way.length) } } }
             return
           }
           for (const [y, len] of near[x]) if (!way.includes(y)) { way.push(y); yield* go(y, minutes + len); way.pop() }

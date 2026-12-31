@@ -130,9 +130,9 @@ export default {
           const value = state.before + state.factor * state.number, hit = !zero && value === target
           if (hit) found.push(state.text)
           const say = zero ? `${cells.join(' ')} has a number that begins with 0. That is not allowed.` : `${cells.join(' ')}${gaps && cells.length > 1 ? ` = ${num(value)}` : ''}${hit ? `. That is the target, note the row down.` : `, not ${num(target)}.`}`
-          yield { at: hit ? ['row', 'work', 'found'] : ['row', 'work'], say: `Row ${row + 1} of ${all}: ${say}`, vars: { row: row + 1, target: num(target) }, ticket: { cells, tone: { [hit ? 'good' : zero ? 'bad' : 'now']: cells.map((_, i) => i) } }, found: { cells: small(found), tone: { good: hit ? small(found).slice(-1) : [] } } }
+          yield { at: hit ? ['row', 'work', 'found'] : ['row', 'work'], say: `Row ${row + 1} of ${all}: ${say}`, vars: { row, target: num(target) }, ticket: { cells, tone: { [hit ? 'good' : zero ? 'bad' : 'now']: cells.map((_, i) => i) } }, found: { cells: small(found), tone: { good: hit ? small(found).slice(-1) : [] } } }
         }
-        yield { at: 'end', say: `${some(all, 'row')} worked out, ${some(found.length, 'row')} with the result ${num(target)}.`, vars: { row: all, target: num(target) }, ticket: { cells: [...digits] }, found: { cells: small(found), tone: { good: small(found) } } }
+        yield { at: 'end', say: `${some(all, 'row')} worked out, ${some(found.length, 'row')} with the result ${num(target)}.`, vars: { target: num(target) }, ticket: { cells: [...digits] }, found: { cells: small(found), tone: { good: small(found) } } }
         return found
       },
       code: {

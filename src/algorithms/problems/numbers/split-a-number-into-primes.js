@@ -291,11 +291,11 @@ vector<long long> primeFactors(long long n) {
       *steps({ n }) {
         const out = []
         let rest = n
-        const draw = (at, say, d, tone = 'now') => ({ at, say, vars: { d, rest }, split: splitTree(n, out, rest, tone) })
+        const draw = (at, say, d, tone = 'now') => ({ at, say, vars: { ...(d && { d }), rest }, split: splitTree(n, out, rest, tone) })
         while (rest % 2 === 0) {
           rest /= 2
           out.push(2)
-          yield draw('twos', `${rest * 2} is even. Write down a 2, and ${rest} is left.`, 2, rest === 1 ? 'kept' : 'now')
+          yield draw('twos', `${rest * 2} is even. Write down a 2, and ${rest} is left.`, 0, rest === 1 ? 'kept' : 'now')
         }
         yield draw('odd', rest === 1 ? 'All that is left is 1.' : `${rest} is odd, so from now on only odd divisors can fit. Begin with 3.`, 3, rest === 1 ? 'kept' : 'now')
         let d = 3

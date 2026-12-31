@@ -203,7 +203,7 @@ int waysToThrow(int dice, int sides, int sum) {
         python: `
 def ways_to_throw(dice, sides, sum):
     ways = [1] + [0] * sum                           #@ begin
-    for d in range(dice):                            #@ row
+    for d in range(1, dice + 1):                     #@ row
         above, ways = ways, [0] * (sum + 1)
         for s in range(1, sum + 1):
             for face in range(1, min(sides, s) + 1):

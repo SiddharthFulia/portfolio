@@ -101,7 +101,7 @@ export default {
       views: VIEWS,
       *steps({ boats }) {
         const list = boatsOf(boats), n = list.length
-        const draw = (at, say, tone = {}) => ({ at, say, vars: { total: costOf(list) }, ...dock(list, tone) })
+        const draw = (at, say, tone = {}) => ({ at, say, vars: { [at === 'sum' ? 'total' : 'cost now']: costOf(list) }, ...dock(list, tone) })
         yield draw('start', `Looked for is the cheapest order. In the order given, the boats cost ${costOf(list)} together. Now compare neighbours.`)
         for (let i = 1; i < n; i++) {
           for (let j = i; j > 0; j--) {
