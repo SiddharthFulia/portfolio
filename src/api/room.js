@@ -9,6 +9,7 @@
 
 import { get } from './request';
 import { readAnswer, unparsed } from '../lib/plainError';
+import { keyFor } from '../lib/browserKey';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 
@@ -40,7 +41,7 @@ export async function uploadAndAnalyze(file, { signal, jobId } = {}) {
   const res = await fetch(`${BE_URL}/api/room/analyze`, {
     method: 'POST',
     body: fd,
-    headers: { ...vaultHeaders() },
+    headers: { ...vaultHeaders(), ...keyFor('/api/room/analyze') },
     signal,
   });
   if (!res.ok) {

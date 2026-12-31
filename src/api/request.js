@@ -1,5 +1,6 @@
 import { requireVaultUnlock } from '../contexts/VaultContext';
 import { readAnswer, unparsed } from '../lib/plainError';
+import { keyFor } from '../lib/browserKey';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 
@@ -57,7 +58,7 @@ export async function get(endpoint, params = {}, options = {}) {
 
   const runRequest = () => fetch(url.toString(), {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...options.headers },
+    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...keyFor(endpoint), ...options.headers },
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
 
@@ -82,7 +83,7 @@ export async function get(endpoint, params = {}, options = {}) {
 export async function post(endpoint, body = {}, options = {}) {
   const runRequest = () => fetch(`${BE_URL}${endpoint}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...options.headers },
+    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...keyFor(endpoint), ...options.headers },
     body: JSON.stringify(body),
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
@@ -108,7 +109,7 @@ export async function post(endpoint, body = {}, options = {}) {
 export async function del(endpoint, options = {}) {
   const runRequest = () => fetch(`${BE_URL}${endpoint}`, {
     method: 'DELETE',
-    headers: { ...vaultHeaders(), ...options.headers },
+    headers: { ...vaultHeaders(), ...keyFor(endpoint), ...options.headers },
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
 
@@ -126,7 +127,7 @@ export async function del(endpoint, options = {}) {
 export async function patch(endpoint, body = {}, options = {}) {
   const runRequest = () => fetch(`${BE_URL}${endpoint}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...options.headers },
+    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...keyFor(endpoint), ...options.headers },
     body: JSON.stringify(body),
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });

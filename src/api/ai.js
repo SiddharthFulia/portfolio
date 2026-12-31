@@ -446,6 +446,13 @@ export async function deleteCinemaRender(renderId) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
+/** Goes on from the last shot that was finished. No time limit: the server first takes its last frame. */
+export async function resumeCinemaRender(renderId) {
+  try {
+    const data = await post(`${ENDPOINTS.CINEMA_RENDER}/${renderId}/resume`);
+    return { data: data?.data || data, error: null };
+  } catch (err) { return { data: null, error: err.message }; }
+}
 // Cancel + purge an in-flight Cinema render. Marks the render row as
 // cancelled, drops queued shot jobs from the inflight table, marks
 // processing shots as cancelled (the GPU finishes the current one
@@ -856,28 +863,30 @@ export async function combineUpload(file, { onProgress } = {}) {
   }
 }
 
+// Downloads belong to this browser: the server only shows a job to the key
+// that made it (lib/browserKey.js).
 
 export async function ytdlCreate({ url, format, quality, worker = 'cobalt' }) {
   try {
-    const data = await post(ENDPOINTS.YTDL, { url, format, quality, worker }, mine('ytdl', 10000));
+    const data = await post(ENDPOINTS.YTDL, { url, format, quality, worker }, { timeout: 10000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlStatus(id) {
   try {
-    const data = await get(`${ENDPOINTS.YTDL_STATUS}/${id}`, {}, mine('ytdl', 6000));
+    const data = await get(`${ENDPOINTS.YTDL_STATUS}/${id}`, {}, { timeout: 6000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlList({ page = 1, limit = 30 } = {}) {
   try {
-    const data = await get(ENDPOINTS.YTDL_LIST, { page, limit }, mine('ytdl', 8000));
+    const data = await get(ENDPOINTS.YTDL_LIST, { page, limit }, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlDelete(id) {
   try {
-    const data = await del(`${ENDPOINTS.YTDL}/${id}`, mine('ytdl', 8000));
+    const data = await del(`${ENDPOINTS.YTDL}/${id}`, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -885,7 +894,7 @@ export async function ytdlDelete(id) {
 // BE writes Content-Disposition: attachment so the file saves.
 export function ytdlFileUrl(id) {
   const base = import.meta.env.VITE_BE_URL || '';
-  return `${base}${ENDPOINTS.YTDL_FILE}/${id}?k=${browserKey('ytdl')}`;
+  return `${base}${ENDPOINTS.YTDL_FILE}/${id}?k=${browserKey()}`;
 }
 
 // ─── Vault-gated admin dashboard ──────────────────────────────────

@@ -16,7 +16,7 @@ import '../../styles/video-studio.css'
 import '../../styles/cinema.css'
 import {
   generateVideo, getJobStatus, combineStatus, combineFileUrl,
-  patchCinemaRender, cancelCinemaRender,
+  patchCinemaRender, cancelCinemaRender, resumeCinemaRender,
 } from '../../api/ai'
 import { Arrive, Result, Roll } from '../redesign/motion'
 
@@ -34,6 +34,8 @@ const PHASES = {
   cancelled:  'Nothing is running',
 }
 const RUN = ['Being made', 'now']
+// For somebody who only has the link: nothing here is theirs to start or stop.
+const THEIRS = { idle: [['Not made', 'yet'], 'Not started yet'], cancelled: [['It was', 'stopped'], 'Nothing is running'] }
 const HEADS = { idle: ['Ready to', 'render'], rendering: RUN, extracting: RUN, uploading: RUN, combining: ['Almost', 'done'], done: ['It is', 'ready'], failed: ['That did not', 'work'], cancelled: ['You', 'stopped it'] }
 const SHOT = { pending: 'Not started', queued: 'In line', processing: 'Being made', completed: 'Done', failed: 'Failed' }
 
@@ -318,23 +320,12 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
 
       if (hasAnyCompleted) {
         setPhase('rendering')
-        // Real BE chain resume. Parse the response so we can surface
-        // failures to the user instead of swallowing them.
-        try {
-          const base = import.meta.env.VITE_BE_URL || ''
-          const resp = await fetch(`${base}/api/cinema/render/${renderId}/resume`, { method: 'POST' })
-          const body = await resp.json().catch(() => null)
-          if (!resp.ok || body?.status === false) {
-            const msg = body?.message || body?.error || `Resume failed (${resp.status})`
-            notice.error(msg)
-            setPhase('failed')
-            persist({ status: 'failed', phase: 'failed', error: msg })
-          } else {
-            notice.success(`Going on from shot ${(body?.data?.resumedFromShotIndex ?? 0) + 1}`)
-          }
-        } catch (e) {
-          notice.error(`It could not go on: ${e.message || e}`)
-        }
+        const { data, error } = await resumeCinemaRender(renderId)
+        if (error) {
+          notice.error(error)
+          setPhase('failed')
+          persist({ status: 'failed', phase: 'failed', error })
+        } else notice.success(`Going on from shot ${(data?.resumedFromShotIndex ?? 0) + 1}`)
         return
       }
 
@@ -425,7 +416,8 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
 
   if (!shotPrompts.length) return null
 
-  const [head, accent] = HEADS[phase] || HEADS.idle
+  const theirs = initialRender?.mine === false
+  const [[head, accent], title] = (theirs && THEIRS[phase]) || [HEADS[phase] || HEADS.idle, PHASES[phase] || PHASES.idle]
   const isRunning = phase === 'rendering' || phase === 'extracting' || phase === 'uploading' || phase === 'combining'
   // Resume from currentShotIndex when there's already work done on this
   // render (refresh case). A fresh render starts from 0.
@@ -459,7 +451,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
             {isRunning && worker && !joining && <WorkerWait size="lg" source={worker} working={shots.some(s => s.status === 'processing')} sign={shots.map(s => `${s.status}${s.progressPercent}`).join()} />}
             <div>
               <p className="text-3xl font-semibold tracking-tight">
-                {isRunning && !joining ? <>{PHASES[phase]} <Roll quiet value={Math.min(currentShotIndex + 1, shotPrompts.length)} /> of {shotPrompts.length}</> : PHASES[phase] || PHASES.idle}
+                {isRunning && !joining ? <>{PHASES[phase]} <Roll quiet value={Math.min(currentShotIndex + 1, shotPrompts.length)} /> of {shotPrompts.length}</> : title}
                 {joining && <>, <Roll quiet value={combineRow?.progress || 0} />%</>}
               </p>
               {/* one frame per shot, lit once it is made */}
@@ -473,14 +465,14 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                   : `${shotPrompts.length} shots of ${projectDuration} seconds. Each one starts from the last frame of the one before.`}
               </p>
             </div>
-            {isRunning
+            {theirs ? null : isRunning
               ? <Button size="large" onClick={cancelPipeline}>Cancel</Button>
               : (
                 <Button variant="primary" className="vs-go" icon={<VideoCameraOutlined />} onClick={() => startRender({ resume: hasProgress })}>
                   {hasProgress ? `Go on from shot ${(currentShotIndex || 0) + 1}` : `Render ${shotPrompts.length} shots`}
                 </Button>
               )}
-            {!isRunning && worker && <div className="flex justify-center"><WorkerPulse source={worker} className="wp-wrap wp-fit" /></div>}
+            {!isRunning && worker && !theirs && <div className="flex justify-center"><WorkerPulse source={worker} className="wp-wrap wp-fit" /></div>}
           </div>
         </section>
       )}
