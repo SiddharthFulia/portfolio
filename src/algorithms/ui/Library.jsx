@@ -1,18 +1,19 @@
 // The practice problems on the hub: sections with their progress, and as soon as
 // somebody searches or filters, the problems themselves. The names of all problems
-// are downloaded only then, and rows are drawn as they are scrolled to.
+// are downloaded only then, and rows are drawn as they are scrolled to (Found.jsx).
 import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Select } from 'antd'
 import { ArrowRight } from 'lucide-react'
-import { AutoLoad, Button, useReveal } from '../../components/ui'
+import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import useQueryState from '../../hooks/useQueryState'
 import { BY_LEVEL, BY_SECTION, TOTAL } from 'virtual:algorithms/counts'
 import { loadNames } from '../data.js'
 import { pathOf, sectionPath } from '../entry.js'
 import { LEVELS, SECTIONS, SECTION_BY_ID, TECHNIQUES } from '../sections.js'
-import { Bar, Row } from './Practice'
+import Found from './Found'
+import { Bar } from './Practice'
 import { useProgress } from './progress'
 import './library.css'
 
@@ -89,7 +90,6 @@ export default memo(function Library({ query, onFound }) {
     return [{ value: ANY, label: 'All techniques' }, ...[...n].sort((a, b) => b[1] - a[1]).map(([t, c]) => ({ value: t, label: `${t[0].toUpperCase()}${t.slice(1)} (${c})` }))]
   }, [list])
   const doneIn = useMemo(() => { const n = {}; for (const p of list ?? []) if (solved[p.slug]) n[p.section] = (n[p.section] ?? 0) + 1; return n }, [list, solved])
-  const feed = useReveal(rows, { key: `${query}|${level}|${section}|${tag}`, step: 40 })
   useEffect(() => { onFound(list ? found.length : null) }, [onFound, list, found])
   const clear = () => { setLevel('all'); setSection(ANY); setTag(ANY) }
   if (!TOTAL) return null
@@ -114,11 +114,7 @@ export default memo(function Library({ query, onFound }) {
         <p className="alg-none">The list could not be loaded. Check the connection and load the page again.</p>
       ) : list && !rows.length ? (
         <div className="alg-none"><p>No problem fits.</p>{filtered && <Button className="!min-h-[48px]" onClick={clear}>Take the filters away</Button>}</div>
-      ) : (
-        <AutoLoad feed={feed} className="alg-found" unit={UNIT} how="none">
-          {feed.items.map((p) => <div key={p.slug}><Row p={p} done={!!solved[p.slug]} note={`${SECTION_BY_ID[p.section].title}, ${p.level}`} /></div>)}
-        </AutoLoad>
-      )}
+      ) : list && <Found key={`${query}|${level}|${section}|${tag}`} rows={rows} solved={solved} />}
     </section>
   )
 })

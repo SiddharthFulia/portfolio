@@ -364,10 +364,11 @@
 .alg-practice h3 .alg-level { font-size: 1.25rem; }
 .alg-tally { font-size: 1rem; font-weight: 400; white-space: nowrap; color: rgb(var(--ink-2-c)); }
 .alg-done { display: block; flex: 1; max-width: 220px; height: 5px; border-radius: 3px; background: linear-gradient(var(--cat-game), var(--cat-game)) 0 / calc(var(--part) * 100%) 100% no-repeat rgb(var(--ink-1-c) / 0.1); }
-.alg-practice ul, .alg-found, .alg-related { display: grid; gap: 10px; }
-@media (min-width: 768px) { .alg-practice ul, .alg-found { grid-template-columns: 1fr 1fr; } }
-.alg-practice li, .alg-found > *, .alg-related li { min-width: 0; }
-.alg-practice li, .alg-found > * { content-visibility: auto; contain-intrinsic-size: auto 76px; }
+.alg-practice ul, .alg-found, .alg-part, .alg-related { display: grid; gap: 10px; }
+.alg-part:empty { height: calc(var(--n) * var(--each, 86px) - 10px); border-radius: 16px; background: rgb(var(--surface-1-c) / 0.5); }
+@media (min-width: 768px) { .alg-practice ul, .alg-part { grid-template-columns: 1fr 1fr; } }
+.alg-practice li, .alg-part > *, .alg-related li { min-width: 0; }
+.alg-practice li, .alg-part > * { content-visibility: auto; contain-intrinsic-size: auto 76px; }
 .alg-problem { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 14px; height: 100%; min-height: 60px; padding: 14px 18px; border-radius: 16px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 200ms; }
 .alg-problem:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .alg-problem-name { line-height: 1.35; }
