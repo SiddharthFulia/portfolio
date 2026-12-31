@@ -105,8 +105,8 @@ export default {
             yield draw('inside', `${name}, ${from} to ${to}: ${list[j].name} begins ${list[j].from === from ? 'at the same place' : 'earlier'} and ends ${list[j].to === to ? 'at the same place' : 'later'}. So ${name} lies inside ${list[j].name} and can go.`, { bad: [i], pair: [j] })
           } else {
             left++
-            const near = all(list).filter((k) => k !== i && list[k].from < to && list[k].to > from)
-            yield draw('stays', `${name}, ${from} to ${to}: ${!near.length ? 'no other map shows any part of it' : coveredByAll(list, i) ? `others show it together, but no single one begins by ${from} and reaches ${to}` : `no other map begins by ${from} and reaches ${to}`}. It stays.`, { good: [i], pair: near })
+            const near = coveredByAll(list, i) ? all(list).filter((k) => k !== i && list[k].from < to && list[k].to > from) : [], part = all(list).some((k) => k !== i && list[k].from < to && list[k].to > from)
+            yield draw('stays', `${name}, ${from} to ${to}: ${!part ? 'no other map shows any part of it' : near.length ? `others show it together, but no single one begins by ${from} and reaches ${to}` : `no other map begins by ${from} and reaches ${to}`}. It stays.`, { good: [i], pair: near })
           }
         }
         yield draw('end', `${left} of ${n} maps ${left === 1 ? 'is' : 'are'} left.`, { good: all(list).filter((i) => !out.includes(i)) })
