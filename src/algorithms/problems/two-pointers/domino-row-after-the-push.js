@@ -530,7 +530,7 @@ function rowInTheEnd(row) {
   questions: [
     { q: 'Why does an unseen L in front of the row change nothing?', a: 'It falls to the left, away from the row, so it touches nobody. But if the first push in the row is an L too, the two form a gap of the kind “same way”, and everything in it falls to the left, which is right.' },
     { q: 'Can a wave from one gap run into the next?', a: 'No. Between two gaps stands a domino that was pushed itself. It has fallen in the very first moment, and against a fallen domino nothing happens any more.' },
-    { q: 'How many seconds does it all take?', a: 'As long as the largest smaller number in the second way. For a gap of k dominoes between R and L that is k / 2, rounded down. For a gap that falls one way it is k.' },
+    { q: 'How many seconds does it all take?', a: 'Until the last domino falls. In the second way each one that falls does so after the smaller of its two numbers. In a gap of k dominoes between R and L the last two fall after k / 2 seconds, rounded down. In a gap that falls one way it takes k seconds.' },
     { q: 'Could the row be changed in place, without a copy?', a: 'In C++ yes, because a text can be changed there. In Python, JavaScript and Java a text is fixed, so a list of letters is needed anyway.' },
   ],
   related: ['rain-that-stays-between-the-bars', 'longest-mountain', 'distance-to-the-nearest-zero', 'next-larger-value-to-the-right'],
