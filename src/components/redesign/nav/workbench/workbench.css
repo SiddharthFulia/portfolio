@@ -449,6 +449,23 @@
   .wb-pocket .wb-rack-shelves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* A phone on its side, or a small window at 150 %: the search and the row of parts
+   share one line, so that the height is for what is in them. All six drawers at once. */
+@media (min-width: 560px) and (max-width: 1023.98px) and (max-height: 480px) {
+  .wb-pocket { display: grid; grid-template: "search thumb" auto "body body" minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .wb-pocket > .wb-search { grid-area: search; align-self: center; margin: 6px 0 0 8px; }
+  .wb-pocket > .relative { grid-area: body; }
+  .wb-thumb { grid-area: thumb; padding: 6px 6px 0; background: none; border: 0; }
+  .wb-scroll { padding-top: 10px; }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) and (max-height: 480px) {
+  .wb-pocket-fronts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wb-pocket .wb-front { gap: 4px; padding-block: 2px; }
+  .wb-pocket .wb-front .wb-name { font-size: 16px; }
+  .wb-pocket .wb-fan { flex-basis: 88px; height: 80px; }
+  .wb-pocket .wb-fan-card { left: 12px; top: 17px; width: 64px; height: 44px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wb-fan-card, .wb-caption, .wb-cover, .wb-rack-tools { animation: none; }
 }
