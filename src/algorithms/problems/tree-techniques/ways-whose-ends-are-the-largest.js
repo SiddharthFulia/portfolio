@@ -56,7 +56,7 @@ export default {
   about: 'Shepherds sit in a valley at different heights. Count the pairs that sit equally high with nobody higher on the trail between them.',
 
   task: [
-    'In a mountain valley a shepherd sits at every resting spot. Trails join the spots, and between any two of them there is **exactly one way**. Two shepherds visit each other only if both sit equally high and the way between them never goes higher. Nobody wants to climb for a visit.',
+    'In a mountain valley a shepherd sits at every resting spot. Trails join the spots, and between any two of them there is **exactly one way**. Two shepherds visit each other only if both sit equally high and the way between them never goes higher. Nobody wants to climb above his own height for a visit.',
     '`heights[i]` is the height of spot `i`, where a larger number lies higher. A trail `[a, b]` in `trails` joins the spots `a` and `b` without a rise in between. With n spots there are n − 1 trails.',
     'Return how many pairs of shepherds visit each other. The way may go down and pass other spots of the same height. A pair counts once, and nobody visits himself.',
     'The drawings call spot 0 A, spot 1 B and so on. So nobody mixes them up with the heights.',
@@ -139,10 +139,10 @@ export default {
         let pairs = 0
         yield { at: 'start', say: `Take the ${n === 1 ? 'only spot' : `${n} spots one after the other as a start`}. Walk to all sides, but never above the height of the start.`, vars: { pairs }, valley: paint() }
         for (const start of upTo(n)) {
-          const h = heights[start], spots = reach(near, start, (b) => heights[b] <= h), rest = spots.filter((x) => x !== start), same = rest.filter((x) => heights[x] === h), fresh = same.filter((x) => x > start), old = same.filter((x) => x < start)
+          const h = heights[start], spots = reach(near, start, (b) => heights[b] <= h), rest = spots.filter((x) => x !== start).sort((a, b) => a - b), same = rest.filter((x) => heights[x] === h), fresh = same.filter((x) => x > start), old = same.filter((x) => x < start)
           const walls = upTo(n).filter((x) => heights[x] > h && near[x].some((y) => spots.includes(y)))
           pairs += fresh.length
-          const where = rest.length ? `the walk comes to ${list(rest.sort((a, b) => a - b).map(L))}` : n === 1 ? 'there is nowhere to go' : `${list(walls.map(L))} ${walls.length === 1 ? 'is' : 'are'} higher, so nobody can be reached`
+          const where = rest.length ? `the walk comes to ${list(rest.map(L))}` : n === 1 ? 'there is nowhere to go' : `${list(walls.map(L))} ${walls.length === 1 ? 'is' : 'are'} higher, so nobody can be reached`
           const found = !rest.length ? '' : !same.length ? ' Nobody there is as high.' : ` ${fresh.length ? `Just as high and new: ${list(fresh.map(L))}.` : 'No new partner.'}${old.length ? ` With ${list(old.map(L))} the ${old.length === 1 ? 'pair is' : 'pairs are'} counted already.` : ''}`
           yield { at: fresh.length ? ['walk', 'count'] : rest.length ? 'walk' : n > 1 ? 'start' : [], say: `Start at ${L(start)}, height ${h}: ${where}.${found}`, vars: { pairs }, valley: paint({ now: [start], good: same, kept: rest.filter((x) => heights[x] < h), bad: walls }, { now: inside(trails, spots) }) }
         }
@@ -257,7 +257,7 @@ long long visitingPairs(const vector<int>& heights, const vector<vector<int>>& t
       idea: [
         'Look at the highest spots of the whole valley. No way can go above them, so **all of them visit each other**. With m of them these are m · (m − 1) / 2 pairs: each one has m − 1 partners, and that counts every pair twice.',
         'For all others they are only obstacles. Take them out: they are `gone`. The valley falls into parts, and no visit leads from one part into another. Do the same in each part.',
-        'The list `parts` holds one spot of each part. It may name a part twice, but then its spot is `gone` already, or the part has become smaller. `part` is the part that is looked at, `high` its greatest height, and `tops` are the spots there.',
+        'The list `parts` holds one spot of each part. It may name a part twice, here G, which lies beside F and beside H. A spot that is `gone` by then is skipped, any other one still stands for what is left around it. `part` is the part that is looked at, `high` its greatest height, and `tops` are the spots there.',
       ],
       right: 'Take two shepherds who visit each other. As long as neither they nor the way between them are touched, they are in the same part. A spot on this way is only taken out when it is one of the highest of its part, and then the two are as high and are taken out in the same round. There they are counted, once.',
       use: 'A good way to see why the heights decide the order. When there are only a few different heights, it is fast as well.',
@@ -278,7 +278,7 @@ long long visitingPairs(const vector<int>& heights, const vector<vector<int>>& t
           if (first && n > m) {
             const left = upTo(n).filter((a) => !gone.has(a)), seen = new Set(), groups = []
             for (const a of left) if (!seen.has(a)) { const g = reach(near, a, (b) => !gone.has(b)).sort((x, y) => x - y); g.forEach((x) => seen.add(x)); groups.push(g) }
-            yield { at: 'out', say: `Take ${m === 1 ? 'it' : 'them'} out. ${groups.length === 1 ? `One part is left, with ${list(groups[0].map(L))}.` : `${groups.length} parts are left: ${groups.map((g, i) => `${i && i === groups.length - 1 ? 'and ' : ''}${g.length > 1 ? g.map(L).join(' ') : `${L(g[0])} alone`}`).join(', ')}. Nobody visits anybody in another part, because the way leads over a higher spot.`}`, vars: { pairs }, valley: paint({ gone: [...gone], now: left }, { now: inside(trails, left) }) }
+            yield { at: 'out', say: `Take ${m === 1 ? 'it' : 'them'} out. ${groups.length === 1 ? `One part is left, with ${list(groups[0].map(L))}.` : `${groups.length} parts are left: ${groups.map((g, i) => `${i && i === groups.length - 1 ? 'and ' : ''}${g.length > 1 ? g.map(L).join(' ') : `${L(g[0])} alone`}`).join(', ')}. Each way between two parts leads over a higher spot: no visits.`}`, vars: { pairs }, valley: paint({ gone: [...gone], now: left }, { now: inside(trails, left) }) }
           }
           first = false
         }
@@ -425,14 +425,14 @@ long long visitingPairs(const vector<int>& heights, const vector<vector<int>>& t
       id: 'rising-water',
       name: 'Let the water rise and join the lakes',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'Sorting the trails takes n log n steps. After that each trail joins two lakes, and finding the lake of a spot takes only a few steps.',
+      cost: 'Sorting the trails takes n log n steps. After that each trail joins two lakes. Finding the lake of a spot takes only a few steps on average, because `lake` shortens the chain while it walks along it.',
       idea: [
-        'Now do the second way backwards and begin at the bottom. Water rises in the valley. A trail is under water when both ends are, so it waits for its **higher end**. Sort the trails by that. Spots joined under water form a lake.',
-        'When the water stands at height 3, two shepherds at height 3 visit each other exactly if they are on the same lake. So of each lake only two numbers matter: `top`, the height of its highest spot, and `many`, how many spots lie that high.',
-        'Each trail joins two lakes. If their tops are equal, everybody up there on one side gets everybody on the other side as a new partner: **multiply** the two numbers. If not, the lower lake has nobody to offer, and the higher one keeps its numbers.',
-        '`lake` finds the lake of a spot: each spot points to another one by `parent`, and the last one in this chain stands for the lake. `higherEnd` gives the height of a trail’s higher end.',
+        'Do the taking out backwards and begin at the bottom: water rises in the valley. A trail is under water when both ends are, so it waits for its **higher end**. Sort the trails by that. Spots joined under water form a lake.',
+        'When the water stands at height 3, two shepherds at height 3 visit each other exactly if they are on the same lake. Lower ones are finished, as each trail still to come goes up to 3 or higher. So only two numbers of a lake matter: `top`, the height of its highest spot, and `many`, how many spots lie that high.',
+        'Each trail joins two lakes. If their tops are equal, everybody up there on one side gets everybody on the other side as a new partner: **multiply** the two numbers. If not, the higher lake keeps its numbers.',
+        '`lake` finds the lake of a spot: `parent` leads from spot to spot, and the last one stands for the lake. `higherEnd` gives the height of a trail’s higher end.',
       ],
-      right: 'Two shepherds who visit each other get onto the same lake at the moment when the water reaches their height, because no trail between them is higher. The trail that joins their two lakes counts them, and that happens once. If two tops are equal, they are as high as the water, so no pair is counted that has a higher spot in between.',
+      right: 'Two shepherds who visit each other get onto the same lake at the moment when the water reaches their height, because no trail between them is higher. The trail that joins their two lakes counts them, and that happens once. The higher end of the trail is as high as the water and lies in one of the two lakes. So two equal tops are both as high as the water, and no pair is counted that has a higher spot in between.',
       use: 'Whenever the largest value on a way decides: sort by it and let the parts grow together. It works for networks with rings too, if you skip trails within one lake.',
       views: { valley: { type: 'graph', label: 'beside a spot: its height' }, lakes: { type: 'grid', label: 'two lakes, and the one they become' } },
       *steps({ heights, trails }) {
@@ -442,7 +442,7 @@ long long visitingPairs(const vector<int>& heights, const vector<vector<int>>& t
         let pairs = 0, level = 0, told = false, lowTold = false
         const single = upTo(Math.min(3, n)).map((i) => [L(i), [heights[i], 1]])
         yield { at: 'sort', say: n === 1 ? 'There is one spot and no trail, so there is nothing to join.' : `Water rises in the valley. A trail is under water when its higher end is. So this is the order: ${sorted.map(link).join(', ')}.`, vars: { pairs }, valley: paint(), lakes: table(single) }
-        if (n > 1) yield { at: 'begin', say: `At first each spot is a lake of its own: the top is its own height, and 1 shepherd sits there. ${L(0)}, for example, has top ${heights[0]}.`, vars: { pairs }, valley: paint({ now: [0] }), lakes: table(single, { now: [[0, 0], [0, 1]] }) }
+        if (n > 1) yield { at: 'begin', say: `At first each spot is a lake of its own: the top is its own height, and 1 shepherd sits there. ${L(0)}, for example, has top ${heights[0]}.${n > 3 ? ' The table shows the first 3 spots.' : ''}`, vars: { pairs }, valley: paint({ now: [0] }), lakes: table(single, { now: [[0, 0], [0, 1]] }) }
         for (const trail of sorted) {
           const h = Math.max(heights[trail[0]], heights[trail[1]]), low = Math.min(...trail), up = Math.max(...trail)
           let a = group[low], b = group[up]
@@ -453,7 +453,7 @@ long long visitingPairs(const vector<int>& heights, const vector<vector<int>>& t
           const atTop = (xs) => list(xs.filter((x) => heights[x] === h).map(L))
           const tooLow = !equal && told && !lowTold && many[b] > 1
           if (tooLow) lowTold = true
-          const text = equal ? `both lakes have top ${h}. ${atTop(left)} ${many[group[low]] === 1 ? 'meets' : 'meet'} ${atTop(right)}: ${one[1][1]} · ${two[1][1]} = ${more} new ${more === 1 ? 'pair' : 'pairs'}${pairs ? `, ${pairs + more} in all` : ''}.` : `the tops are ${one[1][0]} and ${two[1][0]}. ${told ? 'No new pair' : `Only one lake has somebody at height ${h}, so there is no new pair`}. Together: top ${top[a]}, with ${many[a]} there.${tooLow ? ` From now on the ${many[b]} at height ${top[b]} are too low for a new pair.` : ''}`
+          const text = equal ? `both lakes have top ${h}. ${atTop(left)} ${many[group[low]] === 1 ? 'meets' : 'meet'} ${atTop(right)}: ${one[1][1]} · ${two[1][1]} = ${more} new ${more === 1 ? 'pair' : 'pairs'}${pairs ? `, ${pairs + more} in all` : ''}.` : `the tops are ${one[1][0]} and ${two[1][0]}. ${told ? 'No new pair' : `Only one lake has somebody at height ${h}, so there is no new pair`}. Together: top ${top[a]}, with ${many[a]} there.${tooLow ? ` Any new way from the ${many[b]} at ${top[b] < 1000 ? 'height ' : ''}${top[b]} is too high.` : ''}`
           if (!equal) told = true
           pairs += more
           if (equal) many[a] += many[b]
@@ -672,7 +672,7 @@ long long visitingPairs(const vector<int>& heights, vector<vector<int>> trails) 
   questions: [
     { q: 'Does the order of trails with equal higher ends matter?', a: 'No. At one height the same spots grow together in the end, whatever comes first. Three lakes with 1, 1 and 1 shepherds at the top give 1 + 2 pairs, in every order.' },
     { q: 'Why look at the higher end of a trail and not at both?', a: 'Whoever walks a trail has to be allowed at both ends. So the higher one decides from which height on the trail can be used. The lower end was under water before.' },
-    { q: 'What if all spots lie in one row?', a: 'Then a stack is enough. Go from left to right, take off everybody lower than the new one, and count how many of the same height are left on top. The lakes give the same answer, only with a little more effort.' },
+    { q: 'What if all spots lie in one row?', a: 'Then a stack is enough. It holds heights, each with the number of shepherds there. Go from left to right and take off everything lower than the new one. If his own height is on top then, its number is his number of new pairs, and it grows by 1. If not, put him on top with the number 1. The lakes give the same answer, only with a little more effort.' },
     { q: 'How do taking out and rising water belong together?', a: 'They are the same steps in two directions. Taking out the highest spots tears a part into pieces, and finding the pieces costs a walk each time. Backwards the pieces grow together, and joining two sets is cheap.' },
     { q: 'What if the way between two spots is not the only one?', a: 'Then ask whether there is some way that never goes higher. Water finds it by itself: two spots are on one lake as soon as any such way exists. Trails between two spots of the same lake are skipped.' },
   ],
