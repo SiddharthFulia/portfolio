@@ -172,7 +172,13 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
     /** The match is decided, the last picture stays. */
     finish() { over = true },
     /** Lets go of everything, when the page goes into the background or the line is lost. */
-    release() { if (rules) { input = { ...rules.input.neutral }; held = 0 } },
+    release() {
+      if (!rules) return
+      input = { ...rules.input.neutral }
+      held = 0
+      lastSent = -Infinity
+      live.frame()               // a page in the background draws no pictures, and only they send
+    },
 
     frame(now = performance.now()) {
       count(now)
