@@ -112,7 +112,6 @@ export default function AutoLoad({
   const marker = useRef(null)
   const foot = useRef(null)
   const pressed = useRef(null)
-  const asked = useRef(false)    // the last part was asked for by scrolling
   const [cols, setCols] = useState(1)
 
   // The page can filter everything away while there is still more to look through.
@@ -144,25 +143,31 @@ export default function AutoLoad({
   useEffect(() => {
     if (status !== 'idle' || feed.old) return undefined
     // Watching starts anew after every part, so one that does not fill the
-    // screen is followed by the next. A quick flick can end below the list while
-    // a part is on its way: then the next one comes in under the visitor, who
-    // would sit in the footer of a half finished list otherwise. Not when the
-    // focus is down there: that is where the visitor wants to be.
+    // screen is followed by the next. A quick flick or one jump can end below the
+    // list: then the next part comes in under the visitor, who would sit in the
+    // footer of a half finished list otherwise. Not when the focus is down there:
+    // that is where the visitor wants to be.
     const root = scrollerOf(marker.current)
     const page = root || document.documentElement
-    const io = new IntersectionObserver((seen) => {
-      const { isIntersecting, boundingClientRect: at, rootBounds } = seen[seen.length - 1]
-      const past = asked.current && at.bottom < (rootBounds?.top ?? 0)
-        && !(foot.current.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING)
-      asked.current = isIntersecting || past
+    let asked = false
+    const ask = (past) => {
+      if (asked) return
+      asked = true
+      near.disconnect()
+      above.disconnect()
       page.style.overflowAnchor = past ? 'none' : ''
-      if (!asked.current) return
-      io.disconnect()
       measure()
       next()
-    }, { root, rootMargin: '0px 0px 100% 0px' })
-    io.observe(marker.current)
-    return () => io.disconnect()
+    }
+    const inIt = (seen) => seen[seen.length - 1].isIntersecting
+    const near = new IntersectionObserver((seen) => { if (inIt(seen)) ask(false); else page.style.overflowAnchor = '' }, { root, rootMargin: '0px 0px 100% 0px' })
+    // One of its own: a jump from far above the end to far below it changes nothing for the other.
+    const above = new IntersectionObserver((seen) => {
+      if (inIt(seen) && !(foot.current.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING)) ask(true)
+    }, { root, rootMargin: '1000000px 0px -100% 0px' })
+    near.observe(marker.current)
+    above.observe(marker.current)
+    return () => { near.disconnect(); above.disconnect() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, feed.old, feed.items, count, next])
 
