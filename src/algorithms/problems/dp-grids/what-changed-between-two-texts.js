@@ -87,7 +87,7 @@ export default {
     { name: 'All lines are gone', in: { before: ['a', 'b'], after: [] } },
     { name: 'Nothing has changed', in: { before: ['a', 'b', 'c'], after: ['a', 'b', 'c'] } },
     { name: 'Nothing in common', in: { before: ['a', 'b'], after: ['c', 'd'] } },
-    { name: 'The same line twice, but only once in the new text', in: { before: ['b', 'c', 'a', 'a'], after: ['a', 'b', 'c'] } },
+    { name: 'Only one of two equal lines can stay', in: { before: ['b', 'c', 'a', 'a'], after: ['a', 'b', 'c'] } },
     { name: 'A line in the middle is gone', in: { before: ['a', 'b', 'c'], after: ['a', 'c'] } },
     { name: 'The first line went to the end', in: { before: ['a', 'b', 'c'], after: ['b', 'c', 'a'] } },
     { name: 'Two lines changed places', in: { before: ['a', 'b'], after: ['b', 'a'] } },
