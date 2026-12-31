@@ -14,7 +14,7 @@ const TEAMS = ['Vermilion', 'Ultramarine']
 const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`
 
 export default function View({ live, room, me }) {
-  const area = useRef(null), map = useRef(null), labels = useRef([]), stick = useRef(null), knob = useRef(null), steer = useRef(null)
+  const area = useRef(null), map = useRef(null), top = useRef(null), labels = useRef([]), stick = useRef(null), knob = useRef(null), steer = useRef(null)
   const [hud, setHud] = useState(null)
   useSound()
   const looks = useMemo(() => {
@@ -24,7 +24,7 @@ export default function View({ live, room, me }) {
   }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { canvas, turn, broken } = useScene((el, onLost) => {
-    const made = makeScene(el, { live, looks, me, labels: labels.current, map: map.current, onHud: setHud, onLost })
+    const made = makeScene(el, { live, looks, me, labels: labels.current, map: map.current, top, onHud: setHud, onLost })
     if (!made) return null
     if (me < 0) return () => made.dispose()
     const wish = makeSteer(area.current, {
@@ -51,7 +51,7 @@ export default function View({ live, room, me }) {
       <canvas key={turn} ref={canvas} className="paint-scene" role="img" aria-label="The cloth on the floor and everybody on it" />
       {looks.map((_, i) => <span key={i} className="paint-name" ref={(el) => { labels.current[i] = el }}>{room.seats[i]?.name ?? ''}</span>)}
       {hud && (
-        <div className="paint-top">
+        <div className="paint-top" ref={top}>
           {hud.over
             ? <p className="paint-says" aria-hidden="true"><b>{Math.round(a)} % to {Math.round(b)} %</b>{best}</p>
             : <b className={`paint-time${hud.left <= 10 && hud.begun ? ' is-short' : ''}`}>{clock(hud.left)}</b>}

@@ -1,7 +1,7 @@
 // The picture of a match of Wet Paint. It asks the live game for the moment in every
 // frame and shows it; nothing in here decides anything.
 //
-//   const scene = makeScene(canvas, { live, looks, me, labels, map, onHud, onLost })     null without WebGL
+//   const scene = makeScene(canvas, { live, looks, me, labels, map, top, onHud, onLost })     null without WebGL
 //   scene.want(steer)   scene.toFloor(px, py) → [x, y] in the rules' metres   scene.dispose()
 import { CircleGeometry, Color, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
@@ -24,7 +24,7 @@ const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 const toward = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
 const ease = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t) }
 
-export default function makeScene(canvas, { live, looks, me, labels, map, onHud, onLost }) {
+export default function makeScene(canvas, { live, looks, me, labels, map, top, onHud, onLost }) {
   let built = false // the stage tells its size at once, before the scene is there
   const stage = makeStage(canvas, { fov: FOV, near: 0.5, far: 260, onFrame: frame, onSize: () => built && fit(), onLost })
   if (!stage) return null
@@ -39,7 +39,7 @@ export default function makeScene(canvas, { live, looks, me, labels, map, onHud,
   sun.shadow.camera.updateProjectionMatrix()
   stage.air('#5f5862', 40, 120)
 
-  let cloth = null, time = 100, away = 20, hudAt = 0, mapAt = 0, begun = false, ended = 0, second = 99, tin = 0, shake = 0, pushed = -1, asked = 0
+  let cloth = null, time = 100, away = 20, hudAt = 0, mapAt = 0, begun = false, ended = 0, second = 99, tin = 0, shake = 0, pushed = -1, asked = 0, roof = null
   const aside = map && stepAside(map, canvas), aim = new Vector3(), ray = new Vector3(), spot = new Vector3(), own = { x: W / 2, y: H / 2 }, X = (x) => x - W / 2, Z = (y) => H / 2 - y
 
   function fit() {
@@ -143,6 +143,8 @@ export default function makeScene(canvas, { live, looks, me, labels, map, onHud,
     if (time - mapAt > 0.16) { mapAt = time; draw(list) }
     if (time - hudAt > 0.12) {
       hudAt = time
+      const r = top.current?.getBoundingClientRect(), c = canvas.getBoundingClientRect()
+      roof = r && { from: r.left - c.left - 40, to: r.right - c.left + 40, down: r.bottom - c.top + 22 }
       const p = me >= 0 ? now.people[me] : null
       onHud({ left, share: b.have.map((n) => (n / b.free) * 100), team: p?.on ? p.team : -1, tin: p ? p.tin : 0, can: !!p && p.tin >= LEAST, begun, over })
     }
@@ -163,12 +165,15 @@ export default function makeScene(canvas, { live, looks, me, labels, map, onHud,
     labels.forEach((el, i) => {
       if (!el) return
       const p = list[i], seen = p.on && i !== me
+      let under = false // the time and the bar, which leave only half a name
       if (seen) {
         spot.set(X(p.x), people[i].avatar.height + 0.3, Z(p.y)).project(camera)
-        el.style.transform = `translate(${((spot.x + 1) / 2) * stage.size.w}px, ${((1 - spot.y) / 2) * stage.size.h}px) translate(-50%, -100%)`
+        const x = ((spot.x + 1) / 2) * stage.size.w, y = ((1 - spot.y) / 2) * stage.size.h
+        under = roof && y < roof.down && x > roof.from && x < roof.to
+        el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`
         if (el.dataset.team !== `${p.team}`) el.dataset.team = p.team
       }
-      el.style.opacity = seen && Math.abs(spot.x) < 1.05 && Math.abs(spot.y) < 0.98 ? 1 : 0
+      el.style.opacity = seen && !under && Math.abs(spot.x) < 1.05 && Math.abs(spot.y) < 0.98 ? 1 : 0
     })
   }
 
