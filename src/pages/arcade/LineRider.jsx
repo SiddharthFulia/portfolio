@@ -112,7 +112,7 @@ export default function LineRider() {
   const stop = () => { board.current.stop(); setPhase('draw'); setWon(null) }
   const showMe = () => { if (riding) return; setNote({ text: 'Watch: this is one way to do it.' }); setPhase('ride'); setTrail(null); board.current.show() }
   const showMap = () => { if (riding) stop(); setWon(null); setMap((m) => !m) }
-  const keep = () => { saveTrack(strokes); setSaved(true); if (onlyHere()) setNote({ text: 'Saved in this browser only: the track is too long for your account.' }) }
+  const keep = () => { saveTrack(strokes); setSaved(true); if (onlyHere()) setNote({ text: 'Saved. The track is too long for your account, so your other devices don’t get it.' }) }
   const showDemo = () => { if (riding) return; shown.current = demo(); change(shown.current); setNote(null); board.current.reset(); setPhase('ride'); requestAnimationFrame(() => board.current?.send()) }
 
   const onEnd = ({ state, ride, stars, shown: showed, way, best: far }) => {

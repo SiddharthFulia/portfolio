@@ -46,10 +46,10 @@ async function joinedBefore(f, along) {
 function Along({ on, onChange, must }) {
   const id = useId(), [words] = useState(progressWords)
   if (!words) return null
-  if (must) return <p>What you have done in this browser comes along.</p>
+  if (must) return <p>What you have done so far comes along.</p>
   return (
     <div className="pw-along">
-      <label htmlFor={id}>Bring this browser’s progress along<span>{on ? words : 'It waits here until you log out.'}</span></label>
+      <label htmlFor={id}>Bring your progress along<span>{on ? words : 'It comes back when you log out.'}</span></label>
       <Switch id={id} checked={on} onChange={onChange} />
     </div>
   )
@@ -208,7 +208,7 @@ export default function Window({ view: first, dark = false, onClose }) {
     leave: () => (busy && !fault.say ? <div role="status" className="pw-in"><h2 id={`${id}-t`}>Logging out</h2></div> : (
       <>
         <h2 id={`${id}-t`}>{again ? 'Play on as a guest' : 'Not everything is in your account yet'}</h2>
-        <p>{again ? `What you did as ${me.name} waits in this browser until the ID ${me.id} logs in here again. To keep playing with it, make a new account.` : 'If you log out now, the rest stays in this browser and waits until you log in here again.'}</p>
+        <p>{again ? `What you did as ${me.name} comes back when the ID ${me.id} logs in here again. To keep playing with it, make a new account.` : 'If you log out now, the rest follows when you log in here again.'}</p>
         {loose}
         {again ? <Button variant="primary" size="large" block loading={busy} onClick={() => leave(true)}>Play on as a guest</Button> : <Button variant="primary" size="large" block loading={busy} onClick={() => leave(false)}>Try once more</Button>}
         {again ? <Button size="large" block disabled={busy} onClick={() => go('join')}>Make a new account</Button> : <Button size="large" block disabled={busy} onClick={() => leave(true)}>Log out all the same</Button>}
