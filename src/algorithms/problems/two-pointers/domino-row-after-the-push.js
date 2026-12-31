@@ -205,7 +205,7 @@ string rowInTheEnd(const string& row) {
       ],
       right: 'A push from the left stops at the first L and at nothing else on its way, except where the wave from the other side has been earlier. In that case the other number is the smaller one there. So comparing the two numbers says who really arrives.',
       use: 'When you also want to know when each domino falls: the smaller number is the second in which it happens.',
-      views: { pushes: PUSHES, left: { type: 'row', label: 'steps from an R on the left' }, right: { type: 'row', label: 'steps from an L on the right' }, dominoes: DOMINOES },
+      views: { pushes: PUSHES, left: { type: 'row', label: 'steps from an R on the left', index: false }, right: { type: 'row', label: 'steps from an L on the right', index: false }, dominoes: DOMINOES },
       *steps({ row }) {
         const n = row.length, left = Array(n).fill(''), right = Array(n).fill(''), end = Array(n).fill('')
         const text = (x) => (x === Infinity ? '∞' : x)
@@ -340,7 +340,7 @@ string rowInTheEnd(const string& row) {
       ],
       right: 'A pushed domino falls in the first moment and never moves again, so no wave can get past it. That makes the gaps independent. Between R and L both waves move one domino a second, so they meet exactly in the middle.',
       use: 'The way to go: every stretch is settled at once, and the four cases are easy to check one by one.',
-      views: { pushes: { type: 'row', label: 'pushes, with an unseen domino at each end' }, dominoes: DOMINOES },
+      views: { pushes: { type: 'row', label: 'pushes, and an unseen one at each end' }, dominoes: DOMINOES },
       *steps({ row }) {
         const given = [...`L${row}R`], s = [...given], n = s.length
         const draw = (at, say, spots, tone = {}) => ({ at, say, vars: {}, pushes: { cells: given, at: spots, tone: { kept: [0, n - 1], ...(tone.top ?? {}) } }, dominoes: { cells: faces(s), at: tone.at ?? {}, tone: tone.end ?? {} } })

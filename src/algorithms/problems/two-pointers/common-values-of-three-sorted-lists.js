@@ -1,6 +1,6 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const NAMES = ['north', 'east', 'south']
-const ROWS = Object.fromEntries(NAMES.map((name) => [name, { type: 'row', label: name }]))
+const ROWS = Object.fromEntries(NAMES.map((name) => [name, { type: 'row', label: name, index: false }]))
 const COMMON = { type: 'items', label: 'heard by all three' }
 const rising = (r, n, most) => r.ints(n, 1, most).sort((a, b) => a - b)
 
