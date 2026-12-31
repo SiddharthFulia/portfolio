@@ -128,7 +128,7 @@ export default {
           return false
         }
         const answer = yield* visit(start)
-        yield draw('end', `${name(start)} is ${answer ? 'won' : 'lost'}, so return ${answer}. It took ${known.size} floor${known.size > 1 ? 's' : ''}, and one more plank would mean many times as many.`, start)
+        yield draw('end', `${name(start)} is ${answer ? 'won' : 'lost'}, so return ${answer}. It took ${known.size} floor${known.size > 1 ? 's' : ''}, and with more and longer planks this number grows very fast.`, start)
         return answer
       },
       code: {
@@ -543,7 +543,7 @@ function starterWins(planks, cuts) {
     { title: 'Knowing only won or lost for each plank', text: 'With the pieces 2 and 3 the planks 4 and 2 are both won on their own. Together they are won too, because the 4 can be made equal to the 2. Two planks of length 2 are won on their own as well, but together they are lost. So the mark alone does not tell what happens side by side.', wrong: 'Counts the planks that are won on their own', shows: { planks: [4, 2], cuts: [2, 3] } },
     { title: 'Using the lengths themselves', text: 'The XOR of the lengths is right if any piece may be sawn off. With a list of pieces a long plank can be worth nothing: with 2 and 3 a plank of length 5 is lost, although it is not empty.', wrong: 'Takes the XOR of the lengths, as if any piece were allowed', shows: { planks: [5], cuts: [2, 3] } },
     { title: 'Counting on from the largest number', text: 'The number is the smallest that is missing, and gaps count. From 5 the cuts 2 and 3 lead to two planks with the number 1. Nothing leads to a 0, so 5 gets the 0 and not a 2.', wrong: 'Takes one more than the largest number, not the smallest missing', shows: { planks: [5], cuts: [2, 3] } },
-    { title: 'Using the rule for one to k stones', text: 'A remainder is right only if all pieces from 1 to the largest are allowed. As soon as the list has gaps, the lost lengths lie in other places.', wrong: 'Divides by the largest piece plus one', shows: { planks: [4], cuts: [2, 3] } },
+    { title: 'Using the remainder by k + 1', text: 'If all pieces from 1 to k are allowed, a plank is lost exactly if its length is a multiple of k + 1. As soon as the list has gaps, this rule is wrong: with 2 and 3 it calls the 4 lost, but 4 is won.', wrong: 'Divides by the largest piece plus one', shows: { planks: [4], cuts: [2, 3] } },
     { title: 'Reaching behind the beginning of the list', text: 'A piece longer than the plank cannot be sawn off. In Python `number[length - cut]` with a negative index quietly reads from the end of the list, so the check `cut <= length` must not be missing.' },
   ],
   questions: [
