@@ -32,7 +32,7 @@
 //     for pages that start with nothing to play.
 //   * With reduced motion nothing plays by itself.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { still } from '../redesign/motion'
 
 export default function useStepEngine({ frames, frameCount = frames?.length ?? 0, demo, onFrame, initialSpeed = 1 } = {}) {
@@ -132,11 +132,12 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
   }, [frames])
 
   const atEnd = i >= frameCount - 1
+  const says = useMemo(() => frames?.map((f) => f?.msg), [frames])
   // Spread these on <StepControls>. Buttons with nothing to step through are off.
   const controls = {
     playing, onPlay: play, onPause: pause, onStep: step, onReset: () => { taken(); reset() }, speed, onSpeed: setSpeed,
     canPlay: frameCount > 1, canStepBack: i > 0, canStepNext: !atEnd,
-    step: i, steps: frameCount, onSeek: goTo,
+    step: i, steps: frameCount, onSeek: goTo, says,
   }
   return { i, playing, atEnd, play, pause, step, reset, goTo, speed, setSpeed, controls }
 }

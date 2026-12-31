@@ -13,7 +13,43 @@
 }
 .topic-stage > :first-child { border-radius: 24px 24px 0 0; }
 .topic-stage > :only-child { border-radius: 24px; }
-@media (min-width: 1280px) { .topic-stage > :first-child:not(:only-child) { border-radius: 24px 0 0 24px; } }
+
+/* What steers the drawing. Below it, the words of the step and the step buttons are a sheet at the lower
+   edge of the screen for as long as the drawing passes; everything else follows. */
+.topic-stage:has(> .topic-side) { display: flex; flex-direction: column; }
+.topic-side, .topic-controls { display: contents; }
+.topic-player { position: sticky; bottom: 0; z-index: 4; padding: 12px 16px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgb(var(--surface-1-c)); }
+.topic-player:last-child { border-radius: 0 0 24px 24px; }
+.topic-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px 40px; align-items: end; padding: 16px; border-top: 1px solid var(--line); }
+.topic-say { display: grid; margin-bottom: 10px; font-weight: 500; line-height: 1.5; color: rgb(var(--ink-1-c)); }
+.topic-say > * { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.topic-say:not(:has(p)) { display: none; }
+.topic-room { visibility: hidden; }
+.topic-track { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 14px; }
+.topic-track > :first-child { flex: 1; min-width: 0; }
+.topic-track > span { min-width: 7ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+@media (min-width: 640px) { .topic-player { padding: 16px 24px 10px; } .topic-fields { padding: 24px; } }
+
+/* Beside it where the page is wide enough, and on a phone held sideways. */
+@media (min-width: 1280px) {
+  .topic-stage:not(.topic-wide):has(> .topic-side) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+  .topic-stage:not(.topic-wide) > .topic-viz:not(:only-child) { border-radius: 24px 0 0 24px; }
+  .topic-stage:not(.topic-wide) > .topic-side { display: block; min-width: 0; border-left: 1px solid var(--line); }
+  .topic-stage:not(.topic-wide) .topic-controls { display: block; position: sticky; top: 80px; }
+  .topic-stage:not(.topic-wide) .topic-player { position: static; padding: 24px 24px 14px; border: 0; }
+  .topic-stage:not(.topic-wide) .topic-fields { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1099px) {
+  .topic-stage:has(> .topic-side) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 38%); }
+  .topic-stage > .topic-viz { padding: 12px; }
+  .topic-viz svg { max-height: calc(100svh - 36px); }
+  .topic-stage > .topic-viz:not(:only-child) { border-radius: 24px 0 0 24px; }
+  .topic-stage > .topic-side { display: block; min-width: 0; border-left: 1px solid var(--line); }
+  .topic-controls { display: block; }
+  .topic-player { top: 0; bottom: auto; padding: 12px 14px 4px; border: 0; }
+  .topic-player:not(:last-child) { border-radius: 0 24px 0 0; }
+  .topic-fields { display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: 14px; }
+}
 
 .topic-prose > * { break-inside: avoid; }
 .topic-prose > p:has(+ :is(ol, ul)) { break-after: avoid; }
@@ -42,14 +78,7 @@
 .topic-controls :is(.ant-input-number) { min-height: 44px; border-radius: 12px; }
 .topic-controls .ant-input-number-input { height: 42px; font-family: var(--font-mono); font-size: 16px; }
 
-/* Controls below a full-width drawing stand in columns. */
-.topic-wide > aside { border-left: 0; border-top: 1px solid var(--line); }
-@media (min-width: 768px) {
-  .topic-wide .topic-controls { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 40px; align-items: end; }
-  .topic-wide .topic-controls > * { margin: 0; }
-  .topic-even > * + * { border-left: 1px solid var(--line); }
-}
-.topic-wide > :first-child:not(:only-child) { border-radius: 24px 24px 0 0 !important; }
+@media (min-width: 768px) { .topic-even > * + * { border-left: 1px solid var(--line); } }
 .topic-even > * { border-radius: 24px; }
 
 /* The pieces the drawings are made of. One set for both themes; the pages name

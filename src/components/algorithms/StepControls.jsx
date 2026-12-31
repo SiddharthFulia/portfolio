@@ -1,10 +1,11 @@
-// StepControls — the transport every topic uses: play, step, a track to drag
-// along, speed. Takes what useStepEngine returns: <StepControls {...engine.controls} />
+// StepControls — the transport every topic uses: the words of the step, play, step,
+// a track to drag along, speed. Takes what useStepEngine returns: <StepControls {...engine.controls} />
 //
 //   playing, onPlay, onPause, onReset
 //   onStep(dir)              1 or -1
 //   step, steps, onSeek(n)   the track; left out when there is nothing to seek
 //   speed, onSpeed           0.25 to 4
+//   says                     the sentences of all steps, so that the longest has its room from the start
 //   canStepBack, canStepNext, canPlay
 //
 // Keyboard: Space plays and pauses, the arrow keys step, R starts over.
@@ -12,10 +13,15 @@
 // don't lose keystrokes, and with Ctrl / Cmd / Alt held so browser
 // shortcuts (Ctrl+R, Alt+Left) keep working.
 
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect, useMemo } from 'react'
 import { CaretRightFilled, PauseOutlined, ReloadOutlined, StepBackwardOutlined, StepForwardOutlined } from '@ant-design/icons'
 import { Button, Slider } from '../ui'
 import useThrough from './useThrough'
+
+// Where the words of the step (<Now>) stand: { place, setPlace } of the stage around.
+export const SayPlace = createContext(null)
+
+const SPEEDS = [1, 2, 4, 0.25, 0.5]
 
 // Does the focused element need this key itself?
 const ownsKey = (el, e) => {
@@ -47,7 +53,14 @@ export default function StepControls({
   canStepBack = true,
   canStepNext = true,
   canPlay = true,
+  says,
 }) {
+  const setPlace = useContext(SayPlace)?.setPlace
+  // One that is a little shorter than the longest may break into more lines.
+  const longest = useMemo(() => {
+    const all = [...new Set(says?.filter((s) => typeof s === 'string'))].sort((a, b) => b.length - a.length)
+    return all.filter((s, n) => n < 5 && s.length > all[0].length - 30)
+  }, [says])
   const at = useThrough({ step, steps, playing })
   const togglePlay = () => (playing ? onPause?.() : onPlay?.())
 
@@ -70,28 +83,29 @@ export default function StepControls({
 
   const side = '!min-h-[48px] !min-w-[44px] !px-0'
   return (
-    <div ref={at}>
+    <div ref={at} className="topic-transport">
+      <div className="topic-say">
+        {longest.map((s) => <p key={s} aria-hidden className="topic-room">{s}</p>)}
+        <div ref={setPlace} />
+      </div>
       <div className="flex items-center gap-2">
         <Button className={side} disabled={!canStepBack} onClick={() => onStep?.(-1)} icon={<StepBackwardOutlined />} title="Step back (left arrow)" aria-label="Step back" />
         <Button
-          variant="primary" className="!min-h-[48px] min-w-0 flex-1" onClick={togglePlay} disabled={!canPlay && !playing}
+          variant="primary" className="!min-h-[48px] min-w-0 flex-1 !px-2" onClick={togglePlay} disabled={!canPlay && !playing}
           icon={playing ? <PauseOutlined className="mo-pop" /> : <CaretRightFilled className="mo-pop" />} title="Play and pause (space bar)"
         >
           {playing ? 'Pause' : 'Play'}
         </Button>
         <Button className={side} disabled={!canStepNext} onClick={() => onStep?.(+1)} icon={<StepForwardOutlined />} title="Step forward (right arrow)" aria-label="Step forward" />
         <Button className={side} onClick={onReset} icon={<ReloadOutlined />} title="Start over (R)" aria-label="Reset" />
+        <Button className={`${side} font-mono`} onClick={() => onSpeed?.(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} title="Speed" aria-label={`Speed ${speed}, press to change`}>{speed}×</Button>
       </div>
       {onSeek && steps > 1 && (
-        <div className="mt-3">
-          <p className="flex justify-between text-sm"><span className="text-ink-2">Step</span><span className="font-medium">{step + 1} of {steps}</span></p>
+        <div className="topic-track">
           <Slider accent="amber" min={0} max={steps - 1} step={1} value={step} onChange={onSeek} tooltip={{ open: false }} ariaLabelForHandle="Step" />
+          <span>{step + 1} of {steps}</span>
         </div>
       )}
-      <div className="mt-2">
-        <p className="flex justify-between text-sm"><span className="text-ink-2">Speed</span><span className="font-medium">{speed}x</span></p>
-        <Slider accent="gray" min={0.25} max={4} step={0.25} value={speed} onChange={onSpeed} tooltip={{ open: false }} ariaLabelForHandle="Speed" />
-      </div>
     </div>
   )
 }

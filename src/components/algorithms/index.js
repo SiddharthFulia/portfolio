@@ -34,6 +34,7 @@ export {
   Lane,
   Row,
   OperationLog,
+  Steps,
 } from './layout'
 
 /* Transport + animation engine */

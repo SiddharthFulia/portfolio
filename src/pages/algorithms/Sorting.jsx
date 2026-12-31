@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRightFilled } from '@ant-design/icons'
 import {
-  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls, Steps,
   useStepEngine, Field, Choice, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
   RealWorldCard, IntInput, SeedInput, TONE,
 } from '../../components/algorithms'
@@ -359,10 +359,10 @@ export default function Sorting() {
         </VizPanel>
         <ControlsPanel>
           {mode === 'race' ? (
-            <div className='flex gap-2'>
+            <Steps><div className='flex gap-2'>
               <Button variant='primary' className='!min-h-[48px] flex-1' icon={<CaretRightFilled />} onClick={() => run(30)}>{running ? 'Race again' : 'Start the race'}</Button>
               <Button className='!min-h-[48px]' onClick={() => setRaced(null)} disabled={!running}>Stop</Button>
-            </div>
+            </div></Steps>
           ) : <StepControls {...engine.controls} />}
           {mode === 'detail' && (
             <Field label='Which one'>

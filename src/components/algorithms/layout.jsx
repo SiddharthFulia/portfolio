@@ -1,32 +1,38 @@
 // Layout wrappers + small primitives shared by every topic page.
 //
 //   VisualiserSection   the stage: a VizPanel and a ControlsPanel
+//   Steps               what moves the drawing, where it is not <StepControls>
 //   Field, TextInput, Choice, Toggle, FormNote   the controls
 //   Now, Facts, Fact, Legend, Chip, OperationLog what stands under the drawing
 
-import { createContext, useContext, useEffect, useRef } from 'react'
+import { Children, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Switch } from 'antd'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import Line from '../support/Line'
+import StepControls, { SayPlace } from './StepControls'
 import { TONE } from './tones'
 
 /* ── Layout wrappers ─────────────────────────────────────── */
 
-// One stage: the drawing on the left, what steers it on the right. Below
-// `xl:` the controls come under the drawing.
+// One stage: the drawing on the left, what steers it on the right. Below `xl:`
+// the controls come under the drawing. The words of the step (<Now>) and the step
+// buttons are one block that stays on the screen with the drawing (topics.css).
 //   wide   the drawing takes the full width, the controls stay below it
 //   even   two drawings side by side
 export function VisualiserSection({ wide = false, even = false, children }) {
+  const [place, setPlace] = useState(null)
+  const say = useMemo(() => ({ place, setPlace }), [place])
   return (
-    <>
+    <SayPlace.Provider value={say}>
     <section
       aria-label="Interactive visualiser"
-      className={`topic-stage grid grid-cols-1 rounded-3xl bg-surface-1 shadow-[inset_0_0_0_1px_var(--line),0_40px_80px_-60px_rgb(0_0_0/0.7)] ${wide ? 'topic-wide' : even ? 'topic-even md:grid-cols-2' : 'xl:grid-cols-[minmax(0,1fr)_340px]'}`}
+      className={`topic-stage grid grid-cols-1 rounded-3xl bg-surface-1 shadow-[inset_0_0_0_1px_var(--line),0_40px_80px_-60px_rgb(0_0_0/0.7)] ${wide ? 'topic-wide' : even ? 'topic-even md:grid-cols-2' : ''}`}
     >
       {children}
     </section>
     <Line kind="algorithm" className="topic-after" />
-    </>
+    </SayPlace.Provider>
   )
 }
 
@@ -48,11 +54,15 @@ export function VizPanel({ children, className = '' }) {
   )
 }
 
+export const Steps = ({ children }) => children
+
 export function ControlsPanel({ children }) {
+  const all = Children.toArray(children), steps = all.filter((c) => c.type === StepControls || c.type === Steps)
   return (
-    <aside className="min-w-0 border-t border-line xl:border-l xl:border-t-0" aria-label="Controls">
-      <div className={`topic-controls min-w-0 space-y-6 p-4 sm:p-6 xl:sticky xl:top-20 ${PANEL_TAP}`}>
-        {children}
+    <aside className="topic-side" aria-label="Controls">
+      <div className={`topic-controls ${PANEL_TAP}`}>
+        {steps.length > 0 && <div className="topic-player" data-own-corner>{steps}</div>}
+        {all.length > steps.length && <div className="topic-fields">{all.filter((c) => !steps.includes(c))}</div>}
       </div>
     </aside>
   )
@@ -157,8 +167,10 @@ export function Chip({ tone = 'amber', children }) {
   )
 }
 
-// What the current step does, in words.
+// What the current step does, in words. Stands with the step buttons, if there are any.
 export function Now({ children, err = false }) {
+  const place = useContext(SayPlace)?.place
+  if (place) return createPortal(<p className={err ? TONE.rose : undefined}>{children}</p>, place)
   return <p className={`mx-auto mt-5 min-h-[3.2em] max-w-[60ch] text-center text-body font-medium sm:min-h-[1.6em] ${err ? TONE.rose : 'text-ink-1'}`}>{children}</p>
 }
 
