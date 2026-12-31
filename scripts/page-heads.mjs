@@ -23,6 +23,10 @@ import { pictureOf, sitemapPaths } from './site-map.mjs'
 /** Second addresses that stay: the hand page opens with the pen at /draw. They name the first as the right one. */
 export const SECOND = { '/draw': '/hand' }
 
+/** Pages that speak with the server first of all: the browser opens the way there while it still loads the app. */
+const TALKS = new Set(['/play'])
+const wayTo = (api) => (api ? [`<link rel="preconnect" href="${esc(new URL(api).origin)}" crossorigin />`] : [])
+
 /** Pages that lead back to another one than their address says. */
 const WITHIN = { '/chess-classic': '/projects' }
 
@@ -60,12 +64,13 @@ const fill = (html, head, text) => {
 
 const meta = (key, name, content) => `<meta ${key}="${name}" content="${esc(content)}" />`
 
-export async function pageHtml(shell, page) {
+export async function pageHtml(shell, page, api) {
   const { path, name, title, about, trail, picture } = page
   const url = SITE + path
   const { file, width, height } = picture ?? { file: '/preview.jpg', width: 1200, height: 630 }
   const text = await textOf(page)
   const head = [
+    ...wayTo(TALKS.has(path) && api),
     `<title>${esc(title)}</title>`, meta('name', 'description', about), `<link rel="canonical" href="${esc(url)}" />`,
     meta('property', 'og:type', 'website'), meta('property', 'og:site_name', 'Siddharth Fulia'), meta('property', 'og:title', title), meta('property', 'og:description', about), meta('property', 'og:url', url),
     meta('property', 'og:image', SITE + file), meta('property', 'og:image:width', width), meta('property', 'og:image:height', height),
@@ -76,23 +81,24 @@ export async function pageHtml(shell, page) {
   return fill(shell, head, `${above}<h1>${esc(name)}</h1>${p(about)}${text}${nav('Main pages', MAIN.filter(([to]) => to !== path))}`)
 }
 
-const appHtml = (shell, title, heading, words) => fill(shell, [
+const appHtml = (shell, title, heading, words, api) => fill(shell, [
+  ...wayTo(api),
   `<title>${esc(title)}</title>`, meta('name', 'description', HOME_HEAD.about), meta('name', 'robots', 'noindex'),
   meta('property', 'og:site_name', 'Siddharth Fulia'), meta('property', 'og:title', HOME_HEAD.title), meta('property', 'og:description', HOME_HEAD.about),
   meta('property', 'og:image', `${SITE}/preview.jpg`), meta('property', 'og:image:width', 1200), meta('property', 'og:image:height', 630), meta('name', 'twitter:card', 'summary_large_image'),
 ].join('\n    '), `<h1>${heading}</h1>${p(words)}${list(MAIN.map(([path, name]) => link(path, name)))}`)
 
-/** Called when the build is written: one HTML file for each page, next to the built index.html. → address → HTML */
-export async function writePages(dir) {
+/** Called when the build is written: one HTML file for each page, next to the built index.html. `api`: where the server is. → address → HTML */
+export async function writePages(dir, api) {
   const shell = readFileSync(join(dir, 'index.html'), 'utf8')
-  writeFileSync(join(dir, 'app.html'), appHtml(shell, HOME_HEAD.title, 'This page needs JavaScript', 'It shows one result, one match or something behind a password. These pages can be read without it:'))
+  writeFileSync(join(dir, 'app.html'), appHtml(shell, HOME_HEAD.title, 'This page needs JavaScript', 'It shows one result, one match or something behind a password. These pages can be read without it:', api))
   writeFileSync(join(dir, '404.html'), appHtml(shell, 'Page not found · Siddharth Fulia', 'There is nothing at this address', 'It may have moved. These pages are there:'))
   const pages = await publicPages(), written = new Map()
   for (const [at, page] of [...pages.map((x) => [x.path, x]), ...Object.entries(SECOND).map(([at, to]) => [at, pages.find((x) => x.path === to)])]) {
     const folder = join(dir, at)
     if (at !== '/' && existsSync(new URL(`../public${at}/index.html`, import.meta.url))) throw new Error(`public${at}/index.html is in the way of the page ${at}`)
     mkdirSync(folder, { recursive: true })
-    const html = await pageHtml(shell, page)
+    const html = await pageHtml(shell, page, api)
     writeFileSync(join(folder, 'index.html'), html)
     if (at === page.path) written.set(at, html)
   }

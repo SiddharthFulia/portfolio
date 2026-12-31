@@ -19,8 +19,10 @@ const PLAIN = ['/src/data/counts.js', '/src/data/together.js', '/src/tools/names
 const here = (file) => new URL(file, import.meta.url)
 
 export default function siteLists() {
+  let api
   return {
     name: 'site-lists',
+    configResolved({ env }) { api = env.VITE_BE_URL },
     async transform(_, id) {
       const file = id.split('?')[0]
       if (!PLAIN.some((name) => file.endsWith(name))) return null
@@ -47,7 +49,7 @@ export default function siteLists() {
       const { LIST, listOf, listText } = await import(here('./changes.mjs').href)
       const { sitemapFiles } = await import(here('./site-map.mjs').href)
       const { NOTES_AT, toolNotes } = await import(here('./tool-notes.mjs').href)
-      const list = await listOf(await writePages(dir))
+      const list = await listOf(await writePages(dir, api))
       mkdirSync(path.join(dir, NOTES_AT), { recursive: true })
       for (const [slug, notes] of await toolNotes()) writeFileSync(path.join(dir, NOTES_AT, `${slug}.json`), JSON.stringify(notes))
       for (const [name, text] of Object.entries({ [LIST]: listText(list), ...sitemapFiles((path) => list.pages[path]?.[1]) })) writeFileSync(path.join(dir, name), text)
