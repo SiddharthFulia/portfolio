@@ -200,7 +200,7 @@ int seaViewRoom(int n) {
             yield { at: 'cross', say: `${p} is standing, so it is prime. Cross out its multiples${p > 2 ? ' that are left' : ''}: ${some(hit)}.`, vars: { n, end, p }, rooms: corridor(end, { gone: old, bad: hit, now: [p] }) }
           }
           const primes = range(2, end + 1).filter((x) => standing[x]), enough = primes.length >= n
-          yield { at: enough ? ['count', 'found'] : 'count', say: enough ? `Now ${primes.length} rooms are standing, enough for ${n} ${n > 1 ? 'guests' : 'guest'}. Counted from the front, guest ${n} gets room ${primes[n - 1]}.` : `Only ${primes.length} rooms are standing, but there are ${n} guests. The end was too near.`, vars: { n, end, primes: primes.length }, rooms: corridor(end, { gone: out(), [enough ? 'kept' : 'pair']: enough ? primes.filter((_, i) => i !== n - 1) : primes, good: enough ? [primes[n - 1]] : [] }) }
+          yield { at: enough ? ['count', 'found'] : 'count', say: enough ? `Now ${primes.length} ${primes.length === 1 ? 'room is' : 'rooms are'} standing, enough for ${n} ${n > 1 ? 'guests' : 'guest'}. Counted from the front, guest ${n} gets room ${primes[n - 1]}.` : `Only ${primes.length} rooms are standing, but there are ${n} guests. The end was too near.`, vars: { n, end, primes: primes.length }, rooms: corridor(end, { gone: out(), [enough ? 'kept' : 'pair']: enough ? primes.filter((_, i) => i !== n - 1) : primes, good: enough ? [primes[n - 1]] : [] }) }
           if (enough) return primes[n - 1]
         }
       },

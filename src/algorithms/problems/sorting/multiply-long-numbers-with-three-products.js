@@ -111,7 +111,7 @@ export default {
         for (const [i, x] of p.entries()) for (const [j, y] of q.entries()) {
           const old = sums[i + j], line = p.flatMap((_, r) => q.map((_, c) => [r, c])).filter(([r, c]) => r + c === i + j && r < i)
           rows[i][j] = x * y; sums[i + j] += x * y; products++
-          yield { at: 'multiply', say: `${x} · ${y} = ${x * y} counts ${PLACES[n + m - 2 - i - j]}. ${line.length ? `There ${line.length === 1 ? 'was' : 'were'} ${old} already, together ${sums[i + j]}.` : 'It is the first one there.'}`, vars: { products, i, j }, table: table({ now: [[i, j]], pair: line }), places: { cells: ['', ...sums], tone: { now: [i + j + 1] } } }
+          yield { at: 'multiply', say: `${x} · ${y} = ${x * y} counts ${PLACES[n + m - 2 - i - j]}. ${line.length ? `${old} ${old === 1 ? 'was' : 'were'} there already, together ${sums[i + j]}.` : 'It is the first one there.'}`, vars: { products, i, j }, table: table({ now: [[i, j]], pair: line }), places: { cells: ['', ...sums], tone: { now: [i + j + 1] } } }
         }
         const { text, say, cells } = carried(sums)
         yield { at: 'carry', say, vars: { products }, table: table(), places: { cells, tone: { good: range(cells.length - text.length, cells.length) } } }

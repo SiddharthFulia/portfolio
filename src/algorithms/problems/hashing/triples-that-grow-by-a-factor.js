@@ -94,7 +94,7 @@ export default {
           total += left.length * right.length
           yield { at: ['left', 'right', 'add'], say: `${w} in the middle. ${w % r ? `${w} / ${r} is no whole number, so nothing fits before it.` : `Before it: ${ofWeight(left.length, w / r)}.`} After it: ${ofWeight(right.length, w * r)}. So ${left.length} · ${right.length} = ${sets(left.length * right.length)}.`, vars: { r, total, j, w }, weights: { cells: weights, at: { j }, tone: { now: [j], pair: left, good: right } } }
         }
-        yield { at: 'end', say: `Each bell was the middle one once. There are ${sets(total)}.`, vars: { r, total }, weights: { cells: weights } }
+        yield { at: 'end', say: `Each bell was the middle one once. There ${total === 1 ? 'is' : 'are'} ${sets(total)}.`, vars: { r, total }, weights: { cells: weights } }
         return total
       },
       code: {
@@ -194,7 +194,7 @@ long long chimes(const vector<int>& weights, int r) {
           before.set(w, (before.get(w) ?? 0) + 1)
           yield { at: ['right', 'add', 'put'], say: `After it: ${ofWeight(right, w * r)}. So ${left} · ${right} = ${sets(left * right)}. Then the ${w} goes into \`before\`.`, vars: { r, total, j, w }, weights: { cells: weights, at: { j }, tone: { now: [j], pair, good } }, before: { pairs: before, tone: { now: [w] } }, after: { pairs: after, tone: right ? { good: [w * r] } : {} } }
         }
-        yield { at: 'end', say: `All bells are passed. There are ${sets(total)}.`, vars: { r, total }, weights: { cells: weights }, before: { pairs: before }, after: { pairs: after } }
+        yield { at: 'end', say: `All bells are passed. There ${total === 1 ? 'is' : 'are'} ${sets(total)}.`, vars: { r, total }, weights: { cells: weights }, before: { pairs: before }, after: { pairs: after } }
         return total
       },
       code: {

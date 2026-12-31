@@ -307,7 +307,7 @@ long long countRuns(const vector<int>& socks, int k) {
           total += left * right
           yield { at: 'times', say: `${left === 1 ? 'The one start goes' : `Each of the ${left} starts goes`} with ${right === 1 ? 'the one end' : `each of the ${right} ends`}: ${left} · ${right} = ${left * right} ${left * right === 1 ? 'run' : 'runs'}. In all that is ${total} so far.`, vars: { left, right, total }, socks: { cells: socks, tone: inside, span }, odd: { cells: odd, tone: marks }, pairs: { rows, left: range(before + 1, first + 1).map((i) => `from ${i}`), top: range(last, after).map((i) => `to ${i}`), tone: { good: rows.flatMap((r, y) => r.map((_, x) => [y, x])) } } }
         }
-        yield { at: 'end', say: many < k ? `There are only ${many} odd numbers, so no group of ${k} exists. The answer is ${total}.` : `Every group of ${k === 1 ? 'one odd number' : `${k} odd numbers`} has been counted. ${runs(total)} in all.`, vars: { total }, socks: { cells: socks, tone: { now: odd.slice(1, -1) } }, odd: { cells: odd }, pairs: { rows: [] } }
+        yield { at: 'end', say: many < k ? `There ${many === 1 ? 'is only 1 odd number' : many ? `are only ${many} odd numbers` : 'is no odd number'}, so no group of ${k} exists. The answer is ${total}.` : `Every group of ${k === 1 ? 'one odd number' : `${k} odd numbers`} has been counted. ${runs(total)} in all.`, vars: { total }, socks: { cells: socks, tone: { now: odd.slice(1, -1) } }, odd: { cells: odd }, pairs: { rows: [] } }
         return total
       },
       code: {

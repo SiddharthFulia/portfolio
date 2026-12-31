@@ -93,7 +93,7 @@ export default {
       *steps({ kiosks }) {
         const n = kiosks.length
         let longest = 0, pair = null
-        yield { at: 'start', say: `Measure every pair. With ${n} ${n === 1 ? 'kiosk' : 'kiosks'} there are ${(n * (n - 1)) / 2} of them.`, vars: { longest }, city: streets(kiosks) }
+        yield { at: 'start', say: `Measure every pair. With ${n} ${n === 1 ? 'kiosk' : 'kiosks'} there ${n === 2 ? 'is only one' : `are ${(n * (n - 1)) / 2} of them`}.`, vars: { longest }, city: streets(kiosks) }
         for (let i = 0; i + 1 < n; i++) {
           const after = range(i + 1, n), j = after.reduce((a, b) => (walk(kiosks[i], kiosks[b]) > walk(kiosks[i], kiosks[a]) ? b : a)), d = walk(kiosks[i], kiosks[j]), more = d > longest, old = longest
           if (more) { longest = d; pair = [i, j] }

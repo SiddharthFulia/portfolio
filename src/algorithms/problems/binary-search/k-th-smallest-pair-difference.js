@@ -319,7 +319,7 @@ int kthGap(const vector<int>& strengths, long long k) {
         let lo = -1, hi = players[n - 1] - players[0], first = true
         const scale = { from: -1, to: hi }
         const range2 = (open) => ({ ...scale, at: { lo, hi }, points: [lo, hi], span: open ? { open: [lo, hi] } : {}, tone: { bad: [lo], good: [hi] } })
-        yield { at: 'begin', say: `Look for the difference in game ${k}. Sort the players. lo: no game is -1 apart. hi: all ${pairsOf(n)} are at most ${hi} apart.`, vars: { k, lo, hi }, gaps: range2(true), players: { cells: players }, near: { cells: none } }
+        yield { at: 'begin', say: `Look for the difference in game ${k}. Sort the players. lo: no game is -1 apart. hi: ${pairsOf(n) === 1 ? 'the only one is' : `all ${pairsOf(n)} are`} at most ${hi} apart.`, vars: { k, lo, hi }, gaps: range2(true), players: { cells: players }, near: { cells: none } }
         while (hi - lo > 1) {
           const gap = Math.floor((lo + hi) / 2), near = [...none], was = { lo, hi }
           const guess = { ...scale, at: { gap }, points: [was.lo, gap, was.hi], span: { open: [was.lo, was.hi] }, tone: { bad: [was.lo], good: [was.hi], now: [gap] } }
@@ -340,7 +340,7 @@ int kthGap(const vector<int>& strengths, long long k) {
           yield { at: enough ? 'enough' : 'few', say: `${total}. ${enough ? `At least ${k} games, so the answer is not above ${gap}: hi = ${hi}.` : `Fewer than ${k}, so the answer is above ${gap}: lo = ${lo}.`}`, vars: { k, lo, hi, gap, count }, gaps: { ...guess, tone: enough ? { bad: [was.lo], good: [gap, was.hi] } : { bad: [was.lo, gap], good: [was.hi] } }, players: { cells: players }, near: { cells: near, tone: { [enough ? 'good' : 'bad']: range(0, n) } } }
           first = false
         }
-        yield { at: 'done', say: `${lo < 0 ? 'No difference is below 0' : `At most ${lo} apart are fewer than ${k} games`}, at most ${hi} apart are at least ${k}. So game ${k} has the difference ${hi}.`, vars: { k, lo, hi }, gaps: range2(false), players: { cells: players }, near: { cells: players.map((x, j) => players.filter((y, i) => i < j && x - y <= hi).length) } }
+        yield { at: 'done', say: `${lo < 0 ? 'No difference is below 0' : `At most ${lo} apart ${k === 1 ? 'is no game' : `are fewer than ${k} games`}`}, at most ${hi} apart ${k === 1 ? 'is at least one' : `are at least ${k}`}. So game ${k} has the difference ${hi}.`, vars: { k, lo, hi }, gaps: range2(false), players: { cells: players }, near: { cells: players.map((x, j) => players.filter((y, i) => i < j && x - y <= hi).length) } }
         return hi
       },
       code: {
