@@ -18,6 +18,8 @@
 
 /* The figure stands above the legend, not behind it. */
 @container stage (min-aspect-ratio: 95/100) { .game-stage:has(.hr-legend) .cast-room { bottom: 88px; } }
+/* Two buttons and a line below them: the name begins higher than in the other runners. */
+@container stage (max-aspect-ratio: 95/100) and (min-height: 501px) { .game-stage:has(.hr-start) .cast-room { bottom: 292px; } }
 
 @container stage (max-aspect-ratio: 95/100) {
   .hr-canvas ~ .cast-pick { background: linear-gradient(to top, rgb(8 8 32 / 0.86) 12%, transparent 48%); }
