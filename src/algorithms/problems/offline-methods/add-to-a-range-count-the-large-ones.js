@@ -116,7 +116,7 @@ export default {
             yield draw(['count', 'save'], `Light from ${first} cm on. Look at ${n === 1 ? 'the only plant' : `all ${n} plants`}: ${good.length ? `${good.length} ${good.length === 1 ? 'ends' : 'end'}` : 'none ends'} at ${first} cm or higher.`, { good }, { x: first })
           }
         }
-        yield draw('end', `${big(some(input.calls.length, 'call'))}, and nearly the whole row was touched each time. With 40,000 plants and 5,000 calls that is 200 million steps.`)
+        yield draw('end', `Each light looks at all ${some(n, 'plant')}, and a lift at all plants in its stretch. With 40,000 plants and 5,000 calls that can be 200 million steps.`)
         return answer
       },
       code: {
@@ -200,8 +200,8 @@ vector<int> plantsInTheSun(vector<int> tops, const vector<vector<int>>& calls) {
       cost: 'There are about √n trays of √n plants. A lift notes one number for each whole tray and sorts at most two trays again. A question searches once in each sorted tray. q is the number of calls.',
       idea: [
         'If a whole group of plants is lifted by the same boards, the tallest stays the tallest, and the order does not change at all. So put the plants on **trays** of about √n, and keep for each tray a sorted list of its heights.',
-        'If a lift covers a whole tray, no plant on it is touched. Note only how thick the boards under the tray are: the list `under`. A lift can cover a tray in part only where it begins and where it ends. There lift the plants one by one and sort this tray again.',
-        'The sorted lists hold the heights **without** the boards under the tray, the own heights. So do not add the boards to every plant, but take them off the light: with 3 cm under the tray and light from 8 cm, a plant `need`s 5 cm of its own.',
+        'If a lift covers a whole tray, no plant on it is touched. Note only how thick the boards under the tray are: the list `under`. A lift can cover a tray in part only where it begins and where it ends. There put the boards under single plants, add them to their own heights and sort this tray again.',
+        'The sorted lists hold the **own heights**: what a plant measures without the boards under its whole tray. So do not add the boards to every plant, but take them off the light: with 3 cm under the tray and light from 8 cm, a plant `need`s 5 cm of its own.',
       ],
       right: 'The real height of a plant is its own height plus the boards under its tray. Single lifts go into the own height, whole ones into the note, and each lift goes into exactly one of the two. A plant reaches x when own height plus boards is at least x, which is the same as own height at least x minus boards. In the sorted list all plants from the first such one to the end reach it.',
       use: 'When stretches grow and you have to count by size in between. For sums, for the largest value or for a single place a tree over the ranges is faster.',
@@ -233,7 +233,7 @@ vector<int> plantsInTheSun(vector<int> tops, const vector<vector<int>>& calls) {
                 const lifted = range(Math.max(first, from(b)), Math.min(last, to(b)) + 1)
                 lifted.forEach((i) => { own[i] += cm })
                 sorted[b] = sortTray(b)
-                yield draw(['single', 'again'], `${lead}Tray ${name(b)} is covered only in part. Lift ${lifted.length === 1 ? `plant ${lifted[0]}` : `the plants ${words(lifted)}`} by ${cm} cm and sort this tray again.`, { now: lifted }, { now: row(b) })
+                yield draw(['single', 'again'], `${lead}Tray ${name(b)} is covered only in part. Add the ${cm} cm to the own height of ${lifted.length === 1 ? `plant ${lifted[0]}` : `the plants ${words(lifted)}`}, and sort this tray again.`, { now: lifted }, { now: row(b) })
               }
             }
             continue
@@ -246,13 +246,13 @@ vector<int> plantsInTheSun(vector<int> tops, const vector<vector<int>>& calls) {
             const k = sorted[b].filter((h) => h < need[b]).length, good = sorted[b].length - k
             found += good
             parts.push(good)
-            if (slow) yield draw(['need', 'search', 'count'], `${b ? '' : `Light from ${x} cm on. `}Tray ${name(b)} stands on ${under[b]} cm, so a plant needs ${x} - ${under[b]} = ${need[b]} cm of its own. ${good ? `${good === 1 ? '1 plant has' : `${good} plants have`} that${k ? `, from the ${place(k)} one on` : ''}` : 'None has that'}.${b ? ` So far ${found}.` : ''}`, { good: range(from(b), to(b) + 1).filter((i) => own[i] >= need[b]) }, { now: [[b, 0], [b, 1]], good: row(b).slice(k), gone: row(b).slice(0, k) }, { x })
+            if (slow) yield draw(['need', 'search', 'count'], `${b ? '' : `Light from ${x} cm on. `}Tray ${name(b)} has ${under[b]} cm under it, so a plant needs ${x} - ${under[b]} = ${need[b]} cm of its own. ${good ? `${good === 1 ? '1 plant has' : `${good} plants have`} that${k ? `, from the ${place(k)} one on` : ''}` : 'None has that'}.${b ? ` So far ${found}.` : ''}`, { good: range(from(b), to(b) + 1).filter((i) => own[i] >= need[b]) }, { now: [[b, 0], [b, 1]], good: row(b).slice(k), gone: row(b).slice(0, k) }, { x })
           }
           answer.push(found)
           if (!slow) yield draw(['need', 'count', 'save'], `Light from ${x} cm on. ${count > 1 ? `Take the boards off for each tray: ${words(need)} cm are needed. One search in each list finds ${parts.join(' + ')} = ${some(found, 'plant')}` : `A plant needs ${need[0]} cm of its own. The search finds ${some(found, 'plant')}`}.`, { good: inSun(own.map((h, i) => h + under[Math.floor(i / size)]), x) }, { now: need.map((_, b) => [b, 1]), good: range(0, count).flatMap((b) => row(b).filter((_, k) => sorted[b][k] >= need[b])) }, { x })
           need.fill('')
         }
-        yield draw('end', `The more plants a lift covers, the less it has to touch: boards under all ${n} would be ${some(count, 'note')} and not a single plant.`, {}, { now: range(0, count).map((b) => [b, 0]) })
+        yield draw('end', `However long a lift is, it goes plant by plant on two trays at most. Boards under all ${n} would be ${some(count, 'note')} and not a single plant.`, {}, { now: range(0, count).map((b) => [b, 0]) })
         return answer
       },
       code: {
