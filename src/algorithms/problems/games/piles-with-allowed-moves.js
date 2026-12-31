@@ -144,7 +144,7 @@ def starter_wins(planks, cuts):
             for cut in cuts:
                 if cut <= plank:
                     left = floor[:i] + (plank - cut,) + floor[i + 1:]   #@ cut
-                    if not won(tuple(sorted(left))):
+                    if not won(tuple(sorted(left))):   #@ won
                         known[floor] = True            #@ won
                         return True
         return False
@@ -165,7 +165,7 @@ function starterWins(planks, cuts) {
         if (cut > floor[i]) continue;
         const left = [...floor];
         left[i] -= cut;                                //@ cut
-        if (!won(left)) {
+        if (!won(left)) {                              //@ won
           known.set(key, true);                        //@ won
           return true;
         }
@@ -195,7 +195,7 @@ class Solution {
         if (cut > floor[i]) continue;
         int[] left = floor.clone();
         left[i] -= cut;                                //@ cut
-        if (!won(left, cuts, known)) {
+        if (!won(left, cuts, known)) {                 //@ won
           known.put(key, true);                        //@ won
           return true;
         }
@@ -220,7 +220,7 @@ bool won(vector<int> floor, const vector<int>& cuts, map<vector<int>, bool>& kno
       if (cut > floor[i]) continue;
       vector<int> left = floor;
       left[i] -= cut;                                  //@ cut
-      if (!won(left, cuts, known)) {
+      if (!won(left, cuts, known)) {                   //@ won
         known[floor] = true;                           //@ won
         return true;
       }

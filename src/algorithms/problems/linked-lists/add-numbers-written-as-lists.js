@@ -235,10 +235,10 @@ def add_lists(a, b):
     carry = 0                             #@ begin
     while a or b or carry:
         total = carry                     #@ node
-        if a:
+        if a:                             #@ node
             total += a.value              #@ node
             a = a.next
-        if b:
+        if b:                             #@ node
             total += b.value              #@ node
             b = b.next
         last.next = ListNode(total % 10)  #@ node
@@ -252,11 +252,11 @@ function addLists(a, b) {
   let last = helper, carry = 0;            //@ begin
   while (a || b || carry) {
     let total = carry;                     //@ node
-    if (a) {
+    if (a) {                               //@ node
       total += a.value;                    //@ node
       a = a.next;
     }
-    if (b) {
+    if (b) {                               //@ node
       total += b.value;                    //@ node
       b = b.next;
     }
@@ -274,11 +274,11 @@ class Solution {
     int carry = 0;                                     //@ begin
     while (a != null || b != null || carry > 0) {
       int total = carry;                               //@ node
-      if (a != null) {
+      if (a != null) {                                 //@ node
         total += a.value;                              //@ node
         a = a.next;
       }
-      if (b != null) {
+      if (b != null) {                                 //@ node
         total += b.value;                              //@ node
         b = b.next;
       }
@@ -296,11 +296,11 @@ ListNode* addLists(ListNode* a, ListNode* b) {
   int carry = 0;                            //@ begin
   while (a || b || carry) {
     int total = carry;                      //@ node
-    if (a) {
+    if (a) {                                //@ node
       total += a->value;                    //@ node
       a = a->next;
     }
-    if (b) {
+    if (b) {                                //@ node
       total += b->value;                    //@ node
       b = b->next;
     }

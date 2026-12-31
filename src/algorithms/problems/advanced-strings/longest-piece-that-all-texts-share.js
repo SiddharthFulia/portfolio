@@ -119,7 +119,7 @@ def longest_shared(texts):
         for i in range(len(first) - size + 1):
             piece = first[i:i + size]                     #@ cut
             if all(piece in text for text in others):     #@ cut
-                if best is None or piece < best:
+                if best is None or piece < best:          #@ take
                     best = piece                          #@ take
         if best:
             return best                                   #@ end

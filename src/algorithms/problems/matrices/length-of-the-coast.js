@@ -224,9 +224,9 @@ def coast_length(map):
             if map[r][c] == ".":
                 continue
             land += 1                               #@ land
-            if r > 0 and map[r - 1][c] == "#":
+            if r > 0 and map[r - 1][c] == "#":      #@ pair
                 pairs += 1                          #@ pair
-            if c > 0 and map[r][c - 1] == "#":
+            if c > 0 and map[r][c - 1] == "#":      #@ pair
                 pairs += 1                          #@ pair
     return 4 * land - 2 * pairs                     #@ end
 `,

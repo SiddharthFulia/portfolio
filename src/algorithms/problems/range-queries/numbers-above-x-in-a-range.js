@@ -254,10 +254,10 @@ class RiverLog:
     def above(self, first, last, mark):
         a, b, count = first + self.size, last + self.size + 1, 0
         while a < b:
-            if a % 2 == 1:
+            if a % 2 == 1:                    #@ part
                 count += self.higher(a, mark)   #@ part
                 a += 1
-            if b % 2 == 1:
+            if b % 2 == 1:                    #@ part
                 b -= 1
                 count += self.higher(b, mark)   #@ part
             a, b = a // 2, b // 2

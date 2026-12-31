@@ -356,7 +356,7 @@ def can_be_cut(text, words):
         node, end = trie, start
         while end < n:
             node = node.get(text[end])                   #@ walk
-            if node is None:
+            if node is None:                             #@ stop
                 break                                    #@ stop
             end += 1
             if "end" in node:

@@ -104,7 +104,7 @@ def shorten_runs(text):
         while count < len(text) and text[count] == text[0]:   #@ count
             count += 1                                        #@ more
         answer += text[0]                                     #@ write
-        if count > 1:
+        if count > 1:                                         #@ write
             answer += str(count)                              #@ write
         text = text[count:]                                   #@ cut
     return answer                                             #@ end
@@ -198,7 +198,7 @@ def shorten_runs(text):
         while end < len(text) and text[end] == text[start]:   #@ ahead
             end += 1                                       #@ ahead
         parts.append(text[start])                          #@ write
-        if end - start > 1:
+        if end - start > 1:                                #@ write
             parts.append(str(end - start))                 #@ write
         start = end                                        #@ jump
     return "".join(parts)                                  #@ end

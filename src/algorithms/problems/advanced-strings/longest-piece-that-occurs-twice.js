@@ -446,7 +446,7 @@ def longest_repeat(text):
     best = start = 0
     for k in range(1, len(text)):
         first = min(order[k - 1], order[k])
-        if same[k] > best or same[k] == best and first < start:
+        if same[k] > best or same[k] == best and first < start:   #@ keep
             best, start = same[k], first                  #@ keep
     return text[start:start + best]                       #@ end
 `,
@@ -491,7 +491,7 @@ function longestRepeat(text) {
   let best = 0, start = 0;
   for (let k = 1; k < order.length; k++) {
     const first = Math.min(order[k - 1], order[k]);
-    if (same[k] > best || (same[k] === best && first < start)) {
+    if (same[k] > best || (same[k] === best && first < start)) {   //@ keep
       best = same[k];                                     //@ keep
       start = first;
     }
@@ -543,7 +543,7 @@ class Solution {
     int best = 0, start = 0;
     for (int k = 1; k < order.length; k++) {
       int first = Math.min(order[k - 1], order[k]);
-      if (same[k] > best || (same[k] == best && first < start)) {
+      if (same[k] > best || (same[k] == best && first < start)) {   //@ keep
         best = same[k];                                   //@ keep
         start = first;
       }
@@ -600,7 +600,7 @@ string longestRepeat(const string& text) {
   int n = text.size(), best = 0, start = 0;
   for (int k = 1; k < n; k++) {
     int first = min(order[k - 1], order[k]);
-    if (same[k] > best || (same[k] == best && first < start)) {
+    if (same[k] > best || (same[k] == best && first < start)) {   //@ keep
       best = same[k];                                     //@ keep
       start = first;
     }

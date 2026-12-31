@@ -118,9 +118,9 @@ def add_long_numbers(first, second):
     i, j = len(first) - 1, len(second) - 1
     while i >= 0 or j >= 0 or carry:
         total = carry
-        if i >= 0:
+        if i >= 0:                                        #@ column
             total += ord(first[i]) - ord("0")             #@ column
-        if j >= 0:
+        if j >= 0:                                        #@ column
             total += ord(second[j]) - ord("0")            #@ column
         digits.insert(0, str(total % 10))                 #@ write
         carry = total // 10
@@ -227,9 +227,9 @@ def add_long_numbers(first, second):
     i, j = len(first) - 1, len(second) - 1
     while i >= 0 or j >= 0 or carry:
         total = carry
-        if i >= 0:
+        if i >= 0:                                        #@ column
             total += ord(first[i]) - ord("0")             #@ column
-        if j >= 0:
+        if j >= 0:                                        #@ column
             total += ord(second[j]) - ord("0")            #@ column
         digits.append(str(total % 10))                    #@ push
         carry = total // 10

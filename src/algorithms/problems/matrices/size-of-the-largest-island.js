@@ -115,7 +115,7 @@ def largest_island(bay):
             for y, x in (r - 1, c), (r, c + 1), (r + 1, c), (r, c - 1):
                 if not (0 <= y < rows and 0 <= x < cols):
                     continue
-                if bay[y][x] == "#" and (y, x) not in seen:
+                if bay[y][x] == "#" and (y, x) not in seen:   #@ walk
                     seen.add((y, x))                    #@ walk
                     waiting.append((y, x))
         return len(seen)
@@ -138,7 +138,7 @@ function largestIsland(bay) {
     for (const [r, c] of list) {
       for (const [y, x] of [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]]) {
         if (y < 0 || y === rows || x < 0 || x === cols) continue;
-        if (bay[y][x] === "#" && !seen[y][x]) {
+        if (bay[y][x] === "#" && !seen[y][x]) {         //@ walk
           seen[y][x] = true;
           list.push([y, x]);                            //@ walk
         }
@@ -182,7 +182,7 @@ class Solution {
       for (int[] d : AROUND) {
         int y = list.get(i)[0] + d[0], x = list.get(i)[1] + d[1];
         if (y < 0 || y == rows || x < 0 || x == cols) continue;
-        if (bay[y].charAt(x) == '#' && !seen[y][x]) {
+        if (bay[y].charAt(x) == '#' && !seen[y][x]) {       //@ walk
           seen[y][x] = true;
           list.add(new int[] {y, x});                       //@ walk
         }
@@ -209,7 +209,7 @@ int sizeFrom(const vector<string>& bay, int startRow, int startCol) {
     for (auto [dy, dx] : {pair{-1, 0}, pair{0, 1}, pair{1, 0}, pair{0, -1}}) {
       int y = r + dy, x = c + dx;
       if (y < 0 || y == rows || x < 0 || x == cols) continue;
-      if (bay[y][x] == '#' && !seen[y][x]) {
+      if (bay[y][x] == '#' && !seen[y][x]) {                //@ walk
         seen[y][x] = true;
         list.push_back({y, x});                             //@ walk
       }

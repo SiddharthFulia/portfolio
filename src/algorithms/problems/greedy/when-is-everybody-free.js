@@ -149,7 +149,7 @@ def free_for_all(busy, day):
             following[p] = i
             if i < len(mine) and mine[i] <= time:            #@ busy
                 time, moved = mine[i + 1], True              #@ busy
-            elif i < len(mine):
+            elif i < len(mine):                              #@ free
                 first = min(first, mine[i])                  #@ free
         if not moved:                                        #@ free
             free.append([time, first])                       #@ free
@@ -169,7 +169,7 @@ function freeForAll(busy, day) {
       if (mine[next[p]] <= time) {                           //@ busy
         time = mine[next[p] + 1];                            //@ busy
         moved = true;
-      } else if (mine[next[p]] < first) {
+      } else if (mine[next[p]] < first) {                    //@ free
         first = mine[next[p]];                               //@ free
       }
     }
@@ -196,7 +196,7 @@ class Solution {
         int[] mine = busy[p];
         while (next[p] < mine.length && mine[next[p] + 1] <= time) next[p] += 2;
         if (next[p] == mine.length) continue;
-        if (mine[next[p]] <= time) {                         //@ busy
+        if (mine[next[p]] <= time) {                         //@ busy free
           time = mine[next[p] + 1];                          //@ busy
           moved = true;
         } else {
@@ -228,7 +228,7 @@ vector<vector<int>> freeForAll(const vector<vector<int>>& busy, int day) {
       const vector<int>& mine = busy[p];
       while (next[p] < mine.size() && mine[next[p] + 1] <= time) next[p] += 2;
       if (next[p] == mine.size()) continue;
-      if (mine[next[p]] <= time) {                           //@ busy
+      if (mine[next[p]] <= time) {                           //@ busy free
         time = mine[next[p] + 1];                            //@ busy
         moved = true;
       } else {

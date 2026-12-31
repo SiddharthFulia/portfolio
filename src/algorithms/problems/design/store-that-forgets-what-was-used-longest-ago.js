@@ -133,7 +133,7 @@ class RecentStore:
 
     def put(self, key, value):
         i = self.place_of(key)
-        if i >= 0:
+        if i >= 0:                               #@ add
             self.pairs.pop(i)                    #@ add
         elif len(self.pairs) == self.room:
             self.pairs.pop(0)                    #@ drop
@@ -160,7 +160,7 @@ class RecentStore {
   }
   put(key, value) {
     const i = this.placeOf(key);
-    if (i >= 0) {
+    if (i >= 0) {                                //@ add
       this.pairs.splice(i, 1);                   //@ add
     } else if (this.pairs.length === this.room) {
       this.pairs.shift();                        //@ drop
@@ -196,7 +196,7 @@ class RecentStore {
 
   void put(int key, int value) {
     int i = placeOf(key);
-    if (i >= 0) {
+    if (i >= 0) {                                //@ add
       pairs.remove(i);                           //@ add
     } else if (pairs.size() == room) {
       pairs.remove(0);                           //@ drop
@@ -242,7 +242,7 @@ class RecentStore {
 
   void put(int key, int value) {
     int i = placeOf(key);
-    if (i >= 0) {
+    if (i >= 0) {                                //@ add
       pairs.erase(pairs.begin() + i);            //@ add
     } else if ((int)pairs.size() == room) {
       pairs.erase(pairs.begin());                //@ drop

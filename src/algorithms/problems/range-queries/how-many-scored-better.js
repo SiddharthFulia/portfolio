@@ -181,7 +181,7 @@ def places_shown(points):
         low, high = 0, len(best)
         while low < high:
             middle = (low + high) // 2
-            if best[middle] > p:
+            if best[middle] > p:              #@ find
                 low = middle + 1              #@ find
             else:
                 high = middle                 #@ find

@@ -178,7 +178,7 @@ def all_repairs(row):
         open_now = 0
         for sign in text:
             open_now += (sign == "(") - (sign == ")")
-            if open_now < 0:
+            if open_now < 0:                    #@ early
                 return False                    #@ early
         return open_now == 0                    #@ valid
 
@@ -369,7 +369,7 @@ def all_repairs(row):
             open_ += 1
         elif sign == ")" and open_ > 0:
             open_ -= 1
-        elif sign == ")":
+        elif sign == ")":                       #@ count
             close += 1                          #@ count
     choose(row, 0, close, open_)
     return found                                #@ end

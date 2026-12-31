@@ -337,9 +337,9 @@ def has_path_with_sum(root, target):
         node, total = todo.pop()                                  #@ take
         if not node.left and not node.right and total == target:  #@ leaf
             return True                                           #@ out
-        if node.right:
+        if node.right:                                            #@ push
             todo.append((node.right, total + node.right.value))   #@ push
-        if node.left:
+        if node.left:                                             #@ push
             todo.append((node.left, total + node.left.value))     #@ push
     return False                                                  #@ end
 `,

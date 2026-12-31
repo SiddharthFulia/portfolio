@@ -115,7 +115,7 @@ export default {
       code: {
         python: `
 def tries_needed(cups, floors):
-    if cups == 1 or floors == 0:
+    if cups == 1 or floors == 0:                     #@ one
         return floors                                #@ one
     best = floors
     for f in range(1, floors + 1):                   #@ all

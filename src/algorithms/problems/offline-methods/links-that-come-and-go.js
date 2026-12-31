@@ -295,7 +295,7 @@ vector<bool> canRide(int stations, int hours, const vector<vector<int>>& gondola
             const keep = open.filter((p) => path.includes(p)), gone = there.filter((x) => !keep.includes(x.p)), last = keep.at(-1), undone = gone.filter((x) => x.made).reverse()
             there = there.filter((x) => keep.includes(x.p))
             lately = undone.map((x) => x.g)
-            yield draw('undo', `Next is hour ${hour}. Go back up to ${called(last)}. ${undone.length === 0 ? 'Nothing was joined below it, so there is nothing to undo.' : undone.length === 1 ? `Below it only ${names(undone.map((x) => x.g))} was joined, and that was the last join. Undo it.` : `Undo what was joined below it, the last join first: ${names(undone.map((x) => x.g))}.`}`, { parts: { pair: keep } })
+            yield draw(undone.length ? 'undo' : [], `Next is hour ${hour}. Go back up to ${called(last)}. ${undone.length === 0 ? 'Nothing was joined below it, so there is nothing to undo.' : undone.length === 1 ? `Below it only ${names(undone.map((x) => x.g))} was joined, and that was the last join. Undo it.` : `Undo what was joined below it, the last join first: ${names(undone.map((x) => x.g))}.`}`, { parts: { pair: keep } })
             open = keep
           }
           const fresh = [], idle = []
@@ -331,10 +331,10 @@ def can_ride(stations, hours, gondolas, questions):
     for a, b, start, stop in gondolas:
         lo, hi = start + size, stop + size
         while lo < hi:
-            if lo % 2 == 1:
+            if lo % 2 == 1:                      #@ hang
                 parts[lo].append((a, b))         #@ hang
                 lo += 1
-            if hi % 2 == 1:
+            if hi % 2 == 1:                      #@ hang
                 hi -= 1
                 parts[hi].append((a, b))         #@ hang
             lo, hi = lo // 2, hi // 2

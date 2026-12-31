@@ -395,9 +395,9 @@ def longest_level(heights, d):
         falling.append(right)                    #@ put
         rising.append(right)
         while heights[falling[0]] - heights[rising[0]] > d:   #@ drop
-            if falling[0] == left:
+            if falling[0] == left:               #@ drop
                 falling.popleft()                #@ drop
-            if rising[0] == left:
+            if rising[0] == left:                #@ drop
                 rising.popleft()                 #@ drop
             left += 1
         best = max(best, right - left + 1)       #@ best

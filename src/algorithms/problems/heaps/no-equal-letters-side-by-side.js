@@ -249,7 +249,7 @@ def thread_beads(word):
     while heap:                                         #@ stuck
         count, letter = heapq.heappop(heap)             #@ thread
         row.append(letter)                              #@ thread
-        if held:
+        if held:                                        #@ thread
             heapq.heappush(heap, held)                  #@ thread
         held = (count + 1, letter) if count < -1 else None
     return "".join(row) if len(row) == len(word) else ""     #@ end

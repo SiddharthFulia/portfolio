@@ -115,7 +115,7 @@ def next_morning(sea):
             if r in (0, rows - 1) or c in (0, cols - 1):
                 return True                             #@ out
             for y, x in (r - 1, c), (r, c + 1), (r + 1, c), (r, c - 1):
-                if sea[y][x] == "." and (y, x) not in seen:
+                if sea[y][x] == "." and (y, x) not in seen:   #@ walk
                     seen.add((y, x))
                     waiting.append((y, x))              #@ walk
         return False
@@ -139,7 +139,7 @@ function nextMorning(sea) {
       const [r, c] = waiting.pop();
       if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) return true;   //@ out
       for (const [y, x] of [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]]) {
-        if (sea[y][x] === "." && !seen[y][x]) {
+        if (sea[y][x] === "." && !seen[y][x]) {         //@ walk
           seen[y][x] = true;
           waiting.push([y, x]);                         //@ walk
         }
@@ -188,7 +188,7 @@ class Solution {
       if (r == 0 || r == rows - 1 || c == 0 || c == cols - 1) return true;   //@ out
       for (int[] d : AROUND) {
         int y = r + d[0], x = c + d[1];
-        if (sea[y].charAt(x) == '.' && !seen[y][x]) {
+        if (sea[y].charAt(x) == '.' && !seen[y][x]) {       //@ walk
           seen[y][x] = true;
           waiting.push(new int[] {y, x});                   //@ walk
         }
@@ -215,7 +215,7 @@ bool reachesEdge(const vector<string>& sea, int startRow, int startCol) {
     if (r == 0 || r == rows - 1 || c == 0 || c == cols - 1) return true;   //@ out
     for (auto [dy, dx] : {pair{-1, 0}, pair{0, 1}, pair{1, 0}, pair{0, -1}}) {
       int y = r + dy, x = c + dx;
-      if (sea[y][x] == '.' && !seen[y][x]) {
+      if (sea[y][x] == '.' && !seen[y][x]) {                //@ walk
         seen[y][x] = true;
         waiting.push_back({y, x});                          //@ walk
       }
@@ -294,9 +294,9 @@ def next_morning(sea):
             if sea[r][c] == "#":                        #@ look
                 continue
             me = r * cols + c
-            if c + 1 < cols and sea[r][c + 1] == ".":
+            if c + 1 < cols and sea[r][c + 1] == ".":   #@ side
                 join(me, me + 1)                        #@ side
-            if r + 1 < rows and sea[r + 1][c] == ".":
+            if r + 1 < rows and sea[r + 1][c] == ".":   #@ side
                 join(me, me + cols)                     #@ side
             if r in (0, rows - 1) or c in (0, cols - 1):
                 join(me, outside)                       #@ edge

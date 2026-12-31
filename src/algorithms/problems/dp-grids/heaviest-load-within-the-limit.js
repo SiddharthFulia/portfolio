@@ -100,7 +100,7 @@ export default {
       *steps({ trucks, limit }) {
         const { load, next, kids } = decisions(trucks, limit), cells = load.map(() => ''), way = [], done = [], n = trucks.length
         let calls = 0, best = 0
-        const draw = (at, say, tone = {}) => ({ at, say, vars: { calls, best }, tree: { cells, kids, tone: { kept: done, pair: way, ...tone } } })
+        const draw = (at, say, tone = {}) => ({ at, say, vars: { calls, 'most so far': best }, tree: { cells, kids, tone: { kept: done, pair: way, ...tone } } })
         function* go(id) {
           const t = load[id], i = next[id]
           cells[id] = t
@@ -129,7 +129,7 @@ export default {
         python: `
 def heaviest_load(trucks, limit):
     def heaviest_from(i, load):
-        if i == len(trucks):
+        if i == len(trucks):                                  #@ all
             return load                                       #@ all
         best = heaviest_from(i + 1, load)                     #@ leave
         if load + trucks[i] <= limit:

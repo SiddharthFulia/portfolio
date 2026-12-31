@@ -162,11 +162,11 @@ def next_one_wins(pins):
         if pins[i] != "I":
             continue
         one_down = pins[:i] + "." + pins[i + 1:]        #@ one
-        if not next_one_wins(one_down):
+        if not next_one_wins(one_down):                 #@ win
             return True                                 #@ win
         if pins[i + 1:i + 2] == "I":
             two_down = pins[:i] + ".." + pins[i + 2:]   #@ two
-            if not next_one_wins(two_down):
+            if not next_one_wins(two_down):             #@ win
                 return True                             #@ win
     return False                                        #@ lose
 `,

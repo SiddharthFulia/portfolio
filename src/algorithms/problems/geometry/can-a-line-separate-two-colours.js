@@ -539,12 +539,12 @@ def can_cut(berries, nuts):
         for x, y in nuts:
             if (gx - sx) * (y - sy) - (gy - sy) * (x - sx) > 0:
                 gx, gy, moved = x, y, True   #@ nut
-                if too_far():
+                if too_far():                #@ half
                     return False             #@ half
         for x, y in berries:
             if (gx - sx) * (y - sy) - (gy - sy) * (x - sx) < 0:
                 sx, sy, moved = x, y, True   #@ berry
-                if too_far():
+                if too_far():                #@ half
                     return False             #@ half
 
     def on_line(places):                     # how far along the line they are

@@ -517,7 +517,7 @@ class Road:
         self.cell = [0] * (n + 1)
         for i in range(1, n + 1):
             self.cell[i] += heights[i - 1] - (heights[i - 2] if i > 1 else 0)   #@ begin
-            if i + (i & -i) <= n:
+            if i + (i & -i) <= n:           #@ begin
                 self.cell[i + (i & -i)] += self.cell[i]   #@ begin
 
     def change(self, i, by):

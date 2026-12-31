@@ -363,7 +363,7 @@ def walkable_words(grid, words):
         if not (0 <= r < rows and 0 <= c < cols) or used[r][c]:
             return
         letter = grid[r][c]
-        if letter not in node.kids:
+        if letter not in node.kids:                       #@ cut
             return                                        #@ cut
         child = node.kids[letter]                         #@ step
         if child.word:

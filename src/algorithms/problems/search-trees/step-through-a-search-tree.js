@@ -142,7 +142,7 @@ export default {
           }
         }
         const unused = order.length - place
-        yield draw('begin', unused ? `No more calls. ${unused} of the ${order.length} values ${unused === 1 ? 'was' : 'were'} written down for nothing.` : 'No more calls. Every value was used.', { place }, { kept: order.slice(0, place), gone: order.slice(place) }, { gone: range(order.length) })
+        yield draw([], unused ? `No more calls. ${unused} of the ${order.length} values ${unused === 1 ? 'was' : 'were'} written down for nothing.` : 'No more calls. Every value was used.', { place }, { kept: order.slice(0, place), gone: order.slice(place) }, { gone: range(order.length) })
         return out
       },
       code: {

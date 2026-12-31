@@ -284,7 +284,7 @@ def fewest_steps(garden, snail, lettuce):
         for y, x in (r - 1, c), (r, c + 1), (r + 1, c), (r, c - 1):
             if not (0 <= y < rows and 0 <= x < cols) or garden[y][x] == "#":
                 continue
-            if steps + 1 < best[y][x]:
+            if steps + 1 < best[y][x]:            #@ sum
                 best[y][x] = steps + 1
                 rest = distance(y, x)
                 heapq.heappush(waiting, (steps + 1 + rest, rest, y, x))   #@ sum

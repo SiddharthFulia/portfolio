@@ -108,7 +108,7 @@ def last_block(blocks):
     while len(left) > 1:
         heavy = left.pop()             #@ smash
         light = left.pop()             #@ smash
-        if heavy > light:
+        if heavy > light:              #@ smash
             left.append(heavy - light) #@ smash
         left.sort()                    #@ sort
     return left[0] if left else 0      #@ end

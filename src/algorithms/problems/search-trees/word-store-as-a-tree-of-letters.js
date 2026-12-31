@@ -216,7 +216,7 @@ class WordStore {
             yield draw(verb, verb === 'has' ? `has ${x}: look only into the set of words. It is ${answer ? 'there' : 'not there'}, the answer is ${answer}.` : `begins ${x}: look into the set of beginnings. It is ${answer ? 'there' : 'not there'}, the answer is ${answer}.`, call, verb === 'has' ? tone : {}, verb === 'has' ? {} : tone, answer)
           }
         }
-        yield { at: 'begin', say: `Done. For ${words.size} ${words.size === 1 ? 'word' : 'words'} the second set holds ${starts.size} ${starts.size === 1 ? 'entry' : 'entries'}.`, vars: {}, words: { cells: words }, starts: { cells: starts } }
+        yield { at: [], say: `Done. For ${words.size} ${words.size === 1 ? 'word' : 'words'} the second set holds ${starts.size} ${starts.size === 1 ? 'entry' : 'entries'}.`, vars: {}, words: { cells: words }, starts: { cells: starts } }
         return out
       },
       code: {

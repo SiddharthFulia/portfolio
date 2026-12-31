@@ -415,7 +415,7 @@ def new_pigeons(islands, pigeons):
         stack = [start]
         while stack:
             for other in back[stack.pop()]:
-                if group[other] < 0:
+                if group[other] < 0:           #@ group
                     group[other] = groups      #@ group
                     stack.append(other)
         groups += 1                            #@ group

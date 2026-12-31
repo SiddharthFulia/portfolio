@@ -337,9 +337,9 @@ def cheapest_painting(price):
         new_colour = -1
         for colour, own in enumerate(row):
             total = own + (second if colour == low_colour else low)   #@ add
-            if total < new_low:
+            if total < new_low:                      #@ keep
                 new_second, new_low, new_colour = new_low, total, colour   #@ keep
-            elif total < new_second:
+            elif total < new_second:                 #@ keep
                 new_second = total                   #@ keep
         low, second, low_colour = new_low, new_second, new_colour   #@ write
     return low                                       #@ end
@@ -351,11 +351,11 @@ function cheapestPainting(price) {
     let newLow = Infinity, newSecond = Infinity, newColour = -1;
     for (let colour = 0; colour < row.length; colour++) {
       const total = row[colour] + (colour === lowColour ? second : low);   //@ add
-      if (total < newLow) {
+      if (total < newLow) {                          //@ keep
         newSecond = newLow;
         newLow = total;                              //@ keep
         newColour = colour;
-      } else if (total < newSecond) {
+      } else if (total < newSecond) {                //@ keep
         newSecond = total;                           //@ keep
       }
     }
@@ -372,11 +372,11 @@ class Solution {
       int newLow = Integer.MAX_VALUE, newSecond = Integer.MAX_VALUE, newColour = -1;
       for (int colour = 0; colour < row.length; colour++) {
         int total = row[colour] + (colour == lowColour ? second : low);   //@ add
-        if (total < newLow) {
+        if (total < newLow) {                        //@ keep
           newSecond = newLow;
           newLow = total;                            //@ keep
           newColour = colour;
-        } else if (total < newSecond) {
+        } else if (total < newSecond) {              //@ keep
           newSecond = total;                         //@ keep
         }
       }
@@ -399,11 +399,11 @@ int cheapestPainting(const vector<vector<int>>& price) {
     int newLow = INT_MAX, newSecond = INT_MAX, newColour = -1;
     for (int colour = 0; colour < (int)row.size(); colour++) {
       int total = row[colour] + (colour == lowColour ? second : low);   //@ add
-      if (total < newLow) {
+      if (total < newLow) {                          //@ keep
         newSecond = newLow;
         newLow = total;                              //@ keep
         newColour = colour;
-      } else if (total < newSecond) {
+      } else if (total < newSecond) {                //@ keep
         newSecond = total;                           //@ keep
       }
     }

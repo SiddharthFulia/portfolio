@@ -115,9 +115,9 @@ def zigzag(root):
         answer.append(values)                        #@ read
         following = []
         for node in row:                             #@ next
-            if node.left:
+            if node.left:                            #@ next
                 following.append(node.left)          #@ next
-            if node.right:
+            if node.right:                           #@ next
                 following.append(node.right)         #@ next
         row = following
     return answer                                    #@ end
@@ -393,9 +393,9 @@ def zigzag(root):
                 values[i] = node.value             #@ forward
             else:
                 values[count - 1 - i] = node.value   #@ backward
-            if node.left:
+            if node.left:                          #@ children
                 waiting.append(node.left)          #@ children
-            if node.right:
+            if node.right:                         #@ children
                 waiting.append(node.right)         #@ children
         answer.append(values)
     return answer                                  #@ end

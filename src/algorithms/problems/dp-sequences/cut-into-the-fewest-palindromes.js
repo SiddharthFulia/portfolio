@@ -129,7 +129,7 @@ export default {
       code: {
         python: `
 def fewest_pieces(garland):
-    if garland == '':
+    if garland == '':                                #@ end
         return 0                                     #@ end
     best = len(garland)
     for length in range(1, len(garland) + 1):

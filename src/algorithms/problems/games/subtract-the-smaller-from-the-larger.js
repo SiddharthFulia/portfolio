@@ -135,7 +135,7 @@ def can_rosa_win(length, width):
     def wins(a, b):
         if b == 0:
             return False                               #@ nothing
-        if (a, b) not in known:
+        if (a, b) not in known:                        #@ lost
             known[(a, b)] = False                      #@ lost
             for squares in range(1, a // b + 1):
                 rest = a - squares * b

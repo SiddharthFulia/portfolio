@@ -393,15 +393,15 @@ def cable_lengths(hall):
     out = [[0 if x == "0" else far for x in row] for row in hall]   #@ begin
     for r in range(rows):
         for c in range(cols):
-            if r > 0:
+            if r > 0:                                               #@ down
                 out[r][c] = min(out[r][c], out[r - 1][c] + 1)       #@ down
-            if c > 0:
+            if c > 0:                                               #@ down
                 out[r][c] = min(out[r][c], out[r][c - 1] + 1)       #@ down
     for r in range(rows - 1, -1, -1):
         for c in range(cols - 1, -1, -1):
-            if r + 1 < rows:
+            if r + 1 < rows:                                        #@ up
                 out[r][c] = min(out[r][c], out[r + 1][c] + 1)       #@ up
-            if c + 1 < cols:
+            if c + 1 < cols:                                        #@ up
                 out[r][c] = min(out[r][c], out[r][c + 1] + 1)       #@ up
     return out                                                      #@ end
 `,

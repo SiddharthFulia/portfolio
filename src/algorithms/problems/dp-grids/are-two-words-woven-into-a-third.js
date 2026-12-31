@@ -140,7 +140,7 @@ def could_be_joined(first, second, train):
         return False                                 #@ no-fit
 
     def fits(i, j):
-        if i + j == len(train):
+        if i + j == len(train):                      #@ end
             return True                              #@ end
         if i < len(first) and first[i] == train[i + j]:   #@ stuck
             if fits(i + 1, j):                       #@ first

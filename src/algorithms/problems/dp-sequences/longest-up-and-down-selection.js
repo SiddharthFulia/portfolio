@@ -383,7 +383,7 @@ def rises(heights):
     ends, nights = [], []
     for h in heights:
         p = bisect_left(ends, h)             #@ find
-        if p == len(ends):
+        if p == len(ends):                   #@ put
             ends.append(h)
         else:
             ends[p] = h                      #@ put

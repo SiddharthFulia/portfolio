@@ -300,7 +300,7 @@ def certain_cups(n, tubes):
                 continue
             to = out[cup][tried[cup]]
             tried[cup] += 1
-            if state[to] == NEW:
+            if state[to] == NEW:               #@ open
                 state[to] = OPEN               #@ open
                 way.append(to)                 #@ open
             elif state[to] != CERTAIN:         #@ circle
@@ -329,7 +329,7 @@ function certainCups(n, tubes) {
         continue;
       }
       const to = out[cup][tried[cup]++];
-      if (state[to] === NEW) {
+      if (state[to] === NEW) {                       //@ open
         state[to] = OPEN;                            //@ open
         way.push(to);                                //@ open
       } else if (state[to] !== CERTAIN) {            //@ circle
@@ -368,7 +368,7 @@ class Solution {
           continue;
         }
         int to = out.get(cup).get(tried[cup]++);
-        if (state[to] == NEW) {
+        if (state[to] == NEW) {                      //@ open
           state[to] = OPEN;                          //@ open
           way.push(to);                              //@ open
         } else if (state[to] != CERTAIN) {           //@ circle
@@ -407,7 +407,7 @@ vector<int> certainCups(int n, const vector<vector<int>>& tubes) {
         continue;
       }
       int to = out[cup][tried[cup]++];
-      if (state[to] == NEW) {
+      if (state[to] == NEW) {                        //@ open
         state[to] = OPEN;                            //@ open
         way.push_back(to);                           //@ open
       } else if (state[to] != CERTAIN) {             //@ circle

@@ -492,7 +492,7 @@ def count_fillings(rows, cols):
             for pattern, count in enumerate(ways):
                 if count == 0:
                     continue
-                if pattern & bit:
+                if pattern & bit:                #@ covered
                     after[pattern ^ bit] += count   #@ covered
                 else:
                     if row + 1 < rows:
@@ -514,7 +514,7 @@ function countFillings(rows, cols) {
       for (let pattern = 0; pattern < size; pattern++) {
         const count = ways[pattern];
         if (count === 0) continue;
-        if (pattern & bit) {
+        if (pattern & bit) {                     //@ covered
           after[pattern ^ bit] += count;         //@ covered
         } else {
           if (row + 1 < rows) after[pattern | bit] += count;   //@ upright
@@ -542,7 +542,7 @@ class Solution {
         for (int pattern = 0; pattern < size; pattern++) {
           long count = ways[pattern] % 100000;
           if (count == 0) continue;
-          if ((pattern & bit) != 0) {
+          if ((pattern & bit) != 0) {            //@ covered
             after[pattern ^ bit] += count;       //@ covered
           } else {
             if (row + 1 < rows) after[pattern | bit] += count;   //@ upright
@@ -573,7 +573,7 @@ int countFillings(int rows, int cols) {
       for (int pattern = 0; pattern < size; pattern++) {
         long long count = ways[pattern] % 100000;
         if (count == 0) continue;
-        if (pattern & bit) {
+        if (pattern & bit) {                     //@ covered
           after[pattern ^ bit] += count;         //@ covered
         } else {
           if (row + 1 < rows) after[pattern | bit] += count;   //@ upright

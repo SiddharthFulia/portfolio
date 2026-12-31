@@ -132,9 +132,9 @@ def seen_from_right(root):
         count = len(waiting)                #@ level
         for i in range(count):
             node = waiting.popleft()        #@ node
-            if node.left:
+            if node.left:                   #@ node
                 waiting.append(node.left)   #@ node
-            if node.right:
+            if node.right:                  #@ node
                 waiting.append(node.right)  #@ node
             if i == count - 1:
                 seen.append(node.value)     #@ seen

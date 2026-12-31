@@ -122,7 +122,7 @@ def sort_endings(text):
         while a < n and b < n and text[a] == text[b]:     #@ compare
             a += 1
             b += 1
-        if a == n or b == n:
+        if a == n or b == n:                              #@ compare
             return b - a                                  #@ compare
         return ord(text[a]) - ord(text[b])                #@ compare
 

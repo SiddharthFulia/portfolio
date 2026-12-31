@@ -363,7 +363,7 @@ def folders_above(inside, questions):
     waiting = [inside.index(-1)]
     while waiting:
         v = waiting.pop()
-        if inside[v] >= 0:
+        if inside[v] >= 0:                    #@ visit
             depth[v] = depth[inside[v]] + 1   #@ visit
         way[depth[v]] = v                     #@ visit
         for i in asked[v]:

@@ -400,7 +400,7 @@ def add(root, stem):
 def cut(root, word):
     node = root
     for i, letter in enumerate(word):
-        if letter not in node.next:
+        if letter not in node.next:              #@ none
             return word                          #@ none
         node = node.next[letter]                 #@ read
         if node.end:

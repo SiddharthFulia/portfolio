@@ -547,7 +547,7 @@ def knight_walk(rows, cols, row, col):
         board[r][c] = step
         if step == rows * cols:
             return True                         #@ done
-        if not cut_off(r, c):                   #@ lost
+        if not cut_off(r, c):                   #@ lost order
             reach = free(r, c)
             reach.sort(key=lambda field: len(free(*field)))   #@ order
             for y, x in reach:
@@ -586,7 +586,7 @@ function knightWalk(rows, cols, row, col) {
   function go(r, c, step) {
     board[r][c] = step;
     if (step === rows * cols) return true;      //@ done
-    if (!cutOff(r, c)) {                        //@ lost
+    if (!cutOff(r, c)) {                        //@ lost order
       const reach = free(r, c).map(([y, x]) => ({ y, x, ways: free(y, x).length }));
       reach.sort((a, b) => a.ways - b.ways);    //@ order
       for (const { y, x } of reach) {
@@ -643,7 +643,7 @@ class Solution {
   static boolean go(int r, int c, int step) {
     board[r][c] = step;
     if (step == rows * cols) return true;       //@ done
-    if (!cutOff(r, c)) {                        //@ lost
+    if (!cutOff(r, c)) {                             //@ lost order
       List<int[]> reach = free(r, c);
       reach.sort(Comparator.comparingInt(f -> free(f[0], f[1]).size()));   //@ order
       for (int[] next : reach) {

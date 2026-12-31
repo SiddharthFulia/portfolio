@@ -341,7 +341,7 @@ int cheapestTickets(const vector<int>& days, const vector<int>& prices) {
           const sums = [cost[i] + prices[0], cost[week] + prices[1], cost[month] + prices[2]], low = Math.min(...sums), used = [i, week, month][sums.indexOf(low)]
           const moved = week > old ? `7 days back from ${d}, day ${days[old]} is too old, so \`week\` moves to ${days[week]}.` : month > oldMonth ? `Day ${days[oldMonth]} is too old for 30 days, so \`month\` moves on.` : `Today is day ${d}. The first travel day of these 7 days is ${week === i ? 'today' : `day ${days[week]}`}.`
           cost.push(low)
-          yield draw(week > old || month > oldMonth ? ['move', 'write'] : ['pay', 'write'], `${moved} Of ${cost[i]} + ${prices[0]}, ${cost[week]} + ${prices[1]} and ${cost[month]} + ${prices[2]} the lowest is ${low}.`, i, { now: [i], pair: range(week, i), gone: range(0, Math.min(week, i)) }, { pair: [...new Set([i, week, month])].filter((k) => k !== used), kept: [used], good: [i + 1] })
+          yield draw([...(week > old ? ['week'] : []), ...(month > oldMonth ? ['month'] : []), ...(week > old || month > oldMonth ? [] : ['pay']), 'write'], `${moved} Of ${cost[i]} + ${prices[0]}, ${cost[week]} + ${prices[1]} and ${cost[month]} + ${prices[2]} the lowest is ${low}.`, i, { now: [i], pair: range(week, i), gone: range(0, Math.min(week, i)) }, { pair: [...new Set([i, week, month])].filter((k) => k !== used), kept: [used], good: [i + 1] })
         }
         yield draw('end', `The last entry pays for all ${n > 1 ? `${n} travel days` : 'of it'}: ${cost[n]}.`, null, { good: range(0, n) }, { good: [n] })
         return cost[n]
@@ -352,10 +352,10 @@ def cheapest_tickets(days, prices):
     cost = [0]                                       #@ begin
     week = month = 0
     for i, today in enumerate(days):
-        while days[week] <= today - 7:
-            week += 1                                #@ move
-        while days[month] <= today - 30:
-            month += 1                               #@ move
+        while days[week] <= today - 7:               #@ week
+            week += 1                                #@ week
+        while days[month] <= today - 30:             #@ month
+            month += 1                               #@ month
         cost.append(min(                             #@ write
             cost[i] + prices[0],                     #@ pay
             cost[week] + prices[1],                  #@ pay
@@ -368,8 +368,8 @@ function cheapestTickets(days, prices) {
   const cost = [0];                                  //@ begin
   let week = 0, month = 0;
   days.forEach((today, i) => {
-    while (days[week] <= today - 7) week++;          //@ move
-    while (days[month] <= today - 30) month++;       //@ move
+    while (days[week] <= today - 7) week++;          //@ week
+    while (days[month] <= today - 30) month++;       //@ month
     cost.push(Math.min(                              //@ write
       cost[i] + prices[0],                           //@ pay
       cost[week] + prices[1],                        //@ pay
@@ -385,8 +385,8 @@ class Solution {
     int n = days.length, week = 0, month = 0;
     int[] cost = new int[n + 1];                     //@ begin
     for (int i = 0; i < n; i++) {
-      while (days[week] <= days[i] - 7) week++;      //@ move
-      while (days[month] <= days[i] - 30) month++;   //@ move
+      while (days[week] <= days[i] - 7) week++;      //@ week
+      while (days[month] <= days[i] - 30) month++;   //@ month
       int longer = Math.min(cost[week] + prices[1], cost[month] + prices[2]);   //@ pay
       cost[i + 1] = Math.min(cost[i] + prices[0], longer);   //@ write
     }
@@ -403,8 +403,8 @@ int cheapestTickets(const vector<int>& days, const vector<int>& prices) {
   int n = days.size(), week = 0, month = 0;
   vector<int> cost(n + 1, 0);                        //@ begin
   for (int i = 0; i < n; i++) {
-    while (days[week] <= days[i] - 7) week++;        //@ move
-    while (days[month] <= days[i] - 30) month++;     //@ move
+    while (days[week] <= days[i] - 7) week++;        //@ week
+    while (days[month] <= days[i] - 30) month++;     //@ month
     int longer = min(cost[week] + prices[1], cost[month] + prices[2]);   //@ pay
     cost[i + 1] = min(cost[i] + prices[0], longer);  //@ write
   }

@@ -208,9 +208,9 @@ def shortest_ride(root):
         for node in level:
             if not node.left and not node.right:
                 return basins                      #@ leaf
-            if node.left:
+            if node.left:                          #@ put
                 following.append(node.left)        #@ put
-            if node.right:
+            if node.right:                         #@ put
                 following.append(node.right)       #@ put
         level = following
     return 0                                       #@ empty

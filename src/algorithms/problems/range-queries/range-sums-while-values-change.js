@@ -637,7 +637,7 @@ class RangeSums:
         self.cells = [0] + self.nums
         for i in range(1, len(self.cells)):
             above = i + (i & -i)                        #@ build
-            if above < len(self.cells):
+            if above < len(self.cells):                 #@ build
                 self.cells[above] += self.cells[i]      #@ build
 
     def set(self, i, value):

@@ -392,7 +392,7 @@ def meeting_town(n, roads, homes):
     best, least = -1, far
     for town in range(n):
         total = sum(table[home][town] for home in homes)   #@ add
-        if total < least:
+        if total < least:                         #@ add
             best, least = town, total             #@ add
     return best                                   #@ end
 `,
@@ -455,7 +455,7 @@ class Solution {
         total += table[home][town];               //@ add
         if (table[home][town] >= FAR) all = false;
       }
-      if (all && total < least) {
+      if (all && total < least) {                 //@ add
         best = town;                              //@ add
         least = total;                            //@ add
       }
@@ -495,7 +495,7 @@ int meetingTown(int n, const vector<vector<int>>& roads, const vector<int>& home
       total += table[home][town];                 //@ add
       if (table[home][town] >= FAR_AWAY) all = false;
     }
-    if (all && total < least) {
+    if (all && total < least) {                   //@ add
       best = town;                                //@ add
       least = total;                              //@ add
     }
