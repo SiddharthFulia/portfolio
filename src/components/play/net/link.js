@@ -162,6 +162,7 @@ const HEARD = {
     pinger = setInterval(beat, 1000)
     if (me !== known) tellMe()
     if (lobbyWanted) send('lobby', { on: true })
+    if (!m.name) tellMe() // a name in the hello is refused without a word, this one gets an answer
     if (place) send('join', { code: place.code, seat: seatOf(place.code), watch: place.watch })
     sendWish()
   },
