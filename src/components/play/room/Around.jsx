@@ -1,6 +1,6 @@
 // The room while no game runs: everybody around the table, or on the podium after
 // a match; seats, reactions, the link and the rules beside it.
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, Plus, RotateCcw } from 'lucide-react'
 import { Button } from '../../ui'
 import { rooms } from '../net/link'
@@ -9,16 +9,8 @@ import { Podium, Table } from '../stage/Scene'
 import { inWords, SayBar } from './Say'
 import Seats from './Seats'
 import { Asks, Invite, Rules } from './Side'
+import namePlaces from './namePlaces'
 import { place } from '../lobby/say'
-
-/** Where the names go. Heads close together: every other name stands a line higher, and none is wider than its place. */
-function namePlaces(spots) {
-  const row = spots.map((_, i) => i).sort((a, b) => spots[a].x - spots[b].x), gap = Math.min(...row.slice(1).map((i, n) => spots[i].x - spots[row[n]].x)), close = gap < 0.3
-  return spots.map(({ x, y }, i) => {
-    const up = close && row.indexOf(i) % 2 === 1
-    return { left: `${x * 100}%`, top: `max(${close && !up ? 62 : 34}px, calc(${y * 100}% - ${up ? 28 : 0}px))`, maxWidth: close ? `min(9.5rem, ${gap * 200 - 1}%)` : undefined }
-  })
-}
 
 /** How it ended, in a few words. */
 function headline(result, me) {
@@ -29,12 +21,12 @@ function headline(result, me) {
 }
 
 export default function Around({ room, code, me, look, result, looks, away, noBot, said, hidden, onLeave }) {
-  const [spots, setSpots] = useState(null), g = GAMES[room.game], ended = room.status === 'result' && result
+  const [spots, setSpots] = useState(null), stage = useRef(null), g = GAMES[room.game], ended = room.status === 'result' && result
   const mine = room.seats[me], taken = room.seats.filter(Boolean).length, enough = g.late ? taken >= Math.min(...g.seats) : g.seats.includes(taken)
   const waitsFor = room.seats.filter((s) => s && !s.bot && !s.ready && s.pid !== room.you).map((s) => s.name), least = Math.min(...g.seats)
   const people = useMemo(() => ended && [...result.places].sort((a, b) => a.place - b.place).map((p) => ({ ...p, look: looks[p.seat] ?? room.seats[p.seat]?.look })), [ended, result]) // eslint-disable-line react-hooks/exhaustive-deps
   const points = ended && people.some((p) => p.score) // a board game has a winner and no points
-  const last = said.at(-1), tags = ended ? people : room.seats, places = spots?.length === tags.length && namePlaces(spots)
+  const last = said.at(-1), tags = ended ? people : room.seats, places = spots?.length === tags.length && namePlaces(spots, stage.current.clientWidth, stage.current.clientHeight)
   const hint = me < 0 ? 'You are looking on. Take a free seat to play along.' : !enough ? (least > taken ? (room.isOpen ? 'One more has to sit down. Send the link, or wait who walks in.' : 'One more has to sit down. Send them the link.') : 'This game needs another number of players. Add one, or change the seats.') : mine?.ready ? (waitsFor.length ? `Waiting for ${waitsFor.join(' and ')}` : 'Here we go') : 'It begins when everybody is ready'
 
   return (
@@ -48,7 +40,7 @@ export default function Around({ room, code, me, look, result, looks, away, noBo
 
         <div className="room-cols">
           <div className="min-w-0 space-y-4">
-            <div className="room-stage">
+            <div ref={stage} className="room-stage">
               {ended ? <Podium people={people} onSpots={setSpots} />
                 : <Table game={room.game} seats={room.seats.map((s) => s && { name: `${s.pid}`, look: s.look, ready: s.ready, here: s.here || s.bot > 0 })} live said={last && { seat: last.seat, name: last.move, i: last.i }} onSpots={setSpots} />}
               {places && tags.map((s, i) => {
