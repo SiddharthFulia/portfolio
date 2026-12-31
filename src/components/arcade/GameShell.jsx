@@ -29,6 +29,8 @@
 //   • Scoreboard  : a trophy in the top bar and a line on the end card, for the
 //                   games listed in scoreboard/boards.js. Nothing opens by
 //                   itself, and nothing is asked of the server before that.
+//   • Heart       : in the top bar and on the end card. One play and its time are
+//                   counted when a round ends or the page is left (likes/usePlayed.js).
 //   • Rulebook    : optional `rules={[{heading, body}]}` prop. When set,
 //                   a `?` button appears in the top bar and opens a
 //                   <GameRules> modal (desktop) / bottom-sheet (mobile).
@@ -69,6 +71,9 @@ import useFullScreen from './useFullScreen'
 import { NewBestContext } from './NewBest'
 import BoardWindow from './scoreboard/BoardWindow'
 import useScoreboard, { EndContext } from './scoreboard/useScoreboard'
+import Heart, { HeartOf } from './likes/Heart'
+import { gameId } from './likes/store'
+import usePlayed from './likes/usePlayed'
 import { prepareSfx } from './sfx'
 import './game-shell.css'
 
@@ -388,6 +393,7 @@ export default function GameShell({
   const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, numbers, result, rests: rulesOpen || settingsOver })
   const boardOpen = Boolean(scoreboard?.open)
   const covered = rulesOpen || settingsOver || boardOpen
+  usePlayed(resolvedSlug, { status, rests: covered, handsFree: resolvedSlug === 'hand-runner' })
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
   const ownEnd = ownEndScreen || Boolean(overlay)
@@ -554,6 +560,7 @@ export default function GameShell({
           {goal && <p className="game-bar-goal" aria-hidden="true">{goal}</p>}
           <div className="ml-auto" />
 
+          <Heart key={showGameOverOverlay} game={gameId(resolvedSlug)} title={title} />
           {hasRules && (
             <IconBtn onClick={() => setRulesOpen(true)} title="How to play" ariaLabel="Show rules">
               <IconHelp />
@@ -644,6 +651,7 @@ export default function GameShell({
         <section ref={stageRef} aria-label="The game" className="game-stage">
           <GameAmbient stage={stageRef} still={reducedMotion} />
           <NewBestContext.Provider value={record}>
+            <HeartOf.Provider value={gameId(resolvedSlug)}>
             <EndContext.Provider value={scoreboard?.ended ? scoreboard : null}>
             <div className="game-play">{children}</div>
             {goal && !begun && <p className="game-says" aria-hidden="true">{goal}</p>}
@@ -669,6 +677,7 @@ export default function GameShell({
               />
             )}
             </EndContext.Provider>
+            </HeartOf.Provider>
           </NewBestContext.Provider>
         </section>
 
