@@ -2,44 +2,74 @@
 // the air, whether they slide, whether something hit them.
 //
 //   const who = makeRunner(look, { cheap, shadow, own })
-//   who.show({ x, y, z, v, vy, slide, ... }, { dt, waits, home, first, floor, clear })
+//   who.show({ x, y, z, v, vy, slide, ... }, { dt, waits, home, first, floor, clear, away })
+//                 away: metres before the camera
 //   who.group, who.height, who.dispose()
-import { CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, RingGeometry, ShaderMaterial } from 'three'
+//   const spots = makeSpots(n)    the soft shadows under all of them, and the ring under the own one
+import { Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 import makeAvatar from '../../characters/avatar.js'
 import game, { GAP } from '../../shared/games/marigold-mile.js'
 
 const { AIR, FALL, SLIDES } = game.look, UP = (FALL * AIR) / 2, STUMBLES = 0.62
 const clamp = (v) => Math.min(1, Math.max(0, v))
 
-const soft = () => new ShaderMaterial({
-  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uClear: { value: 0.4 } },
-  vertexShader: 'varying vec2 vP; void main() { vP = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'varying vec2 vP; uniform float uClear; void main() { float r = length(vP) * 2.0; gl_FragColor = vec4(0.16, 0.05, 0.09, uClear * (1.0 - smoothstep(0.2, 1.0, r))); }',
-})
+/** One mesh for everybody, so that eight runners cost one draw. */
+export function makeSpots(n) {
+  const flat = new PlaneGeometry(1.14, 1.14).rotateX(-Math.PI / 2), g = new InstancedBufferGeometry(), spot = new InstancedBufferAttribute(new Float32Array(n * 4), 4), ring = new InstancedBufferAttribute(new Float32Array(n), 1)
+  g.index = flat.index
+  g.setAttribute('position', flat.attributes.position)
+  g.setAttribute('aSpot', spot) // x, z, how large, how dark
+  g.setAttribute('aRing', ring)
+  g.instanceCount = n
+  const mesh = new Mesh(g, new ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uGold: { value: new Color('#ffd873').multiplyScalar(1.3) } },
+    vertexShader: `attribute vec4 aSpot; attribute float aRing; varying vec2 vP; varying vec3 vLook;
+      void main() { vP = position.xz; vLook = vec3(aSpot.zw, aRing); gl_Position = projectionMatrix * viewMatrix * vec4(position.x + aSpot.x, 0.013, position.z + aSpot.y, 1.0); }`,
+    fragmentShader: `varying vec2 vP; varying vec3 vLook; uniform vec3 uGold;
+      vec3 seen(vec3 c) { gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        return gl_FragColor.rgb; }
+      void main() {
+        float r = length(vP), e = fwidth(r) * 0.7, dark = vLook.y * (1.0 - smoothstep(0.2, 1.0, r / max(0.01, vLook.x))), ring = vLook.z * smoothstep(0.47 - e, 0.47 + e, r) * (1.0 - smoothstep(0.55 - e, 0.55 + e, r)), a = ring + dark * (1.0 - ring);
+        vec3 gold = seen(uGold);
+        gl_FragColor = vec4(mix(vec3(0.16, 0.05, 0.09), gold, ring / max(a, 0.001)), a);
+      }`,
+  }))
+  mesh.frustumCulled = false
+  mesh.renderOrder = 2
+  return {
+    mesh,
+    put(i, x, z, size, dark, light) { spot.setXYZW(i, x, z, size, dark); ring.setX(i, light) },
+    done() { spot.needsUpdate = ring.needsUpdate = true },
+  }
+}
 
-export default function makeRunner(look, { cheap, shadow, own }) {
-  const group = new Group(), avatar = makeAvatar(look, { cheap, shadow }), blob = new Mesh(new CircleGeometry(0.44, 24).rotateX(-Math.PI / 2), soft())
-  blob.renderOrder = 2
-  group.add(avatar.root, blob)
-  // Among eight of them one has to find the own figure at once.
-  const ring = own ? new Mesh(new RingGeometry(0.47, 0.55, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: new Color('#ffd873').multiplyScalar(1.3), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })) : null
-  if (ring) { ring.renderOrder = 3; group.add(ring) }
+const FAR = 26, BEATS = 0.03 // metres and seconds: further away than that nobody sees whether a leg moves 30 or 60 times a second
+
+export default function makeRunner(look, { cheap, shadow, own, spot }) {
+  const group = new Group(), avatar = makeAvatar(look, { cheap, shadow })
+  group.add(avatar.root)
   group.visible = false // until somebody says where
   avatar.rim = '#ffd2a0'
   avatar.lamp = own ? 0.5 : 0.36
-  let hits = null, hurt = 9, by = 0, lean = 0, wasX = null, dressed = false
+  let hits = null, hurt = 9, by = 0, lean = 0, wasX = null, body = null, owed = 0
 
   return {
     group,
     avatar,
     get height() { return avatar.height },
-    show(p, { dt, waits, home, first, floor, clear = 1 }) {
+    show(p, { dt, waits, home, first, floor, clear = 1, away = 0 }) {
       if (hits !== null && p.hits !== hits) { hurt = 0; by = p.by }
       hits = p.hits
       hurt += dt
       const { root } = avatar
-      group.visible = clear > 0.02
-      if (!group.visible) { wasX = p.x; return }
+      const near = clamp(1 - Math.max(0, p.y) / 1.8), under = floor && clear > 0.02
+      // Among eight of them one has to find the own figure at once: it stands in a ring.
+      spot(p.x, p.z, 0.44 * (0.7 + 0.4 * near), under ? (0.16 + 0.34 * near) * clear : 0, own && under && !home ? 0.35 + 0.5 * near : 0)
+      owed += dt
+      group.visible = clear > 0.02 && away > -2.5 // the sun is behind the camera: a shadow is no longer than that
+      if (!group.visible) { wasX = p.x; owed = 0; return }
       root.position.set(p.x, p.y, p.z)
       const aside = wasX === null || dt <= 0 ? 0 : (p.x - wasX) / dt
       wasX = p.x
@@ -50,16 +80,12 @@ export default function makeRunner(look, { cheap, shadow, own }) {
       else if (hurt < STUMBLES && by !== GAP) pose.move = 'stumble'
       else if (p.y > 0.02 || p.vy > 0) { pose.move = hurt < 0.3 ? 'fall' : 'jump'; pose.t = clamp((UP - p.vy) / (2 * UP)) } else if (p.slide > 0) { pose.move = 'slide'; pose.t = 1 - clamp(p.slide / SLIDES) }
       if (home && pose.move !== 'run') root.rotation.y = 0
-      avatar.update(dt, pose)
-      if (!own) {
-        // Whoever is between the camera and the own figure is seen through.
-        root.traverse((o) => { if (o.isSkinnedMesh) { if (!dressed) { o.material.alphaHash = true; o.material.needsUpdate = true; dressed = true } o.material.opacity = clear; o.castShadow = shadow && clear > 0.6 } })
-      }
-      const near = clamp(1 - Math.max(0, p.y) / 1.8)
-      blob.visible = floor
-      if (floor) { blob.position.set(p.x, 0.012, p.z); blob.scale.setScalar(0.7 + 0.4 * near); blob.material.uniforms.uClear.value = (0.16 + 0.34 * near) * clear }
-      if (ring) { ring.visible = floor && !home; ring.position.set(p.x, 0.014, p.z); ring.material.opacity = 0.35 + 0.5 * near }
+      if (away < FAR || owed > BEATS) { avatar.update(owed, pose); owed = 0 }
+      if (own) return
+      // Whoever is between the camera and the own figure is seen through.
+      if (!body && avatar.here) root.traverse((o) => { if (o.isSkinnedMesh) { body = o; o.material.alphaHash = true; o.material.needsUpdate = true } })
+      if (body) { body.material.opacity = clear; body.castShadow = shadow && clear > 0.6 }
     },
-    dispose() { avatar.dispose(); ring?.geometry.dispose(); ring?.material.dispose() },
+    dispose() { avatar.dispose() },
   }
 }

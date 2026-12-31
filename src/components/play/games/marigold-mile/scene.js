@@ -8,7 +8,7 @@ import makeStage from '../../../arcade/runner/stage'
 import game, { GAP, WALL, courseOf } from '../../shared/games/marigold-mile.js'
 import makeBits, { DUST, PAPER, PETALS, makeGusts, makeStreaks } from './bits'
 import { LANE } from './mason'
-import makeRunner from './runners'
+import makeRunner, { makeSpots } from './runners'
 import makeSounds from './sounds'
 import makeTown, { AIR } from './town'
 
@@ -26,14 +26,14 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
   let roomy = null // px the way to the end is wide
   const stage = makeStage(canvas, { fov: 50, near: 0.3, far: 900, onFrame: frame, onSize: () => { roomy = null }, onLost })
   if (!stage) return null
-  const { scene, camera } = stage, seats = live.seats, bits = makeBits(), streaks = makeStreaks(), sounds = makeSounds()
+  const { scene, camera } = stage, seats = live.seats, bits = makeBits(), streaks = makeStreaks(), sounds = makeSounds(), spots = makeSpots(seats)
   stage.air(AIR, 60, 330)
   const { sun } = stage.light({ from: SUN.toArray(), sun: '#ffd9a6', power: 3.5, sky: '#c3c6ee', ground: '#b98468', fill: 1.75 })
   Object.assign(sun.shadow.camera, { left: -8, right: 8, top: SPAN, bottom: -SPAN, near: 1, far: 70 })
   sun.shadow.camera.up.set(0, 0, -1) // so that a step along the way is a step along the shadow's grid, and nothing flickers
   sun.shadow.camera.updateProjectionMatrix()
-  const people = looks.map((look, i) => makeRunner(look, { own: i === me, cheap: i !== me && (seats > 4 || stage.quality < 2), shadow: stage.quality > 0 }))
-  scene.add(bits.mesh, streaks.mesh, ...people.map((p) => p.group))
+  const people = looks.map((look, i) => makeRunner(look, { own: i === me, cheap: i !== me && (seats > 4 || stage.quality < 2), shadow: stage.quality > 0, spot: (...spot) => spots.put(i, ...spot) }))
+  scene.add(bits.mesh, streaks.mesh, spots.mesh, ...people.map((p) => p.group))
 
   let course = null, town = null, gusts = null, time = 0, seenAt = 0, told = '', toldAt = 0, watching = me, started = false, counted = 9, homeAt = 0, wasPlace = 0, petals = 0, steps = 0, off = null, calmNow = calm.matches
   const shown = Array.from({ length: seats }, () => null), was = Array.from({ length: seats }, () => null), aside = Array(seats).fill(0), rests = Array(seats).fill(0), named = Array(seats).fill(false), wides = [], tags = []
@@ -97,7 +97,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
     const before = (a, b) => (a.on !== b.on ? a.on > b.on : a.time && b.time ? a.time < b.time : a.time || b.time ? a.time > 0 : a.d > b.d)
     const places = list.map((p) => 1 + list.filter((o) => before(o, p)).length)
     if (watching < 0 || !list[watching]?.on) watching = places.indexOf(1)
-    const at = list[watching], z = -at.d
+    const at = list[watching], z = -at.d, view = camera.matrixWorld.elements // its third column points away from what it looks at
 
     list.forEach((p, i) => {
       // Those who share a lane give each other room; the own runner keeps to the middle.
@@ -109,9 +109,10 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
       const clear = i === watching || p.on === 0 || lens.back ? p.on : back > 0.7 && back < 9 && Math.abs(X - mix(eye.x, (at.x - 1) * LANE, 0.6)) < 1.15 ? 1 - clamp((back - 0.7) / 0.6) : 1
       p.X = X; p.Z = Z
       p.clear = clear
-      people[i].show({ ...p, x: X, y: p.y + down, z: Z }, { dt, waits: step <= 0, home: !!p.time, first: places[i] === 1, floor: overRoof(p.d), clear })
+      people[i].show({ ...p, x: X, y: p.y + down, z: Z }, { dt, waits: step <= 0, home: !!p.time, first: places[i] === 1, floor: overRoof(p.d), clear, away: (camera.position.x - X) * view[8] + (camera.position.z - Z) * view[10] })
       hear(p, i, step)
     })
+    spots.done()
 
     if (watching === me && me >= 0) {
       if (at.time && !homeAt) { homeAt = time; sounds.home(places[me]); party(at) }
