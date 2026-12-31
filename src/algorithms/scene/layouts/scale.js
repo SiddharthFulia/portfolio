@@ -43,7 +43,7 @@ export const intervals = {
       const fits = text.length * 7.6 + 10 < w, x = p.on.at(a), y = lineOf(s, i) * STEP + 2
       const after = x + w + 6 + text.length * 7.6 < p.w
       out.push({ k: `b${i}`, t: 'cell', text: fits ? text : '', size: 12.5, tone: tone(i), v: [x, y, w, BAR] })
-      if (!fits) out.push({ k: `bt${i}`, t: 'text', text, size: 12.5, start: after, end: !after, strong: true, v: [after ? x + w + 6 : x - 6, y + BAR / 2 + 4.5] })
+      if (!fits) out.push({ k: `bt${i}`, t: 'text', text, size: 12.5, start: after, end: !after, strong: true, halo: true, v: [after ? x + w + 6 : x - 6, y + BAR / 2 + 4.5] })
     })
     return [...out, ...names(s, p, p.foot + 24)]
   },
