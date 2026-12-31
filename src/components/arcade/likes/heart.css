@@ -1,0 +1,89 @@
+/* The heart of a game (Heart.jsx). In the bar of a game and on its end card it stands
+   inside .game-shell, which is dark in both themes; on the cards of /codex it has the
+   colours of the page. */
+.heart { position: relative; display: inline-flex; flex: none; --heart: var(--rose); }
+.heart-press { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 12px; color: rgb(var(--ink-2-c)); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.heart-press:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.heart-in { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.heart-in b { font-size: 0.8125rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
+
+.heart-drawn { position: relative; display: grid; width: 20px; height: 20px; transition: transform 0.16s ease-out; }
+.heart-drawn > * { grid-area: 1 / 1; }
+.heart-drawn svg { width: 100%; height: 100%; overflow: visible; }
+.heart-drawn path { transform-box: fill-box; transform-origin: 50% 54%; }
+.heart-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.16s; }
+.heart-full { fill: var(--heart); opacity: 0; transform: scale(0.3); transition: opacity 0.16s, transform 0.2s ease-in; }
+.heart-glint { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; opacity: 0; transition: opacity 0.16s; }
+.heart-drawn i { border-radius: 50%; box-shadow: inset 0 0 0 2px var(--heart); opacity: 0; }
+.heart-press[data-on] .heart-line { stroke: var(--heart); }
+.heart-press[data-on] .heart-full { opacity: 1; transform: none; }
+.heart-press[data-on] .heart-glint { opacity: 0.75; }
+@media (hover: hover) {
+  .heart-press:hover { color: var(--heart); }
+  .heart-press:hover .heart-drawn { transform: scale(1.1); }
+}
+.heart-press:active .heart-drawn { transform: scale(0.82); }
+
+/* A press: the heart fills from the middle, springs once, and a ring goes out. */
+.heart-press[data-moves='on'] svg { animation: heart-spring 0.52s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.heart-press[data-moves='on'] .heart-full { transition: opacity 0.08s, transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.heart-press[data-moves='on'] .heart-glint { transition: opacity 0.3s 0.22s; }
+.heart-press[data-moves='on'] i { animation: heart-ring 0.62s cubic-bezier(0.2, 0.7, 0.3, 1) 0.06s; }
+.heart-press[data-moves='on'] b { animation: heart-up 0.26s ease-out; }
+.heart-press[data-moves='off'] b { animation: heart-down 0.26s ease-out; }
+@keyframes heart-spring { 0% { transform: scale(0.82); } 40% { transform: scale(1.24); } 70% { transform: scale(0.95); } 100% { transform: none; } }
+@keyframes heart-ring { 0% { opacity: 0.7; transform: scale(0.5); } 100% { opacity: 0; transform: scale(2.1); } }
+@keyframes heart-up { from { opacity: 0; transform: translateY(55%); } }
+@keyframes heart-down { from { opacity: 0; transform: translateY(-55%); } }
+
+/* Why a press came to nothing. It goes by itself. */
+.heart-said { position: absolute; z-index: 50; top: calc(100% + 6px); right: 0; width: max-content; max-width: min(15rem, 72vw); padding: 9px 13px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgb(var(--bg-c)); box-shadow: 0 14px 34px -12px rgb(0 0 0 / 0.5); font-size: 0.875rem; font-weight: 500; line-height: 1.4; text-align: left; color: rgb(var(--ink-1-c)); animation: heart-says 0.2s ease-out; }
+@keyframes heart-says { from { opacity: 0; transform: translateY(-4px); } }
+
+/* ── In the bar of a game: like the buttons beside it ── */
+.heart[data-look='bar'] .heart-press { min-width: 36px; min-height: 36px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 8px; transition: border-color 0.15s, background-color 0.15s; }
+.heart[data-look='bar'] .heart-drawn { width: 18px; height: 18px; }
+@media (hover: hover) { .heart[data-look='bar'] .heart-press:hover { border-color: rgb(var(--ink-3-c)); background: rgb(var(--ink-1-c) / 0.1); } }
+@media (pointer: coarse), (max-width: 639px) { .heart[data-look='bar'] .heart-press { min-width: 44px; min-height: 44px; } }
+@media (max-width: 639px) {
+  .heart[data-look='bar'] .heart-press { width: 44px; padding: 0; }
+  .heart[data-look='bar'] .heart-in { flex-direction: column; gap: 3px; }
+  .heart[data-look='bar'] b { font-size: 0.6875rem; }
+  .game-bar .heart { order: 1; }
+  /* Beside the name there is room for five on a phone. Heart and Pause share a place:
+     before a round and after it there is nothing to pause, and in it nobody likes. */
+  .game-bar > div:has(> button:nth-of-type(5)) > button:disabled,
+  .game-bar > div:has(> button:nth-of-type(5)):not(:has(> button:disabled)) > .heart { display: none; }
+}
+/* Four and the heart are five: as close together as five buttons are (scoreboard.css). */
+@media (max-width: 409px) {
+  .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) { padding-inline: 0 4px; }
+  .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > div:has(> h1) { margin-left: -14px; }
+  .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > :is(button, .heart) { margin-left: -6px; }
+}
+@media (min-width: 640px) and (max-width: 767px) { .game-bar > div:has(> .heart):has(> button:nth-of-type(4)) > .game-bar-kind { display: none; } }
+
+/* ── In the corner of the end card, so that it needs no room of its own ── */
+.game-overlay-in:has(> .heart) { position: relative; }
+.game-overlay-in:has(> .heart) > [role='status'] { padding-inline: 26px; }
+.heart[data-look='end'] { position: absolute; top: 8px; right: 8px; }
+.heart[data-look='end'] .heart-press { padding: 0 9px; }
+.heart[data-look='end'] .heart-drawn { width: 24px; height: 24px; }
+.heart[data-look='end'] b { font-size: 0.9375rem; }
+.heart-played { font-size: 0.875rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
+@container (max-height: 640px) { .heart-played { display: none; } }
+
+/* ── On a card of /codex, over its picture ── */
+.heart-card { position: absolute; z-index: 1; inset: 0 0 auto; aspect-ratio: 8 / 5; pointer-events: none; }
+.heart-card > .heart { position: absolute; top: 2px; right: 2px; pointer-events: auto; }
+.heart[data-look='card'] .heart-press { padding: 0 6px; }
+.heart[data-look='card'] .heart-in, .heart-plays { border: 1px solid var(--line); border-radius: 99px; background: rgb(var(--bg-c) / 0.86); }
+.heart[data-look='card'] .heart-in { min-width: 32px; height: 32px; padding: 0 8px; transition: border-color 0.15s; }
+.heart[data-look='card'] .heart-drawn { width: 17px; height: 17px; }
+@media (hover: hover) { .heart[data-look='card'] .heart-press:hover .heart-in { border-color: var(--heart); } }
+.heart-plays { position: absolute; bottom: 8px; right: 8px; padding: 3px 9px; font-size: 0.75rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .heart .heart-press *, .heart-said { animation: none !important; transition: none !important; }
+  .heart-press .heart-drawn.heart-drawn { transform: none; }
+}
