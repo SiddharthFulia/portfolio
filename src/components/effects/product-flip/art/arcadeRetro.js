@@ -99,8 +99,8 @@ export default {
     art(c, p) {
       field(c, p.bg); for (const x of [16, 50, 84]) shape(c, p.d, (k) => { k.arc(x, 44, 14, Math.PI, 0); k.lineTo(x + 14, 64); k.lineTo(x - 14, 64) })
       for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) if (!(j === 2 && i > 2) && !(j === 1 && i === 4)) put(c, p, brick(j % 2 ? 'b' : 'a'), 8.6 + i * 16.6, 7 + j * 9.6, 7.9)
-      poly(c, `${p.hi}55`, [31, 53, 62, 27, 67.5, 32]); for (const [x, y, s, r] of [[76, 21, 3.4, 0.3], [85, 32, 2.6, 1.4], [55, 23, 2.5, 2], [73, 38, 2.8, 2.6]]) put(c, p, shard, x, y, s, r)
-      star(c, p.b, 66, 27, 9, 8, 0.5); dot(c, p.hi, 65, 29, 5.2); box(c, p.b, 14, 53, 34, 5.4, 2.7); box(c, p.hi, 14, 53, 6, 5.4, 2.7); box(c, p.hi, 42, 53, 6, 5.4, 2.7)
+      poly(c, `${p.hi}55`, [21, 46, 62, 26, 67, 32]); for (const [x, y, s, r] of [[76, 21, 3.4, 0.3], [85, 32, 2.6, 1.4], [55, 23, 2.5, 2], [73, 38, 2.8, 2.6]]) put(c, p, shard, x, y, s, r)
+      star(c, p.b, 66, 27, 9, 8, 0.5); dot(c, p.hi, 65, 29, 5.2); box(c, p.b, 4, 46, 32, 5.6, 2.8); box(c, p.hi, 4, 46, 6, 5.6, 2.8); box(c, p.hi, 30, 46, 6, 5.6, 2.8)
     },
   },
   'space-invaders': {
@@ -175,8 +175,8 @@ export default {
     bits: [racer, butterfly, bee],
     art(c, p) {
       field(c, p.bg); specks(c, p.hi, 20, 0.6, 50); oval(c, '#3f86e6', 50, 84, 78, 34); oval(c, p.d, 50, 86, 78, 34)
-      put(c, p, butterfly, 20, 17, 14, 0.12); put(c, p, bee, 50, 12, 10.5); put(c, p, butterfly, 80, 17, 14, -0.12); put(c, p, bee, 74, 40, 8, 0.7)
-      line(c, '#7fe3ff', 2.4, [45, 27, 45, 32]); put(c, p, racer, 45, 47, 13.5)
+      put(c, p, butterfly, 19, 14, 12, 0.12); put(c, p, bee, 50, 13, 10.5); put(c, p, butterfly, 80, 16, 14, -0.12); put(c, p, bee, 72, 40, 9, 0.7)
+      line(c, '#7fe3ff', 2.4, [24, 25, 24, 28.6]); put(c, p, racer, 24, 43, 13)
     },
   },
   defender: {

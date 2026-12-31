@@ -134,8 +134,8 @@ export default {
   sokoban: {
     bits: [chest, goal, chest],
     art(c, p) {
-      field(c, p.d); grid(8, 5, (i, j) => box(c, (i * 3 + j) % 4 ? p.bg : '#9d90b3', i * 15 - (j % 2) * 7.5, j * 13, 14, 12, 2.4)); box(c, '#5c5475', 0, -2, 100, 9); for (const x of [18, 74]) { box(c, p.ink, x - 4, -2, 8, 7, 2); oval(c, '#3b3550', x, 5, 6, 2.4) }
-      put(c, p, goal, 85, 36, 13.4); put(c, { ...p, rope: '#e6c58c' }, chest, 54, 36, 14.6); put(c, { ...p, skin: '#e9b089', leg: '#2f5fae' }, docker, 23.4, 37.6, 17.4); for (const y of [30, 36, 42]) line(c, `${p.hi}a6`, 1.4, [2, y, 7 + (y === 36 ? 2 : 0), y])
+      field(c, p.d); grid(8, 5, (i, j) => box(c, (i * 3 + j) % 4 ? p.bg : '#9d90b3', i * 15 - (j % 2) * 7.5, j * 13, 14, 12, 2.4)); box(c, '#5c5475', 0, 55, 100, 9); for (const x of [24, 78]) { box(c, p.ink, x - 4, 51, 8, 12, 2); oval(c, '#3b3550', x, 51, 6.4, 2.6) }
+      put(c, p, goal, 85, 26, 13.4); put(c, { ...p, rope: '#e6c58c' }, chest, 54, 26, 14.6); put(c, { ...p, skin: '#e9b089', leg: '#2f5fae' }, docker, 23.4, 27.6, 17.4); for (const y of [20, 26, 32]) line(c, `${p.hi}a6`, 1.4, [2, y, 7 + (y === 26 ? 2 : 0), y])
     },
   },
   whack: {
@@ -172,7 +172,8 @@ export default {
     bits: [papilio, plane, (c, p) => { dot(c, p.hi, 0, 0, 0.62); dot(c, p.b, 0, 0, 0.44) }],
     art(c, p) {
       field(c, p.d); for (const x of [3, 95]) line(c, '#00000026', 1, [x, 0, x + 1, 64]); box(c, '#00000040', 11, 0, 80, 64); box(c, '#3f5a6b', 10, 0, 80, 64); box(c, p.bg, 14, 0, 72, 64); for (const x of [24, 74]) { for (let y = -6; y < 64; y += 17) box(c, '#c3d2bd', x - 2, y, 4, 16, 1); for (const [y, s] of [[14, 1], [42, -1]]) for (const t of [0.2, 0.7, 1.2]) oval(c, '#c3d2bd', x + s * (3 + Math.cos(t) * 5), y + Math.sin(t) * 5, 5, 1.2, s > 0 ? t : -t) } box(c, '#8c5a3a', 5, -2, 90, 5, 2)
-      for (const [r, n, o] of [[25, 7, 0.32], [34, 7, 0.52]]) for (let i = 0; i < n; i++) { const t = o + (i * 2.5) / (n - 1), x = 50 + Math.cos(t) * r, y = 21 + Math.sin(t) * r * 0.92; if (x < 17 || x > 83 || (Math.abs(x - 50) < 9 && y > 41)) continue; dot(c, p.hi, x, y, 2.6); dot(c, p.b, x, y, 1.9) } put(c, p, papilio, 50, 21, 17); put(c, p, plane, 50, 53, 9.4); for (const x of [47.4, 52.6]) line(c, p.a, 1.6, [x, 40.4, x, 37.6])
+      for (const [r, n, o] of [[22, 6, 0.9], [31, 6, 0.75], [40, 7, 0.95]]) for (let i = 0; i < n; i++) { const t = o + (i * 1.7) / (n - 1), x = 63 + Math.cos(t) * r, y = 19 + Math.sin(t) * r; if (x < 17 || x > 83 || Math.hypot(x - 30, y - 33) < 17) continue; dot(c, p.hi, x, y, 2.6); dot(c, p.b, x, y, 1.9) }
+      put(c, p, papilio, 64, 20, 15.5); put(c, p, (k, q) => { plane(k, q); for (const x of [-0.2, 0.2]) line(k, q.a, 0.13, [x, -1.3, x, -1.56]) }, 30, 32, 12, 0.8)
     },
   },
   'game-of-life': {

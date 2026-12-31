@@ -115,10 +115,10 @@ export default {
   minesweeper: {
     bits: [maple('a'), mine, flag],
     art(c, p) {
-      field(c, p.bg); const open = { '1,0': '1', '1,1': '2', '2,1': '3', '3,1': '3', '1,2': '1', '2,2': '', '3,2': '1', '0,2': '' }
+      field(c, p.bg); const open = { '1,2': '1', '1,1': '2', '2,1': '3', '3,1': '3', '1,0': '1', '2,0': '', '3,0': '1', '0,0': '' }
       grid(5, 3, (i, j) => { const x = i * 20, y = j * 20.6, n = open[`${i},${j}`]; if (n === undefined) { box(c, p.d, x + 0.8, y + 1.8, 18.4, 18.8, 2.6); box(c, (i + j) % 2 ? p.c : p.b, x + 0.8, y + 0.8, 18.4, 18, 2.6); box(c, '#ffffff2e', x + 2.4, y + 2, 15, 1.4, 0.7); return }
         box(c, p.hi, x - 0.3, y - 0.3, 20.6, 21.2); for (let k = 0; k < 4; k++) line(c, '#0000001a', 0.7, [x, y + 3 + k * 5, x + 20, y + 3 + k * 5]); if (n) text(c, ['#2a55c8', '#1d8a47', p.a][+n - 1], n, x + 10, y + 10.6, 14) })
-      put(c, p, mine, 50, 51.5, 11); put(c, p, flag, 50.6, 9.6, 9.4); put(c, p, maple('a'), 88, 15, 17, 0.5); put(c, { ...p, a: '#ff8a3a' }, maple('a'), 95, 42, 9, -0.6)
+      put(c, p, mine, 50, 10.6, 11); put(c, p, flag, 70, 50.6, 9.4); put(c, p, maple('a'), 93, 45, 15, 0.5); put(c, { ...p, a: '#ff8a3a' }, maple('a'), 95, 14, 9, -0.6)
     },
   },
   wordle: {

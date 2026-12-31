@@ -173,10 +173,10 @@ export default {
   'line-rider': {
     bits: [rider, (c, p) => star(c, p.b, 0, 0, 0.95, 5, 0.5), (c, p) => pine(c, 0, 0.9, 1.8, p.c)],
     art(c, p) {
-      field(c, p.bg); dot(c, p.hi, 88, 9, 6); specks(c, p.hi, 14, 0.7, 40); poly(c, p.d, [-2, 58, -2, 40, 14, 24, 34, 52, 52, 22, 74, 48, 90, 28, 102, 40, 102, 58]); for (const [x, y, w] of [[14, 24, 7], [52, 22, 9], [90, 28, 8]]) poly(c, p.hi, [x, y, x - w, y + w * 1.1, x - w * 0.3, y + w * 1.5, x + w * 0.2, y + w, x + w * 0.9, y + w * 1.2])
+      field(c, p.bg); dot(c, p.hi, 88, 9, 6); specks(c, p.hi, 14, 0.7, 40); poly(c, p.d, [-2, 58, -2, 40, 14, 24, 32, 50, 41, 33, 60, 50, 90, 28, 102, 40, 102, 58]); for (const [x, y, w] of [[14, 24, 7], [90, 28, 8]]) poly(c, p.hi, [x, y, x - w, y + w * 1.1, x - w * 0.3, y + w * 1.5, x + w * 0.2, y + w, x + w * 0.9, y + w * 1.2])
       shape(c, p.hi, (k) => { k.moveTo(-2, 64); k.lineTo(-2, 50); k.quadraticCurveTo(40, 58, 102, 54); k.lineTo(102, 64) }); for (const [x, h] of [[8, 15], [90, 17], [80, 12]]) pine(c, x, 58, h, '#2f7f8f')
       const track = (k) => { k.moveTo(-3, 2); k.bezierCurveTo(12, 8, 26, 52, 56, 53); k.arc(56, 31, 22, Math.PI / 2, Math.PI / 2 - 6.27, true); k.quadraticCurveTo(80, 55, 103, 51) }; shape(c, p.ink, track, 4.6); shape(c, p.hi, track, 2.4)
-      put(c, p, (k, q) => star(k, q.b, 0, 0, 1, 5, 0.5), 56, 18, 5.6, 0.1); put(c, p, (k, q) => star(k, q.b, 0, 0, 1, 5, 0.5), 69, 28, 4.6, 0.5); put(c, { ...p, skin: '#f6c9a0' }, rider, 56, 39.6, 14)
+      put(c, p, (k, q) => star(k, q.b, 0, 0, 1, 5, 0.5), 47, 20, 5.6, 0.1); put(c, p, (k, q) => star(k, q.b, 0, 0, 1, 5, 0.5), 60.5, 17.6, 4.6, 0.5); put(c, { ...p, skin: '#f6c9a0' }, rider, 60, 36, 14, -0.52)
     },
   },
   flappy: {
@@ -209,7 +209,7 @@ export default {
       field(c, p.bg); shape(c, '#1c8fc4', (k) => { k.moveTo(18, 14); k.quadraticCurveTo(32, 2, 46, 12); k.quadraticCurveTo(36, 12, 33, 17); k.quadraticCurveTo(26, 13, 18, 14) }); for (const [x, y, r] of [[88, 14, 1.6], [92, 9, 1], [12, 24, 1.3]]) arc(c, `${p.hi}99`, 0.8, x, y, r)
       poly(c, '#7fa7b5', [44, 31, 56, 31, 108, 64, -8, 64]); poly(c, '#123a50', [46, 31, 54, 31, 88, 64, 12, 64]); for (let i = 0; i < 7; i++) { const y = 33 + i * i * 0.86, w = 3.4 + (y - 31) * 1.06; line(c, '#8a4f2e', 0.8 + i * 0.36, [50 - w, y, 50 + w, y]) } for (const x of [16, 38, 62, 84]) line(c, p.hi, 1.3, [50 + (x - 50) * 0.08, 31, x, 64])
       for (const [r, w] of [[8, 1.2], [14, 1.8], [23, 2.6], [36, 3.8], [55, 5.4]]) { arc(c, p.a, w, 50, 31, r, Math.PI - 0.05, 0.05); if (r > 20) pair((s) => box(c, p.ink, 50 + s * r - w, 28, w * 2, 7 + w)) }
-      for (const [x, y, s] of [[45.4, 33, 1.9], [41, 37.4, 3.2], [34.4, 44.6, 5.2]]) put(c, p, ring('b'), x, y, s); put(c, p, fromBehind(p.ink, '#ffc933', '#ffdb66', '#2c62a8', p.hi, (k) => { line(k, p.hi, 0.2, [-0.34, 0.2, 0.36, -0.42]); line(k, '#e8473c', 0.2, [0.3, -0.37, 0.36, -0.42]) }), 62, 43.4, 17.5); put(c, p, (k) => { box(k, '#f0bd92', -0.14, 0.2, 0.28, 0.3); shape(k, p.ink, (q) => { q.moveTo(-0.52, 0.34); q.bezierCurveTo(-0.7, -0.5, -0.4, -0.72, 0, -0.72); q.bezierCurveTo(0.4, -0.72, 0.7, -0.5, 0.52, 0.34); q.quadraticCurveTo(0.26, 0.2, 0, 0.32); q.quadraticCurveTo(-0.26, 0.2, -0.52, 0.34) }); arc(k, '#3f6479', 0.08, 0, -0.06, 0.42, Math.PI + 0.35, Math.PI * 1.5) }, 62, 31.6, 11.4)
+      for (const [x, y, s] of [[45.4, 33, 1.9], [41, 37.4, 3.2], [34.4, 44.6, 5.2]]) put(c, p, ring('b'), x, y, s); put(c, p, fromBehind(p.ink, '#ffc933', '#ffdb66', '#2c62a8', p.hi, (k) => { line(k, p.hi, 0.2, [-0.34, 0.2, 0.36, -0.42]); line(k, '#e8473c', 0.2, [0.3, -0.37, 0.36, -0.42]) }), 73, 43.4, 17.5); put(c, p, (k) => { box(k, '#f0bd92', -0.14, 0.2, 0.28, 0.3); shape(k, p.ink, (q) => { q.moveTo(-0.52, 0.34); q.bezierCurveTo(-0.7, -0.5, -0.4, -0.72, 0, -0.72); q.bezierCurveTo(0.4, -0.72, 0.7, -0.5, 0.52, 0.34); q.quadraticCurveTo(0.26, 0.2, 0, 0.32); q.quadraticCurveTo(-0.26, 0.2, -0.52, 0.34) }); arc(k, '#3f6479', 0.08, 0, -0.06, 0.42, Math.PI + 0.35, Math.PI * 1.5) }, 73, 31.6, 11.4)
     },
   },
   'temple-runner': {
@@ -217,8 +217,8 @@ export default {
     art(c, p) {
       field(c, p.bg); specks(c, p.hi, 14, 0.6, 26); box(c, '#c77bb4', 0, 26, 100, 12); for (const x of [30, 42, 54, 66]) shape(c, '#7d3c80', (k) => { k.moveTo(x - 4, 38); k.lineTo(x - 4, 18); k.lineTo(x + 8, 18); k.lineTo(x + 8, 38); k.lineTo(x + 5.4, 38); k.lineTo(x + 5.4, 26); k.arc(x + 2, 26, 3.4, 0, Math.PI, true); k.lineTo(x - 1.4, 38) })
       box(c, '#143f36', 0, 37, 100, 28); poly(c, p.d, [43, 34, 57, 34, 92, 64, 8, 64]); for (let i = 0; i < 5; i++) { const y = 36.6 + i * i * 1.5, w = 7 + (y - 34) * 1.17; line(c, '#8a6a58', 0.8 + i * 0.2, [50 - w, y, 50 + w, y]) } for (const [x, a, b] of [[-0.35, 34, 38], [0.3, 38, 42.6], [-0.4, 42.6, 50], [0.45, 50, 64], [-0.1, 50, 64]]) { const at = (y) => 50 + x * (7 + (y - 34) * 1.17); line(c, '#8a6a58', 1.2, [at(a), a, at(b), b]) }
-      pair((s) => { poly(c, '#3a2030', [50 + s * 40, -2, 50 + s * 50, -2, 50 + s * 52, 64, 50 + s * 41, 64]); for (const [x, y, r] of [[43, 4, 13], [31, 7, 8], [46, 18, 9]]) star(c, p.c, 50 + s * x, y, r, 9, 0.66, s) }); put(c, p, blaze, 23, 36, 9.6); put(c, p, blaze, 77, 36, 9.6)
-      put(c, p, fromBehind('#c98f4e', '#6b4632', p.b, '#3a2736', '#d8402f', () => line(c, p.b, 0.15, [-0.3, -0.3, 0.3, -0.36])), 50, 40, 16.5); oval(c, '#e0ab64', 50, 28.6, 9.6, 3); oval(c, '#c98f4e', 50, 27, 5, 3.6)
+      pair((s) => { poly(c, '#3a2030', [50 + s * 40, -2, 50 + s * 50, -2, 50 + s * 52, 64, 50 + s * 41, 64]); for (const [x, y, r] of [[43, 4, 13], [31, 7, 8], [46, 18, 9]]) star(c, p.c, 50 + s * x, y, r, 9, 0.66, s) }); put(c, p, blaze, 62, 34, 4.6); put(c, p, blaze, 78, 35, 11)
+      put(c, p, fromBehind('#c98f4e', '#6b4632', p.b, '#3a2736', '#d8402f', () => line(c, p.b, 0.15, [-0.3, -0.3, 0.3, -0.36])), 28, 40, 16.5); oval(c, '#e0ab64', 28, 28.6, 9.6, 3); oval(c, '#c98f4e', 28, 27, 5, 3.6)
     },
   },
 }
