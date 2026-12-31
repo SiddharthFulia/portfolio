@@ -404,7 +404,9 @@ const EFFECTS = [
         window.requestAnimationFrame = (f) => { if (f.name !== 'look') window.__asked++; return raf(f) } // look: the recorder above
       })
       const asked = async (ms) => { await page.evaluate(() => { window.__asked = 0 }); await page.waitForTimeout(ms); return page.evaluate(() => window.__asked) }
+      // The entrance takes about three seconds, on a busy PC longer. A page that never rests runs into the end of the loop.
       await page.waitForTimeout(3000)
+      for (let i = 0; i < 5 && await asked(1000) > 12; i++);
       const idle = await asked(2000)
       ok('at rest it asks for at most a dozen frames a second', idle <= 24, `${idle} in 2 s`)
       await page.mouse.move(700, 450)
