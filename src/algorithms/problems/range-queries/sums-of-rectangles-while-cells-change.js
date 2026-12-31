@@ -428,9 +428,9 @@ class SolarPark {
         cells = power.map((row) => row.map((_, c) => total(row.slice(c + 1 - reach(c), c + 1))))
         yield draw('across', C === 1 ? 'With one column there is nothing to add along a row.' : `Along each row, cells pass on their sum to wider groups. The cell in row 0, column ${c0} now stands for ${reach(c0)} panels: ${cells[0][c0]}.`, {}, { now: block(0, c0 + 1 - reach(c0), 0, c0) }, { now: [[0, c0]] })
         cells = power.map((_, r) => power[r].map((_x, c) => total(block(...area(r, c)).map(([i, j]) => power[i][j]))))
-        yield draw('down', R === 1 ? 'With one row there is nothing to add down the columns.' : `Down the columns it is the same. The cell in row ${r0}, column 0 now stands for ${reach(r0)} rows and 1 column: ${cells[r0][0]}.`, {}, { now: block(...area(r0, 0)) }, { now: [[r0, 0]] })
+        yield draw(R === 1 ? 'over' : 'down', R === 1 ? 'With one row there is nothing to add down the columns.' : `Down the columns it is the same. The cell in row ${r0}, column 0 now stands for ${reach(r0)} rows and 1 column: ${cells[r0][0]}.`, {}, { now: block(...area(r0, 0)) }, { now: [[r0, 0]] })
         const r1 = R > 1 ? 1 : 0
-        yield draw('down', `So the cell in row ${r1}, column ${c0} stands for a rectangle of ${reach(r1)} by ${reach(c0)} panels: ${said(...area(r1, c0))}, together ${cells[r1][c0]}.`, {}, { now: block(...area(r1, c0)) }, { now: [[r1, c0]] })
+        yield draw(R === 1 ? 'over' : 'down', `So the cell in row ${r1}, column ${c0} stands for a rectangle of ${reach(r1)} by ${reach(c0)} panels: ${said(...area(r1, c0))}, together ${cells[r1][c0]}.`, {}, { now: block(...area(r1, c0)) }, { now: [[r1, c0]] })
         for (const [verb, a, b, c, d] of calls) {
           if (verb === 'set') {
             const more = c - power[a][b], touched = up(a, R).flatMap((r) => up(b, C).map((j) => [r, j]))
@@ -486,7 +486,7 @@ class SolarPark:
                     tree[wider] += tree[c]           #@ across
         for r in range(1, self.rows + 1):
             higher = r + (r & -r)
-            if higher <= self.rows:
+            if higher <= self.rows:                             #@ over
                 for c in range(1, self.cols + 1):
                     self.cells[higher][c] += self.cells[r][c]   #@ down
 
@@ -533,7 +533,7 @@ class SolarPark {
     }
     for (let r = 1; r <= this.rows; r++) {
       const higher = r + (r & -r);
-      if (higher > this.rows) continue;
+      if (higher > this.rows) continue;                                                 //@ over
       for (let c = 1; c <= this.cols; c++) this.cells[higher][c] += this.cells[r][c];   //@ down
     }
   }
@@ -580,7 +580,7 @@ class SolarPark {
     }
     for (int r = 1; r <= rows; r++) {
       int higher = r + (r & -r);
-      if (higher > rows) continue;
+      if (higher > rows) continue;                                       //@ over
       for (int c = 1; c <= cols; c++) cells[higher][c] += cells[r][c];   //@ down
     }
   }
@@ -639,7 +639,7 @@ class SolarPark {
     }
     for (int r = 1; r <= rows; r++) {
       int higher = r + (r & -r);
-      if (higher > rows) continue;
+      if (higher > rows) continue;                                       //@ over
       for (int c = 1; c <= cols; c++) cells[higher][c] += cells[r][c];   //@ down
     }
   }
