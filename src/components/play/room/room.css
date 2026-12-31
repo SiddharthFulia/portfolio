@@ -42,6 +42,7 @@
 .frame-net { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); white-space: nowrap; }
 .frame-net i { width: 8px; height: 8px; border-radius: 50%; background: var(--net); }
 .frame-net b { font-weight: inherit; }
+@media (max-width: 960px) { .frame-people:has(> :nth-child(3)) + .frame-net span { display: none; } } /* the names need the room */
 @media (max-width: 480px) {
   .frame-net b { display: none; } /* the dot says it too, and the names need the room */
   .frame-bar { gap: 4px 5px; }
