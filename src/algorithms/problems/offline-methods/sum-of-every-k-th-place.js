@@ -214,7 +214,8 @@ vector<int> bushesOnTheWay(const vector<int>& berries, const vector<vector<int>>
           }
           for (const q of group) {
             answer[q] = note[hops[q][0]]
-            yield draw('read', `${names([q])} begins on field ${hops[q][0]}. The note there says ${answer[q]}, and that is its whole way.`, { good: [hops[q][0]] }, { now: [q], good: [q] })
+            const on = landings(n, hops[q]).length
+            yield draw('read', `${names([q])} begins on field ${hops[q][0]}. The note there says ${answer[q]}${on > 1 ? `, and that is its whole way with ${on} landings` : ''}.`, { good: [hops[q][0]] }, { now: [q], good: [q] }, { pair: landings(n, hops[q]) })
           }
         }
         const landed = hops.reduce((s, h) => s + landings(n, h).length, 0)
@@ -344,7 +345,7 @@ vector<int> bushesOnTheWay(const vector<int>& berries, const vector<vector<int>>
           yield draw('note', `Now the notes for width ${width}, from the back: the bushes of the field plus the note ${width === 1 ? 'one field' : `${width} fields`} further. ${group.length === 1 ? `${names(group)} is` : `${names(group)} are`} waiting for them.`, { pair: group }, { vars: { width }, note, tone: { kept: range(0, n) } })
           for (const q of group) {
             answer[q] = note[hops[q][0]]
-            yield draw('read', `${names([q])} begins on ${hops[q][0]} and reads ${answer[q]} there. Its ${landings(n, hops[q]).length} landings cost a single look.`, { pair: group.filter((x) => answer[x] === null), now: [q], good: [q] }, { vars: { width }, note, tone: { good: [hops[q][0]] } })
+            yield draw('read', `${names([q])} begins on ${hops[q][0]} and reads ${answer[q]} there. ${landings(n, hops[q]).length > 1 ? `Its ${landings(n, hops[q]).length} landings cost a single look.` : 'It lands only there.'}`, { pair: group.filter((x) => answer[x] === null), now: [q], good: [q] }, { vars: { width }, note, tone: { good: [hops[q][0]] }, own: { pair: landings(n, hops[q]) } })
           }
         }
         yield draw('end', `All are served, in the order ${words([...long, ...groups.flat()].map((q) => 'ABCDEFGH'[q]))}. The answers stand in the order of the list all the same.`, { good: range(0, hops.length) })
