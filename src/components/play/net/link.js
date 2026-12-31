@@ -205,6 +205,7 @@ function hold() {
   }
 }
 export const useRoomsLine = () => useEffect(hold, [])
+const EARLY_FOR = 30000 // ms a line waits for the page it was opened for
 
 export const rooms = {
   /** Who I am: for the next connection, and at once for this one. */
@@ -250,6 +251,8 @@ export const rooms = {
   save: (char) => send('save', { char }),
   drop: (slot) => send('drop', { slot }),
   forget: () => send('forget'),
+  /** For a page that is still loading: its line comes up meanwhile. */
+  early() { if (!holders) setTimeout(hold(), EARLY_FOR) },
   /** Tries again at once: for a button beside "no connection". */
   now,
 }

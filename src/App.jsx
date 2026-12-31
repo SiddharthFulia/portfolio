@@ -185,8 +185,10 @@ const NotFound            = lazyWithReload(() => import("./pages/NotFound"));
 const Codex = lazyWithReload(PAGES.Codex);
 
 /* ── Rooms: games with other people, /play and one room at /play/<code> ── */
-const Play = lazyWithReload(PAGES.Play);
-const PlayRoom = lazyWithReload(PAGES.PlayRoom);
+// The line to the server is small and starts at once, the scenes take a while.
+const withLine = (page) => () => { import('./components/play/net/link').then(({ rooms }) => rooms.early()).catch(() => {}); return page(); };
+const Play = lazyWithReload(withLine(PAGES.Play));
+const PlayRoom = lazyWithReload(withLine(PAGES.PlayRoom));
 const isRoomPath = (pathname) => /^\/play\/[^/]+/.test(pathname);
 
 const ArcadeBreakout        = lazyWithReload(() => import("./pages/arcade/Breakout"));
