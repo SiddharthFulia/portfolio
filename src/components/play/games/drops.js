@@ -8,6 +8,7 @@ export default function makeDrops(env, most = 220, roughness = 0.14) {
   mesh.castShadow = true
   for (let i = 0; i < most; i++) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.setColorAt(i, color.set('#fff')) }
   let next = 0, busy = false
+  mesh.count = 0 // none in the air, nothing to draw
   const one = (x, y, z, vx, vy, vz, size, left, ink) => {
     const i = next++ % most
     Object.assign(list[i], { x, y, z, vx, vy, vz, size, left, whole: left, flat: 0 })
@@ -44,6 +45,7 @@ export default function makeDrops(env, most = 220, roughness = 0.14) {
         }
         mesh.setMatrixAt(i, m.compose(at.set(b.x, b.y, b.z), q, big))
       })
+      mesh.count = busy ? most : 0
       mesh.instanceMatrix.needsUpdate = true
     },
   }

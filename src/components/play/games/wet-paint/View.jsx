@@ -56,7 +56,7 @@ export default function View({ live, room, me }) {
             ? <p className="paint-says" aria-hidden="true"><b>{Math.round(a)} % to {Math.round(b)} %</b>{best}</p>
             : <b className={`paint-time${hud.left <= 10 && hud.begun ? ' is-short' : ''}`}>{clock(hud.left)}</b>}
           <div className="paint-bar" role="img" aria-label={`Vermilion has ${Math.round(a)} percent of the floor, Ultramarine ${Math.round(b)}`}>
-            <i className="is-hatched" style={{ width: `${a}%` }} /><i className="is-dotted" style={{ width: `${b}%` }} />
+            <i className="is-hatched" style={{ transform: `translateX(${a - 100}%)` }} /><i className="is-dotted" style={{ transform: `translateX(${100 - b}%)` }} />
             <span className={team === 0 ? 'is-us' : ''}>{Math.round(a)} %{team === 0 && <em>You</em>}</span>
             <span className={team === 1 ? 'is-us' : ''}>{team === 1 && <em>You</em>}{Math.round(b)} %</span>
           </div>

@@ -7,9 +7,10 @@
 .paint-time.is-short { background: #fff; color: #17131a; animation: paint-short 1s ease-out infinite; }
 @keyframes paint-short { 0% { transform: scale(1.14); } 60% { transform: none; } }
 .paint-bar { position: relative; width: 100%; height: 30px; overflow: hidden; border-radius: 10px; border: 2px solid rgb(24 19 27 / .78); background: #dcd1bb; }
-.paint-bar i { position: absolute; top: 0; bottom: 0; transition: width .25s linear; }
-.paint-bar .is-hatched { left: 0; background: var(--hatch); }
-.paint-bar .is-dotted { right: 0; background: var(--dots); }
+/* Pushed in from both sides, never made wider: it moves all the time, and a new width would lay out and paint the page in every picture. */
+.paint-bar i { position: absolute; inset: 0; transition: transform .25s linear; will-change: transform; }
+.paint-bar .is-hatched { background: var(--hatch); }
+.paint-bar .is-dotted { background: var(--dots); }
 .paint-bar span { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; background: rgb(24 19 27 / .82); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .paint-bar span:nth-of-type(1) { left: 3px; }
 .paint-bar span:nth-of-type(2) { right: 3px; }

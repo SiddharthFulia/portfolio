@@ -9,7 +9,7 @@ import game from '../../shared/games/wet-paint.js'
 import makeCloth from './cloth.js'
 import makeDrops from '../drops.js'
 import stepAside from '../stepAside.js'
-import makeFigure from './figures.js'
+import makeFigure, { makeGear } from './figures.js'
 import makeLoft, { windows } from './loft.js'
 import makeSounds from './sounds.js'
 
@@ -30,9 +30,10 @@ export default function makeScene(canvas, { live, looks, me, labels, map, top, o
   if (!stage) return null
   const { scene, camera, renderer } = stage, seats = live.seats, [w, h] = game.sizeOf(seats), W = w * CELL, H = h * CELL
   const env = windows(), loft = makeLoft({ W, H, inks: INKS, env }), drops = makeDrops(env), sounds = makeSounds(), tints = INKS.map((c) => new Color(c))
-  const people = looks.map((who, i) => makeFigure(who, { inks: INKS, env, own: i === me, cheap: i !== me && (seats > 4 || stage.quality < 2), shadow: stage.quality > 0 }))
+  const gear = makeGear({ inks: INKS, env, many: seats }), order = looks.map((_, i) => i).sort((a, b) => (a === me) - (b === me)) // the own ring lies over the others
+  const people = looks.map((who, i) => makeFigure(who, { gear, own: i === me, cheap: i !== me && (seats > 4 || stage.quality < 2), shadow: stage.quality > 0 }))
   people.forEach((p) => { p.hide(); scene.add(p.group) })
-  scene.add(loft.group, drops.mesh)
+  scene.add(loft.group, drops.mesh, gear.group)
 
   const { sun } = stage.light({ from: [-7, 12, -5], sun: '#fff2dd', power: 3.0, sky: '#eef1ff', ground: '#8d7f86', fill: 1.15 }), down = sun.position.clone().setZ(-5).normalize()
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 2, far: 60 })
@@ -124,12 +125,15 @@ export default function makeScene(canvas, { live, looks, me, labels, map, top, o
       return { at: byMe ? time : time + late, splash: false }
     })
 
-    list.forEach((p, i) => {
-      if (!p.on) { people[i].hide(); return }
+    gear.begin(time, LEAST)
+    for (const i of order) {
+      const p = list[i]
+      if (!p.on) { people[i].hide(); continue }
       const speed = over ? 0 : Math.hypot(p.vx, p.vy), roll = rolls[p.team]
-      people[i].show({ x: X(p.x), z: Z(p.y), turn: p.a - Math.PI / 2, speed, team: p.team, roll, tin: p.tin, slip: over ? 0 : p.slip, least: LEAST }, { dt, time, wins: over && b.have[p.team] > b.have[1 - p.team], over })
+      people[i].show({ x: X(p.x), z: Z(p.y), turn: p.a - Math.PI / 2, speed, team: p.team, roll, tin: p.tin, slip: over ? 0 : p.slip }, { dt, wins: over && b.have[p.team] > b.have[1 - p.team], over })
       if (speed > 1.2 && !p.slip) cloth.wet(p.x + Math.cos(p.a) * 0.3, p.y + Math.sin(p.a) * 0.3, roll * 0.95, p.team + 1)
-    })
+    }
+    gear.end()
     label(list)
 
     const left = Math.max(0, (b.end - b.n) / TPS)
