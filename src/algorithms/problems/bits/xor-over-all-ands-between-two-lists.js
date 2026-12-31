@@ -57,7 +57,7 @@ export default {
       yield draw('Ada and Uma talk. Both like sport 2, so they hang up one ribbon for it. Uma likes 4 as well, but Ada does not.', [0, 0, 1, 0], { good: [[0, 2], [3, 2], [6, 2]], bad: [[3, 1]] })
       yield draw('Ben and Uma both like 4 and 2. Now there are two ribbons for sport 2, and they can be tied together.', [0, 1, 2, 0], { good: [[1, 1], [1, 2], [3, 1], [3, 2], [6, 1], [6, 2]] })
       yield draw('After all 9 meetings there are 2 ribbons for 8, 3 for 4 and 2 for 1. Everybody likes sport 2, so there are 9 ribbons for it.', [2, 3, 9, 2], { now: range(0, 4).map((c) => [6, c]) })
-      yield draw('The two ribbons for 8 are tied together, and so are the two for 1. Nothing is left over of these colours.', [2, 3, 9, 2], { bad: [[6, 0], [6, 3]] })
+      yield draw('The two ribbons for 8 are tied together, and so are the two for 1. Nothing is left over of these colours.', [2, 3, 9, 2], { kept: [[6, 0], [6, 3]] })
       yield draw('3 and 9 are odd. So one ribbon for 4 and one for 2 are left over. 4 + 2 = 6, return 6.', [2, 3, 9, 2], { good: [[6, 1], [6, 2]] })
     },
   },
@@ -103,7 +103,7 @@ export default {
           left ^= both
           rows[i][j] = both
           const what = !both ? 'have no sport in common. No new ribbon.' : `both like ${sports(both, width)}.${tied ? ` The ribbon${one(tied) ? '' : 's'} for ${sports(tied, width)} ${one(tied) ? 'finds a partner and is' : 'find partners and are'} tied.` : ''}${fresh ? ` ${tied ? 'The' : one(fresh) ? 'This' : 'These'} ribbon${one(fresh) ? '' : 's'}${tied ? ` for ${sports(fresh, width)}` : ''} ${one(fresh) ? 'has' : 'have'} no partner yet.` : ''}`
-          yield draw('meet', `${OURS[i]} and ${THEIRS[j]} ${what}`, [x, y, both], { now: [...lit(0, both, width), ...lit(1, both, width)], bad: lit(2, tied, width), good: [...lit(2, fresh, width), ...lit(3, left, width)] }, [[i, j]])
+          yield draw('meet', `${OURS[i]} and ${THEIRS[j]} ${what}`, [x, y, both], { now: [...lit(0, both, width), ...lit(1, both, width)], kept: lit(2, tied, width), good: [...lit(2, fresh, width), ...lit(3, left, width)] }, [[i, j]])
         }
         yield draw('done', left ? `All meetings are over. ${setOf(left, width).length > 1 ? 'Ribbons are' : 'One ribbon is'} left over for ${sports(left, width)}. The answer is ${left}.` : 'All meetings are over, and every ribbon has found a partner. The answer is 0.', null, { good: lit(3, left, width) })
         return left
@@ -165,7 +165,7 @@ int leftOver(const vector<int>& ours, const vector<int>& theirs) {
       idea: [
         'Look at one sport alone, and lay its ribbons out in rows: one row for each fan in our school, and in it one ribbon for each fan in theirs.',
         'All rows are equal. So take two of them and tie them ribbon by ribbon. If the number of rows is even, nothing is left over. If it is odd, one row stays.',
-        'In this row the ribbons are tied with each other, again in twos. One is left over only when their number is odd too. So a sport counts exactly when both schools have an odd number of fans.',
+        'In this row the ribbons are tied with each other, again in twos. One is left over only when their number is odd too. So a sport counts exactly when both schools have an odd number of fans. If it counts, its worth is added to `left`.',
         '`ourFans` and `theirFans` count them. `1 << place` is the worth of the `sport`, a 1 with `place` zeros behind it, and `x & sport` tells whether pupil `x` likes it.',
       ],
       right: 'With p fans here and q fans there, p · q ribbons are hung up. A product is odd only when both factors are odd. The sports have different colours, so each of them can be looked at alone, and those with an odd product are added up.',
@@ -204,12 +204,12 @@ int leftOver(const vector<int>& ours, const vector<int>& theirs) {
           const odd = p % 2 && q % 2
           if (odd) left += sport
           fans[2][c] = odd ? 1 : 0
-          const pairRows = p === 2 ? 'The two rows are equal' : p === 3 ? 'Two of the rows are equal' : 'The rows are equal in twos'
+          const pairRows = p === 2 ? 'The two rows are equal, so tie them ribbon by ribbon' : `All ${p} rows are equal. Take them in twos and tie them ribbon by ribbon`
           const say = p % 2 === 0
-            ? `${told.rows ? `An even number of rows` : pairRows}, so tie them ribbon by ribbon. Nothing is left over.`
+            ? `${told.rows ? 'An even number of rows, so tie them ribbon by ribbon' : pairRows}. Nothing is left over.`
             : `${p > 1 ? `Tie two of the rows ribbon by ribbon. One row stays, with ${q} ribbon${q === 1 ? '' : 's'}. ` : ''}${q === 1 ? `${p > 1 ? 'It' : 'A single ribbon'} has no partner, so it is left over.` : odd ? `${p > 1 ? 'Tie two of them' : 'Tie two ribbons of this row'}, and one is left over.` : `${p > 1 ? 'Tie these' : 'Tie the ribbons of this row'} in twos. Nothing is left over.`}`
           told.rows ||= p % 2 === 0
-          yield draw(odd ? ['tie', 'keep'] : 'tie', `${say}${odd ? ` \`left\` is ${left}.` : ''}`, c, tied, { good, bad: tied.flatMap((r, i) => r.flatMap((x, j) => (x && x !== 'left' ? [[i, j]] : []))) })
+          yield draw(odd ? ['tie', 'keep'] : 'tie', `${say}${odd ? ` So sport ${sport} counts: \`left\` is ${left - sport} + ${sport} = ${left}.` : ''}`, c, tied, { good, kept: tied.flatMap((r, i) => r.flatMap((x, j) => (x && x !== 'left' ? [[i, j]] : []))) })
         }
         yield draw('done', `All sports are looked at. ${left ? 'Only where both numbers of fans are odd, a ribbon is left over.' : 'No sport has an odd number of fans in both schools.'} The answer is ${left}.`, -1, blank(), {}, { good: lit(2, left, width) })
         return left
@@ -310,10 +310,10 @@ int leftOver(const vector<int>& ours, const vector<int>& theirs) {
             const change = !x ? 'likes no sport. Nothing changes.' : `likes ${sports(x, width)}.${odd ? ` ${!i ? 'One fan is an odd number.' : `Odd now: ${sports(odd, width)}.`}` : ''}${even ? ` Even again: ${sports(even, width)}.` : ''}`
             yield draw(base ? 'theirs' : 'ours', `${lead}${names[i]} ${change}`, { now: lit(base + i, x, width), good: lit(base + list.length, one, width), bad: lit(base + list.length, even, width) })
           }
-          if (!base) yield draw([], ourOne ? `One pupil who likes ${sports(ourOne, width)} leaves the same ribbons over as our whole school. So ${ourOne} can stand in for all of ours.` : `Every sport has an even number of fans in our school. A pupil who likes no sport can stand in for all of ours.`, { good: lit(n, ourOne, width) })
+          if (!base) yield draw([], ourOne ? `An invented pupil who likes ${sports(ourOne, width)} leaves the same ribbons over as our whole school. ${setOf(ourOne, width).length > 1 ? `The number is ${setOf(ourOne, width).join(' + ')} = ${ourOne}, that is \`ourOne\`` : `That is \`ourOne\`, the number ${ourOne}`}.` : `Every sport has an even number of fans in our school. A pupil who likes no sport can stand in for all of ours.`, { good: lit(n, ourOne, width) })
         }
         left = ourOne & theirOne
-        yield draw('done', `So ${theirOne} can stand in for all of theirs. Now a single meeting is enough: ${ourOne} & ${theirOne} is ${left}. The answer is ${left}.`, { now: [...lit(n, left, width), ...lit(n + m + 1, left, width)], good: lit(n + m + 2, left, width) })
+        yield draw('done', `\`theirOne\` is ${theirOne}, an invented pupil too. One meeting of the two is enough: ${left ? `both like ${sports(left, width)}, so ${ourOne} & ${theirOne} is ${left}` : `they share no sport, so ${ourOne} & ${theirOne} is 0`}. The answer is ${left}.`, { now: [...lit(n, left, width), ...lit(n + m + 1, left, width)], good: lit(n + m + 2, left, width) })
         return left
       },
       code: {
