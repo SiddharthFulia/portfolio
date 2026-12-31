@@ -130,7 +130,7 @@ export default {
             there[p].push(...there[v])
             on[v] = c; if (light) lit.push([p, v])
             behind[p] += c
-            if (e === 0) yield { at: light ? ['look', 'light'] : 'look', say: `The path from ${v} to ${p}: ${c === 0 ? 'no open house lies behind it. Nobody goes there, so it stays dark.' : light ? `behind it ${c === 1 ? `is 1 open house, ${who[0]}` : `are ${c} open houses, ${and(who)}`}. The other ${k - c === 1 ? 'one is' : `${k - c} are`} on this side, so light it.` : k === 1 ? 'the only open house lies behind it. Nobody has to walk, so it stays dark.' : `all ${k} open houses lie behind it. Nobody has to come to this side, so it stays dark.`}`, vars: { v, lit: lit.length }, zoo: draw({ on: [...on], tone: { now: [v], kept: houses.filter((h) => h !== v) }, paths: { good: [...lit], [light ? 'good' : 'bad']: light ? [...lit] : [[p, v]] } }) }
+            if (e === 0) yield { at: light ? ['look', 'light'] : 'look', say: `The path from ${v} to ${p}: ${c === 0 ? 'no open house lies behind it. Nobody goes there, so it stays dark.' : light ? `behind it ${c === 1 ? `is 1 open house, ${who[0]}` : `are ${c} open houses, ${and(who)}`}. The other ${k - c === 1 ? 'one is' : `${k - c} are`} on the side of the gate, so light it.` : k === 1 ? 'the only open house lies behind it. Nobody has to walk, so it stays dark.' : `all ${k} open houses lie behind it. Nobody has to go towards the gate here, so it stays dark.`}`, vars: { v, lit: lit.length }, zoo: draw({ on: [...on], tone: { now: [v], kept: houses.filter((h) => h !== v) }, paths: { good: [...lit], [light ? 'good' : 'bad']: light ? [...lit] : [[p, v]] } }) }
           }
           out.push(lit.length)
           yield { at: e ? ['open', 'sum'] : 'sum', say: e === 0 ? `So on the first evening ${lit.length === 1 ? '1 path is' : `${lit.length} paths are`} lit.` : k === 1 ? `On ${evening(e)} ${open(houses)}. No path has open houses on both sides, so the answer is 0.` : `On ${evening(e)} ${open(houses)}. Count again for every path: ${many(lit.length, 'path has', 'paths have')} open houses on both sides.`, vars: { lit: lit.length }, zoo: draw({ on: [...on], tone: { kept: houses }, paths: { good: lit } }), answers: row({ [e ? 'now' : 'good']: [e] }) }
@@ -224,12 +224,12 @@ vector<int> pathsToLight(const vector<int>& nearer, const vector<vector<int>>& e
       id: 'walk-one-round',
       name: 'Walk one round and halve it',
       time: 'O(n + k log k + k · h)', space: 'O(n)',
-      cost: 'Now only the k open houses of all evenings count, and h, the way from the farthest house to the gate. If 20,000 houses stand in one row, that is still about 200 million paths to walk.',
+      cost: 'Now only the k open houses of all evenings count, and h, the way from the farthest house to the gate. If 20,000 houses stand in one row, that can be up to 400 million paths to walk.',
       idea: [
-        'A watchman walks a round: from one open house to the next, through all of them, and back to the first. In a good order he walks over each lit path exactly twice, once out and once back, and over no other path. So the answer is half the length of his round.',
-        'Which order is good? Imagine a walk through the whole zoo: from the gate always into a path that is still new, and back only if there is none. Note at which `place` you see each house for the first time, and visit the open houses in this order.',
+        'A watchman walks a round: from one open house to the next, and back to the first. In a good order he walks over each lit path exactly twice, once out and once back, and over no other. So the answer is half the length of his round.',
+        'Which order is good? Imagine a walk through the whole zoo: from the gate always into a new path, and back only if there is none. Note at which `place` you see each house for the first time, and visit the open houses in this order, the `line`.',
         'The places can be counted without walking. `size` holds how many houses each part has, the house itself included. A house gets the first place that is still `free` behind the house nearer to the gate, and all places of its part with it. The next one begins after them.',
-        'The helper `paths` measures from `x` to `y`: as long as they are different, the larger number goes one path nearer to the gate.',
+        'The helper `paths` measures from `x` to `y`. The house where they meet has no larger number than they. While they differ, the larger one goes one path back.',
       ],
       right: [
         'Look at one lit path. All houses behind it have places directly after each other, because the walk through the zoo finishes a part before it goes on. So in the sorted `line` the open houses behind the path stand side by side.',
@@ -422,12 +422,12 @@ vector<int> pathsToLight(const vector<int>& nearer, const vector<vector<int>>& e
       id: 'round-with-looked-up-ways',
       name: 'The same round with ways looked up',
       time: 'O((n + k) log n)', space: 'O(n log n)',
-      cost: 'The table has about 15 rows of 20,000 numbers. After that each way of the round takes a few looks, however long it is: some 20,000 ways instead of 200 million paths.',
+      cost: 'The table has about 15 rows of 20,000 numbers. After that each way of the round takes a few looks, however long it is: some 20,000 ways instead of up to 400 million paths.',
       idea: [
         'The round stays the same. Only the length of each way is looked up now, and not counted path by path.',
         '`depth` says how many paths a house is away from the gate. If the ways from `x` and `y` to the gate meet at depth `m`, the way from `x` to `y` has depth of `x` plus depth of `y`, minus twice `m`.',
-        'The walk through the zoo knows this `m`. Between `x` and `y` it goes back to the house where they meet, and from there one path out again. So the smallest depth after `x`, up to `y`, is just one more than `m`.',
-        'The smallest depth of any stretch is looked up in the table `low`. Its row `j` holds it for all stretches of 1, 2, 4, 8 … places. Two of them, one from the left end `p` and one up to the right end `q`, cover any stretch. The smaller number is `least`.',
+        'The walk through the zoo knows this `m`. Between `x` and `y` it goes back to the house where they meet. That one had its place before, so it is not noted again: the next new house is one path farther out. So among the places after `x`, up to `y`, the smallest depth is `m` + 1.',
+        'The table `low` gives the smallest depth of any stretch. Row 0 holds it for single places, row 1 for 2 in a row, row 2 for 4, and so on. `p` and `q` are the places of the two houses. One look from `p` + 1 and one that ends at `q` cover the stretch; they may overlap. The smaller number is `least`.',
       ],
       right: [
         'After `x` the walk finishes everything behind `x`, goes back to the meeting house and enters the branch with `y`. The first house of this branch lies one deeper than the meeting house. All others that it sees up to `y` lie at least as deep.',
@@ -438,7 +438,8 @@ vector<int> pathsToLight(const vector<int>& nearer, const vector<vector<int>>& e
       *steps({ nearer, evenings }) {
         const draw = plan(nearer), { n, depth, place, walk } = survey(nearer), out = [], table = (tone) => ({ rows: [walk.map((v) => depth[v])], left: ['depth'], top: walk, tone })
         yield { at: 'depth', say: 'The walk through the zoo is the same as before. In the table each house has its depth now: how many paths it is away from the gate.', vars: {}, zoo: draw({ tone: { now: [0] } }), table: table({ now: range(0, n).map((c) => [0, c]) }) }
-        if (n > 1) yield { at: 'low', say: 'For all stretches of 1, 2, 4, 8 … places the smallest depth is worked out in advance. After that any stretch takes two looks.', vars: {}, zoo: draw(), table: table() }
+        const three = walk.slice(1, 4), low = (list) => Math.min(...list.map((v) => depth[v]))
+        if (n > 1) yield { at: 'low', say: `For stretches of 1, 2, 4 … places the smallest depth is worked out in advance. ${three.length === 3 ? `Houses ${three.join(', ')} then take two looks: ${three[0]}, ${three[1]} gives ${low(three.slice(0, 2))} and ${three[1]}, ${three[2]} gives ${low(three.slice(1))}, so ${low(three)}.` : 'After that any stretch takes two looks.'}`, vars: {}, zoo: draw(), table: table(three.length === 3 ? { pair: [[0, 1], [0, 2], [0, 3]] } : undefined) }
         for (const [e, houses] of evenings.entries()) {
           const line = [...houses].sort((a, b) => place[a] - place[b]), k = line.length, legs = line.map((x, i) => wayOf(nearer, x, line[(i + 1) % k])), long = legs.map((w) => w.length - 1), total = sum(long)
           if (e === 0 && k > 1) {
@@ -696,7 +697,7 @@ function pathsToLight(nearer, evenings) {
     { q: 'Does it matter at which open house the round begins?', a: 'No. A round has no beginning. If you start one house later, the same ways are walked, only the last one becomes the first.' },
     { q: 'Why does any order do with three houses?', a: 'Because there is only one round through three houses: you can begin elsewhere or go in the other direction, but the three ways stay the same. With four houses there are three different rounds, and they may differ in length.' },
     { q: 'What if one more house opens during the evening?', a: 'Find its place among the open houses, say between `x` and `y`. The way from `x` to `y` is replaced by the two ways over the new house. Half of the difference is the number of paths that have to be lit in addition.' },
-    { q: 'What if the paths have different lengths?', a: 'Let `depth` hold the length of the way to the gate, and keep the number of paths beside it for the table. Then half of the round is the total length of the lit paths.' },
+    { q: 'What if the paths have different lengths?', a: 'Let `depth` hold the length of the way to the gate. The table still compares by number of paths, but it keeps the house itself. The next house towards the gate from there is the meeting house, and its length is taken away twice. Then half of the round is the total length of the lit paths.' },
     { q: 'Can I get the crossings between the open houses too?', a: 'Yes. Every two neighbours in the sorted line meet at one house. Together with these meeting houses you have a small tree with less than twice as many houses as are open. It is often called a virtual tree, and many questions about a few chosen nodes are answered on it.' },
   ],
   related: ['common-ancestor-for-many-pairs', 'distance-between-many-pairs', 'longest-way-while-the-tree-grows', 'how-many-ways-use-each-line', 'size-of-every-subtree'],
