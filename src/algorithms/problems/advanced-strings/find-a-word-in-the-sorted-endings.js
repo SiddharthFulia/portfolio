@@ -275,7 +275,7 @@ vector<int> countWords(const string& text, const vector<int>& order,
           const [top, bottom] = borders
           counts.push(bottom - top)
           const tone = { good: front(text, order, range(top, bottom), m) }
-          const where = top === n ? 'behind the last line' : top ? `between the lines from ${order[top - 1]} and ${order[top]}` : 'above the first line'
+          const where = top === n ? 'behind the last line' : top ? `between the endings from place ${order[top - 1]} and place ${order[top]}` : 'above the first line'
           const say = bottom > top
             ? `${quote(word)}: ${q ? 'two borders again. ' : ''}${bottom} ${bottom === 1 ? 'line' : 'lines'} down to the end of the block, ${top || 'none'} above it: ${bottom} − ${top} = ${bottom - top}.`
             : `${quote(word)} would stand ${where}, and there is no such line. Both borders have ${linesOf(top)} above them: ${top} − ${top} = 0.`
