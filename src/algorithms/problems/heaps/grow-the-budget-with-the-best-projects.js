@@ -52,7 +52,7 @@ export default {
     name: 'mostMoney',
     takes: {
       money: { type: 'int', label: 'Money at the start', min: 0, max: 1000000, most: 9999 },
-      k: { type: 'int', label: 'At most this many orders', min: 0, max: 20000, most: 9 },
+      k: { type: 'int', label: 'Orders at most', min: 0, max: 20000, most: 9 },
       orders: { type: 'int[][]', label: 'Need and gain of each order', min: 0, max: 1000000, least: 0, upTo: 20000, most: 8 },
     },
     gives: 'int',
