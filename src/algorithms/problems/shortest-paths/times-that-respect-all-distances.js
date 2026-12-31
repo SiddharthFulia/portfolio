@@ -3,7 +3,7 @@ const upTo = (n) => Array.from({ length: n }, (_, i) => i)
 const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : String(xs[0]))
 const sentence = ([a, b, d]) => (d < 0 ? `${b} starts at least ${-d} before ${a}` : d ? `${b} starts at most ${d} after ${a}` : `${b} does not start after ${a}`)
 const FIRST = '1,2,-30,0,1,-20,1,4,-10,2,3,10,3,4,-5,4,1,30'
-const map = (n, rules, more = {}) => ({ nodes: upTo(n), edges: rules, ...(String(rules) === FIRST ? { pos: [[3.1, 0.15], [1.75, 0.45], [0.1, 0.15], [0.75, 1.35], [2.4, 1.35]] } : {}), ...more })
+const map = (n, rules, more = {}) => ({ nodes: upTo(n), edges: rules, ...(String(rules) === FIRST ? { pos: [[2.7, 0.15], [1.5, 0.6], [0.1, 0.15], [0.6, 1.6], [2.1, 1.6]] } : {}), ...more })
 // A bar for each job, from its start to 0, when the guests come
 const day = (start, tone = {}) => ({ bars: start.map((t, i) => [t, 0, `job ${i}`]), tone })
 
