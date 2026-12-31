@@ -231,7 +231,7 @@ vector<int> firstBite(int rows, int columns) {
       time: 'O(s · p · r)', space: 'O(s · r)', growth: false,
       cost: 's is the number of shapes, p the number of pieces, r the number of rows. For 8 by 8 there are at most 12,869 shapes. Each one is judged once, with up to p bites.',
       idea: [
-        'Look at what a bite leaves. In all rows from there on nothing further to the right remains. So no row is ever longer than the one above it: the rest is always a **staircase**. The lengths of the rows are enough to write it down, `3-1-1` for example.',
+        'Look at what a bite leaves. From the bitten row on, nothing remains further to the right. So no row is ever longer than the one above it: the rest is always a **staircase**. The lengths of the rows are enough to write it down, `3-1-1` for example.',
         'How many staircases are there? Walk along the edge of the rest, from the bottom left corner of the bar to the top right one. For 3 by 3 that is always 3 steps up and 3 steps to the right, in some order. There are 20 such walks, and the one where nothing is left does not count. So only 19 shapes.',
         'The same shape comes up after many different bites. Write down once whether it is won or lost, and look it up from then on.',
       ],
@@ -416,8 +416,9 @@ vector<int> firstBite(int rows, int columns) {
           yield draw([], 'But this bite takes the corner too. So you could have made it yourself, as the first one. The same would be left, and the other one would have the turn.', bitten(full, ...answer), { now: eaten(full, answer) })
         } else yield draw([], 'Here that is a good bite already. But say it was not, and the other one had a good answer. That answer takes the corner too, so you could have made it yourself.', nibbled, { now: [corner] })
         yield draw([], 'Every bite takes the corner with it. So either the nibble wins, or the answer to it does if you make it first. A whole bar is always won, and we do not even know how.', full, { good: allOf(full) })
-        const outer = bitesOf(full).filter(([r, c]) => (!r || !c) && winsFrom(bitten(full, r, c)))
-        if (outer.length) yield draw('bar', 'That helps: a bite in the top row or in the left column leaves a smaller whole bar. There the other one bites first and wins. So these bites are out.', full, { bad: outer })
+        const outer = bitesOf(full).filter(([r, c]) => !r || !c)
+        // With a single row or column the very first bite is good, and the others are never tried
+        if (rows > 1 && columns > 1) yield draw('bar', 'That helps: a bite in the top row or in the left column leaves a smaller whole bar. There the other one bites first and wins. So these bites are out.', full, { bad: outer })
         const isBar = (shape) => shape[0] === shape.at(-1)
         for (const bite of bitesOf(full)) {
           const rest = bitten(full, ...bite)

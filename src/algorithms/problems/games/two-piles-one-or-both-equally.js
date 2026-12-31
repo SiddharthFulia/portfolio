@@ -42,7 +42,7 @@ export default {
     { in: { left: 4, right: 6 }, out: true, why: 'Put out one lantern on each side. That leaves 3 and 5, and from there every move lets the other one win.' },
     { in: { left: 2, right: 1 }, out: false, why: 'A move leaves 1 and 1, 0 and 1, 2 and 0 or 1 and 0. Each time the other one can put out all that is left in one turn.' },
     { in: { left: 5, right: 5 }, out: true, why: 'Put out 5 on each side, and the lane is dark.' },
-    { in: { left: 7, right: 4 }, out: false, why: 'A difference of 3, like 6 and 3 or 5 and 2. But from those two the one to move wins, and from 7 and 4 not.' },
+    { in: { left: 7, right: 4 }, out: false, why: 'Whatever you put out, the other one can win. With 6 and 3 or with 5 and 2 the difference is 3 as well, and yet the one who begins wins there.' },
   ],
   limits: [
     { is: '0 to 50,000 lanterns on each side', so: 'That makes 2.5 billion different lanes, too many for a table. Look for what the lost ones have in common.' },
