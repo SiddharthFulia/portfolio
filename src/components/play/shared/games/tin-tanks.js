@@ -22,7 +22,6 @@ const SAFE = ticks(1), READY = ticks(2.2), CHEER = ticks(2.2);
 const FULL = ticks(8), CLOSED = ticks(22), LONGEST = ticks(36), LAST = 3.4;   // the yard: whole, as small as it gets, the end of a round
 
 const WALLS = [0.28, 0.52];                 // so many of the places between two rooms are closed, if they can be: at least and at most
-const TRIES = 30;                           // two or three are the rule, the last one is taken as it is
 
 export const FIRE = 1;                      // the button
 
@@ -54,15 +53,17 @@ function put(s, x, y, upright) {
     if (X >= 0 && Y >= 0 && X < s.W && Y < s.H) fill(s, X, Y);
   }
 }
-/** Whether somebody could shoot from one place straight at the other. */
-function sees(s, x0, y0, x1, y1, f) {
+/** Calls look(x, y) along both edges of the way a shell takes from one place to the other, until it says true. */
+function along(x0, y0, x1, y1, look) {
   const d = length(x1 - x0, y1 - y0), n = Math.ceil(d / 0.12), nx = (y1 - y0) / (d || 1) * SHELL, ny = -(x1 - x0) / (d || 1) * SHELL;
   for (let i = 1; i < n; i++) {
     const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
-    if (solid(s, x + nx, y + ny, f) || solid(s, x - nx, y - ny, f)) return false;
+    if (look(x + nx, y + ny) || look(x - nx, y - ny)) return true;
   }
-  return true;
+  return false;
 }
+/** Whether somebody could shoot from one place straight at the other. */
+const sees = (s, x0, y0, x1, y1, f) => !along(x0, y0, x1, y1, (x, y) => solid(s, x, y, f));
 /** Steps from a square to every other one, 255 where a tank can't get. */
 function ways(s, x, y, f) {
   const { W, H } = s, far = new Uint8Array(W * H).fill(255), next = [y * W + x];
@@ -80,30 +81,49 @@ function ways(s, x, y, f) {
 }
 /** Every room has two ways out, and one gets from everywhere to everywhere. */
 function roomy(s) {
-  const { W, H } = s, far = ways(s, 0, 0, [0, 0]), open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !has(s, x, y);
-  for (let y = 0; y < H; y += 3) {
-    for (let x = 0; x < W; x += 3) if (far[y * W + x] === 255 || open(x - 1, y) + open(x + 2, y) + open(x, y - 1) + open(x, y + 2) < 2) return false;
+  const across = (s.W + 1) / 3, all = (across * (s.H + 1)) / 3, met = new Uint8Array(all), next = [0];
+  met[0] = 1;
+  for (let i = 0; i < next.length; i++) {
+    const c = next[i] % across, x = c * 3, y = ((next[i] - c) / across) * 3;
+    let out = 0;
+    for (const [dx, dy, to] of [[2, 0, 1], [-1, 0, -1], [0, 2, across], [0, -1, -across]]) {
+      const X = x + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= s.W || Y >= s.H || has(s, X, Y)) continue;
+      out++;
+      if (!met[next[i] + to]) { met[next[i] + to] = 1; next.push(next[i] + to); }
+    }
+    if (out < 2) return false;
   }
-  return true;
+  return next.length === all;
+}
+/** The squares a shell crosses on its way from one place straight to the other, a number for each row. */
+function lineOf(s, a, b) {
+  const line = Array(s.H).fill(0);
+  along(...a, ...b, (x, y) => { if (x >= 0 && y >= 0 && x < s.W && y < s.H) line[Math.floor(y)] |= 1 << x; });
+  return line;
 }
 /** Puts up one wall after the other where it leaves the yard roomy: first between two starts that see each other, then anywhere. */
 function layOut(s, starts) {
-  const { W, H } = s, places = [];
-  const inSight = () => { let n = 0; starts.forEach((a, i) => { for (const b of starts.slice(0, i)) n += sees(s, ...a, ...b, [0, 0]); }); return n; };
+  const { W, H } = s, places = [], lines = starts.flatMap((a, i) => starts.slice(0, i).map((b) => lineOf(s, a, b)));
+  const inSight = () => { let n = 0; for (const line of lines) { let y = 0; while (y < H && !(line[y] & s.rows[y])) y++; n += y === H; } return n; };
   for (let x = 2; x * 2 < W; x += 3) for (let y = 0; y < H; y += 3) places.push([x, y, true]);
   for (let y = 2; y * 2 < H; y += 3) for (let x = 0; x < W; x += 3) places.push([x, y, false]);
-  for (let i = 0; i < TRIES; i++) {
+  const middle = ([x]) => x === W / 2 - 1, edge = ([x, y, upright]) => (upright ? y === 0 || y === H - 2 : x === 0 || x === W - 2), any = () => true;
+  // With six the two in the middle of the long sides sometimes still see each other at the end. Then
+  // once more from the start, with the wall between them first: that was right in every one of a hundred
+  // thousand yards. There is no third try, because all other rooms wait while a yard is made.
+  for (const order of [[edge, any], [middle, edge, any]]) {
     s.rows = Array(H).fill(0);
     let seen = inSight(), left = Math.round(places.length * (WALLS[0] + (WALLS[1] - WALLS[0]) * random(s)));
     const build = (place, useful) => {
       const before = s.rows.slice();
       put(s, ...place);
       const now = seen && inSight();
-      if (roomy(s) && (now < seen || !useful)) { seen = now; left--; } else s.rows = before;
+      if ((now < seen || !useful) && roomy(s)) { seen = now; left--; } else s.rows = before;
     };
     shuffle(s, places);
-    for (const p of places) if (seen && (p[2] ? p[1] === 0 || p[1] === H - 2 : p[0] === 0 || p[0] === W - 2)) build(p, true);
-    for (const p of places) if ((left > 0 || seen) && !has(s, p[0], p[1])) build(p, false);
+    for (const fits of order) for (const p of places) if (seen && fits(p) && !has(s, p[0], p[1])) build(p, true);
+    for (const p of places) if (left > 0 && !has(s, p[0], p[1])) build(p, false);
     if (!seen) break;
   }
   // Where four rooms meet and no wall ends there is sometimes a pillar.
