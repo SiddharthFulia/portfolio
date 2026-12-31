@@ -61,7 +61,10 @@ export function makeMarbles(many, colors, env) {
       clock += dt
       const sample = clock > 1 / 75
       if (sample) clock = 0
+      let moved = false
       list.forEach((b, k) => {
+        if (!b.on && !b.tail.length) { if (b.still) return; b.still = true } else b.still = false // nothing of it is left to see
+        moved = true
         ball.setMatrixAt(k, b.on ? m.makeScale(b.size, b.size, b.size).setPosition(b.x, HIGH, b.z) : m.makeScale(0, 0, 0))
         if (sample) { if (b.on) b.tail.unshift([b.x, b.z]); else b.tail.pop(); if (b.tail.length > POINTS - 1) b.tail.pop() }
         const tint = pale[Math.floor((k * colors.length) / many)], n = b.tail.length
@@ -74,8 +77,7 @@ export function makeMarbles(many, colors, env) {
           for (const s of [0, 4]) { shade[w + s] = tint.r; shade[w + s + 1] = tint.g; shade[w + s + 2] = tint.b; shade[w + s + 3] = strong }
         }
       })
-      ball.instanceMatrix.needsUpdate = true
-      g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true
+      if (moved) ball.instanceMatrix.needsUpdate = g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true
     },
     clear() { for (const b of list) { b.on = false; b.tail.length = 0 } },
   }

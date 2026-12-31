@@ -12,6 +12,7 @@ import stepAside from '../stepAside.js'
 import { makeMarbles, makeSight, makeTracks, PRINT } from './marks.js'
 import makeSounds from './sounds.js'
 import makeTank from './tank.js'
+import makeTins from './tins.js'
 import makeYard, { sky } from './yard.js'
 
 export const COLORS = ['#e23b2e', '#2470dc', '#f2b51d', '#2c9c50', '#8a48cf', '#efe9dd']
@@ -30,11 +31,12 @@ export default function makeScene(canvas, { live, looks, me, labels, bar, map, o
   const stage = makeStage(canvas, { fov: FOV, near: 0.5, far: 200, onFrame: frame, onSize: () => built && fit(), onLost })
   if (!stage) return null
   const { scene, camera } = stage, seats = live.seats, env = sky(), yard = makeYard({ env }), sounds = makeSounds()
-  const tanks = looks.map((look, i) => makeTank(look, { color: COLORS[i], seat: i, env, own: i === me, cheap: seats > 3 || stage.quality < 2, shadow: stage.quality > 1 }))
+  const tanks = looks.map((look, i) => makeTank(look, { color: COLORS[i], seat: i, own: i === me, cheap: seats > 3 || stage.quality < 2, shadow: stage.quality > 1 }))
+  const tins = makeTins({ env, many: seats, colors: COLORS })
   const glides = looks.map(() => makeGlide()), seen = looks.map(() => ({ x: 0, y: 0, h: 0, a: 0, ran: 0, shots: -1, lid: 1, in: 0 }))
   const tracks = makeTracks(), marbles = makeMarbles(seats * SHOTS, COLORS.slice(0, seats), env), sight = makeSight(), dust = makeDrops(env, 200, 0.9)
   const balls = Array.from({ length: seats * SHOTS }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, hops: 0, ox: 0, oy: 0 }))
-  scene.add(yard.group, tracks.mesh, marbles.ball, marbles.tails, sight.mesh, dust.mesh, ...tanks.flatMap((t) => [t.group, t.loose]))
+  scene.add(yard.group, tracks.mesh, marbles.ball, marbles.tails, sight.mesh, dust.mesh, tins.group, ...tanks.map((t) => t.group))
 
   const { sun } = stage.light({ from: [-8, 14, -5], sun: '#fff0cf', power: 3.5, sky: '#dcecff', ground: '#a98f5c', fill: 1.0 }), down = sun.position.clone().setZ(-5).normalize()
   Object.assign(sun.shadow.camera, { left: -12.5, right: 12.5, top: 12.5, bottom: -12.5, near: 2, far: 60 })
@@ -124,6 +126,9 @@ export default function makeScene(canvas, { live, looks, me, labels, bar, map, o
       t.step(dt, false)
       return { x, y, a: gun, v: speed }
     })
+    tins.begin()
+    for (const t of tanks) t.draw(tins)
+    tins.end()
     const mine = drawn[me]
     if (mine) Object.assign(own, mine)
 
