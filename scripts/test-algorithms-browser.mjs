@@ -123,8 +123,9 @@ const LOOK = () => {
 }
 // With the top of the drawing right below the navigation, its sentence and its buttons are on the screen too,
 // and nothing lies on the drawing. Where a drawing is too high for a phone, at least sentence and buttons stay.
+// On a phone the navigation is away: it leaves with the first scroll down and comes back on the way up.
 const TOGETHER = async () => {
-  const out = [], bar = innerWidth < 640 ? 70 : 74, frame = () => new Promise((r) => requestAnimationFrame(r))
+  const out = [], bar = innerWidth < 640 ? 0 : 74, frame = () => new Promise((r) => requestAnimationFrame(r))
   for (const s of document.querySelectorAll('.alg-stage')) if (s.checkVisibility()) {
     const box = (q) => s.querySelector(q).getBoundingClientRect(), sheet = s.dataset.sheet
     for (let i = 0; i < 2; i++) { window.scrollBy({ top: box('.alg-views').top - bar, behavior: 'instant' }); await frame() }
