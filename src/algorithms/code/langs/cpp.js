@@ -99,7 +99,39 @@ const self = {
     if (base === 'long') return `${v}LL`
     return v === -2147483648 ? 'INT_MIN' : String(v)
   },
+  many(t, steps, v) {
+    const { base } = typeOf(t), list = (x) => `page::many({${x.join(', ')}})`, all = list(steps.all), ints = `page::row<std::vector<int>>(${all})`
+    if (base === 'tree') return `treeOf(page::holes(${list(steps.gone)}, ${all}))`
+    if (base === 'list') return `listOf(${ints})`
+    if (base === 'ring') return `ringOf(${ints}, ${v.back ?? -1})`
+    return steps.wide ? `page::rows<${type(inner(t), 'std::')}>(${list(steps.wide)}, ${all})` : `page::row<${type(t, 'std::')}>(${all})`
+  },
   parts: {
+    many: `std::vector<long long> many(std::initializer_list<long long> steps) {
+  std::vector<long long> x;
+  for (auto p = steps.begin(); p != steps.end();) {
+    long long n = *p++;
+    if (n < 0) { while (n++) x.push_back(*p++); continue; }
+    long long back = *p++, add = *p++;
+    while (n--) x.push_back(x[x.size() - back] + add);
+  }
+  return x;
+}
+template <class T> T row(const std::vector<long long>& x) { return T(x.begin(), x.end()); }
+template <class T> std::vector<T> rows(const std::vector<long long>& wide, const std::vector<long long>& x) {
+  std::vector<T> all;
+  auto at = x.begin();
+  for (long long n : wide) { all.push_back(T(at, at + n)); at += n; }
+  return all;
+}
+`,
+    treeMany: `std::vector<int> holes(const std::vector<long long>& gone, const std::vector<long long>& x) {
+  std::vector<int> all;
+  auto at = x.begin();
+  for (long long g : gone) all.push_back(g ? NONE : *at++);
+  return all;
+}
+`,
     tree: 'struct TreeNode {\n  int value;\n  TreeNode *left = nullptr, *right = nullptr;\n  TreeNode(int value) : value(value) {}\n};\n',
     list: 'struct ListNode {\n  int value;\n  ListNode *next = nullptr;\n  ListNode(int value, ListNode* next = nullptr) : value(value), next(next) {}\n};\n',
     treeOf: `TreeNode* treeOf(std::vector<int> values) {
@@ -205,7 +237,7 @@ ${wants ? '' : '#line 1 "your-code"\n'}${code}
 
 // ── ${wants ? 'Runs the examples' : 'Added by the page'} ──
 ${extra ? 'const int NONE = INT_MIN;\n' : ''}${extra}namespace page {
-${some(self, problem, ['treeShow', 'listShow', 'show'])}${wants ? '' : tell(token, room, inputs.length, howOf(problem))}${same.length ? self.parts.keep : ''}}
+${some(self, problem, ['treeShow', 'listShow', 'show'])}${wants ? '' : tell(token, room, inputs.length, howOf(problem))}${same.length ? self.parts.keep : ''}${each.some((e) => e.includes('page::many(')) ? some(self, problem, ['many', 'treeMany']) : ''}}
 ${each.join('\n')}
 int main() {
 ${main}

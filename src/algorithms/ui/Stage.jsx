@@ -52,6 +52,19 @@ function usedTones(frames) {
   return Object.keys(TONES).filter((t) => used.has(t))
 }
 
+// What each value is in each step. One that has just changed says what it was before, as long as both are short,
+// and there is room for the longest from the start, so that nothing below it jumps. A new answer replaces no old one.
+function valuesOf(frames) {
+  const text = (f, name) => (name in f.vars ? word(f.vars[name]) || '–' : '–')
+  return [...new Set(frames.flatMap((f) => Object.keys(f.vars)))].map((name) => {
+    const at = frames.map((f, n) => {
+      const now = text(f, name), old = n ? text(frames[n - 1], name) : now, fresh = now !== old && now !== '–'
+      return { now, fresh, was: fresh && name !== 'answer' && old !== '–' && old.length < 5 && now.length < 5 ? old : '' }
+    })
+    return { name, at, room: Math.min(11, Math.max(...at.map(({ now, was }) => now.length + (was ? was.length + 3 : 0)))) }
+  })
+}
+
 export default function Stage({ player, views, strip, sticky = false }) {
   const { frames, i, frame, last, playing, touched, speed } = player
   const [listed, setListed] = useState(false)
@@ -62,7 +75,7 @@ export default function Stage({ player, views, strip, sticky = false }) {
   const rows = useMemo(() => rowsOf(parts), [parts]), mates = useRef(new Set()).current
   const kin = parts.filter((p) => p.view.type === 'row').length > 1 ? { rows, mates } : {}
   const tones = useMemo(() => usedTones(frames), [frames])
-  const names = useMemo(() => [...new Set(frames.flatMap((f) => Object.keys(f.vars)))], [frames])
+  const values = useMemo(() => valuesOf(frames), [frames])
   // Room for the longest sentence, so that nothing below it jumps.
   const longest = useMemo(() => frames.reduce((a, f) => (f.say.length > a.length ? f.say : a), ''), [frames])
   const [space, width] = useWidth()
@@ -88,8 +101,15 @@ export default function Stage({ player, views, strip, sticky = false }) {
           <p aria-hidden className="alg-room"><Rich>{longest}</Rich></p>
           <p aria-live={touched && !playing ? 'polite' : 'off'}><span className="sr-only">Step {i + 1} of {last + 1}. </span><Rich>{frame.say}</Rich></p>
         </div>
-        {names.length > 0 && (
-          <dl className="alg-vars">{names.map((n) => <div key={n} data-off={n in frame.vars ? undefined : ''}><dt>{n}</dt><dd>{n in frame.vars ? word(frame.vars[n]) || '–' : '–'}</dd></div>)}</dl>
+        {values.length > 0 && (
+          <dl className="alg-vars">
+            {values.map(({ name, room, at }) => (
+              <div key={name} data-off={name in frame.vars ? undefined : ''} data-new={at[i].fresh || undefined}>
+                <dt>{name}</dt>
+                <dd style={{ minWidth: `${room}ch` }}>{at[i].was && <span aria-hidden className="alg-was">{at[i].was} → </span>}{at[i].now}</dd>
+              </div>
+            ))}
+          </dl>
         )}
         {strip}
         <div className={`alg-controls ${sticky || flat ? 'alg-sticky' : ''}`} data-own-corner role="group" aria-label="Steps">
