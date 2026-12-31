@@ -84,7 +84,7 @@ export default {
           log = log.slice(0, at) + log.slice(at + 2)
           const joint = at > 0 && log[at - 1] === '(' && log[at] === ')'
           const next = log.indexOf('()')
-          yield { at: 'look', say: joint ? 'The gap closes, and a\u00a0( meets a\u00a0) that stood further away. They belong together too.' : next >= 0 ? 'The gap closes. Further on there is another pair.' : log ? 'The gap closes, and no\u00a0( stands right before a\u00a0) any more.' : 'The gap closes, and nothing is left.', vars: { at: next, pairs }, log: { cells: log, tone: next >= 0 ? { pair: [next, next + 1] } : {} } }
+          yield { at: 'again', say: joint ? 'The gap closes, and a\u00a0( meets a\u00a0) that stood further away. They belong together too.' : next >= 0 ? 'The gap closes. Further on there is another pair.' : log ? 'The gap closes, and no\u00a0( stands right before a\u00a0) any more.' : 'The gap closes, and nothing is left.', vars: { at: next, pairs }, log: { cells: log, tone: next >= 0 ? { pair: [next, next + 1] } : {} } }
           at = next
         }
         const early = [...log].filter((c) => c === ')').length, late = log.length - early
@@ -97,7 +97,7 @@ def fewest_to_add(log):
     at = log.find("()")                        #@ look
     while at >= 0:
         log = log[:at] + log[at + 2:]          #@ cross
-        at = log.find("()")                    #@ look
+        at = log.find("()")                    #@ again
     return len(log)                            #@ end
 `,
         js: `
@@ -105,7 +105,7 @@ function fewestToAdd(log) {
   let at = log.indexOf("()");                  //@ look
   while (at >= 0) {
     log = log.slice(0, at) + log.slice(at + 2);   //@ cross
-    at = log.indexOf("()");                    //@ look
+    at = log.indexOf("()");                    //@ again
   }
   return log.length;                           //@ end
 }
@@ -116,7 +116,7 @@ class Solution {
     int at = log.indexOf("()");                //@ look
     while (at >= 0) {
       log = log.substring(0, at) + log.substring(at + 2);   //@ cross
-      at = log.indexOf("()");                  //@ look
+      at = log.indexOf("()");                  //@ again
     }
     return log.length();                       //@ end
   }
@@ -130,7 +130,7 @@ int fewestToAdd(string log) {
   size_t at = log.find("()");                  //@ look
   while (at != string::npos) {
     log.erase(at, 2);                          //@ cross
-    at = log.find("()");                       //@ look
+    at = log.find("()");                       //@ again
   }
   return log.size();                           //@ end
 }
