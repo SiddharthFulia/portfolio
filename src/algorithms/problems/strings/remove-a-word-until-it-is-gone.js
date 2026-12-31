@@ -14,7 +14,6 @@ const bordersOf = (word) => {
 export default {
   rank: 581,
   title: 'Remove a word until it is gone',
-  known: ['Knuth-Morris-Pratt'],
   also: ['remove all occurrences of a substring', 'delete a substring repeatedly', 'string explosion'],
   level: 'medium',
   tags: ['stack', 'string matching', 'simulation'],

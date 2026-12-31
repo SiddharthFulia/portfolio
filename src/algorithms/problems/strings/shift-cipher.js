@@ -89,6 +89,7 @@ export default {
         const far = Math.abs(k), way = k < 0 ? 25 : 1, rows = lines([...ABC])
         let out = ''
         const draw = (at, say, i, tone = {}, arrows = [], vars = {}) => ({ at, say, vars: { k, ...vars }, text: { cells: text, at: i < text.length ? { i } : {}, tone: i < text.length ? { now: [i], gone: Array.from({ length: i }, (_, j) => j) } : {} }, alphabet: { rows, tone, arrows }, moved: { cells: out } })
+        const one = k < 0 ? 'back' : 'on'
         yield { ...draw('begin', `Move each letter ${far ? `${steps(far)} ${k < 0 ? 'back' : 'forward'}` : 'by no step'}, one after the other.`, 0), text: { cells: text, at: {}, tone: {} } }
         for (let i = 0; i < text.length; i++) {
           const from = ABC.indexOf(text[i])
@@ -100,15 +101,15 @@ export default {
             const old = x
             go(1)
             if (step === far) out += ABC[x]
-            yield draw(step === far ? ['step', 'write'] : 'step', `Step ${step}: from ${ABC[old]} to ${ABC[x]}.${Math.abs(x - old) > 1 ? ` The alphabet ${k < 0 ? 'ends' : 'begins'} here again.` : ''}${step === far ? ` ${text[i]} becomes ${ABC[x]}.` : ''}`, i, { pair: [cellOf(old)], [step === far ? 'good' : 'now']: [cellOf(x)] }, [[cellOf(old), cellOf(x)]], { step })
+            yield draw(step === far ? [one, 'write'] : one, `Step ${step}: from ${ABC[old]} to ${ABC[x]}.${Math.abs(x - old) > 1 ? ` The alphabet ${k < 0 ? 'ends' : 'begins'} here again.` : ''}${step === far ? ` ${text[i]} becomes ${ABC[x]}.` : ''}`, i, { pair: [cellOf(old)], [step === far ? 'good' : 'now']: [cellOf(x)] }, [[cellOf(old), cellOf(x)]], { step })
           } else if (turn < far) {
             const end = k < 0 ? 0 : 25
-            yield draw('step', `From ${text[i]} ${turn ? `it is ${steps(turn)} to ${ABC[end]}. The next one` : 'the first step'} leads to ${ABC[25 - end]}, and there are ${steps(far - turn - 1)} left.`, i, { pair: [cellOf(from)], now: [cellOf(25 - end)] }, [[cellOf(end), cellOf(25 - end)]], { step: turn + 1 })
+            yield draw(one, `From ${text[i]} ${turn ? `it is ${steps(turn)} to ${ABC[end]}. The next one` : 'the first step'} leads to ${ABC[25 - end]}, and there are ${steps(far - turn - 1)} left.`, i, { pair: [cellOf(from)], now: [cellOf(25 - end)] }, [[cellOf(end), cellOf(25 - end)]], { step: turn + 1 })
           }
           if (far > 3 || !far) {
             go(far % 26)
             out += ABC[x]
-            yield draw(far ? ['step', 'write'] : 'write', far ? `After all ${far} steps ${text[i]} has come to ${ABC[x]}.` : `No step, so ${text[i]} stays ${text[i]}.`, i, { pair: [cellOf(from)], good: [cellOf(x)] }, [], { step: far })
+            yield draw(far ? [one, 'write'] : 'write', far ? `After all ${far} steps ${text[i]} has come to ${ABC[x]}.` : `No step, so ${text[i]} stays ${text[i]}.`, i, { pair: [cellOf(from)], good: [cellOf(x)] }, [], { step: far })
           }
         }
         yield draw('end', `Every letter has moved. The new text is ${quoted(out)}.`, text.length)
@@ -124,9 +125,9 @@ def shift_text(text, k):
             continue
         for _ in range(abs(k)):
             if k > 0:
-                letter = "a" if letter == "z" else chr(ord(letter) + 1)   #@ step
+                letter = "a" if letter == "z" else chr(ord(letter) + 1)   #@ on
             else:
-                letter = "z" if letter == "a" else chr(ord(letter) - 1)   #@ step
+                letter = "z" if letter == "a" else chr(ord(letter) - 1)   #@ back
         out.append(letter)                         #@ write
     return "".join(out)                            #@ end
 `,
@@ -140,8 +141,8 @@ function shiftText(text, k) {
     }
     let x = letter.charCodeAt(0) - 97;
     for (let step = 0; step < Math.abs(k); step++) {
-      if (k > 0) x = x === 25 ? 0 : x + 1;         //@ step
-      else x = x === 0 ? 25 : x - 1;               //@ step
+      if (k > 0) x = x === 25 ? 0 : x + 1;         //@ on
+      else x = x === 0 ? 25 : x - 1;               //@ back
     }
     out += String.fromCharCode(97 + x);            //@ write
   }
@@ -158,8 +159,8 @@ class Solution {
         continue;
       }
       for (int step = 0; step < Math.abs(k); step++) {
-        if (k > 0) letter = letter == 'z' ? 'a' : (char) (letter + 1);   //@ step
-        else letter = letter == 'a' ? 'z' : (char) (letter - 1);         //@ step
+        if (k > 0) letter = letter == 'z' ? 'a' : (char) (letter + 1);   //@ on
+        else letter = letter == 'a' ? 'z' : (char) (letter - 1);         //@ back
       }
       out.append(letter);                          //@ write
     }
@@ -180,8 +181,8 @@ string shiftText(const string& text, int k) {
       continue;
     }
     for (int step = 0; step < abs(k); step++) {
-      if (k > 0) letter = letter == 'z' ? 'a' : letter + 1;   //@ step
-      else letter = letter == 'a' ? 'z' : letter - 1;         //@ step
+      if (k > 0) letter = letter == 'z' ? 'a' : letter + 1;   //@ on
+      else letter = letter == 'a' ? 'z' : letter - 1;         //@ back
     }
     out += letter;                                 //@ write
   }

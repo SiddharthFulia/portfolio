@@ -18,7 +18,7 @@ const PAST = 'stream, a dot is a letter that is not kept'
 export default {
   rank: 586,
   title: 'Spot a word in a stream',
-  known: ['online string matching', 'Knuth-Morris-Pratt'],
+  known: ['online string matching'],
   also: ['stream of characters', 'detect a pattern in a character stream', 'keyword spotting'],
   level: 'medium',
   tags: ['string matching', 'design'],

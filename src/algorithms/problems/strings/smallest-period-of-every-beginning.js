@@ -4,7 +4,7 @@ const tiles = (n) => (n === 1 ? '1 tile' : `${n} tiles`)
 export default {
   rank: 583,
   title: 'Smallest period of every beginning',
-  known: ['prefix function', 'string period'],
+  known: ['string period'],
   also: ['shortest repeating pattern of each prefix', 'smallest period of a string', 'prefix periods'],
   level: 'medium',
   tags: ['string matching'],
@@ -219,7 +219,7 @@ def smallest_periods(row):
                 p += 1                               #@ grow
                 j = p
                 while j < i and row[j] == row[j - p]:   #@ grow
-                    j += 1                           #@ grow
+                    j += 1
         period.append(p)                             #@ add
     return period                                    #@ end
 `,

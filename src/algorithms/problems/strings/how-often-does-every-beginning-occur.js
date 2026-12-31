@@ -14,7 +14,6 @@ const bordersOf = (word) => {
 export default {
   rank: 582,
   title: 'How often does every beginning occur',
-  known: ['prefix function'],
   also: ['number of occurrences of each prefix', 'count prefixes in a string', 'prefix frequency'],
   level: 'medium',
   tags: ['string matching', 'counting', 'tree'],
@@ -112,10 +111,10 @@ def count_beginnings(text):
         for i in range(n - size + 1):
             k = 0
             while k < size and text[i + k] == text[k]:   #@ try
-                k += 1                               #@ try
+                k += 1
             if k == size:
                 found += 1                           #@ add
-        count.append(found)                          #@ add
+        count.append(found)
     return count                                     #@ end
 `,
         js: `
@@ -129,7 +128,7 @@ function countBeginnings(text) {
       while (k < size && text[i + k] === text[k]) k++;   //@ try
       if (k === size) found++;                       //@ add
     }
-    count.push(found);                               //@ add
+    count.push(found);
   }
   return count;                                      //@ end
 }
