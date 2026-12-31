@@ -81,7 +81,7 @@ export default function VaultModal() {
         >
           {submitting ? "Unlocking…" : "Unlock"}
         </button>
-        <p className="text-[10px] text-ink-3 text-center pt-1">
+        <p className="text-xs text-ink-3 text-center pt-1">
           Token survives across sessions until you log out.
         </p>
       </div>

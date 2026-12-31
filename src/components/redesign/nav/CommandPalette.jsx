@@ -70,7 +70,7 @@ export default function CommandPalette() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[70] flex items-start justify-center bg-bg/70 px-4 pt-[14vh] backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
+        <motion.div className="fixed inset-0 z-[70] flex items-start justify-center bg-bg/70 px-4 pt-[14vh] backdrop-blur-sm [@media(max-height:480px)]:pt-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -89,9 +89,9 @@ export default function CommandPalette() {
               onChange={(e) => { setQ(e.target.value); setActive(0); }}
               onKeyDown={onKeyDown}
               placeholder="Jump to… chess, video editor, tetris, NASA"
-              className="w-full border-b border-line bg-transparent px-5 py-4 text-[16px] text-ink-1 outline-none placeholder:text-ink-3"
+              className="w-full border-b border-line bg-transparent px-5 py-4 text-[16px] text-ink-1 !outline-none placeholder:text-ink-3"
             />
-            <ul className="max-h-[50vh] overflow-y-auto p-2">
+            <ul className="max-h-[50vh] overflow-y-auto p-2 [@media(max-height:480px)]:max-h-[calc(100dvh-130px)]">
               {results.length === 0 && <li className="px-4 py-8 text-center text-ink-3">Nothing matches “{q}”.</li>}
               {results.map((r, i) => (
                 <li key={`${r.path}-${r.title}`} ref={i === active ? activeRef : null}>
