@@ -61,7 +61,7 @@ export default {
       yield show('A menu with seven dishes. A 1 means that the dish takes this tool. Dish 0 takes the bowl and the pan, 4 + 1 = 5.', { now: ones(0) })
       yield show('The dishes 3, 4 and 5 take pan, bowl and wok. Every tool is used once, so there is no washing up in between.', { pair: at([3, 4, 5]) })
       yield show('With dish 2 in front it does not work. The dishes 2 and 4 both take the bowl, and it is dirty the second time.', { pair: at([2, 3, 4, 5]).filter(([, c]) => c !== 3), bad: [[2, 3], [4, 3]] })
-      yield show('With dish 6 behind them it works: knife and pot are still clean. No longer run can be found. Return its length, 4.', { good: at([3, 4, 5, 6]) })
+      yield show('With dish 6 behind them it works: knife and pot are still clean. A run of 5 dishes does not exist. Return 4.', { good: at([3, 4, 5, 6]) })
     },
   },
   cases: [
@@ -193,7 +193,7 @@ int dishesInARow(const vector<int>& dishes) {
         'XOR, written `^`, does just that. `used ^ dish` turns over every place at which `dish` has a 1. As long as the dish is in the run, `used` has a 1 there as well. So these places become 0, and all others stay as they are.',
       ],
       right: 'A dish leaves only when it, or one behind it in the run, shares a tool with the new dish. From this start no run can reach the new dish, so the start is finished for good. When the new dish has joined, the run is the longest one that ends there. The longest over all ends is the answer.',
-      use: 'The one to write. The same walk works whenever something that came in at the end of the run can be taken out exactly at its beginning, as with sums.',
+      use: 'The one to write. The same walk works if every part of a good run is good too, and what came in at the end can be taken out exactly at the beginning, as with sums of numbers that are not negative.',
       views: { bits: { type: 'grid', label: 'dishes and tools, below: what is dirty' } },
       *steps({ dishes }) {
         const { ones, cellsOf, line, draw } = kitchen(dishes), n = dishes.length
@@ -216,7 +216,7 @@ int dishesInARow(const vector<int>& dishes) {
           const length = end - start + 1, better = length > best
           if (better) { best = length; from = start }
           yield {
-            at: 'join', say: `Dish ${end} ${dish ? `takes ${toolsOf(dish)}. ${many(dish) ? 'All of that is' : 'That is'} clean, so it joins` : 'takes no tool, so it always fits and joins'}. The run has ${dishesOf(length)}, ${better ? 'the most so far' : `the best stays ${best}`}.`, vars: { start, end, used, best },
+            at: 'join', say: `Dish ${end} ${dish ? `takes ${toolsOf(dish)}. ${many(dish) ? 'All of that is' : 'That is'} clean, so it joins` : 'takes no tool, so it always fits and joins'}. The run has ${dishesOf(length)}, ${better ? 'the most so far' : `the best stays ${best}`}.${dish ? ` The dirty tools add up to ${used}.` : ''}`, vars: { start, end, used, best },
             bits: draw(used, { gone: range(0, start).flatMap(line), [better ? 'good' : 'pair']: [...range(start, end).flatMap(ones), ...cellsOf(n, used ^ dish)], now: [...ones(end), ...cellsOf(n, dish)] }),
           }
         }
@@ -351,8 +351,8 @@ function dishesInARow(dishes) {
     },
   ],
   mistakes: [
-    { title: 'Looking only at the dish before', text: 'A pan that was used three dishes ago is still dirty. The new dish has to fit with all dishes of the run. `used` holds the tools of all of them, so one look is enough.', wrong: 'Compares each dish only with the one before it', shows: { dishes: [4, 1, 4] } },
-    { title: 'Throwing the whole run away', text: 'If a dish does not fit, it is often the first dish alone that stands in its way. In 1, 2, 5 only the pan of dish 0 is in the way. The pot of dish 1 may stay, and together with it the 5 makes a run of 2.', wrong: 'Begins again with the dish that does not fit', shows: { dishes: [1, 2, 5, 8] } },
+    { title: 'Looking only at the dish before', text: 'In 4, 1, 4 the bowl of dish 0 is still dirty when dish 2 wants it, although dish 1 did not take it. The new dish has to fit with all dishes of the run. `used` holds the tools of all of them, so one look is enough.', wrong: 'Compares each dish only with the one before it', shows: { dishes: [4, 1, 4] } },
+    { title: 'Throwing the whole run away', text: 'If a dish does not fit, it is often the first dish alone that stands in its way. In 1, 2, 5 only the pan of dish 0 is in the way. The pot of dish 1 may stay, and together with it the 5 makes a run of 2. Then the 8 joins, and that makes 3. If you throw all away, you find only 2.', wrong: 'Begins again with the dish that does not fit', shows: { dishes: [1, 2, 5, 8] } },
     { title: 'Asking once instead of again and again', text: 'The first dish that leaves need not be the one that is in the way. So ask again after every dish that has left. That is why there is a `while` and not an `if`.', wrong: 'Lets only one dish go when a new one does not fit', shows: { dishes: [1, 2, 2, 4] } },
     { title: 'Forgetting the run at the end of the menu', text: 'The last run does not end because a dish does not fit, but because the menu is over. So compare with `best` after every dish that has joined.', wrong: 'Measures a run only when a dish does not fit', shows: { dishes: [1, 2, 4] } },
   ],
