@@ -143,6 +143,9 @@ await Promise.all([0, 1, 2].map(async () => {
           for (let go = 0; go < 4; go++) { // some rounds are over before a robot is ready
             if ((await page.evaluate(round)).open) await beside()
             await play()
+            // Life and Powder have no start card, they only stand still
+            if ((await page.evaluate(round)).waits) await page.locator('.game-shell button[aria-label^="Resume"]').first().evaluate((b) => b.click())
+            await page.waitForTimeout(100)
             if (byHand) await pause.first().evaluate((b) => b.click()).catch(() => {})
             await open()
             await page.waitForTimeout(350)
