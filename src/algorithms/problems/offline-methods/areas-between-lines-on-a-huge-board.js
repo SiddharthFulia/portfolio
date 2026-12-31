@@ -74,11 +74,11 @@ export default {
     'You need not compare columns to find those that can go. Where does a column begin to look different from the one to its left? Ask the ends of the walls.',
   ],
   asks: {
-    views: { world: { type: 'grid', look: 'map', label: 'the world, walls are dark' } },
+    views: { world: { type: 'grid', look: 'map', label: 'the world, walls are filled' } },
     *steps(input) {
       const plan = planOf(input), lands = landsOf(plan)
       const draw = (say, tone, rows = plan) => ({ say, vars: {}, world: picture(rows, tone) })
-      yield draw('A small world: 10 columns and 8 rows. The dark squares are walls, each one a straight piece of a column or a row.', {})
+      yield draw('A small world: 10 columns and 8 rows. The filled squares are walls, each one a straight piece of a column or a row.', {})
       yield draw('From the top left you can walk to all these squares and no further. They are one land.', { good: lands[0] })
       yield draw('In column 6 the wall is open in rows 3 to 5. So the squares on both sides of it are one land too.', { good: lands[1].filter(([r, c]) => c !== 6), now: [[3, 6], [4, 6], [5, 6]] })
       yield draw('These two squares touch only at a corner. Nobody walks slantwise, so there is no way from one to the other.', { bad: [[5, 6], [6, 7]] })
@@ -127,7 +127,7 @@ export default {
       cost: 'w columns and h rows. Every square is written down, and each free one is reached once and looks at its four neighbours.',
       idea: [
         'Write down the whole world and mark the walls. Then read it like a page, row by row. At a free square that has not been reached yet, a new land begins, so count it.',
-        'Before you read on, walk from there over the whole land and mark all its squares. The list `todo` holds the squares from which you still have to look around.',
+        'Before you read on, walk from there over the whole land and mark all its squares, in the drawing with a letter. The list `todo` holds the squares from which you still have to look around.',
       ],
       right: 'The walk takes every step a figure can take, so it marks exactly one land. All other squares of this land have their mark when the reading comes to them. So each land is counted once, at its first square.',
       use: 'As long as the world fits into memory: a few thousand columns and rows. For a billion of each nobody has the memory, not even for one bit per square.',
@@ -278,7 +278,7 @@ int countLands(int wide, int high, const vector<vector<int>>& walls) {
       ],
       right: 'In a run of equal columns, each row is either free all the way across or wall all the way across. So the squares of one row in this run belong together anyway, and a single one can stand for all of them. Two squares that were neighbours still are, and nothing new became neighbours. So each land of the large world is exactly one land of the small one.',
       use: 'Whenever positions are huge but only a few of them matter. If you also need the size of a land, keep the width of each column and the height of each row that stayed.',
-      views: { world: { type: 'grid', look: 'map', label: 'the world, walls are dark' } },
+      views: { world: { type: 'grid', look: 'map', label: 'the world, walls are filled' } },
       *steps(input) {
         const { wide, high, walls } = input, plan = planOf(input), xs = freshOf(wide, walls, 0, 2), ys = freshOf(high, walls, 1, 3)
         const copies = (size, fresh) => range(0, size).filter((x) => !fresh.includes(x)), twinsC = copies(wide, xs), twinsR = copies(high, ys)
@@ -475,7 +475,7 @@ int countLands(int wide, int high, const vector<vector<int>>& walls) {
       idea: [
         'The small world can still have a million squares. You can do without squares. Go down the rows, again only those that look different from the row above. The walls cut such a row into **free stretches**, and of a stretch you only need the first and the last column.',
         'Compare each stretch with those of the row above, the list `above`. If it lies under nothing but wall, a new land begins: count 1 more. If it lies under one land, it belongs to it. If it lies under two different lands, they turn out to be one: count 1 less.',
-        'Each land gets a number when it begins. When two are found to be one, the list `joined` notes for the one number that it now belongs to the other.',
+        'Each land gets a number when it begins. When two are found to be one, the list `joined` notes for the one number that it now belongs to the other. `find` follows these notes until it comes to a number that still stands for itself.',
       ],
       right: 'Two rows that look the same connect the same stretches, so skipping copies changes nothing. A step up or down always leads from a stretch to one that shares a column with it, and exactly those pairs are compared. The count goes up only when a land begins and down only when two different ones meet. So after each row it is the number of lands seen so far, and after the last row it is the answer.',
       use: 'When memory is short or there are thousands of walls. It also works when the world comes in row by row and you cannot go back.',
@@ -800,7 +800,7 @@ function countLands(wide, high, walls) {
   questions: [
     { q: 'What is coordinate compression?', a: 'It means to replace large positions by small numbers without changing what depends on them. Often only the order counts, then each position gets its rank: 1st, 2nd, 3rd. Here the gaps count as well, so each gap between two walls keeps one row or column of its own.' },
     { q: 'How many lands can 500 walls make at most?', a: 'With 250 walls from top to bottom and 250 from left to right you get 251 columns of lands in 251 rows. That is 63,001 lands. If you know this number, you also know that the answer always fits into an int.' },
-    { q: 'What changes if walls are thick rectangles?', a: 'Nothing. A rectangle also has a first and a last column, a first and a last row. The same four numbers go onto the lists, and in the small world it fills a rectangle of squares instead of a line.' },
+    { q: 'What changes if walls are thick rectangles?', a: 'The idea stays the same: a rectangle also has a first and a last column, a first and a last row, and the way with free stretches works as it is. But in the small world a rectangle fills many squares instead of a line, so with 500 large ones the filling takes much longer.' },
     { q: 'How do I get the size of the largest land?', a: 'Remember for each column that stayed how many it stands for, and the same for each row. A square of the small world then counts as columns times rows. Add these up during the walk. The sum can reach a billion times a billion, so use 64 bits.' },
     { q: 'Do the walls have to be sorted?', a: 'For the way that pushes the world together only the places of their ends are sorted. The way with free stretches also sorts the walls by their left end, so that the stretches of a row come out from left to right.' },
   ],
