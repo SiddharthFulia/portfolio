@@ -252,6 +252,7 @@ for (const p of sound) {
   for (const t of tests) { const no = problemWith(call, t.input, false); if (no) bad(`the test “${t.name}” is not allowed by call: ${no}`) }
   const big = tests.filter((t) => t.group === 'large')
   if (big.length) large.push([p, big])
+  now(`${p.slug}, the simplest solution on the examples and the named cases. A case with many thousand entries belongs to large, there it has a time limit`)
   const simple = runJs(p, p.approaches[0].code.js, inputs)
   const broken = simple.findIndex((r) => r.error)
   if (broken >= 0) { bad(`${p.approaches[0].id}, js: ${simple[broken].error} for ${spell(Object.values(inputs[broken]))}`); continue }

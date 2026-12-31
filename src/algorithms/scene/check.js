@@ -55,6 +55,7 @@ export function checkState(type, s) {
     for (const [name, [a, b]] of Object.entries(s.span ?? {})) if (b >= a && (!whole(a, n) || !whole(b, n))) bad(`span ${name} is ${a} to ${b}, there are ${n}`)
     if (s.ids && (s.ids.length !== n || new Set(s.ids).size !== n)) bad('ids must be as many as cells and all different')
   }
+  if (type === 'grid') for (const k of ['top', 'left']) if (s[k] !== undefined && !Array.isArray(s[k])) bad(`${k} has to be the list of names, one for each ${k === 'top' ? 'column' : 'row'}, and it is ${JSON.stringify(s[k])}`)
   if (type === 'grid') for (const pair of s.arrows ?? []) for (const [r, c] of pair) if (!whole(r, s.rows.length) || !whole(c, s.rows[r].length)) bad(`an arrow touches [${r}, ${c}], outside the grid`)
   if (type === 'list') for (const j of s.next ?? []) if (j !== null && !whole(j, n)) bad(`next leads to ${j}, there are ${n}`)
   if (type === 'tree') {
