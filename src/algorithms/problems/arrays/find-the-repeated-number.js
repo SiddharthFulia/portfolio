@@ -362,14 +362,18 @@ int doubleKey(const vector<int>& keys) {
           yield { at: 'chase', say: `Slow follows one arrow to place ${slow}. Fast goes over place ${over} to place ${fast}.${slow === fast ? ' They meet.' : ''}`, vars: { slow, fast }, ...draw(slow === fast ? { good: [node(slow)] } : { now: [node(slow)], pair: [node(fast)] }) }
         }
         const met = slow
+        let round = 1
+        for (let i = keys[met]; i !== met; i = keys[i]) round++
+        const times = steps / round, arrows = (k) => `${k} ${k === 1 ? 'arrow' : 'arrows'}`
+        yield { at: 'back', say: `They met at place ${met}, which need not be the entrance. Slow has followed ${arrows(steps)}, fast ${2 * steps}. The ${steps} more led back to the same place, so they are whole rounds: ${times === 1 ? 'one round' : `${times} rounds`} of ${round}.`, vars: { slow, fast }, ...draw({ good: [node(met)] }) }
         slow = 0
-        yield { at: 'back', say: `They met at place ${met} after ${steps} ${steps === 1 ? 'step' : 'steps'}, somewhere in the circle. That need not be the entrance. Put slow back to place 0.`, vars: { slow, fast }, ...draw({ now: [node(0)], pair: [node(fast)] }) }
+        yield { at: 'back', say: `Put slow back to place 0. Fast is ${arrows(steps)} ahead now, whole rounds. So as soon as slow comes into the circle, both must stand on the same place.`, vars: { slow, fast }, ...draw({ now: [node(0)], pair: [node(fast)] }) }
         while (slow !== fast) {
           slow = keys[slow]
           fast = keys[fast]
           yield { at: 'single', say: `Now both follow one arrow: to place ${slow} and to place ${fast}.${slow === fast ? ' They stand together again.' : ''}`, vars: { slow, fast }, ...draw(slow === fast ? { good: [node(slow)] } : { now: [node(slow)], pair: [node(fast)] }) }
         }
-        yield { at: 'door', say: `Place ${slow} is the entrance of the circle. Two arrows lead to it, so ${slow} is on two keys.`, vars: { slow }, keys: { cells: keys, tone: { good: keys.map((_, i) => i).filter((i) => keys[i] === slow) } }, map: { ...map, tone: { good: [node(slow)] }, paths: { good: map.edges.filter(([, b]) => b === node(slow)) } } }
+        yield { at: 'door', say: `Slow has just come into the circle, so place ${slow} is the entrance. One arrow leads to it from the way and one from the circle: ${slow} is on two keys.`, vars: { slow }, keys: { cells: keys, tone: { good: keys.map((_, i) => i).filter((i) => keys[i] === slow) } }, map: { ...map, tone: { good: [node(slow)] }, paths: { good: map.edges.filter(([, b]) => b === node(slow)) } } }
         return slow
       },
       code: {
