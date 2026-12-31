@@ -85,7 +85,7 @@ export default {
       cost: 'With r rows and c columns: in a large closed lake every one of its cells starts a walk of its own over the whole lake, and none of them finds a way out.',
       idea: [
         'Take each water cell by itself. Start a walk there and follow the water in all directions. If the walk comes to a cell at the edge of the map, the cell stays open. If it ends without that, the cell freezes.',
-        'Write the result into a second map. The walks need the old one, because a cell that is ice already could block a way.',
+        'Write the result into a second map. That way every walk sees the sea as it was in the evening, and the order of the cells does not matter.',
       ],
       right: 'The walk visits exactly the patch to which the cell belongs. So it comes to the edge if and only if the patch has a cell there, and that is how the task decides about freezing.',
       use: 'Good to understand the question and to check faster ways on small maps.',
@@ -678,7 +678,7 @@ function nextMorning(sea) {
     { title: 'Judging a cell by its neighbours alone', text: 'In a closed lake of two cells each one has water beside it, and still both freeze. The four neighbours of a cell say nothing about the patch as a whole.', wrong: 'Freezes only single cells with ice on all four sides', shows: { sea: ['####', '#..#', '####'] } },
     { title: 'Looking straight ahead only', text: 'If you look from a cell in four straight lines, you miss every way out with a bend. Follow the water from cell to cell.', wrong: 'Freezes water that has ice somewhere in each of the four directions', shows: { sea: ['####', '#..#', '##..', '####'] } },
     { title: 'Connecting patches at a corner', text: 'Two cells that touch at a corner have ice between them. Only up, right, down and left count.', wrong: 'Lets the water through at the corners', shows: { sea: ['.##', '#.#', '###'] } },
-    { title: 'Freezing cells while the walks go on', text: 'If you write ice into the map before all patches were judged, a later walk may find its way blocked. Collect first and write at the end, or use a second map.' },
+    { title: 'Beginning at only two of the four sides', text: 'The edge is the first and the last row and also the first and the last column. If the walk starts from the rows alone, water that is open on the left or on the right freezes by mistake.' },
   ],
   questions: [
     { q: 'Could I also walk over each patch once and note if it touches the edge?', a: 'Yes, that takes O(r · c) as well. But you have to keep a list of the cells of the patch, because you know only at the end if they freeze. From the edge inwards no such list is needed.' },
