@@ -29,14 +29,14 @@ export default {
   about: 'In this list no number is more than k places away from where it belongs. Use that to sort it with less work.',
 
   task: [
-    'People queue for a ferry in the order of their ticket numbers. On the way to the gate some have overtaken others, but not by much: nobody is **more than `k` places** away from the place where they belong. `tickets` holds the numbers as the people stand now.',
+    'People queue for a ferry in the order of their ticket numbers. On the way to the gate some have overtaken others, but not by much: nobody is more than `k` places away from the place where they belong. `tickets` holds the numbers as the people stand now.',
     'Bring the row back into order and return the numbers from the smallest to the largest. Families share a number, so the same one can occur several times. You may change the list you were given.',
   ],
   call: {
     name: 'putInOrder',
     takes: {
       tickets: { type: 'int[]', label: 'Tickets', min: 1, max: 1000000, least: 1, upTo: 50000, most: 10 },
-      k: { type: 'int', label: 'At most this far away', min: 0, max: 1000, most: 6 },
+      k: { type: 'int', label: 'Places away, k', min: 0, max: 1000, most: 6 },
     },
     gives: 'int[]',
     valid({ tickets, k }) {
