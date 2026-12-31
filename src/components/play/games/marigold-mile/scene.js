@@ -35,7 +35,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
   const people = looks.map((look, i) => makeRunner(look, { own: i === me, cheap: i !== me && (seats > 4 || stage.quality < 2), shadow: stage.quality > 0 }))
   scene.add(bits.mesh, streaks.mesh, ...people.map((p) => p.group))
 
-  let course = null, town = null, gusts = null, time = 0, told = '', toldAt = 0, watching = me, started = false, counted = 9, homeAt = 0, wasPlace = 0, petals = 0, steps = 0, off = null, calmNow = calm.matches
+  let course = null, town = null, gusts = null, time = 0, seenAt = 0, told = '', toldAt = 0, watching = me, started = false, counted = 9, homeAt = 0, wasPlace = 0, petals = 0, steps = 0, off = null, calmNow = calm.matches
   const shown = Array.from({ length: seats }, () => null), was = Array.from({ length: seats }, () => null), aside = Array(seats).fill(0), rests = Array(seats).fill(0), named = Array(seats).fill(false), wides = [], tags = []
   const eye = new Vector3(0, 12, 14), look = new Vector3(0, 0, -40), spot = new Vector3(), lens = { shake: 0, wide: 0, zoom: 0, set: false }
 
@@ -85,12 +85,14 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
 
   // ── one picture ──
   function frame(dt, now) {
+    const went = seenAt ? Math.min(0.5, (now - seenAt) / 1000) : dt // the stage counts 0.05 s at most: on a slow device everybody would run away from the camera
+    seenAt = now
     time += dt
     calmNow = calm.matches
     const f = live.frame(now)
     if (!f) return
     if (!course) build(f.next.seed)
-    const list = read(f, dt), s = f.mine ?? f.next, step = me >= 0 && f.step > 0 ? f.step : Math.min(0, f.shown) || (me < 0 ? f.shown : 0), over = !!game.over(f.next)
+    const list = read(f, went), s = f.mine ?? f.next, step = me >= 0 && f.step > 0 ? f.step : Math.min(0, f.shown) || (me < 0 ? f.shown : 0), over = !!game.over(f.next)
     // Everybody at the gate, and who is where.
     const before = (a, b) => (a.on !== b.on ? a.on > b.on : a.time && b.time ? a.time < b.time : a.time || b.time ? a.time > 0 : a.d > b.d)
     const places = list.map((p) => 1 + list.filter((o) => before(o, p)).length)
@@ -118,7 +120,7 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
       wasPlace = place
     }
     wind(at, dt)
-    film(at, step, dt)
+    film(at, step, went)
     const texel = (2 * SPAN) / sun.shadow.mapSize.y / 0.86, zz = Math.round((eye.z - AHEAD) / texel) * texel
     sun.target.position.set(0, 0, zz)
     sun.position.set(SUN.x * 2.6, SUN.y * 2.6, zz + SUN.z * 2.6)
