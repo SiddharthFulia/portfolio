@@ -1,0 +1,10 @@
+// The parts of this topic, see README.md.
+export default [
+  { id: 'best-first', title: 'Take the best first', about: 'Always take the cheapest, the largest or the smallest piece next.', problems: ['most-things-for-the-money', 'change-with-friendly-coins', 'can-you-always-give-change', 'largest-sum-after-k-sign-changes', 'fill-a-bag-with-parts-of-items', 'shortest-code-for-letters'] },
+  { id: 'neighbours', title: 'Look at the neighbours', about: 'Walk along the row and compare each place with the ones beside it.', problems: ['plants-with-a-free-place-between', 'buy-and-sell-as-often-as-you-like', 'fair-shares-by-rating'] },
+  { id: 'sort-and-pair', title: 'Sort and pair up', about: 'Sort by size, then decide who goes with whom.', problems: ['match-sizes-to-wishes', 'two-per-boat', 'win-as-many-duels-as-possible'] },
+  { id: 'jump-game-and-gas-station', title: 'Jump game and gas station', about: 'How far do the jumps or the supplies carry you from stop to stop?', problems: ['can-the-end-be-reached', 'fewest-jumps-to-the-end', 'start-for-a-full-circle'] },
+  { id: 'merge-intervals', title: 'Merge intervals', about: 'Go from left to right, and compare each range with what is covered so far.', problems: ['can-one-person-attend-everything', 'total-length-that-is-covered', 'insert-a-range-into-a-tidy-list', 'merge-overlapping-intervals', 'remove-ranges-inside-others', 'when-is-everybody-free', 'cut-so-each-letter-stays-together'] },
+  { id: 'interval-scheduling', title: 'Interval scheduling', about: 'As many ranges as fit, or as few rooms, points or pieces as will do.', problems: ['most-ranges-without-overlap', 'fewest-points-that-hit-all-ranges', 'how-many-rooms-are-needed', 'cover-a-line-with-few-pieces', 'seats-on-a-route'] },
+  { id: 'job-scheduling', title: 'Job scheduling', about: 'In which order to do things, and what to leave out when time is short.', problems: ['shortest-total-waiting-time', 'best-paid-tasks-with-deadlines', 'most-events-one-per-day', 'order-tasks-with-weights'] },
+]
