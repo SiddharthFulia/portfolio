@@ -80,7 +80,7 @@ export default {
     },
   },
   examples: [
-    { in: { corners: [[1, 0], [7, 0], [8, 4], [4, 2], [0, 6]] }, out: 17, why: 'The area is 23, but places on the fence stay empty. (6, 3) is one of them: a side runs exactly over it.' },
+    { in: { corners: [[1, 0], [7, 0], [8, 4], [4, 2], [0, 4]] }, out: 15, why: 'The area is 20, but places on the fence stay empty. (6, 3) is one of them: a side runs exactly over it.' },
     { in: { corners: [[0, 0], [0, 3], [5, 3], [5, 0]] }, out: 8, why: 'Four columns with two places each. This time the corners are given with the clock.' },
     { in: { corners: [[0, 0], [5, 2], [3, 1]] }, out: 0, why: 'A thin field can have no whole place inside at all.' },
   ],
@@ -98,9 +98,9 @@ export default {
     *steps({ corners: q }) {
       const draw = (test) => ({ field: field(q), places: places(q, { tone: test }) })
       yield { say: 'A field with five corners. Trees may only stand at whole places. Each cell below is one of them.', ...draw(() => undefined) }
-      yield { say: '(3, 1) lies inside, so a tree is planted there. (4, 5) lies outside the field and stays empty.', ...draw((_, x, y) => (x === 3 && y === 1 ? 'good' : x === 4 && y === 5 ? 'gone' : undefined)) }
+      yield { say: '(3, 1) lies inside, so a tree is planted there. (4, 3) lies outside the field and stays empty.', ...draw((_, x, y) => (x === 3 && y === 1 ? 'good' : x === 4 && y === 3 ? 'gone' : undefined)) }
       yield { say: 'On the fence there is no room. That goes for the corners and for places like (6, 3), over which a side runs.', ...draw((at) => (at === 0 ? 'bad' : undefined)) }
-      yield { say: 'All places that are really inside get a tree. Here they are 17, and only this number is asked for.', ...draw((at) => (at === 1 ? 'good' : undefined)) }
+      yield { say: 'All places that are really inside get a tree. Here they are 15, and only this number is asked for.', ...draw((at) => (at === 1 ? 'good' : undefined)) }
     },
   },
   cases: [
@@ -625,7 +625,7 @@ function treesInside(corners) {
     },
   ],
   mistakes: [
-    { title: 'One square, one tree', text: 'A field of 23 square metres seems to have room for 23 trees. But the places near the fence belong to it only in part, and those on the fence do not count at all. For small fields the difference is large.', wrong: 'Takes the area for the number of trees', shows: { corners: [[0, 0], [3, 0], [3, 3], [0, 3]] } },
+    { title: 'One square, one tree', text: 'A field of 20 square metres seems to have room for 20 trees. But the places near the fence belong to it only in part, and those on the fence do not count at all. For small fields the difference is large.', wrong: 'Takes the area for the number of trees', shows: { corners: [[0, 0], [3, 0], [3, 3], [0, 3]] } },
     { title: 'Looking only at the corners', text: 'The list names the corners, but the fence runs over many more whole places in between. A level side of 5 metres already has four of them.', wrong: 'Counts only the corners as places on the fence', shows: { corners: [[0, 0], [5, 0], [5, 3], [0, 3]] } },
     { title: 'Forgetting the slanted sides', text: 'A slanted side can run exactly over whole places as well. From (0, 0) to (6, 3) it does so twice on the way. The greatest common divisor of the way across and the way up tells how often.', wrong: 'Sees no places on slanted sides', shows: { corners: [[0, 0], [6, 3], [0, 6]] } },
     { title: 'Counting the fence', text: 'Area plus half the fence plus 1 is the number of places inside **and** on the fence. That is right for another question. Here the fence has to be taken away.' },
