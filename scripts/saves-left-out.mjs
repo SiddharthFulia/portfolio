@@ -32,6 +32,7 @@ export const LEFT_OUT = {
   'play.lies.*': 'games for several: what was typed in a round, to go on after a reload',
   'sid-play-characters': 'games for several: the figures of this browser',
   'sid-play-key': 'games for several: the key of this browser',
+  'sid-guest-figure': 'the figure of the guest in this browser, an account has its own',
   'kofi-rest': 'when the line about Ko-fi may show again',
   'perf.slow': 'that this device is slow',
   'sid-hints': 'which hints for fingers were shown on this device',
