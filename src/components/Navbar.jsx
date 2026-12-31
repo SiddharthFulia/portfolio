@@ -8,6 +8,7 @@ import { openPalette } from "./redesign/nav/CommandPalette";
 import { PhoneMenu, WorkbenchMenu } from "./redesign/nav/workbench/Shell";
 import { AI_HOME } from "../data/aiStudios";
 import { Support } from "./Kofi";
+import { onOpenWorkbench, sawWorkbench } from "../lib/workbench";
 import { isJump } from "./redesign/ui/underHeader";
 import GlassLens, { GlassEdge, useRimLight } from "./glass/GlassLens";
 import GlassSlab from "./glass/GlassSlab";
@@ -56,6 +57,7 @@ const Navbar = () => {
   useEffect(() => {
     const anyOpen = moreOpen || menuOpen;
     if (anyOpen) {
+      sawWorkbench();
       document.body.classList.add("workshop-open");
       document.body.style.overflow = "hidden";
     } else {
@@ -90,6 +92,25 @@ const Navbar = () => {
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('pointerdown', onPress, true);
     };
+  }, [moreOpen, menuOpen]);
+
+  // Opened from somewhere on the page (lib/workbench.js): the button up here is
+  // pressed for it, and the header comes back, so one sees where it belongs.
+  // Closed again, the focus goes back to where it was.
+  const benchRef = useRef(null), sheetRef = useRef(null), cameFrom = useRef(null);
+  useEffect(() => onOpenWorkbench((from) => {
+    const wide = benchRef.current.getClientRects().length > 0;
+    toggleRef.current = (wide ? benchRef : sheetRef).current;
+    cameFrom.current = from;
+    setHidden(false);
+    toggleRef.current.focus({ preventScroll: true });
+    (wide ? setMoreOpen : setMenuOpen)(true);
+  }), []);
+  useEffect(() => {
+    const from = cameFrom.current, at = document.activeElement;
+    if (moreOpen || menuOpen || !from) return;
+    cameFrom.current = null;
+    if (from.isConnected && (at === document.body || at === toggleRef.current || at.closest('[data-nav-menu]'))) from.focus({ preventScroll: true });
   }, [moreOpen, menuOpen]);
 
   // Floating-pill behaviour: hide on scroll down, return on scroll up.
@@ -201,6 +222,7 @@ const Navbar = () => {
         {/* Mega-menu — every tool lives here now (no inline pills) */}
         <div className="relative">
           <button
+            ref={benchRef}
             onClick={(e) => { toggleRef.current = e.currentTarget; setMoreOpen(o => !o); }}
             aria-expanded={moreOpen}
             className={`glass-btn group text-[12px] px-3 py-1.5 rounded-full font-semibold flex items-center gap-1 whitespace-nowrap border ${
@@ -229,7 +251,7 @@ const Navbar = () => {
       <div className='flex lg:hidden items-center gap-2'>
         <Support />
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
-        <button onClick={(e) => { toggleRef.current = e.currentTarget; setMenuOpen(o => !o); }}
+        <button ref={sheetRef} onClick={(e) => { toggleRef.current = e.currentTarget; setMenuOpen(o => !o); }}
           aria-label='Menu' aria-expanded={menuOpen}
           className="glass-btn w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full border">
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
