@@ -7,7 +7,7 @@ const FIRST = '1,2,0,0,0,0.4,1,2,3,0,0.3,0,1,1,0,0,0,0,1,0.5,0.5,0,0,0,1'
 const map = (rates, more = {}) => ({
   nodes: upTo(rates.length),
   edges: rates.flatMap((row, a) => row.flatMap((x, b) => (a !== b && x ? [[a, b, short(x)]] : []))),
-  ...(String(rates) === FIRST ? { pos: [[0, 0.1], [1.5, 0.4], [1.5, 1.2], [3, 0.1], [1.5, 1.9]] } : {}),
+  ...(String(rates) === FIRST ? { pos: [[0, 0.9], [1.35, 0.1], [1.35, 1.1], [2.7, 0.9], [1.35, 1.95]] } : {}),
   ...more,
 })
 const times = (rates, way) => pairs(way).map(([a, b]) => short(rates[a][b])).join(' · ')
