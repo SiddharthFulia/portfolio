@@ -137,7 +137,7 @@ export function show(canvas, set, { live = false, onDraw } = {}) {
     v.w = w; v.h = h; v.drawn = false
     wake()
   }
-  const box = new ResizeObserver(size), eye = new IntersectionObserver(([e]) => { v.seen = e.isIntersecting; if (v.seen) wake() }, { rootMargin: '120px' })
+  const box = new ResizeObserver(size), eye = new IntersectionObserver((all) => { v.seen = all.at(-1).isIntersecting; if (v.seen) wake() }, { rootMargin: '120px' })
   const dirty = () => { v.drawn = false; wake() }
   box.observe(canvas)
   eye.observe(canvas)

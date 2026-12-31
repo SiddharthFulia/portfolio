@@ -18,7 +18,7 @@ function useScene(make, live, again) {
   const moving = live && !calm
   useEffect(() => {
     if (!works()) return undefined
-    const eye = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '500px' })
+    const eye = new IntersectionObserver((seen) => setNear(seen.at(-1).isIntersecting), { rootMargin: '500px' })
     eye.observe(canvas.current)
     return () => eye.disconnect()
   }, [])
