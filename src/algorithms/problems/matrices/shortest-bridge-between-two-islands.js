@@ -134,7 +134,7 @@ export default {
           const q = nearest(p, two), floats = steps(p, q) - 1, rows = Math.abs(p[0] - q[0]), cols = Math.abs(p[1] - q[1]), better = best === null || floats < best
           pairs += two.length
           if (better) { best = floats; ends = [p, q] }
-          yield draw(['measure', 'best'], `${up(cell(p))}: measure to all ${two.length} cells of B. The nearest is ${count(rows, 'row')} and ${count(cols, 'column')} away, ${rows} + ${cols} − 1 = ${count(floats, 'float')}. ${better ? 'The best so far.' : `The best stays ${best}.`}`, { now: [p], kept: one.filter((a) => a !== p), pair: two.filter((b) => b !== q || !better), good: better ? [q] : [] }, [[p, q]])
+          yield draw(better ? ['measure', 'best'] : 'measure', `${up(cell(p))}: measure to all ${two.length} cells of B. The nearest is ${count(rows, 'row')} and ${count(cols, 'column')} away, ${rows} + ${cols} − 1 = ${count(floats, 'float')}. ${better ? 'The best so far.' : `The best stays ${best}.`}`, { now: [p], kept: one.filter((a) => a !== p), pair: two.filter((b) => b !== q || !better), good: better ? [q] : [] }, [[p, q]])
         }
         const bridge = between(...ends)
         yield draw('end', `${pairs} pairs were measured. The closest one is ${best + 1} steps apart, so the bridge has ${count(best, 'float')}.`, { good: bridge, kept: one, pair: two }, arrowsOf([ends[0], ...bridge, ends[1]]))

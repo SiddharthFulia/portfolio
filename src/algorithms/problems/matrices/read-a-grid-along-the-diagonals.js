@@ -99,7 +99,7 @@ export default {
           const mine = slanted(rows, cols, d), before = out.length
           mine.forEach(([r, c]) => out.push(pattern[r][c]))
           looks += rows * cols
-          yield draw(['pick', 'turn'], `Sum ${d}: look at ${all.length === 1 ? 'the only cell' : `all ${all.length} cells`}, ${mine.length === 1 ? 'one of them has' : `${mine.length} of them have`} it. ${mine.length === 1 ? `It is the ${pattern[mine[0][0]][mine[0][1]]}.` : `${d % 2 ? `${d} is odd, so turn them around and go up` : `${d} is even, so go down`}: ${list(mine.map(([r, c]) => pattern[r][c]))}.`}`, { now: mine, gone: all.filter(([r, c]) => r + c !== d) }, arrowsOf(mine), { now: range(mine.length, before), kept: range(before) })
+          yield draw(d % 2 ? ['pick', 'turn'] : 'pick', `Sum ${d}: look at ${all.length === 1 ? 'the only cell' : `all ${all.length} cells`}, ${mine.length === 1 ? 'one of them has' : `${mine.length} of them have`} it. ${mine.length === 1 ? `It is the ${pattern[mine[0][0]][mine[0][1]]}.` : `${d % 2 ? `${d} is odd, so turn them around and go up` : `${d} is even, so go down`}: ${list(mine.map(([r, c]) => pattern[r][c]))}.`}`, { now: mine, gone: all.filter(([r, c]) => r + c !== d) }, arrowsOf(mine), { now: range(mine.length, before), kept: range(before) })
         }
         yield draw('end', `All sums are done. That took ${looks} looks for ${all.length === 1 ? '1 cell' : `${all.length} cells`}.`, { good: all }, arrowsOf(all), { good: range(out.length) })
         return out

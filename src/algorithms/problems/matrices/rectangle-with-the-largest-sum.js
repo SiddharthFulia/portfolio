@@ -103,7 +103,7 @@ export default {
           for (let b = t; b < rows; b++) for (let r = l; r < wide; r++) { tried++; const s = sum(t, l, b, r); if (s > mine[0]) mine = [s, t, l, b, r] }
           const [s, ...q] = mine, n = (rows - t) * (wide - l), better = s > best, old = best
           if (better) { best = s; top = q }
-          yield draw(['try', 'best'], `${n === 1 ? `Only the last square is left. Alone it brings ${num(s)}.` : `${n} rectangles begin at row ${t}, column ${l}. The best of them ends at row ${q[2]}, column ${q[3]} and brings ${num(s)}.`} ${better ? `More than ${num(old)}, so keep it.` : `The best stays ${num(best)}.`}`, better ? { good: block(...q).slice(1), now: [[t, l]] } : { pair: block(...q).slice(1), now: [[t, l]] })
+          yield draw(better ? ['try', 'best'] : 'try', `${n === 1 ? `Only the last square is left. Alone it brings ${num(s)}.` : `${n} rectangles begin at row ${t}, column ${l}. The best of them ends at row ${q[2]}, column ${q[3]} and brings ${num(s)}.`} ${better ? `More than ${num(old)}, so keep it.` : `The best stays ${num(best)}.`}`, better ? { good: block(...q).slice(1), now: [[t, l]] } : { pair: block(...q).slice(1), now: [[t, l]] })
         }
         yield draw('end', `All ${tried} rectangles are tried. The best one brings ${num(best)}.`, { good: block(...top) })
         return best
@@ -244,7 +244,7 @@ int bestRent(const vector<vector<int>>& gain) {
             }
             const better = sum > best, old = best, mine = block(top, a, bottom, b)
             if (better) { best = sum; found = mine }
-            yield draw(['walk', 'best'], `${up(rowsOf(top, bottom))}: the best stretch is ${cols(a, b)} with ${num(sum)}. ${better ? (old === -Infinity ? 'That is the best so far.' : `More than ${num(old)}, so keep it.`) : `The best stays ${num(best)}.`}`, { [better ? 'good' : 'pair']: mine, gone: block(top, 0, bottom, wide - 1).filter(([, c]) => c < a || c > b) }, { ...strip(carry), tone: { [better ? 'good' : 'pair']: range(a, b + 1).map((c) => [0, c]), now: [[1, b]] } })
+            yield draw(better ? ['walk', 'best'] : 'walk', `${up(rowsOf(top, bottom))}: the best stretch is ${cols(a, b)} with ${num(sum)}. ${better ? (old === -Infinity ? 'That is the best so far.' : `More than ${num(old)}, so keep it.`) : `The best stays ${num(best)}.`}`, { [better ? 'good' : 'pair']: mine, gone: block(top, 0, bottom, wide - 1).filter(([, c]) => c < a || c > b) }, { ...strip(carry), tone: { [better ? 'good' : 'pair']: range(a, b + 1).map((c) => [0, c]), now: [[1, b]] } })
           }
         }
         yield draw('end', `All strips are pressed. The best rectangle brings ${num(best)}.`, { good: found }, strip())

@@ -237,7 +237,7 @@ int longestClimb(const vector<vector<int>>& heights) {
           for (const q of on) if (best[q[0]][q[1]] === '') yield* climb(q)
           best[r][c] = 1 + Math.max(0, ...on.map(([y, x]) => best[y][x]))
           trail.pop()
-          yield draw(['known', 'write'], `${up(cell(p))}, height ${heights[r][c]}: ${on.length ? `the higher ${on.length === 1 ? 'neighbour says' : 'neighbours say'} ${list(on.map(([y, x]) => best[y][x]))}, so write down ${best[r][c]}.` : 'no neighbour is higher, so write down 1.'}`, { pair: [...trail], now: [p] }, on.map((q) => [p, q]), { now: [p], pair: on })
+          yield draw(on.length ? ['known', 'write'] : 'write', `${up(cell(p))}, height ${heights[r][c]}: ${on.length ? `the higher ${on.length === 1 ? 'neighbour says' : 'neighbours say'} ${list(on.map(([y, x]) => best[y][x]))}, so write down ${best[r][c]}.` : 'no neighbour is higher, so write down 1.'}`, { pair: [...trail], now: [p] }, on.map((q) => [p, q]), { now: [p], pair: on })
         }
         for (const p of allOf(heights)) if (best[p[0]][p[1]] === '') yield* climb(p)
         const way = longest(heights)
