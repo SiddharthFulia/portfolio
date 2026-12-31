@@ -123,7 +123,7 @@ export default {
           if (a === n) {
             const couple = coupleIn(place, apprentices, workshops), pairs = pairsOf(place)
             tried++
-            if (couple) yield { at: ['try', 'check'], say: `Try ${place.map(W).join(', ')} for ${n > 1 ? `A0 to A${n - 1}` : 'A0'}. ${A(couple[0])} and ${W(couple[1])} would both rather have each other than ${W(place[couple[0]])} and ${A(place.indexOf(couple[1]))}. Not stable.`, vars: { tried }, ...show({ pair: pairs, bad: [couple] }) }
+            if (couple) yield { at: ['try', 'check', 'unstable'], say: `Try ${place.map(W).join(', ')} for ${n > 1 ? `A0 to A${n - 1}` : 'A0'}. ${A(couple[0])} and ${W(couple[1])} would both rather have each other than ${W(place[couple[0]])} and ${A(place.indexOf(couple[1]))}. Not stable.`, vars: { tried }, ...show({ pair: pairs, bad: [couple] }) }
             else yield { at: ['check', 'done'], say: `Try ${place.map(W).join(', ')}. Whoever would like something better is not wanted there. So this arrangement is stable, and it is the answer.`, vars: { tried }, ...show({ good: pairs }) }
             return !couple
           }
@@ -158,7 +158,7 @@ def stable_pairs(apprentices, workshops):
         for a in range(n):
             for w in range(n):
                 if wish[a][w] < wish[a][place[a]] and rank[w][a] < rank[w][owner[w]]:   #@ check
-                    return False               #@ check
+                    return False               #@ unstable
         return True
 
     def fill(a):
@@ -194,7 +194,7 @@ function stablePairs(apprentices, workshops) {
     for (let a = 0; a < n; a++) {
       for (let w = 0; w < n; w++) {
         const better = wish[a][w] < wish[a][place[a]];   //@ check
-        if (better && rank[w][a] < rank[w][owner[w]]) return false;   //@ check
+        if (better && rank[w][a] < rank[w][owner[w]]) return false;   //@ check unstable
       }
     }
     return true;
@@ -236,7 +236,7 @@ class Solution {
     for (int a = 0; a < n; a++) {
       for (int w = 0; w < n; w++) {
         boolean better = wish[a][w] < wish[a][place[a]];   //@ check
-        if (better && rank[w][a] < rank[w][owner[w]]) return false;   //@ check
+        if (better && rank[w][a] < rank[w][owner[w]]) return false;   //@ check unstable
       }
     }
     return true;
@@ -287,7 +287,7 @@ struct Search {
     for (int a = 0; a < n; a++) {
       for (int w = 0; w < n; w++) {
         bool better = wish[a][w] < wish[a][place[a]];   //@ check
-        if (better && rank[w][a] < rank[w][owner[w]]) return false;   //@ check
+        if (better && rank[w][a] < rank[w][owner[w]]) return false;   //@ check unstable
       }
     }
     return true;

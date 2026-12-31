@@ -415,11 +415,11 @@ int fewestChanges(string first, string last, const vector<string>& words) {
         const draw = (at, say, tone = {}, now = []) => ({ at, say, vars: { steps }, net: { nodes: p.nodes, edges: links, pos: p.pos, tone: { good: p.nodes.flatMap((w, i) => (side.get(w) === 'front' ? [i] : [])), pair: p.nodes.flatMap((w, i) => (side.get(w) === 'back' ? [i] : [])), ...Object.fromEntries(Object.entries(tone).map(([k, ws]) => [k, p.places(ws)])) }, paths: { now } }, rings: { pairs: [['front', ring('front').join(', ') || 'nobody'], ['back', ring('back').join(', ') || 'nobody']], tone: { good: ['front'], pair: ['back'] } } })
         if (first === last) {
           side.set(first, 'front')
-          yield draw('check', `Wanted is the shortest chain from ${first} to ${last}. That is the same word, so 0 changes are needed.`)
+          yield draw('same', `Wanted is the shortest chain from ${first} to ${last}. That is the same word, so 0 changes are needed.`)
           return 0
         }
         if (!words.includes(last)) {
-          yield draw('check', `Wanted is the shortest chain from ${first} to ${last}. But ${last} is not in the list, so the sign may never show it: -1.`)
+          yield draw('missing', `Wanted is the shortest chain from ${first} to ${last}. But ${last} is not in the list, so the sign may never show it: -1.`)
           return -1
         }
         yield draw('fill', `Wanted is the shortest chain from ${first} to ${last}. Fill the drawers with the gaps again. Then search from both ends. The ring of a side holds the words it found last.`)
@@ -442,7 +442,7 @@ int fewestChanges(string first, string last, const vector<string>& words) {
           }
           const old = here
           here = next
-          yield draw(['smaller', 'grow'], next.length ? `${why}. Extend it at the ${mine}: ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to ${list(next)}. Nobody there has the mark of the other side, so go on.` : `${why}. But ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to nothing new.`, { now: next }, now)
+          yield draw(['smaller', ...(a > b ? ['swap'] : []), ...(next.length ? ['grow'] : [])], next.length ? `${why}. Extend it at the ${mine}: ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to ${list(next)}. Nobody there has the mark of the other side, so go on.` : `${why}. But ${list(old)} ${old.length === 1 ? 'leads' : 'lead'} to nothing new.`, { now: next }, now)
         }
         yield draw('none', 'One of the rings is empty. This side has seen all words it can reach, and the other end is not among them: -1.')
         return -1
@@ -450,10 +450,10 @@ int fewestChanges(string first, string last, const vector<string>& words) {
       code: {
         python: `
 def fewest_changes(first, last, words):
-    if first == last:                          #@ check
-        return 0                               #@ check
-    if last not in words:                      #@ check
-        return -1
+    if first == last:                          #@ same
+        return 0                               #@ same
+    if last not in words:                      #@ missing
+        return -1                              #@ missing
 
     fits = {}                                  #@ fill
     for word in words:                         #@ fill
@@ -465,7 +465,7 @@ def fewest_changes(first, last, words):
     here, there, steps = [first], [last], 0
     while here and there:
         if len(here) > len(there):             #@ smaller
-            here, there = there, here          #@ smaller
+            here, there = there, here          #@ swap
         steps += 1
         ring = []
         for word in here:
@@ -482,8 +482,8 @@ def fewest_changes(first, last, words):
 `,
         js: `
 function fewestChanges(first, last, words) {
-  if (first === last) return 0;                //@ check
-  if (!words.includes(last)) return -1;        //@ check
+  if (first === last) return 0;                //@ same
+  if (!words.includes(last)) return -1;        //@ missing
 
   const gapAt = (word, i) => word.slice(0, i) + "_" + word.slice(i + 1);
   const fits = new Map();                      //@ fill
@@ -498,7 +498,7 @@ function fewestChanges(first, last, words) {
   const side = new Map([[first, 1], [last, 2]]);
   let here = [first], there = [last], steps = 0;
   while (here.length > 0 && there.length > 0) {
-    if (here.length > there.length) [here, there] = [there, here];   //@ smaller
+    if (here.length > there.length) [here, there] = [there, here];   //@ smaller swap
     steps++;
     const ring = [];
     for (const word of here) {
@@ -527,8 +527,8 @@ class Solution {
   }
 
   static int fewestChanges(String first, String last, String[] words) {
-    if (first.equals(last)) return 0;          //@ check
-    if (!Arrays.asList(words).contains(last)) return -1;   //@ check
+    if (first.equals(last)) return 0;          //@ same
+    if (!Arrays.asList(words).contains(last)) return -1;   //@ missing
 
     Map<String, List<String>> fits = new HashMap<>();   //@ fill
     for (String word : words) {                //@ fill
@@ -542,7 +542,7 @@ class Solution {
     int steps = 0;
     while (!here.isEmpty() && !there.isEmpty()) {
       if (here.size() > there.size()) {        //@ smaller
-        List<String> t = here; here = there; there = t;   //@ smaller
+        List<String> t = here; here = there; there = t;   //@ swap
       }
       steps++;
       List<String> ring = new ArrayList<>();
@@ -577,8 +577,8 @@ string gapAt(string word, int i) {
 }
 
 int fewestChanges(string first, string last, const vector<string>& words) {
-  if (first == last) return 0;                 //@ check
-  if (find(words.begin(), words.end(), last) == words.end()) return -1;   //@ check
+  if (first == last) return 0;                 //@ same
+  if (find(words.begin(), words.end(), last) == words.end()) return -1;   //@ missing
 
   int k = first.size();
   unordered_map<string, vector<string>> fits;  //@ fill
@@ -590,7 +590,7 @@ int fewestChanges(string first, string last, const vector<string>& words) {
   vector<string> here{first}, there{last};
   int steps = 0;
   while (!here.empty() && !there.empty()) {
-    if (here.size() > there.size()) swap(here, there);   //@ smaller
+    if (here.size() > there.size()) swap(here, there);   //@ smaller swap
     steps++;
     int mine = side[here[0]];
     vector<string> ring;

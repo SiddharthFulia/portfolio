@@ -472,7 +472,7 @@ int widestBoat(int n, const vector<vector<int>>& canals, int start, int goal) {
             push([fits, y])
             if (!fresh.includes(y)) fresh.push(y)
           }
-          yield draw('take', `Out comes ${x}${x === start ? '. Any boat is here, so only the canals count' : ` with ${boat}, the largest number waiting: final, as no other way here is wider`}. ${fresh.length ? `Smaller of ${word(boat)} and the canal: ${list(fresh.slice(0, 5).map((y) => `${best[y]} at ${y}`))}.`.replace('Smaller of any and the canal', 'Write') : 'It makes no other harbour better.'}`, x, fresh)
+          yield draw(fresh.length ? ['take', 'better'] : 'take', `Out comes ${x}${x === start ? '. Any boat is here, so only the canals count' : ` with ${boat}, the largest number waiting: final, as no other way here is wider`}. ${fresh.length ? `Smaller of ${word(boat)} and the canal: ${list(fresh.slice(0, 5).map((y) => `${best[y]} at ${y}`))}.`.replace('Smaller of any and the canal', 'Write') : 'It makes no other harbour better.'}`, x, fresh)
           done.push(x)
         }
         yield draw('none', `The heap is empty and ${goal} never came out. No canal leads there, the answer is 0.`)
@@ -501,8 +501,8 @@ def widest_boat(n, canals, start, goal):
         for other, width in near[harbour]:         #@ take
             fits = min(boat, width)                #@ take
             if fits > best[other]:                 #@ take
-                best[other] = fits                 #@ take
-                heapq.heappush(waiting, (-fits, other))   #@ take
+                best[other] = fits                 #@ better
+                heapq.heappush(waiting, (-fits, other))   #@ better
     return 0                                       #@ none
 `,
         js: `
@@ -523,8 +523,8 @@ function widestBoat(n, canals, start, goal) {
     for (const [other, width] of near[harbour]) {    //@ take
       const fits = Math.min(boat, width);            //@ take
       if (fits > best[other]) {                      //@ take
-        best[other] = fits;                          //@ take
-        add(waiting, [fits, other]);                 //@ take
+        best[other] = fits;                          //@ better
+        add(waiting, [fits, other]);                 //@ better
       }
     }
   }
@@ -580,8 +580,8 @@ class Solution {
       for (int[] canal : near.get(harbour)) {                    //@ take
         int other = canal[0], fits = Math.min(boat, canal[1]);   //@ take
         if (fits > best[other]) {                                //@ take
-          best[other] = fits;                                    //@ take
-          waiting.add(new int[] {fits, other});                  //@ take
+          best[other] = fits;                                    //@ better
+          waiting.add(new int[] {fits, other});                  //@ better
         }
       }
     }
@@ -616,8 +616,8 @@ int widestBoat(int n, const vector<vector<int>>& canals, int start, int goal) {
     for (auto [other, width] : near[harbour]) {                  //@ take
       int fits = min(boat, width);                               //@ take
       if (fits > best[other]) {                                  //@ take
-        best[other] = fits;                                      //@ take
-        waiting.push({fits, other});                             //@ take
+        best[other] = fits;                                      //@ better
+        waiting.push({fits, other});                             //@ better
       }
     }
   }

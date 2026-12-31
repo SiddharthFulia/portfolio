@@ -307,7 +307,7 @@ int waysToRead(const string& digits) {
           before = a
           here = ((alone ? a : 0) + (pair ? b : 0)) % 1000000007
           list.push(here)
-          yield draw(['one', 'two', 'move'], `${alone ? `${one} can stand alone, so ${a} count${a === 1 ? 's' : ''}` : `A 0 cannot stand alone, so ${a} does not count`}. ${!two ? 'There is no digit before it' : pair ? `${two} is a letter as well, so ${b} count${b === 1 ? 's' : ''} too` : `${two} is no letter`}. \`here\` is ${here} now.`, { gone: range(0, k - (pair ? 2 : 1)), ...(pair && { pair: [k - 2] }), [alone || pair ? 'now' : 'bad']: [k - 1] }, { pair: [k - 1], [here ? 'good' : 'bad']: [k] })
+          yield draw(pair ? ['one', 'two', 'add', 'move'] : ['one', 'two', 'move'], `${alone ? `${one} can stand alone, so ${a} count${a === 1 ? 's' : ''}` : `A 0 cannot stand alone, so ${a} does not count`}. ${!two ? 'There is no digit before it' : pair ? `${two} is a letter as well, so ${b} count${b === 1 ? 's' : ''} too` : `${two} is no letter`}. \`here\` is ${here} now.`, { gone: range(0, k - (pair ? 2 : 1)), ...(pair && { pair: [k - 2] }), [alone || pair ? 'now' : 'bad']: [k - 1] }, { pair: [k - 1], [here ? 'good' : 'bad']: [k] })
         }
         yield draw('end', `That was the last digit. There ${here === 1 ? 'is' : 'are'} ${ways(here)}.`, {}, { [here ? 'good' : 'bad']: [n] })
         return here
@@ -320,7 +320,7 @@ def ways_to_read(digits):
     for digit in digits:
         count = here if digit != "0" else 0              #@ one
         if last != "0" and int(last + digit) <= 26:      #@ two
-            count += before                              #@ two
+            count += before                              #@ add
         before, here = here, count % 1_000_000_007       #@ move
         last = digit
     return here                                          #@ end
@@ -331,7 +331,7 @@ function waysToRead(digits) {
   for (let k = 0; k < digits.length; k++) {
     let count = digits[k] !== '0' ? here : 0;            //@ one
     const pair = k > 0 ? Number(digits[k - 1] + digits[k]) : 0;
-    if (pair >= 10 && pair <= 26) count += before;       //@ two
+    if (pair >= 10 && pair <= 26) count += before;       //@ two add
     before = here;                                       //@ move
     here = count % 1000000007;                           //@ move
   }
@@ -345,7 +345,7 @@ class Solution {
     for (int k = 0; k < digits.length(); k++) {
       int digit = digits.charAt(k) - '0', pair = 10 * last + digit;
       int count = digit != 0 ? here : 0;                 //@ one
-      if (pair >= 10 && pair <= 26) count += before;     //@ two
+      if (pair >= 10 && pair <= 26) count += before;     //@ two add
       before = here;                                     //@ move
       here = count % 1000000007;                         //@ move
       last = digit;
@@ -363,7 +363,7 @@ int waysToRead(const string& digits) {
   for (char c : digits) {
     int digit = c - '0', pair = 10 * last + digit;
     int count = digit != 0 ? here : 0;                   //@ one
-    if (pair >= 10 && pair <= 26) count += before;       //@ two
+    if (pair >= 10 && pair <= 26) count += before;       //@ two add
     before = here;                                       //@ move
     here = count % 1000000007;                           //@ move
     last = digit;

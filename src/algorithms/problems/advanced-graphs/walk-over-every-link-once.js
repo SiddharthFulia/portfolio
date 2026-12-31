@@ -322,7 +322,7 @@ vector<int> rangerRoute(int n, const vector<vector<int>>& paths) {
         const near = linksOf(n, paths), used = Array(paths.length).fill(false), paint = painter(n, paths), odd = upTo(n).filter((x) => near[x].length % 2)
         const counts = near.map((x) => x.length)
         const draw = (at, say, tone, walks, route = [], marks = {}, notes) => ({ at, say, park: paint(tone, walks, notes), route: { cells: route, tone: marks } })
-        yield draw('odd', `Wanted is a route over all ${pathsText(paths.length)}, each used once. Count the paths at every place: ${odd.length ? `odd ${odd.length === 1 ? 'is' : 'are'} ${list(odd)}` : 'all numbers are even'}.${odd.length > 2 ? ' That is more than two, so there is no route.' : ''}`, { now: odd }, {}, [], {}, counts)
+        yield draw(odd.length > 2 ? ['odd', 'none'] : 'odd', `Wanted is a route over all ${pathsText(paths.length)}, each used once. Count the paths at every place: ${odd.length ? `odd ${odd.length === 1 ? 'is' : 'are'} ${list(odd)}` : 'all numbers are even'}.${odd.length > 2 ? ' That is more than two, so there is no route.' : ''}`, { now: odd }, {}, [], {}, counts)
         if (odd.length > 2) return []
         const walk = (place) => {
           const way = [place]
@@ -358,7 +358,7 @@ def ranger_route(n, paths):
         near[b].append((a, number))
     odd = [place for place in range(n) if len(near[place]) % 2 == 1]   #@ odd
     if len(odd) > 2:                           #@ odd
-        return []                              #@ odd
+        return []                              #@ none
     used = [False] * len(paths)
 
     def walk(place):                           # from here until stuck
@@ -387,7 +387,7 @@ function rangerRoute(n, paths) {
     near[b].push([a, number]);
   });
   const odd = [...near.keys()].filter((place) => near[place].length % 2 === 1);   //@ odd
-  if (odd.length > 2) return [];               //@ odd
+  if (odd.length > 2) return [];               //@ odd none
   const used = Array(paths.length).fill(false);
 
   function walk(place) {           // from here until stuck
@@ -442,7 +442,7 @@ class Solution {
     for (int place = 0; place < n; place++) {
       if (near.get(place).size() % 2 == 1) odd.add(place);   //@ odd
     }
-    if (odd.size() > 2) return new int[0];     //@ odd
+    if (odd.size() > 2) return new int[0];     //@ odd none
     used = new boolean[paths.length];
 
     List<Integer> route = walk(odd.isEmpty() ? paths[0][0] : odd.get(0));   //@ first
@@ -490,7 +490,7 @@ vector<int> rangerRoute(int n, const vector<vector<int>>& paths) {
   for (int place = 0; place < n; place++) {
     if (park.near[place].size() % 2 == 1) odd.push_back(place);   //@ odd
   }
-  if (odd.size() > 2) return {};               //@ odd
+  if (odd.size() > 2) return {};               //@ odd none
 
   vector<int> route = park.walk(odd.empty() ? paths[0][0] : odd[0]);   //@ first
   for (size_t i = 0; i < route.size(); i++) {
@@ -521,7 +521,7 @@ vector<int> rangerRoute(int n, const vector<vector<int>>& paths) {
         const path = [], route = []
         let joint = 0   // where the finished end of the route is joined to the walk on the stack
         const draw = (at, say, tone = {}, notes) => ({ at, say, park: paint(tone, { good: route.length && path.length ? [...route, path[joint]] : route, pair: path }, notes), path: { cells: path }, route: { cells: route, tone: { good: upTo(route.length) } } })
-        yield draw('odd', `Wanted is a route over all ${pathsText(paths.length)}, each used once. Count the paths at every place: ${odd.length ? `odd ${odd.length === 1 ? 'is' : 'are'} ${list(odd)}` : 'all numbers are even'}. ${odd.length > 2 ? 'That is more than two, so there is no route.' : odd.length ? `So begin at ${odd[0]}.` : `So begin anywhere, at ${paths[0][0]}.`}`, { now: odd }, counts)
+        yield draw(odd.length > 2 ? ['odd', 'none'] : 'odd', `Wanted is a route over all ${pathsText(paths.length)}, each used once. Count the paths at every place: ${odd.length ? `odd ${odd.length === 1 ? 'is' : 'are'} ${list(odd)}` : 'all numbers are even'}. ${odd.length > 2 ? 'That is more than two, so there is no route.' : odd.length ? `So begin at ${odd[0]}.` : `So begin anywhere, at ${paths[0][0]}.`}`, { now: odd }, counts)
         if (odd.length > 2) return []
         path.push(odd.length ? odd[0] : paths[0][0])
         const free = (x) => near[x].filter(([, id]) => !used[id])
@@ -547,7 +547,7 @@ def ranger_route(n, paths):
         near[b].append((a, number))
     odd = [place for place in range(n) if len(near[place]) % 2 == 1]   #@ odd
     if len(odd) > 2:                           #@ odd
-        return []                              #@ odd
+        return []                              #@ none
 
     used = [False] * len(paths)
     path = [odd[0] if odd else paths[0][0]]
@@ -571,7 +571,7 @@ function rangerRoute(n, paths) {
     near[b].push([a, number]);
   });
   const odd = [...near.keys()].filter((place) => near[place].length % 2 === 1);   //@ odd
-  if (odd.length > 2) return [];               //@ odd
+  if (odd.length > 2) return [];               //@ odd none
 
   const used = Array(paths.length).fill(false);
   const path = [odd[0] ?? paths[0][0]];
@@ -605,7 +605,7 @@ class Solution {
     for (int place = 0; place < n; place++) {
       if (near.get(place).size() % 2 == 1) odd.add(place);   //@ odd
     }
-    if (odd.size() > 2) return new int[0];     //@ odd
+    if (odd.size() > 2) return new int[0];     //@ odd none
 
     boolean[] used = new boolean[paths.length];
     Deque<Integer> path = new ArrayDeque<>();
@@ -642,7 +642,7 @@ vector<int> rangerRoute(int n, const vector<vector<int>>& paths) {
   for (int place = 0; place < n; place++) {
     if (near[place].size() % 2 == 1) odd.push_back(place);   //@ odd
   }
-  if (odd.size() > 2) return {};               //@ odd
+  if (odd.size() > 2) return {};               //@ odd none
 
   vector<bool> used(paths.size(), false);
   vector<int> path{odd.empty() ? paths[0][0] : odd[0]};

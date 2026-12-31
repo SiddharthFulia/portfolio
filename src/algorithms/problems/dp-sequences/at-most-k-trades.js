@@ -225,7 +225,7 @@ int largestTradeGain(const vector<int>& price, int permits) {
           for (let d = 1; d < n; d++) {
             const b = range(0, d).reduce((x, k) => (gain[t - 1][k] - price[k] > gain[t - 1][x] - price[x] ? k : x)), had = gain[t - 1][b], old = gain[t][d - 1], sale = had - price[b] + price[d]
             rows[t][d] = gain[t][d]
-            yield draw(d === 1 ? ['row', 'wait', 'sell', 'write'] : ['wait', 'sell', 'write'], `${trips(t)}, day ${d}. Of all days before, a load from day ${b} pays best: ${had} gained by then, minus ${price[b]}, plus ${price[d]} is ${sale}. Without a sale it stays ${old}. So ${gain[t][d]}.`, { t, d, b }, { pair: range(0, d).map((k) => [t - 1, k]), kept: [[t - 1, b], [t, d - 1]], good: [[t, d]] }, [], { now: [d], pair: [b] })
+            yield draw([...(d === 1 ? ['row'] : []), 'wait', 'sell', ...(sale > old ? ['more'] : []), 'write'], `${trips(t)}, day ${d}. Of all days before, a load from day ${b} pays best: ${had} gained by then, minus ${price[b]}, plus ${price[d]} is ${sale}. Without a sale it stays ${old}. So ${gain[t][d]}.`, { t, d, b }, { pair: range(0, d).map((k) => [t - 1, k]), kept: [[t - 1, b], [t, d - 1]], good: [[t, d]] }, [], { now: [d], pair: [b] })
           }
         }
         const trades = planIn(from), answer = gain[permits][n - 1]
@@ -243,7 +243,7 @@ def largest_trade_gain(price, permits):
             most = row[d - 1]                        #@ wait
             for b in range(d):                       #@ sell
                 if above[b] - price[b] + price[d] > most:   #@ sell
-                    most = above[b] - price[b] + price[d]   #@ sell
+                    most = above[b] - price[b] + price[d]   #@ more
             row.append(most)                         #@ write
         gain.append(row)
     return gain[permits][n - 1]                      #@ end
@@ -257,7 +257,7 @@ function largestTradeGain(price, permits) {
     for (let d = 1; d < n; d++) {
       let most = row[d - 1];                         //@ wait
       for (let b = 0; b < d; b++) {                  //@ sell
-        most = Math.max(most, above[b] - price[b] + price[d]);   //@ sell
+        most = Math.max(most, above[b] - price[b] + price[d]);   //@ sell more
       }
       row.push(most);                                //@ write
     }
@@ -276,7 +276,7 @@ class Solution {
       for (int d = 1; d < n; d++) {
         int most = row[d - 1];                       //@ wait
         for (int b = 0; b < d; b++) {                //@ sell
-          most = Math.max(most, above[b] - price[b] + price[d]);   //@ sell
+          most = Math.max(most, above[b] - price[b] + price[d]);   //@ sell more
         }
         row[d] = most;                               //@ write
       }
@@ -298,7 +298,7 @@ int largestTradeGain(const vector<int>& price, int permits) {
     for (int d = 1; d < n; d++) {
       int most = gain[t][d - 1];                     //@ wait
       for (int b = 0; b < d; b++) {                  //@ sell
-        most = max(most, above[b] - price[b] + price[d]);   //@ sell
+        most = max(most, above[b] - price[b] + price[d]);   //@ sell more
       }
       gain[t][d] = most;                             //@ write
     }

@@ -111,7 +111,7 @@ def count_longest(towers):
         nonlocal longest, count
         for i in range(last + 1, len(towers)):       #@ next
             if last >= 0 and towers[i] <= towers[last]:   #@ next
-                continue                             #@ next
+                continue
             if size + 1 > longest:                   #@ look
                 longest, count = size + 1, 1         #@ longer
             elif size + 1 == longest:                #@ look
@@ -349,7 +349,7 @@ int countLongest(const vector<int>& towers) {
           const place = heights[row].length - 1, last = heights[row][place - 1]
           const why = found < 0 ? (row ? `The last towers of all rows are shorter than ${x}, so it opens row ${row + 1}.` : 'The first photo opens row 1.') : `${row ? `Row ${row} ends with the shorter ${above.at(-1)}, but row ${row + 1}` : 'Row 1 already'} ends with ${last}, which is not shorter. So ${x} goes there.`
           const from = row ? ` Shorter in row ${row}: ${spoken(above.slice(a))}, with ${sums[row - 1].at(-1)} - ${sums[row - 1][a]} = ${ways(count)}.` : ' Nothing can stand before it: 1 way.'
-          yield draw(row ? ['row', 'shorter', 'add', 'write'] : ['row', 'write'], `Photo ${i}, height ${x}. ${why}${from}`, { x, ways: count }, { good: [[row, place]], pair: row ? range(a, above.length).map((c) => [row - 1, c]) : [], now: found < 0 ? [] : [[row, place - 1]] }, { good: [[row, place + 1]], pair: row ? [[row - 1, a], [row - 1, sums[row - 1].length - 1]] : [] })
+          yield draw([...(row ? ['row', 'shorter', 'add'] : ['row']), ...(found < 0 ? ['open'] : []), 'write'], `Photo ${i}, height ${x}. ${why}${from}`, { x, ways: count }, { good: [[row, place]], pair: row ? range(a, above.length).map((c) => [row - 1, c]) : [], now: found < 0 ? [] : [[row, place - 1]] }, { good: [[row, place + 1]], pair: row ? [[row - 1, a], [row - 1, sums[row - 1].length - 1]] : [] })
         }
         const r = heights.length - 1, answer = sums[r].at(-1)
         yield draw('end', `The last row holds the photos that close a longest strip, with ${photos(r + 1)} each. Its running sum ends with ${answer}, the number of strips.`, { answer }, { good: heights[r].map((_, c) => [r, c]) }, { good: [[r, sums[r].length - 1]] })
@@ -379,8 +379,8 @@ def count_longest(towers):
                     a = mid + 1                      #@ shorter
             count = sums[row - 1][-1] - sums[row - 1][a]   #@ add
         if row == len(heights):                      #@ write
-            heights.append([])                       #@ write
-            sums.append([0])                         #@ write
+            heights.append([])                       #@ open
+            sums.append([0])                         #@ open
         heights[row].append(x)                       #@ write
         sums[row].append((sums[row][-1] + count) % M)   #@ write
     return sums[-1][-1]                              #@ end
@@ -408,8 +408,8 @@ function countLongest(towers) {
       count = (sum[above.length] - sum[a] + M) % M;  //@ add
     }
     if (row === heights.length) {                    //@ write
-      heights.push([]);                              //@ write
-      sums.push([0]);                                //@ write
+      heights.push([]);                              //@ open
+      sums.push([0]);                                //@ open
     }
     heights[row].push(x);                            //@ write
     sums[row].push((sums[row].at(-1) + count) % M);  //@ write
@@ -448,8 +448,8 @@ class Solution {
         count = (last(sum) - sum.get(a) + M) % M;    //@ add
       }
       if (row == heights.size()) {                   //@ write
-        heights.add(new ArrayList<>());              //@ write
-        sums.add(new ArrayList<>(List.of(0)));       //@ write
+        heights.add(new ArrayList<>());              //@ open
+        sums.add(new ArrayList<>(List.of(0)));       //@ open
       }
       heights.get(row).add(x);                       //@ write
       sums.get(row).add((last(sums.get(row)) + count) % M);   //@ write
@@ -484,8 +484,8 @@ int countLongest(const vector<int>& towers) {
       count = (sums[row - 1].back() - sums[row - 1][a] + M) % M;   //@ add
     }
     if (row == (int)heights.size()) {                //@ write
-      heights.push_back({});                         //@ write
-      sums.push_back({0});                           //@ write
+      heights.push_back({});                         //@ open
+      sums.push_back({0});                           //@ open
     }
     heights[row].push_back(x);                       //@ write
     sums[row].push_back((sums[row].back() + count) % M);   //@ write

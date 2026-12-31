@@ -241,11 +241,11 @@ int countWays(int n, const vector<vector<int>>& tubes, int start, int goal) {
         yield draw('begin', `Wanted is the number of ways from ${start} to ${goal}. \`known\` holds the number of ways from a bowl to the goal, written beside it. From ${goal} itself it is 1.`)
         const ask = function* (bowl) {
           path.push(bowl)
-          yield draw('look', out[bowl].length ? `Ask bowl ${bowl}. Nothing is written there yet, so it has to ask the bowls below: ${list([...new Set(out[bowl])])}.` : `Ask bowl ${bowl}. No tube leads on from here, so there is no way to the goal.`, { now: [bowl] })
+          yield draw(out[bowl].length ? ['look', 'ask'] : 'look', out[bowl].length ? `Ask bowl ${bowl}. Nothing is written there yet, so it has to ask the bowls below: ${list([...new Set(out[bowl])])}.` : `Ask bowl ${bowl}. No tube leads on from here, so there is no way to the goal.`, { now: [bowl] })
           const parts = []
           for (const to of out[bowl]) {
             if (known[to] === '') yield* ask(to)
-            else yield draw('look', to === goal ? `${bowl} asks ${to}: that is the goal, so 1 way.` : `${bowl} asks ${to}. Its number is known: ${known[to]}. Nothing behind ${to} has to be walked again.`, { now: [bowl, to] }, { now: [[bowl, to]] })
+            else yield draw(['look', 'ask'], to === goal ? `${bowl} asks ${to}: that is the goal, so 1 way.` : `${bowl} asks ${to}. Its number is known: ${known[to]}. Nothing behind ${to} has to be walked again.`, { now: [bowl, to] }, { now: [[bowl, to]] })
             parts.push(known[to])
           }
           path.pop()
@@ -269,7 +269,7 @@ def count_ways(n, tubes, start, goal):
         if bowl not in known:                  #@ look
             found = 0
             for to in out[bowl]:               #@ look
-                found += ask(to)               #@ look
+                found += ask(to)               #@ ask
             known[bowl] = found % 10000        #@ write
         return known[bowl]
 
@@ -286,7 +286,7 @@ function countWays(n, tubes, start, goal) {
     if (!known.has(bowl)) {                    //@ look
       let found = 0;
       for (const to of out[bowl]) {            //@ look
-        found += ask(to);                      //@ look
+        found += ask(to);                      //@ ask
       }
       known.set(bowl, found % 10000);          //@ write
     }
@@ -307,7 +307,7 @@ class Solution {
     if (known[bowl] < 0) {                     //@ look
       int found = 0;
       for (int to : out.get(bowl)) {           //@ look
-        found = (found + ask(to)) % 10000;     //@ look
+        found = (found + ask(to)) % 10000;     //@ ask
       }
       known[bowl] = found;                     //@ write
     }
@@ -334,7 +334,7 @@ int ask(const vector<vector<int>>& out, vector<int>& known, int bowl) {
   if (known[bowl] < 0) {                       //@ look
     int found = 0;
     for (int to : out[bowl]) {                 //@ look
-      found = (found + ask(out, known, to)) % 10000;   //@ look
+      found = (found + ask(out, known, to)) % 10000;   //@ ask
     }
     known[bowl] = found;                       //@ write
   }
@@ -377,7 +377,7 @@ int countWays(int n, const vector<vector<int>>& tubes, int start, int goal) {
           const bowl = line.shift(), passes = out[bowl].map((to) => [bowl, to]), fresh = []
           for (const to of out[bowl]) { sums[to] = (sums[to] + sums[bowl]) % LAST; if (--waits[to] === 0) { fresh.push(to); line.push(to) } }
           const to = [...new Set(out[bowl])], say = `Bowl ${bowl} waits for nothing more, so its ${sums[bowl]} is final. `
-          yield draw(fresh.length ? ['pass', 'next'] : 'pass', to.length ? `${say}${sums[bowl] ? `Add ${sums[bowl]} to ${list(to)}${out[bowl].length > to.length ? ', once for each tube' : ''}.` : `No marble from ${start} comes here, so ${list(to)} ${to.length === 1 ? 'gets' : 'get'} nothing.`}${fresh.length ? ` ${list(fresh)} ${fresh.length === 1 ? 'has' : 'have'} got everything now.` : ''}` : `${say}No tube leads on, so there is nothing to pass on.`, { now: [bowl] }, passes)
+          yield draw(fresh.length ? ['pass', 'add', 'next'] : to.length ? ['pass', 'add'] : 'pass', to.length ? `${say}${sums[bowl] ? `Add ${sums[bowl]} to ${list(to)}${out[bowl].length > to.length ? ', once for each tube' : ''}.` : `No marble from ${start} comes here, so ${list(to)} ${to.length === 1 ? 'gets' : 'get'} nothing.`}${fresh.length ? ` ${list(fresh)} ${fresh.length === 1 ? 'has' : 'have'} got everything now.` : ''}` : `${say}No tube leads on, so there is nothing to pass on.`, { now: [bowl] }, passes)
           done.push(bowl)
           used.push(...passes)
         }
@@ -398,7 +398,7 @@ def count_ways(n, tubes, start, goal):
     line = [bowl for bowl in range(n) if waits[bowl] == 0]   #@ free
     for bowl in line:
         for to in out[bowl]:                   #@ pass
-            ways[to] = (ways[to] + ways[bowl]) % 10000   #@ pass
+            ways[to] = (ways[to] + ways[bowl]) % 10000   #@ add
             waits[to] -= 1
             if waits[to] == 0:                 #@ next
                 line.append(to)                #@ next
@@ -419,7 +419,7 @@ function countWays(n, tubes, start, goal) {
   for (let bowl = 0; bowl < n; bowl++) if (waits[bowl] === 0) line.push(bowl);   //@ free
   for (const bowl of line) {
     for (const to of out[bowl]) {              //@ pass
-      ways[to] = (ways[to] + ways[bowl]) % 10000;   //@ pass
+      ways[to] = (ways[to] + ways[bowl]) % 10000;   //@ add
       waits[to]--;
       if (waits[to] === 0) line.push(to);      //@ next
     }
@@ -447,7 +447,7 @@ class Solution {
     while (!line.isEmpty()) {
       int bowl = line.poll();
       for (int to : out.get(bowl)) {           //@ pass
-        ways[to] = (ways[to] + ways[bowl]) % 10000;   //@ pass
+        ways[to] = (ways[to] + ways[bowl]) % 10000;   //@ add
         waits[to]--;
         if (waits[to] == 0) line.add(to);      //@ next
       }
@@ -477,7 +477,7 @@ int countWays(int n, const vector<vector<int>>& tubes, int start, int goal) {
     int bowl = line.front();
     line.pop();
     for (int to : out[bowl]) {                 //@ pass
-      ways[to] = (ways[to] + ways[bowl]) % 10000;   //@ pass
+      ways[to] = (ways[to] + ways[bowl]) % 10000;   //@ add
       waits[to]--;
       if (waits[to] == 0) line.push(to);       //@ next
     }

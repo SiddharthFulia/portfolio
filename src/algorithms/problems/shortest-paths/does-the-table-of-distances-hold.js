@@ -265,8 +265,8 @@ bool couldBeRight(const vector<vector<int>>& table) {
         const blank = n > 1 ? corner(table, 0, 1, null, 'pair') : { nodes: [0], edges: [] }
         yield draw('begin', 'Wanted is a contradiction in the table. If there is none, the numbers can be right. Three rules have to hold.', {}, blank, {})
         for (const i of all) {
-          if (table[i][i]) { yield draw('zero', `From ${i} to itself the table says ${table[i][i]}. Standing still takes 0 minutes, so the table is wrong. The answer is false.`, { i }, blank, { bad: [[i, i]] }); return false }
-          for (const j of all.slice(i + 1)) if (table[i][j] !== table[j][i]) { yield draw('same', `From ${i} to ${j} it is ${table[i][j]}, from ${j} to ${i} it is ${table[j][i]}. The same walk cannot have two lengths. The answer is false.`, { i, j }, corner(table, i, j, null, 'bad'), { bad: [[i, j], [j, i]] }); return false }
+          if (table[i][i]) { yield draw(['zero', 'not-zero'], `From ${i} to itself the table says ${table[i][i]}. Standing still takes 0 minutes, so the table is wrong. The answer is false.`, { i }, blank, { bad: [[i, i]] }); return false }
+          for (const j of all.slice(i + 1)) if (table[i][j] !== table[j][i]) { yield draw(['same', 'not-same'], `From ${i} to ${j} it is ${table[i][j]}, from ${j} to ${i} it is ${table[j][i]}. The same walk cannot have two lengths. The answer is false.`, { i, j }, corner(table, i, j, null, 'bad'), { bad: [[i, j], [j, i]] }); return false }
         }
         yield draw(['zero', 'same'], n > 1 ? 'The diagonal holds only zeros, and each pair has the same number in both directions. So from now on, one direction of each pair is enough.' : 'The only number is on the diagonal, and it is 0 as it should be.', {}, blank, { good: all.map((i) => [i, i]) })
         for (const i of all) for (const j of all.slice(i + 1)) {
@@ -290,10 +290,10 @@ def could_be_right(table):
     n = len(table)                                 #@ begin
     for i in range(n):
         if table[i][i] != 0:                       #@ zero
-            return False                           #@ zero
+            return False                           #@ not-zero
         for j in range(i + 1, n):
             if table[i][j] != table[j][i]:         #@ same
-                return False                       #@ same
+                return False                       #@ not-same
 
     for i in range(n):
         for j in range(i + 1, n):                  #@ pair
@@ -306,9 +306,9 @@ def could_be_right(table):
 function couldBeRight(table) {
   const n = table.length;                            //@ begin
   for (let i = 0; i < n; i++) {
-    if (table[i][i] !== 0) return false;             //@ zero
+    if (table[i][i] !== 0) return false;             //@ zero not-zero
     for (let j = i + 1; j < n; j++) {
-      if (table[i][j] !== table[j][i]) return false;   //@ same
+      if (table[i][j] !== table[j][i]) return false;   //@ same not-same
     }
   }
 
@@ -329,9 +329,9 @@ class Solution {
   static boolean couldBeRight(int[][] table) {
     int n = table.length;                            //@ begin
     for (int i = 0; i < n; i++) {
-      if (table[i][i] != 0) return false;            //@ zero
+      if (table[i][i] != 0) return false;            //@ zero not-zero
       for (int j = i + 1; j < n; j++) {
-        if (table[i][j] != table[j][i]) return false;   //@ same
+        if (table[i][j] != table[j][i]) return false;   //@ same not-same
       }
     }
 
@@ -355,9 +355,9 @@ using namespace std;
 bool couldBeRight(const vector<vector<int>>& table) {
   int n = table.size();                              //@ begin
   for (int i = 0; i < n; i++) {
-    if (table[i][i] != 0) return false;              //@ zero
+    if (table[i][i] != 0) return false;              //@ zero not-zero
     for (int j = i + 1; j < n; j++) {
-      if (table[i][j] != table[j][i]) return false;  //@ same
+      if (table[i][j] != table[j][i]) return false;  //@ same not-same
     }
   }
 

@@ -209,7 +209,7 @@ int fewestTreats(const vector<int>& points) {
         for (let i = n - 2; i >= 0; i--) {
           const old = share[i], more = points[i] > points[i + 1]
           if (more) share[i] = Math.max(old, share[i + 1] + 1)
-          yield draw('back', !more ? `${points[i]} is not more than ${points[i + 1]}. The right side demands nothing, ${old} may stay.` : share[i] > old ? `${points[i]} is more than ${points[i + 1]}, so at least ${share[i + 1]} + 1 = ${share[i]} are needed. Raise ${old} to ${share[i]}.` : `${points[i]} is more than ${points[i + 1]} and needs at least ${share[i + 1] + 1}. It has ${old} already, that is enough.`, { i }, { now: [i], pair: [i + 1] }, { kept: range(i + 1, n), ...(more && { pair: [i + 1] }), [share[i] > old ? 'good' : 'now']: [i] })
+          yield draw(more ? ['back', 'raise'] : 'back', !more ? `${points[i]} is not more than ${points[i + 1]}. The right side demands nothing, ${old} may stay.` : share[i] > old ? `${points[i]} is more than ${points[i + 1]}, so at least ${share[i + 1]} + 1 = ${share[i]} are needed. Raise ${old} to ${share[i]}.` : `${points[i]} is more than ${points[i + 1]} and needs at least ${share[i + 1] + 1}. It has ${old} already, that is enough.`, { i }, { now: [i], pair: [i + 1] }, { kept: range(i + 1, n), ...(more && { pair: [i + 1] }), [share[i] > old ? 'good' : 'now']: [i] })
         }
         yield draw('end', `Both halves hold. ${share.join(' + ')} = ${sumOf(share)}.`, { total: sumOf(share) }, {}, { good: range(0, n) })
         return sumOf(share)
@@ -224,7 +224,7 @@ def fewest_treats(points):
             share[i] = share[i - 1] + 1              #@ climb
     for i in range(n - 2, -1, -1):                   #@ back
         if points[i] > points[i + 1]:                #@ back
-            share[i] = max(share[i], share[i + 1] + 1)   #@ back
+            share[i] = max(share[i], share[i + 1] + 1)   #@ raise
     return sum(share)                                #@ end
 `,
         js: `
@@ -238,7 +238,7 @@ function fewestTreats(points) {
   }
   for (let i = n - 2; i >= 0; i--) {                 //@ back
     if (points[i] > points[i + 1]) {                 //@ back
-      share[i] = Math.max(share[i], share[i + 1] + 1);   //@ back
+      share[i] = Math.max(share[i], share[i + 1] + 1);   //@ raise
     }
   }
   return share.reduce((a, b) => a + b, 0);           //@ end
@@ -259,7 +259,7 @@ class Solution {
     }
     for (int i = n - 2; i >= 0; i--) {               //@ back
       if (points[i] > points[i + 1]) {               //@ back
-        share[i] = Math.max(share[i], share[i + 1] + 1);   //@ back
+        share[i] = Math.max(share[i], share[i + 1] + 1);   //@ raise
       }
     }
     return Arrays.stream(share).sum();               //@ end
@@ -282,7 +282,7 @@ int fewestTreats(const vector<int>& points) {
   }
   for (int i = n - 2; i >= 0; i--) {                 //@ back
     if (points[i] > points[i + 1]) {                 //@ back
-      share[i] = max(share[i], share[i + 1] + 1);    //@ back
+      share[i] = max(share[i], share[i + 1] + 1);    //@ raise
     }
   }
   return accumulate(share.begin(), share.end(), 0);  //@ end
@@ -326,7 +326,7 @@ int fewestTreats(const vector<int>& points) {
             for (const k of slope) share[k]++
             if (lift) share[peak]++
             share.push(1)
-            yield draw('fall', `Downhill from ${a} to ${b}: 1 for this dog${slope.length ? `, and the ${slope.length === 1 ? 'one' : slope.length} above it on the slope one more` : ''}.${lift ? ` The top has ${top}, and that is no longer enough: one more there too.` : ` The top has ${top}, that is still enough.`} Total ${total}.`, { now: [i], pair: slope, ...(lift && { good: [peak] }) }, { good: [i, ...slope, ...(lift ? [peak] : [])] })
+            yield draw(lift ? ['fall', 'lift'] : 'fall', `Downhill from ${a} to ${b}: 1 for this dog${slope.length ? `, and the ${slope.length === 1 ? 'one' : slope.length} above it on the slope one more` : ''}.${lift ? ` The top has ${top}, and that is no longer enough: one more there too.` : ` The top has ${top}, that is still enough.`} Total ${total}.`, { now: [i], pair: slope, ...(lift && { good: [peak] }) }, { good: [i, ...slope, ...(lift ? [peak] : [])] })
           }
         }
         yield draw('end', `The row is done. The smallest total is ${total}.`, {}, { good: range(0, n) })
@@ -349,7 +349,7 @@ def fewest_treats(points):
             up, down = 1, down + 1               #@ fall
             total += down                        #@ fall
             if down >= top:                      #@ fall
-                total += 1                       #@ fall
+                total += 1                       #@ lift
     return total                                 #@ end
 `,
         js: `
@@ -370,7 +370,7 @@ function fewestTreats(points) {
       up = 1;
       down++;                                    //@ fall
       total += down;                             //@ fall
-      if (down >= top) total++;                  //@ fall
+      if (down >= top) total++;                  //@ fall lift
     }
   }
   return total;                                  //@ end
@@ -395,7 +395,7 @@ class Solution {
         up = 1;
         down++;                                  //@ fall
         total += down;                           //@ fall
-        if (down >= top) total++;                //@ fall
+        if (down >= top) total++;                //@ fall lift
       }
     }
     return total;                                //@ end
@@ -423,7 +423,7 @@ int fewestTreats(const vector<int>& points) {
       up = 1;
       down++;                                    //@ fall
       total += down;                             //@ fall
-      if (down >= top) total++;                  //@ fall
+      if (down >= top) total++;                  //@ fall lift
     }
   }
   return total;                                  //@ end

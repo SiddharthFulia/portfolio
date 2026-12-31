@@ -414,7 +414,7 @@ bool isTree(int n, const vector<vector<int>>& tunnels) {
         const m = tunnels.length, draw = (at, say, vars, more = {}, waiting = []) => ({ at, say, vars, burrow: burrow(n, tunnels, more), waiting: { cells: waiting } })
         yield draw('begin', `Wanted is whether everything hangs together without a circle. Count first: ${parts(n)}, if there were no tunnels.`, { n })
         if (m !== n - 1) {
-          yield draw('count', m < n - 1 ? `Each tunnel joins two parts at most, so ${n} chambers need ${n - 1}. Here ${m === 1 ? 'is only 1' : `are only ${m}`}: something is cut off, false without a walk.` : `${n - 1} tunnels are enough to join ${n} chambers. Here are ${m}, so at least one of them only closes a circle: false without a walk.`, { n, tunnels: m }, { tone: { bad: all(n) } })
+          yield draw(['count', 'no'], m < n - 1 ? `Each tunnel joins two parts at most, so ${n} chambers need ${n - 1}. Here ${m === 1 ? 'is only 1' : `are only ${m}`}: something is cut off, false without a walk.` : `${n - 1} tunnels are enough to join ${n} chambers. Here are ${m}, so at least one of them only closes a circle: false without a walk.`, { n, tunnels: m }, { tone: { bad: all(n) } })
           return false
         }
         yield draw('count', n === 1 ? 'One chamber needs 0 tunnels, and that is how many there are.' : `Each tunnel joins two parts at most, so it takes ${m} to make one part of ${n}. Here are ${m}: the number is right if none is wasted.`, { n, tunnels: m })
@@ -425,7 +425,7 @@ bool isTree(int n, const vector<vector<int>>& tunnels) {
           reached.push(...fresh)
           queue.push(...fresh)
           used.push(...fresh.map((y) => [x, y]))
-          yield draw('walk', fresh.length ? `Look around in ${x}: ${list(fresh)} ${fresh.length > 1 ? 'are' : 'is'} new. ${reached.length} of ${n} chambers are reached.` : `Look around in ${x}: nothing new.`, { reached: reached.length }, { tone: { pair: reached.filter((y) => y !== x), now: [x] }, paths: { pair: used } }, queue)
+          yield draw(fresh.length ? ['walk', 'new'] : 'walk', fresh.length ? `Look around in ${x}: ${list(fresh)} ${fresh.length > 1 ? 'are' : 'is'} new. ${reached.length} of ${n} chambers are reached.` : `Look around in ${x}: nothing new.`, { reached: reached.length }, { tone: { pair: reached.filter((y) => y !== x), now: [x] }, paths: { pair: used } }, queue)
         }
         const whole = reached.length === n
         yield draw('end', whole ? `All ${n === 1 ? 'is' : `${n} are`} reached${n === 1 ? '' : ` with ${m} tunnels, so none was left over for a circle`}. It is a tree: true.` : `Only ${reached.length} of ${n} are reached. The number was right, so a tunnel must have been wasted on a circle: false.`, { reached: reached.length }, whole ? { tone: { good: all(n) }, paths: { good: tunnels } } : { tone: { pair: reached, bad: all(n).filter((x) => !reached.includes(x)) } })
@@ -435,7 +435,7 @@ bool isTree(int n, const vector<vector<int>>& tunnels) {
         python: `
 def is_tree(n, tunnels):
     if len(tunnels) != n - 1:                      #@ begin count
-        return False                               #@ count
+        return False                               #@ no
 
     near = [[] for _ in range(n)]
     for a, b in tunnels:
@@ -446,13 +446,13 @@ def is_tree(n, tunnels):
     for chamber in waiting:                        #@ walk
         for other in near[chamber]:                #@ walk
             if other not in reached:
-                reached.add(other)                 #@ walk
+                reached.add(other)                 #@ new
                 waiting.append(other)
     return len(reached) == n                       #@ end
 `,
         js: `
 function isTree(n, tunnels) {
-  if (tunnels.length !== n - 1) return false;        //@ begin count
+  if (tunnels.length !== n - 1) return false;        //@ begin count no
 
   const near = Array.from({ length: n }, () => []);
   for (const [a, b] of tunnels) {
@@ -462,7 +462,7 @@ function isTree(n, tunnels) {
   const reached = new Set([0]);                      //@ start
   for (const chamber of reached) {                   //@ walk
     for (const other of near[chamber]) {             //@ walk
-      reached.add(other);                            //@ walk
+      reached.add(other);                            //@ new
     }
   }
   return reached.size === n;                         //@ end
@@ -473,7 +473,7 @@ import java.util.*;
 
 class Solution {
   static boolean isTree(int n, int[][] tunnels) {
-    if (tunnels.length != n - 1) return false;       //@ begin count
+    if (tunnels.length != n - 1) return false;       //@ begin count no
 
     List<List<Integer>> near = new ArrayList<>();
     for (int i = 0; i < n; i++) near.add(new ArrayList<>());
@@ -491,7 +491,7 @@ class Solution {
       count++;
       for (int other : near.get(chamber)) {          //@ walk
         if (reached[other]) continue;
-        reached[other] = true;                       //@ walk
+        reached[other] = true;                       //@ new
         waiting.add(other);
       }
     }
@@ -504,7 +504,7 @@ class Solution {
 using namespace std;
 
 bool isTree(int n, const vector<vector<int>>& tunnels) {
-  if ((int)tunnels.size() != n - 1) return false;    //@ begin count
+  if ((int)tunnels.size() != n - 1) return false;    //@ begin count no
 
   vector<vector<int>> near(n);
   for (const auto& tunnel : tunnels) {
@@ -518,7 +518,7 @@ bool isTree(int n, const vector<vector<int>>& tunnels) {
     int chamber = waiting[next];                     //@ walk
     for (int other : near[chamber]) {                //@ walk
       if (reached[other]) continue;
-      reached[other] = true;                         //@ walk
+      reached[other] = true;                         //@ new
       waiting.push_back(other);
     }
   }

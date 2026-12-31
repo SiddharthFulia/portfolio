@@ -186,7 +186,7 @@ int findStart(const vector<int>& charge, const vector<int>& way) {
         const n = charge.length, gain = gainOf({ charge, way }), seen = []
         let battery = 0, low = 0, start = 0
         const draw = (at, say, tone = {}, mark = {}, cells = seen) => ({ at, say, vars: { battery, low, start }, gain: { cells: gain, tone }, arrive: { cells: range(0, n).map((i) => cells[i] ?? ''), tone: mark } })
-        yield draw('low', `Looked for is the pier where the battery is lowest on arrival. \`low\` keeps the smallest value so far, \`start\` its pier. The boat begins at pier 0 with 0.`, { now: [0] })
+        yield draw('begin', `Looked for is the pier where the battery is lowest on arrival. \`low\` keeps the smallest value so far, \`start\` its pier. The boat begins at pier 0 with 0.`, { now: [0] })
         for (let i = 0; i < n; i++) {
           seen.push(battery)
           const fresh = battery < low
@@ -195,7 +195,7 @@ int findStart(const vector<int>& charge, const vector<int>& way) {
           battery += gain[i]
           yield draw(fresh ? ['walk', 'low'] : 'walk', text, { now: [i], ...(i ? { pair: [i - 1] } : {}) }, { now: [i], ...(start !== i ? { kept: [start] } : {}) })
         }
-        if (battery < 0) { yield draw('check', `The gain of pier ${n - 1} is ${gain[n - 1]}, and after the whole round the battery is at ${battery}. The piers give less than the round needs, so the answer is -1.`, { bad: range(0, n) }, {}); return -1 }
+        if (battery < 0) { yield draw(['check', 'no'], `The gain of pier ${n - 1} is ${gain[n - 1]}, and after the whole round the battery is at ${battery}. The piers give less than the round needs, so the answer is -1.`, { bad: range(0, n) }, {}); return -1 }
         yield draw('check', `The gain of pier ${n - 1} is ${gain[n - 1]}, and after the whole round the battery is at ${battery}, not below 0. So a full round is possible.`, { pair: [n - 1] }, { kept: [start] })
         const moved = seen.map((x, i) => x - low + (i < start ? battery : 0))
         yield draw('end', start ? `With the start at ${start} every arrival is ${-low} higher.${battery ? ` The piers before it come last, with ${battery} more on top.` : ''} The lowest one is 0 now. The answer is ${start}.` : 'The start at pier 0 is the lowest point itself, so nothing falls below 0. The answer is 0.', { good: [start] }, { good: range(0, n) }, moved)
@@ -204,18 +204,18 @@ int findStart(const vector<int>& charge, const vector<int>& way) {
       code: {
         python: `
 def find_start(charge, way):
-    battery = low = start = 0               #@ low
+    battery = low = start = 0               #@ begin
     for i in range(len(charge)):
         if battery < low:                   #@ low
             low, start = battery, i         #@ low
         battery += charge[i] - way[i]       #@ walk
     if battery < 0:                         #@ check
-        return -1                           #@ check
+        return -1                           #@ no
     return start                            #@ end
 `,
         js: `
 function findStart(charge, way) {
-  let battery = 0, low = 0, start = 0;      //@ low
+  let battery = 0, low = 0, start = 0;      //@ begin
   for (let i = 0; i < charge.length; i++) {
     if (battery < low) {                    //@ low
       low = battery;                        //@ low
@@ -223,14 +223,14 @@ function findStart(charge, way) {
     }
     battery += charge[i] - way[i];          //@ walk
   }
-  if (battery < 0) return -1;               //@ check
+  if (battery < 0) return -1;               //@ check no
   return start;                             //@ end
 }
 `,
         java: `
 class Solution {
   static int findStart(int[] charge, int[] way) {
-    int battery = 0, low = 0, start = 0;    //@ low
+    int battery = 0, low = 0, start = 0;    //@ begin
     for (int i = 0; i < charge.length; i++) {
       if (battery < low) {                  //@ low
         low = battery;                      //@ low
@@ -238,7 +238,7 @@ class Solution {
       }
       battery += charge[i] - way[i];        //@ walk
     }
-    if (battery < 0) return -1;             //@ check
+    if (battery < 0) return -1;             //@ check no
     return start;                           //@ end
   }
 }
@@ -248,7 +248,7 @@ class Solution {
 using namespace std;
 
 int findStart(const vector<int>& charge, const vector<int>& way) {
-  int battery = 0, low = 0, start = 0;      //@ low
+  int battery = 0, low = 0, start = 0;      //@ begin
   for (int i = 0; i < (int)charge.size(); i++) {
     if (battery < low) {                    //@ low
       low = battery;                        //@ low
@@ -256,7 +256,7 @@ int findStart(const vector<int>& charge, const vector<int>& way) {
     }
     battery += charge[i] - way[i];          //@ walk
   }
-  if (battery < 0) return -1;               //@ check
+  if (battery < 0) return -1;               //@ check no
   return start;                             //@ end
 }
 `,

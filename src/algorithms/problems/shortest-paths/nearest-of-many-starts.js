@@ -322,7 +322,7 @@ vector<int> wayToBread(int n, const vector<vector<int>>& roads,
             owner[b] = owner[a]
             from[b] = a
             changed++
-            if (++shown <= 60) yield draw('better', `Round ${round}: ${a} has ${best[a]} km, the road to ${b} has ${km}. So ${b} gets ${best[b]}${before === Infinity ? '' : `, which is less than ${before}`}.`, { round }, [b], [a, b])
+            if (++shown <= 60) yield draw(a === p ? 'there' : 'back', `Round ${round}: ${a} has ${best[a]} km, the road to ${b} has ${km}. So ${b} gets ${best[b]}${before === Infinity ? '' : `, which is less than ${before}`}.`, { round }, [b], [a, b])
           }
           if (!changed) { yield draw('still', `Round ${round} changed nothing, so no village can learn a better way from a neighbour. All numbers are right.`, { round }); break }
           yield draw('again', `Round ${round} is over and has changed ${changed === 1 ? 'a number' : `${changed} numbers`}. A neighbour may have asked too early, so go through all roads again.`, { round })
@@ -342,11 +342,11 @@ def way_to_bread(n, roads, bakeries):
     while changed:                                 #@ again still
         changed = False                            #@ again
         for a, b, km in roads:
-            if best[a] + km < best[b]:             #@ better
-                best[b] = best[a] + km             #@ better
+            if best[a] + km < best[b]:             #@ there
+                best[b] = best[a] + km             #@ there
                 changed = True
-            if best[b] + km < best[a]:             #@ better
-                best[a] = best[b] + km             #@ better
+            if best[b] + km < best[a]:             #@ back
+                best[a] = best[b] + km             #@ back
                 changed = True
     return [-1 if x == float("inf") else x for x in best]   #@ end
 `,
@@ -359,12 +359,12 @@ function wayToBread(n, roads, bakeries) {
   while (changed) {                                  //@ again still
     changed = false;                                 //@ again
     for (const [a, b, km] of roads) {
-      if (best[a] + km < best[b]) {                  //@ better
-        best[b] = best[a] + km;                      //@ better
+      if (best[a] + km < best[b]) {                  //@ there
+        best[b] = best[a] + km;                      //@ there
         changed = true;
       }
-      if (best[b] + km < best[a]) {                  //@ better
-        best[a] = best[b] + km;                      //@ better
+      if (best[b] + km < best[a]) {                  //@ back
+        best[a] = best[b] + km;                      //@ back
         changed = true;
       }
     }
@@ -387,12 +387,12 @@ class Solution {
       changed = false;                               //@ again
       for (int[] road : roads) {
         int a = road[0], b = road[1], km = road[2];
-        if (best[a] + km < best[b]) {                //@ better
-          best[b] = best[a] + km;                    //@ better
+        if (best[a] + km < best[b]) {                //@ there
+          best[b] = best[a] + km;                    //@ there
           changed = true;
         }
-        if (best[b] + km < best[a]) {                //@ better
-          best[a] = best[b] + km;                    //@ better
+        if (best[b] + km < best[a]) {                //@ back
+          best[a] = best[b] + km;                    //@ back
           changed = true;
         }
       }
@@ -417,12 +417,12 @@ vector<int> wayToBread(int n, const vector<vector<int>>& roads,
     changed = false;                                 //@ again
     for (const auto& road : roads) {
       int a = road[0], b = road[1], km = road[2];
-      if (best[a] + km < best[b]) {                  //@ better
-        best[b] = best[a] + km;                      //@ better
+      if (best[a] + km < best[b]) {                  //@ there
+        best[b] = best[a] + km;                      //@ there
         changed = true;
       }
-      if (best[b] + km < best[a]) {                  //@ better
-        best[a] = best[b] + km;                      //@ better
+      if (best[b] + km < best[a]) {                  //@ back
+        best[a] = best[b] + km;                      //@ back
         changed = true;
       }
     }
@@ -459,7 +459,7 @@ vector<int> wayToBread(int n, const vector<vector<int>>& roads,
           if (d > best[x]) { yield draw('old', `Out comes ${x} with ${d}. That is an old entry, ${x} already has ${best[x]}. Skip it.`, { village: x }, [x]); continue }
           const fresh = []
           for (const [y, km] of near[x]) if (d + km < best[y]) { best[y] = d + km; owner[y] = owner[x]; from[y] = x; push([d + km, y]); if (!fresh.includes(y)) fresh.push(y) }
-          yield draw('take', `Out comes ${x} with ${d}: ${d ? `final, as everything that waits is ${d} km or more from a bakery` : 'it has a bakery'}. ${fresh.length ? `Over ${x}: ${list(fresh.slice(0, 5).map((y) => `${y} gets ${best[y]}`))}.` : `No village gets nearer over ${x}.`}`, { village: x }, [x], fresh)
+          yield draw(fresh.length ? ['take', 'better'] : 'take', `Out comes ${x} with ${d}: ${d ? `final, as everything that waits is ${d} km or more from a bakery` : 'it has a bakery'}. ${fresh.length ? `Over ${x}: ${list(fresh.slice(0, 5).map((y) => `${y} gets ${best[y]}`))}.` : `No village gets nearer over ${x}.`}`, { village: x }, [x], fresh)
           done.push(x)
         }
         const answer = best.map((x) => (x === Infinity ? -1 : x))
@@ -487,8 +487,8 @@ def way_to_bread(n, roads, bakeries):
             continue                               #@ old
         for other, km in near[village]:            #@ take
             if d + km < best[other]:               #@ take
-                best[other] = d + km               #@ take
-                heapq.heappush(waiting, (d + km, other))   #@ take
+                best[other] = d + km               #@ better
+                heapq.heappush(waiting, (d + km, other))   #@ better
     return [-1 if x == float("inf") else x for x in best]   #@ end
 `,
         js: `
@@ -510,8 +510,8 @@ function wayToBread(n, roads, bakeries) {
     if (d > best[village]) continue;                 //@ old
     for (const [other, km] of near[village]) {       //@ take
       if (d + km < best[other]) {                    //@ take
-        best[other] = d + km;                        //@ take
-        add(waiting, [d + km, other]);               //@ take
+        best[other] = d + km;                        //@ better
+        add(waiting, [d + km, other]);               //@ better
       }
     }
   }
@@ -568,8 +568,8 @@ class Solution {
       for (int[] road : near.get(village)) {         //@ take
         int other = road[0], km = road[1];
         if (d + km < best[other]) {                  //@ take
-          best[other] = d + km;                      //@ take
-          waiting.add(new int[] {d + km, other});    //@ take
+          best[other] = d + km;                      //@ better
+          waiting.add(new int[] {d + km, other});    //@ better
         }
       }
     }
@@ -606,8 +606,8 @@ vector<int> wayToBread(int n, const vector<vector<int>>& roads,
     if (d > best[village]) continue;                 //@ old
     for (auto [other, km] : near[village]) {         //@ take
       if (d + km < best[other]) {                    //@ take
-        best[other] = d + km;                        //@ take
-        waiting.push({d + km, other});               //@ take
+        best[other] = d + km;                        //@ better
+        waiting.push({d + km, other});               //@ better
       }
     }
   }
