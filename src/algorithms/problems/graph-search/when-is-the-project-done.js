@@ -464,7 +464,7 @@ int projectDays(const vector<int>& days, const vector<vector<int>>& rules) {
           done.push(task)
           const sum = begins[task] ? `${begins[task]} + ${days[task]} = ${end}` : `${end}`
           const told = [later.length ? ` Tell ${list(later)}: not before that day.` : '', kept.length ? ` ${kept.length === 1 ? `Task ${kept[0]} has` : `Tasks ${list(kept)} have`} heard a day at least as late, so nothing changes there.` : ''].join('')
-          yield draw([...(later2.length ? ['tell'] : ['turn']), ...(fresh.length ? ['next'] : [])], `Task ${task} has heard from all its needs, so its end is certain: ${sum}.${told || (longer ? ' Nobody waits for it. It is the latest end so far.' : ' Nobody waits for it.')}`, { now: [task] }, { now: later2.map((b) => [task, b]) })
+          yield draw([...(later2.length ? ['tell'] : ['turn']), ...(fresh.length ? ['next'] : [])], `Task ${task} ${done.length === 1 || !later2.length ? 'has heard from all its needs, so its end is certain' : 'has heard from all, its end is certain'}: ${sum}.${told || (longer ? ' Nobody waits for it. It is the latest end so far.' : ' Nobody waits for it.')}`, { now: [task] }, { now: later2.map((b) => [task, b]) })
         }
         const chain = []
         for (let t = nodes.find((x) => begins[x] + days[x] === answer); t >= 0; t = from[t]) chain.unshift(t)
