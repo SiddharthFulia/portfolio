@@ -6,11 +6,11 @@ const nth = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !=
 const place = (a, b) => (a === b ? `place ${a}` : `places ${a} to ${b}`)
 const wish = (k) => (k === 1 ? 'the cheapest' : `the ${nth(k)} cheapest`)
 const LABELS = { list: 'the prices in the catalogue', customers: 'who wants the k-th cheapest, and pays' }
-// The customers as a table, one column each; `low` leaves out the places
+// The customers as a table, one column each; `low` has one row, where the price takes the place of the wish
 function table(customers, answer, tone = {}, low = false) {
   const at = (list = [], rows) => list.flatMap((q) => rows.map((r) => [r, q]))
-  if (low) return { rows: [answer], top: customers.map((c, q) => `${name(q)}: ${nth(c[2])}`), left: ['price'], tone: { now: at(tone.good ? [] : tone.now, [0]), good: at(tone.good, [0]) } }
-  return { rows: [customers.map(([a, b]) => `${a}–${b}`), answer], top: customers.map((c, q) => `${name(q)}: ${nth(c[2])}`), left: ['places', 'price'], tone: { now: at(tone.now, tone.good ? [0] : [0, 1]), good: at(tone.good, [1]) } }
+  const wishes = customers.map((c) => nth(c[2])), rows = low ? [wishes.map((x, q) => answer[q] ?? x)] : [customers.map(([a, b]) => `${a}–${b}`), wishes, answer], last = rows.length - 1
+  return { rows, top: customers.map((c, q) => name(q)), left: low ? undefined : ['places', 'wants', 'price'], tone: { now: at(tone.now, range(0, tone.good ? last : last + 1)), good: at(tone.good, [last]) } }
 }
 
 export default {
@@ -293,7 +293,7 @@ vector<int> kthCheapest(const vector<int>& prices, const vector<vector<int>>& cu
       ],
       right: 'A card in the left pile is cheaper than every card in the right one. So the cards of the stretch on the left are its cheapest ones, and comparing k with their number tells on which side the wanted card lies. As no card overtakes another within a pile, the cards of the stretch have no foreign card between them there. So the same question can be asked again about the smaller pile, until only one price is possible.',
       use: 'When a fixed list gets many questions with different stretches. They may come one at a time, for all piles are ready before the first one. It also tells how many numbers of a stretch are below a limit.',
-      views: { deals: { type: 'grid', label: 'the cards after each deal' }, before: { type: 'row', label: 'before: cards gone left, in this pile' }, customers: { type: 'grid', label: LABELS.customers } },
+      views: { deals: { type: 'grid', label: 'the cards after each deal' }, before: { type: 'row', label: 'before: cards gone left, in this pile' }, customers: { type: 'grid', label: 'what each customer wants, then the price' } },
       *steps({ prices, customers }) {
         const n = prices.length, values = [...new Set(prices)].sort((a, b) => a - b), answer = customers.map(() => null)
         // Every pile with its place in the picture: which row, where it begins
