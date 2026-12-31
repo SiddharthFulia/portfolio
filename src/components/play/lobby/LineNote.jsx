@@ -9,8 +9,8 @@ const NOTES = {
   lost: { title: 'The line is gone', text: 'We keep trying. If you had a seat, it stays yours for 30 seconds.', Icon: PlugZap, action: 'Try now' },
   offline: { title: 'You are offline', text: 'The rooms are back as soon as you are. If you had a seat, it stays yours for 30 seconds.', Icon: WifiOff, action: 'Try now' },
   off: { title: 'The rooms are closed at the moment', text: 'They open again soon. The games against the computer are open all the time.', Icon: DoorClosed, to: '/codex', action: 'Try again' },
-  many: { title: 'You have the rooms open many times', text: 'Close another tab or window first, then this one can come in.', Icon: DoorClosed, action: 'Try again' },
-  busy: { title: 'Too many tries at once', text: 'Many people come from your network at the moment. Wait a little, we keep trying.', Icon: DoorClosed, action: 'Try again' },
+  many: { title: 'The rooms are open in too many tabs', text: 'Close one of the others in your network first, then this one can come in.', Icon: DoorClosed, action: 'Try again' },
+  busy: { title: 'Too many tries at once', text: 'They came from your network. Wait a little, we keep trying.', Icon: DoorClosed, action: 'Try again' },
   old: { title: 'There is a newer version of this page', text: 'Load it again and you can come in.', Icon: RefreshCw, action: 'Load again' },
 }
 
