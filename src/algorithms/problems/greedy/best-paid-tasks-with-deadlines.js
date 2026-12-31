@@ -50,7 +50,7 @@ export default {
   asks: {
     views: { repairs: LIST('in the order given'), days: { type: 'grid', label: 'plan, day by day' } },
     *steps({ repairs }) {
-      const list = jobsOf(repairs), plan = (names) => ({ rows: [range(5).map((i) => names[i] ?? '')], top: range(5).map((i) => `day ${i + 1}`), tone: { good: range(5).filter((i) => names[i]).map((i) => [0, i]) } })
+      const list = jobsOf(repairs), plan = (names) => ({ rows: [range(5).map((i) => names[i] ?? '')], top: range(5).map((i) => `${i + 1}`), left: ['day'], tone: { good: range(5).filter((i) => names[i]).map((i) => [0, i]) } })
       const draw = (say, tone, names = []) => ({ say, repairs: drawList(list, tone), days: plan(names) })
       yield draw('Seven bicycles are waiting. A brings in 9 and has to be ready by the end of day 4.', { now: [0] })
       yield draw('Each repair takes one day, and only one can be done per day. A may be done on day 1, 2, 3 or 4, the money is the same.', { good: [0] }, ['', '', 'A'])
