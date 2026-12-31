@@ -481,12 +481,12 @@ vector<int> metresBetween(const vector<int>& back, const vector<int>& metres,
           while (head[a] !== head[b]) {
             const first = head[a] > head[b], x = first ? a : b, h = head[x], y = back[h], jumped = of(h).filter((i) => i <= x)
             if (first) a = y; else b = y
-            yield draw(first ? 'jump' : 'jump-y', `Passage ${h} has the larger head, so passage ${head[first ? b : a]} cannot branch off from it and nobody meets there. Jump over ${jumped.length === 1 ? 'it' : `${jumped.length} chambers at once`} to its fork, chamber ${y}.`, { kept: jumped, now: [a, b] }, { x: a, y: b })
+            yield draw(first ? 'jump' : 'jump-y', `Passage ${h} has the larger head, so passage ${head[first ? b : a]} cannot branch off from it and nobody meets there. Jump over ${jumped.length === 1 ? 'it' : `${jumped.length} chambers at once`} to its fork, chamber ${y}.`, { kept: jumped, now: [a, b] }, { a: a0, b: b0, x: a, y: b })
           }
           const mid = Math.min(a, b), way = [...linesTo(back, a0, mid), ...linesTo(back, b0, mid)]
-          yield draw('same', a === b ? `Both are in chamber ${mid} now. That is where the ways come together.` : `${a} and ${b} lie on the same main passage. The smaller number is nearer to the entrance, so they meet in ${mid}.`, { now: [a, b], good: [mid] }, { x: a, y: b, m: mid })
+          yield draw('same', a === b ? `Both are in chamber ${mid} now. That is where the ways come together.` : `${a} and ${b} lie on the same main passage. The smaller number is nearer to the entrance, so they meet in ${mid}.`, { now: [a, b], good: [mid] }, { a: a0, b: b0, x: a, y: b, m: mid })
           out.push(far[a0] + far[b0] - 2 * far[mid])
-          yield draw('take-off', far[mid] ? `Both ways to the entrance have the ${far[mid]} metres from ${mid} on in common: ${far[a0]} + ${far[b0]} − 2 · ${far[mid]} = ${out.at(-1)}.` : `Chamber 0 is the entrance, so nothing is shared: ${far[a0]} + ${far[b0]} = ${out.at(-1)}.`, { good: [...new Set([a0, b0, mid, ...way.flat()])], bad: wayOut(back, mid).slice(1) }, { a: a0, b: b0, m: mid }, inMetres(far), { good: way, bad: linesTo(back, mid) })
+          yield draw('take-off', far[mid] ? `Both ways to the entrance have the ${far[mid]} metres from ${mid} on in common: ${far[a0]} + ${far[b0]} − 2 · ${far[mid]} = ${out.at(-1)}.` : `Chamber 0 is the entrance, so nothing is shared: ${far[a0]} + ${far[b0]} = ${out.at(-1)}.`, { good: [...new Set([a0, b0, mid, ...way.flat()])], bad: wayOut(back, mid).slice(1) }, { a: a0, b: b0, x: a, y: b, m: mid }, inMetres(far), { good: way, bad: linesTo(back, mid) })
         }
         return out
       },
