@@ -5,6 +5,7 @@
 // the games' own readers have to accept it. Needs no browser.
 import { build } from 'esbuild'
 import { gameOf, isSave, mergeSave, onlyBetter, PATTERNS, savesHere } from '../src/lib/player/saves.js'
+import { arrives, ROOM, staysHere, toSend } from '../src/lib/player/travel.js'
 
 let bad = 0, checks = 0
 const ok = (what, good, more = '') => { checks++; if (!good) { bad++; if (bad < 15) console.log(`FAIL ${what} ${more}`) } }
@@ -117,6 +118,87 @@ ok('all progress of a browser', js(savesHere()) === '{"codex.tetris.best":"5","g
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('forbidden') } })
 ok('a browser that keeps nothing', js(savesHere()) === '{}')
 
+/* ── What is too large for the account (travel.js) ───── */
+const LR = 'linerider-levels', size = (raw) => Buffer.byteLength(raw ?? '')
+const scrawl = (points) => [{ kind: 'snow', pts: Array.from({ length: points }, () => [upTo(9000) / 10, upTo(5000) / 10]) }]
+const drawn = (raw) => Object.fromEntries(Object.entries(obj(raw).tracks ?? {}).filter(([, t]) => t.length).map(([i, t]) => [i, js(t)]))
+const full = (n, points, more = {}) => js({ open: n + 1, last: n, stars: Object.fromEntries(Array.from({ length: n }, (_, i) => [i, 1 + (i % 3)])), tracks: Object.fromEntries(Array.from({ length: n + 1 }, (_, i) => [i, scrawl(points)])), ...more })
+{
+  const small = full(5, 100), big = full(23, 300), went = toSend(LR, big, null), { tracks, ...rest } = obj(went), all = obj(big)
+  ok('a small save goes along as it is', toSend(LR, small, null) === small && !staysHere(LR, small) && size(small) < ROOM)
+  ok('a large one gets under 60 KB', size(big) > ROOM && staysHere(LR, big) && size(went) <= ROOM && size(went) > ROOM - 8000, `${size(big)} ${size(went)}`)
+  ok('with the stars, the open levels and the place', js(rest) === js({ open: all.open, last: all.last, stars: all.stars }), js(rest))
+  const kept = Object.keys(tracks).map(Number)
+  ok('without the drawings of the first levels', kept.length > 3 && kept[0] > 0 && kept.at(-1) === 23 && kept.every((n, i) => n === kept[0] + i), js(kept))
+  ok('the others are whole', kept.every((i) => js(tracks[i]) === js(all.tracks[i])))
+  ok('sent once, it is not new any more', toSend(LR, big, went) === went)
+  ok('in whatever order the game writes it', toSend(LR, js({ tracks: all.tracks, last: all.last, stars: all.stars, open: all.open }), went) === went)
+  ok('one star more is new', toSend(LR, js({ ...all, stars: { ...all.stars, 1: 3 } }), went) !== went)
+  const open = js({ ...all, stars: { 22: 1 } })
+  ok('solved levels stay behind before the others do', !Object.hasOwn(obj(toSend(LR, open, null)).tracks, 22) && Object.hasOwn(obj(toSend(LR, open, null)).tracks, 21))
+
+  // The save without those lines comes to a device that has them.
+  ok('no line gives way to none', js(drawn(arrives(LR, big, went))) === js(drawn(big)))
+  ok('nor to an empty one', js(drawn(arrives(LR, small, js({ ...obj(small), tracks: { 0: [], 2: [] } })))) === js(drawn(small)))
+  ok('nor when both have changed', js(drawn(mergeSave(LR, big, went))) === js(drawn(big)) && js(drawn(mergeSave(LR, went, big))) === js(drawn(big)))
+  const newer = { ...obj(small), last: 1, tracks: { ...obj(small).tracks, 2: scrawl(40) } }
+  ok('what was drawn elsewhere takes the place of what the account had', arrives(LR, small, js(newer)) === js(newer))
+  const other = js({ ...obj(went), tracks: { ...tracks, 0: scrawl(20) } })
+  ok('but not of a longer one that never left', js(drawn(arrives(LR, big, other))) === js(drawn(big)))
+  ok('stars and places come in', js(obj(arrives(LR, big, js({ ...obj(went), stars: { ...all.stars, 22: 3 }, last: 'valley' })))).includes('"last":"valley"'))
+  ok('nothing here, nothing there', arrives(LR, null, went) === went && arrives(LR, small, null) === null && toSend(LR, null, went) === null)
+  for (const odd of BROKEN) ok('broken ones do not throw', arrives(LR, big, odd) !== undefined && arrives(LR, odd, big) === big && toSend(LR, odd, null) === odd && toSend(LR, big, odd) !== odd, odd)
+
+  const TRACK = 'linerider-track', way = (n) => js([{ kind: 'snow', pts: Array.from({ length: n }, (_, i) => ({ x: i * 12.5, y: i * 3.5 })) }])
+  const short = way(200), long = way(4000)
+  ok('a track of usual length goes along', toSend(TRACK, short, null) === short && arrives(TRACK, short, way(90)) === way(90))
+  ok('a long one stays here', size(long) > ROOM && staysHere(TRACK, long) && toSend(TRACK, long, null) === null && toSend(TRACK, long, short) === short)
+  ok('and is not replaced by a shorter one, or by none', arrives(TRACK, long, short) !== short && obj(`{"a":${arrives(TRACK, long, short)}}`).a[0].pts.length === 4000 && arrives(TRACK, long, null) === long)
+  ok('no other key is touched', toSend('codex.nonogram.game', 'x'.repeat(90000), 'y') === 'x'.repeat(90000) && !staysHere('codex.nonogram.game', 'x'.repeat(90000)) && arrives('codex.nonogram.game', 'a', 'b') === 'b')
+}
+// Three devices of one player, each draws and solves on its own. The account has room
+// for 60 KB: nobody loses a line, all have the stars, and there is an end to sending.
+let over = 0
+for (let play = 0; play < 10; play++) {
+  let account = { rev: 0, value: null }
+  const devices = [0, 1, 2].map(() => ({ here: null, was: null, rev: 0 }))
+  const meet = (d) => {
+    const before = drawn(d.here), had = obj(d.here)
+    if (account.rev !== d.rev) {
+      d.here = toSend(LR, d.here, d.was) === d.was ? arrives(LR, d.here, account.value) : mergeSave(LR, d.here, account.value)
+      Object.assign(d, { was: account.value, rev: account.rev })
+    }
+    const after = drawn(d.here), now = obj(d.here)
+    ok('no device loses a drawing', Object.keys(before).every((i) => after[i]), play)
+    ok('nor a star', Object.entries(had.stars ?? {}).every(([i, n]) => now.stars[i] >= n) && !(now.open < had.open), play)
+    const value = toSend(LR, d.here, d.was)
+    if (value === d.was) return false
+    ok('what is sent fits', size(value) <= ROOM, size(value))
+    account = { rev: account.rev + 1, value }
+    Object.assign(d, { was: value, rev: account.rev })
+    return true
+  }
+  for (let day = 0; day < 14; day++) {
+    for (const d of devices) {
+      const x = { open: 1, stars: {}, tracks: {}, ...obj(d.here) }
+      for (let n = upTo(5); n > 0; n--) {
+        const i = upTo(1) ? x.open - 1 : upTo(x.open - 1)
+        x.last = i; x.tracks[i] = scrawl(20 + upTo(700))
+        if (upTo(3)) { x.stars[i] = Math.max(x.stars[i] ?? 0, upTo(3)); x.open = Math.max(x.open, Math.min(24, i + 2)) }
+      }
+      if (upTo(3)) d.here = js(x)
+      if (upTo(2)) meet(d)
+    }
+  }
+  let rounds = 0
+  while (rounds < 9 && devices.map(meet).some(Boolean)) rounds++
+  over += devices.some((d) => staysHere(LR, d.here))
+  ok('there is an end to sending', rounds < 5, `${rounds} rounds`)
+  ok('all have the same stars', new Set(devices.map((d) => js([obj(d.here).open, Object.entries(obj(d.here).stars ?? {}).sort()]))).size === 1, play)
+}
+
+ok('and most of them drew more than fits', over > 6, over)
+
 /* ── The games' own readers ──────────────────────────── */
 const store = new Map()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } })
@@ -161,6 +243,9 @@ joined('linerider-track', [{ kind: 'snow', pts: [{ x: 1, y: 2 }, { x: 30, y: 40 
 store.set('linerider-levels', js({ open: 4, stars: { 0: 3 }, last: 2, tracks: { 0: longer } }))
 g.rider.saveProgress({ open: 1, stars: {}, last: 'valley', tracks: { 0: line } })
 is('a line that was rubbed out stays away', g.rider.loadProgress(), { open: 4, stars: { 0: 3 }, tracks: { 0: line }, last: 'valley' })
+store.set('linerider-levels', js({ open: 4, stars: { 0: 3 }, last: 2, tracks: { 0: longer, 2: longer } }))
+g.rider.saveProgress({ open: 1, stars: {}, last: 0, tracks: { 0: [] } })
+is('but lines that came from elsewhere meanwhile are kept', g.rider.loadProgress().tracks, { 0: [], 2: longer })
 is('the valley reads it', g.valley.loadTrack().length, 1)
 joined('codex.rush-hour.done', { Easy: { 0: 9, 4: 12 } }, { Easy: { 4: 10 }, Hard: { 1: 40 } })
 is('Rush Hour reads it', g.done.readDone(), { Easy: { 0: 9, 4: 10 }, Hard: { 1: 40 } })

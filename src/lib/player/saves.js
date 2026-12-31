@@ -19,13 +19,14 @@
 // Merging is for two devices that BOTH changed a value. What only one of them
 // changed takes the place of the old value, also when it is gone: a finished
 // sudoku or a streak that ended must not come back out of the older copy.
+// Two saves can be too large for the account: travel.js says what goes along.
 
 /* ── Two values become one ───────────────────────────── */
 
 const plain = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : null)
 const has = Object.hasOwn
 const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : plain(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x)
-const text = (x) => JSON.stringify(sorted(x)) ?? ''
+export const text = (x) => JSON.stringify(sorted(x)) ?? '' // the same for the same content
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : 0)
 
 // The one that is worth more. `worth` gives numbers, the first one counts most,

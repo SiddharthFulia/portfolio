@@ -131,6 +131,8 @@ the values of two devices become one; one that stays with the browser stands in
 `scripts/saves-left-out.mjs` with the reason. `node scripts/check-saves.mjs`
 fails when a key is on neither list. After a change to the first list run
 `node scripts/share-saves.mjs <folder of sid-be>`: the server has the same one.
+It takes 64 KB for one key. The drawings of Line Rider can grow larger:
+`src/lib/player/travel.js` says what of them goes along and what stays.
 
 ## Times
 
