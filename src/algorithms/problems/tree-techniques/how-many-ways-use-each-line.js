@@ -40,7 +40,7 @@ export default {
   about: 'Any two nodes of a tree are joined by exactly one way. Say for each line how many of these ways run over it.',
 
   task: [
-    'Children have built tin can telephones: strings from window to window, with a can at each end. The children are numbered from 0, and `strings` lists the strings as pairs `[a, b]`. They form no circle, and nobody is left out. So with n strings there are n + 1 children, and between any two of them there is exactly one way.',
+    'Children have built tin can telephones: strings from window to window, with a can at each end. The children are numbered from 0, and `strings` lists the strings as pairs `[a, b]`. They form no circle, and nobody is left out. So there is always one child more than there are strings, and between any two of them there is exactly one way.',
     'One evening every child talks once with every other child. Those in between pass on what they hear, so a talk uses each string on the way between the two. Return for every string, in the order of the list, how many talks used it.',
   ],
   call: {
@@ -76,7 +76,7 @@ export default {
       const show = net(strings), { before } = search(linksOf(strings), 2), draw = (say, tone = {}, paths = {}, on) => ({ say, net: show({ tone, paths, on }) })
       yield draw('Six children and five strings. Each child talks with 5 others, and each talk belongs to two children. So there are 6 · 5 / 2 = 15 talks.')
       yield draw('Child 2 talks with child 5. They have no string between them, so child 0 passes on what it hears. This talk uses two strings.', { now: [2, 5], pair: [0] }, { pair: [[0, 2], [5, 0]] })
-      yield draw('The talk between child 2 and child 3 has the longest way. It uses four strings.', { now: [2, 3], pair: wayBack(before, 3).slice(1, -1) }, { pair: pairsOf(wayBack(before, 3)) })
+      yield draw('No talk has a longer way than the one between child 2 and child 3. It uses four strings.', { now: [2, 3], pair: wayBack(before, 3).slice(1, -1) }, { pair: pairsOf(wayBack(before, 3)) })
       yield draw('The talk between child 5 and child 4 passes child 0 too. But it does not touch the string to child 2, so it does not count there.', { now: [5, 4], pair: [0], bad: [2] }, { pair: [[5, 0], [4, 0]], bad: [[0, 2]] })
       yield draw('Over the string between child 4 and child 0 went 9 of the 15 talks. Such a number is wanted for every string.', { good: [4, 0] }, { good: [[4, 0]] }, [9])
       yield draw('Return the numbers in the order in which the strings stand in the list: 9, 5, 5, 8, 5.', {}, { good: strings }, [9, 5, 5, 8, 5])
@@ -265,7 +265,7 @@ vector<int> talksOnStrings(const vector<vector<int>>& strings) {
       id: 'cut-each-string',
       name: 'Cut each string and count both sides',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For each of the n strings a walk through one side, and that can be nearly all children. With 20,000 in one row it makes about 200 million steps.',
+      cost: 'For each string a walk through one side, and that can be nearly all children. With 20,000 in one row it makes about 200 million steps.',
       idea: [
         'Turn the question round. Do not ask which strings a talk uses, ask which talks a string gets. Take one string and cut it in your mind. All strings together are one net, and now it falls into two sides, because there is no other way around.',
         'Two children on the same side can still talk, so they never needed this string. Two on different sides cannot, so their talk went over it. With 2 children here and 4 there, each of the 2 talks with each of the 4: 2 · 4 = 8 talks.',
@@ -435,7 +435,7 @@ vector<int> talksOnStrings(const vector<vector<int>>& strings) {
       id: 'let-the-children-count',
       name: 'Let the children count over the strings',
       time: 'O(n)', space: 'O(n)',
-      cost: 'Over each string goes one report. For that every child looks at its own strings once, together 2n looks for n strings.',
+      cost: 'Over each string goes one report. For that every child looks at its own strings once, together about 2n looks for n children.',
       idea: [
         'A talk uses a string exactly when its two children are on different sides of it. So count both sides and multiply. But nobody has to walk through a whole side for that. The children tell each other over the strings how many they are.',
         'A child with a single string begins. Nobody is behind it, so it reports 1, itself. `known` says of how many children each one knows, itself included. Whoever gets a report adds it there.',
@@ -444,7 +444,7 @@ vector<int> talksOnStrings(const vector<vector<int>>& strings) {
       ],
       right: [
         'When a child reports, it has heard over all its other strings. Those reports hold everybody behind it, and nobody twice, because there are no circles. So the number is right.',
-        'And it never comes to a halt. Go from any child along silent strings, never back. Without a circle this walk has to end, and where it ends there is a child with only one silent string. That one can report. So in the end every string has carried one report.',
+        'And it never stops too early. As long as a string is silent, walk from it along silent strings, never back. Without a circle this walk has to end, and where it ends there is a child with only one silent string. That one can report. So in the end every string has carried one report.',
       ],
       use: 'For all strings at once. You need no first child from which everything is counted. The same way of reporting adds up other things too, such as the weight or the money on one side.',
       views: { net: { type: 'graph', label: 'beside each child: how many it knows' } },
@@ -644,7 +644,7 @@ function talksOnStrings(strings) {
     { q: 'Which string gets the most talks?', a: 'The one that divides the children most evenly. With 6 children 3 · 3 = 9 is more than 2 · 4 = 8 or 1 · 5 = 5. It need not be near the child with the most strings, but one of its ends is always the balance point of the net: the child without which no part has more than half of all.' },
     { q: 'What do all the numbers add up to?', a: 'To the lengths of all ways together, because a talk over three strings adds 1 to three numbers. In the first example 9 + 5 + 5 + 8 + 5 = 32. Divided by the 15 talks, a way has about 2.1 strings on average, and nobody had to measure a single one.' },
     { q: 'What is edge betweenness?', a: 'The name for this number in networks of any shape: how many shortest ways run over a line. A line with a large number often joins two groups that have little to do with each other. Cutting such lines is one way to find the groups.' },
-    { q: 'What if several children live behind one window?', a: 'Let `known` begin with the number of children at that window in place of 1. The sides are then sums of these numbers, and two children at the same window need no string for their talk.' },
+    { q: 'What if several children live behind one window?', a: 'Let `known` begin with the number of children at that window in place of 1, and in the product put the number of all children in place of `n`. The sides are then sums of these numbers, and two children at the same window need no string for their talk.' },
     { q: 'Does it work if the strings form a circle?', a: 'No. Then cutting one string of the circle does not divide the net, and there are two ways to choose from. For such nets one searches from every child and counts the shortest ways.' },
   ],
   related: ['size-of-every-subtree', 'sum-of-distances-to-all-nodes', 'balance-point-of-a-tree', 'lines-between-chosen-nodes'],
