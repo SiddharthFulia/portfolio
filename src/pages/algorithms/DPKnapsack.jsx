@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
-  useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  useStepEngine, Field, Now, Facts, Fact, CellTable, Legend, Chip, MultiLangCode, ComplexityTable,
   RealWorldCard, lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
 
@@ -321,44 +321,42 @@ const activeLinesFor = lineMap(CODE, {
 function DPGrid({ dp, cur, phase }) {
   const cols = dp[0]?.length || 0
   return (
-    <div className='overflow-x-auto pb-1' tabIndex={0} role='region' aria-label='Best value for each capacity'>
-      <table className='cell-table'>
-        <thead>
-          <tr>
-            <th aria-label='item, then capacity' />
-            {Array.from({ length: cols }, (_, w) => (
-              <th key={w}>{w}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {dp.map((row, i) => (
-            <tr key={i}>
-              <th>{i}</th>
-              {row.map((v, w) => {
-                const isCur = cur?.i === i && cur?.w === w
-                const isRef = cur?.phase === 'fill' && cur?.i - 1 === i && cur?.w === w
-                const isRefDiag = cur?.phase === 'fill' && cur?.item && cur?.i - 1 === i && cur?.w - cur.item.w === w
-                const isBack = phase === 'back' && cur?.i === i && cur?.w === w
-                let cls = ''
-                if (isCur) cls = 'cell-hot'
-                if (isRef) cls = 'cell-cool'
-                if (isRefDiag) cls = 'cell-mark'
-                if (isBack) cls = 'cell-bad'
-                return (
-                  <td
-                    key={w}
-                    className={`cell ${cls}`}
-                  >
-                    {v}
-                  </td>
-                )
-              })}
-            </tr>
+    <CellTable label='Best value for each capacity' columns={cols + 1} at={cur}>
+      <thead>
+        <tr>
+          <th aria-label='item, then capacity' />
+          {Array.from({ length: cols }, (_, w) => (
+            <th key={w}>{w}</th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {dp.map((row, i) => (
+          <tr key={i}>
+            <th>{i}</th>
+            {row.map((v, w) => {
+              const isCur = cur?.i === i && cur?.w === w
+              const isRef = cur?.phase === 'fill' && cur?.i - 1 === i && cur?.w === w
+              const isRefDiag = cur?.phase === 'fill' && cur?.item && cur?.i - 1 === i && cur?.w - cur.item.w === w
+              const isBack = phase === 'back' && cur?.i === i && cur?.w === w
+              let cls = ''
+              if (isCur) cls = 'cell-hot'
+              if (isRef) cls = 'cell-cool'
+              if (isRefDiag) cls = 'cell-mark'
+              if (isBack) cls = 'cell-bad'
+              return (
+                <td
+                  key={w} data-at={isCur ? '' : undefined}
+                  className={`cell ${cls}`}
+                >
+                  {v}
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </CellTable>
   )
 }
 
@@ -401,7 +399,7 @@ export default function DPKnapsack() {
           <Now>{f.msg}</Now>
           <Facts><Fact label='Most value that fits' tone='emerald'>{answer}</Fact></Facts>
           <Legend>
-            <Chip tone='amber'>current cell</Chip>
+            <Chip tone='amber'>cell at hand</Chip>
             <Chip tone='cyan'>without the item</Chip>
             <Chip tone='violet'>with the item</Chip>
             <Chip tone='rose'>way back</Chip>

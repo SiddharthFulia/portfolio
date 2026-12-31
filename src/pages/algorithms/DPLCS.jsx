@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
-  useStepEngine, Field, TextInput, Now, Facts, Fact, Legend, Chip, MultiLangCode,
+  useStepEngine, Field, TextInput, Now, Facts, Fact, CellTable, Legend, Chip, MultiLangCode,
   ComplexityTable, RealWorldCard, lineMap,
 } from '../../components/algorithms'
 
@@ -253,41 +253,39 @@ function DPGrid({ A, B, dp, cur }) {
   const backHit = new Set()
   if (cur?.chosen) cur.chosen.forEach(c => backHit.add(`${c.i}-${c.j}`))
   return (
-    <div className='overflow-x-auto pb-1' tabIndex={0} role='region' aria-label='Longest match for each pair of beginnings'>
-      <table className='cell-table'>
-        <thead>
-          <tr>
-            <th /><th aria-label='nothing yet' />
-            {B.split('').map((c, j) => (
-              <th key={j} className='!text-ink-1'>{c}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {dp.map((row, i) => (
-            <tr key={i}>
-              <th className='!text-ink-1'>{i === 0 ? '' : A[i - 1]}</th>
-              {row.map((v, j) => {
-                const isCur = cur?.i === i && cur?.j === j
-                const isBack = backHit.has(`${i}-${j}`)
-                let cls = ''
-                if (isBack) cls = 'cell-hot'
-                if (isCur && cur?.phase === 'fill') cls = cur.match ? 'cell-good' : 'cell-cool'
-                if (isCur && cur?.phase === 'back') cls = 'cell-bad'
-                return (
-                  <td
-                    key={j}
-                    className={`cell ${cls}`}
-                  >
-                    {v}
-                  </td>
-                )
-              })}
-            </tr>
+    <CellTable label='Longest match for each pair of beginnings' columns={B.length + 2} at={cur}>
+      <thead>
+        <tr>
+          <th /><th aria-label='nothing yet' />
+          {B.split('').map((c, j) => (
+            <th key={j} className='!text-ink-1'>{c}</th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {dp.map((row, i) => (
+          <tr key={i}>
+            <th className='!text-ink-1'>{i === 0 ? '' : A[i - 1]}</th>
+            {row.map((v, j) => {
+              const isCur = cur?.i === i && cur?.j === j
+              const isBack = backHit.has(`${i}-${j}`)
+              let cls = ''
+              if (isBack) cls = 'cell-hot'
+              if (isCur && cur?.phase === 'fill') cls = cur.match ? 'cell-good' : 'cell-cool'
+              if (isCur && cur?.phase === 'back') cls = 'cell-bad'
+              return (
+                <td
+                  key={j} data-at={isCur ? '' : undefined}
+                  className={`cell ${cls}`}
+                >
+                  {v}
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </CellTable>
   )
 }
 
@@ -312,9 +310,9 @@ export default function DPLCS() {
           <Facts><Fact label='In common' tone='emerald'>{lcs || 'nothing'}</Fact><Fact label='Length'>{length}</Fact></Facts>
           <Legend>
             <Chip tone='emerald'>letters match</Chip>
-            <Chip tone='cyan'>better neighbour</Chip>
+            <Chip tone='cyan'>larger neighbour</Chip>
             <Chip tone='rose'>way back</Chip>
-            <Chip tone='amber'>chosen path</Chip>
+            <Chip tone='amber'>letter of the answer</Chip>
           </Legend>
         </VizPanel>
         <ControlsPanel>

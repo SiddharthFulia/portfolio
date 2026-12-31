@@ -123,7 +123,10 @@
 .cell-table { margin-inline: auto; border-collapse: separate; border-spacing: 4px; font-family: var(--font-mono); font-size: 0.9375rem; }
 .cell-table th { min-width: 34px; font-weight: 500; color: rgb(var(--ink-2-c)); }
 .cell-table td { min-width: 34px; height: 34px; padding: 0 6px; text-align: center; display: table-cell; }
+.cell-tight { width: 100%; table-layout: fixed; border-spacing: 2px; font-size: 13px; }
+.cell-tight :is(th, td) { min-width: 0; padding: 0; }
 @media (min-width: 640px) {
+  .cell-tight { width: auto; table-layout: auto; border-spacing: 4px; }
   .cell-table { font-size: 1rem; }
   .cell-table :is(th, td) { min-width: 42px; }
   .cell-table td { height: 40px; }

@@ -380,8 +380,8 @@ export default function ConvexHull() {
           <Legend>
             <Chip tone='cyan'>lower chain</Chip>
             <Chip tone='violet'>upper chain</Chip>
-            <Chip tone='amber'>final hull</Chip>
-            <Chip tone='rose'>popped</Chip>
+            <Chip tone='amber'>the hull</Chip>
+            <Chip tone='rose'>taken out</Chip>
           </Legend>
         </VizPanel>
         <ControlsPanel>

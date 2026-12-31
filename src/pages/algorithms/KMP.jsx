@@ -398,9 +398,9 @@ export default function KMP() {
             {frames.length > 0 && <Fact label='All places'>{matches.length > 0 ? matches.join(', ') : 'not in the text'}</Fact>}
           </Facts>
           <Legend>
-            <Chip tone='amber'>text pointer i</Chip>
-            <Chip tone='rose'>pattern pointer j</Chip>
-            <Chip tone='emerald'>match</Chip>
+            <Chip tone='amber'>letter of the text</Chip>
+            <Chip tone='rose'>letter of the pattern</Chip>
+            <Chip tone='emerald'>fits</Chip>
           </Legend>
         </VizPanel>
         <ControlsPanel>

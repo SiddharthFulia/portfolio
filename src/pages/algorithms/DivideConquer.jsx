@@ -549,10 +549,10 @@ export default function DivideConquer() {
             <Fact label='Closest of all'>{result.d.toFixed(3)}</Fact>
           </Facts>
           <Legend>
-            <Chip tone='amber'>divide</Chip>
-            <Chip tone='emerald'>base case</Chip>
-            <Chip tone='fuchsia'>combine</Chip>
-            <Chip tone='rose'>strip check</Chip>
+            <Chip tone='amber'>being split</Chip>
+            <Chip tone='emerald'>few enough to compare</Chip>
+            <Chip tone='fuchsia'>two halves put together</Chip>
+            <Chip tone='rose'>pair near the middle</Chip>
           </Legend>
         </VizPanel>
         <ControlsPanel>

@@ -228,7 +228,7 @@ function Timeline({ intervals, frame, span }) {
         const isCur = frame?.cur === r
         const fill = isAccepted ? 'var(--accent)' : isCur ? 'var(--rose)' : 'var(--cell-line)'
         // Short bars cannot hold their label: put it beside them.
-        const label = `[${iv.start},${iv.end})`
+        const label = `${iv.start} to ${iv.end}`
         const labelW = label.length * 5.5 + 6
         const x1 = scale(iv.start), x2 = scale(iv.end)
         const inside = x2 - x1 >= labelW
@@ -281,9 +281,9 @@ export default function GreedyIntervals() {
           <Now>{f?.msg}</Now>
           <Facts><Fact label='Fit in' tone='emerald'>{f?.accepted?.length || 0} of {n}</Fact></Facts>
           <Legend>
-            <Chip tone='amber'>accepted</Chip>
-            <Chip tone='rose'>current</Chip>
-            <Chip tone='gray'>rejected</Chip>
+            <Chip tone='amber'>taken</Chip>
+            <Chip tone='rose'>looked at now</Chip>
+            <Chip tone='gray'>left out</Chip>
             <Chip tone='emerald'>free again</Chip>
           </Legend>
         </VizPanel>

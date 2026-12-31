@@ -303,9 +303,9 @@ export default function GreedyKnapsack() {
           <Now>{f?.msg}</Now>
           <Facts><Fact label='Value in the bag' tone='emerald'>{f?.gain?.toFixed(2) || '0'}</Fact></Facts>
           <Legend>
-            <Chip tone='amber'>current</Chip>
+            <Chip tone='amber'>looked at now</Chip>
             <Chip tone='emerald'>taken</Chip>
-            <Chip tone='gray'>skipped</Chip>
+            <Chip tone='gray'>left out</Chip>
           </Legend>
         </VizPanel>
         <ControlsPanel>

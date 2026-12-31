@@ -27,6 +27,7 @@ export {
   Toggle,
   FormNote,
   Now,
+  CellTable,
   Facts,
   Fact,
   Legend,

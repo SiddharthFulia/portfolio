@@ -6,7 +6,7 @@
 //   Now, Facts, Fact, Legend, Chip what stands under the drawing
 //   Sides, Lane         two or three drawings that run side by side
 
-import { Children, createContext, useContext, useMemo, useState } from 'react'
+import { Children, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Switch } from 'antd'
 import CategoryRail from '../redesign/ui/CategoryRail'
@@ -223,6 +223,21 @@ export function Row({ label, items = [], slots = 0, tone = 'amber' }) {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+// A table of cells. Up to 13 columns fit on a phone; a wider one follows the cell with `data-at`,
+// whenever `at` changes.
+export function CellTable({ label, columns, at, children }) {
+  const box = useRef(null)
+  useEffect(() => {
+    const el = box.current, cell = el.querySelector('[data-at]')
+    if (cell && el.scrollWidth > el.clientWidth + 1) el.scrollTo({ left: cell.offsetLeft - el.clientWidth / 2 })
+  }, [at])
+  return (
+    <div ref={box} className="overflow-x-auto pb-1" tabIndex={0} role="region" aria-label={label}>
+      <table className={`cell-table ${columns > 7 && columns < 14 ? 'cell-tight' : ''}`}>{children}</table>
     </div>
   )
 }
