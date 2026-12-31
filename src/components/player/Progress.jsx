@@ -42,7 +42,7 @@ export default function Progress() {
               <li key={g.game}>
                 <Link to={g.to}>
                   <MediaPoster slug={g.picture} small play={false} frame={g.frame} className="pl-pic" />
-                  <span className="pl-what"><b>{g.title}</b><span>{(g.facts.length ? g.facts.slice(0, 3) : ['Played']).map((fact, i, some) => <Fragment key={fact}><i>{fact}{i < some.length - 1 && ' ·'}</i> </Fragment>)}</span></span>
+                  <span className="pl-what"><b>{g.title}</b><span>{(g.facts.length ? g.facts.slice(0, 3) : [g.played ?? 'Played']).map((fact, i, some) => <Fragment key={fact}><i>{fact}{i < some.length - 1 && ' ·'}</i> </Fragment>)}</span></span>
                   {g.seconds >= 60 && <span className="pl-time">{timeWords(g.seconds)}</span>}
                 </Link>
               </li>
