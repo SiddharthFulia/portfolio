@@ -47,17 +47,18 @@ async function once(path, { method = 'GET', body, keepalive }) {
 /* ── Coming and going ────────────────────────────────────────────────
    Everything that touches progress is in session.js, loaded when it is needed.
    `along`: the progress of the guest goes into the account; without it, it is
-   put aside untouched and is back after logging out. */
+   put aside untouched and is back after logging out.
+   `isNew`: the account was made just now. */
 
 const session = () => import('./session.js')
 // It is there before anything is sent: a login that can't be finished here is worse than none.
 const first = async (then) => { let s; try { s = await session() } catch { return { error: 'AWAY', say: SAY.AWAY } } return then(s) }
 
 /** { data: { player, code?, reload } }: with `reload` the page has to load afresh when the window is done with. */
-const come = (path) => (body, along) => first(async (s) => {
+const come = (path) => (body, along, isNew = path === 'join') => first(async (s) => {
   const got = await ask(path, { method: 'POST', body })
   if (!got.data) return got
-  const { error, say, reload } = await s.enter(got.data.player, along)
+  const { error, say, reload } = await s.enter(got.data.player, along, isNew)
   return error ? { error, say } : { data: { ...got.data, reload } }
 })
 export const join = come('join')       // { id, name, password, figure }

@@ -38,14 +38,15 @@ async function joinOnce(f, along) {
 }
 /** In with what was typed, and a restore code, because the first one was never seen. */
 async function joinedBefore(f, along) {
-  const got = await login(f, along)
-  return got.data ? { data: { ...got.data, code: (await newCode(f.password)).data?.code } } : got
+  const got = await login(f, along, true)
+  return got.data ? { data: { ...got.data, code: ((await newCode(f.password)).data ?? (await newCode(f.password)).data)?.code } } : got
 }
 
 /** Everything in this browser comes along, or it waits here. */
-function Along({ on, onChange }) {
+function Along({ on, onChange, must }) {
   const id = useId(), [words] = useState(progressWords)
   if (!words) return null
+  if (must) return <p>What you have done in this browser comes along.</p>
   return (
     <div className="pw-along">
       <label htmlFor={id}>Bring this browser’s progress along<span>{on ? words : 'It waits here until you log out.'}</span></label>
@@ -92,7 +93,7 @@ export default function Window({ view: first, dark = false, onClose }) {
     return () => clearTimeout(t)
   }, [view, close])
 
-  const go = (to) => { setFault({}); setView(to) }
+  const go = (to) => { setFault({}); setF((all) => ({ ...all, password: '' })); setView(to) } // a wrong password must not become the new one
   const type = (field) => (value) => { setF((all) => ({ ...all, [field]: field === 'code' ? asCode(value) : value })); if (fault.field === field) setFault({}) }
   const send = (act, checks) => async (e) => {
     e.preventDefault()
@@ -101,9 +102,9 @@ export default function Window({ view: first, dark = false, onClose }) {
     if (field) { setFault({ field, say }); e.currentTarget.querySelector(`[name="${field}"]`)?.focus(); return }
     const form = e.currentTarget
     sends.current = true; setFault({}); setBusy(true)
-    const { data, say: no, field: where, mine } = await act({ ...f, id: f.id.trim().toLowerCase(), name: f.name.trim() }, along)
+    const { data, error, say: no, field: where, mine } = await act({ ...f, id: f.id.trim().toLowerCase(), name: f.name.trim() }, along)
     sends.current = false; setBusy(false)
-    if (!data) { setFault({ field: where, say: mine ? 'This ID is taken. It may be yours, from a moment ago.' : no, mine }); requestAnimationFrame(() => form.querySelector(`[name="${where}"]`)?.focus()); return }
+    if (!data) { setFault({ field: where, say: mine ? 'This ID is taken. It may be yours, from a moment ago.' : no, mine, often: error === 'RATE_LIMIT' }); requestAnimationFrame(() => form.querySelector(`[name="${where}"]`)?.focus()); return }
     setF((all) => ({ ...all, password: '', code: '' }))
     setGot(data)
     setView(data.code ? 'code' : 'in')
@@ -146,7 +147,7 @@ export default function Window({ view: first, dark = false, onClose }) {
         <Field label="Your name" name="name" value={f.name} onChange={type('name')} wrong={wrong('name')} autoComplete="nickname" autoCapitalize="words" maxLength={20} />
         <Figures value={f.figure} onChange={type('figure')} />
         <div className="pw-two">{idField}<Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} hint="8 characters or more." autoComplete="new-password" maxLength={128} /></div>
-        <Along on={along} onChange={setAlong} />
+        <Along on={along} onChange={setAlong} must={again} />
         {loose}
         {fault.mine && <Button size="large" block onClick={send(joinedBefore, ['id', 'given'])}>Log in with it</Button>}
         <Send size="large" block busy={busy}>Join</Send>
@@ -162,10 +163,11 @@ export default function Window({ view: first, dark = false, onClose }) {
         <Field label="Password" name="password" secret value={f.password} onChange={type('password')} wrong={wrong('password')} autoComplete="current-password" maxLength={128} />
         {!again && <Along on={along} onChange={setAlong} />}
         {loose}
+        {fault.often && <Button size="large" block onClick={() => go('recover')}>Use the restore code</Button>}
         <Send size="large" block busy={busy}>Log in</Send>
         <div className="pw-foot">
           <Button variant="subtle" onClick={() => go('recover')}>Password forgotten</Button>
-          {!again && <Button variant="subtle" onClick={() => go('join')}>I have no account yet</Button>}
+          <Button variant="subtle" onClick={() => go('join')}>{again ? 'Make a new account' : 'I have no account yet'}</Button>
         </div>
       </form>
     ),
@@ -199,18 +201,18 @@ export default function Window({ view: first, dark = false, onClose }) {
         <h2 id={`${id}-t`}>You play as {me.name}</h2>
         {me.trouble && <p>{troubleWords(me)}</p>}
         {loose}
-        {again ? <Button variant="primary" size="large" block onClick={() => go('login')}>Log in again</Button> : <ButtonLink variant="primary" size="large" block to="/player" onClick={onClose}>My card and my progress</ButtonLink>}
-        <Button size="large" block loading={busy} onClick={() => leave(false)}>Log out</Button>
+        {again ? <><Button variant="primary" size="large" block onClick={() => go('login')}>Log in again</Button><Button size="large" block onClick={() => go('join')}>Make a new account</Button></> : <ButtonLink variant="primary" size="large" block to="/player" onClick={onClose}>My card and my progress</ButtonLink>}
+        {again ? <div className="pw-foot"><Button variant="subtle" onClick={() => go('leave')}>Play on as a guest</Button></div> : <Button size="large" block loading={busy} onClick={() => leave(false)}>Log out</Button>}
       </>
     ),
     leave: () => (busy && !fault.say ? <div role="status" className="pw-in"><h2 id={`${id}-t`}>Logging out</h2></div> : (
       <>
-        <h2 id={`${id}-t`}>Not everything is in your account yet</h2>
-        <p>If you log out now, the rest stays in this browser. It goes into your account when you log in here again.</p>
+        <h2 id={`${id}-t`}>{again ? 'Play on as a guest' : 'Not everything is in your account yet'}</h2>
+        <p>{again ? `What you did as ${me.name} waits in this browser until the ID ${me.id} logs in here again. To keep playing with it, make a new account.` : 'If you log out now, the rest stays in this browser and waits until you log in here again.'}</p>
         {loose}
-        <Button variant="primary" size="large" block loading={busy} onClick={() => leave(false)}>Try once more</Button>
-        <Button size="large" block disabled={busy} onClick={() => leave(true)}>Log out all the same</Button>
-        <div className="pw-foot"><Button variant="subtle" disabled={busy} onClick={close}>Stay logged in</Button></div>
+        {again ? <Button variant="primary" size="large" block onClick={() => go('join')}>Make a new account</Button> : <Button variant="primary" size="large" block loading={busy} onClick={() => leave(false)}>Try once more</Button>}
+        <Button size="large" block disabled={busy} onClick={() => leave(true)}>{again ? 'Play on as a guest' : 'Log out all the same'}</Button>
+        <div className="pw-foot"><Button variant="subtle" disabled={busy} onClick={again ? () => go('me') : close}>{again ? 'Back' : 'Stay logged in'}</Button></div>
       </>
     )),
   }

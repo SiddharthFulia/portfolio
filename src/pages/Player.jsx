@@ -31,7 +31,7 @@ export default function Player() {
       <div className="pl-in mx-auto max-w-container px-4 sm:px-6">
         <SplitHeading key={me.name} text={`${hello}, *${me.name}*`} className="text-h1" />
         {gone && <p role="status" className="pl-note">Your account is deleted. You play as a guest again.</p>}
-        {me.trouble && <p role="status" className="pl-note">{troubleWords(me)} {me.trouble === 'out' && <Button variant="primary" onClick={() => setView('login')}>Log in again</Button>}</p>}
+        {me.trouble && <p role="status" className="pl-note">{troubleWords(me)} {me.trouble === 'out' && <><Button variant="primary" onClick={() => setView('login')}>Log in again</Button><Button onClick={() => setView('join')}>Make a new account</Button></>}</p>}
         <div className="pl-two">
           <div className="pl-left">
             <Card me={me} />
