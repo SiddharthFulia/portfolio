@@ -12,6 +12,7 @@ import { onOpenWorkbench, sawWorkbench } from "../lib/workbench";
 import { isJump } from "./redesign/ui/underHeader";
 import GlassLens, { GlassEdge, useRimLight } from "./glass/GlassLens";
 import GlassSlab from "./glass/GlassSlab";
+import Known from "./redesign/nav/known/Known";
 
 // Small copy of public/logo-sf.png (2 MB) for the menu bar: 44 px on screen,
 // 192 px wide so it stays sharp on dense screens.
@@ -235,6 +236,7 @@ const Navbar = () => {
             </svg>
             <GlassEdge />
           </button>
+          <Known open={moreOpen} />
           <WorkbenchMenu open={moreOpen} onClose={() => setMoreOpen(false)} toggleRef={toggleRef} />
         </div>
 
@@ -248,7 +250,7 @@ const Navbar = () => {
       </div>
 
       {/* Mobile: support + music + hamburger */}
-      <div className='flex lg:hidden items-center gap-2'>
+      <div className='relative flex lg:hidden items-center gap-2'>
         <Support />
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
         <button ref={sheetRef} onClick={(e) => { toggleRef.current = e.currentTarget; setMenuOpen(o => !o); }}
@@ -258,6 +260,7 @@ const Navbar = () => {
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
           <GlassEdge />
         </button>
+        <Known phone open={menuOpen} />
       </div>
 
       <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} toggleRef={toggleRef}
