@@ -88,7 +88,7 @@ const ammonite = (k) => (c, p) => { shape(c, p[k], (q) => { for (let i = 0; i < 
 /* ── two runners, seen from behind ── */
 const fromBehind = (hair, coat, arms, legs, shoes, more) => (c) => {
   line(c, legs, 0.27, [0.13, 0.24, 0.2, 0.56, 0.12, 0.92]); line(c, shoes, 0.24, [0.12, 0.98, 0.2, 1]); line(c, legs, 0.27, [-0.13, 0.24, -0.26, 0.46]); line(c, shoes, 0.26, [-0.26, 0.56, -0.24, 0.72])
-  line(c, arms, 0.2, [-0.28, -0.24, -0.62, 0, -0.5, 0.22]); line(c, arms, 0.2, [0.28, -0.24, 0.64, -0.12, 0.72, -0.42]); box(c, coat, -0.36, -0.42, 0.72, 0.76, 0.2); more?.(); dot(c, hair, 0, -0.72, 0.38)
+  line(c, arms, 0.2, [-0.28, -0.24, -0.62, 0, -0.5, 0.22]); line(c, arms, 0.2, [0.28, -0.24, 0.64, -0.12, 0.72, -0.42]); box(c, coat, -0.36, -0.42, 0.72, 0.76, 0.2); more?.(c); dot(c, hair, 0, -0.72, 0.38)
 }
 const ring = (k) => (c, p) => { arc(c, p[k], 0.42, 0, 0, 0.62); arc(c, `${p.hi}80`, 0.12, 0, 0, 0.7, 3.4, 5) }
 const blaze = (c, p) => { shape(c, p.a, (k) => { k.moveTo(0, -1); k.bezierCurveTo(0.8, -0.2, 0.6, 0.3, 0, 0.3); k.bezierCurveTo(-0.6, 0.3, -0.66, -0.1, 0, -1) }); shape(c, p.hi, (k) => { k.moveTo(0, -0.46); k.bezierCurveTo(0.36, -0.06, 0.3, 0.24, 0, 0.24); k.bezierCurveTo(-0.3, 0.24, -0.32, 0, 0, -0.46) }); shape(c, p.ink, (k) => { k.moveTo(-0.72, 0.2); k.lineTo(0.72, 0.2); k.quadraticCurveTo(0.5, 0.74, 0, 0.74); k.quadraticCurveTo(-0.5, 0.74, -0.72, 0.2) }); box(c, p.d, -0.24, 0.72, 0.48, 0.5) }
@@ -209,7 +209,7 @@ export default {
       field(c, p.bg); shape(c, '#1c8fc4', (k) => { k.moveTo(18, 14); k.quadraticCurveTo(32, 2, 46, 12); k.quadraticCurveTo(36, 12, 33, 17); k.quadraticCurveTo(26, 13, 18, 14) }); for (const [x, y, r] of [[88, 14, 1.6], [92, 9, 1], [12, 24, 1.3]]) arc(c, `${p.hi}99`, 0.8, x, y, r)
       poly(c, '#7fa7b5', [44, 31, 56, 31, 108, 64, -8, 64]); poly(c, '#123a50', [46, 31, 54, 31, 88, 64, 12, 64]); for (let i = 0; i < 7; i++) { const y = 33 + i * i * 0.86, w = 3.4 + (y - 31) * 1.06; line(c, '#8a4f2e', 0.8 + i * 0.36, [50 - w, y, 50 + w, y]) } for (const x of [16, 38, 62, 84]) line(c, p.hi, 1.3, [50 + (x - 50) * 0.08, 31, x, 64])
       for (const [r, w] of [[8, 1.2], [14, 1.8], [23, 2.6], [36, 3.8], [55, 5.4]]) { arc(c, p.a, w, 50, 31, r, Math.PI - 0.05, 0.05); if (r > 20) pair((s) => box(c, p.ink, 50 + s * r - w, 28, w * 2, 7 + w)) }
-      for (const [x, y, s] of [[53, 32.4, 1.5], [55.4, 28.6, 2.3], [59.6, 23, 3.3]]) put(c, p, ring('b'), x, y, s); put(c, p, fromBehind(p.ink, '#a4c83c', '#c4e25a', '#2c62a8', p.hi, () => box(c, p.b, -0.2, -0.34, 0.4, 0.5, 0.1)), 62, 42.4, 16.5)
+      for (const [x, y, s] of [[45.4, 33, 1.9], [41, 37.4, 3.2], [34.4, 44.6, 5.2]]) put(c, p, ring('b'), x, y, s); put(c, p, fromBehind(p.ink, '#ffc933', '#ffdb66', '#2c62a8', p.hi, (k) => { line(k, p.hi, 0.2, [-0.34, 0.2, 0.36, -0.42]); line(k, '#e8473c', 0.2, [0.3, -0.37, 0.36, -0.42]) }), 62, 43.4, 17.5); put(c, p, (k) => { box(k, '#f0bd92', -0.14, 0.2, 0.28, 0.3); shape(k, p.ink, (q) => { q.moveTo(-0.52, 0.34); q.bezierCurveTo(-0.7, -0.5, -0.4, -0.72, 0, -0.72); q.bezierCurveTo(0.4, -0.72, 0.7, -0.5, 0.52, 0.34); q.quadraticCurveTo(0.26, 0.2, 0, 0.32); q.quadraticCurveTo(-0.26, 0.2, -0.52, 0.34) }); arc(k, '#3f6479', 0.08, 0, -0.06, 0.42, Math.PI + 0.35, Math.PI * 1.5) }, 62, 31.6, 11.4)
     },
   },
   'temple-runner': {
