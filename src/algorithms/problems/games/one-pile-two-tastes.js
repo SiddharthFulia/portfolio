@@ -34,7 +34,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 jars', so: 'For 100,000 jars there are far too many orders to try. Sorting them takes a fraction of a second.' },
-    { is: '0 to 1000 points for a jar', so: 'All sums stay below 100 million, so a plain int is large enough. The points of both together are at most 2000, and that allows a way without sorting.' },
+    { is: '0 to 1000 points for a jar', so: 'No sum is larger than 100 million, so a plain int is large enough. The points of both together are at most 2000, and that allows a way without sorting.' },
   ],
   hints: [
     'Two jars only, with 5 and 1 points for Nina, 4 and 9 for Tom. Which one should Nina take? Work out both cases.',
@@ -75,9 +75,9 @@ export default {
       time: 'O(n · 2ⁿ)', space: 'O(2ⁿ)',
       cost: 'Each jar is either still there or gone, so n jars can leave 2ⁿ different rests. For 4 jars these are 16, for 30 jars more than a billion.',
       idea: [
-        'Look at the jars that are left at some moment. Whose turn it is follows from their number, and what was taken before does not matter for the best way to go on. So each such rest has one certain lead **from here on**.',
+        'Call the jars that are left at some moment a **rest**. Whose turn it is follows from their number, and what was taken before does not matter for the best way to go on. So each rest has one certain lead **from here on**.',
         'To find it, try each jar that is left. If Nina takes it, her points count as plus. If Tom takes it, his points count as minus. Add the lead of the rest that remains then. Nina keeps the largest result, Tom the smallest.',
-        'A rest needs only the results of smaller rests, so begin with a single jar and work up to all of them. In the code `left` is a number, and its digits in base two say which jars are there: 0101 means A and C. Counting it upwards brings the rests in a good order.',
+        'A rest needs only the results of smaller rests, so begin with a single jar and work up to all of them. In the code `left` is a number, and its digits in base two say which jars are there. The last digit stands for A, the one before it for B, so 0101 means A and C. Counting it upwards brings the rests in a good order.',
       ],
       right: 'If nothing is left, the lead from here on is 0. Every other rest is worked out from smaller ones, with all choices that there are. Taking a jar away makes the number `left` smaller, so counting upwards never needs a result that is not there yet.',
       use: 'For up to about 20 jars, and to check a faster way.',
@@ -104,7 +104,7 @@ export default {
           const sum = (i) => { const l = lead[left - (1 << i)]; return `${gain(i)} ${l < 0 ? '-' : '+'} ${Math.abs(l)} = ${gain(i) + l}` }
           const short = `${key}, ${who} to choose. ${rest.map((i) => `${letter(i)}: ${sum(i)}`).join('. ')}. Best for ${who}: ${value}.`
           const [i, ...more] = rest, last = names[left - (1 << i)]
-          const long = `${key}: ${who} chooses${mine ? '' : ', and his points count as minus'}. If ${mine ? 'she' : 'he'} takes ${letter(i)}, ${last} ${last.length > 1 ? 'are' : 'is'} left: ${sum(i)}. ${more.map((j) => `With ${letter(j)}: ${sum(j)}`).join('. ')}. ${mine ? 'She' : 'He'} keeps the ${mine ? 'largest' : 'smallest'}, ${value}.`
+          const long = `${key}: ${n - rest.length ? `${n - rest.length} ${n - rest.length === 1 ? 'jar is' : 'jars are'} gone, so ` : ''}${who} chooses${mine ? '' : ', and his points count as minus'}. If ${mine ? 'she' : 'he'} takes ${letter(i)}, ${last} ${last.length > 1 ? 'are' : 'is'} left: ${sum(i)}. ${more.map((j) => `With ${letter(j)}: ${sum(j)}`).join('. ')}. ${mine ? 'She' : 'He'} keeps the ${mine ? 'largest' : 'smallest'}, ${value}.`
           const fair = `${key}: ${who} takes ${letter(best)}, and that gives ${sum(best)}. The others are not better for ${mine ? 'her' : 'him'}.`
           yield draw(['take', 'keep'], !told[who] && long.length <= 170 ? long : short.length <= 170 ? short : fair, rest, best, tone)
           told[who] = true
@@ -491,7 +491,7 @@ function leadOfNina(nina, tom) {
   ],
   questions: [
     { q: 'What if two jars have the same sum?', a: 'Then it does not matter which one goes first. In the first example C and D are both worth 9. If Tom takes C, Nina ends with 7 points and Tom with 5. If he takes D, she has 10 and he has 8. The lead is 2 both times.' },
-    { q: 'Would each of them play differently if only the own points counted?', a: 'Yes. Then it would be no use to Nina to keep Tom from his favourite jar, only to get more herself. The two would no longer want opposite things, and the rule with the sums is wrong for that game.' },
+    { q: 'Would each of them play differently if only the own points counted?', a: 'Yes. Then Nina would only want to get more herself, and keeping Tom from his favourite jar would be of no use to her. The two would no longer want opposite things, and the rule with the sums is wrong for that game.' },
     { q: 'What if only the winner is asked for?', a: 'Look at the sign of the lead. Above 0 Nina wins, below 0 Tom wins, and 0 is a draw. The lead is found so quickly that a way of its own for this question would save nothing.' },
     { q: 'Is it an advantage to begin?', a: 'Never a disadvantage: Nina gets the 1st, 3rd and 5th sum, and these are at least as large as the 2nd, 4th and 6th. But she can still lose, because she may like the jars less than Tom does.' },
     { q: 'Where else does this trick help?', a: 'Whenever a thing goes to one of two sides and counts for its owner only. Start with everything on one side. Then each thing has one number, the change that it makes on the other side, and you sort by that number.' },
