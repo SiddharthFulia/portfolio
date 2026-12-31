@@ -1,7 +1,7 @@
 // The lane under the hands of the player: drag, keys, loop, picture and sound.
 //
 //   const board = makeBoard(canvas, area, host)
-//   host.current = { cfg, onMode, onShow, onAgain }
+//   host.current = { cfg, onMode, onShow, onWon, onAgain }
 //   board.begin()  a new round · board.toggle()  pause, go on
 //
 // modes: playing, paused, won (the round is over)
@@ -42,7 +42,7 @@ export default function makeBoard(canvas, area, host) {
   }
   const begin = () => {
     s = newRound(host.current.cfg)
-    look = { t: 0, marks: marks(), slide: 1, leaves: Array.from({ length: 9 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, a: i, s: 0.7 + (i % 4) * 0.2 })), gull: 300, touched: false }
+    look = { t: 0, marks: marks(), slide: 1, leaves: Array.from({ length: 9 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, a: i, s: 0.7 + (i % 4) * 0.2 })), gull: 300, touched: false, took: 0 }
     arrive()
     feel.clear()
     mode = ''
@@ -106,7 +106,7 @@ export default function makeBoard(canvas, area, host) {
       sfx.noise({ dur: 0.5, gain: 0.035, filterFreq: 500, sweep: 900, filter: 'bandpass' })
       arrive()
     },
-    over() { ended = last; if (s.won) sfx.win(); setMode('won') },
+    over() { ended = last; if (s.won) sfx.win(); if (s.won) host.current.onWon((look.took * 1000) / 60); setMode('won') },
   }
   const tell = (what, ...more) => on[what](...more)
 
@@ -168,6 +168,7 @@ export default function makeBoard(canvas, area, host) {
     if (mode === 'paused' || !gone) { roll.to(0); return }
     s.cfg = host.current.cfg
     const free = feel.steps(gone), { ball } = s
+    if (mode === 'playing' && look.touched) look.took += gone // the time of the round, from the first stroke on
     if (mode === 'playing' && free) for (let i = 0; i < steps; i++) {
       const x = ball.x, y = ball.y, was = s.i, strokes = s.strokes
       ball.px = x; ball.py = y

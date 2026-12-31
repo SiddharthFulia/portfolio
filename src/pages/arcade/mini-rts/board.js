@@ -190,7 +190,8 @@ export default function makeBoard(canvas, host) {
   }
   function finish() {
     const won = s.over === 'won', { people: beaten } = tally.beaten, { people: lost } = tally.lost
-    const text = won ? `It took ${clock(s.elapsed)}. You beat ${lots(beaten, 'enemy', 'enemies')} and lost ${lost} of your people.`
+    const took = won && host.current.onWon(s.elapsed * 1000)
+    const text = won ? `It took ${took}. You beat ${lots(beaten, 'enemy', 'enemies')} and lost ${lost} of your people.`
       : s.gold >= 60 ? `It stood for ${clock(s.elapsed)}, and ${floor(s.gold)} gold was still unspent.` : `It stood for ${clock(s.elapsed)}. You beat ${lots(beaten, 'enemy', 'enemies')} on the way.`
     tell('end', { won, text, score: s.score, time: clock(s.elapsed) })
     setMode(won ? 'won' : 'over')

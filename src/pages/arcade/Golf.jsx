@@ -14,6 +14,7 @@ import StartHint from '../../components/arcade/StartHint'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
+import { clearedIn } from '../../lib/player/times'
 import makeBoard from './golf/board'
 import { CUSTOM_SCHEMA, DIFFICULTIES, HOLES, PAR, called } from './golf/rules'
 import './golf/golf.css'
@@ -65,11 +66,12 @@ export default function Golf() {
   const [ui, setUi] = useState({ i: 0, strokes: 0, total: 0, sum: 0, card: [], holed: false, touched: false })
   const [best, setBest] = useState(readBest)
   const [record, setRecord] = useState(null)
+  const [took, setTook] = useState('') // the time of a round that took no more than par
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
 
   const again = () => { setRecord(null); board.current.begin() }
-  host.current = { cfg, onShow: setUi, onMode: setStatus, onAgain: again }
+  host.current = { cfg, onShow: setUi, onMode: setStatus, onWon: (ms) => setTook(clearedIn('golf', difficulty, null, ms).text), onAgain: again }
   useEffect(() => {
     board.current = makeBoard(canvasRef.current, areaRef.current, host)
     board.current.begin()
@@ -124,7 +126,7 @@ export default function Golf() {
       onCustomChange={setCustom}
       controls={CONTROLS}
       overlay={done ? (
-        <GameOverlay won={won} title={ui.sum === 0 ? 'Round in par' : `${toPar(ui.sum)} par`} text={text()} stats={[['Strokes', ui.total], ['Best round', best ?? ui.total]]} action="Play again" onAction={again}>
+        <GameOverlay won={won} title={ui.sum === 0 ? 'Round in par' : `${toPar(ui.sum)} par`} text={won ? `${text()} The round took ${took}.` : text()} stats={[['Strokes', ui.total], ['Best round', best ?? ui.total]]} action="Play again" onAction={again}>
           <Card card={ui.card} />
         </GameOverlay>
       ) : null}

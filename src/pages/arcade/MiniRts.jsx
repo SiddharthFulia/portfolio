@@ -17,6 +17,7 @@ import useSound from '../../components/arcade/useSound'
 import useWide from '../../components/arcade/useWide'
 import makeBoard, { clock, DOES, NAMES } from './mini-rts/board'
 import { BUILDINGS, UNITS } from './mini-rts/engine'
+import { clearedIn } from '../../lib/player/times'
 import { drawFolk } from './mini-rts/folk'
 import { drawHouse } from './mini-rts/houses'
 import { CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './mini-rts/rules'
@@ -56,7 +57,8 @@ export default function MiniRts() {
   const [record, setRecord] = useState(null) // for the end card, when the best score was beaten
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), board = useRef(null), host = useRef(null), show = useRef({ panel: setPanel, end: setEnd })
-  host.current = { cfg, onMode: setStatus, onShow: show.current }
+  // The scoreboard says the time of a victory, so it is only kept here.
+  host.current = { cfg, onMode: setStatus, onShow: show.current, onWon: (ms) => clearedIn('mini-rts', difficulty, null, ms, { quiet: true }).text }
 
   useEffect(() => {
     board.current = makeBoard(canvasRef.current, host)
