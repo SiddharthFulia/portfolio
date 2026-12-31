@@ -1,6 +1,7 @@
 import { get, post, del, patch } from './request';
 import { ENDPOINTS } from './endpoints';
 import { plain, UNREADABLE } from '../lib/plainError';
+import { keepOwn, listOwn, vaultOpen } from '../lib/ownWork';
 
 // "A coiled dragon" → a scene of simple shapes for the Scene tab of /ai/3d. The
 // server asks the model and reads its answer; a failure is a sentence to show.
@@ -291,6 +292,7 @@ export async function summarizeText(text) {
 export async function submitLipsync(payload = {}) {
   try {
     const data = await post(ENDPOINTS.LIPSYNC, payload, { timeout: 60000 });
+    keepOwn('lipsync', data?.data?.jobId);
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -301,6 +303,7 @@ export async function getLipsyncStatus(jobId) {
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function listLipsyncJobs({ status = 'completed', visibility = 'public', page = 1, limit = 24 } = {}) {
+  if (!vaultOpen()) return listOwn('lipsync', getLipsyncStatus, { status, page, limit });
   try {
     const data = await get(ENDPOINTS.LIPSYNC_LIST, { status, visibility, page, limit }, { timeout: 8000 });
     return { data: data?.data || data, error: null };
@@ -317,6 +320,7 @@ export async function lipsyncBulkAction(action, ids) {
 export async function submitAudio(payload = {}) {
   try {
     const data = await post(ENDPOINTS.AUDIO, payload, { timeout: 60000 });
+    keepOwn('audio', data?.data?.jobId);
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -336,6 +340,7 @@ export async function getAudioStatus(jobId) {
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function listAudioJobs({ status = 'completed', kind, visibility = 'public', page = 1, limit = 24 } = {}) {
+  if (!vaultOpen()) return listOwn('audio', getAudioStatus, { status, page, limit });
   try {
     const q = { status, visibility, page, limit };
     if (kind) q.kind = kind;
@@ -354,6 +359,7 @@ export async function audioBulkAction(action, ids) {
 export async function submitCinema(payload = {}) {
   try {
     const data = await post(ENDPOINTS.CINEMA, payload, { timeout: 60000 });
+    keepOwn('cinema', data?.data?.projectId);
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -364,6 +370,7 @@ export async function getCinemaStatus(projectId) {
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function listCinemaProjects({ status = 'completed', visibility = 'public', page = 1, limit = 24 } = {}) {
+  if (!vaultOpen()) return listOwn('cinema', getCinemaStatus, { status, page, limit });
   try {
     const data = await get(ENDPOINTS.CINEMA_LIST, { status, visibility, page, limit }, { timeout: 8000 });
     return { data: data?.data || data, error: null };
@@ -778,6 +785,7 @@ export async function chessListLiveMatches() { try { const data = await get(`${E
 export async function combineCreate({ sources, title }) {
   try {
     const data = await post(ENDPOINTS.COMBINE, { sources, title }, { timeout: 10000 });
+    keepOwn('combine', data?.data?.jobId);
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -793,6 +801,7 @@ export async function combineStatus(id) {
 //   page       : 1-based
 //   pageSize   : 1..1000 (server clamps); default 20
 export async function combineList({ visibility = 'public', status, page = 1, pageSize = 20 } = {}) {
+  if (!vaultOpen()) return listOwn('combine', combineStatus, { status, page, limit: pageSize });
   try {
     const params = { visibility, page, pageSize };
     if (status) params.status = status;
