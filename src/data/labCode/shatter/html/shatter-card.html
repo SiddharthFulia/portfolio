@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass card</title>
+<style>
+  body { display: grid; place-items: center; min-height: 100vh; margin: 0; background: #0a0a0e; }
+
+  /* @include core/ShatterCard.module.css */
+</style>
+</head>
+<body>
+
+<!-- A card of glass: it cracks where you press it and falls in pieces, and the next one stands behind it. -->
+<button type="button" class="card">
+  <strong></strong>
+  <span></span>
+</button>
+
+<script>
+  const settings = {
+    cracks: 10,    // that run from the hit to the edges
+    gravity: 2600, // px a second, every second
+    spin: 160,     // degrees a second
+  }
+  // @include core/cards.js
+
+  /* @include core/shatter.js */
+
+  const button = document.querySelector('.card')
+  let at = 0
+
+  function show() {
+    const card = CARDS[at % CARDS.length]
+    button.querySelector('strong').textContent = card.title
+    button.querySelector('span').textContent = card.line
+    button.style.background = card.look
+  }
+  show()
+
+  // The pieces are copies of the card as it is now, so the next one can take its place at once.
+  button.addEventListener('click', (event) => {
+    shatter(button, event, settings)
+    at += 1
+    show()
+  })
+</script>
+</body>
+</html>

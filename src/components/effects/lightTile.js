@@ -1,5 +1,7 @@
 // The web of light that waves throw on the ground, painted once into a texture
 // that repeats: r the web, g soft bands for rays.
+import { HASH } from './hash';
+
 export const TILE = [`#version 300 es
 layout(location = 0) in vec2 aPos;
 out vec2 vUv;
@@ -8,14 +10,15 @@ precision highp float;
 in vec2 vUv;
 out vec4 colour;
 const float TAU = 6.2831853, CELLS = 7.0;
-vec2 hash(vec2 p) { p = mod(p, CELLS); return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+${HASH}
+vec2 spot(vec2 p) { p = mod(p, CELLS); return vec2(hash(p), hash(p + 50.0)); } // where in its cell a point lies
 void main() {
   vec2 p = vUv + 0.045 * sin(TAU * (vUv.yx * vec2(2.0, 3.0) + vec2(0.1, 0.6))) + 0.022 * sin(TAU * (vUv.yx * vec2(5.0, 4.0) + 0.3));
   p *= CELLS;
   vec2 cell = floor(p), f = p - cell;
   float one = 9.0, two = 9.0; // the nearest point and the one after it
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 o = vec2(x, y); float d = length(o + hash(cell + o) - f);
+    vec2 o = vec2(x, y); float d = length(o + spot(cell + o) - f);
     if (d < one) { two = one; one = d; } else two = min(two, d);
   }
   float web = 0.16 + 0.84 * exp(-(two - one) * 9.0) + 0.3 * one * one;

@@ -22,7 +22,7 @@ export const LAB_DEMOS = [
   { id: 'neon',        cat: 'motion',       title: 'Neon Sign Text',        desc: 'A neon sign that flickers on letter by letter.', tags: ['CSS Glow', 'Flicker'] },
   { id: 'wave',        cat: 'motion',       title: 'Wave Visualizer',       desc: 'Sine, triangle and square waves in layers you can tune.', tags: ['Canvas', 'Sine/Tri/Sq', 'Layers'] },
 
-  // Effects (7)
+  // Effects (13)
   { id: 'warp',        cat: 'effects',      title: 'Warp Drive',            desc: 'Press once and the stars stretch into light.', tags: ['Canvas', 'Starfield', 'Blue-shift'] },
   { id: 'neural',      cat: 'effects',      title: 'Neural Particles',      desc: 'A net of particles that opens up around your pointer.', tags: ['Canvas', 'Mouse repel'] },
   { id: 'particles',   cat: 'effects',      title: 'Particle Playground',   desc: 'Pull, push or trail hundreds of particles across a field.', tags: ['Canvas', 'Gravity wells', 'Palettes'] },
@@ -30,6 +30,12 @@ export const LAB_DEMOS = [
   { id: 'matrix',      cat: 'effects',      title: 'Matrix Rain',           desc: 'Green katakana rain. You know the film.', tags: ['Katakana', 'Canvas'] },
   { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Click into the Mandelbrot set and keep falling.', tags: ['Deep zoom', 'Complex plane'] },
   { id: 'holographic', cat: 'effects',      title: 'Holographic Card',      desc: 'A foil trading card that tilts and shines as you move.', tags: ['3D Tilt', 'Rainbow', 'Mouse'] },
+  { id: 'liquid-glass', cat: 'effects',     title: 'Liquid Glass',          desc: 'A glass lens that bends the page under it. Drag it around.', tags: ['SVG filter', 'Backdrop', 'Drag'] },
+  { id: 'scroll-reveal', cat: 'effects',    title: 'Scroll Reveal',         desc: 'Pictures and words that open as you scroll to them.', tags: ['Clip-path', 'Observer', 'Stagger'] },
+  { id: 'flashlight',  cat: 'effects',      title: 'Flashlight',            desc: 'The light is out, and a torch follows your pointer or your finger.', tags: ['Torch', 'Pointer', 'Touch'] },
+  { id: 'silk',        cat: 'effects',      title: 'Silk',                  desc: 'A sheet of silk that falls into place and gives way to your hand.', tags: ['WebGL', 'Cloth', 'Verlet'] },
+  { id: 'shatter',     cat: 'effects',      title: 'Glass Shatter',         desc: 'A card that cracks where you press it and falls in pieces.', tags: ['CSS 3D', 'Animations', 'Geometry'] },
+  { id: 'photo-spiral', cat: 'effects',     title: 'Photo Spiral',          desc: 'A tunnel of pictures that turns as you scroll and follows your drag.', tags: ['CSS 3D', 'Scroll', 'Drag'] },
 
   // Interactions (5)
   { id: 'thinking-orbs', cat: 'interactions', title: 'Thinking Orbs',        desc: 'Nine small orbs that show what an AI is busy with.', tags: ['AI UX', '9 states', 'MIT'] },

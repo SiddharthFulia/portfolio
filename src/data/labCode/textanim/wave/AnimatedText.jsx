@@ -12,8 +12,7 @@ const LETTERS = [
 // further along than the one before it: that turns one movement into a wave.
 const LETTER = [
   'inline-block [text-shadow:0_0_10px_color-mix(in_srgb,currentColor_27%,transparent)] motion-reduce:[animation:none]',
-  '[animation:text-wave_calc(var(--pace)*42)_ease-in-out_infinite]',
-  '[animation-delay:calc(var(--pace)*var(--i)*-3.3)]',
+  '[animation:text-wave_calc(var(--pace)*42)_ease-in-out_calc(var(--pace)*var(--i)*-3.3)_infinite]',
 ].join(' ')
 
 export default function AnimatedText({

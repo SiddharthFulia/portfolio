@@ -33,6 +33,14 @@ const lab = (id, rest) => [`lab/${id}`, { url: `/lab?exp=${id}`, root: '[data-th
 const ring = (i, n, r, q = r) => [0.5 + r * Math.cos(i / n * TAU), 0.5 + q * Math.sin(i / n * TAU)]
 const eight = (i, n) => [0.5 + 0.34 * Math.sin(i / n * TAU), 0.5 + 0.3 * Math.sin(i / n * TAU * 2)]
 const DT = 50 // one frame, ms
+// A drag that takes the photo spiral on by its eleven pictures in 80 frames. It is only turned then, so the drag
+// turns it the rest of the way round, and the last frame meets the first. 14 pictures in a turn, stage 960 x 540
+const lean = Math.atan(1.25 / 14)
+const spiral = (i) => {
+  const a = i / 80 * TAU * (1 - 11 / 14 * Math.cos(lean) ** 2)
+  const far = 1 / (1 / 180 - i / 80 * 11 * TAU * Math.sin(lean) * Math.cos(lean) / (14 * 0.9 * 528))
+  return [0.5 + far * Math.cos(a) / 960, 0.5 + far * Math.sin(a) / 540]
+}
 const COVER = '[data-shot] { object-fit: cover }'
 const CANVAS_ONLY = '[data-shot] > :not(canvas) { display: none !important }'
 // Types a program a few characters per frame, then runs it.
@@ -74,6 +82,13 @@ export const SHOTS = Object.fromEntries([
   // Seahorse valley, one zoom step every 0.8 s
   lab('fractal', { stage: 'canvas', css: COVER, clip: { secs: 5, still: 4, step: async (s, i) => { if (i % 16 === 12 && i < 80) await s.press(...(i === 12 ? [0.5018, 0.5527] : [0.5, 0.5])) } } }),
   lab('holographic', { view: [960, 540], css: '[data-shot] { padding: 0 !important }', prep: async (s) => { await s.move(0.61, 0.3); await s.wait(600) }, clip: { secs: 3, step: (s, i) => s.move(...ring(i, 60, 0.12, 0.3)) } }),
+  lab('liquid-glass', { view: [720, 405], bare: true, cursor: true, stage: '.lab-glass', css: '[data-shot] p { display: none } [data-shot] { border-radius: 0 !important }', prep: async (s) => { await s.move(0.5, 0.4); await s.page.mouse.down(); await s.wait(300) }, clip: { secs: 5, step: (s, i) => s.move(...ring(i, 100, 0.18, 0.12)) } }),
+  lab('scroll-reveal', { view: [640, 360], stage: '.lab-reveal', css: '[data-shot] { border-radius: 0 !important; scrollbar-width: none }', prep: (s) => s.wait(1500), clip: { secs: 6, fade: 0.4, still: 2.2, step: (s, i) => s.page.evaluate((far) => { const box = document.querySelector('.lab-reveal'); box.scrollTop = far * (box.scrollHeight - box.clientHeight) }, Math.min(1, i / 90)) } }),
+  lab('flashlight', { view: [640, 360], bare: true, stage: '.lab-dark', css: '[data-shot] > button { display: none }', prep: async (s) => { await s.move(...eight(-6, 80)); await s.wait(700) }, clip: { secs: 4, fade: 0.4, step: (s, i) => s.move(...eight(i - 6, 80)) } }),
+  lab('silk', { view: [960, 540], stage: 'canvas', css: COVER, prep: async (s) => { await s.wait(1000); for (let i = 0; i < 70; i++) { await s.move(...eight(i + 22, 70)); await s.wait(DT) } }, clip: { secs: 4, fade: 0.5, step: (s, i) => s.move(...eight(i + 22, 70)) } }),
+  // The pieces fall in a layer of their own. Three cards, so the loop ends where it begins
+  lab('shatter', { view: [960, 540], stage: '.lab-screen', cursor: true, init: (page) => page.addInitScript(() => localStorage.setItem('sid-hints', '{"lab-shatter":1}')), css: 'body > [inert] { z-index: 2147483500 !important } body > [inert], body > [inert] * { visibility: visible !important }', prep: async (s) => { await s.move(0.56, 0.36); await s.wait(300) }, clip: { secs: 4, still: 0.45, step: async (s, i) => { const n = [4, 30, 56].indexOf(i); if (n >= 0) await s.press(...[[0.56, 0.36], [0.44, 0.6], [0.53, 0.5]][n]) } } }),
+  lab('photo-spiral', { view: [960, 540], stage: '.lab-screen', css: '[data-shot] > :not(:first-child) { display: none }', prep: async (s) => { await s.wait(1000); await s.move(...spiral(0)); await s.page.mouse.down() }, clip: { secs: 4, still: 0, step: (s, i) => s.move(...spiral(i)) } }),
 
   // Interactions
   lab('thinking-orbs', { view: [400, 225], stage: 'section[aria-label="Nine orb states"]', css: '[data-shot] { display: grid !important; grid-template-columns: repeat(3, auto) !important; place-content: space-evenly; gap: 14px 34px !important; font-size: 0 } [data-shot] > :nth-child(n+7), [data-shot] :not(canvas, :has(canvas)) { display: none !important } [data-shot] * { font-size: 0 !important } [data-shot] :has(canvas) { display: contents !important } [data-shot] canvas { zoom: 1.25 }', prep: async (s) => { await s.click('64 px'); await s.wait(1500) }, clip: { secs: 4, fade: 0.4 } }),

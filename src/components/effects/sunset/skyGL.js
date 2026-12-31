@@ -1,5 +1,6 @@
 // The sky, the skyline and the river in one shader on one rectangle.
 // draw() takes the moment of the evening; nothing is kept between two pictures.
+import { HASH_1 } from '../hash'
 import { breathe } from '../afterPaint'
 import { coloursAt } from './palette'
 import { paintSkyline, TALL } from './skyline'
@@ -15,7 +16,7 @@ uniform vec3 uMoonAt; // the same
 uniform vec3 uC[10];
 uniform sampler2D uLand, uLights, uNoise;
 
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+${HASH_1}
 float noise(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return texture2D(uNoise, (i + f + 0.5) / 256.0).r; }
 
 // Everything above the skyline. p is measured in picture heights.

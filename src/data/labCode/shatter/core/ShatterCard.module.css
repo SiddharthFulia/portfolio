@@ -1,0 +1,20 @@
+/* The pieces are copies outside of your page's layout: a rule that needs a parent, like
+   ".cards .card", would not reach them. */
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  width: min(100%, 320px);
+  aspect-ratio: 3 / 4;
+  padding: 24px;
+  border: 0;
+  border-radius: 20px;
+  color: #fff;
+  font: 16px/1.4 system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.card strong { font-size: 32px; line-height: 1.1; }
+.card:focus-visible { outline: 3px solid #fbbf24; outline-offset: 4px; }

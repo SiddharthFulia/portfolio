@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashlight</title>
+<style>
+  body { margin: 0; }
+
+  /* @include core/Flashlight.module.css */
+  .room { min-height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- The light is out, and a torch follows the pointer or the finger. -->
+<div class="room out">
+  <h2>Who turned off the light?</h2>
+  <p>Look around. Escape or the button brings it back.</p>
+  <button type="button" class="switch">Light on</button>
+  <div class="dark" aria-hidden="true"></div>
+</div>
+
+<script>
+  /* @include core/startTorch.js */
+
+  const room = document.querySelector('.room')
+  const button = room.querySelector('.switch')
+  startTorch(room, { lag: 90 }) // ms the light is behind the hand
+
+  function turn(out) {
+    room.classList.toggle('out', out)
+    button.textContent = out ? 'Light on' : 'Light out'
+  }
+  button.addEventListener('click', () => turn(!room.classList.contains('out')))
+  window.addEventListener('keydown', (event) => { if (event.key === 'Escape') turn(false) })
+</script>
+</body>
+</html>

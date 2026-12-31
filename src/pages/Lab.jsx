@@ -54,6 +54,9 @@ const HolographicCard        = lazy(() => import('../components/lab/HolographicC
 const AuroraEffect           = lazy(() => import('../components/lab/AuroraEffect'))
 const MorphingBlob           = lazy(() => import('../components/lab/MorphingBlob'))
 const Cube3D                 = lazy(() => import('../components/lab/Cube3D'))
+const LiquidGlass            = lazy(() => import('../components/lab/LiquidGlass'))
+const ScrollReveal           = lazy(() => import('../components/lab/ScrollReveal'))
+const Flashlight             = lazy(() => import('../components/lab/Flashlight'))
 const InfiniteMarquee        = lazy(() => import('../components/lab/InfiniteMarquee'))
 const NeonText               = lazy(() => import('../components/lab/NeonText'))
 const MagneticButton         = lazy(() => import('../components/lab/MagneticButton'))
@@ -64,6 +67,10 @@ const ParticlePlayground     = lazy(() => import('../components/lab/ParticlePlay
 const TextAnimator           = lazy(() => import('../components/lab/TextAnimator'))
 const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenerator'))
 const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
+// Effects of this site, small enough to take home
+const Silk                   = lazy(() => import('../components/lab/Silk'))
+const GlassShatter           = lazy(() => import('../components/lab/GlassShatter'))
+const PhotoSpiral            = lazy(() => import('../components/lab/PhotoSpiral'))
 
 const CodePanel = lazy(() => import('../components/lab/code/CodePanel'))
 
@@ -84,6 +91,12 @@ const COMPONENTS = {
   matrix:          MatrixRain,
   fractal:         FractalExplorer,
   holographic:     HolographicCard,
+  'liquid-glass':  LiquidGlass,
+  'scroll-reveal': ScrollReveal,
+  flashlight:      Flashlight,
+  silk:            Silk,
+  shatter:         GlassShatter,
+  'photo-spiral':  PhotoSpiral,
   'thinking-orbs': ThinkingOrbsGallery,
   magnetic:        MagneticButton,
   cube:            Cube3D,

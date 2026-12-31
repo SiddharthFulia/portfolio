@@ -1,0 +1,6 @@
+.silk {
+  display: block;
+  width: 100%;
+  height: min(70vh, 560px);
+  touch-action: pan-y; /* a finger strokes sideways and still scrolls the page */
+}

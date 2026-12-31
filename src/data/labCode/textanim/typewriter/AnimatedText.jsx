@@ -15,9 +15,9 @@ const LETTERS = [
 // --i is the number of the letter, so its delay is all it needs to know. The caret is a
 // shadow: a border would push the next letter to the side. Behind the last one it blinks.
 const LETTER = [
-  'inline-block [animation-delay:calc(var(--pace)*var(--i))] motion-reduce:[animation:none]',
-  '[animation:text-appear_0.12s_backwards,text-caret_var(--pace)]',
-  'last:[animation:text-appear_0.12s_backwards,text-blink_1s_steps(1)_infinite]',
+  'inline-block [--delay:calc(var(--pace)*var(--i))] motion-reduce:[animation:none]',
+  '[animation:text-appear_0.12s_var(--delay)_backwards,text-caret_var(--pace)_var(--delay)]',
+  'motion-safe:last:[animation:text-appear_0.12s_var(--delay)_backwards,text-blink_1s_var(--delay)_steps(1)_infinite]',
 ].join(' ')
 
 export default function AnimatedText({ text = 'Hello World!', pace = 80, first = '#22d3ee' }) { // pace in ms

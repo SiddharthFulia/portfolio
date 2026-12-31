@@ -110,7 +110,7 @@ function CodeBox({ file, was, wrap, label, onPart, tabs, ...rest }) {
   const onKeyDown = (e) => {
     const all = linesOf(box.current)
     if ((e.ctrlKey || e.metaKey) && e.key === 'a') { e.preventDefault(); from.current = 0; markLines(box.current, 0, all.length - 1); return }
-    if (e.key === 'Escape' && markedIn(box.current)) { window.getSelection().removeAllRanges(); return }
+    if (e.key === 'Escape' && markedIn(box.current)) { e.stopPropagation(); window.getSelection().removeAllRanges(); return }
     if (!e.shiftKey || !/^Arrow(Up|Down)$/.test(e.key)) return
     e.preventDefault()
     const index = (el) => [...all].indexOf(el)
