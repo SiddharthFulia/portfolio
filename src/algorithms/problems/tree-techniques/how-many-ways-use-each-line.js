@@ -286,8 +286,8 @@ vector<int> talksOnStrings(const vector<vector<int>>& strings) {
           if (i === 0) yield { at: 'walk', say: `${here === 1 ? `Child ${a} is alone on its side` : `From child ${a} you still reach ${kids(one.slice(1).sort((x, y) => x - y))}, so ${here} children are on this side`}. On the other side ${there === 1 ? 'is' : 'are'} ${n} − ${here} = ${there}.`, vars: { here, there }, net: sides, table: table() }
           if (i === 0) {
             const [c, d] = here > 1 ? [side[0], side.at(-1)] : [other[0], other.at(-1)]
-            if (n > 2) yield { at: 'walk', say: `Child ${c} and child ${d} are on the same side. They still reach each other without the cut string, so their talk never used it.`, vars: { here, there }, net: look({ now: [c, d] }, { now: pairsOf(wayBack(search(links, c).before, d)) }), table: table() }
-            yield { at: 'walk', say: `Child ${side.at(-1)} and child ${other.at(-1)} are on different sides. They cannot reach each other any more, so their talk used the string.`, vars: { here, there }, net: look({ now: [side.at(-1), other.at(-1)] }, {}), table: table() }
+            if (n > 2) yield { at: [], say: `Child ${c} and child ${d} are on the same side. They still reach each other without the cut string, so their talk never used it.`, vars: { here, there }, net: look({ now: [c, d] }, { now: pairsOf(wayBack(search(links, c).before, d)) }), table: table() }
+            yield { at: [], say: `Child ${side.at(-1)} and child ${other.at(-1)} are on different sides. They cannot reach each other any more, so their talk used the string.`, vars: { here, there }, net: look({ now: [side.at(-1), other.at(-1)] }, {}), table: table() }
           }
           talks.push(here * there)
           const done = { vars: { here, there }, net: show({ on: talks, tone: { pair: side, good: other }, paths: { now: [[a, b]], pair: inside(side), good: inside(other) } }), table: table(true) }
@@ -646,5 +646,5 @@ function talksOnStrings(strings) {
     { q: 'What if several children live behind one window?', a: 'Let `known` begin with the number of children at that window in place of 1. The sides are then sums of these numbers, and two children at the same window need no string for their talk.' },
     { q: 'Does it work if the strings form a circle?', a: 'No. Then cutting one string of the circle does not divide the net, and there are two ways to choose from. For such nets one searches from every child and counts the shortest ways.' },
   ],
-  related: ['size-of-every-subtree', 'sum-of-distances-to-all-nodes', 'balance-point-of-a-tree', 'tree-as-a-short-code'],
+  related: ['size-of-every-subtree', 'sum-of-distances-to-all-nodes', 'balance-point-of-a-tree', 'lines-between-chosen-nodes'],
 }

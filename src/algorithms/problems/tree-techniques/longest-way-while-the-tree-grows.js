@@ -130,7 +130,7 @@ export default {
           const ways = range(0, i + 1).map((v) => between(joinsAt, i, v).way), tracks = ways.map((w) => w.length - 1), most = Math.max(...tracks), far = tracks.indexOf(most), more = most > longest, old = longest
           longest = Math.max(longest, most); out.push(longest)
           const what = i === 1 ? 'Station 1 opens beside station 0. A longer ride has to begin at the new station, because the old ones stay as they are. ' : `Station ${i} opens beside station ${joinsAt[i]}. `
-          const how = i === 1 ? 'So the longest one has 1 track now.' : `${tracks.filter((t) => t === most).length > 1 ? `The farthest stations are ${many(most, 'track')} away, for example station ${far}.` : `The farthest station is ${far}, ${many(most, 'track')} away.`} ${more ? `That is more than ${old}, so the longest ride has ${longest} now.` : `The longest ride has ${old} already, so it stays.`}`
+          const how = i === 1 ? 'So the longest one has 1 track now.' : `${tracks.filter((t) => t === most).length > 1 ? `The farthest stations are ${many(most, 'track')} away, for example station ${far}.` : `Station ${far} is the farthest, ${many(most, 'track')} away.`} ${more ? `That is more than ${old}, so the longest ride has ${longest} now.` : `The longest ride has ${old} already, so it stays.`}`
           yield { at: ['open', 'more'], say: what + how, vars: { i, longest }, net: draw(i + 1, { notes: tracks, tone: { now: [i], [more ? 'good' : 'pair']: [far] }, paths: { [more ? 'good' : 'pair']: pairsOf(ways[far]) } }), rides: row({ [more ? 'good' : 'now']: [i] }) }
         }
         yield { at: 'end', say: n === 1 ? 'No other station opens, so that is all.' : `All ${n} stations are open. Each time you had to measure to every station that was open.`, vars: { longest }, net: draw(n), rides: row({ good: range(0, n) }) }
@@ -256,7 +256,7 @@ vector<int> longestRides(const vector<int>& joinsAt) {
       idea: [
         'Remember the longest ride with its two ends, `a` and `b`. When a new station opens, measure to these two only. No other station is farther away from it than the farther one of these two.',
         'If one of the two rides is longer than `longest`, it is the new longest one. The new station becomes one end, and the end to which this ride goes stays the other. If neither is longer, nothing changes.',
-        'The helper `tracks` measures from `x` to `y`. As long as they are different, the one with the larger number rides one track towards station 0. It opened later, so the smaller one cannot ride over it on its way to station 0. Where both meet, the tracks are counted.',
+        'The helper `tracks` measures from `x` to `y`. As long as they are different, the one with the larger number rides one track towards station 0. It opened later, so the smaller one cannot ride over it on its way to station 0. When both are at the same station, `count` holds the length of the way.',
       ],
       right: [
         'Why are two ends enough? Think of the middle of the longest ride. Its ends lie on different sides, so from the new station you reach at least one of them over the middle.',

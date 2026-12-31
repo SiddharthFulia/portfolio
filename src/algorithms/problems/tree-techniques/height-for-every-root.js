@@ -704,5 +704,5 @@ function minutesUntilAllBurn(sees) {
     { q: 'Can I add up the answers from neighbour to neighbour, as with sums of distances?', a: 'Not in the same way. From a sum you can take away what came from one neighbour. From a largest number you cannot, so each node would have to keep its largest and its second largest arm. The three fires spare you that.' },
     { q: 'What changes if some lines take longer than others?', a: 'The three fires still work: add the minutes of each line in place of 1, and look for the largest number, because the last in the list need not be the latest any more. Taking away layer by layer does not work then.' },
   ],
-  related: ['longest-way-in-a-tree-with-lengths', 'sum-of-distances-to-all-nodes', 'roots-for-the-lowest-tree', 'balance-point-of-a-tree'],
+  related: ['longest-way-while-the-tree-grows', 'longest-way-in-a-tree-with-lengths', 'sum-of-distances-to-all-nodes', 'roots-for-the-lowest-tree', 'balance-point-of-a-tree'],
 }
