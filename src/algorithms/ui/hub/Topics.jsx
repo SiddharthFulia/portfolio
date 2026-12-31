@@ -1,0 +1,59 @@
+// The way into /algorithms: all topics on six shelves, one press away. Beside them,
+// where a mouse and enough room are, stands what the topic under the pointer holds
+// (Preview.jsx).
+import { lazy, memo, Suspense, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { BY_SECTION } from 'virtual:algorithms/counts'
+import { useMedia } from '../../../components/swarm/lib/hooks'
+import { sectionPath } from '../../entry.js'
+import { FAMILIES, SECTION_BY_ID } from '../../sections.js'
+import { moveIn } from './arrows.js'
+import Sign from './Sign'
+import './hub.css'
+
+const Preview = lazy(() => import('./Preview'))
+export const SHELVES = FAMILIES.map((f) => ({ ...f, topics: f.topics.filter((id) => BY_SECTION[id]).map((id) => SECTION_BY_ID[id]) })).filter((f) => f.topics.length)
+const FIRST = SHELVES[0]?.topics[0]
+
+const Topic = memo(function Topic({ s, done }) {
+  const n = BY_SECTION[s.id]
+  return (
+    <Link to={sectionPath(s.id)} className="tp-topic" data-topic={s.id} style={{ '--hue': s.hue, '--done': done / n }}>
+      <Sign id={s.id} />
+      <span className="tp-name">{s.name}</span>
+      <span className="tp-count">{done > 0 && <><b>{done}</b><span aria-hidden>/</span><span className="sr-only"> of </span></>}{n}<span className="sr-only">{done > 0 ? ' solved' : n === 1 ? ' problem' : ' problems'}</span></span>
+    </Link>
+  )
+})
+
+// On the way to the preview the pointer crosses other topics. While it heads there,
+// inside the triangle between where it was and the edge of the preview, they wait.
+const side = ([ax, ay], [bx, by], [px, py]) => (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+const heads = (from, to, box) => { const a = [box.left, box.top - 40], b = [box.left, box.bottom + 40]; return to[0] > from[0] && side(from, a, to) >= 0 && side(from, b, to) <= 0 }
+
+export default memo(function Topics({ done }) {
+  const roomy = useMedia('(min-width: 1180px) and (hover: hover)')
+  const [shown, setShown] = useState(FIRST), [played, setPlayed] = useState(false)
+  const from = useRef(null), later = useRef(0), look = useRef(null)
+  const show = (id) => { clearTimeout(later.current); if (id) { setShown(SECTION_BY_ID[id]); setPlayed(true) } }
+  const over = (e) => {
+    if (!roomy || e.pointerType === 'touch') return
+    const at = [e.clientX, e.clientY], id = e.target.closest('[data-topic]')?.dataset.topic
+    clearTimeout(later.current)
+    if (id && id !== shown.id) { if (from.current && look.current && heads(from.current, at, look.current.getBoundingClientRect())) later.current = setTimeout(show, 260, id); else show(id) }
+    from.current = at
+  }
+  return (
+    <div className="tp-index">
+      <div className="tp-shelves" onPointerOver={over} onPointerLeave={() => clearTimeout(later.current)} onFocus={(e) => roomy && e.target.matches(':focus-visible') && show(e.target.dataset.topic)} onKeyDown={moveIn}>
+        {SHELVES.map((f) => (
+          <section key={f.id} className="tp-shelf" aria-labelledby={`shelf-${f.id}`}>
+            <h2 id={`shelf-${f.id}`}>{f.name}</h2>
+            <ul>{f.topics.map((s) => <li key={s.id}><Topic s={s} done={done[s.id] ?? 0} /></li>)}</ul>
+          </section>
+        ))}
+      </div>
+      {roomy && <div ref={look} className="tp-beside"><Suspense fallback={null}><Preview s={shown} done={done[shown.id] ?? 0} play={played} /></Suspense></div>}
+    </div>
+  )
+})
