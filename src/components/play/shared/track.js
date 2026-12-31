@@ -5,6 +5,8 @@
 // `b`, if a game's input has it, are buttons as bits. `hit` is added here: the
 // buttons that went down since the step before, also when they were let go again.
 
+const WAIT = 32; // so many inputs may wait: a stall of over a second at the pace of fast fingers
+
 export class Track {
   constructor(neutral) {
     this.neutral = neutral;
@@ -21,13 +23,18 @@ export class Track {
     list.splice(i, 0, { tick, input });
     return true;
   }
-  /** The input for this step. The object is used again for the next one. */
+  /**
+   * The input for this step. The object is used again for the next one.
+   * After a stalled line several come at once. A button that goes down twice among them was
+   * pressed twice: the second press waits for the next step, unless more wait than anybody types.
+   */
   take(tick) {
     this.now.hit = 0;
     while (this.next.length && this.next[0].tick <= tick) {
-      const { tick: at, input } = this.next.shift();
-      const hit = this.now.hit | (input.b & ~this.now.b) | (input.hit || 0);
-      Object.assign(this.now, input, { hit });
+      const { tick: at, input } = this.next[0], down = (input.b & ~this.now.b) | (input.hit || 0);
+      if (down & this.now.hit && this.next.length <= WAIT) break;
+      this.next.shift();
+      Object.assign(this.now, input, { hit: this.now.hit | down });
       this.at = at;
     }
     return this.now;
