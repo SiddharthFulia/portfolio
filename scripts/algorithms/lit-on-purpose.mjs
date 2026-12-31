@@ -1,6 +1,6 @@
 // Steps that do not go exactly with their Python code, and why that is right.
 // scripts/check-lit-lines.mjs reads this and says when an entry is not needed any more.
-//   way: the number of the approach   kind: never, both or early   name: the mark or the value
+//   way: the number of the approach   kind: never, both, early or apart   name: the mark or the value
 const HALVING = 'One step tells of a whole search by halving, and that goes both ways'
 
 export const ON_PURPOSE = {

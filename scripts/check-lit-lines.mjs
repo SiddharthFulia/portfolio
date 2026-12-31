@@ -2,10 +2,11 @@
 //   node scripts/check-lit-lines.mjs [slug or topic ...]     (npm run check:site runs it too, about 20 s)
 //
 // Every example of every approach runs in Python, line by line (algorithms/lit-lines.py),
-// and its steps are held against that. Three things are wrong:
+// and its steps are held against that. Four things are wrong:
 //   never   a step lights a line that does not run in this whole example
 //   both    a mark, or the marks of a step, light both sides of an if, but only one runs
 //   early   a step shows a value that comes only later, with a line that is not lit
+//   apart   a value is new in this step, but the arrow of the same name still stands at its old place
 // Steps that do so on purpose stand with their reason in algorithms/lit-on-purpose.mjs.
 // Solutions that roll dice are left out: their steps show another run.
 import { spawn } from 'node:child_process'
@@ -19,12 +20,21 @@ import { runSteps } from '../src/algorithms/scene/run.js'
 import { allProblems } from './algorithms/files.mjs'
 import { ON_PURPOSE } from './algorithms/lit-on-purpose.mjs'
 
-const began = Date.now(), wanted = process.argv.slice(2), all = await allProblems(), wrong = []
+const began = Date.now(), wanted = process.argv.slice(2), all = await allProblems(), wrong = [], finds = []
 const asked = all.filter((p) => !wanted.length || wanted.includes(p.slug) || wanted.includes(p.section))
 for (const w of wanted) if (!asked.some((p) => p.slug === w || p.section === w)) wrong.push(`there is no problem or topic "${w}"`)
 
 const plain = (v) => (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' || typeof v === 'boolean')
+// An arrow that points at a cell with this value shows where the value lies, and that is right as well.
+const apart = (frames, tell) => frames.forEach(({ vars = {}, views }, i) => {
+  const old = frames[i - 1]?.vars ?? {}
+  for (const view of Object.values(views)) for (const [name, at] of Object.entries(view?.at ?? {})) {
+    const now = vars[name]
+    if (typeof now === 'number' && now !== old[name] && at === old[name] && view.cells?.[at] !== now) tell(i + 1, name, `is ${now} now, but its arrow still stands at ${at}`)
+  }
+})
 const jobs = asked.flatMap((p) => p.approaches.flatMap((a, w) => {
+  p.examples.forEach(({ in: input }, i) => apart(runSteps(a, input).frames, (step, name, text) => finds.push({ slug: p.slug, way: w + 1, kind: 'apart', ex: i + 1, step, name, text })))
   if (/\brandom\b/.test(a.code.python)) return []
   const { text: code, lines: marks } = withoutMarks(a.code.python)
   const calls = p.examples.flatMap(({ in: input }, i) => {
@@ -38,7 +48,6 @@ const jobs = asked.flatMap((p) => p.approaches.flatMap((a, w) => {
 
 const LANES = Math.max(1, Number(process.env.LANES) || Math.min(8, availableParallelism() - 1))
 const home = mkdtempSync(path.join(tmpdir(), 'algo-lit-')), script = fileURLToPath(new URL('./algorithms/lit-lines.py', import.meta.url))
-const finds = []
 await Promise.all(Array.from({ length: LANES }, (_, lane) => new Promise((done) => {
   const file = path.join(home, `${lane}.json`), mine = jobs.filter((_, i) => i % LANES === lane)
   writeFileSync(file, JSON.stringify(mine))
@@ -59,6 +68,7 @@ const SAYS = {
   never: (f) => `lights "${f.name}", which never runs here: ${f.text}`,
   both: (f) => `"${f.name}" lights both sides, only one runs: ${f.text}`,
   early: (f) => `${f.name} ${f.text}`,
+  apart: (f) => `${f.name} ${f.text}`,
   broken: (f) => `the check stopped: ${f.text}`,
 }
 const key = (slug, way, kind, name) => `${slug} ${way} ${kind} ${name}`, allowed = new Map(), told = new Set()

@@ -237,13 +237,13 @@ int placeFor(const vector<int>& nums, int target) {
         const n = nums.length
         let lo = 0, hi = n
         const draw = (at, say, vars, more) => ({ at, say, vars: { target, lo, hi, ...vars }, nums: { cells: nums, at: { lo, hi }, ...more } })
-        const known = () => ({ kept: range(0, lo), pair: range(hi, n) })
+        const known = (but) => ({ kept: range(0, lo).filter((i) => i !== but), pair: range(hi, n).filter((i) => i !== but) })
         yield draw('begin', n ? `The place can be anything from 0 to ${n}. Place ${n} is behind the last book.` : 'The shelf is empty, so only place 0 is possible.')
         while (lo < hi) {
-          const middle = (lo + hi) >> 1, x = nums[middle], lower = x < target, at = { lo, middle, hi }, before = known()
+          const middle = (lo + hi) >> 1, x = nums[middle], lower = x < target
           if (lower) lo = middle + 1; else hi = middle
           const left = lo === hi ? `Only place ${lo} is left` : `Places ${lo} to ${hi} are left`
-          yield draw(lower ? 'right' : 'left', `${x} in the middle is ${lower ? `lower than ${target}, so the place comes after it` : x === target ? 'just as high, so the place is here or before it' : `higher than ${target}, so the place is here or before it`}. ${left}.`, { middle }, { at, tone: { ...before, now: [middle] } })
+          yield draw(lower ? 'right' : 'left', `${x} in the middle is ${lower ? `lower than ${target}, so the place comes after it` : x === target ? 'just as high, so the place is here or before it' : `higher than ${target}, so the place is here or before it`}. ${left}.`, { middle }, { at: { lo, middle, hi }, tone: { ...known(middle), now: [middle] } })
         }
         yield draw('done', `${lo ? `The ${lo === 1 ? 'book' : `${lo} books`} before place ${lo} ${lo === 1 ? 'is' : 'are'} lower` : 'No book is lower'}${lo < n ? ', from there on none is' : ', and the shelf ends there'}. The answer is ${lo}.`, {}, { at: { place: lo }, tone: { kept: range(0, lo), good: lo < n ? [lo] : [], pair: range(lo + 1, n) } })
         return lo

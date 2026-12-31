@@ -484,8 +484,8 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
         const most = open.indexOf(Math.max(...open))
         yield draw('count', `Wanted are the knots at which the tree hangs least deep. \`open\` counts the strings at each knot: ${most} has ${open[most]}. \`left\` is the number of knots still there.`)
         while (left > 2) {
-          yield draw(cut.length ? 'tips' : ['find', 'tips'], cut.length ? `Now ${list(layer)} ${layer.length === 1 ? 'is the tip' : 'are the tips'} of what is left. Again the neighbour is the better place, so ${layer.length === 1 ? 'it goes' : 'they go'} too.` : `${list(layer)} ${layer.length === 1 ? 'has' : 'have'} one string only: the tips. Held at a tip, all the rest hangs below its neighbour. So the neighbour is better, and no tip can be the answer.`, { bad: layer })
           left -= layer.length
+          yield draw(cut.length ? 'tips' : ['find', 'tips'], cut.length ? `Now ${list(layer)} ${layer.length === 1 ? 'is the tip' : 'are the tips'} of what is left. Again the neighbour is the better place, so ${layer.length === 1 ? 'it goes' : 'they go'} too.` : `${list(layer)} ${layer.length === 1 ? 'has' : 'have'} one string only: the tips. Held at a tip, all the rest hangs below its neighbour. So the neighbour is better, and no tip can be the answer.`, { bad: layer })
           const next = [], round = [...layer]
           for (const [k, leaf] of round.entries()) {
             for (const knot of near[leaf]) {

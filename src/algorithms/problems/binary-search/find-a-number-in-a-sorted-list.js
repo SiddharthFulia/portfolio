@@ -253,13 +253,13 @@ int findNumber(const vector<int>& nums, int target) {
         while (lo <= hi) {
           const middle = (lo + hi) >> 1, x = nums[middle], left = hi - lo + 1
           const out = [...range(0, lo), ...range(hi + 1, n)]
-          const draw = (at, say, tone) => ({ at, say, vars: { target, lo, hi, middle }, nums: { cells: nums, at: { lo, middle, hi }, tone: { gone: out, ...tone } } })
+          const draw = (at, say, tone) => ({ at, say, vars: { target, lo, hi, middle }, nums: { cells: nums, at: { lo, middle, hi: hi < 0 ? null : hi }, tone: { gone: out, ...tone } } })
           yield draw('middle', left > 1 ? `${left} places are left, ${lo} to ${hi}. The middle is place ${middle}, with ${x}.` : `Only place ${lo} is left. ${x} stands there.`, { now: [middle] })
           if (x === target) { yield draw('found', `${x} is the wanted number. The answer is place ${middle}.`, { good: [middle] }); return middle }
           const less = x < target, gone = less ? range(lo, middle + 1) : range(middle, hi + 1)
-          yield draw(less ? 'small' : 'large', `${x} is too ${less ? 'small' : 'large'}. ${gone.length === 1 ? 'So this place can go' : `So are all numbers ${less ? 'before' : 'behind'} it. ${gone.length} places can go`}: ${less ? `lo moves to ${middle + 1}` : `hi moves to ${middle - 1}`}.`, { bad: gone })
           if (less) lo = middle + 1
           else hi = middle - 1
+          yield draw(less ? 'small' : 'large', `${x} is too ${less ? 'small' : 'large'}. ${gone.length === 1 ? 'So this place can go' : `So are all numbers ${less ? 'before' : 'behind'} it. ${gone.length} places can go`}: ${less ? `lo moves to ${middle + 1}` : `hi moves to ${middle - 1}`}.`, { bad: gone })
         }
         yield { at: 'none', say: `${n ? 'The two ends have crossed, so no place is left. ' : ''}${target} is not in the list, the answer is -1.`, vars: { target, lo, hi }, nums: { cells: nums, tone: { gone: range(0, n) } } }
         return -1

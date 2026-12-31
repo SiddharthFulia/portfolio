@@ -258,7 +258,7 @@ int kthLargest(const vector<int>& nums, int k) {
             yield { at: 'found', say: `${a ? `${a} larger ${a === 1 ? 'one' : 'ones'} before it` : 'Nothing is larger'}, so ${pivot} fills place ${equal > 1 ? `${a + 1} to ${b}` : b}. The ${nth(k)} is ${pivot}.`, vars, rest: { cells, span, tone: { good: range(a, b) } } }
             return pivot
           } else {
-            yield { at: 'down', say: `${b === 1 ? 'One number is' : `${b} numbers are`} ${pivot} or larger, that is not enough for place ${k}. In the smaller part we look for place ${k} − ${b} = ${k - b}.`, vars, rest: { cells, span, tone: { gone: range(0, b) } } }
+            yield { at: 'down', say: `${b === 1 ? 'One number is' : `${b} numbers are`} ${pivot} or larger, that is not enough for place ${k}. In the smaller part we look for place ${k} − ${b} = ${k - b}.`, vars: { ...vars, k: k - b }, rest: { cells, span, tone: { gone: range(0, b) } } }
             nums = smaller
             k -= b
           }

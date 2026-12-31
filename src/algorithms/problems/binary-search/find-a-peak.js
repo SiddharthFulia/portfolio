@@ -223,7 +223,7 @@ int findPeak(const vector<int>& nums) {
           if (up) lo = middle + 1; else hi = middle
           const gone = up ? range(was.lo, middle + 1) : range(middle + 1, was.hi + 1)
           yield draw(up ? 'up' : 'down', `From place ${middle} to ${middle + 1} it goes ${up ? 'up' : 'down'}, from ${nums[middle]} to ${nums[middle + 1]}. So there is a peak ${up ? 'behind' : 'at or before'} place ${middle}: ${up ? `lo moves to ${lo}` : `hi moves to ${hi}`}.`, { middle },
-            { at: { lo: was.lo, middle, hi: was.hi }, tone: { gone: [...outside(was.lo, was.hi, n), ...gone.filter((x) => x !== middle && x !== middle + 1)], [up ? 'good' : 'bad']: [middle + 1], [up ? 'bad' : 'good']: [middle] } })
+            { at: { lo, middle, hi }, tone: { gone: [...outside(was.lo, was.hi, n), ...gone.filter((x) => x !== middle && x !== middle + 1)], [up ? 'good' : 'bad']: [middle + 1], [up ? 'bad' : 'good']: [middle] } })
         }
         yield draw('done', `Only place ${lo} is left, with height ${nums[lo]}. It is higher than everything next to it, so it is a peak.`, {}, { at: { peak: lo }, tone: { good: [lo], pair: [lo - 1, lo + 1].filter((x) => x >= 0 && x < n) } })
         return lo

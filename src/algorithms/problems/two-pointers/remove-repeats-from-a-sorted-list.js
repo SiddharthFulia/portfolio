@@ -164,10 +164,9 @@ vector<int>& keepOnce(vector<int>& visits) {
             yield draw('same', `${x} is the last one kept already. Pass over it, size stays ${size}.`, read, { kept: span(0, size - 1), pair: [size - 1], bad: [read], gone: span(size, read) })
             continue
           }
-          const why = size ? `${x} differs from ${visits[size - 1]}, the last one kept` : `${x} is the first entry`
-          visits[size] = x
-          yield draw('write', `${why}. ${read === size ? `It stands at place ${size} already` : `Write it to place ${size}`}, and the finished part has ${size + 1}.`, read, { kept: span(0, size), good: [size], gone: span(size + 1, read + 1) })
-          size++
+          const why = size ? `${x} differs from ${visits[size - 1]}, the last one kept` : `${x} is the first entry`, to = size++
+          visits[to] = x
+          yield draw('write', `${why}. ${read === to ? `It stands at place ${to} already` : `Write it to place ${to}`}, and the finished part has ${size}.`, read, { kept: span(0, to), good: [to], gone: span(size, read + 1) })
         }
         yield draw('cut', size < n ? `Everything is read. Cut the list off behind place ${size - 1}, and ${size === 1 ? 'one entry is' : `${size} entries are`} left.` : 'Everything is read, and there is nothing to cut off.', undefined, { good: span(0, size), gone: span(size, n) })
         return visits.slice(0, size)

@@ -329,8 +329,8 @@ int mostRanges(vector<vector<int>> ranges) {
           const [from, to] = list[i], before = free
           if (from >= free) {
             free = to
-            yield draw('take', taken.length ? `${from} to ${to} begins ${from === before ? 'just when' : 'after'} the hall ${from === before ? 'becomes free' : `became free at ${before}`}. Accept it. Free again at ${to}.` : `${from} to ${to} ends first of all, so it leaves the most time for others. Accept it. Free again at ${to}.`, { now: [i] })
             taken.push(i)
+            yield draw('take', taken.length > 1 ? `${from} to ${to} begins ${from === before ? 'just when' : 'after'} the hall ${from === before ? 'becomes free' : `became free at ${before}`}. Accept it. Free again at ${to}.` : `${from} to ${to} ends first of all, so it leaves the most time for others. Accept it. Free again at ${to}.`, { good: taken.slice(0, -1), now: [i] })
           } else {
             yield draw('skip', `${from} to ${to} begins at ${from}, but the hall is taken until ${free}. Leave it out.`, { bad: [i] })
             out.push(i)

@@ -222,9 +222,9 @@ bool canLeave(vector<int> enter, vector<int> leave) {
           } else if (high > came[i]) {
             yield draw('search', `Number ${came[i]} leaves after number ${high}. No number fits between these two.`, { pair: [first], now: [i] })
           } else {
+            high = came[i]
             yield draw('high', `Number ${came[i]} is higher than all before it, so it can only be the first of three.`, { good: [i] })
           }
-          high = Math.max(high, came[i])
         }
         yield draw('end', 'There are no three in the order high, low, middle. The answer is true.', { good: range(0, n) })
         return true

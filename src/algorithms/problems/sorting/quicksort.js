@@ -186,10 +186,10 @@ vector<int> quickSort(vector<int> nums) {
           yield draw('pick', `Split ${part(nums, lo, hi)}. The random choice is ${pivot}. Swap it to the right end, out of the way.`, { lo, hi, pivot }, { at: { lo, hi } }, { now: [hi] })
           let border = lo
           for (let i = lo; i < hi; i++) {
-            const x = nums[i], at = { border, i }, less = x < pivot
+            const x = nums[i], less = x < pivot
             const same = i === border
             if (less) swap(nums, i, border++)
-            yield draw(less ? ['look', 'swap'] : 'look', less ? `${x} is smaller than ${pivot}. ${same ? 'It stands at the border already' : 'Swap it to the border'}, and the border moves on to ${border}.` : `${x} is ${x === pivot ? 'equal to' : 'larger than'} ${pivot}, not smaller. It stays to the right of the border.`, { lo, hi, pivot, border, i }, { span: { smaller: [lo, border - 1] }, at }, { now: [hi], [less ? 'pair' : 'kept']: [less ? border - 1 : i] })
+            yield draw(less ? ['look', 'swap'] : 'look', less ? `${x} is smaller than ${pivot}. ${same ? 'It stands at the border already' : 'Swap it to the border'}, and the border moves on to ${border}.` : `${x} is ${x === pivot ? 'equal to' : 'larger than'} ${pivot}, not smaller. It stays to the right of the border.`, { lo, hi, pivot, border, i }, { span: { smaller: [lo, border - 1] }, at: { border, i } }, { now: [hi], [less ? 'pair' : 'kept']: [less ? border - 1 : i] })
           }
           swap(nums, border, hi)
           fixed.add(border)
@@ -332,14 +332,14 @@ vector<int> quickSort(vector<int> nums) {
           let small = lo, i = lo, large = hi
           yield draw('pick', `Split ${part(nums, lo, hi)}. The random choice is ${pivot}. Both borders start at the ends.`, { lo, hi, pivot, small, i, large }, { at: { small, i, large } }, { now: [place] })
           while (i <= large) {
-            const x = nums[i], from = { small, i, large }
+            const x = nums[i]
             let at = 'equal', say = `${x} is equal to the pivot. It stays in the middle, and i goes on.`, tone
             if (x < pivot) { at = 'less'; say = `${x} is smaller than ${pivot}. ${small === i ? 'It stands at the left border already' : `Swap it with the ${nums[small]} at the left border`}. The border and i go on.`; swap(nums, small, i); tone = { pair: [small] }; small++; i++ } else if (x > pivot) {
               const back = nums[large]
               at = 'more'; say = i === large ? `${x} is larger than ${pivot} and stands at the right border already. The border moves left.` : `${x} is larger than ${pivot}. Swap it to the right border. The ${back} from there is new, so i stays to look at it.`
               swap(nums, i, large); tone = { kept: [large] }; large--
             } else i++
-            yield draw(at, say, { lo, hi, pivot, small, i, large }, { span: { smaller: [lo, small - 1, 'pair'], larger: [large + 1, hi, 'kept'] }, at: from }, { ...tone, now: range(small, i) })
+            yield draw(at, say, { lo, hi, pivot, small, i, large }, { span: { smaller: [lo, small - 1, 'pair'], larger: [large + 1, hi, 'kept'] }, at: { small: i > large ? null : small, i, large: large < 0 ? null : large } }, { ...tone, now: range(small, i) })
           }
           range(small, large + 1).forEach((q) => fixed.add(q))
           yield draw('done', `i has passed the right border, so nothing is unknown any more. ${large > small ? `All ${large - small + 1} copies of ${pivot} are` : `${pivot} is`} final. ${small > lo || large < hi ? 'Go on with the outer groups.' : 'There are no outer groups.'}`, { lo, hi, pivot, small, large }, { span: { smaller: [lo, small - 1, 'pair'], larger: [large + 1, hi, 'kept'] } })

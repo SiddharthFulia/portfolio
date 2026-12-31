@@ -330,12 +330,13 @@ long long postsWithRibbon(long long n, const vector<int>& every) {
               yield { at: 'cut', say: `${label} ${names.length > 1 ? 'meet' : 'comes'} at ${together} first, past the last post ${n}. ${i < last ? 'Whoever joins them, there is nothing to count here' : 'There is nothing to count here'}.`, vars: { together, total }, ...draw({}, {}) }
               continue
             }
-            const own = multiples(together, n), later = own.filter((p) => every.some((x, k) => k > i && p % x === 0))
-            yield { at: 'take', say: `${label} ${names.length > 1 ? 'meet' : 'ties a ribbon'} at ${th(together)}. ${own.length === 1 ? 'That is 1 post' : `These are ${own.length}`}. ${i < last ? `Which of them get another one from ${listed(every.slice(i + 1), 'or')} later?` : `Nobody comes later, so ${own.length === 1 ? 'it counts' : 'all of them count'} here.`}`, vars: { together, total }, ...draw({ now: own }, { now: [id] }) }
+            const own = multiples(together, n), later = own.filter((p) => every.some((x, k) => k > i && p % x === 0)), alone = i === last && !who.length
+            if (alone) total += own.length
+            yield { at: 'take', say: `${label} ${names.length > 1 ? 'meet' : 'ties a ribbon'} at ${th(together)}. ${own.length === 1 ? 'That is 1 post' : `These are ${own.length}`}. ${i < last ? `Which of them get another one from ${listed(every.slice(i + 1), 'or')} later?` : `Nobody comes later, so ${own.length === 1 ? 'it counts' : 'all of them count'} here.${alone ? ` Total ${total}.` : ''}`}`, vars: { together, total }, ...draw({ now: own }, { now: [id] }) }
             const minus = i < last ? yield* count(i + 1, together, id, names) : 0
             sum += own.length - minus
             done.push(id)
-            if (!who.length) { total += own.length - minus; counted.push(...own.filter((p) => !later.includes(p))) }
+            if (!who.length) { if (!alone) total += own.length - minus; counted.push(...own.filter((p) => !later.includes(p))) }
             if (i < last) yield { at: 'take', say: `Of ${own.length === 1 ? 'the one post' : `the ${own.length} posts`} at ${together}, ${minus} ${minus === 1 ? 'gets' : 'get'} a later ribbon. So ${own.length} - ${minus} = ${own.length - minus} ${own.length - minus === 1 ? 'has its' : 'have their'} last one here.${who.length ? '' : ` Total ${total}.`}`, vars: { together, total }, ...draw({ ...(who.length && { pair: own }), bad: who.length ? [] : later }, { now: [id] }) }
           }
           return sum

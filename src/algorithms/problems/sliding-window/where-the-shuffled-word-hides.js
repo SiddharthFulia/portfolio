@@ -330,7 +330,7 @@ vector<int> hidingPlaces(const string& belt, const string& word) {
       *steps({ belt, word }) {
         const n = belt.length, m = word.length, places = [], supply = tally(word)
         let left = 0
-        const draw = (at, say, right, tone, chips = {}, found = []) => ({ at, say, vars: { left, right, m }, belt: { cells: belt, at: { left: Math.min(left, n - 1), right }, span: { window: [left, right] }, tone: { gone: range(0, left), ...tone } }, supply: { pairs: Object.entries(supply), tone: chips }, places: { cells: places, tone: { good: found } } })
+        const draw = (at, say, right, tone, chips = {}, found = []) => ({ at, say, vars: { left, right, m }, belt: { cells: belt, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left), ...tone } }, supply: { pairs: Object.entries(supply), tone: chips }, places: { cells: places, tone: { good: found } } })
         yield { at: 'begin', say: `The supply holds the letters of the word: ${listed(Object.entries(supply).map(([c, k]) => `${k} ${c}`))}.`, vars: { left, m }, belt: { cells: belt }, supply: { pairs: Object.entries(supply) }, places: { cells: places } }
         for (let right = 0; right < n; right++) {
           const c = belt[right], known = c in supply
@@ -340,7 +340,7 @@ vector<int> hidingPlaces(const string& belt, const string& word) {
             const from = left
             while (supply[c] < 0) { supply[belt[left]]++; left++ }
             const out = [...belt.slice(from, left)]
-            yield { at: 'drop', say: `Put back ${out.length < 6 ? listed(out) : lettersOf(out.length)}. ${known ? `Now the ${c} is covered, and ${left > right ? 'the window is empty' : `the window begins at place ${left}`}.` : 'The window is empty and begins again behind it.'}`, vars: { left, right, m }, belt: { cells: belt, at: { left: Math.min(left, n - 1), right }, span: { window: [left, right] }, tone: { gone: range(0, from), bad: range(from, left), pair: range(left, right + 1) } }, supply: { pairs: Object.entries(supply), tone: { pair: [...new Set(out)] } }, places: { cells: places } }
+            yield { at: 'drop', say: `Put back ${out.length < 6 ? listed(out) : lettersOf(out.length)}. ${known ? `Now the ${c} is covered, and ${left > right ? 'the window is empty' : `the window begins at place ${left}`}.` : 'The window is empty and begins again behind it.'}`, vars: { left, right, m }, belt: { cells: belt, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, from), bad: range(from, left), pair: range(left, right + 1) } }, supply: { pairs: Object.entries(supply), tone: { pair: [...new Set(out)] } }, places: { cells: places } }
             if (right - left + 1 !== m) continue
             places.push(left)
             yield draw('hit', `It is ${m} long, as long as the word, and holds nothing too often. Place ${left} fits.`, right, { good: range(left, right + 1) }, {}, [left])

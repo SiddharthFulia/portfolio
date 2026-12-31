@@ -217,8 +217,9 @@ vector<int> addToHeap(vector<int>& heap, int x) {
           yield draw('look', `From place ${i} the way up leads to place ${up}. There stands ${p}, and ${x} is smaller. So ${p} may not stay above it.`, { now: [i], bad: [up] })
           ;[heap[i], heap[up]] = [heap[up], heap[i]]
           const kids = [2 * up + 1, 2 * up + 2].filter((q) => q !== i && q < heap.length)
-          yield draw('swap', `They change places. ${kids.length ? `${heap[kids[0]]} on the other side was not smaller than ${p}, so it is not smaller than ${x} either.` : `Nothing else hangs below ${x}.`} Only the next pair up is open.`, { now: [up], pair: [i], kept: kids })
+          const from = i
           i = up
+          yield draw('swap', `They change places. ${kids.length ? `${heap[kids[0]]} on the other side was not smaller than ${p}, so it is not smaller than ${x} either.` : `Nothing else hangs below ${x}.`} Only the next pair up is open.`, { now: [i], pair: [from], kept: kids })
         }
         if (!i) yield draw('top', `${x} is on top, there is nobody above it any more.`, { now: [0] })
         yield draw('end', last ? `Done. The way from the top to place ${last} is in order again, and no other value was touched.` : 'A single value is always a heap.', { good: way })

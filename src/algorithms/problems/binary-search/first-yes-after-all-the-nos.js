@@ -160,10 +160,10 @@ int firstDark(const vector<bool>& dark) {
         hi = Math.min(hi, n)
         yield draw('caught', past ? `No lamp stands there. Take ${n}, the place behind the last lamp, as the dark end.` : `Lamp ${hi} is dark. ${hi - lo > 1 ? `Call it hi, and call lamp ${lo}, the last one seen burning, lo. The first dark lamp comes after lo, at hi at the latest` : lo < 0 ? 'No lamp stands before it, so it is the first dark one' : `Lamp ${lo} before it burns, so it is the first dark one`}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi), ...(past ? {} : { gone: range(hi + 1, n), now: [hi] }) } })
         while (hi - lo > 1) {
-          const middle = (lo + hi) >> 1, was = { lo, middle, hi }
+          const middle = (lo + hi) >> 1
           seen.add(middle)
           if (dark[middle]) hi = middle; else lo = middle
-          yield draw(dark[middle] ? 'yes' : 'no', dark[middle] ? `Halve the stretch: lamp ${middle} is dark, so hi moves down to ${hi}.` : `Halve the stretch: lamp ${middle} burns, so lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(dark[middle] ? lo : lo - 1, dark[middle] ? hi + 1 : hi), now: [middle] } })
+          yield draw(dark[middle] ? 'yes' : 'no', dark[middle] ? `Halve the stretch: lamp ${middle} is dark, so hi moves down to ${hi}.` : `Halve the stretch: lamp ${middle} burns, so lo moves up to ${lo}.`, { middle }, { at: { lo, middle, hi }, tone: { ...sure(dark[middle] ? lo : lo - 1, dark[middle] ? hi + 1 : hi), now: [middle] } })
         }
         yield draw('done', `No lamp is left between ${lo} and ${hi}. After ${looks(seen.size)} the answer is ${hi}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi + 1), good: hi < n ? [hi] : [] } })
         return hi
@@ -262,11 +262,11 @@ int firstDark(const vector<bool>& dark) {
         const sure = (a, b) => ({ kept: range(0, a + 1), gone: range(b, n) })
         yield draw('begin', 'Look for the first dark lamp. Nothing is known yet, so think of a lamp in front of the path that burns, lo, and of one behind it that is dark, hi.', {}, { at: { lo, hi } })
         while (hi - lo > 1) {
-          const middle = (lo + hi) >> 1, was = { lo, middle, hi }
+          const middle = (lo + hi) >> 1
           seen.add(middle)
           const yes = dark[middle]
           if (yes) hi = middle; else lo = middle
-          yield draw(yes ? 'yes' : 'no', yes ? `Lamp ${middle} is dark, so all behind it are dark too, and nobody has to look at them. hi moves down to ${hi}.` : `Lamp ${middle} burns, so all before it burn too, and nobody has to look at them. lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(yes ? lo : lo - 1, yes ? hi + 1 : hi), now: [middle] } })
+          yield draw(yes ? 'yes' : 'no', yes ? `Lamp ${middle} is dark, so all behind it are dark too, and nobody has to look at them. hi moves down to ${hi}.` : `Lamp ${middle} burns, so all before it burn too, and nobody has to look at them. lo moves up to ${lo}.`, { middle }, { at: { lo, middle, hi }, tone: { ...sure(yes ? lo : lo - 1, yes ? hi + 1 : hi), now: [middle] } })
         }
         yield draw('done', `${lo < 0 ? 'No lamp stands before place 0' : `Lamp ${lo} burns`}, and ${hi < n ? `lamp ${hi} is dark` : `behind it the path ends`}. After ${looks(seen.size)} the answer is ${hi}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi + 1), good: hi < n ? [hi] : [] } })
         return hi

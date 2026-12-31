@@ -447,10 +447,10 @@ int fewestSteps(const vector<string>& garden, const vector<int>& snail,
             later.push(...further.map((q) => [q, p]))
             yield draw(['take', ...(nearer.length ? ['nearer'] : []), ...(further.length ? ['away'] : [])], `Take ${cell(p)}. ${nearer.length ? `Into now: ${cells(nearer.length)} nearer to the lettuce.` : 'No new cell is nearer to the lettuce.'}${further.length ? ` Into later: ${further.length} further away.` : ''}`, p)
           }
-          if (later.some((q) => !taken.has(String(q[0])))) yield draw('allow', `Nothing is left without another step away. So allow ${away + 1}: the blue cells are next.`)
+          away++
+          if (later.some((q) => !taken.has(String(q[0])))) yield draw('allow', `Nothing is left without another step away. So allow ${away}: the blue cells are next.`)
           now = later
           later = []
-          away++
         }
         yield draw('none', 'Both lists are empty, and the lettuce was not found. The answer is -1.')
         return -1

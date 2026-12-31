@@ -274,13 +274,13 @@ vector<int> firstAndLast(const vector<int>& nums, int target) {
           const vars = () => ({ target, lo, hi, note, ...(left ? {} : { first: found[0] }) })
           yield { at: name, say: n ? `Search for the ${name} ${target}, in the whole list.` : `Search for the ${name} place, in an empty list.`, vars: vars(), nums: { cells: nums, at: n ? { lo, hi } : {}, tone: { kept: left || found[0] < 0 ? [] : [found[0]] } } }
           while (lo <= hi) {
-            const middle = (lo + hi) >> 1, x = nums[middle], hit = x === target, was = { lo, middle, hi }, old = note
+            const middle = (lo + hi) >> 1, x = nums[middle], hit = x === target, old = note
             if (hit) { note = middle; if (left) hi = middle - 1; else lo = middle + 1 } else if (x < target) lo = middle + 1; else hi = middle - 1
             const open = lo > hi ? 'Nothing is left there' : lo === hi ? `Only place ${lo} is left there` : `Go on from ${lo} to ${hi}`
             yield {
               at: hit ? ['hit', left ? 'go-left' : 'go-right'] : x < target ? 'small' : 'large',
               say: hit ? `Place ${middle} holds ${target}. Note it, then look further ${left ? 'left' : 'right'}. ${open}.` : `Place ${middle} holds ${x}, too ${x < target ? 'small' : 'large'}. ${open}.`,
-              vars: vars(), nums: { cells: nums, at: was, tone: { gone: outside(was.lo, was.hi, n).filter((i) => i !== old), kept: old < 0 ? [] : [old], [hit ? 'good' : 'now']: [middle] } },
+              vars: vars(), nums: { cells: nums, at: { lo, middle, hi: hi < 0 ? null : hi }, tone: { gone: outside(lo, hi, n).filter((i) => i !== old && i !== middle), kept: old < 0 ? [] : [old], [hit ? 'good' : 'now']: [middle] } },
             }
           }
           found.push(note)
