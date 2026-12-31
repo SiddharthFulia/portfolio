@@ -361,7 +361,7 @@ if (!names.length) {
     say(await ends(`Solved. All ${total} tests`), `Python: ${await status.textContent()}`)
     await put('def find_pair(nums, target):\n    while True:\n        pass'); await press('Run')
     say(await ends('Stopped|slow'), `Python, endless loop: ${await page.locator('.alg-detail').textContent()}`)
-    await page.getByRole('link', { name: 'All algorithms' }).click(); await page.waitForTimeout(600)
+    await page.getByRole('link', { name: 'All topics' }).first().click(); await page.waitForTimeout(600)
     say(page.workers().length === 0, `${page.workers().length} workers left after leaving the page`)
   }
   for (const e of page.errors) say(false, `an error on the page: ${e}`)
