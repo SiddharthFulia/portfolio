@@ -114,9 +114,9 @@ export default {
             notes.delete(old)
           }
           notes.set(key, { value, uses: 1, last: ++time })
-          yield draw('add', `Pin up the ${key} with the value ${value} and one mark.`, 'good', [key])
+          yield draw(['add', 'mark'], `Pin up the ${key} with the value ${value} and one mark.`, 'good', [key])
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -340,7 +340,7 @@ class TallyStore {
           const at = write(key)
           yield draw(['add', 'mark'], `put ${key}: pin it up with the value ${value}, and write its first slip.`, 'good', key, ['good', at])
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -556,14 +556,14 @@ class TallyStore {
       id: 'one-row-per-number-of-marks',
       name: 'One row for each number of marks',
       time: 'O(n)', space: 'O(k)',
-      cost: 'For n calls in total. A use takes a note out of one row and puts it at the end of the next. The first note of a row is at hand, and the number `fewest` is only raised by one or set back to 1.',
+      cost: 'For n calls in total. A use takes a note out of one row and puts it at the end of the next. The first note of a row is at hand, and the number `fewest` is only raised by one or set back to 1. A row that gets empty is thrown away, so there are at most k rows.',
       idea: [
         'Put all notes with the same number of marks into one row, in the order of their last use. A used note leaves its row and goes to the end of the row with one mark more.',
         'The note that has to go is the first of the row with the fewest marks. So remember this number in `fewest`. If a use takes the last note out of that row, `fewest` rises by one, for this note stands in the next row now.',
         'A new note always has one mark. So after pinning one up, `fewest` is 1. Notes also leave a row from its middle. So each row is a linked list, a chain in which every note knows its two neighbours.',
       ],
-      right: 'A note comes to the end of a row exactly at the moment of a use, so each row is sorted by the last use, the longest unused in front. Below `fewest` all rows are empty: a use can only empty the row `fewest`, and then the next one holds at least the note that was just used. A new note sets it to 1, and there is no smaller number of marks.',
-      use: 'When every call has to be quick, also the one that pushes a note out. The heap is shorter to write, but it is slower and holds old slips.',
+      right: 'A note comes to the end of a row exactly at the moment of a use, so each row is sorted by the last use, the longest unused in front. Below `fewest` all rows are empty: no use puts a note there, and if a use empties the row `fewest` itself, the next one holds at least the note that was just used. A new note sets it to 1, and there is no smaller number of marks.',
+      use: 'When every call has to be quick, also the one that pushes a note out. The heap takes about as much code, but it is slower and holds old slips.',
       views: { board: { type: 'map', label: 'key and value of each note' }, rows: { type: 'map', label: 'keys by marks, longest unused first' } },
       *steps({ room, calls }) {
         const notes = new Map(), rows = new Map(), out = []
@@ -603,7 +603,7 @@ class TallyStore {
           fewest = 1
           yield draw('add', `put ${key}: a new note has one mark. It ${others.length ? `goes behind the ${others.at(-1)} in the first row, because its use is newer` : 'stands alone in the first row'}. ${was > 1 ? 'fewest goes back to 1' : 'fewest is 1'}.`, 'good', key, 1)
         }
-        yield draw('begin', `All ${calls.length} calls are answered.`)
+        yield draw([], `All ${calls.length} calls are answered.`)
         return out
       },
       code: {
@@ -629,7 +629,8 @@ class TallyStore:
             self.use(key)
             return
         if len(self.notes) == self.room:         #@ drop
-            old, _ = self.rows[self.fewest].popitem(last=False)   #@ drop
+            old = next(iter(self.rows[self.fewest]))   #@ drop
+            self.take(old, self.fewest)          #@ drop
             del self.notes[old]                  #@ drop
         self.notes[key] = [value, 1]             #@ add
         self.rows[1][key] = True                 #@ add
@@ -637,11 +638,18 @@ class TallyStore:
 
     def use(self, key):
         uses = self.notes[key][1]
-        del self.rows[uses][key]                 #@ move
+        empty = self.take(key, uses)             #@ move
         self.rows[uses + 1][key] = True          #@ move
         self.notes[key][1] = uses + 1            #@ move
-        if uses == self.fewest and not self.rows[uses]:   #@ up
+        if empty and uses == self.fewest:        #@ up
             self.fewest += 1                     #@ up
+
+    def take(self, key, uses):  # says whether the row is gone
+        row = self.rows[uses]
+        del row[key]
+        if not row:
+            del self.rows[uses]
+        return not row
 `,
         js: `
 // a ring, the row itself is the guard
@@ -655,11 +663,6 @@ class Row {
     note.back.next = note;
     this.back = note;
   }
-}
-
-function takeOut(note) {
-  note.back.next = note.next;
-  note.next.back = note.back;
 }
 
 class TallyStore {
@@ -688,7 +691,7 @@ class TallyStore {
     }
     if (this.notes.size === this.room) {         //@ drop
       const old = this.row(this.fewest).next;    //@ drop
-      takeOut(old);                              //@ drop
+      this.take(old);                            //@ drop
       this.notes.delete(old.key);                //@ drop
     }
     note = { key, value, uses: 1, next: null, back: null };   //@ add
@@ -697,13 +700,19 @@ class TallyStore {
     this.fewest = 1;                             //@ add
   }
   use(note) {
-    const old = this.row(note.uses);
-    takeOut(note);                               //@ move
-    if (note.uses === this.fewest && old.next === old) {   //@ up
+    const empty = this.take(note);               //@ move
+    if (empty && note.uses === this.fewest) {    //@ up
       this.fewest++;                             //@ up
     }
     note.uses++;                                 //@ move
     this.row(note.uses).add(note);               //@ move
+  }
+  // says whether the row is gone
+  take(note) {
+    note.back.next = note.next;
+    note.next.back = note.back;
+    const row = this.row(note.uses);
+    return row.next === row && this.rows.delete(note.uses);
   }
 }
 `,
@@ -742,7 +751,7 @@ class TallyStore {
     }
     if (notes.size() == room) {                  //@ drop
       int old = row(fewest).iterator().next();   //@ drop
-      row(fewest).remove(old);                   //@ drop
+      take(old, fewest);                         //@ drop
       notes.remove(old);                         //@ drop
     }
     note = new Note();                           //@ add
@@ -753,12 +762,20 @@ class TallyStore {
   }
 
   private void use(int key, Note note) {
-    row(note.uses).remove(key);                  //@ move
-    if (note.uses == fewest && row(note.uses).isEmpty()) {   //@ up
+    boolean empty = take(key, note.uses);        //@ move
+    if (empty && note.uses == fewest) {          //@ up
       fewest++;                                  //@ up
     }
     note.uses++;                                 //@ move
     row(note.uses).add(key);                     //@ move
+  }
+
+  // says whether the row is gone
+  private boolean take(int key, int uses) {
+    row(uses).remove(key);
+    if (!row(uses).isEmpty()) return false;
+    rows.remove(uses);
+    return true;
   }
 }
 `,
@@ -775,9 +792,16 @@ class TallyStore {
   unordered_map<int, list<int>> rows;            //@ begin
   int fewest = 1;                                //@ begin
 
+  bool take(const Note& note) {  // says whether the row is gone
+    rows[note.uses].erase(note.at);
+    if (!rows[note.uses].empty()) return false;
+    rows.erase(note.uses);
+    return true;
+  }
+
   void use(int key, Note& note) {
-    rows[note.uses].erase(note.at);              //@ move
-    if (note.uses == fewest && rows[note.uses].empty()) {   //@ up
+    bool empty = take(note);                     //@ move
+    if (empty && note.uses == fewest) {          //@ up
       fewest++;                                  //@ up
     }
     note.uses++;                                 //@ move
@@ -803,8 +827,9 @@ class TallyStore {
       return;
     }
     if ((int)notes.size() == room) {             //@ drop
-      notes.erase(rows[fewest].front());         //@ drop
-      rows[fewest].pop_front();                  //@ drop
+      int old = rows[fewest].front();            //@ drop
+      take(notes[old]);                          //@ drop
+      notes.erase(old);                          //@ drop
     }
     list<int>& row = rows[1];                    //@ add
     notes[key] = {value, 1, row.insert(row.end(), key)};   //@ add
@@ -915,7 +940,7 @@ class TallyStore {
     },
   ],
   mistakes: [
-    { title: 'Going by the last use alone', text: 'That is the rule of another store. Here the number of marks comes first. With room for 2, the 1 is read twice and then the 2 is pinned up. The 3 has to push out the 2, although the 2 was used last.', wrong: 'Takes down the note that was not used for the longest time', shows: { room: 2, calls: [['put', 1, 10], ['get', 1], ['put', 2, 20], ['put', 3, 30], ['get', 1]] } },
+    { title: 'Going by the last use alone', text: 'That is the rule of another store. Here the number of marks comes first. With room for 2, the 1 is pinned up and read, and then the 2 is pinned up. The 3 has to push out the 2, although the 2 was used last.', wrong: 'Takes down the note that was not used for the longest time', shows: { room: 2, calls: [['put', 1, 10], ['get', 1], ['put', 2, 20], ['put', 3, 30], ['get', 1]] } },
     { title: 'Forgetting the second rule', text: 'Between equal marks the last use decides, not who came first. Here both notes have two marks, and the 1 was used later, so the 2 has to go.', wrong: 'Takes the note that came first when marks are equal', shows: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 2], ['get', 1], ['put', 3, 30], ['get', 1]] } },
     { title: 'Not counting a change', text: 'A `put` for a key that is there is a use like any other. It gives a mark and makes the note the last one in its new row.', wrong: 'Gives no mark for a new value', shows: { room: 2, calls: [['put', 1, 5], ['put', 1, 6], ['put', 2, 7], ['put', 9, 8], ['get', 1]] } },
     { title: 'Keeping the marks too long', text: 'A note that comes back is a new note and begins with one mark. If its old marks were still there, it would push out notes that are used more often now. So delete the count together with the note.', wrong: 'Remembers the marks of notes that were taken down', shows: { room: 2, calls: [['put', 1, 1], ['get', 1], ['put', 2, 2], ['get', 2], ['get', 2], ['put', 3, 3], ['put', 1, 4], ['put', 5, 5], ['get', 2]] } },
