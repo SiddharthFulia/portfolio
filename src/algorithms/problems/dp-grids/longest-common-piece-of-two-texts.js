@@ -33,7 +33,7 @@ export default {
     { in: { first: 'cde', second: 'gab' }, out: '', why: 'No note of one tune occurs in the other.' },
   ],
   limits: [
-    { is: '1 to 1,000 notes in each tune', so: 'That makes a million pairs of places. Looking at each pair once is no problem, but walking on from each of them can cost a thousand times as much.' },
+    { is: '1 to 1,000 notes in each tune', so: 'That makes a million pairs of places. Looking at each pair once is no problem, but walking on from each of them can cost more than 300 times as much.' },
   ],
   hints: [
     'Choose a place in each tune. How do you find out how long the tunes go on in the same way from there?',

@@ -134,7 +134,7 @@ export default {
         'Push all stops of this detour in behind it. The stops that came next move back. Then begin again at the front, because the new stops may have detours too.',
         'When no stop with an open detour is left, the line is complete.',
       ],
-      right: 'A detour has to come right behind the stop where it begins, and before all that came next. That is where it is pushed in. Later detours are pushed in behind their own first stops and never take the order of others apart. Each round closes one detour, so the rounds come to an end.',
+      right: 'A detour has to come right behind the stop where it begins, and before all that came next. That is where it is pushed in. Later detours are pushed in right behind the stops where they begin, and the order of the others stays as it was. Each round closes one detour, so the rounds come to an end.',
       use: 'To see on paper what the task means. It does the same search again and again, although nothing can be open any more in front of the last place.',
       views: { town: { type: 'graph', directed: true, label: 'the town, blue arrows are detours' }, line: { type: 'row', label: 'the line so far' } },
       *steps({ next, side }) {

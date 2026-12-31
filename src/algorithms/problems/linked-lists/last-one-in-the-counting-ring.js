@@ -177,7 +177,7 @@ int lastChild(int n, int k) {
         'Take this child out. The others move up, so the next child now stands at the same `place`, and the rhyme begins there.',
       ],
       right: 'The row always holds the children who are left, in the order of the ring. A step from the last place to the first one is a step in the ring, so the remainder finds the right child. After it was taken out, its place belongs to the one behind it, and if it was the last in the row, the next remainder leads to the front.',
-      use: 'A good answer for up to some ten thousand children. Moving numbers up inside an array is fast, so it beats the ring although both are O(n²).',
+      use: 'A good answer for up to some ten thousand children. Moving numbers up inside an array is fast, so with a long rhyme it beats the ring, although both are O(n²). With a rhyme of few words the ring is faster.',
       views: { row: { type: 'row', label: 'the children who are left' } },
       *steps({ n, k }) {
         const row = from(1, n + 1)

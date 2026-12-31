@@ -354,9 +354,9 @@ string rowInTheEnd(const string& row) {
           else if (s[a] === s[b]) {
             for (const i of between) s[i] = s[a]
             yield draw(['kind', 'same'], `${s[a]} at ${a} and ${s[b]} at ${b}: both fall to the ${s[a] === 'L' ? 'left' : 'right'}, and so ${some === 1 ? 'does' : 'do'} ${it} between them.`, ends, { top, end: { good: between } })
-          } else if (s[a] === 'L') yield draw('kind', `L at ${a} and R at ${b} fall away from each other. Nobody touches ${it} between them.`, ends, { top, end: { pair: between } })
+          } else if (s[a] === 'L') yield draw(['kind', 'ask'], `L at ${a} and R at ${b} fall away from each other. Nobody touches ${it} between them.`, ends, { top, end: { pair: between } })
           else {
-            yield draw('kind', `R at ${a} and L at ${b} fall towards each other. Go in from both sides.`, ends, { top })
+            yield draw(['kind', 'ask', 'in'], `R at ${a} and L at ${b} fall towards each other. Go in from both sides.`, ends, { top })
             let lo = a + 1, hi = b - 1
             for (; lo < hi; lo++, hi--) {
               s[lo] = 'R'
@@ -382,8 +382,8 @@ def row_in_the_end(row):
         if s[a] == s[b]:                       #@ kind
             for i in range(a + 1, b):
                 s[i] = s[a]                    #@ same
-        elif s[a] == "R":
-            lo, hi = a + 1, b - 1
+        elif s[a] == "R":                      #@ ask
+            lo, hi = a + 1, b - 1              #@ in
             while lo < hi:                     #@ close
                 s[lo], s[hi] = "R", "L"        #@ meet
                 lo, hi = lo + 1, hi - 1
@@ -398,8 +398,8 @@ function rowInTheEnd(row) {
     if (s[b] === '.') continue;
     if (s[a] === s[b]) {                       //@ kind
       for (let i = a + 1; i < b; i++) s[i] = s[a];   //@ same
-    } else if (s[a] === 'R') {
-      let lo = a + 1, hi = b - 1;
+    } else if (s[a] === 'R') {                 //@ ask
+      let lo = a + 1, hi = b - 1;              //@ in
       while (lo < hi) {                        //@ close
         s[lo++] = 'R';                         //@ meet
         s[hi--] = 'L';                         //@ meet
@@ -419,8 +419,8 @@ class Solution {
       if (s[b] == '.') continue;
       if (s[a] == s[b]) {                      //@ kind
         for (int i = a + 1; i < b; i++) s[i] = s[a];   //@ same
-      } else if (s[a] == 'R') {
-        int lo = a + 1, hi = b - 1;
+      } else if (s[a] == 'R') {                //@ ask
+        int lo = a + 1, hi = b - 1;            //@ in
         while (lo < hi) {                      //@ close
           s[lo++] = 'R';                       //@ meet
           s[hi--] = 'L';                       //@ meet
@@ -443,8 +443,8 @@ string rowInTheEnd(const string& row) {
     if (s[b] == '.') continue;
     if (s[a] == s[b]) {                        //@ kind
       for (int i = a + 1; i < b; i++) s[i] = s[a];   //@ same
-    } else if (s[a] == 'R') {
-      int lo = a + 1, hi = b - 1;
+    } else if (s[a] == 'R') {                  //@ ask
+      int lo = a + 1, hi = b - 1;              //@ in
       while (lo < hi) {                        //@ close
         s[lo++] = 'R';                         //@ meet
         s[hi--] = 'L';                         //@ meet

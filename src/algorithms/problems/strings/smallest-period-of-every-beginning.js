@@ -26,7 +26,7 @@ export default {
     { in: { row: 'gggg' }, out: [1, 1, 1, 1], why: 'One green tile, laid again and again.' },
   ],
   limits: [
-    { is: '1 to 40,000 tiles', so: 'Each of 40,000 beginnings can have 40,000 lengths to try. That is more than a billion tries before a single tile is compared.' },
+    { is: '1 to 40,000 tiles', so: 'Each beginning can have as many lengths to try as it has tiles. Together that is up to 800 million tries before a single tile is compared.' },
   ],
   hints: [
     'If a pattern of 3 tiles does not fit a beginning, can it fit a longer one? So in which direction can the numbers in the answer change?',
@@ -104,7 +104,7 @@ def smallest_periods(row):
         i = p
         while i < size:                              #@ try
             if row[i] == row[i - p]:                 #@ try
-                i += 1
+                i += 1                               #@ try
             else:
                 p += 1                               #@ try
                 i = p
@@ -118,7 +118,7 @@ function smallestPeriods(row) {
     let p = 1, i = 1;
     while (i < size) {                               //@ try
       if (row[i] === row[i - p]) {                   //@ try
-        i++;
+        i++;                                         //@ try
       } else {
         p++;                                         //@ try
         i = p;
@@ -137,7 +137,7 @@ class Solution {
       int p = 1, i = 1;
       while (i < size) {                             //@ try
         if (row.charAt(i) == row.charAt(i - p)) {    //@ try
-          i++;
+          i++;                                       //@ try
         } else {
           p++;                                       //@ try
           i = p;
@@ -160,7 +160,7 @@ vector<int> smallestPeriods(const string& row) {
     int p = 1, i = 1;
     while (i < size) {                               //@ try
       if (row[i] == row[i - p]) {                    //@ try
-        i++;
+        i++;                                         //@ try
       } else {
         p++;                                         //@ try
         i = p;

@@ -85,8 +85,8 @@ export default {
     {
       id: 'waffle-after-waffle',
       name: 'Follow the irons, waffle after waffle',
-      time: 'O(k log n)', space: 'O(n)', growth: false,
-      cost: 'k is the number of waffles wanted, n the number of irons. Each waffle takes the iron from the top of the heap and puts it back, which costs log n. Building the heap takes n steps more.',
+      time: 'O((n + k) log n)', space: 'O(n)', growth: false,
+      cost: 'k is the number of waffles wanted, n the number of irons. Each waffle takes the iron from the top of the heap and puts it back, which costs log n. Filling the heap at the start costs up to n log n more.',
       idea: [
         'For each iron keep the minute at which its next waffle will be done. The smallest of these minutes is the next thing that happens, so keep them in a heap with the smallest on top.',
         'Take the top iron: a waffle is ready. It starts the next one at once, so its minute moves on by its own time. The minute of the k-th waffle is the answer.',

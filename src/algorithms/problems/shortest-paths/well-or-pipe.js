@@ -86,8 +86,8 @@ export default {
     {
       id: 'every-choice-of-wells',
       name: 'Try every choice of wells',
-      time: 'O(m · 2ⁿ)', space: 'O(n + m)',
-      cost: 'Each of the n houses can have a well or not, that makes 2ⁿ choices. For each of them the m pipes are gone through once. They are sorted only one time.',
+      time: 'O(n · m · 2ⁿ)', space: 'O(n + m)',
+      cost: 'Each of the n houses can have a well or not, that makes 2ⁿ choices. For each of them the m pipes are gone through once, and finding the group of a house can take up to n steps. The pipes are sorted only one time.',
       idea: [
         'Decide which houses dig a well. Those count as one group, because all of them have water already.',
         'Then go through the pipes from cheap to dear. Lay a pipe if its two ends are not in the same group yet. When all houses are in one group, everybody has water, and you know the price of this choice.',

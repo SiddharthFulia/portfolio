@@ -268,7 +268,7 @@ int bestProduct(const vector<int>& factors) {
       idea: [
         'Go through the list once and ask at each place: which products can a stretch have that ends exactly here? Every one of them is either the new factor alone, or a product that ended one place before, times the new factor.',
         'A factor above 0 keeps the order of those products, a negative one turns it upside down. Then the smallest product, far below 0, becomes the largest. So carry both along: the largest and the smallest product that end here.',
-        'A 0 makes both 0. The next factor alone is then at least as good as going on with the 0, so the new start happens by itself.',
+        'A 0 makes both 0. After it a factor above 0 is the largest on its own, and one below 0 the smallest, so the new start happens by itself.',
       ],
       right: 'All products that ended one place before lie between the smallest and the largest. Times one fixed factor, the two ends of this range stay its ends, at most they swap sides. So the new largest and the new smallest are among three candidates: the factor alone, and the factor times each of the two ends. Every stretch ends somewhere, so the best one was compared.',
       use: 'The usual choice. It also works with fractions and on numbers that come in one by one.',
@@ -417,7 +417,7 @@ function bestProduct(factors) {
   ],
   questions: [
     { q: 'Why does the method for the largest sum not carry over?', a: 'There a stretch with a smaller sum can never overtake a better one, because both get the same number added. With products a negative factor reverses the order, so the worst can become the best in one step. That is why both have to be kept.' },
-    { q: 'What if the factors can be fractions such as 0.5?', a: 'The way with the largest and the smallest product works without a change. The two walks from the ends do not: in 4, 0.1, 5 the whole product is 2, but the 5 alone is more.' },
+    { q: 'What if the factors can be fractions such as 0.5?', a: 'The way with the largest and the smallest product works without a change. The two walks from the ends do not: in 0.1, 5, 0.1 the 5 alone is the best, but no walk ever has more than 0.5.' },
     { q: 'How do I find which machines to switch on?', a: 'Keep the first place of the stretch together with each of the two products. When a factor starts anew, the place is its own. When largest and smallest swap, their first places swap too.' },
     { q: 'Can I turn the product into a sum with logarithms?', a: 'Only for the size. The logarithm of a product is the sum of the logarithms, but signs and zeros need extra care, and rounding can make two different products look equal. Whole numbers are safer.' },
     { q: 'What if the products get too large for 32 bits?', a: 'Take 64 bits as long as they fit, or numbers of any length. Python does that by itself. The method stays the same, but multiplying long numbers takes more than one step.' },
