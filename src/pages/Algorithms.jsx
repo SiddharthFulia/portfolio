@@ -75,27 +75,27 @@ export default function Algorithms() {
     <div className="bench relative isolate min-h-screen bg-bg pb-20 text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)']} />
       <div className="tp-hub relative mx-auto max-w-container px-4 sm:px-6 lg:px-8">
-        <header className="tp-top">
+        <header className="tp-hub-top">
           <h1 ref={followText} className="text-title">Algorithms by <span className="serif-accent text-grad">topic</span></h1>
           <p>Watch how it works step by step, then solve problems in Python, JavaScript, Java or C++.</p>
         </header>
-        <div className="tp-bar">
+        <div className="tp-hub-bar">
           <Input
             size="large" allowClear value={typed} onChange={(e) => setTyped(e.target.value)}
             onPressEnter={(e) => { if (window.matchMedia('(pointer: coarse)').matches) e.target.blur() }} // makes room for the hits
             placeholder="Search topics and problems" aria-label="Search topics, lessons and problems" enterKeyHint="search"
-            prefix={<SearchOutlined className="text-ink-3" />} className="tp-search"
+            prefix={<SearchOutlined className="text-ink-3" />} className="tp-hub-search"
           />
-          <div className="tp-views" onPointerEnter={() => setNear(true)} onFocus={() => setNear(true)}>
+          <div className="tp-hub-views" onPointerEnter={() => setNear(true)} onFocus={() => setNear(true)}>
             <CategoryRail kind="tabs" label="What to show" options={VIEWS} value={query ? null : view} onChange={show} marks={false} panelId="algorithms-view" />
           </div>
-          {last && !query && <Link to={pathOf(last.slug)} className="tp-last"><span>Go on with<b>{last.title}</b></span><ArrowRight size={18} aria-hidden /></Link>}
+          {last && !query && <Link to={pathOf(last.slug)} className="tp-hub-last"><span>Go on with<b>{last.title}</b></span><ArrowRight size={18} aria-hidden /></Link>}
         </div>
-        <div id="algorithms-view" className="tp-view" role={query ? undefined : 'tabpanel'} aria-label={query ? undefined : VIEWS.find((v) => v.key === view).label}>
+        <div id="algorithms-view" className="tp-hub-view" role={query ? undefined : 'tabpanel'} aria-label={query ? undefined : VIEWS.find((v) => v.key === view).label}>
           {query ? (
             <><Hits key={query} places={places} lessons={lessons} /><Library query={query} list={list} error={error} solved={solved} others={places.length + lessons.length} onClear={() => show('topics')} /></>
           ) : view === 'lessons' ? <Lessons /> : view === 'problems' ? <Library query="" list={list} error={error} solved={solved} /> : (
-            <><Topics done={done} /><AgenticBuild className="tp-swarm" /></>
+            <><Topics done={done} /><AgenticBuild className="tp-hub-swarm" /></>
           )}
         </div>
       </div>

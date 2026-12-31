@@ -42,7 +42,7 @@ const SIGNS = {
 export default memo(function Sign({ id, className = '' }) {
   const [quiet, line, area] = SIGNS[id] ?? []
   return (
-    <svg className={`tp-sign ${className}`} viewBox="0 0 24 24" aria-hidden>
+    <svg className={`tp-hub-sign ${className}`} viewBox="0 0 24 24" aria-hidden>
       {area && <path d={area} data-area="" />}
       {quiet && <path d={quiet} />}
       {line && <path d={line} data-line="" />}

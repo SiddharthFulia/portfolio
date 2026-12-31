@@ -74,7 +74,7 @@ export default memo(function Library({ query, list, error, solved, others = 0, o
     return others ? null : <div className="alg-none"><p className="text-h3 font-semibold">Nothing here is called “{query}”.</p><Button className="!min-h-[48px]" onClick={onClear}>Show all topics</Button></div>
   }
   return (
-    <section id="problems" className="alg-page tp-problems" aria-label="Problems">
+    <section id="problems" className="alg-page tp-hub-problems" aria-label="Problems">
       {query && <h2>Problems{list && <span>{found.length}</span>}</h2>}
       <div className="alg-filters">
         <CategoryRail label="Level" options={levels} value={level} onChange={pick(setLevel)} unit={UNIT} marks={false} />

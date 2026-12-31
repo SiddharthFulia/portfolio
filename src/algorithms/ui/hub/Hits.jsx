@@ -17,9 +17,9 @@ function Group({ title, all, children }) {
   const [open, setOpen] = useState(false), rest = all.length - FIRST
   if (!all.length) return null
   return (
-    <section className="tp-hits" aria-label={title}>
+    <section className="tp-hub-hits" aria-label={title}>
       <h2>{title}<span>{all.length}</span></h2>
-      <ul className="tp-rows" onKeyDown={moveIn}>{(open ? all : all.slice(0, FIRST)).map(children)}</ul>
+      <ul className="tp-hub-rows" onKeyDown={moveIn}>{(open ? all : all.slice(0, FIRST)).map(children)}</ul>
       {rest > 0 && !open && <Button className="!min-h-[44px]" onClick={() => setOpen(true)}>Show {rest} more</Button>}
     </section>
   )
@@ -32,7 +32,7 @@ export default memo(function Hits({ places, lessons }) {
       <Group title="Topics" all={places}>
         {({ key, s, part }) => (
           <li key={key}>
-            <Link to={part ? partPath(s.id, part.id) : sectionPath(s.id)} className="tp-hit" style={{ '--hue': s.hue }}>
+            <Link to={part ? partPath(s.id, part.id) : sectionPath(s.id)} className="tp-hub-hit" style={{ '--hue': s.hue }}>
               <Sign id={s.id} />
               <span><b>{part ? part.title : s.name}</b><small>{part ? `${s.name}, ${many(part.count, 'problem')}` : many(BY_SECTION[s.id], 'problem')}</small></span>
             </Link>

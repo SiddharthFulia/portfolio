@@ -14,9 +14,9 @@ export const KINDS = FILTERS.map((f) => f.key)
 
 export const Lesson = memo(function Lesson({ t, theme }) {
   return (
-    <Link to={pathOf(t.slug)} className="tp-lesson" data-stay={t.slug}>
+    <Link to={pathOf(t.slug)} className="tp-hub-lesson" data-stay={t.slug}>
       <img src={`/media/algorithms-${t.slug}.${theme}-400.webp`} alt="" width="104" height="65" loading="lazy" decoding="async" draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
-      <span className="tp-lesson-name"><b>{t.title}</b><code>{t.complexity}</code></span>
+      <span className="tp-hub-lesson-name"><b>{t.title}</b><code>{t.complexity}</code></span>
     </Link>
   )
 })
@@ -33,10 +33,10 @@ export default function Lessons() {
     go({ search: now.toString() }, { replace: true, preventScrollReset: true })
   }
   return (
-    <section id="lessons" className="tp-lessons" aria-label="Lessons">
+    <section id="lessons" className="tp-hub-lessons" aria-label="Lessons">
       <KindRail kind="filter" label="Filter lessons" unit={UNIT} options={OPTIONS} value={kind} shown={listed} onChange={choose} panelId="lessons-list" />
       <div id="lessons-list" className="kind-panel">
-        <Arrive watch={rows}><ul className="tp-rows">{rows.map((t) => <li key={t.slug}><Lesson t={t} theme={theme} /></li>)}</ul></Arrive>
+        <Arrive watch={rows}><ul className="tp-hub-rows">{rows.map((t) => <li key={t.slug}><Lesson t={t} theme={theme} /></li>)}</ul></Arrive>
       </div>
     </section>
   )

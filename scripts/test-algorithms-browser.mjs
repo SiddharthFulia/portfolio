@@ -364,13 +364,13 @@ if (!names.length) {
 
   // The overview: the topics first, lessons and problems as views of their own
   const hub = await open()
-  await hub.goto(`${BASE}/algorithms`); await hub.waitForSelector('.tp-topic')
-  const topics = await hub.locator('.tp-topic').count(), counted = (await hub.locator('.tp-topic .tp-count').allTextContents()).reduce((n, t) => n + parseInt(t), 0), height = await hub.evaluate(() => innerHeight)
-  const starts = await hub.locator('.tp-shelf h2').evaluateAll((l) => l.map((h) => Math.round(h.getBoundingClientRect().top)))
+  await hub.goto(`${BASE}/algorithms`); await hub.waitForSelector('.tp-hub-topic')
+  const topics = await hub.locator('.tp-hub-topic').count(), counted = (await hub.locator('.tp-hub-topic .tp-hub-count').allTextContents()).reduce((n, t) => n + parseInt(t), 0), height = await hub.evaluate(() => innerHeight)
+  const starts = await hub.locator('.tp-hub-shelf h2').evaluateAll((l) => l.map((h) => Math.round(h.getBoundingClientRect().top)))
   say(topics === new Set(all.map((x) => x.section)).size && counted === all.length, `${topics} topics with ${counted} problems`)
   say(starts.every((y) => y < height), `all ${starts.length} families begin on the first screen (${starts.join(', ')} of ${height} px)`)
-  await hub.getByLabel('Search topics, lessons and problems').fill('prefix sums'); await hub.waitForSelector('.tp-hit')
-  say(await hub.locator('.tp-hit').first().getAttribute('href') === '/algorithms/problems/arrays?part=prefix-sums', 'the search finds a part of a topic first')
+  await hub.getByLabel('Search topics, lessons and problems').fill('prefix sums'); await hub.waitForSelector('.tp-hub-hit')
+  say(await hub.locator('.tp-hub-hit').first().getAttribute('href') === '/algorithms/problems/arrays?part=prefix-sums', 'the search finds a part of a topic first')
   await hub.goto(`${BASE}/algorithms?kind=trees#lessons`); await hub.waitForSelector('#lessons [data-stay]')
   const lessons = await hub.locator('#lessons [data-stay]').count()
   say(lessons > 0 && lessons === +(/, (\d+) lessons?$/.exec(await hub.locator('#lessons [aria-selected="true"], #lessons [aria-checked="true"]').getAttribute('aria-label')) ?? [])[1], `an old address leads to the ${lessons} lessons on trees`)
