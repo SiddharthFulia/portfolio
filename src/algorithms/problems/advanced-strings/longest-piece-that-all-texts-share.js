@@ -208,7 +208,7 @@ string longestShared(const vector<string>& texts) {
           }
         }
         const best = least.map((m, i) => first.slice(i, i + m)).reduce(longer), at = least.findIndex((m, i) => first.slice(i, i + m) === best)
-        yield { at: 'best', say: best ? `Up to the least number of its column a piece is in every text. The largest of them is ${best.length}: ${quote(best)}, from place ${at}.` : 'Every column has a 0, so each letter is missing in some text. The answer is an empty text.', vars: {}, far: grid({ good: best ? [[last, at]] : [] }) }
+        yield { at: best ? 'best' : 'end', say: best ? `Up to the least number of its column a piece is in every text. The largest of them is ${best.length}: ${quote(best)}, from place ${at}.` : 'Every column has a 0, so each letter is missing in some text. The answer is an empty text.', vars: {}, far: grid({ good: best ? [[last, at]] : [] }) }
         return best
       },
       code: {
@@ -231,7 +231,7 @@ def longest_shared(texts):
         piece = first[i:i + least[i]]
         if len(piece) > len(best) or len(piece) == len(best) and piece < best:
             best = piece                                  #@ best
-    return best
+    return best                                           #@ end
 `,
         js: `
 function longestShared(texts) {
@@ -257,7 +257,7 @@ function longestShared(texts) {
       best = piece;                                       //@ best
     }
   }
-  return best;
+  return best;                                            //@ end
 }
 `,
         java: `
@@ -288,7 +288,7 @@ class Solution {
         best = piece;                                     //@ best
       }
     }
-    return best;
+    return best;                                          //@ end
   }
 }
 `,
@@ -324,7 +324,7 @@ string longestShared(const vector<string>& texts) {
       best = piece;                                       //@ best
     }
   }
-  return best;
+  return best;                                            //@ end
 }
 `,
       },

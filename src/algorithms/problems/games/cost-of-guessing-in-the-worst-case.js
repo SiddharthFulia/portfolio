@@ -346,7 +346,7 @@ def coins_needed(n):
             while wait and wait[-1][1] >= price:
                 wait.pop()
             wait.append((lo, price))                   #@ join
-            while turn > lo and cost[lo][turn - 2] >= cost[turn][hi]:
+            while turn > lo and cost[lo][turn - 2] >= cost[turn][hi]:   #@ turn
                 turn -= 1                              #@ turn
             while wait and wait[0][0] >= turn:
                 wait.popleft()

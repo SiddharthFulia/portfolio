@@ -109,7 +109,7 @@ export default {
         }
         const k = n - start
         yield k ? draw(['compare', 'joined'], `Place ${start}: “${second.slice(0, k)}” fits, and there the first word ends. This is the first place that works, so no overlap is larger.`, { good: range(0, k) }, { start, k })
-          : { at: 'compare', say: 'The word has been pushed out past the end. No place works, so nothing overlaps.', vars: { start }, first: { cells: first, at: { start }, tone: {} }, second: { cells: second, shift: start, tone: {} } }
+          : { at: 'left', say: 'The word has been pushed out past the end. No place works, so nothing overlaps.', vars: { start }, first: { cells: first, at: { start }, tone: {} }, second: { cells: second, shift: start, tone: {} } }
         const all = first.slice(0, start) + second
         yield { at: 'done', say: `${start === n ? `Take the whole of “${first}”` : start ? `Take the first ${start === 1 ? 'letter' : `${start} letters`} of “${first}”` : 'Nothing of the first word is left in front'} and write “${second}” ${start ? 'behind it' : 'whole'}: “${all}”.`, vars: { start }, first: { cells: all, at: {}, tone: { good: range(start, n) } }, second: { cells: second, shift: start, tone: { good: range(0, k) } } }
         return all
@@ -119,7 +119,7 @@ export default {
 def join_words(first, second):
     n, m = len(first), len(second)
     start = max(0, n - m)                          #@ begin
-    while start < n:
+    while start < n:                               #@ left
         k = 0
         while start + k < n and first[start + k] == second[k]:   #@ compare
             k += 1                                 #@ compare
@@ -132,7 +132,7 @@ def join_words(first, second):
 function joinWords(first, second) {
   const n = first.length, m = second.length;
   let start = Math.max(0, n - m);                  //@ begin
-  while (start < n) {
+  while (start < n) {                              //@ left
     let k = 0;
     while (start + k < n && first[start + k] === second[k]) {   //@ compare
       k++;                                         //@ compare
@@ -148,7 +148,7 @@ class Solution {
   static String joinWords(String first, String second) {
     int n = first.length(), m = second.length();
     int start = Math.max(0, n - m);                //@ begin
-    while (start < n) {
+    while (start < n) {                            //@ left
       int k = 0;
       while (start + k < n && first.charAt(start + k) == second.charAt(k)) {   //@ compare
         k++;                                       //@ compare
@@ -168,7 +168,7 @@ using namespace std;
 string joinWords(const string& first, const string& second) {
   int n = first.size(), m = second.size();
   int start = max(0, n - m);                       //@ begin
-  while (start < n) {
+  while (start < n) {                              //@ left
     int k = 0;
     while (start + k < n && first[start + k] == second[k]) {   //@ compare
       k++;                                         //@ compare

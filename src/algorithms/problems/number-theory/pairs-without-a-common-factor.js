@@ -197,7 +197,7 @@ long long goodPairs(vector<int> teeth) {
           for (const [k, [m, s]] of list.entries()) {
             sum += s * many[k]
             const hit = range(0, i).filter((j) => teeth[j] % m === 0)
-            yield { at: ['ask', 'add'], say: `${m === 1 ? (i ? `So far ${i === 1 ? 'there is 1 gear' : `there are ${i} gears`}. Begin with all of them` : 'It is the first gear, so there is nobody to ask') : many[k] ? `${many[k]} of them ${many[k] === 1 ? 'is a multiple' : 'are multiples'} of ${m}: ${s > 0 ? 'taken away more than once, so add' : 'take away'} ${many[k]}` : `No earlier gear is a multiple of ${m}`}. ${i ? `Balance ${sum}.` : ''}`.trim(), vars: { x, fits: sum, total }, gears: { cells: teeth, tone: { now: [i], gone: later, [s > 0 ? 'pair' : 'bad']: hit } }, heaps: heaps(k + 1, { now: [[0, k], [1, k]] }) }
+            yield { at: 'ask', say: `${m === 1 ? (i ? `So far ${i === 1 ? 'there is 1 gear' : `there are ${i} gears`}. Begin with all of them` : 'It is the first gear, so there is nobody to ask') : many[k] ? `${many[k]} of them ${many[k] === 1 ? 'is a multiple' : 'are multiples'} of ${m}: ${s > 0 ? 'taken away more than once, so add' : 'take away'} ${many[k]}` : `No earlier gear is a multiple of ${m}`}. ${i ? `Balance ${sum}.` : ''}`.trim(), vars: { x, fits: sum, total }, gears: { cells: teeth, tone: { now: [i], gone: later, [s > 0 ? 'pair' : 'bad']: hit } }, heaps: heaps(k + 1, { now: [[0, k], [1, k]] }) }
           }
           total += sum
           if (i) yield { at: 'add', say: `${sum || 'None'} of the earlier gears ${sum > 1 ? 'fit' : 'fits'} the one with ${x} ${x === 1 ? 'tooth' : 'teeth'}. Together that is ${pairs(total)}. Now its own products are counted too.`, vars: { x, fits: sum, total }, gears: { cells: teeth, tone: { now: [i], gone: later, good: range(0, i).filter((j) => common(teeth[j], x) === 1) } }, heaps: heaps(list.length, {}) }
@@ -362,7 +362,7 @@ long long goodPairs(vector<int> teeth) {
           total += s * hit.length
           const parts = range(1, d).filter((f) => d % f === 0 && signOf(f)), so = parts.map((f) => `${signed(signOf(f))} from ${f}`)
           const first = d === 1 ? 'Every number can be divided by 1. Its sign is 1' : `Pairs that share the ${d} have ${so.length > 5 ? `${so.slice(0, 3).join(', ')} and so on` : listed(so)}. ${s ? `So ${d} gives them ${signed(s)}` : `That is 0 already, so ${d} gives them nothing`}`
-          yield { at: ['sign', 'count'], say: `${first}. ${hit.length ? (s ? `${m} gears, ${pairs(hit.length)}: ${total - s * hit.length} ${s > 0 ? '+' : '-'} ${hit.length} = ${total}.` : `The sum stays ${total}.`) : `${m ? 'Only one gear is' : 'No gear is'} a multiple, so there is no pair.`}`, vars: { factor: d, gears: m, total }, ...draw({ now: hit }, d) }
+          yield { at: s ? ['sign', 'count'] : 'zero', say: `${first}. ${hit.length ? (s ? `${m} gears, ${pairs(hit.length)}: ${total - s * hit.length} ${s > 0 ? '+' : '-'} ${hit.length} = ${total}.` : `The sum stays ${total}.`) : `${m ? 'Only one gear is' : 'No gear is'} a multiple, so there is no pair.`}`, vars: { factor: d, gears: m, total }, ...draw({ now: hit }, d) }
         }
         const good = teeth.flatMap((a, i) => range(i + 1, teeth.length).filter((j) => common(a, teeth[j]) === 1).map((j) => [i, j]))
         yield { at: 'end', say: `${top > COLS ? 'All other factors change nothing. ' : ''}The good pairs stand at 1 and all the others at 0. Together that is ${total}.`, vars: { total }, ...draw({ good }) }
@@ -379,7 +379,7 @@ def good_pairs(teeth):
     sign = [0, 1] + [0] * (top - 1)          #@ start
     total = 0
     for d in range(1, top + 1):
-        if sign[d] == 0:
+        if sign[d] == 0:                     #@ zero
             continue
         for m in range(2 * d, top + 1, d):
             sign[m] -= sign[d]               #@ sign
@@ -397,7 +397,7 @@ function goodPairs(teeth) {
   sign[1] = 1;
   let total = 0;
   for (let d = 1; d <= top; d++) {
-    if (sign[d] === 0) continue;
+    if (sign[d] === 0) continue;             //@ zero
     let gears = amount[d];
     for (let m = 2 * d; m <= top; m += d) {
       sign[m] -= sign[d];                    //@ sign
@@ -420,7 +420,7 @@ class Solution {
     sign[1] = 1;
     long total = 0;
     for (int d = 1; d <= top; d++) {
-      if (sign[d] == 0) continue;
+      if (sign[d] == 0) continue;            //@ zero
       long gears = amount[d];
       for (int m = 2 * d; m <= top; m += d) {
         sign[m] -= sign[d];                  //@ sign
@@ -446,7 +446,7 @@ long long goodPairs(vector<int> teeth) {
   sign[1] = 1;
   long long total = 0;
   for (int d = 1; d <= top; d++) {
-    if (sign[d] == 0) continue;
+    if (sign[d] == 0) continue;              //@ zero
     long long gears = amount[d];
     for (int m = 2 * d; m <= top; m += d) {
       sign[m] -= sign[d];                    //@ sign

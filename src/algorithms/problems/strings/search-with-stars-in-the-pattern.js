@@ -110,7 +110,7 @@ export default {
             const places = placesOf(text, part, end), kept = range(0, next.length)
             for (const p of places) { for (const q of range(p, p + part.length)) rows[j][q] = text[q]; if (!next.includes(p + part.length)) next.push(p + part.length) }
             const here = places.flatMap((p) => range(p, p + part.length))
-            yield draw(['try', 'note'], `${j === 0 ? `Look for “${part}” everywhere` : end < n ? `Behind the end at ${end - 1} look for “${part}” from place ${end} on` : `Behind the end at ${end - 1} nothing is left for “${part}”`}. ${places.length ? `It stands at ${places.length === 1 ? 'place' : 'the places'} ${spoken(places)}.` : end < n ? 'It is not there.' : ''}`.trim(), { good: [...new Set(here)].map((q) => [j, q]), ...(j ? { now: [[j - 1, end - 1]] } : {}), ...(old.length ? { kept: old.map((q) => [j, q]).filter(([, q]) => !here.includes(q)) } : {}) }, { part })
+            yield draw(places.length ? ['try', 'note'] : 'try', `${j === 0 ? `Look for “${part}” everywhere` : end < n ? `Behind the end at ${end - 1} look for “${part}” from place ${end} on` : `Behind the end at ${end - 1} nothing is left for “${part}”`}. ${places.length ? `It stands at ${places.length === 1 ? 'place' : 'the places'} ${spoken(places)}.` : end < n ? 'It is not there.' : ''}`.trim(), { good: [...new Set(here)].map((q) => [j, q]), ...(j ? { now: [[j - 1, end - 1]] } : {}), ...(old.length ? { kept: old.map((q) => [j, q]).filter(([, q]) => !here.includes(q)) } : {}) }, { part })
             old.push(...here, ...kept.filter(() => false))
           }
           ends = next.sort((a, b) => a - b)

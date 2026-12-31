@@ -110,7 +110,7 @@ export default {
             if (rows[i] > goal) { goal = rows[i]; even = false }
             if (++count > shown) continue
             const n = (rows[i] - old) / board, whose = `The row of ${say(board)}`
-            yield { at: goal > before ? ['lay', 'longer'] : 'lay', say: goal > before ? `${whose} ends at ${say(old)}. With ${n === 1 ? 'one more board' : `${say(n)} more boards`} it is at ${say(goal)}, past the goal of ${say(before)}. So ${say(goal)} is the new goal.` : n ? `${whose} gets ${n === 1 ? 'one more board' : `${say(n)} more boards`} and ends exactly at the goal ${say(goal)}.` : `${whose} ends at the goal ${say(goal)} already.`, vars: { goal }, rows: draw(boards.map((_, k) => (k === i ? 'now' : rows[k] === goal ? 'pair' : undefined))) }
+            yield { at: goal > before ? ['lay', 'longer'] : n ? 'lay' : 'short', say: goal > before ? `${whose} ends at ${say(old)}. With ${n === 1 ? 'one more board' : `${say(n)} more boards`} it is at ${say(goal)}, past the goal of ${say(before)}. So ${say(goal)} is the new goal.` : n ? `${whose} gets ${n === 1 ? 'one more board' : `${say(n)} more boards`} and ends exactly at the goal ${say(goal)}.` : `${whose} ends at the goal ${say(goal)} already.`, vars: { goal }, rows: draw(boards.map((_, k) => (k === i ? 'now' : rows[k] === goal ? 'pair' : undefined))) }
           }
         }
         if (count > shown) yield { at: 'lay', say: `It goes on like this for another ${say(count - shown)} looks at a row, until nobody sticks out any more.`, vars: { goal }, rows: draw(boards.map(() => 'now')) }
@@ -126,7 +126,7 @@ def terrace_length(boards):
     while not even:
         even = True
         for i, board in enumerate(boards):
-            while rows[i] < goal:
+            while rows[i] < goal:      #@ short
                 rows[i] += board       #@ lay
             if rows[i] > goal:
                 goal = rows[i]         #@ longer
@@ -142,7 +142,7 @@ function terraceLength(boards) {
   while (!even) {
     even = true;
     for (let i = 0; i < boards.length; i++) {
-      while (rows[i] < goal) {
+      while (rows[i] < goal) {         //@ short
         rows[i] += boards[i];          //@ lay
       }
       if (rows[i] > goal) {
@@ -167,7 +167,7 @@ class Solution {
     while (!even) {
       even = true;
       for (int i = 0; i < boards.length; i++) {
-        while (rows[i] < goal) {
+        while (rows[i] < goal) {       //@ short
           rows[i] += boards[i];        //@ lay
         }
         if (rows[i] > goal) {
@@ -192,7 +192,7 @@ long long terraceLength(vector<int> boards) {
   while (!even) {
     even = true;
     for (size_t i = 0; i < boards.size(); i++) {
-      while (rows[i] < goal) {
+      while (rows[i] < goal) {         //@ short
         rows[i] += boards[i];          //@ lay
       }
       if (rows[i] > goal) {
@@ -229,7 +229,7 @@ long long terraceLength(vector<int> boards) {
           const f = all[i], own = [...new Set(f)], more = own.filter((p) => f.filter((q) => q === p).length > (most.get(p) ?? 0))
           for (const p of more) most.set(p, f.filter((q) => q === p).length)
           const c = (list) => list.map((p) => cols.indexOf(p))
-          yield { at: 'most', say: `${say(board)}${f.length > 1 ? ` is ${f.join(' · ')}` : f.length ? ' is a prime itself' : ' has no prime in it'}. ${more.length ? `That asks for ${more.map((p) => `the ${p} ${often(most.get(p))}`).join(' and ')}, more than any length before.` : own.length ? 'All of that is there already, nothing changes.' : 'It asks for nothing.'}`, vars: { length: 1 }, ...draw(i, { pair: c(own).map((k) => [i, k]), now: c(more).map((k) => [n, k]) }) }
+          yield { at: more.length ? 'most' : own.length ? 'more' : 'take', say: `${say(board)}${f.length > 1 ? ` is ${f.join(' · ')}` : f.length ? ' is a prime itself' : ' has no prime in it'}. ${more.length ? `That asks for ${more.map((p) => `the ${p} ${often(most.get(p))}`).join(' and ')}, more than any length before.` : own.length ? 'All of that is there already, nothing changes.' : 'It asks for nothing.'}`, vars: { length: 1 }, ...draw(i, { pair: c(own).map((k) => [i, k]), now: c(more).map((k) => [n, k]) }) }
         }
         let length = 1
         for (const [k, p] of cols.entries()) {
@@ -246,7 +246,7 @@ long long terraceLength(vector<int> boards) {
 def terrace_length(boards):
     most = {}                          #@ start
     for board in boards:
-        rest, p = board, 2
+        rest, p = board, 2             #@ take
         while rest > 1:
             if p * p > rest:
                 p = rest               # what is left is a prime
@@ -254,7 +254,7 @@ def terrace_length(boards):
             while rest % p == 0:
                 rest //= p
                 times += 1
-            if times > most.get(p, 0):
+            if times > most.get(p, 0):   #@ more
                 most[p] = times        #@ most
             p += 1
     length = 1
@@ -266,7 +266,7 @@ def terrace_length(boards):
 function terraceLength(boards) {
   const most = new Map();              //@ start
   for (const board of boards) {
-    let rest = board;
+    let rest = board;                  //@ take
     for (let p = 2; rest > 1; p++) {
       if (p * p > rest) p = rest;      // what is left is a prime
       if (rest % p !== 0) continue;
@@ -275,7 +275,7 @@ function terraceLength(boards) {
         rest /= p;
         times++;
       }
-      if (times > (most.get(p) ?? 0)) {
+      if (times > (most.get(p) ?? 0)) {   //@ more
         most.set(p, times);            //@ most
       }
     }
@@ -294,7 +294,7 @@ class Solution {
   static long terraceLength(int[] boards) {
     Map<Integer, Integer> most = new HashMap<>();   //@ start
     for (int board : boards) {
-      int rest = board;
+      int rest = board;                             //@ take
       for (int p = 2; rest > 1; p++) {
         if ((long) p * p > rest) p = rest;   // what is left is a prime
         int times = 0;
@@ -302,7 +302,7 @@ class Solution {
           rest /= p;
           times++;
         }
-        if (times > most.getOrDefault(p, 0)) {
+        if (times > most.getOrDefault(p, 0)) {   //@ more
           most.put(p, times);          //@ most
         }
       }
@@ -323,7 +323,7 @@ using namespace std;
 long long terraceLength(vector<int> boards) {
   map<int, int> most;                  //@ start
   for (int board : boards) {
-    int rest = board;
+    int rest = board;                  //@ take
     for (int p = 2; rest > 1; p++) {
       if ((long long) p * p > rest) p = rest;   // what is left is a prime
       int times = 0;
@@ -331,7 +331,7 @@ long long terraceLength(vector<int> boards) {
         rest /= p;
         times++;
       }
-      if (times > 0 && times > most[p]) {
+      if (times > 0 && times > most[p]) {   //@ more
         most[p] = times;               //@ most
       }
     }
