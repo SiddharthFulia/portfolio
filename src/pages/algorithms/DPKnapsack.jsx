@@ -362,7 +362,7 @@ function DPGrid({ dp, cur, phase }) {
 
 function ItemsList({ items, taken }) {
   return (
-    <ul className='mt-6 flex flex-wrap justify-center gap-2'>
+    <ul className='topic-items mt-6 flex flex-wrap justify-center gap-2'>
       {items.map((it, i) => {
         const isTaken = taken?.includes(it.id)
         return (

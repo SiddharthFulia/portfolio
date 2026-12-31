@@ -47,6 +47,8 @@
   .topic-legend { margin-top: 12px; gap: 2px 18px; }
   .topic-facts { margin-top: 10px; }
   .topic-low svg { max-height: 215px; }
+  .topic-items { margin-top: 12px; gap: 4px; }
+  .topic-items > li { display: flex; justify-content: space-between; width: 100%; padding: 3px 12px; }
   .topic-beside svg { max-height: 180px; }
   .topic-chains { gap: 4px; }
   .topic-chains > div { min-height: 44px; padding-block: 2px; }
