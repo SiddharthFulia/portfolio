@@ -57,7 +57,7 @@ export default {
     { is: 'A floor of 1 to 300 rows with 1 to 300 stones each', so: 'That is up to 90,000 stones. Looking at each of them a few times is fine.', met: ({ floor }) => floor.length === 300 && floor[0].length === 300 },
     { is: 'A picture of 1 to 150 rows with 1 to 150 stones each', so: 'The largest one has room at 22,801 places. To compare all its stones at each of them takes 513 million looks.', met: ({ picture }) => picture.length === 150 && picture[0].length === 150 },
     { is: 'The picture can be larger than the floor', so: 'Then it has no place at all, and the answer is 0.', met: ({ floor, picture }) => picture.length > floor.length },
-    { is: '9 colours', so: 'With so few of them many places agree for a while before a wrong stone comes.', met: ({ floor }) => floor.some((row) => row.includes('i')) },
+    { is: '9 colours', so: 'So each colour can be a digit from 1 to 9.', met: ({ floor }) => floor.some((row) => row.includes('i')) },
   ],
   hints: [
     'First think of a picture with only one row. Then it is a word that is searched in every row of the floor. What is missing for a second row?',
@@ -359,22 +359,22 @@ int countPlaces(const vector<string>& floor, const vector<string>& picture) {
         'Make a digit of each colour: a is 1, b is 2. Then a whole row of the picture is one number, and “ab” becomes 12. A piece of the floor has the same number only if it has the same stones in the same order.',
         'The next piece to the right needs no new reading. After 1, 2 comes a 1: put it behind, that gives 121. Take the first digit away, that leaves 21. **Two small steps, however wide the picture is.**',
         'A table turns these numbers into the numbers of the rows, as before. What is left are columns of small numbers, and the picture is a column as well: 1, 2. So use the same trick once more, from top to bottom.',
-        'In a wide picture such a number would have hundreds of digits. So the code keeps only the remainder by a large prime. And its base is not 10 but 1,009, because a picture can have up to 300 different rows.',
+        'In a wide picture such a number would have hundreds of digits. So the code keeps only the remainder by a large prime. In 121 a place further left is worth 10 times as much. The code takes 1,009 times instead, the **base**, because there can be up to 150 row numbers, too many for one digit.',
       ],
       right: [
-        'To put a digit behind multiplies all others by the base. The first digit has gone through that w times when it leaves, so it is worth exactly what is subtracted then. So the number always belongs to the w stones in the window, and the same holds for the h numbers in a column.',
+        'To put a digit behind multiplies all others by the base. When the first digit leaves, w digits have been put behind it. So it was multiplied by the base w times, and just that much (`worth`) is subtracted. So the number always belongs to the w stones in the window, and the same holds for the h numbers in a column.',
         'Equal pieces always have equal remainders, so no place is missed. Two different pieces could have the same one by chance. With a prime of more than a trillion this is so rare that it is accepted here.',
       ],
       use: 'For large pictures, or if many places have to be checked quickly. If chance is not allowed at all, compare the stones once more at each hit.',
       views: { floor: { type: 'grid', label: 'floor, each colour as a digit' }, numbers: { type: 'map', label: 'number of each row of the picture' }, found: { type: 'grid', label: 'which of these rows begins here' } },
       *steps({ floor, picture }) {
         const d = drawing(floor, picture), code = (row) => [...row].map(digitOf).join(''), pairs = [...d.numbers].map(([row, k]) => [code(row), k]), goal = d.wanted.join('')
-        const cells = floor.map((row) => [...row].map(digitOf)), colours = [...new Set([...floor, ...picture].join(''))].sort().slice(0, 4)
+        const cells = floor.map((row) => [...row].map(digitOf)), colours = [...new Set([...floor, ...picture].join(''))].sort()
         let places = 0
         const draw = (filled, tone, low, rows, part) => ({ vars: { places }, floor: { rows: cells, left: range(0, d.high).map(String), tone: tone ?? {} }, numbers: { pairs, tone: rows ?? {} }, found: d.table(filled, low, part) })
         const means = (x) => (x ? `The table says ${x}.` : 'It is not in the table, so note 0.')
-        yield { at: 'number', say: `Make a digit of each colour: ${colours.map((x) => `${x} = ${digitOf(x)}`).join(', ')}. Then each row of the picture is one number: ${picture.map(code).join(', ')}. The table gives them short numbers.`, ...draw(0, {}, {}, { good: pairs.map(([x]) => x) }) }
-        yield { at: 'goal', say: `In short numbers the picture is ${d.wanted.join(', ')} from top to bottom. Read these as digits too: ${goal}. That is what will be searched in the columns.`, ...draw(0) }
+        yield { at: 'number', say: `Make a digit of each colour: ${colours.slice(0, 4).map((x) => `${x} = ${digitOf(x)}`).join(', ')}${colours.length > 4 ? ' and so on' : ''}. Then each row of the picture is one number: ${picture.map(code).join(', ')}. The table gives them short numbers.`, ...draw(0, {}, {}, { good: pairs.map(([x]) => x) }) }
+        yield { at: 'goal', say: `Downwards the picture is ${d.wanted.join(', ')} in short numbers. As one number: ${goal}. Each digit is a whole row now, not a colour. Search for it in the columns.`, ...draw(0) }
         for (let r = 0; r < d.high; r++) {
           const pieces = piecesOf(floor[r], d.w).map(code), row = d.found[r]
           if (!d.wide) { yield { at: 'in', say: `Row ${r} is over before ${d.w} digits are together. The picture is too wide.`, ...draw(0, { now: range(0, floor[r].length).map((c) => [r, c]) }) }; continue }
@@ -382,13 +382,13 @@ int countPlaces(const vector<string>& floor, const vector<string>& picture) {
           for (const [c, piece] of pieces.entries()) {
             const window = range(c, c + d.w).map((x) => [0, x]), low = { [row[c] ? 'good' : 'gone']: [[0, c]] }
             if (!c) yield { at: ['in', 'look'], say: `Row 0. Put its first ${d.w > 1 ? `${d.w} digits` : 'digit'} together: ${piece}. ${means(row[c])}`, ...draw(0, { pair: window }, low, row[c] ? { good: [piece] } : {}, 1) }
-            else yield { at: ['in', 'out', 'look'], say: `One column on. Put ${piece.at(-1)} behind: ${pieces[c - 1]}${piece.at(-1)}. Take the ${pieces[c - 1][0]} at the front away: ${piece}. ${means(row[c])}`, ...draw(0, { pair: window.slice(0, -1), good: [window.at(-1)], bad: [[0, c - 1]] }, low, row[c] ? { good: [piece] } : {}, c + 1) }
+            else yield { at: ['in', 'out', 'look'], say: `One column on. Put ${piece.at(-1)} behind: ${pieces[c - 1]}${piece.at(-1)}. The ${pieces[c - 1][0]} at the front is worth ${pieces[c - 1][0]}${'0'.repeat(d.w)} there: ${pieces[c - 1]}${piece.at(-1)} - ${pieces[c - 1][0]}${'0'.repeat(d.w)} = ${piece}. ${means(row[c])}`, ...draw(0, { pair: window.slice(0, -1), good: [window.at(-1)], bad: [[0, c - 1]] }, low, row[c] ? { good: [piece] } : {}, c + 1) }
           }
         }
         for (let c = 0; c < d.wide; c++) {
           const rows = d.starts(c), room = d.h <= d.high, on = rows.flatMap((r) => d.seen(r, c)), column = d.column(c), codes = range(0, d.high - d.h + 1).map((r) => column.slice(r, r + d.h).join(''))
           places += rows.length
-          yield { at: ['in', ...(d.h < d.high ? ['out'] : []), ...(rows.length ? ['count'] : [])], say: room ? `Column ${c} in the same way, downwards: ${codes.join(', ')}. Wanted is ${goal}. ${begins(rows)}` : `Column ${c} is over before ${d.h} numbers are together. The picture is too high.`, ...draw(d.high, { good: rows.flatMap((r) => range(0, d.h * d.w).map((k) => [r + Math.floor(k / d.w), c + (k % d.w)])) }, { [rows.length ? 'good' : 'now']: rows.length ? on : range(0, d.high).map((r) => [r, c]) }) }
+          yield { at: ['in', ...(d.h < d.high ? ['out'] : []), ...(rows.length ? ['count'] : [])], say: room ? `Column ${c} downwards${c ? '' : ', with the short numbers of the rows'}: ${codes.join(', ')}. Wanted is ${goal}. ${begins(rows)}` : `Column ${c} is over before ${d.h} numbers are together. The picture is too high.`, ...draw(d.high, { good: rows.flatMap((r) => range(0, d.h * d.w).map((k) => [r + Math.floor(k / d.w), c + (k % d.w)])) }, { [rows.length ? 'good' : 'now']: rows.length ? on : range(0, d.high).map((r) => [r, c]) }) }
         }
         yield { at: 'end', say: `${d.wide ? 'All columns are done' : 'There is no column to look at'}. The floor shows the picture at ${some(places, 'place', 'places')}.`, ...draw(d.wide ? d.high : 0) }
         return places
@@ -665,7 +665,7 @@ function countPlaces(floor, picture) {
     { q: 'Is it possible in the same time without chance?', a: 'Yes. Put the rows of the picture into a tree of letters and walk along every row of the floor once, so you know which row ends where. Then search the columns with a table that never looks back. This is the algorithm of Baker and Bird. It takes more code.' },
     { q: 'What if the picture may be turned?', a: 'Turn the picture itself by a quarter, a half and three quarters and search each form. A picture that looks the same after a turn must be searched only once, otherwise its places count several times. With mirror images there are up to eight forms.' },
     { q: 'Does it work for photos?', a: 'Only for exact copies, for example a symbol in a screenshot. In photos the same thing has slightly different colours each time. There one calculates for every place how much it looks like the picture and takes the best ones.' },
-    { q: 'What if a hundred pictures of the same size are searched?', a: 'Calculate for every place one number for the whole window, along the rows and then down the columns. Put the numbers of the hundred pictures into a set. Then one look for each place is enough, no matter how many pictures there are.' },
+    { q: 'What if a hundred pictures of the same size are searched?', a: 'Calculate for every place one number for the whole window, along the rows and then, with another base, down the columns. With the same base “ab” over “cd” and “ac” over “bd” would get the same number. Put the numbers of the hundred pictures into a set. Then one look for each place is enough.' },
   ],
   related: ['fingerprint-of-a-text', 'find-a-word-in-a-text', 'find-many-words-in-one-walk', 'sums-of-rectangles-in-a-grid'],
 }
