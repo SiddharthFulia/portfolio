@@ -167,7 +167,7 @@ const HUES = {
 
 // What a colour in the drawing means.
 export function Legend({ children }) {
-  return <div className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2">{children}</div>
+  return <div className="topic-legend mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2">{children}</div>
 }
 export function Chip({ tone = 'amber', children }) {
   return (
@@ -220,7 +220,7 @@ export function Lane({ name, step, of }) {
 export function Row({ label, items = [], slots = 0, tone = 'amber' }) {
   const hue = HUES[tone] ?? HUES.amber
   return (
-    <div className="mt-4 min-w-0">
+    <div className="topic-row mt-4 min-w-0">
       <p className="mb-1.5 text-sm text-ink-2">{label}</p>
       <ul className="flex min-h-[32px] flex-wrap gap-1">
         {Array.from({ length: Math.max(slots, items.length) }, (_, i) => (
@@ -254,7 +254,7 @@ export function CellTable({ label, columns, at, children }) {
 
 // Numbers worth reading: <Facts><Fact label="Sets">5</Fact></Facts>
 export function Facts({ children }) {
-  return <dl className="mt-5 flex flex-wrap justify-center gap-x-10 gap-y-3 text-center">{children}</dl>
+  return <dl className="topic-facts mt-5 flex flex-wrap justify-center gap-x-10 gap-y-3 text-center">{children}</dl>
 }
 export function Fact({ label, tone, children }) {
   return (

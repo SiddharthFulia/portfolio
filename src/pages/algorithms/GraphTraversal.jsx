@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, Sides, Now, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, linkEngines, Field, Lane, Row, MultiLangCode, ComplexityTable,
-  RealWorldCard, IntInput, SeedInput, fitBox, useSideways,
+  RealWorldCard, IntInput, SeedInput, fitBox, useSideways, usePhone,
 } from '../../components/algorithms'
 import { CODE as TRAVERSAL_CODE, BFS_SAMPLES, DFS_SAMPLES } from './code/GraphTraversal'
 
@@ -108,13 +108,13 @@ function dfsFrames(adj, start) {
 }
 
 function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
-  const big = useSideways()
+  const big = useSideways(), phone = usePhone()
   const isVisited = (id) => frame?.visited?.has(id)
   const isCurrent = (id) => frame?.u === id
   const isFrontier = (id) => (frame?.q || frame?.stack || []).includes(id)
   const toneColor = tone === 'amber' ? 'var(--accent)' : 'var(--cat-eng)'
   return (
-    <svg viewBox={fitBox(nodes)} className='h-auto max-h-[380px] w-full'>
+    <svg viewBox={fitBox(nodes, phone ? 26 : 44)} className='h-auto max-h-[380px] w-full'>
       {/* edges */}
       {nodes.map(u => adj[u.id].map(vId => {
         if (u.id > vId) return null
@@ -140,8 +140,8 @@ function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
             strokeWidth={isCurrent(n.id) ? 4 : isFrontier(n.id) ? 2.5 : 1.5}
           />
           <text
-            x={n.x} y={n.y + (big ? 6 : 5)}
-            textAnchor='middle' fontSize={big ? 18 : 15} fontFamily='var(--font-mono)'
+            x={n.x} y={n.y + (big || phone ? 6 : 5)}
+            textAnchor='middle' fontSize={big ? 18 : phone ? 17 : 15} fontFamily='var(--font-mono)'
             fill='var(--cell-ink)'
           >
             {n.id}
@@ -175,14 +175,14 @@ export default function GraphTraversal() {
       <VisualiserSection>
         <VizPanel>
           <Sides names={['Breadth first', 'Depth first']}>
-            <div>
+            <div className='topic-low'>
               <Lane name='Breadth first' step={bfsEng.i} of={bfsAll.length} />
               <GraphSVG nodes={nodes} adj={adj} frame={bfsF} tone='amber' />
               <Row label='Waiting in the queue' items={bfsF?.q} slots={n} tone='rose' />
               <Row label='Visited' items={bfsF?.order} slots={n} tone='emerald' />
               <Now name='Breadth first' of={bfsAll}>{bfsF?.msg}</Now>
             </div>
-            <div>
+            <div className='topic-low'>
               <Lane name='Depth first' step={dfsEng.i} of={dfsAll.length} />
               <GraphSVG nodes={nodes} adj={adj} frame={dfsF} tone='cyan' />
               <Row label='Waiting on the stack' items={dfsF?.stack} slots={n} tone='rose' />

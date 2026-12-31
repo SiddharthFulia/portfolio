@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ExplanationBlock, Sides, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
   useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
-  RealWorldCard, lineMap, IntInput, SeedInput, useSideways,
+  RealWorldCard, lineMap, IntInput, SeedInput, useSideways, usePhone,
 } from '../../components/algorithms'
 
 // ─── Seeded RNG ────────────────────────────────────────────────
@@ -115,7 +115,7 @@ function closestPairFrames(points) {
 }
 
 // ─── Layout the recursion tree (nodes → x/y coords) ────────────
-function layoutTree(treeNodes) {
+function layoutTree(treeNodes, LEVEL_H) {
   if (!treeNodes.length) return { positions: [], width: 0, height: 0 }
   // Assign x per leaf, then interior = midpoint of children.
   const children = new Map()
@@ -126,7 +126,6 @@ function layoutTree(treeNodes) {
   const positions = new Array(treeNodes.length)
   let leafX = 0
   const LEAF_W = 42
-  const LEVEL_H = 74
   function place(id) {
     const kids = children.get(id) || []
     if (!kids.length) {
@@ -479,7 +478,7 @@ function PointCloud({ points, frame }) {
 
 // ─── Recursion tree viz ─────────────────────────────────────
 function RecursionTree({ treeNodes, layout, frame }) {
-  const big = useSideways()
+  const big = useSideways(), phone = usePhone()
   if (!treeNodes.length) return null
   const { positions, width, height } = layout
   const activeId = frame?.id
@@ -503,7 +502,7 @@ function RecursionTree({ treeNodes, layout, frame }) {
               stroke={isActive ? 'var(--cell-ink)' : isLeaf ? 'var(--cat-game)' : 'var(--cell-line)'}
               strokeWidth={2}
             />
-            <text x={p.x} y={p.y + (big ? 6 : 4)} textAnchor='middle' fontSize={big ? 17 : 12} fontFamily='var(--font-mono)' fill={isActive ? 'rgb(var(--accent-ink-c, 20 16 8))' : 'var(--cell-ink)'}>
+            <text x={p.x} y={p.y + (big ? 6 : phone ? 5 : 4)} textAnchor='middle' fontSize={big ? 17 : phone ? 14 : 12} fontFamily='var(--font-mono)' fill={isActive ? 'rgb(var(--accent-ink-c, 20 16 8))' : 'var(--cell-ink)'}>
               {n.hi - n.lo}
             </text>
           </g>
@@ -518,7 +517,8 @@ export default function DivideConquer() {
   const [seed, setSeed] = useState(7)
   const points = useMemo(() => genPoints(n, seed), [n, seed])
   const { result, frames, treeNodes } = useMemo(() => closestPairFrames(points), [points])
-  const layout = useMemo(() => layoutTree(treeNodes), [treeNodes])
+  const phone = usePhone()
+  const layout = useMemo(() => layoutTree(treeNodes, phone ? 56 : 74), [treeNodes, phone])
   const [frameIdx, setFrameIdx] = useState(0)
   const { reset, controls } = useStepEngine({
     frames: frames,
@@ -535,11 +535,11 @@ export default function DivideConquer() {
       <VisualiserSection>
         <VizPanel>
           <Sides names={['The split', 'The points']}>
-            <div>
+            <div className='topic-low'>
               <p className='topic-lane mb-3 font-semibold'>How the work is split</p>
               <RecursionTree treeNodes={treeNodes} layout={layout} frame={frame} />
             </div>
-            <div>
+            <div className='topic-low'>
               <p className='topic-lane mb-3 font-semibold'>The points</p>
               <PointCloud points={points} frame={frame} />
             </div>
