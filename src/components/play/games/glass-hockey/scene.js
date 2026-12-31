@@ -58,7 +58,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
   function fit() {
     const { w, h } = stage.size, k = gone * gone * (3 - 2 * gone)
     // How steeply it looks down: more on a phone, and more where a table lies sideways under much empty room.
-    const high = mix(h > w * 1.7 ? 1.2 : 1.05, Math.min(1.33, (Math.min(w, h) < 480 ? 1.24 : 1.08) + Math.max(0, h / w - 0.9) * 0.6), k)
+    const high = mix(h > w * 1.7 ? 1.2 : 1.05, Math.min(1.33, (Math.min(w, h) < 480 ? 1.24 : 1.08) + Math.max(0, h / w - 0.6) * 0.45), k)
     turn = k * Math.PI / 2
     const c = Math.cos(turn), s = Math.sin(turn), flat = Math.cos(high), away = new Vector3(s * flat, Math.sin(high), c * flat)
     const edge = { x: 1 - 2 * Math.min(0.05, 12 / w), y: 1 - 2 * Math.min(0.05, 6 / h) }
