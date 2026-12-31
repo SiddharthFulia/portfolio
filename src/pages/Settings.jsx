@@ -37,6 +37,7 @@ import { followText } from '../components/effects/follow-text'
 
 const DEFAULT_POLL_MS = 2000
 const MIN_POLL_MS     = 100
+const VISUALIZE_MIN_MS = 5000
 const POLL_STORAGE_KEY = 'sid-settings-poll-ms'
 
 function fmtUptime(secs) {
@@ -306,6 +307,34 @@ function SettingsInner() {
     })
   }
 
+  // How often to ask again stands in the tabs that do: Overview, Storage and Visualize. It is
+  // below the row of tabs, so that the row stays where it is when one of the others is chosen.
+  const refreshEvery = (fastest = 0) => (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2 sm:justify-end">
+      <span>Refresh every</span>
+      <InputNumber
+        aria-label="Refresh every"
+        value={pollValue}
+        min={minForUnit}
+        step={pollUnit === 's' ? 0.1 : 100}
+        formatter={(v) => String(v ?? '')} // 2, not 2.0
+        onChange={handlePollValueChange}
+        className="!w-20"
+      />
+      <Select
+        aria-label="Seconds or milliseconds"
+        value={pollUnit}
+        onChange={(u) => setPollUnit(u)}
+        options={[
+          { value: 'ms', label: 'ms' },
+          { value: 's',  label: 's' },
+        ]}
+        className="!w-[4.5rem]"
+      />
+      {pollMs < fastest && <span>Here every {fastest / 1000} s, never faster</span>}
+    </div>
+  )
+
   return (
     <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-3 sm:px-6" style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className="max-w-6xl mx-auto">
@@ -326,30 +355,6 @@ function SettingsInner() {
           <p className="text-sm text-ink-2">
             Admin only — Sid's monitoring panel.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-ink-3">Poll every</span>
-            <InputNumber
-              size="small"
-              value={pollValue}
-              min={minForUnit}
-              step={pollUnit === 's' ? 0.1 : 100}
-              onChange={handlePollValueChange}
-              className="!w-24"
-            />
-            <Select
-              size="small"
-              value={pollUnit}
-              onChange={(u) => setPollUnit(u)}
-              options={[
-                { value: 'ms', label: 'ms' },
-                { value: 's',  label: 's' },
-              ]}
-              className="!w-20"
-            />
-            <span className="text-[10px] uppercase tracking-wider text-ink-3">
-              (min 100ms · resolves to {pollMs} ms)
-            </span>
-          </div>
           {err && (
             isTransientNetError(err) ? (
               // Transient network blip — Oracle BE momentarily
@@ -376,6 +381,7 @@ function SettingsInner() {
               key: 'overview',
               children: (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="lg:col-span-2">{refreshEvery()}</div>
                   <ServerCard   data={server}  loading={serverLoading} />
                   <DatabaseCard data={dbStats} loading={dbLoading} />
                   <QueuesCard
@@ -394,11 +400,11 @@ function SettingsInner() {
             },
             {
               key: 'storage',
-              children: <StorageCard data={diskStats} loading={diskLoading} onAsk={fetchDisk} />,
+              children: <div className="space-y-4">{refreshEvery()}<StorageCard data={diskStats} loading={diskLoading} onAsk={fetchDisk} /></div>,
             },
             {
               key: 'visualize',
-              children: <VisualizeTab pollMs={pollMs} />,
+              children: <VisualizeTab pollMs={pollMs} refresh={refreshEvery(VISUALIZE_MIN_MS)} />,
             },
             {
               key: 'database',
@@ -491,7 +497,7 @@ function ChartTooltip({ active, payload, label }) {
   )
 }
 
-function VisualizeTab({ pollMs }) {
+function VisualizeTab({ pollMs, refresh }) {
   // ?days= mirrors the window selector. 14 is the default and stays out
   // of the URL; 7/30 round-trip through the query string.
   const [days, setDays] = useQueryState('days', 14, {
@@ -538,7 +544,7 @@ function VisualizeTab({ pollMs }) {
     setLoading(true)
     fetchActivity(days)
     if (timerRef.current) clearInterval(timerRef.current)
-    const interval = Math.max(5000, pollMs || 5000)
+    const interval = Math.max(VISUALIZE_MIN_MS, pollMs || VISUALIZE_MIN_MS)
     timerRef.current = setInterval(() => fetchActivity(days), interval)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
   }, [days, pollMs])
@@ -595,6 +601,7 @@ function VisualizeTab({ pollMs }) {
             )
             : <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] min-w-0 text-xs font-mono [overflow-wrap:anywhere]">{err}</span>
         )}
+        {refresh}
       </div>
 
       {/* Mesh details — by-status + by-model breakdown + BLOB totals.
