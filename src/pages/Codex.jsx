@@ -23,7 +23,8 @@
 //      every game, sorted by kind. On a laptop the first two share a screen.
 //      A kind shows its own games and nothing else.
 //   Each card is a gameplay poster (MediaPoster `codex-<slug>`) with difficulty
-//   bars, est. time + personal best.
+//   bars, est. time + personal best, and a heart over the picture. Once games have
+//   been played or liked, the list can also go by that (components/arcade/likes).
 //   With other people: all of those games, each with its two ways in to /play.
 //
 // Clicking a card navigates to /codex/:slug. Best scores are READ-ONLY
@@ -51,6 +52,8 @@ import GameTable from '../components/play/lobby/GameTable'
 import GameWall from '../components/play/lobby/GameWall'
 import { GAMES as TOGETHER } from '../components/play/shared/games/list.js'
 import { GameFlipHero } from '../components/effects/product-flip'
+import { CardHeart } from '../components/arcade/likes/Heart'
+import { OrderChoice, useOrder } from '../components/arcade/likes/order'
 import { Button, ButtonLink } from '../components/ui'
 import { useKindAndSearch } from '../hooks/useKind'
 import './codex.css'
@@ -275,6 +278,7 @@ function useWay(kind) {
 export default function Codex() {
   const { kind, setKind, query, search } = useKindAndSearch(KINDS, OLD_LINKS), lenis = useLenis()
   const shown = useDeferredValue(kind) // the row answers at once, the cards when they are built
+  const { order, setOrder, ready, inOrder } = useOrder()
   const [way, setWay] = useWay(kind), side = useDeferredValue(way), own = side === 'own'
   const ownStood = useRef(false) // what was once shown stays, only hidden
   ownStood.current ||= own
@@ -334,7 +338,7 @@ export default function Codex() {
       total: Math.max(total, games.length + soon.length),
     })),
   ]
-  const list = sections.filter((s) => (shown === ALL || s.id === shown) && s.games.length + s.soon.length > 0)
+  const list = inOrder(sections.filter((s) => (shown === ALL || s.id === shown) && s.games.length + s.soon.length > 0))
   const count = list.reduce((n, s) => n + s.games.length, together.length)
   const soonCount = list.reduce((n, s) => n + s.soon.length, 0)
 
@@ -431,6 +435,7 @@ export default function Codex() {
                 </div>
               ) : (
                 <div key={q ? 'found' : shown} className={`space-y-14 ${opening ? 'codex-kinds' : ''}`}>
+                  <div className="codex-order">{ready && <OrderChoice value={order} onChange={setOrder} />}</div>
                   {list.map(({ cat, id, games, soon, total }) => (
                     <section key={cat} className={opening ? 'cv-auto-lg' : ''} aria-label={`${cat} games`}>
                       <Reveal className="mb-6">
@@ -439,8 +444,9 @@ export default function Codex() {
                       <Arrive watch={[...games, ...soon]}>
                         <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
                           {[...games, ...soon].map((g) => (
-                            <div key={g.slug} data-stay={g.slug} className="h-full">
+                            <div key={g.slug} data-stay={g.slug} className="relative h-full">
                               <GameCard game={g} best={bestBySlug[g.slug]} />
+                              {!g.comingSoon && <CardHeart game={g.slug} title={g.title} />}
                             </div>
                           ))}
                         </div>
