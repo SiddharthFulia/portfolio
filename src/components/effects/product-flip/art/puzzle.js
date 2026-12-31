@@ -51,13 +51,13 @@ function island(c, p, cells) {
 /* ── pencil on paper ── */
 const CAT = ['#.......#', '##.....##', '#########', '##.###.##', '#########', '####.####', '.#######.']
 const scribble = (c, p, x, y, s) => { box(c, p.a, x, y, s, s, s * 0.14); for (const k of [0.3, 0.62, 0.94]) line(c, '#ffffff2b', s * 0.07, [x + s * 0.08, y + s * k, x + s * k, y + s * 0.08]) }
-const pencil = (c, p) => { box(c, p.b, -0.16, -1, 0.32, 0.22, 0.08); box(c, p.hi, -0.16, -0.82, 0.32, 0.1); box(c, p.c, -0.16, -0.74, 0.32, 1.24); box(c, '#ffffff4d', -0.16, -0.74, 0.11, 1.24); poly(c, '#efcf9f', [-0.16, 0.5, 0.16, 0.5, 0, 1]); poly(c, p.ink, [-0.055, 0.83, 0.055, 0.83, 0, 1]) }
+const pencil = (c, p) => { box(c, p.b, -0.16, -1, 0.32, 0.22, 0.08); box(c, p.hi, -0.16, -0.82, 0.32, 0.1); box(c, p.c, -0.16, -0.74, 0.32, 1.24); box(c, '#ffffff4d', -0.16, -0.74, 0.11, 1.24); poly(c, p.hi, [-0.16, 0.5, 0.16, 0.5, 0, 1]); poly(c, p.ink, [-0.055, 0.83, 0.055, 0.83, 0, 1]) }
 
 /* ── ivory and plum blossom ── */
 const blossom = (c, p) => { petals(c, p.b, 0, 0, 0.95, 5, 0.38, -1.57); petals(c, p.hi, 0, 0, 0.84, 5, 0.3, -1.57); dot(c, p.b, 0, 0, 0.22); dot(c, p.c, 0, 0, 0.12) }
 
 /* ── pearls on a chain of gold ── */
-const pearl = (dark) => (c, p) => { dot(c, p.a, 0, 0, 0.96); dot(c, dark ? p.b : p.hi, 0, 0, 0.8); dot(c, dark ? '#ffffff2e' : '#c98f9e4d', 0.14, 0.18, 0.52); dot(c, dark ? p.b : p.hi, 0.02, 0.04, 0.5); oval(c, dark ? '#aebcf0' : '#ffffff', -0.28, -0.32, 0.2, 0.13, -0.7) }
+const pearl = (dark) => (c, p) => { dot(c, p.a, 0, 0, 0.96); dot(c, dark ? p.b : p.hi, 0, 0, 0.8); dot(c, dark ? '#ffffff2e' : '#c98f9e4d', 0.14, 0.18, 0.52); dot(c, dark ? p.b : p.hi, 0.02, 0.04, 0.5); oval(c, dark ? `${p.hi}b0` : p.hi, -0.28, -0.32, 0.2, 0.13, -0.7) }
 
 /* ── the till ── */
 const coins = (n) => (c, p) => { for (let i = 0; i < n; i++) { const y = 0.7 - i * 0.3; oval(c, p.b, 0, y + 0.13, 0.86, 0.32); oval(c, p.a, 0, y, 0.86, 0.32) } oval(c, p.hi, 0, 0.7 - (n - 1) * 0.3, 0.6, 0.2); oval(c, p.a, 0, 0.7 - (n - 1) * 0.3, 0.44, 0.13) }
@@ -74,7 +74,7 @@ const pane2 = (lit, cat) => (c, p) => {
 const lamp = (n) => (c, p) => { dot(c, `${p.a}4d`, 0, 0, 1.24); dot(c, p.c, 0, 0, 0.98); dot(c, p.a, 0, 0, 0.8); text(c, p.ink, n, 0, 0, 1.05) }
 
 /* ── macarons ── */
-const macaron = (k) => (c, p) => { frill(c, p[k], 0, 0.04, 0.98, 18, 0.07); dot(c, '#0000002b', 0, 0.06, 0.9); dot(c, p[k], 0, 0, 0.82); oval(c, '#ffffff8c', -0.26, -0.34, 0.3, 0.17, -0.6) }
+const macaron = (k) => (c, p) => { frill(c, p[k], 0, 0.04, 0.98, 18, 0.07); dot(c, '#0000002b', 0, 0.06, 0.9); dot(c, p[k], 0, 0, 0.82); oval(c, `${p.hi}8c`, -0.26, -0.34, 0.3, 0.17, -0.6) }
 const macaronSide = (c, p) => { shape(c, p.a, (k) => { k.moveTo(-0.9, -0.1); k.bezierCurveTo(-0.9, -0.86, 0.9, -0.86, 0.9, -0.1) }); box(c, p.hi, -0.8, -0.12, 1.6, 0.26, 0.1); shape(c, p.a, (k) => { k.moveTo(-0.9, 0.12); k.bezierCurveTo(-0.86, 0.72, 0.86, 0.72, 0.9, 0.12) }); for (let i = -3; i <= 3; i++) dot(c, p.a, i * 0.26, -0.12, 0.13) }
 
 /* ── the top deck of the car park ── */
@@ -206,7 +206,7 @@ export default {
     art(c, p) {
       field(c, p.bg); for (const [x, y] of [[6, 8], [93, 12], [14, 3], [88, 4], [3, 20]]) oval(c, '#ff9fbd', x, y, 1.8, 1.1, x); dot(c, '#00000014', 50, 55, 52); dot(c, p.d, 50, 53, 51.4); dot(c, p.hi, 50, 53, 49.6); const m = ['bb.c.bb', 'ddbbacc']
       m.forEach((r, j) => [...r].forEach((k, i) => { const x = 50 + (i - 3) * 14, y = 35 + j * 18; if (k === '.') { dot(c, '#e9d9d2', x, y, 6.2); arc(c, '#cbb4ad', 0.9, x, y, 6.2, 3.3, 5.9) } else put(c, k === 'd' ? { ...p, d: '#7a4a35' } : p, macaron(k), x, y, 6.9) }))
-      arc(c, p.a, 1.7, 50, 28, 17, 3.5, 5.6); poly(c, p.a, [67.2, 26, 58.6, 20.6, 67.4, 17]); put(c, p, macaron('a'), 50, 12.4, 10.6)
+      arc(c, p.a, 1.7, 50, 28, 17, 3.5, 5.6); poly(c, p.a, [67.4, 23, 67, 14.2, 59.4, 20.4]); put(c, p, macaron('a'), 50, 12.4, 10.6)
     },
   },
   'rush-hour': {
