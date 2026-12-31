@@ -365,6 +365,14 @@ const maps = robots.filter(([key]) => /^sitemap$/i.test(key)).map(([, value]) =>
 if (maps.join() !== `${SITE}/sitemap.xml`) fail(`public/robots.txt names the sitemap ${maps.join() || 'nowhere'}, it is ${SITE}/sitemap.xml`)
 if (!read('public/robots.txt').includes(`${SITE}/llms.txt`)) fail('public/robots.txt does not say where llms.txt is')
 
+// ── What notices that something comes into view ──────────────────────
+// A slow device hands over several messages at once, the oldest first. Read the last one
+// (`entries.at(-1)`), or any of them (`entries.some(…)`) where something only starts once.
+const LATER = /^src\/(?:algorithms|components\/(?:arcade|play)|pages\/arcade)\// // others are at these: take a folder out once it is repaired
+for (const file of readdirSync(`${root}src`, { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`).filter((f) => /\.[jt]sx?$/.test(f) && !LATER.test(f))) {
+  if (/IntersectionObserver\((?:async )?(?:\(\[|\(?(\w+)\)? =>[^;]*?\b\1\[0\])/.test(read(file))) fail(`${file}: an IntersectionObserver reads only the first message, which is the oldest. Use entries.at(-1) or entries.some(…)`)
+}
+
 // ── Every text of the site: links to nowhere, numbers that are wrong ─
 const files = ['index.html', ...readdirSync(`${root}src`, { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`)
   .filter((f) => /\.jsx?$/.test(f) && !/__tests__|\/arcade\//.test(f))]
