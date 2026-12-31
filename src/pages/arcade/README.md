@@ -126,6 +126,12 @@ All persisted state uses the `codex.*` namespace:
 Old `arcade.<slug>.*` entries are transparently migrated forward by
 `<GameShell>` on first read, so existing users don't lose progress.
 
+A key that is progress stands in `src/lib/player/saves.js`, together with how
+the values of two devices become one; one that stays with the browser stands in
+`scripts/saves-left-out.mjs` with the reason. `node scripts/check-saves.mjs`
+fails when a key is on neither list. After a change to the first list run
+`node scripts/share-saves.mjs <folder of sid-be>`: the server has the same one.
+
 ## Times
 
 A game with levels, or with one goal, records how long it took:
@@ -141,8 +147,8 @@ const { text } = clearedIn('breakout', difficulty, level, ms) // level from 0, n
 Time counts from the first move and rests while the game is paused or something
 lies over it. A game with a loop adds up its own frames, one without a clock
 takes `useTimePlayed.js`. Games played for points record nothing here. What ends
-on a scoreboard is said to the page by `useScoreboard.js`, times by `clearedIn`
-(the event `sid-result`, which stays in the browser).
+on a scoreboard is said to the page by `useScoreboard.js`, times by `clearedIn`:
+whoever is logged in finds them in the account, for a guest nothing is sent.
 `scripts/test-times.mjs` and `scripts/test-times-browser.mjs` try it out.
 
 ## Migration checklist for existing games
