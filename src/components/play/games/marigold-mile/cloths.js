@@ -12,7 +12,7 @@ const TAU = Math.PI * 2
 
 export function makeClothStuff(map) {
   const uniforms = { uTime: { value: 0 }, uHit: { value: new Vector4(0, 0, 9, 0) }, uWho: { value: new Vector2(0, 99) } }
-  const material = new MeshStandardMaterial({ map, roughness: 0.88, side: DoubleSide, transparent: true })
+  const material = new MeshStandardMaterial({ map, roughness: 0.88, side: DoubleSide, transparent: true, forceSinglePass: true })
   // What hangs between the camera and the one it follows is seen through.
   const move = `
     vSolid = 1.0;
