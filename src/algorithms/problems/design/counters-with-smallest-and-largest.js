@@ -106,7 +106,7 @@ export default {
           } else {
             const sign = verb === 'most' ? -1 : 1, all = [...board].sort(([, a], [, b]) => sign * (a.votes - b.votes) || a.since - b.since), best = all[0]?.[0] ?? '', same = all.filter(([, x]) => x.votes === all[0][1].votes)
             out.push(best)
-            yield draw(verb, best ? `${verb}: look at ${all.length === 1 ? 'the only flavour' : all.length === 2 ? 'both flavours' : `all ${all.length} flavours`}. ${same.length > 1 ? `${all.length === 2 ? 'Both' : same.length} have ${votes(all[0][1].votes)}, and ${best} has had them the longest.` : `${best} has the ${verb === 'most' ? 'most' : 'fewest'}, ${votes(all[0][1].votes)}.`}` : `${verb}: the board is empty, so the answer is an empty text.`, best ? { good: [best], pair: all.slice(1).map(([k]) => k) } : {}, { time, answer: best ? called(best) : '“”' })
+            yield draw(verb, best ? `${verb}: look at ${all.length === 1 ? 'the only flavour' : all.length === 2 ? 'both flavours' : `all ${all.length} flavours`}. ${same.length > 1 ? `${all.length === 2 ? 'Both' : same.length} have ${votes(all[0][1].votes)}, and ${best} has had them ${same.length === 2 ? 'longer' : 'the longest'}.` : `${best} has the ${verb === 'most' ? 'most' : 'fewest'}, ${votes(all[0][1].votes)}.`}` : `${verb}: the board is empty, so the answer is an empty text.`, best ? { good: [best], pair: all.slice(1).map(([k]) => k) } : {}, { time, answer: best ? called(best) : '“”' })
           }
         }
         return out
