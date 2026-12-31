@@ -408,7 +408,9 @@ class Solution {
 
       for (int i = 0; i < length; i++) {
         Deque<int[]> stack = new ArrayDeque<>();
-        for (int r : behind.get(circle.get(i))) if (result[r] < 0) stack.push(new int[] {r, 1});
+        for (int r : behind.get(circle.get(i))) {
+          if (result[r] < 0) stack.push(new int[] {r, 1});
+        }
         while (!stack.isEmpty()) {
           int r = stack.peek()[0], depth = stack.pop()[1];
           way[depth] = r;                      //@ back
