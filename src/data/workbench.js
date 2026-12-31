@@ -57,7 +57,7 @@ export const DRAWERS = [
 });
 
 /** Good places to start, chosen by hand: they show something without asking for a file or a camera. */
-export const PICKS = ["/chess", "/science", "/chernobyl", "/physics"].map(routeAt);
+export const PICKS = ["/play", "/chess", "/science", "/chernobyl"].map(routeAt);
 
 /** Not a page but a switch, on the page you are on: flashlight mode (components/effects/flashlight). */
 export const LIGHTS_OUT = {
