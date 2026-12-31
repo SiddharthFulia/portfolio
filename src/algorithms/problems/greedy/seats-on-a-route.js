@@ -95,7 +95,7 @@ export default {
         const list = peopleOf(trips).sort((x, y) => x.from - y.from), away = [], done = []
         let board = [], stop = null
         const draw = (at, say, tone = {}, keys = {}) => ({
-          at, say, vars: { seats, ...(stop !== null && { stop }), away: away.length },
+          at, say, vars: { seats, ...(stop !== null && { stop }), away: tone.bad?.length ?? away.length },
           trips: { bars: barsOf(list), tone: { bad: [...away], kept: [...done], pair: board.filter((i) => !Object.values(tone).flat().includes(i)), ...tone }, at: { stop } },
           board: { pairs: board.map((i) => [list[i].name, list[i].to]), tone: keys },
         })
@@ -208,7 +208,7 @@ int fewestTurnedAway(vector<vector<int>> trips, int seats) {
         const list = peopleOf(trips).sort((x, y) => x.to - y.to), n = list.length, free = Array(seats).fill(0), placed = [], away = []
         const low = n ? Math.min(...list.map((x) => x.from)) : 0, high = n ? list[n - 1].to : 1, line = [...free.keys()]
         const draw = (at, say, tone = {}, mark = null) => ({
-          at, say, vars: { seats, away: away.length },
+          at, say, vars: { seats, away: tone.bad?.length ?? away.length },
           trips: { bars: barsOf(list), tone: { kept: placed.map(([i]) => i).filter((i) => !Object.values(tone).flat().includes(i)), bad: [...away], ...tone } },
           plan: { bars: [...line.map(() => [low, high, '']), ...placed.map(([i]) => [list[i].from, list[i].to, list[i].name])], row: [...line, ...placed.map(([, s]) => s)], tone: { gone: line, kept: placed.map((_, k) => seats + k).filter((k) => k !== mark), good: mark === null ? [] : [mark] } },
         })
@@ -329,7 +329,7 @@ int fewestTurnedAway(vector<vector<int>> trips, int seats) {
         const pop = () => { const top = heap[0], last = heap.pop(); if (!heap.length) return top; heap[0] = last; for (let i = 0; ;) { let kid = 2 * i + 1; if (kid + 1 < heap.length && more(kid + 1, kid)) kid++; if (kid >= heap.length || !more(kid, i)) return top; swap(i, kid); i = kid } }
         let aboard = 0, e = 0, stop = null
         const draw = (at, say, tone = {}, mark = {}) => ({
-          at, say, vars: { seats, aboard, away: away.length },
+          at, say, vars: { seats, aboard, away: tone.bad?.length ?? away.length },
           trips: { bars: barsOf(list), tone: { bad: [...away], kept: [...done], pair: heap.filter((i) => !done.includes(i) && !Object.values(tone).flat().includes(i)), ...tone }, at: { stop } },
           heap: { cells: heap.map((i) => `${list[i].name} ${list[i].to}`), tone: { gone: heap.map((_, k) => k).filter((k) => done.includes(heap[k])), ...mark } },
         })
