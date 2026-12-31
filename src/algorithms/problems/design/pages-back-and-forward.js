@@ -103,7 +103,7 @@ export default {
             to.push(now)
             now = from.pop()
             const done = left === 1 || !from.length
-            yield draw(done ? [verb, 'answer'] : verb, `${left === x ? `${verb} ${x}: lay` : 'Next step: lay'} ${to.at(-1)} on the other stack and take ${now}.${done ? left > 1 ? ` The stack is empty, so stop. The answer is ${now}.` : ` The answer is ${now}.` : ''}`, verb, { left: left - 1, ...(done ? { answer: now } : {}) })
+            yield draw([verb, `step-${verb}`, ...(done ? ['answer'] : [])], `${left === x ? `${verb} ${x}: lay` : 'Next step: lay'} ${to.at(-1)} on the other stack and take ${now}.${done ? left > 1 ? ` The stack is empty, so stop. The answer is ${now}.` : ` The answer is ${now}.` : ''}`, verb, { left: left - 1, ...(done ? { answer: now } : {}) })
           }
           out.push(now)
         }
@@ -125,15 +125,15 @@ class Reader:
 
     def back(self, steps):
         while steps > 0 and self.behind:         #@ back
-            self.ahead.append(self.now)          #@ back
-            self.now = self.behind.pop()         #@ back
+            self.ahead.append(self.now)          #@ step-back
+            self.now = self.behind.pop()         #@ step-back
             steps -= 1
         return self.now                          #@ answer
 
     def forward(self, steps):
         while steps > 0 and self.ahead:          #@ forward
-            self.behind.append(self.now)         #@ forward
-            self.now = self.ahead.pop()          #@ forward
+            self.behind.append(self.now)         #@ step-forward
+            self.now = self.ahead.pop()          #@ step-forward
             steps -= 1
         return self.now                          #@ answer
 `,
@@ -151,15 +151,15 @@ class Reader {
   }
   back(steps) {
     for (; steps > 0 && this.behind.length; steps--) {   //@ back
-      this.ahead.push(this.now);                 //@ back
-      this.now = this.behind.pop();              //@ back
+      this.ahead.push(this.now);                 //@ step-back
+      this.now = this.behind.pop();              //@ step-back
     }
     return this.now;                             //@ answer
   }
   forward(steps) {
     for (; steps > 0 && this.ahead.length; steps--) {   //@ forward
-      this.behind.push(this.now);                //@ forward
-      this.now = this.ahead.pop();               //@ forward
+      this.behind.push(this.now);                //@ step-forward
+      this.now = this.ahead.pop();               //@ step-forward
     }
     return this.now;                             //@ answer
   }
@@ -185,16 +185,16 @@ class Reader {
 
   int back(int steps) {
     for (; steps > 0 && !behind.isEmpty(); steps--) {   //@ back
-      ahead.push(now);                           //@ back
-      now = behind.pop();                        //@ back
+      ahead.push(now);                           //@ step-back
+      now = behind.pop();                        //@ step-back
     }
     return now;                                  //@ answer
   }
 
   int forward(int steps) {
     for (; steps > 0 && !ahead.isEmpty(); steps--) {   //@ forward
-      behind.push(now);                          //@ forward
-      now = ahead.pop();                         //@ forward
+      behind.push(now);                          //@ step-forward
+      now = ahead.pop();                         //@ step-forward
     }
     return now;                                  //@ answer
   }
@@ -219,18 +219,18 @@ class Reader {
 
   int back(int steps) {
     for (; steps > 0 && !behind.empty(); steps--) {   //@ back
-      ahead.push_back(now);                      //@ back
-      now = behind.back();                       //@ back
-      behind.pop_back();                         //@ back
+      ahead.push_back(now);                      //@ step-back
+      now = behind.back();                       //@ step-back
+      behind.pop_back();                         //@ step-back
     }
     return now;                                  //@ answer
   }
 
   int forward(int steps) {
     for (; steps > 0 && !ahead.empty(); steps--) {   //@ forward
-      behind.push_back(now);                     //@ forward
-      now = ahead.back();                        //@ forward
-      ahead.pop_back();                          //@ forward
+      behind.push_back(now);                     //@ step-forward
+      now = ahead.back();                        //@ step-forward
+      ahead.pop_back();                          //@ step-forward
     }
     return now;                                  //@ answer
   }

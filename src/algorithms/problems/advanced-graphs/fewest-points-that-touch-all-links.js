@@ -513,7 +513,7 @@ vector<vector<int>> placeBoxes(int north, int south, const vector<vector<int>>& 
           const find = (x) => { for (const b of near[x]) { if (asked.has(b)) continue; asked.add(b); if (partner[b] < 0 || find(partner[b])) { partner[b] = x; return true } } return false }
           if (find(a)) {
             const moved = partner.flatMap((x, b) => (x >= 0 && x !== a && before[b] !== x ? [`${N(x)} changes to ${S(b)}`] : [])), b = partner.indexOf(a)
-            yield draw('pair', moved.length ? `${N(a)} needs a partner. ${list(moved)}, and so ${S(b)} is free for ${N(a)}.` : `${N(a)} finds ${S(b)}, which is free. They are a pair.`, { now: [a, north + b] }, { now: partner.flatMap((x, y) => (x >= 0 && before[y] !== x ? [[x, y]] : [])) })
+            yield draw(['pair', 'join'], moved.length ? `${N(a)} needs a partner. ${list(moved)}, and so ${S(b)} is free for ${N(a)}.` : `${N(a)} finds ${S(b)}, which is free. They are a pair.`, { now: [a, north + b] }, { now: partner.flatMap((x, y) => (x >= 0 && before[y] !== x ? [[x, y]] : [])) })
           } else yield draw('pair', `${N(a)} knows only ${list(near[a].map(S))}, and ${near[a].length === 1 ? 'its partner cannot' : 'their partners cannot'} change to anybody else. So ${N(a)} stays alone.`, { bad: [a] }, { bad: near[a].map((b) => [a, b]) })
         }
         const line = upTo(north).filter((a) => !partner.includes(a) && near[a].length), alone = line.length, served = []
@@ -523,7 +523,7 @@ vector<vector<int>> placeBoxes(int north, int south, const vector<vector<int>>& 
           const a = line[k], fresh = near[a].filter((b) => !served.includes(b)), own = partner.indexOf(a)
           served.push(...fresh)
           for (const b of fresh) line.push(partner[b])
-          yield draw('walk', `${own < 0 ? `${N(a)} gets no box` : `The pair ${N(a)}–${S(own)} has its box, so ${N(a)} gets none`}. ${fresh.length ? `Its ${own < 0 ? '' : 'other '}${fresh.length > 1 ? 'strings need' : 'string needs'} power from the south: a box at ${list(fresh.map(S))}.` : 'All its strings are supplied already.'}`, { ...tones(), now: [a, ...fresh.map((b) => north + b)] }, { now: fresh.map((b) => [a, b]) })
+          yield draw(fresh.length ? ['walk', 'give'] : 'walk', `${own < 0 ? `${N(a)} gets no box` : `The pair ${N(a)}–${S(own)} has its box, so ${N(a)} gets none`}. ${fresh.length ? `Its ${own < 0 ? '' : 'other '}${fresh.length > 1 ? 'strings need' : 'string needs'} power from the south: a box at ${list(fresh.map(S))}.` : 'All its strings are supplied already.'}`, { ...tones(), now: [a, ...fresh.map((b) => north + b)] }, { now: fresh.map((b) => [a, b]) })
         }
         const top = upTo(north).filter((a) => partner.includes(a) && !line.includes(a)), answer = [top, [...served].sort((x, y) => x - y)]
         yield draw('end', `${top.length ? `Nobody forces anything on ${list(top.map((a) => `${N(a)}–${S(partner.indexOf(a))}`))}. There the house in the north gets the box: ${list(top.map(N))}.` : 'Every pair has its box now.'} ${boxes(top.length + served.length)} for ${pairs(now().length)}.`, { ...tones(), good: [...top, ...served.map((b) => north + b)] })
@@ -543,7 +543,7 @@ def place_boxes(north, south, strings):
                 continue
             asked.add(b)
             if partner[b] < 0 or find(partner[b], asked):   #@ pair
-                partner[b] = a                 #@ pair
+                partner[b] = a                 #@ join
                 return True
         return False
 
@@ -555,8 +555,8 @@ def place_boxes(north, south, strings):
         reached[a] = True
         for b in near[a]:                      #@ walk
             if not boxed[b]:
-                boxed[b] = True                #@ walk
-                line.append(partner[b])        #@ walk
+                boxed[b] = True                #@ give
+                line.append(partner[b])        #@ give
     return [[a for a in range(north) if not reached[a]],   #@ end
             [b for b in range(south) if boxed[b]]]   #@ end
 `,
@@ -571,7 +571,7 @@ function placeBoxes(north, south, strings) {
       if (asked.has(b)) continue;
       asked.add(b);
       if (partner[b] < 0 || find(partner[b], asked)) {   //@ pair
-        partner[b] = a;                        //@ pair
+        partner[b] = a;                        //@ join
         return true;
       }
     }
@@ -586,8 +586,8 @@ function placeBoxes(north, south, strings) {
   for (const a of line) {
     for (const b of near[a]) {                 //@ walk
       if (boxed.has(b)) continue;
-      boxed.add(b);                            //@ walk
-      line.push(partner[b]);                   //@ walk
+      boxed.add(b);                            //@ give
+      line.push(partner[b]);                   //@ give
     }
   }
   const reached = new Set(line);
@@ -606,7 +606,7 @@ class Solution {
       if (asked[b]) continue;
       asked[b] = true;
       if (partner[b] < 0 || find(partner[b], asked)) {   //@ pair
-        partner[b] = a;                        //@ pair
+        partner[b] = a;                        //@ join
         return true;
       }
     }
@@ -636,8 +636,8 @@ class Solution {
       reached[line.get(k)] = true;
       for (int b : near.get(line.get(k))) {    //@ walk
         if (boxed[b]) continue;
-        boxed[b] = true;                       //@ walk
-        line.add(partner[b]);                  //@ walk
+        boxed[b] = true;                       //@ give
+        line.add(partner[b]);                  //@ give
       }
     }
     return new int[][] {places(reached, false), places(boxed, true)};   //@ end
@@ -657,7 +657,7 @@ struct Street {
       if (asked[b]) continue;
       asked[b] = true;
       if (partner[b] < 0 || find(partner[b], asked)) {   //@ pair
-        partner[b] = a;                        //@ pair
+        partner[b] = a;                        //@ join
         return true;
       }
     }
@@ -680,8 +680,8 @@ vector<vector<int>> placeBoxes(int north, int south, const vector<vector<int>>& 
     reached[a] = true;
     for (int b : street.near[a]) {             //@ walk
       if (boxed[b]) continue;
-      boxed[b] = true;                         //@ walk
-      line.push_back(street.partner[b]);       //@ walk
+      boxed[b] = true;                         //@ give
+      line.push_back(street.partner[b]);       //@ give
     }
   }
 

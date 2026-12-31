@@ -271,7 +271,7 @@ bool canAllBeTrue(int n, const vector<vector<int>>& notes) {
           count++
           const group = nodes.filter((x) => wayOver(notes, start, x))
           for (const x of group) person[x] = count
-          yield draw(['start', 'walk'], `Name ${start} has no person yet, so it gets number ${count}. ${group.length > 1 ? `Along the = you meet ${list(group.filter((x) => x !== start))}: the same number.` : 'No = leads on from there.'}`, { now: [start], pair: group.filter((x) => x !== start) }, { pair: equal.filter(([a]) => group.includes(a)) })
+          yield draw(group.length > 1 ? ['start', 'walk', 'same'] : ['start', 'walk'], `Name ${start} has no person yet, so it gets number ${count}. ${group.length > 1 ? `Along the = you meet ${list(group.filter((x) => x !== start))}: the same number.` : 'No = leads on from there.'}`, { now: [start], pair: group.filter((x) => x !== start) }, { pair: equal.filter(([a]) => group.includes(a)) })
         }
         for (const [a, b, same] of notes) {
           if (same) continue
@@ -304,7 +304,7 @@ def can_all_be_true(n, notes):
             for name in line:                  #@ walk
                 for other in near[name]:
                     if person[other] == 0:
-                        person[other] = count  #@ walk
+                        person[other] = count  #@ same
                         line.append(other)
 
     for a, b, same in notes:
@@ -331,7 +331,7 @@ function canAllBeTrue(n, notes) {
     for (const name of line) {                 //@ walk
       for (const other of near[name]) {
         if (person[other] !== 0) continue;
-        person[other] = count;                 //@ walk
+        person[other] = count;                 //@ same
         line.push(other);
       }
     }
@@ -368,7 +368,7 @@ class Solution {
       for (int k = 0; k < line.size(); k++) {  //@ walk
         for (int other : near.get(line.get(k))) {
           if (person[other] != 0) continue;
-          person[other] = count;               //@ walk
+          person[other] = count;               //@ same
           line.add(other);
         }
       }
@@ -405,7 +405,7 @@ bool canAllBeTrue(int n, const vector<vector<int>>& notes) {
     for (size_t k = 0; k < line.size(); k++) { //@ walk
       for (int other : near[line[k]]) {
         if (person[other] != 0) continue;
-        person[other] = count;                 //@ walk
+        person[other] = count;                 //@ same
         line.push_back(other);
       }
     }

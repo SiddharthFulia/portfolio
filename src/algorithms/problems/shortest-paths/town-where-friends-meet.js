@@ -358,7 +358,7 @@ int meetingTown(int n, const vector<vector<int>>& roads, const vector<int>& home
           const fresh = []
           for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (table[a][via] + table[via][b] < table[a][b]) { table[a][b] = table[a][via] + table[via][b]; fresh.push([a, b]) }
           const one = fresh.find(([a, b]) => a < b)
-          yield draw('via', fresh.length ? `Driving through town ${via} is allowed now. That helps ${fresh.length} times, such as ${one[0]} to ${one[1]}: ${table[one[0]][via]} + ${table[via][one[1]]} = ${table[one[0]][one[1]]}.` : `Driving through town ${via} is allowed now. No way gets quicker.`, { via }, { now: fresh, pair: upTo(n).flatMap((i) => (i === via ? [] : [[via, i], [i, via]])) })
+          yield draw(fresh.length ? ['via', 'quicker'] : 'via', fresh.length ? `Driving through town ${via} is allowed now. That helps ${fresh.length} times, such as ${one[0]} to ${one[1]}: ${table[one[0]][via]} + ${table[via][one[1]]} = ${table[one[0]][one[1]]}.` : `Driving through town ${via} is allowed now. No way gets quicker.`, { via }, { now: fresh, pair: upTo(n).flatMap((i) => (i === via ? [] : [[via, i], [i, via]])) })
         }
         let best = -1
         for (let town = 0; town < n; town++) {
@@ -387,7 +387,7 @@ def meeting_town(n, roads, homes):
                 continue
             for b in range(n):
                 if first + table[via][b] < table[a][b]:
-                    table[a][b] = first + table[via][b]   #@ via
+                    table[a][b] = first + table[via][b]   #@ quicker
 
     best, least = -1, far
     for town in range(n):
@@ -408,7 +408,7 @@ function meetingTown(n, roads, homes) {
     for (let a = 0; a < n; a++) {
       for (let b = 0; b < n; b++) {
         const over = table[a][via] + table[via][b];
-        if (over < table[a][b]) table[a][b] = over;   //@ via
+        if (over < table[a][b]) table[a][b] = over;   //@ via quicker
       }
     }
   }
@@ -442,7 +442,7 @@ class Solution {
     for (int via = 0; via < n; via++) {           //@ via
       for (int a = 0; a < n; a++) {
         for (int b = 0; b < n; b++) {
-          table[a][b] = Math.min(table[a][b], table[a][via] + table[via][b]);   //@ via
+          table[a][b] = Math.min(table[a][b], table[a][via] + table[via][b]);   //@ via quicker
         }
       }
     }
@@ -482,7 +482,7 @@ int meetingTown(int n, const vector<vector<int>>& roads, const vector<int>& home
   for (int via = 0; via < n; via++) {             //@ via
     for (int a = 0; a < n; a++) {
       for (int b = 0; b < n; b++) {
-        table[a][b] = min(table[a][b], table[a][via] + table[via][b]);   //@ via
+        table[a][b] = min(table[a][b], table[a][via] + table[via][b]);   //@ via quicker
       }
     }
   }

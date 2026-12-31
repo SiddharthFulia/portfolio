@@ -191,7 +191,7 @@ bool reachesTheEnd(const vector<int>& leaps) {
           if (!reached[i]) { yield draw('skip', `Stone ${i} has no mark: nobody gets here, so its ${leaps[i]} is of no use.`, { i }, { gone: range(0, i), bad: [i] }, { bad: [i] }); continue }
           const end = Math.min(last, i + leaps[i]), all = range(i + 1, end + 1), fresh = all.filter((k) => !reached[k])
           for (const k of all) reached[k] = true
-          yield draw('mark', !all.length ? (i === last ? `Stone ${i} is the last one. There is nothing left to mark.` : `Stone ${i} has a mark, but its leap is 0. It marks nothing.`) : fresh.length ? `Stone ${i} has a ${leaps[i]}, so it reaches ${stones(all)}. ${fresh.length === all.length ? `Mark ${all.length > 1 ? 'them' : 'it'}.` : `New ${fresh.length > 1 ? 'are' : 'is'} ${spoken(fresh)}.`}` : `Stone ${i} has a ${leaps[i]} and reaches ${stones(all)}. ${all.length > 1 ? 'All of these have a mark already' : 'It has a mark already'}.`, { i }, { gone: range(0, i), now: [i], pair: all }, { pair: all, good: fresh })
+          yield draw(fresh.length ? ['mark', 'new'] : 'mark', !all.length ? (i === last ? `Stone ${i} is the last one. There is nothing left to mark.` : `Stone ${i} has a mark, but its leap is 0. It marks nothing.`) : fresh.length ? `Stone ${i} has a ${leaps[i]}, so it reaches ${stones(all)}. ${fresh.length === all.length ? `Mark ${all.length > 1 ? 'them' : 'it'}.` : `New ${fresh.length > 1 ? 'are' : 'is'} ${spoken(fresh)}.`}` : `Stone ${i} has a ${leaps[i]} and reaches ${stones(all)}. ${all.length > 1 ? 'All of these have a mark already' : 'It has a mark already'}.`, { i }, { gone: range(0, i), now: [i], pair: all }, { pair: all, good: fresh })
         }
         const far = reached.lastIndexOf(true)
         yield draw('end', `${reached[last] ? `Stone ${last} has a mark: true.` : `Stone ${last} has no mark: false.`}${last ? ' Look at the marks: they stand side by side, without a gap. One number would say as much.' : ''}`, { far }, {}, { [reached[last] ? 'good' : 'bad']: [last] })
@@ -207,7 +207,7 @@ def reaches_the_end(leaps):
         if not reached[i]:                            #@ skip
             continue                                  #@ skip
         for next in range(i + 1, min(last, i + leaps[i]) + 1):   #@ mark
-            reached[next] = True                      #@ mark
+            reached[next] = True                      #@ new
     return reached[last]                              #@ end
 `,
         js: `
@@ -219,7 +219,7 @@ function reachesTheEnd(leaps) {
     if (!reached[i]) continue;                        //@ skip
     const end = Math.min(last, i + leaps[i]);
     for (let next = i + 1; next <= end; next++) {     //@ mark
-      reached[next] = true;                           //@ mark
+      reached[next] = true;                           //@ new
     }
   }
   return reached[last];                               //@ end
@@ -235,7 +235,7 @@ class Solution {
       if (!reached[i]) continue;                      //@ skip
       int end = Math.min(last, i + leaps[i]);
       for (int next = i + 1; next <= end; next++) {   //@ mark
-        reached[next] = true;                         //@ mark
+        reached[next] = true;                         //@ new
       }
     }
     return reached[last];                             //@ end
@@ -255,7 +255,7 @@ bool reachesTheEnd(const vector<int>& leaps) {
     if (!reached[i]) continue;                        //@ skip
     int end = min(last, i + leaps[i]);
     for (int next = i + 1; next <= end; next++) {     //@ mark
-      reached[next] = true;                           //@ mark
+      reached[next] = true;                           //@ new
     }
   }
   return reached[last];                               //@ end

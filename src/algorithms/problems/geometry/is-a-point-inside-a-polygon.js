@@ -284,7 +284,7 @@ vector<int> insideFence(const vector<vector<int>>& corners,
             else if ((t > 0) !== up) yield { at: ['height', up ? 'up' : 'down'], say: `${head}: it passes the height ${p[1]}, but behind you, on the left. It does not count.`, vars: { rounds: sum }, ...draw(i, 'gone') }
             else {
               sum += up ? 1 : -1; passes.push(up ? 1 : -1); side[i] = up ? 'good' : 'bad'
-              yield { at: ['height', up ? 'up' : 'down'], say: `${head}: it passes through the view ${up ? 'upwards, count 1 more' : 'downwards, count 1 less'}. That makes ${sum}.`, vars: { rounds: sum }, ...draw() }
+              yield { at: up ? ['height', 'up', 'more'] : ['height', 'down', 'less'], say: `${head}: it passes through the view ${up ? 'upwards, count 1 more' : 'downwards, count 1 less'}. That makes ${sum}.`, vars: { rounds: sum }, ...draw() }
             }
           }
           if (!hit) {
@@ -306,10 +306,10 @@ def inside_fence(corners, animals):
                 return 0                     #@ edge
             if ay <= py < by:                #@ height
                 if turn > 0:                 #@ up
-                    rounds += 1              #@ up
+                    rounds += 1              #@ more
             elif by <= py < ay:              #@ height
                 if turn < 0:                 #@ down
-                    rounds -= 1              #@ down
+                    rounds -= 1              #@ less
             ax, ay = bx, by
         return 1 if rounds != 0 else -1      #@ end
 
@@ -326,9 +326,9 @@ function insideFence(corners, animals) {
         return 0;                            //@ edge
       }
       if (ay <= py && py < by) {             //@ height
-        if (turn > 0) rounds++;              //@ up
+        if (turn > 0) rounds++;              //@ up more
       } else if (by <= py && py < ay) {      //@ height
-        if (turn < 0) rounds--;              //@ down
+        if (turn < 0) rounds--;              //@ down less
       }
       ax = bx;
       ay = by;
@@ -349,9 +349,9 @@ class Solution {
         return 0;                            //@ edge
       }
       if (ay <= py && py < by) {             //@ height
-        if (turn > 0) rounds++;              //@ up
+        if (turn > 0) rounds++;              //@ up more
       } else if (by <= py && py < ay) {      //@ height
-        if (turn < 0) rounds--;              //@ down
+        if (turn < 0) rounds--;              //@ down less
       }
       ax = bx;
       ay = by;
@@ -382,9 +382,9 @@ int place(const vector<vector<int>>& corners, long long px, long long py) {
       return 0;                              //@ edge
     }
     if (ay <= py && py < by) {               //@ height
-      if (turn > 0) rounds++;                //@ up
+      if (turn > 0) rounds++;                //@ up more
     } else if (by <= py && py < ay) {        //@ height
-      if (turn < 0) rounds--;                //@ down
+      if (turn < 0) rounds--;                //@ down less
     }
     ax = bx;
     ay = by;

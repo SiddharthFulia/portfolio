@@ -105,7 +105,7 @@ export default {
             return count
           }
           const best = sets.reduce((a, b) => (missed(b).length < missed(a).length ? b : a))
-          yield draw('size', `All ${sets.length} sets of ${count} are tried. The best one still misses ${guestsAre(missed(best).length)}, so ${count === 1 ? 'one photo is' : `${count} photos are`} not enough.`, { count }, best, missed(best))
+          yield draw(['size', 'more'], `All ${sets.length} sets of ${count} are tried. The best one still misses ${guestsAre(missed(best).length)}, so ${count === 1 ? 'one photo is' : `${count} photos are`} not enough.`, { count }, best, missed(best))
         }
         return 0
       },
@@ -125,7 +125,7 @@ def fewest_photos(guests):
 
     count = 0
     while not pick(count, 0, []):                               #@ size
-        count += 1                                              #@ size
+        count += 1                                              #@ more
     return count                                                #@ found
 `,
         js: `
@@ -141,7 +141,7 @@ function fewestPhotos(guests) {
     return false;
   };
   let count = 0;
-  while (!pick(count, 0, [])) count++;                                //@ size
+  while (!pick(count, 0, [])) count++;                                //@ size more
   return count;                                                       //@ found
 }
 `,
@@ -154,7 +154,7 @@ class Solution {
     for (int[] guest : guests) ends.add(guest[1]);                    //@ moments
     List<Integer> moments = new ArrayList<>(ends);                    //@ moments
     int count = 0;
-    while (!pick(guests, moments, count, 0, new ArrayList<>())) count++;   //@ size
+    while (!pick(guests, moments, count, 0, new ArrayList<>())) count++;   //@ size more
     return count;                                                     //@ found
   }
 
@@ -205,7 +205,7 @@ int fewestPhotos(const vector<vector<int>>& guests) {
   for (const auto& guest : guests) ends.insert(guest[1]);             //@ moments
   vector<int> moments(ends.begin(), ends.end()), photos;              //@ moments
   int count = 0;
-  while (!pick(guests, moments, count, 0, photos)) count++;           //@ size
+  while (!pick(guests, moments, count, 0, photos)) count++;           //@ size more
   return count;                                                       //@ found
 }
 `,

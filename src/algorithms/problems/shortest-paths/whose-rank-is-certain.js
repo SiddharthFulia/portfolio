@@ -111,7 +111,7 @@ export default {
         for (let m = 0; m < n; m++) {
           const fresh = []
           for (let a = 0; a < n; a++) if (beats[a][m]) for (let b = 0; b < n; b++) if (beats[m][b] && !beats[a][b]) { beats[a][b] = 1; fresh.push([a, b]) }
-          yield draw('middle', fresh.length ? `Player ${m} in the middle. New: ${fresh.slice(0, 4).map(([a, b]) => `${a} is stronger than ${b}`).join(', ')}${fresh.length > 4 ? ` and ${fresh.length - 4} more` : ''}.` : `Player ${m} in the middle. Nothing new follows.`, { m }, { pair: [...upTo(n).filter((a) => beats[a][m]).map((a) => [a, m]), ...upTo(n).filter((b) => beats[m][b]).map((b) => [m, b])], now: fresh }, { now: [m] })
+          yield draw(fresh.length ? ['middle', 'new'] : 'middle', fresh.length ? `Player ${m} in the middle. New: ${fresh.slice(0, 4).map(([a, b]) => `${a} is stronger than ${b}`).join(', ')}${fresh.length > 4 ? ` and ${fresh.length - 4} more` : ''}.` : `Player ${m} in the middle. Nothing new follows.`, { m }, { pair: [...upTo(n).filter((a) => beats[a][m]).map((a) => [a, m]), ...upTo(n).filter((b) => beats[m][b]).map((b) => [m, b])], now: fresh }, { now: [m] })
         }
         for (let p = 0; p < n; p++) {
           const below = upTo(n).filter((b) => beats[p][b]), above = upTo(n).filter((a) => beats[a][p]), sure = below.length + above.length === n - 1
@@ -134,7 +134,7 @@ def certain_places(n, games):
                 continue
             for b in range(n):
                 if stronger[m][b]:
-                    stronger[a][b] = True         #@ middle
+                    stronger[a][b] = True         #@ new
 
     certain = 0
     for p in range(n):
@@ -153,7 +153,7 @@ function certainPlaces(n, games) {
     for (let a = 0; a < n; a++) {
       if (!stronger[a][m]) continue;
       for (let b = 0; b < n; b++) {
-        if (stronger[m][b]) stronger[a][b] = true;   //@ middle
+        if (stronger[m][b]) stronger[a][b] = true;   //@ middle new
       }
     }
   }
@@ -179,7 +179,7 @@ class Solution {
       for (int a = 0; a < n; a++) {
         if (!stronger[a][m]) continue;
         for (int b = 0; b < n; b++) {
-          if (stronger[m][b]) stronger[a][b] = true;   //@ middle
+          if (stronger[m][b]) stronger[a][b] = true;   //@ middle new
         }
       }
     }
@@ -208,7 +208,7 @@ int certainPlaces(int n, const vector<vector<int>>& games) {
     for (int a = 0; a < n; a++) {
       if (!stronger[a][m]) continue;
       for (int b = 0; b < n; b++) {
-        if (stronger[m][b]) stronger[a][b] = 1;   //@ middle
+        if (stronger[m][b]) stronger[a][b] = 1;   //@ middle new
       }
     }
   }

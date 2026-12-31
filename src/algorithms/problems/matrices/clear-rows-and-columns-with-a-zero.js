@@ -191,7 +191,7 @@ vector<vector<int>> shutPipes(const vector<vector<int>>& litres) {
         for (const [r, row] of grid.entries()) {
           const whole = badRows.has(r), hit = range(0, row.length).filter((c) => whole || badCols.has(c)), rest = row.length - hit.length
           for (const c of hit) row[c] = 0
-          yield { at: 'write', say: whole ? `Row ${r} is noted. Its pipe is shut, so the whole row becomes 0.` : hit.length ? `Row ${r} is not noted, but ${line('column', hit)} ${hit.length === 1 ? 'is' : 'are'}. ${hit.length === 1 ? 'This plant becomes' : 'These plants become'} 0, ${rest ? `the other ${rest === 1 ? 'one keeps its' : `${rest} keep their`} water` : 'and no plant is left'}.` : `Row ${r} is not noted and none of its columns is. It stays as it is.`, vars: { r }, litres: { ...names(grid), tone: { good: range(0, row.length).filter((c) => !hit.includes(c)).map((c) => [r, c]), pair: hit.map((c) => [r, c]) } }, badRows: { cells: badRows, tone: whole ? { now: [r] } : {} }, badCols: { cells: badCols, tone: whole ? {} : { now: hit } } }
+          yield { at: hit.length ? ['write', 'zero'] : 'write', say: whole ? `Row ${r} is noted. Its pipe is shut, so the whole row becomes 0.` : hit.length ? `Row ${r} is not noted, but ${line('column', hit)} ${hit.length === 1 ? 'is' : 'are'}. ${hit.length === 1 ? 'This plant becomes' : 'These plants become'} 0, ${rest ? `the other ${rest === 1 ? 'one keeps its' : `${rest} keep their`} water` : 'and no plant is left'}.` : `Row ${r} is not noted and none of its columns is. It stays as it is.`, vars: { r }, litres: { ...names(grid), tone: { good: range(0, row.length).filter((c) => !hit.includes(c)).map((c) => [r, c]), pair: hit.map((c) => [r, c]) } }, badRows: { cells: badRows, tone: whole ? { now: [r] } : {} }, badCols: { cells: badCols, tone: whole ? {} : { now: hit } } }
         }
         yield { at: 'done', say: `All rows are written. ${badRows.size ? `Shut off: ${line('row', [...badRows].sort((a, b) => a - b))} and ${line('column', [...badCols].sort((a, b) => a - b))}.` : 'No pipe had to be shut off.'}`, vars: {}, litres: { ...names(grid), tone: { good: grid.flatMap((row, r) => row.flatMap((x, c) => (x ? [[r, c]] : []))) } }, badRows: { cells: badRows }, badCols: { cells: badCols } }
         return grid
@@ -209,7 +209,7 @@ def shut_pipes(litres):
     for r, row in enumerate(litres):
         for c in range(len(row)):
             if r in bad_rows or c in bad_cols:          #@ write
-                row[c] = 0                              #@ write
+                row[c] = 0                              #@ zero
     return litres                                       #@ done
 `,
         js: `
@@ -226,7 +226,7 @@ function shutPipes(litres) {
   }
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      if (badRows.has(r) || badCols.has(c)) litres[r][c] = 0;   //@ write
+      if (badRows.has(r) || badCols.has(c)) litres[r][c] = 0;   //@ write zero
     }
   }
   return litres;                                        //@ done
@@ -249,7 +249,7 @@ class Solution {
     }
     for (int r = 0; r < rows; r++) {
       for (int c = 0; c < cols; c++) {
-        if (badRows.contains(r) || badCols.contains(c)) litres[r][c] = 0;   //@ write
+        if (badRows.contains(r) || badCols.contains(c)) litres[r][c] = 0;   //@ write zero
       }
     }
     return litres;                                          //@ done
@@ -274,7 +274,7 @@ vector<vector<int>> shutPipes(vector<vector<int>> litres) {
   }
   for (int r = 0; r < rows; r++) {
     for (int c = 0; c < cols; c++) {
-      if (badRows.count(r) || badCols.count(c)) litres[r][c] = 0;   //@ write
+      if (badRows.count(r) || badCols.count(c)) litres[r][c] = 0;   //@ write zero
     }
   }
   return litres;                                            //@ done
@@ -308,12 +308,12 @@ vector<vector<int>> shutPipes(vector<vector<int>> litres) {
         for (let r = 1; r < rows; r++) {
           const whole = grid[r][0] === 0, tops = range(1, cols).filter((c) => grid[0][c] === 0), hit = whole ? range(1, cols) : tops
           for (const c of hit) grid[r][c] = 0
-          yield draw('write', whole ? `Row ${r} begins with a 0. That is a note for the whole row, so all its cells become 0.` : hit.length ? `Row ${r} begins with ${grid[r][0]}, so it stays open. But ${line('column', hit)} ${hit.length === 1 ? 'has' : 'have'} a 0 on top. ${hit.length === 1 ? 'This cell becomes' : 'These cells become'} 0.` : `Row ${r} has no 0 at its beginning, and none on top of its inner columns. It stays as it is.`, { pair: whole ? [[r, 0]] : tops.map((c) => [0, c]), now: hit.map((c) => [r, c]), good: whole ? [] : range(0, cols).filter((c) => !hit.includes(c)).map((c) => [r, c]) })
+          yield draw(hit.length ? ['write', 'zero'] : 'write', whole ? `Row ${r} begins with a 0. That is a note for the whole row, so all its cells become 0.` : hit.length ? `Row ${r} begins with ${grid[r][0]}, so it stays open. But ${line('column', hit)} ${hit.length === 1 ? 'has' : 'have'} a 0 on top. ${hit.length === 1 ? 'This cell becomes' : 'These cells become'} 0.` : `Row ${r} has no 0 at its beginning, and none on top of its inner columns. It stays as it is.`, { pair: whole ? [[r, 0]] : tops.map((c) => [0, c]), now: hit.map((c) => [r, c]), good: whole ? [] : range(0, cols).filter((c) => !hit.includes(c)).map((c) => [r, c]) })
         }
         if (rowLeaks) grid[0].fill(0)
-        yield draw('row', rowLeaks ? 'The notes are not needed any more. Row 0 had a leak of its own, so all of it becomes 0.' : 'Row 0 had no leak of its own. It keeps its numbers, except where a column was shut off.', { [rowLeaks ? 'now' : 'good']: range(0, cols).map((c) => [0, c]) })
+        yield draw(rowLeaks ? ['row', 'zero-row'] : 'row', rowLeaks ? 'The notes are not needed any more. Row 0 had a leak of its own, so all of it becomes 0.' : 'Row 0 had no leak of its own. It keeps its numbers, except where a column was shut off.', { [rowLeaks ? 'now' : 'good']: range(0, cols).map((c) => [0, c]) })
         if (colLeaks) for (const row of grid) row[0] = 0
-        yield draw('column', colLeaks ? 'Column 0 had a leak of its own too, so all of it becomes 0.' : 'Column 0 had no leak of its own. It keeps its numbers, except where a row was shut off.', { [colLeaks ? 'now' : 'good']: range(0, rows).map((r) => [r, 0]) })
+        yield draw(colLeaks ? ['column', 'zero-column'] : 'column', colLeaks ? 'Column 0 had a leak of its own too, so all of it becomes 0.' : 'Column 0 had no leak of its own. It keeps its numbers, except where a row was shut off.', { [colLeaks ? 'now' : 'good']: range(0, rows).map((r) => [r, 0]) })
         yield draw('done', 'The grid itself is the answer. No second list was needed.', { good: grid.flatMap((row, r) => row.flatMap((x, c) => (x ? [[r, c]] : []))) })
         return grid
       },
@@ -332,13 +332,13 @@ def shut_pipes(litres):
     for r in range(1, rows):
         for c in range(1, cols):
             if litres[r][0] == 0 or litres[0][c] == 0:   #@ write
-                litres[r][c] = 0                        #@ write
+                litres[r][c] = 0                        #@ zero
 
     if row_leaks:                                       #@ row
-        litres[0] = [0] * cols                          #@ row
+        litres[0] = [0] * cols                          #@ zero-row
     if col_leaks:                                       #@ column
         for row in litres:
-            row[0] = 0                                  #@ column
+            row[0] = 0                                  #@ zero-column
     return litres                                       #@ done
 `,
         js: `
@@ -356,12 +356,12 @@ function shutPipes(litres) {
   }
   for (let r = 1; r < rows; r++) {
     for (let c = 1; c < cols; c++) {
-      if (litres[r][0] === 0 || litres[0][c] === 0) litres[r][c] = 0;   //@ write
+      if (litres[r][0] === 0 || litres[0][c] === 0) litres[r][c] = 0;   //@ write zero
     }
   }
 
-  if (rowLeaks) litres[0].fill(0);                      //@ row
-  if (colLeaks) for (const row of litres) row[0] = 0;   //@ column
+  if (rowLeaks) litres[0].fill(0);                      //@ row zero-row
+  if (colLeaks) for (const row of litres) row[0] = 0;   //@ column zero-column
   return litres;                                        //@ done
 }
 `,
@@ -384,12 +384,12 @@ class Solution {
     }
     for (int r = 1; r < rows; r++) {
       for (int c = 1; c < cols; c++) {
-        if (litres[r][0] == 0 || litres[0][c] == 0) litres[r][c] = 0;   //@ write
+        if (litres[r][0] == 0 || litres[0][c] == 0) litres[r][c] = 0;   //@ write zero
       }
     }
 
-    if (rowLeaks) Arrays.fill(litres[0], 0);                //@ row
-    if (colLeaks) for (int[] row : litres) row[0] = 0;      //@ column
+    if (rowLeaks) Arrays.fill(litres[0], 0);                //@ row zero-row
+    if (colLeaks) for (int[] row : litres) row[0] = 0;      //@ column zero-column
     return litres;                                          //@ done
   }
 }
@@ -413,12 +413,12 @@ vector<vector<int>> shutPipes(vector<vector<int>> litres) {
   }
   for (int r = 1; r < rows; r++) {
     for (int c = 1; c < cols; c++) {
-      if (litres[r][0] == 0 || litres[0][c] == 0) litres[r][c] = 0;   //@ write
+      if (litres[r][0] == 0 || litres[0][c] == 0) litres[r][c] = 0;   //@ write zero
     }
   }
 
-  if (rowLeaks) litres[0].assign(cols, 0);                  //@ row
-  if (colLeaks) for (auto& row : litres) row[0] = 0;        //@ column
+  if (rowLeaks) litres[0].assign(cols, 0);                  //@ row zero-row
+  if (colLeaks) for (auto& row : litres) row[0] = 0;        //@ column zero-column
   return litres;                                            //@ done
 }
 `,

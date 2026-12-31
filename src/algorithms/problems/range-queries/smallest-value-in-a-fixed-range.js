@@ -116,7 +116,7 @@ export default {
           for (let i = first + 1; i <= last; i++) {
             const old = planks[best], less = planks[i] < old
             if (less) best = i
-            yield { at: 'look', say: less ? `Plank ${i} holds ${planks[i]}, less than ${old}. It is the weakest so far.` : `Plank ${i} holds ${planks[i]}, not less than ${old}. It cannot be the weakest.`, vars: { weakest: planks[best] }, planks: { cells: planks, span: { stretch: [first, last] }, at: { i }, tone: { gone: range(first, i).filter((j) => j !== best), now: [i], good: [best] } } }
+            yield { at: less ? ['look', 'weaker'] : 'look', say: less ? `Plank ${i} holds ${planks[i]}, less than ${old}. It is the weakest so far.` : `Plank ${i} holds ${planks[i]}, not less than ${old}. It cannot be the weakest.`, vars: { weakest: planks[best] }, planks: { cells: planks, span: { stretch: [first, last] }, at: { i }, tone: { gone: range(first, i).filter((j) => j !== best), now: [i], good: [best] } } }
           }
           answers.push(planks[best])
           yield { at: 'answer', say: `The stretch is at its end. ${planks[best]} is the answer, after ${last === first ? 'one look' : `${last - first + 1} looks`}.`, vars: { answers }, planks: { cells: planks, span: { stretch: [first, last] }, at: {}, tone: { good: [best] } } }
@@ -131,7 +131,7 @@ def weakest_planks(planks, stretches):
         weakest = planks[first]                         #@ first
         for i in range(first + 1, last + 1):
             if planks[i] < weakest:                     #@ look
-                weakest = planks[i]                     #@ look
+                weakest = planks[i]                     #@ weaker
         answers.append(weakest)                         #@ answer
     return answers
 `,
@@ -141,7 +141,7 @@ function weakestPlanks(planks, stretches) {
   for (const [first, last] of stretches) {
     let weakest = planks[first];                        //@ first
     for (let i = first + 1; i <= last; i++) {
-      if (planks[i] < weakest) weakest = planks[i];     //@ look
+      if (planks[i] < weakest) weakest = planks[i];     //@ look weaker
     }
     answers.push(weakest);                              //@ answer
   }
@@ -156,7 +156,7 @@ class Solution {
       int first = stretches[q][0], last = stretches[q][1];
       int weakest = planks[first];                          //@ first
       for (int i = first + 1; i <= last; i++) {
-        if (planks[i] < weakest) weakest = planks[i];       //@ look
+        if (planks[i] < weakest) weakest = planks[i];       //@ look weaker
       }
       answers[q] = weakest;                                 //@ answer
     }
@@ -174,7 +174,7 @@ vector<int> weakestPlanks(const vector<int>& planks, const vector<vector<int>>& 
     int first = stretch[0], last = stretch[1];
     int weakest = planks[first];                            //@ first
     for (int i = first + 1; i <= last; i++) {
-      if (planks[i] < weakest) weakest = planks[i];         //@ look
+      if (planks[i] < weakest) weakest = planks[i];         //@ look weaker
     }
     answers.push_back(weakest);                             //@ answer
   }

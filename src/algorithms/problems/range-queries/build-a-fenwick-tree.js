@@ -102,7 +102,7 @@ export default {
           const width = lowest(i), group = litres.slice(i - width, i), sum = group.reduce((a, b) => a + b, 0)
           cells.push(sum)
           looks += width
-          yield { at: ['width', 'add'], say: `${why(i)}: ${width === 1 ? num(sum) : `${plus(group)} = ${num(sum)}`}.`, vars: { i, width, additions: looks }, cells: view(litres, cells, { kept: range(1, i), now: [i], days: { pair: range(i - width + 1, i + 1) } }) }
+          yield { at: width > 1 ? ['width', 'double', 'add'] : ['width', 'add'], say: `${why(i)}: ${width === 1 ? num(sum) : `${plus(group)} = ${num(sum)}`}.`, vars: { i, width, additions: looks }, cells: view(litres, cells, { kept: range(1, i), now: [i], days: { pair: range(i - width + 1, i + 1) } }) }
         }
         const often = range(1, n + 1).filter((i) => i - lowest(i) === 0)
         yield { at: 'done', say: `All ${n === 1 ? 'is' : `${n} cells are`} filled, after ${looks === 1 ? 'one addition' : `${looks} additions`}.${often.length > 1 ? ` Day 1 was added ${often.length} times, once in each of the cells ${both(often)}.` : ''}`, vars: { additions: looks }, cells: view(litres, cells, { good: range(1, n + 1), days: { now: [1] } }) }
@@ -115,7 +115,7 @@ def build_cells(litres):
     for i in range(1, len(litres) + 1):
         width = 1
         while i % (2 * width) == 0:                     #@ width
-            width *= 2                                  #@ width
+            width *= 2                                  #@ double
         total = 0
         for day in range(i - width, i):
             total += litres[day]                        #@ add
@@ -127,7 +127,7 @@ function buildCells(litres) {
   const cells = [];                                     //@ begin
   for (let i = 1; i <= litres.length; i++) {
     let width = 1;
-    while (i % (2 * width) === 0) width *= 2;           //@ width
+    while (i % (2 * width) === 0) width *= 2;           //@ width double
     let total = 0;
     for (let day = i - width; day < i; day++) {
       total += litres[day];                             //@ add
@@ -143,7 +143,7 @@ class Solution {
     int[] cells = new int[litres.length];                   //@ begin
     for (int i = 1; i <= litres.length; i++) {
       int width = 1;
-      while (i % (2 * width) == 0) width *= 2;              //@ width
+      while (i % (2 * width) == 0) width *= 2;              //@ width double
       int total = 0;
       for (int day = i - width; day < i; day++) {
         total += litres[day];                               //@ add
@@ -163,7 +163,7 @@ vector<int> buildCells(const vector<int>& litres) {
   vector<int> cells;                                        //@ begin
   for (int i = 1; i <= n; i++) {
     int width = 1;
-    while (i % (2 * width) == 0) width *= 2;                //@ width
+    while (i % (2 * width) == 0) width *= 2;                //@ width double
     int total = 0;
     for (int day = i - width; day < i; day++) {
       total += litres[day];                                 //@ add

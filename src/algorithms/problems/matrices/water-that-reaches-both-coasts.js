@@ -277,7 +277,7 @@ vector<vector<int>> bothCoasts(const vector<vector<int>>& heights) {
           for (;;) {
             const fresh = []
             for (const q of last) for (const n of near(heights, q)) if (heights[n[0]][n[1]] >= heights[q[0]][q[1]] && !has(got, n)) { got.push(n); fresh.push(n) }
-            yield { at: 'climb', say: fresh.length ? `Climb from the cells that were added last. ${fresh.length === 1 ? `One neighbour is new and at least as high: ${cell(fresh[0])}` : `${fresh.length} neighbours are new and at least as high`}. ${fresh.length === 1 ? 'Its' : 'Their'} water runs to the ${names[k]}.` : `No neighbour is new and at least as high, so the queue runs empty. ${got.length === cells.length ? 'All' : got.length} cells reach the ${names[k]}.`.replace(/\b1 cells reach/, '1 cell reaches'), vars: {}, land: { ...named(heights), tone: tone(fresh) } }
+            yield { at: fresh.length ? ['climb', 'reach'] : 'climb', say: fresh.length ? `Climb from the cells that were added last. ${fresh.length === 1 ? `One neighbour is new and at least as high: ${cell(fresh[0])}` : `${fresh.length} neighbours are new and at least as high`}. ${fresh.length === 1 ? 'Its' : 'Their'} water runs to the ${names[k]}.` : `No neighbour is new and at least as high, so the queue runs empty. ${got.length === cells.length ? 'All' : got.length} cells reach the ${names[k]}.`.replace(/\b1 cells reach/, '1 cell reaches'), vars: {}, land: { ...named(heights), tone: tone(fresh) } }
             if (!fresh.length) break
             last = fresh
           }
@@ -304,8 +304,8 @@ def both_coasts(heights):
                 if not (0 <= y < rows and 0 <= x < cols) or reached[y][x]:
                     continue
                 if heights[y][x] >= heights[r][c]:      #@ climb
-                    reached[y][x] = True                #@ climb
-                    queue.append((y, x))                #@ climb
+                    reached[y][x] = True                #@ reach
+                    queue.append((y, x))                #@ reach
         return reached
 
     cells = [(r, c) for r in range(rows) for c in range(cols)]
@@ -326,8 +326,8 @@ function bothCoasts(heights) {
       for (const [y, x] of [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]]) {
         if (y < 0 || y === rows || x < 0 || x === cols || reached[y][x]) continue;
         if (heights[y][x] >= heights[r][c]) {           //@ climb
-          reached[y][x] = true;                         //@ climb
-          queue.push([y, x]);                           //@ climb
+          reached[y][x] = true;                         //@ reach
+          queue.push([y, x]);                           //@ reach
         }
       }
     }
@@ -378,8 +378,8 @@ class Solution {
         int y = r + d[0], x = c + d[1];
         if (y < 0 || y == rows || x < 0 || x == cols || reached[y][x]) continue;
         if (heights[y][x] >= heights[r][c]) {               //@ climb
-          reached[y][x] = true;                             //@ climb
-          queue.add(new int[] {y, x});                      //@ climb
+          reached[y][x] = true;                             //@ reach
+          queue.add(new int[] {y, x});                      //@ reach
         }
       }
     }
@@ -405,8 +405,8 @@ vector<vector<bool>> climb(const vector<vector<int>>& heights, const Cells& star
       int y = r + dy, x = c + dx;
       if (y < 0 || y == rows || x < 0 || x == cols || reached[y][x]) continue;
       if (heights[y][x] >= heights[r][c]) {                 //@ climb
-        reached[y][x] = true;                               //@ climb
-        queue.push_back({y, x});                            //@ climb
+        reached[y][x] = true;                               //@ reach
+        queue.push_back({y, x});                            //@ reach
       }
     }
   }

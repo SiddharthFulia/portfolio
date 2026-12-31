@@ -293,7 +293,7 @@ int secondShortest(int n, const vector<vector<int>>& roads) {
             push([x, other])
             if (!fresh.includes(other)) fresh.push(other)
           }
-          yield draw('take', `Out comes ${town} with ${d}, its ${twice ? 'second' : 'shortest'} length. ${fresh.length ? `Better numbers for ${list(fresh)}.` : 'It brings no better number anywhere.'}`, town, fresh, { d, town })
+          yield draw(fresh.length ? ['take', 'better'] : 'take', `Out comes ${town} with ${d}, its ${twice ? 'second' : 'shortest'} length. ${fresh.length ? `Better numbers for ${list(fresh)}.` : 'It brings no better number anywhere.'}`, town, fresh, { d, town })
         }
         yield draw('none', `The heap is empty, and ${goal} never came out. No way leads there: -1.`)
         return -1
@@ -321,7 +321,7 @@ def second_shortest(n, roads):
         for other, length in near[town]:
             x = d + length
             if x < first[other]:                  #@ take
-                second[other], first[other] = first[other], x   #@ take
+                second[other], first[other] = first[other], x   #@ better
             elif first[other] < x < second[other]:
                 second[other] = x
             else:
@@ -347,7 +347,7 @@ function secondShortest(n, roads) {
     for (const [other, length] of near[town]) {
       const x = d + length;
       if (x < first[other]) {                     //@ take
-        second[other] = first[other];             //@ take
+        second[other] = first[other];             //@ better
         first[other] = x;
       } else if (x > first[other] && x < second[other]) {
         second[other] = x;
@@ -407,7 +407,7 @@ class Solution {
       for (int[] road : near.get(town)) {
         int other = road[0], x = d + road[1];
         if (x < first[other]) {                   //@ take
-          second[other] = first[other];           //@ take
+          second[other] = first[other];           //@ better
           first[other] = x;
         } else if (x > first[other] && x < second[other]) {
           second[other] = x;
@@ -446,7 +446,7 @@ int secondShortest(int n, const vector<vector<int>>& roads) {
     for (auto [other, length] : near[town]) {
       int x = d + length;
       if (x < first[other]) {                     //@ take
-        second[other] = first[other];             //@ take
+        second[other] = first[other];             //@ better
         first[other] = x;
       } else if (x > first[other] && x < second[other]) {
         second[other] = x;

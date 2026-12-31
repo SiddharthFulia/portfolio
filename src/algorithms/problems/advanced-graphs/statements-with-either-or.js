@@ -251,7 +251,7 @@ vector<int> arrangeWindows(int n, const vector<vector<int>>& wishes) {
               }
               if (!chosen[w]) { chosen[w] = true; line.push(w); fresh.push(w) }
             }
-            if (follows[v].length) yield draw('follow', fresh.length ? `From ${nameOf(v)} ${fresh.length > 1 ? 'arrows lead' : 'an arrow leads'} to ${list(fresh.map(nameOf))}. So ${list(fresh.map(must))} too.` : `${nameOf(v)} leads only to ${list([...new Set(follows[v])].map(nameOf))}, and that is chosen already.`, { now: [v, ...fresh] }, { now: follows[v].map((w) => [v, w]) }, line.slice(k + 1))
+            if (follows[v].length) yield draw(fresh.length ? ['follow', 'choose'] : 'follow', fresh.length ? `From ${nameOf(v)} ${fresh.length > 1 ? 'arrows lead' : 'an arrow leads'} to ${list(fresh.map(nameOf))}. So ${list(fresh.map(must))} too.` : `${nameOf(v)} leads only to ${list([...new Set(follows[v])].map(nameOf))}, and that is chosen already.`, { now: [v, ...fresh] }, { now: follows[v].map((w) => [v, w]) }, line.slice(k + 1))
           }
           return true
         }
@@ -289,8 +289,8 @@ def arrange_windows(n, wishes):
                         chosen[x] = False      #@ clash
                     return False
                 if not chosen[w]:
-                    chosen[w] = True           #@ follow
-                    line.append(w)             #@ follow
+                    chosen[w] = True           #@ choose
+                    line.append(w)             #@ choose
         return True
 
     for v in range(0, 2 * n, 2):
@@ -323,8 +323,8 @@ function arrangeWindows(n, wishes) {
           return false;                        //@ clash
         }
         if (!chosen[w]) {
-          chosen[w] = true;                    //@ follow
-          line.push(w);                        //@ follow
+          chosen[w] = true;                    //@ choose
+          line.push(w);                        //@ choose
         }
       }
     }
@@ -360,8 +360,8 @@ class Solution {
           return false;                        //@ clash
         }
         if (!chosen[w]) {
-          chosen[w] = true;                    //@ follow
-          line.add(w);                         //@ follow
+          chosen[w] = true;                    //@ choose
+          line.add(w);                         //@ choose
         }
       }
     }
@@ -407,8 +407,8 @@ struct Hut {
           return false;                        //@ clash
         }
         if (!chosen[w]) {
-          chosen[w] = true;                    //@ follow
-          line.push_back(w);                   //@ follow
+          chosen[w] = true;                    //@ choose
+          line.push_back(w);                   //@ choose
         }
       }
     }
