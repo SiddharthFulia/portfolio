@@ -5,13 +5,17 @@ const minutesOf = (n) => `${n} ${n === 1 ? 'minute' : 'minutes'}`
 const table = (tasks, tone = {}, list = range(0, tasks.length)) => ({ rows: list.length ? [list.map((i) => tasks[i][0]), list.map((i) => tasks[i][1])] : [], top: list, left: list.length ? ['comes', 'needs'] : [], tone: Object.fromEntries(Object.entries(tone).map(([t, some]) => [t, some.flatMap((i) => [[0, list.indexOf(i)], [1, list.indexOf(i)]])])) })
 // One line for each task: first it waits, then it is printed. `begin[i]` is missing as long as it waits.
 function plan(tasks, begin, time, last) {
-  const bars = [], row = [], tone = { pair: [], good: [], now: [] }
+  const all = []
   tasks.forEach(([comes, needs], i) => {
-    const until = begin[i] ?? time
-    if (until > comes) { tone.pair.push(bars.push([comes, until, i]) - 1); row.push(i) }
-    if (begin[i] !== undefined) { tone[i === last ? 'now' : 'good'].push(bars.push([begin[i], begin[i] + needs, ...(until > comes ? [] : [i])]) - 1); row.push(i) }
+    const start = begin[i], until = start ?? time
+    if (until > comes) all.push({ i, from: comes, to: until, name: start === undefined ? `${i}` : '', look: 'pair' })
+    if (start !== undefined) all.push({ i, from: start, to: start + needs, name: `${i}`, look: i === last ? 'now' : 'good' })
   })
-  return { bars, row, tone, at: { time } }
+  // In the order in which they appear, so that each bar keeps its place in the list
+  all.sort((a, b) => a.from - b.from || (a.look === 'pair') - (b.look === 'pair'))
+  const tone = {}
+  all.forEach((bar, k) => (tone[bar.look] ??= []).push(k))
+  return { bars: all.map((b) => [b.from, b.to, b.name]), row: all.map((b) => b.i), tone, at: { time } }
 }
 const before = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
 function put(heap, x) {
@@ -136,7 +140,7 @@ export default {
           begin[best] = time
           order.push(best)
           time += needs
-          yield draw('print', `Print task ${best} from minute ${time - needs} to ${time}. Then look at all again.`, { good: order.slice(0, -1), now: [best] }, best)
+          yield draw('print', `Print task ${best} from minute ${time - needs} to ${time}. Then look at all again.`, { good: order.slice(0, -1), pair: there.filter((i) => i !== best), now: [best] }, best)
         }
         yield draw('end', n ? `All are done. The order is ${order.join(', ')}.` : 'The answer is the empty list.', { good: all })
         return order
