@@ -249,10 +249,10 @@ vector<int> minutesUntilAllBurn(const vector<vector<int>>& sees) {
       id: 'from-the-middle-outwards',
       name: 'From the middle outwards',
       time: 'O(n)', space: 'O(n)',
-      cost: 'Each tower is taken away once and gets its number once. For that its lines are looked at twice, 2n lines together.',
+      cost: 'Each tower is taken away once and gets its number once. Each line is looked at from both of its ends, about 2n looks together.',
       idea: [
         'Where should the fire be lit, so that all burn soonest? In the middle. To find it, take away all towers on the outside, those that see only one other. Then those that are outside now, and so on, until one or two are `left`.',
-        '`near` counts for each tower how many neighbours still stand. The towers of one round are in `layer`, those for the next round in `inner`. A tower that goes leaves one neighbour behind, nearer to the middle: `towards`.',
+        '`near` counts for each tower how many neighbours still stand. The towers of one round are in `layer`, those for the next round in `inner`. At the end `layer` holds the middle. A tower that goes leaves one neighbour behind, nearer to the middle: `towards`.',
         'Lit from the middle, the last towers to burn are always on the outside. So each round takes 1 minute off, and `rounds` is the answer for the middle. If two towers are left, the sign needs 1 more from one to the other.',
         'Now go back out through the list `order`, from the last tower taken away to the first. One line farther out means 1 minute more, always.',
       ],
@@ -281,7 +281,7 @@ vector<int> minutesUntilAllBurn(const vector<vector<int>>& sees) {
         for (let k = gone.length - 1; k >= 0; k--) {
           const v = gone[k], w = towards[v]
           out[v] = out[w] + 1
-          const why = k === gone.length - 1 ? ` Its sign needs 1 minute to tower ${w}. On the other side of it the last one burns ${many(out[w], 'minute')} later: 1 + ${out[w]} = ${out[v]}.` : ` It is one line farther out than tower ${w}, so 1 minute more: ${out[w]} + 1 = ${out[v]}.`
+          const why = k === gone.length - 1 ? ` Its sign needs 1 minute to tower ${w}. From there it goes on into another arm, and that takes ${many(out[w], 'minute')}: 1 + ${out[w]} = ${out[v]}.` : ` It is one line farther out than tower ${w}, so 1 minute more: ${out[w]} + 1 = ${out[v]}.`
           yield { at: 'out', say: `Tower ${v} ${k === gone.length - 1 ? 'was taken away last.' : 'is next.'}${why}`, vars: { v, w }, hills: look({ now: [v], good: layer }, { now: [[v, w]] }), order: row({ now: [k] }) }
         }
         if (n > 1) yield { at: 'end', say: `All towers have their answer. The ${left === 1 ? 'smallest one is' : 'two smallest ones are'} in the middle, and it grows by 1 with each line outwards.`, vars: {}, hills: look({ good: range(0, n) }), order: row() }
@@ -455,8 +455,8 @@ vector<int> minutesUntilAllBurn(const vector<vector<int>>& sees) {
       time: 'O(n)', space: 'O(n)',
       cost: 'Three times the sign runs over all towers, then one comparison for each tower. With 20,000 towers that is about 80,000 small steps in place of 400 million.',
       idea: [
-        'If you light many towers one after the other, you notice something odd. One of the same two towers is always among the last to burn, whoever began. These two, `a` and `b`, are the ends of the longest chain, the longest way there is between two towers.',
-        'You find them with fires too. Light any tower, say tower 0: the one that burns last is an end `a`. Then light `a`: the one that burns last now is the other end `b`. At last light `b`.',
+        'If you light many towers one after the other, you notice something odd. One of the same two towers is always among the last to burn, whoever began. These two, `a` and `b`, are the ends of a longest chain: no two towers are farther apart.',
+        'You find them with fires too. Light any tower, say tower 0: the one that burns last is an end `a`, for nobody is farther from the middle. Then light `a`: the one that burns last now is the other end `b`. At last light `b`.',
         'A sign needs the same time there and back. So the fire from `a` tells you for each tower how many minutes it is away from `a`: that is the list `from_a`. The fire from `b` gives `from_b`. The larger one of the two numbers is the answer for this tower.',
         'The helper `burn` lights one tower. It returns the minute of each tower and who was last. As before, `burning` lists the towers in the order in which they are lit.',
       ],
@@ -691,9 +691,9 @@ function minutesUntilAllBurn(sees) {
     },
   ],
   mistakes: [
-    { title: 'Believing that any first tower is an end', text: 'The first fire only serves to find an end. The tower where you lit it may stand right in the middle. You need two more fires, one from the last tower and one from its last tower.', wrong: 'Takes tower 0 for one of the two ends', shows: { sees: [[1, 0], [0, 2]] } },
+    { title: 'Believing that any first tower is an end', text: 'The first fire only serves to find an end. The tower where you lit it may stand right in the middle. You need two more fires: one on the tower that burned last, and one on the tower that burns last then.', wrong: 'Takes tower 0 for one of the two ends', shows: { sees: [[1, 0], [0, 2]] } },
     { title: 'Looking only in one direction', text: 'If you walk outwards from tower 0 and count what lies behind each tower, you miss everything on the side of tower 0. The farthest tower may be there.', wrong: 'Looks only away from tower 0, never back', shows: { sees: [[0, 1], [1, 2]] } },
-    { title: 'Passing the largest number on as it is', text: 'You can also hand the numbers from neighbour to neighbour. But the longest way of tower 0 may lead over the very tower that wants to know. Then the sign would run there and back over the same line.', wrong: 'Hears its own longest way back from the neighbour', shows: { sees: [[0, 1]] } },
+    { title: 'Passing the largest number on as it is', text: 'You can also give each tower the answer of its neighbour plus 1. But the longest way of tower 0 may begin with tower 1. Then tower 1 counts a way that goes to tower 0 and straight back.', wrong: 'Hears its own longest way back from the neighbour', shows: { sees: [[0, 1]] } },
     { title: 'Expecting a single middle', text: 'A longest chain with an odd number of lines has two towers in its middle. Each of them needs one more minute, to reach the other one.', wrong: 'Forgets a minute when two towers are left in the middle', shows: { sees: [[0, 1], [1, 2], [2, 3]] } },
   ],
   questions: [
@@ -701,7 +701,7 @@ function minutesUntilAllBurn(sees) {
     { q: 'How do the largest and the smallest answer go together?', a: 'The smallest is always half of the largest, rounded up. In the first example the longest chain has 6 lines, and from its middle the sign needs 3 minutes. With 5 lines it would need 3 as well, because the middle falls on a line.' },
     { q: 'How much do the answers of two neighbours differ?', a: 'By exactly 1, always. The one exception is the pair in the middle, if there are two towers in the middle: they have the same answer.' },
     { q: 'What if several towers burn last at the same time?', a: 'Take any of them as `a`. Each one is an end of a longest chain, and all these chains go through the same middle. So the answers come out the same.' },
-    { q: 'Can I add up the answers from neighbour to neighbour, as with sums of distances?', a: 'Not in the same way. From a sum you can take away what came from one neighbour. From a largest number you cannot, so each node would have to keep its largest and its second largest arm. The three fires spare you that.' },
+    { q: 'Can a node get its answer from its neighbour?', a: 'Not from the neighbour’s answer alone. The neighbour’s longest way may lead over the very node that asks. So each node would have to keep its longest arm and its second longest. The three fires spare you that.' },
     { q: 'What changes if some lines take longer than others?', a: 'The three fires still work: add the minutes of each line in place of 1, and look for the largest number, because the last in the list need not be the latest any more. Taking away layer by layer does not work then.' },
   ],
   related: ['longest-way-while-the-tree-grows', 'longest-way-in-a-tree-with-lengths', 'sum-of-distances-to-all-nodes', 'roots-for-the-lowest-tree', 'balance-point-of-a-tree'],
