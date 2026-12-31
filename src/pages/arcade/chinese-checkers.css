@@ -7,3 +7,11 @@
   .board-tools .cc-players { grid-column: auto; }
   .game-body.game-body:has(.board-tools .cc-players) .game-numbers { max-height: calc(100svh - 46px - 114px - var(--gap) * 2); }
 }
+/* Lower still, both counts share one line over the five levels. */
+@media (max-height: 380px) and (orientation: landscape) {
+  .game-body:has(.board-tools .cc-players) .gp { padding-inline: 7px; }
+  .game-body:has(.board-tools .cc-players) .gp-rows { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 5px; }
+  .game-body:has(.board-tools .cc-players) .gp-row { flex-wrap: nowrap; gap: 3px; min-width: 0; }
+  .game-body:has(.board-tools .cc-players) .gp-row dt { overflow: hidden; font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+  .game-body:has(.board-tools .cc-players) .gp-row dd { font-size: 0.75rem; }
+}

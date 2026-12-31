@@ -426,9 +426,17 @@ body:has(> * .game-shell) { overflow-x: clip; }
     padding: var(--gap);
   }
   .game-rail, .game-touch, .game-touch .touch-pad { display: contents; }
-  .game-numbers { grid-area: nums; max-height: calc(100svh - 46px - var(--gap) * 2); overflow: hidden auto; padding: 0; scrollbar-width: none; }
+  /* The numbers give way, the levels do not: two and two, an odd one out on a line of its own. */
+  .game-numbers { grid-area: nums; display: flex; flex-direction: column; max-height: calc(100svh - 46px - var(--gap) * 2); overflow: hidden auto; padding: 0; scrollbar-width: none; }
   .game-body:has(.touch-dirs > *) .game-numbers { max-height: calc(100svh - 46px - 76px - var(--gap) * 2); }
   .game-body:has(.touch-pad[data-cross]) .game-numbers { max-height: calc(100svh - 46px - 130px - var(--gap) * 2); }
+  .game-numbers > * { flex: none; }
+  .game-numbers > :first-child:not(:only-child) { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+  .game-modes .rail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .game-modes .rail-grid > .rail-option:last-child:nth-child(even) { grid-column: 1 / -1; }
+  /* The settings of Custom lie on the board, beside the levels (DifficultySelect.jsx). */
+  .game-body { position: relative; }
+  .game-custom { position: absolute; z-index: 35; top: var(--gap); left: calc(10.5rem + var(--gap) * 2); width: min(21rem, calc(100% - 10.5rem - var(--gap) * 3)); max-height: calc(100svh - 46px - var(--gap) * 2); margin: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; background: rgb(var(--bg-c) / 0.96); }
   .gp { padding: 8px 10px; }
   .gp-head { position: relative; display: block; }
   .gp-head p { white-space: normal; }
@@ -443,6 +451,14 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-body:has(.touch-pad[data-cross]) .gp-rows { display: contents; }
   .game-body:has(.touch-pad[data-cross]) :is(.gp-label, .gp-row:has(.gp-drawn) dt) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .game-body:has(.touch-pad[data-cross]) .gp-best .gp-bar { display: none; }
+  /* Three numbers and more in smaller type: two lines, with a score of five digits too. */
+  .game-body:has(.touch-pad[data-cross]) .gp:not([data-count='1'], [data-count='2']) .gp-count { gap: 0 6px; }
+  .game-body:has(.touch-pad[data-cross]) .gp:not([data-count='1'], [data-count='2']) .gp-score > b { font-size: 1.0625rem; }
+  .game-body:has(.touch-pad[data-cross]) .gp:not([data-count='1'], [data-count='2']) .gp-row { gap: 4px; min-height: 22px; }
+  .game-body:has(.touch-pad[data-cross]) .gp:not([data-count='1'], [data-count='2']) .gp-row dt { font-size: 0.75rem; }
+  .game-body:has(.touch-pad[data-cross]) .gp:not([data-count='1'], [data-count='2']) .gp-row dd { gap: 3px; font-size: 0.8125rem; }
+  .game-body:has(.touch-pad[data-cross]) .gp:not([data-count='1'], [data-count='2']) .gp-row dd svg { width: 14px; height: 14px; }
+  .game-body:has(.touch-pad[data-cross]) .gp[data-count='4'] .gp-best { display: none; }
   .game-stage { grid-area: stage; height: calc(100svh - 46px - var(--gap) * 2); min-height: 200px; margin: 0; border-radius: 14px; }
   .touch-dirs { grid-area: dirs; align-self: end; margin-top: var(--gap); }
   .touch-actions { grid-area: acts; align-self: end; grid-template-columns: 7.5rem; }
@@ -450,7 +466,13 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-touch[data-off] :is(.touch-dirs, .touch-actions) { visibility: hidden; }
   .game-more { grid-area: more; padding: 12px 0 0; }
 }
+@media (min-height: 381px) and (max-height: 540px) and (orientation: landscape) {
+  /* With the best score below it the score keeps its line, so nothing jumps as it grows. */
+  .game-body:has(.touch-pad[data-cross]) .gp:not([data-count='4']) .gp-score:has(.gp-best) { flex-basis: 100%; }
+}
 @media (max-height: 380px) and (orientation: landscape) {
+  .gp.gp { padding-block: 4px; }
+  .gp-row { min-height: 21px; }
   .game-body:has(.touch-pad[data-cross]) .gp-best { display: none; }
 }
 @media (max-height: 540px) and (orientation: landscape) and (pointer: fine) and (min-width: 640px) {
