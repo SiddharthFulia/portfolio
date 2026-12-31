@@ -74,7 +74,7 @@ export default {
     },
   },
   examples: [
-    { in: { stations: 5, hours: 8, gondolas: [[0, 1, 0, 8], [1, 2, 2, 6], [2, 3, 0, 3], [3, 4, 4, 8], [0, 3, 5, 7]], questions: [[0, 3, 3], [2, 4, 5], [0, 3, 2]] }, out: [false, true, true], why: 'There are 5 stations and 8 hours. In hour 2 the way from 0 to 3 leads over 1 and 2. In hour 3 the gondola from 2 to 3 has stopped. In hour 5 the way from 2 to 4 leads over 1, 0 and 3.' },
+    { in: { stations: 5, hours: 8, gondolas: [[0, 1, 0, 8], [1, 2, 2, 6], [2, 3, 0, 3], [3, 4, 4, 8], [0, 3, 5, 7]], questions: [[0, 3, 3], [2, 4, 5], [0, 3, 2]] }, out: [false, true, true], why: 'Question 1: in hour 3 the gondola from 2 to 3 has stopped, so no way leads from 0 to 3. Question 2: in hour 5 the way from 2 to 4 leads over 1, 0 and 3. Question 3: in hour 2 the way from 0 to 3 leads over 1 and 2.' },
     { in: { stations: 3, hours: 4, gondolas: [[0, 1, 1, 2], [1, 2, 2, 4], [1, 0, 3, 4]], questions: [[0, 2, 3], [0, 1, 0], [0, 1, 1], [0, 2, 2]] }, out: [true, false, true, false], why: 'There are 3 stations and 4 hours. Two gondolas run between 0 and 1, but at different times.' },
   ],
   limits: [
@@ -136,7 +136,7 @@ export default {
         yield draw('near', 'Wanted is a yes or no for each question. Every station gets a list of its gondolas with their times.', null, range(0, gondolas.length))
         for (const [q, [a, b, hour]] of questions.entries()) {
           const on = runs(gondolas, hour), seen = group(a, gondolas, on), found = seen.includes(b), others = seen.filter((x) => x !== a)
-          yield draw(['start', 'runs'], `Question ${q + 1}, hour ${hour}: ${on.length ? `${names(on)} ${on.length === 1 ? 'is' : 'are'} running` : 'no gondola is running'}. ${others.length ? `From station ${a} the search gets to ${stations(others)}.` : `None of them leaves from station ${a}.`.replace('None of them', on.length ? 'None of them' : 'So nothing')}`, hour, on, { now: [a], pair: others }, { pair: on })
+          yield draw(['start', 'runs'], `Question ${q + 1}, hour ${hour}: ${on.length ? `${names(on)} ${on.length === 1 ? 'is' : 'are'} running` : 'no gondola is running'}. ${others.length ? `From station ${a} the search gets to ${stations(others)}.` : `${on.length > 1 ? 'None of them leaves' : on.length ? 'It does not leave' : 'So nothing leaves'} from station ${a}.`}`, hour, on, { now: [a], pair: others }, { pair: on })
           answer[q] = found
           yield draw('save', `Station ${b} is ${found ? 'among them, so the answer is true' : 'not among them, so the answer is false'}.`, hour, on, { [found ? 'good' : 'bad']: found ? [a, b] : [b], pair: others.filter((x) => x !== b), ...(found ? {} : { now: [a] }) }, { pair: on })
         }
@@ -254,13 +254,13 @@ vector<bool> canRide(int stations, int hours, const vector<vector<int>>& gondola
     {
       id: 'hang-them-on-the-day',
       name: 'Hang the gondolas on parts of the day',
-      time: 'O(n + (m log t + q) · log n)', space: 'O(n + m log t + q)',
+      time: 'O(n + t + (m log t + q) · log n)', space: 'O(n + t + m log t + q)',
       cost: 't is the number of hours. A gondola hangs on at most 24 parts for 10,000 hours, and each time it is joined and undone once. Each search for a top follows at most 13 arrows.',
       idea: [
-        'Call the whole timetable the day. Cut it into halves, these into halves again, down to single hours. Hang each gondola on **the largest parts that it covers completely**. Then it hangs exactly once above each of its hours.',
+        'Call the whole timetable the day. Cut it into halves, these into halves again, down to single hours. Hang each gondola on **the largest parts that it covers completely**. Then above each of its hours there is exactly one part on which it hangs.',
         'So whatever runs in hour 5 hangs on the way from the whole day down to hour 5. Walk down there, join the stations of every gondola on the way and answer at the bottom. On the way back undo the joins, the last one first. No other join ever has to go.',
-        'Part `p` is cut into the parts `2p` and `2p + 1`, and hour `h` is part `size + h`. `asked` holds the questions of each hour.',
-        'Every group of stations has a `top`, and `above` leads towards it. A join hangs the top with fewer `members` below the other one and notes it in `joined`. An undo cuts this last arrow again.',
+        'Part `p` is cut into `2p` and `2p + 1`, and hour `h` is part `size + h`. `size` is the number of hours, filled up to a power of two. `asked` holds the questions of each hour.',
+        'In every group one station is the `top`, and `above` gives for each station the next one on its way up there. A join hangs the top with fewer `members` below the other one and notes it in `joined`. An undo takes it off again.',
       ],
       right: 'A gondola covers each of its hours with exactly one of its parts, and none of the parts reaches beyond its time. So on the way down to an hour hang all gondolas that run then, and no others. Joins are undone in the opposite order, which leaves the groups as they were before the part was entered. So at the bottom the groups are those of this hour.',
       use: 'When all times and questions are known in advance. Any note about the groups that can be undone may be kept in the same way, such as their number or the size of the largest one.',
@@ -290,7 +290,7 @@ vector<bool> canRide(int stations, int hours, const vector<vector<int>>& gondola
           const path = way(hour)
           if (!t) {
             const up = [...path].reverse().flatMap((p) => parts[p])
-            yield draw([], `The first question by time is about hour ${hour}. Look up from there: ${up.length ? `above it ${up.length === 1 ? 'hangs' : 'hang'} ${names(up)}. ${up.length === 1 ? 'Exactly this gondola runs' : 'Exactly these gondolas run'} in hour ${hour}` : 'nothing hangs above it. No gondola runs in this hour'}.`, { there: [], now: up, parts: { pair: path.slice(0, -1), now: [path.at(-1)] } })
+            yield draw([], `The walk goes through all hours. The first one with a question is hour ${hour}. ${up.length ? `Above it ${up.length === 1 ? 'hangs' : 'hang'} ${names(up)}. ${up.length === 1 ? 'Exactly this gondola runs' : 'Exactly these gondolas run'} then` : 'Nothing hangs above it, so no gondola runs then'}.`, { there: [], now: up, parts: { pair: path.slice(0, -1), now: [path.at(-1)] } })
           } else {
             const keep = open.filter((p) => path.includes(p)), gone = there.filter((x) => !keep.includes(x.p)), last = keep.at(-1), undone = gone.filter((x) => x.made).reverse()
             there = there.filter((x) => keep.includes(x.p))
@@ -306,7 +306,10 @@ vector<bool> canRide(int stations, int hours, const vector<vector<int>>& gondola
           }
           open = path
           const came = [...fresh, ...idle], back = fresh.filter((g) => lately.includes(g))
-          yield draw(!came.length ? [] : fresh.length ? ['down', 'join'] : 'down', `Walk down to hour ${hour}. ${!came.length ? 'Nothing more hangs on the way.' : `${fresh.length ? `Join the stations of ${names(fresh)}${joins || idle.length ? '.' : ': each time the top of one group is hung below the top of the other. So a group always has a single top.'}` : ''}${back.length && !idle.length ? ` ${names(back)} ${back.length === 1 ? 'was undone a moment ago, but it hangs' : 'were undone a moment ago, but they hang'} on this way too.` : ''}${idle.length ? `${fresh.length ? ' ' : ''}${names(idle)} ${idle.length === 1 ? 'changes nothing, its stations are' : 'change nothing, their stations are'} in one group already.` : ''}`}`, { now: came, parts: { pair: path.slice(0, -1), now: [path.at(-1)] } })
+          const TOP = 'In each group one station is the top. To join two groups, hang one top below the other.', extra = { now: came, parts: { pair: path.slice(0, -1), now: [path.at(-1)] } }
+          const say = `Walk down to hour ${hour}. ${!came.length ? 'Nothing more hangs on the way.' : `${fresh.length ? `Join the stations of ${names(fresh)}.` : ''}${back.length && !idle.length ? ` ${names(back)} ${back.length === 1 ? 'was undone a moment ago, but it hangs' : 'were undone a moment ago, but they hang'} on this way too.` : ''}${idle.length ? `${fresh.length ? ' ' : ''}${names(idle)} ${idle.length === 1 ? 'changes nothing, its stations are' : 'change nothing, their stations are'} in one group already.` : ''}`}`, tell = fresh.length > 0 && !joins, room = say.length + TOP.length < 170
+          yield draw(!came.length ? [] : fresh.length ? ['down', 'join'] : 'down', tell && room ? `${say} ${TOP}` : say, extra)
+          if (tell && !room) yield draw([], TOP, extra)
           joins += fresh.length
           for (const [q, [a, b, h]] of questions.entries()) {
             if (h !== hour) continue
