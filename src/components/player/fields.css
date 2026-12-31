@@ -1,0 +1,36 @@
+/* The fields of the player, in the window and on the page /player (fields.jsx, RestoreCode.jsx). */
+.pw-field label { display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 600; color: rgb(var(--ink-1-c)); }
+.pw-field .ant-input-affix-wrapper { min-height: 48px; padding: 0 4px 0 14px; border-radius: 13px; border-color: var(--line-strong); background: rgb(var(--ink-1-c) / 0.035); font-size: 1rem; }
+.pw-field .ant-input { font-size: 1rem; background: transparent; }
+.pw-field[data-wrong] .ant-input-affix-wrapper { border-color: color-mix(in srgb, #f43f5e 72%, rgb(var(--ink-1-c))); }
+.pw-field .pw-mono input { font-family: var(--font-mono); letter-spacing: 0.02em; }
+.pw-field.pw-field > p { margin-top: 5px; font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
+.pw-field.pw-field > p[role="alert"], .pw-fault.pw-fault { color: color-mix(in srgb, #f43f5e 62%, rgb(var(--ink-1-c))); }
+.pw-fault { font-size: 0.9375rem; line-height: 1.45; }
+.pw-eye { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: rgb(var(--ink-2-c)); }
+.pw-eye:hover { color: rgb(var(--ink-1-c)); }
+.pw-figures { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin-inline: -4px; }
+.pw-figures button { display: grid; place-items: center; min-width: 0; min-height: 44px; border-radius: 12px; }
+.pw-figures .board-face { width: min(100% - 4px, 34px); height: auto; box-shadow: 0 0 0 1px rgb(var(--ink-1-c) / 0.2); transition: box-shadow 0.16s, transform 0.2s var(--ease-out); }
+.pw-figures button:hover .board-face { transform: translateY(-2px); }
+.pw-figures [aria-checked="true"] .board-face { box-shadow: 0 0 0 2px rgb(var(--bg-c)), 0 0 0 4px rgb(var(--accent-c)); }
+.pw-pair { margin-top: 24px; }
+.pw-words > .ant-btn-lg + .ant-btn-lg { margin-top: 10px; }
+.pw-x { position: absolute; z-index: 2; right: 14px; top: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: rgb(var(--ink-2-c)); }
+.pw-x:hover { background: rgb(var(--ink-1-c) / 0.08); color: rgb(var(--ink-1-c)); }
+
+.pw-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pw-along { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgb(var(--ink-1-c) / 0.025); }
+.pw-along label { flex: 1; cursor: pointer; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
+.pw-along label span { display: block; font-size: 0.8125rem; font-weight: 400; color: rgb(var(--ink-2-c)); }
+.pw-words .pw-kept { margin-top: 12px; font-size: 0.8125rem; line-height: 1.5; }
+.pw-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin-inline: -10px; }
+.pw-foot .ant-btn { min-height: 44px; padding-inline: 10px; }
+.pw-words > .pw-foot, .pw-words > form > .pw-foot { margin-top: 8px; }
+.pw-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pw-safe.ant-checkbox-wrapper { display: flex; min-height: 44px; align-items: center; font-size: 1rem; }
+@media (max-width: 899px) {
+  .pw-figures { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .pw-figures button { min-height: 48px; }
+  .pw-figures .board-face { width: 44px; }
+}

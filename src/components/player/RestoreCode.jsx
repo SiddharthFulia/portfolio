@@ -4,6 +4,7 @@ import { Checkbox } from 'antd'
 import { Check, Copy, Download } from 'lucide-react'
 import { saveBlob } from '../../lib/saveFile'
 import { Button } from '../ui'
+import './fields.css'
 
 export function CodeBack({ code }) {
   return (
