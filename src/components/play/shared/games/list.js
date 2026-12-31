@@ -22,6 +22,18 @@ export const GAMES = {
     name: 'Ribbon Arena', kind: 'live', v: 1, goal: 'Grow your ribbon and let the others run into it.',
     seats: [4, 2, 3, 5, 6, 7, 8], hz: 32, options: { minutes: [3, 2, 5] }, late: true, idle: 45,
   },
+  'wet-paint': {
+    name: 'Wet Paint', kind: 'live', v: 1, goal: 'Roll your colour over more of the floor than the other team.',
+    seats: [4, 2, 3, 5, 6, 7, 8], hz: 32, options: { seconds: [120, 90, 180] }, late: true, idle: 45,
+  },
+  'tin-tanks': {
+    name: 'Tin Tanks', kind: 'live', v: 1, goal: 'Marbles come back from the walls. Be the last tank in the sandbox.',
+    seats: [4, 2, 3, 5, 6], hz: 64, options: { wins: [3, 5] }, late: true, idle: 45,
+  },
+  'row-rush': {
+    name: 'Row Rush', kind: 'live', v: 1, goal: 'Weave whole rows, and two at once send grey wool to somebody else. The last loom wins.',
+    seats: [2, 3, 4, 5, 6], hz: 32, options: {}, late: false, idle: 45,
+  },
   chess: {
     name: 'Chess', kind: 'turns', v: 1, goal: 'Check the king so that no move saves it.',
     seats: [2], options: { clock: ['5+3', '3+2', '10+5', '15+10'] }, late: false,
