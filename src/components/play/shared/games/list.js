@@ -39,7 +39,7 @@ export const GAMES = {
     seats: [2], options: { clock: ['5+3', '2+2', '10+5'] }, late: false,
   },
   'chinese-checkers': {
-    name: 'Chinese Checkers', kind: 'turns', v: 1, goal: 'Bring your ten marbles to the point across, first.',
+    name: 'Chinese Checkers', kind: 'turns', v: 1, goal: 'Bring your ten marbles to the point across, first. If others still stand in it when it is full, six of yours are enough.',
     seats: [2, 3, 4, 5, 6], options: { clock: ['5+5', '3+3', '10+5'] }, late: false,
   },
   'nine-mens-morris': {

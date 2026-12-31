@@ -38,7 +38,14 @@ export const homeOf = (s, side) => homeCount(seen(s, side), HUMAN);
 // How many rows its marbles are away from the farthest one of their goal, all together.
 const wayLeft = (s, side) => seen(s, side).reduce((sum, v, i) => sum + (v === HUMAN ? BOARD.nodes[i].z + 8 : 0), 0);
 
-const NOTES = { home: 'All marbles are home.', alone: 'Everybody else is out.', most: `${MOST} moves each: who is nearest to home has won.`, stuck: 'Nobody can move any more: who is nearest to home has won.' };
+const NOTES = { alone: 'Everybody else is out.', most: `${MOST} moves each: who is nearest to home has won.`, stuck: 'Nobody can move any more: who is nearest to home has won.' };
+
+/** The goal of who has won is full, but marbles of others may stand in it. */
+function noteOf(s) {
+  if (s.end !== 'home') return NOTES[s.end];
+  const own = homeOf(s, s.won);
+  return own === 10 ? 'All ten marbles are home.' : `The goal is full, and ${own} of the 10 marbles in it are theirs.`;
+}
 
 function next(s) {
   const playing = Array.from({ length: s.seats }, (_, i) => i + 1).filter((side) => !s.out.includes(side));
@@ -92,7 +99,7 @@ export default {
     if (goal.every((i) => s.board[i]) && homeOf(s, s.side) > 5) { s.won = s.side; s.end = 'home'; } else next(s);
     return null;
   },
-  over: (s) => (s.end ? { places: places(s), note: NOTES[s.end] } : null),
+  over: (s) => (s.end ? { places: places(s), note: noteOf(s) } : null),
   // Not the number the computer player takes its chance from: with it somebody could work out its next moves.
   view({ lot, ...seen }) { return seen; },
   /** This seat plays no more and takes its marbles along; the others go on. */
