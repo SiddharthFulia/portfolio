@@ -99,14 +99,17 @@ export default {
     return { heights: r.list(rows, () => r.ints(cols, 0, top)), levels: r.ints(n ? 8 * n : r.int(1, 5), 0, top) }
   },
   // Low water, so nearly everything is land and has to be walked over each time
-  worst: (n) => ({ heights: range(0, n).map((r) => range(0, n).map((c) => 100 + ((r * 7919 + c * 104729) % 9973))), levels: range(0, 8 * n).map((q) => (q * 37) % 1000) }),
+  worst: (n) => {
+    const side = Math.round(Math.sqrt(n))
+    return { heights: range(0, side).map((r) => range(0, side).map((c) => 100 + ((r * 7919 + c * 104729) % 9973))), levels: range(0, n).map((q) => (q * 37) % 1000) }
+  },
 
   approaches: [
     {
       id: 'count-anew-for-each-level',
       name: 'Count the pieces anew for each level',
-      time: 'O(q · r · c)', space: 'O(r · c)',
-      cost: 'With r rows, c columns and q levels: for one level each square is looked at once and asks its four neighbours once. That is repeated for each level.',
+      time: 'O(n · q)', space: 'O(n)',
+      cost: 'n is the number of squares on the whole map, q that of the levels. For one level each square is looked at once and asks its four neighbours once. That is repeated for each level.',
       idea: [
         'Take one level and read the map like a page. At a square of land that has no mark yet a new piece begins, so count it, and walk from there over the whole piece and mark it.',
         'For the next level all marks are wiped away and the reading begins again.',
@@ -256,8 +259,8 @@ vector<int> piecesOfLand(const vector<vector<int>>& heights, const vector<int>& 
     {
       id: 'let-the-water-fall',
       name: 'Let the water fall and join what appears',
-      time: 'O(r · c · log(r · c) + q log q)', space: 'O(r · c + q)',
-      cost: 'With r rows, c columns and q levels: sorting squares and levels takes the most. After that each square appears once and looks at four neighbours, with a few steps in the union-find for each.',
+      time: 'O(n log n + q log q)', space: 'O(n + q)',
+      cost: 'With n squares on the whole map and q levels, sorting the two takes the most. After that each square appears once and looks at four neighbours, with a few steps in the union-find for each.',
       idea: [
         'While the water rises, pieces break apart, and to notice that you would have to walk over them. **Tell it backwards.** Begin with everything flooded and let the water fall. Now land only appears, and pieces only grow and join. For that a union-find is made.',
         'Sort the squares from the highest to the lowest, and the levels as well. For each level let all squares appear that are higher. A new square is a piece of its own, so the number goes up by 1. Then look at its four neighbours. Each one that is land and belongs to another piece is joined with it, and the number goes down by 1.',
