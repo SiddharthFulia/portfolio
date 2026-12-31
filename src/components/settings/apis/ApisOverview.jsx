@@ -26,7 +26,7 @@ function Fact({ name, children }) {
 
 export default function ApisOverview({ shown, live, span, spans, onSpan, onOpen, onAgain, away }) {
   const { whole, busiest, minutes, columns, bad, at } = shown ?? {}, rooms = live.data?.rooms
-  const errors = whole && (whole.errors ? <><WarningOutlined aria-hidden className="ag-bad" /> {number(whole.errors)}<small>{percent(whole.errors / Math.max(1, whole.calls))}</small></> : 'None')
+  const errors = whole && (whole.errors ? <><WarningOutlined aria-hidden className="ag-bad" /> {number(whole.errors)} <small>{percent(whole.errors / Math.max(1, whole.calls))}</small></> : 'None')
   const most = columns?.length ? columns.indexOf(Math.max(...columns)) : -1
   const rest = whole && { value: whole.calls ? calls(whole.calls) : 'Nobody has asked for anything', words: SPANS[span].over, more: minutes && whole.calls && most < columns.length - 1 ? `, the most at ${time(at[most])}` : '' }
   const last = minutes && !whole.now ? columns.map(Boolean).lastIndexOf(true) : -1

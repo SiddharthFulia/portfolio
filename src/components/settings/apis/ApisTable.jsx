@@ -9,7 +9,7 @@ import CountRoll from '../../redesign/ui/CountRoll'
 import ApiDetailPane, { Shown } from './ApiDetailPane'
 import Sparkline from './charts/Sparkline'
 import { Hits, Page } from './Words'
-import { FEW, SPANS, WHO, count, endpoints, few, find, number, wait } from './guide'
+import { FEW, SPANS, WHO, byUse, count, endpoints, few, find, number, wait } from './guide'
 
 const ICON = { everyone: GlobalOutlined, player: TeamOutlined, vault: LockOutlined, worker: DesktopOutlined }
 
@@ -27,7 +27,7 @@ const Row = memo(function Row({ row, words, span, calls, errors, avg, series, sh
             <span title={WHO[row.who].title}><Who aria-hidden /> {WHO[row.who].one}</span>
             {few(row.pages, words).map((page) => <Page key={page} page={page} words={words} />)}
             {row.pages.length > FEW && <span>and {row.pages.length - FEW} more</span>}
-            {row.told && !row.pages.length && row.who !== 'worker' && <span>No page calls it</span>}
+            {row.told && !row.pages.length && row.who !== 'worker' && !/no page calls/i.test(row.what) && <span>No page calls it</span>}
             {row.parts.length === 1 && row.parts[0].limit && <span>{row.parts[0].limit}</span>}
           </p>
         </div>
@@ -46,7 +46,10 @@ const Row = memo(function Row({ row, words, span, calls, errors, avg, series, sh
 }, (a, b) => a.row === b.row && a.words === b.words && a.span === b.span && a.shown === b.shown && a.calls === b.calls && a.errors === b.errors && a.avg === b.avg && a.series.join() === b.series.join())
 
 function Section({ section, open, onToggle, words, all, shown, span }) {
-  const id = useId(), f = shown?.ofSection(section), n = endpoints(section.rows)
+  const id = useId(), f = shown?.ofSection(section), n = endpoints(section.rows), counted = !!shown
+  // In the order of the moment it was opened: a row that moves while somebody reads it is worse than one that stands too low. What was searched for keeps the order of the search.
+  const { used, rest } = useMemo(() => byUse(section.rows, words ? null : shown), [section, span, open, counted, words]) // eslint-disable-line react-hooks/exhaustive-deps
+  const drawn = (row) => { const r = shown?.of(row); return <Row key={row.key} row={row} words={words} span={span} shown={counted} calls={r?.calls ?? 0} errors={r?.errors ?? 0} avg={r?.avg ?? null} series={r?.series ?? []} /> }
   return (
     <li className="ag-section" id={`endpoints-${section.id}`} data-open={open || undefined}>
       <h3>
@@ -64,7 +67,14 @@ function Section({ section, open, onToggle, words, all, shown, span }) {
         </Button>
       </h3>
       <div id={id} hidden={!open} role="region" aria-label={section.title}>
-        {open && <ul className="ag-rows">{section.rows.map((row) => { const r = shown?.of(row); return <Row key={row.key} row={row} words={words} span={span} shown={!!shown} calls={r?.calls ?? 0} errors={r?.errors ?? 0} avg={r?.avg ?? null} series={r?.series ?? []} /> })}</ul>}
+        {open && (
+          <ul className="ag-rows">
+            {used.length > 0 && rest.length > 0 && <li className="ag-group">Used {SPANS[span].over}, the most first</li>}
+            {used.map(drawn)}
+            {used.length > 0 && rest.length > 0 && <li className="ag-group">All the others</li>}
+            {rest.map(drawn)}
+          </ul>
+        )}
       </div>
     </li>
   )
