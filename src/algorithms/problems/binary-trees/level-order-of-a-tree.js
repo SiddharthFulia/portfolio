@@ -1,3 +1,7 @@
+const list = (xs) => (xs.length < 2 ? `${xs[0]}` : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+const nodes = (n) => (n === 1 ? '1 node is' : `${n} nodes are`)
+const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
+
 export default {
   rank: 5,
   title: 'Read a tree level by level',
@@ -8,6 +12,7 @@ export default {
   about: 'List the values of a binary tree floor by floor, each floor from left to right.',
 
   task: [
+    'A piece of news goes down a tree. The root has it first and tells its children, then they tell theirs. In each round one more level hears it.',
     'You get the `root` of a binary tree. Return its values as a list of levels: first the root alone, then its children, then their children, and so on.',
     'Inside a level the values stand from left to right. An empty tree has no levels.',
   ],
@@ -28,17 +33,17 @@ export default {
   ],
   hints: [
     'Suppose you hold all nodes of one level, from left to right. How do you get the next level from them?',
-    'A queue gives nodes back in the order in which they came. How many of them belong to the current level?',
+    'A queue gives nodes back in the order in which they came. How many of them belong to the current level, and when do you have to count them?',
     'Or walk the tree in any order you like and remember how deep you are. In which list does a value belong?',
   ],
   asks: {
     views: { tree: { type: 'tree', label: 'tree' }, answer: { type: 'grid', label: 'answer' } },
     *steps({ root: cells }) {
       const levels = [[7], [4, 9], [5, 8, 11]], draw = (say, tone, n) => ({ say, tree: { cells, tone }, answer: { rows: levels.slice(0, n), left: levels.slice(0, n).map((_, i) => i), tone: { good: n ? levels[n - 1].map((_, c) => [n - 1, c]) : [] } } })
-      yield draw('You get a tree. Its values are to be listed level by level.', {}, 0)
-      yield draw('The first level is the root alone.', { good: [0] }, 1)
-      yield draw('Its children are the second level, from left to right: 4, then 9.', { kept: [0], good: [1, 2] }, 2)
-      yield draw('5, 8 and 11 are the third. That 4 has no left child is not written down.', { kept: [0, 1, 2], good: [4, 5, 6] }, 3)
+      yield draw('You get a tree. The root 7 has a piece of news. Who hears it in which round?', {}, 0)
+      yield draw('At first only the root knows it. So the first level is the 7 alone.', { good: [0] }, 1)
+      yield draw('It tells its children, from left to right: 4, then 9. They are the second level.', { kept: [0], good: [1, 2] }, 2)
+      yield draw('Then these two tell theirs: 5, 8 and 11. That 4 has no left child is not written down.', { kept: [0, 1, 2], good: [4, 5, 6] }, 3)
       yield draw('Each level is a list of its own. One long list 7, 4, 9, 5, 8, 11 would not count.', { kept: [0, 1, 2, 4, 5, 6] }, 3)
     },
   },
@@ -60,40 +65,54 @@ export default {
       time: 'O(n)', space: 'O(n)',
       cost: 'Each node enters the queue once and leaves it once. The queue holds at most two neighbouring levels, up to half of all nodes.',
       idea: [
-        'Put the root into a queue. The queue now holds exactly the first level.',
-        'Note how many nodes are in it. Take out just that many, write down their values, and put their children at the back. What remains is exactly the next level. Go on until the queue is empty.',
+        'In a queue wait all who have heard the news and not told it yet. At first that is the root alone: exactly the first level.',
+        'Now one round. Count who is waiting **before** the first one leaves, because the queue grows while you work. Take out just that many, write down their values, and put their children at the back. Whoever waits then came in during this round, and that is exactly the next level. Go on until the queue is empty.',
+        'The JavaScript code does not count. It puts the children into a second list, `next`. That is the same border between this level and the next one.',
       ],
       right: 'Nodes leave the queue in the order in which they came. If a level stands there from left to right, its children are added from left to right as well, all of them behind the current level. So each round sees one complete level in the right order.',
       use: 'The natural choice for anything that is asked per level: the largest value of each, the last one, the average.',
-      views: { tree: { type: 'tree', label: 'tree' }, waiting: { type: 'queue', label: 'queue' } },
+      views: { tree: { type: 'tree', label: 'tree' }, waiting: { type: 'row', label: 'queue, the front is on the left', index: false } },
       *steps({ root: cells }) {
         const kids = [], done = [], result = []
         let at = 1
         cells.forEach((v, i) => { kids[i] = []; if (v !== null) for (let s = 0; s < 2; s++, at++) if (at < cells.length && cells[at] !== null) kids[i].push(at) })
         let waiting = cells.length ? [0] : []
-        const draw = (name, say, now, count) => ({
+        // `count` of those who wait belong to this level, the others came in during the round
+        const draw = (name, say, now = [], count) => ({
           at: name, say, vars: { levels: result.length, ...(count === undefined ? {} : { 'left in level': count }) },
-          tree: { cells, tone: { good: done, kept: waiting, now: now === undefined ? [] : [now] } },
-          waiting: { cells: waiting.map((i) => cells[i]), tone: { kept: waiting.map((_, k) => k).filter((k) => count !== undefined && k < count) } },
+          tree: { cells, tone: { good: done, kept: waiting.slice(0, count), pair: count === undefined ? [] : waiting.slice(count), now } },
+          waiting: {
+            cells: waiting.map((i) => cells[i]), ids: waiting.map((i) => `n${i}`),
+            tone: count === undefined ? {} : { kept: range(0, count), pair: range(count, waiting.length) },
+            span: count === undefined ? {} : { ...(count ? { 'this level': [0, count - 1, 'kept'] } : {}), ...(waiting.length > count ? { 'next level': [count, waiting.length - 1, 'pair'] } : {}) },
+          },
         })
         if (!cells.length) { yield draw('empty', 'There is no root, so there are no levels.'); return [] }
-        yield draw('begin', `The root ${cells[0]} goes into the queue. That is the first level.`)
+        yield draw('begin', `The root ${cells[0]} has the news and goes into the queue. That is the first level.`)
         while (waiting.length) {
           const level = []
           let count = waiting.length
-          yield draw('level', `The queue holds ${count} ${count === 1 ? 'node' : 'nodes'}: one whole level.`, undefined, count)
-          while (count--) {
-            const node = waiting.shift()
-            level.push(cells[node])
-            waiting.push(...kids[node])
-            const born = kids[node].map((k) => cells[k])
-            yield draw(born.length ? ['node', 'child'] : 'node', `Take ${cells[node]} from the front. ${born.length ? `Its ${born.length === 1 ? 'child' : 'children'} ${born.join(' and ')} ${born.length === 1 ? 'goes' : 'go'} to the back.` : 'It has no children.'}`, node, count)
-            done.push(node)
+          yield draw('level', `${result.length ? 'Count first:' : 'The queue will grow while you work. So count before the first one leaves:'} ${nodes(count)} waiting. That is this level.`, [], count)
+          while (count) {
+            // Neighbours without children leave in one step
+            const out = [waiting.shift()]
+            if (!kids[out[0]].length) while (out.length < count && !kids[waiting[0]].length) out.push(waiting.shift())
+            count -= out.length
+            waiting.push(...kids[out[0]])
+            level.push(...out.map((i) => cells[i]))
+            const born = kids[out[0]].map((k) => cells[k]), name = cells[out[0]]
+            const border = waiting.length === count ? '' : count
+              ? ` ${nodes(waiting.length)} waiting, but only ${count > 2 ? `the first ${count} belong` : `the ${list(waiting.slice(0, count).map((i) => cells[i]))} ${count === 1 ? 'belongs' : 'belong'}`} to this level.`
+              : ` The count is used up. Stop here, although ${nodes(waiting.length)} waiting.`
+            const say = born.length ? `${name} leaves and tells ${list(born)}, who ${born.length === 1 ? 'goes' : 'go'} to the back.${border}`
+              : out.length > 1 ? `${list(out.map((i) => cells[i]))} leave, one after the other. None of them has a child, so nobody comes in.` : `${name} leaves. It has no child, so nobody comes in for it.${border}`
+            yield draw(born.length ? ['node', 'child'] : 'node', say, out, count)
+            done.push(...out)
           }
           result.push(level)
-          yield draw('store', `Level ${result.length} is complete: ${level.join(', ')}.`)
+          yield draw('store', `Level ${result.length} is complete: ${level.join(', ')}. ${waiting.length ? 'Whoever waits now came in during this round, so that is the next level.' : 'Nobody came in during this round.'}`)
         }
-        yield draw('end', `The queue is empty. The tree has ${result.length} ${result.length === 1 ? 'level' : 'levels'}.`)
+        yield draw('end', `Everybody has the news. The tree has ${result.length} ${result.length === 1 ? 'level' : 'levels'}.`)
         return result
       },
       code: {
@@ -209,14 +228,17 @@ vector<vector<int>> levels(TreeNode* root) {
         yield draw('begin', cells.length ? `Start at the root ${cells[0]} with depth 0.` : 'There is no root, so there are no levels.')
         function* walk(i, depth) {
           open.push(i)
-          const first = depth === result.length
+          const first = depth === result.length, back = !first && result.length > depth + 1
           if (first) result.push([])
+          const before = result[depth].at(-1)
           result[depth].push(cells[i])
-          yield draw(first ? ['store', 'new'] : 'store', `${cells[i]} has depth ${depth}. ${first ? 'Nobody was here before: begin a new list.' : 'Add it to the list of this depth.'}`, depth, first ? 'good' : 'now')
-          for (const k of kids[i]) yield* walk(k, depth + 1)
+          yield draw(first ? ['store', 'new'] : 'store', `${cells[i]} has depth ${depth}. ${first ? 'Nobody was here before: begin a new list.' : back ? `Deeper nodes came first, but the depth says where it belongs: behind the ${before}.` : `Add it to the list of this depth, behind the ${before}.`}`, depth, first ? 'good' : 'now')
+          for (const [n, k] of kids[i].entries()) {
+            if (n) yield draw('deeper', `The left side of ${cells[i]} is done. Back up to ${cells[i]}, and down on the right.`, depth)
+            yield* walk(k, depth + 1)
+          }
           open.pop()
           done.push(i)
-          if (open.length) yield draw('deeper', `Below ${cells[i]} all is done. Back to ${cells[open[open.length - 1]]}.`, depth - 1)
         }
         if (cells.length) yield* walk(0, 0)
         yield draw('end', `Every node is in its list. The tree has ${result.length} ${result.length === 1 ? 'level' : 'levels'}.`)
