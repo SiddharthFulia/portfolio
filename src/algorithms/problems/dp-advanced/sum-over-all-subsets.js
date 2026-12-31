@@ -46,7 +46,7 @@ export default {
   ],
   hints: [
     'When can an order p be made from a selection s? Write both numbers as rows of ones and zeros, with a column for each topping.',
-    'Somebody has worked out the sums for apple alone and for a plain crêpe. Which part of the sum for apple and nuts is in there already?',
+    'Say you know the sum for taking only the apple along, and the sum for taking nothing. Which part of the sum for apple and nuts is in there already?',
     'Allow only one thing at first: the apple may be left out of a crêpe. Which sums change, and by how much? Then allow the same for the next topping.',
   ],
   asks: {
@@ -178,7 +178,7 @@ vector<int> possibleOrders(vector<int>& orders) {
           const parts = partsOf(n, have)
           shown[have] = sums[have]; looks += parts.length
           yield { at: have ? ['add', 'step'] : [], say: !have ? `plain: there is nothing to add, the sum is ${sums[0]} from the start. That was 1 look.` : `${nameOf(have)}: go to ${spoken(parts.map(nameOf))}. ${parts.map((p) => orders[p]).join(' + ')} = ${sums[have]}. ${`Only ${parts.length} looks.`.replace(`Only ${n} looks`, `${n} looks, nothing can be left out here`)}`, vars: { looks }, cube: cube(orders, { good: parts }), sums: row(shown, { good: [have] }) }
-          if (have === 5) yield { at: 'step', say: 'With A and S at hand, how do you get from S to A? S is 4, and one less is 3, that is AN. You have no nuts, so & 5 crosses them out, and 1 is left: A.', vars: { looks }, cube: cube(orders, { pair: [4], bad: [3], good: [1] }), sums: row(shown) }
+          if (have === 5) yield { at: 'step', say: 'With A and S at hand, how do you get from S to A? S is 4, one less is 3, and that is AN. A and S together are 5, so & 5 crosses out the nuts. 1 is left: A.', vars: { looks }, cube: cube(orders, { pair: [4], bad: [3], good: [1] }), sums: row(shown) }
         }
         if (n === 8) yield { at: [], say: `Only ${looks} looks, not 64. Still, some work is done again and again: plain and A were added up for A, for AN, for AS and for ANS. Once should be enough.`, vars: { looks }, cube: cube(orders, { pair: [0, 1] }), sums: row(shown, { pair: [1, 3, 5, 7] }) }
         yield { at: 'end', say: `All sums are there. The last one is ${sums.at(-1)}, all orders together.`, vars: { looks }, cube: cube(orders), sums: row(shown, { good: upTo(n) }) }
@@ -252,12 +252,13 @@ vector<int> possibleOrders(vector<int>& orders) {
       cost: 'b is the number of toppings. There is one round for each topping, and in it half of the 2ᵇ corners get one addition. With 15 toppings that makes 245,760 additions, where the first way had a billion looks.',
       idea: [
         'Think of the selections as the corners of a cube. Apple leads to the right, nuts lead up, sugar leads to the back.',
-        'First only the apple may be left out of a crêpe. Then each corner with apple also gets the orders of its neighbour without apple. That is one addition for each edge in this direction.',
+        'First only the apple may be left out of a crêpe. Then each corner with apple also gets the orders of its neighbour without apple. That is one addition for each edge in this direction. Now AN counts the orders of AN and N.',
         'Then the nuts may be left out as well. Each corner with nuts gets what its neighbour below has by now, and there the missing apples are already counted. After one round for each direction all sums are complete.',
         'It is a running total, the kind you know from a list: everything up to here. A list has one direction with many places. Here there are many directions, each with two places, without and with.',
+        'In the code `topping` is the value of the round: 1, then 2, then 4. The neighbour without it has the number `have - topping`.',
       ],
       right: [
-        'An order has to reach every selection that has all of its toppings and perhaps some more. On the way the extra ones are added one by one, in the order of the rounds: apple first, then nuts, then sugar. There is exactly one such way, so each order arrives, and it arrives once.',
+        'A crêpe has to be counted in every selection that has all of its toppings and perhaps some more. On the way there the extra ones are added one by one, as the rounds go: first the apple, then the nuts, then the sugar. There is exactly one such way, so each crêpe arrives, and it arrives once.',
         'Within a round a corner with the topping only reads a corner without it. Those do not change in this round, so it does not matter in which order the corners are visited.',
       ],
       use: 'Whenever you need the sum for all selections. With a minus in the place of the plus the same rounds lead back from the sums to the orders.',
@@ -272,10 +273,10 @@ vector<int> possibleOrders(vector<int>& orders) {
           additions += way.length
           yield { at: ['round', 'add'], say: `Round ${k + 1}, ${FULL[k]}. Each corner with ${TOPPINGS[k]} gets what its neighbour without ${TOPPINGS[k]} has${k ? ` by now` : ''}. ${nameOf(big)}: ${before[big]} + ${before[less]} = ${sums[big]}.`, vars: { topping: TOPPINGS[k], additions }, cube: cube(sums, { good: way.map(([, q]) => q), pair: way.map(([p]) => p) }, { now: way }), sums: row(orders) }
           const parts = partsOf(n, big)
-          if (k < b - 1 || b === 1) yield { at: [], say: k ? `${nameOf(big)} says ${sums[big]}. With one addition it got two orders, ${spoken(partsOf(n, less).map(nameOf))}, because ${nameOf(less)} had collected them in the round before.` : `${nameOf(big)} says ${sums[big]} now: ${orders[big]} of its own and ${orders[less]} from the plain crêpes. So far only the apple may be left out.`, vars: { topping: TOPPINGS[k], additions }, cube: cube(sums, { good: [big] }), sums: row(orders, { good: parts }) }
+          if (k < b - 1 || b === 1) yield { at: [], say: k ? `${nameOf(big)} says ${sums[big]}. With one addition it got the orders of two combinations, ${spoken(partsOf(n, less).map(nameOf))}, because ${nameOf(less)} had collected them in the round before.` : `${nameOf(big)} says ${sums[big]} now: ${orders[big]} of its own and ${orders[less]} from the plain crêpes. So far only the apple may be left out.`, vars: { topping: TOPPINGS[k], additions }, cube: cube(sums, { good: [big] }), sums: row(orders, { good: parts }) }
         }
         if (n === 8) yield { at: [], say: `How do the orders of A (${orders[1]}) get to ANS? In round 2 up to AN, in round 3 to the back. There is no other way, for nuts come before sugar. So nothing counts twice.`, vars: { additions }, cube: cube(sums, { good: [7], pair: [1, 3] }, { good: [[1, 3], [3, 7]] }), sums: row(orders, { pair: [1] }) }
-        yield { at: 'end', say: `Every corner has its sum${n === 8 ? `, with ${additions} additions. Before it took 64 looks, and then 27` : ''}.`, vars: { additions }, cube: cube(sums, { good: upTo(n) }), sums: row(orders) }
+        yield { at: 'end', say: `Every corner has its sum${n === 8 ? `, with ${additions} additions. The first way took 64 looks, the second 27` : ''}.`, vars: { additions }, cube: cube(sums, { good: upTo(n) }), sums: row(orders) }
         return sums
       },
       code: {
@@ -400,7 +401,7 @@ function possibleOrders(orders) {
     { title: 'Leaving out the selection itself', text: 'An order that uses everything you have with you is possible too. When you step through the parts, start with `have` and not with the one below it.', wrong: 'Forgets the orders with exactly these toppings', shows: { orders: [0, 4] } },
   ],
   questions: [
-    { q: 'Does it matter which topping comes first?', a: 'No. Every order of the rounds gives the same sums, because each order still has exactly one way to each selection. Only the numbers in between are different.' },
+    { q: 'Does it matter which topping comes first?', a: 'No. Whichever topping comes first, the sums are the same, because each crêpe still has exactly one way to each selection. Only the numbers in between are different.' },
     { q: 'Can I get the orders back from the sums?', a: 'Yes, with the same rounds and a minus: each corner with the topping loses what its neighbour without it has. After all rounds the numbers from the start are there again. This is also called the Möbius transform.' },
     { q: 'What if I want to know how many orders contain certain toppings?', a: 'Then the numbers have to flow the other way, from the corner with a topping to the one without it. After all rounds each corner counts the orders that have at least its toppings.' },
     { q: 'Why does it have to be a cube?', a: 'It does not. The cube only shows three toppings on paper. With four of them each corner has four neighbours, and the code stays the same: one more round.' },
