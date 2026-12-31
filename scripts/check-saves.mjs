@@ -111,14 +111,15 @@ const callsOf = (fn) => {
   return calls.get(fn) ?? []
 }
 
-// Everything a function is called with at one place of its parameters.
-function given({ param: fn, i, prop }, seen) {
+// Everything a function is called with at one place of its parameters. Where a call says
+// nothing there, it is the default that the function has for it (`home`: the file it is in).
+function given({ param: fn, i, prop, or }, seen, home) {
   const out = new Set()
   for (const [c, at] of callsOf(fn)) {
     let arg = c.type === 'JSXOpeningElement' ? null : c.arguments[i]
     if (c.type === 'JSXOpeningElement') { const a = c.attributes.find((x) => x.name?.name === prop); arg = a?.value?.type === 'JSXExpressionContainer' ? a.value.expression : a?.value }
     else if (prop) arg = arg?.type === 'ObjectExpression' ? arg.properties.find((p) => p.key?.name === prop)?.value : null
-    for (const v of arg ? values(arg, at, new Map(), seen) : [ANY]) out.add(v)
+    for (const v of arg ? values(arg, at, new Map(), seen) : or ? values(or, home, new Map(), seen) : [ANY]) out.add(v)
   }
   return out.size ? out : new Set([ANY])
 }
@@ -152,7 +153,7 @@ function values(n, at, env, seen = new Set()) {
       if (env.has(p) && !w.prop) return env.get(p)
       const id = `${at.path} ${w.param.start} ${w.i} ${w.prop}`
       if (seen.has(id)) return new Set([ANY])
-      return given(w, new Set([...seen, id]))
+      return given(w, new Set([...seen, id]), at)
     }
     default: return new Set([ANY])
   }
