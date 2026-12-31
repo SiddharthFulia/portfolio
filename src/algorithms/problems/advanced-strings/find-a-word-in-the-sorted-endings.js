@@ -76,14 +76,14 @@ export default {
     'You do not have to visit the lines of this block. How many lines stand above its first one, and how many above the first line behind it?',
   ],
   asks: {
-    views: { text: { type: 'row', label: 'the strip' }, lines: { type: 'grid', label: 'its sorted endings, by starting place' }, counts: { type: 'map', label: 'words and counts' } },
-    *steps({ text, order, words }) {
-      const draw = (say, tone, counts, now) => ({ say, text: { cells: text, tone }, lines: picture(text, order), counts: board(words, counts, now) })
-      yield draw('A strip of letters and three words. How often does each word stand in the strip?', {}, [])
+    views: { text: { type: 'row', label: 'the strip' }, lines: { type: 'grid', label: 'its sorted endings, by starting place' } },
+    *steps({ text, order }) {
+      const draw = (say, tone, counts) => ({ say, vars: counts.length ? { counts } : {}, text: { cells: text, tone }, lines: picture(text, order) })
+      yield draw('A strip of letters. The readers ask for three words: “alfa”, “a” and “all”. How often does each one stand in it?', {}, [])
       yield draw('Below are all endings of the strip, sorted as in a dictionary. The number on the left says where an ending starts.', {}, [])
-      yield draw('“alfa” begins at place 0 and once more at place 3. The two share an a, and both count: 2.', { good: [0, 1, 2, 3, 4, 5, 6] }, [2], 0)
-      yield draw('“a” stands at the places 0, 3 and 6: 3.', { good: [0, 3, 6] }, [2, 3], 1)
-      yield draw('“all” needs two l side by side. Here an f follows each l, so its count is 0.', { bad: [1, 2, 4, 5] }, [2, 3, 0], 2)
+      yield draw('“alfa” begins at place 0 and once more at place 3. The two share an a, and both count: 2.', { good: [0, 1, 2, 3, 4, 5, 6] }, [2])
+      yield draw('“a” stands at the places 0, 3 and 6: 3.', { good: [0, 3, 6] }, [2, 3])
+      yield draw('“all” needs two l side by side. Here an f follows each l, so its count is 0.', { bad: [1, 2, 4, 5] }, [2, 3, 0])
       yield draw('Return the counts in the order of the words: 2, 3, 0.', {}, [2, 3, 0])
     },
   },
