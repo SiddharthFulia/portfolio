@@ -218,7 +218,7 @@ int fewestGuards(const vector<int>& before) {
         'Without one, the rooms behind have to be seen by themselves. Then the room is still open, unless a guard stands right behind it. If none does, exchange one `seen` for a `guard` where that costs least, that is `extra`. In the end the hall has to be seen.',
       ],
       right: 'A door is the only link between a room and what lies behind it. All that the other side can notice is whether a guard stands at the door and whether the room there is watched already. The three numbers cover just these cases. So the best for each side can be found alone, and the rooms behind are always ready, because they have larger numbers.',
-      use: 'When something is added that spoils the quick choice, such as a different wage for the guard of each room. Then only the 1 is replaced by the wage.',
+      use: 'When something is added that spoils the quick choice, such as a different wage for the guard of each room. Then the 1 is replaced by the wage, and `extra` begins with the highest wage in place of n.',
       views: { tree: { type: 'tree', label: 'the castle, the hall is at the top' }, table: { type: 'grid', label: 'fewest guards for a room and all behind it' } },
       *steps({ before }) {
         const { behind, tree } = castle(before), n = before.length, guard = Array(n).fill(null), seen = Array(n).fill(null), open = Array(n).fill(null)
@@ -331,7 +331,7 @@ int fewestGuards(const vector<int>& before) {
         'If the room is watched already, go on. If not, somebody has to watch it, and the best place is the room before it. Post a guard there. That one sees back to the room you are in, and as far forward as possible.',
         'A guard is noted at the room itself, and as a mark `near` at the room before it. Only the hall has no room before it. If nobody watches it at the end, a guard goes into the hall itself.',
       ],
-      right: 'Look at the rooms that nobody watched when you came to them, each of them got a guard posted. When that guard stood in the room before, everything within two doors that was still to come was watched at once: the room before it, the one before that, and its neighbours there. So any two of these rooms are at least three doors apart, and no guard can watch two of them. As many guards as that are needed in any case, and no more were posted.',
+      right: 'Look at the rooms that nobody watched when you came to them, each of them got a guard posted. When that guard stood in the room before, everything within two doors that was still to come was watched at once: the room before it, the one before that, and the other rooms right behind the room before it. So any two of these rooms are at least three doors apart, and no guard can watch two of them. As many guards as that are needed in any case, and no more were posted.',
       use: 'For the question as it stands. It needs only two marks for each room and one short rule, but every guard has to cost the same.',
       views: { tree: { type: 'tree', label: COLOURS } },
       *steps({ before }) {
@@ -500,7 +500,7 @@ function fewestGuards(before) {
     { q: 'What is the difference to touching every line of a tree?', a: 'There a chosen point has to stand at one end of each line, here each point needs a chosen one within one step. Six rooms in a row need two guards but three points to touch all five lines. That question has a page of its own.' },
     { q: 'Why does the greedy choice work from the ends and not from the middle?', a: 'At a far end there are only two places that help, and one of them is clearly better. In the middle every choice changes what the branches still need, and you cannot see yet what they will put there themselves.' },
     { q: 'How do I get the rooms and not only the number?', a: 'The last method has them already: all rooms marked in `guard`. With the three numbers walk once more from the hall inwards and note at each room which of the cases gave the smallest value.' },
-    { q: 'What if a guard sees two doors far?', a: 'The same idea: take the deepest room nobody watches and post the guard two rooms nearer to the hall. To know who is watched, note for every room how far it is to the nearest guard behind it.' },
+    { q: 'What if a guard sees two doors far?', a: 'The same idea: take the deepest room nobody watches and post the guard two rooms nearer to the hall. To know who is watched, note for every room how far the nearest guard behind it is, and look at the notes of the two rooms before it as well.' },
     { q: 'What if the rooms are not numbered from the hall inwards?', a: 'Walk through the castle once from the hall and note the rooms in the order in which you come to them. Then use this order backwards instead of the numbers. The rest stays as it is.' },
   ],
   related: ['fewest-nodes-that-touch-every-line', 'largest-sum-without-neighbours-in-a-tree', 'size-of-every-subtree'],

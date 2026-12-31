@@ -101,7 +101,7 @@ export default {
         for (let v = 0; v < n; v++) {
           const all = family(v).sort((a, b) => a - b), set = new Set(all.map((i) => colour[i]))
           kinds.push(set.size)
-          yield { at: ['member', 'count'], say: all.length > 1 ? `The family of ${v} has ${all.length} plants and ${kindsSaid(set.size)}.${set.size < all.length ? ' Equal colours went into the set only once.' : ''}` : `Plant ${v} has no cuttings. Its family has 1 colour, its own.`, vars: { v, kinds: set.size }, tree: tree({ now: [v], pair: all.slice(1) }), colours: { cells: [...set], tone: { now: [colour[v]] } } }
+          yield { at: all.length > 1 ? ['own', 'member', 'count'] : ['own', 'count'], say: all.length > 1 ? `The family of ${v} has ${all.length} plants and ${kindsSaid(set.size)}.${set.size < all.length ? ' Equal colours went into the set only once.' : ''}` : `Plant ${v} has no cuttings. Its family has 1 colour, its own.`, vars: { v, kinds: set.size }, tree: tree({ now: [v], pair: all.slice(1) }), colours: { cells: [...set], tone: { now: [colour[v]] } } }
         }
         yield { at: 'end', say: n > 1 ? `The answer is ${kinds.join(', ')}. Some colours were collected for several families in turn.` : 'The answer is a list with a single 1.', vars: {}, tree: tree(), colours: { cells: [] } }
         return kinds
@@ -114,7 +114,7 @@ def colours_in_families(mother, colour):
     for v in range(n):
         member = [False] * n
         member[v] = True
-        colours = {colour[v]}
+        colours = {colour[v]}                 #@ own
         for i in range(v + 1, n):
             if member[mother[i]]:
                 member[i] = True              #@ member
@@ -126,7 +126,7 @@ def colours_in_families(mother, colour):
 function coloursInFamilies(mother, colour) {
   const n = mother.length, kinds = [];        //@ begin
   for (let v = 0; v < n; v++) {
-    const member = Array(n).fill(false), colours = new Set([colour[v]]);
+    const member = Array(n).fill(false), colours = new Set([colour[v]]);   //@ own
     member[v] = true;
     for (let i = v + 1; i < n; i++) {
       if (!member[mother[i]]) continue;
@@ -149,7 +149,7 @@ class Solution {
       boolean[] member = new boolean[n];
       member[v] = true;
       Set<Integer> colours = new HashSet<>();
-      colours.add(colour[v]);
+      colours.add(colour[v]);                       //@ own
       for (int i = v + 1; i < n; i++) {
         if (!member[mother[i]]) continue;
         member[i] = true;                           //@ member
@@ -172,7 +172,7 @@ vector<int> coloursInFamilies(const vector<int>& mother, const vector<int>& colo
   for (int v = 0; v < n; v++) {
     vector<bool> member(n);
     member[v] = true;
-    unordered_set<int> colours = {colour[v]};
+    unordered_set<int> colours = {colour[v]};       //@ own
     for (int i = v + 1; i < n; i++) {
       if (!member[mother[i]]) continue;
       member[i] = true;                             //@ member
@@ -283,7 +283,7 @@ vector<int> coloursInFamilies(const vector<int>& mother, const vector<int>& colo
       id: 'pour-the-smaller-set',
       name: 'Always pour the smaller set into the larger',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'A poured colour that is new there lands among at least as many others, so its set grows to double the size or so. That can happen about log₂ n times. A poured colour that is there already is gone for good.',
+      cost: 'If at least half of the poured colours are new, they land in a set one and a half times as large as theirs or more. Each sees that at most about 2 · log₂ n times. If fewer are new, the others are gone for good, and only n can ever go.',
       idea: [
         'For the result it does not matter which of two sets is poured into the other. For the work it does: only the poured colours cost something.',
         'So compare the sizes first. If the set of `v` is the larger one, let the two plants swap their sets. That is one step, however large the sets are. Then pour the smaller one.',
@@ -300,7 +300,7 @@ vector<int> coloursInFamilies(const vector<int>& mother, const vector<int>& colo
         for (let v = n - 1; v >= 0; v--) {
           const p = mother[v]
           kinds[v] = sets[v].size
-          if (p < 0) { yield draw(['count', 'end'], `Plant 0 has ${kindsSaid(kinds[0])}. All families are counted.${n > 1 ? ` Only ${poured} colours were poured on the way.` : ''}`, { good: [0] }, { cells: [...sets[0]] }, { cells: [] }, { v, poured }); break }
+          if (p < 0) { yield draw(['root', 'end'], `Plant 0 has ${kindsSaid(kinds[0])}. All families are counted.${n > 1 ? ` Only ${poured} colours were poured on the way.` : ''}`, { good: [0] }, { cells: [...sets[0]] }, { cells: [] }, { v, poured }); break }
           const swap = sets[v].size > sets[p].size, tone = { now: [v], pair: [p], kept: family(v).slice(1) }
           if (swap) {
             [sets[v], sets[p]] = [sets[p], sets[v]]
@@ -309,7 +309,7 @@ vector<int> coloursInFamilies(const vector<int>& mother, const vector<int>& colo
           const fresh = [...sets[v]].filter((c) => !sets[p].has(c)), old = [...sets[v]].filter((c) => sets[p].has(c)), before = [...sets[p]]
           poured += sets[v].size
           for (const c of sets[v]) sets[p].add(c)
-          yield draw(swap ? 'pour' : ['count', 'pour'], `${swap ? `Pour the smaller set, ${kindsSaid(old.length + fresh.length)}.` : `${v} has ${kindsSaid(kinds[v])}, not more than ${p}. Pour its set.`} ${fresh.length ? `${said(fresh)} ${fresh.length > 1 ? 'are' : 'is'} new.` : 'Nothing in it is new.'}${old.length ? ` ${said(old)} ${old.length > 1 ? 'were' : 'was'} there already.` : ''}`, tone, { cells: [...before, ...fresh], tone: { good: fresh } }, { cells: [...sets[v]], tone: { good: fresh, gone: old } }, { v, poured })
+          yield draw(swap ? 'pour' : ['count', 'pour'], `${swap ? `Pour the smaller set, ${kindsSaid(old.length + fresh.length)}.` : `The set of ${v} has ${kindsSaid(kinds[v])}, that of ${p} has ${before.length}. No swap, so pour the set of ${v}.`} ${fresh.length ? `${said(fresh)} ${fresh.length > 1 ? 'are' : 'is'} new.` : 'Nothing in it is new.'}${old.length ? ` ${said(old)} ${old.length > 1 ? 'were' : 'was'} there already.` : ''}`, tone, { cells: [...before, ...fresh], tone: { good: fresh } }, { cells: [...sets[v]], tone: { good: fresh, gone: old } }, { v, poured })
         }
         return kinds
       },
@@ -326,7 +326,7 @@ def colours_in_families(mother, colour):
             sets[v], sets[p] = sets[p], sets[v]   #@ swap
         sets[p].update(sets[v])               #@ pour
         sets[v] = None
-    kinds[0] = len(sets[0])
+    kinds[0] = len(sets[0])                   #@ root
     return kinds                              #@ end
 `,
         js: `
@@ -341,7 +341,7 @@ function coloursInFamilies(mother, colour) {
     sets[mother[v]] = large;
     sets[v] = null;
   }
-  kinds[0] = sets[0].size;
+  kinds[0] = sets[0].size;                    //@ root
   return kinds;                               //@ end
 }
 `,
@@ -361,7 +361,7 @@ class Solution {
       sets.get(p).addAll(sets.get(v));              //@ pour
       sets.set(v, null);
     }
-    kinds[0] = sets.get(0).size();
+    kinds[0] = sets.get(0).size();                  //@ root
     return kinds;                                   //@ end
   }
 }
@@ -384,7 +384,7 @@ vector<int> coloursInFamilies(const vector<int>& mother, const vector<int>& colo
     sets[p].insert(sets[v].begin(), sets[v].end());   //@ pour
     unordered_set<int>().swap(sets[v]);
   }
-  kinds[0] = sets[0].size();
+  kinds[0] = sets[0].size();                        //@ root
   return kinds;                                     //@ end
 }
 `,
@@ -450,7 +450,7 @@ function coloursInFamilies(mother, colour) {
     { title: 'Reading the size too late', text: 'After the swap the plant holds the smaller set, which was never its own. Note the size first and swap afterwards.', wrong: 'Counts after the swap', shows: { mother: [-1, 0, 1], colour: [10, 20, 30] } },
   ],
   questions: [
-    { q: 'What does small to large mean?', a: 'When two groups become one, the members of the smaller group move and those of the larger one stay where they are. A member that moves is afterwards in a group at least about twice as large. So nobody moves more than about log₂ n times.' },
+    { q: 'What does small to large mean?', a: 'When two groups become one, the members of the smaller group move and those of the larger one stay where they are. If the groups have no member in common, one that moves is afterwards in a group at least twice as large. So nobody moves more than about log₂ n times.' },
     { q: 'How much does the swap save?', a: 'With 20,000 plants in one line and all colours different, handing on without a swap pours about 200 million colours. With the swap it is one colour for each plant, 19,999 in all.' },
     { q: 'Can it be done without sets?', a: 'Yes. Walk through the tree and write the plants in the order in which you reach them. Each family is then an unbroken stretch of this row, and the task is to count different values in stretches. That is possible with a Fenwick tree if the stretches are sorted by their right end.' },
     { q: 'What if I want to know the most common colour?', a: 'Keep a map from colour to count in place of the set, and next to it the largest count so far. The smaller map is poured into the larger one in the same way, and each count that grows is compared with the largest.' },

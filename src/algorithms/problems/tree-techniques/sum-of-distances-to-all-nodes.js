@@ -27,7 +27,7 @@ export default {
   about: 'For every node of a tree add up how far it is to all other nodes, without searching the tree once per node.',
 
   task: [
-    'A choir comes from several villages, one singer from each. The villages are numbered from 0 and connected by roads of one kilometre. `roads` lists them as pairs `[a, b]`. From every village you can reach every other one, and there is only one way to do it, so with n roads there are n + 1 villages.',
+    'A choir comes from several villages, one singer from each. The villages are numbered from 0 and connected by roads of one kilometre. `roads` lists them as pairs `[a, b]`. From every village you can reach every other one, and there is only one way to do it, so there is always one village more than there are roads.',
     'The next rehearsal takes place in one of the villages, and all singers walk there. Return a list that says for each village: how many kilometres do all singers walk together if the rehearsal is here? The way back does not count.',
   ],
   call: {
@@ -89,13 +89,13 @@ export default {
       id: 'search-from-every-village',
       name: 'Search from every village',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'One search reaches all n villages, and it is done n times. Only the list of distances is needed besides the answer.',
+      cost: 'One search reaches all n villages, and it is done n times. Besides the answer it needs the neighbours of each village, the distances and a waiting list.',
       idea: [
         'Take village 0 as the place of the rehearsal. Search level by level: its neighbours are 1 kilometre away, their neighbours 2, and so on. Add up all these distances.',
         'Then do the same for village 1, for village 2 and all others.',
       ],
       right: 'There is only one way between two villages, so the distance found first is the only one. Each singer is reached exactly once in every search and adds the length of the own way. Nothing is carried over from one village to the next, so a mistake cannot spread either.',
-      use: 'For a few thousand villages at most, or when the roads form circles. There the quicker ways do not work.',
+      use: 'For a few thousand villages at most. If the roads form circles, only this idea still works, with the number of villages given.',
       views: { tree: { type: 'tree', label: 'below each village: kilometres to walk' }, total: { type: 'row', label: 'sum for each village' } },
       *steps({ roads }) {
         const { tree, links } = picture(roads), n = links.length, total = Array(n).fill(null)
@@ -241,7 +241,7 @@ vector<int> walkedTogether(const vector<vector<int>>& roads) {
       idea: [
         'Hang the tree from village 0. The singers who come to a village `v` fall into two groups: those who live below it, and all others, who come from above. Work out a sum for each group.',
         'From below: every village tells the one above it how many singers live below and how many kilometres they have walked to get here. For the road to the next village each of them walks one more.',
-        'From above: all who do not live below `v` first gather in the village above it. That sum is known, take away the share that `v` itself has sent there. Then each of them walks one road more.',
+        'From above: all who live neither in `v` nor below it first gather in the village above it. That sum is known, take away the share that `v` itself has sent there. Then each of them walks one road more.',
       ],
       right: 'Every singer lives either below `v` or not, so the two sums together count everybody once. Those from below have to come through the villages right under `v`, so their sums are ready when we go from the outside inwards. Those from above have to come through the village above `v`, whose sum is ready when we go from village 0 outwards.',
       use: 'The general form. It also works where nothing can be taken back, such as for the farthest village: then the share of `v` is left out when adding up, not subtracted.',
@@ -262,7 +262,7 @@ vector<int> walkedTogether(const vector<vector<int>>& roads) {
         for (const v of order.slice(1)) {
           const p = up[v], others = above[p] + below[p] - below[v] - size[v], many = n - size[v]
           above[v] = others + many
-          yield draw('hand', `Those not below ${v} meet in ${p}: ${above[p]} + ${below[p]} without the ${below[v] + size[v]} that came from ${v} is ${others}. The last road adds ${many}, so ${above[v]} from above.`, { pair: rest(v), now: [v] }, { pair: [[1, p], [2, p]], bad: [[0, v], [1, v]], now: [[2, v]] }, { v, up: p })
+          yield draw('hand', `Those neither in ${v} nor below meet in ${p}: ${above[p]} + ${below[p]} without the ${below[v] + size[v]} that came from ${v} is ${others}. The last road adds ${many}, so ${above[v]} from above.`, { pair: rest(v), now: [v] }, { pair: [[1, p], [2, p]], bad: [[0, v], [1, v]], now: [[2, v]] }, { v, up: p })
         }
         const total = names.map((i) => below[i] + above[i])
         yield draw('end', `Add up both groups for every village: ${total.join(', ')}.`, { good: names }, { good: names.flatMap((i) => [[1, i], [2, i]]) })
@@ -410,7 +410,7 @@ vector<int> walkedTogether(const vector<vector<int>>& roads) {
       idea: [
         'Hang the tree from village 0 and count for every village how many singers live in it or below it.',
         'The sum for village 0 comes out of these numbers: over each road walk exactly those who live below it, one kilometre each. So add up the sizes of all villages but village 0.',
-        'Now move the rehearsal from a village over one road down to `v`. All who live in `v` or below get one kilometre nearer, all others one further away. With `size[v]` singers below, the sum changes by n − 2 · `size[v]`.',
+        'Now move the rehearsal from a village over one road down to `v`. All who live in `v` or below get one kilometre nearer, all others one further away. With n villages and `size[v]` singers in `v` or below, the sum changes by n − 2 · `size[v]`.',
       ],
       right: 'Moving the rehearsal over one road changes the way of every singer by just this road: it is saved or it is added, nothing else moves. Who saves it is known from the count. Since we go from village 0 outwards, the sum of the village before is always ready, and every village is reached over some chain of such moves.',
       use: 'Whenever the answer for a neighbour differs from your own by something you can count. The same idea finds the best place for a warehouse: move as long as the sum gets smaller.',
@@ -622,7 +622,7 @@ function walkedTogether(roads) {
   ],
   mistakes: [
     { title: 'Leaving out those from above', text: 'A single walk from the outside inwards gives the right sum for village 0 only. For all others the singers who live above them in the drawing are missing. A second walk in the other direction brings them in.', wrong: 'Counts only the singers from below each village', shows: { roads: [[0, 1]] } },
-    { title: 'Only adding when the place moves', text: 'When the rehearsal moves over a road, those behind that road save a kilometre. The sum can therefore get smaller. If it never does in your answer, this part is missing.', wrong: 'Forgets that some come nearer when the place moves', shows: { roads: [[0, 1], [1, 2], [1, 3]] } },
+    { title: 'Only adding when the place moves', text: 'When the rehearsal moves over a road, those behind that road save a kilometre. The sum can therefore get smaller, as it does here from village 0 to village 1: 5 becomes 3.', wrong: 'Forgets that some come nearer when the place moves', shows: { roads: [[0, 1], [1, 2], [1, 3]] } },
     { title: 'Using a sum that is not ready yet', text: 'The sum of a village needs that of the one above it. Village numbers say nothing about who is above whom. Go in the order of the first walk, which begins at village 0.', wrong: 'Goes through the villages by number, not from the root outwards', shows: { roads: [[0, 2], [2, 1]] } },
     { title: 'Overflow with more villages', text: 'With 50,000 villages in a row the largest sum is about 1.25 billion. With 100,000 it would be 5 billion, too much for 32 bits. Then take `long` in Java and `long long` in C++.' },
   ],
@@ -632,7 +632,7 @@ function walkedTogether(roads) {
     { q: 'Where is the best place for the rehearsal?', a: 'In the village from which no road leads to more than half of all singers. As long as more than half live behind some road, moving over it makes the sum smaller. This village is called a centroid of the tree.' },
     { q: 'What if the roads have different lengths?', a: 'Then those behind a road save its length and the others add it: the sum changes by length · (n − 2 · size). For village 0 multiply each size by the length of its road.' },
     { q: 'What if some villages have several singers?', a: 'Begin each size with the number of singers in that village and use the number of all singers in place of n. Everything else stays the same.' },
-    { q: 'Does it work if the roads form a circle?', a: 'No. Then a road does not split the villages into two sides, since people can walk around the other way. A search from every village still works.' },
+    { q: 'Does it work if the roads form a circle?', a: 'No. Then a road does not split the villages into two sides, since people can walk around the other way. A search from every village still works, but the number of villages has to be given, since it is no longer the number of roads plus one.' },
   ],
   related: ['distance-between-many-pairs', 'longest-way-in-a-tree-with-lengths', 'product-of-all-other-numbers', 'widest-spread-and-best-centre'],
 }

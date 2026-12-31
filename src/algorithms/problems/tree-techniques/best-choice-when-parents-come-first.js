@@ -92,7 +92,7 @@ export default {
       id: 'try-all-allowed-choices',
       name: 'Try every allowed choice',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'At each skill the way splits in two, with it or without it. In the worst case all skills need only skill 0, and then nearly every choice is allowed.',
+      cost: 'At each skill the way splits in two, with it or without it. In the worst case all skills need only skill 0. Then every choice with skill 0 is allowed, and that is half of all 2ⁿ.',
       idea: [
         'Go through the skills by their numbers. At each one there are two ways to go on: leave it out, or learn it if a point is left and the skill it needs is learned.',
         'Follow both ways to the end and take the better result. The needed skill has a smaller number, so it was decided before.',
@@ -207,7 +207,7 @@ int bestSkills(const vector<int>& needs, const vector<int>& gain, int points) {
         'To join a group to the skill above, share the points: some stay above, the rest goes into the new group. Try all ways to share and keep the best sum for each number of points.',
       ],
       right: 'Two groups that need the same skill have nothing to do with each other. So once the points are shared, each side may do the best with its part, and that stands in its table. All ways to share are tried. And because a group with 0 points is worth 0, leaving it out is among them.',
-      use: 'When you need the best sum for every number of points, or for each group on its own. It also shows where every point goes.',
+      use: 'When you need the best sum for every number of points, or for each group on its own. To see where every point goes, note at each join how the points were shared.',
       views: { tree: TREE, tables: { type: 'grid', label: 'best sum by number of points' } },
       *steps({ needs, gain, points }) {
         const { tree } = skills(needs, gain), n = needs.length, tables = gain.map((g) => (points ? [0, g] : [0])), wide = Math.min(points, n) + 1, joined = needs.map((_, i) => [i])
@@ -525,7 +525,7 @@ function bestSkills(needs, gain, points) {
     { q: 'What if there are several first skills?', a: 'Put one more skill on top that all of them need, with a gain of 0, and give one more point. It is learned in any case, and below it the choice is free.' },
     { q: 'How do I find out which skills to learn?', a: 'Walk through the finished table from place 0 with all points. If learning gave the number that stands there, note the skill and go to the next place with one point less. If not, leap over its group.' },
     { q: 'Why does joining the tables not cost n · k for every skill?', a: 'A table is never longer than its group. Small groups are joined at almost no cost, and there can be only few large ones. Counted over the whole tree, each pair of skills meets once at most, and with k points it stays at about n · k.' },
-    { q: 'Can a gain be negative?', a: 'The last approach still works, because leaping over a group is always possible. The answer is then the best sum with at most k points, and it may be 0 if nothing is worth learning. The tables of the second approach would need the best over all numbers of points.' },
+    { q: 'Can a gain be negative?', a: 'The last approach still works, because leaping over a group is always possible. The answer is then the best sum with at most k points, and it may be 0 if nothing is worth learning. In the second approach the joined tables would have to begin with a very small number in place of 0, except for 0 points, and the answer is the largest number in the last table.' },
   ],
   related: ['largest-sum-without-neighbours-in-a-tree', 'size-of-every-subtree', 'fewest-guards-for-a-tree', 'pack-a-bag-with-single-items'],
 }

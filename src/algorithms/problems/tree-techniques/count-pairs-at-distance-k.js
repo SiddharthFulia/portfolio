@@ -542,13 +542,13 @@ int countCourses(const vector<vector<int>>& paths, int k) {
           if (p < 0) break
           const fresh = [[v], ...mine], seen = layers[p], notes = Object.fromEntries([...fresh, ...[]].flatMap((l, d) => l.map((x) => [x, d + 1]))), part = below(v), old = seen.flat()
           for (const [d, l] of seen.entries()) for (const x of l) notes[x] = d + 1
-          if (!seen.length) yield draw('push', `Seen from ${p}, bench ${v} is 1 path away${mine.length ? ' and all behind it one more than before' : ''}. ${p} has no strip yet, so it takes this one over.`, { now: [p], pair: part }, notes, [], fresh, {}, { v })
+          if (!seen.length) yield draw(['push', 'give'], `Seen from ${p}, bench ${v} is 1 path away${mine.length ? ' and all behind it one more than before' : ''}. ${p} has no strip yet, so it takes this one over.`, { now: [p], pair: part }, notes, [], fresh, {}, { v })
           else {
             const found = [], marks = []
             fresh.forEach((l, d) => { const other = seen[k - d - 2]; if (other && k - d - 2 >= 0) { marks.push([0, k - d - 2], [1, d]); for (const x of l) for (const y of other) found.push([y, x]) } })
             total += found.length
             const ends = new Set(found.flat())
-            yield draw(['push', 'match', 'add'], found.length ? `The part over ${v} meets the earlier ones at ${p}. Distances that add up to ${k} give ${named(found)}. Total ${total}. Then join the strips.` : `The part over ${v} meets the earlier ones at ${p}. No two distances add up to ${k}. Join the strips.`, { now: [p], good: [...ends], pair: part.filter((x) => !ends.has(x)), kept: old.filter((x) => !ends.has(x)) }, notes, seen, fresh, found.length ? { good: marks } : {}, { v })
+            yield draw(['push', 'test', ...(found.length ? ['match'] : []), 'add', 'give'], found.length ? `The part over ${v} meets the earlier ones at ${p}. Distances that add up to ${k} give ${named(found)}. Total ${total}. Then join the strips.` : `The part over ${v} meets the earlier ones at ${p}. No two distances add up to ${k}. Join the strips.`, { now: [p], good: [...ends], pair: part.filter((x) => !ends.has(x)), kept: old.filter((x) => !ends.has(x)) }, notes, seen, fresh, found.length ? { good: marks } : {}, { v })
           }
           fresh.forEach((l, d) => { seen[d] = [...(seen[d] ?? []), ...l] })
           done.push(v)
@@ -584,11 +584,11 @@ def count_courses(paths, k):
         if len(new) > len(seen):
             new, seen = seen, new
         for d in range(1, len(new) + 1):
-            if 1 <= k - d <= len(seen):
+            if 1 <= k - d <= len(seen):       #@ test
                 total += new[-d] * seen[d - k]   #@ match
         for d in range(1, len(new) + 1):
             seen[-d] += new[-d]               #@ add
-        strip[up[v]], strip[v] = seen, None
+        strip[up[v]], strip[v] = seen, None   #@ give
 `,
         js: `
 function countCourses(paths, k) {
@@ -617,10 +617,10 @@ function countCourses(paths, k) {
     const seen = longer ? own : other, add = longer ? other : own;
     const a = add.length, s = seen.length;
     for (let d = 1; d <= a; d++) {
-      if (k - d >= 1 && k - d <= s) total += add[a - d] * seen[s - k + d];   //@ match
+      if (k - d >= 1 && k - d <= s) total += add[a - d] * seen[s - k + d];   //@ match test
     }
     for (let d = 1; d <= a; d++) seen[s - d] += add[a - d];   //@ add
-    strip[up[v]] = seen;
+    strip[up[v]] = seen;                      //@ give
     strip[v] = null;
   }
   return total;                               //@ end
@@ -664,13 +664,13 @@ class Solution {
       }
       int a = add.size(), s = seen.size();
       for (int d = 1; d <= a; d++) {
-        if (k - d < 1 || k - d > s) continue;
+        if (k - d < 1 || k - d > s) continue;       //@ test
         total += add.get(a - d) * seen.get(s - k + d);   //@ match
       }
       for (int d = 1; d <= a; d++) {
         seen.set(s - d, seen.get(s - d) + add.get(a - d));   //@ add
       }
-      strip.set(up[v], seen);
+      strip.set(up[v], seen);                       //@ give
       strip.set(v, null);
     }
     return total;                                   //@ end
@@ -708,10 +708,10 @@ int countCourses(const vector<vector<int>>& paths, int k) {
     if (i == 0) break;
     add.push_back(1);                               //@ push
     vector<int>& seen = strip[up[v]];
-    if (add.size() > seen.size()) swap(add, seen);
+    if (add.size() > seen.size()) swap(add, seen);  //@ give
     int a = add.size(), s = seen.size();
     for (int d = 1; d <= a; d++) {
-      if (k - d >= 1 && k - d <= s) total += add[a - d] * seen[s - k + d];   //@ match
+      if (k - d >= 1 && k - d <= s) total += add[a - d] * seen[s - k + d];   //@ match test
     }
     for (int d = 1; d <= a; d++) seen[s - d] += add[a - d];   //@ add
     vector<int>().swap(add);

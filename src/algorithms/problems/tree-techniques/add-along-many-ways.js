@@ -140,10 +140,12 @@ def signatures(inward, walks):
     book = [0] * len(inward)                  #@ begin
     for a, b, count in walks:
         while a != b:
-            if a < b:
-                a, b = b, a
-            book[a] += count                  #@ climb
-            a = inward[a]
+            if a > b:
+                book[a] += count              #@ climb
+                a = inward[a]
+            else:
+                book[b] += count              #@ climb
+                b = inward[b]
         book[a] += count                      #@ meet
     return book                               #@ end
 `,
@@ -437,7 +439,7 @@ vector<int> signatures(const vector<int>& inward, const vector<vector<int>>& wal
           yield draw(jumps.length ? ['ends', 'jump'] : 'ends', `Walk from ${from} to ${to}, ${people(count)}: put +${count} at ${from === to ? `${from}, twice` : 'both ends'}. The two arms meet in hut ${meet}${jumps.length ? `, found with ${jumps.length === 1 ? 'one jump' : `${jumps.length} jumps`}` : ', in the same chain'}.`, { now: [from, to], pair: all.filter((v) => v !== from && v !== to) }, { a: from, b: to, count })
           book[meet] -= count
           if (meet) book[inward[meet]] -= count
-          yield draw('back', `In ${meet} both marks would count, so put −${count} there. ${meet ? `And from ${inward[meet]} on nobody of this group has signed, so −${count} there too.` : 'Nothing lies further in than 0, so that is all.'}`, { bad: meet ? [meet, inward[meet]] : [meet], pair: all.filter((v) => v !== meet) }, { a: from, b: to, count })
+          yield draw(meet ? ['back', 'further'] : 'back', `In ${meet} both marks would count, so put −${count} there. ${meet ? `And from ${inward[meet]} on nobody of this group has signed, so −${count} there too.` : 'Nothing lies further in than 0, so that is all.'}`, { bad: meet ? [meet, inward[meet]] : [meet], pair: all.filter((v) => v !== meet) }, { a: from, b: to, count })
         }
         for (let v = n - 1; v > 0; v--) {
           const p = inward[v]
@@ -476,7 +478,7 @@ def signatures(inward, walks):
         meet = min(a, b)
         book[meet] -= count                   #@ back
         if meet > 0:
-            book[inward[meet]] -= count       #@ back
+            book[inward[meet]] -= count       #@ further
 
     for v in range(n - 1, 0, -1):
         book[inward[v]] += book[v]            #@ add
@@ -505,7 +507,7 @@ function signatures(inward, walks) {
     }
     const meet = Math.min(a, b);
     book[meet] -= count;                      //@ back
-    if (meet > 0) book[inward[meet]] -= count;   //@ back
+    if (meet > 0) book[inward[meet]] -= count;   //@ further
   }
 
   for (let v = n - 1; v > 0; v--) book[inward[v]] += book[v];   //@ add
@@ -541,7 +543,7 @@ class Solution {
       }
       int meet = Math.min(a, b);
       book[meet] -= count;                          //@ back
-      if (meet > 0) book[inward[meet]] -= count;    //@ back
+      if (meet > 0) book[inward[meet]] -= count;    //@ further
     }
 
     for (int v = n - 1; v > 0; v--) book[inward[v]] += book[v];   //@ add
@@ -577,7 +579,7 @@ vector<int> signatures(const vector<int>& inward, const vector<vector<int>>& wal
     }
     int meet = min(a, b);
     book[meet] -= count;                            //@ back
-    if (meet > 0) book[inward[meet]] -= count;      //@ back
+    if (meet > 0) book[inward[meet]] -= count;      //@ further
   }
 
   for (int v = n - 1; v > 0; v--) book[inward[v]] += book[v];   //@ add
@@ -606,7 +608,7 @@ function signatures(inward, walks) {
 `,
     },
     {
-      name: 'Forgets the hut before the meeting hut',
+      name: 'Forgets the hut further in than the meeting hut',
       js: `
 function signatures(inward, walks) {
   const book = Array(inward.length).fill(0);
@@ -658,7 +660,7 @@ function signatures(inward, walks) {
   ],
   mistakes: [
     { title: 'Adding up in the wrong direction', text: 'A hut may hand its sum on only when all huts further out have handed theirs to it. So go from the last number to the first. In the other direction a mark comes only one hut far.', wrong: 'Hands the sums on before they are complete', shows: { inward: [-1, 0, 1], walks: [[2, 0, 4]] } },
-    { title: 'Leaving a mark running', text: 'If only the meeting hut gets a minus, one mark runs on to hut 0 and counts in every hut on its way. Take it away in the hut before the meeting hut. Only if they meet in hut 0 there is no such hut.', wrong: 'Forgets the hut before the meeting hut', shows: { inward: [-1, 0, 1, 1], walks: [[2, 3, 4]] } },
+    { title: 'Leaving a mark running', text: 'If only the meeting hut gets a minus, one mark runs on to hut 0 and counts in every hut on its way. Take it away in the next hut further in than the meeting hut. Only if they meet in hut 0 there is no such hut.', wrong: 'Forgets the hut further in than the meeting hut', shows: { inward: [-1, 0, 1, 1], walks: [[2, 3, 4]] } },
     { title: 'Jumping with the wrong end', text: 'With single steps the hut with the larger number moves. With jumps over whole chains the two first huts have to be compared. A hut with a large number may lie in a chain that begins at 0, and its jump would go past the meeting hut.', wrong: 'Compares the huts and not the starts of their chains', shows: { inward: [-1, 0, 1, 1, 3], walks: [[4, 2, 3]] } },
     { title: 'Forgetting the walk that stays', text: 'From a hut to itself the way has one hut and is signed once. The four marks take care of it: twice plus, once minus.', wrong: 'Signs twice when a group stays in one hut', shows: { inward: [-1], walks: [[0, 0, 5]] } },
   ],

@@ -382,9 +382,9 @@ class DutyRoster {
       name: 'Line the stations up, group by group',
       time: 'O(n log n + q log n)', space: 'O(n)',
       growth: false,
-      cost: 'For q calls. Each change and each question touches at most 16 cells for 50,000 stations, whatever the tree looks like. Filling the cells costs as much as one change for each station.',
+      cost: 'For q calls. With 50,000 stations a change touches at most 16 cells and a question, which needs two sums, at most 30, whatever the tree looks like. Filling the cells costs as much as one change for each station.',
       idea: [
-        'Give each station a place in a line: first the station itself, then the whole group of the first one it leads, then the whole group of the next. So every group stands side by side. A group is known by the place of its station and its size.',
+        'Give each station a place in a line: first the station itself, then the whole group of the first one it leads, then the whole group of the next. So every group stands side by side. A group is known by the place of its station and its size. In the code `place` counts from 0, so it is one smaller than in the drawing.',
         'Now a question is the sum of a stretch: all people up to the end of the group, less those in front of it.',
         'For sums from the first place up to any other, keep a Fenwick tree. Its cell number `i` holds the sum of the last few places up to `i`: cell 6 of 5 and 6, cell 8 of 1 to 8, an odd one only its own. How many it covers is the largest power of two that divides `i`, in code `i & -i`. A few cells make up each sum, and a change touches only the cells that cover its place.',
       ],
@@ -678,7 +678,7 @@ class DutyRoster {
   questions: [
     { q: 'What is the Euler tour of a tree?', a: 'A walk that goes down each branch and comes back before it takes the next one. If you write down each node when you first come to it, everything below a node stands right behind it, side by side. That turns questions about a subtree into questions about a stretch of a list.' },
     { q: 'How can the places be given without walking through the tree?', a: 'Here every station has a smaller number than those below it. So the sizes can be counted from the last number to the first, and the places handed out from the first to the last. Without that rule take a walk with a stack and note a counter at each node.' },
-    { q: 'When is it better to tell everybody above?', a: 'When the tree has few levels. With h levels a change costs h steps and a question one. The line with a Fenwick tree costs up to 16 steps for each of the two with 50,000 nodes, also when the tree is one long chain.' },
+    { q: 'When is it better to tell everybody above?', a: 'When the tree has few levels. With h levels a change costs h steps and a question one. With 50,000 nodes the line with a Fenwick tree costs up to 16 steps for a change and up to 30 for a question, also when the tree is one long chain.' },
     { q: 'What if a whole group gets more people at once?', a: 'Then the change is a stretch of the line too. Keep a Fenwick tree of the differences between neighbours for single numbers, or a segment tree with notes on its parts if sums of groups are asked as well.' },
     { q: 'Can the same line answer questions about the way up to the root?', a: 'Yes, the other way round. A number at a node counts for all nodes below it. So add it to the whole stretch of its subtree, and the value at a single place is the sum of the way from this node up to the root.' },
     { q: 'What if stations are moved to another place in the tree?', a: 'Then the line is no longer right, since a whole stretch has to move. Structures that can cut and join lines do that in O(log n), such as a balanced tree over the line. For rare moves it is enough to prepare the line anew.' },

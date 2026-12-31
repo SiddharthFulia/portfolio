@@ -138,10 +138,12 @@ def longest_stages(back, km, trips):
     for a, b in trips:
         longest = 0
         while a != b:
-            if a < b:
-                a, b = b, a
-            longest = max(longest, km[a])     #@ move
-            a = back[a]
+            v = max(a, b)
+            longest = max(longest, km[v])     #@ move
+            if v == a:
+                a = back[a]
+            else:
+                b = back[b]
         answer.append(longest)                #@ note
     return answer                             #@ end
 `,
@@ -245,7 +247,7 @@ vector<int> longestStages(const vector<int>& back, const vector<int>& km,
           if (a !== b) {
             const [x, y] = [a, b]
             longest = Math.max(longest, km[a], km[b]); a = go(a, 0); b = go(b, 0)
-            yield draw('last', `${any ? '' : `Trip from ${from} to ${to}: `}${x} and ${y} have the same well before them, ${a}. The two last trails have ${km[x]} and ${km[y]} km. The answer is ${longest}.`, { good: [a] }, { now: [...used] }, { a, b, longest }, { now: [[0, x], [0, y]] })
+            yield draw('last', `${any ? '' : `Trip from ${from} to ${to}: `}${x} and ${y} have the same well before them, ${a}. The two last trails have ${km[x]} and ${km[y]} km. The answer is ${longest}.`, { good: [a] }, { now: [...used] }, { a: x, b: y, longest }, { now: [[0, x], [0, y]] })
           } else yield draw('note', `${any ? `Both ends are at ${a}.` : `The trip from ${from} to ${to} stays where it is.`} The answer is ${longest}.`, { good: [a] }, { now: [...used] }, { a, b, longest })
           out.push(longest)
         }
@@ -446,10 +448,12 @@ vector<int> longestStages(const vector<int>& back, const vector<int>& km,
           let a = from, b = to, longest = 0
           const way = wayOf(back, from, to).trails
           while (a !== b) {
-            const left = above[a] === a ? Infinity : since[a], right = above[b] === b ? Infinity : since[b], v = left <= right ? a : b, w = left <= right ? b : a
+            const left = above[a] === a ? Infinity : since[a], right = above[b] === b ? Infinity : since[b]
+            if (left > right) [a, b] = [b, a]
+            const v = a, w = b
             longest = since[v]
             yield draw('climb', `Trip from ${from} to ${to}, now at ${a} and ${b}. ${above[w] === w ? `${w} is a leader, so move ${v}.` : `${v} was put under another at ${since[v]} km, ${w} at ${since[w]}. Move ${v}.`} It goes to ${above[v]}, longest is ${longest}.`, { pair: [from, to] }, { pair: way }, { a, b, longest }, { now: [v], pair: [w] })
-            if (v === a) a = above[a]; else b = above[b]
+            a = above[a]
           }
           out.push(longest)
           yield draw('note', from === to ? `Trip from ${from} to ${to}: it is the same well, so the answer is 0.` : `Both are at ${a}. So ${from} and ${to} are in one group since the trail with ${longest} km was opened. The answer is ${longest}.`, { pair: [from, to] }, { pair: way.filter((v) => km[v] !== longest), good: way.filter((v) => km[v] === longest) }, { a, b, longest }, { good: [a] })
@@ -550,13 +554,13 @@ class Solution {
     for (int i = 0; i < trips.length; i++) {
       int a = trips[i][0], b = trips[i][1], longest = 0;
       while (a != b) {
-        if (since[a] <= since[b]) {
-          longest = since[a];                       //@ climb
-          a = above[a];                             //@ climb
-        } else {
-          longest = since[b];                       //@ climb
-          b = above[b];                             //@ climb
+        if (since[a] > since[b]) {
+          int t = a;
+          a = b;
+          b = t;
         }
+        longest = since[a];                         //@ climb
+        a = above[a];                               //@ climb
       }
       answer[i] = longest;                          //@ note
     }
@@ -685,7 +689,7 @@ function longestStages(back, km, trips) {
     { q: 'Why does a trip have the longest trail where two groups meet?', a: 'The trails are opened in rising order. So the moment when a and b come into one group is the moment when the last missing trail of their way opens, and the last one is the longest.' },
     { q: 'Does it work if the trails make rounds?', a: 'The last approach does. Skip a trail if both ends are in the same group already. The answer is then the best that can be done: the smallest possible longest trail over all ways from a to b.' },
     { q: 'What if I need the shortest trail on the way?', a: 'In the jumps, keep the smaller of two values and not the larger one. With groups, open the trails in falling order, the longest first.' },
-    { q: 'What if the length of a trail changes between the trips?', a: 'Then neither the jumps nor the groups can stay. Cut the tree into chains of wells, lay them in a row and keep a segment tree for the largest value over it. A change costs about log₂ n steps, a trip a little more.' },
+    { q: 'What if the length of a trail changes between the trips?', a: 'Then neither the jumps nor the groups can stay. Cut the tree into chains of wells, lay them in a row and keep a segment tree for the largest value over it. A change costs about log₂ n steps, a trip up to about log₂ n · log₂ n.' },
     { q: 'How deep can a well lie below its leader?', a: 'At most about log₂ n. Each time a well gets one step deeper, its group was the smaller one and is at least twice as large afterwards. With 30,000 wells that happens at most 14 times.' },
   ],
   related: ['common-ancestor-for-many-pairs', 'add-along-many-ways', 'distance-between-many-pairs', 'widest-way'],
