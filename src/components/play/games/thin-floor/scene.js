@@ -68,8 +68,10 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
     else if (kind === 'fall') { sounds.fall(v); if (v > 0.12) bits.burst(x, y - 0.05, z, { n: 8, colors: CHIPS[name], up: 0.8, speed: 1.4, life: 0.8, size: 0.1, wide: 0.7 }) } else sounds.back(v)
   }
 
+  let hand = null
   function frame(dt) {
     time += dt
+    if (hand) live.input = hand()
     const f = live.frame()
     show(f, dt)
     world.update(time, dt)
@@ -233,7 +235,8 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
   fit()
   stage.start()
   return {
-    want(input) { live.input = input },
+    /** What the player wants is read right before every picture, so that a press is in it. */
+    ask(read) { hand = read },
     watch() { const list = live.newest?.people; if (list) pick(list) },
     dispose() { people.forEach((p) => p.dispose()); stage.dispose() },
   }

@@ -96,8 +96,17 @@ export default function makeScene(canvas, { live, looks, me, labels, map, top, o
   }
 
   // ── one picture ──
+  let hand = null
+  function want() {
+    const wish = hand(own)
+    if (wish.b && !asked && begun && tin < LEAST) sounds.empty()
+    asked = wish.b
+    live.input = wish
+  }
+
   function frame(dt) {
     time += dt
+    if (hand) want()
     const f = live.frame()
     canvas.style.visibility = f || cloth ? '' : 'hidden' // no empty floor before the first word from the server
     if (f) show(f, dt)
@@ -248,12 +257,8 @@ export default function makeScene(canvas, { live, looks, me, labels, map, top, o
   fit()
   stage.start()
   return {
-    want(steer) {
-      const wish = steer.read(own)
-      if (wish.b && !asked && begun && tin < LEAST) sounds.empty()
-      asked = wish.b
-      live.input = wish
-    },
+    /** What the player wants is read right before every picture, so that a press is in it. */
+    ask(read) { hand = read },
     toFloor(px, py) {
       ray.set((px / stage.size.w) * 2 - 1, 1 - (py / stage.size.h) * 2, 0.5).unproject(camera).sub(camera.position)
       if (ray.y > -1e-3) return null

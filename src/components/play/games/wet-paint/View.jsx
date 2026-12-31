@@ -37,10 +37,8 @@ export default function View({ live, room, me }) {
       },
     })
     steer.current = wish
-    let raf = 0
-    const ask = () => { raf = requestAnimationFrame(ask); made.want(wish) }
-    raf = requestAnimationFrame(ask)
-    return () => { cancelAnimationFrame(raf); wish.dispose(); made.dispose(); steer.current = null }
+    made.ask(wish.read)
+    return () => { wish.dispose(); made.dispose(); steer.current = null }
   }, [live, looks, me])
 
   if (broken) return <div className="paint-lost">Your browser stopped drawing the floor. Reload the page, or try another browser.</div>

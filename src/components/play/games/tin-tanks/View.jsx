@@ -30,10 +30,8 @@ export default function View({ live, room, me }) {
       el.current.firstChild.style.transform = s ? `translate(${s.dx}px, ${s.dy}px)` : ''
     }
     const wish = makeSteer(area.current, { toFloor: made.toFloor, onStick: shows(drive, false), onAim: shows(aim, false) })
-    let raf = 0, last = performance.now()
-    const ask = (now) => { raf = requestAnimationFrame(ask); made.want(wish, Math.min(0.1, Math.max(0, (now - last) / 1000))); last = now }
-    raf = requestAnimationFrame(ask)
-    return () => { cancelAnimationFrame(raf); wish.dispose(); made.dispose() }
+    made.ask(wish.read)
+    return () => { wish.dispose(); made.dispose() }
   }, [live, looks, me])
 
   if (broken) return <div className="tanks-lost">Your browser stopped drawing the yard. Reload the page, or try another browser.</div>
