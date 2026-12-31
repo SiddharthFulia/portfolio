@@ -22,13 +22,18 @@
 }
 [data-theme="light"] .wb { box-shadow: var(--slab-in), 0 40px 90px -34px rgb(40 30 20 / 0.42), 0 3px 14px rgb(40 30 20 / 0.08); }
 .wb-panel {
+  --room: calc(100dvh - var(--nav-bottom) - 24px);
   left: 16px;
   right: 16px;
+  display: flex;
+  flex-direction: column;
   max-width: 1560px;
-  max-height: calc(100dvh - var(--nav-bottom) - 24px);
+  max-height: var(--room);
   overflow-y: auto;
   border-radius: 28px;
 }
+/* Low or narrow windows: as high as there is room, and what is inside shares it (workbench.css). */
+@media (max-width: 1199.98px), (max-height: 889.98px) { .wb-panel { height: min(var(--room), 712px); } }
 .wb-sheet {
   left: 10px;
   right: 10px;
