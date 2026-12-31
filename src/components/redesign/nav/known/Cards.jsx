@@ -25,7 +25,10 @@ const STILL = 1600; // ms without scrolling, pressing or typing before anything 
 const TIMES = { wide: { number: 1750, end: 7200 }, phone: { number: 900, end: 7400 } }; // ms after the start
 const TRIES = 3; // when somebody scrolls away before the number is up
 
-const busy = (toggle) => document.hidden || toggle.getBoundingClientRect().top < 0 || toggle.matches(":hover, :focus-visible")
+/** The shelf at the end of a page says the same (sections/shelf). Never both at once. */
+const shelfInView = () => { const r = document.querySelector(".one-room")?.getBoundingClientRect(); return !!r && r.top < window.innerHeight && r.bottom > 0; };
+
+const busy = (toggle) => document.hidden || shelfInView() || toggle.getBoundingClientRect().top < 0 || toggle.matches(":hover, :focus-visible")
   || document.activeElement?.matches("input, textarea, select, [contenteditable='true']")
   || document.querySelector("[aria-modal='true'], .workshop-open");
 
@@ -54,8 +57,8 @@ function useShowing({ toggle, box, times, calm, over }) {
       tries += 1;
       setStep(calm ? "told" : "run");
       later(() => {
-        if (toggle.getBoundingClientRect().top >= 0) { setStep("told"); later(() => setStep("gone"), times.end - times.number); return; }
-        // the header went away with the page: nobody has seen the number
+        if (toggle.getBoundingClientRect().top >= 0 && !shelfInView()) { setStep("told"); later(() => setStep("gone"), times.end - times.number); return; }
+        // the header went away with the page, or the shelf came: nobody has seen the number
         undo();
         setStep(tries < TRIES ? "parked" : "gone");
         if (tries < TRIES) on();
