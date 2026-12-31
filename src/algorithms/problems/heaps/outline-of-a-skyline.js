@@ -230,7 +230,7 @@ vector<vector<int>> skyline(const vector<vector<int>>& buildings) {
         function* build(list) {
           if (list.length === 1) { const [l, r, h] = buildings[list[0]]; return [[l, h], [r, 0]] }
           const half = list.length >> 1, first = list.slice(0, half), second = list.slice(half)
-          if (list.length > 2) yield draw('halve', `Halve the list: ${name(first)} on one side, ${name(second)} on the other.${list.length === all.length ? ' Each side gets its own outline first.' : ''}`, {}, city(buildings, (x, h, here) => (here.some((i) => first.includes(i) && buildings[i][2] >= h) ? 'pair' : 'kept'), list))
+          if (list.length > 2) yield draw('halve', `Halve the list: ${name(first)} on one side, ${name(second)} on the other.${list.length === all.length ? ' Each side gets its own outline first. A column has the colour of the side that is taller there.' : ''}`, {}, city(buildings, (x, h, here) => (here.some((i) => first.includes(i) && buildings[i][2] >= h) ? 'pair' : 'kept'), list))
           const a = yield* build(first), b = yield* build(second), merged = []
           const paint = (x) => (c, h, here) => (c === x ? 'now' : here.some((i) => first.includes(i) && buildings[i][2] >= h) ? 'pair' : 'kept')
           yield draw('next', `Merge the outline of ${name(first)} with that of ${name(second)}. Walk from left to right and remember both heights, \`a\` and \`b\`. Both begin with 0.`, { a: 0, b: 0 }, city(buildings, paint(null), list))
@@ -382,7 +382,7 @@ vector<vector<int>> skyline(const vector<vector<int>>& buildings) {
         'Walk over the sorted edges and keep the buildings that have begun in a heap, the **tallest on top**. What you see at a place is the top.',
         'A building that ends may lie deep inside the heap, where it is hard to get at. Leave it there. Only when it comes to the top, take it out. So at each place: put in what begins, then throw out the top as long as it has already ended.',
       ],
-      right: 'Every building that stands at a place has begun and has not ended, so it is still in the heap: only ended ones are ever thrown out. After the throwing out the top itself has not ended. So it stands at this place, and as the top it is at least as tall as all others there. Ended ones below the top are lower and hide nothing.',
+      right: 'Every building that stands at a place has begun and has not ended, so it is still in the heap: only ended ones are ever thrown out. After the throwing out the top itself has not ended. So it stands at this place, and as the top it is at least as tall as all others there. Ended ones below the top are not taller and hide nothing.',
       use: 'As a rule. The same walk answers other questions about ranges that begin and end, such as the dearest running contract on each day.',
       views: { city: CITY, heap: { type: 'heap', label: 'begun: name and height' }, outline: OUTLINE },
       *steps({ buildings }) {
@@ -404,7 +404,7 @@ vector<vector<int>> skyline(const vector<vector<int>>& buildings) {
           if (out.length) { at.push('leave'); const old = out.slice(1).filter((i) => buildings[i][1] < x), also = out.slice(1).filter((i) => buildings[i][1] === x); said.push(`${LETTERS[out[0]]} is on top and has ended, so it goes out${also.length ? `, ${words(also.map((i) => LETTERS[i]))} as well` : ''}${old.length ? `, then ${words(old.map((i) => LETTERS[i]))}, ended before` : ''}`) }
           if (waits.length) said.push(`${words(waits.map((i) => LETTERS[i]))} ${waits.length > 1 ? 'end' : 'ends'}, but ${LETTERS[heap[0]]} on top is no lower and hides ${waits.length > 1 ? 'them. They' : 'it. It'} may stay in`)
           if (news) { outline.push([x, top]); height = top; at.push('write') }
-          yield draw(at.length ? at : 'leave', `Place ${x}: ${said.join('. ')}. ${heap.length ? `Top is ${LETTERS[heap[0]]} with ${top}` : 'The heap is empty, height 0'}${news ? `, so write ${point([x, top])}.` : ', nothing new to see.'}`, { x, height }, x, fresh, news)
+          yield draw(at.length ? at : 'stays', `Place ${x}: ${said.join('. ')}. ${heap.length ? `Top is ${LETTERS[heap[0]]} with ${top}` : 'The heap is empty, height 0'}${news ? `, so write ${point([x, top])}.` : ', nothing new to see.'}`, { x, height }, x, fresh, news)
         }
         yield draw('end', `All edges are done. The outline has ${outline.length} entries.`, { height }, null, [], false, (x, h, here) => (h === Math.max(...here.map((i) => buildings[i][2])) ? 'good' : 'pair'))
         return outline
@@ -423,7 +423,7 @@ def skyline(buildings):
             left, right, tall = waiting[entered]
             heapq.heappush(heap, (-tall, right))                #@ enter
             entered += 1
-        while heap and heap[0][1] <= x:                         #@ leave
+        while heap and heap[0][1] <= x:                         #@ leave stays
             heapq.heappop(heap)                                 #@ leave
         tallest = -heap[0][0] if heap else 0
         if tallest != height:                                   #@ write
@@ -443,7 +443,7 @@ function skyline(buildings) {
     while (entered < waiting.length && waiting[entered][0] === x) {   //@ enter
       push(heap, waiting[entered++]);                             //@ enter
     }
-    while (heap.length && heap[0][1] <= x) pop(heap);             //@ leave
+    while (heap.length && heap[0][1] <= x) pop(heap);             //@ leave stays
     const tallest = heap.length ? heap[0][2] : 0;
     if (tallest !== height) {                                     //@ write
       height = tallest;                                           //@ write
@@ -492,7 +492,7 @@ class Solution {
       while (entered < waiting.length && waiting[entered][0] == x) {  //@ enter
         heap.add(waiting[entered++]);                                 //@ enter
       }
-      while (!heap.isEmpty() && heap.peek()[1] <= x) heap.poll();     //@ leave
+      while (!heap.isEmpty() && heap.peek()[1] <= x) heap.poll();     //@ leave stays
       int tallest = heap.isEmpty() ? 0 : heap.peek()[2];
       if (tallest != height) {                                        //@ write
         height = tallest;                                             //@ write
@@ -524,7 +524,7 @@ vector<vector<int>> skyline(vector<vector<int>> buildings) {
       heap.push({buildings[entered][2], buildings[entered][1]});      //@ enter
       entered++;
     }
-    while (!heap.empty() && heap.top().second <= x) heap.pop();       //@ leave
+    while (!heap.empty() && heap.top().second <= x) heap.pop();       //@ leave stays
     int tallest = heap.empty() ? 0 : heap.top().first;
     if (tallest != height) {                                          //@ write
       height = tallest;                                               //@ write

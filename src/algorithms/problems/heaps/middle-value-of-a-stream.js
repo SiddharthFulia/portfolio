@@ -3,6 +3,7 @@ const middleOf = (sorted) => { const n = sorted.length; return n % 2 ? sorted[n 
 // `before(a, b)` says who stands nearer to the top
 function rise(heap, i, before) {
   while (i > 0 && before(heap[i], heap[(i - 1) >> 1])) { const up = (i - 1) >> 1; [heap[i], heap[up]] = [heap[up], heap[i]]; i = up }
+  return i
 }
 function takeTop(heap, before) {
   const top = heap[0], last = heap.pop()
@@ -220,13 +221,13 @@ vector<double> middleValues(const vector<int>& nums) {
           if (!low.length || x <= low[0]) {
             const top = low[0]
             low.push(x)
-            rise(low, low.length - 1, larger)
-            yield draw('lower', top === undefined ? `${x} is the first number. It goes into the lower half.` : `${x} is not larger than ${top}, the top of the lower half. So it belongs into the lower half.`, x, { now: [low.lastIndexOf(x)] })
+            const spot = rise(low, low.length - 1, larger)
+            yield draw('lower', top === undefined ? `${x} is the first number. It goes into the lower half.` : `${x} is not larger than ${top}, the top of the lower half. So it belongs into the lower half.`, x, { now: [spot] })
           } else {
             const top = low[0]
             high.push(x)
-            rise(high, high.length - 1, smaller)
-            yield draw('upper', `${x} is larger than ${top}, the top of the lower half. So it belongs into the upper half.`, x, {}, { now: [high.lastIndexOf(x)] })
+            const spot = rise(high, high.length - 1, smaller)
+            yield draw('upper', `${x} is larger than ${top}, the top of the lower half. So it belongs into the upper half.`, x, {}, { now: [spot] })
           }
           if (low.length > high.length + 1) {
             const moved = takeTop(low, larger)
