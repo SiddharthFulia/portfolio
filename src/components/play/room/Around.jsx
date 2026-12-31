@@ -68,7 +68,7 @@ export default function Around({ room, code, me, look, result, looks, away, noBo
           </div>
 
           <aside className="space-y-4">
-            <div className="room-go">
+            <div className="room-go" data-own-corner>
               {me >= 0 && <Button variant={mine?.ready ? 'success' : 'primary'} size="large" block className="!min-h-[52px] !text-base" disabled={!enough} icon={ended && !mine?.ready ? <RotateCcw size={18} aria-hidden /> : mine?.ready ? <Check size={18} aria-hidden /> : null} onClick={() => rooms.ready(!mine?.ready)}>{mine?.ready ? 'Ready' : ended ? 'Play again' : 'I am ready'}</Button>}
               <p role="status" className="mt-2 text-sm text-ink-2">{hint}</p>
             </div>
