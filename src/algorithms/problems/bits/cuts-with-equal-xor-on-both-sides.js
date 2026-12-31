@@ -33,13 +33,13 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { moves: [5, 3, 3, 5, 3, 6] }, out: 10, why: 'Four stretches work, and each of them with every cut: 3, 3 in 1 way, 5, 3, 6 in 2 ways, 5, 3, 3, 5 in 3 ways, and 3, 3, 5, 3, 6 in 4 ways.' },
+    { in: { moves: [5, 3, 3, 5, 3, 6] }, out: 10, why: 'Four stretches work, each with every cut: [3, 3] has 1 cut, [5, 3, 6] has 2, [5, 3, 3, 5] has 3 and [3, 3, 5, 3, 6] has 4. Together that is 10.' },
     { in: { moves: [1, 2, 3] }, out: 2, why: 'She plays 1 and he plays 2 and 3, or she plays 1 and 2 and he plays 3. Both times the two rows look the same.' },
     { in: { moves: [4, 2, 1] }, out: 0, why: 'Every move turns over a card that no other move touches. So the two rows can never look the same.' },
   ],
   limits: [
     { is: '1 to 40,000 moves', so: 'That makes 800 million stretches, and most of them have many cuts. The answer can have 14 digits, so it needs 64 bits.' },
-    { is: 'Numbers from 0 to 1,000,000,000', so: 'That is 30 cards, and a row of them can look in over a billion ways. So keep only the looks that really come up.' },
+    { is: 'Numbers from 0 to 1,000,000,000', so: 'That is 30 cards, and a row of them can have over a billion different looks. So keep only the looks that really come up.' },
   ],
   hints: [
     'Take one stretch and move the cut by one place. Which cards change in her row, and which in his?',
@@ -51,10 +51,10 @@ export default {
     *steps({ moves }) {
       const { top, line, up } = table(moves)
       const draw = (say, tone, hers, his, look = 'pair') => ({ say, moves: { cells: moves, tone }, rows: { rows: [line(hers), line(his)], top, left: ['hers', 'his'], tone: { [look]: [...up(0, hers), ...up(1, his)] } } })
-      yield draw('Six moves. The 5 turns over the cards 4 and 1, the 3 the cards 2 and 1, and the 6 the cards 4 and 2. Both rows lie face down.', {}, 0, 0)
+      yield draw('Six moves. The 5 turns over the cards 4 and 1. The 3 turns over 2 and 1, and the 6 turns over 4 and 2. Both rows lie face down.', {}, 0, 0)
       yield draw('Take the stretch 5, 3, 6 and cut it behind the 5. She plays the 5, and her cards 4 and 1 lie face up.', { now: [3], pair: [4, 5] }, 5, 0)
       yield draw('He plays the 3 and the 6. His card 2 was turned over twice and lies face down again. Both rows look the same: one way.', { good: [3, 4, 5] }, 5, 5, 'good')
-      yield draw('Cut the same stretch behind the 3. She plays 5 and 3, he plays the 6. The rows are equal again, and that is another way.', { good: [3, 4, 5] }, 6, 6, 'good')
+      yield draw('Cut the same stretch behind the 3. She plays 5 and 3: card 1 goes back down, and 4 and 2 lie face up. He plays the 6. The rows are equal: another way.', { good: [3, 4, 5] }, 6, 6, 'good')
       yield draw('The stretch 3, 5 does not work. She turns over 2 and 1, he turns over 4 and 1, and the rows look different.', { bad: [2, 3] }, 3, 5, 'bad')
       yield draw('Both have to play at least one move. Count all ways to choose a stretch and a cut. Here there are 10.', {}, 0, 0)
     },
@@ -84,7 +84,7 @@ export default {
       cost: 'There are n places for the start, up to n for the cut and up to n for the end. For 1,000 moves that is about 170 million tries, for 40,000 moves over 10 trillion.',
       idea: [
         'Choose where the stretch begins and where it is cut: `start` is its first move, `cut` the first move of his part. Now her part is fixed. `hers` is the look of her row, as the sum of the cards that lie face up.',
-        'He goes on with move `cut` and plays one move after the other, up to `end`. `his` is the look of his row, and `his ^ moves[end]` turns over the cards of a move: XOR changes exactly those places at which the move has a 1. After each move compare the two rows. If they are equal, the stretch may end here, and `count` goes up by one way.',
+        'He goes on with move `cut` and plays one move after the other, up to `end`. `his` is the look of his row. In base two every card is one digit of it, a 1 if it lies face up. XOR flips exactly those digits at which the move has a 1, so `his ^ moves[end]` turns over the cards of the move. After each move compare the two rows. If they are equal, the stretch may end here, and `count` goes up by one way.',
       ],
       right: 'Every way is one start, one cut behind it and one end behind the cut or at it. The three loops go through all of these, and each comes up once.',
       use: 'For very short lists, and to check the faster ways.',
@@ -103,7 +103,7 @@ export default {
             const she = range(start, cut).map((i) => moves[i])
             yield {
               at: ['hers', 'his', ...(hits ? ['equal'] : [])],
-              say: `She plays ${listed(she)}${she.length > 1 ? `, that makes ${hers}` : ''}. ${start + cut === 1 ? 'He goes on with the moves behind that, and his row looks like this' : 'His row after each move'}: ${looks.join(', ')}. ${hits ? `${hits === 1 ? 'Once' : hits === 2 ? 'Twice' : `${hits} times`} it looks` : 'It never looks'} like hers. Count ${count}.`,
+              say: `${start && she.length === 1 ? 'The stretch now begins one move later. ' : ''}She plays ${listed(she)}${she.length > 1 ? `, that makes ${hers}` : ''}. ${start + cut === 1 ? 'He plays the moves behind that, and this is his row after each of them' : 'His row after each move'}: ${looks.join(', ')}. ${hits ? `${hits === 1 ? 'Once' : hits === 2 ? 'Twice' : `${hits} times`} it looks` : 'It never looks'} like hers. Count ${count}.`,
               vars: { start, cut, hers, count }, moves: { cells: moves, tone: { gone: range(0, start), now: range(start, cut), pair: range(cut, n) } },
               rows: { rows: [line(hers), ...looks.map(line)], top, left: ['hers', ...range(cut, n).map((e) => `move ${e}`)], tone: { now: up(0, hers), good: looks.flatMap((x, k) => (x === hers ? [[k + 1, 0], ...up(k + 1, x)] : [])), pair: looks.flatMap((x, k) => (x === hers ? [] : up(k + 1, x))) } },
             }
@@ -192,7 +192,7 @@ long long countWays(const vector<int>& moves) {
       time: 'O(n²)', space: 'O(1)',
       cost: 'Each stretch takes one step, because it grows by one move at a time. For 40,000 moves that is still 800 million steps.',
       idea: [
-        'Take one stretch and move the cut one place to the right. One move changes hands: she plays it now, and he no longer does. In her row the cards of this move are turned over. In his row too, because a move more or a move less makes the same difference. So both rows change in the same way. **Equal rows stay equal, different rows stay different.**',
+        'Take one stretch and move the cut one place to the right. One move changes hands: she plays it now, and he no longer does. In her row the cards of this move are turned over. In his row too: leaving out a move turns over the same cards as playing it once more, because twice is the same as not at all. So both rows change in the same way. **Equal rows stay equal, different rows stay different.**',
         'So a stretch works with every cut or with none. To find out which, think of both parts played on one single row. If they turn over the same cards, each of these is turned over twice, and all cards lie face down again. So the stretch works exactly when `whole`, the XOR of all its moves, is 0.',
         'The cuts lie in the gaps between the moves. From `start` to `end` there are `end - start` gaps, and so many ways are added at once.',
       ],
@@ -284,11 +284,12 @@ long long countWays(const vector<int>& moves) {
       id: 'same-look',
       name: 'Play all moves and see which look comes back',
       time: 'O(n)', space: 'O(n)',
-      cost: 'One walk over the moves, with a few looks into the maps for each. The maps have at most one entry for every move, and one for the beginning.',
+      cost: 'One walk over the moves. For each move both maps are read once and written once. The maps have at most one entry for every move, and one for the beginning.',
       idea: [
         'A stretch works if its moves come to 0, whatever the cut. To find these stretches, play all moves one after the other on a single row. `row` is its look, and `k` counts the moments: 0 is before the first move, 1 behind it, and so on.',
         'If the row looks the same at two moments, the moves in between have turned everything back. So they are a stretch that works. From moment 1 to moment 6 there are 5 moves with 4 gaps, so that is 4 ways.',
-        'When a look comes back, it counts with every earlier moment that had it. In the first example these are 1 and 3 at moment 6: (6 - 1 - 1) + (6 - 3 - 1) = 4 + 2 = 6 ways. Put together that is 2 · (6 - 1) - (1 + 3). So keep two numbers for each look: `times`, how often it came up, and `sums`, its moments added up. In the code they are `t` and `s` for the present look.',
+        'When a look comes back, it counts with every earlier moment that had it. In the first example these are 1 and 3 at moment 6. From moment 0 there would be 6 - 1 = 5 gaps, from moment 1 it is 1 less, from moment 3 it is 3 less: 4 + 2 = 6 ways. In one go that is 2 · 5 - (1 + 3).',
+        'So keep two maps with a number for each look: `times`, how often it came up, and `sums`, its moments added up. In the code they are `t` and `s` for the present look.',
       ],
       right: 'What was played before a stretch is in the look at its beginning and in the look at its end, so it makes no difference between them. That is why the two looks are equal exactly when the stretch itself comes to 0. Every stretch that works ends at one moment, and there it is counted with its `k - 1 - i` cuts, for the moment `i` at which it began.',
       use: 'The one to write. Counting and adding up the places of equal values helps whenever the distances of all equal pairs are asked for.',
@@ -314,7 +315,7 @@ long long countWays(const vector<int>& moves) {
           count += more
           const seen = `${move ? `The move ${move} turns ${old} into ${row}` : `The move 0 turns over nothing, the look stays ${row}`}`
           if (t) {
-            yield draw(['play', 'count'], `${seen}, as at ${t > 3 ? `${t} moments before` : `the moment${t > 1 ? 's' : ''} ${listed(same)}`}. ${t > 1 ? `${t > 3 ? 'The table gives' : `That is ${listed(same.map((i) => k - i - 1))} gaps, or from the table`} ${t} · (${k} - 1) - ${s} = ${more}` : `In between ${k - same[0] > 1 ? `are ${k - same[0]} moves with ${more === 1 ? '1 gap' : `${more} gaps`}` : 'is only one move, without a gap'}`}. Count ${count}.`, k, { same, mark: row, look: 'good', between: same[0] })
+            yield draw(['play', 'count'], `${seen}, as at ${t > 3 ? `${t} moments before` : `the moment${t > 1 ? 's' : ''} ${listed(same)}`}. ${t > 1 ? `${t > 3 ? 'The table gives' : `That is ${listed(same.map((i) => k - i - 1))} gaps, or from the table`} ${t} · (${k} - 1) - ${s} = ${more} ${more === 1 ? 'way' : 'ways'} more, count ${count}` : `In between ${k - same[0] > 1 ? `are ${k - same[0]} moves with ${more === 1 ? '1 gap, so 1 way' : `${more} gaps, so ${more} ways`} more, count ${count}` : `is only one move, without a gap, so the count stays ${count}`}`}.`, k, { same, mark: row, look: 'good', between: same[0] })
           }
           times.set(row, t + 1)
           sums.set(row, s + k)
@@ -468,7 +469,7 @@ function countWays(moves) {
   questions: [
     { q: 'Would that work with + in place of ^?', a: 'No. With sums the cut does matter. In 1, 2, 3 both sides are equal when you cut behind the 2, but not behind the 1. When a number changes sides there, one side gets larger and the other one smaller. With XOR both sides change in the same way.' },
     { q: 'Where does the formula with the sum come from?', a: 'A stretch from moment i to moment k has k - 1 - i cuts. For t earlier moments you add up k - 1 exactly t times and take away each i once. That is t · (k - 1) minus the sum of the i. So the sum is all you have to remember of them.' },
-    { q: 'What if only the number of stretches is asked for?', a: 'Then `times` alone is enough: every earlier moment with the same look is one stretch whose XOR is 0. For a wanted value other than 0, look for the look `row ^ wanted` instead.' },
+    { q: 'What if only the number of stretches is asked for?', a: 'Then `times` alone is enough: every earlier moment with the same look is one stretch whose XOR is 0. A single move 0 is counted there too. If a stretch needs two moves, take these away again. For a wanted value other than 0, look for the look `row ^ wanted` instead.' },
     { q: 'Does it matter which cards the moves turn over?', a: 'Only whether looks come back. If each move turns over a card that no other move touches, the row never looks the same twice, and the answer is 0. If all moves are 0, every cut of every stretch works.' },
   ],
   related: ['count-stretches-with-given-xor', 'xor-of-one-to-n', 'place-where-both-sides-are-equal'],
