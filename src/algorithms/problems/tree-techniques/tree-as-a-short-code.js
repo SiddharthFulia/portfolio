@@ -76,6 +76,8 @@ export default {
     { name: 'All around ball 0', in: { sticks: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5]] } },
     { name: 'New ends with larger numbers wait', in: { sticks: [[0, 6], [1, 5], [6, 7], [5, 7], [2, 4], [4, 7], [3, 7]] } },
     { name: 'Two bushes', in: { sticks: [[3, 0], [3, 1], [3, 7], [7, 2], [2, 4], [2, 5], [6, 2]] } },
+    { name: 'New ends with small numbers move up', in: { sticks: [[8, 11], [9, 11], [5, 11], [7, 9], [12, 7], [6, 7], [2, 9], [4, 7], [1, 11], [10, 7], [13, 9], [3, 6], [0, 3]] } },
+    { name: 'Many ends at the beginning', in: { sticks: [[7, 3], [12, 3], [8, 3], [13, 8], [10, 3], [4, 8], [9, 3], [6, 9], [0, 3], [1, 0], [5, 9], [2, 8], [11, 6]] } },
   ],
   large: [1000, 49999],
   random(r, n) {
