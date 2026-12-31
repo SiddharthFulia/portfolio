@@ -1,7 +1,7 @@
 // /player: one person's own page. Their card, what they have done in the games, and
 // everything about the account. A guest sees the same with the card of a guest.
 // Nobody else can open it, so it isn't for search engines (data/heads.js).
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Dices } from 'lucide-react'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -17,14 +17,15 @@ import './player.css'
 const Window = lazy(() => import('../components/player/Window'))
 const greeting = (hour) => (hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon')
 
-// After deleting, the page loads afresh and says so this once.
-function justGone() {
-  try { const gone = sessionStorage.getItem('sid-player-gone'); sessionStorage.removeItem('sid-player-gone'); return Boolean(gone) } catch { return false }
-}
+// After deleting, the page loads afresh and says so this once. The note goes when the page
+// is there: a first drawing that something interrupts is thrown away and begins again.
+const GONE = 'sid-player-gone'
+const justGone = () => { try { return Boolean(sessionStorage.getItem(GONE)) } catch { return false } }
 
 export default function Player() {
   const me = useWho(), guest = me.kind === 'guest'
   const [view, setView] = useState(null), [gone] = useState(justGone), [hello] = useState(() => greeting(new Date().getHours()))
+  useEffect(() => { try { sessionStorage.removeItem(GONE) } catch { /* no storage */ } }, [])
   return (
     <section className="pl page-top">
       <AmbientBackdrop hues={['var(--accent)', 'var(--rose)']} />
