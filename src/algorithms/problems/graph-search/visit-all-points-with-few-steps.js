@@ -449,6 +449,7 @@ int fewestDoors(int n, const vector<vector<int>>& doors) {
         const waiting = (k, fresh = 0) => { const rest = queue.slice(k, k + 5), first = queue.length - fresh; return { cells: [...rest.map(cell), ...(queue.length > k + 5 ? [`+${queue.length - k - 5}`] : [])], tone: { good: rest.flatMap((_, i) => (k + i >= first ? [i] : [])) } } }
         const words = (set) => { const x = members(n, set); return x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x.at(-1)}` : `only ${x[0]}` }
         yield { at: 'begin', say: `Wanted is the walk with the fewest doors through all halls. He may start anywhere, so ${n > 1 ? `all ${n} halls go` : 'the only hall goes'} into the queue, each with itself as seen.`, vars: { doors: 0 }, museum: museum(n, doors, { good: upTo(n) }), queue: waiting(0) }
+        let told = false
         for (const [k, [hall, set, count, walk]] of queue.entries()) {
           const seen = members(n, set).filter((x) => x !== hall)
           if (set === all) {
@@ -465,7 +466,11 @@ int fewestDoors(int n, const vector<vector<int>>& doors) {
           }
           const news = fresh.length ? `New: ${fresh.length > 2 ? `${fresh.slice(0, 2).join(', ')} and ${fresh.length - 2} more` : fresh.join(', ')}.` : ''
           const gone = old.length ? `${news ? ' ' : ''}${old.length > 1 ? `Going to ${old.slice(0, -1).join(', ')} or ${old.at(-1)}` : `Going to ${old[0]}`} brings nothing new.` : ''
-          yield { at: fresh.length ? ['take', 'new'] : 'take', say: `He is in ${hall} and has seen ${words(set)}, after ${doorsOf(count)}. ${news}${gone}`, vars: { doors: count }, museum: museum(n, doors, { now: [hall], kept: seen }, walk), queue: waiting(k + 1, fresh.length) }
+          // Said once, where a hall comes up for the second time: this is what the way is about.
+          const start = `He is in ${hall} and has seen ${words(set)}, after ${doorsOf(count)}. `, again = `He was in ${hall} before, but had seen only ${hall}. That is another situation, so it counts. `
+          const why = !told && k >= n && (start + again + news + gone).length <= 170 ? again : ''
+          if (why) told = true
+          yield { at: fresh.length ? ['take', 'new'] : 'take', say: `${start}${why}${news}${gone}`, vars: { doors: count }, museum: museum(n, doors, { now: [hall], kept: seen }, walk), queue: waiting(k + 1, fresh.length) }
         }
       },
       code: {
