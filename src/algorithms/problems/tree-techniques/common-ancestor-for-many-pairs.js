@@ -105,7 +105,7 @@ export default {
             const first = a > b, x = Math.max(a, b), y = Math.min(a, b)
             past.add(x)
             if (first) a = flows[a]; else b = flows[b]
-            yield draw('float', n ? `Now ${x} is the larger one. The cork in ${y} never comes to ${x}, so the one in ${x} floats on into ${flows[x]}.` : `${x} is larger than ${y}. The cork in ${y} only comes through smaller numbers, so they cannot meet in ${x}. That one floats on into ${flows[x]}.`)
+            yield draw(first ? 'float' : 'float-b', n ? `Now ${x} is the larger one. The cork in ${y} never comes to ${x}, so the one in ${x} floats on into ${flows[x]}.` : `${x} is larger than ${y}. The cork in ${y} only comes through smaller numbers, so they cannot meet in ${x}. That one floats on into ${flows[x]}.`)
           }
           out.push(a)
           yield draw('meet', `Both are in river ${a} now. The answer for ${a0} and ${b0} is ${a}.`, { good: [a] })
@@ -121,7 +121,7 @@ def where_they_meet(flows, pairs):
             if a > b:
                 a = flows[a]  #@ float
             else:
-                b = flows[b]  #@ float
+                b = flows[b] #@ float-b
         out.append(a)        #@ meet
     return out
 `,
@@ -131,7 +131,7 @@ function whereTheyMeet(flows, pairs) {
   for (let [a, b] of pairs) {   //@ pair
     while (a !== b) {
       if (a > b) a = flows[a];  //@ float
-      else b = flows[b];        //@ float
+      else b = flows[b];        //@ float-b
     }
     out.push(a);                //@ meet
   }
@@ -146,7 +146,7 @@ class Solution {
       int a = pairs[i][0], b = pairs[i][1];  //@ pair
       while (a != b) {
         if (a > b) a = flows[a];             //@ float
-        else b = flows[b];                   //@ float
+        else b = flows[b];                   //@ float-b
       }
       out[i] = a;                            //@ meet
     }
@@ -164,7 +164,7 @@ vector<int> whereTheyMeet(const vector<int>& flows, const vector<vector<int>>& p
     int a = pair[0], b = pair[1];  //@ pair
     while (a != b) {
       if (a > b) a = flows[a];     //@ float
-      else b = flows[b];           //@ float
+      else b = flows[b];           //@ float-b
     }
     out.push_back(a);              //@ meet
   }
@@ -220,7 +220,7 @@ vector<int> whereTheyMeet(const vector<int>& flows, const vector<vector<int>>& p
               yield draw('both', `Jump over ${2 ** j}: from ${p} to ${x}, from ${q} to ${y}. Two different rivers, so the meeting place is still ahead. Both jump.`, { kept: [p, q] }, marks, { jump: 2 ** j })
             }
             const [p, q] = [a, b]
-            a = b = flows[a]
+            a = flows[a]
             yield draw('meet', `All jumps are tried, and ${p} and ${q} are still two rivers. One more step is all that is missing: both flow into ${a}, the answer.`, { kept: [p, q], good: [a] }, { good: [[0, p], [0, q]] })
           } else yield draw('same', `Now ${answerOf(a0, b0, a)}. The answer is ${a}.`, { good: [a] })
           out.push(a)

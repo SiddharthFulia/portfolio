@@ -93,7 +93,7 @@ export default {
       *steps({ people: n, blocked: k }) {
         const all = linesOf(n).sort((a, b) => a.join('').localeCompare(b.join(''))), found = []
         const cut = (xs) => (xs.length > 10 ? [`${xs.length - 9} more`, ...xs.slice(-9)] : [...xs])
-        const draw = (at, say, line, who, tone, seen) => ({ at, say, vars: { seen, count: found.length }, line: people(line, who, tone), found: { cells: cut(found), tone: { good: tone?.good && found.length ? [cut(found).length - 1] : [] } } })
+        const draw = (at, say, line, who, tone, seen) => ({ at, say, vars: { seen, found: found.length }, line: people(line, who, tone), found: { cells: cut(found), tone: { good: tone?.good && found.length ? [cut(found).length - 1] : [] } } })
         const first = all[Math.floor(all.length * 0.6)]
         for (let i = 1; i <= n; i++) {
           const line = first.slice(0, i), taller = tallerBefore(line), x = first[i - 1], seen = add(taller)
@@ -110,7 +110,7 @@ export default {
             yield draw(['behind', 'done'], `${fit.length ? `The other ${rest.length === 1 ? 'order' : `${rest.length} orders`}` : rest.length === 1 ? 'The only order' : `All ${rest.length} orders`} with the ${f} in front ${rest.length === 1 ? 'has' : 'have'} ${sums.length > 3 ? `between ${sums[0]} and ${sums.at(-1)}` : spoken(sums, 'or')} blocked ${sums.length === 1 && sums[0] === 1 ? 'view' : 'views'}${fit.length ? `, but not ${k}` : ', so none counts'}.`, line, null, { gone: range(0, n) }, blockedIn(line))
           }
         }
-        yield { at: 'end', say: `All ${many(all.length, 'order')} are tried. ${found.length === 1 ? '1 of them has' : `${found.length} of them have`} exactly ${many(k, 'blocked view')}.`, vars: { count: found.length }, found: { cells: cut(found), tone: { good: range(0, cut(found).length) } } }
+        yield { at: 'end', say: `All ${many(all.length, 'order')} are tried. ${found.length === 1 ? '1 of them has' : `${found.length} of them have`} exactly ${many(k, 'blocked view')}.`, vars: { found: found.length }, found: { cells: cut(found), tone: { good: range(0, cut(found).length) } } }
         return found.length
       },
       code: {

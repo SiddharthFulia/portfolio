@@ -432,7 +432,7 @@ int longestWay(const vector<vector<int>>& strings) {
           for (const v of order.slice(1)) {
             const up = from[v], cm = deep[v] - deep[up]
             far[v] = deep[v]; seen.push(v); used.push([up, v])
-            yield draw('measure', `Bead ${v} hangs from bead ${up} on a string of ${cm}. So it is at ${deep[up]} + ${cm} = ${deep[v]}.`, { kept: [...seen], now: [v], pair: [up] }, { kept: [...used], pair: [[up, v]] }, { now: [v], pair: [up] }, { v })
+            yield draw('measure', `Bead ${v} hangs from bead ${up} on a string of ${cm}. So it is at ${deep[up]} + ${cm} = ${deep[v]}.`, { kept: [...seen], now: [v], pair: [up] }, { kept: [...used], pair: [[up, v]] }, { now: [v], pair: [up] }, { v: up, w: v })
           }
           const low = lowest(deep), way = wayTo(from, low)
           if (round === 1) {

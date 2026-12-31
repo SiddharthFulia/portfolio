@@ -259,7 +259,7 @@ long long countHalved(const vector<int>& water) {
       *steps({ water }) {
         const list = [...water], n = list.length, none = range(0, n).map(() => '')
         let count = 0
-        yield { at: 'single', say: n > 1 ? 'Cut the list in halves until single numbers are left. One number alone has no pair.' : 'With fewer than two weeks there is no pair to count.', vars: { count }, list: { cells: list }, twice: { cells: none } }
+        yield { at: 'single', say: n > 1 ? 'Cut the list in halves until single numbers are left. One number alone has no pair.' : 'With fewer than two weeks there is no pair to count.', vars: { found: count }, list: { cells: list }, twice: { cells: none } }
         function* work(from, to) {
           if (to - from < 2) return
           const middle = (from + to) >> 1
@@ -273,14 +273,14 @@ long long countHalved(const vector<int>& water) {
             count += j - middle
             const stop = j < to ? `${a} is not more than ${2 * list[j]}` : 'the right half is through', passed = list.slice(middle, j)
             const say = j > began ? `${a} is more than ${words(double.slice(began, j))}, so j moves on${j < to ? `. ${2 * list[j]} stops it` : ' to the end'}. ${passed.length === 1 ? `Only ${passed[0]} counts` : `${words(passed)} count`} with ${a}: ${count} in all.` : passed.length ? `${j < to ? `${stop[0].toUpperCase()}${stop.slice(1)}, so j stays` : 'j is at the end already'}. What it has passed counts for ${a} too: ${words(passed)}. ${count} in all.` : `${a} is not more than ${2 * list[j]}, so j stays at the front and nothing counts. Still ${count}.`
-            yield { at: j > began ? ['walk', 'on', 'add'] : ['walk', 'add'], say, vars: { count }, list: { cells: list, span, at: { i, j }, tone: { gone: range(from, i), now: [i], good: range(middle, j) } }, twice: { cells: double, tone: { good: range(middle, j) } } }
+            yield { at: j > began ? ['walk', 'on', 'add'] : ['walk', 'add'], say, vars: { found: count }, list: { cells: list, span, at: { i, j }, tone: { gone: range(from, i), now: [i], good: range(middle, j) } }, twice: { cells: double, tone: { good: range(middle, j) } } }
           }
           const merged = list.slice(from, to).sort((a, b) => a - b)
           merged.forEach((x, m) => { list[from + m] = x })
-          yield { at: 'merge', say: `Counting is done for this part. Now merge the halves: ${words(merged)}.`, vars: { count }, list: { cells: list, tone: { kept: range(from, to) } }, twice: { cells: none } }
+          yield { at: 'merge', say: `Counting is done for this part. Now merge the halves: ${words(merged)}.`, vars: { found: count }, list: { cells: list, tone: { kept: range(from, to) } }, twice: { cells: none } }
         }
         yield* work(0, n)
-        yield { at: 'end', say: n > 1 ? `The whole list is sorted, and on the way ${pairs(count)} ${count === 1 ? 'was' : 'were'} counted.` : 'The answer is 0.', vars: { count }, list: { cells: list }, twice: { cells: none } }
+        yield { at: 'end', say: n > 1 ? `The whole list is sorted, and on the way ${pairs(count)} ${count === 1 ? 'was' : 'were'} counted.` : 'The answer is 0.', vars: { found: count }, list: { cells: list }, twice: { cells: none } }
         return count
       },
       code: {

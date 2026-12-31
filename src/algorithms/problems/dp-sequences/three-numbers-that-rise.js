@@ -96,8 +96,8 @@ def can_hang(trees):
     n = len(trees)
     for i in range(n):                           #@ first
         for j in range(i + 1, n):
-            if trees[j] <= trees[i]:
-                continue                         #@ second
+            if trees[j] <= trees[i]:             #@ second
+                continue
             for k in range(j + 1, n):
                 if trees[k] > trees[j]:
                     return True                  #@ third

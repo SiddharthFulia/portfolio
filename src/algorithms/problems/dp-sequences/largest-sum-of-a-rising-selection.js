@@ -80,7 +80,7 @@ export default {
       *steps({ weights }) {
         const n = weights.length
         let tried = 0, top = 0
-        const draw = (at, say, tone = {}) => ({ at, say, vars: { tried, best: top }, weights: { cells: weights, tone } })
+        const draw = (at, say, tone = {}) => ({ at, say, vars: { tried, 'best so far': top }, weights: { cells: weights, tone } })
         yield draw('take', 'At each weight, first lift it and walk on. Later come back and walk past it instead.')
         function* from(i, chosen, mark) {
           if (i === n) return 0

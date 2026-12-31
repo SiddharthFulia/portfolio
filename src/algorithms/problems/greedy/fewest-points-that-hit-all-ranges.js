@@ -94,6 +94,7 @@ export default {
         const draw = (at, say, vars, set = [], bad = []) => ({ at, say, vars, guests: { bars: guests, tone: { good: set.length ? range(0, n).filter((i) => !bad.includes(i)) : [], bad }, ...(set.length ? { at: marks(set) } : {}) } })
         if (!n) { yield draw('found', 'There is no guest, so even an empty set of photos is enough. The answer is 0.', {}); return 0 }
         yield draw('moments', `Looked for is the smallest set of moments that shows every guest. Only times when somebody leaves are worth trying: ${words(moments)}.`, {})
+        yield draw(['size', 'more'], 'Begin without any photo. Then every guest is missing, so at least one photo is needed.', { count: 0 }, [], range(0, n))
         for (let count = 1; count <= moments.length; count++) {
           const sets = []
           const pick = (set, from) => { if (set.length === count) { sets.push([...set]); return } for (let i = from; i < moments.length; i++) pick([...set, moments[i]], i + 1) }
@@ -114,12 +115,12 @@ export default {
 def fewest_photos(guests):
     moments = sorted({leave for _, leave in guests})            #@ moments
 
-    def pick(count, start, photos):
-        if count == 0:
+    def pick(left, start, photos):
+        if left == 0:
             return all(any(come <= t <= leave for t in photos)  #@ check
                        for come, leave in guests)               #@ check
         for i in range(start, len(moments)):
-            if pick(count - 1, i + 1, photos + [moments[i]]):
+            if pick(left - 1, i + 1, photos + [moments[i]]):
                 return True
         return False
 
@@ -133,10 +134,10 @@ function fewestPhotos(guests) {
   const moments = [...new Set(guests.map((guest) => guest[1]))];      //@ moments
   const showsAll = (photos) =>
     guests.every(([come, leave]) => photos.some((t) => come <= t && t <= leave));   //@ check
-  const pick = (count, start, photos) => {
-    if (count === 0) return showsAll(photos);                         //@ check
+  const pick = (left, start, photos) => {
+    if (left === 0) return showsAll(photos);                          //@ check
     for (let i = start; i < moments.length; i++) {
-      if (pick(count - 1, i + 1, [...photos, moments[i]])) return true;
+      if (pick(left - 1, i + 1, [...photos, moments[i]])) return true;
     }
     return false;
   };
@@ -158,9 +159,9 @@ class Solution {
     return count;                                                     //@ found
   }
 
-  static boolean pick(int[][] guests, List<Integer> moments, int count, int start,
+  static boolean pick(int[][] guests, List<Integer> moments, int left, int start,
                       List<Integer> photos) {
-    if (count == 0) {
+    if (left == 0) {
       for (int[] guest : guests) {                                    //@ check
         boolean seen = false;
         for (int t : photos) seen |= guest[0] <= t && t <= guest[1];  //@ check
@@ -170,7 +171,7 @@ class Solution {
     }
     for (int i = start; i < moments.size(); i++) {
       photos.add(moments.get(i));
-      if (pick(guests, moments, count - 1, i + 1, photos)) return true;
+      if (pick(guests, moments, left - 1, i + 1, photos)) return true;
       photos.remove(photos.size() - 1);
     }
     return false;
@@ -182,9 +183,9 @@ class Solution {
 #include <vector>
 using namespace std;
 
-bool pick(const vector<vector<int>>& guests, const vector<int>& moments, int count,
+bool pick(const vector<vector<int>>& guests, const vector<int>& moments, int left,
           size_t start, vector<int>& photos) {
-  if (count == 0) {
+  if (left == 0) {
     for (const auto& guest : guests) {                                //@ check
       bool seen = false;
       for (int t : photos) seen = seen || (guest[0] <= t && t <= guest[1]);   //@ check
@@ -194,7 +195,7 @@ bool pick(const vector<vector<int>>& guests, const vector<int>& moments, int cou
   }
   for (size_t i = start; i < moments.size(); i++) {
     photos.push_back(moments[i]);
-    if (pick(guests, moments, count - 1, i + 1, photos)) return true;
+    if (pick(guests, moments, left - 1, i + 1, photos)) return true;
     photos.pop_back();
   }
   return false;

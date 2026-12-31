@@ -307,7 +307,7 @@ int waysToThrow(int dice, int sides, int sum) {
 def ways_to_throw(dice, sides, sum):
     MOD = 1_000_000_007
     ways = [1] + [0] * sum                           #@ begin
-    for d in range(dice):
+    for d in range(1, dice + 1):
         above, ways, window = ways, [0], 0           #@ row
         for s in range(1, sum + 1):
             window += above[s - 1]                   #@ come

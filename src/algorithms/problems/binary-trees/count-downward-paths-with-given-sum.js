@@ -101,7 +101,7 @@ export default {
       *steps({ root: cells, target }) {
         const kids = kidsOf(cells)
         let count = 0, looks = 0
-        const draw = (at, say, tone, notes = {}) => ({ at, say, vars: { target, count, visits: looks }, tree: { cells, tone, notes } })
+        const draw = (at, say, tone, notes = {}) => ({ at, say, vars: { target, found: count, visits: looks }, tree: { cells, tone, notes } })
         if (!cells.length) { yield draw('empty', 'There is no department, so there is no line: 0.', {}); return 0 }
         const order = []
         const list = (i) => { if (i === null) return; order.push(i); list(kids[i][0]); list(kids[i][1]) }

@@ -308,29 +308,27 @@ int mostFun(const vector<int>& fun) {
       *steps({ fun }) {
         const n = fun.length
         let whole = fun[0], one = fun[0], best = fun[0], start = 0, bob = { from: 0, skip: null }
-        const rows = (i, who, tone = 'now') => ({
-          ann: { cells: fun, at: { i }, tone: { [who === 'ann' ? tone : 'kept']: range(start, who === 'ann' || i === 0 ? i + 1 : i) }, span: {} },
-          bob: { cells: fun, tone: { [who === 'bob' ? tone : 'kept']: range(bob.from, i + 1).filter((p) => p !== bob.skip), gone: bob.skip === null ? [] : [bob.skip] } },
+        const rows = (i, who, tone = 'now', other = 'kept') => ({
+          ann: { cells: fun, at: { i }, tone: { [who === 'ann' ? tone : other]: range(start, who === 'ann' || i === 0 ? i + 1 : i) }, span: {} },
+          bob: { cells: fun, tone: { [who === 'bob' ? tone : other]: range(bob.from, i + 1).filter((p) => p !== bob.skip), gone: bob.skip === null ? [] : [bob.skip] } },
         })
         yield { at: 'begin', say: `Both watch episode 0 and have ${signed(whole)}. Bob still has his skip.`, vars: { whole, one, best }, ...rows(0, 'ann') }
         for (let i = 1; i < n; i++) {
           const x = fun[i], watch = one + x, skips = whole > watch, before = one
           if (skips) { one = whole; bob = { from: start, skip: i } } else one = watch
-          const bobBest = one > best
-          if (bobBest) best = one
           yield {
-            at: ['bob', ...(bobBest ? ['best'] : [])],
-            say: `Bob: watch it, ${plus(before, x)} = ${signed(watch)}, or skip it and take Ann’s ${signed(whole)}. He ${skips ? 'skips' : 'watches'}.${bobBest ? ` ${one} is the best so far.` : ''}`,
-            vars: { whole, one, best }, ...rows(i, 'bob', bobBest ? 'good' : 'now'),
+            at: 'bob',
+            say: `Bob: watch it, ${plus(before, x)} = ${signed(watch)}, or skip it and take Ann’s ${signed(whole)}. He ${skips ? 'skips' : 'watches'}.`,
+            vars: { whole, one, best }, ...rows(i, 'bob'),
           }
           const old = whole, fresh = whole <= 0
           if (fresh) { whole = x; start = i } else whole += x
-          const annBest = whole > best
-          if (annBest) best = whole
+          const top = Math.max(one, whole), more = top > best
+          if (more) best = top
           yield {
-            at: ['ann', ...(annBest ? ['best'] : [])],
-            say: `Ann: ${fresh ? `her ${signed(old)} from before ${old ? 'would only do harm' : 'brings nothing'}, so she begins anew with ${signed(x)}` : `she goes on, ${plus(old, x)} = ${signed(whole)}`}.${annBest ? ` ${signed(whole)} is the best so far.` : ''}`,
-            vars: { whole, one, best }, ...rows(i, 'ann', annBest ? 'good' : 'now'),
+            at: ['ann', 'best'],
+            say: `Ann: ${fresh ? `her ${signed(old)} from before ${old ? 'would only do harm' : 'brings nothing'}, so she begins anew with ${signed(x)}` : `she goes on, ${plus(old, x)} = ${signed(whole)}`}.${more ? ` ${whole === top ? 'That' : `Bob’s ${signed(top)}`} is the best so far.` : ''}`,
+            vars: { whole, one, best }, ...rows(i, 'ann', more && whole === top ? 'good' : 'now', more && whole < top ? 'good' : 'kept'),
           }
         }
         yield { at: 'end', say: `The series is over. The most fun was ${signed(best)}.`, vars: { whole, one, best }, ann: { cells: fun }, bob: { cells: fun } }

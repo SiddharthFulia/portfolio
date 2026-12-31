@@ -100,22 +100,22 @@ export default {
       *steps({ lake, zoo }) {
         const n = lake + zoo, found = []
         const draw = (walks, tone = {}) => ({ walk: board(walks, lake, 0, n), found: { cells: found, tone } })
-        yield { at: 'start', say: `${lake} times L${zoo ? ` and ${zoo} times Z` : ' and no Z'}. Each L lifts the lead by one, each Z lowers it. The line of the tie must not be touched.`, vars: { ways: 0 }, ...draw([]) }
+        yield { at: 'start', say: `${lake} times L${zoo ? ` and ${zoo} times Z` : ' and no Z'}. Each L lifts the lead by one, each Z lowers it. The line of the tie must not be touched.`, vars: { found: 0 }, ...draw([]) }
         function* read(order, l, z) {
           if (l + z && l === z) {
-            yield { at: 'tie', say: `${spaced(order)}: the score is ${l} to ${z}. A tie, so stop here.`, vars: { ways: found.length }, ...draw([[order, 'pair'], [order, 'bad', order.length - 1]]) }
+            yield { at: 'tie', say: `${spaced(order)}: the score is ${l} to ${z}. A tie, so stop here.`, vars: { found: found.length }, ...draw([[order, 'pair'], [order, 'bad', order.length - 1]]) }
             return
           }
           if (l + z === n) {
             found.push(order)
-            yield { at: 'full', say: `${spaced(order)}: all slips are read, and the lake was ahead all the time. ${found.length === 1 ? 'That is the first order that counts.' : `That makes ${orders(found.length)}.`}`, vars: { ways: found.length }, ...draw([[order, 'good']], { now: [found.length - 1] }) }
+            yield { at: 'full', say: `${spaced(order)}: all slips are read, and the lake was ahead all the time. ${found.length === 1 ? 'That is the first order that counts.' : `That makes ${orders(found.length)}.`}`, vars: { found: found.length }, ...draw([[order, 'good']], { now: [found.length - 1] }) }
             return
           }
           if (l < lake) yield* read(`${order}L`, l + 1, z)
           if (z < zoo && l + z) yield* read(`${order}Z`, l, z + 1)
         }
         yield* read('', 0, 0)
-        yield { at: 'end', say: `${zoo ? 'An order that begins with Z is lost at once. ' : ''}So ${orders(found.length)} ${found.length === 1 ? 'counts' : 'count'}.`, vars: { ways: found.length }, ...draw([]) }
+        yield { at: 'end', say: `${zoo ? 'An order that begins with Z is lost at once. ' : ''}So ${orders(found.length)} ${found.length === 1 ? 'counts' : 'count'}.`, vars: { found: found.length }, ...draw([]) }
         return found.length % P
       },
       code: {

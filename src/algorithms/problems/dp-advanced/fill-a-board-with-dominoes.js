@@ -261,11 +261,11 @@ int countFillings(int rows, int cols) {
         const middle = Math.floor(rows / 2), crossing = middle ? total.find((b) => across(b, middle).length) : null
         if (crossing) {
           const parts = [middle, rows - middle].map((r) => all(r, cols).length), plain = total.find((b) => !across(b, middle).length)
-          if (plain) yield { at: 'start', say: `Cut the board in the middle and multiply? The parts have ${parts[0]} and ${parts[1]} ways, ${parts[0]} · ${parts[1]} = ${parts[0] * parts[1]}.`, vars: { row: 0 }, board: { rows: plain, tone: { kept: range(0, middle).flatMap((r) => range(0, cols).map((c) => [r, c])), good: range(middle, rows).flatMap((r) => range(0, cols).map((c) => [r, c])) } }, above: patterns(cols, 0, ways), below: patterns(cols, cols % 2, none) }
+          if (plain) yield { at: 'start', say: `Cut the board in the middle and multiply? The parts have ${parts[0]} and ${parts[1]} ways, ${parts[0]} · ${parts[1]} = ${parts[0] * parts[1]}.`, vars: {}, board: { rows: plain, tone: { kept: range(0, middle).flatMap((r) => range(0, cols).map((c) => [r, c])), good: range(middle, rows).flatMap((r) => range(0, cols).map((c) => [r, c])) } }, above: patterns(cols, 0, ways), below: patterns(cols, cols % 2, none) }
           const cells = across(crossing, middle).flatMap((c) => [[middle - 1, c], [middle, c]])
-          yield { at: 'start', say: 'But this way is not among them, because dominoes lie across the cut. So you must know which cells below the cut are covered from above.', vars: { row: 0 }, board: { rows: crossing, tone: { bad: cells } }, above: patterns(cols, 0, ways), below: patterns(cols, cols % 2, none) }
+          yield { at: 'start', say: 'But this way is not among them, because dominoes lie across the cut. So you must know which cells below the cut are covered from above.', vars: {}, board: { rows: crossing, tone: { bad: cells } }, above: patterns(cols, 0, ways), below: patterns(cols, cols % 2, none) }
         }
-        yield { at: 'start', say: `Nothing covers row 1 from above. That is the pattern ${bits(0, cols)}, and there is one way for it.`, vars: { row: 1 }, board: { rows: empty(rows, cols), tone: { now: range(0, cols).map((c) => [0, c]) } }, above: patterns(cols, 0, ways, { good: [0] }), below: patterns(cols, cols % 2, none) }
+        yield { at: 'start', say: `Nothing covers row 1 from above. That is the pattern ${bits(0, cols)}, and there is one way for it.`, vars: { 'rows done': 0 }, board: { rows: empty(rows, cols), tone: { now: range(0, cols).map((c) => [0, c]) } }, above: patterns(cols, 0, ways, { good: [0] }), below: patterns(cols, cols % 2, none) }
         for (let row = 0; row < rows; row++) {
           const after = new Map(), next = (odd + cols) % 2, list = [...ways.keys()].sort((a, b) => bits(a, cols).localeCompare(bits(b, cols)))
           for (const above of list) {
@@ -285,13 +285,13 @@ int countFillings(int rows, int cols) {
             const say = last
               ? `Below the last row nothing may stick out, so only ${bits(0, cols)} counts. ${hits.includes(0) ? `${bits(above, cols)} fits and brings ${many(count, 'way')}` : `After ${bits(above, cols)} that does not fit`}.`
               : hits.length ? `Row ${row + 1}, ${bits(above, cols)} from above, ${many(count, 'way')}: ${hits.length > 1 ? `${spoken(sums)} fit below. Each gets` : `only ${sums[0]} fits below. It gets`} ${count} more.` : `Row ${row + 1}, ${bits(above, cols)} from above: nothing fits, a single cell always stays free.`
-            yield { at: ['pair', 'fits', 'sum'], say, vars: { row: row + 1 }, board: { rows: shown ?? board, tone: { kept: range(0, row).flatMap((r) => range(0, cols).map((c) => [r, c])), now: range(0, cols).map((c) => [row, c]), pair: shown && !last ? range(0, cols).filter((c) => shown[row + 1][c]).map((c) => [row + 1, c]) : [] } }, above: patterns(cols, odd, ways, { now: [above] }), below: patterns(cols, next, after, { good: last ? hits.filter((p) => !p) : hits }) }
+            yield { at: ['pair', 'fits', 'sum'], say, vars: { 'rows done': row }, board: { rows: shown ?? board, tone: { kept: range(0, row).flatMap((r) => range(0, cols).map((c) => [r, c])), now: range(0, cols).map((c) => [row, c]), pair: shown && !last ? range(0, cols).filter((c) => shown[row + 1][c]).map((c) => [row + 1, c]) : [] } }, above: patterns(cols, odd, ways, { now: [above] }), below: patterns(cols, next, after, { good: last ? hits.filter((p) => !p) : hits }) }
           }
           ways = after; odd = next
-          if (row + 1 < rows) yield { at: 'next', say: `Row ${row + 1} is done. What sticks out below it is what covers row ${row + 2} from above.`, vars: { row: row + 2 }, above: patterns(cols, odd, ways, { good: [...ways.keys()] }), below: patterns(cols, (odd + cols) % 2, none) }
+          if (row + 1 < rows) yield { at: 'next', say: `Row ${row + 1} is done. What sticks out below it is what covers row ${row + 2} from above.`, vars: { 'rows done': row + 1 }, above: patterns(cols, odd, ways, { good: [...ways.keys()] }), below: patterns(cols, (odd + cols) % 2, none) }
         }
         const answer = ways.get(0)?.count ?? 0
-        yield { at: 'end', say: `All rows are full and nothing sticks out: ${many(answer, 'way')}.`, vars: { row: rows }, board: { rows: ways.get(0)?.board ?? empty(rows, cols), tone: answer ? { good: range(0, rows).flatMap((r) => range(0, cols).map((c) => [r, c])) } : {} }, below: patterns(cols, odd, ways, { good: [0] }) }
+        yield { at: 'end', say: `All rows are full and nothing sticks out: ${many(answer, 'way')}.`, vars: { 'rows done': rows }, board: { rows: ways.get(0)?.board ?? empty(rows, cols), tone: answer ? { good: range(0, rows).flatMap((r) => range(0, cols).map((c) => [r, c])) } : {} }, below: patterns(cols, odd, ways, { good: [0] }) }
         return answer
       },
       code: {
@@ -447,7 +447,7 @@ int countFillings(int rows, int cols) {
         const edge = (i) => range(i + 1, i + 1 + cols).map((j) => [Math.floor(j / cols), j % cols]).filter(([r]) => r < rows)
         const draw = (at, say, i, board, moves, tones = [{}, {}], after = new Map()) => {
           const done = range(0, Math.max(0, i)).map((j) => [Math.floor(j / cols), j % cols])
-          return { at, say, vars: { row: Math.floor(Math.max(0, i) / cols) + 1, col: Math.max(0, i) % cols + 1 }, board: { rows: board, tone: { kept: done, now: i < 0 ? [] : [[Math.floor(i / cols), i % cols]], pair: edge(i), ...moves } }, before: patterns(cols, odd, ways, tones[0]), after: patterns(cols, 1 - odd, after, tones[1]) }
+          return { at, say, vars: { 'cells done': Math.max(0, i) + (at === 'next' || at === 'end' ? 1 : 0) }, board: { rows: board, tone: { kept: done, now: i < 0 ? [] : [[Math.floor(i / cols), i % cols]], pair: edge(i), ...moves } }, before: patterns(cols, odd, ways, tones[0]), after: patterns(cols, 1 - odd, after, tones[1]) }
         }
         yield draw('start', `Before the first cell the whole first row lies behind the edge. Nothing is covered: pattern ${bits(0, cols)}, one way.`, -1, empty(rows, cols), {}, [{ good: [0] }, {}])
         for (let i = 0; i < rows * cols; i++) {

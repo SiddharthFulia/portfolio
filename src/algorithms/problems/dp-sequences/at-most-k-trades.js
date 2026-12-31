@@ -345,7 +345,7 @@ int largestTradeGain(const vector<int>& price, int permits) {
         python: `
 def largest_trade_gain(price, permits):
     above = [0] * len(price)                         #@ begin
-    for t in range(permits):
+    for t in range(1, permits + 1):
         row, purse = [0], -price[0]                  #@ row
         for d in range(1, len(price)):
             row.append(max(row[d - 1], purse + price[d]))   #@ sell

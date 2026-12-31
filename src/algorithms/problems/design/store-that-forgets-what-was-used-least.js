@@ -377,8 +377,8 @@ class TallyStore:
 
     def drop(self):
         while True:
-            uses, time, key = heappop(self.slips)   #@ skip
-            if key in self.notes and self.notes[key][2] == time:   #@ skip
+            uses, when, key = heappop(self.slips)   #@ skip
+            if key in self.notes and self.notes[key][2] == when:   #@ skip
                 del self.notes[key]              #@ drop
                 return                           #@ drop
 `,
@@ -414,8 +414,8 @@ class TallyStore {
   }
   drop() {
     for (;;) {
-      const [, time, key] = pop(this.slips);     //@ skip
-      if (this.notes.get(key)?.last === time) {  //@ skip
+      const [, when, key] = pop(this.slips);     //@ skip
+      if (this.notes.get(key)?.last === when) {  //@ skip
         this.notes.delete(key);                  //@ drop
         return;                                  //@ drop
       }

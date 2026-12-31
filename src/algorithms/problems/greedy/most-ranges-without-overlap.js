@@ -89,20 +89,20 @@ export default {
           if (i === n) {
             if (taken.length > record) {
               record = taken.length
-              yield draw('count', `All are decided: ${record} accepted, ${words(taken.map((k) => span(ranges[k])))}. That is the best so far.`, { good: taken }, { accepted: record, best: record })
+              yield draw('count', `All are decided: ${record} accepted, ${words(taken.map((k) => span(ranges[k])))}. That is the best so far.`, { good: taken }, { accepted: record, 'best so far': record })
             }
             return
           }
           if (fits(i)) {
             taken.push(i)
-            yield draw('take', taken.length === 1 ? `Accept ${span(ranges[i])} and see what still fits.` : `Beside ${words(taken.slice(0, -1).map((k) => span(ranges[k])))} there is room for ${span(ranges[i])}. That makes ${taken.length}.`, { kept: taken.slice(0, -1), now: [i], gone: range(0, i).filter((k) => !taken.includes(k)) }, { accepted: taken.length, best: record })
+            yield draw('take', taken.length === 1 ? `Accept ${span(ranges[i])} and see what still fits.` : `Beside ${words(taken.slice(0, -1).map((k) => span(ranges[k])))} there is room for ${span(ranges[i])}. That makes ${taken.length}.`, { kept: taken.slice(0, -1), now: [i], gone: range(0, i).filter((k) => !taken.includes(k)) }, { accepted: taken.length, 'best so far': record })
             yield* decide(i + 1)
             taken.pop()
           }
           yield* decide(i + 1)
         }
         yield* decide(0)
-        yield draw('leave', `Every selection was tried. The largest one has ${record}.`, {}, { best: record })
+        yield draw('leave', `Every selection was tried. The largest one has ${record}.`, {}, { 'best so far': record })
         return record
       },
       code: {

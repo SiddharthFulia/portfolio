@@ -196,10 +196,10 @@ string shortestSign(const string& day, const string& night) {
         for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
           const d = day[i - 1], e = night[j - 1], here = text(i, j).letters.join('')
           rows[i][j] = here
-          if (d === e) yield draw('same', `${quoted(day.slice(0, i))} and ${quoted(night.slice(0, j))} both end with ${d}. Take the row for the beginnings without it, ${rows[i - 1][j - 1] ? quoted(rows[i - 1][j - 1]) : 'still empty'}, and add one lamp for both.`, { i, j }, i, j, { pair: [[i - 1, j - 1]], good: [[i, j]] }, [[[i - 1, j - 1], [i, j]]])
+          if (d === e) yield draw('same', `${quoted(day.slice(0, i))} and ${quoted(night.slice(0, j))} both end with ${d}. Take the row for the beginnings without it, ${rows[i - 1][j - 1] ? quoted(rows[i - 1][j - 1]) : 'still empty'}, and add one lamp for both.`, { i: i - 1, j: j - 1 }, i, j, { pair: [[i - 1, j - 1]], good: [[i, j]] }, [[[i - 1, j - 1], [i, j]]])
           else {
             const up = rows[i - 1][j], back = rows[i][j - 1], first = up.length <= back.length
-            yield draw(['compare', first ? 'day' : 'night'], `${quoted(day.slice(0, i))} and ${quoted(night.slice(0, j))}: the last lamp is ${d} or ${e}. “${up}” and ${d}, or “${back}” and ${e}. ${up.length === back.length ? 'Both are equally long, take the first' : 'The shorter one is'}: “${here}”.`, { i, j }, i, j, { pair: [[i - 1, j], [i, j - 1]], good: [[i, j]] }, [[first ? [i - 1, j] : [i, j - 1], [i, j]]])
+            yield draw(['compare', first ? 'day' : 'night'], `${quoted(day.slice(0, i))} and ${quoted(night.slice(0, j))}: the last lamp is ${d} or ${e}. “${up}” and ${d}, or “${back}” and ${e}. ${up.length === back.length ? 'Both are equally long, take the first' : 'The shorter one is'}: “${here}”.`, { i: i - 1, j: j - 1 }, i, j, { pair: [[i - 1, j], [i, j - 1]], good: [[i, j]] }, [[first ? [i - 1, j] : [i, j - 1], [i, j]]])
           }
         }
         yield draw('end', `The last cell holds both whole words: “${rows[n][m]}” with ${lamps(rows[n][m].length)}.`, {}, n, m, { good: [[n, m]] })

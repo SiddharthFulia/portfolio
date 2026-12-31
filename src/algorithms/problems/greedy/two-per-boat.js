@@ -90,14 +90,15 @@ export default {
           const first = heaviest(limit), room = limit - people[first]
           away.push(first)
           boats.push([people[first]])
-          yield draw('first', away.length < people.length ? `The heaviest on the shore weighs ${people[first]}. In this boat there is room for ${room} more.` : `Only one person is left, with ${people[first]}. They take a boat alone.`, { room }, { now: [first] })
+          const last = away.length === people.length
+          yield draw(last ? ['first', 'count'] : 'first', last ? `Only one person is left, with ${people[first]}. They take a boat alone.` : `The heaviest on the shore weighs ${people[first]}. In this boat there is room for ${room} more.`, { room, boats: boats.length - (last ? 0 : 1) }, { now: [first] })
           const second = heaviest(room)
           if (second >= 0) {
             away.push(second)
             boats.at(-1).push(people[second])
-            yield draw('second', `The heaviest who fits beside them weighs ${people[second]}. Together that is ${people[first] + people[second]} of ${limit}.`, { room: room - people[second] }, { now: [first], good: [second] })
+            yield draw(['second', 'count'], `The heaviest who fits beside them weighs ${people[second]}. Together that is ${people[first] + people[second]} of ${limit}.`, { room: room - people[second] }, { now: [first], good: [second] })
           } else if (away.length < people.length) {
-            yield draw('search', `Nobody on the shore weighs ${room} or less. The boat leaves with one person.`, { room }, { now: [first], bad: range(0, people.length).filter((i) => !away.includes(i)) })
+            yield draw(['search', 'count'], `Nobody on the shore weighs ${room} or less. The boat leaves with one person.`, { room }, { now: [first], bad: range(0, people.length).filter((i) => !away.includes(i)) })
           }
         }
         yield draw('end', people.length ? `The shore is empty. It took ${boatsAre(boats.length)}.` : 'Nobody wants to cross, so no boat is needed.')
@@ -124,7 +125,7 @@ def fewest_boats(people, limit):
         if second >= 0:                           #@ second
             away[second] = True                   #@ second
         seated += 2 if second >= 0 else 1
-        boats += 1
+        boats += 1                                #@ count
     return boats                                  #@ end
 `,
         js: `
@@ -137,7 +138,7 @@ function fewestBoats(people, limit) {
     const second = heaviest(people, away, limit - people[first]);   //@ second
     if (second >= 0) away[second] = true;         //@ second
     seated += second >= 0 ? 2 : 1;
-    boats++;
+    boats++;                                      //@ count
   }
   return boats;                                   //@ end
 }
@@ -163,7 +164,7 @@ class Solution {
       int second = heaviest(people, away, limit - people[first]);   //@ second
       if (second >= 0) away[second] = true;       //@ second
       seated += second >= 0 ? 2 : 1;
-      boats++;
+      boats++;                                    //@ count
     }
     return boats;                                 //@ end
   }
@@ -202,7 +203,7 @@ int fewestBoats(const vector<int>& people, int limit) {
     int second = heaviest(people, away, limit - people[first]);     //@ second
     if (second >= 0) away[second] = true;         //@ second
     seated += second >= 0 ? 2 : 1;
-    boats++;
+    boats++;                                      //@ count
   }
   return boats;                                   //@ end
 }

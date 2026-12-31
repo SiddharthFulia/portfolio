@@ -230,7 +230,7 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
             const next = lists[i][at[i]], others = heap.length
             heap.push([next, i])
             rise(heap, heap.length - 1)
-            yield draw(told ? ['take', 'next'] : 'next', told ? `Take ${x} off the top. It came from list ${i}, so the next value of that list goes in: ${next}. On top is ${heap[0][0]} now.` : `Only list ${i} has a new front, ${next}, and it goes in. ${others > 1 ? 'The other fronts are still the same, so nobody looks at them again.' : ''} On top is ${heap[0][0]} now.`.replace('  ', ' '), { x: next, i, place: at[i] }, { now: [[i, at[i]]] }, { now: [heap.findIndex((h) => h[1] === i)] })
+            yield draw(told ? ['take', 'next'] : 'next', told ? `Take ${x} off the top. It came from list ${i}, so the next value of that list goes in: ${next}. On top is ${heap[0][0]} now.` : `Only list ${i} has a new front, ${next}, and it goes in. ${others > 1 ? 'The other fronts are still the same, so nobody looks at them again.' : ''} On top is ${heap[0][0]} now.`.replace('  ', ' '), { x, i, place: at[i] - 1 }, { now: [[i, at[i]]] }, { now: [heap.findIndex((h) => h[1] === i)] })
             told = true
           }
         }

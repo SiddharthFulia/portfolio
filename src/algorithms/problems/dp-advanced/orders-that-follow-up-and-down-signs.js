@@ -90,7 +90,7 @@ export default {
       *steps({ signs }) {
         const n = signs.length + 1, found = []
         const cut = (xs) => (xs.length > 10 ? [`${xs.length - 9} more`, ...xs.slice(-9)] : [...xs])
-        const draw = (at, say, tune, tone) => ({ at, say, vars: { count: found.length }, tune: notes(tune, tone), found: { cells: cut(found), tone: { good: tone.good && found.length ? [cut(found).length - 1] : [] } } })
+        const draw = (at, say, tune, tone) => ({ at, say, vars: { found: found.length }, tune: notes(tune, tone), found: { cells: cut(found), tone: { good: tone.good && found.length ? [cut(found).length - 1] : [] } } })
         yield draw('next', `Begin with the lowest note, the 1. The first sign is ${signs[0]}, so the next note has to be ${signs[0] === 'U' ? 'higher' : 'lower'}.`, [1], { now: [0] })
         function* play(tune) {
           const last = tune.length - 1, sign = signs[last]
@@ -104,7 +104,7 @@ export default {
           for (const x of next) yield* play([...tune, x])
         }
         for (const x of range(1, n + 1)) yield* play([x])
-        yield { at: 'end', say: `All beginnings are tried. ${found.length === 1 ? '1 tune fits' : `${found.length} tunes fit`}.`, vars: { count: found.length }, found: { cells: cut(found), tone: { good: range(0, cut(found).length) } } }
+        yield { at: 'end', say: `All beginnings are tried. ${found.length === 1 ? '1 tune fits' : `${found.length} tunes fit`}.`, vars: { found: found.length }, found: { cells: cut(found), tone: { good: range(0, cut(found).length) } } }
         return found.length
       },
       code: {

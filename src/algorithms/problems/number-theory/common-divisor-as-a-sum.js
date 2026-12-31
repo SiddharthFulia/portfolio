@@ -209,7 +209,7 @@ vector<long long> weightsFor(long long a, long long b) {
           const [big, small, times] = rows[i], [, , , x, y] = rows[i + 1]
           rows[i][3] = y
           rows[i][4] = x - times * y
-          yield { at: 'up', say: `Back to ${big} and ${small}. The new x is the y from below, ${y}. The new y is ${x} - ${times} · ${put(y)} = ${rows[i][4]}. Check: ${sum(big, rows[i][3], small, rows[i][4])} = ${p}.`, vars: { a: big, b: small, times, x: rows[i][3], y: rows[i][4] }, ...draw({ pair: [[i + 1, 3], [i + 1, 4]], [i ? 'now' : 'good']: [[i, 3], [i, 4]] }) }
+          yield { at: 'up', say: `Back to ${big} and ${small}. The new x is the y from below, ${y}. The new y is ${x} - ${times} · ${put(y)} = ${rows[i][4]}. Check: ${sum(big, rows[i][3], small, rows[i][4])} = ${p}.`, vars: { a: big, b: small, times, 'new x': rows[i][3], 'new y': rows[i][4] }, ...draw({ pair: [[i + 1, 3], [i + 1, 4]], [i ? 'now' : 'good']: [[i, 3], [i, 4]] }) }
         }
         return [rows[0][3], rows[0][4]]
       },

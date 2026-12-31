@@ -12,9 +12,9 @@ function* prepare(planks, table) {
   for (let size = 1; 2 * size <= planks.length; size *= 2) {
     const half = table.at(-1), k = table.length, all = range(0, half.length - size).map((i) => Math.min(half[i], half[i + size]))
     table.push([all[0]])
-    yield { at: 'row', say: `Row ${2 * size}, column 0: ${span(0, 2 * size - 1)} are a piece of ${size} from place 0 and one from place ${size}. The weaker of ${half[0]} and ${half[size]} is ${all[0]}.`, vars: { size: 2 * size }, planks: { cells: planks, span: { piece: [0, 2 * size - 1] } }, table: { ...names(table), tone: { pair: [[k - 1, 0], [k - 1, size]], now: [[k, 0]] } } }
+    yield { at: 'row', say: `Row ${2 * size}, column 0: ${span(0, 2 * size - 1)} are a piece of ${size} from place 0 and one from place ${size}. The weaker of ${half[0]} and ${half[size]} is ${all[0]}.`, vars: { size }, planks: { cells: planks, span: { piece: [0, 2 * size - 1] } }, table: { ...names(table), tone: { pair: [[k - 1, 0], [k - 1, size]], now: [[k, 0]] } } }
     table[k] = all
-    if (all.length > 1) yield { at: 'row', say: `The rest of row ${2 * size} in the same way, each entry from two entries of the row above. The last piece begins at place ${all.length - 1}, a later one would stick out.`, vars: { size: 2 * size }, planks: { cells: planks, span: { piece: [all.length - 1, planks.length - 1] } }, table: { ...names(table), tone: { good: all.map((_, i) => [k, i]) } } }
+    if (all.length > 1) yield { at: 'row', say: `The rest of row ${2 * size} in the same way, each entry from two entries of the row above. The last piece begins at place ${all.length - 1}, a later one would stick out.`, vars: { size }, planks: { cells: planks, span: { piece: [all.length - 1, planks.length - 1] } }, table: { ...names(table), tone: { good: all.map((_, i) => [k, i]) } } }
   }
 }
 

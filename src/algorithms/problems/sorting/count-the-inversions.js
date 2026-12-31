@@ -152,14 +152,14 @@ long long countWrongPairs(const vector<int>& nums) {
       *steps({ nums }) {
         const list = [...nums], n = nums.length
         let count = 0
-        yield { at: 'single', say: n > 1 ? 'Cut the list in halves until single numbers are left. A single number has no wrong pair.' : 'With fewer than two numbers there is no pair to count.', vars: { count }, list: { cells: list }, merged: { cells: [] } }
+        yield { at: 'single', say: n > 1 ? 'Cut the list in halves until single numbers are left. A single number has no wrong pair.' : 'With fewer than two numbers there is no pair to count.', vars: { found: count }, list: { cells: list }, merged: { cells: [] } }
         function* sort(from, to) {
           if (to - from < 2) return
           const middle = (from + to) >> 1, span = { left: [from, middle - 1], right: [middle, to - 1] }, merged = []
           yield* sort(from, middle)
           yield* sort(middle, to)
           let i = from, j = middle
-          const draw = (at, say, now, moved) => ({ at, say, vars: { count, from, middle, to }, list: { cells: list, span, at: { i: i < middle ? i : null, j: j < to ? j : null }, tone: { gone: [...range(from, i), ...range(middle, j)], ...now } }, merged: { cells: merged, tone: { good: range(merged.length - moved, merged.length) } } })
+          const draw = (at, say, now, moved) => ({ at, say, vars: { found: count, from, middle, to }, list: { cells: list, span, at: { i: i < middle ? i : null, j: j < to ? j : null }, tone: { gone: [...range(from, i), ...range(middle, j)], ...now } }, merged: { cells: merged, tone: { good: range(merged.length - moved, merged.length) } } })
           while (i < middle && j < to) {
             const a = list[i], b = list[j]
             if (a <= b) {
@@ -177,10 +177,10 @@ long long countWrongPairs(const vector<int>& nums) {
           const rest = i < middle ? list.slice(i, middle) : list.slice(j, to), moved = i < middle ? range(i, middle) : range(j, to)
           merged.push(...rest)
           merged.forEach((x, m) => { list[from + m] = x })
-          yield { at: ['left', 'back'], say: `${words(rest)} ${rest.length === 1 ? 'is' : 'are'} left over and ${rest.length === 1 ? 'follows' : 'follow'} without a new pair. Write ${words(merged)} back.`, vars: { count, from, middle, to }, list: { cells: list, tone: { good: range(from, to) } }, merged: { cells: merged, tone: { good: range(merged.length - moved.length, merged.length) } } }
+          yield { at: ['left', 'back'], say: `${words(rest)} ${rest.length === 1 ? 'is' : 'are'} left over and ${rest.length === 1 ? 'follows' : 'follow'} without a new pair. Write ${words(merged)} back.`, vars: { found: count, from, middle, to }, list: { cells: list, tone: { good: range(from, to) } }, merged: { cells: merged, tone: { good: range(merged.length - moved.length, merged.length) } } }
         }
         yield* sort(0, n)
-        yield { at: 'end', say: n > 1 ? `The list is sorted, and on the way ${pairs(count)} ${count === 1 ? 'was' : 'were'} counted.` : 'The answer is 0.', vars: { count }, list: { cells: list } }
+        yield { at: 'end', say: n > 1 ? `The list is sorted, and on the way ${pairs(count)} ${count === 1 ? 'was' : 'were'} counted.` : 'The answer is 0.', vars: { found: count }, list: { cells: list } }
         return count
       },
       code: {

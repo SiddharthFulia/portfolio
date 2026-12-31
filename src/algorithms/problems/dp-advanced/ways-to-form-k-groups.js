@@ -89,7 +89,7 @@ export default {
       views: { teams: { type: 'grid', label: 'each line is a team' }, found: { type: 'items', label: 'ways found so far' } },
       *steps({ guests: n, teams: k }) {
         const found = [], last = NAMES[n - 1]
-        const draw = (at, say, way, tone, moved) => ({ at, say, vars: { count: found.length }, teams: { rows: range(0, k).map((r) => range(0, n).map((c) => way[r]?.[c] ?? '')), tone: { [tone]: way.flatMap((team, r) => [...team].flatMap((x, c) => (x === moved ? [] : [[r, c]]))), now: way.flatMap((team, r) => (team.includes(moved) ? [[r, team.indexOf(moved)]] : [])) } }, found: { cells: found.length > 12 ? [`${found.length - 11} more`, ...found.slice(-11)] : [...found], tone: { good: found.length && tone === 'good' ? [Math.min(found.length, 12) - 1] : [] } } })
+        const draw = (at, say, way, tone, moved) => ({ at, say, vars: { found: found.length }, teams: { rows: range(0, k).map((r) => range(0, n).map((c) => way[r]?.[c] ?? '')), tone: { [tone]: way.flatMap((team, r) => [...team].flatMap((x, c) => (x === moved ? [] : [[r, c]]))), now: way.flatMap((team, r) => (team.includes(moved) ? [[r, team.indexOf(moved)]] : [])) } }, found: { cells: found.length > 12 ? [`${found.length - 11} more`, ...found.slice(-11)] : [...found], tone: { good: found.length && tone === 'good' ? [Math.min(found.length, 12) - 1] : [] } } })
         yield draw('open', n === 1 ? 'A comes in and opens a team.' : `A comes in and opens the first team. ${n > 2 ? 'Everybody after her' : 'B'} joins an open team or opens a new one, up to ${k}.`, ['A'], 'kept', 'A')
         function* seat(way, g) {
           if (g < n - 1) {

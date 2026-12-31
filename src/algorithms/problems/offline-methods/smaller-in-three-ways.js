@@ -197,7 +197,7 @@ long long clearWins(const vector<int>& swim, const vector<int>& bike,
       *steps(input) {
         const { swim, bike, run } = input, n = swim.length, line = range(0, n).sort((a, b) => swim[a] - swim[b])
         let count = 0, marked = []
-        const draw = (at, say, tone = {}, own = {}) => ({ at, say, vars: { wins: count }, places: sheet(input, line, tone), marks: { rows: [range(1, n + 1).map((p) => (marked.some((i) => run[i] === p) ? name(marked.find((i) => run[i] === p)) : null))], top: range(1, n + 1), left: ['mark'], tone: Object.fromEntries(Object.entries(own).map(([t, list]) => [t, list.map((p) => [0, p - 1])])) } })
+        const draw = (at, say, tone = {}, own = {}) => ({ at, say, vars: { found: count }, places: sheet(input, line, tone), marks: { rows: [range(1, n + 1).map((p) => (marked.some((i) => run[i] === p) ? name(marked.find((i) => run[i] === p)) : null))], top: range(1, n + 1), left: ['mark'], tone: Object.fromEntries(Object.entries(own).map(([t, list]) => [t, list.map((p) => [0, p - 1])])) } })
         yield draw('sort', n > 1 ? 'Wanted are the pairs in which the same athlete is ahead three times. Line everybody up by swimming and cut the line into halves, down to single athletes.' : 'With one athlete there is no pair.')
         let first = true
         function* solve(from, to) {

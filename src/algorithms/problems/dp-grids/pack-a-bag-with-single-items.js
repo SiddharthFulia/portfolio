@@ -98,7 +98,7 @@ export default {
       *steps({ parcels, limit }) {
         let top = 0, loads = 0
         const n = parcels.length
-        const draw = (at, say, taken, i, vars, tone = {}) => ({ at, say, vars: { ...vars, best: top }, ...show(parcels, { gone: upTo(i).filter((k) => !taken.includes(k)), good: taken, ...tone }) })
+        const draw = (at, say, taken, i, vars, tone = {}) => ({ at, say, vars: { ...vars, 'best so far': top }, ...show(parcels, { gone: upTo(i).filter((k) => !taken.includes(k)), good: taken, ...tone }) })
         yield draw('ride', `Go through the parcels from left to right. Up to ${kg(limit)} may come along.`, [], 0, { free: limit })
         function* from(i, free, taken) {
           if (i === n) {

@@ -109,7 +109,7 @@ export default {
       code: {
         python: `
 def best_pay(jobs):
-    jobs = sorted(jobs)                              #@ sort
+    jobs = sorted(jobs, key=lambda job: job[0])      #@ sort
     n = len(jobs)
 
     def pay_from(i):
@@ -207,7 +207,7 @@ int bestPay(vector<vector<int>> jobs) {
       code: {
         python: `
 def best_pay(jobs):
-    jobs = sorted(jobs)                              #@ sort
+    jobs = sorted(jobs, key=lambda job: job[0])      #@ sort
     n = len(jobs)
     best = [0] * (n + 1)                             #@ begin
     for i in range(n - 1, -1, -1):
@@ -305,7 +305,7 @@ int bestPay(vector<vector<int>> jobs) {
 from bisect import bisect_left
 
 def best_pay(jobs):
-    jobs = sorted(jobs)                              #@ sort
+    jobs = sorted(jobs, key=lambda job: job[0])      #@ sort
     starts = [job[0] for job in jobs]                #@ sort
     n = len(jobs)
     best = [0] * (n + 1)                             #@ begin

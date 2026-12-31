@@ -14,7 +14,7 @@ function* walkAlong(grid, word, draw) {
     way.push(at)
     const k = way.length, next = word[k]
     if (k === word.length) {
-      yield draw(['step', 'found'], `${k > 1 ? `The ${word[k - 1]} at ${spot(at)} is the last letter` : `${spot(at)} holds ${word}, and that is the whole word`}. No tile was used twice, so the answer is true.`.replace(/^row/, 'Row'), way, 'good', k)
+      yield draw('found', `${k > 1 ? `The ${word[k - 1]} at ${spot(at)} is the last letter` : `${spot(at)} holds ${word}, and that is the whole word`}. No tile was used twice, so the answer is true.`.replace(/^row/, 'Row'), way, 'good', k)
       return true
     }
     const fits = around(grid, at).filter((q) => !on(q) && grid[q[0]][q[1]] === next)
@@ -256,7 +256,7 @@ bool canTrace(const vector<string>& grid, const string& word) {
       use: 'The usual answer. The same pattern finds a way through a maze, or places pieces on a board: go one step, try the rest, and undo the step.',
       views: { grid: { type: 'grid', look: 'map', label: 'grid, with the marked tiles' }, word: { type: 'row', label: 'word' } },
       *steps({ grid, word }) {
-        return yield* walkAlong(grid, word, (at, say, way, look, k) => ({ at, say, vars: { k }, grid: { rows: tilesOf(grid), tone: { [look === 'good' ? 'good' : 'now']: way, ...(look === 'bad' ? { bad: way.slice(-1) } : {}) }, arrows: links(way) }, word: { cells: word, tone: { [look === 'good' ? 'good' : 'kept']: range(0, k) } } }))
+        return yield* walkAlong(grid, word, (at, say, way, look, k) => ({ at, say, vars: { k: k - 1 }, grid: { rows: tilesOf(grid), tone: { [look === 'good' ? 'good' : 'now']: way, ...(look === 'bad' ? { bad: way.slice(-1) } : {}) }, arrows: links(way) }, word: { cells: word, tone: { [look === 'good' ? 'good' : 'kept']: range(0, k) } } }))
       },
       code: {
         python: `

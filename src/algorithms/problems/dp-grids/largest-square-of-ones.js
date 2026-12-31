@@ -363,7 +363,7 @@ int largestTent(const vector<vector<int>>& ground) {
             side[c + 1] = ground[r][c] ? 1 + Math.min(above, left, corner) : 0
             if (side[c + 1] > best) { best = side[c + 1]; end = [r, c] }
             const k = side[c + 1]
-            if (k > 1 && told++ < 14) yield draw('dry', `${spot(r, c)}: here stood ${above} from above, on the left is ${left}, and ${corner} was remembered for the corner. The smallest plus 1 is ${k}. Now remember the ${above}.`, { r, c, above, left, corner }, { pair: square(r - k + 1, c - k + 1, k).filter(([a, b]) => a !== r || b !== c), good: [[r, c]] }, { kept: upTo(cols + 1).slice(c + 2), pair: [c], good: [c + 1], gone: c ? [0] : [] })
+            if (k > 1 && told++ < 14) yield draw('dry', `${spot(r, c)}: here stood ${above} from above, on the left is ${left}, and ${corner} was remembered for the corner. The smallest plus 1 is ${k}. Now remember the ${above}.`, { row: r, column: c, above, left, corner }, { pair: square(r - k + 1, c - k + 1, k).filter(([a, b]) => a !== r || b !== c), good: [[r, c]] }, { kept: upTo(cols + 1).slice(c + 2), pair: [c], good: [c + 1], gone: c ? [0] : [] })
             corner = above
           }
         }
@@ -381,7 +381,7 @@ def largest_tent(ground):
             above = side[c]
             side[c] = 1 + min(above, side[c - 1], corner) if dry else 0   #@ dry
             corner = above                       #@ dry
-            best = max(best, side[c])
+            best = max(best, side[c])            #@ dry
     return best * best                           #@ end
 `,
         js: `
@@ -394,7 +394,7 @@ function largestTent(ground) {
       const above = side[c];
       side[c] = row[c - 1] ? 1 + Math.min(above, side[c - 1], corner) : 0;   //@ dry
       corner = above;                            //@ dry
-      best = Math.max(best, side[c]);
+      best = Math.max(best, side[c]);            //@ dry
     }
   }
   return best * best;                            //@ end
@@ -412,7 +412,7 @@ class Solution {
         int smallest = Math.min(above, Math.min(side[c - 1], corner));
         side[c] = row[c - 1] == 1 ? 1 + smallest : 0;   //@ dry
         corner = above;                          //@ dry
-        best = Math.max(best, side[c]);
+        best = Math.max(best, side[c]);          //@ dry
       }
     }
     return best * best;                          //@ end
@@ -433,7 +433,7 @@ int largestTent(const vector<vector<int>>& ground) {
       int above = side[c];
       side[c] = row[c - 1] ? 1 + min({above, side[c - 1], corner}) : 0;   //@ dry
       corner = above;                            //@ dry
-      best = max(best, side[c]);
+      best = max(best, side[c]);                 //@ dry
     }
   }
   return best * best;                            //@ end

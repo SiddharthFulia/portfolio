@@ -69,7 +69,7 @@ export default {
       *steps({ n }) {
         let rows = ['']
         const name = (row) => row || 'empty'
-        const draw = (at, say, length, longer, pair, good) => ({ at, say, vars: { length }, shorter: { cells: rows.map(name), tone: { pair: pair.map(name) } }, longer: { cells: longer, tone: { good } } })
+        const draw = (at, say, length, longer, pair, good) => ({ at, say, vars: { signs: length }, shorter: { cells: rows.map(name), tone: { pair: pair.map(name) } }, longer: { cells: longer, tone: { good } } })
         yield draw('begin', 'Begin with a single row without any sign. It will get its signs one by one, from the back to the front.', 0, [], [''], [])
         for (let length = 1; length <= n; length++) {
           const off = rows.map((row) => `0${row}`), on = rows.map((row) => `1${row}`)
