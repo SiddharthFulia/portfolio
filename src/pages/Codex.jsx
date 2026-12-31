@@ -324,9 +324,10 @@ export default function Codex() {
     [q]
   )
   const together = SHELF.filter((id) => q && [TOGETHER[id].name, TOGETHER[id].goal].some((t) => t.toLowerCase().includes(q)))
-  const found = sections.reduce((n, s) => n + s.games.length + s.soon.length, 0)
+  const found = sections.reduce((n, s) => n + s.games.length + s.soon.length, together.length)
+  const among = q ? SHELF.length : 0 // the search looks through the games for several as well
   const options = [
-    { key: ALL, label: 'All', count: found, total: GAMES.length, whole: true },
+    { key: ALL, label: 'All', count: found, total: GAMES.length + among, whole: true },
     ...sections.map(({ cat, id, games, soon, total }) => ({
       key: id, label: cat, hue: CAT_HUES[cat],
       count: games.length + soon.length,
@@ -334,7 +335,7 @@ export default function Codex() {
     })),
   ]
   const list = sections.filter((s) => (shown === ALL || s.id === shown) && s.games.length + s.soon.length > 0)
-  const count = list.reduce((n, s) => n + s.games.length, 0)
+  const count = list.reduce((n, s) => n + s.games.length, together.length)
   const soonCount = list.reduce((n, s) => n + s.soon.length, 0)
 
   // The cartridge belongs to "All". Once it is there it stays, only hidden: it
@@ -383,7 +384,7 @@ export default function Codex() {
                     className="min-h-[48px] w-full rounded-full border border-line-strong bg-surface-1 pl-10 pr-4 text-base text-ink-1 outline-none transition-colors placeholder:text-ink-2 focus:border-accent"
                   />
                 </label>
-                <CountLine count={count} total={PLAYABLE_GAMES.length} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} className="shrink-0" />
+                <CountLine count={count} total={PLAYABLE_GAMES.length + among} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} className="shrink-0" />
               </>
             ) : <ButtonLink to="/play" variant="primary" size="large" className="!min-h-[48px] !px-6">See who is at the tables</ButtonLink>}
           </div>
