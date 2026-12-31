@@ -6,8 +6,8 @@ import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import useQueryState from '../../hooks/useQueryState'
 import { BY_LEVEL, BY_SECTION, TOTAL } from 'virtual:algorithms/counts'
-import { loadNames } from '../data.js'
 import { FAMILIES, LEVELS, SECTIONS, SECTION_BY_ID, TECHNIQUES } from '../sections.js'
+import { findProblems, loadProblems } from './hub/find.js'
 import Found from './Found'
 import './library.css'
 
@@ -24,26 +24,10 @@ export function useProblems(wanted) {
   useEffect(() => {
     if (!wanted || state.list) return undefined
     let here = true
-    loadNames().then((list) => here && setState({ list, error: false }), () => here && setState({ list: null, error: true }))
+    loadProblems().then((list) => here && setState({ list, error: false }), () => here && setState({ list: null, error: true }))
     return () => { here = false }
   }, [wanted, state.list])
   return state
-}
-
-// Every word has to be in the title, the other names, the techniques or the topic.
-// Hits in the title come first, those that only stand in such a topic last.
-const textOf = new WeakMap()
-function find(list, query) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length) return list
-  const found = [[], [], []]
-  for (const p of list) {
-    let t = textOf.get(p)
-    if (!t) { const own = `${p.title} ${p.also} ${p.tags.join(' ')} ${p.level}`.toLowerCase(), s = SECTION_BY_ID[p.section]; textOf.set(p, t = [p.title.toLowerCase(), own, `${own} ${s.name} ${s.title}`.toLowerCase()]) }
-    const at = t[0].includes(words[0]) && words.every((w) => t[2].includes(w)) ? 0 : t.findIndex((text) => words.every((w) => text.includes(w)))
-    if (at >= 0) found[at].push(p)
-  }
-  return found.flat()
 }
 
 /** others: how many topics and lessons the same search has found. */
@@ -54,7 +38,7 @@ export default memo(function Library({ query, list, error, solved, others = 0, o
   const pick = (set) => (value) => { set(value); setView('problems') }
   const filtered = level !== 'all' || section !== ANY || tag !== ANY
 
-  const found = useMemo(() => (list ? find(list, query) : []), [list, query])
+  const found = useMemo(() => (list ? findProblems(list, query) : []), [list, query])
   const inside = useMemo(() => found.filter((p) => (section === ANY || p.section === section) && (tag === ANY || p.tags.includes(tag))), [found, section, tag])
   const rows = useMemo(() => (level === 'all' ? inside : inside.filter((p) => p.level === level)), [inside, level])
   const levels = useMemo(() => {

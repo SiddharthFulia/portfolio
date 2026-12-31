@@ -1,9 +1,11 @@
-// Searching topics, their parts and the lessons. Every word has to be there; what is
-// named like the search comes first, then the parts, then what only speaks of it.
+// Searching topics, their parts, the lessons and the problems. Every word has to be
+// there; what is named like the search comes first, then the parts, then what only
+// speaks of it.
 import PARTS from 'virtual:algorithms/parts'
 import { TOPICS } from '../../../components/algorithms/topics'
 import { FAMILIES, SECTION_BY_ID } from '../../sections.js'
 import { sectionPath } from '../../entry.js'
+import { loadNames } from '../../data.js'
 
 // Other words that people type for a topic.
 const ALSO = {
@@ -52,4 +54,44 @@ export function findPlaces(query) {
 export function findLessons(query) {
   const words = wordsOf(query)
   return words.length ? best(LESSONS.filter((l) => words.every((w) => has(l.all, w))).map((l) => ({ at: words.every((w) => has(l.name, w)) ? 0 : 1, hit: l.t }))) : []
+}
+
+// The names of all problems come in the order of the parts (scripts/algorithms/plugin.mjs),
+// so the numbers of the parts say which one a problem is in.
+function inParts(list) {
+  const nth = {}
+  return list.map((p) => {
+    let end = 0
+    const n = nth[p.section] = (nth[p.section] ?? 0) + 1, part = namedParts(p.section).find((x) => (end += x.count) >= n)
+    return part && part.id !== 'more' ? { ...p, part } : p
+  })
+}
+let problems
+/** Every problem with title, topic, part, level and techniques. */
+export const loadProblems = () => (problems ??= loadNames().then(inParts).catch((e) => { problems = null; throw e }))
+
+// "One pass" is "one pass" inside a line, but BFS, N queens and Nim stay as they are.
+const inLine = (title) => (/^([A-Z][A-Z ]|Dijkstra|Euler|Nim)/.test(title) ? title : title[0].toLowerCase() + title.slice(1))
+/** Where a problem belongs, for the line under its name: "Arrays, one pass". */
+export const homeOf = (p) => `${SECTION_BY_ID[p.section].name}${p.part ? `, ${inLine(p.part.title)}` : ''}`
+
+const texts = new WeakMap()
+function textsOf(p) {
+  let t = texts.get(p)
+  if (!t) {
+    const home = plain(`${SECTION_BY_ID[p.section].name} ${p.part?.title ?? ''}`), own = plain(`${p.title} ${p.also} ${p.tags.join(' ')} ${p.level}`)
+    texts.set(p, t = { title: plain(p.title), home, own, all: `${own} ${home}` })
+  }
+  return t
+}
+/** The problems for a search: named like it, in a topic or part named like it, then those that only have to do with it. */
+export function findProblems(list, query) {
+  const words = wordsOf(query), found = [[], [], [], [], []]
+  if (!words.length) return list
+  const every = (text) => words.every((w) => has(text, w)), phrase = ` ${words.join(' ')}`
+  for (const p of list) {
+    const t = textsOf(p)
+    if (every(t.all)) found[` ${t.title}`.includes(phrase) ? 0 : every(t.home) ? 1 : has(t.title, words[0]) ? 2 : every(t.own) ? 3 : 4].push(p)
+  }
+  return found.flat()
 }

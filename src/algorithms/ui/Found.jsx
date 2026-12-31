@@ -6,7 +6,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { heldIn } from '../../components/redesign/motion/usePlace'
-import { SECTION_BY_ID } from '../sections.js'
+import { homeOf } from './hub/find.js'
 import { Row, stayOf } from './Practice'
 
 const PART = 8
@@ -37,7 +37,7 @@ const Block = memo(function Block({ rows, solved, start }) {
   useEffect(() => (on ? undefined : whenNear(box.current, () => setOn(true))), [on])
   return (
     <div ref={box} className="alg-rows" style={on ? undefined : { '--n': rows.length }}>
-      {on && rows.map((p) => <Row key={p.slug} p={p} done={!!solved[p.slug]} note={`${SECTION_BY_ID[p.section].name}, ${p.level}`} />)}
+      {on && rows.map((p) => <Row key={p.slug} p={p} done={!!solved[p.slug]} note={`${homeOf(p)} · ${p.level}`} />)}
     </div>
   )
 })
