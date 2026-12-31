@@ -23,8 +23,7 @@ const HOME = [0, -1.25, 1.25, -2.5, 2.5, -0.62, 0.62, 1.9] // where each place s
 const NEXT = [0, -0.58, 0.58, -0.3, 0.3] // how far aside those stand who share a lane with somebody
 
 export default function makeScene(canvas, { live, looks, me, labels, marks, onHud, onLost }) {
-  let roomy = null // px the way to the end is wide
-  const stage = makeStage(canvas, { fov: 50, near: 0.3, far: 900, onFrame: frame, onSize: () => { roomy = null }, onLost })
+  const stage = makeStage(canvas, { fov: 50, near: 0.3, far: 900, onFrame: frame, onLost })
   if (!stage) return null
   const { scene, camera } = stage, seats = live.seats, bits = makeBits(), streaks = makeStreaks(), sounds = makeSounds(), spots = makeSpots(seats)
   stage.air(AIR, 60, 330)
@@ -35,8 +34,8 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
   const people = looks.map((look, i) => makeRunner(look, { own: i === me, cheap: i !== me && (seats > 4 || stage.quality < 2), shadow: stage.quality > 0, spot: (...spot) => spots.put(i, ...spot) }))
   scene.add(bits.mesh, streaks.mesh, spots.mesh, ...people.map((p) => p.group))
 
-  let course = null, town = null, gusts = null, time = 0, seenAt = 0, told = '', toldAt = 0, watching = me, started = false, counted = 9, homeAt = 0, wasPlace = 0, petals = 0, steps = 0, off = null, calmNow = calm.matches
-  const shown = Array.from({ length: seats }, () => null), was = Array.from({ length: seats }, () => null), aside = Array(seats).fill(0), rests = Array(seats).fill(0), named = Array(seats).fill(false), wides = [], tags = []
+  let course = null, town = null, gusts = null, time = 0, seenAt = 0, told = '', toldAt = 0, watching = me, started = false, counted = 9, homeAt = 0, wasPlace = 0, petals = 0, steps = 0, calmNow = calm.matches
+  const shown = Array.from({ length: seats }, () => null), was = Array.from({ length: seats }, () => null), aside = Array(seats).fill(0), rests = Array(seats).fill(0), named = Array(seats).fill(null), wides = [], tags = []
   const eye = new Vector3(0, 12, 14), look = new Vector3(0, 0, -40), spot = new Vector3(), lens = { shake: 0, wide: 0, zoom: 0, set: false }
 
   function build(seed) {
@@ -210,32 +209,35 @@ export default function makeScene(canvas, { live, looks, me, labels, marks, onHu
       const plate = homeAt && Math.abs(x - stage.size.w / 2) < half + 112 && y < stage.size.h * 0.17 + 150 // where the place is written
       seen = spot.z < 1 && !plate && Math.abs(spot.x) < 0.96 && y > 74 && y < stage.size.h * 0.86 && !tags.some((t) => Math.abs(t.x - x) < t.half + half + room && Math.abs(t.y - y) < 22 + room)
       if (seen) tags.push({ x, y, half })
-      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${mix(1, 0.78, clamp(far / 45)).toFixed(3)})`
+      if (seen) el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%) scale(${mix(1, 0.78, clamp(far / 45)).toFixed(2)})`
     }
+    if (named[i] !== seen) el.style.opacity = seen ? 1 : 0
     named[i] = seen
-    el.style.opacity = seen ? 1 : 0
   }
 
   // ── what the page writes over it ──
   function tell(list, places, s, step, over) {
     // Heads close together on the way make room for each other: the own one stays where it is.
-    const way = (roomy ??= marks[0]?.parentElement?.clientWidth || 400), order = list.map((_, i) => i).sort((a, b) => places[a] - places[b] || a - b), n = order.length, room = Math.min(20, way / (2 * n))
+    const order = list.map((_, i) => i).sort((a, b) => places[a] - places[b] || a - b), n = order.length, room = Math.min(20, way / (2 * n))
     const spots = list.map((p) => clamp(p.d / LENGTH) * way), mid = Math.max(0, order.indexOf(me)), own = order[mid]
     spots[own] = Math.min(way - mid * room, Math.max((n - 1 - mid) * room, spots[own]))
     for (let k = mid - 1; k >= 0; k--) spots[order[k]] = Math.min(way - k * room, Math.max(spots[order[k]], spots[order[k + 1]] + room))
     for (let k = mid + 1; k < n; k++) spots[order[k]] = Math.max((n - 1 - k) * room, Math.min(spots[order[k]], spots[order[k - 1]] - room))
-    list.forEach((p, i) => { const el = marks[i]; if (el) { el.style.left = `${((spots[i] / way) * 100).toFixed(2)}%`; el.style.zIndex = i === me ? 20 : 10 - places[i]; el.style.opacity = p.on ? 1 : 0.3 } })
-    const p = list[me], now = { begun: step > 0, place: p ? places[me] : 0, of: list.filter((o) => o.on).length, time: p?.time || 0, home: !!p?.time, left: p ? Math.max(0, Math.ceil(LENGTH - p.d)) : 0, seconds: Math.max(0, Math.floor(step / TPS)), ends: s.end && !over ? Math.max(0, Math.ceil((s.end - s.n) / TPS)) : -1, over, watching: watching === me ? -1 : watching, leader: places.indexOf(1) }
+    list.forEach((p, i) => { const el = marks[i]; if (el) { el.style.transform = `translateX(${spots[i].toFixed(1)}px)`; el.style.zIndex = i === me ? 20 : 10 - places[i]; el.style.opacity = p.on ? 1 : 0.3 } })
+    const p = list[me], now = { begun: step > 0, place: p ? places[me] : 0, of: list.filter((o) => o.on).length, time: p?.time || 0, home: !!p?.time, left: p ? Math.max(0, Math.ceil((LENGTH - p.d) / 50) * 50) : 0, seconds: Math.max(0, Math.floor(step / TPS)), ends: s.end && !over ? Math.max(0, Math.ceil((s.end - s.n) / TPS)) : -1, over, watching: watching === me ? -1 : watching, leader: places.indexOf(1) }
     const text = JSON.stringify(now)
     if (text !== told) { told = text; onHud(now) }
   }
 
-  void off
+  // What stands beside the way to the end changes its width.
+  let way = 400
+  const wide = new ResizeObserver(([e]) => { way = e.contentRect.width || way })
+  if (marks[0]) wide.observe(marks[0].parentElement)
   stage.start()
   return {
     /** Asks the hand what it wants, and tells it in which lane the own runner is. */
     want(steer) { live.input = steer.read(performance.now(), was[me]?.lane ?? 1) },
     watch() { for (let k = 1; k <= seats; k++) { const i = (watching + k) % seats; if (was[i] && live.newest?.runners[i]?.on) { watching = i; lens.set = false; return } } },
-    dispose() { sounds.stop(); people.forEach((p) => p.dispose()); town?.dispose(); stage.dispose() },
+    dispose() { wide.disconnect(); sounds.stop(); people.forEach((p) => p.dispose()); town?.dispose(); stage.dispose() },
   }
 }
