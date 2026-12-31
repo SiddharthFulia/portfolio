@@ -163,7 +163,7 @@ export default function Canvas({ view, states, rows, mates, state, width, scale 
 
   // A drawing that is wider than the page follows what the step is about.
   const over = plan && plan.w * scale > width + 1
-  const me = useRef({ box: null, at: [], marked: [] }).current
+  const me = useRef({ box: null, at: [], marked: [], fresh: [] }).current
   useEffect(() => {
     if (!over || !mates) return undefined
     const box = scroller.current
@@ -181,14 +181,22 @@ export default function Canvas({ view, states, rows, mates, state, width, scale 
     const about = (is) => shapes.filter((s) => is(s) && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
     me.at = about((s) => s.tone === 'now' || s.t === 'tag')
     me.marked = ['bad', 'pair', 'good'].map((tone) => about((s) => s.tone === tone)).find((x) => x.length) ?? []
+    const { was } = me
+    me.was = new Map(shapes.map((s) => [s.k, s.text]))
+    me.fresh = was ? about((s) => s.tone && s.tone !== 'gone' && s.text !== undefined && was.get(s.k) !== s.text) : []
     // Without a place in focus it is about what is marked: all of it, or its beginning if that is too wide.
-    const all = mates ? [...mates] : [me], focus = all.flatMap((m) => m.at), at = focus.length ? focus : all.flatMap((m) => m.marked)
+    const all = mates ? [...mates] : [me]
+    let focus = all.flatMap((m) => m.at)
+    // Rows that move together: a value that one of them has just got is shown, with the place in focus if both fit.
+    const fresh = all.length > 1 ? all.flatMap((m) => m.fresh) : [], both = [...focus, ...fresh]
+    if (fresh.length && focus.length) focus = (Math.max(...both) - Math.min(...both) + 50) * scale <= width ? both : fresh
+    const at = focus.length ? focus : all.flatMap((m) => m.marked)
     if (!at.length) return
     const box = mates ? all[0].box : scroller.current, left = Math.min(...at) * scale, end = (Math.max(...at) + 50) * scale
     const long = !focus.length && end - left > box.clientWidth, right = long ? left + 50 * scale : end
     if (long && at.some((x) => x * scale >= box.scrollLeft && (x + 50) * scale <= box.scrollLeft + box.clientWidth)) return
     if (left < box.scrollLeft + 16 || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, (left + right) / 2 - box.clientWidth / 2), behavior: ms < 60 ? 'auto' : 'smooth' })
-  }, [shapes, over, scale, ms, mates, me])
+  }, [shapes, over, scale, width, ms, mates, me])
 
   if (!plan) return null
   return (
