@@ -124,16 +124,20 @@ export default {
       code: {
         python: `
 def most_bridges(plans):
-    def build(i, built):
+    built = []
+
+    def build(i):
         if i == len(plans):
             return len(built)                        #@ done
         n, s = plans[i]
         best = 0
         if all((n - a) * (s - b) >= 0 for a, b in built):   #@ fits
-            best = build(i + 1, built + [plans[i]])  #@ take
-        return max(best, build(i + 1, built))        #@ leave
+            built.append(plans[i])
+            best = build(i + 1)                      #@ take
+            built.pop()
+        return max(best, build(i + 1))               #@ leave
 
-    return build(0, [])                              #@ end
+    return build(0)                                  #@ end
 `,
         js: `
 function mostBridges(plans) {

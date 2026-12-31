@@ -79,7 +79,7 @@ export default {
       id: 'every-group',
       name: 'Try every group of four',
       time: 'O(n⁴)', space: 'O(n)',
-      cost: 'Four loops inside each other look at n · (n − 1) · (n − 2) · (n − 3) / 24 groups. Only the groups that fit are stored, counted here with n entries.',
+      cost: 'Four loops inside each other look at n · (n − 1) · (n − 2) · (n − 3) / 24 groups. Only the groups that fit are stored, counted here with n entries, though there can be far more.',
       idea: ['Choose a first slip, a second behind it, a third behind that and a fourth behind the third. Add them up.', 'If the sum is the gap, sort the four amounts and keep them in a set. Two groups with the same amounts look the same once they are sorted, and the set keeps only one of them.'],
       right: 'Four slips can be put in the order in which they lie on the desk in one way only, so every choice comes up exactly once. None is left out, and the set takes care of those that look alike.',
       use: 'For a few dozen slips, or to check a faster way. With 200 slips it already takes noticeably long.',
@@ -227,7 +227,7 @@ vector<vector<int>> fourSlips(const vector<int>& slips, long long gap) {
             sums.push(sum)
           }
           yield {
-            at: 'store',
+            at: j ? ['before', 'store'] : 'before',
             say: j === 0 ? `Wanted are two pairs that make ${gap} together. Nothing lies in front of ${slips[0]}, so there is no pair to store yet.` : `Write ${slips[j]} into the map with ${j === 1 ? 'the slip' : j === 2 ? 'both slips' : `each of the ${j} slips`} in front of it, under the sum of the pair. Later slips can look ${j === 1 ? 'it' : 'them'} up.`,
             vars: { gap },
             slips: { cells: slips, at: { j }, tone: { now: [j], pair: range(0, j) } },
@@ -248,7 +248,7 @@ def four_slips(slips, gap):
             for x in pairs.get(need, ()):
                 group = sorted((x, need - x, third, fourth))
                 found.add(tuple(group))                       #@ found
-        for first in slips[:j]:
+        for first in slips[:j]:                               #@ before
             smaller = min(first, third)
             pairs.setdefault(first + third, set()).add(smaller)  #@ store
     return [list(group) for group in found]                   #@ end

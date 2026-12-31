@@ -506,14 +506,14 @@ function completeAt(sizes, q) {
     },
   ],
   mistakes: [
-    { title: 'Forgetting that the others go on in between', text: 'Adding up the sizes in the order of the list is right only if every file fits into one turn. As soon as one has to join the line again, others pass it.', wrong: 'Sends one whole file after the other', shows: { sizes: [4, 1], q: 2 } },
+    { title: 'Forgetting that the others go on in between', text: 'Adding up the sizes in the order of the list is right only if every file before the last one fits into one turn. As soon as one of these has to join the line again, others pass it.', wrong: 'Sends one whole file after the other', shows: { sizes: [4, 1], q: 2 } },
     { title: 'Counting a full turn for a short rest', text: 'If only one block is left, only one is sent, and the next file begins right away. Add what was really sent, not `q`.', wrong: 'Counts q blocks for every turn', shows: { sizes: [1, 2], q: 2 } },
     { title: 'Going around once more with nothing left', text: 'If the rest fits exactly into the turn, the file is complete at its end. Test whether something is left, not whether the turn was full.', wrong: 'Lets a file join again although nothing is left of it', shows: { sizes: [2, 3], q: 2 } },
     { title: 'Treating front and back alike', text: 'When a file sends its last block, those behind it in line have not had their turn of this round yet. They have had one turn less.', wrong: 'Gives the files behind as many turns as those in front', shows: { sizes: [1, 1], q: 1 } },
   ],
   questions: [
     { q: 'How should q be chosen in practice?', a: 'A small q is fair, short files are complete soon. But each change costs a little time in reality, and with a tiny q the changes take more than the work. A very large q turns it into one file after the other.' },
-    { q: 'What if a change from one file to the next costs time?', a: 'With the queue, add the cost before each turn that goes to another file. With the sums, also count the turns that everybody has had by then, and add that number times the cost.' },
+    { q: 'What if a change from one file to the next costs time?', a: 'With the queue, add the cost before each turn that goes to another file. With the sums, also count the turns that everybody has had by then, without those in which a file follows itself. Add that number times the cost.' },
     { q: 'What if files join later?', a: 'Then the order in line depends on when they come, and the count by front and behind does not hold any more. Play the turns, and put new files into the queue as soon as their time has come. Agree on who goes first when a new file and a returning one come together.' },
     { q: 'Why does the sort need the order of the line for equal turns?', a: 'Two files with equally many turns drop out in the same round, and there the one in front is first. When it is taken, the other one is still in line with one turn less. Python, Java and `stable_sort` in C++ keep that order by themselves.' },
     { q: 'Can it be done without a Fenwick tree?', a: 'Yes, with anything that counts complete files up to a place and takes in new ones, for example a segment tree. Merge sort can count them too, while it sorts the files by turns.' },

@@ -69,8 +69,8 @@ export default {
       yield draw('The story ends in a chapter with nothing below it: 10, 7, 9 and 2.', { pair: [3, 9, 10, 11] })
       yield draw('6 + 5 + 10 = 21, and the 10 is an end. This way belongs into the answer, with all its chapters.', { good: [0, 1, 3] }, [[6, 5, 10]])
       yield draw('6 + 5 + 3 + 7 = 21 as well. All ways that fit are wanted, also longer ones.', { good: [0, 1, 4, 9] }, [[6, 5, 10], [6, 5, 3, 7]])
-      yield draw('6 + 11 + 4 = 21 does not count. The story goes on with the 2, and then it has 23 pages.', { bad: [0, 2, 6] })
-      yield draw('6, 5, 3, 9 has 23 pages too. So the answer has two ways.', { bad: [10], good: [3, 9], pair: [0, 1, 4] })
+      yield draw('6 + 11 + 4 = 21 does not count. The story goes on with the 2, and then it has 23 pages.', { bad: [0, 2, 6] }, [[6, 5, 10], [6, 5, 3, 7]])
+      yield draw('6, 5, 3, 9 has 23 pages too. So the answer has two ways.', { bad: [10], good: [3, 9], pair: [0, 1, 4] }, [[6, 5, 10], [6, 5, 3, 7]])
     },
   },
   cases: [
@@ -126,7 +126,7 @@ export default {
           const below = kids[i].filter((k) => k !== null)
           if (!below.length) {
             if (rest === 0) found.push(way)
-            yield draw('end', rest === 0 ? `The story ends at ${cells[i]} and no page is left. The list goes into the answer as it is.` : `The story ends at ${cells[i]}, but ${rest < 0 ? `it had ${pagesOf(-rest)} too many` : `${pagesOf(rest)} ${rest === 1 ? 'is' : 'are'} missing`}. This way does not fit.`, rest === 0 ? { good: [...open, i], pair: [] } : { bad: [i] }, { rest }, rest === 0 ? 'good' : 'bad')
+            yield draw(rest === 0 ? ['end', 'keep'] : 'end', rest === 0 ? `The story ends at ${cells[i]} and no page is left. The list goes into the answer as it is.` : `The story ends at ${cells[i]}, but ${rest < 0 ? `it had ${pagesOf(-rest)} too many` : `${pagesOf(rest)} ${rest === 1 ? 'is' : 'are'} missing`}. This way does not fit.`, rest === 0 ? { good: [...open, i], pair: [] } : { bad: [i] }, { rest }, rest === 0 ? 'good' : 'bad')
           } else {
             open.push(i)
             for (const [n, k] of below.entries()) {
@@ -154,7 +154,7 @@ def readings_of_length(root, pages):
         way = before + [node.value]            #@ copy
         rest -= node.value
         if not node.left and not node.right and rest == 0:    #@ end
-            found.append(way)
+            found.append(way)                  #@ keep
         read(node.left, way, rest)             #@ down
         read(node.right, way, rest)            #@ down
 
@@ -168,7 +168,7 @@ function readingsOfLength(root, pages) {
     if (!node) return;
     const way = before.concat(node.value);                          //@ copy
     rest -= node.value;
-    if (!node.left && !node.right && rest === 0) found.push(way);   //@ end
+    if (!node.left && !node.right && rest === 0) found.push(way);   //@ end keep
     read(node.left, way, rest);                                     //@ down
     read(node.right, way, rest);                                    //@ down
   }
@@ -192,7 +192,7 @@ class Solution {
     List<Integer> way = new ArrayList<>(before);                          //@ copy
     way.add(node.value);                                                  //@ copy
     rest -= node.value;
-    if (rest == 0 && node.left == null && node.right == null) found.add(way);   //@ end
+    if (rest == 0 && node.left == null && node.right == null) found.add(way);   //@ end keep
     read(node.left, way, rest, found);                                    //@ down
     read(node.right, way, rest, found);                                   //@ down
   }
@@ -207,7 +207,7 @@ void read(TreeNode* node, const vector<int>& before, int rest, vector<vector<int
   vector<int> way = before;                                               //@ copy
   way.push_back(node->value);                                             //@ copy
   rest -= node->value;
-  if (!node->left && !node->right && rest == 0) found.push_back(way);     //@ end
+  if (!node->left && !node->right && rest == 0) found.push_back(way);     //@ end keep
   read(node->left, way, rest, found);                                     //@ down
   read(node->right, way, rest, found);                                    //@ down
 }
@@ -392,7 +392,7 @@ vector<vector<int>> readingsOfLength(TreeNode* root, int pages) {
           if (below.length) yield draw(['write', 'down'], `Write down ${v}. Pages left: ${rest}. Go on with ${below.map((k) => cells[k]).join(', then ')}.`, { now: [i], pair: open.slice(0, -1) }, { now: last() }, { rest })
           else {
             if (rest === 0) found.push(open.map((k) => cells[k]))
-            yield draw(['write', 'fits'], rest === 0 ? `Write down ${v}. The story ends and no page is left. Copy the list into the answer.` : `Write down ${v}. The story ends, but ${pagesOf(rest)} ${rest === 1 ? 'is' : 'are'} missing.`, rest === 0 ? { good: [...open], pair: [] } : { bad: [i], pair: open.slice(0, -1) }, rest === 0 ? { good: open.map((_, k) => k) } : { bad: last() }, { rest })
+            yield draw(['write', 'fits', ...(rest === 0 ? ['keep'] : [])], rest === 0 ? `Write down ${v}. The story ends and no page is left. Copy the list into the answer.` : `Write down ${v}. The story ends, but ${pagesOf(rest)} ${rest === 1 ? 'is' : 'are'} missing.`, rest === 0 ? { good: [...open], pair: [] } : { bad: [i], pair: open.slice(0, -1) }, rest === 0 ? { good: open.map((_, k) => k) } : { bad: last() }, { rest })
           }
           for (const k of below) yield* read(k, rest)
           yield draw('erase', `${below.length ? `Everything below ${v} is read` : `Leave ${v}`}. Cross it out, ${open.length > 1 ? `and the list ends with ${cells[open.at(-2)]} again.` : 'and the list is empty as in the beginning.'}`, { now: [i], pair: open.slice(0, -1) }, { gone: last() }, { rest })
@@ -415,7 +415,7 @@ def readings_of_length(root, pages):
         way.append(node.value)              #@ write
         rest -= node.value
         if not node.left and not node.right and rest == 0:    #@ fits
-            found.append(way[:])
+            found.append(way[:])            #@ keep
         read(node.left, rest)               #@ down
         read(node.right, rest)              #@ down
         way.pop()                           #@ erase
@@ -430,7 +430,7 @@ function readingsOfLength(root, pages) {
     if (!node || node.value > rest) return;                                 //@ skip
     way.push(node.value);                                                   //@ write
     rest -= node.value;
-    if (!node.left && !node.right && rest === 0) found.push(way.slice());   //@ fits
+    if (!node.left && !node.right && rest === 0) found.push(way.slice());   //@ fits keep
     read(node.left, rest);                                                  //@ down
     read(node.right, rest);                                                 //@ down
     way.pop();                                                              //@ erase
@@ -458,7 +458,7 @@ class Solution {
     way.add(node.value);                                   //@ write
     rest -= node.value;
     if (node.left == null && node.right == null && rest == 0) {   //@ fits
-      found.add(new ArrayList<>(way));
+      found.add(new ArrayList<>(way));                     //@ keep
     }
     read(node.left, rest);                                 //@ down
     read(node.right, rest);                                //@ down
@@ -474,7 +474,7 @@ void read(TreeNode* node, int rest, vector<int>& way, vector<vector<int>>& found
   if (!node || node->value > rest) return;                                //@ skip
   way.push_back(node->value);                                             //@ write
   rest -= node->value;
-  if (!node->left && !node->right && rest == 0) found.push_back(way);     //@ fits
+  if (!node->left && !node->right && rest == 0) found.push_back(way);     //@ fits keep
   read(node->left, rest, way, found);                                     //@ down
   read(node->right, rest, way, found);                                    //@ down
   way.pop_back();                                                         //@ erase

@@ -104,7 +104,7 @@ export default {
         'If it comes back after `k` throws, this child is in a loop of `k` children. If it has not come back after `n` throws, it never will: a loop cannot have more than `n` children. Keep the largest `k`.',
       ],
       right: 'From each child of a loop, the ball visits every child of the loop once and then returns. So the number of throws is the length. From a child outside, the ball never returns, and that is certain after n throws. As every child gets a turn, no loop is missed.',
-      use: 'For a few dozen children, or when there is no room for notes. It needs nothing but two variables.',
+      use: 'For a few dozen children, or when there is no room for notes. It needs nothing but a few variables.',
       views: { yard: { type: 'graph', label: 'an arrow leads to the child who gets the ball', directed: true } },
       *steps({ next }) {
         const n = next.length
@@ -212,7 +212,7 @@ int longestLoop(const vector<int>& next) {
         'When nobody has to leave any more, only the loops are left, without anything around them. Go round each of them once and count.',
       ],
       right: 'Nobody in a loop is ever sent home, for the child before it in the loop still throws to it. And everybody outside goes in the end: each child that is left still gets a ball from one who is left. So there are as many throwers as catchers, everybody gets exactly one ball, and that is only possible in loops.',
-      use: 'When you want to know all loops or all children outside them. It is the method for putting tasks into an order, and what it cannot put into order are the loops.',
+      use: 'When you want to know all loops or all children outside them. It is also the method for putting tasks into an order. There the loops are left over, and with them all tasks that wait for a loop.',
       views: { yard: { type: 'graph', label: 'the yard, faint ones have gone home', directed: true }, count: { type: 'row', label: 'for each child: how many throw to it' } },
       *steps({ next }) {
         const n = next.length, count = Array(n).fill(0), gone = [], counted = []
@@ -226,7 +226,7 @@ int longestLoop(const vector<int>& next) {
           const free = !count[to]
           if (free) line.push(to)
           gone.push(child)
-          yield draw(free ? ['leave', 'free'] : 'leave', `${child} gets no ball and goes home. ${free ? `Now nobody throws to ${to} any more, so ${to} is next.` : `${to} still gets a ball from ${count[to] === 1 ? '1 other child' : `${count[to]} others`} and stays.`}`, { gone: gone.slice(0, -1), now: [child], pair: [to] }, { gone: arrows(next, gone.slice(0, -1)), now: arrows(next, [child]) }, {}, { gone: gone.slice(0, -1), now: [child], pair: [to] })
+          yield draw(free ? ['leave', 'free'] : 'leave', `${child} gets no ball and goes home. ${free ? `Now nobody throws to ${to} any more, so ${to} has to go home too.` : `${to} still gets a ball from ${count[to] === 1 ? '1 other child' : `${count[to]} others`} and stays.`}`, { gone: gone.slice(0, -1), now: [child], pair: [to] }, { gone: arrows(next, gone.slice(0, -1)), now: arrows(next, [child]) }, {}, { gone: gone.slice(0, -1), now: [child], pair: [to] })
         }
         let longest = 0, best = []
         for (const start of upTo(n)) {

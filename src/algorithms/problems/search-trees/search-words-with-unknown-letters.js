@@ -610,7 +610,7 @@ function findFits(words, patterns) {
   questions: [
     { q: 'What happens if a pattern has only points?', a: 'Then every path of this length is visited, until the first mark is met on that level. To answer such a question at once, note which lengths of words there are.' },
     { q: 'How do I get the words that fit, and not only yes or no?', a: 'Do not stop at the first hit. Keep the letters of the path, and write them down at each mark on the last level. In the tree this takes only little more time, because words with the same beginning are found together.' },
-    { q: 'Why not turn the pattern into a regular expression?', a: 'That works, a point even means the same there. But the expression is then compared with each word, so it is the first approach with shorter code.' },
+    { q: 'Why not turn the pattern into a regular expression?', a: 'That works if the expression has to match the whole word, otherwise `.am` is also found inside lamp. But it is still compared with each word, so it is the first approach with shorter code.' },
     { q: 'What if a star stands for any number of letters?', a: 'Then the lengths need not agree any more. In the tree a star may stay at the node or go down to any child and be asked again. That is a different problem, and it needs care that no node is tried twice for the same place.' },
     { q: 'Would it help to sort the words by length?', a: 'Yes, for the first approach. Keep one list for each length and look only into the right one. With 10 lengths that saves about nine tenths of the comparisons, but the rest still grows with the list.' },
   ],

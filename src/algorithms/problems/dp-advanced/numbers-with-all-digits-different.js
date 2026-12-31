@@ -84,7 +84,7 @@ export default {
         'The box can be a single number with ten bits, one for each digit. A bit is 1 if the digit has been taken out.',
       ],
       right: 'Each number is tested by laying it, exactly as the task says. The box is full again before every number, because the plates are laid one at a time.',
-      use: 'For n up to some million. Look at the hundreds in the picture: all of them give the same count. There must be a way to know it without testing.',
+      use: 'For n up to some million. Look at the full hundreds from 100 to 499 in the picture: each of them gives 72. There must be a way to know it without testing.',
       views: { box: BOX, hundreds: { type: 'grid', label: 'count per hundred, a row per thousand' } },
       *steps({ n }) {
         const rows = []
@@ -190,7 +190,7 @@ int countPlates(long long n) {
         const size = String(n).length, rows = []
         let count = Math.min(9, n)
         const draw = (at, say, used, marks = {}) => ({ at, say, vars: { count }, box: box({ gone: used, good: range(0, 10).filter((d) => !used.includes(d)) }), grown: { rows: rows.length ? rows.slice(-5) : [Array(10).fill('')], top: range(0, 10).map((d) => `_${d}`), tone: marks } })
-        yield draw('first', `Begin with one digit. 0 is no house number, so ${count > 1 ? `1 to ${count} work: ${count} numbers` : 'only 1 is there'}.`, [0])
+        yield draw('first', `Begin with one digit. 0 is no house number, so ${count > 1 ? `1 to ${count} work: ${count} numbers` : 'only 1 is there'}.${size > 1 ? ' The program finishes each beginning before the next one, here we count by length.' : ''}`, [0])
         if (n >= 45) yield draw('take', 'Take the 4 out of the box. Nine digits are left, so 4 grows to 40, 41, 42, 43, then 45 and so on. 44 is never made.', [4])
         for (let long = 2; long <= size; long++) for (let front = long === 2 ? 0 : 10 ** (long - 3); front < 10 ** (long - 2) && front * 100 <= n; front++) {
           if (front && !works(front)) continue
@@ -503,7 +503,7 @@ function countPlates(n) {
   ],
   questions: [
     { q: 'How many such numbers are there in all?', a: '8,877,690, and the largest is 9,876,543,210. With ten digits there are 9 · 9 · 8 · 7 · 6 · 5 · 4 · 3 · 2 · 1 = 3,265,920 of them. A number with eleven digits would need one digit twice.' },
-    { q: 'Can I remember which digits are used instead?', a: 'Yes. The set of used digits is one of 1,024, and a table over place and set answers the question too. But all sets of the same size have the same answer in this table. Ten sizes say as much as 1,024 sets.' },
+    { q: 'Can I remember which digits are used instead?', a: 'Yes. The set of used digits is one of 1,024, and a table over place and set answers the question too. But all sets of the same size have the same answer in this table. Eleven sizes, 0 to 10, say as much as 1,024 sets.' },
     { q: 'How many numbers have a digit twice?', a: 'Take all numbers from 1 to n and subtract the ones counted here. Counting what is not wanted is often shorter, because “at least one digit twice” has many forms and “all different” has only one.' },
     { q: 'Why multiply and not add?', a: 'Each choice for one place can be combined with each choice for the next. Four first digits with nine second digits each make 4 · 9 beginnings. You add only things that exclude each other, such as different lengths.' },
     { q: 'Does it work in base two?', a: 'With two digits there are only 1 and 10 in base two. In base sixteen the box has 16 digits, and the products begin with 15 · 15 · 14.' },

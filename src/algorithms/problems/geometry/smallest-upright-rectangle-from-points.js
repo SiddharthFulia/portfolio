@@ -111,7 +111,7 @@ export default {
           }
           const { missing } = corners(posts, i, j), better = !missing.length && (!best || size(a, b) < best)
           if (better) { best = size(a, b); pair = [i, j] }
-          yield { at: better ? ['search', 'keep'] : 'search', say: missing.length ? `${name(a)} and ${name(b)}: the others have to be at ${name([a[0], b[1]])} and ${name([b[0], a[1]])}. The list has no post at ${missing.map(name).join(' and none at ')}.` : `${name(a)} and ${name(b)}: the list has posts at ${name([a[0], b[1]])} and ${name([b[0], a[1]])}. The area is ${times(a, b)}${better ? ', the best so far' : `, not less than ${best}`}.`, vars: { best }, meadow: draw(posts, i, j) }
+          yield { at: missing.length ? 'search' : ['search', 'area', ...(better ? ['keep'] : [])], say: missing.length ? `${name(a)} and ${name(b)}: the others have to be at ${name([a[0], b[1]])} and ${name([b[0], a[1]])}. The list has no post at ${missing.map(name).join(' and none at ')}.` : `${name(a)} and ${name(b)}: the list has posts at ${name([a[0], b[1]])} and ${name([b[0], a[1]])}. The area is ${times(a, b)}${better ? ', the best so far' : `, not less than ${best}`}.`, vars: { best }, meadow: draw(posts, i, j) }
         }
         yield { at: 'end', say: best ? `All pairs are tried. The smallest pen has an area of ${best}.` : 'All pairs are tried, and no pen can be built. The answer is 0.', vars: { best }, meadow: pen(posts, pair) }
         return best
@@ -126,8 +126,8 @@ def smallest_pen(posts):
             if x1 == x2 or y1 == y2:         #@ skip
                 continue                     #@ skip
             if [x1, y2] in posts and [x2, y1] in posts:   #@ search
-                area = abs(x1 - x2) * abs(y1 - y2)
-                if best == 0 or area < best:
+                area = abs(x1 - x2) * abs(y1 - y2)   #@ area
+                if best == 0 or area < best: #@ area
                     best = area              #@ keep
     return best                              #@ end
 `,
@@ -145,8 +145,8 @@ function smallestPen(posts) {
       const [x1, y1] = posts[i], [x2, y2] = posts[j];
       if (x1 === x2 || y1 === y2) continue;  //@ skip
       if (has(x1, y2) && has(x2, y1)) {      //@ search
-        const area = Math.abs(x1 - x2) * Math.abs(y1 - y2);
-        if (best === 0 || area < best) best = area;   //@ keep
+        const area = Math.abs(x1 - x2) * Math.abs(y1 - y2);   //@ area
+        if (best === 0 || area < best) best = area;   //@ area keep
       }
     }
   }
@@ -169,8 +169,8 @@ class Solution {
         int x1 = posts[i][0], y1 = posts[i][1], x2 = posts[j][0], y2 = posts[j][1];
         if (x1 == x2 || y1 == y2) continue;  //@ skip
         if (has(posts, x1, y2) && has(posts, x2, y1)) {   //@ search
-          long area = (long) Math.abs(x1 - x2) * Math.abs(y1 - y2);
-          if (best == 0 || area < best) best = area;      //@ keep
+          long area = (long) Math.abs(x1 - x2) * Math.abs(y1 - y2);   //@ area
+          if (best == 0 || area < best) best = area;   //@ area keep
         }
       }
     }
@@ -198,8 +198,8 @@ long long smallestPen(const vector<vector<int>>& posts) {
       int x1 = posts[i][0], y1 = posts[i][1], x2 = posts[j][0], y2 = posts[j][1];
       if (x1 == x2 || y1 == y2) continue;    //@ skip
       if (has(posts, x1, y2) && has(posts, x2, y1)) {     //@ search
-        long long area = (long long)abs(x1 - x2) * abs(y1 - y2);
-        if (best == 0 || area < best) best = area;        //@ keep
+        long long area = (long long)abs(x1 - x2) * abs(y1 - y2);   //@ area
+        if (best == 0 || area < best) best = area;   //@ area keep
       }
     }
   }
@@ -334,8 +334,8 @@ long long smallestPen(const vector<vector<int>>& posts) {
     {
       id: 'same-heights-again',
       name: 'Two heights that come again in a later column',
-      time: 'O(n · c)', space: 'O(n · c)',
-      cost: 'c is the largest number of posts in one column. If all posts stand in two columns, that is still about n² / 4 pairs. If they are spread over the meadow, c is small and hardly anything is left to do.',
+      time: 'O(n · c + n log n)', space: 'O(n · c)',
+      cost: 'c is the largest number of posts in one column. If all posts stand in two columns, that is still about n² / 4 pairs. If they are spread over the meadow, c is small and little is left but sorting the columns, n log n steps.',
       idea: [
         'Look at the left and the right side of a pen instead of its corners. Each side is a pair of posts in one column. A pen is there when the same two heights come up in two columns.',
         'Go through the columns from left to right. For each pair of heights in a column, look up in which column it was last. If there is one, that makes a pen. Then note the current column for this pair.',

@@ -232,7 +232,7 @@ int playingTime(const vector<int>& chapters, int discs) {
           }
           rows[k][end] = best
           const row = `${discs(k + 1)}, up to the ${chapters[end]}`
-          yield draw('cell', from < 0 ? `${row}: another disc does not help here. It stays at ${best}, as in the row above.` : `${row}: best if the last disc begins with ${from === end ? 'this chapter' : `the ${chapters[from]}`}. It plays ${lastBest}, those before it ${rows[k - 1][from - 1]}, so ${best} is needed.`, { end, best }, { now: [[k, end]], [from < 0 ? 'kept' : 'pair']: [[k - 1, from < 0 ? end : from - 1]] }, [[[k - 1, from < 0 ? end : from - 1], [k, end]]])
+          yield draw(from >= 0 ? 'cell' : end ? ['copy', 'cell'] : 'copy', from < 0 ? `${row}: another disc does not help here. It stays at ${best}, as in the row above.` : `${row}: best if the last disc begins with ${from === end ? 'this chapter' : `the ${chapters[from]}`}. It plays ${lastBest}, those before it ${rows[k - 1][from - 1]}, so ${best} is needed.`, { end, best }, { now: [[k, end]], [from < 0 ? 'kept' : 'pair']: [[k - 1, from < 0 ? end : from - 1]] }, [[[k - 1, from < 0 ? end : from - 1], [k, end]]])
         }
         yield draw('done', `The last cell stands for all chapters and all discs. The answer is ${rows[have - 1][n - 1]}.`, {}, { good: [[have - 1, n - 1]] })
         return rows[have - 1][n - 1]
@@ -245,7 +245,7 @@ def playing_time(chapters, discs):
     for i in range(1, n):
         best[i] = best[i - 1] + chapters[i]   #@ one
     for _ in range(min(discs, n) - 1):
-        row = best[:]
+        row = best[:]                         #@ copy
         for end in range(n):
             last = 0
             for start in range(end, 0, -1):
@@ -260,7 +260,7 @@ function playingTime(chapters, discs) {
   let best = [chapters[0]];                   //@ one
   for (let i = 1; i < n; i++) best.push(best[i - 1] + chapters[i]);   //@ one
   for (let disc = 2; disc <= Math.min(discs, n); disc++) {
-    const row = [...best];
+    const row = [...best];                    //@ copy
     for (let end = 0; end < n; end++) {
       let last = 0;
       for (let start = end; start > 0; start--) {
@@ -281,7 +281,7 @@ class Solution {
     int[] best = chapters.clone();            //@ one
     for (int i = 1; i < n; i++) best[i] += best[i - 1];   //@ one
     for (int disc = 2; disc <= Math.min(discs, n); disc++) {
-      int[] row = best.clone();
+      int[] row = best.clone();               //@ copy
       for (int end = 0; end < n; end++) {
         int last = 0;
         for (int start = end; start > 0; start--) {
@@ -305,7 +305,7 @@ int playingTime(const vector<int>& chapters, int discs) {
   vector<int> best = chapters;                //@ one
   for (int i = 1; i < n; i++) best[i] += best[i - 1];   //@ one
   for (int disc = 2; disc <= min(discs, n); disc++) {
-    vector<int> row = best;
+    vector<int> row = best;                   //@ copy
     for (int end = 0; end < n; end++) {
       int last = 0;
       for (int start = end; start > 0; start--) {

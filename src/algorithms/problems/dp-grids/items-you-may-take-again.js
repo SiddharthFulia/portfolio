@@ -104,7 +104,7 @@ export default {
       use: 'To find the rule, or for very few minutes. In the tree the same rest stands in several places, and each time everything below it is worked out again.',
       views: { calls: { type: 'tree', label: 'minutes left in each call, most euros below' } },
       *steps({ kinds, time }) {
-        const tree = callsFor(kinds, time), { best } = bestOf(kinds, time), cells = tree.map(() => ''), kids = tree.map((c) => c.kids), notes = {}, done = [], asked = new Map(), again = []
+        const tree = callsFor(kinds, time), { best } = bestOf(kinds, time), cells = tree.map(() => ''), kids = tree.map((c) => c.kids), notes = {}, done = [], asked = new Map()
         const size = [1], fits = (left) => kinds.filter(([m]) => m <= left)
         for (let t = 1; t <= time; t++) size.push(1 + fits(t).reduce((s, [m]) => s + size[t - m], 0))
         const draw = (at, say, tone = {}) => ({ at, say, vars: {}, calls: { cells, kids, notes, tone: { kept: [...done], ...tone } } })
@@ -113,7 +113,6 @@ export default {
           const { left, cut } = tree[id], can = fits(left), twin = asked.get(left)
           cells[id] = left
           if (twin === undefined) asked.set(left, id)
-          else if (can.length) again.push(twin, id)
           const back = twin !== undefined && can.length ? ' That was asked before, in the marked call, and nobody kept the answer.' : '', mark = back ? { pair: [twin] } : {}
           if (!can.length) {
             show(id)
@@ -138,7 +137,9 @@ export default {
           yield draw('most', `${min(left)}: ${can.length > 1 ? `the best of ${spoken(sums, 'and')} is` : `${sums[0]} makes`} ${best[left]} euros.`, { now: kids[id], good: [id] })
         }
         yield* fold(0)
-        yield draw('end', `${best[time]} euros after ${size[time]} ${size[time] === 1 ? 'call' : 'calls'}. ${again.length ? `There are only ${time + 1} different rests, from ${time} down to 0. The blue ones were worked out more than once.` : ''}`.trim(), { pair: [...new Set(again)], good: [0] })
+        const again = upTo(tree.length).filter((i) => tree.some((c, k) => k !== i && c.left === tree[i].left)), rests = new Set([time])
+        for (const t of rests) for (const [m] of fits(t)) rests.add(t - m)
+        yield draw('end', `${best[time]} euros after ${size[time]} ${size[time] === 1 ? 'call' : 'calls'}. ${again.length ? `But only ${rests.size} different rests were asked for. The blue ones were asked for more than once.` : ''}`.trim(), { pair: again, good: [0] })
         return best[time]
       },
       code: {
@@ -312,9 +313,9 @@ int mostEuros(const vector<vector<int>>& kinds, int time) {
             const old = best[t], from = t - minutes, sum = best[from] + euros, take = sum > old, twice = mine[from] > 0
             if (take) { best[t] = sum; mine[t] = mine[from] + 1 }
             if (!i && t > 2 * minutes) continue
-            yield draw('again', take ? `${min(t)}: ${old} without this kind. With one more of it ${from} ${from === 1 ? 'is' : 'are'} left, ${best[from]} + ${euros} = ${sum}.${twice ? ` That ${best[from]} already holds ${mine[from]} of this kind, so now there ${mine[t] === 1 ? 'is' : 'are'} ${mine[t]}.` : ` Write ${sum}.`}` : `${min(t)}: ${old} without this kind. With one more of it, ${best[from]} + ${euros} = ${sum}. ${sum === old ? 'That is the same' : 'That is less'}, so ${old} stays.`, { t }, { kept: all.slice(minutes, t), pair: [from], [take ? 'good' : 'now']: [t] }, compared && t === time ? { bad: all.filter((x) => once[x] !== best[x]) } : undefined)
+            yield draw(take ? ['again', 'write'] : 'again', take ? `${min(t)}: ${old} without this kind. With one more of it ${from} ${from === 1 ? 'is' : 'are'} left, ${best[from]} + ${euros} = ${sum}.${twice ? ` That ${best[from]} already holds ${mine[from]} of this kind, so now there ${mine[t] === 1 ? 'is' : 'are'} ${mine[t]}.` : ` Write ${sum}.`}` : `${min(t)}: ${old} without this kind. With one more of it, ${best[from]} + ${euros} = ${sum}. ${sum === old ? 'That is the same' : 'That is less'}, so ${old} stays.`, { t }, { kept: all.slice(minutes, t), pair: [from], [take ? 'good' : 'now']: [t] }, compared && t === time ? { bad: all.filter((x) => once[x] !== best[x]) } : undefined)
           }
-          if (!i && time > 2 * minutes) yield draw('again', `The rest of the row goes the same way. Every ${minutes === 1 ? 'minute' : min(minutes)} one more animal and ${euros} euros more.`, { minutes }, { good: all.slice(2 * minutes + 1), kept: all.slice(minutes, 2 * minutes + 1) })
+          if (!i && time > 2 * minutes) yield draw(['again', 'write'], `The rest of the row goes the same way. Every ${minutes === 1 ? 'minute' : min(minutes)} one more animal and ${euros} euros more.`, { minutes }, { good: all.slice(2 * minutes + 1), kept: all.slice(minutes, 2 * minutes + 1) })
           const other = all.filter((t) => once[t] !== best[t])
           if (!compared && other.length) {
             compared = true
@@ -332,8 +333,8 @@ def most_euros(kinds, time):
     for minutes, euros in kinds:                         #@ kind
         for t in range(minutes, time + 1):
             with_it = best[t - minutes] + euros          #@ again
-            if with_it > best[t]:
-                best[t] = with_it                        #@ again
+            if with_it > best[t]:                        #@ again
+                best[t] = with_it                        #@ write
     return best[time]                                    #@ end
 `,
         js: `
@@ -341,7 +342,7 @@ function mostEuros(kinds, time) {
   const best = new Array(time + 1).fill(0);              //@ begin
   for (const [minutes, euros] of kinds) {                //@ kind
     for (let t = minutes; t <= time; t++) {
-      best[t] = Math.max(best[t], best[t - minutes] + euros);   //@ again
+      best[t] = Math.max(best[t], best[t - minutes] + euros);   //@ again write
     }
   }
   return best[time];                                     //@ end
@@ -354,7 +355,7 @@ class Solution {
     for (int[] kind : kinds) {
       int minutes = kind[0], euros = kind[1];            //@ kind
       for (int t = minutes; t <= time; t++) {
-        best[t] = Math.max(best[t], best[t - minutes] + euros);   //@ again
+        best[t] = Math.max(best[t], best[t - minutes] + euros);   //@ again write
       }
     }
     return best[time];                                   //@ end
@@ -371,7 +372,7 @@ int mostEuros(const vector<vector<int>>& kinds, int time) {
   for (const auto& kind : kinds) {
     int minutes = kind[0], euros = kind[1];              //@ kind
     for (int t = minutes; t <= time; t++) {
-      best[t] = max(best[t], best[t - minutes] + euros);   //@ again
+      best[t] = max(best[t], best[t - minutes] + euros); //@ again write
     }
   }
   return best[time];                                     //@ end

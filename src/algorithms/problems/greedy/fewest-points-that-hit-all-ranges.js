@@ -120,8 +120,10 @@ def fewest_photos(guests):
             return all(any(come <= t <= leave for t in photos)  #@ check
                        for come, leave in guests)               #@ check
         for i in range(start, len(moments)):
-            if pick(left - 1, i + 1, photos + [moments[i]]):
+            photos.append(moments[i])
+            if pick(left - 1, i + 1, photos):
                 return True
+            photos.pop()
         return False
 
     count = 0
@@ -137,7 +139,9 @@ function fewestPhotos(guests) {
   const pick = (left, start, photos) => {
     if (left === 0) return showsAll(photos);                          //@ check
     for (let i = start; i < moments.length; i++) {
-      if (pick(left - 1, i + 1, [...photos, moments[i]])) return true;
+      photos.push(moments[i]);
+      if (pick(left - 1, i + 1, photos)) return true;
+      photos.pop();
     }
     return false;
   };

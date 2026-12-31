@@ -21,7 +21,7 @@ export default {
   level: 'medium',
   tags: ['cycle finding', 'simulation', 'hash map', 'bitmask'],
   topics: ['hash-tables', 'arrays'],
-  about: 'A short row of lamps follows a fixed rule, second by second. Find its state after more steps than any computer can do.',
+  about: 'A short row of lamps follows a fixed rule, second by second. Find its state after more steps than anybody wants to wait for.',
 
   task: [
     'A row of lamps switches once a second, all lamps at the same moment. A lamp is on in the next second if exactly one of its neighbours is on now, and off if both or none of them are. Beyond the two ends there is nothing, which counts as off.',
@@ -58,7 +58,7 @@ export default {
       yield draw('Lamp 1 has exactly one neighbour that is on. So it goes on in the next second.', a, b, { pair: [0] }, { good: [1] })
       yield draw('Lamp 0 itself goes off. Whether a lamp is on now does not count for it, only its neighbours do, and lamp 1 is off.', a, b, { bad: [0] }, { bad: [0] })
       yield draw('One second later lamp 1 has two neighbours, 0 and 2, that go on. All lamps switch at the same moment.', b, c, { pair: [1] }, { good: [0, 2] })
-      yield draw('If both neighbours are on, the lamp between them goes off: lamp 1 now.', c, next(c), { pair: [0, 2] }, { bad: [1] })
+      yield draw('If both neighbours are on, the lamp between them is off one second later. Here that is lamp 1, so it stays off.', c, next(c), { pair: [0, 2] }, { bad: [1] })
       yield draw('Asked for is the row after 20 seconds, as a list of 0 and 1: 0, 0, 1, 0, 1.', [0, 0, 1, 0, 1], null, { good: range(0, 5) })
     },
   },
@@ -528,7 +528,7 @@ function lampsAfter(lamps, seconds) {
   questions: [
     { q: 'Why must a row come back at all?', a: 'With n lamps there are only 2ⁿ rows. After more steps than that, at least two of them must have been the same. And since the rule never looks at anything but the row, the same row is always followed by the same rows.' },
     { q: 'How long does it take until a row comes back?', a: 'It can be far less than 2ⁿ. With this rule and up to 12 lamps no round is longer than 126 seconds, and at most 7 seconds pass before the circle begins. Another rule may use many more of the 4,096 rows.' },
-    { q: 'Why does the start sometimes never come back?', a: 'Because two different rows can turn into the same next row. Then one of them lies in the circle and the other one only leads into it. If every row had exactly one row before it, each start would lie in its circle.' },
+    { q: 'Why does the start sometimes never come back?', a: 'Because two different rows can turn into the same next row. At most one of them lies in the circle, any other only leads into it. If every row had exactly one row before it, each start would lie in its circle.' },
     { q: 'Can a step be done for all lamps at once?', a: 'Yes. Write the row as the bits of one number `s`. Then `(s << 1) ^ (s >> 1)`, cut to n bits, is the next row, because each lamp takes in its left and its right neighbour with an exclusive or. The number is also a short name for the row in the list.' },
     { q: 'What if there are a hundred lamps?', a: 'Then the circle can be too long to walk. This rule has another way out: it is a matrix of zeros and ones, and a high power of a matrix is found by squaring it again and again. 50 squarings are enough for a thousand million million seconds.' },
     { q: 'Which of the two fast ways should I take?', a: 'The list is easier to get right and needs the fewest steps. The mark walks up to a few times further but keeps only two rows, however long the way is.' },

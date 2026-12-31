@@ -150,7 +150,7 @@ export default {
             let above = null, node = root
             while (kids[node][side] !== null) { above = node; node = kids[node][side] }
             const x = cells[node], other = kids[node][1 - side], way = [...under(kids, root)].filter((i) => { let j = root; while (j !== null && j !== i) j = kids[j][side]; return j === i })
-            if (fits(x)) { yield draw(side ? 'high' : 'low', `The ${most} number is now ${x}. It fits, so no other one is too ${side ? 'large' : 'small'}.`, { good: [node], kept: way.filter((i) => i !== node) }, { node: x }); break }
+            if (fits(x)) { yield draw(side ? ['high', 'highFits'] : ['low', 'lowFits'], `The ${most} number is now ${x}. It fits, so no other one is too ${side ? 'large' : 'small'}.`, { good: [node], kept: way.filter((i) => i !== node) }, { node: x }); break }
             yield draw(side ? 'high' : 'low', `Go ${turn} to the end: ${x} is the ${most}, and it is too ${side ? 'large' : 'small'}.`, { bad: [node], now: way.filter((i) => i !== node) }, { node: x })
             if (above === null) root = other
             else kids[above][side] = other
@@ -169,16 +169,16 @@ def keep_range(root, first, last):
         above = top
         while above.left.left:                   #@ low
             above = above.left                   #@ low
-        if above.left.value >= first:
-            break
+        if above.left.value >= first:            #@ lowFits
+            break                                #@ lowFits
         above.left = above.left.right            #@ offLow
     top.right = top.left
     while top.right:
         above = top
         while above.right.right:                 #@ high
             above = above.right                  #@ high
-        if above.right.value <= last:
-            break
+        if above.right.value <= last:            #@ highFits
+            break                                #@ highFits
         above.right = above.right.left           #@ offHigh
     return top.right                             #@ done
 `,
@@ -188,14 +188,14 @@ function keepRange(root, first, last) {
   while (top.left) {
     let above = top;
     while (above.left.left) above = above.left;  //@ low
-    if (above.left.value >= first) break;
+    if (above.left.value >= first) break;        //@ lowFits
     above.left = above.left.right;               //@ offLow
   }
   top.right = top.left;
   while (top.right) {
     let above = top;
     while (above.right.right) above = above.right;   //@ high
-    if (above.right.value <= last) break;
+    if (above.right.value <= last) break;        //@ highFits
     above.right = above.right.left;              //@ offHigh
   }
   return top.right;                              //@ done
@@ -209,14 +209,14 @@ class Solution {
     while (top.left != null) {
       TreeNode above = top;
       while (above.left.left != null) above = above.left;   //@ low
-      if (above.left.value >= first) break;
+      if (above.left.value >= first) break;      //@ lowFits
       above.left = above.left.right;             //@ offLow
     }
     top.right = top.left;
     while (top.right != null) {
       TreeNode above = top;
       while (above.right.right != null) above = above.right;   //@ high
-      if (above.right.value <= last) break;
+      if (above.right.value <= last) break;      //@ highFits
       above.right = above.right.left;            //@ offHigh
     }
     return top.right;                            //@ done
@@ -230,14 +230,14 @@ TreeNode* keepRange(TreeNode* root, int first, int last) {
   while (top.left) {
     TreeNode* above = &top;
     while (above->left->left) above = above->left;   //@ low
-    if (above->left->value >= first) break;
+    if (above->left->value >= first) break;      //@ lowFits
     above->left = above->left->right;            //@ offLow
   }
   top.right = top.left;
   while (top.right) {
     TreeNode* above = &top;
     while (above->right->right) above = above->right;   //@ high
-    if (above->right->value <= last) break;
+    if (above->right->value <= last) break;      //@ highFits
     above->right = above->right->left;           //@ offHigh
   }
   return top.right;                              //@ done
@@ -256,7 +256,7 @@ TreeNode* keepRange(TreeNode* root, int first, int last) {
         'If the node fits, it stays on top. Cut both of its sides in the same way, and hang on whatever comes back.',
       ],
       right: 'A node that fits stays where it is, and its sides are right if smaller branches are cut rightly. Where a node is dropped, one of its sides goes for good reason, and the cut other side takes its place. An empty branch stays empty. So it is right for every branch, from the lowest up to the whole tree.',
-      use: 'As the first idea for any task in which a branch may be replaced by a part of itself. It takes four lines.',
+      use: 'As the first idea for any task in which a branch may be replaced by a part of itself. It takes only a few lines.',
       views: { tree: { type: 'tree', label: 'tree' } },
       *steps({ root: cells, first, last }) {
         const kids = kidsOf(cells), good = [], open = []
@@ -275,7 +275,7 @@ TreeNode* keepRange(TreeNode* root, int first, int last) {
             top = yield* go(rest)
           } else {
             const leaf = l === null && r === null
-            yield draw('stay', `${x} fits and stays. ${leaf ? 'Nothing hangs below it.' : l === null ? 'Only the right side has to be cut.' : `Now cut its left side${r === null ? '' : ', the right one after that'}.`}`, { now: [i] })
+            yield draw(leaf ? 'stay' : l === null ? 'right' : 'left', `${x} fits and stays. ${leaf ? 'Nothing hangs below it.' : l === null ? 'Only the right side has to be cut.' : `Now cut its left side${r === null ? '' : ', the right one after that'}.`}`, { now: [i] })
             const left = yield* go(l), right = yield* go(r), told = []
             if (left !== l) told.push(left === null ? `nothing is left of the ${cells[l]} on the left` : `${cells[left]} comes back from the left and takes the place of ${cells[l]}`)
             if (right !== r) told.push(right === null ? `nothing is left of the ${cells[r]} on the right` : `${cells[right]} comes back from the right and takes the place of ${cells[r]}`)

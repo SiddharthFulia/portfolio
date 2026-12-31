@@ -236,7 +236,7 @@ int postOffice(const vector<vector<int>>& roads) {
       id: 'walk-to-the-heavy-side',
       name: 'Walk towards the side with more than half',
       time: 'O(n)', space: 'O(n)',
-      cost: 'One walk for the order, one back through it to count. After that the post office moves only away from village 0, so it looks at each road once at most.',
+      cost: 'One walk for the order, one back through it to count. After that the post office moves only away from village 0, so it looks at each road at most three times.',
       idea: [
         'Let the tree hang from village 0. Count for every village how many are in it and behind it, from the ends inwards.',
         'Begin with the post office in village 0. If more than half of all villages lie behind one road, no place on this side of the road can be right. So move over this road.',
@@ -621,7 +621,7 @@ function postOffice(roads) {
   mistakes: [
     { title: 'Counting roads and not villages', text: 'Many roads mean many postmen, but they say nothing about how much lies behind each of them. A village with only two roads can be right, and one with ten can be wrong.', wrong: 'Takes the village with the most roads', shows: { roads: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6]] } },
     { title: 'Mixing it up with the middle of the longest way', text: 'The middle keeps the longest distance short. Here distances do not matter, only how many villages are on each side. A star at the end of a long road pulls the balance point towards it, but the middle stays where it is.', wrong: 'Takes the middle of the longest way', shows: { roads: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7]] } },
-    { title: 'Seeing only what hangs below', text: 'The tree hangs from village 0 only in the drawing. From every other village a road also leads back up, and behind it lies all that is not below. That part has n − size villages.', wrong: 'Forgets the part in the direction of village 0', shows: { roads: [[0, 2], [2, 1], [2, 3]] } },
+    { title: 'Seeing only what hangs below', text: 'The tree hangs from village 0 only in the drawing. From every other village a road also leads back up, and behind it lies all that is not below. That part has all villages of the valley minus `size`.', wrong: 'Forgets the part in the direction of village 0', shows: { roads: [[0, 2], [2, 1], [2, 3]] } },
     { title: 'Stopping at the first of two', text: 'If a road has exactly half of the villages on each side, both of its ends fit. The smaller number may be the one at the other end, so look at both.', wrong: 'Does not notice that a second village fits too', shows: { roads: [[0, 3], [3, 1], [1, 2]] } },
   ],
   questions: [

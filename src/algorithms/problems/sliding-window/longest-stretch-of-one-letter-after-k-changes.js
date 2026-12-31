@@ -297,7 +297,7 @@ int longestRow(const string& flags, int k) {
       idea: [
         'One window is enough for all colours if it counts them. It is allowed as long as its length less the largest count is at most k.',
         'We only care about rows longer than the best one. So the window need not become smaller: when a flag comes in and the window is not allowed, one flag leaves on the left, and it keeps its length.',
-        '`most` is the largest count that any window has had. It is never lowered, although it may no longer be true for the window of the moment. The window can only grow when `most` grows, and that is the only case that brings a better answer.',
+        '`most` is the largest count that any window has had. It is never lowered, although it may no longer be true for the window of the moment. As soon as k flags in it have to be replaced, the window can only grow when `most` grows, and from then on only that brings a better answer.',
       ],
       right: 'Not too long: when `most` rises, some colour really has this count in the window. Until flags leave, the window only grows around these flags, up to at most `most + k`. So a row of that length exists. Not too short: take the best row, beginning at place a. As long as `left` stands at a, the window lies inside this row and needs at most k new flags, so it does not have to move. `left` never passes a before the whole row is in, and the length is never given up.',
       use: 'The shortest and quickest way. When you need the row itself, remember `left` each time `most` rises, or take the window that really shrinks.',
@@ -334,7 +334,7 @@ def longest_row(flags, k):
     for right, flag in enumerate(flags):
         count[flag] = count.get(flag, 0) + 1       #@ count
         most = max(most, count[flag])              #@ count
-        if right - left + 1 - most > k:
+        if right - left + 1 - most > k:            #@ count slide
             count[flags[left]] -= 1                #@ slide
             left += 1                              #@ slide
     return len(flags) - left                       #@ end
@@ -347,7 +347,7 @@ function longestRow(flags, k) {
     const flag = flags[right];
     count[flag] = (count[flag] ?? 0) + 1;          //@ count
     most = Math.max(most, count[flag]);            //@ count
-    if (right - left + 1 - most > k) {
+    if (right - left + 1 - most > k) {             //@ count slide
       count[flags[left]]--;                        //@ slide
       left++;                                      //@ slide
     }
@@ -363,7 +363,7 @@ class Solution {
     for (int right = 0; right < flags.length(); right++) {
       int same = ++count[flags.charAt(right) - 'A'];   //@ count
       most = Math.max(most, same);                 //@ count
-      if (right - left + 1 - most > k) {
+      if (right - left + 1 - most > k) {           //@ count slide
         count[flags.charAt(left) - 'A']--;         //@ slide
         left++;                                    //@ slide
       }
@@ -383,7 +383,7 @@ int longestRow(const string& flags, int k) {
   for (int right = 0; right < n; right++) {
     int same = ++count[flags[right] - 'A'];        //@ count
     most = max(most, same);                        //@ count
-    if (right - left + 1 - most > k) {
+    if (right - left + 1 - most > k) {             //@ count slide
       count[flags[left] - 'A']--;                  //@ slide
       left++;                                      //@ slide
     }
@@ -459,7 +459,7 @@ function longestRow(flags, k) {
   ],
   mistakes: [
     { title: 'Lengthening the longest row by k', text: 'A spare flag can do more than add one place: it can join two rows. In “BBGB” one new flag makes four out of two. And at the end of the line there may be nothing to add to.', wrong: 'Adds k to the longest row that hangs there already', shows: { flags: 'BBGB', k: 1 } },
-    { title: 'Settling on the most frequent colour', text: 'Which colour is best depends on the piece, not on the whole line. A colour that occurs often may be spread out so thinly that it never comes to a long row.', wrong: 'Tries only the colour that is most frequent on the whole line', shows: { flags: 'RBRGRYRBBB', k: 1 } },
+    { title: 'Settling on the most frequent colour', text: 'Which colour is best depends on the piece, not on the whole line. A colour that occurs often may be spread out so thinly that it never comes to a long row.', wrong: 'Tries only the colour that is most frequent on the whole line', shows: { flags: 'RYRBBGBRR', k: 1 } },
     { title: 'Forgetting the flag that leaves', text: '`most` may stay too high, the counts may not. If a flag leaves and its count stays, the same colour is counted twice later on, and `most` rises to a number that no window ever had.', wrong: 'Does not lower the count of a flag that leaves', shows: { flags: 'RYRBBGBRR', k: 1 } },
     { title: 'Starting afresh when the spare flags are gone', text: 'The last few flags of the old row can often be part of the next one. Give up flags on the left, one at a time, and not all of them at once.', wrong: 'Begins again at the flag for which no spare one is left', shows: { flags: 'GOOGOO', k: 1 } },
   ],

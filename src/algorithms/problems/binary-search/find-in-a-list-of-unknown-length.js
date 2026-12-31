@@ -105,10 +105,11 @@ export default {
       code: {
         python: `
 def place_of_binder(binders, wanted):
-    place = 0                                 #@ begin
-    while ask(binders, place) < wanted:
+    place, number = 0, ask(binders, 0)        #@ begin
+    while number < wanted:
         place += 1                            #@ next
-    if ask(binders, place) == wanted:
+        number = ask(binders, place)          #@ next
+    if number == wanted:
         return place                          #@ found
     return -1                                 #@ none
 
@@ -118,11 +119,12 @@ def ask(binders, place):
 `,
         js: `
 function placeOfBinder(binders, wanted) {
-  let place = 0;                              //@ begin
-  while (ask(binders, place) < wanted) {
+  let place = 0, number = ask(binders, 0);    //@ begin
+  while (number < wanted) {
     place++;                                  //@ next
+    number = ask(binders, place);             //@ next
   }
-  if (ask(binders, place) === wanted) return place;   //@ found
+  if (number === wanted) return place;        //@ found
   return -1;                                  //@ none
 }
 
@@ -134,11 +136,12 @@ function ask(binders, place) {
         java: `
 class Solution {
   static int placeOfBinder(int[] binders, int wanted) {
-    int place = 0;                            //@ begin
-    while (ask(binders, place) < wanted) {
+    int place = 0, number = ask(binders, 0);  //@ begin
+    while (number < wanted) {
       place++;                                //@ next
+      number = ask(binders, place);           //@ next
     }
-    if (ask(binders, place) == wanted) return place;   //@ found
+    if (number == wanted) return place;       //@ found
     return -1;                                //@ none
   }
 
@@ -159,11 +162,12 @@ int ask(const vector<int>& binders, int place) {
 }
 
 int placeOfBinder(const vector<int>& binders, int wanted) {
-  int place = 0;                              //@ begin
-  while (ask(binders, place) < wanted) {
+  int place = 0, number = ask(binders, 0);    //@ begin
+  while (number < wanted) {
     place++;                                  //@ next
+    number = ask(binders, place);             //@ next
   }
-  if (ask(binders, place) == wanted) return place;   //@ found
+  if (number == wanted) return place;         //@ found
   return -1;                                  //@ none
 }
 `,
@@ -559,7 +563,7 @@ function placeOfBinder(binders, wanted) {
     { q: 'Can it be faster than normal halving?', a: 'Yes, if the binder stands near the front. At place 5 it is found with 6 questions, however long the row is. Halving a row of 100,000 takes 14 for the same binder.' },
     { q: 'Why double, and not take steps of 100?', a: 'With steps of the same size, a place far away takes as many steps as before, only divided by 100. Doubling covers a million places with 21 questions, and a billion with 31.' },
     { q: 'Would tripling be better?', a: 'You reach the far end with fewer jumps, but the last jump is longer and costs more to halve. In total hardly anything changes. Doubling is easy to remember and cannot overshoot by more than twice the place.' },
-    { q: 'What is different from the lamps on the garden path?', a: 'There you know how many lamps there are, and doubling is only one way among others. Here halving cannot even begin without it. And you look for one certain number that may be missing, not for a border that is always there.' },
+    { q: 'What is different from a search in a list whose length is known?', a: 'There halving can begin at once, and doubling is only one way among others. Here halving cannot even begin without it.' },
   ],
   related: ['first-yes-after-all-the-nos', 'find-a-number-in-a-sorted-list', 'where-would-it-be-inserted'],
 }

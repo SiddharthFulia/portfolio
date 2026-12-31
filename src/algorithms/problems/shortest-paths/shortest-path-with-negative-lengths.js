@@ -243,7 +243,7 @@ vector<int> leastEnergy(int n, const vector<vector<int>>& roads, int start) {
         'Go over all roads again, because every better number can lead to more of them. After n - 1 rounds nothing can change any more, and often a round without a change comes much sooner.',
       ],
       right: 'After the first round every place has at most the energy of the best route with one road, after the second round of the best with two roads, and so on. As no circle is below 0, some best route has no place twice, and so it has n - 1 roads at most. Nowhere does it matter whether a single road is negative.',
-      use: 'The standard as soon as negative lengths occur. It needs nothing but the list of roads, and one more round tells you whether there is a circle below 0.',
+      use: 'The standard as soon as negative lengths occur. It needs nothing but the list of roads, and one more round tells you whether the start can reach a circle below 0.',
       views: { graph: { type: 'graph', label: 'blue: the road that gave each place its number', directed: true }, need: { type: 'row', label: 'least energy so far for each place' } },
       *steps({ n, roads, start }) {
         const nodes = nodesOf(n), need = Array(n).fill(NO_WAY), by = Array(n).fill(null)
@@ -353,7 +353,7 @@ vector<int> leastEnergy(int n, const vector<vector<int>>& roads, int start) {
       id: 'only-what-changed',
       name: 'Look only at places that have changed',
       time: 'O(n · m)', space: 'O(n + m)',
-      cost: 'In the worst case a place gets into the queue n - 1 times, as many as the rounds before. On most maps it is only a few times.',
+      cost: 'In the worst case a place gets into the queue n - 1 times, as many as the rounds before. On most maps it is only a few times. The JavaScript list keeps the places already taken, so there it can grow up to n · n entries.',
       idea: [
         'A road can only bring something new when the number of its beginning has just become smaller. So keep a queue of the places whose number changed, and look at nothing but the roads that leave them.',
         'Take the first place from the queue and go over its roads. Each place that gets a better number goes into the queue, unless it is waiting there already. When the queue is empty, no road can improve anything.',

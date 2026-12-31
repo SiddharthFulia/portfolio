@@ -97,8 +97,8 @@ export default {
     {
       id: 'weave-them-all',
       name: 'Weave every ribbon and look at it',
-      time: 'O(n · m · aⁿ)', space: 'O(n)',
-      cost: 'n is the number of stripes, a the number of colours, m the length of the mark. There are aⁿ ribbons, and in each one the mark is looked for at up to n places. With 40 stripes and two colours that is a trillion ribbons.',
+      time: 'O(n · m · aⁿ)', space: 'O(n²)',
+      cost: 'n is the number of stripes, a the number of colours, m the length of the mark. There are aⁿ ribbons, and in each one the mark is looked for at up to n places. With 40 stripes and two colours that is a trillion. Each open call keeps its own beginning.',
       idea: 'Begin with an empty ribbon and add each colour in turn, then again each colour to all of these, until all stripes are there. Each finished ribbon is searched for the mark. If it is not in it, the ribbon counts.',
       right: 'For every stripe every colour is tried, so each possible ribbon is made exactly once. And the search looks at each place where the mark could begin. So nothing is forgotten and nothing counts twice.',
       use: 'For very few stripes, and to check a quicker way with small numbers.',

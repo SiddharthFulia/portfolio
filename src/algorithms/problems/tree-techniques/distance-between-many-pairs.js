@@ -454,7 +454,7 @@ vector<int> metresBetween(const vector<int>& back, const vector<int>& metres,
       id: 'jump-along-main-passages',
       name: 'Jump along main passages',
       time: 'O(n + q log n)', space: 'O(n)',
-      cost: 'Each jump leaves a side passage, and the part behind the fork has at least twice as many chambers as the one just left. With 50,000 chambers that happens at most 15 times.',
+      cost: 'Each jump leaves a side passage, and the part behind the fork has at least twice as many chambers as the one just left. With 50,000 chambers that happens at most 15 times for each of the two, so 30 times for a pair.',
       idea: [
         'Count how many chambers lie behind each passage. At every fork the one with the most chambers behind it carries on as the main passage, all others begin a passage of their own. So the cave falls into long passages without forks.',
         'For each chamber note `head`, the first chamber of its passage. Two chambers with the same `head` lie one behind the other, and the smaller number is nearer to the entrance: there they meet.',
@@ -676,7 +676,7 @@ function metresBetween(back, metres, pairs) {
     { q: 'What if the tree is given as a list of links?', a: 'Choose any node as the root and walk through the tree once. Note for each node where you came from, how far it is, and the order in which you found it. After that everything works as here.' },
     { q: 'What if a passage changes its length?', a: 'Then the distances of all chambers behind it change by the same amount. Lay the tree out as a row by a walk, so that these chambers lie side by side, and use a Fenwick tree that adds to a range.' },
     { q: 'Can I ask for the longest passage on the way in the same manner?', a: 'Not by taking something off, because a maximum cannot be taken back. Keep the longest passage of each jump of 1, 2, 4, 8 steps beside its target, and join them on the way to the meeting place.' },
-    { q: 'Why are there at most log n jumps between main passages?', a: 'You leave a passage only where another one has at least as many chambers behind it. So the part you are in at least doubles with each jump, and after 16 doublings it would have more than 50,000 chambers.' },
+    { q: 'Why are there at most log n jumps for each of the two chambers?', a: 'You leave a passage only where another one has at least as many chambers behind it. So the part you are in at least doubles with each jump, and after 16 doublings it would have more than 50,000 chambers.' },
   ],
   related: ['common-ancestor-for-many-pairs', 'k-th-node-above', 'widest-spread-and-best-centre', 'sum-of-a-range-many-questions'],
 }

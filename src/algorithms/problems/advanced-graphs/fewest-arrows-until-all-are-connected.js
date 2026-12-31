@@ -192,8 +192,10 @@ def new_pigeons(islands, pigeons):
             back = [(b, a) for a, b in flights]
             return reaches_all(flights) and reaches_all(back)   #@ check
         for i in range(first, len(pairs)):
-            if works(left - 1, i + 1, flights + [pairs[i]]):
+            flights.append(pairs[i])
+            if works(left - 1, i + 1, flights):
                 return True
+            flights.pop()
         return False
 
     flights = [(a, b) for a, b in pigeons]
@@ -228,13 +230,16 @@ function newPigeons(islands, pigeons) {
       return reachesAll(flights) && reachesAll(back);   //@ check
     }
     for (let i = first; i < pairs.length; i++) {
-      if (works(left - 1, i + 1, [...flights, pairs[i]])) return true;
+      flights.push(pairs[i]);
+      if (works(left - 1, i + 1, flights)) return true;
+      flights.pop();
     }
     return false;
   }
 
+  const flights = [...pigeons];
   let count = 0;
-  while (!works(count, 0, pigeons)) count++;
+  while (!works(count, 0, flights)) count++;
   return count;
 }
 `,

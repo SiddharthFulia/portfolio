@@ -283,7 +283,7 @@ int trianglesPossible(const vector<int>& sticks) {
       *steps({ sticks }) {
         const s = inOrder(sticks), n = s.length
         let count = 0
-        yield { at: 'sort', say: n < 3 ? 'There are fewer than three sticks, so there is nothing to choose.' : 'Sort the sticks by length. Then hold each of them once as the longest of the three.', vars: { count }, sticks: { cells: s } }
+        yield { at: 'sort', say: n < 3 ? 'There are fewer than three sticks, so there is nothing to choose.' : 'Sort the sticks by length. Then hold each stick that has at least two before it once as the longest of the three.', vars: { count }, sticks: { cells: s } }
         for (let longest = n - 1; longest > 1; longest--) {
           const c = s[longest]
           let lo = 0, hi = longest - 1
@@ -299,7 +299,7 @@ int trianglesPossible(const vector<int>& sticks) {
             else lo++
           }
         }
-        yield { at: 'end', say: `Every stick has been the longest once. The answer is ${count}.`, vars: { count }, sticks: { cells: s } }
+        yield { at: 'end', say: `Every stick with at least two before it has been the longest once. The answer is ${count}.`, vars: { count }, sticks: { cells: s } }
         return count
       },
       code: {
@@ -462,7 +462,7 @@ function trianglesPossible(sticks) {
     { q: 'Why is one comparison enough once the sticks are sorted?', a: 'A triangle needs three things: each two sides are longer than the third. The longest side together with any other one is longer than the rest by itself. So only one of the three can fail: that the two shorter sides are longer than the longest.' },
     { q: 'Does it work if I hold the shortest stick instead of the longest?', a: 'Yes, but the pointers then walk in the same direction. The longer the middle stick is, the longer the third may be, so the border moves only to the right. That takes n² steps as well. Closing in from both ends needs the longest one to be held.' },
     { q: 'How do I count different shapes and not choices?', a: 'Step over equal lengths: at each of the three places take a length only the first time it comes up there. For 5, 5, 6 and 6 that gives two shapes, 5, 5, 6 and 5, 6, 6, while there are four choices.' },
-    { q: 'Is there always a triangle among many sticks?', a: 'Not always. With 1, 1, 2, 3, 5, 8, 13 each stick is exactly as long as the two before it, so nothing closes. But lengths without a triangle at least double every two sticks, so among more than 30 sticks of at most 1,000,000 there always is one.' },
+    { q: 'Is there always a triangle among many sticks?', a: 'Not always. With 1, 1, 2, 3, 5, 8, 13 each stick is exactly as long as the two before it, so nothing closes. But without a triangle the lengths grow at least as fast as in this row, and its 31st number is 1,346,269. So among more than 30 sticks of at most 1,000,000 there always is one.' },
   ],
   related: ['three-numbers-closest-to-a-target', 'three-numbers-with-sum-zero', 'count-triangles-in-a-graph', 'where-would-it-be-inserted'],
 }

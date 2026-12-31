@@ -287,7 +287,7 @@ vector<string> ticketRows(const string& digits, int target) {
     {
       id: 'carry-the-product',
       name: 'Carry the sum and the last product',
-      time: 'O(4ⁿ)', space: 'O(n)',
+      time: 'O(4ⁿ)', space: 'O(n²)',
       cost: 'The tree of choices has 1 + 4 + 16 + … circles, at most a third more than there are rows, and each costs a few operations. With nine digits these are 87,381 circles, and nothing is ever worked out twice.',
       idea: [
         'Rows that begin alike share the work for that beginning. So walk down a tree: at each gap put a plus, a minus, a times or nothing, go on to the next digit, and take the sign away again afterwards.',
@@ -444,7 +444,7 @@ vector<string> ticketRows(const string& digits, int target) {
     {
       id: 'still-in-reach',
       name: 'Turn round when the target is out of reach',
-      time: 'O(4ⁿ)', space: 'O(n)',
+      time: 'O(4ⁿ)', space: 'O(n²)',
       cost: 'In the worst case the same bound, but most branches end early. For the ticket 123456789 and the target 100 it enters 9,159 circles instead of 87,381. The check itself costs a few operations.',
       idea: [
         'Before you go on, ask how far the digits that are left can still move the result. All of them joined to one number are the most they can add or take away: 5 and 8 make 58, more than 5 + 8 or 5 · 8.',

@@ -314,7 +314,7 @@ int countTeams(int n, const vector<vector<int>>& links) {
       growth: false,
       cost: 'm is the number of pairs. After the turn, at most about √(2m) arrows leave each hiker, for 10,000 pairs that is 141. So for each arrow there are at most that many looks.',
       idea: [
-        'Two things are wasted in the other ways: each team is found three times, and somebody whom everybody knows is asked for all friends again and again.',
+        'Two things are wasted in the way before: each team is found three times, and somebody whom everybody knows is asked for all friends again and again.',
         'So give each pair a direction: the arrow goes from the hiker with **fewer** friends to the one with more. If both have the same number, the smaller number comes first. Then only few arrows leave each hiker, even the most popular one.',
         'Now each team has exactly one hiker from whom two arrows lead to the others. Go through all hikers: mark where the arrows from `a` lead. If an arrow runs between two marked ones, that is a team.',
       ],

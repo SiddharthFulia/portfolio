@@ -92,7 +92,7 @@ export default {
     {
       id: 'every-alphabet',
       name: 'Try every alphabet',
-      time: 'O(S · a!)', space: 'O(a)',
+      time: 'O(S · a!)', space: 'O(a²)',
       cost: 'S is the number of letters in all words, a the number of different letters. These can be ordered in 1 · 2 · … · a ways (a!). That is 120 for five letters and over 3 million for ten.',
       idea: [
         'Write the letters down in every possible order. For each one check the list: does every word stand before the next one if this is the alphabet?',

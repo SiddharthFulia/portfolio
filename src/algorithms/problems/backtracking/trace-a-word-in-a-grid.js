@@ -100,8 +100,8 @@ export default {
     {
       id: 'read-at-the-end',
       name: 'Try every way, read it at the end',
-      time: 'O(k · r · c · 3ᵏ)', space: 'O(r · c)',
-      cost: 'r and c are the rows and columns, k is the length of the word. From each tile there are up to three ways on, since you come from the fourth. Every way is read once at its end, k letters long.',
+      time: 'O(k · r · c · 3ᵏ)', space: 'O(r · c + k²)',
+      cost: 'r and c are the rows and columns, k is the length of the word. From each tile there are up to three ways on, since you come from the fourth. Every way is read once at its end, k letters long, and each open call keeps its own beginning.',
       idea: [
         'Begin at every tile in turn. Go on to each neighbour that is not on the way yet, until the way is as long as the word. Then read the letters and compare.',
         'After that go back one tile, take its mark off, and try the next neighbour.',

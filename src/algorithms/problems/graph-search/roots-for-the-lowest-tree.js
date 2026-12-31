@@ -110,12 +110,12 @@ export default {
       views: { hung: { type: 'tree', label: 'lifted at this knot' }, heights: { type: 'row', label: 'height, for each knot as the root' } },
       *steps({ n, links }) {
         const near = nearOf(n, links), nodes = near.map((_, i) => i), heights = Array(n).fill('')
-        let best = Infinity, roots = []
+        let best = n, roots = []
         const draw = (at, say, root, tone = {}) => {
           const { before } = walkFrom(near, root)
           return { at, say, vars: { best, roots }, hung: { cells: nodes, root, kids: near.map((row, i) => row.filter((j) => before[j] === i && j !== root)), tone }, heights: { cells: heights, tone: { good: roots, ...(tone.now && { now: tone.now }) } } }
         }
-        yield draw('begin', `Wanted are the knots at which the tree hangs least deep. \`best\` is the smallest height found so far. Nothing is measured yet, so it is endless.`, 0)
+        yield draw('begin', `Wanted are the knots at which the tree hangs least deep. \`best\` is the smallest height found so far. It begins at ${n}, more than any height can be.`, 0)
         for (let root = 0; root < n; root++) {
           const { line, before, depth } = walkFrom(near, root), height = depth[line.at(-1)], deep = nodes.filter((i) => height && depth[i] === height), old = best, way = []
           for (let x = deep[0] ?? root; x !== root; x = before[x]) way.push(x)
@@ -123,7 +123,7 @@ export default {
           if (height < best) { best = height; roots = [] }
           if (height === best) roots.push(root)
           const what = height ? `Lift at ${root}. Down to the deepest ${deep.length > 1 ? 'knots' : 'knot'}, ${list(deep)}, it is ${strings(height)}.` : `Lift at ${root}. Nothing hangs below, so the height is 0.`
-          yield draw(height < old ? ['lift', 'better'] : height === old ? ['lift', 'equal'] : 'lift', `${what} ${old === Infinity ? 'The first height is the best so far.' : height < old ? `Better than ${old}, so the list of roots begins anew.` : height === old ? 'As good as the best, so it joins the list.' : `Not better than ${old}.`}`, root, { pair: way, now: [root] })
+          yield draw(height < old ? ['lift', 'better', 'equal'] : height === old ? ['lift', 'equal'] : 'lift', `${what} ${!root ? 'The first height is the best so far.' : height < old ? `Better than ${old}, so the list of roots begins anew.` : height === old ? 'As good as the best, so it joins the list.' : `Not better than ${old}.`}`, root, { pair: way, now: [root] })
         }
         yield draw('end', `Every knot was held once. The smallest height is ${best}, and ${list(roots)} ${roots.length === 1 ? 'reaches' : 'reach'} it.`, roots[0], { good: roots })
         return roots
@@ -138,11 +138,11 @@ def lowest_roots(n, links):
 
     best, roots = n, []                        #@ begin
     for root in range(n):
-        seen = [False] * n                     #@ lift
-        seen[root] = True                      #@ lift
+        seen = [False] * n
+        seen[root] = True
         layer, height = [root], -1             #@ lift
-        while layer:
-            height += 1
+        while layer:                           #@ lift
+            height += 1                        #@ lift
             below = []
             for knot in layer:
                 for other in near[knot]:
@@ -150,7 +150,7 @@ def lowest_roots(n, links):
                         seen[other] = True
                         below.append(other)
             layer = below
-        if height < best:                      #@ better
+        if height < best:                      #@ lift better
             best, roots = height, []           #@ better
         if height == best:                     #@ equal
             roots.append(root)                 #@ equal
@@ -166,11 +166,11 @@ function lowestRoots(n, links) {
 
   let best = n, roots = [];                    //@ begin
   for (let root = 0; root < n; root++) {
-    const seen = Array(n).fill(false);         //@ lift
-    seen[root] = true;                         //@ lift
+    const seen = Array(n).fill(false);
+    seen[root] = true;
     let layer = [root], height = -1;           //@ lift
-    while (layer.length > 0) {
-      height++;
+    while (layer.length > 0) {                 //@ lift
+      height++;                                //@ lift
       const below = [];
       for (const knot of layer) {
         for (const other of near[knot]) {
@@ -182,7 +182,7 @@ function lowestRoots(n, links) {
       }
       layer = below;
     }
-    if (height < best) {                       //@ better
+    if (height < best) {                       //@ lift better
       best = height;                           //@ better
       roots = [];                              //@ better
     }
@@ -206,12 +206,12 @@ class Solution {
     int best = n;                              //@ begin
     List<Integer> roots = new ArrayList<>();   //@ begin
     for (int root = 0; root < n; root++) {
-      boolean[] seen = new boolean[n];         //@ lift
-      seen[root] = true;                       //@ lift
+      boolean[] seen = new boolean[n];
+      seen[root] = true;
       List<Integer> layer = List.of(root);     //@ lift
-      int height = -1;
-      while (!layer.isEmpty()) {
-        height++;
+      int height = -1;                         //@ lift
+      while (!layer.isEmpty()) {               //@ lift
+        height++;                              //@ lift
         List<Integer> below = new ArrayList<>();
         for (int knot : layer) {
           for (int other : near.get(knot)) {
@@ -223,7 +223,7 @@ class Solution {
         }
         layer = below;
       }
-      if (height < best) {                     //@ better
+      if (height < best) {                     //@ lift better
         best = height;                         //@ better
         roots.clear();                         //@ better
       }
@@ -247,12 +247,12 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
   int best = n;                                //@ begin
   vector<int> roots;                           //@ begin
   for (int root = 0; root < n; root++) {
-    vector<bool> seen(n, false);               //@ lift
-    seen[root] = true;                         //@ lift
+    vector<bool> seen(n, false);
+    seen[root] = true;
     vector<int> layer{root};                   //@ lift
-    int height = -1;
-    while (!layer.empty()) {
-      height++;
+    int height = -1;                           //@ lift
+    while (!layer.empty()) {                   //@ lift
+      height++;                                //@ lift
       vector<int> below;
       for (int knot : layer) {
         for (int other : near[knot]) {
@@ -264,7 +264,7 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
       }
       layer = below;
     }
-    if (height < best) {                       //@ better
+    if (height < best) {                       //@ lift better
       best = height;                           //@ better
       roots.clear();                           //@ better
     }
@@ -484,7 +484,7 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
         const most = open.indexOf(Math.max(...open))
         yield draw('count', `Wanted are the knots at which the tree hangs least deep. \`open\` counts the strings at each knot: ${most} has ${open[most]}. \`left\` is the number of knots still there.`)
         while (left > 2) {
-          yield draw('tips', cut.length ? `Now ${list(layer)} ${layer.length === 1 ? 'is the tip' : 'are the tips'} of what is left. Again the neighbour is the better place, so ${layer.length === 1 ? 'it goes' : 'they go'} too.` : `${list(layer)} ${layer.length === 1 ? 'has' : 'have'} one string only: the tips. Held at a tip, all the rest hangs below its neighbour. So the neighbour is better, and no tip can be the answer.`, { bad: layer })
+          yield draw(cut.length ? 'tips' : ['find', 'tips'], cut.length ? `Now ${list(layer)} ${layer.length === 1 ? 'is the tip' : 'are the tips'} of what is left. Again the neighbour is the better place, so ${layer.length === 1 ? 'it goes' : 'they go'} too.` : `${list(layer)} ${layer.length === 1 ? 'has' : 'have'} one string only: the tips. Held at a tip, all the rest hangs below its neighbour. So the neighbour is better, and no tip can be the answer.`, { bad: layer })
           left -= layer.length
           const next = [], round = [...layer]
           for (const [k, leaf] of round.entries()) {
@@ -500,7 +500,7 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
             }
           }
           layer = next
-          yield draw('tips', `This layer is gone. From every knot that stays, the tree now hangs one string less deep. So the best knots are still the best.`, { pair: nodes.filter((i) => !cut.includes(i)) })
+          yield draw('gone', `This layer is gone. From every knot that stays, the tree now hangs one string less deep. So the best knots are still the best.`, { pair: nodes.filter((i) => !cut.includes(i)) })
         }
         yield draw('end', layer.length === 1 ? `Only ${layer[0]} is left. All others were cut off with a better neighbour beside them.` : `Only ${list(layer)} are left, tied to each other. Whichever you hold, the other one hangs right below it, so both are equally good. All cut knots were worse.`, { good: layer })
         return layer
@@ -515,8 +515,8 @@ def lowest_roots(n, links):
     open = [len(row) for row in near]          #@ count
 
     left = n
-    layer = [knot for knot in range(n) if open[knot] <= 1]
-    while left > 2:                            #@ tips
+    layer = [knot for knot in range(n) if open[knot] <= 1]   #@ find
+    while left > 2:                            #@ tips gone
         left -= len(layer)                     #@ tips
         below = []
         for leaf in layer:                     #@ cut
@@ -524,7 +524,7 @@ def lowest_roots(n, links):
                 open[knot] -= 1                #@ cut
                 if open[knot] == 1:            #@ next
                     below.append(knot)         #@ next
-        layer = below
+        layer = below                          #@ gone
     return layer                               #@ end
 `,
         js: `
@@ -538,8 +538,8 @@ function lowestRoots(n, links) {
 
   let left = n;
   let layer = [];
-  for (let knot = 0; knot < n; knot++) if (open[knot] <= 1) layer.push(knot);
-  while (left > 2) {                           //@ tips
+  for (let knot = 0; knot < n; knot++) if (open[knot] <= 1) layer.push(knot);   //@ find
+  while (left > 2) {                           //@ tips gone
     left -= layer.length;                      //@ tips
     const below = [];
     for (const leaf of layer) {                //@ cut
@@ -548,7 +548,7 @@ function lowestRoots(n, links) {
         if (open[knot] === 1) below.push(knot);   //@ next
       }
     }
-    layer = below;
+    layer = below;                             //@ gone
   }
   return layer;                                //@ end
 }
@@ -568,11 +568,11 @@ class Solution {
     List<Integer> layer = new ArrayList<>();
     for (int knot = 0; knot < n; knot++) {
       open[knot] = near.get(knot).size();
-      if (open[knot] <= 1) layer.add(knot);
+      if (open[knot] <= 1) layer.add(knot);    //@ find
     }
 
     int left = n;
-    while (left > 2) {                         //@ tips
+    while (left > 2) {                         //@ tips gone
       left -= layer.size();                    //@ tips
       List<Integer> below = new ArrayList<>();
       for (int leaf : layer) {                 //@ cut
@@ -581,7 +581,7 @@ class Solution {
           if (open[knot] == 1) below.add(knot);   //@ next
         }
       }
-      layer = below;
+      layer = below;                           //@ gone
     }
     return layer.stream().mapToInt(i -> i).toArray();   //@ end
   }
@@ -600,11 +600,11 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
   vector<int> open(n), layer;                  //@ count
   for (int knot = 0; knot < n; knot++) {
     open[knot] = near[knot].size();
-    if (open[knot] <= 1) layer.push_back(knot);
+    if (open[knot] <= 1) layer.push_back(knot);   //@ find
   }
 
   int left = n;
-  while (left > 2) {                           //@ tips
+  while (left > 2) {                           //@ tips gone
     left -= layer.size();                      //@ tips
     vector<int> below;
     for (int leaf : layer) {                   //@ cut
@@ -613,7 +613,7 @@ vector<int> lowestRoots(int n, const vector<vector<int>>& links) {
         if (open[knot] == 1) below.push_back(knot);   //@ next
       }
     }
-    layer = below;
+    layer = below;                             //@ gone
   }
   return layer;                                //@ end
 }

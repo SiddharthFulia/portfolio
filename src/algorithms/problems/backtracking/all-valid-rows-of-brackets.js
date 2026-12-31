@@ -69,8 +69,8 @@ export default {
     {
       id: 'write-all',
       name: 'Write all rows, keep the valid ones',
-      time: 'O(n · 4ⁿ)', space: 'O(n)',
-      cost: 'A row has 2n places with two choices each. That makes 2 · 2 · … = 4ⁿ rows, and checking one takes up to 2n steps. For 8 pairs, 98 of 100 rows are thrown away.',
+      time: 'O(n · 4ⁿ)', space: 'O(n²)',
+      cost: 'A row has 2n places with two choices each. That makes 2 · 2 · … = 4ⁿ rows, and checking one takes up to 2n steps. For 8 pairs, 98 of 100 rows are thrown away. Up to 2n calls are open, each with its own beginning.',
       idea: [
         'Write an opening bracket and go on, then a closing one and go on, until the row has 2n brackets. In this way every row arises that can be written at all.',
         'Check each finished row: go along it and count the open brackets. The count must never fall below 0, and it must be 0 at the end.',
@@ -212,8 +212,8 @@ vector<string> bracketRows(int pairs) {
     {
       id: 'close-what-is-open',
       name: 'Close only what is open',
-      time: 'O(4ⁿ)', space: 'O(n)',
-      cost: 'Every beginning that is written leads to at least one valid row, so no work is wasted. There are fewer than 4ⁿ divided by n of these rows, each with 2n brackets. The row in work needs 2n places.',
+      time: 'O(4ⁿ)', space: 'O(n²)',
+      cost: 'Every beginning that is written leads to at least one valid row, so no work is wasted. There are fewer than 4ⁿ divided by n of these rows, each with 2n brackets. Up to 2n calls are open, each with its own beginning.',
       idea: [
         'Keep two counts while you write: how many brackets were opened, and how many were closed.',
         'An opening bracket is allowed as long as not all pairs are opened. A closing one is allowed as long as more were opened than closed. Try each allowed bracket, go on, and then take it back.',
