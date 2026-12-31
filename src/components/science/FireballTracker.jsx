@@ -106,10 +106,10 @@ const Night = ({ rocks, from, to, selected, onSelect, children }) => {
       if (over) setPlaying(false)
       else frame = requestAnimationFrame(step)
     }
-    const seen = new IntersectionObserver(([e]) => {
+    const seen = new IntersectionObserver((entries) => {
       cancelAnimationFrame(frame)
       last = 0
-      if (e.isIntersecting) frame = requestAnimationFrame(step)
+      if (entries.at(-1).isIntersecting) frame = requestAnimationFrame(step)
     })
     seen.observe(canvas.current)
     return () => { seen.disconnect(); cancelAnimationFrame(frame) }

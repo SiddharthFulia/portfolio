@@ -79,7 +79,7 @@ function Clip({ name, eager, running, clip = true }) {
   useEffect(() => {
     if (!clip || calm()) return undefined;
     const a = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "60% 0px" });
-    const b = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
+    const b = new IntersectionObserver((entries) => setSeen(entries.at(-1).isIntersecting));
     a.observe(box.current);
     b.observe(box.current);
     return () => { a.disconnect(); b.disconnect(); };

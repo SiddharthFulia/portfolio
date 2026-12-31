@@ -109,7 +109,7 @@ export default function Watching({ custom, preset, children }) {
     if (hold.current) v.currentTime = REST
 
     // Plays only while it can be seen.
-    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting && !hold.current) v.play().catch(() => {}); else if (!e.isIntersecting) v.pause() })
+    const seen = new IntersectionObserver((entries) => { const e = entries.at(-1); if (e.isIntersecting && !hold.current) v.play().catch(() => {}); else if (!e.isIntersecting) v.pause() })
     seen.observe(v)
     const sizes = new ResizeObserver(once)
     sizes.observe(overlay.current)

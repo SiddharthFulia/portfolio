@@ -40,7 +40,7 @@ export default function Line({ kind, ready = false, className = "" }) {
     if (!on) return undefined;
     since.current = performance.now();
     let t = 0;
-    const io = new IntersectionObserver(([e]) => { clearTimeout(t); if (e.isIntersecting) t = setTimeout(() => { seen(kind); io.disconnect(); }, 1000); }, { threshold: 0.6 });
+    const io = new IntersectionObserver((entries) => { clearTimeout(t); if (entries.at(-1).isIntersecting) t = setTimeout(() => { seen(kind); io.disconnect(); }, 1000); }, { threshold: 0.6 });
     io.observe(room.current);
     return () => { clearTimeout(t); io.disconnect(); };
   }, [on, kind]);

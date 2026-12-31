@@ -57,8 +57,8 @@ export default memo(function ModelTile({ row, studio, turning, waits, onOpen, on
   useEffect(() => {
     if (!studio || !subject || still) return undefined
     let drop = null
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) { drop?.(); drop = null; return }
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.at(-1).isIntersecting) { drop?.(); drop = null; return }
       drop ||= studio.want(subject, (s) => (s ? taken((n) => n + 1) : setWithout((was) => new Set(was).add(subject.jobId))))
     }, { rootMargin: '500px 0px' })
     io.observe(cell.current)

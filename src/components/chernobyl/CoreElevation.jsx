@@ -289,8 +289,8 @@ export default function CoreElevation({ power, rodPos, az5Fired, onEvent }) {
     // Asleep while off screen. With reduced motion it is a still picture.
     const quiet = still()
     let seen = false
-    const look = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting
+    const look = new IntersectionObserver((entries) => {
+      seen = entries.at(-1).isIntersecting
       if (seen && !rafRef.current) rafRef.current = requestAnimationFrame(step)
     })
     look.observe(canvas)

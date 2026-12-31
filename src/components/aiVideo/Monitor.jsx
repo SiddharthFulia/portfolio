@@ -44,7 +44,7 @@ export function MonitorClip({ src, poster }) {
   useEffect(() => {
     const el = box.current
     if (!el || !run) return undefined
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) el.play().catch(() => {}); else el.pause() }, { threshold: 0.2 })
+    const io = new IntersectionObserver((entries) => { if (entries.at(-1).isIntersecting) el.play().catch(() => {}); else el.pause() }, { threshold: 0.2 })
     io.observe(el)
     return () => io.disconnect()
   }, [src, run])

@@ -23,8 +23,8 @@ export default function Thread({ thread, onOpenDocument, onOpenMemory }) {
   const heightBefore = useRef(0);
   useEffect(() => {
     if (!more) return undefined;
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.at(-1).isIntersecting) return;
       heightBefore.current = scroller.current.scrollHeight;
       setShown((n) => n + PAGE);
     }, { root: scroller.current, rootMargin: '900px 0px 0px 0px' });

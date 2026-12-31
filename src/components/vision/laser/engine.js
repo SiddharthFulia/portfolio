@@ -196,7 +196,7 @@ export function makeEngine({ box, video, painting, onSay }) {
     if (document.hidden) { hum.hush(); if (hands && said.camera !== 'running') away = setTimeout(() => { if (hands) { endCamera('away'); show('painting') } }, AWAY) } else go()
   }
   const sizes = new ResizeObserver(() => { measure(); if (still.matches) go() })
-  const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) go(); else hum.hush() })
+  const eye = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; if (seen) go(); else hum.hush() })
   sizes.observe(box); eye.observe(box)
   document.addEventListener('visibilitychange', hide)
   settled = performance.now() + 1500

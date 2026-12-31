@@ -29,9 +29,9 @@ export default function GestureBoard({ gestures, seen, pictureOf, cam, numbers }
   useEffect(() => {
     if (!playing || still()) return
     let timer
-    const eye = new IntersectionObserver(([e]) => {
+    const eye = new IntersectionObserver((entries) => {
       clearInterval(timer)
-      if (e.isIntersecting) timer = setInterval(() => { if (!document.hidden) setTurn((n) => (n % (gestures.length - 1)) + 1) }, TURN)
+      if (entries.at(-1).isIntersecting) timer = setInterval(() => { if (!document.hidden) setTurn((n) => (n % (gestures.length - 1)) + 1) }, TURN)
     }, { threshold: 0.3 })
     eye.observe(pair.current)
     return () => { eye.disconnect(); clearInterval(timer) }

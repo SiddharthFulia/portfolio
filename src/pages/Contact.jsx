@@ -152,9 +152,10 @@ function FoxStage({ currentAnimation, accentLight, children }) {
 
   useEffect(() => {
     let idle = 0;
-    const io = new IntersectionObserver(([entry]) => {
-      setOnScreen(entry.isIntersecting);
-      if (entry.isIntersecting && !idle) idle = setTimeout(() => setReady(true), 700);
+    const io = new IntersectionObserver((entries) => {
+      const here = entries.at(-1).isIntersecting;
+      setOnScreen(here);
+      if (here && !idle) idle = setTimeout(() => setReady(true), 700);
     });
     io.observe(box.current);
     return () => { io.disconnect(); clearTimeout(idle); };

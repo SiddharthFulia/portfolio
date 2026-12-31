@@ -109,8 +109,8 @@ export default function CoreChannelMap({
 
     // Asleep while off screen.
     let seen = true
-    const look = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting
+    const look = new IntersectionObserver((entries) => {
+      seen = entries.at(-1).isIntersecting
       if (seen && !rafRef.current) rafRef.current = requestAnimationFrame(step)
     })
     look.observe(canvas)

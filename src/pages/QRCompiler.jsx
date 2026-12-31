@@ -1178,7 +1178,7 @@ export default function QRCompiler() {
   ])
   useEffect(() => {
     if (!sweepBox.current) return
-    const io = new IntersectionObserver(([e]) => setSweepSeen(e.isIntersecting))
+    const io = new IntersectionObserver((entries) => setSweepSeen(entries.at(-1).isIntersecting))
     io.observe(sweepBox.current)
     return () => io.disconnect()
   }, [topTab])

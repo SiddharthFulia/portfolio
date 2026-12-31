@@ -157,9 +157,9 @@ export default function ShieldTest() {
       ctx.globalAlpha = 1
     }
     const loop = (t) => { paint(t); raf = requestAnimationFrame(loop) }
-    const look = new IntersectionObserver(([e]) => {
+    const look = new IntersectionObserver((entries) => {
       cancelAnimationFrame(raf)
-      if (!e.isIntersecting) return
+      if (!entries.at(-1).isIntersecting) return
       if (quiet) paint(0)
       else { last = performance.now(); raf = requestAnimationFrame(loop) }
     })

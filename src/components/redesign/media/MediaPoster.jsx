@@ -91,7 +91,7 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
     if (play !== "inView" || !video || reduce) return;
     const el = rootRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setActive(e.isIntersecting), { threshold: 0.4 });
+    const io = new IntersectionObserver((entries) => setActive(entries.at(-1).isIntersecting), { threshold: 0.4 });
     io.observe(el);
     return () => io.disconnect();
   }, [play, video, reduce]);

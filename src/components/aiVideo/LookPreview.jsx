@@ -16,7 +16,7 @@ export default function LookPreview({ src, look, live = false, alt = '' }) {
   // The camera only moves while someone can see it.
   useEffect(() => {
     if (!moves || still()) { setRun(false); return undefined }
-    const io = new IntersectionObserver(([e]) => setRun(e.isIntersecting))
+    const io = new IntersectionObserver((entries) => setRun(entries.at(-1).isIntersecting))
     io.observe(box.current)
     return () => io.disconnect()
   }, [moves])

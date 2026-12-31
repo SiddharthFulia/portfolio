@@ -69,7 +69,7 @@ export function FilterLayer({ cam, filter }) {
     }
     let frame, t0
     const step = (t) => { t0 ??= t; draw(t - t0); frame = requestAnimationFrame(step) }
-    const eye = new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) frame = requestAnimationFrame(step) })
+    const eye = new IntersectionObserver((entries) => { cancelAnimationFrame(frame); if (entries.at(-1).isIntersecting) frame = requestAnimationFrame(step) })
     eye.observe(c)
     return () => { eye.disconnect(); cancelAnimationFrame(frame) }
   }, [cam.running, cam.listen, id])

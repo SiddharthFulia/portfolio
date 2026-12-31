@@ -336,7 +336,7 @@ export default function PhysicsLab() {
     let lastTs = 0
     let kept = 1
     let seen = true
-    const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting })
+    const watch = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting })
     watch.observe(canvas)
 
     const step = (ts) => {
@@ -739,7 +739,7 @@ export default function PhysicsLab() {
     }
     const live = paint()
     plotLiveRef.current = live ? paint : null
-    const seen = new IntersectionObserver(([e]) => { plotSeenRef.current = e.isIntersecting })
+    const seen = new IntersectionObserver((entries) => { plotSeenRef.current = entries.at(-1).isIntersecting })
     if (plotRef.current) seen.observe(plotRef.current)
     window.addEventListener('resize', paint)
     return () => { seen.disconnect(); plotLiveRef.current = null; window.removeEventListener('resize', paint) }

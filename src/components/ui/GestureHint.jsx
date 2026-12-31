@@ -134,7 +134,7 @@ export default function GestureHint({ id, steps, say, sayTouch, of, act, ready =
       [window, 'touchmove', (e) => { if (has('scroll') && finger !== null && Math.abs(e.touches[0].clientY - finger) > 60) used() }],
     ]
     let seen = false
-    const io = new IntersectionObserver(([en]) => { seen = en.isIntersecting })
+    const io = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting })
     io.observe(el)
     handlers.forEach(([t, n, fn]) => t.addEventListener(n, fn, { capture: true, passive: true }))
     return () => { io.disconnect(); handlers.forEach(([t, n, fn]) => t.removeEventListener(n, fn, { capture: true })) }

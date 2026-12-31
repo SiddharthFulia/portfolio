@@ -802,11 +802,11 @@ export default function Atoms() {
       rafRef.current = requestAnimationFrame(step)
     }
     // Nothing runs while the atom is out of sight.
-    const watch = new IntersectionObserver(([entry]) => {
+    const watch = new IntersectionObserver((entries) => {
       cancelAnimationFrame(rafRef.current)
       lastTsRef.current = 0
       fpsAccRef.current = { frames: 0, t0: 0 }
-      if (entry.isIntersecting) rafRef.current = requestAnimationFrame(step)
+      if (entries.at(-1).isIntersecting) rafRef.current = requestAnimationFrame(step)
     })
     watch.observe(canvas)
     return () => { watch.disconnect(); cancelAnimationFrame(rafRef.current) }

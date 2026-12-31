@@ -81,6 +81,6 @@ export function PdfCover({ blob }) {
   const box = useRef(null);
   const [near, setNear] = useState(false);
   const { pdf, sizes } = usePdf(near ? blob : null);
-  useEffect(() => { const seen = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "200px" }); seen.observe(box.current); return () => seen.disconnect(); }, []);
+  useEffect(() => { const seen = new IntersectionObserver((entries) => setNear(entries.at(-1).isIntersecting), { rootMargin: "200px" }); seen.observe(box.current); return () => seen.disconnect(); }, []);
   return <span ref={box} className="tl-pdf-cover">{pdf && <PdfPage pdf={pdf} at={0} shape={sizes.width / sizes.height} label="First page" />}</span>;
 }

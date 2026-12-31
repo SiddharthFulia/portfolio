@@ -22,7 +22,7 @@ const TypingTerminal = () => {
 
   // Types only while it is on screen.
   useEffect(() => {
-    const io = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting))
+    const io = new IntersectionObserver((entries) => setSeen(entries.at(-1).isIntersecting))
     io.observe(rootRef.current)
     return () => io.disconnect()
   }, [])

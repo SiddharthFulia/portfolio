@@ -7,7 +7,7 @@ export default function useSeen(ref) {
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return undefined
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '80px' })
+    const io = new IntersectionObserver((entries) => setSeen(entries.at(-1).isIntersecting), { rootMargin: '80px' })
     io.observe(el)
     return () => io.disconnect()
   }, [ref])
