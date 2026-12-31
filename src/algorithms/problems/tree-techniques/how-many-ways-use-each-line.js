@@ -117,13 +117,17 @@ export default {
       *steps({ strings }) {
         const links = linksOf(strings), show = net(strings), n = links.length, talks = strings.map(() => 0)
         yield { at: 'begin', say: n === 1 ? 'There is only one child. Nobody talks, and there is no string to count for.' : `Wanted is for each string how many talks used it. Follow the ${many((n * (n - 1)) / 2, 'talk')} one after the other. All numbers begin at 0.`, net: show({ on: talks }) }
-        for (let a = 0; a < n; a++) {
-          const { before, by } = search(links, a)
+        // The talks of child 0 one by one, those of each further child together in one step
+        for (let a = 0; a < n - 1; a++) {
+          const { before, by } = search(links, a), used = []
           for (let b = a + 1; b < n; b++) {
             const way = wayBack(before, b), mid = way.slice(1, -1).reverse()
             for (const v of way.slice(0, -1)) talks[by[v]]++
-            yield { at: ['way', 'add'], say: mid.length ? `Child ${a} talks with child ${b}, and ${kids(mid)} ${mid.length === 1 ? 'passes' : 'pass'} it on. Add 1 to the ${mid.length + 1} strings on the way.` : `Child ${a} and child ${b} have a string of their own. Only this one gets 1 more.`, vars: { a, b }, net: show({ on: talks, tone: { now: [a, b], pair: mid }, paths: { now: pairsOf(way) } }) }
+            used.push(...pairsOf(way))
+            if (a === 0) yield { at: ['way', 'add'], say: mid.length ? `Child 0 talks with child ${b}, and ${kids(mid)} ${mid.length === 1 ? 'passes' : 'pass'} it on. Add 1 to the ${mid.length + 1} strings on the way.` : `Child 0 and child ${b} have a string of their own. Only this one gets 1 more.`, vars: { a, b }, net: show({ on: talks, tone: { now: [a, b], pair: mid }, paths: { now: pairsOf(way) } }) }
           }
+          const rest = range(a + 1, n)
+          if (a > 0) yield { at: ['way', 'add'], say: a === 1 ? `Now child 1. Its talk with child 0 is counted already, so ${kids(rest)} ${rest.length === 1 ? 'is' : 'are'} left. Each talk adds 1 to every string on its way.` : `Child ${a} has ${kids(rest)} left. ${rest.length === 1 ? 'This talk too' : 'Again each talk'} adds 1 to every string on its way.`, vars: { a, b: n - 1 }, net: show({ on: talks, tone: { now: [a], pair: rest }, paths: { now: used } }) }
         }
         if (n > 1) yield { at: 'end', say: `All talks are followed. The strings in the order of the list: ${talks.join(', ')}. Some strings were walked over again and again.`, net: show({ on: talks, paths: { good: strings } }) }
         return talks
@@ -279,14 +283,16 @@ vector<int> talksOnStrings(const vector<vector<int>>& strings) {
           // The smaller side stands on the left, so that the table stays low
           const [left, top] = here <= there ? [side, other] : [other, side], table = (full) => ({ rows: left.map((_, r) => top.map((__, c) => (full ? r * top.length + c + 1 : ''))), left, top })
           if (i === 0) yield { at: 'begin', say: `How many talks used the string between ${a} and ${b}? Cut it. The net falls into two sides, because there is no other way around.`, vars: {}, net: sides, table: table() }
-          yield { at: 'walk', say: `${i ? `Cut the string between ${a} and ${b}. ` : ''}${here === 1 ? `Child ${a} is alone on its side` : `From child ${a} you still reach ${kids(one.slice(1).sort((x, y) => x - y))}, so ${here} children are on this side`}. On the other side ${there === 1 ? 'is' : 'are'} ${n} − ${here} = ${there}.`, vars: { here, there }, net: sides, table: table() }
+          if (i === 0) yield { at: 'walk', say: `${here === 1 ? `Child ${a} is alone on its side` : `From child ${a} you still reach ${kids(one.slice(1).sort((x, y) => x - y))}, so ${here} children are on this side`}. On the other side ${there === 1 ? 'is' : 'are'} ${n} − ${here} = ${there}.`, vars: { here, there }, net: sides, table: table() }
           if (i === 0) {
             const [c, d] = here > 1 ? [side[0], side.at(-1)] : [other[0], other.at(-1)]
             if (n > 2) yield { at: 'walk', say: `Child ${c} and child ${d} are on the same side. They still reach each other without the cut string, so their talk never used it.`, vars: { here, there }, net: look({ now: [c, d] }, { now: pairsOf(wayBack(search(links, c).before, d)) }), table: table() }
             yield { at: 'walk', say: `Child ${side.at(-1)} and child ${other.at(-1)} are on different sides. They cannot reach each other any more, so their talk used the string.`, vars: { here, there }, net: look({ now: [side.at(-1), other.at(-1)] }, {}), table: table() }
           }
           talks.push(here * there)
-          yield { at: 'times', say: `${here === 1 ? 'The one child' : `Each of the ${here}`} on this side talks with ${there === 1 ? 'the one' : `each of the ${there}`} on the other side. That is ${here} · ${there} = ${many(here * there, 'talk')} over this string.`, vars: { here, there }, net: show({ on: talks, tone: { pair: side, good: other }, paths: { now: [[a, b]], pair: inside(side), good: inside(other) } }), table: table(true) }
+          const done = { vars: { here, there }, net: show({ on: talks, tone: { pair: side, good: other }, paths: { now: [[a, b]], pair: inside(side), good: inside(other) } }), table: table(true) }
+          if (i === 0) yield { at: 'times', say: `${here === 1 ? 'The one child' : `Each of the ${here}`} on this side talks with ${there === 1 ? 'the one' : `each of the ${there}`} on the other side. That is ${here} · ${there} = ${many(here * there, 'talk')} over this string.`, ...done }
+          else yield { at: ['walk', 'times'], say: `Cut the string between ${a} and ${b}. ${here === 1 ? `Child ${a} is alone on its side` : `Child ${a} and all it still reaches are ${here} children`}, on the other side ${there === 1 ? 'is' : 'are'} ${n} − ${here} = ${there}. That makes ${here} · ${there} = ${many(here * there, 'talk')}.`, ...done }
         }
         yield { at: 'end', say: `That was the last string. The numbers in the order of the list: ${talks.join(', ')}.`, vars: {} }
         return talks
