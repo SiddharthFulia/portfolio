@@ -6,16 +6,16 @@
 //
 // This is in the first download, so it only decides. What is shown is in
 // Cards.jsx and comes once the page is ready and has nothing better to do.
-// How often, and when it is over for good: when.js.
+// How often, and when it is over for good: lib/workbench.js.
 import { useEffect, useRef, useState } from "react";
-import { isKnown, setKnown } from "./when";
+import { knowsWorkbench } from "../../../../lib/workbench";
 
 export default function Known({ phone = false, open }) {
   const spot = useRef(null);
   const [cards, setCards] = useState(null); // { Cards, toggle }
-  const [over, setOver] = useState(isKnown);
+  const [over, setOver] = useState(knowsWorkbench);
 
-  useEffect(() => { if (open) { setKnown(); setOver(true); } }, [open]);
+  useEffect(() => { if (open) setOver(true); }, [open]);
 
   // Opened while the cards are out: they need a moment to get back in.
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function Known({ phone = false, open }) {
     const mine = window.matchMedia(`(${phone ? "max-width: 1023.98px" : "min-width: 1024px"})`);
     let here = true, timer = 0;
     const fetchIt = () => import("./Cards").then(({ default: Cards }) => {
-      if (here && mine.matches && !isKnown()) setCards({ Cards, toggle: spot.current.parentElement.querySelector("[aria-expanded]") });
+      if (here && mine.matches && !knowsWorkbench()) setCards({ Cards, toggle: spot.current.parentElement.querySelector("[aria-expanded]") });
     }, () => {});
     const idle = () => (window.requestIdleCallback ? requestIdleCallback(fetchIt, { timeout: 4000 }) : fetchIt());
     const start = () => { clearTimeout(timer); if (mine.matches) timer = setTimeout(idle, 1200); else setCards(null); };

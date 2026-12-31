@@ -12,8 +12,8 @@ import { useReducedMotion } from "framer-motion";
 import { COLLECTIONS, EXTRAS, countOf } from "../../../../data/collections";
 import { toolRoutes } from "../../../../data/routes";
 import { DRAWERS } from "../../../../data/workbench";
+import { cardsDue, countCards } from "../../../../lib/workbench";
 import { Crop } from "../workbench/pictures";
-import { count, due } from "./when";
 import "./known.css";
 
 // The same number as in the search field of the menu. Not the length of its list, which grows once somebody searches.
@@ -40,7 +40,7 @@ const drawn = (box) => [...box.querySelectorAll("[data-card]")].map((c) => {
 
 /** "parked" (loading, out of sight) → "run" → "told" (the number is up) → "gone" */
 function useShowing({ toggle, box, times, calm, over }) {
-  const [step, setStep] = useState(() => (due() ? "parked" : "gone"));
+  const [step, setStep] = useState(() => (cardsDue() ? "parked" : "gone"));
   const idle = step === "gone" || over;
   useEffect(() => {
     if (idle) return undefined;
@@ -50,7 +50,7 @@ function useShowing({ toggle, box, times, calm, over }) {
     const run = () => {
       if (busy(toggle)) { hold(); return; }
       if (!drawn(box.current)) { wait = setTimeout(run, 400); return; }
-      const undo = due() && count();
+      const undo = cardsDue() && countCards();
       if (!undo) { setStep("gone"); return; }
       off();
       tries += 1;
