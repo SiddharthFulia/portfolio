@@ -70,16 +70,16 @@ export default {
       time: 'O(n!)', space: 'O(n)',
       cost: 'The first row has n choices, the next at most n − 1, and so on. For each square the queens above are checked. Only the column in each row is stored.',
       idea: [
-        'Eight queens on the 64 squares of a chess board: that would be more than four billion boards. But two queens never share a row. So every row needs exactly one, and only her column is left to choose. That leaves 16.8 million.',
+        'Eight queens on the 64 squares of a chess board: that would be more than four billion boards. But two queens never share a row. So every row needs exactly one, and only her column is left to choose. With 8 choices in each of 8 rows that leaves 16.8 million boards.',
         'Go down row by row. In each row try the columns from left to right, and take the first square that no queen above attacks.',
-        'If a row has no free square, an earlier decision was wrong, whatever would come below. Go back one row at once and let that queen try her next free column. For the chess board about 2,000 boards are left to look at.',
+        'If a row has no free square, an earlier decision was wrong, whatever would come below. Go back one row at once and let that queen try her next free column. For the chess board about 2,000 boards are left to look at, most of them only half filled.',
       ],
       right: 'Any solution puts one queen in each row, and the search tries every column for every row unless a queen above already attacks it. A square is skipped only when it cannot be part of a solution with the queens above, so none is missed and none is counted twice.',
       use: 'The pattern behind many puzzles: decide one thing, go on, take it back. Good enough up to a board of about 10.',
       views: { board: { type: 'grid', label: 'board', look: 'board' } },
       *steps({ n }) {
         const queens = [], half = Math.floor(n / 2)
-        let found = 0, placed = 0, out = [], explained = false, last = null
+        let found = 0, placed = 0, mirror = 0, out = [], explained = false, last = null
         const attacker = (row, col) => queens.findIndex((c, r) => c === col || Math.abs(c - col) === row - r)
         const draw = (at, say, tone = {}, board = queens) => ({ at, say, vars: { found, row: Math.min(queens.length, n - 1) }, board: { rows: boardOf(n, board), tone } })
         yield draw('begin', `An empty board with ${n} ${n === 1 ? 'row' : 'rows'}. Each row needs one queen, so begin with row 0.`)
@@ -102,7 +102,8 @@ export default {
             // The right half of row 0 is the mirror image of the left one
             if (!row && col >= n - half) break
             queens.push(col)
-            placed += !row || queens[0] < half ? (queens[0] < half ? 2 : 1) : 1
+            placed++
+            if (queens[0] < half) mirror++
             const rows = out
             out = []
             yield draw(i ? ['back', 'check', 'place'] : ['check', 'place'], i
@@ -120,7 +121,7 @@ export default {
           const mirrored = more ? last.map((c) => n - 1 - c) : []
           yield draw(['check', 'place'], `Row 0, ${columns(upTo(n).slice(n - half))}: what begins here is the mirror image of what began on the left. The code tries it in the same way and finds ${more ? `${more} more, like this one` : 'nothing either'}.`, { good: mirrored.map((c, r) => [r, c]) }, mirrored)
         }
-        yield draw('end', `Every way has been tried. There ${found === 1 ? 'is 1 solution' : `are ${found} solutions`}.${n > 2 ? ` A queen was put down ${placed} times. To try each column in each row would have been ${(n ** n).toLocaleString('en-US')} boards.` : ''}`)
+        yield draw('end', `Every way has been tried. There ${found === 1 ? 'is 1 solution' : `are ${found} solutions`}.${n > 2 ? ` A queen was put down ${placed + mirror} times, ${mirror} of them in the mirrored part. Filling every row in every way makes ${(n ** n).toLocaleString('en-US')} boards.` : ''}`)
         return found
       },
       code: {
@@ -233,14 +234,15 @@ int countQueens(int n) {
       cost: 'The same search, but each square is checked in one step instead of one per queen above. On a board of 12 that is several times faster.',
       idea: [
         'Instead of asking each queen above, keep notes for the row that is next: which of its squares lie in a taken column, which on a diagonal that comes down to the left, which on one that comes down to the right. Each of the three notes is one number, and its bits stand for the columns.',
-        'One row further down a diagonal has moved by one column. So all diagonals of a kind move with a single shift, one number to the left and the other to the right. The free squares of a row are the bits that are 0 in all three.',
+        'One row further down a diagonal has moved by one column. So all diagonals of a kind move with a single shift. Column 0 is the lowest bit, so one column to the left on the board is `>> 1` in the code, and one to the right is `<< 1`.',
+        'The free squares of a row are the bits that are 0 in all three. `free & -free` keeps only the lowest 1 of them, and that is the first free column from the left.',
       ],
       right: 'A square is attacked exactly when its column or one of its two diagonals holds a queen. The shifts keep the diagonals in step with the row, so the three numbers together say the same as asking every queen above.',
       use: 'When boards get larger, or as an example of how bits replace a set of small numbers.',
       views: { board: { type: 'grid', label: 'board', look: 'board' }, taken: { type: 'grid', label: 'what is taken in the next free row' } },
       *steps({ n }) {
         const queens = [], all = (1 << n) - 1, half = Math.floor(n / 2)
-        let found = 0, shifts = 0, out = [], last = null
+        let found = 0, shifts = 0, out = [], last = null, told = false
         const bits = (x) => upTo(n).map((c) => (x >> c) & 1)
         const draw = (at, say, cols, left, right, tone = {}, board = queens) => ({
           at, say, vars: { found, row: Math.min(queens.length, n - 1) }, board: { rows: boardOf(n, board), tone },
@@ -263,8 +265,9 @@ int countQueens(int n) {
             out = []
             queens.push(col)
             yield draw(i ? 'place' : ['free', 'place'], i
-              ? `${rows.length ? rowsOut(rows) : ''}Row ${row}: the queen moves on to the next free column, ${col}.`
+              ? `${rows.length ? rowsOut(rows) : ''}Row ${row}: the queen moves on to the next free column, ${col}.${told ? '' : ' Each row has kept its own three numbers, so nothing has to be undone.'}`
               : row ? `Row ${row}: ${free.length === 1 ? 'only column' : 'the columns'} ${list(free)} ${free.length === 1 ? 'has' : 'have'} no 1 in any of the three. The queen takes ${free.length === 1 ? 'it' : `column ${col}`}.` : `Row ${row}: everything is free. The queen takes column ${col}.`, cols, left, right, { now: [[row, col]], bad: taken })
+            if (i) told = true
             const next = [cols | bit, ((left | bit) >> 1), ((right | bit) << 1) & all]
             if (row + 1 < n && shifts++ < 2) {
               const hit = upTo(n).filter((c) => (next[0] | next[1] | next[2]) >> c & 1).map((c) => [row + 1, c])
@@ -424,7 +427,7 @@ function countQueens(n) {
   mistakes: [
     { title: 'Not taking the queen back', text: 'After the call for the next row returns, the queen has to leave again. Without that, old queens stay on the board and block everything.', wrong: 'Does not take the queen back', shows: { n: 4 } },
     { title: 'Checking only one diagonal', text: 'Two squares share a diagonal when their row distance equals their column distance, in either direction. `Math.abs` covers both.', wrong: 'Checks only one diagonal', shows: { n: 3 } },
-    { title: 'Trying every set of squares', text: 'Choosing 8 of 64 squares gives more than four billion boards. One queen per row brings it down to 40,320 orders of columns, and checking early to about 2,000 visited boards.' },
+    { title: 'Trying every set of squares', text: 'Choosing 8 of 64 squares gives more than four billion boards. One queen per row brings it down to 16.8 million, one per column as well to 40,320, and checking early to about 2,000 visited boards.' },
   ],
   questions: [
     { q: 'How many solutions are there for the usual chess board?', a: 'For n = 8 there are 92. Counting boards that can be turned or mirrored into each other only once, 12 remain.' },
