@@ -203,13 +203,19 @@ async function places() {
 
 /* ── A run that is cut says why, in the picture and above its scores ── */
 async function ended() {
-  for (const [what, t, words] of [['to its end', { state: 'done', result: { stopped: null } }, /^null$/], ['by the visitor', { state: 'stopped', result: null }, /^You stopped it/], ['by the time', { state: 'stopped', result: { stopped: 'time', ms: 600000 } }, /time was up after 10 minutes/], ['by the memory', { state: 'stopped', result: { stopped: 'memory' } }, /limit of its memory/], ['with words of its own', { state: 'stopped', result: { stopped: 'time', words: 'Its own.' } }, /^Its own\.$/]]) say(words.test(String(endingOf(t))), `${AT}: why a run ended, ${what}`, String(endingOf(t)))
+  for (const [what, t, words] of [['to its end', { state: 'done', result: { stopped: null } }, /^null$/], ['by the visitor', { state: 'stopped', result: null }, /^You stopped it/], ['by the time', { state: 'stopped', result: { steps: 9, stopped: 'time', ms: 600000 } }, /time was up after 10 minutes/], ['by the memory', { state: 'stopped', result: { steps: 9, stopped: 'memory' } }, /limit of its memory/], ['with words of its own', { state: 'stopped', result: { steps: 9, stopped: 'time', words: 'Its own.' } }, /^Its own\.$/]]) say(words.test(String(endingOf(t))), `${AT}: why a run ended, ${what}`, String(endingOf(t)))
   const why = async (p) => [await p.locator('.mlst-running .mlst-ending').innerText({ timeout: 20000 }), await p.locator('.mlst-analysis .mlst-ending').innerText({ timeout: 40000 })]
   const same = ([a, b]) => b.startsWith(a) && /scores of what it had learned by then/.test(b)
 
   const far = standIn({ ms: 1 }), on = await open(`${AT}?set=penguins`, { api: far.answer }), { page: p } = on
   await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(250); await train(p); await result(p)
   const late = await why(p); say(same(late) && /^Its time was up after a second, before it was done\. Fewer rows/.test(late[0]), `${AT}: a run on the server whose time is up says so`, late.join(' | ')); await look(on, 'a run that was cut'); quiet(on, 'time is up'); await on.close()
+
+  // stopped on a server that has to end it at once: nothing of it is left, and no scores are promised
+  const hard = standIn({ slow: 40 }), cut = await open(`${AT}?set=penguins`, { api: hard.answer }), c = cut.page
+  await ready(c); await part(c, 'where'); await c.locator('#mlst-open [role=radio]').nth(1).click(); await c.waitForTimeout(250); await train(c); await c.waitForFunction(() => /\d\s*of \d/.test(document.querySelector('.mlst-stage')?.innerText), null, { timeout: 30000 }); await c.locator('[data-stop]').click()
+  await c.waitForFunction(() => /before there was a result/.test(document.querySelector('.mlst-running .mlst-ending')?.innerText), null, { timeout: 20000 }).catch(() => {}); await c.waitForTimeout(600)
+  say(/before there was a result/.test(await c.locator('.mlst-running header').innerText()) && !await c.locator('#mlst-good').count(), `${AT}: a run that left nothing behind shows no empty scores`, await c.locator('.mlst-running header').innerText()); quiet(cut, 'nothing left'); await cut.close()
 
   // stopped by hand, with a model that says itself how far it came
   let s = 1; const r = () => (s = (s * 48271) % 2147483647) / 2147483647
