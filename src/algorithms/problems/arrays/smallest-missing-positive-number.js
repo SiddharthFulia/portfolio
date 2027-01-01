@@ -16,7 +16,7 @@ export default {
   ],
   call: {
     name: 'smallestFree',
-    takes: { tags: { type: 'int[]', label: 'Numbers in use', min: -1000000000, max: 1000000000, least: 1, upTo: 100000, most: 8 } },
+    takes: { tags: { type: 'int[]', label: 'Numbers in use', min: -1000000000, max: 1000000000, least: 1, upTo: 200000, most: 8 } },
     gives: 'int',
   },
   examples: [
@@ -26,7 +26,7 @@ export default {
     { in: { tags: [0, -5] }, out: 1, why: '0 and negative numbers are typing mistakes. The first tag is a 1.' },
   ],
   limits: [
-    { is: '1 to 100,000 numbers', so: 'Searching the whole list again for 1, for 2, for 3 can take 5 billion comparisons.' },
+    { is: '1 to 200,000 numbers', so: 'Searching the whole list again for 1, for 2, for 3 can take 20 billion comparisons.' },
     { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'One box for every possible number would need a billion boxes. Most of these numbers cannot matter.' },
   ],
   hints: [
@@ -45,19 +45,18 @@ export default {
       yield draw('5 is nowhere in the list, so 5 is the answer. 6 is free too, but it is larger.', { good: [3, 6, 0, 4] })
     },
   },
-  cases: [
-    { name: 'A single 1', in: { tags: [1] } },
-    { name: 'A single 2', in: { tags: [2] } },
-    { name: 'Every number equal', in: { tags: [1, 1, 1, 1] } },
-    { name: 'All there, turned around', in: { tags: [5, 4, 3, 2, 1] } },
-    { name: 'No 1 in the list', in: { tags: [4, 2, 3, 3] } },
-    { name: 'Doubles before the gap', in: { tags: [2, 1, 4, 2, 1] } },
-    { name: 'A long chain of swaps', in: { tags: [3, 4, 2, 1] } },
-    { name: 'The gap is the number n', in: { tags: [2, 9, 3, 1] } },
-    { name: 'Numbers with one and two digits', in: { tags: [10, 2, 1, 9, 3, 4, 5, 6, 7, 8] } },
-    { name: 'Largest and smallest numbers', in: { tags: [1000000000, 1, -1000000000, 1000000000, 2] } },
+  hidden: [
+    { name: 'A single 1', in: { tags: [1] }, breaks: 'Code that looks for a gap only up to the length of the list. The 1 is taken, so the answer lies one behind it.', catches: ['Forgets that nothing may be missing from 1 to n'] },
+    { name: 'A single 2', in: { tags: [2] }, breaks: 'Counting on from the smallest number in the list. That is the 2 here, and the 1 before it is still free.', catches: ['Counts on from the smallest number in the list'] },
+    { name: 'The same tag four times', in: { tags: [1, 1, 1, 1] }, breaks: 'A loop that swaps until the right number has come. Every swap brings another 1, so it never ends.' },
+    { name: 'A double before the 3', in: { tags: [3, 2, 1, 2] }, breaks: 'Sorting, then comparing each place with its number. The second 2 stands where the 3 is expected, and the 3 comes right behind it.', catches: ['Sorts and stumbles over a number that is there twice'] },
+    { name: 'Doubles on both sides of a gap', in: { tags: [5, 1, 2, 5, 1, 4] }, breaks: 'Code that takes the second 1 for a gap, or that counts how many different numbers there are. The gap is at 3.', catches: ['Sorts and stumbles over a number that is there twice'] },
+    { name: 'A 1 that comes in late', in: { tags: [6, 3, 1] }, breaks: 'One swap for each place. The 3 goes home and brings the 1 in, but the home of the 1 lies further left, where the walk has been already.', catches: ['Swaps only once at each place'] },
+    { name: 'Largest and smallest numbers', in: { tags: [1000000000, 1, -1000000000, 1000000000, 2] }, breaks: 'One box for every number up to the largest. A billion boxes are too many, and a negative number has no box at all.' },
+    { name: 'Largest size, backwards', size: 200000, make: 'worst', breaks: 'Searching the list again for every number. The 1 stands at the very end, and all 200,000 numbers are taken.', catches: ['ask-one-by-one', 'Forgets that nothing may be missing from 1 to n'] },
+    { name: 'Largest size, one big circle', size: 200000, make: (r, n) => ({ tags: range(0, n).map((i) => (i + 1) % n + 1) }), breaks: 'Sending the numbers home by recursion. Each one pushes out the next, 200,000 calls deep, and the stack does not hold that many.', catches: ['ask-one-by-one', 'Swaps only once at each place', 'Forgets that nothing may be missing from 1 to n'] },
+    { name: 'Largest size, one tag twice', size: 200000, make: (r, n) => ({ tags: r.shuffle(range(1, n).concat(r.int(1, 9))) }), breaks: 'Looking for the first number that stands out after sorting. The double is among the first nine, the free number is the very last.', catches: ['ask-one-by-one', 'Sorts and stumbles over a number that is there twice'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 8)) {
     const tags = r.shuffle(range(1, n + 1))
     if (r.chance(0.3)) return { tags }
