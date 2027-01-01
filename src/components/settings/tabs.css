@@ -27,6 +27,8 @@
 @media (min-width: 768px) { .vz-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ── Cloudinary ── */
+.cl-top.cl-top { flex-wrap: nowrap; }
+.cl-top > :first-child { flex: 1 1 0; min-width: 0; }
 .cl-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 16px; }
 .cl-file { min-width: 0; }
 .cl-card { height: 100%; cursor: pointer; }

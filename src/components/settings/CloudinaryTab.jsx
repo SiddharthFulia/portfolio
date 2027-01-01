@@ -27,8 +27,8 @@ function Plan({ usage: { data, error, status, busy, again } }) {
   const { storage, bandwidth, credits } = data ?? {}, age = data?.cached ? data.cacheAgeSec : 0
   return (
     <section aria-label="What is used" className="hs-panel hs-lead">
-      <div className="hs-top">
-        <div className="mr-auto"><h2 className="text-h3 text-ink-1">Cloudinary</h2>{data && <p className="ov-host">{data.plan || 'Free'} plan, {age < 5 ? 'as of now' : `as of ${age < 120 ? `${age} seconds` : `${Math.round(age / 60)} minutes`} ago`}</p>}</div>
+      <div className="hs-top cl-top">
+        <div><h2 className="text-h3 text-ink-1">Cloudinary</h2>{data && <p className="ov-host">{data.plan || 'Free'} plan, {age < 5 ? 'as of now' : `as of ${age < 120 ? `${age} seconds` : `${Math.round(age / 60)} minutes`} ago`}</p>}</div>
         <Button variant="subtle" className="hs-icon" aria-label="Refresh what is used" title="Refresh" loading={busy && !!data} icon={<ReloadOutlined />} onClick={again} />
       </div>
       {!data ? (error && !busy ? <NoAnswer status={status} what="These numbers" onAgain={again} /> : <Bone className="h-28" />) : (
