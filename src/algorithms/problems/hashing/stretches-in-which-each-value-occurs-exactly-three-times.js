@@ -334,6 +334,7 @@ long long piecesInThrees(const vector<int>& beads) {
   unordered_map<int, uint64_t> number;             //@ begin
   unordered_map<int, vector<int>> places;          //@ begin
   unordered_map<uint64_t, int> many = {{0, 1}};    //@ begin
+  many.reserve(beads.size() + 1);                  //@ begin
   vector<uint64_t> marks = {0};                    //@ begin
   uint64_t mark = 0;                               //@ begin
   long long pieces = 0;                            //@ begin
