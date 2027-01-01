@@ -501,7 +501,7 @@ function phoneChain(text) {
   ],
   questions: [
     { q: 'Can left and right be told without looking at the caller?', a: 'Yes. If a person has more dots than the one before it, it is the first call of that one and hangs on the left. In all other cases something of the same caller was read before, so it hangs on the right.' },
-    { q: 'What if only children could hang on the right as well?', a: 'Then the text would not tell on which side. You would have to mark the empty side, for example with an extra sign, as in a text that notes every gap.' },
+    { q: 'What if an only child could hang on the right as well?', a: 'Then the text would not tell on which side. You would have to mark the empty side, for example with an extra sign, as in a text that notes every gap.' },
     { q: 'Is it bad to search the caller backwards in a list of all people?', a: 'No, it is fine here. On the way back you pass only people who have at least as many dots as the new one. Each person is passed at most once for every dot it has. So all searches together take no longer than reading the text.' },
     { q: 'How would I write such a note from a tree?', a: 'Visit the person, then the left side, then the right side, and hand the number of dots down, one more each time. This order is called preorder.' },
   ],
