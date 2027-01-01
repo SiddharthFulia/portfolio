@@ -14,7 +14,7 @@ function stairs(n) {
 export default {
   rank: 2001,
   title: 'Does every count occur only once',
-  also: ['unique number of occurrences', 'all frequencies different', 'no two values equally often'],
+  also: ['distinct frequencies', 'all frequencies different', 'no two values equally often'],
   level: 'easy',
   parts: { hashing: 'frequency-counting' },
   tags: ['hash map', 'hash set', 'counting'],
@@ -32,7 +32,7 @@ export default {
   },
   examples: [
     { in: { levels: [40, -25, 40, 7, 7] }, out: false, why: 'Level 40 occurs twice and level 7 occurs twice. That −25 comes once does not help.' },
-    { in: { levels: [-30, 5, -30, 5, -30, 0] }, out: true, why: 'Three times −30, twice 5 and once 0. The counts 3, 2 and 1 are all different.' },
+    { in: { levels: [5, -30, -30, 0, 5, -30, -30] }, out: true, why: 'Four times −30, twice 5 and once 0. The counts 4, 2 and 1 are all different.' },
     { in: { levels: [8, 8, 8] }, out: true, why: 'There is only one level, so there is only one count.' },
   ],
   limits: [
@@ -65,7 +65,7 @@ export default {
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Walking through the whole list once for every level. With 20,000 levels that is 4 billion looks.' },
     { name: 'Largest size, one level all day', size: 200000, make: (r, n) => ({ levels: Array(n).fill(-10000) }), want: () => true, breaks: 'A counter with room for small numbers only. The level occurs 200,000 times.', catches: ['Asks whether the levels are different'] },
     { name: 'Largest size, every count another', size: 200000, make: (r, n) => ({ levels: r.shuffle(stairs(n)) }), want: () => true, breaks: 'Calling it a tie because there are hundreds of levels. They occur 1, 2, 3 … times, and no count comes back.', catches: ['Counts runs of equal neighbours'] },
-    { name: 'Largest size, one tie in the middle', size: 200000, make: (r, n) => ({ levels: [...Array(25).fill(5000), ...r.shuffle(stairs(n - 25))] }), want: () => false, breaks: 'Looking only at the largest counts. Two levels occur 25 times each, all the others differ.', catches: ['Looks only for a tie at the top', 'Compares each count only with the one before', 'Counts in a list with no places below 0'] },
+    { name: 'Largest size, one tie in the middle', size: 200000, make: (r, n) => { const k = Math.min(25, Math.max(1, Math.floor(Math.sqrt(n / 4)))); return { levels: [...Array(k).fill(5000), ...r.shuffle(stairs(n - k))] } }, want: () => false, breaks: 'Looking only at the largest counts. Two levels occur 25 times each, all the others differ.', catches: ['Looks only for a tie at the top', 'Compares each count only with the one before', 'Counts in a list with no places below 0'] },
   ],
   random: (r, n = r.int(1, 9)) => ({ levels: n > 9 ? r.ints(n, -10000, 10000) : r.list(n, () => r.pick([-3, 4, 4, 4, 4, 9, 9])) }),
   worst: (n) => ({ levels: stairs(n) }),
