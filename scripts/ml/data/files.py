@@ -328,4 +328,73 @@ def parquet():
     note('encrypted', 'locked.parquet', refused='encrypted')
 
 
-{'xlsx': excel, 'parquet': parquet}[KIND]()
+def numpy():
+    r = np.random.default_rng(3)
+    base = r.normal(0, 50, (700, 3))
+    head = lambda a: [[f'column {j + 1}' for j in range(a.shape[1])], *a.tolist()]
+
+    def one(what, file, a, rows=None, notes=None, version=None):
+        with open(path(file), 'wb') as f:
+            np.lib.format.write_array(f, a, version=version)
+        back = np.load(path(file))
+        back = back.reshape(len(back), -1)
+        note(what, file, rows or head(back), notes or (['columns are numbered'] if back.shape[1] > 1 and a.dtype.names is None else None))
+
+    for order in '<>':
+        side = 'little' if order == '<' else 'big'
+        for kind in ['f2', 'f4', 'f8', 'i2', 'i4', 'i8', 'u2', 'u4', 'u8']:
+            a = base.astype(order + kind) if kind[0] != 'u' else np.abs(base).astype(order + kind)
+            one(f'{kind}, {side} end first', f'{side}-{kind}.npy', a)
+        one(f'columns first, {side} end first', f'{side}-turned.npy', np.asfortranarray(base.astype(order + 'f8')))
+    for kind in ['i1', 'u1', 'b1']:
+        one(kind, f'{kind}.npy', (base.astype('int64') % 2).astype(kind) if kind == 'b1' else base.astype('int64').astype(kind))
+    one('whole numbers at the limits', 'limits.npy', np.array([[-2**63, 2**63 - 1], [2**53, -2**53 - 1], [1, 0]]))
+    one('and without a sign', 'limits-u.npy', np.array([[2**64 - 1, 2**53 + 1], [1, 0], [5, 2**63]], dtype='u8'))
+    one('NaN and infinity', 'nan.npy', np.array([[np.nan, 1], [np.inf, 2], [-np.inf, 3], [5e-324, 1.7976931348623157e308]]))
+    one('one dimension', 'line.npy', base[:, 0])
+    one('one row', 'row.npy', base[:1])
+    one('head of the second and third form', 'second.npy', base, version=(2, 0))
+    one('the third', 'third.npy', base, version=(3, 0))
+    one('pictures: three dimensions', 'cube.npy', r.integers(0, 256, (90, 8, 9), dtype='u1'), notes=['3 dimensions, 90 × 8 × 9', 'columns are numbered'])
+    one('three dimensions, the first one fastest', 'cube-turned.npy', np.asfortranarray(r.integers(0, 256, (40, 5, 6))), notes=['3 dimensions'])
+    words = np.array([['Pune', 'Oslo'], ['São Paulo', '東京'], ['a, "b"', '😀']] * 20)
+    one('texts', 'words.npy', words)
+    one('texts, big end first', 'words-big.npy', words.astype('>U9'))
+    one('texts as bytes', 'bytes.npy', np.array([[b'ab', b'c'], [b'ef', b'g,h']] * 9), [['column 1', 'column 2'], *[['ab', 'c'], ['ef', 'g,h']] * 9])
+    for unit, step in [('D', 97), ('s', 9999991), ('ms', 10**9 + 7), ('ns', 10**15 + 1), ('M', 5), ('Y', 1), ('h', 1234), ('W', 3)]:
+        a = (np.arange(-20, 60) * step).astype(f'M8[{unit}]')
+        a[7] = np.datetime64('NaT', unit)
+        seconds = [None if np.isnat(v) else dt.datetime(1970, 1, 1) + dt.timedelta(seconds=int(v.astype('M8[s]').astype('i8'))) for v in a]
+        one(f'dates, {unit}', f'dates-{unit}.npy', np.stack([a, a[::-1]], 1), [['column 1', 'column 2'], *zip(seconds, seconds[::-1])])
+    spans = np.array([90, 5400, 86400], 'm8[s]')
+    one('spans of time', 'spans.npy', np.stack([spans, spans], 1), [['column 1', 'column 2'], [0.025, 0.025], [1.5, 1.5], [24, 24]], ['read as hours'])
+    named = np.zeros(50, dtype=[('size', '<f4'), ('name', 'U5'), ('at', '>i2', (2,)), ('in', [('x', 'u1'), ('y', '<f8')])])
+    named['size'], named['name'], named['at'], named['in']['x'], named['in']['y'] = base[:50, 0], 'ab', np.arange(100).reshape(50, 2), 7, base[:50, 1]
+    one('an array with names', 'named.npy', named, [['size', 'name', 'at.1', 'at.2', 'in.x', 'in.y'], *[[a, b, c[0], c[1], d[0], d[1]] for a, b, c, d in named.tolist()]])
+    one('with room between the columns', 'padded.npy', np.array([(1, 2.5), (3, 4.5)], dtype=np.dtype([('a', 'u1'), ('b', 'f8')], align=True)), [['a', 'b'], [1, 2.5], [3, 4.5]])
+    one('1,000 columns', 'wide.npy', r.integers(0, 99, (20, 1000)))
+
+    for what, file, a, word in [('1,001 columns', 'wide1.npy', np.zeros((3, 1001)), '1,001 columns'), ('no rows', 'none.npy', np.zeros((0, 4)), 'no rows'), ('no columns', 'nothing.npy', np.zeros((4, 0)), 'no values'), ('a single value', 'single.npy', np.array(5.0), 'single value'),
+                                ('complex numbers', 'complex.npy', base.astype('c16'), 'complex numbers'), ('large pictures', 'large.npy', np.zeros((4, 64, 64, 3)), '4 × 64 × 64 × 3')]:
+        np.save(path(file), a)
+        note(what, file, refused=word)
+    np.save(path('objects.npy'), np.array([1, 'a', None], dtype=object), allow_pickle=True)
+    note('objects of Python', 'objects.npy', refused='objects of Python')
+    data = open(path('little-f8.npy'), 'rb').read()
+    open(path('cut.npy'), 'wb').write(data[:-9])
+    note('cut off', 'cut.npy', refused='damaged or not complete')
+
+    y = (base[:, 0] > 0).astype('i8')
+    both = [['X 1', 'X 2', 'X 3', 'y'], *[[*a, b] for a, b in zip(base.tolist(), y.tolist())]]
+    for file, save in [('both.npz', np.savez), ('both-packed.npz', np.savez_compressed)]:
+        save(path(file), X=base, y=y)
+        note('X and y', file, both, ['^The 2 arrays with 700 rows stand side by side here: "X", "y"'])
+        note('y alone', file, [['column 1'], *[[v] for v in y.tolist()]], ['^There are 2 arrays in this file. This is "y"'], asked={'part': 'y'})
+    np.savez_compressed(path('one.npz'), np.asfortranarray(base))
+    note('one array in an npz', 'one.npz', head(base), ['columns are numbered'])
+    np.savez(path('parts.npz'), x_train=base[:500].reshape(500, 3, 1), y_train=y[:500], x_test=base[500:], y_test=y[500:], names=np.array('about'), log=np.array([{}], dtype=object))
+    note('parts to learn from and to test with', 'parts.npz', [['x_train 1', 'x_train 2', 'x_train 3', 'y_train'], *both[1:501]], ['500 rows', '^2 arrays are no table and left out: "names", "log"'])
+    note('the other part', 'parts.npz', [['x_test 1', 'x_test 2', 'x_test 3', 'y_test'], *both[501:]], ['200 rows'], asked={'part': 'x_test + y_test'})
+
+
+{'xlsx': excel, 'parquet': parquet, 'npy': numpy}[KIND]()

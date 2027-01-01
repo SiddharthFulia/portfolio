@@ -283,7 +283,7 @@ export function withKinds(table, kinds = null) {
     return { ...counts, kind: kindOf(counts), values: new Map(p.words ?? []), large: p.large, odd: p.odd, examples: p.examples, order: p.order, unsure: p.unsure, lost: p.lost, brief: p.brief, signs: p.signs, spread: p.number }
   } }))
   if (form.skip) notes.push(`${count(form.skip, form.format === 'xlsx' ? 'row' : 'line')} above the table ${form.skip === 1 ? 'is' : 'are'} left out.`)
-  if (!form.header) notes.push('The first row holds data and no names, so the columns are numbered.')
+  if (!form.header && ['csv', 'xlsx'].includes(form.format ?? 'csv')) notes.push('The first row holds data and no names, so the columns are numbered.')
   if (form.decimal === ',') notes.push('The decimal sign is a comma: 1,5 is one and a half.')
   if (doubt) { const comma = doubt.includes(','); notes.push(`It is not clear whether the ${comma ? 'comma' : 'point'} in ${quoted(doubt)} begins the decimals or marks the thousands. It was read as ${(comma ? ',' : '.') === form.decimal ? 'decimals' : 'thousands'}. If that is wrong, choose the other decimal sign.`) }
   const twice = form.names.filter((v, j) => v !== '' && form.names.indexOf(v) !== j).length

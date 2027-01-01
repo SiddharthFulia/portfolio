@@ -292,6 +292,7 @@ await part('damaged', async () => {
 
 if (process.env.ML_PYTHON) {
   await python('xlsx')
+  await python('npy', async (box) => { for (const name of ['little-f8.npy', 'named.npy', 'words.npy', 'dates-ns.npy', 'cube-turned.npy', 'both.npz', 'parts.npz']) { const whole = readFileSync(path.join(box, name)); for (let k = 0; k < (Number(option('many')) || 20) * 3; k++) await survives(spoil(whole), name, k) } })
   await python('parquet', async (box) => {
     for (const name of ['none', 'lz4', 'plain2', 'delta2.0', 'length1.0', 'prefix2.0', 'split1.0', 'runs1.0', 'nested', 'int96']) { const whole = readFileSync(path.join(box, `${name}.parquet`)); for (let k = 0; k < (Number(option('many')) || 20); k++) await survives(spoil(whole), `${name}.parquet`, k) }
   })

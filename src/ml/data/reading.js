@@ -32,11 +32,10 @@ const SIGNS = [
   [[0x89, 0x50, 0x4e, 0x47], 'This is a picture. A table is needed: CSV, TSV or JSON.'],
   [[0xff, 0xd8, 0xff], 'This is a picture. A table is needed: CSV, TSV or JSON.'],
   [[0x47, 0x49, 0x46, 0x38], 'This is a picture. A table is needed: CSV, TSV or JSON.'],
-  [[0x93, 0x4e, 0x55, 0x4d, 0x50, 0x59], 'This is a NumPy file. Save it as CSV first: numpy.savetxt("table.csv", array, delimiter=",").'],
 ]
 
-/** Is this a file that files/index.js turns into a text? By its first bytes: 'gzip', 'zip', 'parquet' or null. */
-export const packedAs = (b) => (b[0] === 0x1f && b[1] === 0x8b ? 'gzip' : b[0] === 0x50 && b[1] === 0x4b && b[2] < 9 ? 'zip' : b[0] === 0x50 && b[1] === 0x41 && b[2] === 0x52 && (b[3] === 0x31 || b[3] === 0x45) ? 'parquet' : null)
+/** Is this a file that files/index.js turns into a text? By its first bytes: 'gzip', 'zip', 'parquet', 'npy' or null. */
+export const packedAs = (b) => (b[0] === 0x1f && b[1] === 0x8b ? 'gzip' : b[0] === 0x50 && b[1] === 0x4b && b[2] < 9 ? 'zip' : b[0] === 0x50 && b[1] === 0x41 && b[2] === 0x52 && (b[3] === 0x31 || b[3] === 0x45) ? 'parquet' : b[0] === 0x93 && b[1] === 0x4e && b[2] === 0x55 && b[3] === 0x4d ? 'npy' : null)
 
 // The encoding of the text in these first bytes, or an error that says what the file is instead.
 export function encodingOf(bytes, name = '', whole = true) {
