@@ -63,7 +63,9 @@ async function open(api, name, { set = {}, tab = 'overview', more = '', size = [
     column: (label, n = 0) => page.getByRole('table', { name: label }).locator('tbody tr:not(.tb-more)').evaluateAll((rows, i) => rows.map((r) => r.children[i].innerText.trim()), n),
     /** Room for a finger, nothing wider than the page, and every panel as wide as the row of tabs. */
     fits: async (where) => {
-      const left = () => page.evaluate(() => [...document.querySelectorAll('.hs > *')].map((e) => e.getBoundingClientRect().left).join()) // a tab slides in
+      // A tab slides in, and on a busy PC its first picture can be a while in coming: until then nothing seems to move.
+      await Promise.race([wait(5000), page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished)).then(() => null))])
+      const left = () => page.evaluate(() => [...document.querySelectorAll('.hs > *')].map((e) => e.getBoundingClientRect().left).join())
       for (let was = null, now = await left(), i = 0; was !== now && i < 20; i++) { was = now; await wait(300); now = await left() }
       const small = await page.evaluate((touch) => [...document.querySelectorAll(`.hs button, .cr-dock button, .ant-modal button, .hs summary${touch ? ', .hs .ant-select, .hs .ant-input-affix-wrapper, .hs .ant-input-number' : ''}`)].filter((b) => b.checkVisibility() && !b.closest('.glass-surface, .ant-input-number-actions, .rail-more, [aria-label^="Week of"]') && !b.classList.contains('sr-only')).map((b) => [b, b.getBoundingClientRect()]).filter(([b, r]) => r.width && (r.height < 43.5 || (b.matches('button') && !b.closest('th') && r.width < 43.5))).map(([b, r]) => `${b.ariaLabel || b.innerText || b.className} ${Math.round(r.width)}x${Math.round(r.height)}`), width < 800)
       t.ok(`${where}: room for a finger`, !small.length, small.slice(0, 4).join(', '))
