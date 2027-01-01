@@ -21,7 +21,7 @@ function Need({ name, value, most, share }) {
     <span className="mlf-need">
       <span>{name}</span>
       <span className="ml-num">{value}{most && <i> of {most}</i>}</span>
-      <span className="mlf-bar" data-open={share === null || undefined} aria-hidden="true">{share !== null && <b style={{ transform: `scaleX(${Math.min(1, Math.max(0.012, share))})` }} />}</span>
+      <span className="mlf-bar" data-open={share === null || undefined} data-over={share > 1 || undefined} aria-hidden="true">{share !== null && <b style={{ transform: `scaleX(${Math.min(1, Math.max(0.012, share))})` }} />}</span>
     </span>
   )
 }
@@ -32,7 +32,7 @@ function Needs({ place: { id, need, most, can, streams } }) {
     <span className="mlf-needs">
       {need.rows !== null && <Need name="Rows" value={many(need.rows)} most={most.rows ? many(most.rows) : null} share={share('rows')} />}
       <Need name="Memory" value={need.bytes ? size(need.bytes) : 'little'} most={size(most.bytes)} share={share('bytes')} />
-      <Need name="Time" value={need.ms === null ? 'not known yet' : about(need.ms)} most={most.ms ? time(most.ms) : null} share={need.ms === null ? null : share('ms')} />
+      <Need name="Time" value={need.ms === null ? 'not known yet' : about(need.ms)} most={most.ms && need.ms !== null ? time(most.ms) : null} share={need.ms === null ? null : share('ms')} />
       {!can || id !== 'browser' ? null : <span className="mlf-note">{streams ? 'A file of any size works here.' : 'No line, and no limit but your patience.'}</span>}
     </span>
   )
@@ -88,7 +88,7 @@ export default function Where({ job, value = 'browser', onChange, onFit }) {
   }
   return (
     <div className="mlf-where">
-      <div className="mlf-places" role="radiogroup" aria-label="Where to train" style={{ '--at': at }}>
+      <div className="mlf-places" role="radiogroup" aria-label="Where to train" data-can={places[at].can || undefined} style={{ '--at': at }}>
         <span className="mlf-thumb" aria-hidden="true" />
         {places.map((p, i) => <Place key={p.id} place={p} on={i === at} tab={i === at} gpu={status?.gpu} onPick={(id) => onChange?.(id)} onKey={key(i)} onFit={onFit} join={(el) => { box.current[i] = el }} />)}
       </div>

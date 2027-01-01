@@ -2,7 +2,7 @@
 // piece of this run: it leaves its place in the file, waits, lies in the one slot while the
 // model learns from it, and is let go. The cells of the file fill as the pass goes on.
 //
-//   const river = makeRiver(canvas)     river.set(report)   river.loss([…])   river.look(on, still)   river.size()   river.end()
+//   const river = makeRiver(canvas)     river.set(report)   river.loss([…])   river.look(on, still)   river.rest(yes)   river.size()   river.end()
 import { readTheme } from '../../stage/theme.js'
 
 const TILE = { w: 50, h: 34 }, FLY = 190, FADE = 260 // size of a piece, ms of a flight and of letting go
@@ -13,25 +13,26 @@ const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Mat
 function plan(w, h) {
   const tall = w < 560
   if (tall) {
-    const file = { x: 2, y: 26, w: w - 4, h: h * 0.3 }
-    return { tall, file, slot: { x: w * 0.3, y: h * 0.655 }, model: { x: w * 0.76, y: h * 0.655, r: clamp(w * 0.13, 36, 52) }, wait: { dx: 0, dy: -1, gap: 9 } }
+    const file = { x: 2, y: 28, w: w - 4, h: h * 0.36 }
+    return { tall, file, slot: { x: w * 0.24, y: h - 78 }, model: { x: w - clamp(w * 0.13, 36, 52) - 10, y: h - 78, r: clamp(w * 0.13, 36, 52) }, wait: { dx: 0, dy: -1, gap: 9 } }
   }
   const file = { x: 2, y: 28, w: w * 0.44, h: h - 34 }
   return { tall, file, slot: { x: w * 0.63, y: h * 0.53 }, model: { x: w - clamp(h * 0.24, 56, 84) - 18, y: h * 0.53, r: clamp(h * 0.24, 56, 84) }, wait: { dx: -1, dy: 0, gap: 10 } }
 }
 
 /** The file as a field of cells, each one piece, or several where there are very many. */
-function cells(box, pieces) {
+function cells(box, pieces, middle) {
   const most = Math.floor((box.w * box.h) / 62), per = Math.max(1, Math.ceil(pieces / most)), n = Math.max(1, Math.ceil(pieces / per))
   let cols = Math.max(1, Math.round(Math.sqrt((n * box.w) / box.h * 0.72)))
   cols = Math.min(cols, n)
-  const rows = Math.ceil(n / cols), cw = Math.min(box.w / cols, 46), ch = Math.min(box.h / rows, 30), gap = clamp(Math.min(cw, ch) * 0.18, 1.2, 4)
-  return { n, per, cols, rows, cw, ch, gap, at: (i) => ({ x: box.x + (i % cols) * cw, y: box.y + Math.floor(i / cols) * ch, w: cw - gap, h: ch - gap }) }
+  const rows = Math.ceil(n / cols), cw = Math.min(box.w / cols, 76), ch = Math.min(box.h / rows, 44), gap = clamp(Math.min(cw, ch) * 0.18, 1.2, 4)
+  const top = box.y + (middle ? Math.max(0, Math.min(box.h - rows * ch, middle - box.y - (rows * ch) / 2)) : 0) // a small file stands level with the slot
+  return { n, per, cols, rows, top, right: box.x + cols * cw - gap, at: (i) => ({ x: box.x + (i % cols) * cw, y: top + Math.floor(i / cols) * ch, w: cw - gap, h: ch - gap }) }
 }
 
 export function makeRiver(canvas) {
   const c = canvas.getContext('2d')
-  let theme = readTheme(canvas), w = 0, h = 0, at = null, grid = null, report = null, frame = 0, last = 0, on = false, still = false
+  let theme = readTheme(canvas), w = 0, h = 0, at = null, grid = null, report = null, frame = 0, last = 0, on = false, still = false, rests = false
   let losses = [], pulse = 0, share = 0
   const tiles = new Map()
 
@@ -42,6 +43,7 @@ export function makeRiver(canvas) {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
     at = plan(w, h); grid = null
+    if (report) set(report)
     draw()
   }
   const total = () => report?.pieces || Math.max(1, Math.round((report?.bytesAll || 1) / Math.max(1, (report?.bytes || 1) / Math.max(1, report?.piece || 1))))
@@ -50,7 +52,7 @@ export function makeRiver(canvas) {
     report = next
     if (!at) return
     const n = total()
-    if (!grid || grid.of !== n) grid = { ...cells(at.file, n), of: n }
+    if (!grid || grid.of !== n) grid = { ...cells(at.file, n, at.tall ? 0 : at.slot.y), of: n }
     const seen = new Set()
     for (const p of next.piecesNow ?? []) {
       const key = `${p.pass}/${p.number}`
@@ -93,7 +95,7 @@ export function makeRiver(canvas) {
     if (k > 0.45) {
       // its rows; while it is learned they go over to the model
       for (let i = 0; i < 4; i++) {
-        const ly = y + th * (0.44 + i * 0.145), busy = t.state === 'learning' && !still
+        const ly = y + th * (0.44 + i * 0.145), busy = t.state === 'learning' && !still && !rests
         const run = busy ? 0.5 + 0.5 * Math.sin(now / 170 - i * 0.9) : 0.6
         c.strokeStyle = theme.css('main', 0.35 + 0.5 * run); c.lineWidth = 1.5 * k
         c.beginPath(); c.moveTo(x + tw * 0.14, ly); c.lineTo(x + tw * (0.14 + 0.72 * (0.55 + 0.45 * run)), ly); c.stroke()
@@ -109,7 +111,7 @@ export function makeRiver(canvas) {
     c.clearRect(0, 0, w, h)
     const { slot, model, file, tall } = at
     c.font = `500 14px ${theme.font}`; c.textBaseline = 'alphabetic'; c.fillStyle = theme.css('ink2')
-    c.textAlign = 'left'; c.fillText(grid?.per > 1 ? `The file, one cell is ${grid.per} pieces` : 'The file, piece by piece', file.x, 14)
+    c.textAlign = 'left'; c.fillText(grid?.per > 1 ? `The file, one cell is ${grid.per} pieces` : 'The file, piece by piece', file.x, (grid?.top ?? file.y) - 14)
     if (!report || !grid) return
 
     // the file
@@ -119,7 +121,8 @@ export function makeRiver(canvas) {
       round(c, q.x, q.y, q.w, q.h, Math.min(3, q.h * 0.3))
       c.fillStyle = theme.css('ink1', theme.dark ? 0.09 : 0.08); c.fill()
       if (report.pass > 0) { c.fillStyle = theme.css('main', 0.16); c.fill() } // it was all read once before
-      if (full > 0) { c.fillStyle = theme.css('main', 0.28 + 0.5 * full); c.fill() }
+      // the newest shine, and calm down behind the place where the reading is
+      if (full > 0) { const ago = (done - i * grid.per) / grid.per; c.fillStyle = theme.css('main', full * (0.34 + 0.6 * Math.exp(-Math.max(0, ago - 1) / 5))); c.fill() }
     }
     for (const p of learning) {
       const q = grid.at(Math.min(grid.n - 1, Math.floor(p.number / grid.per)))
@@ -130,12 +133,12 @@ export function makeRiver(canvas) {
     // the way: from the file to the slot, from the slot to the model
     c.strokeStyle = theme.css('ink1', 0.16); c.lineWidth = 1.2
     c.beginPath()
-    if (tall) { c.moveTo(slot.x, file.y + file.h + 14); c.lineTo(slot.x, slot.y - 30) } else { c.moveTo(file.x + file.w + 12, slot.y); c.lineTo(slot.x - 40, slot.y) }
+    if (tall) { c.moveTo(slot.x, file.y + file.h + 14); c.lineTo(slot.x, slot.y - 30) } else { c.moveTo(grid.right + 14, slot.y); c.lineTo(slot.x - 40, slot.y) }
     c.moveTo(slot.x + 40, slot.y); c.lineTo(model.x - model.r - 12, model.y); c.stroke()
 
     // rows that the model takes in right now
     const inSlot = [...tiles.values()].find((t) => t.state === 'learning' && Math.abs(t.x - slot.x) < 30 && Math.abs(t.y - slot.y) < 30)
-    if (inSlot && !still) {
+    if (inSlot && !still && !rests) {
       const a = slot.x + 36, b = model.x - model.r - 4
       for (let i = 0; i < 7; i++) {
         const k = ((now / 900 + i / 7) % 1), x = a + (b - a) * k, y = slot.y + (i % 2 ? 1 : -1) * 5 * (1 - k) * ((i % 3) + 0.4)
@@ -182,7 +185,7 @@ export function makeRiver(canvas) {
         moves = true; continue
       }
       t.x += (t.tx - t.x) * near; t.y += (t.ty - t.y) * slow; t.s += (t.ts - t.s) * near; t.a += (t.ta - t.a) * near
-      if (t.state === 'learning' || Math.abs(t.tx - t.x) + Math.abs(t.ty - t.y) > 0.4 || Math.abs(t.ta - t.a) > 0.01) moves = true
+      if ((t.state === 'learning' && !rests) || Math.abs(t.tx - t.x) + Math.abs(t.ty - t.y) > 0.4 || Math.abs(t.ta - t.a) > 0.01) moves = true
     }
     const to = wanted()
     share = to < share - 0.5 ? to : share + (to - share) * near
@@ -206,6 +209,8 @@ export function makeRiver(canvas) {
     set, size,
     loss(list) { const every = Math.ceil(list.length / 90); losses = every > 1 ? list.filter((_, i) => i % every === 0 || i === list.length - 1) : list },
     look(seen, calm) { on = seen; still = calm; if (on) { last = 0; draw(); wake() } else { cancelAnimationFrame(frame); frame = 0 } },
+    /** A run that rests keeps its pieces where they are, and no row moves. */
+    rest(yes) { rests = yes; wake() },
     paint() { theme = readTheme(canvas); draw() },
     clear() { tiles.clear(); report = null; grid = null; losses = []; share = 0; pulse = 0; draw() },
     end() { cancelAnimationFrame(frame); frame = 0; on = false },

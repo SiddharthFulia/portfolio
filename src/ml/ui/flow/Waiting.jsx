@@ -29,15 +29,17 @@ function Line({ position, inLine }) {
   const last = useRef(position), gone = useRef(0)
   if (position < last.current) gone.current += last.current - position
   last.current = position
-  const n = Math.max(position, inLine ?? position), list = Array.from({ length: Math.min(n, SHOWN) }, (_, i) => i + 1)
-  const mine = position <= SHOWN
+  const n = Math.max(position, inLine ?? position), far = position > SHOWN
+  // Far back in a long line: the first ones, a gap, and oneself. `at`: the place in the picture.
+  const list = far ? [...Array.from({ length: SHOWN - 3 }, (_, i) => ({ k: i + 1, at: i })), { k: position, at: SHOWN - 1 }] : Array.from({ length: Math.min(n, SHOWN) }, (_, i) => ({ k: i + 1, at: i }))
   return (
     <div className="mlf-line" aria-hidden="true">
-      <span className="mlf-slot"><i /><i /><i /></span>
+      <span className="mlf-slot"><i /><i /><i /><small>At work</small></span>
       <span className="mlf-people">
-        {list.map((k) => <i key={gone.current + k} data-me={k === position || undefined} style={{ '--k': k - 1 }} />)}
+        {list.map(({ k, at }) => <i key={gone.current + k} data-me={k === position || undefined} style={{ '--k': at }}>{k === position && <small>You</small>}</i>)}
+        {far && [0, 1, 2].map((i) => <i key={`gap${i}`} data-gap="" style={{ '--k': SHOWN - 3 + 0.18 + i * 0.5 }} />)}
+        {!far && n > SHOWN && <b className="ml-num" style={{ '--k': SHOWN }}>+{n - SHOWN}</b>}
       </span>
-      {(n > SHOWN || !mine) && <span className="mlf-more ml-num" style={{ '--k': SHOWN }}>{mine ? `+${n - SHOWN}` : `you: ${position}`}</span>}
     </div>
   )
 }
@@ -52,12 +54,12 @@ export default function Waiting({ run: t, onHere }) {
   const move = async () => { setMoving(true); try { await t.move(other) } catch { /* its turn has just come */ } setMoving(false) }
   return (
     <section className="ml-panel mlf-waiting" aria-label="Your place in the line">
-      <Line position={position} inLine={inLine} />
       <div className="mlf-waiting-words" role="status">
         <h3 className="text-h3">{position === 1 ? 'You are next' : `You are ${nth(position)} in the line`}</h3>
-        <p>{left === null ? 'How long it takes is not known yet.' : left < 4000 ? 'Your turn comes any moment.' : `Your turn comes in ${about(left)}.`} {inLine > position ? `${inLine - position} ${inLine - position === 1 ? 'person waits' : 'people wait'} behind you.` : ''}</p>
+        <p>{left === null ? 'How long it takes is not known yet.' : left < 4000 ? 'Your turn comes any moment.' : `Your turn comes in ${about(left)}.`} {inLine > position ? `${inLine - position} more behind you.` : ''}</p>
         {QUEUED[why] && <p>{QUEUED[why]}</p>}
       </div>
+      <Line position={position} inLine={inLine} />
       <p className="ml-small">One run at a time works {IN[where]}. Everybody gets one turn before anybody gets a second.</p>
       <div className="mlf-acts">
         {onHere && <Button variant="secondary" onClick={onHere}>Train in this browser instead</Button>}

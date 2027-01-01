@@ -10,11 +10,16 @@
 import { about, many, rows as count, size, time } from './fmt.js'
 
 const MB = 1048576, MINUTE = 60_000
-// What the README promises, until the server says it itself.
+// Until the server has said it itself (GET /status).
 export const LIMITS = {
   server: { bytes: 300 * MB, planned: 200 * MB, ms: 5 * MINUTE, streamMs: 15 * MINUTE, ops: 3e11, cells: 2e7 },
   gpu: { bytes: 3072 * MB, planned: 3072 * MB, ms: 10 * MINUTE, streamMs: 30 * MINUTE, ops: 1e14, cells: 2e8 },
   pack: 7.5 * MB,
+}
+const limitOf = (id, status) => {
+  const own = LIMITS[id], said = status?.limits?.[id]
+  if (!own || !said) return own
+  return { bytes: said.memory ?? own.bytes, planned: said.plan ?? said.memory ?? own.planned, ms: said.runMs ?? own.ms, streamMs: said.streamMs ?? own.streamMs, ops: said.ops ?? own.ops, cells: said.cells ?? own.cells }
 }
 const HERE = 1024 * MB      // a browser gives a page about that much without trouble
 const PIECE = 300 * MB      // the most a run from a file takes, whatever its size
@@ -37,7 +42,7 @@ export function mostRows(fits, top) {
 }
 
 export function placeFor(id, job, model, status, speed) {
-  const [least, top = 1e7] = model?.needs?.rows ?? [0, 1e7], plain = model?.needs === null, limit = LIMITS[id]
+  const [least, top = 1e7] = model?.needs?.rows ?? [0, 1e7], plain = model?.needs === null, limit = limitOf(id, status)
   const streams = Boolean(job.file || job.large) && Boolean(model?.stream), n = job.rows ?? 0
   const sent = !job.from && !job.file && !job.large && !job.dataset && !plain
   const fits = (k) => {
@@ -75,11 +80,12 @@ export function placeFor(id, job, model, status, speed) {
   if (plain || !model || !n) return out
   if (n < least) return not('UNFIT', `This model needs at least ${count(least)} rows, here are ${count(n)}.`)
   if (!large && n > most) {
-    const c = costOf(model, job, n), why = n > top ? `This model takes at most ${count(top)} rows.`
-      : id !== 'browser' && sent && n * (job.columns + 1) * 4 > LIMITS.pack ? 'These rows are too many to send at once.'
-        : c.bytes + held(job, n) > (limit?.planned ?? HERE) ? `It would need ${size(c.bytes + held(job, n))} of memory, and one run may take ${size(limit?.planned ?? HERE)}.`
+    const k = Math.min(n, top), c = costOf(model, job, k), all = c.bytes + held(job, k), room = limit?.planned ?? HERE
+    const why = most === top ? `This model takes at most ${count(top)} rows.`
+      : sent && id !== 'browser' && k * ((job.columns || 1) + 1) * 4 > LIMITS.pack ? 'These rows are too many to send at once.'
+        : all > room ? `It would need ${size(all)} of memory, and one run may take ${size(room)}.`
           : `It would take longer than the ${time(limit?.ms ?? 0)} a run may have.`
-    return most >= Math.max(least, 1) ? not('TOO_BIG', `${why} ${count(most)} rows would fit.`, { rows: most }) : not('TOO_BIG', `${why} Smaller settings would help.`)
+    return most >= Math.max(least, 1) ? not('TOO_BIG', most === top ? why : `${why} ${count(most)} rows would fit.`, { rows: most }) : not('TOO_BIG', `${why} Smaller settings would help.`)
   }
   if (sample) out.say = `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.`
   else if (streams) out.say = id === 'browser' ? 'Reads the file piece by piece. It stays on this device.' : 'Gets the file piece by piece, and keeps none of it.'

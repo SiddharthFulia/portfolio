@@ -24,7 +24,7 @@ export default function Rest({ run: t }) {
     <div className="mlf-rest">
       <div role="status">
         <h3 className="text-h3">{words.title}</h3>
-        <p>{words.say}{file ? ' Pick the same file, and it goes on where it stopped.' : ''}{end ? ` There is time for that until ${new Date(end).toLocaleDateString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.` : ''}</p>
+        <p>{words.say}{file ? ' Pick the same file, and it goes on where it stopped.' : ''}{end ? ` You can do that until ${new Date(end).toLocaleDateString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.` : ''}</p>
       </div>
       {file ? (
         <label className="mlf-again" data-over={over || undefined} data-busy={busy || undefined}

@@ -18,13 +18,13 @@ export function time(ms) {
 export function about(ms) {
   if (ms < 1000) return 'under 1 s'
   const s = ms / 1000
-  return `about ${s < 10 ? `${Math.round(s)} s` : s < 60 ? `${Math.round(s / 5) * 5} s` : time(ms)}`
+  return `about ${s < 10 ? `${Math.round(s)} s` : s < 58 ? `${Math.round(s / 5) * 5} s` : s < 90 ? '1 min' : time(ms)}`
 }
 export const until = (ms) => (ms < 90_000 ? `in ${Math.max(1, Math.ceil(ms / 1000))} s` : `in ${time(ms)}`)
-/** today 14:20 · yesterday · 3 days ago · 12 Dec */
+/** a moment ago · 5 min ago · today 14:20 · yesterday · 3 days ago · 12 Dec */
 export function when(at, now = Date.now()) {
   const day = (t) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000 }, ago = day(now) - day(at)
-  if (now - at < 60_000) return 'just now'
+  if (now - at < 60_000) return 'a moment ago'
   if (now - at < 3_600_000) return `${Math.round((now - at) / 60_000)} min ago`
   if (ago === 0) return `today ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
   if (ago === 1) return 'yesterday'
