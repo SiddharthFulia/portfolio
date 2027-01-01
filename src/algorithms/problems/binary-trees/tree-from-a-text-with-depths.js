@@ -58,7 +58,7 @@ export default {
   },
   examples: [
     { in: { text: '5.21..4..30.7..12...3' }, out: [5, 21, 7, 4, 30, 12, null, null, null, null, null, 3], why: '5 calls 21 and 7, they have one dot. 21 calls 4 and 30. 7 calls only 12, and 12 calls only 3, so both hang on the left.' },
-    { in: { text: '1.2..3...4' }, out: [1, 2, null, 3, null, 4], why: 'Each one has one dot more than the one before. Everybody makes one call.' },
+    { in: { text: '9.40..8...15.3' }, out: [9, 40, 3, 8, null, null, null, 15], why: '9 calls 40, who calls 8, who calls 15. The 3 has a single dot again, so it hangs below the 9, on the right.' },
     { in: { text: '80' }, out: [80], why: 'Without dots there is only the first person, and 80 is a single number.' },
   ],
   limits: [
@@ -254,8 +254,8 @@ TreeNode* phoneChain(const string& text) {
       time: 'O(n)', space: 'O(h)',
       cost: 'Every sign is read once. Each person is put on the way once and taken off at most once, and the way is never longer than the chain is high.',
       idea: [
-        'Read one person after the other and remember the way on which the news came to the last one: the first person, whoever was called there, and so on. At place 0 of this way stands somebody with no dot, at place 1 somebody with one dot, at place 2 somebody with two.',
-        'The next person has, for example, two dots. Whoever called it has one dot and stands at place 1. All people behind that place are done, nobody will be called by them any more. So **cut the way back to as many people as the new one has dots**. The last one left is the caller.',
+        'Read one person after the other and remember the way on which the news came to the last one: the first person, whoever was called there, and so on. Count its places from 0: at place 0 stands somebody with no dot, at place 1 somebody with one dot, at place 2 somebody with two.',
+        'The next person has, for example, two dots. Whoever called it has one dot and stands at place 1, counted from 0. All people behind that place are done, nobody will be called by them any more. So **cut the way back to as many people as the new one has dots**. The last one left is the caller.',
         'If the left side of the caller is still free, this is the first call, otherwise the second. Then the new person goes to the end of the way.',
       ],
       right: 'Everybody who comes after a person with the same number of dots or more, and is not reached through it, comes after all that it reaches. So as soon as somebody with d dots appears, all people on the way with d dots or more are finished for good. Those with fewer dots are the callers above, one for each number of dots. The one with d − 1 dots was the last of its kind in the text, and it is the caller.',
@@ -493,7 +493,7 @@ function phoneChain(text) {
     },
   ],
   mistakes: [
-    { title: 'Cutting back one person too few', text: 'Somebody with two dots has two people above, at the places 0 and 1. So the way keeps exactly as many people as there are dots. If you keep one more, the new person hangs below somebody who should be next to it.', wrong: 'Keeps one person too many', shows: { text: '9.1..2...3...4..5.6..0' } },
+    { title: 'Cutting back one person too few', text: 'Somebody with two dots has two people above, at the places 0 and 1, counted from 0. So the way keeps exactly as many people as there are dots. If you keep one more, the new person hangs below somebody who should be next to it.', wrong: 'Keeps one person too many', shows: { text: '9.1..2...3...4..5.6..0' } },
     { title: 'Going back step by step', text: 'After the last person far down, the next one can be near the beginning again. Cut by the number of dots, in a loop or at once, not by one.', wrong: 'Goes back by one person at most', shows: { text: '1.2..3...4....5.6' } },
     { title: 'Forgetting what stands at the end', text: 'If you finish a person when the next dot comes, the last one is never finished: no dot follows it. Read all digits in a loop of their own, or finish once more after the text.' },
     { title: 'Mixing up 0 and nobody', text: 'An office with the number 0 is a person like all others. Ask whether a node hangs there, not whether its number is something.', wrong: 'Takes office 0 for an empty side', shows: { text: '4.0.6' } },
