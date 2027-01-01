@@ -87,6 +87,14 @@ const PARTS = {
     await download(t); await t.until('the page says that no answer came', async () => !!(await t.page.locator('#yt-link-note').innerText()).trim(), 20_000)
     t.ok('nothing is sent twice by itself', s.orders.length === 1); await t.button(/^Download MP4/).click(); await t.until('a press is a press', async () => s.orders.length === 2); t.ok('under a new key', keys() === 2)
   }],
+  'key, a picture': ['/ai/image?tab=t2i', { how: { cut: 'after' } }, async (t) => {
+    await t.page.locator('#image-prompt').fill('a lighthouse in a storm'); await t.page.locator('.st-go').filter({ visible: true }).first().dblclick(); await t.until('it goes out again under its key', async () => s.orders.length === 2)
+    t.ok('one picture', made() === 1 && keys() === 1, `${made()} jobs`); await t.page.locator('.ol-head').first().waitFor(); t.ok('what becomes of it stands below', /Waiting in line/.test(await t.page.locator('.ol-head').first().innerText())); await t.pic('ordered')
+  }],
+  'key, a message of the chat': ['/ai/chat', { how: { cut: 'after' } }, async (t) => {
+    const box = t.page.getByRole('textbox', { name: 'Message' }); await box.fill('Good morning'); await t.page.keyboard.press('Enter'); await t.page.keyboard.press('Enter'); await t.until('it goes out again under its key', async () => s.orders.length === 2); await wait(1200)
+    t.ok('one answer is made', made() === 1 && keys() === 1, `${made()} runs, ${s.orders.length} sent`)
+  }],
 
   /* ── What becomes of it ── */
   'log on a page': ['/yt-dl', {}, async (t) => {
