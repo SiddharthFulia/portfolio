@@ -8,10 +8,10 @@ import { Flow, Look, Soon, Stage, Trouble, Waiting } from './others'
 import { PLACES } from './Sentence'
 
 const VIEWS = ['plane', 'values']
-const TEXT = { running: 'It is learning', done: 'It has learned', stopped: 'Stopped early', failed: 'It did not finish' }
+const TEXT = { running: 'It is learning', done: 'It has learned', stopped: 'Stopped early', failed: 'It did not finish' }, ENDS = 'It has stopped'
 export default function Running({ run, job, on }) {
-  const [state, error, trouble, remote, count, ending] = useRead(run, (t) => [t.state, t.error, t.trouble, t.remote, t.count, endingOf(t)]), { page, entry, data, task, way, show, rows, names, large } = job, d = job.fields?.length ?? job.d
-  const status = remote?.status ?? (job.large ? 'reading' : job.where === 'browser' ? null : 'sending'), waits = state === 'running' && ['queued', 'sending', 'reading', 'paused'].includes(status), text = waits ? { paused: 'It rests', reading: 'First it looks through the file', sending: 'The rows are on their way' }[status] ?? 'It begins soon' : TEXT[state]
+  const [state, error, trouble, remote, count, ending, ended] = useRead(run, (t) => [t.state, t.error, t.trouble, t.remote, t.count, endingOf(t), !!t.result]), { page, entry, data, task, way, show, rows, names, large } = job, d = job.fields?.length ?? job.d
+  const status = remote?.status ?? (job.large ? 'reading' : job.where === 'browser' ? null : 'sending'), waits = state === 'running' && ['queued', 'sending', 'reading', 'paused'].includes(status), text = waits ? { paused: 'It rests', reading: 'First it looks through the file', sending: 'The rows are on their way' }[status] ?? 'It begins soon' : status === 'stopping' || (state === 'stopped' && !ended) ? ENDS : TEXT[state]
   const drawn = count > 0 && (!waits || run.frames.some((f) => f.views)) // of a run that rests since another day only the curves are kept
   const size = [rows && `${large?.about ? 'about ' : ''}${plural(rows, 'row')}`, d && plural(d, 'column')].filter(Boolean).join(' and ')
   const card = job.where === 'gpu' && [remote?.memory > 0 && `${sizeOf(remote.memory)} of its memory`, remote?.temperature > 0 && `${Math.round(remote.temperature)} °C`]
@@ -20,7 +20,7 @@ export default function Running({ run, job, on }) {
       <header>
         <h2 id="mlst-run-name" className="text-h2">{state === 'failed' ? TEXT.failed : <>Watch it <span className="serif-accent text-grad">learn</span></>}</h2>
         <div className="mlst-now"><p className="ml-lead mlst-line" role="status">{state !== 'failed' && `${text}: `}{entry.title}{size && ` on ${size}`}, {job.where === 'browser' ? 'in' : 'on'} {PLACES[job.where]}.{data?.of ? ` They are a fair sample of your ${many(data.of)} rows.` : ''}</p>
-          {state === 'running' && (!waits || status === 'reading' || status === 'sending') && <Button icon={<Square size={15} />} className="!min-h-[44px]" data-stop onClick={() => run.stop()}>Stop</Button>}</div>
+          {state === 'running' && status !== 'stopping' && (!waits || status === 'reading' || status === 'sending') && <Button icon={<Square size={15} />} className="!min-h-[44px]" data-stop onClick={() => run.stop()}>Stop</Button>}</div>
         {ending && count > 0 && <p className="mlst-ending">{ending}</p>}
         {card && card[0] && <p className="ml-small">{state === 'running' ? 'The card uses' : 'The card used'} {card[0]}{card[1] && `${state === 'running' ? ' and is at' : ' and was at most'} ${card[1]}`}{card[1] && state !== 'running' ? ' warm' : ''}.</p>}
         {job.notes?.length > 0 && <ul className="mlst-notes">{job.notes.slice(0, 4).map((n) => <li key={n}>{n}</li>)}</ul>}
