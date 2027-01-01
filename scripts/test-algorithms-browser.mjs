@@ -36,8 +36,11 @@ const bin = (name) => `${COMPILERS}/${name}/${readdirSync(`${COMPILERS}/${name}`
 // A program that prints more is killed at once, and most of what it said is lost
 const KEPT = 1024
 // status is null when it did not end in time or could not start
-const start = (exe, args, cwd, { env, timeout = 25000 } = {}) => new Promise((done) => {
-  execFile(exe, args, { cwd, env, timeout, encoding: 'utf8', maxBuffer: 2 ** 26, windowsHide: true }, (error, stdout, stderr) => done({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr }))
+const start = (exe, args, cwd, { env, timeout = 25000 } = {}, tries = 20) => new Promise((done) => {
+  // Windows refuses a program for a moment while something still looks through it
+  const later = (error) => { if (error.code !== 'EBUSY' || !tries) throw error; setTimeout(() => start(exe, args, cwd, { env, timeout }, tries - 1).then(done), 250) }
+  try { run() } catch (error) { later(error) }
+  function run() { execFile(exe, args, { cwd, env, timeout, encoding: 'utf8', maxBuffer: 2 ** 26, windowsHide: true }, (error, stdout, stderr) => done({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr })) }
 })
 // Like the real service: Java is one step that starts the first class of the file, what a
 // compiler says comes twice, a program may print about 1,000 letters in all, and after
@@ -342,8 +345,12 @@ if (!names.length) {
   if (COMPILERS) for (const lang of ['java', 'cpp']) {
     service = 'compile'
     await page.goto(`${at}?lang=${lang}`); await editor.waitFor(); await put(good(lang)); posted.length = 0; await press('Submit')
-    await page.waitForSelector('.alg-status[data-kind]', { timeout: 40000 }).catch(() => {}) // this machine may be too busy to compile in time
-    if (/before the first test began/.test(await status.textContent())) { posted.length = 0; await press('Submit') }
+    // The stand-in may be too slow to compile in time when this machine has much to do, which says nothing about the page
+    for (let n = 0; n < 3; n++) {
+      await page.waitForSelector('.alg-status[data-kind]', { timeout: 60000 }).catch(() => {})
+      if (!/(does|did) not answer|before the first test began/.test(await status.textContent())) break
+      console.log(`      ${lang}: the stand-in was too slow, asked again`); posted.length = 0; await press('Submit')
+    }
     say(await ends(`Accepted All ${total} tests passed`) && posted.length === 1, `${lang}: ${await status.textContent()} (${posted.length} request, ${posted[0]?.code.length} letters)`)
     await put(good(lang).replace(';', '')); await press('Run')
     say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
@@ -360,8 +367,9 @@ if (!names.length) {
     await page.goto(`${BASE}/algorithms/${primes.slug}?lang=${lang}`); await editor.waitFor()
     await put(withoutMarks(primes.approaches.at(-1).code[lang]).text.replace(/(primesUpTo\([^)]*\)\s*\{)/, '$1 if (n > 2000) n /= 2;')); await press('Submit')
     const wrong = await ends('Wrong answer.*of .* tests passed')
-    // A hidden test shows what came out of it once a solution was opened and it has run again
-    await page.locator('.alg-detail').getByRole('button', { name: 'Open a solution' }).click(); await press('My code'); await press('Submit')
+    // A hidden test shows what came out of it once a solution was opened and it has run again. The page remembers that for the second language
+    const closed = page.locator('.alg-detail').getByRole('button', { name: 'Open a solution' })
+    if (lang === 'java') { await closed.click(); await press('My code'); await press('Submit') } else say(!await closed.count(), `${lang}, the solution was opened before, so nothing is hidden any more`)
     say(wrong && await ends('Wrong answer.*of .* tests passed') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
   }
   for (const [is, text] of [[500, 'Not run The server did not answer properly'], [429, 'Not run You have used your runs for now\\. Try again in 38 seconds\\.'], [503, 'having a rest. The next try is possible in 2 minutes.$'], ['dead', 'does not answer right now|Could not reach'], ['silent', 'does not answer right now']]) {
