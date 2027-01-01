@@ -99,6 +99,8 @@ const OTHER_COUNTS = {
   'two feeds': 'the three feeds of Space Weather',
   'six live feeds': 'the strip at the top of /osint',
   '21 game': 'a problem known as “New 21 game”',
+  'three in a game': 'Defender: “You have three in a game”, the warps',
+  'one the game': 'Simon: “Without one the game is over”, a second try',
 }
 
 const problems = []
@@ -376,7 +378,7 @@ for (const file of readdirSync(`${root}src`, { recursive: true }).map((f) => `sr
 
 // ── Every text of the site: links to nowhere, numbers that are wrong ─
 const files = ['index.html', ...readdirSync(`${root}src`, { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`)
-  .filter((f) => /\.jsx?$/.test(f) && !/__tests__|\/arcade\//.test(f))]
+  .filter((f) => /\.jsx?$/.test(f) && !/__tests__/.test(f))]
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const COUNTED = [
   [COUNTS.codex, 'games?'],
