@@ -20,7 +20,7 @@
 //   advice and what belongs to it: stand-in-advice.mjs
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
-import { advised, advisedHome, MORE, moreDisk } from './stand-in-advice.mjs'
+import { advised, advisedHome, emptying, heldTrash, MORE, moreDisk } from './stand-in-advice.mjs'
 import { freshScript, scriptWork, standInLogs } from './stand-in-logs.mjs'
 import { isOrder, judgeState, roomAnswer, roomEnd, roomSteps } from './stand-in-room.mjs'
 import { freshPc, freshWork, pcTitle, pcWork, restartWork } from './stand-in-work.mjs'
@@ -126,12 +126,13 @@ export async function standIn(port = 3171) {
       ]
       case 'trash': return [[500, () => { const f = s.home.find((x) => x.key === job.ids[0]); s.home = s.home.filter((x) => x !== f); s.trash.unshift({ ...f, key: `t-${f.key}`, at: iso() }); return { step: 'trash', say: 'Moved into the trash', ok: true } }]]
       case 'untrash': return [[500, () => { const f = s.trash.find((x) => x.key === job.ids[0]); s.trash = s.trash.filter((x) => x !== f); s.home.push({ ...f, key: f.key.slice(2) }); return { step: 'untrash', say: 'Put back into the home folder', ok: true } }]]
-      default: return [[800, { step: 'empty', say: 'Deleting what lies in the trash' }], [1500, () => { const bytes = s.trash.reduce((n, f) => n + f.sizeBytes, 0); s.trash = []; return { step: 'empty', say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
+      default: if (s.set.held) return emptying(s, said).lines; return [[800, { step: 'empty', say: 'Deleting what lies in the trash' }], [1500, () => { const bytes = s.trash.reduce((n, f) => n + f.sizeBytes, 0); s.trash = []; return { step: 'empty', say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
     }
   }
   const onPc = ({ tell, ...x }) => (x.job.ids[0] === 'script' ? scriptWork : pcWork)({ ...x, logs, tell: (l) => { tell(l); if (l.step === 'item') logs.say(l.id, l.say) } }), LONG = { restart: restartWork, deploy: restartWork, pc: onPc }
   function start(kind, ids, more = {}) {
     const job = { id: `${Date.now().toString(36)}${(s.n += 1)}-${kind}`, kind, ids, ...more, startedAt: iso(), endedAt: null, end: null, freedBytes: null, say: '' }, lines = [], mine = s, long = kind === 'pc' || (['restart', 'deploy'].includes(kind) && s.set.live && s.set.fail !== kind)
+    const words = kind === 'empty-trash' && s.set.held ? emptying(s, said).end : null
     // A deploy goes by its list until its programs are restarted.
     const all = !long ? steps(job) : kind === 'deploy' ? steps(job).slice(0, steps(job).findIndex(([, l]) => l?.step === 'programs')) : []
     Object.defineProperty(job, 'lines', { value: lines }); Object.defineProperty(job, 'ears', { value: new Set() })
@@ -143,8 +144,8 @@ export async function standIn(port = 3171) {
       if (i === all.length || (s.set.dies && i === 2)) {
         const died = i < all.length, own = kind === 'judge' && !died ? roomEnd(job, s.set) : null, bad = own ? own.end === 'failed' : died || s.set.fail === kind || lines.some((l) => l.ok === false)
         job.end = bad ? 'failed' : 'done'; job.endedAt = iso(); job.freedBytes = ['clean', 'empty-trash'].includes(kind) ? lines.reduce((n, l) => n + (l.bytes ?? 0), 0) : null
-        const used = bad && !own && !died && lines.every((l) => l.ok !== false || l.used) && !lines.some((l) => l.bytes > 0); if (s.set.advice) s.looked = iso()
-        tell({ ...(used && { used }), end: job.end, freedBytes: job.freedBytes, code: own ? own.code : died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: own ? own.say : died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.' }); return
+        const used = bad && !own && !died && lines.every((l) => l.ok !== false || l.used); if (s.set.advice) s.looked = iso()
+        tell({ ...(used && { used }), end: job.end, freedBytes: job.freedBytes, code: own ? own.code : died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: own ? own.say : died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.', ...words }); return
       }
       const [ms, line, act, real] = all[i]
       setTimeout(() => { if (mine !== s) return; act?.(); if (line) tell(typeof line === 'function' ? line() : line); next(i + 1) }, real ? ms : slow(ms))
@@ -211,7 +212,7 @@ export async function standIn(port = 3171) {
       return good({ key: k, until: new Date(good15).toISOString() })
     }
     if (care === '/judge') return s.room.kind === null ? bad(404, undefined, 'Not found') : good(roomAnswer(s.room, s.set, s.set.left == null ? { freeBytes: picture().freeBytes, sizeBytes: 96.7 * GB } : { freeBytes: s.set.left, sizeBytes: 96.7 * GB }, s.jobs.find(holds) ?? null))
-    if (care === '/home') return key ? good({ items: s.set.advice ? advisedHome(s.home) : s.home, trash: s.trash }) : bad(403, 'CARE_KEY', 'The password is needed once more')
+    if (care === '/home') return key ? good({ items: s.set.advice ? advisedHome(s.home) : s.home, trash: heldTrash(s.trash, s.set.held) }) : bad(403, 'CARE_KEY', 'The password is needed once more')
     if (care === '/jobs' && req.method === 'GET') return good({ jobs: s.jobs })
     if (care === '/jobs') {
       if (!key) return bad(403, 'CARE_KEY', 'The password is needed once more')

@@ -2,11 +2,11 @@
 // stays in sight wherever somebody has scrolled to, and nothing on the page moves for it.
 // While nothing is at work, `children` stand there.
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, Link2, TriangleAlert } from 'lucide-react'
 import { openVault } from '../../../api/care'
 import { Button } from '../../ui'
 import Copy from './Copy'
-import { awaySays, brokeOff, clock, jobEnd, jobTitle, LOOK, took, trouble } from './rules'
+import { awaySays, brokeOff, clock, endOf, jobEnd, jobTitle, LOOK, took, trouble } from './rules'
 import Steps from './Steps'
 import { again, put } from './store'
 import { canForce, isBack, letsGo, secondsLeft } from './work'
@@ -56,9 +56,9 @@ function Work({ care: { job, lines, away, held, gone, care }, mine, ending, onFo
   const title = job.end && !gone ? jobEnd(job, items) : back ? jobEnd({ ...job, end: 'done' }, items) : jobTitle(job, items)
   const began = Date.parse(job.startedAt)
   return (
-    <section aria-label="The job at work" className="cr-work" data-end={job.end || undefined}>
+    <section aria-label="The job at work" className="cr-work" data-end={endOf(job)}>
       <div className="cr-head">
-        <span aria-hidden className="cr-sign">{job.end === 'done' ? <Check size={18} strokeWidth={2.5} /> : job.end || gone ? <TriangleAlert size={18} /> : <i />}</span>
+        <span aria-hidden className="cr-sign">{job.end === 'done' ? <Check size={18} strokeWidth={2.5} /> : endOf(job) === 'used' ? <Link2 size={18} /> : job.end || gone ? <TriangleAlert size={18} /> : <i />}</span>
         <div className="min-w-0 flex-1">
           <h3 ref={head} tabIndex={-1}>{title}</h3>
           <p>{job.end ? [brokeOff(job) && 'It stopped before the end', took(job) && `It took ${took(job)}`].filter(Boolean).join('. ') : gone ? 'It can\'t be followed any more' : back ? 'Still looking after what was at work' : Number.isFinite(began) ? <>At work for <span className="tabular-nums">{clock((now - began) / 1000)}</span></> : 'At work'}</p>

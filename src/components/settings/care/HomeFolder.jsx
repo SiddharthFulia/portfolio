@@ -8,7 +8,7 @@ import { getHome, openCare } from '../../../api/care'
 import { Bone, Button } from '../../ui'
 import { plain } from './keyboard'
 import Mark from './Mark'
-import { day, emptyOrder, moment, size, trashOrder, trouble, untrashOrder } from './rules'
+import { day, emptyOrder, goesOf, moment, size, trashOrder, trouble, untrashOrder } from './rules'
 import { begin, hasKey } from './store'
 import { lastUsed, markOf } from './unused'
 import './care.css'
@@ -72,11 +72,11 @@ export default function HomeFolder({ ask, busy, turn }) {
             ) : <p className="cr-why">Nothing large lies there.</p>}
             <div className="cr-trash">
               <h4><Trash2 aria-hidden size={17} />Trash{trash.length > 0 && `, ${size(trash.reduce((n, f) => n + (f.sizeBytes ?? 0), 0))}`}</h4>
-              {trash.length > 0 && <Button variant="danger" disabled={busy} className="!min-h-11" onClick={() => ask(emptyOrder(trash))}>Empty the trash</Button>}
+              {trash.length > 0 && <Button variant="danger" disabled={busy || !goesOf(trash).length} className="!min-h-11" onClick={() => ask(emptyOrder(trash))}>Empty the trash</Button>}
             </div>
             {trash.length ? (
               <ul className="cr-files">
-                {trash.map((f) => <li key={f.key}><span className="cr-file"><b>{f.name}</b><span>{[size(f.sizeBytes), f.at && `thrown away ${moment(f.at)}`].filter(Boolean).join(', ')}</span></span><Button disabled={busy} className="!min-h-11" aria-label={`Put back: ${f.name}`} onClick={() => back(f)}>Put back</Button></li>)}
+                {trash.map((f) => <li key={f.key}><span className="cr-file"><b>{f.name}</b><span>{[size(f.sizeBytes), f.at && `thrown away ${moment(f.at)}`].filter(Boolean).join(', ')}</span>{f.why && <span>{f.why}</span>}</span><Button disabled={busy} className="!min-h-11" aria-label={`Put back: ${f.name}`} onClick={() => back(f)}>Put back</Button></li>)}
               </ul>
             ) : <p className="cr-why">The trash is empty.</p>}
           </>

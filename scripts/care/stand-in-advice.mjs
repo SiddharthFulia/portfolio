@@ -4,6 +4,7 @@
 //   looks 8000       it has just been started and looks for the first time, that long. true: for ever     notSeen true   it couldn't look
 //   rights 'own'     it may only remove what is its own     inUse 'ollama'   a program uses that
 //   begins 'ollama'  a program begins to use it after it was recommended, and the job finds that out
+//   held 1           so many things in the trash are in use, and stay when it is emptied
 //   odd true         what a server should never say: no reason, a dozen names, times from nowhere, an id nobody knows
 const MB = 1024 ** 2, GB = 1024 ** 3, ago = (days) => new Date(Date.now() - days * 86_400_000).toISOString()
 const RIGHTS = 'This needs administrator rights, and the server does not give them to the site.', LOOKING = 'This is being looked at right now.'
@@ -51,6 +52,13 @@ export function advised(answer, { set, disk, looked }) {
     whole.ids.push('nobody-knows-this', 'pip-cache', 'old-models')
   }
   return { ...answer, rights: own ? 'own' : 'all', items, advice: whole }
+}
+/** The trash, where the server says what of it is in use. */
+export const heldTrash = (trash, held) => (held === undefined ? trash : trash.map((f, i) => ({ ...f, why: i < held ? 'node uses it right now.' : null })))
+/** How emptying it goes then, in the words of scripts/care.sh. `s`: the state of the stand-in. */
+export function emptying(s, said) {
+  const stay = s.trash.slice(0, s.set.held), goes = s.trash.slice(s.set.held), bytes = goes.reduce((n, f) => n + f.sizeBytes, 0), end = stay.length === 1 ? 'One thing stays, because it is in use.' : `${stay.length} things stay, because they are in use.`
+  return { lines: [[300, { step: 'trash', say: 'It is being emptied.' }], ...stay.map(() => [200, { step: 'trash', say: 'One thing stays: node uses it right now.', ok: false }]), [500, () => { s.trash = stay; return { step: 'trash', say: 'What nobody uses is gone.', bytes } }]], end: { code: goes.length ? 'NOT_ALL' : 'NOT_DONE', say: `${end} ${goes.length ? `${said(bytes)} got free.` : 'Nothing was deleted.'}` } }
 }
 /** The list of the home folder with the same. */
 export function advisedHome(items) {

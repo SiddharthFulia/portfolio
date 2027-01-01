@@ -14,7 +14,7 @@ import { pcOrder } from './care/pc'
 import usePc, { press } from './care/pcStore'
 import Question from './care/Question'
 import { orderFor } from './care/room'
-import { count, day, deployOrder, DOES, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor, wellOf } from './care/rules'
+import { count, day, deployOrder, DOES, endOf, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor, wellOf } from './care/rules'
 import Steps from './care/Steps'
 import useCare, { begin, force, hasKey, isTaken, look } from './care/store'
 import { forceNow, isRestart, restartWork, rowsOf, touches } from './care/work'
@@ -117,7 +117,7 @@ function Past({ job, items }) {
         <summary className="sv-past">
           <DownOutlined aria-hidden className="hs-turn" />
           <span className="sv-name"><b>{jobDid(job, items)}</b><span>{[moment(job.startedAt), took(job)].filter(Boolean).join(', ')}</span></span>
-          <span className="sv-result" data-end={job.end || undefined}>{result}</span>
+          <span className="sv-result" data-end={endOf(job)}>{result}</span>
         </summary>
         <div className="sv-steps">{wrong ? <p className="cr-why">{wrong.code === 'NO_JOB' ? 'The steps of this job are no longer kept.' : trouble(wrong)}</p> : !lines ? <Bone className="h-16" /> : lines.length ? <Steps lines={lines} /> : <p className="cr-why">It wrote nothing down.</p>}</div>
       </details>

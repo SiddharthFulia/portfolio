@@ -180,9 +180,12 @@ export const trashOrder = (f) => ({
   after: 'It can be put back until the trash is emptied. Only emptying the trash gives the room back.', ok: 'Move to the trash',
 })
 export const untrashOrder = (f) => ({ kind: 'untrash', ids: [f.key], look: 'primary', word: null, title: 'Put this back?', list: [{ key: f.key, name: f.name, note: 'It goes back into the home folder.', value: size(f.sizeBytes) }], after: null, ok: 'Put it back' })
-export const emptyOrder = (trash) => ({
-  kind: 'empty-trash', ids: [], look: 'danger', word: 'empty', title: 'Empty the trash?', list: trash.map((f) => ({ key: f.key, name: f.name, value: size(f.sizeBytes) })),
-  after: `${trash.length === 1 ? 'It is' : 'They are'} deleted for good. This can't be undone.`, ok: free(trash),
+/** What something still uses stays in the trash: the server says so with a `why`. */
+export const goesOf = (trash) => trash.filter((f) => !f.why)
+const staySays = (n) => (!n ? null : n === 1 ? 'One thing stays, because it is in use.' : `${n} things stay, because they are in use.`)
+export const emptyOrder = (trash, goes = goesOf(trash)) => ({
+  kind: 'empty-trash', ids: [], look: 'danger', word: 'empty', title: 'Empty the trash?', list: goes.map((f) => ({ key: f.key, name: f.name, value: size(f.sizeBytes) })),
+  after: [`${goes.length === 1 ? 'It is' : 'They are'} deleted for good. This can't be undone.`, staySays(trash.length - goes.length)].filter(Boolean).join(' '), ok: free(goes),
 })
 
 /* ── Jobs ── */
@@ -231,10 +234,15 @@ const UNTOUCHED = { NOT_READY: '', NO_ROOM: ', the disk is too full' }
 const byCode = ({ code, kind }) => (kind === 'judge' ? (Object.hasOwn(RUNNER_CODE, code ?? '') ? RUNNER_CODE[code] : null) : Object.hasOwn(UNTOUCHED, code) && ['deploy', 'restart'].includes(kind) ? `Nothing was ${kind}ed${UNTOUCHED[code]}` : Object.hasOwn(BY_CODE, code) ? BY_CODE[code] : null)
 /** Did it end in the middle, and not by coming to an end that is bad? */
 export const brokeOff = (job) => ['DIED', 'TOO_LONG', 'STOPPED'].includes(job.code) || (job.code === 'BROKE' && job.kind !== 'deploy') // there it means: the way back didn't work out whole
+/** Something in use is no fault: it stays, and is never shown like one. `x`: a line, or a job with its last words. */
+export const inUse = (x) => !!x.used || /^(One thing stays|\d+ things stay)\b/.test(x.say ?? '')
+export const endOf = (job) => (job.end === 'failed' && inUse(job) ? 'used' : job.end || undefined)
+const bare = (say) => say.replace(/\.$/, '')
 /** The one sentence over a job that is over. */
 export function jobEnd(job, items) {
   const got = job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : null, one = job.ids?.length === 1 && job.ids[0] !== 'all'
-  if (job.used) return `${job.ids?.length > 1 ? 'These are' : 'It is'} in use again, so nothing was removed` // found out right before it would have gone
+  if (job.kind === 'empty-trash' && job.say && (endOf(job) === 'used' || job.code === 'REFUSED')) return bare(job.say)
+  if (endOf(job) === 'used') return got ? `${got}, what is in use stays` : `${job.ids?.length > 1 ? 'These are' : 'It is'} in use again, so nothing was removed` // found out right before it would have gone
   const code = byCode(job)
   if (code) return got ? `${code}, ${got}` : code
   if (job.end === 'done') {
