@@ -59,7 +59,7 @@ export default {
   ],
   limits: [
     { is: '1 to 200,000 meadows', so: 'Trying each price and sorting the meadows afresh for it would take days.' },
-    { is: '1 to 10,000 square metres and 1 to 1,000,000 euros each', so: 'The sum can reach 2,000,000,000,000,000 and does not fit into 32 bits.' },
+    { is: '1 to 10,000 square metres and 1 to 1,000,000 euros each', so: 'The sum can come close to 2,000,000,000,000,000 and does not fit into 32 bits.' },
     { is: '`k` between 1 and the number of meadows' },
   ],
   hints: [
