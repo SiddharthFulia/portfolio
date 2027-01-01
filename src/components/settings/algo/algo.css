@@ -1,0 +1,89 @@
+/* Settings → Algorithms: what house.css doesn't have. */
+.ha-small { font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.ha .ha-topic { min-height: 66px; }
+.ha .ha-topic .hs-who :is(b, span) { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; } /* all of it, on two lines if need be */
+.ha .ha-topic .hs-bar { left: 14px; }
+.ha .ha-more { min-height: 44px; margin: 12px 14px 14px; }
+.ha-head { padding-bottom: 26px; }
+.ha-head > .hs-state { min-height: 200px; }
+
+/* Four numbers instead of three */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .ha-four .hs-measures { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .ha-four .hs-measures { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; } .ha-four .hs-measures b { font-size: 2.25rem; } }
+.ha-four .hs-state { min-height: 300px; }
+
+/* ── Words with a number each ── */
+@media (min-width: 1024px) { /* the topics are as high as what stands beside them, and scroll */
+  .ha-pair .hs-side { height: auto; min-height: 480px; }
+  .ha-pair .hs-side .hs-scroll { flex: 1 1 0; height: 0; }
+}
+.ha-what { display: grid; align-content: start; gap: 34px 48px; padding: 24px var(--hs-pad) var(--hs-pad); }
+.ha-stack { display: grid; align-content: start; gap: 34px; }
+.ha-bars h3 { margin-bottom: 8px; font-size: 1.0625rem; font-weight: 600; }
+.ha-bars li { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0 12px; font-size: 0.875rem; }
+.ha-bars li > span { min-width: 0; overflow-wrap: anywhere; }
+.ha-bars b { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ha-bars b small { display: inline-block; min-width: 7.5ch; margin-left: 8px; font-size: 0.8125rem; font-weight: 400; text-align: right; color: rgb(var(--ink-2-c)); }
+.ha-bar { position: absolute; right: 0; bottom: 4px; left: 0; height: 3px; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.07); overflow: hidden; }
+.ha-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--hs-bar); transform: scaleX(var(--part)); transform-origin: 0 50%; }
+
+/* ── One question ── */
+.hs-card .ha-kind { margin-top: 4px; color: rgb(var(--ink-2-c)); }
+.hs-tools .ha-chip { justify-self: start; min-height: 44px; border-radius: 99px; }
+.ha-wait { display: grid; gap: 26px; padding: 14px; }
+.ha-fails li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.875rem; }
+.ha-fails li:first-child { border-top: 0; }
+.ha-fails span { min-width: 0; overflow-wrap: anywhere; }
+.ha-fails b { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ── Runs ── */
+.ha-filters { display: grid; gap: 12px; margin: 16px 0 10px; }
+.ha-filters .ant-select { width: 100%; height: 48px; }
+.ha-list > * + * { border-top: 1px solid var(--line); }
+.ha-run { display: grid; grid-template: "mark name when" auto "mark said said" auto "mark with with" auto / 18px minmax(0, 1fr) auto; gap: 2px 14px; align-items: start; min-height: 62px; padding: 12px 0; font-size: 0.875rem; line-height: 1.4; }
+.ha-mark { grid-area: mark; margin-top: 3px; font-size: 0.875rem; color: color-mix(in srgb, var(--rose) 70%, rgb(var(--ink-1-c))); }
+.ha-run[data-good] .ha-mark { color: color-mix(in srgb, var(--emerald) 70%, rgb(var(--ink-1-c))); }
+.ha-first { display: contents; }
+.ha-first > :first-child { grid-area: name; justify-self: start; min-width: 0; }
+.ha-first b, .ha-first button { font-size: 0.9375rem; font-weight: 500; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
+.ha-first button { position: relative; display: block; max-width: 100%; text-decoration: underline; text-decoration-color: rgb(var(--ink-1-c) / 0.25); text-underline-offset: 4px; }
+.ha-first button::after { content: ""; position: absolute; inset: -12px -8px -14px; } /* 44 px for a finger */
+@media (hover: hover) { .ha-first button:hover { text-decoration-color: currentColor; } }
+.ha-first > span { grid-area: said; margin-top: 2px; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
+.ha-with { grid-area: with; color: rgb(var(--ink-2-c)); }
+.ha-when { grid-area: when; text-align: right; font-variant-numeric: tabular-nums; }
+.ha-run small { font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.ha-with small { margin-left: 8px; }
+.ha-when small { display: block; }
+
+/* ── The file and its tables ── */
+.ha-file { display: grid; gap: 24px clamp(32px, 5vw, 68px); }
+.ha-file .hs-facts { margin-top: 0; }
+.ha-tables-top { margin: 34px 0 6px; }
+.ha-tables-top h2 { margin-right: 0; }
+.ha-tables-top .ha-small { margin-right: auto; }
+.ha-tables li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+.ha-tables .hs-who :is(b, span) { white-space: normal; }
+.ha-tables code { display: none; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.ha-tables li > :last-child { justify-self: start; grid-column: 1 / -1; }
+
+@media (min-width: 640px) {
+  .ha-what { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ha-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 760px; }
+  .ha-tables li { grid-template-columns: minmax(0, 1fr) 130px 150px; min-height: 74px; }
+  .ha-tables li > :last-child { justify-self: end; grid-column: auto; }
+}
+@media (min-width: 1024px) {
+  .ha-file { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .ha-tables li { grid-template-columns: minmax(0, 1fr) 140px 130px 150px; }
+  .ha-tables code { display: block; }
+  .ha-runs .ha-run[data-full] { grid-template: "mark first with when" auto / 18px minmax(0, 1fr) 200px 200px; align-items: center; }
+  .ha-runs .ha-run[data-full] .ha-mark { margin: 0; }
+  .ha-runs .ha-run[data-full] .ha-first { display: block; grid-area: first; min-width: 0; }
+  .ha-runs .ha-run[data-full] .ha-first > span { display: block; }
+  .ha-runs .ha-with small { display: block; margin-left: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { .ha-bar::after { transition: transform 0.5s var(--ease-out); } }
+@media (forced-colors: active) { .ha-bar::after { background: Highlight; } }
