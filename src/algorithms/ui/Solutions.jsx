@@ -9,7 +9,7 @@
 //
 // What is shown, which step and which input (`useWalk`) belongs to the page, so that
 // drawing and code can stand in two halves and go together.
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { Columns2, Download, Pencil, Shuffle, SlidersHorizontal } from 'lucide-react'
 import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
@@ -173,9 +173,12 @@ const waysOf = ({ approaches }) => approaches.map((a) => ({ key: a.id, label: a.
 
 /** The left half. `code`: the code of the solution in the place of the drawing, when one's own code stands in the right half. */
 export function Walk({ problem, at, onWay, walk, code, onCode }) {
-  const [open, setOpen] = useState(false), answer = useMemo(() => spell(walk.answer), [walk.answer])
+  const [open, setOpen] = useState(false), answer = useMemo(() => spell(walk.answer), [walk.answer]), box = useRef(null)
+  const close = () => { setOpen(false); box.current.querySelector('.alg-with').focus({ preventScroll: true }) }
+  // Escape closes the sheet before it leaves the full window.
+  const onKeyDown = (e) => { if (e.key === 'Escape' && open) { e.preventDefault(); close() } }
   return (
-    <div className="alg-walk">
+    <div ref={box} className="alg-walk" onKeyDown={onKeyDown}>
       <div className="alg-choose">
         <Tabs label="Approaches" options={waysOf(problem)} value={at.id} onChange={onWay} panel={() => 'approach'} />
         {onCode && <Button variant="subtle" className="!min-h-[44px] !px-3" onClick={() => onCode(!code)}>{code ? 'Picture' : 'Code'}</Button>}
@@ -183,7 +186,7 @@ export function Walk({ problem, at, onWay, walk, code, onCode }) {
       </div>
       <div id="approach" role="tabpanel" aria-label={at.name} className="alg-scene">
         <Stage fill player={walk.player} views={at.views} answer={answer} instead={code ? <Code walk={walk} /> : undefined} />
-        {open && <div className="alg-slip" data-lenis-prevent role="group" aria-label="Input of the drawing"><InputOf walk={walk} onDone={() => setOpen(false)} /></div>}
+        {open && <div className="alg-slip" data-lenis-prevent role="group" aria-label="Input of the drawing"><InputOf walk={walk} onDone={close} /></div>}
       </div>
     </div>
   )

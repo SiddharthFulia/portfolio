@@ -111,7 +111,7 @@ function Detail({ problem, lang, test, printed, open, busy, onOnly, onRemove, on
     <div className="alg-detail">
       <div className="alg-detail-head">
         <h4>{name}{test.size > 0 && !/size/.test(name) && <small>size {count(test.size)}</small>}</h4>
-        {status && <p data-status={status}>{said(test)}{status === 'right' && test.ms !== null && test.ms !== undefined ? `, ${time(test.ms)}` : ''}</p>}
+        {status && <p data-status={status}>{said(test)}{status === 'right' && test.ms !== null && test.ms !== undefined ? `, ${brief(test.ms)}` : ''}</p>}
         {!locked && <Button variant="subtle" className="!min-h-[44px] !px-3" icon={<Play size={15} />} disabled={busy} onClick={() => onOnly(name)}>Run only this</Button>}
         {group === 'own' && <Button variant="subtle" className="!h-11 !min-h-[44px] !w-11 !min-w-0 !p-0" icon={<Trash2 size={16} />} aria-label={`Remove ${name}`} onClick={() => onRemove(test)} />}
       </div>

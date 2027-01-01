@@ -140,6 +140,7 @@ if (due('solution')) {
   await page.getByRole('slider', { name: 'Step' }).last().focus(); await page.keyboard.press('End')
   say(/\[0, 2\]/.test(await page.locator('.alg-end').innerText()) && await sheet.count() === 0, 'the picture takes an input of one’s own, and the window for it closes')
   await page.getByRole('button', { name: /^Input of the drawing/ }).click(); await sheet.getByRole('button', { name: 'Random' }).click(); await page.keyboard.press('Escape')
+  say(await sheet.count() === 0 && /^Input of the drawing/.test(await page.evaluate(() => document.activeElement.textContent)), 'Escape closes that window, and the focus goes back to its button')
   await page.shot('solution')
   await page.press('Beside my code')
   say(await page.locator('.alg-asks .alg-code').isVisible() && await page.code.isVisible() && await page.code.inputValue() === '// mine', 'the solution stands next to one’s own code')
