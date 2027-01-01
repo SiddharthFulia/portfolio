@@ -9,6 +9,7 @@
 .mlm-about { grid-area: about; max-width: 92ch; font-size: 1.0625rem; line-height: 1.5; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
 @media (min-width: 1000px) { .mlm-about { text-wrap: balance; } }
 .mlm-acts { grid-area: acts; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
+.mlm-acts[data-held] { visibility: hidden; }
 .mlm-acts .ant-btn { min-height: 44px; }
 .mlm-own { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 1rem; font-weight: 500; transition: background-color 160ms; }
 .mlm-own:hover { background: rgb(var(--ink-1-c) / 0.06); }

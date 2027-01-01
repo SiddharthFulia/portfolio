@@ -22,7 +22,12 @@ import '../ml/ui/model/model.css'
 
 const Lower = lazy(() => import('../ml/ui/model/Lower'))
 
-function Head({ of, children }) {
+/** The two buttons of a model: the same while it is on its way and when it is there. */
+const Two = ({ ways, onClick }) => <Button size="large" icon={<Columns2 size={17} />} onClick={onClick}>{ways > 1 ? 'Compare two ways' : 'Compare two settings'}</Button>
+const Own = ({ slug }) => <Link className="mlm-own" to={`/ml/studio?model=${slug}`}><FileUp size={17} aria-hidden /> Train it on your data</Link>
+
+/** held: what stands beside the title only keeps its place. */
+function Head({ of, held = false, children }) {
   const family = familyOf(of.slug, of.family), box = useRef(null)
   // The picture takes what the title leaves of the screen.
   useLayoutEffect(() => {
@@ -37,7 +42,7 @@ function Head({ of, children }) {
         <p className="mlm-about">{plain(of.about)}</p>
         <nav aria-label="Breadcrumb" className="mlm-trail"><Link to="/ml"><ArrowLeft size={16} aria-hidden /> All models</Link><Link to={`/ml?family=${family.id}#models`}>{family.name}</Link><Level level={of.level} /></nav>
       </div>
-      {children && <div className="mlm-acts">{children}</div>}
+      {children && <div className="mlm-acts" data-held={held || undefined} inert={held ? '' : undefined}>{children}</div>}
     </header>
   )
 }
@@ -58,11 +63,11 @@ function Page({ loaded, item }) {
   const { page, model } = loaded, box = useRef(null), top = useRef(null), t = useTraining(top)
   const [setup, setSetup] = useSetup(loaded), [data, setData] = useState(null)
   const toStage = useCallback(() => top.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }), [])
-  const phone = useMedia(PHONE), two = model.ways.length > 1 ? 'Compare two ways' : 'Compare two settings'
+  const phone = useMedia(PHONE)
   const acts = (
     <>
-      {!setup.other && (model.ways.length > 1 || model.params.length > 0) && <Button size="large" icon={<Columns2 size={17} />} onClick={() => { setSetup((s) => ({ ...s, other: secondRun(s, model) })); window.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }) }}>{two}</Button>}
-      {model.needs && <Link className="mlm-own" to={`/ml/studio?model=${page.slug}`}><FileUp size={17} aria-hidden /> Train it on your data</Link>}
+      {!setup.other && (model.ways.length > 1 || model.params.length > 0) && <Two ways={model.ways.length} onClick={() => { setSetup((s) => ({ ...s, other: secondRun(s, model) })); window.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }) }} />}
+      {model.needs && <Own slug={page.slug} />}
     </>
   )
   return (
@@ -75,7 +80,16 @@ function Page({ loaded, item }) {
   )
 }
 
-const Waits = ({ item }) => <div className="ml-wrap" data-wide aria-busy="true">{item && <Head of={item} />}<div className="mlm-top"><div className="mlm-desk" data-mode="wait"><div /><div className="ml-panel mlm-stage" data-wait /></div></div></div>
+/** The title stands before the model is there, and the buttons beside it keep their place, or a long title would break anew when they come. */
+function Waits({ item }) {
+  const phone = useMedia(PHONE), two = useMemo(() => new URLSearchParams(window.location.search).has('vs'), []) // then two runs stand there from the start
+  return (
+    <div className="ml-wrap" data-wide aria-busy="true">
+      {item && <Head of={item} held>{!phone && <>{!two && <Two ways={item.ways} />}{item.needs && <Own slug={item.slug} />}</>}</Head>}
+      <div className="mlm-top"><div className="mlm-desk" data-mode="wait"><div /><div className="ml-panel mlm-stage" data-wait /></div></div>
+    </div>
+  )
+}
 const Broken = ({ text }) => <div className="ml-wrap mlm-missing" role="alert"><p className="text-h3 font-semibold">{text}</p><Button size="large" onClick={() => window.location.reload()}>Load it again</Button></div>
 
 class Guard extends Component {
