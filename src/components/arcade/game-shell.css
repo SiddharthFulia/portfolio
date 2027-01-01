@@ -105,6 +105,11 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-bar:has(.game-bar-goal) .game-bar-kind, .game-stage > .game-says { display: none; }
   .game-bar:has(.game-bar-goal) div:has(> h1) { flex: none; max-width: 46%; } /* the goal gives way, not the name */
 }
+/* The board, the numbers and the settings of Custom count on a title bar of 45 px
+   ("Held sideways" below): the name stays on one line, and where the goal stands
+   beside it the word at the arrow leaves it its room. */
+@media (max-height: 540px) and (min-width: 640px) and (max-width: 899px) and (orientation: landscape) { .game-bar h1 { font-size: 1.125rem; white-space: nowrap; } }
+@media (max-height: 540px) and (min-width: 780px) and (max-width: 899px) and (orientation: landscape) { .game-bar > div:has(> .game-bar-goal) > :is(a + div, a > span) { display: none; } }
 
 /* The card over the board before, between and after a run (GameOverlay.jsx).
    What has just been played stays in sight behind it. */
