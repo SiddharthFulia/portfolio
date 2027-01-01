@@ -5,6 +5,7 @@
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs --panel                         overview, sections and the panel, without the problem pages
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs --once <names>                  every page once on a phone, and Run in Python
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs --submit <names>                only Submit, with our solution in every language
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs --old                           the page before a server that knows neither /api/algo nor /api/judge yet
 //   PYODIDE=<folder>     files of Pyodide 0.24.1, to run Python without a download
 //   COMPILERS=<folder>   jdk/ and gcc/: the stand-in for the compiler service then really compiles
 //   SHOTS=<folder>       saves a picture of every page, wide and on a phone
@@ -22,7 +23,7 @@ import { allProblems } from './algorithms/files.mjs'
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173', { PYODIDE, COMPILERS, SHOTS } = process.env
-const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), panelOnly = process.argv.includes('--panel'), once = process.argv.includes('--once'), submitOnly = process.argv.includes('--submit')
+const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), oldOnly = process.argv.includes('--old'), panelOnly = process.argv.includes('--panel') || oldOnly, once = process.argv.includes('--once'), submitOnly = process.argv.includes('--submit')
 const all = await allProblems(), problems = panelOnly ? [] : all.filter((p) => !names.length || names.includes(p.slug))
 const strange = names.filter((n) => !all.some((p) => p.slug === n))
 if (strange.length) { console.log(`FAIL there is no such problem here: ${strange.join(', ')}`); process.exit(1) }
@@ -58,9 +59,11 @@ async function compile({ language, code }) {
     return told(await start(`${at}/main.exe`, [], at, { env, timeout: 18000 }))
   } finally { try { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) } catch { /* Windows still holds a program that was stopped: the folder stays behind */ } }
 }
-const posted = []
+const posted = [], unknown = [] // what went to the compiler service, and what the server didn't know with --old
 // The refusals of routes/codeRun, one that says when to come back and one that leaves it to the page
 const NO = { 429: { message: 'You have used your runs for now.', retryAfterMs: 38000 }, 503: { message: 'The sandbox is having a rest. The next try is possible in 2 minutes.', retryAfterMs: 120000 } }
+// middlewares/errorHandler.js of the server: no `code` in it
+const NOT_KNOWN = { status: false, message: 'Not found', error: 'Not found' }
 async function answer(route) {
   const body = route.request().postDataJSON(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
   if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
@@ -80,6 +83,8 @@ async function open({ w = 1440, h = 900, theme = 'dark', still = true, touch = f
     const url = r.request().url()
     if (url.startsWith(BASE) || /^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(url) || /^(data|blob):/.test(url)) return r.continue()
     if (/\/code\/run|\/code-run/.test(url)) return answer(r)
+    // As the server says it for every address it doesn't know
+    if (oldOnly && /\/api\/(algo|judge)(\/|$)/.test(new URL(url).pathname)) { unknown.push(`${r.request().method()} ${new URL(url).pathname}`); return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': new URL(BASE).origin, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, json: NOT_KNOWN }) }
     const file = PYODIDE && url.startsWith('https://cdn.jsdelivr.net/pyodide/') && `${PYODIDE}/${url.split('/').pop()}`
     if (file && existsSync(file)) { asked.push('pyodide'); return r.fulfill({ body: readFileSync(file), headers: { 'access-control-allow-origin': '*' } }) }
     if (url.includes('pyodide')) asked.push('pyodide')
@@ -197,9 +202,9 @@ const look = async (path, name) => {
 }
 const looks = problems.map((p) => [`/algorithms/${p.slug}`, p.slug])
 if (!names.length) looks.push(['/algorithms'], ...SECTIONS.filter((s) => all.some((p) => p.section === s.id)).map((s) => [`/algorithms/problems/${s.id}`]))
-if (submitOnly) looks.length = 0
+if (submitOnly || oldOnly) looks.length = 0
 await Promise.all([0, 1, 2].map(async () => { for (let x = looks.shift(); x; x = looks.shift()) await look(...x) }))
-if (!submitOnly) say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at ${once ? '390 by 844, and Run in Python' : '1440, 1024, 390 and 360 px'}`)
+if (!submitOnly && !oldOnly) say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at ${once ? '390 by 844, and Run in Python' : '1440, 1024, 390 and 360 px'}`)
 
 /* ── Our own solution is accepted, on every page and in every language ── */
 if (!panelOnly && !once) {
@@ -231,7 +236,45 @@ if (!panelOnly && !once) {
 }
 
 /* ── The panel and the player, on one problem ── */
-if (!names.length) {
+/* ── Before a server that is older than the page ── */
+if (oldOnly) for (const [w, h] of [[390, 844], [1366, 768]]) {
+  const p = all.find((x) => x.slug === 'pair-with-given-sum'), way = p.approaches[1], page = await open({ w, h, touch: w < 600 }), at = `${w}: `, total = countTests(p)
+  let loads = 0; const go = async (path, wait) => { loads++; await page.goto(`${BASE}${path}`); await page.waitForSelector(wait, { timeout: 60000 }); await page.waitForTimeout(900) }
+  const words = async () => (await page.locator('main, #root').first().innerText()).replace(/\s+/g, ' '), stars = () => page.locator('.am-star button').count()
+  await go('/algorithms', '.tp-hub'); const hub = await words()
+  say(!/Starred|History/.test(hub) && !await stars(), `${at}the overview has neither stars nor a history`)
+  await go(`/algorithms/problems/${p.section}`, '.tp-line'); say(!await stars(), `${at}the topic has its problems and no stars`)
+  await go(`/algorithms/${p.slug}?lang=js`, '.alg-page .alg-stage'); if (w < 1000) await page.getByRole('button', { name: 'Code', exact: true }).first().click()
+  say(!await stars() && !/couldn|can’t|went wrong/i.test(await words()), `${at}the question has no star and no complaint`)
+  await page.getByRole('combobox', { name: 'Language', exact: true }).click(); const list = page.locator('.ant-select-dropdown:visible .ant-select-item-option'); await list.first().waitFor()
+  const rows = await list.evaluateAll((l) => l.map((x) => [x.textContent.trim(), x.getAttribute('aria-disabled') === 'true' || x.classList.contains('ant-select-item-option-disabled')])), may = rows.filter(([, off]) => !off).map(([n]) => n)
+  say(['Python', 'JavaScript', 'Java', 'C++'].every((n) => may.some((m) => m.startsWith(n))), `${at}to choose: ${may.join(', ')}; not yet: ${rows.filter(([, off]) => off).map(([n]) => n).join(', ') || 'none'}`)
+  await page.keyboard.press('Escape')
+  const box = page.locator('.alg-editor textarea'), status = page.locator('.alg-status'), langs = ['js', ...(may.some((m) => m.startsWith('TypeScript')) ? ['ts'] : []), ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])]
+  for (const lang of langs) {
+    await go(`/algorithms/${p.slug}?lang=${lang}`, '.alg-page .alg-stage'); if (w < 1000) await page.getByRole('button', { name: 'Code', exact: true }).first().click()
+    const before = posted.length
+    for (const press of ['Run', 'Submit']) {
+      await box.fill(withoutMarks(way.code[lang] ?? way.code.js).text); await box.blur(); await page.getByRole('button', { name: press, exact: true }).first().click()
+      await page.waitForFunction(() => document.querySelector('.alg-status[data-kind]') && !/^(Waiting|Running|Loading|Compiling)/.test(document.querySelector('.alg-status').textContent), null, { timeout: 90000 }).catch(() => {})
+      const got = await status.textContent(); say(press === 'Run' ? /^Right so far/.test(got) : got.startsWith(`Accepted All ${total} tests passed`), `${at}${lang}, ${press}: ${got}`)
+    }
+    const sent = posted.length - before; say(['java', 'cpp'].includes(lang) ? sent >= 2 : !sent, `${at}${lang}: ${sent} times to the compiler service, ${(await page.locator('.alg-where').allInnerTexts()).join(' ')}`)
+  }
+  if (w < 1000) await page.getByRole('button', { name: 'Question', exact: true }).first().click(); else await page.getByRole('tab', { name: 'My runs' }).click()
+  await page.locator('.am-runs li').first().waitFor(); const mine = (await page.locator('.am-runs').first().innerText()).replace(/\s+/g, ' ')
+  say(await page.locator('.am-runs li').count() === 2 && /until you leave the page/.test(mine) && !/Not saved/.test(mine), `${at}my runs: ${mine.slice(0, 200)}`)
+  await go('/algorithms?view=history', '.am-history'); say(/can’t be kept right now/.test(await words()), `${at}the address of the history says that runs can’t be kept right now`)
+  await go('/algorithms?view=starred', '.tp-hub'); say(/Stars can’t be kept right now/.test(await words()), `${at}the address of the stars says so too`)
+  await go('/player', 'h1'); say(!/Not saved|went wrong/.test(await words()), `${at}the page of the player has nothing to complain about`)
+  await go(`/algorithms/${p.slug}?lang=js`, '.alg-page .alg-stage'); const quiet = unknown.length; await page.waitForTimeout(8000)
+  const often = Object.entries(unknown.reduce((n, x) => ({ ...n, [x]: (n[x] ?? 0) + 1 }), {})); say(unknown.length === quiet, `${at}no more questions to the server in 8 quiet seconds`)
+  say(often.every(([, n]) => n <= loads), `${at}${loads} pages loaded, asked in vain: ${often.map(([x, n]) => `${x} ${n}`).join(', ') || 'nothing'}`)
+  for (const e of new Set(page.errors.filter((x) => !/status of 404/.test(x)))) say(false, `${at}an error on the page: ${e}`)
+  unknown.length = 0; await page.context().close()
+}
+
+if (!names.length && !oldOnly) {
   const p = all.find((x) => x.slug === 'pair-with-given-sum'), way = p.approaches.find((a) => a.time === 'O(n)')
   const page = await open(), at = `${BASE}/algorithms/${p.slug}`
   const editor = page.locator('.alg-editor textarea'), status = page.locator('.alg-status')
