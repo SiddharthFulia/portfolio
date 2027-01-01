@@ -15,8 +15,7 @@ import Sheet from './Sheet'
 import { firstSetup, otherOf, readSetup, writeSetup } from './setup'
 
 const Compare = lazy(() => import('./Compare'))
-const SCORES = Object.values(import.meta.glob('../analysis/Scores.jsx'))[0]
-const Scores = SCORES ? lazy(SCORES) : () => null
+const Scores = lazy(() => import('../analysis/Scores'))
 
 const SETTLE = 260, QUICK = 1500 // ms: a slider has come to rest; a run that may start by itself
 const MANY = 6e8 // operations: what is surely not quick before anything was measured

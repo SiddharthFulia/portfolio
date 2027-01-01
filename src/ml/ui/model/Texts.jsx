@@ -43,12 +43,11 @@ export function Steps({ page, way, firsts, onShow }) {
     <ol className="mlm-steps">
       {phases.map((p) => (
         <li key={p.id}>
-          <h3 className="text-h3">{p.title}</h3>
+          <div className="mlm-step-name"><h3 className="text-h3">{p.title}</h3>{firsts.phase.has(p.id) && <ToRun onClick={() => onShow(firsts.phase.get(p.id))}><span>See it<span className="sr-only">: {p.title}</span></span></ToRun>}</div>
           <div>
             <p><Rich>{p.say}</Rich></p>
             {p.eq?.length > 0 && <p className="mlm-uses">{p.eq.map((e) => <a key={e} href={`#math-${e}`}>{math.get(e)?.title}</a>)}</p>}
           </div>
-          {firsts.phase.has(p.id) && <ToRun onClick={() => onShow(firsts.phase.get(p.id))}><span>See it<span className="sr-only">: {p.title}</span></span></ToRun>}
         </li>
       ))}
     </ol>

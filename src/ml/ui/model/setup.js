@@ -40,7 +40,7 @@ export function readSetup(search, { page, model }) {
     way: way(q.get('way'), first.way),
     seed: Number.isInteger(seed) && seed > 0 && seed < 1e9 ? seed : 1,
     params,
-    other: q.has('vs') ? { way: way(q.get('vs'), first.way), params: paramsFrom(q, model, params, 'vs-') } : null,
+    other: !q.has('vs') ? null : model.ways.some((w) => w.id === q.get('vs')) ? { way: q.get('vs'), params: paramsFrom(q, model, params, 'vs-') } : otherOf({ way: way(q.get('way'), first.way), params }, model),
   }
 }
 

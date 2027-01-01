@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Popover } from 'antd'
 import { Dices, Play, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import useMedia from '../../../hooks/useMedia'
 import { SCORES } from '../../core/metrics.js'
 import { Say, Transport, View } from '../../stage'
 import { words } from '../../stage/fmt.js'
@@ -11,30 +12,26 @@ import { Mark } from '../../stage/marks.jsx'
 import { shown } from '../parts/Param'
 import { Training, useRead } from '../run/training'
 import { Params, Ways } from './Controls'
+import { curveOf, endOf, valueOf } from './curves'
 import Sets from './Sets'
 import { paramsOf } from './setup'
 import { Together } from './together'
 
 const TONES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], SETTLE = 260
 
-/** Every value named `key` over the steps of a run, the last one of each step. */
-export function curveOf(frames, key) {
-  const x = [], y = []
-  for (const f of frames) { const v = f.values?.[key]; if (!Number.isFinite(v)) continue; if (x.at(-1) === f.step) y[y.length - 1] = v; else { x.push(f.step); y.push(v) } }
-  return { x, y }
-}
-/** The value to compare by: the loss, or the first one that all runs have. */
-export function valueOf(runs) {
-  const keys = runs.map((r) => Object.keys(r.frames[0]?.values ?? {}))
-  return keys[0]?.find((k) => k === 'loss' && keys.every((l) => l.includes(k))) ?? keys[0]?.find((k) => keys.every((l) => l.includes(k))) ?? null
-}
 export function Curves({ runs, all, labels, high = 'fill' }) {
   useRead(all); const key = valueOf(runs)
-  const counts = runs.map((r) => r.count).join()
+  const counts = runs.map((r) => r.count).join(), over = runs.every((r) => r.state !== 'running')
   const lines = useMemo(() => (key ? runs.map((r, i) => ({ label: labels[i], tone: TONES[i % 8], ...curveOf(r.frames, key) })) : []), [key, counts, labels.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const end = useMemo(() => (over && lines.length ? endOf(lines) : null), [over, lines])
   if (!key || !lines.some((l) => l.x.length > 1)) return null
-  const at = all.frames[all.at]?.step ?? 0
-  return <View id="series" high={high} head title={key === 'loss' ? 'Loss in each round' : `${words(key)} in each round`} view={{ x: lines.reduce((a, l) => (l.x.length > a.length ? l.x : a), []), lines, at, axes: { x: 'Round', y: key === 'loss' ? 'Loss' : words(key) } }} />
+  const at = Math.min(all.frames[all.at]?.step ?? 0, end ?? Infinity), name = key === 'loss' ? 'Loss' : words(key)
+  return (
+    <div className="mlm-curves">
+      <View id="series" high={high} head title="Curves" view={{ x: lines.reduce((a, l) => (l.x.length > a.length ? l.x : a), []), lines, at, span: end ? [0, end] : undefined, axes: { x: 'Round', y: name } }} />
+      {end && <p className="ml-small">From round {end.toLocaleString('en-US')} on the curves are flat.</p>}
+    </div>
+  )
 }
 
 const isBetter = (a, b, way) => (way === 'up' ? a > b : a < b)
@@ -60,20 +57,22 @@ function Duel({ runs, labels }) {
   )
 }
 
-function Half({ run, all, i, part, model, name, onChange, view, names }) {
+function Half({ run, all, i, part, model, name, onChange, view, names, slim }) {
   const at = useRead(all, (x) => x.places[i] ?? 0), count = useRead(run, (r) => r.count), error = useRead(run, (r) => r.error)
-  const some = paramsOf(model, part.way).length > 0
+  const some = paramsOf(model, part.way).length > 0, which = i ? 'second' : 'first'
+  const ways = model.ways.length > 1 && <Ways model={model} list say={slim} label={`Way of the ${which} run`} value={part.way} onChange={(way) => onChange({ ...part, way })} />
+  const params = <Params model={model} way={part.way} values={part.params} whole={false} most={8} onChange={(id, v) => onChange({ ...part, params: { ...part.params, [id]: v } })} />
   return (
     <section className="ml-panel mlm-half" aria-label={name}>
       <div className="mlm-half-top">
         <Mark tone={TONES[i]} />
-        {model.ways.length > 1 ? <Ways model={model} list say={false} label={`Way of the ${i ? 'second' : 'first'} run`} value={part.way} onChange={(way) => onChange({ ...part, way })} /> : <b>{name}</b>}
-        {some && <Popover trigger="click" placement="bottomRight" content={<div className="ml bench mlm-pop"><Params model={model} way={part.way} values={part.params} whole={false} most={8} onChange={(id, v) => onChange({ ...part, params: { ...part.params, [id]: v } })} /></div>}>
-          <Button className="mlm-dice" icon={<SlidersHorizontal size={17} />} aria-label={`Settings of the ${i ? 'second' : 'first'} run`} title="Settings" />
+        {!slim && ways ? ways : <b>{name}</b>}
+        {(some || (slim && ways)) && <Popover trigger="click" placement={i ? 'bottomRight' : slim ? 'bottomLeft' : 'bottomRight'} content={<div className="ml bench mlm-pop">{slim && ways}{params}</div>}>
+          <Button className="mlm-dice" icon={<SlidersHorizontal size={17} />} aria-label={`Settings of the ${which} run`} title="Settings" />
         </Popover>}
       </div>
-      <div className="mlm-half-view">{error ? <p className="ml-small p-5" role="alert">{error}</p> : count > 0 && <View id={view.id ?? view} {...(typeof view === 'object' ? view : {})} frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
-      <p className="mlm-half-say">{run.frames[Math.min(at, count - 1)]?.say}</p>
+      <div className="mlm-half-view">{error ? <p className="ml-small p-5" role="alert">{error}</p> : count > 0 && <View id={view.id ?? view} {...(typeof view === 'object' ? view : {})} small={slim} frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
+      <p className="mlm-half-say" hidden={slim}>{run.frames[Math.min(at, count - 1)]?.say}</p>
     </section>
   )
 }
@@ -90,7 +89,7 @@ export default function Compare({ loaded, data, ready, setup, setSetup, names, o
   const [runs] = useState(() => [new Training(), new Training()])
   const [all, setAll] = useState(() => new Together(runs))
   const parts = useMemo(() => [{ way, params }, other], [way, params, other]), labels = nameParts(model, parts)
-  const mine = useRead(all, (x) => x.state)
+  const mine = useRead(all, (x) => x.state), slim = useMedia('(max-width: 699px)')
 
   const train = () => {
     for (const [i, p] of parts.entries()) runs[i].start({ slug: page.slug, data, way: p.way, params: p.params, seed, show: page.stage.show }, { play: false })
@@ -116,13 +115,13 @@ export default function Compare({ loaded, data, ready, setup, setSetup, names, o
       <div className="mlm-shared">
         {page.stage.sets?.length > 0 && model.needs && <Sets ids={page.stage.sets} value={set} show={page.stage.show} onChange={(id) => setSetup({ ...setup, set: id })} />}
         <div className="mlm-short-go">
-          <Button variant="primary" size="large" data-train icon={<Play size={17} aria-hidden />} onClick={train}>Train both</Button>
+          <Button size="large" data-train icon={<Play size={17} aria-hidden />} onClick={train}>Train both</Button>
           <Button size="large" className="mlm-dice" icon={<Dices size={19} />} aria-label={`Train both with other random numbers, now ${seed}`} title="Other random numbers" onClick={() => setSetup({ ...setup, seed: seed + 1 })} />
           <Button size="large" icon={<X size={17} />} onClick={onLeave}>Back to one run</Button>
         </div>
       </div>
       <div className="mlm-halves">
-        {parts.map((p, i) => <Half key={i} i={i} run={runs[i]} all={all} part={p} model={model} name={labels[i]} view={view} names={names} onChange={put(i)} />)}
+        {parts.map((p, i) => <Half key={i} i={i} run={runs[i]} all={all} part={p} model={model} name={labels[i]} view={view} names={names} slim={slim} onChange={put(i)} />)}
         <section className="ml-panel mlm-both" aria-label="Both curves"><Curves runs={runs} all={all} labels={labels} /></section>
       </div>
       <div className="ml-panel mlm-bar"><Transport run={all} /></div>

@@ -5,8 +5,8 @@
 //   <Transport run={all} />             the words of Player in src/ml/stage/player.js
 //   all.places[i]                       the frame of run i at this moment
 import { still } from '../../../components/redesign/motion'
+import { paceOf } from '../run/training'
 
-const LONG = 20, QUICK = 24, SLOW = 2.5 // as in run/training.js
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const before = (a, b) => a.step - b.step || a.k - b.k
 
@@ -51,7 +51,7 @@ export class Together {
   }
   #place() { this.at = clamp(this.at, 0, Math.max(0, this.count - 1)); this.places = this.line[this.at] ?? this.runs.map(() => 0) }
 
-  get pace() { return clamp(this.count / LONG, SLOW, QUICK) * this.speed }
+  get pace() { return paceOf(this.count, this.speed) }
   play() { if (this.at >= this.count - 1 && this.state !== 'running') this.at = 0; this.playing = true; this.#last = performance.now(); this.#place(); this.#tell(); this.#wake() }
   pause() { this.playing = false; cancelAnimationFrame(this.#raf); this.#raf = 0; this.#tell() }
   seek(i) { this.at = Math.round(i) || 0; this.#last = performance.now(); this.#place(); this.#tell() }

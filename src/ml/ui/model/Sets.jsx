@@ -84,7 +84,7 @@ export default function Sets({ ids, value, onChange, show }) {
   }
   return (
     <div className="mlm-sets">
-      <div ref={row} role="radiogroup" aria-label="Data" className="mlm-tiles" onKeyDown={keys}>
+      <div ref={row} role="radiogroup" aria-label="Data" className="mlm-tiles" data-many={ids.length > 5 || undefined} style={{ '--cols': ids.length === 5 ? 5 : 4 }} onKeyDown={keys}>
         {ids.map((id) => { const s = setOf(id); return s && (
           <Button key={id} variant="bare" role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} aria-label={`${s.title}, ${sizeOf(s)}`} title={s.title} className="mlm-tile" onClick={() => onChange(id)}><Picture id={id} show={show} /></Button>
         ) })}

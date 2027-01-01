@@ -1,7 +1,7 @@
 // The parts of a model's page that show a run as well: the differential equation with its
 // field, and the ways to train beside each other.
 import { useRef } from 'react'
-import { Play, RotateCcw } from 'lucide-react'
+import { Pause, Play, RotateCcw } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { View } from '../../stage'
 import { Mark } from '../../stage/marks.jsx'
@@ -9,7 +9,8 @@ import Rich from '../parts/Rich'
 import { shown } from '../parts/Param'
 import Tex from '../parts/Tex'
 import { useRead } from '../run/training'
-import { Curves, valueOf } from './Compare'
+import { Curves } from './Compare'
+import { valueOf } from './curves'
 import { Signs } from './Texts'
 import { useNear, usePlaysIn } from './useWayRuns'
 
@@ -51,8 +52,8 @@ function Way({ way, text, run, all, i, now, view, names, loss, onTake }) {
   const at = useRead(all ?? nothing, (x) => x.places[i] ?? 0), [count, result] = useRead(run, (r) => [r.count, r.result])
   return (
     <article className="mlm-way" aria-label={way.label}>
-      <div className="mlm-way-view">{count > 0 && <View id={view.id ?? view} small frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
       <h3 className="text-h3"><Mark i={i} /> {way.label}</h3>
+      <div className="mlm-way-view">{count > 0 && <View id={view.id ?? view} small frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
       <p>{text?.say ?? way.say}</p>
       {text && <dl><div><dt>Good</dt><dd><Rich>{text.good}</Rich></dd></div><div><dt>Bad</dt><dd><Rich>{text.bad}</Rich></dd></div></dl>}
       <p className="mlm-way-here ml-num">{result ? `${result.steps.toLocaleString('en-US')} ${result.steps === 1 ? 'round' : 'rounds'}${Number.isFinite(result.values?.[loss]) ? `, ${loss} ${shown(+result.values[loss].toPrecision(3))}` : ''}` : '\u00a0'}</p>
@@ -71,7 +72,9 @@ export function WaysOf({ page, model, ways, names, setup, onTake }) {
       <p className="ml-lead">Each way has trained on the same data, with the same settings and the same random numbers as the run above.</p>
       <div className="ml-panel mlm-way-curves">
         <div className="mlm-way-plot">{all && <Curves runs={runs} all={all} labels={model.ways.map((w) => w.label)} />}</div>
-        <Button className="!min-h-[44px]" icon={<RotateCcw size={16} aria-hidden />} disabled={!all || (playing && !over)} onClick={() => { all.seek(0); all.play() }}>Play again</Button>
+        {playing && !over
+          ? <Button className="!min-h-[44px]" icon={<Pause size={16} aria-hidden />} onClick={() => all.pause()}>Pause</Button>
+          : <Button className="!min-h-[44px]" icon={over ? <RotateCcw size={16} aria-hidden /> : <Play size={16} aria-hidden />} disabled={!all} onClick={() => all.play()}>{over ? 'Play again' : 'Play'}</Button>}
       </div>
       <div className="mlm-way-row" data-many={model.ways.length > 4 || undefined} style={{ '--n': model.ways.length }}>
         {model.ways.map((w, i) => <Way key={w.id} i={i} way={w} text={page.ways?.[w.id]} run={runs[i]} all={all} now={setup.way === w.id} view={page.stage.views[0]} names={names} loss={loss} onTake={() => onTake(w.id)} />)}
