@@ -3,7 +3,7 @@
 //   startRun(job, ears) → { stop, end, predict(X, n, { proba }) → { values, proba }, save() → plain JSON, hold?, goOn?, move? }
 //     job    { slug, data, params, way, seed, where: 'browser' | 'server' | 'gpu', name?,
 //              from: { set, rows, seed, noise } | dataset: id, recipe | file, recipe | large: { id, bytes, seed },
-//              look, show, share, budget }          data: as src/ml/data loads it. Without a slug the frames are made up
+//              look, show, share, budget }          data: as src/ml/data loads it
 //     ears   onFrames(list, { old }) onDone(result) onError(error) onRemote(change) onReport(report) onClear()
 //   findRun(id) → { job, live, open(ears) }         a run that goes on somewhere, rests, or is over
 //   goingOn() → [Run] or null                       those of this visitor that wait, work or rest
@@ -11,7 +11,6 @@
 import { getRun, listRuns, MlError } from '../../../api/ml.js'
 import { startRun as begin } from '../../core/client.js'
 import { keptRun, keptRuns } from './kept.js'
-import { madeUpRun } from './madeUp.js'
 import { learnSpeed } from './speed.js'
 
 const AWAY = 'sid-ml-away' // has this browser ever trained anywhere else?
@@ -31,7 +30,6 @@ function later(load, ears) {
 
 export function startRun(job, ears) {
   const { slug, where = 'browser', ...options } = job
-  if (!slug) return madeUpRun(options, ears)
   const done = (result) => { learnSpeed(where, result); ears.onDone(result) }
   if (where !== 'browser') {
     try { localStorage.setItem(AWAY, '1') } catch { /* then nobody is asked later */ }
