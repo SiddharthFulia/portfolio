@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { follow } from '../src/components/settings/care/follow.js'
-import { failureIn, patiently } from '../src/api/careAnswer.js'
+import { failureIn, patiently, withKeyOfNow } from '../src/api/careAnswer.js'
 import * as R from '../src/components/settings/care/rules.js'
 
 const GB = 1024 ** 3, MB = 1024 ** 2
@@ -191,4 +191,14 @@ test('a closed vault, a job nobody knows and an older server end it', async () =
 })
 test('stopped means silent', async () => {
   const p = play([[{ n: 1 }], [{ n: 2 }]]); await turn(); p.f.stop(); await p.settle(); assert.deepEqual(p.said.filter((x) => x === 2), [])
+})
+
+test('a refusal for an old key of the vault decides nothing once there is a new one', async () => {
+  const no = (code = 'VAULT') => Object.assign(new Error(code), { code })
+  const run = (keys, answers) => { let at = 0; const asked = []; return withKeyOfNow(() => keys[at], async () => { asked.push(keys[at]); const a = answers[asked.length - 1]; at = Math.min(at + 1, keys.length - 1); if (a instanceof Error) throw a; return a }).then((got) => ({ got, asked }), (e) => ({ code: e.code, asked })) }
+  assert.deepEqual(await run(['old', 'new'], [no(), 'fine']), { got: 'fine', asked: ['old', 'new'] }, 'opened meanwhile: asked again')
+  assert.deepEqual(await run(['old'], [no()]), { code: 'VAULT', asked: ['old'] }, 'the same key: it really is closed')
+  assert.deepEqual(await run(['old', null], [no()]), { code: 'VAULT', asked: ['old'] }, 'closed meanwhile: nothing to ask with')
+  assert.deepEqual(await run(['old', 'new'], [no('AWAY')]), { code: 'AWAY', asked: ['old'] }, 'another refusal is one')
+  assert.deepEqual(await run(['old', 'new'], [no(), no()]), { code: 'VAULT', asked: ['old', 'new'] }, 'the new one is refused, too: that counts')
 })

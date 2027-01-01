@@ -10,6 +10,19 @@ export function failureIn(body) {
   return { code: text(body.code) || 'UNKNOWN', message: text(body.message) || text(body.error), data: body.data ?? null, retryAfterMs: body.retryAfterMs ?? null }
 }
 
+/** Asks with the vault's key of this moment, `keyNow()`. A question that was still under way when the vault was opened again is
+    refused for its old key. That says nothing about the vault of now, so it is asked again with the new one. Was refused
+    means that nothing was done, so this is right for orders, too. */
+export async function withKeyOfNow(keyNow, ask) {
+  for (;;) {
+    const mine = keyNow()
+    try { return await ask() } catch (e) {
+      const next = keyNow()
+      if (e?.code !== 'VAULT' || !next || next === mine) throw e
+    }
+  }
+}
+
 const rest = (ms) => new Promise((go) => setTimeout(go, ms))
 /** For an answer the server works on for long. Something on the way may cut it off before, while the server goes on and gives
     the same answer to whoever asks next. So it is asked for once more, quietly, until `most` ms are over. A server that

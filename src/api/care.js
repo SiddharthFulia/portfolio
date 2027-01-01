@@ -8,7 +8,7 @@
 // question the page only asks in the background.
 import { requireVaultUnlock } from '../contexts/VaultContext'
 import { createFrameParser } from '../components/swarm/lib/sse'
-import { failureIn, patiently } from './careAnswer'
+import { failureIn, patiently, withKeyOfNow } from './careAnswer'
 
 const API = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}/api`, BASE = `${API}/admin/care`
 // For an answer. The server gives itself more time for some of them, so the page waits a little longer than that: it asks
@@ -23,13 +23,11 @@ export class CareError extends Error {
 
 let key = null
 export const hasKey = () => key !== null
-const dropKey = () => { key = null }
+/** The server doesn't take this one any more. Came a new one meanwhile, that stays. */
+const dropKey = (sent = key) => { if (sent === key) key = null }
 
-const headers = (more) => {
-  let token = null
-  try { token = localStorage.getItem(TOKEN) } catch { /* switched off */ }
-  return { ...(token && { Authorization: `Bearer ${token}` }), ...(key && { 'X-Care-Key': key }), ...more }
-}
+const vaultKey = () => { try { return localStorage.getItem(TOKEN) } catch { return null /* switched off */ } }
+const headers = (more) => { const token = vaultKey(); return { ...(token && { Authorization: `Bearer ${token}` }), ...(key && { 'X-Care-Key': key }), ...more } }
 /** The window of the vault. → true once it is open again. */
 export async function openVault() {
   try { localStorage.removeItem(TOKEN); window.dispatchEvent(new Event('sid-vault-change')) } catch { /* switched off */ }
@@ -37,24 +35,30 @@ export async function openVault() {
 }
 
 const silent = () => (navigator.onLine === false ? new CareError('OFFLINE', 'This device is offline.') : new CareError('AWAY', 'The server does not answer right now.'))
-async function refusal(res) {
+async function refusal(res, sent) {
   let body = null
   try { body = await res.json() } catch { /* a page of the web server, not an answer of ours */ }
   const code = body?.code ?? (res.status === 401 ? 'VAULT' : res.status === 404 ? 'OLD' : res.status >= 502 && res.status <= 504 ? 'AWAY' : 'UNKNOWN')
-  if (code === 'CARE_KEY') dropKey()
+  if (code === 'CARE_KEY') dropKey(sent)
   return new CareError(code === 'VAULT_REQUIRED' ? 'VAULT' : code, body?.message ?? '', { status: res.status, data: body?.data ?? null, retryAfterMs: body?.retryAfterMs ?? null })
 }
 
+/** → the answer, once the server agrees to give one. */
+const send = (url, init, more) => withKeyOfNow(vaultKey, async () => {
+  const sent = key
+  let res
+  try { res = await fetch(url, { cache: 'no-store', ...init, headers: headers(more) }) } catch { throw silent() }
+  if (!res.ok) throw await refusal(res, sent)
+  return res
+})
+
 async function once(method, path, body, patience = PATIENCE) {
-  let res, got = null
-  try {
-    res = await fetch(BASE + path, { method, cache: 'no-store', signal: AbortSignal.timeout(patience), headers: headers(body && { 'Content-Type': 'application/json' }), body: body && JSON.stringify(body) })
-    if (res.ok) got = await res.json()
-  } catch { throw silent() }
-  if (!res.ok) throw await refusal(res)
+  const sent = key, res = await send(BASE + path, { method, signal: AbortSignal.timeout(patience), body: body && JSON.stringify(body) }, body && { 'Content-Type': 'application/json' })
+  let got
+  try { got = await res.json() } catch { throw silent() }
   const failed = failureIn(got)
   if (!failed) return got.data
-  if (failed.code === 'CARE_KEY') dropKey()
+  if (failed.code === 'CARE_KEY') dropKey(sent)
   throw new CareError(failed.code, failed.message, { ...failed, status: 500 })
 }
 /** For what the owner does: a vault that closed meanwhile is opened first. */
@@ -99,9 +103,7 @@ async function listen(path, { signal, onOpen, onEvent }) {
   let quiet = setTimeout(end, PATIENCE)
   signal.addEventListener('abort', end)
   try {
-    let res
-    try { res = await fetch(BASE + path, { cache: 'no-store', signal: ends.signal, headers: headers({ Accept: 'text/event-stream' }) }) } catch { throw silent() }
-    if (!res.ok) throw await refusal(res)
+    const res = await send(BASE + path, { signal: ends.signal }, { Accept: 'text/event-stream' })
     onOpen()
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = createFrameParser()
     for (;;) {
