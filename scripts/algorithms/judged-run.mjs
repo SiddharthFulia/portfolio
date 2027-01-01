@@ -97,7 +97,7 @@ function stretch({ at, lang, p, code, tests, from, ms, results }) {
     const ask = async () => {
       before = await cpuOf(child.pid)
       if (ended) return
-      begun = performance.now(); child.stdin.write(`${stdinOf(p, tests[n])}\n`); timer = setTimeout(look, ms + 1500)
+      begun = performance.now(); child.stdin.write(`${stdinOf(p, tests[n])}\n`); timer = setTimeout(look, ms + (before === undefined ? 1500 : 150))
     }
     const take = async (e) => {
       if (ended) return
