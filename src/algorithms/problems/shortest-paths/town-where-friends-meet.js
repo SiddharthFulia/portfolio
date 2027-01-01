@@ -96,6 +96,7 @@ export default {
     { name: 'The direct road is not the quickest', in: { n: 4, roads: [[0, 1, 1000], [0, 2, 2], [2, 3, 2], [3, 1, 2]], homes: [0, 1, 1] } },
     { name: 'Many friends at one end', in: { n: 5, roads: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1]], homes: [0, 2, 3, 4, 4] } },
     { name: 'Several good towns, but not the first', in: { n: 5, roads: [[0, 1, 5], [1, 2, 1], [2, 3, 1], [3, 4, 1]], homes: [1, 4] } },
+    { name: 'One town and no road', in: { n: 1, roads: [], homes: [0] } },
   ],
   large: [20, 200],
   random(r, n = r.int(2, 6)) {

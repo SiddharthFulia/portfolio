@@ -77,6 +77,7 @@ export default {
     { name: 'A gain only over the shortcut', in: { n: 5, portals: [[0, 1, 2], [1, 2, 3], [2, 3, 2], [3, 0, -6], [1, 3, 3], [3, 4, -20]] } },
     { name: 'Behind the start, no way back', in: { n: 5, portals: [[0, 1, 4], [2, 3, -3], [3, 4, 1], [4, 2, 1], [2, 0, 9]] } },
     { name: 'Two rounds that share an island', in: { n: 5, portals: [[0, 1, 6], [1, 0, -5], [1, 2, -4], [2, 1, 5], [2, 3, 1], [3, 4, -7], [4, 2, 6]] } },
+    { name: 'Two portals that just pay', in: { n: 2, portals: [[0, 1, -100], [1, 0, 99]] } },
   ],
   large: [50, 200],
   random(r, n = r.int(2, 6)) {

@@ -109,6 +109,7 @@ export default {
     { name: 'Between two far regions', in: { table: tableOf(7, [[0, 2, 1], [2, 4, 1], [4, 1, 800], [1, 3, 1], [3, 5, 1], [5, 6, 900]]), a: 0, b: 5, minutes: 6 } },
     { name: 'A road that nobody needs', in: { table: tableOf(5, [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]]), a: 3, b: 1, minutes: 1000 } },
     { name: 'From the end of a chain to its middle', in: { table: tableOf(5, [[4, 2, 6], [2, 0, 5], [0, 3, 5], [3, 1, 6]]), a: 1, b: 2, minutes: 2 } },
+    { name: 'Only two towns, far apart', in: { table: [[0, 100000], [100000, 0]], a: 0, b: 1, minutes: 1 } },
   ],
   large: [50, 200],
   random(r, n = r.int(2, 6)) {

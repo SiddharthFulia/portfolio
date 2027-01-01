@@ -91,6 +91,7 @@ export default {
     { name: 'Dear first train, cheap end', in: { n: 6, trains: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [0, 3, 6], [3, 4, 1], [4, 5, 1], [0, 5, 30]], start: 0, goal: 5, changes: 2 } },
     { name: 'A ring on the way', in: { n: 5, trains: [[0, 1, 2], [1, 2, 2], [2, 0, 2], [2, 3, 9], [1, 3, 14], [3, 4, 1]], start: 0, goal: 4, changes: 2 } },
     { name: 'Two trains on one line', in: { n: 3, trains: [[0, 1, 9], [0, 1, 4], [1, 2, 6], [1, 2, 3]], start: 0, goal: 2, changes: 1 } },
+    { name: 'Already there', in: { n: 1, trains: [], start: 0, goal: 0, changes: 0 } },
   ],
   large: [100],
   random(r, n = r.int(2, 6)) {
