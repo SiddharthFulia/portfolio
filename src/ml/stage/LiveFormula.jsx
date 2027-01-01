@@ -6,6 +6,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
+import { readable } from '../core/fit.js'
 import { num } from './fmt.js'
 import { frameOf, useRead, useSaid } from './read.js'
 import { marked, signsOf } from './tex.js'
@@ -26,7 +27,7 @@ function drawn(tex, signs) {
   return katex.renderToString(tex, { displayMode: true, throwOnError: false, strict: 'ignore' })
 }
 const sign = (tex) => { try { return html(tex, false) } catch { return null } }
-const textOf = (v) => (typeof v === 'number' ? num(v, 4) : String(v ?? '').replace(/-(?=[\d.])/g, '−'))
+const textOf = (v) => (typeof v === 'number' ? num(v, 4) : readable(v ?? ''))
 
 const Sign = memo(function Sign({ tex }) { const h = sign(tex); return h ? <span dangerouslySetInnerHTML={{ __html: h }} /> : <span>{tex}</span> })
 

@@ -66,6 +66,6 @@ export default {
   make: (box, env, host) => new Bars(box, env, host),
   own: true,       // as high as its lines
   high: (w, room, view) => Math.min(TOP, Math.max(1, view?.items?.length ?? 1)) * 30 + 4,
-  words: (view) => { const q = view?.items ?? []; return q.length ? `${plural(q.length, 'bar')}. ${q.slice(0, 12).map((b) => `${b.label}: ${num(b.value)}`).join('. ')}.` : 'No bars yet.' },
+  words: (view) => { const q = view?.items ?? []; return q.length ? `${plural(q.length, 'bar')}. ${q.slice(0, 12).map((b) => `${b.label ?? 'No name'}: ${num(b.value)}`).join('. ')}.` : 'No bars yet.' },
   table: (view) => { const q = view?.items ?? [], span = q.some((b) => Number.isFinite(b.low)); return { head: ['Name', 'Value', ...(span ? ['From', 'To'] : [])], count: q.length, row: (i) => [String(q[i].label ?? ''), num(q[i].value, 4), ...(span ? [num(q[i].low), num(q[i].high)] : [])] } },
 }

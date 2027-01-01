@@ -9,6 +9,7 @@ class Flow extends Pane {
   to(view, k) {
     const v = this.view = view ?? {}, was = this.lines
     if (v.x && v.y && this.axes.aim(v.x[0], v.x[1], v.y[0], v.y[1]) && this.w) this.#place()
+    if (this.w && this.axes.renamed(v.axes)) this.#place()
     if (v.arrows !== this.arrows) { this.arrows = v.arrows; this.#paint() }
     this.lines = (v.paths ?? NONE).map((l, i) => ({ poly: (was[i]?.label === (l.label ?? '') ? was[i].poly : new Poly()).to(l.points ?? NONE, k), tone: l.tone ?? 'main', dash: l.dash, label: l.label ?? '' }))
     this.a = this.b && v.at ? [this.a[0] + (this.b[0] - this.a[0]) * k, this.a[1] + (this.b[1] - this.a[1]) * k] : v.at; this.b = v.at

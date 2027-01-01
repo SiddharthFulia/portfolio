@@ -1,4 +1,6 @@
 // Numbers as the stage writes them: with the digits that count, a real minus sign, and powers of ten instead of long tails.
+import { readable } from '../core/fit.js' // the one rule for the minus and for the comma in thousands, from 10,000 on
+
 const UP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻' }
 const power = (e) => `10${[...String(e)].map((c) => UP[c]).join('')}`
 const minus = (s) => s.replace('-', '−')
@@ -10,17 +12,24 @@ export function num(v, digits = 3) {
   const a = Math.abs(v)
   if (a === 0) return '0'
   if (a >= 1e7 || a < 1e-4) { const [m, e] = v.toExponential(Math.min(2, digits - 1)).split('e'); return minus(`${Number(m)}·${power(Number(e))}`) }
-  if (a >= 1000) return minus(Math.round(v).toLocaleString('en-US'))
+  if (a >= 1000) return readable(Math.round(v))
   if (Number.isInteger(v)) return minus(String(v))
   return minus(String(Number(v.toPrecision(Math.max(digits, a >= 100 ? 4 : digits)))))
 }
 
+/** All numbers of one table with the same digits behind the point, as many as the greatest asks for. */
+export function even(list, most) {
+  const whole = list.every((v) => !Number.isFinite(v) || Number.isInteger(v)), places = whole || !(most > 0) ? 0 : clampPlaces(1 - Math.floor(Math.log10(most * 0.9999)))
+  return list.map((v) => (!Number.isFinite(v) ? num(v) : Math.abs(v) >= 1e5 ? num(v, 2) : minus(v.toFixed(places)).replace(/^−(0(\.0+)?)$/, '$1')))
+}
+const clampPlaces = (v) => Math.min(6, Math.max(0, v))
+
 /** Clean places between two numbers and their labels: { at: [0, 0.5, 1], text: ['0', '0.5', '1'] }. */
-export function ticksOf(lo, hi, most = 5) {
+export function ticksOf(lo, hi, most = 5, whole = false) {
   const span = hi - lo, out = { at: [], text: [] }
   if (!(span > 0) || !Number.isFinite(span) || most < 1) return out
   const raw = span / most, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag
-  const unit = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10, step = unit * mag
+  const unit = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 && !whole ? 2.5 : n <= 5 ? 5 : 10, step = whole ? Math.max(1, unit * mag) : unit * mag
   const top = Math.max(Math.abs(lo), Math.abs(hi)), places = Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (unit === 2.5 ? 1 : 0))
   for (let i = Math.ceil(lo / step - 1e-9); out.at.length < 24 && i * step <= hi + step * 1e-9; i++) out.at.push(i * step || 0)
   const first = out.at[0]
@@ -30,7 +39,7 @@ export function ticksOf(lo, hi, most = 5) {
     if (top >= 1e7 || step < 1e-4) return num(v)
     if (top >= 1e6) return minus(`${Number((v / 1e6).toFixed(Math.max(0, places + 6)))}M`)
     if (top >= 1e5) return minus(`${Number((v / 1e3).toFixed(Math.max(0, places + 3)))}k`)
-    return minus(top >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: Math.min(6, places) }) : v.toFixed(Math.min(6, places)))
+    return readable(v.toFixed(Math.min(6, places)))
   })
   return out
 }

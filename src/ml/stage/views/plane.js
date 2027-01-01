@@ -5,7 +5,7 @@ import { mix, oneSided, toneOf, twoSided } from '../theme.js'
 import { Axes, clamp, contour, ok, Pane, Poly, rangeOf, roomy, tag, TAU } from '../paint.js'
 
 const NONE = [], BINS = 24
-const className = (i, names) => (i < 0 ? 'None' : names?.classes?.[i] ?? `${names?.class ?? 'Class'} ${i + 1}`)
+const className = (i, names, none) => (i < 0 ? none ?? names?.none ?? 'None' : names?.classes?.[i] ?? `${names?.class ?? 'Class'} ${i + 1}`)
 const sizeOf = (p) => Math.min(p?.x?.length ?? 0, p?.y?.length ?? 0)
 
 class Plane extends Pane {
@@ -27,6 +27,7 @@ class Plane extends Pane {
   to(view, k) {
     this.view = view ?? {}
     this.#range(k)
+    if (this.axes.renamed(this.#names())) this.#place()
     this.#points(k)
     this.#field(k)
     const { lines, marks, rings, links, lit } = this.view
@@ -95,9 +96,9 @@ class Plane extends Pane {
     }
     if (a.aim(x0, x1, y0, y1)) this.#place()
   }
+  #names() { const own = this.view?.axes, n = this.env.names; return { x: own?.x ?? n?.x, y: own?.y ?? n?.y } }
   #place() {
-    const { axes: names } = this.view ?? {}, n = this.env.names
-    if (this.w) this.axes.place(this, { bare: this.env.small, names: { x: names?.x ?? n?.x, y: names?.y ?? n?.y } })
+    if (this.w) this.axes.place(this, { bare: this.env.small, names: this.#names() })
   }
   fit() {
     if (!this.w) return
@@ -160,7 +161,7 @@ class Plane extends Pane {
     this.was = p ? { x: p.x, y: p.y, c: p.c, v: p.v, size: p.size } : null
   }
   #bins() {
-    if (!this.span) { this.scale = NONE; return }
+    if (!this.span) return // points that turn from a value into a class still need the old colours
     const two = this.span[0] < 0 && this.span[1] > 0, { theme } = this
     const f = two ? twoSided(theme) : (v) => mix(mix(theme.cool, theme.ground, 0.62), theme.dark ? mix(theme.cool, [255, 255, 255], 0.45) : mix(theme.cool, [0, 0, 0], 0.35), v)
     this.scale = Array.from({ length: BINS }, (_, i) => f(two ? (i / (BINS - 1)) * 2 - 1 : i / (BINS - 1)))
@@ -392,7 +393,7 @@ class Plane extends Pane {
     const p = view.points, rows = [[nx, num(p.x[hit])], [ny, num(p.y[hit])]]
     if (p.v) rows.push([env.names?.v ?? 'Value', num(p.v[hit])])
     if (p.size) rows.push([env.names?.size ?? 'Weight', num(p.size[hit])])
-    return { key: { i: hit }, x: this.#px(hit, this.k), y: this.#py(hit, this.k), title: p.c ? className(p.c[hit], env.names) : `Point ${hit + 1}`, mark: p.c ? p.c[hit] : undefined, rows: p.c ? [['Point', `${hit + 1}`], ...rows] : rows }
+    return { key: { i: hit }, x: this.#px(hit, this.k), y: this.#py(hit, this.k), title: p.c ? className(p.c[hit], env.names, this.view.none) : `Point ${hit + 1}`, mark: p.c ? p.c[hit] : undefined, rows: p.c ? [['Point', `${hit + 1}`], ...rows] : rows }
   }
   sx0() { return this.w > 0 && ok(this.axes.sx) }
 }
@@ -428,7 +429,7 @@ export default {
       const seen = new Uint8Array(33)
       for (let i = 0; i < c.length; i++) seen[c[i] >= 0 && c[i] < 32 ? c[i] : 32] = 1
       const top = seen.lastIndexOf(1, 31)
-      if (top >= 0 && (top > 0 || names?.classes)) for (let i = 0; i <= top && i < 12; i++) if (seen[i]) list.push({ i, text: className(i, names) })
+      if (top >= 0 && (top > 0 || names?.classes)) for (let i = 0; i <= top && i < 12; i++) if (seen[i]) list.push({ i, text: className(i, names, view?.none) })
       if (seen[32]) list.push({ tone: 'quiet', text: 'None' })
     }
     const done = new Set()
@@ -437,9 +438,9 @@ export default {
   },
   words(view, names) {
     const n = sizeOf(view?.points), x = view?.axes?.x ?? names?.x, y = view?.axes?.y ?? names?.y, out = [`${n ? plural(n, 'point') : 'No points'}${x ? `, ${x} across and ${y ?? 'y'} up` : ''}.`]
-    if (view?.points?.c) { const count = new Map(); for (let i = 0; i < n; i++) { const c = view.points.c[i]; count.set(c, (count.get(c) ?? 0) + 1) } out.push(`${[...count].sort((a, b) => a[0] - b[0]).slice(0, 12).map(([c, m]) => `${className(c, names)}: ${m}`).join(', ')}.`) }
+    if (view?.points?.c) { const count = new Map(); for (let i = 0; i < n; i++) { const c = view.points.c[i]; count.set(c, (count.get(c) ?? 0) + 1) } out.push(`${[...count].sort((a, b) => a[0] - b[0]).slice(0, 12).map(([c, m]) => `${className(c, names, view?.none)}: ${m}`).join(', ')}.`) }
     if (view?.marks?.length) out.push(`${view.marks.slice(0, 12).map((m, i) => `${m.label || `Mark ${i + 1}`} at ${num(m.x)}, ${num(m.y)}`).join('. ')}.`)
-    if (view?.field?.c) { const f = view.field, count = new Map(); for (const c of f.c) count.set(c, (count.get(c) ?? 0) + 1); out.push(`Of the area, ${[...count].sort((a, b) => a[0] - b[0]).slice(0, 12).map(([c, m]) => `${Math.round((m / f.c.length) * 100)} percent go to ${className(c, names)}`).join(', ')}.`) }
+    if (view?.field?.c) { const f = view.field, count = new Map(); for (const c of f.c) count.set(c, (count.get(c) ?? 0) + 1); out.push(`Of the area, ${[...count].sort((a, b) => a[0] - b[0]).slice(0, 12).map(([c, m]) => `${Math.round((m / f.c.length) * 100)} percent go to ${className(c, names, view?.none)}`).join(', ')}.`) }
     return out.join(' ')
   },
   table(view, names) {
@@ -447,7 +448,7 @@ export default {
     return {
       head: ['Point', x, y, ...(p?.c ? [names?.class ?? 'Class'] : []), ...(p?.v ? [names?.v ?? 'Value'] : [])],
       count: marks.length + n,
-      row: (i) => { if (i < marks.length) { const m = marks[i]; return [m.label || 'Mark', num(m.x), num(m.y), ...(p?.c ? [''] : []), ...(p?.v ? [''] : [])] } const j = i - marks.length; return [String(j + 1), num(p.x[j]), num(p.y[j]), ...(p.c ? [className(p.c[j], names)] : []), ...(p.v ? [num(p.v[j])] : [])] },
+      row: (i) => { if (i < marks.length) { const m = marks[i]; return [m.label || 'Mark', num(m.x), num(m.y), ...(p?.c ? [''] : []), ...(p?.v ? [''] : [])] } const j = i - marks.length; return [String(j + 1), num(p.x[j]), num(p.y[j]), ...(p.c ? [className(p.c[j], names, view?.none)] : []), ...(p.v ? [num(p.v[j])] : [])] },
     }
   },
 }

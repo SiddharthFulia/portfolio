@@ -80,12 +80,13 @@ export class Axes {
     return true
   }
   get moving() { const { from: a, to: b } = this; return a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2] || a[3] !== b[3] }
+  /** Whether the names beside the plot are others than those it was placed with: the range may stay where it is then. */
+  renamed(names) { return !!this.names && ((names?.x ?? '') !== (this.names.x ?? '') || (names?.y ?? '') !== (this.names.y ?? '')) }
   /** Room for the numbers and names around the plot. */
-  place(pane, { bare = false, names = {}, right = 12, top = 8, log = false } = {}) {
+  place(pane, { bare = false, names = {}, right = 12, top = 8, log = false, whole = false } = {}) {
     const { w, h } = pane, small = w < 380, px = small ? 12 : 12.5, font = this.font = pane.font(px)
-    this.px = px; this.bare = bare; this.round = 10
-    if (bare) { const edge = pane.env.opts?.bare ? 0 : 2; this.round = edge * 5; this.left = this.top = edge; this.pw = Math.max(1, w - edge * 2); this.ph = Math.max(1, h - edge * 2); this.names = {}; this.tx = this.ty = { at: [], text: [] }; return }
-    this.names = names
+    this.px = px; this.bare = bare; this.round = 10; this.names = names
+    if (bare) { const edge = pane.env.opts?.bare ? 0 : 2; this.round = edge * 5; this.left = this.top = edge; this.pw = Math.max(1, w - edge * 2); this.ph = Math.max(1, h - edge * 2); this.tx = this.ty = { at: [], text: [] }; return }
     this.top = names.y ? Math.max(top, 24) : top
     const foot = names.x ? 40 : 24, high = Math.max(20, h - this.top - foot)
     this.ty = log ? log(this.to[2], this.to[3], high) : ticksOf(this.to[2], this.to[3], clamp(Math.round(high / 46), 2, 7))
@@ -94,7 +95,7 @@ export class Axes {
     this.left = Math.min(Math.ceil(wide) + 12, w * 0.3)
     this.pw = Math.max(20, w - this.left - right); this.ph = high
     let most = clamp(Math.round(this.pw / 74), 2, 9)
-    do { this.tx = ticksOf(this.to[0], this.to[1], most); let sum = 0; for (const t of this.tx.text) sum = Math.max(sum, pane.wide(t, font)); if ((sum + 14) * this.tx.at.length <= this.pw) break } while (--most > 0)
+    do { this.tx = ticksOf(this.to[0], this.to[1], whole ? Math.min(most, Math.max(1, this.to[1] - this.to[0])) : most, whole); let sum = 0; for (const t of this.tx.text) sum = Math.max(sum, pane.wide(t, font)); if ((sum + 14) * this.tx.at.length <= this.pw) break } while (--most > 0)
     pane.g.font = pane.font(px, 500)
     this.nameX = names.x ? short(pane.g, names.x, this.pw) : ''
     this.nameY = names.y ? short(pane.g, names.y, w - 8) : ''

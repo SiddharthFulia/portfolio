@@ -102,7 +102,7 @@ class Curves extends Pane {
     if (!m || n < 2) return
     const most = clamp(Math.floor(m.w / 70), 2, 8), a = f[0]?.step ?? 0, b = f[n - 1]?.step ?? n - 1
     if (!(b > a)) return
-    const t = ticksOf(a, b, most)
+    const t = ticksOf(a, b, most, true)
     let i = 0
     t.at.forEach((v, j) => { if (!Number.isInteger(v)) return; while (i < n - 1 && (f[i]?.step ?? i) < v) i++; this.foot.at.push(i); this.foot.text.push(t.text[j]) })
   }

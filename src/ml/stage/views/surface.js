@@ -34,6 +34,7 @@ class Surface extends Pane {
       if (!first) { [this.old, this.map] = [this.map, this.old]; this.fade = true }
       this.#paint(); this.relief?.set(v, this.press)
     } else this.fade = false
+    if (this.w && this.axes.renamed(v.axes)) this.#place()
     this.path.to(v.path ?? NONE, k)
     const was = this.others
     this.others = (v.others ?? NONE).map((o, i) => ({ poly: (was[i]?.label === o.label ? was[i].poly : new Poly()).to(o.path ?? NONE, k), tone: o.tone ?? 'bdcgahfe'[i % 8], label: o.label ?? '' }))
@@ -80,7 +81,7 @@ class Surface extends Pane {
   draw(k) {
     this.k = k
     const g = this.clear(), a = this.axes, { theme, view } = this
-    if (!this.w || !view || !this.press) return
+    if (!this.w || !view?.z || !this.press) return
     a.go(k)
     if (this.relief) {
       this.relief.draw(this.rise)
@@ -132,7 +133,7 @@ class Surface extends Pane {
 
   at(px, py) {
     const a = this.axes, v = this.view
-    if (this.relief || !this.press || !ok(a.sx) || !a.holds(px, py)) return null
+    if (this.relief || !this.press || !v?.z || !ok(a.sx) || !a.holds(px, py)) return null
     const names = v.axes ?? {}, p = this.path
     let best = 144, hit = -1
     for (let i = 0; i < p.n; i++) { const d = (a.X(p.tx[i]) - px) ** 2 + (a.Y(p.ty[i]) - py) ** 2; if (d < best) { best = d; hit = i } }
