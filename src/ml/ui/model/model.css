@@ -30,6 +30,7 @@
   .mlm-controls { min-height: var(--high); }
 }
 @media (min-width: 700px) and (max-width: 999px) { .mlm-stage { height: clamp(430px, 62vw, 620px); } }
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 600px) { .mlm-stage { height: auto; --mls-tall: 1; } } /* a tablet upright: the stage puts its parts below each other, the bar at the lower edge */
 @media (min-width: 700px) and (max-height: 499px) {
   .mlm-stage { min-height: 0; height: max(330px, calc(100svh - var(--nav-bottom) - 20px)); scroll-margin-top: calc(var(--nav-bottom) + 10px); }
   .mlm-short { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
