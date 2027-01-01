@@ -269,13 +269,13 @@ string whoHasWon(int n, const vector<vector<int>>& moves) {
         for (const [turn, [r, c]] of moves.entries()) {
           const mark = 'XO'[turn % 2], vars = { turn, mark }, through = linesOf(n, [r, c])
           board[r][c] = mark
-          const line = winning(board, mark, [r, c])
+          const line = winning(board, mark, [r, c]), looks = ['lines', 'column', ...(r === c ? ['falling'] : []), ...(r + c === n - 1 ? ['rising'] : [])]
           if (line) {
-            yield draw(['place', 'lines', 'won'], `Move ${turn + 1}: ${mark} at ${spot([r, c])}. ${big(line.name)} goes through this field and is full of ${mark} now. So ${mark} has won.`, vars, { good: line.cells })
+            yield draw(['place', ...looks.slice(0, through.findIndex((x) => x.name === line.name) + 1), 'won'], `Move ${turn + 1}: ${mark} at ${spot([r, c])}. ${big(line.name)} goes through this field and is full of ${mark} now. So ${mark} has won.`, vars, { good: line.cells })
             return mark
           }
           const slanted = through.length - 2, near = nearest(board, [r, c])
-          yield draw(['place', 'lines'], `Move ${turn + 1}: ${mark} at ${spot([r, c])}. Check its row${slanted ? `, its column and ${slanted > 1 ? 'both diagonals' : 'one diagonal'}` : ' and its column'}. ${near.why}. The other ${2 * n + 2 - through.length} lines have not changed.`, vars, { kept: through.flatMap((x) => x.cells).filter((x) => x.join() !== `${r},${c}`), now: [[r, c]] })
+          yield draw(['place', ...looks], `Move ${turn + 1}: ${mark} at ${spot([r, c])}. Check its row${slanted ? `, its column and ${slanted > 1 ? 'both diagonals' : 'one diagonal'}` : ' and its column'}. ${near.why}. The other ${2 * n + 2 - through.length} lines have not changed.`, vars, { kept: through.flatMap((x) => x.cells).filter((x) => x.join() !== `${r},${c}`), now: [[r, c]] })
         }
         yield draw('end', result(n, moves), {})
         return outcome(n, moves)
@@ -288,9 +288,9 @@ def who_has_won(n, moves):
         mark = "XO"[turn % 2]
         board[r][c] = mark                             #@ place
         if (all(board[r][i] == mark for i in range(n)) or   #@ lines
-                all(board[i][c] == mark for i in range(n)) or
-                r == c and all(board[i][i] == mark for i in range(n)) or
-                r + c == n - 1 and all(board[i][n - 1 - i] == mark for i in range(n))):
+                all(board[i][c] == mark for i in range(n)) or #@ column
+                r == c and all(board[i][i] == mark for i in range(n)) or #@ falling
+                r + c == n - 1 and all(board[i][n - 1 - i] == mark for i in range(n))): #@ rising
             return mark                                #@ won
     return "draw" if len(moves) == n * n else "open"   #@ end
 `,
@@ -302,10 +302,10 @@ function whoHasWon(n, moves) {
     board[r][c] = mark;                                //@ place
     let row = true, column = true, falling = r === c, rising = r + c === n - 1;
     for (let i = 0; i < n; i++) {                      //@ lines
-      if (board[r][i] !== mark) row = false;
-      if (board[i][c] !== mark) column = false;
-      if (board[i][i] !== mark) falling = false;
-      if (board[i][n - 1 - i] !== mark) rising = false;
+      if (board[r][i] !== mark) row = false; //@ lines
+      if (board[i][c] !== mark) column = false; //@ column
+      if (board[i][i] !== mark) falling = false; //@ falling
+      if (board[i][n - 1 - i] !== mark) rising = false; //@ rising
     }
     if (row || column || falling || rising) return mark;   //@ won
   }
@@ -322,10 +322,10 @@ class Solution {
       board[r][c] = mark;                              //@ place
       boolean row = true, column = true, falling = r == c, rising = r + c == n - 1;
       for (int i = 0; i < n; i++) {                    //@ lines
-        if (board[r][i] != mark) row = false;
-        if (board[i][c] != mark) column = false;
-        if (board[i][i] != mark) falling = false;
-        if (board[i][n - 1 - i] != mark) rising = false;
+        if (board[r][i] != mark) row = false; //@ lines
+        if (board[i][c] != mark) column = false; //@ column
+        if (board[i][i] != mark) falling = false; //@ falling
+        if (board[i][n - 1 - i] != mark) rising = false; //@ rising
       }
       if (row || column || falling || rising) return String.valueOf(mark);   //@ won
     }
@@ -346,10 +346,10 @@ string whoHasWon(int n, const vector<vector<int>>& moves) {
     board[r][c] = mark;                                //@ place
     bool row = true, column = true, falling = r == c, rising = r + c == n - 1;
     for (int i = 0; i < n; i++) {                      //@ lines
-      if (board[r][i] != mark) row = false;
-      if (board[i][c] != mark) column = false;
-      if (board[i][i] != mark) falling = false;
-      if (board[i][n - 1 - i] != mark) rising = false;
+      if (board[r][i] != mark) row = false; //@ lines
+      if (board[i][c] != mark) column = false; //@ column
+      if (board[i][i] != mark) falling = false; //@ falling
+      if (board[i][n - 1 - i] != mark) rising = false; //@ rising
     }
     if (row || column || falling || rising) return string(1, mark);   //@ won
   }
@@ -387,12 +387,13 @@ string whoHasWon(int n, const vector<vector<int>>& moves) {
           if (r === c) falling += step
           if (r + c === n - 1) rising += step
           const sums = [[`row ${r}`, rows[r]], [`column ${c}`, columns[c]], ...(r === c ? [['falling', falling]] : []), ...(r + c === n - 1 ? [['rising', rising]] : [])]
+          const sets = ['add', ...(r === c ? ['falling'] : []), ...(r + c === n - 1 ? ['rising'] : []), 'full']
           const full = sums.find(([, sum]) => sum === step * n), line = full && winning(board, mark, [r, c])
           if (full) {
-            yield draw(['add', 'won'], `Move ${turn + 1}: ${mark} at ${spot([r, c])}. The sum of ${full[0] === 'falling' || full[0] === 'rising' ? line.name : full[0]} is ${signed(full[1])} now. Only ${n} times ${mark} can give that, so ${mark} has won.`, { good: line.cells, now: [[r, n], [n, c]] })
+            yield draw([...sets, 'won'], `Move ${turn + 1}: ${mark} at ${spot([r, c])}. The sum of ${full[0] === 'falling' || full[0] === 'rising' ? line.name : full[0]} is ${signed(full[1])} now. Only ${n} times ${mark} can give that, so ${mark} has won.`, { good: line.cells, now: [[r, n], [n, c]] })
             return mark
           }
-          yield draw('add', `Move ${turn + 1}: ${mark} at ${spot([r, c])} adds ${signed(step)}. Now ${spoken(sums.map(([name, sum]) => `${name} is ${signed(sum)}`))}. ${n === 1 ? '' : `None is ${signed(step * n)}.`}`.trim(), { now: [[r, c]], pair: [[r, n], [n, c]] })
+          yield draw(sets, `Move ${turn + 1}: ${mark} at ${spot([r, c])} adds ${signed(step)}. Now ${spoken(sums.map(([name, sum]) => `${name} is ${signed(sum)}`))}. ${n === 1 ? '' : `None is ${signed(step * n)}.`}`.trim(), { now: [[r, c]], pair: [[r, n], [n, c]] })
         }
         yield draw('end', moves.length === n * n ? `The list is over, no sum has reached ${n} or −${n}, and all ${n * n} fields are taken. That is a draw.` : `The list is over and no sum has reached ${n} or −${n}. ${moves.length} of ${n * n} fields are taken, so the game is open.`)
         return outcome(n, moves)
@@ -407,10 +408,10 @@ def who_has_won(n, moves):
         rows[r] += step                                #@ add
         columns[c] += step                             #@ add
         if r == c:
-            falling += step
+            falling += step #@ falling
         if r + c == n - 1:
-            rising += step
-        if step * n in (rows[r], columns[c], falling, rising):
+            rising += step #@ rising
+        if step * n in (rows[r], columns[c], falling, rising): #@ full
             return "X" if step == 1 else "O"           #@ won
     return "draw" if len(moves) == n * n else "open"   #@ end
 `,
@@ -422,10 +423,10 @@ function whoHasWon(n, moves) {
     const [r, c] = moves[turn], step = turn % 2 === 0 ? 1 : -1;
     rows[r] += step;                                   //@ add
     columns[c] += step;                                //@ add
-    if (r === c) falling += step;
-    if (r + c === n - 1) rising += step;
+    if (r === c) falling += step; //@ falling
+    if (r + c === n - 1) rising += step; //@ rising
     const full = step * n;
-    if (rows[r] === full || columns[c] === full || falling === full || rising === full) {
+    if (rows[r] === full || columns[c] === full || falling === full || rising === full) { //@ full
       return step === 1 ? 'X' : 'O';                   //@ won
     }
   }
@@ -441,10 +442,10 @@ class Solution {
       int r = moves[turn][0], c = moves[turn][1], step = turn % 2 == 0 ? 1 : -1;
       rows[r] += step;                                 //@ add
       columns[c] += step;                              //@ add
-      if (r == c) falling += step;
-      if (r + c == n - 1) rising += step;
+      if (r == c) falling += step; //@ falling
+      if (r + c == n - 1) rising += step; //@ rising
       int full = step * n;
-      if (rows[r] == full || columns[c] == full || falling == full || rising == full) {
+      if (rows[r] == full || columns[c] == full || falling == full || rising == full) { //@ full
         return step == 1 ? "X" : "O";                  //@ won
       }
     }
@@ -464,10 +465,10 @@ string whoHasWon(int n, const vector<vector<int>>& moves) {
     int r = moves[turn][0], c = moves[turn][1], step = turn % 2 == 0 ? 1 : -1;
     rows[r] += step;                                   //@ add
     columns[c] += step;                                //@ add
-    if (r == c) falling += step;
-    if (r + c == n - 1) rising += step;
+    if (r == c) falling += step; //@ falling
+    if (r + c == n - 1) rising += step; //@ rising
     int full = step * n;
-    if (rows[r] == full || columns[c] == full || falling == full || rising == full) {
+    if (rows[r] == full || columns[c] == full || falling == full || rising == full) { //@ full
       return step == 1 ? "X" : "O";                    //@ won
     }
   }

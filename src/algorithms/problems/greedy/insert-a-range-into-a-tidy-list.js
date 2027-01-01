@@ -48,8 +48,8 @@ export default {
   asks: {
     views: { closed: { type: 'intervals', label: 'closed so far, below it the new one' }, result: { type: 'intervals', label: 'wanted' } },
     *steps({ closed, added }) {
-      const n = closed.length, bars = [...closed, added], row = [...closed.map(() => 0), 1], wanted = [[1, 3], [6, 12], [14, 18]]
-      const draw = (say, tone, shown = 0) => ({ say, closed: { bars, row, tone }, result: { bars: wanted.slice(0, shown), row: range(0, shown).map(() => 0), tone: { good: shown === 2 ? [1] : [] } } })
+      const n = closed.length, bars = [...closed, added], wanted = [[1, 3], [6, 12], [14, 18]]
+      const draw = (say, tone, shown = 0) => ({ say, closed: { bars, tone }, result: { bars: wanted.slice(0, shown), row: range(0, shown).map(() => 0), tone: { good: shown === 2 ? [1] : [] } } })
       yield draw('Four stretches are closed, from left to right and with gaps between them. Below them lies the new one, 7 to 12.', { now: [n] })
       yield draw('1 to 3 ends before the new one begins. It stays as it is.', { now: [n], gone: [0] }, 1)
       yield draw('6 to 8 and 10 to 11 have points in common with 7 to 12.', { now: [n], pair: [1, 2] }, 1)
@@ -89,7 +89,7 @@ export default {
       id: 'append-and-tidy-up',
       name: 'Append it and tidy up from scratch',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'Putting n + 1 stretches in order costs n log n steps. The walk over the sorted list that follows costs n.',
+      cost: 'Putting n + 1 stretches in order can cost n log n steps, as in C++. The sort of Python, JavaScript and Java notices that nearly all is in order already and needs only about n. The walk over the sorted list that follows costs n.',
       idea: [
         'Forget that the list is tidy. Put the new stretch at its end and sort everything by where it begins.',
         'Then build the result from left to right. If a stretch begins no later than the last one in the result ends, the two have a point in common: pull the end further if need be. Otherwise there is a gap, and the stretch goes in as a new one.',
@@ -199,7 +199,7 @@ vector<vector<int>> insertRange(vector<vector<int>> closed, const vector<int>& a
       *steps({ closed, added }) {
         const n = closed.length, result = []
         let [from, to] = added, i = 0
-        const draw = (at, say, tone = {}, last = 'now') => ({ at, say, vars: { i: i < n ? i : null, from, to }, closed: { bars: [...closed, [from, to]], row: [...closed.map(() => 0), 1], tone: { gone: range(0, Math.min(i, n)), ...tone } }, result: { bars: result, row: result.map(() => 0), tone: { [last]: result.length ? [result.length - 1] : [] } } })
+        const draw = (at, say, tone = {}, last = 'now') => ({ at, say, vars: { i: i < n ? i : null, from, to }, closed: { bars: [...closed, [from, to]], tone: { gone: range(0, Math.min(i, n)), ...tone } }, result: { bars: result, row: result.map(() => 0), tone: { [last]: result.length ? [result.length - 1] : [] } } })
         while (i < n && closed[i][1] < from) {
           result.push(closed[i])
           yield draw('before', `${span(closed[i])} ends before ${from}, where the new one begins. Copy it.`, { now: [i] })

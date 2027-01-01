@@ -67,7 +67,7 @@ export default {
       cost: 'The first round moves all other wagons by one place, the next one fewer, and so on: n · (n − 1) / 2 moves. One wagon is held aside at a time.',
       idea: ['Take the last wagon off. Push all wagons that are not in their final place one step to the right, and put it into the gap.', 'Do the same with the wagon that is last now, but let it stop behind the one that was brought before. After n rounds the train is turned.'],
       right: 'The wagons come off the end in the order last, last but one, and so on. Each is placed directly behind the one before it, so the front part grows in exactly the reversed order. Pushing the others does not change the order among them, so the right one is at the end in every round.',
-      use: 'It is what happens when you delete at the end and insert at the front of a list. Good to recognise, not to use.',
+      use: 'It is what happens when you delete at the end of a list and insert at place 0, then 1, then 2 and so on. Good to recognise, not to use.',
       views: { wagons: { type: 'row', label: 'wagons' } },
       *steps({ wagons }) {
         const n = wagons.length
@@ -145,7 +145,7 @@ vector<int>& turnAround(vector<int>& wagons) {
       cost: 'Each number is read once and written twice, into the second list and back. The second list is as long as the first.',
       idea: ['Read the list from the last place to the first and add each number to a new list. That one is turned from the start.', 'Then copy it back over the old list, because the list itself is to be changed.'],
       right: 'The number that is read first comes from the last place and gets place 0, the next one gets place 1, and so on. So the number at place i ends up at place n − 1 − i, and that is what turning around means. The old list is only written to after it was read to the end, so nothing is lost.',
-      use: 'When the old order is still needed: leave out the copying back and you have both. Most languages offer this as one short call.',
+      use: 'When the old order is still needed: leave out the copying back, return the second list, and you have both. Most languages offer this as one short call.',
       views: { wagons: { type: 'row', label: 'wagons' }, turned: { type: 'row', label: 'turned: the second list' } },
       *steps({ wagons }) {
         const n = wagons.length, turned = []
@@ -355,7 +355,7 @@ function turnAround(wagons) {
     { q: 'What does “in place” mean?', a: 'The result stands in the same list, and besides it only a fixed number of variables is used, however long the list is. A second list of the same length would double the memory.' },
     { q: 'How do I reverse a string?', a: 'In the same way, if the letters can be changed. In Python, JavaScript and Java a string cannot be changed, so it is turned into a list of letters first and joined again afterwards. In C++ it works directly.' },
     { q: 'Why does the loop run only to the middle?', a: 'One swap finishes two places. After n / 2 swaps, rounded down, all places are finished. With an odd number the one in the middle is its own partner.' },
-    { q: 'What is it good for?', a: 'For example to shift a list by k places: reverse the first part, reverse the rest, then reverse everything. The same trick turns the order of words in a sentence around while each word stays readable.' },
+    { q: 'What is it good for?', a: 'For example to shift a list by k places to the left: reverse the first k, reverse the rest, then reverse everything. The same trick turns the order of words in a sentence around while each word stays readable.' },
     { q: 'Does it work for a linked list too?', a: 'Not like this, because there is no way to step back from the end. There you walk through once and turn the arrow of each node around.' },
   ],
   related: ['rotate-a-list-by-k', 'reverse-a-linked-list', 'is-a-sentence-a-palindrome', 'move-zeros-to-the-end'],

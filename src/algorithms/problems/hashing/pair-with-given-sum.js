@@ -403,9 +403,9 @@ function findPair(nums, target) {
   ],
   questions: [
     { q: 'Which way is the fastest?', a: 'The hash map, with one walk through the list. For a short list or a sorted one the two ends are just as quick and need no map.' },
-    { q: 'What if I need all pairs, not one?', a: 'Keep walking after a hit instead of returning, and store a list of places per number. If the same numbers should not appear twice, sort first and step over equal neighbours.' },
+    { q: 'What if I need all pairs, not one?', a: 'Keep walking after a hit instead of returning, and store a list of places per number. If the same numbers should not appear twice, sort first, use the two ends, and after each hit step over the equal neighbours on both sides.' },
     { q: 'Does it work with negative numbers?', a: 'Yes, all three ways do. None of them assumes that a sum grows when a number is added.' },
-    { q: 'Can the same idea find three numbers?', a: 'Yes. Hold one number and look for a pair that adds up to the rest. With sorting and two ends that takes O(n²) in all.' },
+    { q: 'Can the same idea find three numbers?', a: 'Yes. Hold one number and look among the later ones for a pair that adds up to the rest. With sorting and two ends that takes O(n²) in all.' },
   ],
   related: ['longest-stretch-without-repeats', 'merge-overlapping-intervals'],
 }

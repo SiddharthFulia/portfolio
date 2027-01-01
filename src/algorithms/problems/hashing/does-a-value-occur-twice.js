@@ -351,8 +351,8 @@ function hasRepeat(nums) {
   questions: [
     { q: 'Is there a one-line solution?', a: 'Yes: build a set from the whole list and compare the sizes. If the set is smaller, something was repeated. It always reads the entire list, while the walk stops at the first repeat.' },
     { q: 'How do I find out which value is repeated?', a: 'Return the number instead of `true` at the moment it is found in the set. To list all repeated values, keep going and collect them in a second set, so that a value with three copies is listed once.' },
-    { q: 'Can it be done without extra memory?', a: 'Sort the list in place and compare neighbours. That needs O(n log n) time instead of O(n), and the old order is lost.' },
-    { q: 'What if only copies that are close together count?', a: 'Keep only the last k numbers in the set: when a new one goes in, the one that is now more than k places behind goes out. The lookup stays the same.' },
+    { q: 'Can it be done without extra memory?', a: 'Nearly: sort the list in place and compare neighbours. That needs O(n log n) time instead of O(n), and the old order is lost. In Python and JavaScript the sorting itself still takes memory that grows with the list.' },
+    { q: 'What if only copies that are close together count?', a: 'Keep only the last k numbers in the set: after a new one has gone in, take out the one exactly k places before it. The lookup stays the same.' },
     { q: 'Why is a lookup in a set not a search?', a: 'The set works out a shelf number from the value and looks only on that shelf. As long as the shelves hold about one value each, it does not matter how many values there are in all.' },
   ],
   related: ['pair-with-given-sum', 'longest-stretch-without-repeats'],

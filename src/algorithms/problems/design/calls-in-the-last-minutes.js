@@ -87,7 +87,7 @@ export default {
       cost: 'For n calls of the class in total. `ring` is quick. The slow one is `recent`: it looks at every phone call since the morning, although nearly all of them have long been too old.',
       idea: 'Write down the second of every phone call. When somebody asks at second t, go through the whole list and count the entries that are larger than t − span.',
       right: 'The second t − span itself no longer counts, the one after it is the first that does. Nobody has rung later than t, because the time never goes back. So all entries larger than t − span are just the calls in the last seconds.',
-      use: 'If there are few phone calls, or if you want to ask about earlier times later on. For that you need the whole list anyway.',
+      use: 'If there are few phone calls, or if you want to ask about earlier times later on. For that you need the whole list anyway, and you must also leave out the calls that came after t.',
       views: { time: LINE, rang: { type: 'row', label: 'every call that ever came', index: false } },
       *steps({ span, calls }) {
         const rang = [], out = [], line = timeline(calls, span)
@@ -212,7 +212,7 @@ class CallLog {
           }
           const n = queue.filter((x) => x <= t - span).length
           if (n) {
-            yield { at: 'drop', say: `recent ${t}: ${n === 1 ? `the ${queue[0]} in front is` : `the first ${n} are`} not larger than ${t} − ${span} = ${t - span}. Too old now means too old for ever, so ${n === 1 ? 'it leaves' : 'they leave'}.`, vars: {}, time: line(rang, t, { bad: queue.slice(0, n), gone: left() }), queue: { cells: queue, tone: { bad: range(0, n) } } }
+            yield { at: ['drop', 'leave'], say: `recent ${t}: ${n === 1 ? `the ${queue[0]} in front is` : `the first ${n} are`} not larger than ${t} − ${span} = ${t - span}. Too old now means too old for ever, so ${n === 1 ? 'it leaves' : 'they leave'}.`, vars: {}, time: line(rang, t, { bad: queue.slice(0, n), gone: left() }), queue: { cells: queue, tone: { bad: range(0, n) } } }
             queue.splice(0, n)
             gone += n
           }
@@ -235,7 +235,7 @@ class CallLog:
 
     def recent(self, time):
         while self.times and self.times[0] <= time - self.span:   #@ drop
-            self.times.popleft()
+            self.times.popleft() #@ leave
         return len(self.times)                      #@ answer
 `,
         js: `
@@ -249,7 +249,7 @@ class CallLog {
     this.times.push(time);                          //@ ring
   }
   recent(time) {
-    while (this.times[this.front] <= time - this.span) this.front++;   //@ drop
+    while (this.times[this.front] <= time - this.span) this.front++; //@ drop leave
     if (this.front > 1000 && this.front * 2 > this.times.length) {
       this.times = this.times.slice(this.front);    // gives the memory back
       this.front = 0;
@@ -275,7 +275,7 @@ class CallLog {
 
   int recent(int time) {
     while (!times.isEmpty() && times.peekFirst() <= time - span) {   //@ drop
-      times.removeFirst();
+      times.removeFirst(); //@ leave
     }
     return times.size();                            //@ answer
   }
@@ -298,7 +298,7 @@ class CallLog {
 
   int recent(int time) {
     while (!times.empty() && times.front() <= time - span) {   //@ drop
-      times.pop();
+      times.pop(); //@ leave
     }
     return times.size();                            //@ answer
   }
@@ -336,7 +336,7 @@ class CallLog {
           }
           const used = range(0, span).filter((i) => second[i] !== null), good = used.filter((i) => second[i] > t - span), bad = used.filter((i) => second[i] <= t - span), sum = good.reduce((s, i) => s + count[i], 0)
           out.push(sum)
-          yield { at: 'recent', say: `recent ${t}: ${used.length ? `add the counters whose second is larger than ${t - span}. ${bad.length ? `${bad.length === 1 ? `Second ${second[bad[0]]} is` : `${bad.length} counters are`} out of date and left out. ` : ''}` : 'no counter was used yet. '}The answer is ${sum}.`, vars: { answer: sum }, time: line(rang, t, { good: rang.filter((x) => x > t - span), bad: bad.map((i) => second[i]), gone: rang.filter((x) => !second.includes(x)) }), ring: ring({ good, bad }) }
+          yield { at: good.length ? ['recent', 'add'] : 'recent', say: `recent ${t}: ${used.length ? `add the counters whose second is larger than ${t - span}. ${bad.length ? `${bad.length === 1 ? `Second ${second[bad[0]]} is` : `${bad.length} counters are`} out of date and left out. ` : ''}` : 'no counter was used yet. '}The answer is ${sum}.`, vars: { answer: sum }, time: line(rang, t, { good: rang.filter((x) => x > t - span), bad: bad.map((i) => second[i]), gone: rang.filter((x) => !second.includes(x)) }), ring: ring({ good, bad }) }
         }
         return out
       },
@@ -359,7 +359,7 @@ class CallLog:
         total = 0
         for second, calls in zip(self.second, self.calls):   #@ recent
             if second > time - self.span:           #@ recent
-                total += calls
+                total += calls #@ add
         return total
 `,
         js: `
@@ -380,7 +380,7 @@ class CallLog {
   recent(time) {
     let total = 0;
     for (let i = 0; i < this.span; i++) {           //@ recent
-      if (this.second[i] > time - this.span) total += this.calls[i];   //@ recent
+      if (this.second[i] > time - this.span) total += this.calls[i]; //@ recent add
     }
     return total;
   }
@@ -412,7 +412,7 @@ class CallLog {
   int recent(int time) {
     int total = 0;
     for (int i = 0; i < span; i++) {                //@ recent
-      if (second[i] > time - span) total += calls[i];   //@ recent
+      if (second[i] > time - span) total += calls[i]; //@ recent add
     }
     return total;
   }
@@ -441,7 +441,7 @@ class CallLog {
   int recent(int time) {
     int total = 0;
     for (int i = 0; i < span; i++) {                //@ recent
-      if (second[i] > time - span) total += calls[i];   //@ recent
+      if (second[i] > time - span) total += calls[i]; //@ recent add
     }
     return total;
   }
@@ -516,7 +516,7 @@ class CallLog {
   ],
   questions: [
     { q: 'Which is better, the queue or the counters?', a: 'It depends on how much comes in. With a few calls a minute the queue holds a handful of times and answers at once. With thousands in a second it holds millions of entries, while the 300 counters stay 300 counters.' },
-    { q: 'Can `recent` do without adding up all counters?', a: 'Yes, keep a total beside them. When the time moves on, clear the counters of all seconds that were passed, at most `span` of them, and take their numbers off the total. That helps if questions come much more often than new seconds.' },
+    { q: 'Can `recent` do without adding up all counters?', a: 'Yes, keep a total beside them. When the time moves on from second a to second b, take the counters of the seconds a + 1 to b off the total and clear them. After a long pause `span` counters are enough. That helps if questions come much more often than new seconds.' },
     { q: 'Why does a remainder make a ring out of a list?', a: 'With 6 counters the seconds 0 to 5 use the places 0 to 5, second 6 has the remainder 0 and begins again in front, and so on. So the last place is followed by the first, just as on the face of a clock.' },
     { q: 'What has this to do with limiting requests?', a: 'A server that allows each visitor 100 requests a minute keeps such a class for each of them. Before it answers, it asks for the recent number. If that is 100 already, the visitor has to wait.' },
     { q: 'What if the times do not come in order?', a: 'Then the queue is no longer sorted, and looking at its front is not enough. The counters still work for calls that are a little late, as long as their second has not been written over yet.' },

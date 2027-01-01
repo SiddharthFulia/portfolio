@@ -245,7 +245,7 @@ vector<int> labelStones(const vector<int>& weights) {
         'Walk along this order with a label in hand. If the stone is heavier than the one before, take the next label, otherwise keep it. Write it at the place of the stone.',
       ],
       right: 'In the sorted order equal weights stand side by side, so the label changes exactly where a new weight begins. It goes up by one each time, which leaves no gap. And because places were sorted and not weights, every label lands at the stone it belongs to.',
-      use: 'When you need the ranks once and for all. The same walk gives ranks of other kinds, for example with gaps after equal ones, by changing a single line.',
+      use: 'When you need the ranks once and for all. The same walk gives ranks of other kinds. For gaps after equal ones number the stones 1, 2, 3 as you go, and a new weight takes the number of its first stone as its label.',
       views: { weights: { type: 'row', label: 'weights' }, order: { type: 'grid', label: 'stones from light to heavy' }, labels: { type: 'row', label: 'labels', index: false } },
       *steps({ weights }) {
         const n = weights.length, order = range(0, n).sort((a, b) => weights[a] - weights[b]), labels = weights.map(() => null)
@@ -364,13 +364,13 @@ function labelStones(weights) {
   ],
   mistakes: [
     { title: 'Counting stones instead of weights', text: 'If two stones weigh 10, the next weight still gets a 2. Whoever counts all lighter stones gives it a 3, as in sports, where after two winners the third place follows.', wrong: 'Counts lighter stones, so equal ones leave a gap', shows: { weights: [10, 10, 30] } },
-    { title: 'Forgetting to take out repeated weights', text: 'The place in the sorted list is the rank only if the list holds each weight once. With repeats equal stones end up with different labels.', wrong: 'Gives equal stones different labels', shows: { weights: [7, 7] } },
-    { title: 'Sorting numbers as if they were words', text: 'In JavaScript `sort()` without a comparison puts 100 before 20. The labels then follow the first digit and not the weight.', wrong: 'Sorts the weights as text', shows: { weights: [20, 100] } },
+    { title: 'Forgetting to take out repeated weights', text: 'The place in the sorted list is the rank only if the list holds each weight once. With repeats every heavier stone gets a label that is too high. And if you just number the sorted stones, equal ones get different labels.', wrong: 'Gives equal stones different labels', shows: { weights: [7, 7, 9] } },
+    { title: 'Sorting numbers as if they were words', text: 'In JavaScript `sort()` without a comparison puts 100 before 20. The binary search relies on the order and may then look for a weight for ever. With a map the labels follow the digits and not the weight.', wrong: 'Sorts the weights as text', shows: { weights: [20, 100] } },
     { title: 'Writing the labels in the sorted order', text: 'The answer has to follow the stones as they came. Sort the places and write at `labels[i]`, do not add the labels one after the other.' },
   ],
   questions: [
     { q: 'What are ranks good for?', a: 'Many methods need small whole numbers as places in a list: counters, Fenwick trees, segment trees. If only the order of the values matters, ranks take their place, and a billion possible values shrink to as many as there really are.' },
-    { q: 'Can I use a map instead of the binary search?', a: 'Yes. Walk through the sorted different weights once and store the label for each weight. Then every stone looks up its label in one step. The sort before it takes the most time either way.' },
+    { q: 'Can I use a map instead of the binary search?', a: 'Yes. Walk through the sorted different weights once and store the label for each weight. Then every stone looks up its label in one step. The sort before it is needed either way, so the time stays O(n log n).' },
     { q: 'Which kinds of ranks are there besides this one?', a: 'With 10, 10, 30 the dense rank gives 1, 1, 2. In sports it is 1, 1, 3, because two were better. Numbered through it is 1, 2, 3, and then equal values need a second rule for who goes first.' },
     { q: 'What gets lost when numbers are replaced by ranks?', a: 'The distances. 5 and 900 may become 1 and 2. Everything that only compares still works, but sums and differences need the old values. Keep the sorted list, it translates each rank back.' },
     { q: 'How do I rank numbers of two lists together?', a: 'Put both lists into one, sort it and drop the repeats. Then look up the numbers of either list in it. Ranks from two separate lists cannot be compared with each other.' },

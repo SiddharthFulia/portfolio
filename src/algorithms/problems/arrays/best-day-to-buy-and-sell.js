@@ -24,7 +24,7 @@ export default {
     { in: { prices: [3, 3, 10] }, out: 7, why: 'Buy on day 0 or day 1, both cost 3, and sell on the last day.' },
   ],
   limits: [
-    { is: '1 to 100,000 prices', so: 'There are almost 5 billion pairs of days. Looking at each pair takes seconds, one walk takes a blink.' },
+    { is: '1 to 100,000 prices', so: 'There are almost 5 billion pairs of days. Looking at each pair takes seconds in C++ and minutes in Python, one walk takes a blink.' },
     { is: 'Each price between 0 and 10,000', so: 'A gain is never above 10,000.' },
   ],
   hints: [
@@ -143,7 +143,7 @@ int bestGain(const vector<int>& prices) {
       id: 'lowest-so-far',
       name: 'Remember the lowest price so far',
       time: 'O(n)', space: 'O(1)',
-      cost: 'One comparison and at most one subtraction per day. Two numbers are remembered, however many days there are.',
+      cost: 'At most two comparisons and one subtraction per day. Two numbers are remembered, however many days there are.',
       idea: [
         'Turn the question around. Do not ask for the best pair, ask on each day: what do I gain if I sell today? For that the sack should have been bought on the cheapest day up to now.',
         'The lowest price so far can be carried along. If today is cheaper, it takes its place. If not, selling today brings today’s price minus the lowest one, and the best of these gains is kept.',

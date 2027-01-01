@@ -200,15 +200,17 @@ bool catGetsMilk(int n, const vector<vector<int>>& open, int cat, int bowl) {
       *steps({ n, open, cat, bowl }) {
         const parent = nodesOf(n), nodes = nodesOf(n)
         const last = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x] } return x }
+        // Rooms that a climb has hung higher: the drawing shows them at another place.
+        const moved = (was) => { const up = nodes.filter((x) => parent[x] !== was[x]); return up.length ? ` The climb moved ${list(up)} higher up, so the next climb from there is shorter.` : '' }
         const draw = (at, say, k, tone = {}, paths = {}) => ({ at, say, castle: { nodes, edges: open.slice(0, k), tone, paths }, parts: { parent, tone } })
         yield draw('begin', 'No door is used yet. Every room points to itself.', 0)
         for (const [i, [a, b]] of open.entries()) {
-          const [p, q] = [last(a), last(b)]
+          const was = [...parent], [p, q] = [last(a), last(b)], up = moved(was)
           parent[p] = q
-          yield draw('join', p === q ? `Door ${a}–${b}: both rooms lead to ${p}, so they are in one part already.` : `Door ${a}–${b}: ${a === p ? `${a} stands for its part` : `${a} leads to ${p}`}, ${b === q ? `${b} for its own` : `${b} leads to ${q}`}. Let ${p} point to ${q}.`, i + 1, { now: [a, b], good: [p, q].filter((x) => x !== a && x !== b) }, { now: [[a, b]] })
+          yield draw('join', (p === q ? `Door ${a}–${b}: both rooms lead to ${p}, so they are in one part already.` : `Door ${a}–${b}: ${a === p ? `${a} stands for its part` : `${a} leads to ${p}`}, ${b === q ? `${b} for its own` : `${b} leads to ${q}`}. Let ${p} point to ${q}.`) + up, i + 1, { now: [a, b], good: [p, q].filter((x) => x !== a && x !== b) }, { now: [[a, b]] })
         }
-        const [p, q] = [last(cat), last(bowl)]
-        yield draw('end', p === q ? `The cat in ${cat} and the bowl in ${bowl} both lead to ${p}. They are in one part: true.` : `The cat in ${cat} leads to ${p}, the bowl in ${bowl} to ${q}. These are different parts: false.`, open.length, p === q ? { good: [cat, bowl, p] } : { bad: [cat, bowl, p, q] })
+        const was = [...parent], [p, q] = [last(cat), last(bowl)], up = moved(was)
+        yield draw('end', (p === q ? `The cat in ${cat} and the bowl in ${bowl} both lead to ${p}. They are in one part: true.` : `The cat in ${cat} leads to ${p}, the bowl in ${bowl} to ${q}. These are different parts: false.`) + up, open.length, p === q ? { good: [cat, bowl, p] } : { bad: [cat, bowl, p, q] })
         return p === q
       },
       code: {
@@ -306,7 +308,7 @@ bool catGetsMilk(int n, const vector<vector<int>>& open, int cat, int bowl) {
         'Mark a room as soon as it goes on the pile. So it gets there only once, even if several doors lead to it.',
       ],
       right: 'Think of any way from the cat to the milk. Its first room is found. And if one of its rooms is visited, the next one is found too, because there is an open door between them. So the search arrives at every room of this way, the bowl included.',
-      use: 'The usual choice for a single question. It stops early if the milk is near, and it can be turned into a search that also gives the way.',
+      use: 'The usual choice for a single question. It stops as soon as it visits the room with the milk, and it can be turned into a search that also gives the way.',
       views: { castle: { type: 'graph', label: 'rooms and open doors' }, pile: { type: 'stack', label: 'found, but not visited yet' } },
       *steps({ n, open, cat, bowl }) {
         const near = nodesOf(n).map(() => []), nodes = nodesOf(n), found = new Set([cat]), pile = [cat], seen = []
@@ -315,10 +317,10 @@ bool catGetsMilk(int n, const vector<vector<int>>& open, int cat, int bowl) {
         yield draw('begin', `List the open doors of each room. The cat is in ${cat}, so this room goes on the pile first.`, {})
         while (pile.length) {
           const room = pile.pop()
-          if (room === bowl) { yield draw(['visit', 'milk'], `Visit ${room}. Here is the milk, so the answer is true.`, { room }, { good: [room] }); return true }
+          if (room === bowl) { yield draw(['visit', 'look', 'milk'], `Visit ${room}. Here is the milk, so the answer is true.`, { room }, { good: [room] }); return true }
           const fresh = [...new Set(near[room])].filter((x) => !found.has(x))
           for (const other of fresh) { found.add(other); pile.push(other) }
-          yield draw(fresh.length ? ['visit', 'add'] : 'visit', `Visit ${room}. No milk here. ${fresh.length ? `Behind its doors ${list(fresh)} ${fresh.length === 1 ? 'is new, so it goes' : 'are new, so they go'} on the pile.` : near[room].length ? 'All rooms behind its doors were found before.' : 'It has no open door.'}`, { room }, { now: [room] }, { now: fresh.map((x) => [room, x]) })
+          yield draw(fresh.length ? ['visit', 'look', 'go', 'add'] : ['visit', 'look', 'go'], `Visit ${room}. No milk here. ${fresh.length ? `Behind its doors ${list(fresh)} ${fresh.length === 1 ? 'is new, so it goes' : 'are new, so they go'} on the pile.` : near[room].length ? 'All rooms behind its doors were found before.' : 'It has no open door.'}`, { room }, { now: [room] }, { now: fresh.map((x) => [room, x]) })
           seen.push(room)
         }
         yield draw('end', `The pile is empty. The cat can reach ${seen.length === 1 ? 'only its own room' : `${seen.length} rooms`}, and the milk is not there: false.`, {}, { bad: [bowl] })
@@ -337,9 +339,9 @@ def cat_gets_milk(n, open, cat, bowl):
     pile = [cat]                               #@ begin
     while pile:
         room = pile.pop()                      #@ visit
-        if room == bowl:                       #@ milk
+        if room == bowl: #@ look
             return True                        #@ milk
-        for other in near[room]:               #@ visit
+        for other in near[room]: #@ go
             if not found[other]:               #@ add
                 found[other] = True            #@ add
                 pile.append(other)             #@ add
@@ -359,8 +361,8 @@ function catGetsMilk(n, open, cat, bowl) {
   const pile = [cat];                          //@ begin
   while (pile.length > 0) {
     const room = pile.pop();                   //@ visit
-    if (room === bowl) return true;            //@ milk
-    for (const other of near[room]) {          //@ visit
+    if (room === bowl) return true; //@ look milk
+    for (const other of near[room]) { //@ go
       if (!found[other]) {                     //@ add
         found[other] = true;                   //@ add
         pile.push(other);                      //@ add
@@ -389,8 +391,8 @@ class Solution {
     pile.push(cat);                            //@ begin
     while (!pile.isEmpty()) {
       int room = pile.pop();                   //@ visit
-      if (room == bowl) return true;           //@ milk
-      for (int other : near.get(room)) {       //@ visit
+      if (room == bowl) return true; //@ look milk
+      for (int other : near.get(room)) { //@ go
         if (!found[other]) {                   //@ add
           found[other] = true;                 //@ add
           pile.push(other);                    //@ add
@@ -419,8 +421,8 @@ bool catGetsMilk(int n, const vector<vector<int>>& open, int cat, int bowl) {
   while (!pile.empty()) {
     int room = pile.back();                    //@ visit
     pile.pop_back();                           //@ visit
-    if (room == bowl) return true;             //@ milk
-    for (int other : near[room]) {             //@ visit
+    if (room == bowl) return true; //@ look milk
+    for (int other : near[room]) { //@ go
       if (!found[other]) {                     //@ add
         found[other] = true;                   //@ add
         pile.push_back(other);                 //@ add
@@ -493,7 +495,7 @@ function catGetsMilk(n, open, cat, bowl) {
   ],
   mistakes: [
     { title: 'Reading the list of doors only once', text: 'If a door between two far rooms stands first in the list, the cat is not near it yet when you read it. Either repeat the round until nothing changes, or go from room to room instead.', wrong: 'Goes through the doors only once', shows: { n: 3, open: [[1, 2], [0, 1]], cat: 0, bowl: 2 } },
-    { title: 'Giving up in a dead end', text: 'Going through the next open door each time is not a search. The other doors you passed have to wait somewhere, on a pile or in the calls of a recursion, so that you can come back to them.', wrong: 'Never turns round in a dead end', shows: { n: 3, open: [[0, 2], [0, 1]], cat: 0, bowl: 2 } },
+    { title: 'Giving up in a dead end', text: 'Going through the next open door each time is not a search. The other doors you passed have to wait somewhere, on a pile or in the calls of a recursion, so that you can come back to them.', wrong: 'Never turns round in a dead end', shows: { n: 4, open: [[0, 1], [0, 2], [0, 3]], cat: 0, bowl: 2 } },
     { title: 'Forgetting that a door works both ways', text: 'The entry `[3, 1]` belongs into the list of 3 and into the list of 1. With only one of them the cat is stuck in rooms that have an open door.', wrong: 'Walks through each door in one direction only', shows: { n: 2, open: [[1, 0]], cat: 0, bowl: 1 } },
     { title: 'Missing the milk in the first room', text: 'If you compare only the rooms behind a door with the bowl, you never check the room where the cat already is. Compare when a room is visited, then the first one needs no rule of its own.', wrong: 'Looks for the milk only behind doors', shows: { n: 2, open: [[0, 1]], cat: 0, bowl: 0 } },
     { title: 'Not marking the visited rooms', text: 'Three rooms with doors in a ring are enough: without marks the search goes round and round and never ends.' },

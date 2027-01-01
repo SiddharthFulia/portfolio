@@ -136,7 +136,7 @@ def cup_winners(strength, changes):
         strength[robot] = value               #@ change
         still_in = list(range(len(strength)))
         while len(still_in) > 1:
-            still_in = [b if strength[b] > strength[a] else a
+            still_in = [b if strength[b] > strength[a] else a #@ round
                         for a, b in zip(still_in[::2], still_in[1::2])]   #@ round
         winners.append(still_in[0])           #@ winner
     return winners
@@ -204,8 +204,8 @@ vector<int> cupWinners(const vector<int>& strength, const vector<vector<int>>& c
     {
       id: 'only-one-group-plays-again',
       name: 'Only one group plays again',
-      time: 'O(n + q · √n)', space: 'O(√n)',
-      cost: 'With groups of about √n robots there are also about √n groups. A change costs one look at each robot of one group and one at each group.',
+      time: 'O(n + q · √n)', space: 'O(n)',
+      cost: 'With groups of about √n robots there are also about √n groups. A change costs one look at each robot of one group and one at each group. The copy of the strengths takes n places, the best of the groups only about √n.',
       idea: [
         'Whoever wins the cup is the strongest of all, and with several equally strong ones the first. So the games need not be played in the given order.',
         'Divide the robots into groups of neighbours and note the best of each group. A change concerns one group only, so look for the best there again.',
@@ -517,7 +517,7 @@ function cupWinners(strength, changes) {
     },
   ],
   mistakes: [
-    { title: 'Asking only whether the champion is beaten', text: 'That is right as long as robots get stronger. If the champion itself is made weaker, some other robot wins, and nobody has kept in mind who was second. The plan of the cup has this written down.', wrong: 'Compares only with the last champion', shows: { strength: [9, 5], changes: [[0, 1]] } },
+    { title: 'Asking only whether the champion is beaten', text: 'That is right as long as robots get stronger. If the champion itself is made weaker, another robot may win, and nobody has kept in mind which one that is. The plan of the cup shows it: only those who lost a game against the champion come into question.', wrong: 'Compares only with the last champion', shows: { strength: [9, 5], changes: [[0, 1]] } },
     { title: 'A tie the wrong way round', text: 'In a tie the smaller number goes on, that is always the side on the left. So the right one must be strictly stronger to win: `>` and not `>=`.', wrong: 'Lets the larger number win a tie', shows: { strength: [4, 1], changes: [[1, 4]] } },
     { title: 'Beginning each evening from the start', text: 'A new strength stays until the robot is rebuilt again. Write it into the list itself, not into a copy for one evening.', wrong: 'Forgets a change after the evening', shows: { strength: [5, 3], changes: [[1, 8], [0, 6]] } },
     { title: 'Stopping when the winner is the same', text: 'If the same robot wins a game as before, its strength may still be another one. Then a later game can end in another way. You may stop early only if the changed robot is not the winner and was not before either.' },

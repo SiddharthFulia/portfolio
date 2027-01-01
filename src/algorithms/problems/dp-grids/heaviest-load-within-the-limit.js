@@ -95,7 +95,7 @@ export default {
         'When all trucks are decided, the load on board is one possible result. The largest of all these results is the answer.',
       ],
       right: 'Whatever trucks you choose, there is exactly one way through the decisions that leads to them. The only branches that are cut off are the ones already above the limit, and no further truck makes a load lighter. So the best load is among the results.',
-      use: 'For up to about 20 trucks, or if the weights are not whole numbers.',
+      use: 'For up to about 20 trucks. If the weights have decimals, count in a smaller unit first, so that they are whole: as decimals, 0.1 + 0.2 comes out a little above 0.3.',
       views: { tree: { type: 'tree', label: 'tonnes on board, truck by truck' } },
       *steps({ trucks, limit }) {
         const { load, next, kids } = decisions(trucks, limit), cells = load.map(() => ''), way = [], done = [], n = trucks.length
@@ -413,7 +413,7 @@ function heaviestLoad(trucks, limit) {
   mistakes: [
     { title: 'Heaviest first', text: 'A heavy truck can take up so much of the limit that a gap is left for which nobody is light enough. Two middle ones may fill the ferry better.', wrong: 'Lets the heaviest truck on first, then whatever still fits', shows: { trucks: [6, 4, 4], limit: 8 } },
     { title: 'Lightest first', text: 'That gets the most trucks across, not the most tonnes. The light ones take the place that a heavy one would have used better.', wrong: 'Lets the lightest trucks on first, as many as possible', shows: { trucks: [1, 8], limit: 8 } },
-    { title: 'Changing the set while going through it', text: 'In JavaScript a loop over a set also visits what is added on the way. Then a truck of 2 tonnes joins the load it has just made itself. Go through a copy. Python and Java stop with an error instead.', wrong: 'Adds to the set while going through it, so a truck drives twice', shows: { trucks: [2], limit: 7 } },
+    { title: 'Changing the set while going through it', text: 'In JavaScript a loop over a set also visits what is added on the way. Then a truck of 2 tonnes joins the load it has just made itself. Go through a copy. Python stops with an error instead. Java often does too, but not in this example.', wrong: 'Adds to the set while going through it, so a truck drives twice', shows: { trucks: [2], limit: 7 } },
     { title: 'Near is not below', text: 'A load of 10 is closer to a limit of 9 than a load of 7, but it is not allowed. Leave out sums above the limit at once, then they cannot be chosen by accident.', wrong: 'Takes the load closest to the limit, even if it is above', shows: { trucks: [7, 3], limit: 9 } },
   ],
   questions: [

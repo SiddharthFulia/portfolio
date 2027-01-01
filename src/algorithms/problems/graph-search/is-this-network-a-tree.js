@@ -592,7 +592,7 @@ function isTree(n, tunnels) {
     { q: 'Where is the root of this tree?', a: 'There is none, and any point can be it. Pick a point up, and all others hang below it. In a family tree or a folder tree the root is chosen, the links stay the same.' },
     { q: 'What is the difference between a tree and a spanning tree?', a: 'A spanning tree is taken from a larger network: it keeps all points, but only just enough links to hold them together. By itself it is a tree like this one.' },
     { q: 'Which of the two solutions should I take?', a: 'If all links are there, count and walk once. If they arrive one by one, join parts: then you learn at which link it stops being a tree.' },
-    { q: 'What if links have a direction?', a: 'Then one more thing has to hold: no point but the root has a link leading into it from two sides. Count the arrows into each point. One point must have none, all others exactly one, and everything must be reached from the first.' },
+    { q: 'What if links have a direction?', a: 'Then one more thing has to hold: no two arrows may lead into the same point. Count the arrows into each point. One point, the root, must have none, all others exactly one, and everything must be reached from the root.' },
   ],
   related: ['is-there-a-circle-of-links', 'count-connected-groups', 'is-it-a-spanning-tree', 'link-that-closes-a-circle'],
 }
