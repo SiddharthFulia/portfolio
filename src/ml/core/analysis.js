@@ -392,9 +392,9 @@ export function together(a, b) {
 /** Rows where the model was most wrong, worst first: [{ i, real, said, off, sure?, chance? }]. Classes: the wrong ones, those it was most sure of first. Numbers: the largest errors. */
 export function worstOf({ y, p, P = null, k = 0, n = p.length, most = 12 }) {
   const list = [];
-  if (k > 0) for (let i = 0; i < n; i++) { if (p[i] !== y[i]) { const sure = P ? P[i * k + p[i]] : NaN, chance = P ? P[i * k + y[i]] : NaN; list.push({ i, real: y[i], said: p[i], sure, chance, off: P ? sure - chance : 1 }); } }
+  if (k > 0) for (let i = 0; i < n; i++) { if (p[i] !== y[i]) { const sure = P ? P[i * k + p[i]] : NaN, chance = P ? P[i * k + y[i]] : NaN; list.push({ i, real: y[i], said: p[i], sure, chance, off: P ? sure : 1 }); } }
   else for (let i = 0; i < n; i++) list.push({ i, real: y[i], said: p[i], off: Math.abs(y[i] - p[i]) });
-  return list.sort((a, b) => b.off - a.off || a.i - b.i).slice(0, most);
+  return list.sort((a, b) => b.off - a.off || a.chance - b.chance || a.i - b.i).slice(0, most);
 }
 
 /* ── Groups ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */

@@ -102,6 +102,7 @@ tests.numbers = () => {
   const noise = makeRng(8), none = A.errorsAlong(Float64Array.from({ length: 200 }, (_, i) => i), Float64Array.from({ length: 200 }, () => noise.normal())); yes('and noise is not', none.chance > 0.01)
   const w = A.worstOf({ y: [1, 2, 3], p: [1, 5, 2] }); yes('largest error first', w[0].i === 1 && w[0].off === 3 && w.length === 3)
   const v = A.worstOf({ y: [0, 1, 0], p: [1, 1, 1], P: [0.4, 0.6, 0.1, 0.9, 0.02, 0.98], k: 2 }); yes('surest mistake first, right rows left out', v.length === 2 && v[0].i === 2)
+  const t = A.worstOf({ y: [0, 0, 0], p: [1, 1, 1], P: [0.01, 0.98, 0.01, 0, 0.9, 0.1, 0.015, 0.98, 0.005], k: 3 }), u = A.worstOf({ y: [0, 0], p: [1, 1], P: [0.1, 0.9, 0, 0, 0.85, 0.15], k: 3 }); is('of three classes too, and of two alike the one that gave the truth less', t.map((e) => e.i).join(), '0,2,1'); is('a small chance for the truth is not being sure', u.map((e) => e.i).join(), '0,1')
 }
 tests.questions = async () => {
   const r = ref.numbers, X = Float64Array.from(r.X.flat()), held = X.slice(320), y = r.y.slice(80), n = 40, d = 4
