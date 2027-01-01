@@ -7,7 +7,7 @@ import { useRead } from '../run/training.js'
 import { endingOf } from './ending.js'
 import { many, plural, sizeOf } from './facts.js'
 import { namesOf } from './Kinds.jsx'
-import { Flow, Look, Soon, Stage, Trouble, Waiting } from './others'
+import { Flow, Log, Look, Soon, Stage, Trouble, Waiting } from './others'
 import Rounds from './Rounds'
 import { planOfRounds } from './turns.js'
 import { PLACES } from './Sentence'
@@ -40,6 +40,7 @@ export default function Running({ run, job, on }) {
         ? <Soon><Trouble of={trouble ?? { message: error }} on={{ ...on, here: where === 'browser' ? undefined : on.here }} /></Soon>
         : state === 'stopped' && !count ? <p className="ml-small mlst-nothing">It had not learned anything yet. Train again when you like.</p>
         : (drawn || !waits) && <div className="mlst-stage"><Soon high={420}><Stage run={run} views={job.only ? CURVES : page?.stage?.views ?? VIEWS} phases={page?.phases?.filter((p) => !p.ways || p.ways.includes(way))} math={page?.math} names={{ ...(task === 'clustering' ? { class: 'Group' } : { classes: data?.classes ?? namesOf(job.only) ?? run.result?.data?.classes ?? remote?.classes ?? job.full?.target?.classes }), x: names?.[show[0]], y: show[1] === show[0] ? job.full?.target?.name : names?.[show[1]] }} beside={rounds && <Rounds run={run} plan={rounds} left={left} />} /></Soon></div>}
+      <Soon high={0}><Log run={run} title={entry.title} phases={page?.phases} where={where} /></Soon>
     </section>
   )
 }
