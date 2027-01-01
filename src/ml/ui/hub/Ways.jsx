@@ -18,7 +18,7 @@ export function Begin() {
 }
 
 const PLACES = [
-  [Globe, 'This browser', 'Nothing is sent anywhere. Files of several gigabytes are read piece by piece.'],
+  [Globe, 'This browser', 'While you train here, your rows stay on this device. Files of several gigabytes are read piece by piece.'],
   [Server, 'The server', 'Goes on when you close the page. You find the run again later.'],
   [Cpu, 'An RTX 5090', 'PyTorch on a graphics card, with its temperature and memory on show.'],
 ]
