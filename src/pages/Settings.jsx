@@ -1,7 +1,6 @@
 import { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'react'
-import { Modal, InputNumber, Select, Tabs, Input, Pagination } from 'antd'
-import { notice } from '../lib/notice'
-import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, DashboardOutlined, BarChartOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, IdcardOutlined, PlayCircleOutlined, HddOutlined, ExperimentOutlined, BranchesOutlined } from '@ant-design/icons'
+import { InputNumber, Select, Tabs } from 'antd'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, DashboardOutlined, BarChartOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, IdcardOutlined, PlayCircleOutlined, HddOutlined, ExperimentOutlined, BranchesOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import VaultGate from '../components/VaultGate'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { Bone, Button } from '../components/ui'
@@ -12,21 +11,22 @@ import AgentsTab from '../components/settings/AgentsTab'
 import ScoreboardsTab from '../components/settings/ScoreboardsTab'
 import PlayersTab from '../components/settings/PlayersTab'
 import GamesTab from '../components/settings/GamesTab'
+import QueuesLine from '../components/settings/queues/QueuesLine'
 import { DatabasePanel, ServerPanel, WorkersPanel } from '../components/settings/Overview'
 import StorageTab from '../components/settings/StorageTab'
 import CloudinaryTab from '../components/settings/CloudinaryTab'
 import VisualizeTab, { VISUALIZE_MIN_MS } from '../components/settings/VisualizeTab'
 import ApisTab from '../components/settings/ApisTab'
 import {
-  adminServerStats, adminDbStats, adminDiskStats, adminQueueStats, adminWorkers, adminPurgeQueue,
+  adminServerStats, adminDbStats, adminDiskStats, adminWorkers,
 } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
-import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useVault } from '../contexts/VaultContext'
 import { followText } from '../components/effects/follow-text'
 
 const AlgorithmsTab = lazy(() => import('../components/settings/AlgorithmsTab'))
 const ServerTab = lazy(() => import('../components/settings/ServerTab'))
+const QueuesTab = lazy(() => import('../components/settings/QueuesTab'))
 const MlTab = lazy(() => import('../components/settings/MlTab')) // brings the models' names and a live line: only whoever opens it pays for it
 
 // /settings — Vault-gated admin dashboard. Intentionally NOT in the public
@@ -43,6 +43,7 @@ const TABS = [
   { key: 'overview', label: withIcon(DashboardOutlined, 'Overview') },
   { key: 'storage', label: withIcon(FolderOpenOutlined, 'Storage') },
   { key: 'server', label: withIcon(HddOutlined, 'Server') },
+  { key: 'queues', label: withIcon(UnorderedListOutlined, 'Queues') },
   { key: 'visualize', label: withIcon(BarChartOutlined, 'Visualize') },
   { key: 'database', label: withIcon(DatabaseOutlined, 'Database') },
   { key: 'apis', label: withIcon(ApiOutlined, 'APIs') },
@@ -66,28 +67,21 @@ function SettingsInner() {
   const [server, setServer] = useState(null)
   const [dbStats, setDbStats] = useState(null)
   const [diskStats, setDiskStats] = useState(null)
-  const [queues, setQueues] = useState(null)
-  const [queuesPage, setQueuesPage] = useState(1)
-  const [queuesPageSize, setQueuesPageSize] = useState(20)
-  const [queuesQuery, setQueuesQuery] = useState('')
   const [workers, setWorkers] = useState(null)
   // Per-card loading flags so each card renders its own data the
-  // moment its endpoint returns — no more waiting for the slowest call
-  // (RabbitMQ queue-check) to gate the whole page. `loading` is now a
-  // derived "any card still has no data yet" boolean used only for the
+  // moment its endpoint returns, and the slowest call doesn't gate the
+  // whole page. `loading` is a derived "any card still has no data yet" boolean used only for the
   // small spinner pill in the header.
   const [serverLoading,  setServerLoading]  = useState(true)
   const [dbLoading,      setDbLoading]      = useState(true)
   const [diskLoading,    setDiskLoading]    = useState(true)
-  const [queuesLoading,  setQueuesLoading]  = useState(true)
   const [workersLoading, setWorkersLoading] = useState(true)
   const [err, setErr] = useState(null)
   // Per-endpoint overlap guards. Each fetch's `finally` releases its
-  // own ref, so a slow Queues call doesn't block its sibling fetches.
+  // own ref, so a slow call doesn't block its sibling fetches.
   const inFlightServer  = useRef(false)
   const inFlightDb      = useRef(false)
   const inFlightDisk    = useRef(false)
-  const inFlightQueues  = useRef(false)
   const inFlightWorkers = useRef(false)
   // Poll-interval control. Stored as raw ms so the timer can use it
   // directly; the UI splits it into "value + unit" for display. Persists
@@ -117,8 +111,7 @@ function SettingsInner() {
   // Each endpoint owns its own overlap guard + loading flag. Fire-and-
   // forget on the tick — no Promise.all gating, no single slow call
   // holding up the rest. When an individual call returns, only its
-  // card's state updates. The page no longer waits for the queue-check
-  // (which can take 5-10s) before showing anything.
+  // card's state updates.
   // Distinguish transient browser-level fetch failures (TypeError:
   // Failed to fetch — CORS preflight, BE briefly down, Wi-Fi blip)
   // from real BE-side errors (500 / 401 / 404). The transient kind
@@ -169,24 +162,6 @@ function SettingsInner() {
       setDiskLoading(false)
     } finally { inFlightDisk.current = false }
   }
-  const fetchQueues = async () => {
-    // Guards repeats of the same request only: a new page or filter goes out
-    // at once, and the older answer is dropped.
-    const key = `${queuesPage}|${queuesPageSize}|${queuesQuery}`
-    if (inFlightQueues.current === key) return
-    inFlightQueues.current = key
-    try {
-      const { data, error } = await adminQueueStats({
-        page: queuesPage,
-        pageSize: queuesPageSize,
-        q: queuesQuery,
-      })
-      if (inFlightQueues.current !== key) return
-      if (data) setQueues(data)
-      reconcile(data, error)
-      setQueuesLoading(false)
-    } finally { if (inFlightQueues.current === key) inFlightQueues.current = false }
-  }
   const fetchWorkers = async () => {
     if (inFlightWorkers.current) return
     inFlightWorkers.current = true
@@ -201,7 +176,7 @@ function SettingsInner() {
   // Aggregate "still loading something" — drives the header spinner pill.
   // The cards themselves show per-section skeletons via their own flags.
   // Only the open tab's own fetches count: the others haven't been asked for.
-  const loading = tab === 'overview' ? (serverLoading || dbLoading || queuesLoading || workersLoading)
+  const loading = tab === 'overview' ? (serverLoading || dbLoading || workersLoading)
     : tab === 'storage' && diskLoading
 
   // The fetch fns above are recreated on every render, but the polling
@@ -212,14 +187,13 @@ function SettingsInner() {
   const fetchServerRef  = useRef(fetchServer);  fetchServerRef.current  = fetchServer
   const fetchDbRef      = useRef(fetchDb);      fetchDbRef.current      = fetchDb
   const fetchDiskRef    = useRef(fetchDisk);    fetchDiskRef.current    = fetchDisk
-  const fetchQueuesRef  = useRef(fetchQueues);  fetchQueuesRef.current  = fetchQueues
   const fetchWorkersRef = useRef(fetchWorkers); fetchWorkersRef.current = fetchWorkers
 
   // Per-endpoint poll loops. Each loop awaits its own fetch, sleeps
   // pollMs, fires again. Loops are GATED on the active tab so we don't
   // hammer Overview endpoints while the user is reading the Database
   // tab or browsing Cloudinary assets. Overview owns Server / DB /
-  // Queues / Workers; Storage owns Disk; other tabs poll nothing here
+  // Workers; Storage owns Disk; other tabs poll nothing here
   // (Visualize + DbExplorer + Cloudinary each manage their own fetches).
   // With a closed vault nobody asks; the loops go on as soon as it is open.
   useEffect(() => {
@@ -236,19 +210,12 @@ function SettingsInner() {
     if (tab === 'overview') {
       runLoop(() => fetchServerRef.current)
       runLoop(() => fetchDbRef.current)
-      runLoop(() => fetchQueuesRef.current)
       runLoop(() => fetchWorkersRef.current)
     } else if (tab === 'storage') {
       runLoop(() => fetchDiskRef.current)
     }
     return () => { cancelled = true }
   }, [pollMs, tab, isUnlocked])
-
-  // Queue paging + filter shouldn't wait for the next poll.
-  useEffect(() => {
-    if (tab === 'overview') fetchQueuesRef.current()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queuesPage, queuesPageSize, queuesQuery])
 
   // Persist whichever ms value the user lands on.
   useEffect(() => {
@@ -263,30 +230,6 @@ function SettingsInner() {
     } else {
       setPollMs(ms)
     }
-  }
-
-  const confirmPurge = (queue) => {
-    Modal.confirm({
-      title: `Purge ${queue}?`,
-      content: `This discards every message currently in ${queue}. Workers won't see them. This can't be undone.`,
-      okText: 'Purge',
-      okType: 'danger',
-      okButtonProps: { danger: true },
-      cancelText: 'Cancel',
-      autoFocusButton: 'cancel',
-      centered: true,
-      onOk: async () => {
-        const { data, error } = await adminPurgeQueue(queue)
-        if (error) {
-          notice.error(`Purge failed: ${error}`)
-        } else {
-          notice.success(`Purged ${data?.purged ?? 0} messages from ${queue}`)
-          // Only the Queues card needs to refresh after a purge — fan-out
-          // tick would re-poll everything else for no reason.
-          fetchQueues()
-        }
-      },
-    })
   }
 
   // How often to ask again stands in the tabs that do: Overview, Storage and Visualize. It is
@@ -370,20 +313,11 @@ function SettingsInner() {
               children: (
                 <div className="hs">
                   <ServerPanel data={server} loading={serverLoading} refresh={refreshEvery()} />
+                  <QueuesLine onOpen={() => setTab('queues')} />
                   <div className="ov-two">
                     <DatabasePanel data={dbStats} loading={dbLoading} />
                     <WorkersPanel rows={workers} loading={workersLoading} />
                   </div>
-                  <QueuesCard
-                    data={queues}
-                    loading={queuesLoading}
-                    onPurge={confirmPurge}
-                    page={queuesPage}
-                    pageSize={queuesPageSize}
-                    query={queuesQuery}
-                    onPageChange={(p, s) => { setQueuesPage(p); if (s !== queuesPageSize) setQueuesPageSize(s) }}
-                    onQueryChange={(v) => { setQueuesQuery(v); setQueuesPage(1) }}
-                  />
                 </div>
               ),
             },
@@ -392,6 +326,7 @@ function SettingsInner() {
               children: <StorageTab data={diskStats} loading={diskLoading} onAsk={fetchDisk} refresh={refreshEvery()} />,
             },
             { key: 'server', children: <Suspense fallback={<CardSkeleton rows={6} />}><ServerTab onStorage={() => setTab('storage')} /></Suspense> },
+            { key: 'queues', children: <Suspense fallback={<CardSkeleton rows={6} />}><QueuesTab /></Suspense> },
             {
               key: 'visualize',
               children: <VisualizeTab pollMs={pollMs} refresh={refreshEvery(VISUALIZE_MIN_MS)} />,
@@ -433,130 +368,6 @@ function SettingsInner() {
       </div>
     </div>
   )
-}
-
-// ─── Queues card ──────────────────────────────────────────────
-// Reads from GET /api/admin/queues which discovers every queue on the
-// broker via the CloudAMQP management API (no more hardcoded whitelist)
-// and paginates server-side. Supports a substring search too.
-function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChange, onQueryChange }) {
-  const total = data?.total ?? (data?.queues?.length ?? 0)
-  // Filter-as-you-type: push to the server-side query once typing settles.
-  const [q, setQ] = useState(query)
-  const dq = useDebouncedValue(q, 400)
-  useEffect(() => {
-    if (dq !== query) onQueryChange(dq)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dq])
-  return (
-    <Card icon={<ApiOutlined />} title="Queues (RabbitMQ)" accent="amber">
-      {!data ? (loading ? <CardSkeleton rows={8} /> : <Empty />) : data.configured === false ? (
-        <p className="text-xs text-ink-3 py-4 text-center">
-          RABBITMQ_URL not configured on this BE.
-        </p>
-      ) : (
-        <div className="space-y-3">
-          {/* Search + count row */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <Input.Search
-              size="small"
-              allowClear
-              placeholder="Filter queues…"
-              value={q}
-              onSearch={onQueryChange}
-              onChange={(e) => setQ(e.target.value)}
-              className="!max-w-[200px]"
-            />
-            <span className="min-w-0 text-[10px] text-ink-3 font-mono tabular-nums [overflow-wrap:anywhere]">
-              {total.toLocaleString()} queue{total === 1 ? '' : 's'}
-              {data.error && <span className="ml-1 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">· {data.error}</span>}
-            </span>
-          </div>
-
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-[10px] uppercase tracking-wider text-ink-3">
-                <th className="text-left font-medium py-1">Queue</th>
-                <th className="text-right font-medium py-1">Msg</th>
-                <th className="text-right font-medium py-1">Cons</th>
-                <th className="text-right font-medium py-1 w-14">Act</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data.queues || []).map(q => (
-                <tr key={q.name} className="border-b border-line last:border-0">
-                  <td className="py-1.5 text-ink-2 font-mono [overflow-wrap:anywhere]">{q.name}</td>
-                  <td className="py-1.5 pl-2 text-right font-mono">
-                    <span className={q.messageCount > 0 ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
-                      {q.messageCount.toLocaleString()}
-                    </span>
-                  </td>
-                  <td className="py-1.5 pl-2 text-right font-mono">
-                    <span className={q.consumerCount > 0 ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
-                      {q.consumerCount}
-                    </span>
-                  </td>
-                  <td className="py-1.5 pl-2 text-right">
-                    {q.messageCount > 0 ? (
-                      <button onClick={() => onPurge(q.name)}
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
-                        Purge
-                      </button>
-                    ) : (
-                      <span className="text-[10px] text-ink-3">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {(!data.queues || data.queues.length === 0) && (
-                <tr><td colSpan={4} className="text-xs text-ink-3 py-3 text-center">No queues found.</td></tr>
-              )}
-            </tbody>
-          </table>
-
-          {total > pageSize && (
-            <Pagination
-              size="small"
-              current={page}
-              pageSize={pageSize}
-              total={total}
-              showSizeChanger
-              pageSizeOptions={['10', '20', '30', '50']}
-              onChange={onPageChange}
-              className="text-right"
-            />
-          )}
-        </div>
-      )}
-    </Card>
-  )
-}
-
-// ─── Generic card chrome ──────────────────────────────────────
-function Card({ icon, title, accent, children }) {
-  const accentMap = {
-    cyan:    'bg-cyan-500/8 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-cyan-500/30',
-    fuchsia: 'bg-fuchsia-500/8 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] border-fuchsia-500/30',
-    amber:   'bg-amber-500/8 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-500/30',
-    emerald: 'bg-emerald-500/8 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-500/30',
-  }
-  const a = accentMap[accent] || accentMap.cyan
-  return (
-    <section className="glass-surface rounded-card !bg-surface-1/60 overflow-hidden">
-      <header className={`px-4 py-2.5 border-b border-line ${a} flex items-center gap-2`}>
-        <span className="text-base">{icon}</span>
-        <h2 className="min-w-0 flex-1 text-sm font-semibold uppercase tracking-wider [overflow-wrap:anywhere]">{title}</h2>
-      </header>
-      <div className="p-4">{children}</div>
-    </section>
-  )
-}
-
-// Empty — shown when an endpoint returned no rows (not the same as
-// "still loading"). The single label distinguishes the two states for
-// the user without needing different styling.
-function Empty({ label = 'No data' }) {
-  return <p className="text-xs text-ink-3 py-4 text-center">{label}</p>
 }
 
 // CardSkeleton — pulsing placeholder rows so a card with a pending

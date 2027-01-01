@@ -93,9 +93,7 @@ export const ENDPOINTS = {
   ADMIN_DISK_STATS:     '/api/admin/disk-stats',
   ADMIN_DISK_MEASURE:   '/api/admin/disk-stats/measure',
   ADMIN_MESH_STATS:     '/api/admin/mesh-stats',
-  ADMIN_QUEUES:         '/api/admin/queues',
   ADMIN_WORKERS:        '/api/admin/workers',
-  ADMIN_PURGE_QUEUE:    '/api/admin/queues/purge',
   ADMIN_ACTIVITY:       '/api/admin/activity',
   ADMIN_SCOREBOARDS:    '/api/admin/scoreboards',         // the boards of the games; /lines and /lines/:id below it
   ADMIN_LAB_COPIES:     '/api/admin/lab-copies',   // ?weeks=12, copied Lab code by week

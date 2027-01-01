@@ -1,0 +1,97 @@
+// What Settings → Queues says: whether something is stuck, what the stream changes, and the log of an order.
+// node --test scripts/test-queues-owner.mjs       In Chrome: scripts/test-queues-browser.mjs
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { addLines, followLog, nowSays } from '../src/components/order/log.js'
+import { addOne, addPage, applyFrame, dayStart, isIdle, isLong, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
+
+const NOW = new Date(2027, 0, 2, 15, 0).getTime(), MIN = 60_000, ago = (ms) => new Date(NOW - ms).toISOString()
+const line = (more) => ({ queue: 'image', label: 'Pictures', where: 'PC', waiting: 0, working: 0, finishedToday: 0, failedToday: 0, typicalMs: 60_000, oldestAt: null, ...more })
+const msg = (id, more) => ({ id, queue: 'image', label: 'Pictures', job: `41${id}`, state: 'queued', attempt: 0, queuedAt: ago((100 - id) * MIN), startedAt: null, finishedAt: null, tookMs: null, can: ['out'], ...more })
+const ids = (s) => s.items.map((m) => m.id)
+
+test('stuck: something waits, nobody works, and it lasts longer than it may', () => {
+  const on = { on: true }, off = { on: false, seenAt: ago(180 * MIN) }
+  const tone = (l, pc) => standing(line(l), NOW, pc).tone
+  assert.equal(tone({ waiting: 2, oldestAt: ago(11 * MIN) }, on), 'bad'); assert.equal(tone({ waiting: 2, oldestAt: ago(9 * MIN) }, on), 'wait'); assert.equal(tone({ waiting: 2, working: 1, oldestAt: ago(11 * MIN) }, on), 'now')
+  assert.equal(tone({ where: 'server', waiting: 1, oldestAt: ago(3 * MIN) }), 'bad'); assert.equal(tone({ where: 'server', waiting: 1, oldestAt: ago(MIN) }), 'wait'); assert.equal(tone({}), 'none')
+  assert.match(standing(line({ waiting: 1, oldestAt: ago(11 * MIN) }), NOW, on).why, /^1 job waits, the oldest for 11 min, and nobody takes it\. The PC is on, but its program doesn't fetch them\.$/)
+  assert.match(standing(line({ waiting: 3, oldestAt: ago(120 * MIN) }), NOW, off).why, /3 jobs wait, the oldest for 2 h.*last heard of 3 h ago/); assert.match(standing(line({ where: 'server', waiting: 1, oldestAt: ago(11 * MIN) }), NOW, off).why, /program for it/)
+  assert.equal(standing(line({ waiting: 1, oldestAt: ago(MIN) }), NOW, off).word, 'Waits for the PC')
+})
+test('most fails, or it is slow', () => {
+  assert.equal(standing(line({ failedToday: 3, finishedToday: 2 }), NOW).word, 'Most of it fails'); assert.equal(standing(line({ failedToday: 3 }), NOW).word, 'Everything fails'); assert.equal(standing(line({ failedToday: 2 }), NOW).tone, 'none'); assert.equal(standing(line({ failedToday: 5, finishedToday: 50 }), NOW).tone, 'none')
+  assert.equal(standing(line({ waiting: 2, working: 1, oldestAt: ago(40 * MIN) }), NOW).tone, 'slow'); assert.equal(standing(line({ waiting: 2, working: 1, oldestAt: ago(40 * MIN), typicalMs: 20 * MIN }), NOW).tone, 'now'); assert.equal(standing(line({ waiting: 2, working: 1, oldestAt: ago(20 * MIN), typicalMs: 1000 }), NOW).tone, 'now')
+  assert.equal(standing(line({ waiting: 1, working: 3, places: 3 }), NOW).word, 'All places taken')
+})
+test('the whole at one glance', () => {
+  const stuck = line({ waiting: 2, oldestAt: ago(60 * MIN) }), other = line({ queue: 'agents', label: 'Chat', where: 'server', waiting: 1, oldestAt: ago(5 * MIN) })
+  assert.equal(overall([line()], NOW).head, 'All quiet'); assert.deepEqual([overall([line({ working: 2, waiting: 1, oldestAt: ago(MIN) })], NOW)].map((o) => [o.head, o.text]), [['Everything moves', '2 at work, 1 waiting.']])
+  assert.equal(overall([stuck, line()], NOW, { on: true }).head, 'Pictures: stuck'); assert.equal(overall([stuck, other], NOW, { on: true }).head, '2 queues are stuck')
+  const off = overall([stuck, { ...stuck, queue: 'video', waiting: 1, oldestAt: ago(90 * MIN) }], NOW, { on: false, seenAt: ago(200 * MIN) }); assert.equal(off.head, 'The PC is off'); assert.match(off.text, /^3 jobs wait for it, the oldest for 1 h 30 min\./); assert.equal(off.bad.length, 0)
+  assert.equal(overall([stuck, other], NOW, { on: false }).head, '2 queues are stuck', 'the chat has nothing to do with the PC'); assert.equal(overall([line({ failedToday: 4 })], NOW).head, 'Pictures: everything fails')
+  assert.equal(isIdle(line()), true); for (const k of ['waiting', 'working', 'finishedToday', 'failedToday']) assert.equal(isIdle(line({ [k]: 1 })), false)
+})
+test('who works there is never "nobody" for the PC', () => {
+  assert.equal(whoSays(line(), { on: true }, NOW), 'The PC fetches from here, it is on'); assert.equal(whoSays(line(), { on: false, seenAt: ago(5 * MIN) }, NOW), 'The PC fetches from here, last seen 5 min ago'); assert.equal(whoSays(line({ where: 'server', places: 1 }), null, NOW), 'This server, one at a time')
+})
+
+test('the stream: the whole first, then what changes', () => {
+  let s = applyFrame({ lines: null, items: null }, { whole: true, lines: [line(), line({ queue: 'video' })], items: [msg(3), msg(2)], next: 'c', pc: { on: true } })
+  assert.deepEqual(ids(s), [3, 2]); assert.equal(s.next, 'c'); assert.equal(s.pc.on, true)
+  s = applyFrame(s, { lines: [line({ waiting: 5 })], items: [msg(4), msg(2, { state: 'processing', attempt: 1 })], gone: [3] })
+  assert.deepEqual(ids(s), [4, 2]); assert.equal(s.items[1].state, 'processing'); assert.deepEqual(s.lines.map((l) => [l.queue, l.waiting]), [['image', 5], ['video', 0]]); assert.equal(s.pc.on, true); assert.equal(s.next, 'c')
+  s = applyFrame(s, { items: [msg(2, { state: 'queued', attempt: 0 })] }); assert.equal(s.items[1].state, 'processing', 'an older attempt is no news')
+  assert.deepEqual(applyFrame(s, { lines: [line({ queue: 'new' })] }).lines.length, 3)
+})
+test('a line that broke and is back keeps the older pages that were fetched', () => {
+  let s = applyFrame({ lines: null, items: null }, { whole: true, lines: [], items: [msg(9), msg(8)], next: 'a' }); s = addPage(s, { items: [msg(5), msg(4)], next: 'b' }); assert.deepEqual(ids(s), [9, 8, 5, 4])
+  const back = applyFrame(s, { whole: true, lines: [], items: [msg(10), msg(9), msg(8)], next: 'x' }); assert.deepEqual(ids(back), [10, 9, 8, 5, 4]); assert.equal(back.next, 'b')
+  const short_ = applyFrame(s, { whole: true, lines: [], items: [msg(10)], next: null }); assert.deepEqual(ids(short_), [10]); assert.equal(short_.next, null)
+  assert.equal(addPage(s, { items: [] }).next, null)
+})
+test('the filter holds for what the stream brings', () => {
+  const only = { queue: '', state: 'failed', q: '' }, s = { lines: [], items: [msg(1, { state: 'failed' })] }
+  assert.deepEqual(ids(applyFrame(s, { items: [msg(2), msg(3, { state: 'failed' })] }, only)), [3, 1]); assert.deepEqual(ids(applyFrame(s, { items: [msg(1, { state: 'queued', attempt: 1 })] }, only)), [])
+  assert.deepEqual(ids(addOne(s, msg(1, { state: 'queued', attempt: 1 }), only)), [])
+  const q = { queue: '', state: '', q: '412' }, t = applyFrame({ lines: [], items: [msg(2)], next: 'z' }, { whole: true, lines: [], items: [msg(2, { state: 'processing', attempt: 1 }), msg(3)], next: 'n' }, q)
+  assert.deepEqual(ids(t), [2]); assert.equal(t.items[0].state, 'processing'); assert.equal(t.next, 'z'); assert.equal(applyFrame({ lines: [], items: null }, { whole: true, items: [msg(2)] }, q).items, null, 'the answer to the search is still on its way')
+})
+
+test('words for times', () => {
+  assert.deepEqual([59_000, 7 * MIN, 125 * MIN, 120 * MIN, 30 * 60 * MIN, 72 * 60 * MIN].map(short), ['under a minute', '7 min', '2 h 5 min', '2 h', '30 h', '3 days']); assert.deepEqual([500, 48_000, 120_000, 200_000, null].map(span), ['under a second', '48 s', '2 min', '3 min 20 s', null])
+  assert.deepEqual(timesOf(msg(95), NOW), { when: 'since 14:55', long: 'waits for 5 min', tries: null, brief: 'for 5 min' }); assert.deepEqual(timesOf(msg(1, { state: 'failed', attempt: 3, queuedAt: ago(26 * 60 * MIN), startedAt: ago(26 * 60 * MIN), finishedAt: ago(25 * 60 * MIN), tookMs: 90_000 }), NOW), { when: '1 Jan, 14:00', long: 'took 1 min 30 s', tries: '3rd try', brief: '1 Jan, 14:00' })
+  assert.equal(timesOf(msg(1, { queuedAt: ago(5000) }), NOW).brief, 'just now')
+  assert.equal(dayStart(NOW), new Date(2027, 0, 2).getTime())
+  assert.equal(isLong(msg(1, { state: 'processing', startedAt: ago(31 * MIN) }), line(), NOW), true); assert.equal(isLong(msg(1, { state: 'processing', startedAt: ago(31 * MIN) }), line({ typicalMs: 10 * MIN }), NOW), false)
+  assert.equal(isLong(msg(1), line({ waiting: 1, oldestAt: ago(99 * MIN) }), NOW), true); assert.equal(isLong(msg(99), line({ waiting: 2, oldestAt: ago(99 * MIN) }), NOW), false, 'it came a minute ago'); assert.equal(isLong(msg(1), line({ waiting: 1, working: 1, oldestAt: ago(MIN) }), NOW), false)
+})
+test('the way of a message', () => {
+  const way = (m) => wayOf(m, NOW).map((s) => `${s.name}${s.done ? '+' : ''}${s.on ? '*' : ''}${s.skipped ? '-' : ''} ${s.at}`.trim())
+  assert.deepEqual(way(msg(95)), ['Received+ 14:55', 'In line* for 5 min', 'Taken', 'Done']); assert.deepEqual(way(msg(95, { state: 'processing', startedAt: ago(3 * MIN) })), ['Received+ 14:55', 'In line+ 2 min', 'Taken* 14:57', 'Done'])
+  assert.deepEqual(way(msg(95, { state: 'failed', startedAt: ago(3 * MIN), finishedAt: ago(MIN) })), ['Received+ 14:55', 'In line+ 2 min', 'Taken+ 14:57', 'Failed+ 14:59']); assert.deepEqual(way(msg(95, { state: 'stopped', finishedAt: ago(MIN) })), ['Received+ 14:55', 'In line+ 4 min', 'Taken-', 'Stopped+ 14:59'])
+})
+test('the question says what is lost, and a press that came too late is no fault', () => {
+  assert.equal(outOrder(msg(1), NOW).title, 'Take this out of the queue?'); assert.match(outOrder(msg(1, { state: 'processing', startedAt: ago(MIN) }), NOW).after, /lost/); assert.equal(outOrder(msg(1), NOW).free, true)
+  assert.match(pressSays({ code: 'NOT_NOW' }, 'again'), /nothing to try again/); assert.match(pressSays({ code: 'NOT_NOW' }, 'out'), /over already/); assert.equal(pressSays({ code: 'AWAY' }, 'out'), null)
+})
+
+/* ── The log of an order ── */
+test('the log: each line once, and one that says how far it is goes on in its place', () => {
+  const was = [{ n: 1, say: 'a' }, { n: 2, say: 'b', part: 0.1 }]; assert.deepEqual(addLines(was, [{ n: 3, say: 'c' }, { n: 2, say: 'b', part: 0.6 }, { say: 'no number' }]).map((l) => [l.n, l.part]), [[1, undefined], [2, 0.6], [3, undefined]])
+})
+test('the line that always stands there', () => {
+  assert.equal(nowSays('queued', [{ step: 'line', before: 3 }]).word, 'Waiting in line, 3 before it'); assert.equal(nowSays('queued').word, 'Waiting in line'); assert.equal(nowSays('processing', [{ step: 'work', part: 0.42 }]).word, 'Being made, 42%')
+  for (const [state, tone] of [['completed', 'good'], ['error', 'bad'], ['cancelled', 'none'], ['rendering', 'now'], ['anything', 'wait']]) assert.equal(nowSays(state).tone, tone)
+})
+test('the log is followed through a restart, from the line before the last, and ends with its end', async () => {
+  const asked = [], frames = [], away = [], turns = [
+    (how) => { how.onOpen(); how.onEvent({ lines: [{ n: 1 }, { n: 2 }, { n: 3 }] }) }, () => { throw Object.assign(new Error(), { code: 'AWAY' }) }, () => { throw Object.assign(new Error(), { code: 'AWAY' }) },
+    (how) => { how.onOpen(); how.onEvent({ lines: [{ n: 3 }, { n: 4 }], end: true }); how.onEvent({ lines: [{ n: 5 }] }) }]
+  followLog({ read: async (since, how) => { asked.push(since); turns.shift()(how) }, onFrame: (f) => frames.push(f), onAway: (a) => away.push(a), pause: async () => {} })
+  await new Promise((go) => setTimeout(go, 20)); assert.deepEqual(asked, [0, 2, 2, 2]); assert.equal(frames.length, 2); assert.deepEqual(away, [true, false]); assert.equal(turns.length, 0)
+})
+test('a log that isn\'t there is asked for once, and one that is closed not again', async () => {
+  for (const e of [{ status: 404 }, { code: 'NO_LOG' }, { status: 403 }, { code: 'VAULT' }]) { let asked = 0, gone = 0; followLog({ read: async () => { asked += 1; throw Object.assign(new Error(), e) }, onFrame() {}, onGone: () => { gone += 1 }, pause: async () => {} }); await new Promise((go) => setTimeout(go, 5)); assert.deepEqual([asked, gone], [1, 1]) }
+  let signal, asked = 0; const stop = followLog({ read: (_, how) => { asked += 1; signal = how.signal; return new Promise((go) => signal.addEventListener('abort', go)) }, onFrame() {}, pause: async () => {} }); stop(); await new Promise((go) => setTimeout(go, 5)); assert.equal(signal.aborted, true); assert.equal(asked, 1)
+})

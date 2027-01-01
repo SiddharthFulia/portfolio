@@ -11,7 +11,8 @@ import './care.css'
 const SHOWN = 12 // things with a line of their own; a trash can hold hundreds
 
 function Inside({ order, begin, onMode, onInstead, onClose }) {
-  const [locked, setLocked] = useState(() => !hasKey()), [password, setPassword] = useState(''), [word, setWord] = useState('')
+  const shut = () => !order.free && !hasKey() // `free`: the vault is enough for it
+  const [locked, setLocked] = useState(shut), [password, setPassword] = useState(''), [word, setWord] = useState('')
   const [busy, setBusy] = useState(false), [wrong, setWrong] = useState(order.wrong ?? null)
   const id = useId(), first = useRef(null), secret = useRef(null), on = useRef(true)
   const { list = [], none, modes, after, ok, look } = order
@@ -28,7 +29,7 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
       if (!on.current) return
       setBusy(false); setWrong(why)
       why.later?.then((begun) => { if (begun && on.current) onClose(true) })
-      if (why.code === 'WRONG_PASSWORD' || why.code === 'CARE_KEY' || why.code === 'TRIES') { setPassword(''); setLocked(true); setTimeout(() => secret.current?.focus()) } else setLocked(!hasKey())
+      if (why.code === 'WRONG_PASSWORD' || why.code === 'CARE_KEY' || why.code === 'TRIES') { setPassword(''); setLocked(true); setTimeout(() => secret.current?.focus()) } else setLocked(shut())
     }
   }
   return (

@@ -161,6 +161,9 @@ li.hs-game { cursor: default; }
 .hs-over .hs-card { padding: 28px max(var(--hs-pad), 50% - 340px) var(--hs-pad); background: radial-gradient(110% 380px at 8% -60px, rgb(var(--accent-c) / 0.13), transparent 72%); }
 .hs-over .hs-stage { margin: 0; border-radius: 22px; }
 html:has(.hs-over[open]) { overflow: hidden; }
+.hs-over[data-sheet] { inset: auto 0 0; height: auto; max-height: min(88dvh, 100dvh - 56px); border-radius: 26px 26px 0 0; box-shadow: inset 0 1px 0 var(--glass-hi), 0 -30px 60px -30px rgb(0 0 0 / 0.6); }
+.hs-over[data-sheet]::backdrop { background: rgb(0 0 0 / 0.55); }
+.hs-over[data-sheet] .hs-back { min-height: 54px; padding-top: 0; border-radius: 26px 26px 0 0; }
 
 @media (min-width: 1024px) {
   .hs-top .rail { order: 0; }
@@ -190,7 +193,8 @@ html:has(.hs-over[open]) { overflow: hidden; }
   .hs-days > svg:not(.hs-at) { animation: hs-grow 0.7s var(--ease-out); transform-origin: 50% 100%; }
   .hs-over { transition: translate 0.3s var(--ease-out), display 0.3s allow-discrete, overlay 0.3s allow-discrete; translate: 100% 0; }
   .hs-over[open] { translate: none; } /* not 0: a question in it would scroll with the card */
-  @starting-style { .hs-over[open] { translate: 100% 0; } }
+  .hs-over[data-sheet]:not([open]) { translate: 0 100%; }
+  @starting-style { .hs-over[open] { translate: 100% 0; } .hs-over[data-sheet][open] { translate: 0 100%; } }
 }
 @keyframes hs-grow { from { transform: scaleY(0); } }
 @media (forced-colors: active) {

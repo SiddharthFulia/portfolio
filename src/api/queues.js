@@ -1,0 +1,19 @@
+// The queues of the server, for the owner (Settings, Queues): how each of them stands, the messages in
+// them, and two things one can do with a message. The way of asking, and how a refusal looks, is that of
+// api/care.js. The contract is section 7 of "Contract" in services/queues/README.md of sid-be.
+import { listen, wanted, once } from './care'
+
+const asked = (what) => { const q = new URLSearchParams(Object.entries(what).filter(([, v]) => v != null && v !== '')); return q.size ? `?${q}` : '' }
+
+/** All lines once, for a place that only says how things stand. → { lines, messages, pc } */
+export const getLines = (since) => once('GET', `/admin/queues/lines${asked({ since })}`)
+/** One message with its content. */
+export const getMessage = (id) => once('GET', `/admin/queues/messages/${encodeURIComponent(id)}`).then((d) => d.message ?? d)
+/** One page of messages, the newest first. `before`: the `next` of the page above. → { items, next } */
+export const getMessages = ({ queue, state, q, before }) => once('GET', `/admin/queues/messages${asked({ queue, state, q, before })}`)
+/** All lines and the first page, then only what changes. `since`: where the owner's day begins, in ms. */
+export const readQueues = ({ since, queue, state }, how) => listen(`/admin/queues/live${asked({ since, queue, state })}`, how)
+/** Into the line once more: what failed, or was taken out. */
+export const tryAgain = (id) => wanted('POST', `/admin/queues/messages/${encodeURIComponent(id)}/again`).then((d) => d.message)
+/** Out of the line, or away from whoever works on it. */
+export const takeOut = (id) => wanted('POST', `/admin/queues/messages/${encodeURIComponent(id)}/out`).then((d) => d.message)
