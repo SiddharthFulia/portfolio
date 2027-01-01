@@ -229,7 +229,7 @@ int fewestMoves(const string& now, const string& goal) {
         yield { at: 'need', say: `From ${now} to ${goal}: the wheels need ${needs.join(', ')} digits forward, counted without full rounds.`, vars: {}, wheels: { cells: needs }, steps: { cells: blank }, sorted: { cells: blank } }
         for (let i = 0; i <= n; i++) {
           const left = i ? needs[i - 1] : 0, here = i < n ? needs[i] : 0
-          yield { at: 'step', say: i < n ? `From ${i ? left : 'the 0 in front'} to ${here} is a step of ${steps[i]}${here < left ? `, because ${here} − ${left} + 10 = ${steps[i]}` : ''}.` : `Behind the last wheel it goes back from ${left} to 0: a step of ${steps[i]}.`, vars: { sum: steps.slice(0, i + 1).reduce((a, b) => a + b, 0) }, wheels: { cells: needs, tone: { now: [i - 1, i].filter((k) => k >= 0 && k < n) } }, steps: { cells: steps.map((s, k) => (k <= i ? s : null)), tone: { now: [i] } } }
+          yield { at: i < n ? 'step' : 'close', say: i < n ? `From ${i ? left : 'the 0 in front'} to ${here} is a step of ${steps[i]}${here < left ? `, because ${here} − ${left} + 10 = ${steps[i]}` : ''}.` : `Behind the last wheel it goes back from ${left} to 0: a step of ${steps[i]}.`, vars: { sum: steps.slice(0, i + 1).reduce((a, b) => a + b, 0) }, wheels: { cells: needs, tone: { now: [i - 1, i].filter((k) => k >= 0 && k < n) } }, steps: { cells: steps.map((s, k) => (k <= i ? s : null)), tone: { now: [i] } } }
         }
         yield { at: 'sort', say: `The steps add up to ${sum}. Ups and downs have to cancel out, so ${back === 1 ? 'one step has' : `${back} steps have`} to go down, each by ten less.`, vars: { sum, back }, wheels: { cells: needs }, steps: { cells: steps }, sorted: { cells: sorted } }
         const down = range(stay, sorted.length)
@@ -250,7 +250,7 @@ def fewest_moves(now, goal):
         need = (int(b) - int(a)) % 10         #@ need
         steps.append((need - before) % 10)    #@ step
         before = need
-    steps.append(-before % 10)                #@ step
+    steps.append(-before % 10)                #@ close
     steps.sort()                              #@ sort
     back = sum(steps) // 10                   #@ sort
     return sum(steps[:len(steps) - back])     #@ add end
@@ -261,8 +261,8 @@ function fewestMoves(now, goal) {
   let before = 0, sum = 0, moves = 0;
   for (let i = 0; i <= now.length; i++) {
     const need = i < now.length ? (Number(goal[i]) - Number(now[i]) + 10) % 10 : 0;  //@ need
-    const step = (need - before + 10) % 10;                                          //@ step
-    steps.push(step);                                                                //@ step
+    const step = (need - before + 10) % 10;                                          //@ step close
+    steps.push(step);                                                                //@ step close
     sum += step;
     before = need;
   }
@@ -281,7 +281,7 @@ class Solution {
     int[] steps = new int[n + 1];
     for (int i = 0; i <= n; i++) {
       int need = i < n ? (goal.charAt(i) - now.charAt(i) + 10) % 10 : 0;  //@ need
-      steps[i] = (need - before + 10) % 10;                               //@ step
+      steps[i] = (need - before + 10) % 10;                               //@ step close
       sum += steps[i];
       before = need;
     }
@@ -304,7 +304,7 @@ int fewestMoves(const string& now, const string& goal) {
   vector<int> steps(n + 1);
   for (int i = 0; i <= n; i++) {
     int need = i < n ? (goal[i] - now[i] + 10) % 10 : 0;  //@ need
-    steps[i] = (need - before + 10) % 10;                 //@ step
+    steps[i] = (need - before + 10) % 10;                 //@ step close
     sum += steps[i];
     before = need;
   }
@@ -331,7 +331,7 @@ int fewestMoves(const string& now, const string& goal) {
       *steps({ now, goal }) {
         const needs = needsOf(now, goal), steps = stepsOf(needs), sum = steps.reduce((a, b) => a + b, 0), count = Array(10).fill(0)
         yield { at: 'begin', say: 'Ten counters, one for each step from 0 to 9.', vars: {}, steps: { cells: steps }, counts: { cells: count } }
-        for (const [i, s] of steps.entries()) { count[s]++; yield { at: 'count', say: i < needs.length ? `Wheel ${i} turns ${s} further than its left neighbour. Counter ${s} goes to ${count[s]}.` : `Back to 0 behind the last wheel is a step of ${s}. Counter ${s} goes to ${count[s]}.`, vars: {}, steps: { cells: steps, tone: { now: [i], gone: range(0, i) } }, counts: { cells: count, tone: { now: [s] } } } }
+        for (const [i, s] of steps.entries()) { count[s]++; yield { at: i < needs.length ? 'count' : 'close', say: i < needs.length ? `Wheel ${i} turns ${s} further than its left neighbour. Counter ${s} goes to ${count[s]}.` : `Back to 0 behind the last wheel is a step of ${s}. Counter ${s} goes to ${count[s]}.`, vars: {}, steps: { cells: steps, tone: { now: [i], gone: range(0, i) } }, counts: { cells: count, tone: { now: [s] } } } }
         let back = sum / 10, total = 0
         yield { at: 'back', say: `All steps add up to ${sum}, so ${back === 1 ? 'one of them has' : `${back} of them have`} to go back.`, vars: { back, moves: total }, steps: { cells: steps }, counts: { cells: count } }
         for (let s = 9; s > 0; s--) {
@@ -351,7 +351,7 @@ def fewest_moves(now, goal):
         need = (int(b) - int(a)) % 10
         count[(need - before) % 10] += 1        #@ count
         before = need
-    count[-before % 10] += 1                    #@ count
+    count[-before % 10] += 1                    #@ close
     back = sum(s * count[s] for s in range(10)) // 10  #@ back
     moves = 0
     for s in range(9, 0, -1):
@@ -367,7 +367,7 @@ function fewestMoves(now, goal) {
   for (let i = 0; i <= now.length; i++) {
     const need = i < now.length ? (Number(goal[i]) - Number(now[i]) + 10) % 10 : 0;
     const step = (need - before + 10) % 10;
-    count[step]++;                                               //@ count
+    count[step]++;                                               //@ count close
     sum += step;
     before = need;
   }
@@ -388,7 +388,7 @@ class Solution {
     for (int i = 0; i <= n; i++) {
       int need = i < n ? (goal.charAt(i) - now.charAt(i) + 10) % 10 : 0;
       int step = (need - before + 10) % 10;
-      count[step]++;                                             //@ count
+      count[step]++;                                             //@ count close
       sum += step;
       before = need;
     }
@@ -415,7 +415,7 @@ int fewestMoves(const string& now, const string& goal) {
   for (int i = 0; i <= n; i++) {
     int need = i < n ? (goal[i] - now[i] + 10) % 10 : 0;
     int step = (need - before + 10) % 10;
-    count[step]++;                                               //@ count
+    count[step]++;                                               //@ count close
     sum += step;
     before = need;
   }
