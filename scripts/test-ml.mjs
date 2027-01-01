@@ -119,7 +119,7 @@ async function one(slug, only, showAll) {
     if (!ready) return;
     let runs = 0, most = 0;
     const begun = new Set();                             // views in the first frames of any set
-    const { marked, signsOf } = await load('src/ml/stage/tex.js'), puts = new Map(); // every sign of `put`: does it stand in the formula at work?
+    const { strange } = await load('scripts/ml/signs.mjs'), puts = new Map(); // every sign of `put`: does it stand in the formula at work, or in its signs?
     const list = [...new Set([home, ...(page?.stage?.sets ?? [])])];
     for (const id of list.length ? list : [undefined]) {
       let data = id === home ? main : await open(id);
@@ -132,7 +132,7 @@ async function one(slug, only, showAll) {
           const { wrong: w, views } = check.checkFrame(f, context);
           context.before = views; context.step = f.step; said.push(...w);
           const formula = f.put && page?.math?.find((m) => m.id === f.eq);
-          if (formula) for (const sign of signsOf(f.put, formula.signs)) { const key = `${sign.key} in “${f.eq}”`; if (!puts.has(key)) puts.set(key, marked(formula.tex, [sign]).includes('\\htmlData')); }
+          if (formula) for (const sign in f.put) { const key = `${sign} in “${f.eq}”`; if (!puts.has(key)) puts.set(key, !strange(sign, formula)); }
           if (showAll && id === home && way === first) shown.push(`${String(f.step).padStart(5)} ${f.phase.padEnd(10)} ${f.say}`);
         });
         runs++; const time = r.cpu / slow(); most = Math.max(most, time);
@@ -149,7 +149,7 @@ async function one(slug, only, showAll) {
     }
     for (const v of page?.stage?.views ?? []) if (v !== 'values' && !begun.has(v)) no(`page.stage.views names ${v}, no first frame of any set has it`);
     const outside = [...puts].filter(([, stands]) => !stands).map(([key]) => key);
-    if (outside.length) notes.push(`put shows signs that do not stand in the formula (AUTHORS.md, trap 11): ${outside.slice(0, 8).join(', ')}${outside.length > 8 ? ` and ${outside.length - 8} more` : ''}`);
+    if (outside.length) notes.push(`put shows a letter that stands neither in the formula nor in its signs (AUTHORS.md, trap 11; rename, explain or leave out): ${outside.slice(0, 8).join(', ')}${outside.length > 8 ? ` and ${outside.length - 8} more` : ''}`);
     facts.push(`${runs} watched runs, slowest ${most.toFixed(0)} ms`);
   });
 
@@ -471,6 +471,15 @@ async function core() {
   { // fields of the stage
     for (const [key, view] of [['plane', { points: { x: [1, 2], y: [1, 2], c: [0, -1] }, axes: { x: 'a', y: 'b' }, none: 'Noise' }], ['series', { x: [1, 2], lines: [{ label: 'a', y: [1, 2], mute: true }], rug: [1, 1.5], whole: true }], ['graph', { nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], edges: [[1, 2]], directed: true }], ['pictures', { w: 1, h: 1, count: 2, values: new Uint8Array(2), cols: 1, gap: 0 }]]) { const w = C.checkView(key, view); ok(!w.length, `checkView ${key}: ${w[0]}`); }
     ok(C.checkView('graph', { nodes: [{ id: 1, x: 0, y: 0 }], edges: [], directed: 'yes' }).length === 1, 'graph.directed must be yes or no');
+  }
+  { // which values may stand under a formula
+    const { strange } = await load('scripts/ml/signs.mjs'), t = String.raw, f = (tex, signs = []) => ({ tex, signs });
+    for (const [key, formula, want] of [
+    ['z_1', f(t`z_k = w_k^\top x`), null], ['z_k', f(t`z_{ik} = b_k`), null], ['C_{1,3}', f(t`C_{jk} = \frac1n`), null], ['n_L', f(t`n_l + n_r`), null], ['a_{2}', f(t`a = b`), null],
+    ['eta', f(t`\theta - \eta g`), null], ['eta', f(t`\theta - g`), 'eta'], ['dL/dw', f(t`\frac{\partial L}{\partial w_j}`), null], ['dL/dmu_1', f(t`\frac{\partial L}{\partial \mu}`), null], ['dL/dmu_1', f(t`\frac{\partial L}{\partial w}`), 'mu'],
+    [t`\partial L/\partial w_{11}`, f(t`\partial L = w_{ij}`), null], ['d', f(t`\lVert x - \mu \rVert`), 'd'], ['d', f(t`x`, [['d', 'number of columns']]), null], ['slope', f(t`s l o p`), 'slope'], ['gain', f(t`\text{gain} = a`), null],
+    ['KL', f(t`\mathrm{KL}(q \Vert p)`), null], [t`\text{mean of row 1}`, f(t`\bar K_i`), 'mean of row 1'], ['t', f(t`\text{moved} = x`), 't'], ['K_{t,1}', f(t`K_t = P H`), null], ['V', f(t`\text{softmax}(z)`), 'V'], ['|T|', f(t`R + \alpha |T|`), null], ['m', f(t`\min_w J`), 'm'],
+    ]) ok(strange(key, formula) === want, `strange(${key}) under ${formula.tex} gives ${strange(key, formula)}, not ${want}`);
   }
   { // numbers as they are read
     for (const [v, want] of [[-0.0776, '−0.0776'], [216000, '216,000'], [-216000.4, '−216,000'], [999, '999'], [1000, '1,000'], [9999, '9,999'], [10000, '10,000'], [999999, '999,999'], [-4.21e-9, '−4.21·10⁻⁹'], [1.5e12, '1.5·10¹²'], [0, '0'], [-0, '0'], [2027, '2,027']]) ok(F.say(v) === want, `say(${v}) is “${F.say(v)}”, not “${want}”`);
