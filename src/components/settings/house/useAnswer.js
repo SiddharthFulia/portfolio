@@ -18,6 +18,13 @@ export default function useAnswer(key, ask) {
     })
     return () => { on = false }
   }, [key, turn])
-  const again = useCallback(() => setTurn((n) => n + 1), [])
+  const again = useCallback(() => setTurn((n) => n + 1), []), shut = got.status === 401
+  // It was refused because the vault is closed: asked again as soon as that is open.
+  useEffect(() => {
+    if (!shut) return undefined
+    const opened = () => { if (localStorage.getItem('sid-vault-token')) again() }
+    window.addEventListener('sid-vault-change', opened)
+    return () => window.removeEventListener('sid-vault-change', opened)
+  }, [shut, again])
   return { ...got, busy: key != null && (got.key !== key || got.turn !== turn), old: got.key !== key, again }
 }

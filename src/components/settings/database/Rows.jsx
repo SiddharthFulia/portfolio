@@ -7,7 +7,8 @@ import { Bone, Button } from '../../ui'
 import Pager from '../house/Pager'
 import { Find, Tools } from '../house/parts'
 import { count, number } from '../house/say'
-import { Stale } from '../house/States'
+import { useVault } from '../../../contexts/VaultContext'
+import { NoAnswer, Stale } from '../house/States'
 import Table from '../house/Table'
 import useAnswer from '../house/useAnswer'
 import { RowDetails, useColumns } from './cells'
@@ -16,6 +17,8 @@ const SIZES = [25, 50, 100, 200, 500], NONE = []
 const textOf = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
 
 export function Refused({ head, error, onAgain }) {
+  const { isUnlocked } = useVault()
+  if (!isUnlocked) return <NoAnswer onAgain={onAgain} />
   return (
     <div role="alert" className="hs-state">
       <p className="hs-state-head">{head}</p>

@@ -28,21 +28,14 @@ const NAME = {
 const nameOf = (table) => NAME[table] ?? table.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 const added = (n) => (n ? `${number(n)} new` : 'Nothing new')
 
-/** Asks again every so often, counted from the last change of what is asked, and never while an answer is still on its way.
-    Not with a closed vault either: each question would bring up its box again. It goes on once the vault is open. */
-function useAgain({ busy, again, status }, every, what) {
-  const shut = status === 401
+/** Asks again every so often, counted from the last change of what is asked, and never while an answer is still on its way. */
+function useAgain({ busy, again }, every, what) {
   const now = useRef(busy)
   now.current = busy
   useEffect(() => {
-    if (shut) {
-      const opened = () => { if (localStorage.getItem('sid-vault-token')) again() }
-      window.addEventListener('sid-vault-change', opened)
-      return () => window.removeEventListener('sid-vault-change', opened)
-    }
     const t = setInterval(() => { if (!now.current) again() }, every)
     return () => clearInterval(t)
-  }, [again, every, what, shut])
+  }, [again, every, what])
 }
 
 /** The server leaves out days without anything. -> { days: [{ day, n, of: [[table, n], …] }], tables: [{ table, days, n, last }] } */

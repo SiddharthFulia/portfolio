@@ -4,7 +4,7 @@ import { notice } from '../lib/notice'
 import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, DashboardOutlined, BarChartOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, IdcardOutlined, PlayCircleOutlined, HddOutlined, ExperimentOutlined, BranchesOutlined } from '@ant-design/icons'
 import VaultGate from '../components/VaultGate'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
-import { Bone } from '../components/ui'
+import { Bone, Button } from '../components/ui'
 import DbExplorer from '../components/settings/DbExplorer'
 import KeepAliveTab from '../components/settings/KeepAliveTab'
 import RoomsTab from '../components/settings/RoomsTab'
@@ -22,6 +22,7 @@ import {
 } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { useVault } from '../contexts/VaultContext'
 import { followText } from '../components/effects/follow-text'
 
 const AlgorithmsTab = lazy(() => import('../components/settings/AlgorithmsTab'))
@@ -61,6 +62,7 @@ function SettingsInner() {
   // preserves which pane the user was viewing. Defaults to 'overview',
   // which is omitted from the URL so /settings stays clean.
   const [tab, setTab] = useQueryState('tab', 'overview', { allowed: TABS.map((t) => t.key), drops: 'table' }) // ?table= is for the Database tab only
+  const { isUnlocked, openLoginModal } = useVault()
   const [server, setServer] = useState(null)
   const [dbStats, setDbStats] = useState(null)
   const [diskStats, setDiskStats] = useState(null)
@@ -219,7 +221,9 @@ function SettingsInner() {
   // tab or browsing Cloudinary assets. Overview owns Server / DB /
   // Queues / Workers; Storage owns Disk; other tabs poll nothing here
   // (Visualize + DbExplorer + Cloudinary each manage their own fetches).
+  // With a closed vault nobody asks; the loops go on as soon as it is open.
   useEffect(() => {
+    if (!isUnlocked) return undefined
     const sleep = (ms) => new Promise(r => setTimeout(r, ms))
     let cancelled = false
     const runLoop = async (getFetch) => {
@@ -238,7 +242,7 @@ function SettingsInner() {
       runLoop(() => fetchDiskRef.current)
     }
     return () => { cancelled = true }
-  }, [pollMs, tab])
+  }, [pollMs, tab, isUnlocked])
 
   // Queue paging + filter shouldn't wait for the next poll.
   useEffect(() => {
@@ -336,7 +340,10 @@ function SettingsInner() {
             This page shows how the site is doing.
           </p>
           {/* Only where the page asks again: elsewhere nothing would ever clear it. */}
-          {err && (tab === 'overview' || tab === 'storage') && (
+          {!isUnlocked && (tab === 'overview' || tab === 'storage') && ( // the other tabs say it where the numbers stand
+            <div role="alert" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-1"><p>The vault is closed, so nothing new comes in.</p><Button className="!min-h-[44px]" onClick={openLoginModal}>Open the vault</Button></div>
+          )}
+          {err && isUnlocked && (tab === 'overview' || tab === 'storage') && (
             isTransientNetError(err) ? (
               // Transient network blip — Oracle BE momentarily
               // unreachable, CORS preflight delayed, browser put

@@ -10,12 +10,13 @@ import { count, number, size, spent } from '../house/say'
 import { NoAnswer } from '../house/States'
 import Table from '../house/Table'
 import useAnswer from '../house/useAnswer'
-import { oracleUrl, reasonOf, vaultHeaders } from './askOracle'
+import { vaultHeaders, withVaultRetry } from '../../../api/request'
+import { oracleUrl, reasonOf } from './askOracle'
 import { inWords } from './schedule'
 
 async function ask() {
   try {
-    const res = await fetch(oracleUrl('context'), { headers: vaultHeaders() })
+    const res = await withVaultRetry(() => fetch(oracleUrl('context'), { headers: vaultHeaders() }), `GET ${oracleUrl('context')}`)
     if (!res.ok) return { data: null, error: await reasonOf(res), status: res.status }
     const body = await readAnswer(res)
     return { data: body?.context || body?.data || body, error: null, status: 200 }

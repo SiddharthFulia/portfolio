@@ -14,6 +14,13 @@ export default function useLive(seen) {
     document.addEventListener('visibilitychange', look)
     return () => document.removeEventListener('visibilitychange', look)
   }, [])
+  const shut = link[0] === 'locked'
+  useEffect(() => { // opened from another place of the page
+    if (!shut) return undefined
+    const opened = () => { if (localStorage.getItem('sid-vault-token')) { setLink(['wait', '']); setTurn((n) => n + 1) } }
+    window.addEventListener('sid-vault-change', opened)
+    return () => window.removeEventListener('sid-vault-change', opened)
+  }, [shut])
   const on = seen && there
   useEffect(() => {
     if (!on) return undefined

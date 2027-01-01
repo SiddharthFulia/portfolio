@@ -4,11 +4,10 @@
 //
 // The answer comes as events: `event: token`, `data: { "text": "…" }`, then a `context-summary` with what
 // it has read. A server that answers in one piece, as plain JSON, is understood as well.
+import { vaultHeaders, withVaultRetry } from '../../../api/request'
+
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
-export function vaultHeaders() {
-  try { const t = localStorage.getItem('sid-vault-token'); return t ? { Authorization: `Bearer ${t}` } : {} } catch { return {} }
-}
 /** What the server gives as its reason, or the number of its answer. */
 export async function reasonOf(res) {
   try { const b = await res.json(); if (b?.message || b?.error) return b.message || b.error } catch { /* not JSON */ }
@@ -19,10 +18,10 @@ export const oracleUrl = (path) => `${BE_URL}/api/agents/system/${path}`
 const typeOf = (said) => said.type || (said.delta ? 'token' : said.summary ? 'context-summary' : '')
 
 export async function askOracle({ message, model, history, signal, onText }) {
-  const res = await fetch(oracleUrl('stream'), {
+  const res = await withVaultRetry(() => fetch(oracleUrl('stream'), {
     method: 'POST', signal, body: JSON.stringify({ message, model, history }),
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...vaultHeaders() },
-  })
+  }))
   if (!res.ok || !res.body) throw new Error(await reasonOf(res))
 
   const reader = res.body.getReader(), decoder = new TextDecoder()

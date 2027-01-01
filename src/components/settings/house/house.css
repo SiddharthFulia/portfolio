@@ -150,12 +150,14 @@ li.hs-game { cursor: default; }
 .hs-state p:not(.hs-state-head) { max-width: 46ch; text-wrap: pretty; }
 .hs-state .ant-btn { margin-top: 14px; }
 .hs-stale { margin-top: 18px; font-size: 0.875rem; color: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); }
+.hs-shut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: rgb(var(--ink-1-c)); }
 
 /* On a narrow window what was chosen lies over the page. */
 .hs-over { display: none; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0 0 env(safe-area-inset-bottom); border: 0; overflow: hidden auto; overscroll-behavior: contain; color: rgb(var(--ink-1-c)); background: rgb(var(--surface-1-c)); }
 .hs-over[open] { display: block; }
 .hs-over::backdrop { background: rgb(var(--bg-c)); }
 .hs-back { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; gap: 10px; width: 100%; min-height: calc(54px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0; font-size: 1rem; font-weight: 500; background: rgb(var(--surface-1-c)); border-bottom: 1px solid var(--line); }
+.hs-back:focus-visible { outline-offset: -3px; }
 .hs-over .hs-card { padding: 28px max(var(--hs-pad), 50% - 340px) var(--hs-pad); background: radial-gradient(110% 380px at 8% -60px, rgb(var(--accent-c) / 0.13), transparent 72%); }
 .hs-over .hs-stage { margin: 0; border-radius: 22px; }
 html:has(.hs-over[open]) { overflow: hidden; }
