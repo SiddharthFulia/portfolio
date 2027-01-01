@@ -29,7 +29,8 @@
 .am-open > * { min-width: 0; }
 .am-open .alg-code { max-height: 420px; }
 @keyframes am-open { from { opacity: 0; translate: 0 -4px; } }
-@container am (max-width: 619px) { .am-open { padding-inline: 14px; } }
+.am-run > p { padding: 0 18px 18px 54px; line-height: 1.5; }
+@container am (max-width: 619px) { .am-open, .am-run > p { padding-inline: 14px; } }
 .am-error { max-height: 180px; overflow: auto; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--rose) 9%, rgb(var(--surface-1-c))); font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .am-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .am-to { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 10px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }

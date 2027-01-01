@@ -169,11 +169,12 @@ if (!THERE) {
   say(r.out.where === 'server' && r.out.verdict === 'wrong' && /^\w+\.1000\.256$/.test(log.find((x) => x.method === 'POST').body.state), 'the same question on both sides', log.find((x) => x.method === 'POST').body.state)
   const CASES = { 'the server has a newer one': { refuse: has({ ...ours, examples: ours.examples.slice(1) }) }, 'the page has a newer one': { refuse: has({ ...ours, time: 3000 }) }, 'the server does not know it': { refuse: has(null) }, 'it changed while the press waited': { events: () => [{ type: 'queued', position: 1, estimateMs: 900 }, 40, { seq: 1999, type: 'failed', code: OTHER.code, message: OTHER.message }] } }
   for (const [name, now] of Object.entries(CASES)) {
-    play = now
+    play = { ...now, service: { stdout: '', stderr: '', compile_output: 'Line 1: error: nonsense', problems: [], ended: 'compile', note: '', exit_code: 1, runtime_ms: 5, language: 'cpp' } }
     for (const [lang, code] of [['js', JS], ['rust', 'x'], ['cpp', 'x']]) {
       r = await press({ lang, kind: 'submit', code })
       if (lang === 'js') say(r.out.verdict === 'accepted' && r.out.where === 'here' && !r.out.fault && r.out.total > 8 && r.out.instead === 'The page and our server have different versions of this question right now.', `${name}: JavaScript runs in the browser`, `${r.out.passed} of ${r.out.total}`)
-      else say(r.out.verdict === null && r.said === OTHER.message && r.out.where === null, `${name}: ${lang} is told so`, lang === 'rust' ? r.said.slice(0, 74) : '')
+      else if (lang === 'cpp') say(r.out.verdict === 'compile' && r.out.where === 'service' && r.out.instead === 'The page and our server have different versions of this question right now.', `${name}: C++ goes to the outside service`, r.out.instead)
+      else say(r.out.verdict === null && r.said === OTHER.message && r.out.where === null, `${name}: ${lang} is told so`, r.said.slice(0, 74))
     }
   }
   play = { gone: true }

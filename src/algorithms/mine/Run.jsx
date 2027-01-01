@@ -17,7 +17,7 @@ export function Sign({ verdict, size = 13 }) {
   return <i className="am-sign" data-tone={v.tone} aria-hidden><Icon size={size} strokeWidth={2.6} /></i>
 }
 
-const NOT = { away: 'Not saved yet, no connection', old: null }
+const NOT = { away: 'Not saved yet, no connection', later: 'Not saved yet, new question', old: null }
 const GROUP = { sample: 'a sample', hidden: 'a hidden test', own: 'your own test' }
 
 function CopyIt({ text }) {
@@ -90,6 +90,7 @@ export default memo(function Run({ run, title, note, underDay = false, onOpen, o
       </Button>
       {open && <Opened run={run} title={title} onOpen={onOpen} onDelete={onDelete} />}
       {open && run.not && !(run.not in NOT) && <p className="am-not">Not saved: {run.not}</p>}
+      {open && run.not === 'later' && <p className="am-note">Our server does not have this question yet. The run is sent again when you come back to this tab in a few minutes.</p>}
     </li>
   )
 })

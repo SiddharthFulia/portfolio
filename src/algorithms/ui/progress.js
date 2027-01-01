@@ -4,11 +4,11 @@
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'algo-progress', DRAFT = 'algo-draft:', MOST_DRAFTS = 40
-const EMPTY = { solved: {}, last: null, lang: null, work: false, told: 0 }
+const EMPTY = { solved: {}, last: null, lang: null, work: false, told: 0, later: [] }
 const read = () => {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return x && typeof x === 'object' ? { solved: x.solved && typeof x.solved === 'object' ? x.solved : {}, last: typeof x.last?.slug === 'string' ? x.last : null, lang: typeof x.lang === 'string' ? x.lang : null, work: x.work === true, told: Number(x.told) || 0 } : EMPTY
+    return x && typeof x === 'object' ? { solved: x.solved && typeof x.solved === 'object' ? x.solved : {}, last: typeof x.last?.slug === 'string' ? x.last : null, lang: typeof x.lang === 'string' ? x.lang : null, work: x.work === true, told: Number(x.told) || 0, later: Array.isArray(x.later) ? x.later.filter((s) => typeof s === 'string') : [] } : EMPTY
   } catch { return EMPTY }
 }
 let now = typeof localStorage === 'undefined' ? EMPTY : read()
@@ -29,11 +29,12 @@ export const useProgress = () => useSyncExternalStore(listen, () => shown, () =>
 /** { slug: when } of the server. What is only there isn't written into the browser. */
 export const alsoSolved = (solved) => { besides = solved; tell() }
 /** Solved here and not told the server yet: [{ slug, at }]. What it was told once is never
-    told again, or something deleted on another device would come back. */
-export const untold = () => { const { solved, told } = read(); return Object.entries(solved).filter(([, at]) => at > told).map(([slug, at]) => ({ slug, at })) }
-export const toldAll = (at = Date.now()) => write({ told: at })
+    told again, or something deleted on another device would come back. Only what it didn't know
+    (`later`) is told again: the website can have a new question some minutes before the server. */
+export const untold = () => { const { solved, told, later } = read(); return Object.entries(solved).filter(([slug, at]) => at > told || later.includes(slug)).map(([slug, at]) => ({ slug, at })) }
+export const toldAll = (at = Date.now(), later = []) => write({ told: at, later })
 /** No solved marks any more, here. */
-export const forgetSolved = () => { besides = {}; write({ solved: {}, told: Date.now() }) }
+export const forgetSolved = () => { besides = {}; write({ solved: {}, told: Date.now(), later: [] }) }
 export const markSolved = (slug) => write({ solved: { ...read().solved, [slug]: Date.now() } })
 export const markOpened = ({ slug, title }) => write({ last: { slug, title } })
 export const chooseLang = (lang) => write({ lang })

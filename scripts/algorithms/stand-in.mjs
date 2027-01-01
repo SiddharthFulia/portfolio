@@ -42,7 +42,7 @@ export async function standIn(port, { problems } = {}) {
     if (!key) throw new No(400, 'CLIENT_KEY', 'This browser did not say who it is.')
     return of(key)
   }
-  const question = (slug) => known.get(slug) ?? (() => { throw new No(404, 'NO_QUESTION', 'There is no such question.') })()
+  const question = (slug) => known.get(slug) ?? (() => { throw new No(404, 'NO_QUESTION', 'Our server does not have this question. If it is a new one, try again in a few minutes.') })()
   const mine = (me) => ({ stars: [...me.stars].map(([slug, at]) => ({ slug, at })), solved: [...me.solved].map(([slug, s]) => ({ slug, ...s })), tried: [...me.tried].map(([slug, t]) => ({ slug, ...t })) })
   const row = ({ code, error, ...run }) => ({ ...run, hasError: !!error, hasCode: !!code })
   const among = (wanted, value) => !wanted || wanted.split(',').includes(value)

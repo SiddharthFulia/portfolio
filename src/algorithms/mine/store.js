@@ -30,6 +30,7 @@ const bySlug = (list, of) => Object.fromEntries((list ?? []).map((x) => [x.slug,
 
 /* ── Loading ── */
 const FRESH = 60_000, BROUGHT = 400 // marks in one request
+const PATIENT = 14 * 86_400_000 // a question that the server doesn't know after that is one that is gone
 let asking = null, at = 0, whose = null
 const taken = ({ stars, solved, tried }) => {
   const own = { stars: bySlug(stars, (x) => x.at), solved: bySlug(solved, (x) => x), tried: bySlug(tried, (x) => x) }
@@ -43,7 +44,7 @@ async function bring(mine) {
   if (!open.length) return mine
   const when = Date.now()
   for (let i = 0; i < missing.length; i += BROUGHT) mine = await bringSolved(missing.slice(i, i + BROUGHT))
-  toldAll(when)
+  toldAll(when, open.filter(({ slug, at }) => at > when - PATIENT && !mine.solved.some((x) => x.slug === slug)).map(({ slug }) => slug))
   return mine
 }
 
@@ -62,6 +63,7 @@ async function load() {
     at = Date.now(); whose = me
     set(change)
     try { set(taken(await bring(mine.value))) } catch { /* the next page brings it */ }
+    sendWaiting('later')
   } else set({ ...change, phase: 'away' })
   return undefined
 }
@@ -78,7 +80,7 @@ export function start() {
   quiet(ask) // the page first
   const back = () => { if (now.phase !== 'old' && !document.hidden && Date.now() - at > FRESH) ask() }
   window.addEventListener('focus', back)
-  window.addEventListener('online', () => { ask(); sendWaiting() })
+  window.addEventListener('online', () => { ask(); sendWaiting('away') })
   onWho(() => { if ((who().id ?? null) !== whose && now.phase !== 'idle' && now.phase !== 'old') { set({ ...NOTHING }); ask() } })
 }
 export const mineNow = () => now
@@ -142,11 +144,11 @@ async function sendOne(key) {
     const { id } = await sendRun({ slug, kind, lang, version, verdict, passed, total, ms, memory, failed, error, code })
     change({ id, going: false, not: null })
   } catch (e) {
-    change({ going: false, not: e.code === 'OLD' ? 'old' : e.code === 'AWAY' || e.status >= 500 ? 'away' : e.message })
+    change({ going: false, not: e.code === 'OLD' ? 'old' : e.code === 'NO_QUESTION' ? 'later' : e.code === 'AWAY' || e.status >= 500 ? 'away' : e.message })
     if (e.code === 'AWAY' || e.status >= 500) { const wait = PAUSES[waiting.tries]; if (wait) { change({ tries: waiting.tries + 1 }); setTimeout(() => sendOne(key), wait) } }
   }
 }
-const sendWaiting = () => now.fresh.filter((r) => !r.id && r.not === 'away').forEach((r) => sendOne(r.key))
+const sendWaiting = (not) => now.fresh.filter((r) => !r.id && r.not === not).forEach((r) => sendOne(r.key))
 
 /** `result` as the judge gives it: { kind, lang, version, verdict, passed, total, ms, memory, tests, stopped }, memory in MB.
     One that our own judge made has an `id`: the server has written it down already. */
@@ -170,7 +172,7 @@ export function keepRun(slug, result, code) {
     if (now.phase !== 'old' && !run.id) sendOne(run.key)
   } catch { /* a run that can't be kept never stands in the way of the next one */ }
 }
-/** Runs of this visit, newest first; `not`: why one isn't saved ('away', 'old' or a sentence). */
+/** Runs of this visit, newest first; `not`: why one isn't saved ('away', 'old', 'later': the server doesn't know the question yet, or a sentence). */
 export const dropFresh = (run) => set({ fresh: now.fresh.filter((r) => r.key !== run.key && (!run.id || r.id !== run.id)) })
 
 /** After "delete all". */

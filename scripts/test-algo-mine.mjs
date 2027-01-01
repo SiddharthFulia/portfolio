@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 import { standIn } from './algorithms/stand-in.mjs'
 
 const PROBLEMS = [['a', 'easy'], ['b', 'medium'], ['c', 'hard'], ['d', 'very hard'], ['e', 'easy']].map(([slug, level]) => ({ slug, level, section: 'arrays' }))
-const { server, state } = await standIn(0, { problems: PROBLEMS })
+const { server, state, known } = await standIn(0, { problems: PROBLEMS })
 const BASE = `http://127.0.0.1:${server.address().port}`
 // A run that could not be sent is tried again for more than a minute. At the end nobody waits for that
 const timers = [], wait = setTimeout
@@ -101,6 +101,40 @@ test('what was solved before is taken along once, and what is deleted stays dele
   await it.again(); assert.equal(put(), 1, 'not a second time')
   await it.api.deleteMine(['solved']); await it.again()
   assert.deepEqual([put(), Object.keys(it.mineNow().solved)], [1, []])
+})
+
+test('what the server does not know yet is told again until it does', async () => {
+  const DAY = 86_400_000, kept = (it) => JSON.parse(it.box.get('algo-progress')), put = () => state.heard.filter((h) => h.path === '/mine/solved').map((h) => h.body.solved.map((s) => s.slug))
+  const it = await visitor({ 'algo-progress': JSON.stringify({ solved: { a: 111, gone: Date.now() - 15 * DAY }, lang: 'java' }) }), when = Date.now()
+  it.progress.markSolved('new'); state.heard.length = 0
+  await ready(it)
+  await until('told', () => kept(it).told > 0)
+  assert.deepEqual([put(), kept(it).later, Object.keys(it.mineNow().solved)], [[['a', 'gone', 'new']], ['new'], ['a']], 'after two weeks a question is gone, and not new')
+  // The next visit, and the server knows it by now. Nothing of the older ones is told a second time.
+  const next = await visitor(Object.fromEntries(it.box))
+  known.set('new', known.get('a')); state.heard.length = 0
+  await ready(next)
+  await until('solved there too', () => 'new' in next.mineNow().solved)
+  assert.deepEqual([put(), kept(next).later], [[['new']], []])
+  assert.ok(next.mineNow().solved.new.at >= when, 'with the time it was solved')
+  await next.api.deleteMine(['solved']); await next.again()
+  assert.deepEqual([put().length, Object.keys(next.mineNow().solved)], [1, []], 'and what is deleted stays deleted')
+  known.delete('new')
+})
+
+test('a run of a question that the server does not know yet waits, and is saved when it does', async () => {
+  const it = await visitor()
+  await ready(it)
+  it.keepRun('new', run(), 'x = 1')
+  await until('refused', () => it.mineNow().fresh[0].not)
+  assert.equal(it.mineNow().fresh[0].not, 'later')
+  await it.again(); await until('refused again', () => !it.mineNow().fresh[0].going)
+  assert.deepEqual([it.mineNow().fresh[0].not, it.mineNow().fresh[0].id], ['later', null])
+  known.set('new', known.get('a'))
+  await it.again(); await until('saved', () => it.mineNow().fresh[0].id)
+  assert.equal((await it.api.getRun(it.mineNow().fresh[0].id)).code, 'x = 1')
+  assert.equal(it.mineNow().fresh[0].not, null)
+  known.delete('new')
 })
 
 test('a run is there at once and saved after it', async () => {
