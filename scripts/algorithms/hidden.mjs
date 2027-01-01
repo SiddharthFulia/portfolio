@@ -55,16 +55,26 @@ function reachOf({ takes }, inputs) {
   }
   return of
 }
+// A place or a number of entries can only be as large as the list it belongs to: then the end of any list will do.
+function atTheEnd({ takes }, key, inputs) {
+  const most = (v) => (typeof v === 'number' ? v : Array.isArray(v) ? v.reduce((m, x) => Math.max(m, most(x)), -Infinity) : -Infinity), sizeOf = (v) => (typeof v === 'number' ? v : (v.cells ?? v).length)
+  return Object.entries(takes).some(([k, f]) => {
+    const less = (['int', 'long'].includes(f.type) ? f.max : f.upTo) - takes[key].max
+    return k !== key && (less === 0 || less === 1) && inputs.some((x) => most(x[key].cells ?? x[key]) === sizeOf(x[k]) - less)
+  })
+}
 const SAYS = { least: 'at least', upTo: 'up to', min: 'down to', max: 'up to' }
 export function checkReach(p, tests, bad) {
-  const own = p.hidden ? tests.filter((t) => t.group === 'hidden' && !rolled(t)) : tests, inputs = own.map((t) => t.input)
-  const of = reachOf(p.call, inputs), there = new Set(Object.values(of).flatMap(Object.values)), which = p.hidden ? 'hidden test' : 'test'
+  // A sample counts too: whoever hands in an answer has to pass it like all others.
+  const own = p.hidden ? tests.filter((t) => !rolled(t)) : tests, inputs = own.map((t) => t.input)
+  const of = reachOf(p.call, inputs), there = new Set(Object.values(of).flatMap(Object.values)), which = 'test'
   for (const l of p.limits) {
     if (l.met) { if (!inputs.some((x) => l.met(x))) bad(`no ${which} comes to the limit “${l.is}”`); continue }
     for (const [n] of l.is.matchAll(/-?\d[\d,]*/g)) if (!there.has(+n.replaceAll(',', ''))) bad(`the limit “${l.is}” names ${n}, but no ${which} comes to it`)
   }
   for (const [key, field] of Object.entries(p.call.takes)) for (const f of p.hidden ? Object.keys(SAYS) : ['upTo']) {
     if (field[f] === undefined || of[key][f] === field[f] || !Number.isFinite(of[key][f])) continue
+    if (f === 'max' && atTheEnd(p.call, key, inputs)) continue
     bad(`${key} ${f === 'least' || f === 'upTo' ? `has ${SAYS[f]} ${count(field[f])} entries` : `goes ${SAYS[f]} ${count(field[f])}`}, the ${f === 'least' ? 'shortest' : f === 'min' ? 'smallest' : f === 'upTo' ? 'longest' : 'largest'} in a ${which} is ${count(of[key][f])}`)
   }
 }
