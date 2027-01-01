@@ -1,7 +1,7 @@
 // The page of a problem as a place to work: both halves, the bars between them, the whole
 // window, the solution beside its picture, the results, and the two sides on a phone.
 //
-//   BASE_URL=http://localhost:4173 node scripts/test-algorithm-desk.mjs [desk] [solution] [results] [server] [phone] [typing] [keys]
+//   BASE_URL=http://localhost:4173 node scripts/test-algorithm-desk.mjs [desk] [solution] [results] [server] [phone] [light] [typing] [keys]
 //   SHOTS=<folder>   saves a picture of each stage
 //
 // Needs the site served, never the live one. Nothing leaves this machine but the fonts.
@@ -27,11 +27,12 @@ const SLOW = (ms) => `function findPair(nums, target) {\n  const end = Date.now(
 const PORT = +process.env.PORT || 3272
 
 const browser = await chromium.launch({ channel: 'chrome' })
-async function open({ w = 1366, h = 768, theme = 'dark', still = true, touch = false, path = at, played = false } = {}) {
+async function open({ w = 1366, h = 768, theme = 'dark', still = true, touch = false, path = at, played = false, before } = {}) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch, permissions: ['clipboard-read', 'clipboard-write'] })
   await context.route('**/*', (r) => { const url = r.request().url(); return url.startsWith(BASE) || /^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(url) || /^(data|blob):/.test(url) ? r.continue() : r.abort() })
   if (played) await context.route('**/api/judge/**', (r) => r.continue({ url: r.request().url().replace(/^https?:\/\/[^/]+/, `http://localhost:${PORT}`) }))
   await context.addInitScript((t) => { try { localStorage.setItem('sid-theme', t) } catch { /* the frame of the runner has none */ } }, theme)
+  await before?.(context)
   const page = await context.newPage()
   page.errors = []
   page.on('pageerror', (e) => page.errors.push(String(e)))
@@ -355,6 +356,27 @@ if (due('phone')) for (const [w, h] of [[320, 568], [390, 844], [768, 1024]]) {
 }
 
 /* ── Typing ── */
+if (due('light')) {
+  // The lists of languages and the runs are fetched when somebody can see them, and the box of the language stands before
+  const asked = [], watch = (c) => c.on('request', (q) => { const f = /\/(LangLists|MyRuns)\b/.exec(q.url()); if (f) asked.push(f[1]) })
+  const phone = await open({ w: 390, h: 844, touch: true, before: watch }); await phone.waitForTimeout(1500)
+  say(!asked.length, `a phone fetches neither lists nor runs while the question is read: ${asked.join(', ') || 'none'}`)
+  await phone.getByRole('button', { name: 'Code', exact: true }).tap(); await phone.getByRole('combobox', { name: 'Language', exact: true }).waitFor()
+  say(asked.join() === 'LangLists', `the lists come with the editor: ${asked.join(', ')}`); await phone.end('light, phone')
+  // Held back: the same size before and after
+  let free; const held = new Promise((ok) => { free = ok })
+  const page = await open({ path: at.replace('lang=js', 'lang=cpp'), before: (c) => c.route(/\/LangLists\b/, async (q) => { await held; await q.continue() }) })
+  const bar = '.alg-panel > .alg-bar', early = await page.box(`${bar} .alg-lang`), look = () => page.locator(`${bar} .alg-lang`).evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.borderTopColor, s.borderRadius, s.fontSize, s.color, s.backgroundColor].join(' ') })
+  const first = await look(); say(await page.locator(`${bar} .alg-lang`).innerText() === 'C++' && await page.getByRole('combobox', { name: 'Language', exact: true }).count() === 0, 'the language stands there before its list has come'); await page.shot('light-before')
+  free(); await page.getByRole('combobox', { name: 'Language', exact: true }).waitFor(); await page.waitForTimeout(300)
+  const late = await page.box(`${bar} .alg-lang`), then = await look(); await page.shot('light-after')
+  say(JSON.stringify(early) === JSON.stringify(late) && first === then, `nothing moves or changes when it comes: ${JSON.stringify(early)} ${first}, then ${JSON.stringify(late)} ${then}`); await page.end('light')
+  // Never there: the browser's own lists
+  const poor = await open({ before: (c) => c.route(/\/LangLists\b/, (q) => q.abort()) }), list = poor.locator(`${bar} select.alg-lang`)
+  await list.waitFor(); await list.selectOption('java')
+  say(/class Solution/.test(await poor.code.inputValue()) && poor.url().includes('lang=java'), 'without them the browser’s own list changes the language'); await poor.end('light, without lists')
+}
+
 if (due('typing')) {
   const page = await open(), many = Array.from({ length: 400 }, (_, i) => `  const value${i} = nums[${i}] + target * ${i} // line ${i}`).join('\n')
   await page.code.fill(`function findPair(nums, target) {\n${many}\n}`); await page.waitForTimeout(600); await page.code.click()
