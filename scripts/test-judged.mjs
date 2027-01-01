@@ -41,7 +41,8 @@ for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
     if (code) put({ key: p.slug, p, code, inputs, want: right(p) })
     if (p.spoils?.[lang]) put({ key: `${p.slug} spoils`, p, code: p.spoils[lang], inputs, want: (r) => (r.changed ? null : 'an argument has changed, and nobody says so') })
   }
-  if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 || r.memory > mb * 1.25 + 4 ? `should need about ${mb} MB` : null) }))
+  // What a program holds for a few milliseconds only may be seen a little too small.
+  if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 - 5 || r.memory > mb * 1.25 + 4 ? `should need about ${mb} MB` : null) }))
   // A busy computer may hold a program up. In the room the processor's time says so, and is asked as well.
   put({ key: 'clock', p: CLOCK.p, code: CLOCK.code[lang], inputs: CLOCK.times.map((ms) => ({ ms })), want: (r, i) => (r.out === CLOCK.times[i] && r.ms > CLOCK.times[i] * 0.97 - 1 && r.ms < CLOCK.times[i] * 1.03 + (ROOM ? 5 : 40) ? null : `should take ${CLOCK.times[i]} ms`) })
   // In the room what was printed before the end is there too, also when the time ran out.
