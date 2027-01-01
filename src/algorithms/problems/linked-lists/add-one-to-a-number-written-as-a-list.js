@@ -24,7 +24,7 @@ export default {
   },
   examples: [
     { in: { head: [9, 2, 9, 9] }, out: [9, 3, 0, 0], why: 'After 9,299 comes 9,300. The two 9s at the end become 0 and the 2 becomes a 3. The 9 in front stays.' },
-    { in: { head: [9, 9] }, out: [1, 0, 0], why: 'After 99 comes 100, so a third board is needed in front.' },
+    { in: { head: [9, 9, 9, 9, 9] }, out: [1, 0, 0, 0, 0, 0], why: 'After 99,999 comes 100,000, so a sixth board is needed in front.' },
     { in: { head: [4, 0, 6, 1, 8] }, out: [4, 0, 6, 1, 9], why: 'The last digit is no 9. It grows by one, and nothing else happens.' },
   ],
   limits: [
