@@ -61,6 +61,7 @@ export default {
     { name: 'Not by length', in: { sign: 'abc', k: 2 }, breaks: 'Sorting by length first. In a dictionary ab comes before b.', catches: ['Sorts by length first'] },
     { name: 'A letter that comes again', in: { sign: 'abca', k: 3 }, breaks: 'Going on from the last a. Nothing follows there, but from the first a you still get aa, ab and aba.', catches: ['Goes on from the last copy'] },
     { name: 'Twice through the alphabet', make: () => ({ sign: LETTERS + LETTERS, k: 5000000000 }), want: () => 'abcdefghijklmnopqrstwzbcdefgioprstuxy', breaks: 'Counts that overflow. This sign has over 4 million billion words, far beyond 32 bits.', catches: ['make-and-sort', 'word-by-word', 'Counts in 32 bits'] },
+    { name: 'Twelve letters, sixty times', make: () => ({ sign: LETTERS.slice(0, 12).repeat(60), k: 1000 }), breaks: 'Cutting off only after the sum. Twelve counts of 10 to the power of 18 each are too much for 64 bits, and the total turns negative.', catches: ['make-and-sort', 'Counts in 32 bits'] },
     { name: 'A hundred thousand letters by chance', make: (r) => ({ sign: r.word(100000, LETTERS), k: 50000 }), breaks: 'Making the whole list although word number 50,000 is near the front. The number of all words has thousands of digits here.', catches: ['make-and-sort'] },
     { name: 'The same letter everywhere', make: () => ({ sign: 'a'.repeat(100000), k: 100000 }), want: () => 'a'.repeat(100000), breaks: 'Searching for the next a from the beginning each time. The word has 100,000 letters, and each one needs its next place.', catches: ['make-and-sort'] },
     { name: 'Largest size, largest number', make: () => ({ sign: 'a'.repeat(99950) + 'bc'.repeat(25), k: 1000000000000000 }), want: () => `${'a'.repeat(81195)}cccccbbcbcccbcbccbcbcbcbbbcccbcbcbbc`, breaks: 'Counts that are cut off too low. Behind most places there are more than a million billion endings, and the last 50 letters need exact numbers.', catches: ['make-and-sort', 'word-by-word', 'Counts in 32 bits'] },
@@ -90,7 +91,7 @@ export default {
         for (let i = 0; i < n; i++) {
           const fresh = [...found].map((w) => w + sign[i]).filter((w) => !found.has(w)), twice = found.size - fresh.length
           found = new Set([...found, ...fresh])
-          yield { at: 'grow', say: `The ${sign[i]} at place ${i} goes behind each word and behind the empty one. ${fresh.length ? `${fresh.length === 1 ? 'One word is' : `${fresh.length} words are`} new` : 'No word is new'}${twice ? `, ${twice} ${twice === 1 ? 'was' : 'were'} there already` : ''}.`, sign: { cells: [...sign], tone: { now: [i], kept: range(0, i) } }, found: { cells: shown([...found]), tone: { now: fresh } } }
+          yield { at: 'grow', say: `The ${sign[i]} at place ${i}, counted from 0, goes behind each word and behind the empty one. ${fresh.length ? `${fresh.length === 1 ? 'One word is' : `${fresh.length} words are`} new` : 'No word is new'}${twice ? `, ${twice} ${twice === 1 ? 'was' : 'were'} there already` : ''}.`, sign: { cells: [...sign], tone: { now: [i], kept: range(0, i) } }, found: { cells: shown([...found]), tone: { now: fresh } } }
         }
         const sorted = shown([...found]).sort(), word = sorted[k - 1] ?? ''
         yield { at: ['sort', 'end'], say: word ? `Sorted there are ${words(sorted.length)}, and number ${k} is ${word}.` : `Sorted there ${sorted.length === 1 ? 'is' : 'are'} only ${words(sorted.length)}. Number ${k} does not exist, so the text stays empty.`, sign: { cells: [...sign] }, found: { cells: sorted, tone: { good: word ? [word] : [] } } }
@@ -178,7 +179,7 @@ string wordNumber(string sign, long long k) {
             lit.push(j)
             left--
             const longer = lit.length > 1 && j > lit.at(-2)
-            yield draw('visit', `${word()} is number ${k - left}. ${lit.length === 1 ? `All words with ${c} in front begin at the first ${c}.` : longer ? `The next ${c} behind place ${lit.at(-2)} is at ${j}.` : ''}`, { now: [j], pair: lit.slice(0, -1) })
+            yield draw('visit', `${word()} is number ${k - left}. ${lit.length === 1 ? `All words with ${c} in front begin at the first ${c}.` : longer ? `The next ${c} behind place ${lit.at(-2)} is at ${j}, counted from 0.` : ''}`, { now: [j], pair: lit.slice(0, -1) })
             if (left === 0) { answer = word(); return }
             yield* walk(j + 1)
             if (answer !== null) return
@@ -348,9 +349,9 @@ string wordNumber(string sign, long long k) {
         for (let i = n - 1; i >= 0; i--) {
           const open = [...new Set(sign.slice(i))].sort().map((c) => [c, near(c, i)])
           count[i] = 1 + open.reduce((s, [, j]) => s + count[j + 1], 0)
-          yield draw('count', `Place ${i}: the nearest ${spoken(open.map(([c, j]) => `${c} at ${j} opens ${count[j + 1]}`))}. With the empty ending ${count[i]}.`, { k }, i, { now: [[1, i]], pair: open.map(([, j]) => [1, j + 1]), good: open.map(([, j]) => [0, j]) })
+          yield draw('count', `From place ${i}, counted from 0: the nearest ${spoken(open.map(([c, j]) => `${c} at ${j} opens ${count[j + 1]}`))}. With the empty ending ${count[i]}.`, { k }, i, { now: [[1, i]], pair: open.map(([, j]) => [1, j + 1]), good: open.map(([, j]) => [0, j]) })
         }
-        yield draw('check', k < count[0] ? `The empty ending from place 0 is no word, so there are ${words(count[0] - 1)}. Number ${k} is one of them.` : `The empty ending from place 0 is no word, so there ${count[0] === 2 ? 'is' : 'are'} only ${words(count[0] - 1)}. Number ${k} does not exist.`, { k }, 0, { [k < count[0] ? 'good' : 'bad']: [[1, 0]] })
+        yield draw('check', k < count[0] ? `The empty ending is no word, so there are ${words(count[0] - 1)}. Number ${k} is one of them.` : `The empty ending is no word, so there ${count[0] === 2 ? 'is' : 'are'} only ${words(count[0] - 1)}. Number ${k} does not exist.`, { k }, 0, { [k < count[0] ? 'good' : 'bad']: [[1, 0]] })
         if (k >= count[0]) return ''
         const lit = []
         let place = 0, left = k
