@@ -61,7 +61,7 @@ export default {
   hidden: [
     { name: 'A single terrace at 0', in: { heights: [0] }, breaks: 'Code that always compares with a terrace before it. Here is none, and nothing has to be done.' },
     { name: 'Equal neighbours', in: { heights: [3, 3, 5, 5, 5] }, breaks: 'Asking for a real step up between neighbours. The same height is allowed.', catches: ['Wants each terrace to be higher'] },
-    { name: 'Down all the way', in: { heights: [5, 4, 3, 2, 1] }, breaks: 'Raising everything to the 5 or lowering everything to the 1, which takes 10 each time. Meeting in the middle takes 6.', catches: ['Only raises', 'All up or all down', 'Adds up the falls'] },
+    { name: 'Down all the way', in: { heights: [9, 7, 4, 2] }, breaks: 'Raising everything to the 9 or lowering everything to the 2, which takes 14 each time. Meeting in the middle takes 10.', catches: ['Only raises', 'All up or all down', 'Adds up the falls'] },
     { name: 'One high terrace at the front', in: { heights: [9, 1, 1, 1] }, breaks: 'Only raising. That would lift three terraces by 8 instead of lowering one.', catches: ['Only raises'] },
     { name: 'One low terrace at the end', in: { heights: [4, 4, 4, 1] }, breaks: 'Lowering all terraces that are in the way. It is cheaper to raise the last one.' },
     { name: 'Two high, two low', in: { heights: [9, 9, 1, 3] }, breaks: 'Counting each fall once. The one from 9 to 1 concerns two terraces on each side.', catches: ['Adds up the falls'] },
@@ -419,7 +419,7 @@ function fewestBarrows(heights) {
   mistakes: [
     { title: 'Setting only one pin and dropping the highest', text: 'A new terrace bends the curve twice at its height, once for the way up and once for the way down. Whoever sets one pin and throws the highest away is left with one too few, and a later terrace then seems to cost nothing.', wrong: 'Sets too few pins', shows: { heights: [5, 3, 1, 2, 4] } },
     { title: 'Mending each fall by itself', text: 'The sum of all falls looks right for a single dip. But after a fall the terraces before it and behind it have to meet, and there can be several on both sides.', wrong: 'Adds up the falls', shows: { heights: [9, 9, 1, 3] } },
-    { title: 'Deciding for one direction', text: 'Raising everything or lowering everything is simple to add up, and for one high or one low terrace the better of the two is right. In a longer fall the best meeting point lies in the middle.', wrong: 'All up or all down', shows: { heights: [5, 4, 3, 2, 1] } },
+    { title: 'Deciding for one direction', text: 'Raising everything or lowering everything is simple to add up, and for one high or one low terrace the better of the two is right. In a longer fall the best meeting point lies in the middle.', wrong: 'All up or all down', shows: { heights: [9, 7, 4, 2] } },
     { title: 'Reading the final heights from the pins', text: 'A pin that slides does not mean that its terrace ends there. The pins only describe the curve. For the heights themselves you need one more pass from the end, see the questions below.' },
   ],
   questions: [
