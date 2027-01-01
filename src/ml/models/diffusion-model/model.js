@@ -234,7 +234,7 @@ export default {
     { id: 'clean', label: 'Guess the clean row', say: 'The net says what was there before the noise.' },
     { id: 'rows', label: 'No net, the formula', say: 'For known rows the best guess has a formula. It learns them by heart.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look }) {
     const { steps, rounds, size, width, sampler } = params, w = weightsOf(d, width), net = way !== 'rows', m = cloudOf(d), few = Math.min(n, KNOWN, Math.max(2, Math.floor(200000 / d)));
     const ask = net ? 1.6 * w + 700 + 40 * d : 6 * few * d + 20 * few, walks = m * steps * (ask + 60 * d) * (sampler === 'heun' ? 2 : 1), floor = examCost(n, d);

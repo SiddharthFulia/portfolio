@@ -507,7 +507,7 @@ export default {
     { id: 'power', label: 'Power iteration', say: 'Multiplies one direction again and again, then takes it out.' },
     { id: 'oja', label: "Oja's rule, row by row", say: 'Every row pulls the directions a little. No matrix is ever made.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look }) {
     const k = Math.min(params.k, d), base = 30 * n * d, sum = 1.5 * n * d * d, solve = 30 * d * d * d, held = 8 * n * d + 40 * d * d + 2e6;
     const work = { eigen: sum + solve, svd: 6 * n * d * d + 30 * d * d * d * 8, power: sum + k * params.steps * 2.5 * d * d, oja: params.rounds * n * (9 * k * d + 6 * d + 20) }[way];

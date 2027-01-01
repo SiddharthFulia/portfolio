@@ -149,7 +149,7 @@ export default {
     { id: 'tree', label: 'Tree of squares', say: 'Far points count as one body, near rows alone pull (Barnes and Hut).' },
     { id: 'exact', label: 'All pairs', say: 'Every pair of rows pulls and pushes, nothing is left out.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look }) {
     const { k } = settings(n, params), T = params.rounds, half = (n * n) / 2, full = way === 'exact' && n <= WHOLE;
     const pictures = look ? 1.2e8 + 130 * n * 165 * 6 + 12 * 160 * n * (d + 30) : 0;

@@ -452,7 +452,7 @@ export default {
     { id: 'squares', label: 'Least squares', say: 'The judge aims at 1 for real and 0 for made rows.' },
     { id: 'wasserstein', label: 'Wasserstein', say: 'The judge measures how far the made rows have to be moved.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look }) {
     const { rounds, size, width } = params, { g, j, units, penalty, round } = roundOf(d, params, way), looks = Math.min(rounds, LOOKS) + 2;
     return { ops: rounds * round + looks * (MADE * MADE * (d + 2) * 2 + MADE * 32 * (d + 40) + MADE * g) + 20 * n * d + (look ? looks * 2400 * (3 * j + 20 * units) : 0) + 2e6, bytes: 8 * (n * d + 6 * (g + j) + 30 * size * units * (1 + penalty) + 1024 * units * 2 + MADE * MADE) + 4e6 + (look ? 2e7 : 0) };

@@ -344,7 +344,7 @@ export default {
     { id: 'newton', label: 'Newton', say: 'All second derivatives together say where the lowest point should be.' },
     { id: 'lbfgs', label: 'L-BFGS', say: 'The last ten steps stand in for the second derivatives.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look, classes: k = 3 }) {
     const w = d + 1, m = k * w, pass = n * (3 * m + 25 * k + 20), seen = look ? 3e7 + 110 * 3072 * k * (1.3 * w + 20) + 750 * 400 * (3 * m + 25 * k) + 2000 * 400 * 30 : 0;
     const table = m <= TABLE ? (k * (k + 1)) / 2 * n * (0.7 * w * w + 10) + m * m * m * 0.5 : 300 * n * (4 * m + 10 * k), walk = way === 'newton' ? Math.min(25, params.rounds) * (table + 1.5 * pass) : way === 'lbfgs' ? Math.min(params.rounds, 150) * (2.2 * pass + 50 * m) : way === 'batch' ? params.rounds * (2.4 * pass + (n / params.size) * (12 * m + 400) + 15 * n) : params.rounds * (pass + 3 * m);

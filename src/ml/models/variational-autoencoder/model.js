@@ -335,7 +335,7 @@ export default {
     { id: 'warm', label: 'Price comes in slowly', say: 'First the copies get good, then the clouds have to move together.' },
     { id: 'score', label: 'Without the trick', say: 'The encoder only hears how well each draw went. It works, and it is very noisy.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   scoreNames: { bound: { label: 'Lower bound of log p(x), nats', better: 'up', form: 'number' } },
   cost({ n, d, params, look }) {
     const sizes = sizesOf(d, params), count = countOf(sizes), units = 2 * sizes.reduce((a, b) => a + b, 0) + 4 * sizes.at(-1), m = Math.min(n, 600), some = Math.min(n, 1000);
