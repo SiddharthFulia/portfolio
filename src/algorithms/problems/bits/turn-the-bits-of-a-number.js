@@ -78,7 +78,7 @@ export default {
         'To put a bit to the end of `turned`, double `turned` first. That moves everything in it one place to the left and makes room at the right.',
       ],
       right: 'The bit that is read first is moved to the left in all 31 rounds that follow. So it ends up at place 31. The bit of the second round is moved 30 times and ends up at place 30, and so on. That is exactly the order from the other side.',
-      use: 'When only a few numbers have to be turned. It is short and works for any number of bits.',
+      use: 'When only a few numbers have to be turned. It is short and works for other numbers of bits too: in Python for any, in Java and C++ up to 63, in JavaScript up to 53.',
       views: { strip: { type: 'grid', label: 'strip, read from the lower right' }, turned: { type: 'grid', label: 'turned' } },
       *steps({ strip }) {
         let turned = 0, left = strip, i = 0

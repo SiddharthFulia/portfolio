@@ -141,9 +141,9 @@ int shownDigit(long long a, long long b) {
       cost: 'There are only ten digits, so at the latest the eleventh is a repeat. After that one division finds the place.',
       idea: [
         'The next digit depends on the last one and on nothing else. So as soon as a digit appears for the second time, everything after it repeats too, in the same order.',
-        'Write the digits down until that happens. The part from the first appearance to the end of the list is one round. Now you can leave out all full rounds: the rest of `b` tells the place within the round.',
+        'Write the digits down until that happens. The part from the first appearance to the end of the list is one round. The 1 at the front can lie outside of it, as in 1, 2, 4, 8, 6 for the factor 2. Now you can leave out all full rounds: count `b` from the place where the round begins, and the remainder by its length tells the place within the round.',
       ],
-      right: 'From equal digits the same steps follow, so after its first repeat the row goes round for ever. Two places in it that are a full round apart hold the same digit. Taking the remainder by the length of the round moves `b` back by full rounds only, so the digit there is the wanted one.',
+      right: 'From equal digits the same steps follow, so after its first repeat the row goes round for ever. Two places in it that are a full round apart hold the same digit. Counted from where the round begins, the remainder by its length moves `b` back by full rounds only and never out of the round, so the digit there is the wanted one.',
       use: 'Whenever a step depends only on the state before it and there are few states. It also works for the last two or three digits, where nobody knows the length of the round by heart.',
       views: { digits: { type: 'row', label: 'shown digit after 0, 1, 2 … presses' } },
       *steps({ a, b }) {
@@ -369,8 +369,8 @@ function shownDigit(a, b) {
     { q: 'Why does the last digit repeat every four steps?', a: 'A number and its fifth power always differ by a multiple of 10. The difference can be divided by 2, because both are odd or both are even. And it can be divided by 5, because a fifth power leaves the same rest by 5 as the number itself.' },
     { q: 'Which digits have a shorter round?', a: '0, 1, 5 and 6 stay the same from the first factor on. 4 changes between 4 and 6, and 9 between 9 and 1. Only 2, 3, 7 and 8 need all four steps.' },
     { q: 'How do I get the last two digits?', a: 'Keep the remainder by 100 instead of 10. From the second factor on the last two digits repeat after 20 steps at the latest. Writing down the row until something comes back finds this without knowing it.' },
-    { q: 'Can the first digit be found in the same way?', a: 'No, because the first digit depends on everything behind it. There logarithms help: the part after the decimal point of `b · log10(a)` says how the number begins.' },
-    { q: 'What if the rest by another number is wanted?', a: 'Then the length of the round depends on that number and can be as long as the number itself. Halving the exponent and squaring takes a few dozen steps for any of them.' },
+    { q: 'Can the first digit be found in the same way?', a: 'No, because the first digit depends on everything behind it. There logarithms help: the part after the decimal point of `b · log10(a)` says how the number begins. But a `double` has only about 16 digits, and for the largest `b` here hardly any of them are left after the point.' },
+    { q: 'What if the rest by another number is wanted?', a: 'Then the length of the round depends on that number and can be as long as the number itself. Halving the exponent and squaring takes a few dozen steps for any of them. But if the number is larger than about 95 million, the products need BigInt in JavaScript, and from about 3 billion on more than 64 bits in Java and C++.' },
   ],
   related: ['power-by-halving'],
 }

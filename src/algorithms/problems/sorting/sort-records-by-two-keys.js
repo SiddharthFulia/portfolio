@@ -84,7 +84,7 @@ export default {
       ],
       right: 'The board is in order before each new runner. Everybody who is passed belongs behind the new one. The first who is not passed belongs before, and so does everybody above. So the board is in order again, and after the last runner nobody is missing.',
       use: 'For a handful of records, or when they come in one at a time and the board has to be right after each of them.',
-      views: { runners: { type: 'grid', label: 'runners' }, board: { type: 'grid', label: 'board' } },
+      views: { runners: { type: 'grid', label: 'runners' }, board: { type: 'grid', label: 'board, its top is on the left' } },
       *steps({ runners }) {
         const board = []
         yield { at: 'begin', say: runners.length ? 'Looked for: the place of each runner on the board, by team first and then by points. The board is empty, so the first one finds a place at once.' : 'Nobody ran, so the board stays empty.', vars: {}, runners: table(runners), board: table(board) }
@@ -373,8 +373,8 @@ function sortRunners(runners) {
   questions: [
     { q: 'What does it mean that a sort is stable?', a: 'Records that are equal for the rule stay in the order in which they came. The sorts of Python and JavaScript are stable, and so is Java for objects. In C++ `sort` is not, but `stable_sort` is.' },
     { q: 'How do I sort by three keys or more?', a: 'Compare by the first one that differs. In a rule that is one more line for each key. With several stable sorts, go from the least important key to the most important one.' },
-    { q: 'Which is faster, one sort or two?', a: 'One, since it does half of the work. Two sorts are handy when the keys go in different directions and a minus is not possible, for example with texts.' },
-    { q: 'Can both keys be packed into one number?', a: 'Yes, when they are small enough: team · 1,000,001 + (1,000,000 − points). Smaller teams give smaller numbers, and more points do too within a team. Then plain numbers are sorted, which is very fast, but needs 64 bits.' },
+    { q: 'Which is faster, one sort or two?', a: 'Mostly one, since it needs only about half of the comparisons. In Python two sorts can be a little faster on long lists, because a pair takes longer to compare than a number. Two sorts are also handy when the keys go in different directions and a minus is not possible, for example with texts.' },
+    { q: 'Can both keys be packed into one number?', a: 'Yes, when they are small enough: team · 1,000,001 + (1,000,000 − points). Smaller teams give smaller numbers, and more points do too within a team. Then plain numbers are sorted, which is very fast. Here they stay below 1.1 billion, so an `int` is enough. With larger keys you may need 64 bits.' },
     { q: 'How do I let a text fall as second key?', a: 'A text has no minus. Exchange the two records in this part of the rule, or sort twice: first by the text, falling, then by the other key with a stable sort.' },
   ],
 }

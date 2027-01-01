@@ -383,7 +383,7 @@ function backTooSoon(songs, k) {
   ],
   questions: [
     { q: 'Which of the two quick ways is better?', a: 'Both take n steps. The set needs room for k songs only, the map for all different ones. The map can say where the other copy was, the set can only say that there is one.' },
-    { q: 'What if the two numbers need not be equal, only close?', a: 'Then a set does not help, because it answers only “exactly this one”. Keep the last k numbers in a sorted structure and look for the nearest one, or sort them into boxes as wide as the allowed difference.' },
+    { q: 'What if the two numbers need not be equal, only close?', a: 'Then a set does not help, because it answers only “exactly this one”. Keep the last k numbers in a sorted structure and look for the nearest one, or sort them into boxes as wide as the allowed difference. With boxes, compare with the numbers in the same box and in the two beside it, because close numbers can lie on both sides of an edge.' },
     { q: 'How do I find the smallest distance between equal numbers?', a: 'Use the map of last places, but do not stop at a hit. For each song take `i - last` if there is a note, and keep the smallest of these values.' },
     { q: 'Does the order of the list matter?', a: 'Yes, the question is about places. If you sort the list first, the places are lost, unless you carry them along with the numbers.' },
   ],

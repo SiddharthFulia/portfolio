@@ -288,7 +288,7 @@ vector<int> orderByRoute(const vector<int>& parcels, const vector<int>& route) {
       id: 'key-then-sort',
       name: 'Write a key on each parcel, then sort',
       time: 'O(m + n log n)', space: 'O(n + m)',
-      cost: 'The map takes m entries. Each parcel gets its key with one look, and the sort compares two keys instead of two house numbers.',
+      cost: 'The map takes m entries. A key costs one look: Python works out one for each parcel, the other languages look up two for each comparison. The sort compares keys instead of house numbers.',
       idea: [
         'Every sort function lets you say what it shall compare. For a house on the route that is its place on the route: 0 for the first one, 1 for the second. A map from house to place answers this at once.',
         'An unknown house has no place, so invent one. All places are smaller than m, the length of the route. So m + house number is behind all of them. It also rises with the house number, just as the task wants it.',
@@ -417,8 +417,8 @@ function orderByRoute(parcels, route) {
   ],
   questions: [
     { q: 'What is a key in sorting?', a: 'A value that is worked out for each thing and compared in its place. People can be sorted by the key age, words by the key length. Here the key is the place in another list. The things themselves are only moved.' },
-    { q: 'Why not search the place in the route each time?', a: 'A search looks at up to m houses, and a sort of 50,000 parcels asks for a key more than a million times. The map answers each time with one look. For a route of five houses it makes no difference.' },
-    { q: 'How would I sort words by an alphabet of my own?', a: 'In the same way. Give each letter its place in your alphabet and compare two words by the places of their first letters that differ. Many sort functions take a list of places as the key.' },
+    { q: 'Why not search the place in the route each time?', a: 'A search looks at up to m houses, and it is needed for every key. For 50,000 parcels the Python solution works out 50,000 keys. The other three can need more than a million, because they look up two for each comparison. The map answers each time with one look. For a route of five houses it makes no difference.' },
+    { q: 'How would I sort words by an alphabet of my own?', a: 'In the same way. Give each letter its place in your alphabet and compare two words by the places of their first letters that differ. If none differs, the shorter word comes first. In Python the list of places can be the key, and the sort does all of this.' },
     { q: 'Do parcels for the same house keep their order?', a: 'With a stable sort they do, and the sort functions of Python and JavaScript are stable. In C++ use `stable_sort`. With bare numbers nobody could tell the difference.' },
     { q: 'What if house numbers may be negative?', a: 'Then `m + house` can fall into the range of the real places. Compare a pair instead: first 0 for known and 1 for unknown, then the place or the house number.' },
   ],

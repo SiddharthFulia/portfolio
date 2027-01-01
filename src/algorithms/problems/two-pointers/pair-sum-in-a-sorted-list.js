@@ -380,7 +380,7 @@ function spendExactly(prices, target) {
   questions: [
     { q: 'Why is no pair skipped when the ends move?', a: 'Because a price goes only after it was added to the best partner it could still have. If even the dearest partner is not enough, no other one is. The table of sums shows it: each step takes out a row or a column in which every sum is on the wrong side.' },
     { q: 'What is better here, a hash map or two pointers?', a: 'Both need one walk. For a sorted list the two pointers win, because they store nothing. For a list in any order the map wins, because sorting costs more than the walk.' },
-    { q: 'How do I find all pairs?', a: 'After a hit, note the pair, move both ends and go on. If equal prices should not give the same pair again, step over them on both sides. If every pair of places counts, the number of answers alone can reach n².' },
+    { q: 'How do I find all pairs?', a: 'After a hit, note the pair, move both ends and go on. If equal prices should not give the same pair again, step over them on both sides. If every pair of places counts, that is not enough: take every place of the one price with every place of the other, or, if both prices are the same, every two of its places. Then go on behind them. That can be about n²/2 pairs.' },
     { q: 'Does it work with negative numbers?', a: 'Yes. Only the order matters: a step of `lo` makes the sum larger or leaves it, a step of `hi` makes it smaller or leaves it. That is true for any numbers.' },
   ],
   related: ['pair-with-given-sum', 'three-numbers-with-sum-zero', 'two-walls-that-hold-the-most-water'],

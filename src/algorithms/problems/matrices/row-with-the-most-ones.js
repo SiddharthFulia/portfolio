@@ -437,7 +437,7 @@ function fullestRow(plan) {
   questions: [
     { q: 'Why is one look per row enough in the staircase, apart from the steps to the left?', a: 'The only question for a new row is whether it has more guests than the best one. That is the case exactly if the next seat to the left is taken too. All other seats of the row do not change the answer.' },
     { q: 'What if the ones stand on the left?', a: 'Mirror everything. Begin in the upper left corner and go right when a seat is taken, down when it is free.' },
-    { q: 'Is there a version of the walk that begins at the bottom?', a: 'Yes, from the lower right corner upwards. But then you get the last of the equally full rows, unless you also let equal rows take over.' },
+    { q: 'Is there a version of the walk that begins at the bottom?', a: 'Yes, from the lower right corner upwards. But then you get the last of the equally full rows. To get the first one, let a row also take over if its seat is taken where the guests of the best row begin, and go on up to row 0, even if the best row is completely full.' },
     { q: 'When is halving better than the staircase?', a: 'If there are few rows with very many seats. For 3 rows with a million seats halving needs about 60 looks. The staircase may have to go a million seats to the left.' },
   ],
   related: ['find-a-number-in-a-sorted-list', 'first-and-last-place-of-a-value', 'where-would-it-be-inserted'],

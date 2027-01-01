@@ -345,19 +345,19 @@ int fewestMinutes(const vector<vector<int>>& minutes) {
         const full = reached(minutes), rows = minutes.length, cols = minutes[0].length, best = full.map((row) => row.map(() => '')), goal = [rows - 1, cols - 1], head = names(minutes)
         const draw = (at, say, vars, tone = {}, arrows = []) => ({ at, say, vars, garden: { rows: minutes, ...head, tone: { now: tone.own ?? [], good: tone.way ?? [] } }, best: { rows: best, ...head, tone: { pair: tone.pair ?? [], good: tone.good ?? [] }, arrows } })
         best[0][0] = minutes[0][0]
-        yield draw('start', `An entry says in how many minutes its field can be reached at best. For the first field that is its own ${minutes[0][0]}.`, {}, { own: [[0, 0]], good: [[0, 0]] })
+        yield draw(['start', 'write'], `An entry says in how many minutes its field can be reached at best. For the first field that is its own ${minutes[0][0]}.`, {}, { own: [[0, 0]], good: [[0, 0]] })
         const line = (cells, side) => {
           for (const [r, c] of cells) best[r][c] = full[r][c]
           return `${side === 'left' ? 'The rest of the first row can only be reached from the left' : 'The rest of the first column can only be reached from above'}. Add up on the way: ${cells.length < 6 ? cells.map(([r, c]) => full[r][c]).join(', ') : `up to ${full[cells.at(-1)[0]][cells.at(-1)[1]]}`}.`
         }
         const row0 = upTo(cols).slice(1).map((c) => [0, c]), col0 = upTo(rows).slice(1).map((r) => [r, 0])
-        if (row0.length) yield draw('left', line(row0, 'left'), {}, { own: row0, pair: [[0, 0]], good: row0 }, steps([[0, 0], ...row0]))
+        if (row0.length) yield draw(['left', 'write'], line(row0, 'left'), {}, { own: row0, pair: [[0, 0]], good: row0 }, steps([[0, 0], ...row0]))
         // The first column is written row by row in the code; here it is shown at once
-        if (col0.length) yield draw('above', line(col0, 'above'), {}, { own: col0, pair: [[0, 0]], good: col0 }, steps([[0, 0], ...col0]))
+        if (col0.length) yield draw(['above', 'write'], line(col0, 'above'), {}, { own: col0, pair: [[0, 0]], good: col0 }, steps([[0, 0], ...col0]))
         for (let r = 1; r < rows; r++) for (let c = 1; c < cols; c++) {
           const up = full[r - 1][c], side = full[r][c - 1], own = minutes[r][c]
           best[r][c] = full[r][c]
-          yield draw('both', `Only two fields lead to row ${r}, column ${c}: the one above in ${up}, the one on the left in ${side}. ${up === side ? 'They are equal' : `${Math.min(up, side)} is less`}, and its own ${own} makes ${full[r][c]}.`, { r, c }, { own: [[r, c]], pair: [[r - 1, c], [r, c - 1]], good: [[r, c]] }, [[up <= side ? [r - 1, c] : [r, c - 1], [r, c]]])
+          yield draw(['both', 'write'], `Only two fields lead to row ${r}, column ${c}: the one above in ${up}, the one on the left in ${side}. ${up === side ? 'They are equal' : `${Math.min(up, side)} is less`}, and its own ${own} makes ${full[r][c]}.`, { r, c }, { own: [[r, c]], pair: [[r - 1, c], [r, c - 1]], good: [[r, c]] }, [[up <= side ? [r - 1, c] : [r, c - 1], [r, c]]])
         }
         const answer = full[rows - 1][cols - 1], way = wayBack(full)
         yield draw('end', `The last entry is the answer: ${mins(answer)}.`, {}, { own: [goal], good: [goal] })
@@ -387,7 +387,7 @@ def fewest_minutes(minutes):
                 before = best[r - 1][c]          #@ above
             else:
                 before = min(best[r - 1][c], best[r][c - 1])   #@ both
-            best[r][c] = before + minutes[r][c]
+            best[r][c] = before + minutes[r][c] #@ write
     return best[-1][-1]                          #@ end
 `,
         js: `
@@ -401,7 +401,7 @@ function fewestMinutes(minutes) {
       else if (r === 0) before = best[r][c - 1];   //@ left
       else if (c === 0) before = best[r - 1][c];   //@ above
       else before = Math.min(best[r - 1][c], best[r][c - 1]);   //@ both
-      best[r][c] = before + minutes[r][c];
+      best[r][c] = before + minutes[r][c]; //@ write
     }
   }
   return best[rows - 1][cols - 1];               //@ end
@@ -419,7 +419,7 @@ class Solution {
         else if (r == 0) before = best[r][c - 1];   //@ left
         else if (c == 0) before = best[r - 1][c];   //@ above
         else before = Math.min(best[r - 1][c], best[r][c - 1]);   //@ both
-        best[r][c] = before + minutes[r][c];
+        best[r][c] = before + minutes[r][c]; //@ write
       }
     }
     return best[rows - 1][cols - 1];             //@ end
@@ -441,7 +441,7 @@ int fewestMinutes(const vector<vector<int>>& minutes) {
       else if (r == 0) before = best[r][c - 1];  //@ left
       else if (c == 0) before = best[r - 1][c];  //@ above
       else before = min(best[r - 1][c], best[r][c - 1]);   //@ both
-      best[r][c] = before + minutes[r][c];
+      best[r][c] = before + minutes[r][c]; //@ write
     }
   }
   return best[rows - 1][cols - 1];               //@ end

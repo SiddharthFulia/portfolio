@@ -99,7 +99,7 @@ export default {
           while (k < m && text[place + k] === word[k]) k++
           const good = k === m, tone = good ? { good: range(0, m) } : { gone: range(0, k), bad: [k] }
           if (good) count++
-          yield { at: good ? ['compare', 'hit'] : 'compare', say: good ? `Place ${place}: all ${m === 1 ? 'is well, the one letter fits' : `${m} letters fit`}. That is copy number ${count}.` : `Place ${place}: ${k ? `${k === 1 ? '1 letter fits' : `${k} letters fit`}, then` : 'already here'} ${text[place + k]} and ${word[k]} differ. Go on with the next place.`, vars: { place, k, count }, text: { cells: text, at: { place }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + place)])) }, word: { cells: word, shift: place, tone } }
+          yield { at: good ? ['compare', 'grow', 'hit'] : k ? ['compare', 'grow'] : ['zero', 'compare'], say: good ? `Place ${place}: all ${m === 1 ? 'is well, the one letter fits' : `${m} letters fit`}. That is copy number ${count}.` : `Place ${place}: ${k ? `${k === 1 ? '1 letter fits' : `${k} letters fit`}, then` : 'already here'} ${text[place + k]} and ${word[k]} differ. Go on with the next place.`, vars: { place, k, count }, text: { cells: text, at: { place }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + place)])) }, word: { cells: word, shift: place, tone } }
         }
         yield { at: 'end', say: m > n ? 'So the answer is 0.' : `Further to the right the word has no room. The answer is ${count}.`, vars: { count }, text: { cells: text, at: {}, tone: {} }, word: { cells: word, shift: 0, tone: {} } }
         return count
@@ -110,9 +110,9 @@ def count_word(text, word):
     n, m = len(text), len(word)
     count = 0                                       #@ begin
     for place in range(n - m + 1):
-        k = 0
+        k = 0 #@ zero
         while k < m and text[place + k] == word[k]:   #@ compare
-            k += 1                                  #@ compare
+            k += 1 #@ grow
         if k == m:
             count += 1                              #@ hit
     return count                                    #@ end
@@ -122,9 +122,9 @@ function countWord(text, word) {
   const n = text.length, m = word.length;
   let count = 0;                                    //@ begin
   for (let place = 0; place + m <= n; place++) {
-    let k = 0;
+    let k = 0; //@ zero
     while (k < m && text[place + k] === word[k]) {  //@ compare
-      k++;                                          //@ compare
+      k++; //@ grow
     }
     if (k === m) count++;                           //@ hit
   }
@@ -137,9 +137,9 @@ class Solution {
     int n = text.length(), m = word.length();
     int count = 0;                                  //@ begin
     for (int place = 0; place + m <= n; place++) {
-      int k = 0;
+      int k = 0; //@ zero
       while (k < m && text.charAt(place + k) == word.charAt(k)) {   //@ compare
-        k++;                                        //@ compare
+        k++; //@ grow
       }
       if (k == m) count++;                          //@ hit
     }
@@ -155,9 +155,9 @@ int countWord(const string& text, const string& word) {
   int n = text.size(), m = word.size();
   int count = 0;                                    //@ begin
   for (int place = 0; place + m <= n; place++) {
-    int k = 0;
+    int k = 0; //@ zero
     while (k < m && text[place + k] == word[k]) {   //@ compare
-      k++;                                          //@ compare
+      k++; //@ grow
     }
     if (k == m) count++;                            //@ hit
   }
@@ -172,17 +172,17 @@ int countWord(const string& text, const string& word) {
       time: 'O(n + m)', space: 'O(n + m)',
       cost: 'The row has n + m + 1 signs. Each makes `k` grow by one at most, and each step back makes it smaller, so there cannot be more steps back than signs.',
       idea: [
-        'Write the word, then a sign that occurs in no text, then the text. For each place of this row ask: how many letters up to here are the same as the beginning of the row?',
+        'Write the word, then a sign that occurs in no text, then the text. For each place of this row ask: how long is the longest end of the letters up to here that is also a beginning of the row? All letters up to here together do not count, so the first number is 0.',
         'This is the table of borders. If the next letter fits behind the `k` letters found so far, the number is `k + 1`. If not, take the border of these `k` letters and try again with it, until something fits or nothing is left.',
         'The row begins with the word. So wherever the number is `m`, a copy of the word ends. Count these places.',
       ],
-      right: 'The number at a place is the longest beginning of the row that ends there. Because of the sign `#` no beginning longer than the word can come up again, so the number is never above m. If a copy of the word ends at a place, the number there is at least m, so it is exactly m. And if it is m, a copy ends there. The places with m and the copies are the same thing.',
+      right: 'The number at a place is the longest beginning of the row that ends there and is shorter than everything up to there. Because of the sign `#` no beginning longer than the word can come up again, so the number is never above m. If a copy of the word ends at a place, the number there is at least m, so it is exactly m. And if it is m, a copy ends there. The places with m and the copies are the same thing.',
       use: 'When you have a function for the table of borders already. Then the search is one line more.',
       views: { row: { type: 'row', label: 'word, #, text' }, border: { type: 'row', label: 'letters that are the same as the beginning', index: false } },
       *steps({ text, word }) {
         const row = `${word}#${text}`, m = word.length, border = [0]
         let k = 0, count = 0
-        yield { at: 'join', say: `Write “${word}”, then #, then the text. Wanted below each letter: how many letters that end here are also the beginning of the row.`, vars: { count }, row: { cells: row, tone: { now: range(0, m) } }, border: { cells: border } }
+        yield { at: 'join', say: `Write “${word}”, then #, then the text. Wanted below each letter: how many letters that end here, but not all so far, are also the beginning of the row.`, vars: { count }, row: { cells: row, tone: { now: range(0, m) } }, border: { cells: border } }
         for (let i = 1; i < row.length; i++) {
           const x = row[i], tried = []
           while (k && x !== row[k]) { tried.push(row.slice(0, k)); k = border[k - 1] }
@@ -365,7 +365,8 @@ class Solution {
       border[i] = k;                                //@ table
     }
     int k = 0, count = 0;
-    for (char letter : text.toCharArray()) {
+    for (int i = 0; i < text.length(); i++) {
+      char letter = text.charAt(i);
       while (k > 0 && letter != word.charAt(k)) {   //@ back
         k = border[k - 1];                          //@ back
       }
@@ -488,7 +489,7 @@ function countWord(text, word) {
     { q: 'Why does the sign between word and text matter?', a: 'Without it a number could get larger than the word, because beginning and end grow into each other. In “aaa” and “aaa” side by side the last number would be 5. With # it is never above m, so a hit is easy to see.' },
     { q: 'Can I use a regular expression?', a: 'A normal search does not find overlapping copies. With a lookahead such as `(?=coco)` it does, because nothing is used up. The time is then the same as trying every place.' },
     { q: 'What if I have many words to count?', a: 'Then the walk should be done once for all of them. The words go into a trie with ways back, which is the same idea as the border for more than one word. This is called Aho-Corasick.' },
-    { q: 'How large can the answer be?', a: 'At most n − m + 1, one for each place with room. That happens only if the whole text and the word consist of one letter.' },
+    { q: 'How large can the answer be?', a: 'At most n − m + 1, one for each place with room. If there is more than one such place, that happens only when text and word consist of one and the same letter.' },
   ],
   related: ['find-a-word-in-a-text', 'longest-border-of-every-beginning', 'is-the-text-one-piece-repeated'],
 }

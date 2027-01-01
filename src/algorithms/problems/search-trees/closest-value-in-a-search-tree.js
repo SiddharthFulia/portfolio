@@ -385,8 +385,8 @@ function nearestValue(root, wanted) {
     { title: 'Looking to one side only', text: 'The next larger value is not always the nearest, the next smaller one may be closer. Both have to be compared.', wrong: 'Takes the next larger value, even if a smaller one is nearer', shows: { root: [30, 10], wanted: 12 } },
   ],
   questions: [
-    { q: 'Why is one way down enough?', a: 'The values directly below and directly above the wanted one both lie on the way of a normal search. One of these two is the nearest, whatever the rest of the tree looks like.' },
-    { q: 'What if I need the k nearest values?', a: 'Find the place in the same way, then step from there to the next smaller and the next larger value in turn, and always take the nearer one. With two piles for the way down that takes about h + k steps.' },
+    { q: 'Why is one way down enough?', a: 'If the wanted value is in the tree, the search ends on it. If not, the values directly below and directly above it both lie on the way of a normal search. One of these two is the nearest, whatever the rest of the tree looks like.' },
+    { q: 'What if I need the k nearest values?', a: 'Walk down in the same way, but to the very end. Then compare the largest value up to the wanted one with the smallest one above it, take the nearer of the two and step on, but only on its side. With two piles for the way down that takes about h + k steps.' },
     { q: 'How do I do this in a sorted list?', a: 'With a binary search for the first value that is not smaller than the wanted one. The nearest is this value or the one before it.' },
     { q: 'Do the libraries have it?', a: 'Java has `floor` and `ceiling` on a `TreeSet`, C++ has `lower_bound` on a `set`. Ask for the neighbour on each side and compare the two distances. Python and JavaScript have no built-in search tree.' },
   ],

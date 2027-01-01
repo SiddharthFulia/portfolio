@@ -378,7 +378,7 @@ function cellsFor(k) {
     { title: 'Counting from 0', text: '0 has no 1 in base two, so a cell 0 would cover nothing. That is why the cells begin with 1, and the place 0 of a list belongs to cell 1.' },
   ],
   questions: [
-    { q: 'Why does k & -k give the lowest 1?', a: 'Computers store −k by turning all digits of k around and adding 1. The zeros at the end become ones and by adding 1 zeros again, and the lowest 1 stays a 1. All digits before it are the opposite, so “and” keeps nothing of them.' },
+    { q: 'Why does k & -k give the lowest 1?', a: 'Computers store −k by turning every 0 of k into a 1 and every 1 into a 0, and then adding 1. The zeros at the end become ones and by adding 1 zeros again, and the lowest 1 stays a 1. All digits before it are the opposite, so “and” keeps nothing of them.' },
     { q: 'How many cells are needed at most?', a: 'As many as k has ones in base two. Up to a billion that is 29, for example for 536,870,911, which consists of 29 ones.' },
     { q: 'Which cells change when a number of the list changes?', a: 'All that cover it. You find them by adding the lowest 1 instead of taking it away: from 5 to 6, then to 8, then to 16, until the list ends.' },
     { q: 'How do I get a sum from the 4th to the 9th number?', a: 'Work out the sum of the first 9 and take away the sum of the first 3. Both are beginnings, so each is a short walk like this one.' },
