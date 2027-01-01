@@ -320,7 +320,7 @@ function fewestRounds(beans) {
   questions: [
     { q: 'Why not use recursion for the table?', a: 'It works for small jars if the answers are remembered. For 200,000 beans the calls stand more than 26,000 deep, and Python stops at 1,000. Filling the list from 0 upwards needs no calls at all.' },
     { q: 'Is the largest step always best in such tasks?', a: 'No. With coins of 1, 3 and 4 the amount 6 takes two coins of 3, but the largest first gives 4, 1, 1. It works here because a smaller number never needs more rounds.' },
-    { q: 'Could it be done for a number with 18 digits?', a: 'Not round by round, that would take far too long. But the front digits change rarely. Numbers with the same front and the same last digit behave alike, so whole blocks can be skipped with a table.' },
+    { q: 'Could it be done for a number with 18 digits?', a: 'Not round by round, that would take far too long. But the front digits change rarely, and for the last digits only the largest of them counts. So whole blocks can be skipped with a table.' },
     { q: 'How do I show all labels?', a: 'With the largest digit just write the number down after each round. With the table, try the digits of a label and go to a number whose entry is one smaller. Repeat that until 0.' },
   ],
   related: ['fewest-steps-down-to-one', 'sum-of-digits-until-one-is-left', 'each-number-is-the-sum-of-the-three-before', 'ways-to-reach-a-sum-with-a-die'],
