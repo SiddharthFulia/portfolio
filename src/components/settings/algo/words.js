@@ -3,7 +3,8 @@ import { SECTION_BY_ID } from '../../../algorithms/sections'
 
 export const spaced = (id) => String(id).replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
 const LANGS = { javascript: 'JavaScript', typescript: 'TypeScript', cpp: 'C++', csharp: 'C#', php: 'PHP', ocaml: 'OCaml', sql: 'SQL' }
-const VERDICTS = { 'time-limit': 'Too slow', 'memory-limit': 'Too much memory', 'output-limit': 'Too much output', 'runtime-error': 'Stopped with an error', 'compile-error': 'Did not compile' }
+// As the page of a problem and the history of a visitor say them. There "Too slow" is the word for a single test.
+const VERDICTS = { 'time-limit': 'Time limit exceeded', 'memory-limit': 'Memory limit exceeded', 'output-limit': 'Output limit exceeded' }
 const BY = { judge: 'On our server', browser: 'In the browser' }
 const KIND = { run: 'Run with the samples', submit: 'Submitted' }
 
