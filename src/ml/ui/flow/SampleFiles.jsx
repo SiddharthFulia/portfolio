@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { saveBlob } from '../../../lib/saveFile'
+import Credit from '../parts/Credit.jsx'
 import { sampleFiles } from '../run/stream.js'
 import { many, size } from './fmt.js'
 import Trouble from './Trouble.jsx'
@@ -21,7 +22,7 @@ function One({ sample: s, onFile }) {
       <span>
         <b>{s.title}</b><span className="ml-small">{s.about}</span>
         <span className="ml-small ml-num">{many(s.rows)} rows{s.bytes ? `, ${size(s.bytes)}` : ''}</span>
-        {s.source?.url && <span className="ml-small">From <a className="ml-link" href={s.source.url} target="_blank" rel="noreferrer">{s.source.name}</a></span>}
+        <Credit of={s} />
       </span>
       <span className="mlf-acts">
         {onFile && <Button variant="secondary" disabled={busy} aria-label={`Use ${s.title} here`} onClick={() => make(onFile)}>Use it here</Button>}
