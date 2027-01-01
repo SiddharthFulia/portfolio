@@ -54,8 +54,9 @@ function LiveFormula({ tex, signs, put, title, ghost = false, off = false }) {
       if (!room) return
       if (!loose) need.current = el.scrollWidth
       if (room / need.current < 0.84 !== loose) { setLoose(!loose); return }
-      const k = room / el.scrollWidth
-      if (k < 0.995) el.style.fontSize = `${Math.max(0.72, k * 0.985)}em`
+      // Twice, because not everything in a formula shrinks with its letters. The last few pixels may go a little below the usual limit.
+      let size = 1
+      for (const least of [0.72, 0.68]) { const k = room / el.scrollWidth; if (k >= 0.999) break; size = Math.max(least, size * k * 0.985); el.style.fontSize = `${size}em` }
       more()
     }
     fit()
