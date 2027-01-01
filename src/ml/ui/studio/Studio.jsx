@@ -306,5 +306,5 @@ export default function Studio() {
 const placeJob = (plan) => {
   const { facts, source, slug, params, way, model, entry, most } = plan, large = facts.large && entry?.stream
   const rows = large ? facts.rows : Math.min(rowsFor(entry, facts.n), most ?? Infinity)
-  return { slug, rows, columns: facts.d, classes: facts.classes || undefined, bytes: large ? facts.large.bytes : rows * facts.d * 8, params, way, model, ...(large ? (facts.large.made ? { large: facts.large.made } : { file: source.file }) : plan.plain ? { from: { set: source.id } } : {}) }
+  return { slug, rows, columns: facts.d, classes: facts.classes || undefined, bytes: large ? facts.large.bytes : rows * facts.d * 8, params, way, model, ...(large ? (facts.large.made ? { large: facts.large.made } : { file: source.file }) : plan.plain && (facts.only || rows === facts.n) ? { from: { set: source.id } } : {}) } // of a part of its rows the rows themselves are sent
 }

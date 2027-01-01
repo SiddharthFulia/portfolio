@@ -9,7 +9,6 @@ import { about, time } from '../flow/fmt.js'
 import { LIMITS, placeFor } from '../flow/need.js'
 import { useStatus } from '../flow/status.js'
 import Credit from '../parts/Credit'
-import { speeds } from '../run/speed.js'
 import { many, plural } from './facts.js'
 import Kinds from './Kinds.jsx'
 import { secondsOn } from './measured.js'
@@ -33,7 +32,7 @@ export function Pictures({ of: set, onLeave }) {
 const SMALL = 'digits', lower = (t) => t[0].toLowerCase() + t.slice(1)
 const tooLong = (ms, most, left) => `That would take ${about(ms)}, and ${left < most ? `you have ${time(left)} left there for today` : `a training there may take ${time(most)}`}. Fewer rounds or larger batches help.`
 export function CardState({ set, job, onCan, onDigits, onFit, steady }) {
-  const status = useStatus(), place = placeFor('gpu', job, job.model, status, speeds().gpu), { code, fit, state } = place
+  const status = useStatus(), place = placeFor('gpu', job, job.model, status), { code, fit, state } = place
   const own = Object.fromEntries((job.model?.params ?? []).filter((p) => !p.ways || p.ways.includes(job.way)).map((p) => [p.id, job.params[p.id]])) // only what this way to train has
   const seconds = secondsOn(set, job.slug, own, job.way), ms = Number.isFinite(seconds) ? 1000 * seconds * job.rows / setOf(set).rows : 0, most = status?.limits?.gpu?.runMs ?? LIMITS.gpu.ms, left = 1000 * (status?.you?.secondsLeft?.gpu ?? Infinity), can = !!status && place.can && ms <= Math.min(most, left)
   const word = !ms || !place.can ? null : can ? `takes ${about(ms)}` : `would take ${about(ms)}, too long` // after the name of the model, wherever Train stands
