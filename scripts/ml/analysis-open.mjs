@@ -51,7 +51,7 @@ export default ({ A, is, yes, same, loadSet, makeRng }) => {
     const U = await walk(F.unusualOf(f, state)), rare = F.rareName(f, U), L = F.lineFor(f, U, rare.c), list = F.strangest(U), sorted = Float64Array.from(U.score).sort()
     yes(`${x}: every row has a score`, all(U.score) && U.score.length === U.n && (U.way === 'copies' || U.score.every((v) => v > 0 && v < 1)))
     yes(`${x}: the list begins with the most unusual`, list.length === Math.min(12, U.n) && list[0].score === sorted.at(-1) && list.every((e, i) => !i || e.score <= list[i - 1].score))
-    good(S.strangers(list, sorted[sorted.length >> 1], { way: U.way, rare: rare.name && { name: rare.name, hits: 1 } }, (i) => `row ${i + 1}`), x)
+    good(S.strangers(list, F.standing(U.score), { way: U.way, rare: rare.name && { name: rare.name, hits: 1 } }, (i) => `row ${i + 1}`), x)
     yes(`${x}: the line begins at a number`, Number.isFinite(L.start) && (L.best === null || Number.isFinite(L.best)))
     yes(`${x}: every row is in the drawing once`, L.up.reduce((a, v) => a + v, 0) + (L.down ?? [0]).reduce((a, v) => a + v, 0) === U.n)
     for (const t of L.scale.flat ? [] : [0, 1e-9, 0.01, 0.37, 0.5, 0.99, 1 - 1e-9, 1]) {
@@ -168,7 +168,7 @@ export default ({ A, is, yes, same, loadSet, makeRng }) => {
         if (k === 1) { is(x, got, null); continue }
         const whole = await walk(F.keptOf(one.f, one.state)), { keeps } = got
         is(`${x}: nothing else is shown`, Object.keys(got).join(), 'keeps'); is(`${x}: as many as it has`, keeps.values.length, k); same(`${x}: the same shares as with the rows`, Array.from(keeps.values), Array.from(whole.values.slice(0, k)), 1e-9); good(S.keeps(keeps), x)
-        if (keeps.need) is(`${x}: the same number for 90%`, keeps.need, whole.need); else yes(`${x}: says that it takes more: ${S.keeps(keeps)}`, /So 90% takes more than these\.$/.test(S.keeps(keeps)))
+        if (keeps.need) is(`${x}: the same number for 90%`, keeps.need, whole.need); else yes(`${x}: says that it takes more: ${S.keeps(keeps)}`, /So 90% takes more than (these|this one)\.$/.test(S.keeps(keeps)))
       }
       for (const [slug, asked] of [['independent-components', 'reduction'], ['self-organising-map', 'reduction'], ['autoencoder', 'reduction'], ['autoencoder', 'anomaly'], ['isolation-forest', 'anomaly']]) { const one = await open(slug, data, asked), bare = factsOf({ model: one.model, asked, data: null, result: { ...one.run.result } }); cut(bare, one.run, `${slug}, ${asked}, without its rows`); is(`${slug}: nothing for the report`, await openOf(bare, one.run), null) }
       const hollow = factsOf({ model, asked: 'reduction', data: { ...data, X: null }, result: { ...result } }); cut(hollow, o.run, 'the table without its rows', 'kept'); is('the table without its rows: the shares of the model', (await openOf(hollow, o.run)).keeps?.values.length, 2)
@@ -204,7 +204,8 @@ export default ({ A, is, yes, same, loadSet, makeRng }) => {
       const kinds = Array.from({ length: 30 }, (_, i) => `Kind ${i + 1}`), v = Float64Array.from({ length: 900 }, (_, i) => (i < 880 ? i % 28 : 28 + (i % 2))), few = F.folded(v, kinds, [28, 29]), plain = F.folded(v, kinds)
       yes('of 30 classes those the sentence names are told apart', few.classes.includes('Kind 29') && few.classes.includes('Kind 30') && few.classes.length === 11 && few.none === '19 others'); yes('without them the most frequent ones are', !plain.classes.includes('Kind 29'))
       is('and its rows carry that mark', v.every((c, i) => c < 28 || few.classes[few.c[i]] === kinds[c]), true)
-      is('the sentence names the same two', S.onMap({ share: 0.6, chance: 0.3, each: [{ c: 0, n: 9, share: 0.9, with: 1 }, { c: 1, n: 9, share: 0.4, with: 2 }, { c: 2, n: 9, share: 0.5, with: 1 }] }, { name: 'k', classes: ['Adelie', 'Chinstrap', 'Gentoo'] }).includes('Most mixed is Chinstrap, with Gentoo.'), true); is('by number', S.mostMixed({ each: [{ c: 0, share: 0.9, with: 1 }, { c: 1, share: 0.4, with: 2 }, { c: 2, share: 0.5, with: 1 }] }).join(), '1,2')
+      const three = { share: 0.6, chance: 0.3, each: [{ c: 0, n: 90, share: 0.9, reach: 0.9, over: 0.86, with: 1 }, { c: 1, n: 90, share: 0.4, reach: 0.4, over: 0.14, with: 2 }, { c: 2, n: 90, share: 0.5, reach: 0.5, over: 0.29, with: 1 }] }
+      is('the sentence names the same two', S.onMap(three, { name: 'k', classes: ['Adelie', 'Chinstrap', 'Gentoo'] }).includes('Most mixed is Chinstrap, with Gentoo: only 4 are of its own.'), true); is('by number', S.mostMixed(three).join(), '1,2')
     },
     'open: training once more can be stopped and begun again': async () => {
       // the worker of the page, in this process: what the walk starts, hears and ends is the real thing

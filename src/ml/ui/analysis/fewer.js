@@ -6,6 +6,7 @@ import { bestThreshold, thresholds } from '../../core/analysis.js'
 import { apply, takeRows } from '../../core/data.js'
 import { someRows } from '../../core/fit.js'
 import { eigSym, gram } from '../../core/linalg.js'
+import { num } from '../../stage/fmt.js'
 
 const ROWS = 1500, ok = Number.isFinite
 /** How the new columns of a model are called; only these models have a table of numbers that became fewer. */
@@ -81,7 +82,9 @@ export function* nearIn(P, n, K = 10) {
 }
 /**
  * Do rows that lie near each other have the same class? { share (of a row's neighbours, the mean of all rows), chance, each: [{ c, n, share, with: the class
- * most often beside it }] }. A number: { told } is the share of its differences that the mean of the neighbours tells.
+ * most often beside it, reach, over }] }. reach: the share of the neighbours of its own that a class can have at all, a few rows have only a few; over: the
+ * same with chance taken off, 0 to 1. Both are NaN for a class with one row, over also where there is nothing but this class.
+ * A number: { told } is the share of its differences that the mean of the neighbours tells.
  */
 export function alike({ at, K, n }, v, classes = 0) {
   if (!classes) {
@@ -100,6 +103,10 @@ export function alike({ at, K, n }, v, classes = 0) {
     for (let b = 0; b < classes; b++) if (b !== a && beside[a * classes + b] > (to < 0 ? 0 : beside[a * classes + to])) to = b
     each.push({ c: a, n: many[a], share: beside[a * classes + a] / (many[a] * K), with: to }); same += beside[a * classes + a]; all += many[a] * K; pairs += many[a] * (many[a] - 1); m += many[a]
   }
+  for (const e of each) {
+    const own = Math.min(K, e.n - 1), by = own > 0 ? Math.min(1, (K * (e.n - 1)) / (m - 1) / own) : NaN
+    e.reach = own > 0 ? (e.share * K) / own : NaN; e.over = by < 1 ? (e.reach - by) / (1 - by) : NaN
+  }
   return { share: all ? same / all : NaN, chance: m > 1 ? pairs / (m * (m - 1)) : NaN, each }
 }
 const MANY = 200, MARKS = 12 // so many classes the legend of the stage names
@@ -111,15 +118,34 @@ export function folded(v, classes, named = []) {
   const all = [...many].sort((a, b) => named.includes(b[0]) - named.includes(a[0]) || b[1] - a[1] || a[0] - b[0]), few = all.length > MARKS ? all.slice(0, MARKS - 1) : all, own = few.map((e) => e[0]).sort((a, b) => a - b), at = new Map(own.map((c, i) => [c, i])), left = all.length - own.length
   return { c: Float64Array.from(v, (c) => at.get(c) ?? -1), classes: own.map((c) => classes[c]), none: left ? `${left} other${left > 1 ? 's' : ''}` : null }
 }
-/** What the rows can be coloured by: [{ id, name, classes or null, of: (row of the table) → value }], the known class or number first. */
+/** The two values of a column that has no others, as [lower, higher], else null. */
+function twoOf({ X, n, d }, j) {
+  let a = NaN, b = NaN
+  for (let i = 0, p = j; i < n; i++, p += d) { const v = X[p]; if (!ok(v) || v === a || v === b) continue; if (!ok(a)) a = v; else if (!ok(b)) b = v; else return null }
+  return ok(b) ? [Math.min(a, b), Math.max(a, b)] : null
+}
+/**
+ * What the rows can be coloured by: [{ id, name, classes or null, of: (row of the table) → value }], the known class or number first. A column of names, which the
+ * model got as one yes or no for each name, is offered once with its names; a column with two values has two classes, for between them there are no steps.
+ */
 export function huesOf({ data, truth, target, columns, options }) {
-  const { X, y, d } = data, list = []
+  const { X, y, d } = data, list = [], names = new Map()
   if (y && (truth ? truth.length <= MANY : !data.classes)) list.push({ id: 'y', name: target || 'the known answer', classes: truth ?? null, of: (r) => y[r] })
-  if (!data.picture || !list.length) for (let j = 0; j < Math.min(d, 400); j++) if (!(options[j]?.length > MANY)) list.push({ id: j, name: columns[j] ?? `x${j + 1}`, classes: options[j] ?? null, of: (r) => X[r * d + j] })
-  return list
+  if (data.picture && list.length) return list
+  for (let j = 0; j < Math.min(d, 400); j++) {
+    const name = columns[j] ?? `x${j + 1}`, of = data.columns?.[j]?.of
+    if (of) {
+      if (!names.has(of)) { const own = []; names.set(of, own); list.push({ id: j, name: of, own, classes: [], of: (r) => own.findIndex((q) => X[r * d + q] > 0.5) }) }
+      names.get(of).push(j); list.find((h) => h.own === names.get(of)).classes.push(name.startsWith(`${of} = `) ? name.slice(of.length + 3) : name)
+    } else if (!(options[j]?.length > MANY)) {
+      const two = options[j] ? null : twoOf(data, j)
+      list.push(two ? { id: j, name, classes: two.map((v) => num(v)), of: (r) => (ok(X[r * d + j]) ? +(X[r * d + j] === two[1]) : -1) } : { id: j, name, classes: options[j] ?? null, of: (r) => X[r * d + j] })
+    }
+  }
+  return list.filter((h) => !(h.classes?.length > MANY))
 }
 /** How much of a hue the neighbours tell, 0 to 1, whatever it is: to find the one that is seen best. */
-export const seenBy = (a) => (a.each ? Math.max(0, (a.share - a.chance) / (1 - a.chance || 1)) : a.told) || 0
+export function seenBy(a) { const each = a.each?.filter((e) => ok(e.over)); return (each ? Math.max(0, each.reduce((s, e) => s + e.over, 0) / each.length) : a.told) || 0 }
 /** The rows in the picture with everything that is asked about them: { places, hues: [{ …hue, v: a value for each place, a: alike() }], best: which hue to begin with }. */
 export function* paintedOf(f, places) {
   const near = yield* nearIn(places.on, places.n), hues = huesOf(f), few = hues.slice(0, 40).map((hue) => { const v = Float64Array.from(places.rows, hue.of); return { ...hue, v, a: alike(near, v, hue.classes?.length) } })
@@ -149,7 +175,7 @@ const further = ({ model, data, result }) => { const params = { ...result.params
  * Without the rows it is what the model has kept of itself.
  */
 export async function* keptOf(f, state, { again = null, long = false } = {}) {
-  const { result } = f, data = f.data?.X ? f.data : null, pca = f.slug === 'pca', n = data?.n ?? result.n?.train ?? Infinity, all = pca ? Math.min(data?.d ?? state.d, Math.max(1, n - 1)) : undefined, tell = (values, total, more = false) => ({ values: Array.from(values, (v) => v / total), k: state.k, all, need: needed(values, total), more })
+  const { result } = f, data = f.data?.X ? f.data : null, pca = f.slug === 'pca', n = data?.n ?? result.n?.train ?? Infinity, all = pca ? Math.min(data?.d ?? state.d, Math.max(1, n - 1)) : undefined, tell = (values, total, more = false) => ({ values: Array.from(values, (v) => v / total), k: Math.min(state.k, values.length), all, need: needed(values, total), more })
   if (!(state.total > 0)) return null
   if (pca && data && data.d <= WIDE && !result.stream) { const { values, total } = yield* variancesOf(data.X, data.n, data.d, state); return tell(values.slice(0, all), total) }
   const own = tell(Array.from(state.variance).sort((a, b) => b - a), state.total)
@@ -278,6 +304,13 @@ export async function* unusualOf(f, state, most = 20000) {
 }
 /** The most unusual rows: [{ i, score }], i the place in `rows`. */
 export function strangest({ score, n }, most = 12) { return Array.from({ length: n }, (_, i) => i).sort((a, b) => score[b] - score[a] || a - b).slice(0, most).map((i) => ({ i, score: score[i] })) }
+/** How the highest score stands to all: { n, same: how many rows have it, mid: the score in the middle, upTo: the share of the rows that have mid or less }. */
+export function standing(score) {
+  const s = Float64Array.from(score).sort(), n = s.length, top = s[n - 1], mid = s[n >> 1], most = top - 1e-12 * Math.abs(top)
+  let same = 0, upTo = 0
+  for (const v of s) { same += v >= most; upTo += v <= mid }
+  return { n, same, mid: mid >= most ? top : mid, upTo: upTo / n }
+}
 /**
  * Places between 0 and 1 for the scores, and the way back. Where a few scores are far above the rest, each step multiplies, so that the many can still be told apart.
  * At 1 no row lies above, at 0 every row does: the line then stands a hair under the lowest. flat: all scores are the same.

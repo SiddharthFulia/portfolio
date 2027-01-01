@@ -46,6 +46,7 @@ export function Limit({ f, run }) {
           <div className="mla-cut-now"><output className="ml-num">{shownCut(cut)}</output><span>
             <Button variant="subtle" className="!min-h-[44px]" disabled={cut === L.start} onClick={() => setMoved(null)}>Back to {num(L.start)}</Button>
             {L.best !== null && <Button variant="subtle" className="!min-h-[44px]" disabled={cut === L.best} onClick={() => setMoved(L.best)}>Best balance, {shownCut(L.best)}</Button>}</span></div>
+          {name && known > 0 && <Say className="ml-small">{S.bothSides(known, U.n - known, name)}</Say>}
         </div>
         <div className="mla-four" aria-live="polite">
           <Say className="mla-say">{S.atLimit(now, U.n, name)}</Say>

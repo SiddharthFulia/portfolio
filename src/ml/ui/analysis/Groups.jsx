@@ -61,7 +61,7 @@ export function Traits({ f }) {
   if (m.ids.length < 2 || d < 2) return null
   const groups = m.ids.slice(0, 12)
   return (
-    <Chapter title="What sets the groups apart" say={groups.slice(0, 3).map((_, g) => S.groupTraits(m, f, undefined, g)).join(' ')} note={`The numbers are deviations from the mean of all rows: 1 is high, −1 is low, 0 is average.${d > cols.length ? ` The ${cols.length} columns that differ most, out of ${num(d)}.` : ''}`}>
+    <Chapter title="What sets the groups apart" say={groups.slice(0, 3).map((_, g) => S.groupTraits(m, f, undefined, g)).join(' ')} note={`The numbers say how far a group is from the mean of all rows: 1 is high, −1 is low, 0 is average.${d > cols.length ? ` The ${cols.length} columns that differ most, out of ${num(d)}.` : ''}`}>
       <div className="mla-cross mla-traits" tabIndex={0} role="region" aria-label="Means of the groups">
         <table style={{ '--k': groups.length }}>
           <caption className="sr-only">Rows are columns of the table, columns are the groups</caption>

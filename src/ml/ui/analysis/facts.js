@@ -112,7 +112,8 @@ export function factsOf({ model = null, task = null, asked = null, data = null, 
   if (!at && result.scores?.test) f.tested = result.scored?.test || result.held?.rows || 0
   if (at && counted > at.n) Object.assign(f, { part: { shown: at.n, of: counted }, tested: counted })
   else if (at && !held && !stream?.sampled && result.n?.train > at.n) f.part = { shown: at.n, of: result.n.train, first: !stream } // core/run.js looks at the first 20,000
-  const known = scoresOf(model), score = (id, extra = {}) => { const v = extra.value ?? sc[id], how = known[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: (open && LABELS[slug]?.[id]) ?? how.label, value: v, form: how.form, text: shownScore(v, how.form), say: (open && (HERE[slug]?.[id] ?? OPEN[id])) ?? WHAT[id] ?? '', ...extra }) }
+  const whole = open && S.clean(sc.kept) === 1 ? { kept: 1, rebuild: 0 } : {} // everything is kept: what is left over is only rounding
+  const known = scoresOf(model), score = (id, extra = {}) => { const v = extra.value ?? (Number.isFinite(sc[id]) ? whole[id] : null) ?? sc[id], how = known[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: (open && LABELS[slug]?.[id]) ?? how.label, value: v, form: how.form, text: shownScore(v, how.form), say: (open && (HERE[slug]?.[id] ?? OPEN[id])) ?? WHAT[id] ?? '', ...extra }) }
   const trained = result.rows?.train && data?.y ? result.rows.train : null, ctx = { classes: f.classes, columns, target }
 
   if (kind === 'class' && at?.y && k > 1) {
@@ -148,7 +149,7 @@ export function factsOf({ model = null, task = null, asked = null, data = null, 
     const off = kind === 'number' && sc.mae !== undefined, share = kind === 'class' && sc.accuracy !== undefined, on = result.scores?.test ? (f.tested ? `${S.count(f.tested)} the model has not seen` : 'rows the model has not seen') : 'the rows it learned from'
     if (off) f.scores.sort((a, b) => (b.id === 'mae') - (a.id === 'mae'))
     f.head = off ? `On ${on}, it is off by ${S.value(sc.mae, target)} on average.` : share ? `On ${on}, it names ${S.percent(sc.accuracy)} right.` : main ? `${main.label}: ${main.text}` : end || 'The training has ended.'; if (main && end) f.note = end
-    const own = open && S.headOpen({ slug, asked, way: result.way, params: result.params, scores: sc, d: data?.d ?? result.d ?? columns.length, of: S.ownColumns(data?.columns).length || columns.length || data?.d || result.d, photo: !!data?.picture, n: f.tested, held: !!held, marked: at && slug === 'isolation-forest' ? at.p.reduce((a, v) => a + (v > 0), 0) : null })
+    const own = open && S.headOpen({ slug, asked, way: result.way, params: result.params, scores: sc, d: data?.d ?? result.d ?? columns.length, of: S.ownColumns(data?.columns).length || columns.length || data?.d || result.d, photo: !!data?.picture, n: f.tested, held: !!held, names: data?.columns, marked: at && slug === 'isolation-forest' ? at.p.reduce((a, v) => a + (v > 0), 0) : null })
     if (own) Object.assign(f, own)
     if (kind !== 'other' && !at) f.note = 'The single answers of this run were not kept, so only its scores can be shown.'
   }

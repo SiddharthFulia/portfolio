@@ -70,11 +70,11 @@ export function Keeps({ f, run }) {
   if (w.state === 'failed') return <Gone title={title} w={w} />
   if (w.state === 'done' && !m) return null
   return (
-    <Chapter title={title} say={m ? S.keeps(m) : 'Each new column keeps a part of what tells the rows apart, the first one the most.'} note={m && (f.slug === 'pca' ? 'The differences are the variance of all columns together. The upright line is where this model stopped.' : 'The differences are measured as the kernel sees them. The upright line is where this model stopped.')}
+    <Chapter title={title} say={m ? S.keeps(m) : 'Each new column keeps a part of what tells the rows apart, the first one the most.'} note={m && S.join(f.slug === 'pca' ? 'The differences are the variance of all columns together.' : 'The differences are measured as the kernel sees them.', 'The upright line is where this model stopped.', f.slug === 'pca' && S.asNames(f.data?.columns))}
       aside={m?.more && !busy && <>{long.state === 'failed' && <p className="ml-small" role="status">That could not be worked out here.</p>}<Button className="mla-start !min-h-[44px]" onClick={long.start}>{long.state === 'failed' ? 'Try again' : 'Find out how many it takes'}</Button></>}>
       {w.state !== 'done' && <Busy w={w}>Working out what each column keeps</Busy>}
       {busy && <Working of={long} onStop={long.stop}>Working out more new columns</Working>}
-      {view && <WithNumbers name="the new columns" table={() => { let sum = 0; return { head: ['New column', 'Keeps', 'Together'], rows: m.values.slice(0, 100).map((v, i) => [`Component ${i + 1}`, S.percent(v), S.percent((sum += v))]) } }}><View id="series" view={view} head high="auto" /></WithNumbers>}
+      {view && <WithNumbers name="the new columns" table={() => { let sum = 0; return { head: ['New column', 'Keeps', 'Together'], rows: m.values.slice(0, 100).map((v, i) => [`Component ${i + 1}`, S.percent(S.clean(v)), S.percent(S.clean(sum += v))]) } }}><View id="series" view={view} head high="auto" /></WithNumbers>}
     </Chapter>
   )
 }
@@ -125,12 +125,12 @@ export function Near({ f, run }) {
 export function Rebuilt({ f, run }) {
   const photo = F.photo(f.data), title = photo ? 'Where the copies go wrong' : 'Which columns it rebuilds worst', w = useWork(() => walks.copies(f, run), f.result), m = w.value
   if (w.state === 'failed') return <Gone title={title} w={w} />
-  const from = m && (m.held ? `Measured on ${S.count(m.n)} it has not seen.` : `Measured on ${S.count(m.n)} it learned from.`), list = m?.columns ?? [], top = Math.max(1, ...list.map((c) => c.share)), { worst, share } = m && photo ? F.spots(m) : {}
+  const from = m && (m.held ? `Measured on ${S.count(m.n)} it has not seen.` : `Measured on ${S.count(m.n)} it learned from.`), list = m?.columns ?? [], { worst, share } = m && photo ? F.spots(m) : {}
   return (
     <Chapter title={title} say={!m ? 'Each row goes through the narrow middle and is rebuilt. What is missing afterwards shows what the middle left out.' : photo ? S.copiesOfPictures(Math.floor(worst / f.data.picture[1]), worst % f.data.picture[1], share) : S.copies(list)} note={m && `${photo ? 'The stronger a point is lit, the more of it is lost.' : 'A column of which everything is lost is as good as not there: its copy always says the mean.'} ${from}`}>
       {!m ? <Busy w={w}>Rebuilding the rows</Busy> : photo ? <Cells v={m.lost.map((v) => v / (m.sum || 1))} size={f.data.picture} words="What the copies lose at each point of the picture" tell={(v) => `${S.percent(v)} of all that is lost`} /> : list.length > 0 && (
         <div className="mla-classes mla-lost-in">
-          <dl>{list.slice(0, 12).map((c) => <div key={c.j}><dt title={c.name}><Say as="span">{S.bare(c.name)}</Say></dt><dd><span className="mla-len"><i style={{ width: `${(c.share / top) * 100}%`, '--tone': 'rgb(var(--accent-c))' }} /></span><strong>{S.percent(c.share, 0)}</strong></dd></div>)}</dl>
+          <dl>{list.slice(0, 12).map((c) => <div key={c.j}><dt title={c.name}><Say as="span">{S.bare(c.name)}</Say></dt><dd><span className="mla-len"><i style={{ width: `${Math.min(1, c.share) * 100}%`, '--tone': 'rgb(var(--accent-c))' }} /></span><strong>{S.lostShare(c.share)}</strong></dd></div>)}</dl>
           {list.length > 12 && <Say className="ml-small">{`The 12 worst of ${num(list.length)} columns.`}</Say>}
         </div>
       )}

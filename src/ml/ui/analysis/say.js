@@ -33,13 +33,22 @@ export const named = (name) => { const s = shown(name).trim(); return s === NAME
 export const plain = (v) => num(v)
 /** learningRate → Learning rate */
 export const nameOfId = (id) => words(id)
+const LARGE = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]
+/** 36,600,000 → 36.6 million; what is shorter or longer stays as num() has it. */
+const spoken = (v) => { const a = Math.abs(v), by = a >= 1e7 && a < 1e15 && LARGE.find(([e]) => a >= e); return by ? `${num(v / by[0])} ${by[1]}` : num(v) }
 /** A value with its unit: 312 g */
-export const value = (v, name) => { const u = unitOf(name); return `${num(v)}${u ? (u === '%' ? u : ` ${u}`) : ''}` }
+export const value = (v, name) => { const u = unitOf(name); return `${spoken(v)}${u ? (u === '%' ? u : ` ${u}`) : ''}` }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const verb = (n, one, many) => (n === 1 ? one : many)
 /** x of n as words: all 12, none of the 12, 3 of 12 */
 const of = (x, n) => (x === n ? (n === 1 ? 'the only one' : `all ${big(n)}`) : x === 0 ? `none of the ${big(n)}` : `${big(x)} of ${big(n)}`)
 export const join = (...parts) => parts.filter(Boolean).join(' ')
+/** the one row, both rows, all 12 rows */
+const every = (n, one = 'row', many = `${one}s`) => (n === 1 ? `the one ${one}` : n === 2 ? `both ${many}` : `all ${big(n)} ${many}`)
+/** A number as it stands in a sentence, with its verb: 1 is, 1.9 are */
+const be = (text) => `${text} ${text === '1' ? 'is' : 'are'}`
+/** A share that misses 0 or 1 only by the rounding of its sum. */
+export const clean = (v) => (v > 1 - 1e-9 ? 1 : v < 1e-9 ? 0 : v)
 
 /* ── How much one may believe ── */
 
@@ -85,7 +94,8 @@ export function headGroups(s, { thing = 'group' } = {}) {
 }
 const apart = (v) => (!ok(v) ? '' : v >= 0.7 ? 'They are clearly apart.' : v >= 0.5 ? 'They are apart, with some rows in between.' : v >= 0.25 ? 'They touch or overlap in many places.' : 'They overlap so much that other borders would be as good.')
 export function headStrays(marked, n) {
-  return marked === 0 ? `None of the ${big(n)} rows stands out.` : `${cap(count(marked, 'row'))} of ${big(n)} ${verb(marked, 'stands', 'stand')} out.`
+  if (marked === n) return `${cap(every(n))} ${verb(n, 'stands', 'stand')} out.`
+  return marked === 0 ? `${n === 1 ? 'The one row does not stand' : `${n === 2 ? 'Neither of the two rows' : `None of the ${big(n)} rows`} stands`} out.` : `${cap(count(marked, 'row'))} of ${big(n)} ${verb(marked, 'stands', 'stand')} out.`
 }
 /** What to expect on other rows. */
 /** A large file: the scores count all rows, the pictures a part. */
@@ -401,19 +411,30 @@ export const time = (ms) => (!ok(ms) ? '–' : ms < 1000 ? `${num(Math.max(1, Ma
 
 export const FAR = 'How far apart two groups lie, and how wide they are, means little here. What counts is who lies near whom.'
 const nearby = (t) => (t >= 0.95 ? 'Rows that lie near each other on the map are near each other in the table too.' : t >= 0.85 ? 'Most rows that lie near each other on the map are near each other in the table too.' : t >= 0.7 ? 'Many rows lie beside others on the map that they are not near in the table.' : 'The map says little: rows that lie near each other are often far apart in the table.')
+const noLess = (k, d, what, old = 'old ones') => (k >= d ? `There are ${k > d ? 'more' : 'as many'} ${what} ${k > d ? 'than' : 'as'} ${old}, so this is no reduction.` : '')
+const gone = (lost, k) => `${lost < 0.001 ? 'Less than 0.1% is' : `The other ${percent(lost)} ${percent(lost) === '1%' ? 'is' : 'are'}`} lost when only ${k === 1 ? 'this one is' : 'these are'} kept.`
+/** Why a forest marks so many rows, or none. */
+function whyMarked(marked, n, { auto, share }) {
+  if (auto) return `${marked === 0 ? 'No score lies' : marked === 1 ? 'Its score lies' : 'Their scores lie'} above 0.5, the score of a row that takes as many cuts as expected.`
+  if (!ok(share)) return ''
+  const told = `The limit was set to mark ${percent(share)} of the rows`
+  return marked === 0 ? `${told}, ${share * n < 1 ? 'and that is less than one row here' : 'but the highest scores are all the same, so no line parts them'}.` : `${told}, so the number alone says nothing. What counts is which ${marked === 1 ? 'row it is' : 'rows they are'}.`
+}
 /**
  * What such a model did, in one sentence and a second one, or null when its scores don't say it. d: the columns it got, of: the columns as the visitor knows them,
- * photo: they are the points of a picture, n: the rows it was measured on, held: it has not seen them, marked: how many of them the isolation forest marks.
+ * photo: they are the points of a picture, n: the rows it was measured on, held: it has not seen them, marked: how many of them the isolation forest marks,
+ * names: data.columns, to say why d is more than of. Shares come as the run has them; clean() takes the rounding off.
  */
-export function headOpen({ slug, asked, way, params = {}, scores: s = {}, d, of = d, photo = false, n = 0, held = false, marked = null }) {
-  const old = photo ? 'the pictures' : of === 1 ? 'the column' : `the ${big(of)} columns`, k = params.k && Math.min(params.k, slug === 'kernel-pca' ? Infinity : d), keep = k === 1 ? 'keeps' : 'keep'
-  if (slug === 'isolation-forest' && marked !== null && n) return { head: headStrays(marked, n), note: params.auto ? 'Their scores lie above 0.5, the score of a row that takes as many cuts as expected.' : ok(params.share) ? `The limit was set to mark ${percent(params.share)} of the rows, so the number alone says nothing. What counts is which rows they are.` : '' }
-  if (slug === 'pca' && k && ok(s.kept)) return { head: `${count(k, 'new column')} ${keep} ${percent(s.kept)} of the differences in ${old}.`, note: s.kept < 1 ? `The other ${percent(1 - s.kept)} are lost when only ${k === 1 ? 'this one is' : 'these are'} kept.` : 'Nothing is lost.' }
-  if (slug === 'kernel-pca' && k && ok(s.kept)) return { head: `${count(k, 'new column')} ${keep} ${percent(s.kept)} of the differences that the kernel sees.`, note: params.kernel === 'line' ? '' : 'The kernel sees bent shapes as well, so this share can’t be compared with that of a plain PCA.' }
-  if (slug === 'independent-components' && k && ok(s.kept)) return { head: `${count(k, 'signal')} ${keep} ${percent(s.kept)} of the differences in ${old}.`, note: 'Signals have no order, and each could as well stand upside down. What counts is which columns it is in.' }
+export function headOpen({ slug, asked, way, params = {}, scores: s = {}, d, of = d, photo = false, n = 0, held = false, marked = null, names = null }) {
+  const old = photo ? 'the pictures' : of === 1 ? 'the column' : `the ${big(of)} columns`, k = params.k && Math.min(params.k, slug === 'kernel-pca' ? Infinity : d), keep = k === 1 ? 'keeps' : 'keep', kept = clean(s.kept)
+  const less = (what) => join(noLess(k, d, what, d > of ? 'the model was given' : 'old ones'), k > of && asNames(names)) // a column of names is several for the model
+  if (slug === 'isolation-forest' && marked !== null && n) return { head: headStrays(marked, n), note: whyMarked(marked, n, params) }
+  if (slug === 'pca' && k && ok(s.kept)) return { head: `${count(k, 'new column')} ${keep} ${percent(kept)} of the differences in ${old}.`, note: join(kept < 1 ? gone(1 - kept, k) : 'Nothing is lost.', less('new columns')) }
+  if (slug === 'kernel-pca' && k && ok(s.kept)) return { head: `${count(k, 'new column')} ${keep} ${percent(kept)} of the differences that the kernel sees.`, note: join(params.kernel === 'line' ? '' : 'The kernel sees bent shapes as well, so this share can’t be compared with that of a plain PCA.', less('new columns')) }
+  if (slug === 'independent-components' && k && ok(s.kept)) return { head: `${count(k, 'signal')} ${keep} ${percent(kept)} of the differences in ${old}.`, note: join('Signals have no order, and each could as well stand upside down. What counts is which columns it is in.', less('signals')) }
   if (slug === 'autoencoder' && ok(s.kept)) {
     const through = way === 'sparse' ? `Through ${big(params.units)} units, most of them silent,` : params.middle ? `From ${count(Math.max(1, Math.min(params.middle, d - 1)), 'number')} for each row` : 'From the numbers in its middle'
-    return { head: s.kept > 0 ? `${through} it rebuilds ${percent(s.kept)} of the differences in ${old}.` : 'Its copies of the rows are no better than the mean of all rows.', note: join(asked === 'anomaly' ? 'A row that it rebuilds badly is unlike the others.' : '', held && n ? `Measured on ${count(n)} it has not seen.` : '') }
+    return { head: kept > 0 ? `${through} it rebuilds ${percent(kept)} of the differences in ${old}.` : 'Its copies of the rows are no better than the mean of all rows.', note: join(asked === 'anomaly' ? 'A row that it rebuilds badly is unlike the others.' : '', held && n ? `Measured on ${count(n)} it has not seen.` : '') }
   }
   if ((slug === 't-sne' || slug === 'umap') && ok(s.trust)) return { head: nearby(s.trust), note: FAR }
   if (slug === 'self-organising-map' && ok(s.trust)) return { head: nearby(s.trust), note: params.across && params.up ? `The map has ${big(params.across)} × ${big(params.up)} places, and each row goes to the one it is most like.` : '' }
@@ -423,64 +444,97 @@ export function headOpen({ slug, asked, way, params = {}, scores: s = {}, d, of 
 /** What to know before such a picture is read. places: placesOf of fewer.js. */
 export const aboutMap = ({ k, n, of }, slug) => join(slug === 't-sne' || slug === 'umap' ? FAR : '', slug === 'self-organising-map' ? 'Rows that went to the same place of the map are spread around it, so that each can be seen.' : '', k > 2 ? `The first two of ${big(k)} new columns.` : k === 1 ? 'There is one new column. How high a dot lies means nothing, it only keeps the dots apart.' : '', sample(n, of))
 /** The class whose rows lie most among others, and the one they lie among, as the sentence names them: two numbers, or none. a: alike() of fewer.js. */
-export function mostMixed(a) { const low = a.each?.length > 2 ? [...a.each].sort((p, q) => p.share - q.share)[0] : null; return low && low.share < 0.95 && low.with >= 0 ? [low.c, low.with] : [] }
+export function mostMixed(a) {
+  const list = (a.each ?? []).filter((e) => ok(e.reach)).sort((p, q) => p.reach - q.reach), low = list[0]
+  if (!low || low.reach >= 0.95 || low.with < 0 || (a.each.length === 2 && list.at(-1).reach - low.reach < 0.1)) return [] // of two that are mixed alike none is the one
+  return [low.c, low.with]
+}
 /** The picture of the rows in two new columns, coloured by one column. a: alike() of fewer.js, hue: { name, classes }, K: neighbours that were asked. */
 export function onMap(a, { name, classes }, K = 10) {
   const what = column(name)
   if (!classes) {
     if (!ok(a.told)) return `${what} is the same in every row, so there is nothing to see.`
-    const tell = `The ${big(K)} nearest rows in the picture tell ${percent(a.told, 0)} of its differences.`
+    const times = 1 / Math.sqrt(Math.max(1e-12, 1 - a.told)), tell = `A guess from the ${big(K)} nearest rows in the picture is ${times < 1.0005 ? 'no better than' : times < 1.05 ? 'hardly better than' : `${times > 100 ? 'over 100' : num(times, 2)} times as close as`} the mean of all rows.`
     return a.told >= 0.8 ? `${what} changes step by step across the picture. ${tell}` : a.told >= 0.35 ? `${what} can be seen in the picture, but not sharply. ${tell}` : `${what} can hardly be seen in the picture. ${tell}`
   }
   if (a.each.length < 2) return 'All rows here are of one class.'
-  const over = (a.share - a.chance) / (1 - a.chance || 1), mixed = mostMixed(a), first = over >= 0.9 ? `Rows with the same ${what} lie together.` : over >= 0.5 ? `Rows with the same ${what} mostly lie together.` : over >= 0.15 ? `Rows with the same ${what} lie together only in part.` : `${what} can hardly be seen in the picture.`
-  const near = `Of the ${big(K)} nearest rows, ${num(a.share * K, 2)} are of the same class; by chance it would be ${num(a.chance * K, 2)}.`
-  return join(first, near, mixed.length ? `Most mixed is ${named(classes[mixed[0]])}, with ${named(classes[mixed[1]])}.` : '')
+  // judged class by class: where one of them has nearly all rows, the rows say little about the others
+  const each = a.each.filter((e) => ok(e.over)), mean = each.reduce((s, e) => s + e.over, 0) / each.length, seen = each.filter((e) => e.over >= 0.5).length
+  if (!each.length) return `No two rows have the same ${what}, so there is nothing to compare.`
+  const first = mean >= 0.9 && seen === each.length ? `Rows with the same ${what} lie together.` : mean >= 0.5 && seen * 3 >= each.length * 2 ? `Rows with the same ${what} mostly lie together.` : mean >= 0.15 || seen ? `Rows with the same ${what} lie together only in part.` : `${what} can hardly be seen in the picture.`
+  const many = (share) => { const text = num(share * K, 2); return text === '0' ? 'none is' : text === String(K) ? `all ${be(text)}` : be(text) }, [low, other] = mostMixed(a), m = a.each.find((e) => e.c === low)
+  const near = `Of the ${big(K)} nearest rows, ${many(a.share)} of the same class; by chance it would be ${num(a.chance * K, 2)}.`, own = m && many(m.share)
+  return join(first, near, m ? `Most mixed is ${named(classes[low])}, with ${named(classes[other])}${m.over < 0.5 && m.n > K ? `: ${own.startsWith('none') ? '' : 'only '}${own} of its own` : ''}.` : '')
+}
+/** Columns of names, which the model gets as one yes or no for each name. list: data.columns. */
+export function asNames(list) {
+  const many = new Map()
+  for (const c of list ?? []) if (c?.of) many.set(c.of, (many.get(c.of) ?? 0) + 1)
+  const own = [...many].filter(([, n]) => n > 1)
+  if (!own.length) return ''
+  const first = own.length > 3 ? 'Each column of names counts once for each name' : `${listOf(own.map(([name, n], i) => `${column(name)} ${i ? 'as' : 'counts as'} ${big(n)}${i ? '' : ' columns'}`))}, one for each name`
+  return `${first}, which makes ${big(list.length)} in all.`
 }
 /** What the new columns keep. values: the shares, the greatest first, k: how many the model keeps, all: how many there can be, need: needed() for 90 %, 0 if not reached. */
 export function keeps({ values, k, all, need }) {
-  const sum = (m) => percent(values.slice(0, m).reduce((a, v) => a + v, 0)), first = k === 1 ? `Component 1 keeps ${sum(1)} of the differences.` : `Component 1 keeps ${sum(1)} of the differences, the first ${big(k)} together ${sum(k)}.`
-  return join(first, need === 1 ? 'For 90% one is enough.' : need > 1 ? `For 90% it takes ${need === all ? `all ${big(all)}` : `${big(need)}${ok(all) ? ` of ${big(all)}` : ''}`}.` : values.length > k ? `Even ${big(values.length)} hold only ${sum(values.length)}, so 90% takes more than that.` : 'So 90% takes more than these.')
+  const sum = (m) => percent(clean(values.slice(0, m).reduce((a, v) => a + v, 0))), first = k === 1 ? `Component 1 keeps ${sum(1)} of the differences.` : `Component 1 keeps ${sum(1)} of the differences, the first ${big(k)} together ${sum(k)}.`
+  return join(first, need === 1 ? 'For 90% one is enough.' : need > 1 ? `For 90% it takes ${need === all ? (all === 2 ? 'both' : `all ${big(all)}`) : `${big(need)}${ok(all) ? ` of ${big(all)}` : ''}`}.` : values.length > k ? `Even ${big(values.length)} hold only ${sum(values.length)}, so 90% takes more than that.` : `So 90% takes more than ${k === 1 ? 'this one' : 'these'}.`)
 }
 /** A tie as the table writes it: always two decimals, and no 0 with a sign. */
 export const tie = (v) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2).replace('-', '−'))
 /** Which old columns go with each new one: every strong tie, in both directions, by the same measure. T: tiesOf, names: of the new columns. */
 export function ties({ r, d, k }, columns, names, most = 3) {
   return Array.from({ length: Math.min(k, most) }, (_, c) => {
-    const all = Array.from({ length: d }, (__, j) => ({ j, v: r[j * k + c] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), strong = all.filter((t) => Math.round(Math.abs(t.v) * 100) >= 50), list = strong.length ? strong : all.filter((t) => Math.abs(t.v) >= 0.3).slice(0, 1)
+    const all = Array.from({ length: d }, (__, j) => ({ j, v: r[j * k + c] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), from = (least) => all.filter((t) => Math.round(Math.abs(t.v) * 100) >= least), strong = from(50), list = strong.length ? strong : from(30)
     if (!list.length) return `${names[c]} follows no single column.`
     const side = (up) => listOf(list.filter((t) => t.v > 0 === up).map((t) => column(columns[t.j]))), up = side(true), down = side(false), little = strong.length ? '' : ' a little'
     return `${names[c]} ${up && `rises${little} with ${up}`}${up && down && `${list.length > 2 ? ',' : ''} and `}${down && `falls${little} with ${down}`}.`
   }).join(' ')
 }
 /** T: trustOf of fewer.js. */
-export const stays = ({ near, K, chance }) => `Of the ${big(K)} nearest rows in the table, ${num(near * K, 2)} are also among the ${big(K)} nearest on the map. By chance it would be ${num(chance[K - 1] * K, 2)}.`
+export const stays = ({ near, K, chance }) => `Of the ${big(K)} nearest rows in the table, ${be(num(near * K, 2))} also among the ${big(K)} nearest on the map. By chance it would be ${num(chance[K - 1] * K, 2)}.`
 export const trusted = ({ trust, looked, n }, of) => join(`The trustworthiness is ${num(trust)}. It falls when rows lie side by side on the map that are far apart in the table: 1 is best, about 0.5 is chance.`, n < of ? `Worked out on ${big(n)} of ${big(of)} rows, picked by chance.` : looked < n ? `Looked at from ${big(looked)} of the ${big(n)} rows.` : '')
 /** What the copies lose, column by column. list: [{ name, share }], the worst first. */
 export function copies(list) {
   if (!list.length) return 'No column has differences that could be lost.'
-  const worst = list[0], best = list.at(-1), how = worst.share >= 1 ? 'the copy is no better than its mean' : `${percent(worst.share, 0)} of its differences are lost`
-  if (list.length === 1) return `In ${column(worst.name)} ${how}.`
-  if (worst.share - best.share < 0.02) return `All columns are rebuilt about equally well: of each, about ${percent(worst.share, 0)} of the differences are lost.`
-  return `Worst rebuilt is ${column(worst.name)}: ${how}. Best is ${column(best.name)} with ${percent(best.share, 0)}.`
+  const worst = list[0], best = list.at(-1), all = (c) => c.share >= 0.995, how = (c) => (all(c) ? 'the copy is no better than its mean' : `${clean(c.share) ? lostShare(c.share) : 'none'} of its differences are lost`)
+  if (!clean(worst.share)) return 'The copies are exact: nothing is lost in any column.'
+  if (list.length === 1) return `In ${column(worst.name)} ${how(worst)}.`
+  if (all(best)) return 'In no column is the copy better than the mean of the column.'
+  if (worst.share - best.share < 0.02) { const p = lostShare(worst.share); return `All columns are rebuilt about equally well: of each, ${p.startsWith('under') ? '' : 'about '}${p} of the differences are lost.` }
+  return `Worst rebuilt is ${column(worst.name)}: ${how(worst)}. Best is ${column(best.name)}: ${how(best)}.`
 }
+/** How much of a column is lost. A copy that is worse than the mean has lost everything, not more than that. */
+export const lostShare = (v) => percent(Math.min(1, clean(v)), 0)
 export const copiesOfPictures = (row, col, share) => `Most is lost at row ${big(row + 1)}, column ${big(col + 1)}. The ten worst points make up ${percent(share, 0)} of all that is lost.`
-/** The most unusual rows. list: strangest(), mid: the score in the middle of all, rare: { name, hits } when one class is known to be the unusual one. */
-export function strangers(list, mid, { way, rare = null }, rowName) {
-  const top = list[0], first = way === 'copies' ? `${cap(rowName(top.i))} is rebuilt worst: its error is ${num(top.score)}. Half of all rows have less than ${num(mid)}.` : `${cap(rowName(top.i))} is the most unusual, with a score of ${num(top.score)}. Half of all rows have less than ${num(mid)}.`, m = list.length
-  return join(first, rare ? `${rare.hits === m ? `All ${big(m)} rows in this list` : rare.hits === 0 ? `None of the ${big(m)} rows in this list` : `Of the ${big(m)} rows in this list ${big(rare.hits)}`} ${rare.hits === 0 || rare.hits === 1 ? 'is' : 'are'} ${named(rare.name)}.` : '')
+/** The most unusual rows. list: strangest(), all: standing() of fewer.js, rare: { name, hits } when one class is known to be the unusual one. */
+export function strangers(list, { mid, same, upTo, n }, { way, rare = null }, rowName) {
+  const score = list[0].score, top = num(score), copies = way === 'copies', a = copies ? 'an error' : 'a score', m = list.length, names = list.slice(0, same).map((e) => rowName(e.i))
+  if (same === n) return `Every row has the same ${copies ? 'error' : 'score'}, ${top}, so none is more unusual than the others.`
+  const first = same === 1 ? `${cap(names[0])} is ${copies ? 'rebuilt worst' : 'the most unusual'}, with ${a} of ${top}.` : `${same > 3 || names.length < same ? `${big(same)} rows` : cap(listOf(names))} are ${copies ? 'rebuilt worst' : 'the most unusual'}, ${same === 2 ? 'both' : 'each'} with ${a} of ${top}.`
+  const rest = mid === score ? 'That is half of all rows or more.' : num(mid) === top ? 'Half of all rows have nearly as much.' : `${upTo < 0.6 ? 'Half' : percent(upTo, 0)} of all rows have ${num(mid)} or less.`
+  return join(first, rest, rare ? `${rare.hits === m ? `${cap(every(m))} in this list` : rare.hits === 0 ? `None of the ${big(m)} rows in this list` : `Of the ${big(m)} rows in this list ${big(rare.hits)}`} ${verb(Math.max(1, rare.hits), 'is', 'are')} ${named(rare.name)}.` : '')
 }
-/** What a row's copy misses. list: the columns, the worst first, with pull: how far off, in the scale of the model. */
-export const missed = (list) => (!list.length || list[0].pull < 0.1 ? 'Its copy is close in every column.' : `Its copy misses ${column(list[0].name)} most, by ${num(list[0].pull, 2)} deviations.`)
+/** What a row's copy misses. list: the columns, the worst first, with the value v, its copy and s: how the values of the column are spread. */
+export function missed(list) {
+  const far = (c) => (c.s?.sd > 0 ? Math.abs(c.v - c.copy) / c.s.sd : c.pull), c = list[0]
+  if (!c || list.every((e) => far(e) < 0.1)) return 'Its copy is close in every column.'
+  return `Its copy misses ${column(c.name)} most${c.s?.options || !ok(c.copy) || value(c.copy, c.name) === value(c.v, c.name) ? '' : `: it says ${value(c.copy, c.name)} instead of ${value(c.v, c.name)}`}.`
+}
 /** The line between unusual and not, for somebody who hears it: its place on the slider says nothing, the score does. cut: as it is written beside the slider. */
 export const cutInWords = (cut, marked, n, copies = false) => `${copies ? 'error' : 'score'} ${cut}, ${marked === 0 ? 'no row' : big(marked)} of ${big(n)} ${marked === 0 ? '' : `${verb(n, 'row', 'rows')} `}marked`
 /** What stands out at a limit. a: above() of fewer.js, name: the class that is known to be unusual, or null. */
 export function atLimit(a, n, name = null) {
-  const first = a.marked === n ? `All ${count(n)} stand out.` : headStrays(a.marked, n), all = a.tp + a.fn
+  const first = headStrays(a.marked, n), all = a.tp + a.fn
   if (!name || !all || !a.marked) return first
-  const who = named(name), found = a.tp === all ? `${all === 1 ? 'The one' : `All ${big(all)}`} that ${verb(all, 'is', 'are')} ${who} ${verb(all, 'is', 'are')} among them` : a.tp === 0 ? `None of the ${big(all)} that ${verb(all, 'is', 'are')} ${who} is among them` : `${big(a.tp)} of the ${big(all)} that are ${who} ${verb(a.tp, 'is', 'are')} among them`
-  return `${first} ${found}, and ${a.fp ? `${big(a.fp)} ${verb(a.fp, 'other', 'others')}` : 'no others'}.`
+  const who = named(name), them = all === 1 ? `the one that is ${who}` : `the ${big(all)} that are ${who}`
+  if (a.marked === 1) return `${first} It is ${a.tp ? '' : 'not '}${all === 1 ? '' : 'one of '}${them}.`
+  if (!a.tp) return `${first} ${all === 1 ? `${cap(them)} is not` : `${all === 2 ? `Neither of ${them}` : `None of ${them}`} is`} among them.`
+  const found = a.tp < all ? `${big(a.tp)} of ${them} ${verb(a.tp, 'is', 'are')}` : all === 1 ? `${cap(them)} is` : `${all === 2 ? 'Both' : `All ${big(all)}`} that are ${who} are`
+  return `${first} ${found} among them, and ${a.fp ? `${big(a.fp)} ${verb(a.fp, 'other', 'others')}` : 'no others'}.`
 }
+/** Under the drawing of the scores: who stands above the line and who below it. yes: how many rows are of the class, no: how many are not. */
+export const bothSides = (yes, no, name) => `${yes === 1 ? 'Above is the one row' : `Above are the ${big(yes)} rows`} that ${verb(yes, 'is', 'are')} ${named(name)}, below ${no === 1 ? 'the one other' : `the ${big(no)} others`}. The height of a bar is its share of the rows on its own side.`
 /** A forest of random cuts learns nothing: each tree only steadies the scores. loss: by how much the last tree moved them. */
 export function settling({ steps, loss }) {
   const on = Array.from(steps, (s, i) => [s, loss[i]]).filter((e) => ok(e[1]) && e[1] > 0)
@@ -501,7 +555,9 @@ export function looksLike(list, w, { classes }) {
 export function unusual(list) {
   const odd = list.filter((c) => !c.s?.options && c.pull >= 2)
   if (!odd.length) return 'No value of this row is unusual by itself.'
-  return `Unusual here: ${listOf(odd.map((c) => `${column(c.name)}, ${num(c.pull, 2)} deviations from the mean`), 2)}.`
+  const parts = odd.slice(0, 2).map((c, i) => `${column(c.name)}, ${num(c.pull, 2)} times${i ? '' : ' the usual distance from the mean'}`)
+  if (odd.length > 2) parts.push(count(odd.length - 2, 'more column', 'more columns'))
+  return `Unusual here: ${parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`}.`
 }
 /** Groups against known classes. c: { ids, counts: [rows of a class in each group, last: in none], sum }. */
 export function knownClasses(c, names, rand) {

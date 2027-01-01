@@ -88,7 +88,7 @@ export default ({ A, is, yes, loadSet, makeRng }) => {
       is('in every column', S.looksLike([pull('bill length (mm)', 1.2), pull('body mass (g)', 0.5)], w, birds), 'In every column it looks more like Adelie than like Chinstrap, above all in “bill length”.')
       is('one column', S.looksLike([pull('x', 1)], w, birds), 'It looks more like Adelie than like Chinstrap.')
       is('in no column', S.looksLike([pull('x', -1), pull('y', 0)], w, birds), 'In no single column does it look more like Adelie than like Chinstrap.')
-      is('unusual', S.unusual([pull('bill length (mm)', 2.41), pull('island', 9, { s: { options: ['a'] } }), pull('body mass (g)', 1.9)]), 'Unusual here: “bill length”, 2.4 deviations from the mean.')
+      is('unusual', S.unusual([pull('bill length (mm)', 2.41), pull('island', 9, { s: { options: ['a'] } }), pull('body mass (g)', 1.9)]), 'Unusual here: “bill length”, 2.4 times the usual distance from the mean.')
       is('nothing unusual', S.unusual([pull('x', 1)]), 'No value of this row is unusual by itself.')
       const lit = (...on) => ({ columns: Array.from({ length: 64 }, (_, j) => ({ j, mean: on.includes(j) ? 0.1 : 0, sd: 0 })) })
       is('a picture, the middle', S.pixels(lit(27, 28, 35, 36), [8, 8]), '100% of what it leans on lies in the middle quarter of the picture. Shuffling 60 of 64 places changes nothing.')
