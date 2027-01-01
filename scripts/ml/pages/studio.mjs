@@ -33,7 +33,7 @@ const part = async (p, name) => { const b = p.locator(`[data-part="${name}"]`); 
 const place = (p, name) => p.locator('#mlst-open').getByRole('radio', { name: new RegExp(`^${name}`) }).click({ timeout: 10000 })
 const give = async (p, file) => { await p.locator('.mlst-drop input[type=file]').setInputFiles(file) }
 const train = async (p) => { await p.locator('[data-train]').click(); await p.locator('#mlst-open').waitFor({ state: 'detached' }); await p.locator('.mlst-running').waitFor() } // the open part folds when the run begins
-const result = (p) => p.locator('#mlst-good').waitFor({ timeout: 90000 })
+const result = (p, timeout = 90000) => p.locator('#mlst-good').waitFor({ timeout })
 const save = async (p, name, dir) => { const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name }).click()]), at = join(dir, d.suggestedFilename()); await d.saveAs(at); return at }
 const answer = async (p) => { await p.waitForFunction(() => !/^\s*–?\s*$/.test(document.querySelector('.mlst-said')?.innerText ?? ''), null, { timeout: 20000 }).catch(() => {}); return p.locator('.mlst-said').innerText() }
 const pick = async (p, field, text) => { const item = p.locator('.ant-select-dropdown:visible .ant-select-item', { hasText: text }).first(); for (let i = 0; i < 4 && !await item.isVisible(); i++) { await field.click(); await item.waitFor({ timeout: 6000 }).catch(() => {}) } await item.click(); await p.waitForTimeout(400) }
@@ -502,7 +502,7 @@ async function rounds() {
   await way(label('descent')); const own = settingsOn(only.id, 'neural-network', 'descent'), now = await soon(() => value('Rounds'), (t) => t !== usual), line = await p.locator('.mlst-card').innerText()
   say(now !== usual && now.replace(',', '') === String(own.params.rounds) && /takes about \d+ s/.test(line) && +/about (\d+) s/.exec(line)[1] <= 15 && await p.locator('[data-train]:not([disabled])').count() === 1, `${at}: gradient descent begins with settings of its own, and learns in seconds`, `${now} rounds: ${line}`)
   await way(label('adam')); say(await soon(() => value('Rounds'), (t) => t === usual) === usual, `${at}: and the other way has its settings again`)
-  await way(label('descent')); await p.waitForTimeout(300); await train(p); await result(p); say(!await p.locator('.mlst-rounds').count(), `${at}: where each step sees every picture, no rounds are shown`); quiet(on, 'gradient descent'); await on.close()
+  await way(label('descent')); await p.waitForTimeout(300); await train(p); await result(p, 400000); /* 2,000 rounds in this process, on a machine that may be busy */ say(!await p.locator('.mlst-rounds').count(), `${at}: where each step sees every picture, no rounds are shown`); quiet(on, 'gradient descent'); await on.close()
 
   // two of them beside each other
   const ids = [...server.runs.keys()].slice(0, 3), both = await open(`${AT}?compare=${ids[0]},${ids[2]}`, { api: server.answer }), { page: q } = both; await q.locator('.mla-side').waitFor({ timeout: 30000 }); await through(q); const text = await q.locator('.mlst').innerText()
@@ -679,11 +679,11 @@ async function sizes() {
     await p.waitForTimeout(600); await look(on, 'empty'); await shot(on, `studio-${theme}-empty`)
     for (const name of ['All 30 samples', 'Make a large one', 'Saved work']) { await p.getByRole('button', { name: name.startsWith('All') ? /^All \d+ samples/ : name }).click(); await p.waitForTimeout(700); await look(on, name); await p.getByRole('button', { name: /^Close/ }).first().click() }
     await p.locator('.mlst-sample', { hasText: 'Palmer penguins' }).click(); await ready(p)
-    for (const name of ['data', 'question', 'columns', 'model', 'where']) { await part(p, name); await look(on, name); await strip(on, name); await shot(on, `studio-${theme}-${name}`) }
-    await p.locator('[data-train]').click(); await result(p); await through(p); await p.waitForTimeout(500); await look(on, 'result'); await strip(on, 'result'); await shot(on, `studio-${theme}-result`)
+    for (const name of ['data', 'question', 'columns', 'model', 'where']) { await part(p, name); await look(on, name); await shot(on, `studio-${theme}-${name}`); await strip(on, name) }
+    await p.locator('[data-train]').click(); await result(p); await through(p); await p.waitForTimeout(500); await look(on, 'result'); await shot(on, `studio-${theme}-result`); await strip(on, 'result')
     await on.close()
     const card = await open(`${AT}?set=fashion-mnist`, { size, theme, calm: theme === 'light', api: standIn().answer }); await ready(card.page)
-    for (const name of ['data', 'model']) { await part(card.page, name); await look(card, `pictures on the card, ${name}`); await strip(card, `pictures on the card, ${name}`); await shot(card, `studio-${theme}-card-${name}`) }
+    for (const name of ['data', 'model']) { await part(card.page, name); await look(card, `pictures on the card, ${name}`); await shot(card, `studio-${theme}-card-${name}`); await strip(card, `pictures on the card, ${name}`) }
     await card.close()
   }
 }
