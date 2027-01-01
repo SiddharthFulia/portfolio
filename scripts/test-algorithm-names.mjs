@@ -3,7 +3,8 @@
 // within one press every test has a name of its own, because the page knows a test by it, and
 // every test has the right answer to its own input, also after a press in the other language.
 //
-//   node scripts/test-algorithm-names.mjs              all problems, about ten minutes
+//   node scripts/test-algorithm-names.mjs              all problems, about twenty minutes
+//   node scripts/test-algorithm-names.mjs <slugs>      only these
 //   node scripts/test-algorithm-names.mjs --every=9    every ninth
 //   LANES=2 …                                          how many at once
 //
@@ -18,7 +19,7 @@ import { withoutMarks } from '../src/algorithms/code/languages.js'
 import { keyOf, testsOf } from '../src/algorithms/code/tests.js'
 
 const LANES = +process.env.LANES || 2, PART = 10, every = +(process.argv.find((a) => a.startsWith('--every='))?.slice(8) ?? 1)
-const all = (await allProblems()).filter((_, i) => i % every === 0), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const named = process.argv.slice(2).filter((a) => !a.startsWith('--')), all = (await allProblems()).filter((p, i) => (named.length ? named.includes(p.slug) : i % every === 0)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 /** What is wrong with one problem: a press in Java, then one in C++, with the answers kept as the page keeps them. */
 async function look(p) {
@@ -44,22 +45,25 @@ if (process.send) {
   new Worker(`setInterval(() => { if (process.memoryUsage().rss > 1e9) { require('fs').writeSync(2, 'A process held more than 1 GB and has ended itself.\\n'); process.kill(process.pid, 'SIGKILL') } }, 50)`, { eval: true }).unref()
   process.on('message', async (from) => {
     for (const p of all.slice(from, from + PART)) process.send({ slug: p.slug, ...(await look(p).catch((e) => ({ bad: [String(e)], programs: 0, smaller: 0 }))) })
-    process.send({ next: true })
+    process.disconnect()
   })
-  process.send({ next: true })
 } else {
-  let at = 0, done = 0, programs = 0, smaller = 0, wrong = 0
-  await Promise.all(Array.from({ length: LANES }, () => new Promise((go) => {
-    const child = fork(fileURLToPath(import.meta.url), process.argv.slice(2))
+  let at = 0, programs = 0, smaller = 0, wrong = 0
+  const left = new Set(all.map((p) => p.slug))
+  // A new process for every ten, so that none of them gathers what the ones before it have left.
+  const ten = (from) => new Promise((go) => {
+    const child = fork(fileURLToPath(import.meta.url), process.argv.slice(2), { execArgv: ['--max-old-space-size=700'] })
     child.on('message', (m) => {
-      if (m.next) { if (at < all.length) { child.send(at); at += PART } else child.disconnect(); return }
-      done++; programs += m.programs; smaller += m.smaller
+      left.delete(m.slug); programs += m.programs; smaller += m.smaller
       if (m.bad.length && ++wrong <= 20) console.log(`✗ ${m.slug}: ${m.bad.slice(0, 3).join('; ')}`)
     })
     child.on('exit', go)
-  })))
-  console.log(`${done} problems, ${programs} programs in Java and C++, ${smaller} tests made smaller`)
-  if (done < all.length) console.log(`${all.length - done} problems were not looked at.`)
-  console.log(wrong || done < all.length ? `${wrong} problems are wrong.` : 'All right.')
-  process.exitCode = wrong || done < all.length ? 1 : 0
+    child.send(from)
+  })
+  await Promise.all(Array.from({ length: LANES }, async () => { while (at < all.length) { const from = at; at += PART; await ten(from) } }))
+  console.log(`${all.length - left.size} problems, ${programs} programs in Java and C++, ${smaller} tests made smaller`)
+  if (left.size) console.log(`Not looked at: ${[...left].slice(0, 20).join(' ')}`)
+  const fine = !wrong && !left.size && all.length > 0
+  console.log(fine ? 'All right.' : `${wrong} problems are wrong.`)
+  process.exitCode = fine ? 0 : 1
 }
