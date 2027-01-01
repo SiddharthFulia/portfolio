@@ -44,7 +44,7 @@ export default {
   limits: [
     { is: '1 to 50,000 orders', so: 'Trying all groups of k is hopeless. Sorting the whole list a few dozen times is fine.' },
     { is: 'Gains and minutes from 1 to 1,000,000', so: 'Every rate lies between a millionth and a million. The sums reach 50 billion and need more than 32 bits.' },
-    { is: 'k from 1 to 50,000, and there are at least k orders', so: 'When all orders have to be taken, there is nothing left to choose.' },
+    { is: 'k from 1 to the number of orders', so: 'When all orders have to be taken, there is nothing left to choose.' },
   ],
   hints: [
     'An order with a poor rate can still be a good choice when it takes hardly any time. So the rate of a single order is the wrong thing to sort by.',
@@ -74,8 +74,8 @@ export default {
     { name: 'Equal orders', in: { gains: [7, 7, 7, 7], minutes: [2, 2, 2, 2], k: 3 }, breaks: 'A loop that waits for a better group and never ends. All groups have the same rate, 3.5.' },
     { name: 'Largest size, by chance', size: 50000, make: 'random', breaks: 'Going through all groups of k orders. There are more of them than anybody could count.', catches: ['all-groups', 'Takes the k best single rates'] },
     { name: 'Largest size, every second order', size: 50000, make: 'worst', breaks: 'A group that grows one order at a time. Each time all 50,000 are looked at again.', catches: ['all-groups'] },
-    { name: 'Largest size, all with a million', size: 50000, make: (r, n) => ({ gains: Array(n).fill(1000000), minutes: r.ints(n, 999990, 1000000), k: n }), want: ({ gains, minutes }) => (gains.length * 1000000) / total(minutes, range(0, minutes.length)), breaks: 'Sums in 32 bits. Gains and minutes each add up to about 50 billion.', catches: ['all-groups'] },
-    { name: 'Largest size, one order', size: 50000, make: (r, n) => ({ gains: r.ints(n, 1, 1000000), minutes: r.ints(n, 1, 1000000), k: 1 }), want: ({ gains, minutes }) => gains.reduce((best, g, i) => Math.max(best, g / minutes[i]), 0), breaks: 'A group that is not exactly k. Here the best single rate is the answer, and it can be far above all others.', catches: ['all-groups'] },
+    { name: 'Largest size, all with a million', size: 50000, make: (r, n) => ({ gains: Array(n).fill(1000000), minutes: r.ints(n, 999990, 1000000), k: n }), want: ({ minutes, k }) => (k * 1000000) / total([...minutes].sort((a, b) => a - b), range(0, k)), breaks: 'Sums in 32 bits. Gains and minutes each add up to about 50 billion.', catches: ['all-groups: python, js'] },
+    { name: 'Largest size, three orders', size: 50000, make: (r, n) => ({ gains: r.ints(n, 1, 1000000), minutes: r.ints(n, 1, 1000000), k: 3 }), breaks: 'Going through the groups when k is small. Even three out of 50,000 can be chosen in more than 20 million million ways.', catches: ['all-groups'] },
   ],
   random(r, n = r.int(1, 7)) {
     if (n > 7) return { gains: r.ints(n, 1, 1000000), minutes: r.ints(n, 1, 1000000), k: r.int(Math.floor(n / 4), Math.floor(n / 2)) }
