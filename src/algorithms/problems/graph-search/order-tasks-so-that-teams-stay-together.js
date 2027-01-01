@@ -165,7 +165,7 @@ export default {
           yield draw('next', `${called(free)} has to wait for no other open block. It comes next${open.size > 1 ? `, with its acts ${list(all)}` : ''}.`, all)
           while (open.size) {
             const x = [...open].find((y) => !rules.some(([a, c]) => c === y && open.has(a)))
-            if (x === undefined) { yield draw(['inside', 'none'], `Inside the troupe ${list([...open])} wait for each other. So there is no programme.`, [], { bad: [...open] }); return [] }
+            if (x === undefined) { yield draw(['inside', 'stuck'], `Inside the troupe ${list([...open])} wait for each other. So there is no programme.`, [], { bad: [...open] }); return [] }
             open.delete(x)
             order.push(x)
             const waits = [...open].filter((y) => rules.some(([a, c]) => c === y && (a === x || open.has(a))))
@@ -200,7 +200,7 @@ def order_with_teams(teams, rules):
         while acts:
             act = next_free(acts, rules_inside)                      #@ inside
             if act < 0:
-                return []                                            #@ none
+                return []                                            #@ stuck
             acts.remove(act)                                         #@ inside
             order.append(act)                                        #@ inside
     return order                                                     #@ end
@@ -229,7 +229,7 @@ function orderWithTeams(teams, rules) {
     const inside = rules.filter(([a, b]) => open.has(a) && open.has(b));
     while (open.size > 0) {
       const act = nextFree(open, inside);                            //@ inside
-      if (act < 0) return [];                                        //@ none
+      if (act < 0) return [];                                        //@ stuck
       open.delete(act);                                              //@ inside
       order.push(act);                                               //@ inside
     }
@@ -269,7 +269,7 @@ class Solution {
       for (int[] r : rules) if (open.contains(r[0]) && open.contains(r[1])) inside.add(r);
       while (!open.isEmpty()) {
         int act = nextFree(open, inside);                            //@ inside
-        if (act < 0) return new int[0];                              //@ none
+        if (act < 0) return new int[0];                              //@ stuck
         open.remove(act);                                            //@ inside
         order[size++] = act;                                         //@ inside
       }
@@ -314,7 +314,7 @@ vector<int> orderWithTeams(const vector<int>& teams, const vector<vector<int>>& 
     }
     while (!open.empty()) {
       int act = nextFree(open, inside);                              //@ inside
-      if (act < 0) return {};                                        //@ none
+      if (act < 0) return {};                                        //@ stuck
       open.erase(act);                                               //@ inside
       order.push_back(act);                                          //@ inside
     }
