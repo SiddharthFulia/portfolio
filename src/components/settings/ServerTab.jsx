@@ -14,7 +14,7 @@ import { pcOrder } from './care/pc'
 import usePc, { press } from './care/pcStore'
 import Question from './care/Question'
 import { orderFor } from './care/room'
-import { count, day, deployOrder, DOES, endOf, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor, wellOf } from './care/rules'
+import { count, day, deployOrder, DOES, endOf, jobDid, moment, playingSays, restartOrder, shortEnd, size, statusOf, took, trouble, unsure, upFor, wellOf } from './care/rules'
 import Steps from './care/Steps'
 import useCare, { begin, force, hasKey, isTaken, look } from './care/store'
 import { forceNow, isRestart, restartWork, rowsOf, touches } from './care/work'
@@ -110,7 +110,7 @@ function Past({ job, items }) {
     try { await readJob(job.id, 0, { signal: stop.signal, onOpen() {}, onEvent: (l) => { got.push(l); if (l.end) stop.abort() } }) } catch (why) { if (!stop.signal.aborted) return setWrong(why) }
     setLines(got)
   }
-  const result = !job.end ? 'At work' : job.end === 'done' ? (job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : 'Done') : 'Didn\'t finish'
+  const result = shortEnd(job)
   return (
     <li>
       <details onToggle={open}>

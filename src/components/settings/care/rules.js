@@ -237,6 +237,8 @@ export const brokeOff = (job) => ['DIED', 'TOO_LONG', 'STOPPED'].includes(job.co
 /** Something in use is no fault: it stays, and is never shown like one. `x`: a line, or a job with its last words. */
 export const inUse = (x) => !!x.used || /^(One thing stays|\d+ things stay)\b/.test(x.say ?? '')
 export const endOf = (job) => (job.end === 'failed' && inUse(job) ? 'used' : job.end || undefined)
+/** The same in two or three words, for the list of the last jobs. */
+export const shortEnd = (job) => (!job.end ? 'At work' : endOf(job) === 'failed' ? 'Didn\'t finish' : job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : endOf(job) === 'used' ? 'In use, it stays' : 'Done')
 const bare = (say) => say.replace(/\.$/, '')
 /** The one sentence over a job that is over. */
 export function jobEnd(job, items) {
