@@ -112,7 +112,7 @@ export default {
         yield { at: 'begin', say: `The vine has ${levels(Math.max(...v.row))}. Each cut gets a walk of its own.`, vars: {}, tree: { cells, notes: v.notes }, answer: { cells: out } }
         for (const [k, x] of cuts.entries()) {
           const i = v.of(x), fallen = v.branch(i), left = v.order.filter((j) => !fallen.includes(j)), most = Math.max(0, ...left.map((j) => v.level[j])), low = left.filter((j) => v.level[j] === most)
-          yield { at: ['walk', 'skip'], say: left.length ? `Cut off ${x}: the walk does not step onto it${fallen.length > 1 ? `, so it never gets to ${and(fallen.slice(1).map((j) => cells[j]))} either` : ''}. It visits the other ${left.length}.` : `Cut off ${x}, the joint at the roof. The walk ends before it has begun.`, vars: { cut: x }, tree: { cells, tone: { bad: fallen, now: left }, notes: v.notes }, answer: { cells: out, tone: { now: [k] } } }
+          yield { at: left.length ? ['walk', 'skip'] : 'skip', say: left.length ? `Cut off ${x}: the walk does not step onto it${fallen.length > 1 ? `, so it never gets to ${and(fallen.slice(1).map((j) => cells[j]))} either` : ''}. It visits the other ${left.length}.` : `Cut off ${x}, the joint at the roof. The walk ends before it has begun.`, vars: { cut: x }, tree: { cells, tone: { bad: fallen, now: left }, notes: v.notes }, answer: { cells: out, tone: { now: [k] } } }
           out[k] = most
           yield { at: 'note', say: left.length ? `The lowest level reached is ${most}, at ${and(low.map((j) => cells[j]))}.` : 'Nothing was visited, so 0 levels are left.', vars: { cut: x, lowest: most }, tree: { cells, tone: { gone: fallen, good: low }, notes: v.notes }, answer: { cells: out, tone: { good: [k] } } }
         }
@@ -234,7 +234,8 @@ vector<int> levelsLeft(TreeNode* root, const vector<int>& cuts) {
           const order = here.map((i) => reach[i]).sort((a, b) => b - a)
           best[d - 1] = order[0]
           second[d - 1] = order[1] ?? d - 1
-          yield { at: ['reach', 'top'], say: `Level ${d}: ${here.length > 4 ? `${here.length} branches, the deepest reaches ${order[0]}` : here.map((i) => `${cells[i]} reaches ${reach[i]}`).join(', ')}. ${here.length > 1 ? `Keep ${order[0]} and ${order[1]}.` : `Without it only ${d === 1 ? 'nothing is' : d === 2 ? 'level 1 is' : `the levels 1 to ${d - 1} are`} left, so the second is ${d - 1}.`}`.replace('only nothing', 'nothing'), vars: {}, tree: { cells, tone: { now: here }, notes: { ...notes } }, top: grid({ now: [[0, d - 1], [1, d - 1]] }) }
+          const aside = [...here].reverse().some((i, k, row) => k && reach[i] <= Math.max(...row.slice(0, k).map((j) => reach[j])) && reach[i] > (row.slice(0, k).map((j) => reach[j]).sort((a, b) => b - a)[1] ?? d - 1))
+          yield { at: ['reach', 'top', ...(aside ? ['next'] : [])], say: `Level ${d}: ${here.length > 4 ? `${here.length} branches, the deepest reaches ${order[0]}` : here.map((i) => `${cells[i]} reaches ${reach[i]}`).join(', ')}. ${here.length > 1 ? `Keep ${order[0]} and ${order[1]}.` : `Without it only ${d === 1 ? 'nothing is' : d === 2 ? 'level 1 is' : `the levels 1 to ${d - 1} are`} left, so the second is ${d - 1}.`}`.replace('only nothing', 'nothing'), vars: {}, tree: { cells, tone: { now: here }, notes: { ...notes } }, top: grid({ now: [[0, d - 1], [1, d - 1]] }) }
         }
         for (const [k, x] of cuts.entries()) {
           const i = v.of(x), d = v.level[i], top = reach[i] === best[d - 1]
@@ -267,7 +268,7 @@ def levels_left(root, cuts):
             second[deep] = best[deep]                         #@ top
             best[deep] = reach[joint.value]                   #@ top
         elif reach[joint.value] > second[deep]:
-            second[deep] = reach[joint.value]                 #@ top
+            second[deep] = reach[joint.value]                 #@ next
     answer = []
     for cut in cuts:
         deep = level[cut]
@@ -298,7 +299,7 @@ function levelsLeft(root, cuts) {
       second[deep] = best[deep];                                           //@ top
       best[deep] = reach[value];                                           //@ top
     } else if (reach[value] > second[deep]) {
-      second[deep] = reach[value];                                         //@ top
+      second[deep] = reach[value];                                         //@ next
     }
   }
   return cuts.map((cut) => {
@@ -338,7 +339,7 @@ class Solution {
         second[deep] = best[deep];                                               //@ top
         best[deep] = far;                                                        //@ top
       } else if (far > second[deep]) {
-        second[deep] = far;                                                      //@ top
+        second[deep] = far;                                                      //@ next
       }
     }
     int[] answer = new int[cuts.length];
@@ -380,7 +381,7 @@ vector<int> levelsLeft(TreeNode* root, const vector<int>& cuts) {
       second[deep] = best[deep];                                           //@ top
       best[deep] = far;                                                    //@ top
     } else if (far > second[deep]) {
-      second[deep] = far;                                                  //@ top
+      second[deep] = far;                                                  //@ next
     }
   }
   for (int cut : cuts) {
