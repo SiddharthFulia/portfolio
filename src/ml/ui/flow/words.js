@@ -64,7 +64,7 @@ export const WORDS = {
   SUM: { title: 'A part of the file was damaged on its way', say: 'The connection seems to be poor. Nothing wrong was learned. Try again, or train in this browser, where nothing has to be sent.', ways: ['retry', 'here'] },
   TOO_SLOW: { title: 'The connection is too slow for this file', say: 'A part of it did not arrive in time. In this browser the file does not have to be sent.', ways: ['here', 'retry'] },
   OVER: { title: 'This run has ended', say: 'It takes no more rows. Look at what it has learned, or start a new one.', ways: ['anew'] },
-  NOT_NOW: { title: 'That does not work at this moment', say: 'The run has just changed: it may have begun, ended or paused. Look at it again.', ways: ['retry'] },
+  NOT_NOW: { title: 'That does not work at this moment', say: 'The run has changed meanwhile: it may have begun, ended or paused. Look at it again.', ways: ['retry'] },
 
   /* ── A run that did not get to its end ── */
   MEMORY: { title: 'Not enough memory for this run', say: 'It needed more than one run may take. Fewer rows or a smaller model will fit.', ways: ['fewer', 'settings', 'here'] },
@@ -83,13 +83,17 @@ export const WORDS = {
   memory: { title: 'Not enough memory in this browser', own: true, say: 'Take fewer rows or smaller settings, or train on the server.', ways: ['fewer', 'settings', 'server'] },
   time: { title: 'This run did not end in its time', own: true, say: 'Take fewer rows or smaller settings.', ways: ['fewer', 'settings'] },
   worker: { title: 'The calculation could not start', say: 'The browser did not load a part of this page. Loading the page again usually helps.', ways: ['reload'] },
+  stopped: { title: 'Stopped', say: 'Nothing was read to its end. Start it again when you like.', ways: ['anew'] },
   user: { title: 'Stopped before there was a result', say: 'The run had not learned anything yet.', ways: ['anew'] },
   left: { title: 'The run was left before its end', say: 'Start it again when you want to see it.', ways: ['anew'] },
 }
 
+// The reader of files says `input` and adds its reason (src/ml/data/pieces.js).
+const REASON = { OTHER: 'OTHER_FILE', FILE: 'FILE_UNREADABLE' }
+
 /** { code, title, say, ways: [{ id, label }], retryAfterMs } for an error, a code, or what t.trouble holds. */
 export function wordsFor(error) {
-  const e = typeof error === 'string' ? { code: error } : error ?? {}, w = WORDS[e.code] ?? { ...WORDS.UNKNOWN, title: e.title ?? WORDS.UNKNOWN.title }
+  const e = typeof error === 'string' ? { code: error } : error ?? {}, w = WORDS[REASON[e.reason] ?? e.code] ?? { ...WORDS.UNKNOWN, title: e.title ?? WORDS.UNKNOWN.title }
   const given = { data: e.data ?? null, message: e.message ?? '' }
   const say = w.own && given.message ? given.message : typeof w.say === 'function' ? w.say(given) : w.say
   return { code: e.code ?? 'UNKNOWN', title: e.title ?? w.title, say, ways: w.ways.map((id) => ({ id, label: WAYS[id](given) })), retryAfterMs: e.retryAfterMs ?? null }
@@ -97,8 +101,8 @@ export function wordsFor(error) {
 
 /* ── Why a run rests, and why it stands in the line again ── */
 export const PAUSED = {
-  visitor: { title: 'The run rests', say: 'You paused it. What it has learned stays for three days.' },
-  late: { title: 'The run rests, it got no more rows', say: 'The parts of your file came too slowly, three times in a row. What was learned stays for three days.' },
+  visitor: { title: 'The run rests', say: 'You paused it. Nothing that it learned is lost.' },
+  late: { title: 'The run rests, it got no more rows', say: 'The parts of your file came too slowly, three times in a row. Nothing that it learned is lost.' },
   away: { title: 'Ready to go on', say: 'The run stopped when its page was closed. What it has learned is still there.' },
 }
 export const QUEUED = {
@@ -108,4 +112,11 @@ export const QUEUED = {
   restart: 'The server was restarted. Your run keeps its place.',
   resumed: null,
   moved: null,
+}
+
+/** A run got to its end, but its trained model found no place (`t.remote.notKept`). */
+export const NOT_KEPT = {
+  FULL: 'The result is complete, but your list of trained models is full, so this one was not kept. Delete one you no longer need and train again to ask it questions.',
+  TOO_LARGE: 'The result is complete, but the trained model is too large to be kept. With smaller settings, such as fewer trees or smaller layers, it can answer questions.',
+  DISK_FULL: 'The result is complete, but there was no room for the trained model at that moment. Train it again later, or in this browser, to ask it questions.',
 }

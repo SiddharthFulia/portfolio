@@ -4,6 +4,7 @@
 //     on       what the page can do. Each code knows which of them help, and in which order; `fewer` gets { rows }.
 //              Signing in and loading the page again need nothing from the page.
 //     actions  more buttons, as they are
+//     quiet    no amber button: for a place where several can stand, or where another one leads
 //   Also for errors of your own: { code?, title?, message, data? }.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useWho } from '../../../lib/player/card'
@@ -27,7 +28,7 @@ function useLeft(of, ms) {
   return left
 }
 
-export default function Trouble({ of, on = {}, actions = [] }) {
+export default function Trouble({ of, on = {}, actions = [], quiet = false }) {
   const me = useWho(), [login, setLogin] = useState(false)
   const words = of ? wordsFor(of) : null, left = useLeft(of, words?.retryAfterMs)
   if (!words) return null
@@ -44,9 +45,9 @@ export default function Trouble({ of, on = {}, actions = [] }) {
           <div className="mlf-acts">
             {ways.map(({ id, label }, i) => {
               const wait = id === 'retry' && left
-              return long && id === 'retry' ? null : <Button key={id} variant={i === 0 && !wait ? 'primary' : 'secondary'} disabled={Boolean(wait)} onClick={() => can[id](data)}>{wait ? `${label} ${until(left)}` : label}</Button>
+              return long && id === 'retry' ? null : <Button key={id} variant={i === 0 && !wait && !quiet ? 'primary' : 'secondary'} disabled={Boolean(wait)} onClick={() => can[id](data)}>{wait ? `${label} ${until(left)}` : label}</Button>
             })}
-            {actions.map((a) => <Button key={a.label} variant={ways.length ? 'secondary' : 'primary'} onClick={a.do}>{a.label}</Button>)}
+            {actions.map((a) => <Button key={a.label} variant={ways.length || quiet ? 'secondary' : 'primary'} onClick={a.do}>{a.label}</Button>)}
           </div>
         )}
       </div>
