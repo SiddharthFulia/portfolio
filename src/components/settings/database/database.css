@@ -1,0 +1,65 @@
+/* Settings → Database. Panels and lists: house/house.css, tables: house/table.css. */
+.hs.db { --db-tall: none; }
+.db-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 22px 14px; }
+.db-list-head h2 { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.db-list-head p, .db-head p { font-size: 0.875rem; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+.db-find { padding: 0 16px 10px; }
+.db-table { min-height: 50px; padding-block: 6px 10px; }
+.db-table .hs-bar { left: 14px; bottom: 5px; }
+.db-table .hs-who b { font-weight: 400; }
+.db-table[aria-selected="true"] .hs-who b { font-weight: 500; }
+
+.db-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 20px var(--hs-pad) 16px; }
+.db-head > :first-child { flex: 1 1 12rem; min-width: 0; }
+.db-head h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); font-weight: 500; line-height: 1.25; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.db-head p { margin-top: 2px; }
+.db-rows .tb { --tb-high: 46px; }
+.hs .db-one .tb td { color: rgb(var(--ink-1-c) / 0.88); }
+.db-rows .pt-tools { flex-wrap: nowrap; }
+.db-rows .hs-icon.hs-icon { margin-right: -12px; }
+.db-null { font-size: 0.8125rem; color: rgb(var(--ink-2-c) / 0.8); }
+.hs .tb code, .hs .tb-pairs code { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 400; }
+.db-stale > * { margin: 0; padding: 12px var(--hs-pad); }
+
+.db-fields dd small { display: block; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.db-long { max-height: 260px; overflow: auto; margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: rgb(var(--ink-1-c) / 0.045); font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.db-long[data-words] { font-family: inherit; font-size: 0.9375rem; }
+.hs .db-copy.db-copy { min-height: 44px; margin-top: 18px; }
+
+/* ── Ask ── */
+.hs .db-ask textarea { padding: 14px 16px; border-radius: 16px; font-size: 1rem; line-height: 1.55; background: rgb(var(--ink-1-c) / 0.045); border-color: var(--line-strong); }
+.hs .db-ask .db-code { font-family: var(--font-mono); font-size: 0.875rem; }
+.db-go { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 20px; margin-top: 14px; }
+.db-go > :first-child { flex: 1 1 14rem; min-width: 0; padding-top: 10px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
+.db-go > details:first-child { padding-top: 0; }
+.db-go summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.db-go summary::-webkit-details-marker { display: none; }
+.db-go code { display: block; margin: 8px 0 6px; font-family: var(--font-mono); font-size: 0.8125rem; color: rgb(var(--ink-1-c)); }
+.hs .db-go .ant-btn.ant-btn { min-width: 112px; min-height: 46px; }
+.db-refused, .db-said { display: grid; gap: 12px; margin-top: 14px; }
+.db-refused { color: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); overflow-wrap: anywhere; }
+.db-refused h4 { margin-top: 8px; font-size: 0.875rem; font-weight: 600; color: rgb(var(--ink-1-c)); }
+.db-said > p { font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
+.db-sql { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; color: rgb(var(--ink-1-c)); }
+.hs .db-sql > .ant-btn.ant-btn { min-height: 46px; }
+.db-result-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: 56px; padding: 6px var(--hs-pad) 12px; border-top: 1px solid var(--line); font-size: 0.875rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+.db-result-head b { font-weight: 500; color: rgb(var(--ink-1-c)); }
+.db-chart { padding: 6px var(--hs-pad) var(--hs-pad); }
+.db-chart figcaption { margin-bottom: 12px; font-size: 0.9375rem; font-weight: 500; }
+
+@media (max-width: 639.98px) { .db-sql { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1023.98px) {
+  .hs-over .db-one { padding-bottom: 20px; }
+  .hs-over { --db-tall: calc(100dvh - 330px); }
+}
+@media (min-width: 1024px) {
+  .hs.db { grid-template-columns: 292px minmax(0, 1fr); --db-tall: 100%; }
+  .db .hs-beside { overflow: hidden; }
+  .db-one { display: flex; flex-direction: column; height: 100%; }
+  .db-one > * { flex: none; }
+  .db-one > :last-child { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .db-one > .db-rows:last-child { display: flex; flex-direction: column; overflow: hidden; }
+  .db-rows > * { flex: none; }
+  .db-rows > .tb { flex: 1; min-height: 0; }
+  .db-rows > .tb .tb-scroll { height: 100%; }
+}
