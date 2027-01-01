@@ -5,6 +5,7 @@ import { PencilLine } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { loadSet, setOf } from '../../data/index.js'
 import { readTheme, toneOf } from '../../stage/theme.js'
+import { readable } from '../../core/fit.js'
 import { dataOfWorld, sketchWorld } from './live/worlds.js'
 import { setsOf, worldOf } from './setup.js'
 
@@ -30,7 +31,7 @@ export function useData({ model }, { set, drawn }) {
   const { data, error } = useSet(model.needs ? set : null), world = useMemo(() => worldOf(model, set, drawn), [model, set, drawn])
   return world ? { data: dataOfWorld(world), ready: true } : { data, error, ready: !model.needs || !!data }
 }
-export const sizeOf = (set) => `${set.rows.toLocaleString('en-US')} rows, ${set.columns === 1 ? '1 column' : `${set.columns} columns`}`
+export const sizeOf = (set) => `${readable(set.rows)} rows, ${set.columns === 1 ? '1 column' : `${set.columns} columns`}`
 
 /** Draws what a set looks like into w × h: digits as digits, a series as a line, everything else as points. */
 function sketch(g, w, h, data, theme, [i, j]) {
@@ -96,12 +97,12 @@ export default function Sets({ loaded, setup, onChange, onDraw }) {
   if (!ids.length || (!model.needs && !model.worlds)) return null
   return (
     <div className="mlm-sets">
-      <div ref={row} role="radiogroup" aria-label={model.worlds ? 'World' : 'Data'} className="mlm-tiles" data-many={ids.length > 5 || undefined} style={{ '--cols': ids.length === 5 ? 5 : 4 }} onKeyDown={keys}>
+      <div ref={row} role="radiogroup" aria-label={model.worlds ? 'World' : 'Data'} className="mlm-tiles" data-many={ids.length > 5 || undefined} style={{ '--cols': ids.length > 6 ? 4 : Math.max(4, ids.length) }} onKeyDown={keys}>
         {ids.map((id) => { const s = of(id); return s && (
           <Button key={id} variant="bare" role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} aria-label={`${s.title}, ${model.worlds ? s.about : sizeOf(s)}`} title={s.title} className="mlm-tile" onClick={() => onChange(id)}><Picture id={id} world={model.worlds ? s : undefined} show={page.stage.show} /></Button>
         ) })}
       </div>
-      {chosen && <div className="mlm-set"><b>{chosen.title}</b>{world ? <p>{world.about}</p> : <span>{sizeOf(chosen)}</span>}</div>}
+      {chosen && <div className="mlm-set"><b>{chosen.title}</b>{world ? <p>{readable(world.about)}</p> : <span>{sizeOf(chosen)}</span>}</div>}
       {world?.draw && onDraw && <Button className="mlm-drawn" icon={<PencilLine size={17} aria-hidden />} onClick={onDraw}>Draw your own</Button>}
     </div>
   )
