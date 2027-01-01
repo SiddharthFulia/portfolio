@@ -24,7 +24,9 @@
 /* ── tall ── */
 .mls[data-layout='tall'] { --pad: 14px; }
 .mls[data-layout='tall'] > .mls-in { gap: 14px; padding: 8px var(--pad) 0; }
-.mls[data-layout='tall'] .mls-deck { display: grid; gap: 18px; }
+.mls[data-layout='tall'] .mls-main { min-height: var(--room-main, 0); }
+.mls[data-layout='tall'] .mls-words { min-height: var(--room-words, 0); }
+.mls[data-layout='tall'] .mls-deck { display: grid; align-content: start; gap: 18px; min-height: var(--room-deck, 0); }
 .mls[data-layout='tall'] .mls-bar-box { position: sticky; bottom: 0; }
 
 /* ── One picture with its line ── */

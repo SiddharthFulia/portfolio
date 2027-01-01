@@ -77,7 +77,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
   useEffect(() => { onData(data) }, [data, onData])
   useEffect(() => { if (result) speed.current = result.ms }, [result])
 
-  const { other, ...own } = setup, stale = asked !== null && !same(asked, own)
+  const { other, ...own } = setup, usual = writeSetup(setup, loaded) === '', stale = asked !== null && !same(asked, own)
   const train = useCallback((now = setup) => {
     const { other: _, ...mine } = now
     t.start({ slug, data, params: mine.params, way: mine.way, seed: mine.seed, show: page.stage.show })
@@ -126,7 +126,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
           </div>
         )}
         <div ref={box} className="ml-panel mlm-stage" data-stale={(stale && !quick) || undefined} data-wait={(!ready && !lost) || undefined} data-draws={drawing || undefined}>
-          {drawing ? <Suspense fallback={null}><Draw world={data.world} first={worldOf(model, setup.set)} now={sketch} onDone={drawn} /></Suspense> : lost || state === 'failed' ? <Problem text={lost ?? error} onBack={back} /> : <Stage fill run={t} views={page.stage.views} phases={page.phases.filter((p) => !p.ways || p.ways.includes(asked?.way ?? setup.way))} math={page.math} names={names} />}
+          {drawing ? <Suspense fallback={null}><Draw world={data.world} first={worldOf(model, setup.set)} now={sketch} onDone={drawn} /></Suspense> : lost || state === 'failed' ? <Problem text={lost ?? error} onBack={back} /> : <Stage fill run={t} views={page.stage.views} phases={page.phases.filter((p) => !p.ways || p.ways.includes(asked?.way ?? setup.way))} math={page.math} names={names} room={usual ? loaded.room : undefined} />}
           <p ref={note} className="mlm-stale" role="status">{old ? <span>This is the run before your change</span> : null}</p>
         </div>
       </div>

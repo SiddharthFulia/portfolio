@@ -22,6 +22,9 @@ import '../styles/bench.css'
 import '../ml/ui/ml.css'
 import '../ml/ui/model/model.css'
 
+// Where the stage puts its parts below each other, it keeps the room for what the first step brings (scripts/ml/rooms.mjs).
+const roomFor = (slug) => (window.innerWidth < 1000 ? import('../ml/ui/model/rooms.js').then((m) => m.roomOf(slug), () => undefined) : undefined)
+
 const lower = () => import('../ml/ui/model/Lower'), Lower = lazy(lower)
 
 /** The two buttons of a model: the same while it is on its way and when it is there. */
@@ -116,7 +119,7 @@ export default function MlModel() {
   const [got, setGot] = useState({ slug: null })
   useEffect(() => {
     let here = true
-    loadModel(slug).then((loaded) => here && setGot({ slug, loaded }), () => here && setGot({ slug, lost: true }))
+    Promise.all([loadModel(slug), roomFor(slug)]).then(([loaded, room]) => here && setGot({ slug, loaded: { ...loaded, room } }), () => here && setGot({ slug, lost: true }))
     return () => { here = false }
   }, [slug])
   const now = got.slug === slug ? got : null

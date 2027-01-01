@@ -5,6 +5,7 @@
 //     fill   as high as its parent, where it is wider than 620 pixels
 //     auto   a list of frames begins to play by itself when it comes into view
 //     beside what stands below the formula, for a run that leaves the place empty
+//     room   from a width to the heights of the picture, the words and what stands below them: kept from the start, where all stands below each other
 //
 // React draws the words. The pictures get their data straight from the run, so that nothing is rendered while they move.
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -108,7 +109,7 @@ function Panel({ part, run, names, screens, view, high, area, tabs, hidden }) {
 
 // How high a picture beside the large one has to be at least, with its name, its legend and the names of its axes.
 const LEAST = { values: 168, bars: 140, pictures: 180, tokens: 180, cells: 200, matrix: 200 }
-export default function Stage({ run: given, views = ['plane', 'values'], phases, math, names = NONE, fill = false, auto = true, beside = null, label = 'Training run', className = '' }) {
+export default function Stage({ run: given, views = ['plane', 'values'], phases, math, names = NONE, fill = false, auto = true, beside = null, room: roomOf, label = 'Training run', className = '' }) {
   const run = useRun(given, auto)
   const key = JSON.stringify(views), parts = useMemo(() => (typeof key === 'string' ? JSON.parse(key) : []).map((v) => (typeof v === 'string' ? { id: v } : v)).filter((v) => v?.id), [key])
   const { screens, has, view } = usePictures(run, parts)
@@ -118,6 +119,11 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
   const there = parts.filter((p) => has.has(p.id)), shown = there.length ? there : parts, [first, ...others] = shown
   const root = useRef(null), deck = useRef(null), words = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState({})
 
+  // The first step brings words, formulas and pictures, and it may come late: what is below them must not be pushed away then.
+  const keep = useRef(null)
+  keep.current = (el) => { const high = (el.dataset.layout === 'tall' && roomOf?.(el.clientWidth)) || []; ['main', 'words', 'deck'].forEach((name, i) => (high[i] ? el.style.setProperty(`--room-${name}`, `${high[i]}px`) : el.style.removeProperty(`--room-${name}`))) }
+  useLayoutEffect(() => keep.current(root.current), [roomOf, wide])
+
   useLayoutEffect(() => {
     const el = root.current, me = { el, run }
     // Side by side on a telephone that lies, one under the other on a tablet that stands. A parent with a height of its own (fill) says
@@ -126,6 +132,7 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
       const stands = window.innerHeight >= 600 && (!fill || getComputedStyle(el).getPropertyValue('--mls-tall').trim() === '1')
       setWide(el.clientWidth >= (stands ? 780 : 620) ? 'wide' : 'tall')
       el.toggleAttribute('data-slim', el.clientWidth < 325); setRoom(deck.current?.clientHeight ?? 0)
+      keep.current(el)
       const size = `${el.clientWidth} ${el.clientHeight}`
       if (size !== el.dataset.size) { el.dataset.size = size; el.removeAttribute('data-low') } // denser words stay so until the stage gets another size
       const box = words.current
