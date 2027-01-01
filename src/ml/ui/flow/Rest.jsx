@@ -33,7 +33,7 @@ export default function Rest({ run: t }) {
   }
   const take = (list) => { const [f] = list ?? []; if (f) go(f); if (pick.current) pick.current.value = '' }
   if (elsewhere) return <div className="mlf-rest"><Trouble of="NOT_KEPT" /><End t={t} loses /></div>
-  const ending = <End t={t} loses={Boolean(file) || remote.where !== 'browser'} />
+  const ending = <End t={t} loses={Boolean(file) || why === 'away' || remote.where !== 'browser'} />
   return (
     <div className="mlf-rest">
       <div role="status">
