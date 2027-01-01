@@ -215,6 +215,7 @@ const stream = {
       }
       return out;
     }
+    if (!n) return { phase: 'step', values: { loss: s.loss ?? 0 }, ...(look ? { say: `The last piece held no new rows. ${many(s.n)} rows are learned.` } : {}) };
     const grad = new Float64Array(c), order = rng.order(n), size = Math.min(n, params.size), all = Math.ceil(n / size);
     let sum = 0, now = params.rate;
     for (let k = 0; k < all; k++) {
