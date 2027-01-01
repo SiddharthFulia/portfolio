@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Input, Modal } from 'antd'
 import { Button } from '../../ui'
+import useAboveKeyboard, { byTouch, onward, plain } from './keyboard'
 import { trouble } from './rules'
 import { begin as beginJob, hasKey } from './store'
 import './care.css'
@@ -18,7 +19,7 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
   const { list = [], none, modes, after, ok, look } = order
   // What is at work comes and goes while the question is open. Its list keeps its height, so no button moves under a hand.
   const steady = (el) => { if (el && modes && !el.style.length) el.style.setProperty('--tall', `${Math.max(el.offsetHeight, 92)}px`) }
-  useEffect(() => { on.current = true; first.current?.focus(); return () => { on.current = false } }, [])
+  useEffect(() => { on.current = true; if (!byTouch()) first.current?.focus(); return () => { on.current = false } }, [])
   const spelled = !order.word || word.trim().toLowerCase() === order.word, ready = spelled && (!locked || password)
 
   const go = async (e) => {
@@ -33,7 +34,7 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
     }
   }
   return (
-    <form onSubmit={go} className="cr-ask">
+    <form onSubmit={go} onKeyDown={onward(ready)} className="cr-ask">
       {modes && (
         <fieldset className="cr-modes">
           <legend className="sr-only">How</legend>
@@ -53,14 +54,14 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
           {locked && (
             <div className="cr-field">
               <label htmlFor={`${id}p`}>Vault password</label>
-              <Input.Password id={`${id}p`} ref={(el) => { secret.current = el; if (locked) first.current = el }} size="large" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} status={wrong?.code === 'WRONG_PASSWORD' ? 'error' : ''} />
+              <Input.Password id={`${id}p`} ref={(el) => { secret.current = el; if (locked) first.current = el }} size="large" {...plain} enterKeyHint={order.word ? 'next' : 'go'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} status={wrong?.code === 'WRONG_PASSWORD' ? 'error' : ''} />
               <p id={`${id}h`}>Asked once more before the server is changed, then not again for 15 minutes.</p>
             </div>
           )}
           {order.word && (
             <div className="cr-field">
               <label htmlFor={`${id}w`}>Type <b>{order.word}</b> to confirm</label>
-              <Input id={`${id}w`} ref={(el) => { if (!locked) first.current = el }} size="large" autoComplete="off" autoCapitalize="none" spellCheck={false} value={word} onChange={(e) => setWord(e.target.value)} disabled={busy} />
+              <Input id={`${id}w`} ref={(el) => { if (!locked) first.current = el }} size="large" {...plain} enterKeyHint="go" autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} disabled={busy} />
             </div>
           )}
         </div>
@@ -81,6 +82,7 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
     that, its window would take the focus back. `getContainer`: where it stands, when that isn't the page (house/Beside.jsx). */
 export default function Question({ order, begin = beginJob, onMode, onInstead, onClose, onDone, getContainer }) {
   const last = useRef(null), begun = useRef(false)
+  useAboveKeyboard(!!order)
   if (order) last.current = order
   const close = (did, gone) => { // gone: it was closed while the server was still thinking, and another question may be open by now
     if (gone) { onDone?.(); return }

@@ -1,0 +1,11 @@
+/* The question on a phone: above the keyboard, and with little height also without one. Its
+   buttons stay in sight, whatever is scrolled (keyboard.js). */
+[data-typing] .ant-modal-wrap:has(.cr-modal) { top: var(--kb-top); bottom: auto; height: var(--kb-room); }
+.cr-ask .ant-input, .cr-ask .ant-input-affix-wrapper, .cr-key .ant-input { font-size: 16px; } /* smaller, and an iPhone zooms in */
+.cr-ask-end { position: sticky; z-index: 1; bottom: 0; }
+@media (max-width: 767px), (max-height: 520px) {
+  .cr-modal.ant-modal { margin-block: 8px; padding-bottom: 0; }
+  .cr-ask-end { margin: 0 -4px -4px; padding: 8px 4px 4px; background: var(--ask-bg, rgb(var(--surface-1-c))); }
+  .cr-ask-end .ant-btn { flex: 1 1 8rem; }
+  .cr-field { scroll-margin: 12px 0 76px; }
+}
