@@ -10,7 +10,7 @@ import { Star as Sign } from 'lucide-react'
 import { Button } from '../../components/ui'
 import { play, SPRING } from '../../components/redesign/motion/play'
 import { star, useStar } from './store.js'
-import './mine.css'
+import './star.css'
 
 // 999, 1.1k, 12k: in a row there is room for four signs. What is read out says the whole number.
 const compact = (n) => (n < 1000 ? String(n) : n < 10_000 ? `${Math.floor(n / 100) / 10}k` : `${Math.floor(n / 1000)}k`)

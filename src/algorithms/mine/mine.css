@@ -1,19 +1,4 @@
-/* What belongs to the visitor in the library: stars, runs, the history. */
-
-/* ── The star ── */
-.am-star { position: relative; display: inline-flex; flex: none; }
-.am-star > button { display: inline-flex; align-items: center; gap: 7px; width: 84px; height: 44px; padding-left: 13px; border-radius: 14px; color: rgb(var(--ink-2-c)); transition: background-color 160ms, color 160ms; }
-.am-star > button:hover { background: rgb(var(--ink-1-c) / 0.06); color: rgb(var(--ink-1-c)); }
-.am-star > button:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: -1px; }
-.am-star span { display: grid; }
-.am-star svg { fill: transparent; transition: fill 160ms, color 160ms; }
-.am-star [data-on] svg { fill: var(--cat-ai); color: color-mix(in srgb, var(--cat-ai) 82%, #6b4300); }
-[data-theme='dark'] .am-star [data-on] svg { color: var(--cat-ai); }
-.am-star small { min-width: 1.1em; font-size: 0.9375rem; font-weight: 500; font-variant-numeric: tabular-nums; text-align: left; }
-.am-star [data-on] { color: rgb(var(--ink-1-c)); }
-.am-star[data-small] > button { width: 72px; gap: 6px; padding-left: 11px; border-radius: 12px; }
-.am-star[data-small] small { font-size: 0.875rem; }
-.am-trouble { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: max-content; max-width: min(260px, 70vw); padding: 9px 13px; border-radius: 12px; background: rgb(var(--ink-1-c)); font-size: 0.875rem; line-height: 1.4; color: rgb(var(--bg-c)); box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }
+/* What belongs to the visitor in the library: runs and the history. The star is in star.css. */
 
 /* ── Runs ── */
 .am-runs { container: am / inline-size; display: grid; gap: 12px; justify-items: start; }
@@ -56,7 +41,7 @@
 .am-note .am-to { min-height: 0; padding: 0; display: inline; }
 .am-not { color: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); }
 
-@media (prefers-reduced-motion: reduce) { .am-open { animation: none; } .am-star *, .am-run-head, .am-run-head > svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .am-open { animation: none; } .am-run-head, .am-run-head > svg { transition: none; } }
 
 /* ── The history ── */
 .am-two { display: grid; gap: 16px; }

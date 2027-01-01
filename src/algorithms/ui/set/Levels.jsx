@@ -8,7 +8,7 @@ import { Button } from '../../../components/ui'
 import { LEVELS } from '../../sections.js'
 import { Stair } from '../Practice'
 import { toggle } from './select.js'
-import './set.css'
+import './levels.css'
 
 const PATHS = LEVELS.map((l) => l.path)
 
