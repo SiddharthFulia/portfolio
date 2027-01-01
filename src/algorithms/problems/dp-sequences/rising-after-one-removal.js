@@ -3,7 +3,7 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 export default {
   rank: 508,
   title: 'Can it rise after one removal',
-  also: ['almost increasing sequence', 'non-decreasing after one change', 'strictly increasing by removing one element'],
+  also: ['almost increasing sequence', 'strictly increasing by removing one element'],
   level: 'easy',
   tags: ['greedy', 'dynamic programming'],
   topics: ['arrays'],
@@ -195,7 +195,7 @@ bool canRise(const vector<int>& cards) {
         'Try both: check the box without the front one, and without the back one. If neither works, no card does.',
       ],
       right: 'Whatever third card you take out, the two cards of the fall keep their order and still fall. So a way to put the box right must take out one of these two, and both are tried. Which one it is cannot be seen from the two numbers alone, that depends on the cards around them.',
-      use: 'The shortest fast way when exactly one card may go.',
+      use: 'When exactly one card may go, and you also want to know which one: it is one of the two at the first fall.',
       views: { cards: { type: 'row', label: 'cards' } },
       *steps({ cards }) {
         const n = cards.length
@@ -343,7 +343,7 @@ def can_rise(cards):
     closed = float('inf')
     all_in, one_out = 0, closed                  #@ begin
     for card in cards:
-        behind = card if one_out < card else closed
+        behind = card if one_out < card else closed #@ one
         one_out = min(all_in, behind)            #@ one
         all_in = card if all_in < card else closed   #@ all
     return min(all_in, one_out) < closed         #@ end
@@ -352,7 +352,7 @@ def can_rise(cards):
 function canRise(cards) {
   let all = 0, one = Infinity;                   //@ begin
   for (const card of cards) {
-    const behind = one < card ? card : Infinity;
+    const behind = one < card ? card : Infinity; //@ one
     one = Math.min(all, behind);                 //@ one
     all = all < card ? card : Infinity;          //@ all
   }
@@ -365,7 +365,7 @@ class Solution {
     int closed = Integer.MAX_VALUE;
     int all = 0, one = closed;                   //@ begin
     for (int card : cards) {
-      int behind = one < card ? card : closed;
+      int behind = one < card ? card : closed; //@ one
       one = Math.min(all, behind);               //@ one
       all = all < card ? card : closed;          //@ all
     }
@@ -382,7 +382,7 @@ using namespace std;
 bool canRise(const vector<int>& cards) {
   int all = 0, one = INT_MAX;                    //@ begin
   for (int card : cards) {
-    int behind = one < card ? card : INT_MAX;
+    int behind = one < card ? card : INT_MAX; //@ one
     one = min(all, behind);                      //@ one
     all = all < card ? card : INT_MAX;           //@ all
   }
@@ -445,8 +445,8 @@ function canRise(cards) {
   questions: [
     { q: 'What if two cards may be taken out?', a: 'Carry three last numbers, for 0, 1 and 2 cards out. Each one comes from two others: the card stays, or it is the one that goes. For k cards that is n · k steps.' },
     { q: 'And if I want to know the fewest cards to take out?', a: 'Then ask the other way round how many can stay. That is the longest increasing subsequence, and all cards that are not part of it have to go.' },
-    { q: 'Is there a rule to see at once which of the two cards has to go?', a: 'Almost. If the card after the fall is larger than the one two places before it, the larger card can go. Otherwise the smaller one has to. Trying both says the same and is harder to get wrong.' },
-    { q: 'What changes if a card may be changed instead of taken out?', a: 'A changed card needs a number that fits between its neighbours. For whole numbers that means a gap of at least 2 on the two sides of it, so the check of the join becomes stricter.' },
+    { q: 'Is there a rule to see at once which of the two cards has to go?', a: 'Almost. If the smaller card is larger than the one two places before it, or if there is no such card, the larger one can go. Otherwise the smaller one has to. Trying both says the same and is harder to get wrong.' },
+    { q: 'What changes if a card may be changed instead of taken out?', a: 'A changed card needs a number that fits between its neighbours. For whole numbers that means its two neighbours must be at least 2 apart, so the check of the join becomes stricter.' },
   ],
   related: ['palindrome-after-one-deletion', 'longest-increasing-subsequence', 'three-numbers-that-rise', 'is-one-edit-enough'],
 }

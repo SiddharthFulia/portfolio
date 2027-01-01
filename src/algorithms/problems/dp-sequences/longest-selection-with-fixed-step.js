@@ -31,7 +31,7 @@ export default {
   ],
   limits: [
     { is: '1 to 20,000 runners', so: 'Comparing each runner with all earlier ones takes about 200 million steps. That works, but it can be done with 20,000.' },
-    { is: 'A step from -1,000 to 1,000', so: 'The number you look for, x - step, can be below 0 or above 100,000. A list with one place for each number has to allow for that.' },
+    { is: 'Shirt numbers from 0 to 100,000, a step from -1,000 to 1,000', so: 'The number you look for, x - step, can be below 0 or above 100,000. A list with one place for each number has to allow for that.' },
   ],
   hints: [
     'A runner with the number 7 passes, and the step is 2. Which number must the picture before have shown?',
@@ -331,7 +331,7 @@ function longestSeries(numbers, step) {
     { q: 'Why is this O(n) when the longest rising selection takes O(n log n)?', a: 'There every smaller number may stand before the new one, so the best of many has to be searched for. Here it is exactly one number, and one look into the map is enough.' },
     { q: 'Can an entry get shorter when it is overwritten?', a: 'No. It is always the entry of x - step plus 1, and that one can only have grown since. With step 0 it is its own entry, and that grows by 1 each time.' },
     { q: 'What if the step is not given and I may choose it?', a: 'Then the step has to be part of the entry: how long is the longest series that ends here with step d? For each pair of runners there is one step, so that makes n² entries in the worst case.' },
-    { q: 'How do I find out which runners were in the series?', a: 'The numbers follow from the last one and the step. For the places, store with each entry the place of the runner and the place of the one before, then walk back.' },
+    { q: 'How do I find out which runners were in the series?', a: 'The numbers follow from the last one and the step. For the places, also remember for each number where it passed last. When x passes, first note beside this runner where x - step passed last, and only then update the place of x. At the end follow these notes back from the runner where the longest series ended.' },
   ],
   related: ['longest-increasing-subsequence', 'longest-rising-stretch'],
 }

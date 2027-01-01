@@ -555,7 +555,7 @@ function smallestGap(root) {
   ],
   questions: [
     { q: 'Why is it enough to compare neighbours?', a: 'If b lies between a and c, then from a to c is as far as from a to b and from b to c together. So a pair with something in between is never the closest one.' },
-    { q: 'What if the tree is not a search tree?', a: 'Then the walk from left to right gives no rising order. Collect all values, sort them and compare neighbours. That takes O(n log n) steps.' },
+    { q: 'What if the tree is not a search tree?', a: 'Then the walk from left to right gives no rising order. Collect all values, sort them by size, in JavaScript with `(a, b) => a - b`, and compare neighbours. That takes O(n log n) steps.' },
     { q: 'Can I get rid of the pile?', a: 'Yes. A recursion hides it in its calls. A walk that borrows empty arrows for the way back does without both, but it changes the tree while it runs.' },
     { q: 'How do I find the two stations and not only their distance?', a: 'Whenever a smaller difference turns up, also write down the two values that made it. The number of steps stays the same.' },
     { q: 'What if stations are added all the time?', a: 'A new value can only make a closer pair with its two neighbours: the next smaller and the next larger value. In a balanced tree both are found in about log₂ n steps.' },

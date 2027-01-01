@@ -85,7 +85,7 @@ export default {
       id: 'search-the-order-for-each-rule',
       name: 'Search the order for each rule',
       time: 'O(n · m)', space: 'O(1)',
-      cost: 'With m rules: for each of them you walk along the order until both chapters are found, which can take all n places.',
+      cost: 'With m rules: for each of them you walk along the order until you meet one of its two chapters. That can take up to n − 1 places.',
       idea: [
         'Take the rules one after the other. For the rule `[a, b]` walk along the order from the front until you meet one of the two chapters.',
         'If it is `a`, the rule is kept. If it is `b`, it is broken, and since you go through the rules from the first to the last, this is the answer.',

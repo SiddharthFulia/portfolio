@@ -140,7 +140,7 @@ vector<vector<int>> turnGrid(const vector<vector<int>>& grid) {
       cost: 'Each cell is read once and written once. Only one number at a time is held outside the grid.',
       idea: [
         'After a quarter turn the top edge lies on the right, the right edge below, the bottom edge on the left and the left edge on top. So each cell belongs to a circle of four that take each other’s places.',
-        'Lift one number, move the other three on by one, and set the lifted one down in the place that has become free. Do this for the cells of the outer ring, except the last one of its top edge, then for the ring inside it, and so on.',
+        'Lift one number, move the other three on by one, and set the lifted one down in the place that has become free. Do this for each cell in the top edge of the outer ring except its last one, then for the ring inside it, and so on.',
       ],
       right: 'Four quarter turns bring a cell back to where it was, so the circles are closed and do not touch each other. The two loops start each circle exactly once: the last cell of the top edge is left out, because it already belongs to the circle of the first one.',
       use: 'When every cell should move only once and there is no room for a copy. The given grid itself is changed.',

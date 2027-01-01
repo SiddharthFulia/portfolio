@@ -416,7 +416,7 @@ function hasDent(corners) {
   questions: [
     { q: 'What do convex and concave mean?', a: 'A shape is convex if the straight line between any two of its places never leaves it. That is a shape without a dent. All others are called concave, however small the dent is.' },
     { q: 'Do turns to one side always mean that there is no dent?', a: 'Only if the walls do not cross. A star with five points that is drawn in one stroke turns to the same side at every corner, but it goes round twice and crosses itself. For such input you would have to add up the angles as well.' },
-    { q: 'Can I use angles instead of products?', a: 'Yes, but each angle needs `atan2`, comes with a rounding error and has to be brought into the right range. Straight on is then hardly ever exactly 0. The product needs whole numbers only and is exact.' },
+    { q: 'Can I use angles instead of products?', a: 'Yes, but each angle needs `atan2`, comes with a rounding error and has to be brought into the right range. If you allow a tolerance for that error, such as 1e-9, a very flat dent gets lost. The product needs whole numbers only and is exact.' },
     { q: 'Why does it matter whether a shape has a dent?', a: 'Many tasks are much quicker without one: whether a point is inside, where two shapes touch, how to split it into triangles. Games and drawing programs test this first and cut other shapes into pieces.' },
     { q: 'How do I find out which corner is the dent?', a: 'First find the main direction, for example from the sign of the area. Then every corner with a turn to the other side is a dent. There can be several.' },
   ],

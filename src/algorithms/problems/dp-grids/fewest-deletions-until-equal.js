@@ -477,7 +477,7 @@ int fewestOff(const string& first, const string& second) {
         'The most that can stay on is the longest common subsequence of the two words. One row is enough for it: `best[j]` is the number for the letters of `first` so far and the first `j` letters of `second`. The old value to the left is needed too, so it is put aside in `corner` before it is overwritten.',
       ],
       right: 'If k letters stay on, n − k go off on the first sign and m − k on the second, together n + m − 2k. That is least when k is largest. In the row, `best[j]` still holds the old number when it is looked at, `best[j - 1]` the new one, and `corner` the old one from the left: the three neighbours the full table would have.',
-      use: 'When only the number is asked for. It is the shortest solution, and you need to know just one table by heart.',
+      use: 'When only the number is asked for. It keeps a single row of numbers, and you need to know just one table by heart.',
       views: { first: words.first, second: { type: 'row', label: 'second', index: false }, best: { type: 'row', label: 'best: letters that stay on' } },
       *steps({ first, second }) {
         const n = first.length, m = second.length, best = Array(m + 1).fill(0)
@@ -639,7 +639,7 @@ function fewestOff(first, second) {
     { title: 'Subtracting only once', text: 'A letter that stays on is counted in both lengths. So it has to be taken away from both, that is twice.', wrong: 'Subtracts the letters that stay on only once', shows: { first: 'a', second: 'a' } },
   ],
   questions: [
-    { q: 'What is the difference to the edit distance?', a: 'There you may also put letters in and replace them. Putting one in on one side has the same effect as deleting it on the other, so that changes nothing. Replacing does: it saves one step at each place where the letters differ.' },
+    { q: 'What is the difference to the edit distance?', a: 'There you may also put letters in and replace them. Putting one in on one side has the same effect as deleting it on the other, so that changes nothing. Replacing does: one replacement does the work of two deletions here, one on each sign. So the edit distance can be smaller than the answer here, but never larger.' },
     { q: 'How do I find out which letters go off?', a: 'Use the table that is filled from the end and start at the top left. At equal letters go diagonally down. Otherwise go to the smaller of the two neighbours: down means that the letter of the first word goes off, right means the one of the second.' },
     { q: 'Can the answer be odd?', a: 'Only if the two lengths add up to an odd number. The letters that stay on come in pairs, one on each sign, and taking away pairs never changes whether a number is even or odd.' },
     { q: 'Is remembering slower than the table?', a: 'Both take time in the order of n · m. Remembering works out only the pairs that are really asked for, which can be far fewer if the words are alike. The table needs no nested calls and no look at whether a number is there already, so each of its steps is faster.' },

@@ -39,7 +39,7 @@ export default {
   examples: [
     { in: { passesTo: [2, 5, 5, 2, 1, -1, 3, 2] }, out: true, why: 'Only person 5 gives answers, and everybody leads there. The longest way is 6, 3, 2, 5.' },
     { in: { passesTo: [1, -1, 3, 4, 2] }, out: false, why: 'Only person 1 gives answers. But 2, 3 and 4 pass their questions round in a circle and never get there.' },
-    { in: { passesTo: [2, 3, -1, -1, 2] }, out: false, why: 'There is no circle, but two people give answers. Questions from 1 end at 3, all others at 2.' },
+    { in: { passesTo: [2, 3, -1, -1, 2] }, out: false, why: 'There is no circle, but two people give answers. Questions to 1 or 3 end at 3, all others at 2.' },
   ],
   limits: [
     { is: '1 to 50,000 people', so: 'One question can go through 50,000 hands. Following each of them to its end would be over a billion steps.' },
@@ -125,7 +125,7 @@ def one_answers_all(passes_to):
     for start in range(n):
         v, passes = start, 0              #@ start
         while passes_to[v] >= 0:
-            v = passes_to[v]
+            v = passes_to[v] #@ pass
             passes += 1                   #@ pass
             if passes == n:               #@ circle
                 return False
@@ -138,7 +138,7 @@ function oneAnswersAll(passesTo) {
   for (let start = 0; start < n; start++) {
     let v = start, passes = 0;                      //@ start
     while (passesTo[v] >= 0) {
-      v = passesTo[v];
+      v = passesTo[v]; //@ pass
       passes++;                                     //@ pass
       if (passes === n) return false;               //@ circle
     }
@@ -155,7 +155,7 @@ class Solution {
     for (int start = 0; start < n; start++) {
       int v = start, passes = 0;                    //@ start
       while (passesTo[v] >= 0) {
-        v = passesTo[v];
+        v = passesTo[v]; //@ pass
         passes++;                                   //@ pass
         if (passes == n) return false;              //@ circle
       }
@@ -175,7 +175,7 @@ bool oneAnswersAll(const vector<int>& passesTo) {
   for (int start = 0; start < n; start++) {
     int v = start, passes = 0;                      //@ start
     while (passesTo[v] >= 0) {
-      v = passesTo[v];
+      v = passesTo[v]; //@ pass
       passes++;                                     //@ pass
       if (passes == n) return false;                //@ circle
     }

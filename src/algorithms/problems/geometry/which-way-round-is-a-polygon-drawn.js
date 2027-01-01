@@ -127,7 +127,7 @@ export default {
       *steps({ stones }) {
         const n = stones.length, notes = stones.map(() => '')
         let sum = 0
-        yield { at: 'start', say: 'Which way does the walker turn all in all? At each stone, compare the direction of the way in with that of the way out.', vars: { degrees: 0 }, path: way(stones, { notes }) }
+        yield { at: 'start', say: 'Which way does the walker turn all in all? At each stone, compare the directions of the way in and the way out. The degrees are rounded, so a sum can look wrong by 1.', vars: { degrees: 0 }, path: way(stones, { notes }) }
         for (let i = 0; i < n; i++) {
           const a = stones[(i + n - 1) % n], b = stones[i], c = stones[(i + 1) % n], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]]
           const w = Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]), deg = Math.round((w * 180) / Math.PI) || 0
@@ -429,7 +429,7 @@ function waterOnTheRight(stones) {
     { title: 'Trusting the first turn', text: 'The list may begin anywhere, also in a bay, where the path bends the other way for a while. Only an outermost stone is safe.', wrong: 'Looks only at the turn after the first piece', shows: { stones: [[2, 6], [4, 3], [8, 7], [7, 0], [0, 1]] } },
     { title: 'Two stones that are equally low', text: 'If the lowest one found stands in the middle of a level piece, the way in and the way out go in the same direction. The turn is 0 and says nothing. Of the lowest stones take the one furthest left, or the one furthest right.', wrong: 'Takes any of the lowest stones, also one on a level piece', shows: { stones: [[4, 0], [0, 0], [0, 4], [8, 4], [8, 0]] } },
     { title: 'Not closing the round', text: 'The path goes back from the last stone to the first. Without this piece the strips do not cancel out below the lake, and the sign can be anything.', wrong: 'Forgets the piece from the last stone back to the first', shows: { stones: [[9, 9], [9, 5], [0, 5], [0, 9]] } },
-    { title: 'A screen counts downwards', text: 'In pictures and web pages y grows towards the bottom. The same list of numbers then shows the mirror image, and with the clock becomes against the clock. Swap the answer there, or take the highest number as the lowest place.' },
+    { title: 'A screen counts downwards', text: 'In pictures and web pages y grows towards the bottom. The same list of numbers then shows the mirror image, and with the clock becomes against the clock. Swap the answer there, or put a minus in front of every y first.' },
   ],
   questions: [
     { q: 'Why does it matter which way round a shape is listed?', a: 'Many programs rely on it. In files with maps and letters the outer border goes one way round and the border of a hole the other. In 3D pictures a triangle whose corners go the wrong way round is taken for a back side and not drawn.' },

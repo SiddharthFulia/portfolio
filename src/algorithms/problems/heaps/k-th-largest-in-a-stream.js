@@ -42,8 +42,8 @@ export default {
     { in: { nums: [5, 3, 8, 8, 6], k: 1 }, out: [5, 5, 8, 8, 8], why: 'With one place the mark is the largest result so far.' },
   ],
   limits: [
-    { is: '1 to 50,000 results', so: 'Sorting everything anew after each result would take about 20 billion steps.' },
-    { is: 'k between 1 and 10,000', so: 'Moving up to 10,000 numbers for each result is half a billion steps in the worst case. A heap needs about 14 for the same.' },
+    { is: '1 to 50,000 results', so: 'Sorting everything anew after each result would take more than a billion steps, because every sort looks at all results so far.' },
+    { is: 'k between 1 and 10,000, and never more than there are results', so: 'Moving up to 10,000 numbers for each result is half a billion steps in the worst case. A heap needs about 14 for the same.' },
     { is: 'Each result between -1,000,000 and 1,000,000', so: 'Results below 0 count as well, so do not fill free places with a 0.' },
   ],
   hints: [
@@ -98,7 +98,7 @@ export default {
           seen.sort((a, b) => b - a)
           const ready = seen.length >= k
           if (ready) marks.push(seen[k - 1])
-          yield { at: ready ? 'mark' : 'sort', say: ready ? `${x} comes in. Sort all ${seen.length} again: the ${nth(k)} is ${seen[k - 1]}.` : `${x} comes in. That makes ${seen.length}, not enough for place ${k} yet.`, vars: { k, x }, nums: { cells: nums, at: { x: i }, tone: { kept: range(0, i), now: [i] } }, sorted: { cells: seen, tone: ready ? { pair: range(0, k - 1), good: [k - 1], gone: range(k, seen.length) } : { now: [seen.indexOf(x)] } }, marks: { cells: marks, tone: { good: ready ? [marks.length - 1] : [] } } }
+          yield { at: ready ? ['sort', 'mark'] : 'sort', say: ready ? `${x} comes in. Sort all ${seen.length} again: the ${nth(k)} is ${seen[k - 1]}.` : `${x} comes in. That makes ${seen.length}, not enough for place ${k} yet.`, vars: { k, x }, nums: { cells: nums, at: { x: i }, tone: { kept: range(0, i), now: [i] } }, sorted: { cells: seen, tone: ready ? { pair: range(0, k - 1), good: [k - 1], gone: range(k, seen.length) } : { now: [seen.indexOf(x)] } }, marks: { cells: marks, tone: { good: ready ? [marks.length - 1] : [] } } }
         }
         yield { at: 'end', say: `All results are in. That gives ${marks.length} ${marks.length === 1 ? 'mark' : 'marks'}, and the list was sorted ${nums.length} times for them.`, vars: { k }, marks: { cells: marks } }
         return marks

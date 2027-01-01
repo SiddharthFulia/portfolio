@@ -178,7 +178,7 @@ bool allReachable(vector<string>& numbers) {
       ],
       right: 'Suppose 52 is the beginning of 523, and something else stands between them in the sorted list. It comes after 52 and before 523, so it has to begin with 52 as well: a text that differs from 52 in the first two digits stands before both or behind both. So the direct neighbour of 52 begins with it in any case, and the clash is seen there.',
       use: 'The shortest solution with a good running time. Use it whenever the numbers may be sorted or copied.',
-      views: { sorted: { type: 'row', label: 'sorted digit by digit' } },
+      views: { sorted: { type: 'row', label: 'numbers' } },
       *steps({ numbers }) {
         const draw = (at, say, cells, tone = {}, marks = {}) => ({ at, say, sorted: { cells, tone, at: marks } })
         yield draw('sort', 'Is a number the beginning of another? Not every pair has to be compared, if numbers with the same beginning stand together.', numbers)

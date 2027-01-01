@@ -456,7 +456,7 @@ function hasPathWithSum(root, target) {
   questions: [
     { q: 'Why subtract instead of adding up?', a: 'Then one number is enough. When adding you have to pass on both the sum so far and the target. It is the same calculation, and the comparison at the end is with 0.' },
     { q: 'How do you find all ways that fit, not only whether there is one?', a: 'Keep the list from the first way next to the remainder from the second. At a leaf with remainder 0 copy the list into the answer. And do not stop after the first hit.' },
-    { q: 'What if the way may begin and end anywhere?', a: 'Then a chamber needs to know the sums of all ways that end above it. A hash map with the sums from the root, as with subarrays of a given sum, does this in one walk.' },
+    { q: 'What if the way may begin and end anywhere?', a: 'Then a chamber needs to know the sums of all ways that end above it. Count the sums from the root in a hash map, as with subarrays of a given sum, and one walk is enough. When you go back up from a chamber, take its sum off the count again, or side passages count as well.' },
     { q: 'Can a search tree or sorted values save work?', a: 'Hardly. An order between left and right says something about single values, not about sums. Without negative values you can at least turn round once the sum is too large.' },
   ],
   related: ['best-path-in-a-tree', 'depth-of-a-binary-tree'],

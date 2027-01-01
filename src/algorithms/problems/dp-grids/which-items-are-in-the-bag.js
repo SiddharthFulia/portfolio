@@ -249,9 +249,9 @@ def packed_gear(gear, table, limit):
         notes.append(note)
     packed, w = [], limit
     for i in range(len(gear) - 1, -1, -1):           #@ read
-        if notes[i][w]:
+        if notes[i][w]: #@ read in
             packed.append(i)                         #@ in
-            w -= gear[i][0]
+            w -= gear[i][0] #@ in
     return packed                                    #@ end
 `,
         js: `
@@ -270,9 +270,9 @@ function packedGear(gear, table, limit) {
   const packed = [];
   let w = limit;
   for (let i = gear.length - 1; i >= 0; i--) {       //@ read
-    if (notes[i][w]) {
+    if (notes[i][w]) { //@ read in
       packed.push(i);                                //@ in
-      w -= gear[i][0];
+      w -= gear[i][0]; //@ in
     }
   }
   return packed;                                     //@ end
@@ -297,9 +297,9 @@ class Solution {
     }
     List<Integer> packed = new ArrayList<>();
     for (int i = n - 1, w = limit; i >= 0; i--) {    //@ read
-      if (notes[i][w]) {
+      if (notes[i][w]) { //@ read in
         packed.add(i);                               //@ in
-        w -= gear[i][0];
+        w -= gear[i][0]; //@ in
       }
     }
     return packed.stream().mapToInt(i -> i).toArray();   //@ end
@@ -327,9 +327,9 @@ vector<int> packedGear(const Grid& gear, const Grid& table, int limit) {
   }
   vector<int> packed;
   for (int i = n - 1, w = limit; i >= 0; i--) {      //@ read
-    if (notes[i][w]) {
+    if (notes[i][w]) { //@ read in
       packed.push_back(i);                           //@ in
-      w -= gear[i][0];
+      w -= gear[i][0]; //@ in
     }
   }
   return packed;                                     //@ end
