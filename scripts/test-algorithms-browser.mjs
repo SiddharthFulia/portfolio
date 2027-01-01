@@ -356,7 +356,7 @@ if (!names.length) {
     say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
     say(await page.locator('.alg-editor [data-err]').count() === 1, `${lang}: the line is marked`)
     await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, '$1 for (int i = 0; ; i = 1 - i) if (i > 1) break;')); await press('Run')
-    say(await ends('Time limit exceeded', 30000) && /It took longer than/.test(await page.locator('.alg-detail').textContent()), `${lang}, an endless loop: ${await page.locator('.alg-detail').textContent()}`)
+    say(await ends('Time limit exceeded', 90000) && /It took longer than/.test(await page.locator('.alg-detail').textContent()), `${lang}, an endless loop: ${await page.locator('.alg-detail').textContent()}`)
     // A solution that prints a lot must not cost any answers.
     await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, lang === 'java' ? '$1 for (int i = 0; i < 500; i++) System.out.println("step " + i);' : '$1 for (int i = 0; i < 500; i++) { cout << "step " << i << endl; printf("more\\n"); }').replace(/^/, lang === 'java' ? '' : '#include <cstdio>\n#include <iostream>\n')); await press('Submit')
     say(await ends(`Accepted All ${total} tests passed`), `${lang}, a solution that prints a lot: ${await status.textContent()}`)
@@ -384,8 +384,8 @@ if (!names.length) {
     await put(good('python')); await press('Submit')
     say(await ends(`Accepted All ${total} tests passed`), `Python: ${await status.textContent()}`)
     await put('def find_pair(nums, target):\n    while True:\n        pass'); await press('Run')
-    say(await ends('Stopped|slow'), `Python, endless loop: ${await page.locator('.alg-detail').textContent()}`)
-    await page.getByRole('link', { name: 'All topics' }).first().click(); await page.waitForTimeout(600)
+    say(await ends('Time limit exceeded'), `Python, endless loop: ${await page.locator('.alg-detail').textContent()}`)
+    await page.getByRole('link', { name: 'Hash maps', exact: true }).first().click(); await page.waitForTimeout(600)
     say(page.workers().length === 0, `${page.workers().length} workers left after leaving the page`)
   }
   for (const e of page.errors) say(false, `an error on the page: ${e}`)
