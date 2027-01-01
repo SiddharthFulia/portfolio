@@ -64,7 +64,7 @@ function Place({ where, p, line, today, at, other, onShow, onStop, tell }) {
   )
 }
 
-const Fact = ({ name, value, under, part }) => <div><dt>{name}</dt><dd><b>{value}</b><span>{under}</span>{part != null && <i className="hs-meter" aria-hidden><i style={{ width: `${Math.min(100, part * 100)}%` }} /></i>}</dd></div>
+const Fact = ({ name, value, under, part }) => <div><dt>{name}</dt><dd><b>{value}</b><span>{under}</span>{part != null && <i className="hs-meter" aria-hidden>{part > 0 && <i style={{ width: `${Math.min(100, part * 100)}%` }} />}</i>}</dd></div>
 function Facts({ now }) {
   const { pieces, gpu, memory, room, listening } = now
   return (

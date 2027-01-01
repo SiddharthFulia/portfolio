@@ -117,7 +117,7 @@ function Card({ x, kind, failed, filtered, onShow, onDelete, onStop, onGone }) {
         <div className="min-w-0"><h3>{name}</h3><p>{sub}</p></div>
       </header>
       <dl className="hs-trio">{TRIO[kind](x).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="hs-words">{v}</dd></div>)}</dl>
-      {kind === 'people' && x.mostBytes > 0 && <p className="hs-note">{size(x.bytes)} of the {size(x.mostBytes)} {x.kind === 'guest' ? 'a guest' : 'an account'} may keep.<i className="hs-meter" aria-hidden><i style={{ width: `${Math.min(100, (x.bytes / x.mostBytes) * 100)}%` }} /></i></p>}
+      {kind === 'people' && x.mostBytes > 0 && <p className="hs-note">{size(x.bytes)} of the {size(x.mostBytes)} {x.kind === 'guest' ? 'a guest' : 'an account'} may keep.<i className="hs-meter" aria-hidden>{x.bytes > 0 && <i style={{ width: `${Math.min(100, (x.bytes / x.mostBytes) * 100)}%` }} />}</i></p>}
       {way?.words && <p className="hs-note">{way.words}</p>}
       {x.error && <p className="hs-note mlo-error">{x.error}</p>}
       <dl className="mlo-list">{FACTS[kind](x).filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
