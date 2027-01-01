@@ -281,28 +281,35 @@ function* train(input) {
   const { part, parts } = loss, grad = new Float64Array(theta.length), go = makeOptimiser('adam', { rate }, theta.length), G = fairGrid(s), old = new Float64Array(theta.length);
   const early = way === 'adam' ? rounds : Math.max(1, Math.min(300, Math.round(rounds / 4))), renew = Math.max(1, Math.round(rounds / 8)), chance = rng.fork('points'), draw = watched ? painter(run) : null, keep = watched ? thin(rounds, 70) : null, pieces = Math.max(1, Math.round(3e7 / loss.products));
   const settle = () => { if (s.looks) s.c = s.guess * (1 + theta[net.size]); };
-  let value = part(theta, grad), calls = 1, search = null, shown = value, drawn = false, over = false, step = 0;
+  let value = part(theta, grad), calls = 1, search = null, shown = value, drawn = false, over = false, ran = false, step = 0, last = 0;   // last: the round that was shown before
+  const fixed = net.sizes.slice(1).reduce((a, b) => a + b, 0);  // the fixed numbers b, one for each unit and output
   const first = value, off = () => offBy(s, G), values = () => ({ loss: value, off: off(), ...(s.looks ? { c: s.c } : {}) });
   const truth = () => ` ${s.looks ? `The coefficient is ${say(s.c)}, the true one ${say(s.truth)}.` : `The net is ${percent(off())} off.`}`;
   const counted = (x, g) => { calls++; return part(x, g); };
-  if (yield watched ? { phase: 'start', step: 0, of: rounds, say: `A net with ${net.size} random weights. It knows nothing of the equation yet and is ${percent(off())} away from the true solution.`, eq: s.id, put: { c: say(s.truth) }, values: values(), views: draw('first', parts, weight) } : { phase: 'start', step: 0, of: rounds, values: values() }) return s;
+  if (yield watched ? { phase: 'start', step: 0, of: rounds, say: `A net with ${net.size} weights: ${net.size - fixed} begin at random, ${fixed} at 0. It knows nothing of the equation yet and is ${percent(off())} off the true solution.`, eq: s.id, put: { c: say(s.truth) }, values: values(), views: draw('first', parts, weight) } : { phase: 'start', step: 0, of: rounds, values: values() }) return s;
 
   for (let round = 1; round <= rounds && !over; round++) {
     // new points, if they are asked for. L-BFGS remembers slopes of the old points and has to begin anew
     const again = round > 1 && (params.sampling === 'fresh' ? round <= early || (round - early) % renew === 1 : params.sampling === 'wrong' && round % renew === 1);
     if (again) { const P = params.sampling === 'wrong' ? whereWrong(s, points, chance) : spreadOut(E, points, [chance.next(), chance.next()]); inside.x?.set(P.x); inside.t.set(P.t); loss.ready(); search = null; drawn = true; }
     const close = watched && (round === 1 || round === 2);
+    let pick = null, base = null;
     if (watched && again && params.sampling === 'wrong') { const d = draw(true, parts, weight), r = look(s, inside, true).r; drawn = false; if (yield { phase: 'points', step: round - 1, of: rounds, say: `${points} new points, more of them where the equation is hurt most. There the greatest residual is ${say(r.reduce((a, v) => Math.max(a, Math.abs(v)), 0))}.`, eq: 'sampling', put: { n: points }, values: values(), views: d }) return s; }
     if (close) {
       value = part(theta, grad);
-      const one = { x: inside.x?.slice(0, 1) ?? null, t: inside.t.slice(0, 1) }, v = look(s, one, true), base = { step: round - 1, of: rounds, values: values() }, two = E.d === 2;
+      const one = { x: inside.x?.slice(0, 1) ?? null, t: inside.t.slice(0, 1) }, v = look(s, one, true), two = E.d === 2;
+      base = { step: round - 1, of: rounds, values: values() };
       if (yield { ...base, phase: 'points', say: `The equation is asked at ${points} points inside${s.hard ? '. Start and border are built into the net' : two ? `, the start at ${params.edge} and the border at ${2 * Math.max(1, params.edge >> 1)}` : ', the start at one'}${measured ? `. ${params.measured} values were measured` : ''}.`, eq: 'sampling', put: { n: points } }) return s;
       if (yield { ...base, phase: 'residual', say: `${two ? `At place ${say(one.x[0])} and time ${say(one.t[0])}` : `At time ${say(one.t[0])}`} the net gives ${say(v.u[0])}. Put into the equation, ${say(v.r[0])} is left over, and it should be 0.`, eq: 'residual', put: two ? { u: say(v.u[0]), u_x: say(v.ua[0]), 'u_{xx}': say(v.uaa[0]), u_t: say(v.ub[0]), r: say(v.r[0]) } : { u: say(v.u[0]), u_t: say(v.ua[0]), 'u_{tt}': say(v.uaa[0]), r: say(v.r[0]) } }) return s;
-      if (yield { ...base, phase: 'parts', say: `The parts of the loss: equation ${say(parts.equation)}${s.hard ? '. Start and border hold by themselves' : `, start ${say(parts.start)}${two ? `, border ${say(parts.border)}` : ''}`}${measured ? `, measured ${say(parts.measured)}` : ''}.`, eq: s.hard ? 'hard' : s.looks ? 'unknown' : 'objective', put: s.looks ? { L: say(value), c: say(s.c) } : s.hard ? { r: say(v.r[0]) } : { L: say(value) } }) return s;
+      if (yield { ...base, phase: 'parts', say: `The parts of the loss: equation ${say(parts.equation)}${s.hard ? '. Start and border hold by themselves' : `, start ${say(parts.start)}${two ? `, border ${say(parts.border)}` : ''}`}${measured ? `, measured ${say(parts.measured)}` : ''}.`, eq: s.hard ? 'hard' : s.looks ? 'unknown' : 'objective', put: s.looks ? { '\\mathcal L': say(value), c: say(s.c) } : s.hard ? { r: say(v.r[0]) } : { '\\mathcal L': say(value) } }) return s;
     }
     old.set(theta);
-    const adam = round <= early;
-    if (adam) { value = part(theta, grad); calls++; go(theta, grad, way === 'adam' ? schedules.cosine(round - 1, rounds, rate) : rate); } else {
+    const adam = round <= early, eta = way === 'adam' ? schedules.cosine(round - 1, rounds, rate) : rate;
+    if (adam) {
+      value = part(theta, grad); calls++;
+      if (close) { let top = 0; for (let i = 1; i < net.size; i++) if (Math.abs(grad[i]) > Math.abs(grad[top])) top = i; pick = { top, slope: grad[top] }; }
+      go(theta, grad, eta);
+    } else {
       if (!search) { search = lbfgs(counted, theta, { rounds: rounds - round + 1, tol: 1e-9, memory: 30 }); search.next(); }
       const r = search.next();
       if (r.value) { theta.set(r.value.theta); value = r.value.value; }
@@ -310,17 +317,19 @@ function* train(input) {
     }
     let lost = !Number.isFinite(value);
     for (let i = 0; i < theta.length && !lost; i++) lost = !Number.isFinite(theta[i]);
-    if (lost) { theta.set(old); over = true; }
+    if (lost) { theta.set(old); over = ran = true; }
     settle(); step = round;
+    if (pick?.slope && !lost && (yield { ...base, phase: 'step', say: `The steepest weight has the slope ${say(pick.slope)}. With the step of Adam it ${sayPair(old[pick.top], theta[pick.top])}.${round === 1 ? ' The first step is as long as the rate.' : ''}`, eq: 'step', put: { eta: say(eta) } })) return s;
     if (round === rounds) over = true;
     if (over) { const v = part(theta, grad); if (Number.isFinite(v)) value = v; else { theta.set(old); settle(); value = part(theta, grad); } }
     if (!watched) { if (over || round % pieces === 0) if (yield { phase: over ? 'done' : adam ? 'step' : 'polish', step: round, of: rounds, values: values() }) return s; continue; }
-    if (!over && !close && !keep(round) && round !== early + 1) continue;
+    if (!over && !close && !keep(round) && round !== early && round !== early + 1) continue;
     if (adam) { value = part(theta, grad); if (!Number.isFinite(value)) value = shown; }                // the loss after this step, for the eye only
     const views = draw(drawn, parts, weight), goes = sayPair(shown, value);
     drawn = false; shown = value;
     if (lost) break;
-    if (yield { phase: adam ? 'step' : 'polish', step: round, of: rounds, say: `${adam ? `Round ${round}, a step of Adam` : `Round ${round}, a step of L-BFGS`}. The loss ${goes}.${truth()}`, eq: adam ? 'step' : 'lbfgs', put: adam ? { eta: say(way === 'adam' ? schedules.cosine(round, rounds, rate) : rate) } : { L: say(value) }, values: values(), views }) return s;
+    if (yield { phase: adam ? 'step' : 'polish', step: round, of: rounds, say: `${round - last > 1 ? `Rounds ${last + 1} to ${round}, steps` : `Round ${round}, a step`} of ${adam ? 'Adam' : 'L-BFGS'}. The loss ${goes}.${truth()}`, eq: adam ? 'step' : 'lbfgs', put: adam ? { eta: say(eta) } : { '\\mathcal L': say(value) }, values: values(), views }) return s;
+    last = round;
   }
   if (!watched) return s;
   const mine = calls * loss.products, goal = off(), now = { step, of: rounds, values: values() };
@@ -331,7 +340,7 @@ function* train(input) {
     const t = equalTo(s, goal);
     if (yield { ...now, phase: 'compare', say: `A plain solver with ${t.M} ${E.d === 1 ? 'steps' : `pieces and ${t.steps} steps`} is ${percent(t.off)} off, the net ${percent(goal)}. It took ${many(t.products)} products, the net ${many(mine)}.`, eq: 'plain', put: { M: t.M } }) return s;
   }
-  yield { ...now, phase: 'done', say: `After ${step} rounds the loss went from ${say(first)} to ${say(value)}.${truth()}`, eq: 'net', put: { P: net.size } };
+  yield { ...now, phase: 'done', say: ran ? `In round ${step} the numbers ran away. The weights of the round before are kept.${truth()}` : `After ${step} rounds the loss went from ${say(first)} to ${say(value)}.${truth()}`, eq: 'net', put: { P: net.size } };
   return s;
 }
 
@@ -376,7 +385,7 @@ export default {
   cost({ params, way, look: watched }) {
     const P = (params.width + 1) * params.width * Math.max(0, params.depth - 1) + 4 * params.width + 1, points = 4 * params.points + (way === 'hard' ? 0 : 2 * params.edge) + (way === 'find' ? params.measured : 0), units = params.depth * params.width + 3;
     const once = points * (3 * P * 0.55 + units * 14), more = params.sampling === 'wrong' ? 64 * params.points * P : 0;
-    return { ops: params.rounds * once * 1.15 + more + (watched ? 90 * 4 * (1536 + params.points) * P * 1.2 + 1e8 : 2e7) + 2e7, bytes: 8 * (4 * points * units + 70 * P + (params.sampling === 'wrong' ? 32 * 512 * units : 0)) + 5e6 + (watched ? 2e7 : 0) };
+    return { ops: params.rounds * once * 1.15 + more + (watched ? 90 * 4 * (1536 + params.points) * P * 1.2 + 1e8 : 2e7) + 2e7, bytes: 8 * (4 * points * units + 70 * P + (params.sampling === 'wrong' ? 32 * 512 * units : 0)) + 8e6 + (watched ? 2e7 : 0) };
   },
   grads(input) {
     return Object.keys(EQUATIONS).map((id) => {

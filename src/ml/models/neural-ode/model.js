@@ -298,13 +298,14 @@ function* train(input) {
   rowsSeen.forEach((r, i) => { for (let j = 0; j < S; j++) seen[i * S + j] = Z[r * S + j]; });
   fair.fill(); batch.fill();
   const measure = () => { judge.forward(theta, fair.start, fair.length, plan); return fair.loss(); };
+  const fixed = net.sizes.slice(1).reduce((a, b) => a + b, 0);  // the fixed numbers b, one for each unit and output
   const first = measure(), paint = look ? painter(P, input) : null, keep = look ? thin(rounds, 90) : null, middle = Math.round(rounds / 2), pieces = Math.max(1, Math.round(6000 / (B * W)));
-  let loss = first;
+  let loss = first, last = 0;                            // last: the round that was shown before
   const values = () => ({ loss, ...(s.truth ? { field: fieldError(s, seen, rowsSeen.length) } : {}), ...(way === 'adaptive' ? { asked: judge.asked / W } : {}) });
   const views = (whole) => { const flow = paint.flow(whole); return { flow, ...(whole && s.truth ? { 'flow:truth': paint.truth() } : {}), plane: paint.plane(whole), series: paint.series(whole).view }; };
   const off = () => (s.truth ? ` The field is ${say(100 * fieldError(s, seen, rowsSeen.length))} % off.` : '');
   if (yield look
-    ? { phase: 'start', step: 0, of: rounds, say: `${net.size} random weights make a field without sense. Walks of ${W} ${W === 1 ? 'point' : 'points'} miss the data by ${say(Math.sqrt(loss))} spreads.`, eq: 'field', put: { z: `${S} ${S === 1 ? 'number' : 'numbers'}` }, values: values(), views: { ...views(true), ...(w.forward(theta, batch.start, batch.length, plan, true) && { 'bars:memory': paint.memory(w) }) } }
+    ? { phase: 'start', step: 0, of: rounds, say: `${net.size} weights: ${net.size - fixed} begin at random, ${fixed} at 0. Their field makes no sense yet. Walks of ${W} ${W === 1 ? 'point' : 'points'} miss the data by ${say(Math.sqrt(loss))} spreads.`, eq: 'field', put: { z: `${S} ${S === 1 ? 'number' : 'numbers'}` }, values: values(), views: { ...views(true), ...(w.forward(theta, batch.start, batch.length, plan, true) && { 'bars:memory': paint.memory(w) }) } }
     : { phase: 'start', step: 0, of: rounds, values: values() }) return s;
 
   for (let round = 1; round <= rounds; round++) {
@@ -313,39 +314,44 @@ function* train(input) {
     batch.fill();
     w.forward(theta, batch.start, batch.length, plan, !adjoint || close);
     const now = batch.loss();
+    let pick1 = null;
     if (close) {
       const kept = paint.memory(w), line = paint.passed(w, 0, pick), end = Math.sqrt([...Array(S).keys()].reduce((m, j) => m + (w.z[W][j] - Z[(starts[pick[0]] + W) * S + j]) ** 2, 0) / S);
       const base = { step: round - 1, of: rounds, values: values() };
-      if (yield { ...base, phase: 'solve', say: `From a measured state the solver walks ${W} ${W === 1 ? 'point' : 'points'} ahead. For this it asks the net ${w.asked} times how fast the state changes.`, eq: way, put: { h: say((batch.length[0] * W) / w.grid.length) }, views: { flow: paint.flow(false, line), 'bars:memory': kept } }) return s;
-      if (yield { ...base, phase: 'compare', say: `This walk ends ${say(end)} spreads beside the measured point. The mean squared miss of ${B} ${B === 1 ? 'walk' : 'walks'} is ${say(now)}.`, eq: 'objective', put: { L: say(now) } }) return s;
+      if (yield { ...base, phase: 'solve', say: `From a measured state the solver walks ${W} ${W === 1 ? 'point' : 'points'} ahead. For this it asks the net ${w.asked === 1 ? 'once' : `${w.asked} times`} how fast the state changes.`, eq: way, put: { h: say((batch.length[0] * W) / w.grid.length) }, views: { flow: paint.flow(false, line), 'bars:memory': kept } }) return s;
+      if (yield { ...base, phase: 'compare', say: `This walk ends ${say(end)} spreads beside the measured point. The mean squared miss of ${B} ${B === 1 ? 'walk' : 'walks'} is ${say(now)}.`, eq: 'objective', put: { '\\mathcal L': say(now) } }) return s;
       const one = new Float64Array(net.size), two = new Float64Array(net.size), a = Float64Array.from(w.through(theta, one, batch.push)), c = Float64Array.from(w.adjoint(theta, two, batch.push, plan)), mine = adjoint ? c : a, grid = { grid: w.grid };
       let top = 0, apart = 0;
       for (let i = 0; i < one.length; i++) { if (Math.abs(one[i]) > Math.abs(one[top])) top = i; apart += (one[i] - two[i]) ** 2; }
-      if (yield { ...base, phase: 'back', say: `The miss is carried back to the start of the walk, ${adjoint ? 'by the adjoint equation' : `through ${w.asked} answers of the net`}. That keeps ${say(w.bytes(adjoint) / 1024)} kB.`, eq: adjoint ? 'adjoint' : 'through', put: { a: say(mine[0]) } }) return s;
+      if (yield { ...base, phase: 'back', say: `The miss is carried back to the start of the walk, ${adjoint ? 'by the adjoint equation' : `through ${w.asked === 1 ? 'the one answer' : `${w.asked} answers`} of the net`}. That keeps ${say(w.bytes(adjoint) / 1024)} kB.`, eq: adjoint ? 'adjoint' : 'through', put: { a: say(mine[0]) } }) return s;
       const at = theta[top], nudge = 1e-5 * Math.max(1, Math.abs(at)), ask = (v) => { theta[top] = v; w.forward(theta, batch.start, batch.length, way === 'adaptive' ? grid : plan); return batch.loss(); }, number = (ask(at + nudge) - ask(at - nudge)) / (2 * nudge);
       theta[top] = at;
       w.forward(theta, batch.start, batch.length, plan, !adjoint);
       if (yield { ...base, phase: 'check', say: `The steepest weight, nudged: the loss changes by ${say(number, 4)} per unit. Through the solver ${say(one[top], 4)}, adjoint ${say(two[top], 4)}.`, eq: 'check', put: { 'dL/dw': say(number, 4), apart: `${say((100 * Math.sqrt(apart)) / (norm(one) || 1))} %` } }) return s;
+      if (one[top]) pick1 = { top, at, base };
     }
     grad.fill(0);
     if (adjoint) w.adjoint(theta, grad, batch.push, plan); else w.through(theta, grad, batch.push);
     old.set(theta);
-    go(theta, grad, schedules.cosine(round - 1, rounds, rate));
+    const eta = schedules.cosine(round - 1, rounds, rate);
+    go(theta, grad, eta);
     const lost = !Number.isFinite(norm(theta)) || !Number.isFinite(now);
     if (lost) theta.set(old);
     const over = lost || round === rounds;
+    if (pick1 && !lost && (yield { ...pick1.base, phase: 'step', say: `The same weight has the slope ${say(grad[pick1.top])}. With the step of Adam it ${sayPair(pick1.at, theta[pick1.top])}.${round === 1 ? ' The first step is as long as the rate.' : ''}`, eq: 'step', put: { '\\eta_r': say(eta) } })) return s;
     if (look ? !over && !close && !keep(round) : !over && round % pieces !== 0) continue;
     const before = loss;
     loss = measure();
     if (!Number.isFinite(loss)) { theta.set(old); loss = measure(); if (!Number.isFinite(loss)) loss = before; }
     if (!look) { if (yield { phase: over ? 'done' : 'step', step: round, of: rounds, values: values() }) return s; if (over) break; continue; }
     if (!over) {
-      if (yield { phase: 'step', step: round, of: rounds, say: `Round ${round}: ${B} ${B === 1 ? 'walk' : 'walks'}, one step of Adam. The mean squared miss ${sayPair(before, loss)}.${off()}`, eq: 'step', put: { eta: say(schedules.cosine(round, rounds, rate)) }, values: values(), views: views(false) }) return s;
+      if (yield { phase: 'step', step: round, of: rounds, say: `${round - last > 1 ? `Rounds ${last + 1} to ${round}: each` : `Round ${round}:`} ${B} ${B === 1 ? 'walk' : 'walks'}, one step of Adam. The mean squared miss ${sayPair(before, loss)}.${off()}`, eq: 'step', put: { '\\eta_r': say(eta) }, values: values(), views: views(false) }) return s;
+      last = round;
       continue;
     }
-    const last = views(false), far = paint.series(false), name = paint.names[paint.b];
-    if (yield { phase: 'ahead', step: round, of: rounds, say: `Without data, ${far.more} points beyond the last row: ${name} ends at ${say(far.end)}${far.truth === undefined ? '' : `, the true path at ${say(far.truth)}`}.`, eq: 'solution', put: { T: say(far.over) }, values: values(), views: last }) return s;
-    yield { phase: 'done', step: round, of: rounds, say: lost ? 'The steps are too long and the numbers ran away. The last good weights are kept.' : `After ${round} rounds the mean squared miss fell from ${say(first)} to ${say(loss)}.${off()}`, eq: 'objective', put: { L: say(loss) }, values: values() };
+    const end = views(false), far = paint.series(false), name = paint.names[paint.b];
+    if (yield { phase: 'ahead', step: round, of: rounds, say: `Without data, ${far.more} points beyond the last row. The walk ends at ${name} ${say(far.end)}${far.truth === undefined ? '' : `, the true path at ${say(far.truth)}`}.`, eq: 'solution', put: { T: say(far.over) }, values: values(), views: end }) return s;
+    yield { phase: 'done', step: round, of: rounds, say: lost ? 'The steps are too long and the numbers ran away. The last good weights are kept.' : `After ${round} rounds the mean squared miss fell from ${say(first)} to ${say(loss)}.${off()}`, eq: 'objective', put: { '\\mathcal L': say(loss) }, values: values() };
     break;
   }
   return s;
@@ -385,7 +391,7 @@ export default {
     { id: 'batch', label: 'Walks in a step', sign: 'B', kind: 'whole', min: 1, max: 64, step: 1, def: 24, say: 'So many walks together decide one step of the weights.' },
     { id: 'width', label: 'Units in a layer', kind: 'whole', min: 2, max: 48, step: 1, def: 16, say: 'More units can learn a field with more turns.' },
     { id: 'depth', label: 'Hidden layers', kind: 'whole', min: 1, max: 3, step: 1, def: 2, say: 'Layers of the net that stands for the field.' },
-    { id: 'rounds', label: 'Rounds', sign: 'T', kind: 'whole', min: 20, max: 3000, step: 10, def: 500, say: 'How many steps the weights make.' },
+    { id: 'rounds', label: 'Rounds', sign: 'R', kind: 'whole', min: 20, max: 3000, step: 10, def: 500, say: 'How many steps the weights make.' },
     { id: 'rate', label: 'Learning rate', sign: '\\eta', kind: 'number', min: 0.0005, max: 0.1, step: 0.0005, def: 0.03, log: true, say: 'About how far each weight moves in one step. It falls to 0 along a cosine.' },
     { id: 'clock', label: 'The first column is the time', kind: 'switch', def: true, say: 'A new path begins where the time jumps back. Off: one row is one unit of time.' },
   ],
