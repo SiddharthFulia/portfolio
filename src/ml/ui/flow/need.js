@@ -23,6 +23,7 @@ const limitOf = (id, status) => {
 }
 const HERE = 1024 * MB      // a browser gives a page about that much without trouble
 const PIECE = 300 * MB      // the most a run from a file takes, whatever its size
+const SLOW = 2048 * MB      // at 20 Mbit/s that is a quarter of an hour, as long as a run with a file may take on the server
 
 const costOf = (model, job, n) => {
   try {
@@ -97,7 +98,7 @@ export function placeFor(id, job, model, status, speed) {
   // The rows of a file are a guess until it was read to its end: near the limit the server decides, which counts exactly.
   if (id !== 'browser' && Number.isFinite(left) && heavy > left * 1.1) return not('PIECES_USED', `${job.file ? 'This file' : 'These rows'} would be ${passes > 1 ? `sent ${passes} times, about ${size(heavy)} in all` : `about ${size(heavy)} to send`}. You have ${size(left)} left for today. In this browser nothing has to be sent.`)
   const here = id === 'browser', fair = sample ? `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.` : ''
-  if (streams) out.say = here ? 'Reads the file piece by piece. It stays on this device.' : 'The file is sent there piece by piece for this run. The file itself is not kept.'
+  if (streams) out.say = here ? 'Reads the file piece by piece. It stays on this device.' : `The file is sent there piece by piece, about ${size(heavy)}${passes > 1 ? ` in ${passes} passes` : ''}. The file itself is not kept.${heavy > SLOW ? ' On a slow line that takes long. In this browser nothing has to be sent.' : ''}`
   else if (sent) out.say = `${fair} ${here ? 'The rows stay on this device.' : `${sample ? 'These rows' : 'The rows'}, the names of the columns and the name of the table are sent there for this run.`}`.trim()
   else if (sample) out.say = fair
   return out
