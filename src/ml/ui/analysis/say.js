@@ -218,9 +218,9 @@ export function dependence(dep, name, { target, options = null, share = false },
   if (back <= 0.05 * spread) return `When ${column(name)} goes from ${at(0)} to ${at(n - 1)} and nothing else changes, ${what} ${m[n - 1] > m[0] ? 'rises' : 'falls'} from ${write(m[0])} to ${write(m[n - 1])} on average.`
   return `${cap(what)} is highest where ${column(name)} is ${at(hi)} (${write(m[hi])} on average) and lowest where it is ${at(lo)} (${write(m[lo])}).`
 }
-/** points: learningCurve. form: 'percent' or 'number'. up: more is better. noise: how much the last score moves by chance alone. */
-export function learning(list, { form = 'percent', up = true, noise = 0, score = 'accuracy' } = {}) {
-  const pts = list.filter((p) => ok(p.test)), write = (v) => (form === 'percent' ? percent(v) : num(v))
+/** points: learningCurve. form: 'percent' or 'number'. up: more is better. target: the column with the answers, for its unit. noise: how much the last score moves by chance alone. */
+export function learning(list, { form = 'percent', up = true, noise = 0, score = 'accuracy', target = '' } = {}) {
+  const pts = list.filter((p) => ok(p.test)), write = (v) => (form === 'percent' ? percent(v) : value(v, target))
   if (pts.length < 2) return 'Two sizes at least are needed for a curve.'
   const a = pts[0], z = pts.at(-1), half = [...pts].reverse().find((p) => p.size <= z.size * 0.62) ?? pts.at(-2), gain = (z.test - half.test) * (up ? 1 : -1), gap = (z.train - z.test) * (up ? 1 : -1)
   const wide = Math.max(noise, half.testSd ?? 0), first = `With ${count(a.size)} the ${score} on new rows is ${write(a.test)}, with ${big(z.size)} it is ${write(z.test)}.`
