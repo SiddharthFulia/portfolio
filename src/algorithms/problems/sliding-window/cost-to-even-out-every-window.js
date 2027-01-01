@@ -36,7 +36,7 @@ export default {
 
   task: [
     'The floor of a stage is a row of platforms. Each has a crank, and one turn moves its platform up or down by 1. The list `heights` says how high they stand now.',
-    'For a dance, `k` platforms side by side have to be level, at any height. Nobody knows yet where the dance will take place. So return for every group of `k` neighbours the fewest turns that bring them all to one height. The first number belongs to the platforms 0 to k − 1, the next one to 1 to k, and so on.',
+    'For a dance, `k` platforms side by side have to be level, at any height. Nobody knows yet where the dance will take place. So return for every group of `k` neighbours the fewest turns that bring them all to one height. The first number belongs to the first `k` platforms, and each next one to the group that begins one platform further right.',
     'These are only plans. Every group is counted from the heights in the list, no platform has been moved before.',
   ],
   call: {
@@ -49,7 +49,7 @@ export default {
     valid: ({ heights, k }) => (k > heights.length ? `Platforms for the dance k: the row has only ${platformsOf(heights.length)}, so k can be ${heights.length} at most.` : undefined),
   },
   examples: [
-    { in: { heights: [4, 9, 5, 5, 12, 1, 6, 8], k: 3 }, out: [5, 4, 7, 11, 11, 7], why: 'For 4, 9, 5 the best height is 5: one turn for the 4, four turns for the 9. Their average is 6, and that would take 2 + 3 + 1 = 6 turns.' },
+    { in: { heights: [4, 9, 5, 5, 12, 1, 6], k: 3 }, out: [5, 4, 7, 11, 11], why: 'For 4, 9, 5 the best height is 5: one turn for the 4, four turns for the 9. Their average is 6, and that would take 2 + 3 + 1 = 6 turns.' },
     { in: { heights: [3, 8, 1, 10], k: 4 }, out: [14], why: 'Any height from 3 to 8 is equally good. At 5, for example, the turns are 2 + 3 + 4 + 5 = 14.' },
     { in: { heights: [7, 2], k: 1 }, out: [0, 0], why: 'A single platform is always level.' },
   ],
@@ -66,13 +66,13 @@ export default {
     views: { heights: { type: 'row', label: 'heights now' }, costs: { type: 'row', label: 'fewest turns for each group', index: false } },
     *steps({ heights, k }) {
       const all = [5, 4, 7, 11, 11, 7]
-      const draw = (say, tone = {}, start, done = 0, cells = heights) => ({ say, heights: { cells, tone, span: start === undefined ? {} : { dance: [start, start + k - 1] } }, costs: { cells: range(0, 6).map((i) => (i < done ? all[i] : null)), tone: { good: done ? [done - 1] : [] } } })
-      yield draw('Eight platforms. A dance needs three neighbours at the same height.')
+      const draw = (say, tone = {}, start, done = 0, cells = heights) => ({ say, heights: { cells, tone, span: start === undefined ? {} : { dance: [start, start + k - 1] } }, costs: { cells: range(0, 5).map((i) => (i < done ? all[i] : null)), tone: { good: done ? [done - 1] : [] } } })
+      yield draw('Seven platforms. A dance needs three neighbours at the same height.')
       yield draw('The first group stands at 4, 9 and 5. Let us try some heights.', { now: [0, 1, 2] }, 0)
       yield draw('All at 6, their average: 2 turns, 3 turns and 1 turn. That makes 6.', { bad: [0, 1, 2] }, 0, 0, [6, 6, 6, ...heights.slice(3)])
       yield draw('All at 5: 1 turn, 4 turns and none. That makes 5, and no height needs fewer.', { good: [0, 1, 2] }, 0, 1, [5, 5, 5, ...heights.slice(3)])
       yield draw('For the next group the 9 stands at 9 again, nothing was really moved. Here the fewest is 4.', { now: [1, 2, 3] }, 1, 2)
-      yield draw('There are six groups, so return six numbers.', { now: [5, 6, 7] }, 5, 6)
+      yield draw('There are five groups, so return five numbers.', { now: [4, 5, 6] }, 4, 5)
     },
   },
   hidden: [
