@@ -31,7 +31,7 @@ export function costOf({ n, d, classes, look }, { rounds, depth, leaves, bins, s
   const K = classes > 2 ? classes : 1, trees = rounds * K, few = Math.min(n, leaves), again = look && tries && n * d * trees * tries <= 4e6 ? 1 + tries : 1;
   const table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2)), tree = n * d * depth * (bins ? 3 : 10 * each) + n * (40 + 8 * depth + (sorts ? 10 * Math.log2(n + 2) : 0)) + few * d * (bins ? 10 * Math.min(bins, n) + 300 : 200) + (bins ? 1.5e5 : 6e4);
   const paint = look ? 2e7 + trees * 3072 * 40 + Math.min(rounds, 80) * 1.2e6 : 0;
-  return { ops: 2e7 + 1.55 * (table + tree * trees * again) + (each === 1 ? 1.1 : bins ? 2 : 3.2) * paint, bytes: 4e6 + Math.min(4e7, trees * n * 110) + n * d * (hold ? 8 : 0) + n * d * (bins ? 4 : 24) + n * K * 60 + n * 60 + trees * (4000 + few * 2 * 110) + (look ? 1.2e7 : 0) };
+  return { ops: 2e7 + 1.55 * (table + tree * trees * again) + (each === 1 ? 1.1 : bins ? 2 : 3.2) * paint, bytes: 4e6 + Math.min(4e7 + (each > 1 && !bins ? 8e6 * (K - 1) : 0), trees * n * 110) + n * d * (hold ? 8 : 0) + n * d * (bins ? 4 : 24) + n * K * 60 + n * 60 + trees * (4000 + few * 2 * 110) + (look ? 1.2e7 : 0) };
 }
 
 /** The table for all trees of a run. On large data it gives a sign of life after each column, and null when the run was stopped there. */
