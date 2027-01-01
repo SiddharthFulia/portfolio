@@ -142,6 +142,7 @@ export default {
     { name: 'The rank falls in two steps', in: { text: '1-2*3/4-5' } },
     { name: 'A large result', in: { text: '9999*9999*21' } },
     { name: 'Forty brackets inside each other', in: { text: `${'(1+'.repeat(40)}1${')'.repeat(40)}` } },
+    { name: 'A single digit', in: { text: '7' } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 13)) {

@@ -72,6 +72,8 @@ export default {
     { name: 'One group swallows two others', in: { market: 24, places: [20, 14, 16, 6, 0], speeds: [1, 5, 8, 9, 8] } },
     { name: 'Meet at the gate, three of them', in: { market: 12, places: [0, 8, 6], speeds: [6, 2, 3] } },
     { name: 'Almost at the same time', in: { market: 1000000, places: [1, 2], speeds: [1000000, 999999] } },
+    { name: 'The shortest road', in: { market: 1, places: [0], speeds: [1] } },
+    { name: 'Both arrive at the same moment', in: { market: 1000000, places: [999999, 0], speeds: [1, 1000000] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(0, 7)) {

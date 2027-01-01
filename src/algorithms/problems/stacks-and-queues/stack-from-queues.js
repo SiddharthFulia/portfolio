@@ -83,6 +83,7 @@ export default {
     { name: 'Emptied, then filled again', in: { calls: [['push', 5], ['push', 6], ['pop'], ['pop'], ['push', 7], ['push', 8], ['top']] } },
     { name: 'Equal numbers', in: { calls: [['push', 2], ['push', 9], ['push', 9], ['pop'], ['top'], ['pop'], ['top']] } },
     { name: 'Smallest and largest values', in: { calls: [['push', -1000000000], ['push', 1000000000], ['push', 0], ['pop'], ['pop'], ['pop']] } },
+    { name: 'A single call', in: { calls: [['push', 0]] } },
   ],
   large: [100, 1000],
   random(r, n = r.int(1, 14)) {
