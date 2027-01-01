@@ -4,8 +4,11 @@ import { bestTime } from './cost.js'
 import { LEVELS, SECTIONS, TECHNIQUES } from './sections.js'
 
 /** A problem as a row of `virtual:algorithms/names`. */
-export const packed = (p) => [p.slug, p.title, SECTIONS.findIndex((s) => s.id === p.section), LEVELS.findIndex((l) => l.id === p.level), p.tags.map((t) => TECHNIQUES.indexOf(t)), bestTime(p.approaches), [...(p.known ?? []), ...(p.also ?? [])].join(', '), ...(p.sections?.length ? [p.sections.map((id) => SECTIONS.findIndex((s) => s.id === id))] : [])]
-export const unpacked = ([slug, title, section, level, tags, time, also, more]) => ({ slug, title, section: SECTIONS[section].id, level: LEVELS[level].id, tags: tags.map((t) => TECHNIQUES[t]), time, also, ...(more && { sections: more.map((i) => SECTIONS[i].id) }) })
+export const packed = (p) => [p.slug, p.title, SECTIONS.findIndex((s) => s.id === p.section), LEVELS.findIndex((l) => l.id === p.level), p.tags.map((t) => TECHNIQUES.indexOf(t)), bestTime(p.approaches), ...(p.sections?.length ? [p.sections.map((id) => SECTIONS.findIndex((s) => s.id === id))] : [])]
+export const unpacked = ([slug, title, section, level, tags, time, more]) => ({ slug, title, section: SECTIONS[section].id, level: LEVELS[level].id, tags: tags.map((t) => TECHNIQUES[t]), time, ...(more && { sections: more.map((i) => SECTIONS[i].id) }) })
+
+/** What else it is called, a row of `virtual:algorithms/words`. Only a search needs it, and it is more than half of the whole. */
+export const otherNames = (p) => [...(p.known ?? []), ...(p.also ?? [])].join(', ')
 
 export const pathOf = (slug) => `/algorithms/${slug}`
 export const sectionPath = (id) => `/algorithms/problems/${id}`

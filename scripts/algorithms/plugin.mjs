@@ -6,6 +6,7 @@
 //   virtual:algorithms/parts        topic → its parts, [id, title, how many], and where guests are
 //                                   among them a fourth: how many are at home in the topic
 //   virtual:algorithms/names        a short row for each (src/algorithms/entry.js)
+//   virtual:algorithms/words        its other names, in the same order, for the search
 //   virtual:algorithms/sections     section → its problems with their sentences, guests too:
 //                                   `section` is their home, `part` the place they have in this one
 //   virtual:algorithms/topics       topic page → the problems that belong to it, by the same rows
@@ -20,7 +21,7 @@ import { readFile } from 'node:fs/promises'
 import { transformWithEsbuild } from 'vite'
 import { bestTime } from '../../src/algorithms/cost.js'
 import { LEVELS, SECTIONS } from '../../src/algorithms/sections.js'
-import { packed, shardOf } from '../../src/algorithms/entry.js'
+import { otherNames, packed, shardOf } from '../../src/algorithms/entry.js'
 import { allProblems, partsOf, relatedTo } from './files.mjs'
 
 const NAME = 'virtual:algorithms/', INSIDE = '\0algorithms/'
@@ -54,6 +55,7 @@ export default function algorithmLists() {
     counts: (list) => `export const TOTAL = ${list.length}\nexport const BY_SECTION = ${js(Object.fromEntries(filled().map((s) => [s.id, inSection(s.id).length])))}
 export const BY_LEVEL = ${js(Object.fromEntries(filled().map((s) => [s.id, LEVELS.map((l) => inSection(s.id).filter((p) => p.level === l.id).length)])))}`,
     names: (list) => `export default ${js(list.map(packed))}`,
+    words: (list) => `export default ${js(list.map(otherNames))}`,
     sections: () => `export default {${filled().map((s) => `${js(s.id)}: () => import(${js(`${NAME}section/${s.id}`)})`).join(',')}}`,
     section: (list, id) => `export default ${js(inSection(id).map(line))}\nexport const parts = ${js(inside.get(id).map(({ id: part, title, about }) => ({ id: part, title, about })))}`,
     parts: () => `export default ${js(Object.fromEntries(filled().map((s) => [s.id, inside.get(s.id).map((part) => { const all = part.problems.length, own = atHome(part.problems, s.id).length; return [part.id, part.title, all, ...(own < all ? [own] : [])] })])))}`,
