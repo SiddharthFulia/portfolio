@@ -19,8 +19,8 @@ export default {
   call: {
     name: 'countStretches',
     takes: {
-      visitors: { type: 'int[]', label: 'Visitors per day', min: 0, max: 100000, least: 1, upTo: 200000, most: 10 },
-      k: { type: 'int', label: 'Days in a stretch k', min: 1, max: 200000, most: 10 },
+      visitors: { type: 'int[]', label: 'Visitors per day', min: 0, max: 100000, least: 1, upTo: 300000, most: 10 },
+      k: { type: 'int', label: 'Days in a stretch k', min: 1, max: 300000, most: 10 },
       goal: { type: 'int', label: 'Average to reach', min: 0, max: 100000, most: 9999 },
     },
     gives: 'int',
@@ -32,8 +32,8 @@ export default {
     { in: { visitors: [3, 1, 2], k: 1, goal: 4 }, out: 0, why: 'With k = 1 each day stands alone, and none has 4 visitors.' },
   ],
   limits: [
-    { is: '1 to 200,000 days, k from 1 to their number', so: 'If each stretch has 100,000 days, there are 100,001 of them. Adding up all would take 10 billion additions.', met: ({ visitors, k }) => visitors.length === 200000 && k === 100000 },
-    { is: '0 to 100,000 visitors a day, and the same for the goal', so: 'One stretch can have 20 billion visitors, which is more than 32 bits hold.' },
+    { is: '1 to 300,000 days, k from 1 to their number', so: 'If each stretch has 150,000 days, there are 150,001 of them. Adding up all would take 22.5 billion additions.', met: ({ visitors, k }) => visitors.length === 300000 && k === 150000 },
+    { is: '0 to 100,000 visitors a day, and the same for the goal', so: 'One stretch can have 30 billion visitors, which is more than 32 bits hold.' },
   ],
   hints: [
     'An average is a sum divided by k. How large does the sum have to be, if the average is to reach the goal? That number is the same for every stretch.',
@@ -59,11 +59,13 @@ export default {
     { name: 'A strong first day', in: { visitors: [9, 0, 0, 0], k: 3, goal: 3 }, breaks: 'Comparing before the window is full. The first day alone has the 9 visitors, but it is no stretch of three days.', catches: ['Counts before the window is full'] },
     { name: 'Good days between weak ones', in: { visitors: [1, 8, 8, 1], k: 2, goal: 8 }, breaks: 'Cutting the days into blocks of two. The good stretch begins in the middle of a block.', catches: ['Cuts the days into blocks'] },
     { name: 'The same every day', in: { visitors: [4, 4, 4, 4, 4], k: 3, goal: 4 }, breaks: 'Asking for more than the goal where all three stretches meet it exactly.', catches: ['Asks for more than the goal'] },
-    { name: 'One day makes up for the others', in: { visitors: [0, 9, 0, 1, 9], k: 3, goal: 3 }, breaks: 'Asking every single day to reach the goal. Only the average counts.', catches: ['Asks every day to reach the goal'] },
-    { name: 'Largest size, twenty days each', size: 200000, make: (r, n) => ({ visitors: r.ints(n, 0, 100000), k: 20, goal: 50000 }), breaks: 'Small slips at the edges of the window, on 199,981 stretches.', catches: ['Cuts the days into blocks'] },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Adding up 100,000 days again for each of the 100,001 stretches.', catches: ['add-up-each', 'Keeps the sum in 32 bits'] },
-    { name: 'Largest size, full house every day', size: 200000, make: (r, n) => ({ visitors: Array(n).fill(100000), k: n / 2, goal: 100000 }), want: ({ k }) => k + 1, breaks: 'A sum in 32 bits. Here every stretch has 10 billion visitors.', catches: ['add-up-each', 'Keeps the sum in 32 bits', 'Asks for more than the goal'] },
-    { name: 'Largest size, one stretch for all', size: 200000, make: (r, n) => ({ visitors: Array(n).fill(100000), k: n, goal: 100000 }), want: () => 1, breaks: 'The largest sum of all, 20 billion, and a window that never moves.', catches: ['Keeps the sum in 32 bits', 'Forgets the first stretch'] },
+    { name: 'One day makes up for the others', in: { visitors: [0, 9, 0, 1, 9], k: 3, goal: 3 }, breaks: 'Asking every single day to reach the goal. Only the average counts.' },
+    { name: 'Thirds that make a whole', in: { visitors: [1, 2, 4, 3], k: 3, goal: 3 }, breaks: 'Moving the average instead of the sum. Each step adds and takes a third that is not quite exact, and 9 visitors on 3 days end up just below 3.', catches: ['Moves the average, not the sum'] },
+    { name: 'Exact after a better one', in: { visitors: [9, 8, 4, 3], k: 3, goal: 5 }, breaks: 'Fractions again: 8, 4 and 3 are 15 and meet the goal to the point, but the tiny error is left over from the stretch before.', catches: ['Moves the average, not the sum'] },
+    { name: 'Largest size, twenty days each', size: 300000, make: (r, n) => ({ visitors: r.ints(n, 0, 10), k: Math.min(20, n), goal: 5 }), breaks: 'Small slips at the edges of the window, on 299,981 stretches. Thousands of them meet the goal exactly.', catches: ['Cuts the days into blocks', 'Moves the average, not the sum', 'Asks for more than the goal'] },
+    { name: 'Largest size, by chance', size: 300000, make: 'random', breaks: 'Adding up 150,000 days again for each of the 150,001 stretches.', catches: ['add-up-each', 'Keeps the sum in 32 bits'] },
+    { name: 'Largest size, full house every day', size: 300000, make: (r, n) => ({ visitors: Array(n).fill(100000), k: n >> 1, goal: 100000 }), want: ({ k }) => k + 1, breaks: 'A sum in 32 bits. Here every stretch has 15 billion visitors.', catches: ['add-up-each', 'Keeps the sum in 32 bits', 'Asks for more than the goal'] },
+    { name: 'Largest size, one stretch for all', size: 300000, make: (r, n) => ({ visitors: Array(n).fill(100000), k: n, goal: 100000 }), want: () => 1, breaks: 'The largest sum of all, 30 billion, and a window that never moves.', catches: ['Keeps the sum in 32 bits', 'Forgets the first stretch'] },
   ],
   random: (r, n = r.int(1, 9)) => {
     if (n <= 10) return { visitors: r.ints(n, 0, 9), k: r.int(1, n), goal: r.int(2, 6) }
@@ -78,7 +80,7 @@ export default {
       id: 'add-up-each',
       name: 'Add up every stretch',
       time: 'O(n · k)', space: 'O(1)',
-      cost: 'Each of the n − k + 1 stretches costs k additions. With 7 days and k = 3 that is 15 in all, with half of 200,000 days it is 10 billion.',
+      cost: 'Each of the n − k + 1 stretches costs k additions. With 7 days and k = 3 that is 15 in all, with half of 300,000 days it is 22.5 billion.',
       idea: [
         'Begin a stretch at the first day, then at the second, and so on, as long as `k` days fit. Add up the visitors of each stretch on its own.',
         'There is no need to divide: the average is at least `goal` exactly when the sum is at least `goal · k`.',
@@ -163,7 +165,7 @@ int countStretches(const vector<int>& visitors, int k, int goal) {
       id: 'moving-sum',
       name: 'Carry the sum along',
       time: 'O(n)', space: 'O(1)',
-      cost: 'Every day is added once and taken off at most once. For 200,000 days these are fewer than 400,000 steps, whatever `k` is.',
+      cost: 'Every day is added once and taken off at most once. For 300,000 days these are fewer than 600,000 steps, whatever `k` is.',
       idea: [
         'Keep the sum of the current stretch. Moving on by one day changes only two things: a new day comes in on the right, and the oldest day goes out on the left.',
         'So add the new one, take the old one off, and compare with `goal · k`. The days in between stay in the sum and need not be looked at again.',
@@ -330,13 +332,14 @@ function countStretches(visitors, k, goal) {
 `,
     },
     {
-      name: 'Asks every day to reach the goal',
+      name: 'Moves the average, not the sum',
       js: `
 function countStretches(visitors, k, goal) {
-  let run = 0, count = 0;
-  for (const today of visitors) {
-    run = today >= goal ? run + 1 : 0;
-    if (run >= k) count++;
+  let average = 0, count = 0;
+  for (let i = 0; i < visitors.length; i++) {
+    average += visitors[i] / k;
+    if (i >= k) average -= visitors[i - k] / k;
+    if (i >= k - 1 && average >= goal) count++;
   }
   return count;
 }
@@ -359,6 +362,7 @@ function countStretches(visitors, k, goal) {
   ],
   mistakes: [
     { title: 'Rounding the average', text: 'With 17 visitors on three days the average is 5.67. Rounded it is 6, and the stretch would count although it has one visitor too few. Compare the sum with `goal · k` instead.', wrong: 'Rounds the average', shows: { visitors: [5, 6, 6], k: 3, goal: 6 } },
+    { title: 'Moving the average along', text: 'Adding today and taking away the old day, both divided by `k`, looks like the same thing. But a third has no exact place in the computer, and the small errors stay in the window. A stretch that meets the goal to the point can then fall below it.', wrong: 'Moves the average, not the sum', shows: { visitors: [1, 2, 4, 3], k: 3, goal: 3 } },
     { title: 'Leaving out the first stretch', text: 'If the first `k` days are added up in a loop of their own, their sum has to be compared before the window moves. Otherwise a list with only good first days gives 0.', wrong: 'Forgets the first stretch', shows: { visitors: [7, 7, 1, 1], k: 2, goal: 7 } },
     { title: 'Comparing too early', text: 'While the window is filling up, its sum belongs to fewer than `k` days. One very good day can then pass for a stretch.', wrong: 'Counts before the window is full', shows: { visitors: [9, 0, 0, 0], k: 3, goal: 3 } },
     { title: 'A product that does not fit', text: 'In Java and C++ the product of `goal` and `k` is worked out in 32 bits if both are `int`, even when the result goes into a longer type. Turn one of them into the longer type first.' },
