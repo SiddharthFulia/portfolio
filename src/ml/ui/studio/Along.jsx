@@ -6,7 +6,7 @@ import { rowOf } from '../../data/import.js'
 const POINTS = 41, WAIT = 90
 
 /** { [column]: { y } | { stack } }, worked out again a moment after the values have come to rest. */
-export function useAlong({ run, recipe, columns, values, task, classes, on }) {
+export function useAlong({ run, recipe, columns, values, task, on }) {
   const [out, setOut] = useState(null), turn = useRef(0)
   useEffect(() => {
     if (!on) return undefined
@@ -21,18 +21,18 @@ export function useAlong({ run, recipe, columns, values, task, classes, on }) {
         if (mine !== turn.current) return
         let low = Infinity, high = -Infinity
         if (task === 'regression') for (const y of v) { if (y < low) low = y; if (y > high) high = y }
-        const k = classes?.length ?? 0, next = {}
+        const k = proba && (task === 'classification' || task === 'clustering') ? proba.length / v.length : 0, next = {} // groups are as many as the model found, whatever classes the table has
         list.forEach((c, j) => {
           const from = j * POINTS
           if (task === 'regression') next[c.name] = { y: Array.from({ length: POINTS }, (_, i) => (high > low ? (v[from + i] - low) / (high - low) : 0.5)) }
-          else if (proba && k) next[c.name] = { stack: Array.from({ length: POINTS }, (_, i) => Array.from(proba.subarray((from + i) * k, (from + i + 1) * k))) }
+          else if (k) next[c.name] = { stack: Array.from({ length: POINTS }, (_, i) => Array.from(proba.subarray((from + i) * k, (from + i + 1) * k))) }
           else next[c.name] = { bands: Array.from({ length: POINTS }, (_, i) => v[from + i]) }
         })
         setOut(next)
       } catch { if (mine === turn.current) setOut(null) }
     }, WAIT)
     return () => clearTimeout(wait)
-  }, [run, recipe, columns, values, task, classes, on])
+  }, [run, recipe, columns, values, task, on])
   return out
 }
 

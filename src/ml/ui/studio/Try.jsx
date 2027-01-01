@@ -48,8 +48,8 @@ export default function Try({ run, fields: columns, table, recipe, classes, whol
     run.predict(x, 1, { proba: true }).then(({ values: v, proba }) => { if (mine === turn.current) setAnswer({ value: v[0], proba: proba && [...proba] }) }, () => { if (mine === turn.current) setAnswer(null) })
   }, [values, recipe, run, row])
 
-  const some = useMemo(() => (all ? columns : columns.slice(0, FIRST)), [all, columns]), along = useAlong({ run, recipe, columns: some, values, task, classes, on: !!row })
-  const names = classes, sorted = answer?.proba && names ? answer.proba.map((p, i) => ({ p, i })).sort((a, b) => b.p - a.p).slice(0, 6) : null
+  const some = useMemo(() => (all ? columns : columns.slice(0, FIRST)), [all, columns]), along = useAlong({ run, recipe, columns: some, values, task, on: !!row })
+  const names = task === 'classification' ? classes : task === 'clustering' ? answer?.proba?.map((_, i) => `Group ${i + 1}`) : null, sorted = answer?.proba && names ? answer.proba.map((p, i) => ({ p, i })).sort((a, b) => b.p - a.p).slice(0, 6) : null
   const typical = result.scores.test?.mae ?? result.scores.train?.mae, goal = table?.columns.find((c) => c.name === recipe.target?.name), spread = goal?.max - goal?.min || Math.abs(answer?.value) || 1, exactly = typical < 1e-6 * spread
   const truth = row?.truth && Number.isFinite(Number(row.truth)) ? num(Number(row.truth), 5) : row?.truth
   const said = !answer || answer.missing ? '–' : task === 'regression' ? num(answer.value, 4) : task === 'classification' ? names?.[answer.value] : task === 'anomaly' ? (answer.value ? 'Unusual' : 'Usual') : answer.value < 0 ? 'No group' : `Group ${answer.value + 1}`

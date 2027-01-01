@@ -206,6 +206,15 @@ async function silent() {
   }
 }
 
+/* ── Groups keep their own number and names, whatever classes the table has ── */
+async function groups() {
+  const at = `${AT}?set=digits&model=gaussian-mixture`, on = await open(at), { page: p } = on
+  await ready(p); await train(p); await result(p); await p.locator('#mlst-try').scrollIntoViewIfNeeded(); await p.locator('.mlst-proba li').first().waitFor({ timeout: 20000 }); await soon(() => p.locator('.mlst-along path').count(), (n) => n > 0)
+  const said = await answer(p), chances = await p.locator('.mlst-proba li > span').allInnerTexts(), drawn = await p.locator('.mlst-along path').evaluateAll((l) => l.map((e) => e.getAttribute('d')))
+  say(chances.length > 0 && chances.every((t) => /^Group \d+$/.test(t)) && chances[0] === said, `${at}: the chances are those of the groups, the likeliest is the answer`, `${said}: ${chances}`)
+  say(drawn.length > 0 && !drawn.some((t) => /NaN/.test(t)), `${at}: every small curve has all its values`, drawn.find((t) => /NaN/.test(t))?.slice(0, 90) ?? `${drawn.length} drawn`); quiet(on, 'groups'); await on.close()
+}
+
 /* ── The other places ── */
 async function places() {
   const far = standIn({ line: true }), on = await open(AT, { api: far.answer }), { page: p } = on
@@ -434,5 +443,5 @@ async function sizes() {
 }
 
 export default async function studio() {
-  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, places, ended, beside, large, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, groups, places, ended, beside, large, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
 }
