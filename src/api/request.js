@@ -3,6 +3,8 @@ import { readAnswer, unparsed } from '../lib/plainError';
 import { keyFor } from '../lib/browserKey';
 import { askAgain } from '../lib/askAgain';
 import box from '../lib/vaultBox';
+import { isOrder } from '../lib/orderPlaces';
+import { placeOrder, useless } from './order';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 
@@ -58,14 +60,6 @@ export async function withVaultRetry(runRequest, name = '') {
   return runRequest();              // retry with the freshly-stored token
 }
 
-// Whoever leaves the page ends its requests: that is no reason to ask again.
-let left = false;
-if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', () => { left = true; });
-  window.addEventListener('pageshow', () => { left = false; });
-}
-const useless = () => left || navigator.onLine === false;
-
 // A lookup without an answer is asked twice more before anybody hears of it. `once: true` is for
 // those who ask at intervals or want to know at once.
 export async function get(endpoint, params = {}, options = {}) {
@@ -101,15 +95,20 @@ export async function get(endpoint, params = {}, options = {}) {
 }
 
 // `lookup: true`: it only asks, and the question travels in the body so that no name gets into an address.
+// What costs work goes out under a key, so that it is carried out once however often it arrives
+// (lib/order.js). `options.of`: what the order is about, where its body alone doesn't say it.
+const LEAST = 30_000; // the server waits up to 20 s for the first of two orders before it answers the second
 export async function post(endpoint, body = {}, options = {}) {
-  const runRequest = () => fetch(`${BE_URL}${endpoint}`, {
+  const text = JSON.stringify(body), ordered = isOrder(endpoint);
+  const timeout = ordered && options.timeout ? Math.max(LEAST, options.timeout) : options.timeout;
+  const send = (key) => withVaultRetry(() => fetch(`${BE_URL}${endpoint}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...keyFor(endpoint), ...options.headers },
-    body: JSON.stringify(body),
-    signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
-  });
+    headers: { 'Content-Type': 'application/json', ...vaultHeaders(), ...keyFor(endpoint), ...options.headers, ...key },
+    body: text,
+    signal: options.signal || (timeout ? AbortSignal.timeout(timeout) : undefined),
+  }), `${options.lookup ? 'GET' : 'POST'} ${endpoint}`);
 
-  const res = await withVaultRetry(runRequest, `${options.lookup ? 'GET' : 'POST'} ${endpoint}`);
+  const res = ordered ? await placeOrder(endpoint, [text, options.of ?? ''], send, { signal: options.signal, patience: timeout }) : await send();
 
   if (!res.ok) {
     let msg = `Request failed: ${res.status}`;

@@ -274,7 +274,7 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
           provider: renderProvider,
           optimizedMode: renderMode,
           beastModel: renderProvider === 'local' ? beastModel : undefined,
-        })
+        }, [project.shotPrompts, project.heroImageUrl])
         setCreating(false)
         if (error || !data?.renderId) {
           notice.error(error || 'The render could not be started. Try again.')

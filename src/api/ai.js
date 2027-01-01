@@ -93,7 +93,7 @@ export async function generateVideo(prompt, options = {}) {
         // notifications when the worker happens to be offline.
         silentWake: !!options.silentWake,
       },
-      { timeout }
+      { timeout, of: options.of }
     );
     return { data: data?.data || data, error: null };
   } catch (err) {
@@ -411,12 +411,13 @@ export async function getCinemaDiskStats() {
 // creates one of these, navigates to /cinema/render/:renderId, then
 // PATCHes after each shot transition so the row stays in sync with
 // where the client-side chain is. Refresh resumes from the DB state.
-export async function createCinemaRender(projectId, body = {}) {
+//   of   how the shots stand: after a change the same button orders another film
+export async function createCinemaRender(projectId, body = {}, of = null) {
   try {
     // body: { provider?: 'optimized' | 'local' | 'zsky',
     //         optimizedMode?: 'preview' | 'balanced' | 'quality',
     //         beastModel?: 'wan-2.2'|'wan-2.1'|'wan-2.1-i2v'|'hunyuan'|'ltx-video'|'mochi'|'svd' }
-    const data = await post(`${ENDPOINTS.CINEMA_RENDER_CREATE}/${projectId}/render`, body, { timeout: 10000 });
+    const data = await post(`${ENDPOINTS.CINEMA_RENDER_CREATE}/${projectId}/render`, body, { timeout: 10000, of: JSON.stringify(of) });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }

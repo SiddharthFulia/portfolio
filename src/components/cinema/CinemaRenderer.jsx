@@ -382,6 +382,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
           withMusic:   !!project?.shotMusic?.[0],
           generateCaption: false,
           silentWake:  true,
+          of:          renderId,   // the same first shot for another render is another order
         },
       )
       if (submitError || !data?.jobId) {
