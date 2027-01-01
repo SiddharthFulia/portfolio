@@ -594,9 +594,14 @@ async function kinds() {
   // JSON above the limit for a file that is held as a whole: all its rows are learned from
   const n = 1_400_000, dir = mkdtempSync(join(tmpdir(), 'studio-')), file = join(dir, 'large.json'), all = n.toLocaleString('en-US')
   try {
-    const out = []; for (let i = 0; i < n; i++) out.push(`{"size":${40 + i % 97}.5,"rooms":${1 + i % 5},"price":${3000 * (i % 97) + 900 * (i % 5)}}`); writeFileSync(file, `[${out.join(',')}]`)
+    const out = []; for (let i = 0; i < n; i++) out.push(`{"size":${40 + i % 97}.5,"rooms":${1 + i % 5},"price":${3000 * (i % 97) + 900 * (i % 5)}}`); const text = out.join(','); writeFileSync(file, `[${text}]`)
     const on = await open(AT), { page: p } = on; await give(p, file); await ready(p); const seen = await p.locator('#mlst-open').innerText(); say(/The first [\d,]+ of about 1,[34]\d\d,\d+ rows/.test(seen), `${AT}: of large JSON the beginning is shown`, seen.slice(0, 160))
     await train(p); await result(p); const head = await p.locator('.mlst-running > header').innerText(); say(head.includes(` on ${all} rows and `), `${AT}: and all ${all} rows are learned from`, head); quiet(on, 'large JSON'); await on.close()
+    // the same, cut off in the middle: it opens well, and the training comes to the place where it ends
+    writeFileSync(file, `[${text.slice(0, -1000)}`); const torn = await open(AT, { size: 'phone' }), { page: q } = torn; await give(q, file); await ready(q); await train(q); const box = q.locator('.mlst-running .mlf-trouble'); await box.waitFor({ timeout: 90000 })
+    say(!/model/i.test(await box.locator('h3').innerText()) && await box.getByRole('button').count() === 1, `${AT}: a file that ends in the middle is what is said to be wrong, and one button helps`, await box.innerText()); await look(torn, 'a broken file'); await shot(torn, 'studio-kinds-torn')
+    const [chooser] = await Promise.all([q.waitForEvent('filechooser', { timeout: 10000 }), box.getByRole('button', { name: 'Choose another file' }).click()]); await chooser.setFiles(as(flats(90))); await says(q, /Take flats and predict price/, `${AT}: the other file takes its place`)
+    await ready(q); say(!await q.locator('.mlst-running').count() && await q.evaluate(() => scrollY) < 10, `${AT}: and the page is back at its sentence`); await train(q); await result(q); quiet(torn, 'another file'); await torn.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 async function samples() {
