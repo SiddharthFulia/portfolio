@@ -132,7 +132,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
       </div>
       {sheet && open && <Sheet title="Settings" onClose={() => setOpen(false)}>{controls}</Sheet>}
       {!(side && tall) && scores}
-      {phone && <div className="mlm-acts">{acts}</div>}
+      {phone && acts && <div className="mlm-acts">{acts}</div>}
     </>
   )
 }
