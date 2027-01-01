@@ -221,6 +221,8 @@ const cut = await follow([{ stream: bits }]); ok('events come whole out of torn 
 const twice = await follow([{ stream: [say(1, 'run.started'), say(2, 'run.progress')] }, { stream: [say(2, 'run.progress'), say(3, 'run.done')] }]); ok('after a drop it goes on, nothing twice', twice.got.map((e) => e.seq).join() === '1,2,3' && /after=2$/.test(twice.urls[1]), twice)
 const gone = await follow([{ status: 404, json: { code: 'NOT_FOUND', message: 'm' } }]); ok('a run that is gone ends it', gone.how === 'NOT_FOUND' && gone.urls.length === 1)
 const back = await follow([{ status: 502, text: '' }, { status: 502, text: '' }, { stream: [say(1, 'run.done')] }]); ok('a server that restarts does not', back.how === 'over' && back.links.includes('lost'), back)
+{ const from = Date.now(), full = await follow([{ status: 503, json: { code: 'BUSY', message: 'm', retryAfterMs: 900 } }, { stream: [say(1, 'run.done')] }]); ok('when all streams are taken it says so, and comes back when it was told to', full.how === 'over' && full.links.join() === 'full,open' && full.urls.length === 2 && Date.now() - from >= 900, [full.links, full.urls.length, Date.now() - from]) }
+ok('what is said meanwhile promises nothing about the run', ['lost', 'full'].every((l) => /This page tries again by itself\.$/.test(it.LINK[l]) && !/run goes on|[—–]/.test(it.LINK[l])))
 
 /* ── Sending the pieces of a file: the reader and the line are played ── */
 globalThis.playedReader = () => ({ result: Promise.resolve({ file: { rows: 600 }, whole: 6000 }), ask: async ({ pass, part }) => ({ piece: { bytes: new Uint8Array(1000), gzip: true, check: `${pass}${part}`, rows: 100, size: 1000 } }), drop() {}, pause() {}, resume() {}, stop() {} })

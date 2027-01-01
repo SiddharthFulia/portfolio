@@ -16,6 +16,7 @@ import { saveBlob } from '../../../lib/saveFile'
 import { useRead } from '../run/training.js'
 import { IN, rows } from './fmt.js'
 import { asText, clock, dayOf, groupOf, GROUPS, sayFact } from './log.js'
+import { LINK } from './words.js'
 import './flow.css'
 
 const HEAP = 100, NEAR = 24 // lines in a heap; px from the end that still count as being there
@@ -40,7 +41,7 @@ const Heap = memo(function Heap({ list, from, to, words }) {
 }, (a, b) => a.first === b.first && a.to - a.from === b.to - b.from && a.words === b.words)
 
 export default function Log({ run: t, title, phases, where }) {
-  const [logged, place, state] = useRead(t, (x) => [x.logged, x.remote?.where ?? where ?? x.job?.where ?? 'browser', x.remote?.status === 'paused' ? 'paused' : x.state])
+  const [logged, place, state, cut] = useRead(t, (x) => [x.logged, x.remote?.where ?? where ?? x.job?.where ?? 'browser', x.remote?.status === 'paused' ? 'paused' : x.state, x.state === 'running' ? LINK[x.remote?.link] ?? null : null])
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 640px)').matches), [kind, setKind] = useState('all'), [left, setLeft] = useState(null), [copied, setCopied] = useState(false)
   const id = useId(), box = useRef(null), inner = useRef(null), last = useRef(0), follows = useRef(true)
   const words = useMemo(() => ({ where: place, titles: Object.fromEntries((phases ?? []).map((p) => [p.id, p.title])) }), [place, phases])
@@ -51,7 +52,7 @@ export default function Log({ run: t, title, phases, where }) {
   const stay = () => { const el = box.current; if (el && follows.current) { el.scrollTop = el.scrollHeight; last.current = el.scrollTop } }
   const seen = useRef(0)
   useLayoutEffect(() => { if (logged < seen.current) { follows.current = true; setLeft(null) } seen.current = logged; stay() }, [shown, open]) // fewer lines than before: another run has begun
-  const there = open && Boolean(newest)
+  const there = open && Boolean(newest ?? cut)
   useEffect(() => {
     if (!there) return undefined
     const size = new ResizeObserver(stay)
@@ -66,7 +67,7 @@ export default function Log({ run: t, title, phases, where }) {
   const toEnd = () => { follows.current = true; setLeft(null); stay(); box.current?.focus({ preventScroll: true }) }
   const choose = (k) => { follows.current = true; setLeft(null); setKind(k) }
 
-  if (!newest) return null
+  if (!newest && !cut) return null
   const text = () => asText(shown, { ...words, title: `${title ?? 'A training'} ${IN[place] ?? ''}${kind === 'all' ? '' : `, only ${GROUPS.find(([k]) => k === kind)[1].toLowerCase()}`}` })
   const copy = async () => { try { await navigator.clipboard.writeText(text()); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { notice.error('The browser did not allow copying. Download the log instead.') } }
   const heaps = Array.from({ length: Math.ceil(shown.length / HEAP) }, (_, i) => i * HEAP), fresh = left === null ? 0 : shown.length - 1 - shown.lastIndexOf(left), gone = logged - log.length
@@ -85,7 +86,7 @@ export default function Log({ run: t, title, phases, where }) {
             </span>
           </div>
         )}
-        {!open && <p className="mlf-log-newest"><time className="ml-num">{clock(newest[0].at)}</time> {whole(newest[1])}</p>}
+        {!open && <p className="mlf-log-newest" role={cut ? 'status' : undefined}>{cut ?? <><time className="ml-num">{clock(newest[0].at)}</time> {whole(newest[1])}</>}</p>}
       </header>
       <div id={`${id}b`} className="mlf-log-body" hidden={!open}>
         {open && <>
@@ -93,7 +94,8 @@ export default function Log({ run: t, title, phases, where }) {
             <div ref={inner}>
               {gone > 0 && <p className="mlf-log-gone">The first {rows(gone)} lines are no longer listed.</p>}
               {heaps.map((from) => <Heap key={from} list={shown} first={shown[from]} from={from} to={Math.min(shown.length, from + HEAP)} words={words} />)}
-              {!shown.length && <p className="mlf-log-gone">Nothing of this kind yet.</p>}
+              {!shown.length && !cut && <p className="mlf-log-gone">Nothing of this kind yet.</p>}
+              {cut && <p className="mlf-log-gone" role="status">{cut}</p>}
             </div>
           </div>
           {left !== null && <Button variant="secondary" className="mlf-log-down" icon={<ArrowDown size={16} aria-hidden="true" />} onClick={toEnd}>{fresh > 0 ? `${rows(fresh)} new ${fresh === 1 ? 'line' : 'lines'}` : 'To the newest'}</Button>}

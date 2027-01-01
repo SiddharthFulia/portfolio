@@ -29,12 +29,13 @@ const server = createServer(async (req, res) => {
   const more = how.answer?.(one, body, calls[one])
   if (more) return json(more.status ?? 200, more.status >= 400 ? more.json : { data: more.json })
   if (how.away) { req.socket.destroy(); return undefined }
-  if (one === 'GET /status') return json(200, { data: PLACES })
-  if (one === 'GET /live' && how.live !== 'none' && how.live !== 'full') {
+  if (one === 'GET /status') { if (how.slow) await new Promise((go) => { setTimeout(go, how.slow / QUICK) }); return json(200, { data: PLACES }) }
+  if (one === 'GET /live' && !['none', 'full', 'busy'].includes(how.live)) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.flushHeaders(); open.add(res); res.on('close', () => open.delete(res))
     if (how.live !== 'mute') res.write(event('live.status', PLACES) + (how.own ?? []).map((run) => event('live.run', { run })).join(''))
     return undefined
   }
+  if (one === 'GET /live' && how.live === 'busy') return json(503, { code: 'BUSY', message: 'Too many people are watching right now.', retryAfterMs: how.wait ?? 30_000 })
   if (how.live === 'full') return json(429, { code: 'RATE_MINUTE', message: 'Too many.', retryAfterMs: 5000 })
   return json(404, { code: 'NOT_FOUND', message: 'There is nothing here.' })
 })
@@ -89,6 +90,12 @@ const look = async (kind, ms) => { reset(kind); const seen = [], stop = it.follo
   await pass(300_000)
   const full = await look({ live: 'full' }, 50_000); ok('too many streams: it asks for a minute instead, and then tries again', full.calls['GET /live'] === 1 && full.calls['GET /status'] >= 3 && full.now.server.on, full.calls)
   await pass(60_000)
+  reset({ live: 'busy' }); const saw = [], said = [], ends = [it.followStatus(() => saw.push(it.statusNow())), it.followRuns((news) => said.push(news))]; await pass(20_000)
+  ok('all streams are taken: it waits as long as the server says and asks meanwhile', calls['GET /live'] === 1 && calls['GET /status'] >= 1 && calls['GET /status'] <= 3 && it.statusNow().server.on && said.every((n) => n.again), calls)
+  how = {}; await comes(() => open.size, 20_000); await pass(1000); const back = { ...calls }; same('then it has one, with one question', [open.size, back['GET /live']], [1, 2]); await pass(40_000); same('and asks no more', calls, back)
+  how = { live: 'busy' }; for (const s of open) s.end(); await comes(() => calls['GET /live'] === 3); await pass(15_000); ok('a stream that the server ends for somebody else is not missed by anybody', calls['GET /live'] === 3 && calls['GET /status'] > back['GET /status'] && !saw.some((s) => s?.error), [calls, saw.filter((s) => s?.error).length])
+  for (const end of ends) end(); how = {}; await pass(40_000)
+  reset({ live: 'busy', wait: 21_000, slow: 6000 }); const over = it.followStatus(() => {}); await comes(() => calls['GET /status'] === 2, 20_000); how.live = undefined; await comes(() => open.size, 30_000); ok('a state that is answered while the wait runs out does not cost the stream', open.size === 1 && calls['GET /status'] <= 4, calls); over(); await pass(3000)
   const mute = await look({ live: 'mute' }, 60_000); ok('a line that holds the stream back is noticed', mute.calls['GET /live'] === 1 && mute.calls['GET /status'] >= 3 && mute.now.server.on, mute.calls)
   await pass(300_000)
   const away = await look({ away: true }, 60_000); ok('no server: said, and asked less and less', away.now.error?.code === 'AWAY' && Object.values(away.calls).reduce((a, b) => a + b, 0) < 20, away.calls)

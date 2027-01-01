@@ -12,7 +12,7 @@
 //   await t.hold()   await t.goOn(file)         a run that reads a file rests, and goes on
 //
 // remote   null for a usual run in this browser, else { id, where, status: 'reading' | 'sending' | 'queued' | 'feeding' |
-//          'running' | 'paused' | 'stopping' | 'over', link: 'open' | 'lost', position, inLine, estimateMs, memory,
+//          'running' | 'paused' | 'stopping' | 'over', link: 'open' | 'lost' | 'full', position, inLine, estimateMs, memory,
 //          temperature, ms, why, until, loads (reports come, nothing was learned yet), left (ms still to go, null while
 //          that would be a guess) }
 // flow     null, or the newest report about the pieces of a large file (src/ml/data/pieces.js)

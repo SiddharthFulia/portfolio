@@ -144,7 +144,7 @@ const OVER = new Set(['run.done', 'run.failed', 'run.stopped'])
 /**
  * Every event of a run in order, until it is over. A stream that drops goes on where it stopped,
  * with pauses that grow; being online again ends a pause at once.
- *   onEvent(event)   onLink('open' | 'lost')   onGone(error): it can't be read any more
+ *   onEvent(event)   onLink('open' | 'lost' | 'full': all streams are taken)   onGone(error): it can't be read any more
  * → { stop() }
  */
 export function followRun(id, { after = 0, onEvent, onLink, onGone }) {
@@ -165,15 +165,16 @@ export function followRun(id, { after = 0, onEvent, onLink, onGone }) {
   }
   (async () => {
     while (!over) {
-      let more = 0
+      let more = 0, full = false
       open = new AbortController()
       try { await read(`/runs/${at(id)}/events${query({ after: seq })}`, { end: open, onOpen: () => onLink?.('open'), onEvent: hear }) } catch (e) {
         if (over) return
         if (e instanceof MlError && e.status >= 400 && e.status < 500 && e.status !== 429) { over = true; onGone?.(e); return }
-        more = e.retryAfterMs ?? 0
+        more = e.retryAfterMs ?? 0; full = e.code === 'BUSY'
       }
       if (over) return
-      if (turn > 0) onLink?.('lost') // the first time nobody has to know
+      if (full) onLink?.('full')
+      else if (turn > 0) onLink?.('lost') // the first time nobody has to know
       await wait(Math.max(more, pauseOf(turn, { first: 400 })))
       turn += 1
     }

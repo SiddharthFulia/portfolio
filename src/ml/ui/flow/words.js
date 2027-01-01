@@ -128,6 +128,11 @@ export const MOVED = 'Its turn comes sooner here, so your run went over by itsel
 
 /** The page could not note what it needs to go on with this run on another day (`t.remote.unkept`). */
 export const SLOW = 'Your file arrives more slowly than the model learns, so others learn in between. Your run goes on by itself whenever its next parts are here.'
+/** While a run can't be followed. Nothing is said of the run itself: without the stream nobody here knows. */
+export const LINK = {
+  lost: 'The connection to this run is gone for the moment. This page tries again by itself.',
+  full: 'Too many people are watching right now. This page tries again by itself.',
+}
 export const UNKEPT = 'This run goes on as long as this page stays open. It can’t be taken up again later, because this browser has no room for it or doesn’t allow it.'
 
 /** A run got to its end, but its trained model found no place (`t.remote.notKept`). */

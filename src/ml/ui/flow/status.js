@@ -1,6 +1,7 @@
 // How things stand on the server, on the card and with the own runs, for every part that shows it. One stream for a tab
 // (GET /live), open while somebody looks and the tab is in view. Nothing is asked again and again: only a server of before, or
-// a line that holds streams back, is asked every 12 seconds as it used to be, and the stream is tried again later.
+// a line that holds streams back, is asked every 12 seconds as it used to be, and the stream is tried again later. The same
+// while all streams are taken: the server then says when to come back, and nobody has to hear of it.
 //
 //   useStatus(on)        the answer of GET /status; null while it is asked for the first time, { error } when none comes
 //   useRuns(on, hear)    hear({ run }) a run of this visitor changed   hear({ id, gone: true })   hear({ again: true }) something may have been missed: ask for the list
@@ -40,13 +41,16 @@ async function stream(signal) {
 async function walk(signal) {
   let misses = 0
   while (!signal.aborted) {
+    let tried = false
     if (Date.now() >= noStream) {
       const begun = Date.now(), { told, mute, error } = await stream(signal)
       if (signal.aborted) return
       if (told) { heard = Date.now(); misses = heard - begun > 10_000 ? 0 : misses + 1; await rest(pauseOf(misses, { first: 400, most: 60_000 })); continue }
-      if (error?.status === 429) noStream = Date.now() + Math.max(error.retryAfterMs ?? 0, 60_000)
+      if (error?.code === 'BUSY') noStream = Date.now() + (error.retryAfterMs ?? 30_000) // there are only so many streams for everybody, and others have them now
+      else if (error?.status === 429) noStream = Date.now() + Math.max(error.retryAfterMs ?? 0, 60_000)
       else if (error?.status >= 400 && error.status < 500) noStream = Date.now() + LATER
       else if (!mute && !misses) { misses = 1; await rest(pauseOf(0)); continue } // perhaps only a moment
+      else tried = true
     }
     let trouble = null
     try { const got = await getStatus(signal); if (!signal.aborted) { heard = Date.now(); tell(got) } } catch (e) { trouble = e }
@@ -57,9 +61,9 @@ async function walk(signal) {
       await rest(pauseOf(misses, { first: 2000, most: 60_000 }))
       continue
     }
-    if (Date.now() >= noStream) noStream = Date.now() + LATER // it answers, and only the stream does not come through
+    if (tried) noStream = Date.now() + LATER // it answers, and only the stream does not come through
     misses = 0; say({ again: true })
-    await rest(EVERY)
+    await rest(Math.min(EVERY, Math.max(1000, noStream - Date.now())))
   }
 }
 
