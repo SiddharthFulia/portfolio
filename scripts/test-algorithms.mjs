@@ -23,6 +23,7 @@
 // true. The wrong answers people give fail, the most common one at a sample, and a hidden
 // test finds each of them. <folder> holds gcc/ (w64devkit) and jdk/, unpacked. At most
 // four of these scripts compile at the same time.
+import { EACH } from './algorithms/limited.mjs'
 import { execFileSync, fork } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -46,6 +47,7 @@ import { spell } from '../src/algorithms/scene/words.js'
 import { arrange, beside } from '../src/algorithms/ui/fit.js'
 import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.mjs'
 import { allProblems, problemFiles } from './algorithms/files.mjs'
+import { NO_ROOM, TRIES, noRoom, roomAgain } from './algorithms/full.mjs'
 import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
 import { checkReach, claimsOf, makeTests, rolled, timeComplaint } from './algorithms/hidden.mjs'
 import { runJudged } from './algorithms/judged-run.mjs'
@@ -170,17 +172,18 @@ const faster = (a, b) => (b?.out !== undefined && !(a?.out !== undefined && a.ms
 const claimed = (p, tests, langs) => claimsOf(p, tests, langs).filter((c) => (thorough && p.hidden) || c.way === p.approaches.length - 1)
 async function largeRun(p, tests, way, ms) {
   const got = [], { memory } = limitsOf(p, 'js'), then = thorough && timeOf(p, 'js')
-  for (let from = 0, most = ms; from < tests.length;) {
+  for (let from = 0, most = ms, tries = 0; from < tests.length;) {
     // A process of its own: a Map that grows without end takes not only a worker with it but the process around it.
     const broken = await new Promise((done) => {
       const start = from, w = fork(new URL('./algorithms/large-run.mjs', import.meta.url), { execArgv: ['--stack-size=3900', `--max-old-space-size=${memory}`], serialization: 'advanced', stdio: ['ignore', 'ignore', 'pipe', 'ipc'] })
       let text = ''
       w.stderr.on('data', (d) => { if (text.length < 1e5) text += d })
       w.on('message', (m) => { got[start + m.i] = m; if ('most' in m) most = m.most }); w.on('error', (e) => done({ text: String(e) }))
-      w.on('close', (code, signal) => done((code || signal) && { text, memory: /out of memory|Allocation failed|invalid table size/.test(text) }))
+      w.on('close', (code, signal) => done((code || signal) && { text, code, memory: /out of memory|Allocation failed|invalid table size/.test(text) }))
       w.send({ file: pathToFileURL(p.file).href, way, names: tests.slice(from).map((t) => t.name), ms: most, then })
     })
     if (!broken) break
+    if (noRoom(broken.code, broken.text, broken.memory && 'memory')) { if (tries++ < TRIES) { await roomAgain(); continue } got.error = NO_ROOM; break }
     if (!broken.memory) { got.error = broken.text.split('\n').find((l) => /Error/.test(l)) ?? (broken.text.slice(0, 300) || 'the process ended by itself'); break }
     // The tests behind it get another one.
     from = got.length + 1
@@ -226,10 +229,13 @@ const placed = (parts) => { try { for (const [wide, high] of SIZES) { arrange(pa
 
 /* ── Answers and steps, in JavaScript ── */
 const jobs = { python: [], java: [], cpp: [] }
-// A loop without end in steps, random or worst would hang this script without a
-// word. A second thread watches, and names the place when nothing moves for 30 s.
-const watch = new Worker(`const { parentPort } = require('node:worker_threads'), fs = require('node:fs'); let t
-parentPort.on('message', (at) => { clearTimeout(t); if (at) t = setTimeout(() => { fs.writeSync(1, at + ': does not come to an end. Is there a loop that never ends?\\n'); process.kill(process.pid) }, 30000) })`, { eval: true })
+// A loop without end in steps, random or worst would hang this script without a word, and
+// a list without end would take all its memory. A second thread watches: it names the
+// place when nothing moves for 30 s, or when the script comes near to what it may take.
+const watch = new Worker(`const { parentPort, workerData } = require('node:worker_threads'), fs = require('node:fs'); let t, place
+const end = (why) => { fs.writeSync(1, place + ': ' + why + '\\n'); process.kill(process.pid) }
+parentPort.on('message', (at) => { clearTimeout(t); place = at; if (at) t = setTimeout(end, 30000, 'does not come to an end. Is there a loop that never ends?') })
+setInterval(() => { if (place && process.memoryUsage.rss() > workerData * 1e6) end('too much memory, more than ' + workerData + ' MB. Is there a list, a Map or a Set that grows without end?') }, 100)`, { eval: true, workerData: Math.round(EACH * 0.75) })
 watch.unref()
 const now = (at) => watch.postMessage(at)
 const counts = { answers: 0, steps: 0, unproved: [] }

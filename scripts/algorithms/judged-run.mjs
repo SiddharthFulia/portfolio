@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { compileSaid, crashSaid } from '../../src/algorithms/code/mistakes.js'
 import { FELL, judged, reader, stdinOf } from '../../src/algorithms/code/judged.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
+import { NO_ROOM, TRIES, noRoom, roomAgain } from './full.mjs'
 
 const WIN = process.platform === 'win32', HOME = process.env.COMPILERS
 const inside = (name) => (HOME && existsSync(`${HOME}/${name}`) ? `${HOME}/${name}/${readdirSync(`${HOME}/${name}`)[0]}/bin/` : '')
@@ -26,13 +27,14 @@ const ENV = { ...process.env, ...(GCC && { PATH: `${GCC}${path.delimiter}${proce
 
 const found = (tool) => { try { execFileSync(WIN ? 'where' : 'which', [tool], { stdio: 'pipe' }); return true } catch { return false } }
 const TSC = found('tsc')
-// How each one is compiled and started: the same flags as in the room of the server.
+// How each one is compiled and started: the same flags as in the room of the server. Java alone gets its memory
+// in numbers: by itself it takes a 64th of the machine at once, and a quarter of it when it grows.
 const gcc = (tool, std, ...more) => (at, v) => [exe(GCC, tool), ['-O2', '-w', `-std=${v ?? std}`, ...more, '-fmax-errors=20', '-o', `${at}/main.exe`, `${at}/main.${tool === 'gcc' ? 'c' : 'cpp'}`, '-lm', ...(WIN ? ['-Wl,--stack,268435456'] : [])]]
-const jvm = (main) => (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xmx1g', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=4', '-cp', at, main]]
+const jvm = (main) => (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xms192m', '-Xmx700m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=4', '-cp', at, main]]
 const HOW = {
   c: { make: gcc('gcc', 'gnu17'), run: (at) => [`${at}/main.exe`, []] },
   cpp: { make: (at, v) => { const [tool, args] = gcc('g++', 'c++17')(at, v); return [tool, ['-I', headers(v ?? 'c++17'), ...args]] }, run: (at) => [`${at}/main.exe`, []] },
-  java: { make: (at, v) => [exe(JDK, 'javac'), [...(v ? ['--release', v] : []), '-nowarn', '-Xlint:-options', '-encoding', 'UTF-8', '-d', at, `${at}/Main.java`]], run: jvm('Main') },
+  java: { make: (at, v) => [exe(JDK, 'javac'), ['-J-Xms64m', '-J-Xmx600m', '-J-XX:+UseSerialGC', ...(v ? ['--release', v] : []), '-nowarn', '-Xlint:-options', '-encoding', 'UTF-8', '-d', at, `${at}/Main.java`]], run: jvm('Main') },
   python: { run: (at) => ['python', ['-I', `${at}/main.py`]] },
   js: { run: (at) => [process.execPath, ['--stack-size=3900', `${at}/main.js`]] },
   // Without tsc on this machine esbuild takes the types away, and nobody looks at them.
@@ -40,7 +42,7 @@ const HOW = {
   rust: { make: (at, v) => ['rustc', ['-O', '-A', 'warnings', '--edition', v ?? '2021', '-o', `${at}/main.exe`, `${at}/main.rs`]], run: (at) => [`${at}/main.exe`, []] },
   go: { make: (at) => ['go', ['build', '-o', `${at}/main.exe`, `${at}/main.go`]], run: (at) => [`${at}/main.exe`, []] },
   csharp: { files: { 'Main.csproj': '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks><InvariantGlobalization>true</InvariantGlobalization><TieredPGO>false</TieredPGO><NoWarn>$(NoWarn);CS0162;CS0168;CS0219;CS0414;CS0649;CS8632</NoWarn><AssemblyName>main</AssemblyName></PropertyGroup></Project>' }, make: (at) => ['dotnet', ['build', `${at}/Main.csproj`, '-c', 'Release', '-v', 'q', '-o', `${at}/out`]], run: (at) => ['dotnet', [`${at}/out/main.dll`]] },
-  kotlin: { make: (at) => ['kotlinc', [`${at}/Main.kt`, '-nowarn', '-include-runtime', '-d', `${at}/main.jar`]], run: (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xmx1g', '-XX:+UseSerialGC', '-jar', `${at}/main.jar`]] },
+  kotlin: { make: (at) => ['kotlinc', [`${at}/Main.kt`, '-nowarn', '-include-runtime', '-d', `${at}/main.jar`]], run: (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xms192m', '-Xmx700m', '-XX:+UseSerialGC', '-jar', `${at}/main.jar`]] },
 }
 // The large header of C++ is compiled once for each standard; each program is then ready in a fraction of the time.
 // With CPP_HEADERS=<folder> it stays there for the next run.
@@ -75,7 +77,8 @@ const finish = (tool, args, options) => new Promise((done) => {
   child.on('error', (e) => done({ code: -1, text: String(e) })); child.on('close', (code) => done({ code, text }))
 })
 
-/** One program with its tests, from the first that is left. Ends when all are done, one is late or the program is gone. */
+/** One program with its tests, from the first that is left. Ends when all are done, one is late or the program is gone.
+    Gives the test to go on with, or -1 - n when the machine had no room for test n. */
 function stretch({ at, lang, p, code, tests, from, ms, results }) {
   return new Promise((done) => {
     const [tool, args] = HOW[lang].run(at), child = spawn(tool, args, { windowsHide: true, env: ENV, cwd: at })
@@ -108,7 +111,8 @@ function stretch({ at, lang, p, code, tests, from, ms, results }) {
       // One that fell has told its fault already, and the next test is not begun.
       if (!ended && n > from && exit === FELL) return done(n)
       if (!ended) {
-        const said = crashSaid(lang, { exit, signal: signal ?? WINDOWS[exit], text: exit === 0xc00000fd ? 'Stack overflow' : err, ready: isReady }, code)
+        const room = noRoom(exit, isReady ? '' : err), said = crashSaid(lang, { exit, signal: signal ?? WINDOWS[exit], text: exit === 0xc00000fd ? 'Stack overflow' : err, ready: isReady }, code)
+        if (room || noRoom(0, '', said.fault)) return void done(-1 - n)
         if (!isReady) for (; n < tests.length; n++) results[n] = { error: `${said.fault}: ${said.text}`, ...said }
         else results[n++] = { error: `${said.fault}: ${said.text}`, ...said, ...(rest && { printed: rest }) }
       } else if (n < tests.length) n++
@@ -123,8 +127,16 @@ export async function runJudged(jobs, { lanes = +process.env.LANES || 2 } = {}) 
     const { key, p, lang, inputs, ms = 10000, version } = job, code = withoutMarks(job.code).text, at = `${home}/${i}`, results = []
     mkdirSync(at)
     for (const [name, text] of Object.entries({ ...HOW[lang].files, ...judged(lang, p, code, { version }).files })) writeFileSync(`${at}/${name}`, text)
-    const start = performance.now(), made = HOW[lang].make && await finish(...HOW[lang].make(at, version)), compileMs = performance.now() - start
-    if (made?.code) { const said = compileSaid(lang, made.text, code); inputs.forEach((_, n) => { results[n] = { error: `does not compile${said.line ? `, line ${said.line}` : ''}: ${said.text}`, ...said, said: made.text } }) } else for (let n = 0; n < inputs.length;) n = await stretch({ at, lang, p, code, tests: inputs, from: n, ms, results })
+    const nobody = (n) => { for (; n < inputs.length; n++) results[n] = { error: NO_ROOM, fault: 'machine' } }
+    let start = performance.now(), made = HOW[lang].make && await finish(...HOW[lang].make(at, version)), tries = 0
+    while (made?.code && noRoom(made.code, made.text) && tries++ < TRIES) { await roomAgain(); start = performance.now(); made = await finish(...HOW[lang].make(at, version)) }
+    const compileMs = performance.now() - start
+    if (made?.code && noRoom(made.code, made.text)) nobody(0)
+    else if (made?.code) { const said = compileSaid(lang, made.text, code); inputs.forEach((_, n) => { results[n] = { error: `does not compile${said.line ? `, line ${said.line}` : ''}: ${said.text}`, ...said, said: made.text } }) } else for (let n = 0; n < inputs.length;) {
+      const next = await stretch({ at, lang, p, code, tests: inputs, from: n, ms, results })
+      n = next < 0 ? -1 - next : next
+      if (next < 0) { if (tries++ < TRIES) await roomAgain(); else { nobody(n); break } }
+    }
     all.set(key, Object.assign(results, { compileMs }))
     try { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) } catch { /* goes with the folder around it */ }
   }

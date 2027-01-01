@@ -12,6 +12,7 @@ import vm from 'node:vm'
 import { guard } from '../../src/algorithms/code/guard.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
 import { expression, program, readPrinted, support } from '../../src/algorithms/code/programs.js'
+import { TRIES, noRoom, roomAgain } from './full.mjs'
 
 export const LANES = +process.env.LANES || Math.max(2, Math.min(12, availableParallelism() - 2))
 const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, (i + 1) * n))
@@ -76,7 +77,14 @@ export function countWork(p, code, input) {
 }
 
 /* ── The others ── */
-const start = (exe, args, { ms, ...options } = {}) => new Promise((done) => {
+const start = async (exe, args, options) => {
+  for (let tries = 0; ; tries++) {
+    const r = await startOnce(exe, args, options)
+    if (!r.code || r.late || !noRoom(r.code, r.err) || tries === TRIES) return r
+    await roomAgain()
+  }
+}
+const startOnce = (exe, args, { ms, ...options } = {}) => new Promise((done) => {
   const child = spawn(exe, args, { windowsHide: true, ...options })
   let out = '', err = '', late = false
   const timer = ms && setTimeout(() => { late = true; child.kill('SIGKILL') }, ms)
@@ -166,14 +174,14 @@ export async function runJava(jobs) {
   writeFileSync(`${at}/All.java`, `public class All { public static void main(String[] a) throws Exception { for (int i = 0; i < ${jobs.length}; i++) { System.out.println("\\n## " + i); System.out.flush(); final int n = i; Thread t = new Thread(() -> { try { Class.forName("p" + n + ".Main").getMethod("main", String[].class).invoke(null, (Object) new String[0]); } catch (Throwable e) { System.out.println(e); } }); t.setDaemon(true); t.start(); t.join(20000); if (t.isAlive()) System.exit(3); } } }`)
   writeFileSync(`${at}/files.txt`, ['All.java', ...jobs.map((_, i) => `p${i}/Main.java`)].map((f) => `"${`${at}/${f}`.replaceAll('\\', '/')}"`).join('\n'))
   // Java 15 is what the sandbox has.
-  const made = await start(exe('javac'), ['--release', '15', '-nowarn', '-encoding', 'UTF-8', '-Xlint:-options', '-Xmaxerrs', '60', '-d', at, `@${at}/files.txt`])
+  const made = await start(exe('javac'), ['-J-Xms64m', '-J-Xmx900m', '-J-XX:+UseSerialGC', '--release', '15', '-nowarn', '-encoding', 'UTF-8', '-Xlint:-options', '-Xmaxerrs', '60', '-d', at, `@${at}/files.txt`])
   const broken = new Set()
   for (const [, n, line, text] of made.err.matchAll(/[\\/]p(\d+)[\\/]Main\.java:(\d+): error: (.*)/g)) { broken.add(+n); results.set(jobs[n].key, [{ error: `does not compile, line ${line}: ${text}` }]) }
   if (broken.size) {
     const rest = jobs.filter((_, i) => !broken.has(i))
     if (rest.length && rest.length < jobs.length) for (const [k, v] of await runJava(rest)) results.set(k, v)
   } else if (made.code) jobs.forEach((j) => results.set(j.key, [{ error: made.err.slice(0, 300) }]))
-  else sorted((await start(exe('java'), ['-Xss4m', '-cp', at, 'All'], { ms: 600000 })).out, jobs, results, 'no answer: it did not end within 20 seconds')
+  else sorted((await start(exe('java'), ['-Xss4m', '-Xms64m', '-Xmx700m', '-XX:+UseSerialGC', '-cp', at, 'All'], { ms: 600000 })).out, jobs, results, 'no answer: it did not end within 20 seconds')
   rmSync(at, { recursive: true, force: true })
   return results
 }
