@@ -230,8 +230,8 @@ function lowestOne(n) {
   ],
   questions: [
     { q: 'What is this used for?', a: 'In a Fenwick tree the cell i covers the last `i & -i` values up to i. Adding this number leads to the next cell that has to change, subtracting it leads to the next one to add up. Without this step the whole tree would not work.' },
-    { q: 'What happens for 0?', a: '0 has no 1. `0 & -0` gives 0, which can serve as an answer for that. The loop with the boxes would never end, because 0 stays even for ever. That is why n begins at 1 here.' },
-    { q: 'How do I get the place instead of the worth?', a: 'Count how often you can halve. There are ready functions too: `Integer.numberOfTrailingZeros(n)` in Java and `__builtin_ctz(n)` in many C++ compilers. In Python `(n & -n).bit_length() - 1` does it.' },
+    { q: 'What happens for 0?', a: '0 has no 1. `0 & -0` gives 0, which can serve as an answer for that. In Python and JavaScript the loop with the boxes would never end, because 0 stays even for ever. In Java, and often in C++ too, the program breaks off: `size` doubles until it no longer fits into an int and becomes 0, and then comes a division by 0. That is why n begins at 1 here.' },
+    { q: 'How do I get the place instead of the worth?', a: 'Count how often you can halve, and add 1: 88 can be halved 3 times, so it is the fourth place. Ready functions count the places from 0 and give 3 here: `Integer.numberOfTrailingZeros(n)` in Java and `__builtin_ctz(n)` in many C++ compilers. In Python `(n & -n).bit_length() - 1` does the same.' },
     { q: 'Does it work in Python, where numbers have no fixed width?', a: 'Yes. Python treats a negative number as if it had endlessly many ones in front. The places from the lowest one down look the same, and in front of it nothing is shared.' },
   ],
   related: ['is-it-a-power-of-two', 'how-many-ones-in-base-two'],

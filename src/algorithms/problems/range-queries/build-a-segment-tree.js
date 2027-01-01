@@ -178,14 +178,14 @@ vector<int> fillNotebook(const vector<int>& takings) {
       id: 'ask-both-halves-first',
       name: 'Ask both halves first',
       time: 'O(n)', space: 'O(log n)',
-      cost: 'Each of the 2n − 1 parts is asked once and does one addition. At any time only one question per level is open, 17 at most.',
+      cost: 'Each of the 2n − 1 parts is asked once and does at most one addition. At any time only one question per level is open, 17 at most.',
       idea: [
         'The sum of a part is the sum of its left half plus that of its right half. So a part does not look at the hours, it asks its two halves.',
         'A half does the same, and so on, until a part is a single hour. That one knows its answer at once.',
         'On the way back every part adds two numbers and writes the result at its place.',
       ],
       right: 'Each hour of a part lies in exactly one of its halves, so nothing is missing and nothing counts twice. The parts get shorter with each question, and single hours are copied. So all sums further down are right before a part adds its two.',
-      use: 'When the parts are not all halved evenly, or when more than a sum has to be prepared. The function follows the drawing word for word.',
+      use: 'When the parts are not all halved evenly. Then hand on the first and the last hour of each part as well, stop when they are equal, and give the notebook 4 · n places. It also helps when more than a sum has to be prepared.',
       views: VIEWS,
       *steps({ takings }) {
         const n = takings.length, tree = [0, ...range(1, 2 * n).map(() => null)], open = []
@@ -412,7 +412,7 @@ function fillNotebook(takings) {
     { q: 'What does one node of a segment tree stand for?', a: 'For a stretch of the list, together with something that was worked out for it, such as its sum. The node below on the left stands for the first half of this stretch, the one on the right for the second half.' },
     { q: 'Why not store all possible sums?', a: 'For 65,536 hours there are about two billion pairs of first and last hour. The segment tree stores only 131,071 sums, and every question can be put together from at most two of them on each level.' },
     { q: 'How do I get from a part to the one above it?', a: 'Halve its place and leave out the rest: from 13 to 6, from 6 to 3, from 3 to 1. If an hour changes, only the sums on this way have to be corrected.' },
-    { q: 'Why does the second way add up to only O(n)?', a: 'There are n single hours, n / 2 pairs, n / 4 quarters and so on. Together that is less than 2 · n parts, and each does one addition. Adding up every part anew looks at all n hours on each level instead.' },
+    { q: 'Why does the second way add up to only O(n)?', a: 'There are n single hours, n / 2 pairs, n / 4 quarters and so on. Together that is less than 2 · n parts, and each does at most one addition. Adding up every part anew looks at all n hours on each level instead.' },
     { q: 'Would sums from the beginning do as well?', a: 'If the takings never change, yes: then two sums from the beginning and one subtraction answer each question. A segment tree is worth it when numbers change in between, or for the smallest value, where nothing can be subtracted.' },
   ],
   related: ['parts-of-a-segment-tree-for-a-range', 'range-sums-while-values-change', 'smallest-value-in-a-range-with-changes'],

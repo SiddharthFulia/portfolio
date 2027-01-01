@@ -29,7 +29,7 @@ export default {
     { in: { text: '. ,' }, out: '', why: 'There is no letter in it, so there is no word.' },
   ],
   limits: [
-    { is: '0 to 100,000 letters and signs', so: 'That can be 50,000 words, all of them different. Going through the whole text for each word would be billions of comparisons.' },
+    { is: '0 to 100,000 letters and signs', so: 'That can be 50,000 words. Going through the whole text for each word would be billions of comparisons.' },
     { is: 'Only letters from a to z, spaces, commas, semicolons and full stops', met: ({ text }) => /[a-z]/.test(text) && /[A-Z]/.test(text) && /;/.test(text) && /\./.test(text) && /,/.test(text), so: 'Words with an accent or an apostrophe need no thought here.' },
   ],
   hints: [
@@ -201,7 +201,7 @@ string favouriteWord(const string& text) {
       idea: ['Sort the list of words. Now all copies of a word stand in one run, side by side.', 'Walk through and count how long the current run is. When it gets longer than the longest so far, its word is the new answer.', 'The rule for equal numbers comes for free: the runs follow each other in the order of the alphabet, and a later run of the same length changes nothing.'],
       right: 'In a sorted list nothing can stand between two equal words except more copies. So the length of a run is the true number of that word. The answer changes only when a run is really longer, so among runs of the same length the first one stays, and that is the word in front in the alphabet.',
       use: 'When the words are to be listed in order anyway, or when a hash map is not at hand.',
-      views: { sorted: { type: 'row', label: 'words in the order of the alphabet', index: false } },
+      views: { sorted: { type: 'row', label: 'words', index: false } },
       *steps({ text }) {
         const words = wordsOf(text), before = [...words]
         yield { at: 'words', say: before.length ? 'Wanted is the word that comes most often. In this list its copies lie apart, so they are hard to count.' : 'The text has no letters, so there is nothing to sort.', vars: {}, sorted: { cells: before } }
@@ -499,7 +499,7 @@ function favouriteWord(text) {
     { title: 'An empty word in the list', text: 'Splitting a text that begins with a sign gives an empty piece in front. If it is counted, a text without words suddenly has a favourite of length 0, or an empty piece wins.' },
   ],
   questions: [
-    { q: 'What about words such as don’t or well-known?', a: 'Here they do not occur. In a real text you decide first whether the apostrophe and the hyphen belong to a word. Then add them to the pattern for a word, the counting stays the same.' },
+    { q: 'What about words such as don’t or well-known?', a: 'Here they do not occur. In a real text you decide first whether the apostrophe and the hyphen belong to a word. Then allow them in the pattern for a word, but only between two letters. Otherwise a dash with spaces around it counts as a word too. The counting stays the same.' },
     { q: 'How do I get the ten most frequent words?', a: 'Count everything first. Then sort the entries of the map by their number, or keep the best ten in a heap, which is quicker when there are many different words.' },
     { q: 'What if the text does not fit into memory?', a: 'Read it in pieces. The map holds each different word only once, and even in very long texts these are not many. Take care of a word that is cut in two at the end of a piece.' },
     { q: 'Does sorting have an advantage over the map?', a: 'It needs no hash function and gives the words in order, so equal numbers need no extra rule. For the plain question the map is faster.' },

@@ -444,11 +444,11 @@ function inOneRow(stakes) {
     { title: 'Products in 32 bits', text: 'In Java and C++ the products of two `int` numbers are cut off. For the triangle (0, 0), (65536, 0), (5, 65536) exactly 0 is left of 4,294,967,296, and it passes for a straight row. Store dx and dy as 64-bit numbers.' },
   ],
   questions: [
-    { q: 'What if the places are not whole numbers?', a: 'Then the area of three places in a row is hardly ever exactly 0. Compare the distance from the line with a small limit, and take two stakes far apart to fix the line, since a tiny mistake in a short piece grows with the length.' },
+    { q: 'What if the places are not whole numbers?', a: 'Then the area of three places in a row is often not exactly 0, because the numbers are rounded. Compare the distance from the line with a small limit, and take two stakes far apart to fix the line, since a tiny mistake in a short piece grows with the length.' },
     { q: 'How do I find the best line if they are not in a row?', a: 'That is another question, the line with the smallest squared distances. It comes from the average of all x and all y and from how the two change together. A stake far off pulls this line a lot.' },
     { q: 'How do I do it in space?', a: 'Take the way from a to b and the way from a to p, and compare all three pairs of numbers crosswise. The place is on the line when all three results are 0.' },
     { q: 'Do I have to sort the stakes first?', a: 'No. Whether a stake is on the line does not depend on where it comes in the list or between which others it stands. Sorting would cost more than the whole test.' },
-    { q: 'What if I want to know the most stakes in one row?', a: 'Then no two stakes are given that must be on the line. Take each stake in turn as the first one and count the others by their direction.' },
+    { q: 'What if I want to know the most stakes in one row?', a: 'Then no two stakes are given that must be on the line. Take each stake in turn as the first one and count the others by their direction. To the largest count add the first stake and all others at its place.' },
   ],
   related: ['left-or-right-of-a-line', 'smallest-fence-around-points'],
 }

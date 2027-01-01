@@ -104,7 +104,7 @@ export default {
         'A right angle is there exactly if `ux · vx + uy · vy` is 0 for the two sides `u` and `v` at this corner. No angle in degrees is needed.',
       ],
       right: 'Whether you start at another corner or go the other way around changes nothing, the shape stays the same. So the three ways are all there are. If the opposite stake lies where both sides together lead, the four form a parallelogram. With one right angle all corners are right, and with two equal neighbouring sides all sides are equal. That is a square, and nothing else is.',
-      use: 'If you also need the order of the corners, for example to draw the box. The same check, with fewer conditions, finds rectangles and rhombuses.',
+      use: 'If you also need the order of the corners, for example to draw the box. The same check without the equal sides finds rectangles, and without the right angle it finds rhombuses. But then all four places have to be different, so check that first.',
       views: { meadow: MEADOW },
       *steps({ stakes }) {
         yield { at: 'ways', say: `Stake ${name(stakes[0])} has one opposite it. There are three possibilities, and each gives one way around.`, vars: {}, meadow: meadow(stakes, [], { now: [0] }) }
@@ -297,7 +297,7 @@ bool isSquare(const vector<vector<int>>& stakes) {
         'So take the squares of all six distances and sort them. The first four have to be equal, the last two have to be twice as large. And the smallest one must not be 0, or two stakes are in the same hole.',
       ],
       right: 'Could another shape have the same six numbers? Suppose the two long distances met at one stake. Then the other three stakes would all be equally far from each other, and the long distances would come out about 1.93 times a side, not 1.41 times. So the two long ones have no stake in common. The four short ones then form a ring of equal sides, and as the diagonal fits Pythagoras, its corners are right angles.',
-      use: 'When the order is unknown and only yes or no counts. Distances stay the same when a shape is moved, turned or mirrored, so they are also good for comparing two shapes.',
+      use: 'When the order is unknown and only yes or no counts. Distances stay the same when a shape is moved, turned or mirrored. So if the sorted distances of two shapes differ, the shapes differ. If they are equal, the shapes can still differ.',
       views: { meadow: MEADOW, far: { type: 'row', label: 'squares of the distances' } },
       *steps({ stakes }) {
         const all = [], drawn = []
@@ -431,15 +431,15 @@ function isSquare(stakes) {
     { title: 'Four equal sides are not enough', text: 'If you push a square over to one side, the sides keep their length. It becomes a rhombus. Only the diagonals change: one gets longer, the other one shorter.', wrong: 'Asks only for four equal sides', shows: { stakes: [[4, 0], [8, 3], [4, 6], [0, 3]] } },
     { title: 'Two equal diagonals are not enough', text: 'Every rectangle has two diagonals of the same length, a long and narrow one as well. The sides have to be compared, too.', wrong: 'Asks only for two equal diagonals', shows: { stakes: [[1, 1], [7, 1], [7, 5], [1, 5]] } },
     { title: 'Forgetting stakes in the same hole', text: 'Two different numbers sound like sides and diagonals. But with stakes in the same hole one of the two numbers is 0. Ask for that first.', wrong: 'Counts how many different distances there are', shows: { stakes: [[3, 3], [3, 3], [3, 3], [7, 3]] } },
-    { title: 'Taking roots', text: 'With roots the numbers are rounded, and then a diagonal is hardly ever exactly √2 times a side. The squares of the distances are whole numbers and can be compared with an equals sign.' },
+    { title: 'Taking roots', text: 'With roots the numbers are rounded, and then a diagonal is often not exactly √2 times a side. The squares of the distances are whole numbers and can be compared with an equals sign.' },
   ],
   questions: [
     { q: 'Which other shapes have only two different distances?', a: 'With any places in the plane there are five besides the square: a rhombus made of two equilateral triangles, such a triangle with its centre, two kites (one of them with a dent) that contain such a triangle, and four corners of a regular pentagon. It is a well-known puzzle to find all six.' },
     { q: 'Can they turn up here?', a: 'No. None of those five fits on whole numbers. So here “exactly two different distances, and neither is 0” would already be enough. With decimal places you need the check with the factor 2, and that one is always right.' },
     { q: 'Do I need all six numbers?', a: 'The smallest and the largest are enough: the smallest is above 0, and the largest is exactly twice as large. Among four points in the plane, three always form an angle of 90 degrees or more. The distance opposite it is at least √2 times the smallest one, and only in a square no distance is longer than that.' },
     { q: 'Does the test also work in space?', a: 'No. Take an equilateral triangle and put a fourth point straight above one corner, as high as a side is long. That gives four equal distances and two whose squares are twice as large, but no square. In space, check in addition that the long ones share no point.' },
-    { q: 'How do I count all squares among many points?', a: 'Take every pair of points as a side, turn it by 90 degrees and look up the two missing corners in a hash set. That is O(n²). Each square is found once for each of its sides, so divide by the right number at the end.' },
-    { q: 'And if the numbers are measured and not exact?', a: 'Then compare with a tolerance that fits the size of the square, for example a thousandth of the side. With an equals sign a real square would nearly always be refused.' },
+    { q: 'How do I count all squares among many points?', a: 'Take every pair of points as a side, in both directions, turn it to the left by 90 degrees and look up the two missing corners in a hash set. That is O(n²). Each square is found four times, once for each side, so divide by 4 at the end.' },
+    { q: 'And if the numbers are measured and not exact?', a: 'Then take the roots after all, and compare the distances with a tolerance that fits the size of the square, for example a thousandth of the side. With an equals sign a real square would nearly always be refused.' },
   ],
   related: ['two-points-that-are-farthest-apart', 'left-or-right-of-a-line', 'closest-two-points', 'do-two-rectangles-overlap'],
 }

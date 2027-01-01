@@ -290,7 +290,7 @@ string commonBeginning(const vector<string>& words) {
             : !old ? `Put in “${word}”. Every letter gets a new node, and each counts 1 word.`
               : old === word.length ? `“${word}” finds all its letters. Each node on the way counts one word more.`
                 : `“${word}” goes along “${word.slice(0, old)}” and counts there. ${word.length - old === 1 ? `Then ${word[old]} gets a new node` : `Then ${and([...word.slice(old)])} get new nodes`}.`
-          yield { at: 'put', say, vars: { word }, ...draw({ pair: path.slice(0, old), now: path.slice(old) }) }
+          yield { at: !word ? [] : old < word.length ? ['new', 'put'] : 'put', say, vars: { word }, ...draw({ pair: path.slice(0, old), now: path.slice(old) }) }
         }
         let k = 0
         while (k < way.length) {
@@ -318,8 +318,8 @@ def common_beginning(words):
         node = root
         for letter in word:
             if letter not in node.next:
-                node.next[letter] = Node()
-            node = node.next[letter]
+                node.next[letter] = Node() #@ new
+            node = node.next[letter] #@ put
             node.count += 1                        #@ put
     node = root
     for k, letter in enumerate(words[0]):
@@ -334,8 +334,8 @@ function commonBeginning(words) {
   for (const word of words) {
     let node = root;
     for (const letter of word) {
-      if (!node.next.has(letter)) node.next.set(letter, { next: new Map(), count: 0 });
-      node = node.next.get(letter);
+      if (!node.next.has(letter)) node.next.set(letter, { next: new Map(), count: 0 }); //@ new
+      node = node.next.get(letter); //@ put
       node.count++;                                //@ put
     }
   }
@@ -364,7 +364,7 @@ class Solution {
     for (String word : words) {
       Node node = root;
       for (char letter : word.toCharArray()) {
-        node = node.next.computeIfAbsent(letter, x -> new Node());
+        node = node.next.computeIfAbsent(letter, x -> new Node()); //@ new put
         node.count++;                              //@ put
       }
     }
@@ -396,10 +396,10 @@ string commonBeginning(const vector<string>& words) {
     int node = 0;
     for (char letter : word) {
       if (!trie[node].next.count(letter)) {
-        trie[node].next[letter] = trie.size();
-        trie.push_back(Node());
+        trie[node].next[letter] = trie.size(); //@ new
+        trie.push_back(Node()); //@ new
       }
-      node = trie[node].next[letter];
+      node = trie[node].next[letter]; //@ put
       trie[node].count++;                          //@ put
     }
   }

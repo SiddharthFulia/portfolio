@@ -138,7 +138,7 @@ bool isPowerOfTwo(int n) {
         'In base two the powers are 1, 10, 100, 1000 and so on: a single 1 with zeros behind it. All other numbers from 3 on have at least two ones.',
         'Take 1 away, and the lowest one becomes 0 while all zeros behind it become ones. What stood in front stays. So `n & (n - 1)` is the number without its lowest one. If that is 0, there was only one.',
       ],
-      right: 'n & (n - 1) removes exactly one 1 from a number above 0. So 0 is left only if there was a single 1, and that is what makes a power of two. 0 itself has no 1 at all and would pass this test, and so would the smallest negative number. That is why n > 0 is asked first.',
+      right: 'n & (n - 1) removes exactly one 1 from a number above 0. So 0 is left only if there was a single 1, and that is what makes a power of two. 0 itself has no 1 at all and would pass this test, and in Java and JavaScript so would the smallest negative number. That is why n > 0 is asked first.',
       use: 'The usual answer. You find it wherever sizes have to be powers of two, for instance in the tables behind hash maps.',
       views: { bits: { type: 'grid', label: 'the last eight places in base two' } },
       *steps({ n }) {
@@ -234,8 +234,8 @@ function isPowerOfTwo(n) {
   questions: [
     { q: 'Can I use the logarithm?', a: 'It is risky, because it is computed with rounding. In JavaScript `Math.log(n) / Math.log(2)` gives 29.000000000000004 for two to the power of 29, so a test for a whole number says no.' },
     { q: 'Is there a way without bits and without a loop?', a: 'Yes. 1,073,741,824 is the largest power of two in an int, and only powers of two divide it. So `n > 0 && 1073741824 % n == 0` is true for exactly the numbers you want.' },
-    { q: 'What is the danger when I double upwards from 1 instead?', a: 'The step after 1,073,741,824 is too large for an int. In Java the number becomes negative and then stays 0, so a loop that waits for a number of at least n may never end. In C++ the result is not even defined. Use a long, or stop in time.' },
-    { q: 'How do I find the next power of two above n?', a: 'Take 1 away, copy the highest one into all places behind it with `x |= x >> 1`, then 2, 4, 8 and 16 places, and add 1 at the end. Or double until you are there, that is fast enough as well.' },
+    { q: 'What is the danger when I double upwards from 1 instead?', a: 'The step after 1,073,741,824 is too large for an int. In Java the number becomes negative and then stays 0, so a loop that waits for a number of at least n may never end. In C++ the result is not even defined. Use a long, in C++ a long long, or stop in time.' },
+    { q: 'How do I find the next power of two above n?', a: 'Copy the highest one into all places behind it with `x |= x >> 1`, then 2, 4, 8 and 16 places, and add 1 at the end. If n itself may be the answer, take 1 away before you copy. Or double until you are there, that is fast enough as well.' },
   ],
   related: ['how-many-ones-in-base-two', 'number-without-a-partner'],
 }

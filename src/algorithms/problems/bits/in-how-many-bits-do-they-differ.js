@@ -77,7 +77,7 @@ export default {
         'Then cut the last digit off both numbers with `>> 1`, and compare the next ones. Go on as long as at least one of the numbers is not 0.',
       ],
       right: 'Each round compares the two digits of one place, from the lowest up. When both numbers have become 0, only zeros are left in both, and they do not differ. So every place at which a difference is possible was looked at once.',
-      use: 'When you want to know which places differ and do something for each. It works in any other base too, with a division in place of the shift.',
+      use: 'When you want to know which places differ and do something for each. It works in any other base too: `% base` takes the place of `& 1`, and a division by the base, rounded down, takes the place of the shift.',
       views: { bits: { type: 'grid', label: 'both scenes in base two' } },
       *steps({ before, after }) {
         const width = widthOf(before, after), worth = worthOf(width), top = Math.max(before, after).toString(2).length
@@ -355,8 +355,8 @@ function switchesToFlip(before, after) {
     { q: 'Is there a ready command?', a: 'Yes. In Python `(before ^ after).bit_count()`, in Java `Integer.bitCount(before ^ after)`, in C++20 `popcount` for unsigned numbers. JavaScript has none, there you write the loop.' },
     { q: 'What is this number used for?', a: 'To correct errors, for example. If any two allowed words differ in at least three bits, a single wrong bit can be found and put right, because the right word is still the nearest one.' },
     { q: 'Does it also work for two texts?', a: 'Yes, if they have the same length: count the places with different letters. Bits are the case with only two letters.' },
-    { q: 'What if I want to compare every two numbers of a long list?', a: 'Do not take the pairs one by one. For each place count how many numbers have a 1 there and how many a 0. The product of the two counts says how many pairs differ at this place.' },
-    { q: 'What about negative numbers?', a: 'XOR works as before, but the result may be negative, and then `differ > 0` ends the loop at once. Test for `!= 0`. In Python cut the result to 32 places first with `& 0xffffffff`.' },
+    { q: 'What if I want to compare every two numbers of a long list?', a: 'If you only need the sum of all differences, do not take the pairs one by one. For each place count how many numbers have a 1 there and how many a 0. The product of the two counts says how many pairs differ at this place. Add up these products.' },
+    { q: 'What about negative numbers?', a: 'XOR works as before, but the result may be negative, and then `differ > 0` ends the loop at once. Test for `!= 0`. In Java and JavaScript also shift with `>>>`, because `>>` fills a negative number up with ones and never gets to 0. In C++ store the result as `unsigned`. In Python cut it to 32 places first with `& 0xffffffff`.' },
   ],
   related: ['how-many-ones-in-base-two', 'ones-for-all-numbers-up-to-n', 'number-without-a-partner'],
 }

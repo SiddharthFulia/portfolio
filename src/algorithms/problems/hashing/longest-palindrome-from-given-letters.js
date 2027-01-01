@@ -466,7 +466,7 @@ function longestMirrorRow(letters) {
     { q: 'How do I get the row itself, not only its length?', a: 'Write half of each group into a text, for example one e and one b. That is the left side. Then put a single letter if one is left over, and behind it the left side read backwards.' },
     { q: 'When can all letters be used?', a: 'When at most one letter occurs an odd number of times. With an even number of letters there is no odd one at all then, with an odd number exactly one.' },
     { q: 'Is this the same as the longest palindrome inside a text?', a: 'No. There the letters have to stay in their order, and you look for a stretch of the text. Here the letters lie in a heap and may be laid in any order, which makes it much easier.' },
-    { q: 'Does it work for letters of any language?', a: 'Yes, with a map or a set. A list with 128 places is only enough for plain letters and signs. For all others, let the letter itself be the key.' },
+    { q: 'Does it work for letters of any language?', a: 'Yes, with a map or a set. A list with 128 places is only enough for plain letters and signs. For all others, let the letter itself be the key. In C++ a `char` is only one byte, but é has two there, so use `u32string` and `char32_t`. In Java and JavaScript only rare letters and emoji take two places, and those can go wrong.' },
   ],
   related: ['longest-palindrome-inside-a-text', 'build-a-word-from-given-letters', 'palindrome-after-one-deletion', 'same-letters-in-another-order'],
 }

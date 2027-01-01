@@ -116,7 +116,7 @@ export default {
         const look = map(next, first, second), done = []
         const draw = (at, say, a, b, tone = {}) => ({ at, say, vars: { a, b }, hill: { ...look, at: { a: on(a), b: on(b) }, tone: { kept: done, ...tone } } })
         for (let a = first; a !== -1; a = next[a]) {
-          yield draw('take', a === first ? `Wanted is the first place that is on both ways. Is it ${a}, where the first brook begins? Follow the second brook from ${second} on and look.` : `Is place ${a} of the first brook on the second way too? Begin at place ${second} again and look.`, a, second, { now: [a] })
+          yield draw(a === first ? 'begin' : 'take', a === first ? `Wanted is the first place that is on both ways. Is it ${a}, where the first brook begins? Follow the second brook from ${second} on and look.` : `Is place ${a} of the first brook on the second way too? Begin at place ${second} again and look.`, a, second, { now: [a] })
           for (let b = second; b !== -1; b = next[b]) {
             if (a === b) { yield draw('found', `Both are at place ${a}. All places before it on the first way were checked, so this is the first shared one.`, a, b, { good: [a] }); return a }
             yield draw('compare', `${b} is another place than ${a}. ${next[b] === -1 ? `Then comes the lake, so the second brook never gets to ${a}.` : `Follow the second brook to ${next[b]}.`}`, a, b, { now: [a], bad: [b] })
@@ -129,9 +129,9 @@ export default {
       code: {
         python: `
 def first_shared(next, first, second):
-    a = first
+    a = first #@ begin
     while a != -1:
-        b = second        #@ take
+        b = second #@ begin take
         while b != -1:
             if a == b:    #@ compare found
                 return a  #@ found
@@ -141,7 +141,7 @@ def first_shared(next, first, second):
 `,
         js: `
 function firstShared(next, first, second) {
-  for (let a = first; a !== -1; a = next[a]) {     //@ take
+  for (let a = first; a !== -1; a = next[a]) { //@ begin take
     for (let b = second; b !== -1; b = next[b]) {  //@ compare
       if (a === b) return a;                       //@ found
     }
@@ -152,7 +152,7 @@ function firstShared(next, first, second) {
         java: `
 class Solution {
   static int firstShared(int[] next, int first, int second) {
-    for (int a = first; a != -1; a = next[a]) {     //@ take
+    for (int a = first; a != -1; a = next[a]) { //@ begin take
       for (int b = second; b != -1; b = next[b]) {  //@ compare
         if (a == b) return a;                       //@ found
       }
@@ -166,7 +166,7 @@ class Solution {
 using namespace std;
 
 int firstShared(const vector<int>& next, int first, int second) {
-  for (int a = first; a != -1; a = next[a]) {     //@ take
+  for (int a = first; a != -1; a = next[a]) { //@ begin take
     for (int b = second; b != -1; b = next[b]) {  //@ compare
       if (a == b) return a;                       //@ found
     }
@@ -186,7 +186,7 @@ int firstShared(const vector<int>& next, int first, int second) {
         'Then follow the second one from its start. Ask at each place whether it is in the set. The first time the answer is yes, you are done.',
       ],
       right: 'The set holds the places of the first way and no others. The second way is walked in the order of the water, so the first place found in the set is the first shared one on this way. It is also the first on the other way, because from the place where they meet both brooks run the same way.',
-      use: 'The way to begin with. It needs memory for one of the lists, and it works even if the arrows should run in a circle, as long as you stop at a place that was marked before.',
+      use: 'The way to begin with. It needs memory for one of the lists. If the arrows can run in a circle, mark the second way too, in a set of its own, and end each walk at a place that is in its own set already.',
       views: { hill: { type: 'graph', directed: true, label: 'where the water runs' }, marked: { type: 'set', label: 'marked' } },
       *steps({ next, first, second }) {
         const look = map(next, first, second), marked = new Set()
@@ -398,9 +398,9 @@ function firstShared(next, first, second) {
   ],
   questions: [
     { q: 'Can two linked lists part again after they have joined?', a: 'No. A shared node has a single arrow, so from there on both lists are the same up to the end. Two joined lists look like a Y, never like an X.' },
-    { q: 'Can I use the lengths of the lists?', a: 'Yes. Count both, let the walker on the longer list go ahead by the difference, then walk side by side until both stand at the same node. It takes one walk more, but it is easy to explain, and it needs no extra memory either.' },
+    { q: 'Can I use the lengths of the lists?', a: 'Yes. Count both, let the walker on the longer list go ahead by the difference, then walk side by side until both stand at the same node. Each list is walked at most twice, the same as with the two walkers. It is easy to explain, and it needs no extra memory either.' },
     { q: 'How do I find out only whether they share anything?', a: 'Walk both lists to their last node and compare these two. If they are the same node, the lists have run together somewhere, if not, they have nothing in common.' },
-    { q: 'What happens with the two walkers if a list runs in a circle?', a: 'They may never stop, because nobody ever reaches the end. Check first whether each list has an end. If both run into the same circle, there may be two different first places, one for each list.' },
+    { q: 'What happens with the two walkers if a list runs in a circle?', a: 'They may never stop, or they may meet at a wrong place. Check first whether each list has an end. If both run into the same circle, there may be two different first places, one for each list.' },
   ],
   related: ['does-the-list-run-in-a-circle', 'where-does-the-circle-begin'],
 }
