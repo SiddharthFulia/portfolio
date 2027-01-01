@@ -1440,5 +1440,126 @@
       "dark": "/media/ml-k-means.dark-400.webp",
       "light": "/media/ml-k-means.light-400.webp"
     }
+  },
+  "ml-ridge-regression": {
+    "title": "Ridge regression",
+    "poster": {
+      "dark": "/media/ml-ridge-regression.dark.webp",
+      "light": "/media/ml-ridge-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-ridge-regression.dark-400.webp",
+      "light": "/media/ml-ridge-regression.light-400.webp"
+    }
+  },
+  "ml-lasso": {
+    "title": "Lasso",
+    "poster": {
+      "dark": "/media/ml-lasso.dark.webp",
+      "light": "/media/ml-lasso.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-lasso.dark-400.webp",
+      "light": "/media/ml-lasso.light-400.webp"
+    }
+  },
+  "ml-decision-tree": {
+    "title": "Decision tree",
+    "poster": {
+      "dark": "/media/ml-decision-tree.dark.webp",
+      "light": "/media/ml-decision-tree.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-decision-tree.dark-400.webp",
+      "light": "/media/ml-decision-tree.light-400.webp"
+    }
+  },
+  "ml-neural-network": {
+    "title": "Neural network",
+    "poster": {
+      "dark": "/media/ml-neural-network.dark.webp",
+      "light": "/media/ml-neural-network.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-neural-network.dark-400.webp",
+      "light": "/media/ml-neural-network.light-400.webp"
+    }
+  },
+  "ml-autoencoder": {
+    "title": "Autoencoder",
+    "poster": {
+      "dark": "/media/ml-autoencoder.dark.webp",
+      "light": "/media/ml-autoencoder.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-autoencoder.dark-400.webp",
+      "light": "/media/ml-autoencoder.light-400.webp"
+    }
+  },
+  "ml-markov-chain": {
+    "title": "Markov chain",
+    "poster": {
+      "dark": "/media/ml-markov-chain.dark.webp",
+      "light": "/media/ml-markov-chain.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-markov-chain.dark-400.webp",
+      "light": "/media/ml-markov-chain.light-400.webp"
+    }
+  },
+  "ml-gradient-descent": {
+    "title": "Gradient descent",
+    "poster": {
+      "dark": "/media/ml-gradient-descent.dark.webp",
+      "light": "/media/ml-gradient-descent.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-gradient-descent.dark-400.webp",
+      "light": "/media/ml-gradient-descent.light-400.webp"
+    }
+  },
+  "ml-stochastic-gradient-descent": {
+    "title": "Stochastic gradient descent",
+    "poster": {
+      "dark": "/media/ml-stochastic-gradient-descent.dark.webp",
+      "light": "/media/ml-stochastic-gradient-descent.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-stochastic-gradient-descent.dark-400.webp",
+      "light": "/media/ml-stochastic-gradient-descent.light-400.webp"
+    }
+  },
+  "ml-adam-family": {
+    "title": "AdaGrad, RMSProp, Adam, AdamW",
+    "poster": {
+      "dark": "/media/ml-adam-family.dark.webp",
+      "light": "/media/ml-adam-family.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-adam-family.dark-400.webp",
+      "light": "/media/ml-adam-family.light-400.webp"
+    }
+  },
+  "ml-backpropagation": {
+    "title": "Backpropagation",
+    "poster": {
+      "dark": "/media/ml-backpropagation.dark.webp",
+      "light": "/media/ml-backpropagation.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-backpropagation.dark-400.webp",
+      "light": "/media/ml-backpropagation.light-400.webp"
+    }
+  },
+  "ml-regularisation": {
+    "title": "Regularisation",
+    "poster": {
+      "dark": "/media/ml-regularisation.dark.webp",
+      "light": "/media/ml-regularisation.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-regularisation.dark-400.webp",
+      "light": "/media/ml-regularisation.light-400.webp"
+    }
   }
 }
