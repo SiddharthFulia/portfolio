@@ -183,6 +183,8 @@ export function checkText(p, slugs) {
       const { text: plain, lines } = withoutMarks(code)
       marks[lang] = lines
       if (/[#/]@/.test(plain)) say(`${lang}: a mark is not at the end of its line`)
+      const lost = plain.match(/^.*\S\s*@ ?([a-z][\w -]*)$/m)
+      if (lost) say(`${lang}: “@ ${lost[1]}” is no mark there and would be seen in the code. It needs ${lang === 'python' ? '#' : '//'} right before the @`)
       if (/\t/.test(plain)) say(`${lang}: tabs, use spaces`)
       const rows = plain.split('\n')
       if (rows.length > 90) say(`${lang}: ${rows.length} lines, at most 90`)
