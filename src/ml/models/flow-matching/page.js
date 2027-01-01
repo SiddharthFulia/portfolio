@@ -6,7 +6,7 @@ export default {
   also: ['Conditional flow matching', 'Rectified flow', 'Continuous normalising flow'],
   family: 'making',
   level: 3,
-  about: 'Draws straight lines from noise to data and learns the mean velocity along them, so that few steps are enough.',
+  about: 'Draws straight lines from noise to data and learns their mean velocity, so that few steps are often enough.',
   idea: [
     'Imagine a cloud of random points that should drift until it has the shape of your data. All that is missing is a wind: at every place and every moment, which way and how fast?',
     'Flow matching builds this wind from something very plain. Give each row of the data a random starting point and join the two by a straight line. A point that travels the line in one unit of time has a constant velocity, and we know it: end minus start.',
