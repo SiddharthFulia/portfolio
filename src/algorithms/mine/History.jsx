@@ -67,7 +67,7 @@ export default function History() {
         </div>
       )}
       <div className="am-runs">
-        {state === 'away' && <div className="am-none" role="alert"><p>Your runs can’t be shown right now. {say}</p><Button className="!min-h-[44px]" onClick={again}>Try again</Button></div>}
+        {state === 'away' && <div className="am-none" role="alert"><p>Your runs can’t be shown. {say}</p><Button className="!min-h-[44px]" onClick={again}>Try again</Button></div>}
         {state === 'loading' && !runs.length && <div className="am-wait" data-tall aria-label="Loading your runs" />}
         {days.map((d) => (
           <section key={d.name} aria-label={d.name} className="am-day">
