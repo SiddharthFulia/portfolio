@@ -99,10 +99,10 @@ export default {
     { name: 'Two small steps instead of one big one', in: { cards: [5, 1, 6, 5, 2, 7, 5, 1, 6, 5, 2, 7, 5, 1, 6], k: 3 }, breaks: 'Giving up a whole column as soon as the most frequent numbers do not fit. Two columns with their second choice are cheaper.', catches: ['Writes the shortest column anew'] },
     { name: 'Repairs that go too far', in: { cards: [1, 6, 6, 6, 6, 6], k: 2 }, breaks: 'Repairing one show after the other from the left. The 1 is wrong, but every card behind it would be changed.', catches: ['Repairs one show after the other'] },
     { name: 'Shows that overlap', in: { cards: [3, 3, 5, 5, 6, 6], k: 2 }, breaks: 'Looking only at cards 1 and 2, 3 and 4, 5 and 6. The show from card 2 to 3 has XOR 6.', catches: ['Looks only at shows side by side'] },
-    { name: 'Largest size, by chance', size: 2000, make: 'random', breaks: 'Trying all 4,096 numbers for every XOR in each of 700 columns. Only three of them occur in a column.', catches: ['all-numbers-in-each-column', 'Repairs one show after the other', 'Looks only at shows side by side'] },
     { name: 'Largest size, pairs of equal cards', size: 2000, make: (r, n, k = n >> 1) => { const line = r.ints(k, 0, 4095); line[0] = line.slice(1).reduce((a, x) => a ^ x, 1); return { cards: [...line, ...line, ...line.slice(0, n - 2 * k)], k } }, want: () => 2, breaks: 'Choosing only among numbers that occur. Everything repeats, but the XOR is 1, and one column of two cards has to give way.', catches: ['all-numbers-in-each-column', 'Never brings in a number from outside', 'Takes the most frequent number everywhere'] },
     { name: 'Largest size, one long show', size: 2000, make: (r, n) => { const cards = r.ints(n, 0, 4095); cards[0] = cards.slice(1).reduce((a, x) => a ^ x, 4095); return { cards, k: n } }, want: () => 1, breaks: 'A table with all pairs: 2,000 columns of one card, and one of them has to change.', catches: ['all-numbers-in-each-column', 'Takes the most frequent number everywhere'] },
     { name: 'Largest size, few numbers', size: 2000, make: (r, n) => ({ cards: [...r.list(n - 1, () => r.pick([1, 1, 1, 2, 2, 4, 8])), 4095], k: Math.max(1, Math.floor(n / 2.5)) }), breaks: 'Small slips: many columns have equal counts, and the last line is not full.', catches: ['all-numbers-in-each-column'] },
+    { name: 'Largest size, by chance', size: 2000, make: 'random', breaks: 'Trying all 4,096 numbers for every XOR in each of 700 columns. Only three of them occur in a column.', catches: ['all-numbers-in-each-column', 'Repairs one show after the other', 'Looks only at shows side by side'] },
   ],
   random: (r, n = r.int(1, 9)) => {
     if (n > 12) return { cards: r.ints(n, 0, 4095), k: Math.max(1, Math.floor(n * 0.35)) }
@@ -505,7 +505,7 @@ class Solution {
       columns.add(counts);                           //@ count
     }
     int limit = base + least;                        //@ limit
-    int[] table = new int[all];  // the limit stands for "not there"    @ limit
+    int[] table = new int[all];  // the limit stands for "not there"  //@ limit
     Arrays.fill(table, limit);                       //@ limit
     table[0] = base;                                 //@ limit
     for (Map<Integer, Integer> counts : columns) {   //@ keep
@@ -543,7 +543,7 @@ int fewestNewCards(const vector<int>& cards, int k) {
     columns.push_back({counts, top});                //@ count
   }
   int limit = base + least;                          //@ limit
-  vector<int> table(4096, limit);  // the limit stands for "not there"    @ limit
+  vector<int> table(4096, limit);  // the limit stands for "not there"  //@ limit
   table[0] = base;                                   //@ limit
   for (auto& [counts, top] : columns) {              //@ keep
     vector<int> fresh(4096, limit);                  //@ keep
