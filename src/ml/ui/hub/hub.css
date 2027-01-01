@@ -77,7 +77,7 @@
   .mlh-card { flex-direction: row; align-items: center; }
   .mlh-drawing { flex: none; width: 124px; aspect-ratio: 16 / 11; padding: 10px 0 10px 12px; }
   .mlh-card-words { align-self: stretch; justify-content: center; gap: 3px; padding: 13px 16px; }
-  .mlh-card-words > span:not(.ml-level) { display: -webkit-box; overflow: hidden; font-size: 0.875rem; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .mlh-card-words > span:not(.ml-level) { font-size: 0.875rem; }
   .mlh-card-words .ml-level { margin-top: 0; padding-top: 5px; }
   .mlh-bar > .ant-input-affix-wrapper { max-width: none; }
   .mlh-row + .mlh-row { margin-top: 44px; }

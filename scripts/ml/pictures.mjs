@@ -71,15 +71,33 @@ function thinned(line, off = 0.5) {
   return far < off ? [a, b] : [...thinned(line.slice(0, k + 1), off).slice(0, -1), ...thinned(line.slice(k), off)]
 }
 
+/** A line through the middles between its points, the points pulling at it: no corners. */
+function curve(p) {
+  if (p.length < 4) return path(p)
+  const shut = at(p[0]) === at(p.at(-1)), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  if (shut) { const q = p.slice(1); return `M${at(mid(q.at(-1), q[0]))}${q.map((a, i) => `Q${at(a)} ${at(mid(a, q[(i + 1) % q.length]))}`).join('')}z` }
+  return `M${at(p[0])}${p.slice(1, -1).map((a, i) => `Q${at(a)} ${at(i === p.length - 3 ? p.at(-1) : mid(a, p[i + 2]))}`).join('')}`
+}
+/** The classes of a field come as whole cells, so their border goes in stairs: each cell takes a part of its neighbours. */
+function softened(z, w, h) {
+  const K = [1, 4, 6, 4, 1], lim = (v, n) => Math.min(n - 1, Math.max(0, v))
+  for (let turn = 0; turn < 4; turn++) {
+    const out = new Float32Array(z.length), flat = turn % 2
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { let sum = 0; for (let k = -2; k <= 2; k++) sum += K[k + 2] * (flat ? z[lim(r + k, h) * w + c] : z[r * w + lim(c + k, w)]); out[r * w + c] = sum / 16 }
+    z = out
+  }
+  return z
+}
+
 const draw = {
-  plane(v) {
+  plane(v, { stairs } = {}) {
     const xs = Array.from(v.points?.x ?? []), ys = Array.from(v.points?.y ?? []), f = v.field
     const [bx, by] = f ? [[f.x0, f.x1], [f.y0, f.y1]] : [ends(xs), ends(ys)], m = frameOf(bx, by, f ? 0 : 9)
     let out = ''
     if (f) {
       const to = ([c, r]) => [m.x(f.x0 + ((c + 0.5) / f.w) * (f.x1 - f.x0)), m.y(f.y0 + ((r + 0.5) / f.h) * (f.y1 - f.y0))]
-      if (f.c) for (const k of new Set(f.c)) { const mine = Float32Array.from(f.c, (c) => +(c === k)); out += contour(mine, f.w, f.h, 0.5, to).map((l) => line(path(thinned(l, 0.7)), toneOf(k), { width: 1.8 })).join('') }
-      else if (f.v ?? f.p) { const z = f.v ?? f.p, [a, b] = ends(z); for (let i = 1; i < 6; i++) out += contour(z, f.w, f.h, a + ((b - a) * i) / 6, to).map((l) => line(path(thinned(l, 0.7)), 'quiet', { width: 1, fade: 0.55 })).join('') }
+      if (f.c) for (const k of new Set(f.c)) { const mine = Float32Array.from(f.c, (c) => +(c === k)); out += contour(stairs ? mine : softened(mine, f.w, f.h), f.w, f.h, 0.5, to).map((l) => line(stairs ? path(thinned(l, 0.7)) : curve(thinned(l, 0.35)), toneOf(k), { width: 1.8 })).join('') }
+      else if (f.v ?? f.p) { const z = f.v ?? f.p, [a, b] = ends(z); for (let i = 1; i < 6; i++) out += contour(z, f.w, f.h, a + ((b - a) * i) / 6, to).map((l) => line((stairs ? path : curve)(thinned(l, 0.4)), 'quiet', { width: 1, fade: 0.55 })).join('') }
     }
     const ring = (g) => `<ellipse class="l" cx="${r1(m.x(g.x))}" cy="${r1(m.y(g.y))}" rx="${r1(Math.abs(m.x(g.x + g.rx) - m.x(g.x)))}" ry="${r1(Math.abs(m.y(g.y + g.ry) - m.y(g.y)))}" transform="rotate(${r1((-(g.angle ?? 0) * 180) / Math.PI)} ${r1(m.x(g.x))} ${r1(m.y(g.y))})" fill="none" stroke="${ink(g.tone)}" stroke-width="1.5"/>`
     const groups = new Map(), order = few(Array.from({ length: xs.length }, (_, i) => i), 90)
@@ -94,7 +112,7 @@ const draw = {
   surface(v) {
     const m = frameOf(v.x, v.y, 0), to = ([c, r]) => [m.x(v.x[0] + (c / (v.w - 1)) * (v.x[1] - v.x[0])), m.y(v.y[0] + (r / (v.h - 1)) * (v.y[1] - v.y[0]))], low = Math.min(...v.z), sorted = Float64Array.from(v.z).sort()
     let out = ''
-    for (let i = 1; i <= 8; i++) { const q = low + (sorted[Math.floor(sorted.length * 0.93)] - low) * (i / 8) ** 2; out += contour(v.z, v.w, v.h, q, to).map((l) => line(path(thinned(l, 0.5)), i < 3 ? 'f' : 'quiet', { width: 1.1, fade: 1 - i * 0.07 })).join('') }
+    for (let i = 1; i <= 8; i++) { const q = low + (sorted[Math.floor(sorted.length * 0.93)] - low) * (i / 8) ** 2; out += contour(v.z, v.w, v.h, q, to).map((l) => line(curve(thinned(l, 0.4)), i < 3 ? 'f' : 'quiet', { width: 1.1, fade: 1 - i * 0.07 })).join('') }
     const all = [...(v.others ?? []).map((o, i) => [o.path, TONES[i + 1]]), [v.path, 'main']]
     for (const [p, t] of all) if (p?.length > 1) { const l = thinned(few(p, 400).map(([x, y]) => [m.x(x), m.y(y)]), 0.25); out += line(path(l), t, { width: 2.2 }) + `<circle class="k" cx="${r1(l.at(-1)[0])}" cy="${r1(l.at(-1)[1])}" r="3.8" fill="${ink(t)}"/>` }
     return out
@@ -187,7 +205,7 @@ const draw = {
 }
 
 /* ── one model ────────────────────────────────────────────────────── */
-async function drawingOf(slug) {
+async function drawingOf(slug, family) {
   const load = async (file) => (await import(pathToFileURL(`src/ml/models/${slug}/${file}`).href)).default
   const model = await load('model.js'), { stage = {} } = await load('page.js'), take = TAKE[slug] ?? {}
   let data = null
@@ -197,7 +215,7 @@ async function drawingOf(slug) {
   for await (const f of run) frames.push(f)
   const upTo = Math.max(1, Math.round(frames.length * (take.at ?? 1))), views = frames.slice(0, upTo).reduce((all, f) => mergeViews(all, f.views), {})
   const wish = [take.view, ...(stage.views ?? []).map((v) => v.id ?? v), ...Object.keys(views)].filter(Boolean), name = wish.find((n) => views[n] && draw[n.split(':')[0]]) ?? 'values'
-  const svg = name === 'values' ? draw.values(frames.map((f) => f.values ?? {})) : draw[name.split(':')[0]](views[name])
+  const svg = name === 'values' ? draw.values(frames.map((f) => f.values ?? {})) : draw[name.split(':')[0]](views[name], { stairs: family === 'trees' })
   if (!svg || /NaN|undefined|Infinity/.test(svg)) throw new Error(`the view ${name} can't be drawn`)
   return [svg, name]
 }
@@ -214,7 +232,7 @@ for (const { id } of FAMILIES) {
   for (const slug of mine) {
     if (old[slug] && !all && !wanted.includes(slug)) { now[slug] = old[slug]; continue }
     if (check) { wrong.push(`${slug} has no drawing: node scripts/ml/pictures.mjs`); continue }
-    try { const begin = performance.now(), [svg, view] = await drawingOf(slug); now[slug] = svg; changed = true; console.log(`${slug}: ${view}, ${(svg.length / 1024).toFixed(1)} kB, ${Math.round(performance.now() - begin)} ms`) } catch (e) { wrong.push(`${slug}: ${e.message}`); if (old[slug]) now[slug] = old[slug] }
+    try { const begin = performance.now(), [svg, view] = await drawingOf(slug, id); now[slug] = svg; changed = true; console.log(`${slug}: ${view}, ${(svg.length / 1024).toFixed(1)} kB, ${Math.round(performance.now() - begin)} ms`) } catch (e) { wrong.push(`${slug}: ${e.message}`); if (old[slug]) now[slug] = old[slug] }
   }
   if (changed && !check) writeFileSync(file, `// Made by scripts/ml/pictures.mjs from real runs. Not written by hand.\nexport default {\n${Object.entries(now).map(([s, svg]) => `  '${s}': '${svg}',`).join('\n')}\n}\n`)
 }
