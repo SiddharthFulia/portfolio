@@ -28,7 +28,7 @@ const pair = (k) => [Math.floor(k / PARTS), k % PARTS], open = () => s.places > 
 const feed = () => (open() ? { want: Array.from({ length: Math.min(ALL, s.next + s.places) - s.next }, (_, i) => s.next + i).filter((k) => !s.here.has(k)).map(pair), pass: pair(s.next)[0], part: pair(s.next)[1], parts: PARTS, passes: PASSES, window: {}, until: null } : null)
 const say = (type, fields = {}, stored = true) => { const e = `data: ${JSON.stringify({ ...(stored ? { seq: ++s.seq } : {}), type, at: Date.now(), ...fields })}\n\n`; if (stored) s.kept.push(e); for (const r of s.ears) r.write(e) }
 const shout = () => { const f = feed(), wish = JSON.stringify(f?.want); if (!f || (wish === s.wish && Date.now() - s.saidAt < 250)) return; s.wish = wish; s.saidAt = Date.now(); say('run.feed', f, false) }
-const close = () => { s.lost += s.here.size + s.way; s.here.clear(); s.places = 0 }
+const close = () => { s.lost += s.here.size + s.way; s.here.clear(); s.places = 0; s.shutAt = Date.now() }
 const inLine = async (why) => { s.status = 'queued'; say('run.queued', { why, position: 2 }); await rest(LINE); if (s.status !== 'queued') return; s.places = 4; shout(); await rest(60); if (s.status !== 'queued') return; s.status = 'running'; s.places = 16; say('run.started', { attempt: 1, goesOn: true }); shout() }
 /** A slow line: others learn for a moment while the next pieces come, and the window stays open. */
 const standAside = async () => { s.aside = { on: true, at: seen.length, way: s.way, torn: 0 }; s.status = 'queued'; say('run.queued', { why: 'late', position: 1, inLine: 2 }); say('run.place', { position: 1, inLine: 2 }, false); shout(); await rest(150); s.aside.on = false; s.aside.to = seen.length; s.status = 'running'; say('run.started', { attempt: 1, goesOn: true }) }
@@ -44,7 +44,7 @@ const server = createServer(async (req, res) => {
   if (req.method === 'PUT') {
     const [pass, part] = req.url.split('/').slice(-2).map(Number), k = pass * PARTS + part, size = Number(req.headers['content-length']), asks = () => open() && k >= s.next && k < s.next + s.places && !s.here.has(k)
     s.puts++; s.sent += size
-    if (!asks()) { if (open() && k < s.next + s.places) { s.unasked++; req.resume(); end(200, { taken: false, have: true }); return } s.refused++; req.resume(); end(409, { feed: feed() }, 'NOT_WANTED'); return }
+    if (!asks()) { if (open() && k < s.next + s.places) { s.unasked++; req.resume(); end(200, { taken: false, have: true }); return } if (Date.now() - s.shutAt < 300) s.lost++; /* it was on the road when the place was taken */ s.refused++; req.resume(); end(409, { feed: feed() }, 'NOT_WANTED'); return }
     res.on('close', () => { if (!res.writableFinished && s.aside?.on) s.aside.torn++ })
     s.way++; for await (const b of req) void b; await rest(15); s.way--
     if (!asks()) { s.refused++; end(409, { feed: feed() }, 'NOT_WANTED'); return }

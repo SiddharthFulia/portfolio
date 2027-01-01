@@ -33,13 +33,16 @@ export function sendRun({ runId, from, put, options = {} }, { onReport, onError 
     clearTimeout(later); later = 0
     if (!onReport || !info || !feed) return
     const now = clock(), { file, whole } = info, { parts, passes } = feed, done = known, pass = Math.floor(done / parts), part = done % parts, ended = done >= parts * passes
-    told = now; begun ??= { done, at: now }
+    told = now
+    // The clock for the time left starts at the first piece learned here: what came before it was waiting. A run that begins anew is counted anew.
+    if (!begun || done < begun.done) begun = { done, at: null }
+    else if (begun.at === null && done > begun.done) begun = { done, at: now }
     marks.push([now, done])
     while (marks.length > 2 && now - marks[0][0] > 5000) marks.shift()
-    const [t0, d0] = marks[0], speed = now > t0 ? (done - d0) / ((now - t0) / 1000) : 0, here = ended ? parts : part, ms = now - begun.at, learned = done - begun.done
+    const [t0, d0] = marks[0], speed = now > t0 ? (done - d0) / ((now - t0) / 1000) : 0, here = ended ? parts : part, learned = begun.at === null ? 0 : done - begun.done
     onReport({
       phase, pass: ended ? passes - 1 : pass, passes, piece: here, pieces: parts, rows: Math.round((file.rows * here) / parts), rowsAll: file.rows, bytes: Math.round((whole * here) / parts), bytesAll: whole,
-      rowsPerSecond: (speed * file.rows) / parts, bytesPerSecond: (speed * whole) / parts, msLeft: learned > 0 && !ended ? (ms / learned) * (parts * passes - done) : null,
+      rowsPerSecond: (speed * file.rows) / parts, bytesPerSecond: (speed * whole) / parts, msLeft: learned > 0 && !ended ? ((now - begun.at) / learned) * (parts * passes - done) : null,
       memory: [...way.values()].reduce((n, p) => n + p.held, 0), piecesNow: [...[...way.values()].map(({ held, began, ...p }) => p), ...gone],
     })
   }

@@ -6,7 +6,7 @@
 //   say     a sentence or two, or a function of what came with it: { data, message, where }
 //   own     the sentence that came with it knows more than we do, so it is said instead
 //   ways    the ways out, the best one first: see WAYS. Shown are those that the page can offer.
-import { IN, rows, size } from './fmt.js'
+import { about, IN, rows, size } from './fmt.js'
 
 /** What a button says. `fewer` knows how many rows would fit. */
 export const WAYS = {
@@ -141,6 +141,9 @@ export const LINK = {
   lost: 'The connection to this run is gone for the moment. This page tries again by itself.',
   full: 'Too many people are watching right now. This page tries again by itself.',
 }
+/** When it is one's turn. `left` in ms, null while nobody knows. Without a line to the run nothing is promised: the last word of the server may be old, and a turn can pass by. */
+export const turnIn = (left, link) => LINK[link] ?? (left === null ? 'How long it takes is not known yet.' : left < 4000 ? 'Your turn comes any moment.' : `Your turn comes in ${about(left)}.`)
+
 export const UNKEPT = 'This run goes on as long as this page stays open. It can’t be taken up again later, because this browser has no room for it or doesn’t allow it.'
 
 /** A run got to its end, but its trained model found no place (`t.remote.notKept`). */

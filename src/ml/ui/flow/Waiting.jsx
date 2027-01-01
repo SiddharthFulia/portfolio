@@ -5,10 +5,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/ui'
 import { useRead } from '../run/training.js'
-import { about } from './fmt.js'
 import { useStatus } from './status.js'
 import { LONG } from './need.js'
-import { atOnce, MOVED, QUEUED } from './words.js'
+import { atOnce, MOVED, QUEUED, turnIn } from './words.js'
 import './flow.css'
 
 const SHOWN = 9
@@ -69,7 +68,7 @@ export default function Waiting({ run: t, onHere, stays = false }) {
     <section className="ml-panel mlf-waiting" aria-label="Your place in the line">
       <div className="mlf-waiting-words" role="status">
         <h3 className="text-h3">{position === 1 ? 'You are next' : `You are ${nth(position)} in the line`}</h3>
-        <p>{left === null ? 'How long it takes is not known yet.' : left < 4000 ? 'Your turn comes any moment.' : `Your turn comes in ${about(left)}.`} {inLine > position ? `${inLine - position} more behind you.` : ''}</p>
+        <p>{turnIn(left, remote.link)} {inLine > position ? `${inLine - position} more behind you.` : ''}</p>
         {long.current && <p>You don’t have to wait: this browser can begin at once.</p>}
         {word && <p>{word}</p>}
       </div>
