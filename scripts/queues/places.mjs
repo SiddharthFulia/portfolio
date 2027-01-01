@@ -33,7 +33,7 @@ export const NONE = [
 /** Functions that send for others: [file, name, where the method stands, where the address stands, what comes before it]. A number: that argument. */
 const BETWEEN = [
   ['src/api/swarm.js', 'call', 0, 1, '/api/swarm'], ['src/api/editor.js', 'call', 0, 1, '/api/editor'], ['src/api/ml.js', 'call', 0, 1, '/api/ml'], ['src/api/ml.js', 'send', 0, 1, '/api/ml'],
-  ['src/api/care.js', 'once', 0, 1, '/api/admin/care'], ['src/api/care.js', 'wanted', 0, 1, '/api/admin/care'], ['src/lib/player/', 'ask', null, 0, '/api/player/'], ['src/components/arcade/likes/', 'ask', null, 0, '/api/games/'], ['', 'toolbox', null, 0, '/api/toolbox'],
+  ['src/api/care.js', 'once', 0, 1, '/api/admin/care'], ['src/api/care.js', 'wanted', 0, 1, '/api/admin/care'], ['src/api/queues.js', 'wanted', 0, 1, '/api'], ['src/lib/player/', 'ask', null, 0, '/api/player/'], ['src/components/arcade/likes/', 'ask', null, 0, '/api/games/'], ['', 'toolbox', null, 0, '/api/toolbox'],
 ]
 const SENDS = ['POST', 'PUT']
 const kids = (n) => Object.entries(n).flatMap(([k, v]) => (k === 'loc' || k === 'up' || k.endsWith('Comments') || k === 'extra' ? [] : Array.isArray(v) ? v.filter((x) => x?.type) : v?.type ? [v] : []))

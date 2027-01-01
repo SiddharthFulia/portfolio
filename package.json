@@ -14,6 +14,7 @@
     "test:tools": "node scripts/test-tools.mjs",
     "test:panels": "node scripts/test-panels.mjs",
     "test:care": "node --test scripts/test-care.mjs scripts/test-care-work.mjs scripts/test-pc-logs.mjs",
+    "test:queues": "node --test scripts/test-queues.mjs scripts/test-queues-owner.mjs scripts/test-pc-work.mjs",
     "test:away": "node --test scripts/test-ask-again.mjs scripts/test-plain-error.mjs",
     "test:vault": "node --test scripts/test-vault-box.mjs",
     "smoke": "node scripts/smoke-clickthrough.mjs",
