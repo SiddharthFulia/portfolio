@@ -204,6 +204,13 @@ try {
     // Numbers of units are never cut, however narrow the layers stand
     const units = await page.evaluate(async () => { const out = []; for (const wide of [250, 290, 340]) for (const sizes of [[64, 128, 64, 32, 10], [784, 1200, 1200, 256, 128, 10]]) { document.querySelector('#root').style.width = `${wide}px`; window.tell({ key: `units ${wide} ${sizes}`, id: 'net', high: 260, view: { layers: sizes.map((size, i) => ({ size, label: i ? `layer ${i}` : 'in', act: [1, 0.5, 0] })), weights: [] } }); await new Promise((f) => setTimeout(f, 400)); for (const l of document.querySelector('.mls-box').host.pane.layers) if (/…|^$/.test(l.count)) out.push(`${wide}: "${l.count}" for ${l.size}`) } document.querySelector('#root').style.width = ''; return out })
     if (units.length) fail('net, numbers of units', units.join(', ')); else good++
+    // A picture that never rests is described all the same, and its description keeps up with it
+    const heard = await page.evaluate(async () => {
+      window.tell({ key: 'never at rest', id: 'bars', high: 260, view: { items: [{ label: 'a', value: 0 }] } }); await new Promise((f) => setTimeout(f, 60))
+      const box = document.querySelector('.mls-box'), out = []; box.setAttribute('aria-label', 'Nothing to see yet')
+      for (let i = 1; i <= 60; i++) { box.host.show({ items: [{ label: 'a', value: i }] }, 60); await new Promise((f) => setTimeout(f, 60)); if (i === 15 || i === 60) out.push([i, box.getAttribute('aria-label')]) }
+      await new Promise((f) => setTimeout(f, 700)); return [...out, [60, box.getAttribute('aria-label')]].map(([i, s]) => [i, s, Number(/a: (\d+)/.exec(s)?.[1] ?? NaN)]) })
+    if (!(heard[0][2] >= 1) || !(heard[1][2] >= 15) || heard[2][2] !== 60) fail('a picture that never rests', 'is not described', JSON.stringify(heard)); else good++
     // Names of many layers on a phone are whole and don't touch each other
     const many = await page.evaluate(async () => { const out = []; for (const wide of [250, 290, 340, 700]) for (const names of [['points', 'layer 1', 'layer 2', 'middle', 'layer 3', 'layer 4', 'copy'], ['inputs', 'hidden layer 1', 'hidden layer 2', 'hidden layer 3', 'outputs'], ['rows', 'words', 'sums', 'shares']]) {
       document.querySelector('#root').style.width = `${wide}px`; window.tell({ key: `names ${wide} ${names}`, id: 'net', high: 300, view: { layers: names.map((label) => ({ label, size: 24, act: [1, 0.5, 0] })), weights: [] } }); await new Promise((f) => setTimeout(f, 400))

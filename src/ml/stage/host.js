@@ -40,9 +40,14 @@ export class Host {
     const time = this.pane.ms = still() ? 0 : ms // a pane may want to know how long the change lasts
     this.safe(() => this.pane.to(view, this.track.at))
     this.track.run(time, flat)
+    if (this.env.small) return
+    // Described when it rests. A picture that never rests is described too: soon after its first change, then every two seconds.
+    const now = performance.now()
+    this.due ??= now + (this.described ? 2000 : 500)
     clearTimeout(this.later)
-    this.later = setTimeout(() => { if (!this.env.small) this.safe(() => this.box.setAttribute('aria-label', told(this.def.words(this.view, this.env.names)))) }, 500)
+    this.later = setTimeout(() => this.#describe(), Math.max(0, Math.min(500, this.due - now)))
   }
+  #describe() { this.due = null; this.described = true; this.safe(() => this.box.setAttribute('aria-label', told(this.def.words(this.view, this.env.names)))) }
   set(env) { Object.assign(this.env, env); this.safe(() => this.pane.look()); this.track.again() }
   recolour() { this.env.theme = readTheme(this.box); this.safe(() => this.pane.look()); this.track.again() }
   measure() {
