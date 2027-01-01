@@ -3,6 +3,7 @@
 .pl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 44px; padding-bottom: 12px; }
 .pl-head > p { flex: 1 1 15rem; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .pl .ant-btn { min-height: 44px; }
+.pl .cr-key { padding-bottom: 16px; }
 [data-open] > .pl-head > .pl-open { padding-inline: 0; }
 .pl-stand { display: flex; align-items: baseline; gap: 9px; }
 .pl-stand i { flex: none; width: 8px; height: 8px; border-radius: 50%; translate: 0 -1px; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
