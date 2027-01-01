@@ -70,7 +70,7 @@ export default {
     gives: 'bool',
   },
   examples: [
-    { in: { first: [3, 5, 8, 6, 1, 9, 4, null, null, 2], second: [7, 6, 5, null, null, 1, 4, 2, 9] }, out: true, why: 'Both show the figures 6, 2, 9, 4. In the first one the 2 hangs lowest, in the second one the 6 hangs highest, but from left to right the row is the same.' },
+    { in: { first: [13, 4, 6, null, 10, 2, 11, 7, 3, 15], second: [8, 7, 5, null, null, 9, 11, 3, 15] }, out: true, why: 'Both show the figures 7, 3, 15, 11. In the first one the 11 hangs highest, in the second one the 7 does, but from left to right the row is the same.' },
     { in: { first: [5, 2, 8], second: [5, 8, 2] }, out: false, why: 'The same two figures, but 2, 8 is another row than 8, 2.' },
     { in: { first: [4, 1, 7], second: [4, 1] }, out: false, why: 'The first row is 1, 7. The second one stops after the 1.' },
   ],
@@ -90,9 +90,9 @@ export default {
       const [a, b] = [leavesOf(first), leavesOf(second)], row = (cells, at) => at.map((i) => cells[i])
       const draw = (say, one, two, rows) => ({ say, first: { cells: first, tone: one }, second: { cells: second, tone: two }, rows: { left: ['first', 'second'], ...rows } })
       yield draw('Two mobiles. Rods carry something, figures are the ends where nothing hangs any more.', { now: a }, { now: b }, { rows: [['', '', '', ''], ['', '', '', '']] })
-      yield draw('From left to right the first one shows 6, 2, 9, 4. The 2 hangs deeper than the others, and still comes second.', { good: a }, {}, { rows: [row(first, a), ['', '', '', '']], tone: { good: a.map((_, c) => [0, c]) } })
-      yield draw('Rod 1 carries only the 2. It is no figure, so its number is not read.', { good: a, bad: [4] }, {}, { rows: [row(first, a), ['', '', '', '']] })
-      yield draw('The second one shows 6, 2, 9, 4 too, although its rods are arranged in another way.', { good: a }, { good: b }, { rows: [row(first, a), row(second, b)], tone: { good: b.map((_, c) => [1, c]) } })
+      yield draw('From left to right the first one shows 7, 3, 15, 11. The 11 hangs higher than the others, and still comes last.', { good: a }, {}, { rows: [row(first, a), ['', '', '', '']], tone: { good: a.map((_, c) => [0, c]) } })
+      yield draw('Rod 2 carries only the 15. It is no figure, so its number is not read.', { good: a, bad: [5] }, {}, { rows: [row(first, a), ['', '', '', '']] })
+      yield draw('The second one shows 7, 3, 15, 11 too, although its rods are arranged in another way.', { good: a }, { good: b }, { rows: [row(first, a), row(second, b)], tone: { good: b.map((_, c) => [1, c]) } })
       yield draw('Both rows agree at every place, so the answer is true.', { good: a }, { good: b }, { rows: [row(first, a), row(second, b)], tone: { good: a.flatMap((_, c) => [[0, c], [1, c]]) } })
     },
   },
@@ -105,10 +105,12 @@ export default {
     { name: 'Hung at different depths', in: { first: [1, 2, 5, 3, 4], second: [1, 3, 2, null, null, 4, 5] }, breaks: 'Reading the figures floor by floor. That gives 5, 3, 4 and 3, 4, 5, while from left to right both rows are 3, 4, 5.', catches: ['Reads the figures level by level'] },
     { name: 'The same from the top down', in: { first: [1, 2, 5, 3, 4], second: [1, 5, 2, null, null, 3, 4] }, breaks: 'Reading the figures floor by floor. Both times that gives 5, 3, 4, but from left to right the first row is 3, 4, 5.', catches: ['Reads the figures level by level'] },
     { name: 'A figure with the number 0', in: { first: [1, 0, 2], second: [1, 2] }, breaks: 'Asking for the number where the node is meant. A 0 counts as nothing in some languages, and the figure gets lost.' },
+    { name: 'No comma in between', in: { first: [5, 1, 23], second: [5, 12, 3] }, breaks: 'Joining the numbers into one text. 1 and 23 then look like 12 and 3, both times 123.', catches: ['Joins the numbers without a comma'] },
+    { name: 'Two figures or one', in: { first: [4, 1, 1], second: [11] }, breaks: 'Joining the numbers into one text. Two figures with a 1 are not the same as one with an 11.', catches: ['Joins the numbers without a comma'] },
     { name: 'Smallest and largest number', in: { first: [1000, 0, 1000], second: [0, 0, 1000] }, breaks: 'Comparing the rods as well. The tops 1000 and 0 differ, but both rows are 0, 1000.' },
     { name: '500 levels each', size: 500, make: (r, n) => { const row = r.ints(n, 0, 1000); return { first: comb(row, 0), second: comb(row, 1) } }, want: () => true, breaks: 'Reading floor by floor: in the first mobile the last figure hangs highest, in the second one the first figure does.', catches: ['Reads the figures level by level'] },
     { name: 'Largest size, other rods', size: 10000, make: (r, n) => { const row = r.ints(n / 2 | 0, 0, 1000); return { first: over(r, row, 1000, n - 2 * row.length + 1), second: over(r, row, 1000, n - 2 * row.length + 1) } }, want: () => true, breaks: 'Any comparison that looks at the rods. 5,000 figures agree, and hardly two rods hang in the same place.', catches: ['Reads the figures level by level'] },
-    { name: 'Largest size, two figures swapped', size: 10000, make: (r, n) => { const row = r.ints(n / 2 | 0, 1, 900), other = [...row]; row.push(7, 901); other.push(901, 7); return { first: over(r, row.slice(2), 1000, n - 2 * (row.length - 2) + 1), second: over(r, other.slice(2), 1000, n - 2 * (row.length - 2) + 1) } }, want: () => false, breaks: 'Comparing sums, sets or sorted rows. Only the last two of 5,000 figures have changed places.', catches: ['Compares the figures without their order'] },
+    { name: 'Largest size, two figures swapped', size: 10000, make: (r, n) => { const row = r.ints(n / 2 | 0, 1, 900), other = [...row]; row.push(1, 11); other.push(11, 1); return { first: over(r, row.slice(2), 1000, n - 2 * (row.length - 2) + 1), second: over(r, other.slice(2), 1000, n - 2 * (row.length - 2) + 1) } }, want: () => false, breaks: 'Comparing sums, sets or sorted rows. Only the last two of 5,000 figures have changed places, a 1 and an 11.', catches: ['Compares the figures without their order', 'Joins the numbers without a comma'] },
   ],
   random(r, n = r.int(1, 9)) {
     const most = n > 9 ? 1000 : 4, row = r.ints(r.int(Math.max(1, n >> 2), Math.ceil(n / 2)), 0, most), other = [...row], way = r.int(0, 5), i = r.int(0, row.length - 1), j = r.int(0, row.length - 1)
@@ -156,7 +158,7 @@ export default {
           if (!t) yield { at: 'second', say: `The first row is ${rows[0].join(', ')}. Now the second mobile in the same way.`, vars: {}, ...draw(), rows: show({}) }
         }
         const same = JSON.stringify(rows[0]) === JSON.stringify(rows[1]), odd = range(0, wide).find((c) => rows[0][c] !== rows[1][c])
-        yield { at: 'compare', say: same ? 'Both rows are equally long and agree at every place. The answer is true.' : rows[0].length !== rows[1].length ? `One row has ${rows[0].length} and the other ${rows[1].length}, so they are not the same. The answer is false.` : `At place ${odd} stand ${rows[0][odd]} and ${rows[1][odd]}. The answer is false.`, vars: {}, ...draw(), rows: show(same ? { good: rows.flatMap((row, t) => row.map((_, c) => [t, c])) } : { bad: [0, 1].map((t) => [t, odd]) }) }
+        yield { at: 'compare', say: same ? 'Both rows are equally long and agree at every place. The answer is true.' : rows[0].length !== rows[1].length ? `One row has ${rows[0].length} and the other ${rows[1].length}, so they are not the same. The answer is false.` : `At place ${odd}, counted from 0, stand ${rows[0][odd]} and ${rows[1][odd]}. The answer is false.`, vars: {}, ...draw(), rows: show(same ? { good: rows.flatMap((row, t) => row.map((_, c) => [t, c])) } : { bad: [0, 1].map((t) => [t, odd]) }) }
         return same
       },
       code: {
@@ -408,12 +410,25 @@ function sameRow(first, second) {
 }
 `,
     },
+    {
+      name: 'Joins the numbers without a comma',
+      js: `
+function sameRow(first, second) {
+  function read(node) {
+    if (!node) return '';
+    if (!node.left && !node.right) return String(node.value);
+    return read(node.left) + read(node.right);
+  }
+  return read(first) === read(second);
+}
+`,
+    },
   ],
   mistakes: [
     { title: 'Collecting the leaves level by level', text: 'A queue reads the tree from the top down. A leaf far on the left that hangs deep then comes after one on the right that hangs high. Walk in depth, left before right.', wrong: 'Reads the figures level by level', shows: { first: [1, 2, 5, 3, 4], second: [1, 3, 2, null, null, 4, 5] } },
     { title: 'Asking for one missing child', text: 'A leaf has no child at all. With “no left or no right child” every node with a single child counts too. The test needs an `and`.', wrong: 'Takes a rod with one thing for a figure', shows: { first: [5, null, 7], second: [7] } },
     { title: 'Forgetting the length', text: 'If one row is the beginning of the other, all pairs agree and the rows are still different. Compare the lengths too, or check at the end that both walks are finished.', wrong: 'Stops at the end of the shorter row', shows: { first: [6, 6], second: [6, null, 6, 6, 6] } },
-    { title: 'Putting the numbers together without a mark', text: 'Joined into one text, 1 and 23 look like 12 and 3. Compare lists, or put a comma between the numbers.' },
+    { title: 'Putting the numbers together without a mark', text: 'Joined into one text, 1 and 23 look like 12 and 3. Compare lists, or put a comma between the numbers.', wrong: 'Joins the numbers without a comma', shows: { first: [5, 1, 23], second: [5, 12, 3] } },
   ],
   questions: [
     { q: 'Can different trees have the same leaves?', a: 'Yes, as soon as there are three of them. 1, 2, 3 can be joined first on the left or first on the right. With ten leaves and only forks there are 4,862 different shapes.' },
