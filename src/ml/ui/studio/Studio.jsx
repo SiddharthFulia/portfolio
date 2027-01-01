@@ -102,7 +102,7 @@ function Save({ plan }) {
 const NOTES = 5 // so many oddities of a table are said at once
 
 function DataPart({ plan, box, foot, onLeave }) {
-  const [look, setLook] = useState(false), [other, setOther] = useState(false), [every, setEvery] = useState(false), { table, source, progress, facts } = plan, notes = table.notes ?? [], short = notes.length > NOTES + 1 && !every, set = source.kind === 'sample' ? setOf(source.id) : null
+  const [look, setLook] = useState(false), [other, setOther] = useState(false), [every, setEvery] = useState(false), { table, source, progress, facts } = plan, cut = plan.pieces && /^Only the first .+ rows are used/, notes = (table.notes ?? []).filter((t) => plan.pieces !== 'on' || !cut.test(t)), short = notes.length > NOTES + 1 && !every, set = source.kind === 'sample' ? setOf(source.id) : null
   let data = null, trouble = null
   if (look) try { data = plan.numbers().data } catch (e) { trouble = e }
   const shown = facts.large ? `The first ${many(table.n)} of ${facts.large.about ? 'about ' : ''}${many(facts.large.rows)} rows, ${plural(table.columns.length, 'column')}` : rowsText(table)
@@ -112,6 +112,12 @@ function DataPart({ plan, box, foot, onLeave }) {
       {plan.trouble && <Soon high={0}><Trouble of={plan.trouble} quiet /></Soon>}
       {notes.length > 0 && <ul className="mlst-notes">{(short ? notes.slice(0, NOTES) : notes).map((t) => <li key={t}>{t}</li>)}</ul>}
       {short && <Button variant="subtle" className="!min-h-[44px] mlst-more" onClick={() => setEvery(true)}>And {notes.length - NOTES} more</Button>}
+      {plan.pieces && (
+        <div className="mlst-row">
+          <p className="ml-small mlst-grow">{plan.pieces === 'on' ? 'The file is read in pieces while a model learns, so all of its rows are used.' : `The file has ${source.more.about ? 'about ' : ''}${many(source.more.rows)} rows. A model that reads it in pieces can learn from all of them.`}</p>
+          <Button className="!min-h-[44px]" data-pieces onClick={() => plan.inPieces(plan.pieces !== 'on')}>{plan.pieces === 'on' ? `Use the first ${many(table.n)} rows only` : 'Learn from all rows, in pieces'}</Button>
+        </div>
+      )}
       <Table plan={plan} />
       <div className="mlst-row">
         <p className="ml-small mlst-grow">Press the name of a column to predict it, leave it out, or have it read in another way.</p>

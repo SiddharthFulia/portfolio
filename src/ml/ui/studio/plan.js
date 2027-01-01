@@ -21,6 +21,9 @@ const EMPTY = {
 const HEAD = 4 * 1024 * 1024 // of a large file the beginning is shown
 const step = (s, now) => (typeof now === 'function' ? { ...s, ...now(s) } : { ...s, ...now })
 
+/** About so many lines has a file, told from its beginning. */
+async function linesIn(file) { const part = new Uint8Array(await file.slice(0, HEAD).arrayBuffer()); let n = 0; for (const b of part) if (b === 10) n++; return n * file.size / part.length }
+
 // The question that comes with a table. A model that was chosen before it, by hand or in the address, is asked what it can answer.
 const asking = (old, table, source, set) => questionFor(old.chosen === true ? MODELS.find((m) => m.slug === old.slug) : null, table, set, { source, encode: old.encode })
 
@@ -49,6 +52,7 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
         return true
       }
       const table = await readTable(from, { ...how, name: source.name, signal: stop.current.signal, onProgress: here((progress) => put({ progress })), onPiece: here((first) => arrive(first, source, { progress: { read: 0, bytes: from.size ?? from.length, rows: first.n } })) })
+      if (source.file && table.format === 'csv' && !table.whole) source.more = { rows: Math.max(table.n, Number((await linesIn(source.file)).toPrecision(3))), bytes: source.file.size, about: true } // cut: a model that learns in pieces can have them all
       if (mine === turn.current) put((old) => (old.stage === 'ready' && old.table?.columns.length === table.columns.length ? { table, progress: null, ...(old.touched ? {} : asking(old, table, source)), source } : { ...asking(old, table, source), stage: 'ready', table, source, progress: null, open: 'data' }))
       return true
     } catch (e) {
@@ -57,6 +61,8 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
       return false
     }
   }, [arrive])
+  /** A table that was cut is learned from to its last row, as a file too large to be held: in pieces. And back. */
+  const inPieces = useCallback((on) => put((old) => (old.source?.more ? { source: { ...old.source, large: on ? old.source.more : undefined } } : {})), [])
   /** A sample. One that lies only on the graphics card (`only`) has no table here: the plan stands on its description. */
   const take = useCallback(async (id, options, more = {}) => {
     const set = setOf(id), mine = ++turn.current
@@ -141,8 +147,10 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     ask: useCallback((to) => put((old) => ({ touched: true, ...questionTo(old, to) })), []),
     use: useCallback((at, on) => put((old) => { const next = new Set(old.off); for (const a of [at].flat()) if (on) next.delete(a); else next.add(a); return { off: next, touched: true } }), []),
     choose: useCallback((to) => put({ slug: to, chosen: true, way: null }), []),
+    /** A table that was cut: 'on' when it is learned from in pieces, 'offer' when it could be, as far as the chosen model can do that. */
+    pieces: !source?.more || !facts ? null : source.large ? 'on' : (byHand && !why ? byHand.stream : MODELS.some((m) => m.stream && !whyNot(m, facts))) ? 'offer' : null, inPieces,
     /** A large file was counted to its end: from now on its rows are known exactly. */
-    counted: useCallback((rows) => put((old) => (old.source?.large?.about ? { source: { ...old.source, large: { ...old.source.large, rows, about: false } } } : {})), []),
+    counted: useCallback((rows) => put((old) => (old.source?.large?.about ? { source: { ...old.source, large: { ...old.source.large, rows, about: false }, ...(old.source.more && { more: { ...old.source.more, rows, about: false } }) } } : {})), []),
     set: useCallback((values) => put((old) => ({ settings: { slug, values: old.settings?.slug === slug ? { ...old.settings.values, ...values } : values } })), [slug]),
   }
 }
