@@ -137,6 +137,12 @@
 .mlst-params .ant-select { height: auto; min-height: 44px; } .mlst-params .ant-select .ant-select-content { height: auto; white-space: normal; overflow: visible; line-height: 1.35; } /* a long choice takes two lines on a phone */
 .mlst-ways { display: grid; gap: 8px; justify-items: start; } .mlst-ways .ml-param-name { font-size: 0.9375rem; font-weight: 500; }
 .mlst-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 20px clamp(24px, 3vw, 48px); width: 100%; }
+/* Settings side by side share three lines: name, control, explanation. Every control has the same height around it, so the lines stand alike below each other too. */
+.mlst-params > .ml-param { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-items: start; }
+.mlst-params > .ml-param::before { content: ''; grid-area: 2 / 1; width: 0; height: 50px; }
+.mlst-params > .ml-param > :is(.ant-slider, .ant-select, .ant-input, .ant-switch) { grid-area: 2 / 1 / auto / -1; align-self: center; margin-block: 0; }
+.mlst-params > .ml-param > .ant-switch { justify-self: start; }
+.mlst-params > .ml-param > small { grid-row: 3; }
 
 /* ── The search for settings ── */
 .mlst-finder { display: grid; gap: 14px; width: 100%; padding: clamp(14px, 1.6vw, 20px); }

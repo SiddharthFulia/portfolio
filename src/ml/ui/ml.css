@@ -84,6 +84,8 @@
 /* ── One setting of a model (parts/Param.jsx) ── */
 .ml-param { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-width: 0; }
 .ml-param > label, .ml-param > .ml-param-name { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 0.9375rem; font-weight: 500; }
+.ml-param > .ml-param-name, .ml-param > output { min-height: 24px; line-height: 24px; }
+.ml-param .ml-tex { margin-block: -8px; } /* a sign does not make the line of the name higher */
 .ml-param .ml-tex .katex { font-size: 1em; color: rgb(var(--ink-2-c)); }
 .ml-param output { font-family: var(--font-mono); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .ml-param > .ant-slider { grid-column: 1 / -1; margin-block: 2px 4px; }
