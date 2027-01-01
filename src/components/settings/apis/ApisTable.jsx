@@ -45,7 +45,7 @@ const Row = memo(function Row({ row, words, span, calls, errors, avg, series, sh
   )
 }, (a, b) => a.row === b.row && a.words === b.words && a.span === b.span && a.shown === b.shown && a.calls === b.calls && a.errors === b.errors && a.avg === b.avg && a.series.join() === b.series.join())
 
-function Section({ section, open, onToggle, words, all, shown, span }) {
+export function Section({ section, open, onToggle, words, all, shown, span }) {
   const id = useId(), f = shown?.ofSection(section), n = endpoints(section.rows), counted = !!shown
   // In the order of the moment it was opened: a row that moves while somebody reads it is worse than one that stands too low. What was searched for keeps the order of the search.
   const { used, rest } = useMemo(() => byUse(section.rows, words ? null : shown), [section, span, open, counted, words]) // eslint-disable-line react-hooks/exhaustive-deps
