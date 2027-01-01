@@ -119,7 +119,8 @@ export class Axes {
   backX(px) { return this.now[0] + (px - this.left) / this.sx }
   backY(py) { return this.now[2] + (this.bottom - py) / this.sy }
   holds(px, py, by = 0) { return px >= this.left - by && px <= this.left + this.pw + by && py >= this.top - by && py <= this.bottom + by }
-  clip(g) { g.save(); g.beginPath(); g.roundRect(this.left, this.top, this.pw, this.ph, Math.min(this.round, this.pw / 2, this.ph / 2)); g.clip() }
+  /** Nothing is drawn outside the plot, or `more` pixels outside it: a mark that stands on the border stays whole. */
+  clip(g, more = 0) { g.save(); g.beginPath(); g.roundRect(this.left - more, this.top - more, this.pw + more * 2, this.ph + more * 2, Math.min(this.round, this.pw / 2, this.ph / 2)); g.clip() }
   /** The ground, the hairlines and their numbers. */
   draw(pane, { ground = true, lines = true } = {}) {
     const { g, theme } = pane

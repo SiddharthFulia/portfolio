@@ -3,6 +3,7 @@ import { label, num, plural } from '../fmt.js'
 import { markFor, shapeOf, shapeOfTone } from '../marks.jsx'
 import { mix, oneSided, toneOf, twoSided } from '../theme.js'
 import { Axes, clamp, contour, ok, Pane, Poly, rangeOf, roomy, tag, TAU } from '../paint.js'
+import { regions, trace } from './regions.js'
 
 const NONE = [], BINS = 24
 const className = (i, names, none) => (i < 0 ? none ?? names?.none ?? 'No class' : names?.classes?.[i] ?? `${names?.class ?? 'Class'} ${i + 1}`)
@@ -182,18 +183,18 @@ class Plane extends Pane {
     const n = f.w * f.h, fits = was && was.w === f.w && was.h === f.h
     const next = { data: f, w: f.w, h: f.h, x0: f.x0, x1: f.x1, y0: f.y0, y1: f.y1, n, fresh: true, fromTint: fits ? was.fromTint : new Float32Array(n * 4), toTint: fits ? was.toTint : new Float32Array(n * 4), layers: [], k: 0, pixels: fits ? was.pixels : null }
     if (fits) for (let i = 0; i < n * 4; i++) was.fromTint[i] += (was.toTint[i] - was.fromTint[i]) * k
-    // The borders: for classes one soft mask each, for numbers the numbers themselves.
+    // The borders: for classes one layer each (regions.js), for numbers the numbers themselves.
     if (f.c) {
-      let most = 0
-      for (let i = 0; i < n; i++) if (f.c[i] > most && f.c[i] < 32) most = f.c[i]
-      next.classes = Math.max(most + 1, fits && was.classes ? was.classes : 0)
-      const masks = next.classes === 2 ? 1 : next.classes
-      for (let c = 0; c < masks && next.classes > 1; c++) {
-        const old = fits && was.classes === next.classes ? was.layers[c] : null, to = wider(next.classes === 2 && f.p ? halves(f.c, f.p) : soft(f.c, f.w, f.h, next.classes === 2 ? 1 : c), f.w, f.h)
-        const from = old ? old.from : to.slice()
+      let most = 0, none = fits && !!was.none
+      for (let i = 0; i < n; i++) if (f.c[i] >= 32) none = true; else if (f.c[i] > most) most = f.c[i]
+      next.classes = Math.max(most + 1, fits && was.classes ? was.classes : 0); next.none = none; next.count = next.classes + (none ? 1 : 0)
+      // Cells without a class are a region of their own.
+      if (next.count > 1) next.layers = regions(none ? Uint8Array.from(f.c, (c) => (c < 32 ? c : next.classes)) : f.c, none ? null : f.p, f.w, f.h, next.count).map((to, c) => {
+        const old = fits && was.count === next.count ? was.layers[c] : null, from = old ? old.from : to.slice()
         if (old) for (let i = 0; i < to.length; i++) from[i] += (old.to[i] - from[i]) * k
-        next.layers.push({ from, to, level: 0.5 })
-      }
+        return { from, to }
+      })
+      if (!this.win || this.win.length !== n) this.win = new Uint8Array(n)
     } else if (f.v) {
       const [lo, hi] = rangeOf(f.v)
       next.two = lo < 0 && hi > 0; next.lo = lo; next.hi = hi
@@ -242,9 +243,10 @@ class Plane extends Pane {
   }
   #drawBorders(g, k) {
     const F = this.field, a = this.axes, { theme } = this
-    const dx = ((F.x1 - F.x0) * a.sx) / F.w, dy = -((F.y1 - F.y0) * a.sy) / F.h, ox = a.X(F.x0) - dx / 2, oy = a.Y(F.y0) - dy / 2, w = F.w + 2, h = F.h + 2
+    const dx = ((F.x1 - F.x0) * a.sx) / F.w, dy = -((F.y1 - F.y0) * a.sy) / F.h
     g.lineJoin = g.lineCap = 'round'
     if (F.levels) {
+      const ox = a.X(F.x0) - dx / 2, oy = a.Y(F.y0) - dy / 2, w = F.w + 2, h = F.h + 2 // with one more cell all around
       const L = F.layers[0]
       g.lineWidth = 1
       for (const levels of [F.past, F.levels]) {
@@ -259,7 +261,7 @@ class Plane extends Pane {
     }
     if (!F.layers.length) return
     g.beginPath()
-    for (const L of F.layers) contour(g, L.from, L.to, k, w, h, L.level, ox, oy, dx, dy)
+    trace(g, F.layers, k, F.w, F.h, a.X(F.x0) + dx / 2, a.Y(F.y0) + dy / 2, dx, dy, this.win)
     g.strokeStyle = theme.css('ground', 0.7); g.lineWidth = 4; g.stroke()
     g.strokeStyle = theme.css('ink1', 0.82); g.lineWidth = 1.5; g.stroke()
   }
@@ -304,13 +306,17 @@ class Plane extends Pane {
       g.save(); g.transform(a.sx * c * rx, -a.sy * s * rx, -a.sx * s * ry, -a.sy * c * ry, x, y); g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.restore()
       g.fillStyle = theme.css(r.tone, 0.1); g.fill(); g.strokeStyle = theme.css(r.tone, 0.9); g.lineWidth = 1.75; g.stroke()
     }
+    g.restore(); a.clip(g, this.r + 2)
     this.#drawPoints(g, k)
     if (this.lit.length) {
-      g.strokeStyle = theme.css('ink1'); g.lineWidth = 1.75; g.beginPath()
-      const q = this.r + 3 + 3 * (1 - k)
+      // A few rings are strong, a whole group of them is fine: many strong ones would cover the colours they point at.
+      const many = clamp((this.lit.length - 24) / 60, 0, 1)
+      g.strokeStyle = theme.css('ink1', 1 - 0.5 * many); g.lineWidth = 1.75 - 0.75 * many; g.beginPath()
+      const q = this.r + 3 - many + 3 * (1 - k)
       for (let j = 0; j < this.lit.length && j < 400; j++) { const i = this.lit[j]; if (!(i < this.n)) continue; const x = this.#px(i, k), y = this.#py(i, k); if (ok(x + y)) { g.moveTo(x + q, y); g.arc(x, y, q, 0, TAU) } }
       g.stroke()
     }
+    g.restore(); a.clip(g)
     g.lineJoin = 'round'
     for (const l of this.lines) {
       if (!l.poly.n) continue
@@ -323,6 +329,7 @@ class Plane extends Pane {
       g.strokeStyle = theme.css(l.tone); g.lineWidth = wide; g.stroke()
     }
     g.setLineDash(NONE); g.globalAlpha = 1
+    g.restore(); a.clip(g, 14)
     for (const m of this.marks) this.#drawMark(g, m, k)
     if (this.hover) this.#drawHover(g, k)
     if (!this.env.small) this.#lineNames(k)
@@ -423,23 +430,15 @@ class Plane extends Pane {
   sx0() { return this.w > 0 && ok(this.axes.sx) }
 }
 
-// How much of the cells around each one belongs to class c: where it is a half runs a border without steps.
-function soft(c, w, h, id) {
-  const a = new Float32Array(w * h), b = new Float32Array(w * h)
-  for (let i = 0; i < a.length; i++) a[i] = c[i] === id ? 1 : 0
-  for (let pass = 0; pass < 6; pass++) {
-    for (let r = 0, i = 0; r < h; r++) for (let q = 0; q < w; q++, i++) b[i] = ((q ? a[i - 1] : a[i]) + 2 * a[i] + (q + 1 < w ? a[i + 1] : a[i])) / 4
-    for (let r = 0, i = 0; r < h; r++) for (let q = 0; q < w; q++, i++) a[i] = ((r ? b[i - w] : b[i]) + 2 * b[i] + (r + 1 < h ? b[i + w] : b[i])) / 4
-  }
-  for (let i = 0; i < a.length; i++) a[i] += 1e-4
-  return a
-}
-// With two classes and the share of the greater one the border is where both have a half.
-const halves = (c, p) => Float32Array.from(c, (k, i) => (k === 1 ? p[i] : 1 - p[i]) + 1e-5)
-/** With one more cell all around, so that the lines run to the very edge. */
+/** With one more cell all around, where the numbers go on as they came, so that the lines run to the very edge. */
 function wider(a, w, h) {
-  const W = w + 2, out = new Float32Array(W * (h + 2))
-  for (let r = 0; r < h + 2; r++) { const from = clamp(r - 1, 0, h - 1) * w; for (let q = 0; q < W; q++) out[r * W + q] = a[from + clamp(q - 1, 0, w - 1)] }
+  const W = w + 2, out = new Float32Array(W * (h + 2)), on = (u, v) => (ok(2 * u - v) ? 2 * u - v : u)
+  for (let r = 0; r < h; r++) {
+    const o = (r + 1) * W + 1, i = r * w
+    for (let q = 0; q < w; q++) out[o + q] = a[i + q]
+    out[o - 1] = on(a[i], a[i + Math.min(1, w - 1)]); out[o + w] = on(a[i + w - 1], a[i + Math.max(0, w - 2)])
+  }
+  for (let q = 0; q < W; q++) { out[q] = on(out[W + q], out[Math.min(2, h) * W + q]); out[(h + 1) * W + q] = on(out[h * W + q], out[Math.max(1, h - 1) * W + q]) }
   return out
 }
 const DASH = [6, 5], TAG = { strong: true }
