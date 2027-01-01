@@ -21,6 +21,7 @@ const OUT = 'src/ml/ui/hub/drawings', W = 160, H = 100
 const TAKE = {
   'gradient-descent': { view: 'surface' }, momentum: { view: 'surface' }, 'adam-family': { view: 'surface' }, 'newton-and-lbfgs': { view: 'surface' },
   'independent-components': { view: 'series' }, 'text-naive-bayes': { view: 'bars' }, 'recurrent-network': { view: 'matrix:state' }, 'loss-functions': { view: 'series:all' },
+  'diffusion-model': { tone: 'b' }, 'flow-matching': { view: 'flow' }, adaboost: { view: 'plane' }, 'random-forest': { set: 'moons' }, 'deep-q-network': { set: 'car' },
 }
 
 /* ── drawing ──────────────────────────────────────────────────────── */
@@ -35,6 +36,8 @@ const dots = (points, tone, size = 4.6, fade) => (points.length ? `<path class="
 const TONES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 const toneOf = (c) => (c < 0 ? 'quiet' : TONES[c % 8])
 const ends = (list) => { let a = Infinity, b = -Infinity; for (const v of list) if (Number.isFinite(v)) { if (v < a) a = v; if (v > b) b = v } return a < b ? [a, b] : [a - 1, a + 1] }
+/** A box given by the model; `equal`: as long upwards as sideways, like a world with things in it. */
+const even = ([x0, x1, y0, y1], equal) => { const g = equal ? Math.max((x1 - x0) / W, (y1 - y0) / H) : 0, x = (x0 + x1) / 2, y = (y0 + y1) / 2; return equal ? [[x - (g * W) / 2, x + (g * W) / 2], [y - (g * H) / 2, y + (g * H) / 2]] : [[x0, x1], [y0, y1]] }
 /** From numbers to the picture, with air around them. */
 const frameOf = ([x0, x1], [y0, y1], air = 8) => ({ x: (v) => air + ((v - x0) / (x1 - x0)) * (W - 2 * air), y: (v) => H - air - ((v - y0) / (y1 - y0)) * (H - 2 * air) })
 
@@ -91,9 +94,9 @@ function softened(z, w, h) {
 }
 
 const draw = {
-  plane(v, { stairs } = {}) {
+  plane(v, { stairs, tone = 'quiet' } = {}) {
     const xs = Array.from(v.points?.x ?? []), ys = Array.from(v.points?.y ?? []), f = v.field
-    const [bx, by] = f ? [[f.x0, f.x1], [f.y0, f.y1]] : [ends(xs), ends(ys)], m = frameOf(bx, by, f ? 0 : 9)
+    const [bx, by] = f ? [[f.x0, f.x1], [f.y0, f.y1]] : v.box ? even(v.box, v.equal) : [ends(xs), ends(ys)], m = frameOf(bx, by, f || v.box ? 0 : 9)
     let out = ''
     if (f) {
       const to = ([c, r]) => [m.x(f.x0 + ((c + 0.5) / f.w) * (f.x1 - f.x0)), m.y(f.y0 + ((r + 0.5) / f.h) * (f.y1 - f.y0))]
@@ -102,7 +105,7 @@ const draw = {
     }
     const ring = (g) => `<ellipse class="l" cx="${r1(m.x(g.x))}" cy="${r1(m.y(g.y))}" rx="${r1(Math.abs(m.x(g.x + g.rx) - m.x(g.x)))}" ry="${r1(Math.abs(m.y(g.y + g.ry) - m.y(g.y)))}" transform="rotate(${r1((-(g.angle ?? 0) * 180) / Math.PI)} ${r1(m.x(g.x))} ${r1(m.y(g.y))})" fill="none" stroke="${ink(g.tone)}" stroke-width="1.5"/>`
     const groups = new Map(), order = few(Array.from({ length: xs.length }, (_, i) => i), 90)
-    for (const i of order) { const t = v.points.c ? toneOf(v.points.c[i]) : 'quiet'; if (!groups.has(t)) groups.set(t, []); groups.get(t).push([m.x(xs[i]), m.y(ys[i])]) }
+    for (const i of order) { const t = v.points.c ? toneOf(v.points.c[i]) : tone; if (!groups.has(t)) groups.set(t, []); groups.get(t).push([m.x(xs[i]), m.y(ys[i])]) }
     for (const [t, list] of groups) out += dots(list, t, xs.length > 60 ? 4 : 4.8)
     out += few(v.links ?? [], 40).map(([a, b, c, d, t]) => line(path([[m.x(a), m.y(b)], [m.x(c), m.y(d)]]), t ?? 'quiet', { width: 0.8, fade: 0.6 })).join('')
     out += (v.rings ?? []).slice(0, 12).map(ring).join('')
@@ -219,7 +222,7 @@ async function drawingOf(slug, family) {
   for await (const f of run) frames.push(f)
   const upTo = Math.max(1, Math.round(frames.length * (take.at ?? 1))), views = frames.slice(0, upTo).reduce((all, f) => mergeViews(all, f.views), {})
   const wish = [take.view, ...(stage.views ?? []).map((v) => v.id ?? v), ...Object.keys(views)].filter(Boolean), name = wish.find((n) => views[n] && draw[n.split(':')[0]]) ?? 'values'
-  const svg = name === 'values' ? draw.values(frames.map((f) => f.values ?? {})) : draw[name.split(':')[0]](views[name], { stairs: family === 'trees' })
+  const svg = name === 'values' ? draw.values(frames.map((f) => f.values ?? {})) : draw[name.split(':')[0]](views[name], { stairs: family === 'trees', tone: take.tone })
   if (!svg || /NaN|undefined|Infinity/.test(svg)) throw new Error(`the view ${name} can't be drawn`)
   return [svg, name]
 }
