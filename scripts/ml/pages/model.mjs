@@ -129,6 +129,15 @@ async function below(slug) {
   if (wide) console.log(`      ${name}: ${wide} formulas wider than their box at 1366`)
   const links = await page.$$eval('.mlm-related a, .mlm-trail a, .mlm-next a', (l) => l.map((a) => a.getAttribute('href')))
   say(links.every((h) => h === '/ml' || /^\/ml\?family=\w+#models$/.test(h) || MODELS.some((m) => h === `/ml/${m.slug}`)), `${name}: its links lead to pages that exist`, links.join(' '))
+  if (MODELS.find((m) => m.slug === slug).ways > 1) {
+    await page.locator('.mlm-way-plot').scrollIntoViewIfNeeded()
+    const drawn = () => {
+      const box = document.querySelector('.mlm-way-plot .mls-box'), can = [...(box?.querySelectorAll('canvas') ?? [])], lines = document.querySelectorAll('.mlm-way-plot .mls-legend li').length
+      const inked = can.some((c) => c.width && c.height && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 3)
+      return lines > 1 && / over Round\. /.test(box.getAttribute('aria-label')) && inked
+    }
+    say(await until(page, drawn, null, 30000), `${name}: the ways have their curves, with an axis and at least two lines`, await page.evaluate(() => document.querySelector('.mlm-way-plot')?.innerText.slice(0, 120) || 'empty'))
+  }
   for (const [width, height] of [[1920, 1080], [1366, 768], [744, 1133], [390, 844], [320, 640]]) {
     await page.setViewportSize({ width, height }); await page.evaluate(() => document.querySelectorAll('details.mlm-part').forEach((d) => { d.open = true })); await wait(page, 250)
     const bad = await uneven(page); say(!bad.length, `${name}: every row of cards is full at ${width}`, bad.join('; '))
