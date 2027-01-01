@@ -207,7 +207,7 @@ const self = {
 `,
     listShow: `    if (x instanceof ListNode) {
       java.util.List<Object> out = new java.util.ArrayList<>();
-      for (ListNode n = (ListNode) x; n != null && out.size() < 10000; n = n.next) out.add(n.value);
+      for (ListNode n = (ListNode) x; n != null && out.size() < 250000; n = n.next) out.add(n.value);
       return show(out);
     }
 `,

@@ -178,7 +178,7 @@ template <class T> Keep<T> keep(const char* name, T& x) { return {name, x, text(
 `,
     listShow: `void show(std::ostream& out, ListNode* x) {
   out << "[";
-  for (int i = 0; x && i < 10000; i++, x = x->next) out << (i ? "," : "") << x->value;
+  for (int i = 0; x && i < 250000; i++, x = x->next) out << (i ? "," : "") << x->value;
   out << "]";
 }
 `,

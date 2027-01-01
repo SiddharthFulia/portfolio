@@ -43,7 +43,7 @@ const self = {
     plain: `def plain(x):
     if type(x).__name__ == "ListNode":
         out = []
-        while x and len(out) < 10000:
+        while x and len(out) < 250000:
             out.append(x.value)
             x = x.next
         return out
@@ -62,6 +62,8 @@ const self = {
         return [[plain(k), plain(v)] for k, v in x.items()]
     if isinstance(x, (list, tuple, set, frozenset)) or hasattr(x, "popleft"):
         return [plain(y) for y in x]
+    if isinstance(x, float) and x - x != 0:
+        return None
     return x
 `,
   },

@@ -1,0 +1,123 @@
+// Runs solutions the way our server does: one program for each (code/judged.js), compiled
+// once, that takes its tests from stdin one after the other. Times are those of the calls alone.
+//
+//   const got = await runJudged(jobs, { lanes, versions })   → Map: key → a list, one entry for each input
+//   jobs     { key, p, code, lang, inputs, ms, version }     ms: a single test is stopped after this (default 10 s)
+//   entry    { out, ms } or { error, ms, late, fault, line, text }, with `printed` and, on Linux, `memory` in MB
+//            (the most that the program has used so far). `late` only when its time was up.
+//            A test that is stopped or breaks the program does not touch the ones behind it.
+//
+// Compilers: java, c and cpp from COMPILERS (see run-code.mjs), python and node from this
+// machine, and what is on the PATH for the others. `canRun(lang)` says whether they are there.
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { compileSaid, crashSaid } from '../../src/algorithms/code/mistakes.js'
+import { judged, reader, stdinOf } from '../../src/algorithms/code/judged.js'
+import { withoutMarks } from '../../src/algorithms/code/languages.js'
+
+const WIN = process.platform === 'win32', HOME = process.env.COMPILERS
+const inside = (name) => (HOME && existsSync(`${HOME}/${name}`) ? `${HOME}/${name}/${readdirSync(`${HOME}/${name}`)[0]}/bin/` : '')
+const JDK = inside('jdk'), GCC = inside('gcc'), exe = (at, name) => `${at}${name}${WIN && at ? '.exe' : ''}`
+const ENV = { ...process.env, ...(GCC && { PATH: `${GCC}${path.delimiter}${process.env.PATH}` }), DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' }
+
+// How each one is compiled and started: the same flags as in the room of the server.
+const gcc = (tool, std, ...more) => (at, v) => [exe(GCC, tool), ['-O2', '-w', `-std=${v ?? std}`, ...more, '-fmax-errors=20', '-o', `${at}/main.exe`, `${at}/main.${tool === 'gcc' ? 'c' : 'cpp'}`, '-lm', ...(WIN ? ['-Wl,--stack,268435456'] : [])]]
+const jvm = (main) => (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xmx1g', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=4', '-cp', at, main]]
+const HOW = {
+  c: { make: gcc('gcc', 'gnu17'), run: (at) => [`${at}/main.exe`, []] },
+  cpp: { make: (at, v) => { const [tool, args] = gcc('g++', 'c++17')(at, v); return [tool, ['-I', headers(v ?? 'c++17'), ...args]] }, run: (at) => [`${at}/main.exe`, []] },
+  java: { make: (at, v) => [exe(JDK, 'javac'), [...(v ? ['--release', v] : []), '-nowarn', '-Xlint:-options', '-encoding', 'UTF-8', '-d', at, `${at}/Main.java`]], run: jvm('Main') },
+  python: { run: (at) => ['python', ['-I', `${at}/main.py`]] },
+  js: { run: (at) => [process.execPath, ['--stack-size=3900', `${at}/main.js`]] },
+  ts: { make: (at) => ['tsc', ['--target', 'es2023', '--module', 'commonjs', '--ignoreConfig', '--skipLibCheck', `${at}/main.ts`]], run: (at) => [process.execPath, [`${at}/main.js`]] },
+  rust: { make: (at, v) => ['rustc', ['-O', '-A', 'warnings', '--edition', v ?? '2021', '-o', `${at}/main.exe`, `${at}/main.rs`]], run: (at) => [`${at}/main.exe`, []] },
+  go: { make: (at) => ['go', ['build', '-o', `${at}/main.exe`, `${at}/main.go`]], run: (at) => [`${at}/main.exe`, []] },
+  csharp: { files: { 'Main.csproj': '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks><InvariantGlobalization>true</InvariantGlobalization><TieredPGO>false</TieredPGO><NoWarn>$(NoWarn);CS0162;CS0168;CS0219;CS0414;CS0649;CS8632</NoWarn><AssemblyName>main</AssemblyName></PropertyGroup></Project>' }, make: (at) => ['dotnet', ['build', `${at}/Main.csproj`, '-c', 'Release', '-v', 'q', '-o', `${at}/out`]], run: (at) => ['dotnet', [`${at}/out/main.dll`]] },
+  kotlin: { make: (at) => ['kotlinc', [`${at}/Main.kt`, '-nowarn', '-include-runtime', '-d', `${at}/main.jar`]], run: (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xmx1g', '-XX:+UseSerialGC', '-jar', `${at}/main.jar`]] },
+}
+// The large header of C++ is compiled once for each standard; each program is then ready in a fraction of the time.
+const ready = new Map()
+function headers(std) {
+  if (!ready.has(std)) {
+    const at = path.join(tmpdir(), `algo-headers-${process.pid}-${std.replace(/\W/g, 'p')}`)
+    mkdirSync(`${at}/bits`, { recursive: true })
+    writeFileSync(`${at}/bits/stdc++.h`, '#include_next <bits/stdc++.h>\n') // for the second one in a file
+    try { execFileSync(exe(GCC, 'g++'), ['-O2', '-w', `-std=${std}`, '-x', 'c++-header', `${at}/bits/stdc++.h`, '-o', `${at}/bits/stdc++.h.gch`], { env: ENV, stdio: 'pipe' }) } catch { /* without it is only slower */ }
+    process.on('exit', () => rmSync(at, { recursive: true, force: true }))
+    ready.set(std, at)
+  }
+  return ready.get(std)
+}
+export function canRun(lang) {
+  const how = HOW[lang], [tool] = (how.make ?? how.run)(tmpdir())
+  if (existsSync(tool)) return true
+  try { execFileSync(WIN ? 'where' : 'which', [tool], { stdio: 'pipe' }); return true } catch { return false }
+}
+
+// Windows has numbers where Linux has signals.
+const WINDOWS = { 0xc0000005: 'SIGSEGV', 0xc0000094: 'SIGFPE', 0xc0000409: 'SIGABRT' }
+const finish = (tool, args, options) => new Promise((done) => {
+  const child = spawn(tool, args, { windowsHide: true, env: ENV, shell: WIN && !path.isAbsolute(tool) && /tsc|kotlinc/.test(tool), ...options })
+  let text = ''
+  child.stdout.on('data', (d) => { text += d }); child.stderr.on('data', (d) => { text += d })
+  child.on('error', (e) => done({ code: -1, text: String(e) })); child.on('close', (code) => done({ code, text }))
+})
+
+/** One program with its tests, from the first that is left. Ends when all are done, one is late or the program is gone. */
+function stretch({ at, lang, p, code, tests, from, ms, results }) {
+  return new Promise((done) => {
+    const [tool, args] = HOW[lang].run(at), child = spawn(tool, args, { windowsHide: true, env: ENV, cwd: at })
+    const token = randomBytes(18).toString('base64').replace(/\W/g, 'x'), read = reader(p, token)
+    let n = from, err = '', timer, ended = false, isReady = false, rest = ''
+    const memory = () => { try { return +/VmHWM:\s+(\d+)/.exec(readFileSync(`/proc/${child.pid}/status`, 'utf8'))[1] / 1024 } catch { return undefined } }
+    const late = () => { ended = true; results[n] = { error: `stopped after ${ms} ms`, late: true, fault: 'slow', ms }; child.kill('SIGKILL') }
+    const ask = () => { child.stdin.write(`${stdinOf(p, tests[n])}\n`); timer = setTimeout(late, ms + 1500) }
+    const take = (e) => {
+      if (ended) return
+      if (e.kind === 'ready') { isReady = true; clearTimeout(timer); ask(); return }
+      if (e.kind === 'broken') { ended = true; for (; n < tests.length; n++) results[n] = { error: `${e.fault}: ${e.text}`, ...e }; child.kill('SIGKILL'); return }
+      if (e.kind === 'rest') { rest = e.printed; return }
+      clearTimeout(timer)
+      const { ms: took, wall, whole, out, changed, fault, text, line, printed } = e, more = { ms: took, wall, whole, memory: memory(), ...(printed && { printed }) }
+      results[n] = took > ms ? { error: `${Math.round(took)} ms, ${ms} are allowed`, late: true, fault: 'slow', ...more }
+        : fault ? { error: `${fault}: ${text ?? ''}`, fault, text, line, ...more } : changed ? { error: `${changed} is not as it was before the call`, changed, ...more } : { out, ...more }
+      if (++n < tests.length) ask(); else { ended = true; child.stdin.end() }
+    }
+    child.stdin.write(`${token}\n`)
+    timer = setTimeout(late, 20000) // the start of the program itself
+    child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (d) => { for (const e of read.push(d)) take(e) })
+    child.stderr.on('data', (d) => { err = (err + d).slice(-4000) })
+    child.stdin.on('error', () => { /* it is gone, `close` tells how */ })
+    child.on('error', (e) => { err += e })
+    child.on('close', (exit, signal) => {
+      clearTimeout(timer)
+      read.end().forEach(take)
+      if (!ended) {
+        const said = crashSaid(lang, { exit, signal: signal ?? WINDOWS[exit], text: exit === 0xc00000fd ? 'Stack overflow' : err, ready: isReady }, code)
+        if (!isReady) for (; n < tests.length; n++) results[n] = { error: `${said.fault}: ${said.text}`, ...said }
+        else results[n++] = { error: `${said.fault}: ${said.text}`, ...said, ...(rest && { printed: rest }) }
+      } else if (n < tests.length) n++
+      done(n)
+    })
+  })
+}
+
+export async function runJudged(jobs, { lanes = +process.env.LANES || 2 } = {}) {
+  const home = mkdtempSync(path.join(tmpdir(), 'algo-judged-')), all = new Map(), rest = jobs.map((job, i) => [job, i])
+  const one = async ([job, i]) => {
+    const { key, p, lang, inputs, ms = 10000, version } = job, code = withoutMarks(job.code).text, at = `${home}/${i}`, results = []
+    mkdirSync(at)
+    for (const [name, text] of Object.entries({ ...HOW[lang].files, ...judged(lang, p, code, { version }).files })) writeFileSync(`${at}/${name}`, text)
+    const start = performance.now(), made = HOW[lang].make && await finish(...HOW[lang].make(at, version)), compileMs = performance.now() - start
+    if (made?.code) { const said = compileSaid(lang, made.text, code); inputs.forEach((_, n) => { results[n] = { error: `does not compile${said.line ? `, line ${said.line}` : ''}: ${said.text}`, ...said, said: made.text } }) } else for (let n = 0; n < inputs.length;) n = await stretch({ at, lang, p, code, tests: inputs, from: n, ms, results })
+    all.set(key, Object.assign(results, { compileMs }))
+    try { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) } catch { /* goes with the folder around it */ }
+  }
+  await Promise.all(Array.from({ length: Math.min(lanes, jobs.length) }, async () => { while (rest.length) await one(rest.shift()) }))
+  try { rmSync(home, { recursive: true, force: true, maxRetries: 5 }) } catch { /* Windows still holds a file */ }
+  return all
+}

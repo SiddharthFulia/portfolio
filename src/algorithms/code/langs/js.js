@@ -36,14 +36,14 @@ const self = {
     plain: `function plain(x) {
   if (x instanceof Map) return [...x].map((e) => e.map(plain))
   if (x instanceof Set || Array.isArray(x) || ArrayBuffer.isView(x)) return Array.from(x, plain)
-  if (x && x.constructor?.name === "ListNode") { const out = []; for (let n = x; n && out.length < 10000; n = n.next) out.push(n.value); return out }
+  if (x && x.constructor?.name === "ListNode") { const out = []; for (let n = x; n && out.length < 250000; n = n.next) out.push(n.value); return out }
   if (x && x.constructor?.name === "TreeNode") {
     const out = [], waiting = [x]
     for (const n of waiting) { if (out.push(n ? n.value : null) > 400000) break; if (n) waiting.push(n.left, n.right) }
     while (out.length && out[out.length - 1] === null) out.pop()
     return out
   }
-  return x === undefined ? null : x
+  return x === undefined ? null : typeof x === "bigint" ? Number(x) : x
 }
 `,
   },
