@@ -46,6 +46,7 @@ const WORK = [ // started by, the address, what one does there
   ['Ml', '/ml', null, 'learner'],
   ['index', '/ml/linear-regression', null, 'worker'],
   ['MlStudio', '/ml/studio', file('a.csv', 'text/csv', Buffer.from(`a,b\n${Array.from({ length: 60 }, (_, i) => `${i},${i * 2 + (i % 3)}`).join('\n')}`)), 'import.worker'],
+  ['pieces-client', '/ml/studio', asked({ type: 'train', id: 1, slug: 'linear-regression', from: { made: { id: 'line-large', rows: 200000, seed: 1 } }, options: {} }), 'pieces-worker', 3], // rows that are made while it learns
 ]
 
 const kind = process.env.BROWSER === 'firefox' ? firefox : chromium, camera = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
