@@ -41,7 +41,7 @@ export default {
   about: 'A red and a blue trail are marked in a park and may not meet anywhere. How many different tickets can there be at most?',
 
   task: [
-    'In a park clearings are joined by paths. `paths` lists them as pairs `[a, b]`, and the clearings are numbered from 0. From each clearing there is exactly one way to every other one, so there is always one clearing more than there are paths.',
+    'The clearings of a park are numbered from 0. Each pair `[a, b]` in `paths` is a path between two of them. All paths together form a tree, so exactly one way leads from any clearing to any other.',
     'A red trail and a blue trail are to be marked. A trail is the way from one clearing to another one. The two may have no clearing in common. A trail can also be a single clearing, but then it has no path.',
     'A picture hangs at each path of a trail. Each ticket shows one picture of the red trail and one of the blue trail. So the number of different tickets is the number of red paths times the number of blue paths. Return the largest number you can reach.',
   ],
