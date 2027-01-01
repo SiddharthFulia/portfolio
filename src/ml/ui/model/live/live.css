@@ -42,6 +42,9 @@
 .mlm-make-row { display: grid; gap: 24px 40px; }
 .mlm-make-row > * { min-width: 0; }
 .mlm-map { position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; margin-bottom: 8px; border-radius: 18px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); cursor: crosshair; }
+.mlm-map-axes { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.mlm-map-axes span { display: inline-flex; align-items: center; gap: 8px; }
+.mlm-map-axes svg { flex: none; }
 .mlm-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .mlm-map > i { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; cursor: grab; touch-action: none; }
 .mlm-map > i:active { cursor: grabbing; }
@@ -55,6 +58,7 @@
 /* the picture stays in sight while a finger moves the dot */
 @media (max-width: 767px) { .mlm-made { order: -1; } .mlm-made:has(.mlm-glyph) { grid-template-columns: minmax(0, 1fr) 112px; align-items: center; } .mlm-made .mlm-glyph { width: 112px; } }
 @media (min-width: 768px) { .mlm-make-row { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } }
+@media (min-width: 1024px) { .mlm-made .mlm-glyph { width: min(100%, 300px); } }
 
 /* drawing a world, in the place of the picture */
 .mlm-draw { display: grid; grid-template-rows: auto minmax(180px, 1fr) auto; gap: 14px; height: 100%; padding: 16px 18px; border-radius: var(--ml-round); background: var(--ml-panel); box-shadow: inset 0 0 0 1px var(--line); }

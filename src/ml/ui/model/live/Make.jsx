@@ -1,5 +1,6 @@
 // What the model makes of a place in its small space: move the dot, and the picture changes.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MoveRight, MoveUp } from 'lucide-react'
 import CategoryRail from '../../../../components/redesign/ui/CategoryRail'
 import { readTheme, toneOf } from '../../../stage/theme.js'
 import { shown } from '../../parts/Param'
@@ -53,7 +54,7 @@ export default function Make({ model, got, data }) {
             <i role="slider" tabIndex={0} aria-label="Place in the small space, the arrow keys move it" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(at[0] * 100)} aria-valuetext={`${shown(a, 2)} across, ${shown(b, 2)} up`} style={{ left: `${at[0] * 100}%`, top: `${(1 - at[1]) * 100}%` }}
               onKeyDown={keys} onPointerDown={(e) => { e.stopPropagation(); held.current = true; e.currentTarget.setPointerCapture(e.pointerId) }} onPointerMove={(e) => held.current && to(e)} onPointerUp={() => { held.current = false }} onPointerCancel={() => { held.current = false }} />
           </div>
-          <p className="ml-small">Across: {box.axes?.x}. Up: {box.axes?.y}.</p>
+          <p className="ml-small mlm-map-axes"><span><MoveRight size={16} aria-label="Across:" role="img" />{box.axes?.x}</span><span><MoveUp size={16} aria-label="Up:" role="img" />{box.axes?.y}</span></p>
         </div>
         <div className="mlm-made">
           {picture && <CategoryRail label="What lies under the dot" small cell={110} value={ground} onChange={setGround} options={[{ key: 'rows', label: 'Rows of the data' }, { key: 'made', label: 'What it makes' }]} />}
