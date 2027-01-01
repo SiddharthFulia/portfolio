@@ -1,36 +1,29 @@
 // The language, and its version where there are several. Small lists that open, because
 // there are more languages than fit beside each other.
-import { Select } from 'antd'
+//
+// They are heavy for what they do, so they are fetched when their place is on the screen: on a
+// phone not before somebody opens the editor. Until then a box of the same size says the language.
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
-/**
- * What tells the versions of a language apart comes first, the rest behind it:
- * five versions named GCC 15 are "C++23, GCC 15", "C++20, GCC 15" and so on, Java 21 is "Java 21".
- */
-export function versionSaid({ name, standard }, versions) {
-  const same = standard && new Set(versions.map((v) => v.name)).size < versions.length
-  return same ? [standard[0].toUpperCase() + standard.slice(1), name] : [name, standard].filter(Boolean)
-}
-
-// In the closed box beside the language: its name isn't said again, and .alg-more goes where there is little room.
-const short = (v, versions, language) => {
-  const [head, rest] = versionSaid(v, versions), [, by, number] = /^(Node\.js |Edition )(.+)$/.exec(head) ?? []
-  return <span>{by && <span className="alg-more">{by}</span>}{number ?? (head.startsWith(`${language} `) ? head.slice(language.length + 1) : head)}{rest && <span className="alg-more">, {rest}</span>}</span>
-}
-
-export default function LangPicker({ lang, langs, onLang, label = 'Language', version, versions = [], onVersion }) {
+// Without the lists (no connection) the browser's own do the same.
+function Plain({ lang, langs, onLang, label, version, versions, onVersion }) {
   return (
     <>
-      <Select
-        className="alg-lang" aria-label={label} value={lang} onChange={onLang} popupMatchSelectWidth={false} listHeight={380} virtual={false}
-        options={langs.map((l) => ({ value: l.id, label: l.soon ? `${l.name}, soon` : l.name, disabled: !!l.soon }))}
-      />
-      {versions.length > 1 && (
-        <Select
-          className="alg-version" aria-label="Version" value={version} onChange={onVersion} popupMatchSelectWidth={false} listHeight={380} virtual={false}
-          options={versions.map((v) => ({ value: v.id, label: versionSaid(v, versions).join(', ') }))}
-          labelRender={({ value }) => short(versions.find((v) => v.id === value) ?? versions[0], versions, langs.find((l) => l.id === lang)?.name)}
-        />
-      )}
+      <select className="alg-lang alg-box" aria-label={label} value={lang} onChange={(e) => onLang(e.target.value)}>{langs.map((l) => <option key={l.id} value={l.id} disabled={!!l.soon}>{l.name}</option>)}</select>
+      {versions.length > 1 && <select className="alg-version alg-box" aria-label="Version" value={version} onChange={(e) => onVersion(e.target.value)}>{versions.map((v) => <option key={v.id} value={v.id}>{[v.standard, v.name].filter(Boolean).join(', ')}</option>)}</select>}
     </>
   )
+}
+const Lists = lazy(() => import('./LangLists').catch(() => ({ default: Plain })))
+
+export default function LangPicker({ label = 'Language', versions = [], ...rest }) {
+  const box = useRef(null), [seen, setSeen] = useState(false)
+  useEffect(() => {
+    if (!box.current) return undefined
+    const look = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { look.disconnect(); setSeen(true) } }, { rootMargin: '400px' })
+    look.observe(box.current)
+    return () => look.disconnect()
+  }, [])
+  const stand = <span ref={box} className="alg-lang alg-box">{rest.langs.find((l) => l.id === rest.lang)?.name}</span>
+  return seen ? <Suspense fallback={stand}><Lists label={label} versions={versions} {...rest} /></Suspense> : stand
 }

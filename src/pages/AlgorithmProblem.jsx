@@ -21,6 +21,10 @@ import { loadProblem } from '../algorithms/data.js'
 import { pathOf, problemPlace, sectionPath } from '../algorithms/entry.js'
 import { SECTION_BY_ID } from '../algorithms/sections.js'
 import { spoken } from '../algorithms/code/spoken.js'
+import SearchKey from '../algorithms/find/SearchKey'
+import Star from '../algorithms/mine/Star'
+import { keepRun, useMine } from '../algorithms/mine/store.js'
+import { limitNote, limitSaid } from '../algorithms/run/limits.js'
 import { runSteps } from '../algorithms/scene/run.js'
 import { spell } from '../algorithms/scene/words.js'
 import { USUAL, deskNow, keepDesk, markOpen, wasOpened } from '../algorithms/ui/desk.js'
@@ -45,6 +49,7 @@ import '../algorithms/ui/desk.css'
 import '../algorithms/ui/topic/topic.css'
 
 const NotFound = lazy(() => import('./NotFound'))
+const MyRuns = lazy(() => import('../algorithms/mine/MyRuns').catch(() => ({ default: () => <p role="alert">Your runs can’t be shown right now. Load the page again to see them.</p> })))
 
 function Asked({ problem }) {
   const { frames } = useMemo(() => runSteps(problem.asks, problem.examples[0].in), [problem])
@@ -280,6 +285,10 @@ function Page({ problem, part, related, before, after }) {
                 <p className="alg-hint mt-2">{desk ? 'Each one says a little more. The last one almost gives it away.' : 'Try it first. If you are stuck, each hint says a little more.'}</p>
                 <Hints hints={problem.hints} open={hints} onOpen={setHints} />
               </section>
+
+              <div {...pane('runs')}>
+                {(desk ? tab === 'runs' : hasRuns) && <section aria-label="My runs" className="alg-part">{!desk && <h2 className="mb-7 text-h2 font-semibold">My runs</h2>}<Suspense fallback={<div className="min-h-[9rem]" />}><MyRuns slug={slug} onOpen={onRunOpen} /></Suspense></section>}
+              </div>
 
               <div {...pane('solution')}>
                 {desk

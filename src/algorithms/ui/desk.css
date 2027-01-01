@@ -152,11 +152,12 @@
 .alg-panel > .alg-bar > .alg-small { flex: none; }
 .alg-panel .ant-select { height: 44px; }
 .alg-lang { min-width: 118px; }
+.alg-box { display: inline-flex; align-items: center; height: 44px; padding-inline: 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: rgb(var(--surface-1-c)); font-size: 0.875rem; }
 /* Where there is little room the version says less, then it is cut. The language and the buttons stay whole. */
 .alg-bar > .alg-tools:has(> .alg-version) { flex: 0 1 auto; min-width: 0; }
 .alg-tools > :is(.alg-lang, .alg-sides) { flex: none; }
 .alg-tools > .alg-version { flex: 0 1 auto; min-width: 0; }
-@container (max-width: 600px) { .alg-version .alg-more { display: none; } }
+@container (max-width: 600px) { .alg-version .alg-aside { display: none; } }
 .alg-panel > .alg-code { flex: 1 1 0; min-height: 90px; max-height: none; border-radius: 0; box-shadow: none; }
 .alg-panel > .alg-editor:focus-within { box-shadow: inset 0 2px 0 -0.5px var(--accent); }
 .alg-panel .alg-sheet { min-height: 100%; }
