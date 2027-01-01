@@ -168,7 +168,7 @@ export function along(a, name, { target, classes = null }, tests = 1) {
   if (!(a.chance * tests < 0.01)) return `Along ${col} the errors stay around 0. Nothing is left to learn from it that one could see here.`
   const far = [...a.parts].sort((x, y) => Math.abs(y.mean) * Math.sqrt(y.n) - Math.abs(x.mean) * Math.sqrt(x.n))[0]
   const where = classes ? `Where ${col} is ${named(classes[Math.round(far.x)])}` : `Around ${value(far.x, name)} of ${col}`
-  return `${where} the answers are ${value(Math.abs(far.mean), target)} too ${far.mean > 0 ? 'low' : 'high'} on average. The model has not learned something there.`
+  return `${where} the answers are ${value(Math.abs(far.mean), target)} too ${far.mean > 0 ? 'low' : 'high'} on average. There is something there the model has not learned.`
 }
 
 /* ── Mistakes, columns, rows ── */
@@ -183,19 +183,27 @@ export function worst(list, { classes, target }, rowName, wrong = list.length) {
 /** m: importanceOf. kind: 'class' (points of accuracy) or 'number' (how far the answers are off). twins: pairs of columns that say nearly the same. */
 export function importance(m, { columns, target }, kind, twins = []) {
   const real = (c) => c.mean > 2 * c.sd && c.mean > (kind === 'class' ? 0.005 : Math.abs(m.base) * 0.01), top = m.columns[0], some = m.columns.filter(real), rest = m.columns.length - some.length
-  const pair = twins.length ? ` ${cap(column(columns[twins[0].a]))} and ${column(columns[twins[0].b])} say nearly the same: when only one is shuffled, the other helps out, and both look less important than they are.` : ''
+  const pair = twins.length ? ` The columns ${column(columns[twins[0].a])} and ${column(columns[twins[0].b])} say nearly the same: when only one is shuffled, the other helps out, and both look less important than they are.` : ''
   if (!top) return 'There are no columns to compare.'
   if (!some.length) return `No single column matters much: shuffling any of them changes hardly anything.${pair}`
   const lead = kind === 'class' ? `The model leans most on ${column(columns[top.j])}: with that column shuffled it loses ${points(top.mean)} of accuracy.` : `The model leans most on ${column(columns[top.j])}: with that column shuffled its answers are off by ${value(top.mean - m.base, target)} instead of ${value(-m.base, target)}.`
   return `${lead}${rest > 0 ? ` ${rest === m.columns.length - 1 && rest === 1 ? 'The other one hardly matters.' : rest === 1 ? 'One column hardly matters.' : `${big(rest)} columns hardly matter.`}` : ''}${pair}`
 }
-/** dep: dependenceOf, name: the column, about: a class (then the numbers are probabilities) or null. */
-export function dependence(dep, name, { target, options = null }, about = null, out = 0) {
+/** m: importanceOf for a picture of [high, wide] places. */
+export function pixels(m, [h, w]) {
+  const real = m.columns.filter((c) => c.mean > 2 * c.sd && c.mean > 0.005), idle = m.columns.filter((c) => c.mean <= 0 && c.sd === 0).length
+  if (!real.length) return 'No single place matters much: with any one of them shuffled it is nearly as good as before.'
+  const sum = real.reduce((a, c) => a + c.mean, 0), part = (inside) => real.reduce((a, c) => a + (inside(((c.j % w) + 0.5) / w, (Math.floor(c.j / w) + 0.5) / h) ? c.mean : 0), 0) / sum
+  const middle = part((x, y) => x > 0.25 && x < 0.75 && y > 0.25 && y < 0.75), half = [['upper', part((_, y) => y < 0.5)], ['lower', part((_, y) => y > 0.5)], ['left', part((x) => x < 0.5)], ['right', part((x) => x > 0.5)]].sort((a, b) => b[1] - a[1])[0]
+  return join(middle >= 0.5 ? `${percent(middle, 0)} of what it leans on lies in the middle quarter of the picture.` : half[1] >= 0.65 ? `${percent(half[1], 0)} of what it leans on lies in the ${half[0]} half of the picture.` : 'What it leans on is spread over the picture.', idle ? `Shuffling ${idle === 1 ? 'one place' : `${big(idle)} of ${big(h * w)} places`} changes nothing.` : '')
+}
+/** dep: dependenceOf, name: the column, about: a class (then the numbers are probabilities, or with `share` how many rows get this answer) or null. */
+export function dependence(dep, name, { target, options = null, share = false }, about = null, out = 0) {
   const m = dep.means[out], n = m.length
-  if (n < 2) return `${cap(column(name))} never changes, so it can't change the answer.`
+  if (n < 2) return `The column ${column(name)} never changes, so it can't change the answer.`
   let lo = 0, hi = 0
   for (let i = 1; i < n; i++) { if (m[i] < m[lo]) lo = i; if (m[i] > m[hi]) hi = i }
-  const write = (v) => (about !== null ? percent(v, 0) : value(v, target)), what = about !== null ? `the probability of ${named(about)}` : `the answer`, at = (i) => (options ? named(options[Math.round(dep.at[i])]) : value(dep.at[i], name))
+  const write = (v) => (about !== null ? percent(v, 0) : value(v, target)), what = about !== null ? `the ${share ? 'share' : 'probability'} of ${named(about)}` : `the answer`, at = (i) => (options ? named(options[Math.round(dep.at[i])]) : value(dep.at[i], name))
   const spread = m[hi] - m[lo], base = about !== null ? 1 : Math.max(Math.abs(m[hi]), Math.abs(m[lo]))
   if (spread < 0.02 * base) return `Whatever ${column(name)} is, ${what} stays about the same.`
   if (options) return `${cap(what)} is highest for ${at(hi)} (${write(m[hi])}) and lowest for ${at(lo)} (${write(m[lo])}).`
@@ -285,13 +293,13 @@ export function bonds(L) {
   if (a < 0.05) return 'Between the columns there is no link to be seen.'
   if (a < 0.2) return `No two columns have much to do with each other. The closest are ${A} and ${B} (${size}).`
   const how = best.sign ? (best.v > 0 ? 'rise together' : 'move against each other') : 'go together'
-  return `${A} and ${B} ${how} ${a >= 0.9 ? 'almost exactly' : a >= 0.6 ? 'clearly' : 'a little'} (${best.sign && best.v < 0 ? '−' : ''}${size}).${a < 0.9 && s > 2 ? ' That is the strongest pair.' : ''}`
+  return `The columns ${A} and ${B} ${how} ${a > 0.99995 ? 'exactly' : a >= 0.9 ? 'almost exactly' : a >= 0.6 ? 'clearly' : 'a little'} (${best.sign && best.v < 0 ? '−' : ''}${size}).${a < 0.9 && s > 2 ? ' That is the strongest pair.' : ''}`
 }
 export function toAnswer(L) {
   const list = L.toTarget.filter((t) => ok(t.value)).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)), t = column(L.target?.name)
   if (!list.length) return 'No column can be compared with the answer.'
   const top = list[0], v = Math.abs(top.value)
-  return v < 0.15 ? (L.d === 1 ? `${column(L.columns[top.j].name)} says hardly anything about ${t}.` : `No column alone says much about ${t}. Together they still may.`) : L.d === 1 ? `${column(L.columns[top.j].name)} and ${t} go together ${v >= 0.9 ? 'almost exactly' : v >= 0.6 ? 'clearly' : 'a little'} (${num(v, 2)} on a scale up to 1).` : `Of all columns ${column(L.columns[top.j].name)} says most about ${t} (${num(v, 2)} on a scale up to 1).`
+  return v < 0.15 ? (L.d === 1 ? `The column ${column(L.columns[top.j].name)} says hardly anything about ${t}.` : `No column alone says much about ${t}. Together they still may.`) : L.d === 1 ? `The column ${column(L.columns[top.j].name)} goes together with ${t} ${v >= 0.9 ? 'almost exactly' : v >= 0.6 ? 'clearly' : 'a little'} (${num(v, 2)} on a scale up to 1).` : `Of all columns ${column(L.columns[top.j].name)} says most about ${t} (${num(v, 2)} on a scale up to 1).`
 }
 
 /**
@@ -346,4 +354,27 @@ export function bestRun(best, next, d, { form = 'percent', same = true, label = 
   if (best.score === next.score) return `“${best.name}” and “${next.name}” are equally good, ${label} ${write(best.score)}.`
   const first = `“${best.name}” is best with ${label} ${write(best.score)}, before “${next.name}” with ${write(next.score)}.`
   return join(first, !d ? 'Whether that is more than luck can\'t be told from the scores alone.' : d.sure ? 'The difference is larger than chance explains.' : 'A difference this small can be luck. Choose the simpler or quicker one.', same ? '' : 'They were not measured on the same rows; the same seed and share make the comparison fairer.')
+}
+
+/* ── One row ── */
+
+/** list: the columns of a row, the most telling first, each with `pull`: above 0 where it looks more like the class it was taken for. */
+export function looksLike(list, w, { classes }) {
+  const more = list.filter((c) => c.pull > 0.05), other = named(classes[w.said])
+  if (!more.length) return `In no single column does it look more like ${other} than like ${named(classes[w.real])}.`
+  return `${list.length === 1 ? 'It looks' : more.length === list.length ? `In every column it looks` : `In ${big(more.length)} of ${big(list.length)} columns it looks`} more like ${other} than like ${named(classes[w.real])}${list.length > 1 ? `, above all in ${column(more[0].name)}` : ''}.`
+}
+/** list: the same for a model that answers with a number; `pull`: how many deviations a value is away from the mean of its column. */
+export function unusual(list) {
+  const odd = list.filter((c) => !c.s?.options && c.pull >= 2)
+  if (!odd.length) return 'No value of this row is unusual by itself.'
+  return `Unusual here: ${listOf(odd.map((c) => `${column(c.name)}, ${num(c.pull, 2)} deviations from the mean`), 2)}.`
+}
+/** Groups against known classes. c: { ids, counts: [rows of a class in each group, last: in none], sum }. */
+export function knownClasses(c, names, rand) {
+  const list = names.map((name, r) => { const own = Array.from(c.counts[r]).slice(0, c.ids.length), g = own.indexOf(Math.max(...own)); return { name, g, n: own[g] ?? 0, of: c.sum[r] } }).filter((e) => e.of)
+  if (!list.length || !c.ids.length) return 'There is nothing to compare.'
+  const own = new Set(list.map((e) => e.g)).size === list.length, low = [...list].sort((a, b) => a.n / a.of - b.n / b.of)[0]
+  const first = ok(rand) ? (rand >= 0.9 ? 'The groups are nearly the same as the classes.' : rand >= 0.5 ? 'The groups follow the classes, with some rows elsewhere.' : rand >= 0.1 ? 'The groups have something to do with the classes, but not much.' : 'The groups have next to nothing to do with the classes.') : ''
+  return join(first, own ? (low.n === low.of ? 'Every class lies in one group of its own.' : `Least together is ${named(low.name)}: ${big(low.n)} of ${count(low.of)} ${low.n === 1 ? 'lies' : 'lie'} in ${group(c.ids[low.g])}.`) : 'Some classes share a group.')
 }
