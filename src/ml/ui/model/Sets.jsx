@@ -44,6 +44,22 @@ function sketch(g, w, h, data, theme, [i, j]) {
     }
     return
   }
+  const words = data.text ?? data.texts?.[0]
+  if (words) { // as many whole words as there is room for
+    const line = 12, rows = Math.floor((h - 8) / line), all = words.slice(0, 200).split(/\s+/)
+    g.font = `500 10px ${getComputedStyle(g.canvas).fontFamily}`; g.fillStyle = theme.css('ink2'); g.textBaseline = 'middle'
+    for (let r = 0, at = 0; r < rows; r++) {
+      let now = ''
+      while (at < all.length && g.measureText(`${now} ${all[at]}`).width < w - 12) now = `${now} ${all[at++]}`.trim()
+      g.fillText(now, 7, (h - rows * line) / 2 + (r + 0.5) * line)
+    }
+    return
+  }
+  if (d === 1 && data.columns[0]?.kind === 'class') { // signs one after the other, a dot among them is nothing
+    const s = 9, gap = 2.5, across = Math.floor((w - 10 + gap) / (s + gap)), down = Math.floor((h - 8 + gap) / (s + gap)), left = (w - across * (s + gap) + gap) / 2, top = (h - down * (s + gap) + gap) / 2, none = data.columns[0].classes?.[X[1]] === '.' ? X[1] : -1
+    for (let k = 0; k < across * down; k++) { g.fillStyle = X[k] === none ? theme.css('ink2', 0.22) : theme.css(toneOf(X[k])); g.beginPath(); g.roundRect(left + (k % across) * (s + gap), top + Math.floor(k / across) * (s + gap), s, s, 2.5); g.fill() }
+    return
+  }
   const plain = d === 1, px = (r) => (plain ? X[r] : X[r * d + i]), py = (r) => (plain ? y?.[r] ?? 0 : X[r * d + j]), step = Math.max(1, Math.floor(n / 260))
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
   for (let r = 0; r < n; r += step) { const a = px(r), b = py(r); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b) }
