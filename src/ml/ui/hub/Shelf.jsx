@@ -71,6 +71,9 @@ export default function Shelf() {
   const [asked, setAsked] = useQueryState('q', ''), [typed, setTyped] = useState(asked), words = useDeferredValue(typed).trim()
   useEffect(() => { if (typed.trim() === asked) return undefined; const t = setTimeout(() => setAsked(typed.trim()), 400); return () => clearTimeout(t) }, [typed, asked, setAsked])
 
+  // a link from the page of a model leads to its family: /ml?family=trees#models
+  useEffect(() => { if (window.location.hash !== '#models') return undefined; const id = requestAnimationFrame(() => document.getElementById('models')?.scrollIntoView()); return () => cancelAnimationFrame(id) }, [])
+
   const hits = useMemo(() => found(words), [words])
   const ofLevel = useMemo(() => hits.filter((m) => !level || m.level === level), [hits, level])
   const list = family === 'all' ? ofLevel : ofLevel.filter((m) => m.family === family)

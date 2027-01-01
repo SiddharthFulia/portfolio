@@ -20,8 +20,9 @@ function useLearner(box) {
     let worker = null, grid = null, said = 0
     const tell = (m) => worker?.postMessage(m)
     const start = () => {
-      const { width, height } = el.getBoundingClientRect(), wide = width > 860, unit = height / (wide ? 2.5 : 2.2)
-      const middle = wide ? width * 0.69 : width / 2, lift = wide ? height * 0.47 : height / 2
+      const { width, height } = el.getBoundingClientRect(), wide = width > 860, unit = wide ? Math.min(height / 2.5, width / 5) : height / 2.2
+      const middle = wide ? Math.max(width * 0.69, width * 0.5 + unit * 1.25) : width / 2, // beside the words, never under them
+        lift = wide ? height * 0.47 : height / 2
       const view = { x0: -middle / unit, x1: (width - middle) / unit, y0: -(height - lift) / unit, y1: lift / unit }
       grid = { ...view, w: Math.round(width / CELL), h: Math.round(height / CELL), spread: wide ? 1.12 : Math.min(1.1, (width / unit) / 2.3) }
       picture.size(width, height, view)

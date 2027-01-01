@@ -22,11 +22,12 @@
   .mlh-hero { display: flex; flex-direction: column; padding-top: 30px; }
   .mlh-words { order: 1; align-self: stretch; padding: 0; }
   .mlh-go { margin-top: 22px; }
-  .mlh-go > *, .mlh-go > a > * { flex: 1 1 auto; width: 100%; max-width: 20rem; }
-  .mlh-go > a { display: flex; }
-  .mlh-go :is(button, a > *) { padding-inline: 14px; }
   .mlh-foot { order: 3; flex-direction: column; align-items: stretch; padding-top: 4px; }
   .mlh-shapes { justify-content: space-between; }
+}
+@media (max-width: 479.98px) {
+  .mlh-go > *, .mlh-go > a > * { flex: 1 1 auto; width: 100%; }
+  .mlh-go > a { display: flex; }
 }
 
 /* ── Five models for somebody who begins: one line with a way through it ── */
