@@ -355,7 +355,7 @@ export default {
     { id: 'glove', label: 'GloVe', say: 'Count all pairs first, then fit the logs of the counts.' },
     { id: 'matrix', label: 'Matrix of counts', say: 'Count, weigh against chance, and take the matrix apart.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   cost({ n, params, way, look }) {
     const V = Math.min(MOST, 40 + 7 * Math.sqrt(n)), d = Math.min(params.width, V), pairs = 2 * params.window * n, cells = Math.min(0.4 * pairs, V * V / 10), b = d + 10;
     const ops = { skipgram: params.rounds * (pairs * (1 + params.negative) * (6 * d + 60) + 4 * cells * (d + 20)), glove: params.rounds * cells * (16 * d + 120), matrix: params.turns * (cells * b * 2 + 6 * V * b * b + 40 * b ** 3) }[way];

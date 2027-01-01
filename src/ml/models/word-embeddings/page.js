@@ -29,7 +29,7 @@ export default {
     { id: 'split', title: 'The matrix taken apart', tex: t`M \approx E\, \Lambda\, E^\top, \qquad U = E\, |\Lambda|^{1/2}`, say: 'M holds the positive PMI of every pair, as the mean of both directions. Only the d axes with the greatest size are kept. No other matrix of rank d has a smaller squared distance to M.', signs: [['E', 'the d axes, one in each column'], [t`\Lambda`, 'how long the matrix is along each axis'], ['d', 'numbers for each word']] },
     { id: 'turn', title: 'How the axes are found', tex: t`Y = M Q, \qquad Q \leftarrow \operatorname{orth}(Y)`, say: 'Each product makes the parts along the long axes grow faster than the others. orth puts the columns at right angles again. M has mostly empty places, so a product is quick.', signs: [['Q', 'd + 10 directions, one in each column']] },
     { id: 'glove', title: 'What GloVe makes small', tex: t`J = \sum_{N_{wc} > 0} f(N_{wc}) \big( u_w \cdot v_c + b_w + b_c' - \log N_{wc} \big)^2, \qquad f(N) = \min\!\Big(1, \big(\tfrac{N}{20}\big)^{3/4}\Big)`, say: 'The constants take up how frequent a word is, so the vectors only have to hold the rest. Rare pairs count less, because their counts are mostly chance.', signs: [["b_w, b_c'", 'one constant for each word and for each neighbour'], ['f', 'weight of a pair, full from 20 meetings on']] },
-    { id: 'cosine', title: 'Near', tex: t`\cos(a, b) = \frac{u_a \cdot u_b}{\lVert u_a \rVert\, \lVert u_b \rVert}`, say: 'The cosine of the angle: 1 for the same direction, 0 for a right angle. The length is left out, as it mostly tells how often a word occurs.', signs: [['a, b', 'two words']] },
+    { id: 'cosine', title: 'Near', tex: t`\cos(a, b) = \frac{u_a \cdot u_b}{\lVert u_a \rVert\, \lVert u_b \rVert}`, say: 'The cosine of the angle: 1 for the same direction, 0 for a right angle. How long the two vectors are plays no part.', signs: [['a, b', 'two words']] },
   ],
   derive: [
     { tex: t`\sigma'(x) = \sigma(x)(1 - \sigma(x)), \qquad \frac{d}{dx} \log \sigma(x) = 1 - \sigma(x), \qquad \frac{d}{dx} \log \sigma(-x) = -\sigma(x)`, say: 'First the slopes. Everything follows from the derivative of the S-curve.' },
@@ -38,7 +38,7 @@ export default {
     { tex: t`L = -\sum_{w,c} \Big[ p(w,c) \log \sigma(x_{wc}) + k\, p(w)\, q(c) \log \sigma(-x_{wc}) \Big]`, say: 'Now the goal. Sum over all pairs of words instead of over the text: a true pair comes with the share p(w, c), a drawn one k times with the share p(w) q(c).' },
     { tex: t`\frac{\partial L}{\partial x_{wc}} = -p(w,c)\,(1 - \sigma(x_{wc})) + k\, p(w)\, q(c)\, \sigma(x_{wc}) = 0`, say: 'If the vectors are long enough, every product can be chosen for itself. So set each slope to zero.' },
     { tex: t`\sigma(x_{wc}) = \frac{p(w,c)}{p(w,c) + k\, p(w)\, q(c)} \;\Longrightarrow\; e^{x_{wc}} = \frac{p(w,c)}{k\, p(w)\, q(c)}`, say: 'Solve for σ, then use σ/(1 − σ) = eˣ.' },
-    { tex: t`x_{wc} = \log \frac{p(w,c)}{p(w)\, q(c)} - \log k = \operatorname{PMI}(w,c) - \log k`, say: 'This is the statement above. The second derivative is (p(w,c) + k p(w) q(c)) σ(1 − σ), which is positive, so it is the lowest point.' },
+    { tex: t`x_{wc} = \log \frac{p(w,c)}{p(w)\, q(c)} - \log k = \operatorname{PMI}(w,c) - \log k`, say: 'This is the statement above. The second derivative is (p(w,c) + k p(w) q(c)) σ(1 − σ), which is positive, so it is the lowest point. For a pair that never meets, p(w,c) is 0 and the best product would be minus infinity. Training then pushes the two apart as long as it runs.' },
     { tex: t`\min_{U, V} \lVert M - U V^\top \rVert_F^2 \;\Longrightarrow\; U V^\top = E_d\, \Lambda_d\, E_d^\top`, say: 'With d numbers for a word, fewer than there are words, the table of products has at most the rank d and can\'t hold everything. For squared distances the best choice is known: keep the d longest axes (Eckart and Young, 1936). Skip-gram makes another compromise, in which frequent pairs weigh more.' },
   ],
   flow: {
@@ -48,9 +48,9 @@ export default {
     view: 'flow',
   },
   ways: {
-    skipgram: { say: 'Walks through the text, pair after pair. It never builds the big matrix, so it also works with a text of many billion words.', good: 'For 96 % of the words the nearest word is one of the same kind, such as another animal. Mean of five starts.', bad: 'Needs many rounds over a small text, and each start ends a little differently.' },
-    glove: { say: 'Counts first, then fits the logs of the counts. It only looks at pairs that occur and never hears which words do not meet.', good: 'The quickest here: 20 rounds over the 2,658 different pairs took 0.03 s.', bad: 'On this small text only 71 % have a neighbour of their own kind, and after 100 rounds 51 %, although the counts are fitted better. It was made for texts of billions of words.' },
-    matrix: { say: 'Counts, weighs against chance, and takes the matrix apart. There is one answer, and the start does not matter.', good: '94 % have a neighbour of their own kind, and it solves most of the word sums: 71 % exactly, 88 % with the right kind of person.', bad: 'The matrix has a row and a column for each word. With a million words it gets hard to handle.' },
+    skipgram: { say: 'Walks through the text, pair after pair. It never builds the big matrix, so it also works with a text of many billion words.', good: 'For 96 % of the words the nearest word is one of the same kind, such as another animal. Mean of 20 starts.', bad: 'Needs many rounds over a small text, and each start ends a little differently.' },
+    glove: { say: 'Counts first, then fits the logs of the counts. It only looks at pairs that occur and never hears which words do not meet.', good: 'The quickest here: 20 rounds over the 2,658 different pairs took 0.03 s.', bad: 'On this small text only 69 % have a neighbour of their own kind, and after 100 rounds about 50 %, although the counts are fitted better. It was made for texts of billions of words.' },
+    matrix: { say: 'Counts, weighs against chance, and takes the matrix apart. There is one answer, and the start does not matter.', good: '94 % have a neighbour of their own kind, and it solves most of the word sums: 71 % exactly, 88 % with the right kind of person.', bad: 'The matrix has a row and a column for each word. With a million words it gets hard to handle. It also has to fit all the empty places: on the sonnets, where most pairs occur once, its products hardly follow the PMI of the pairs that occur, with a correlation of 0.05.' },
   },
   cost: { train: t`O(T\,m\,k\,d)\ \text{a round}`, predict: t`O(W\,d)`, memory: t`O(W\,d)`, say: 'A text of T words with a window of m gives up to 2mT pairs, each with k drawn words and d numbers. To find the neighbours of a word it is compared with all W words.' },
   good: [
@@ -66,9 +66,9 @@ export default {
   ],
   mistakes: [
     'Believing that king − man + woman = queen proves understanding. It works here because the sentences were built in pairs of he and she. And the three given words are left out of the search: with the matrix one of them would win 88 % of the sums.',
-    'Taking a text that is too small. On the sonnets with 864 words the nearest to summer is reasons with skip-gram, cold with GloVe and dead with the matrix. That is chance more than meaning.',
+    'Taking a text that is too small. On the sonnets with 864 words the nearest to summer is reasons with skip-gram, dead with the matrix, and with GloVe cold, hour or born, another word for each start. That is chance more than meaning.',
     'Choosing the window without a thought. With 2 places 96 % of the nearest words were of the same kind, with 10 places 77 %. Wide windows find the same topic, narrow ones the same role in a sentence.',
-    'Two numbers for a word, because they can be drawn. Then only 27 % have a neighbour of their own kind. Learn with more, and project for the picture.',
+    'Two numbers for a word, because they can be drawn. Then only 26 % have a neighbour of their own kind. Learn with more, and project for the picture.',
     'Forgetting that the vectors learn the prejudices of the text too. Bolukbasi and others found jobs sorted by sex in vectors made from news.',
   ],
   code: {
