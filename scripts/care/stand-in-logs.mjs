@@ -46,13 +46,13 @@ export async function scriptWork({ job, pc, tell, slow, alive, logs }) {
     item('script', 'closing', 'The programs have ended. The window on the PC closes now.'); logs.say('script', 'all closed'); logs.say('script', job.do === 'stop' ? 'The script has ended' : 'The script has ended, a new one begins')
     await wait(slow(500)); if (over()) return null
     Object.assign(script, { state: 'stopped', since: iso(), starter: true }); pc.watcher = false; logs.change({ listens: 'starter' })
-    if (job.do === 'stop') { item('script', 'stopped', 'The script: stopped.'); return { end: 'done', code: null, say: 'The script is stopped.' } }
+    if (job.do === 'stop') { item('script', 'done', 'The script: done.'); return { end: 'done', code: null, say: '' } }
   }
   item('script', 'opening', 'The old window is gone. A new one is being opened now.')
   await wait(slow(2500)); if (over()) return null
   Object.assign(script, { state: 'running', since: iso() }); pc.watcher = true; logs.change({ begins: true })
   for (const p of job.do === 'start' ? pc.programs.filter((x) => x.state !== 'off') : up) { p.state = 'starting'; await wait(slow(500)); if (over()) return null; Object.assign(p, { state: 'running', since: iso(), memory: 700 * 1024 ** 2 }); item(p.name, 'started', `${p.label}: started.`) }
-  return { end: 'done', code: null, say: 'The script runs.' }
+  item('script', 'done', 'The script: done.'); return { end: 'done', code: null, say: '' } // the real one says no more than that either
 }
 
 export function standInLogs({ programs = () => [] } = {}) {
