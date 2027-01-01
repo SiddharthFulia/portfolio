@@ -12,6 +12,12 @@ import { BASE } from './kit.mjs'
 
 const plain = (k, v) => (ArrayBuffer.isView(v) ? Array.from(v, (x) => (Number.isFinite(x) ? x : null)) : v)
 const MB = 1048576
+/** In the place of Fashion-MNIST, which only the card has: 200 digits drawn on 28 × 28 points. */
+async function pictures() {
+  const { X, y } = await loadSet('digits'), n = 200, d = 784, big = new Float64Array(n * d)
+  for (let i = 0; i < n; i++) for (let p = 0; p < d; p++) big[i * d + p] = X[i * 64 + Math.floor(Math.floor(p / 28) * 8 / 28) * 8 + Math.floor((p % 28) * 8 / 28)] * 16
+  return { X: big, y: y.slice(0, n), n, d, classes: Array.from({ length: 10 }, (_, k) => String(k)), columns: Array.from({ length: d }, (_, j) => ({ name: `p${j}`, kind: 'number' })), target: { name: 'y', kind: 'class' } }
+}
 
 export function standIn({ card = true, line = false, ms = Infinity, slow = 0 } = {}) {
   const runs = new Map(), tables = new Map(), asked = []
@@ -26,22 +32,25 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0 } =
   async function train(run, order, rows) {
     const model = (await import(`../../../src/ml/models/${order.model}/model.js`)).default
     let data = rows
-    if (order.data?.set) data = await loadSet(order.data.set, { rows: order.data.rows, seed: order.data.seed, noise: order.data.noise })
+    const far = order.data?.set === 'fashion-mnist' // as the real card: scores, curves and the answers for the rows held back come, but no row and no view
+    if (far) data = await pictures()
+    else if (order.data?.set) data = await loadSet(order.data.set, { rows: order.data.rows, seed: order.data.seed, noise: order.data.noise })
     if (order.data?.x) { const { x, y, d, ...rest } = order.data; data = { ...rest, X: Float64Array.from(x), y: y && Float64Array.from(y), n: x.length / d, d } }
     run.data = { kind: order.data?.set ? 'set' : 'own', id: order.data?.set ?? null, rows: data?.n ?? 0, features: data?.d ?? 0, classes: data?.classes?.length ?? 0, from: order.data?.set ? { seed: order.data.seed, noise: order.data.noise } : data?.from ?? null }
+    if (far) run.data = { ...run.data, rows: order.data.rows, from: null }
     if (waits) await new Promise((go) => free.push(go))
     const say = (type, more) => run.events.push({ seq: run.events.length + 1, type, at: Date.now(), ...more })
     run.status = 'running'
-    say('run.started', { attempt: 1, goesOn: false, rows: data?.n, features: data?.d })
+    say('run.started', { attempt: 1, goesOn: false, rows: run.data.rows, features: data?.d })
     try {
-      const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed, look: true, budget: { ms } })
+      const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed, look: !far, budget: { ms } })
       let n = 0, sum = null, list = []
-      const send = () => { const last = list.at(-1); if (last) say('run.progress', { phase: last.phase, step: last.step, of: last.of, frames: list, points: list.map((f) => ({ step: f.step, ...f.values })), ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined }); list = [] }
+      const send = () => { const last = list.at(-1); if (last) say('run.progress', { phase: last.phase, step: last.step, of: last.of, frames: far ? undefined : list, points: list.map((f) => ({ step: f.step, ...f.values })), ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined }); list = [] }
       // views hold only what changed: what is left out of one frame goes into the next that is drawn
       for await (const f of work) {
         if (slow) await new Promise((go) => setTimeout(go, slow))
         if (run.finishedAt || run.stopping) return // it was stopped
-        const { views, ...words } = f, drawn = n++ < 60 || f.step === f.of
+        const { views: seen, ...words } = f, views = far ? null : seen, drawn = n++ < 60 || f.step === f.of
         if (views) sum = sum ? mergeViews(sum, views) : views
         list.push(drawn && sum ? { ...words, views: sum } : words)
         if (drawn) sum = null
@@ -52,7 +61,7 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0 } =
       const { state, save, predict, proba, ...result } = await work.result // eslint-disable-line no-unused-vars
       run.state = JSON.parse(JSON.stringify(save(), plain))
       Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
-      run.result = JSON.parse(JSON.stringify(result, plain))
+      run.result = JSON.parse(JSON.stringify(far ? { ...result, rows: { train: null, test: result.rows.test }, held: { ...result.held, every: 1, y: Array.from(result.rows.test, (i) => data.y[i]) }, n: { train: 56000, test: 14000 } } : result, plain))
       say('run.done', { run: shown(run), result: run.result })
     } catch (e) { Object.assign(run, { status: 'failed', finishedAt: Date.now(), code: 'FAILED', error: e.message }); say('run.failed', { run: shown(run), code: 'FAILED', message: e.message }) }
   }

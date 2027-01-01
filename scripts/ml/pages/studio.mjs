@@ -2,9 +2,12 @@
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { sets } from '../../../src/ml/data/index.js'
 import { read as readRows } from '../../../src/ml/data/reading.js'
 import { LIMITS } from '../../../src/ml/data/limits.js'
+import { MODELS } from '../../../src/ml/list.js'
 import { num } from '../../../src/ml/stage/fmt.js'
+import { modelsOnCard } from '../../../src/ml/ui/studio/advice.js'
 import { endingOf } from '../../../src/ml/ui/studio/ending.js'
 import { SIZES, look, open as openPage, pressAll, quiet, say, shot } from './kit.mjs'
 import { standIn } from './server.mjs'
@@ -328,6 +331,42 @@ async function large() {
 }
 
 /* ── Links and the keyboard, then all sizes ── */
+/** Every sample of the list opens with a click. One that only the card has shows what is known of it, trains there and is found again. */
+async function samples() {
+  const server = standIn(), on = await open(AT, { api: server.answer }), { page: p } = on, all = () => p.getByRole('button', { name: /^All \d+ samples/ }).click(), cards = p.locator('.mlst-all .mlst-tasks .mlst-sample')
+  await all(); await cards.first().waitFor(); const names = await cards.locator('b').allInnerTexts(), texts = await cards.allInnerTexts(), wrong = []
+  say(names.length === sets.filter((s) => ['classification', 'pictures', 'regression', 'clustering', 'reduction', 'anomaly'].includes(s.task)).length, `${AT}: the list of samples has them all`, names.length)
+  say(!texts.some((t) => t.includes('`')), `${AT}: no raw signs in their texts`, texts.find((t) => t.includes('`')))
+  for (const [i, name] of names.entries()) {
+    if (i) { await all(); await cards.first().waitFor() }
+    await cards.nth(i).click(); await p.locator('.mlst-sentence, .mlf-trouble, .mlst-trouble').first().waitFor({ timeout: 60000 }); await ready(p).catch(() => {})
+    const set = sets.find((s) => s.title === name), now = await sentence(p).catch(() => p.locator('.mlst').innerText()), seen = set.only ? '.mlst-kinds li' : '.mlst-th'
+    if (!now.replace(/\s+/g, ' ').startsWith('Take ') || !await p.locator('[data-train]:not([disabled])').count() || !await p.locator(seen).count() || !p.url().includes(`set=${set.id}`)) wrong.push(`${name}: ${now.slice(0, 120)}`)
+    await p.getByRole('button', { name: 'Another table' }).click(); await p.locator('.mlst-drop').waitFor()
+  }
+  say(!wrong.length, `${AT}: each of the ${names.length} samples opens and can be trained`, wrong.join(' | ')); quiet(on, 'all samples'); await on.close()
+
+  const only = sets.find((s) => s.only), named = []
+  for (const { slug } of MODELS.filter((m) => m.title)) if ((await import(`../../../src/ml/models/${slug}/page.js`)).default.large?.gpu === only.id) named.push(slug)
+  say([...modelsOnCard(only.id)].sort().join() === named.sort().join(), `${AT}: ${only.title} offers the models whose own pages name it`, `${modelsOnCard(only.id)} and ${named}`)
+  const at = `${AT}?set=${only.id}`, far = await open(`${at}&model=neural-network`, { api: server.answer }), q = far.page; await ready(q)
+  await says(q, /Take Fashion-MNIST and predict the kind of clothes from 784 columns with Neural network on the graphics card/, `${at}&model=: the address brings the set and the model`)
+  say(await q.locator('.mlst-kinds li').count() === only.classes && /Zalando/.test(await q.locator('#mlst-open .ml-credit').innerText()), `${at}: its kinds by name, and who made it`)
+  say(/free now/.test(await q.locator('.mlst-card').innerText()) && await q.locator('.mlst-sentence [data-part]').count() === 2, `${at}: how the card is doing; only the set and the model can be changed`)
+  await part(q, 'model'); say(await q.locator('.mlst-model').count() === named.length && !await q.getByRole('button', { name: /^All \d+ models|Find good settings/ }).count(), `${at}: only the models that the card has for pictures`)
+  await q.locator('.mlst-model', { hasText: 'Autoencoder' }).click(); await says(q, /and make fewer columns out of 784 columns with Autoencoder/, `${at}: the question follows the model`); await q.locator('.mlst-model', { hasText: 'Neural network' }).click(); await ready(q)
+  await train(q); await result(q); await q.waitForTimeout(800); const run = [...server.runs.values()].at(-1)
+  say(run.where === 'gpu' && run.order.data.set === only.id && run.order.data.rows === only.rows && !run.order.data.x, `${at}: the order names the set and sends no row`, JSON.stringify(run.order.data).slice(0, 200))
+  say(/Neural network on 70,000 rows and 784 columns, on the graphics card/.test(await q.locator('.mlst-running').innerText()), `${at}: what it learned from`)
+  await through(q); say(/Ankle boot/.test(await q.locator('.mlst-analysis').innerText()), `${at}: the kinds have their names in the result`)
+  const back = q.url(); quiet(far, only.title); await far.close()
+  const again = await open(back.slice(back.indexOf(AT)), { api: server.answer }), r = again.page; await result(r); await says(r, /Take Fashion-MNIST and predict the kind of clothes from 784 columns with Neural network on the graphics card/, `${at}: the run is found again with its set`); quiet(again, 'found again'); await again.close()
+
+  const off = await open(at, { api: standIn({ card: false }).answer, size: 'phone' }), o = off.page, line = await soon(() => o.locator('.mlst-card').innerText(), (t) => /off right now/.test(t))
+  say(/off right now/.test(line) && await o.locator('[data-train][disabled]').count() === 1, `${at}: the card is off, and it says so`, line)
+  await o.locator('.mlst-card').getByRole('button', { name: 'Handwritten digits' }).click(); await ready(o); await says(o, /Take Handwritten digits.+ in this browser/s, `${at}: the way to pictures that train here`); quiet(off, 'card off'); await off.close()
+  const away = await open(at, { api: (route) => route.abort() }), lost = await soon(() => away.page.locator('.mlst-card').innerText(), (t) => /does not answer/.test(t)); say(/does not answer/.test(lost), `${at}: the server does not answer, and it says so`, lost); await away.close()
+}
 async function links() {
   const link = await open(`${AT}?model=k-means`), q = link.page
   say(/K-means is chosen/.test(await q.locator('.mlst-head').innerText()), `${AT}?model=: the page says which model is chosen`); await q.locator('.mlst-sample', { hasText: 'Three blobs' }).click(); await ready(q); say(/with K-means/.test(await sentence(q)), `${AT}?model=: and takes it`, await sentence(q)); await link.close()
@@ -355,9 +394,12 @@ async function sizes() {
     for (const name of ['data', 'question', 'columns', 'model', 'where']) { await part(p, name); await look(on, name); await strip(on, name); await shot(on, `studio-${theme}-${name}`) }
     await p.locator('[data-train]').click(); await result(p); await through(p); await p.waitForTimeout(500); await look(on, 'result'); await strip(on, 'result'); await shot(on, `studio-${theme}-result`)
     await on.close()
+    const card = await open(`${AT}?set=fashion-mnist`, { size, theme, calm: theme === 'light', api: standIn().answer }); await ready(card.page)
+    for (const name of ['data', 'model']) { await part(card.page, name); await look(card, `pictures on the card, ${name}`); await strip(card, `pictures on the card, ${name}`); await shot(card, `studio-${theme}-card-${name}`) }
+    await card.close()
   }
 }
 
 export default async function studio() {
-  for (const [name, test] of Object.entries({ waysIn, parts, after, places, ended, beside, large, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+  for (const [name, test] of Object.entries({ waysIn, parts, after, places, ended, beside, large, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
 }
