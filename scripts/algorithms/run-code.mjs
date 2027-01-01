@@ -35,6 +35,23 @@ export function runJs(p, code, inputs, { ms = 3000 } = {}) {
   })
 }
 
+/** The same for hundreds of small inputs: fifty in one run, because starting a run costs more than they do. */
+export function runJsAll(p, code, inputs, { ms = 300 } = {}) {
+  const box = vm.createContext({ console: { log() {} } })
+  vm.runInContext(AT_HAND, box)
+  try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
+  const one = (input) => { const [first, value, other] = expression('js', p, input); return `try { ${first}; const __o = JSON.stringify(plain(${value})); const __c = ${other || 'false'}; __all.push(__c ? { error: __c + ' is not as it was before the call' } : { out: __o }) } catch (e) { __all.push({ error: String(e?.message ?? e) }) }` }
+  const read = (text, time) => JSON.parse(vm.runInContext(`{ const __all = []; ${text}; JSON.stringify(__all) }`, box, { timeout: time })).map((r) => (r.error === undefined ? { out: JSON.parse(r.out) } : r))
+  let endless = 0
+  return cut(inputs, 50).flatMap((list) => {
+    try { return read(list.map(one).join('\n'), ms * 5) } catch { /* one of them does not end */ }
+    return list.map((input) => {
+      if (endless > 4) return { error: 'timed out, like five before it', late: true }
+      try { return read(one(input), ms)[0] } catch (e) { endless++; return { error: String(e?.message ?? e), late: true } }
+    })
+  })
+}
+
 // How much work an input makes: rounds of loops, calls, and what the built-in
 // functions have to walk through.
 const COUNTED = `

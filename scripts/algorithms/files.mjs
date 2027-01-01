@@ -9,7 +9,8 @@ import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { LEVELS, sectionsOf } from '../../src/algorithms/sections.js'
 
-const FOLDER = fileURLToPath(new URL('../../src/algorithms/problems/', import.meta.url)).replaceAll('\\', '/')
+// PROBLEMS=<folder>/ checks the files of another copy, one that somebody is writing in, with the scripts of this one.
+const FOLDER = process.env.PROBLEMS ?? fileURLToPath(new URL('../../src/algorithms/problems/', import.meta.url)).replaceAll('\\', '/')
 
 export const problemFiles = () => readdirSync(FOLDER, { withFileTypes: true }).filter((d) => d.isDirectory())
   .flatMap((d) => readdirSync(FOLDER + d.name).filter((f) => f.endsWith('.js')).map((f) => ({ slug: f.slice(0, -3), section: d.name, file: `${FOLDER}${d.name}/${f}` })))

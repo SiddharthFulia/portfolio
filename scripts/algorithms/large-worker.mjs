@@ -3,14 +3,19 @@ import { parentPort, workerData } from 'node:worker_threads'
 import { inputOf, testsOf } from '../../src/algorithms/code/tests.js'
 import { runJs } from './run-code.mjs'
 
-// The first input that takes too long gets `ms`, the ones behind it `then`. Without it they are left out.
+// `ms` is there once for what takes longer than `then`. What is used up is missing for the
+// next one, but each gets `then` at least. Without `then` all behind the first late one are left out.
 const { file, way, names, ms, then } = workerData
 const { default: p } = await import(file)
 const tests = new Map(testsOf(p).map((t) => [t.name, t]))
 let most = ms
 for (const [i, name] of names.entries()) {
   if (!most) { parentPort.postMessage({ i, error: 'left out', late: true }); continue }
-  const input = inputOf(tests.get(name)), start = performance.now(), [r] = runJs(p, p.approaches[way].code.js, [input], { ms: most }), late = /timed out/.test(r.error)
-  parentPort.postMessage({ i, ...r, late, ms: performance.now() - start })
+  const input = inputOf(tests.get(name)), start = performance.now(), had = most, [r] = runJs(p, p.approaches[way].code.js, [input], { ms: most }), late = /timed out/.test(r.error)
+  if (/array length|allocation failed|maximum size exceeded|Invalid string length/.test(r.error)) r.fault = 'memory'
+  if (/Maximum call stack/.test(r.error)) r.fault = 'deep'
+  const took = performance.now() - start
   if (late) most = then
+  else if (then && took > then) most = Math.max(then, had - took)
+  parentPort.postMessage({ i, ...r, late, ms: took, most })
 }

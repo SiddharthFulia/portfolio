@@ -75,11 +75,15 @@ export function checkReach(p, tests, bad) {
 export const MARGIN = 3
 /** The tests with a size, and what is claimed about them: [{ way, lang, test, slow }]. */
 export const claimsOf = (p, tests, langs = STANDARD) => p.approaches.flatMap((a, way) => langs.flatMap((lang) => tests.filter((t) => t.make).map((test) => ({ way, a, lang, test, slow: slowOn(test, a.id).includes(lang) }))))
+// Out of memory, or a recursion that is too deep: it does not get through either, and it is the size that stops it.
+const TOO_LARGE = /max_size|length_error|bad_array_new|NegativeArraySize|array size exceeds|array length/i
+const tooLarge = (r) => !!r.error && (['memory', 'deep'].includes(r.fault) || TOO_LARGE.test(r.error))
 /** What is wrong with one run: r is { out, ms } or { error, late }. Null when all is well. */
 export function timeComplaint(p, { a, lang, test, slow }, r, want) {
   const { time } = limitsOf(p, lang), last = a === p.approaches.at(-1), at = `${a.id}, ${lang}: “${test.name}”`, most = time / MARGIN
   if (!r) return { late: true, text: `${at} has no answer` }
-  if (r.error && !r.late) return { text: `${at} ends with ${r.error}` }
+  if (slow && tooLarge(r)) return null
+  if (r.error && !r.late) return { text: `${at} ends with ${r.error}${!last && tooLarge(r) ? `. Say so in \`catches\` of that test: '${a.id}', or '${a.id}: ${lang}' when other languages get through` : ''}` }
   if (!r.late && want !== undefined && !sameAnswer(p, r.out, want, test.input)) return { text: `${at} gives ${spell(r.out).slice(0, 80)}, not ${spell(want).slice(0, 80)}` }
   const late = r.late || r.ms > time
   if (slow) return late ? null : { text: `${at} takes ${count(r.ms)} ms of the ${count(time)} it has, and \`catches\` says it is too slow. Take a larger size, or leave ${lang} out there` }
