@@ -23,7 +23,7 @@
 // true. The wrong answers people give fail, the most common one at a sample, and a hidden
 // test finds each of them. <folder> holds gcc/ (w64devkit) and jdk/, unpacked. At most
 // four of these scripts compile at the same time.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, fork } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
@@ -119,7 +119,8 @@ function checkWrong(p, tests, bad) {
     for (const t of found) named.get(t).add(w.name)
     for (const t of tests) if (t.catches?.includes(w.name) && !found.includes(t)) say(`\`catches\` says that “${t.name}” finds it, but it ${late ? 'takes too long or ' : ''}is right there`)
     if (!found.length) say(`passes all ${tests.length} tests. Add samples or hidden tests that find it`)
-    else if (p.hidden && !hidden.length) say(`no hidden test finds it, only ${found.map((t) => t.name).join(', ')}. Make one that does`)
+    // Where a single input shows it, and that one is a sample, there can be no other.
+    else if (p.hidden && !hidden.length && !(w.why && found.length === 1)) say(`no hidden test finds it, only ${found.map((t) => t.name).join(', ')}. Make one that does`)
     else if (found.length < ENOUGH && !w.why) say(`only ${found.length === 1 ? 'one test finds' : `${found.length} tests find`} it: ${found.map((t) => t.name).join(', ')}. Add tests, or say in \`why\` why there cannot be more`)
     else if (found.length >= ENOUGH && w.why) say(`${found.length} tests find it, so \`why\` can go`)
     if (p.hidden && hidden.length && !tests.some((t) => t.catches?.includes(w.name))) say(`no hidden test names it in \`catches\`. These find it: ${hidden.map((t) => t.name).join(', ')}`)
@@ -170,14 +171,18 @@ const claimed = (p, tests, langs) => claimsOf(p, tests, langs).filter((c) => (th
 async function largeRun(p, tests, way, ms) {
   const got = [], { memory } = limitsOf(p, 'js'), then = thorough && timeOf(p, 'js')
   for (let from = 0, most = ms; from < tests.length;) {
+    // A process of its own: a Map that grows without end takes not only a worker with it but the process around it.
     const broken = await new Promise((done) => {
-      let why
-      const w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, names: tests.slice(from).map((t) => t.name), ms: most, then }, resourceLimits: { maxOldGenerationSizeMb: memory } }), start = from
-      w.on('message', (m) => { got[start + m.i] = m; if ('most' in m) most = m.most }); w.on('error', (e) => { why = e }); w.on('exit', () => done(why))
+      const start = from, w = fork(new URL('./algorithms/large-run.mjs', import.meta.url), { execArgv: ['--stack-size=3900', `--max-old-space-size=${memory}`], serialization: 'advanced', stdio: ['ignore', 'ignore', 'pipe', 'ipc'] })
+      let text = ''
+      w.stderr.on('data', (d) => { if (text.length < 1e5) text += d })
+      w.on('message', (m) => { got[start + m.i] = m; if ('most' in m) most = m.most }); w.on('error', (e) => done({ text: String(e) }))
+      w.on('close', (code, signal) => done((code || signal) && { text, memory: /out of memory|Allocation failed|invalid table size/.test(text) }))
+      w.send({ file: pathToFileURL(p.file).href, way, names: tests.slice(from).map((t) => t.name), ms: most, then })
     })
     if (!broken) break
-    if (broken.code !== 'ERR_WORKER_OUT_OF_MEMORY') { got.error = String(broken); break }
-    // It took the worker with it. The tests behind it get another one.
+    if (!broken.memory) { got.error = broken.text.split('\n').find((l) => /Error/.test(l)) ?? (broken.text.slice(0, 300) || 'the process ended by itself'); break }
+    // The tests behind it get another one.
     from = got.length + 1
     got.push({ error: `more than the ${memory} MB it has`, fault: 'memory' })
   }
