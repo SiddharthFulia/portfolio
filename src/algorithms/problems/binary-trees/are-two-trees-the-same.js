@@ -87,6 +87,7 @@ export default {
     { name: 'Smallest and largest value', in: { original: [0, -1000, 1000], copy: [0, -1000, 1000] } },
     { name: 'The middle value on top or not', in: { original: [2, 1, 3], copy: [1, null, 2, null, 3] } },
     { name: '80 levels, only the lowest one wrong', in: { original: branch(80, 3), copy: branch(80, 4) } },
+    { name: 'The same value on the other side', in: { original: [5, 1], copy: [5, null, 1] } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 9)) {

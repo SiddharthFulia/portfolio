@@ -76,18 +76,19 @@ export default {
       yield draw('So the answer is 4.', { good: ['H0', 'D1', 'H1', 'D2', 'H2', 'D0', 'H4', 'D3'] }, { good: [[0, 1], [1, 2], [2, 0], [4, 3]] })
     },
   },
-  cases: [
-    { name: 'Nobody knows anything', in: { helpers: 2, devices: 3, skills: [] } },
-    { name: 'One helper, one device', in: { helpers: 1, devices: 1, skills: [[0, 0]] } },
-    { name: 'All know the same two devices', in: { helpers: 4, devices: 4, skills: [[0, 1], [0, 2], [1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2]] } },
-    { name: 'The last one makes all others move', in: { helpers: 6, devices: 6, skills: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [4, 5], [5, 0]] } },
-    { name: 'A wrong turn before the right one', in: { helpers: 5, devices: 6, skills: [[0, 0], [1, 1], [2, 2], [2, 5], [3, 1], [3, 0], [3, 2], [4, 2]] } },
-    { name: 'A device has changed its owner', in: { helpers: 3, devices: 4, skills: [[0, 0], [0, 1], [0, 3], [1, 0], [2, 0]] } },
-    { name: 'More helpers than devices', in: { helpers: 6, devices: 3, skills: [[0, 0], [1, 0], [2, 1], [3, 0], [3, 1], [4, 2], [5, 2], [5, 1]] } },
-    { name: 'Two separate groups', in: { helpers: 5, devices: 5, skills: [[0, 0], [0, 1], [1, 0], [2, 3], [2, 4], [3, 3], [4, 4], [4, 3]] } },
-    { name: 'A chain in the other direction', in: { helpers: 5, devices: 5, skills: [[4, 4], [4, 3], [3, 3], [3, 2], [2, 2], [2, 1], [1, 4], [0, 1], [0, 0]] } },
+  hidden: [
+    { name: 'Nobody knows anything', in: { helpers: 2, devices: 3, skills: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One helper, one device', in: { helpers: 1, devices: 1, skills: [[0, 0]] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'All know the same two devices', in: { helpers: 4, devices: 4, skills: [[0, 1], [0, 2], [1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The last one makes all others move', in: { helpers: 6, devices: 6, skills: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [4, 5], [5, 0]] }, breaks: 'Code that lets one owner move, but no further.', catches: ['Gives everybody the first free device', 'Lets one owner move, but no further'] },
+    { name: 'A wrong turn before the right one', in: { helpers: 5, devices: 6, skills: [[0, 0], [1, 1], [2, 2], [2, 5], [3, 1], [3, 0], [3, 2], [4, 2]] }, breaks: 'Code that gives everybody the first free device.', catches: ['Gives everybody the first free device'] },
+    { name: 'A device has changed its owner', in: { helpers: 3, devices: 4, skills: [[0, 0], [0, 1], [0, 3], [1, 0], [2, 0]] }, breaks: 'Code that counts who can be used at all and takes the smaller side.', catches: ['Gives everybody the first free device', 'Counts who can be used at all and takes the smaller side'] },
+    { name: 'More helpers than devices', in: { helpers: 6, devices: 3, skills: [[0, 0], [1, 0], [2, 1], [3, 0], [3, 1], [4, 2], [5, 2], [5, 1]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two separate groups', in: { helpers: 5, devices: 5, skills: [[0, 0], [0, 1], [1, 0], [2, 3], [2, 4], [3, 3], [4, 4], [4, 3]] }, breaks: 'Code that gives everybody the first free device.', catches: ['Gives everybody the first free device'] },
+    { name: 'A chain in the other direction', in: { helpers: 5, devices: 5, skills: [[4, 4], [4, 3], [3, 3], [3, 2], [2, 2], [2, 1], [1, 4], [0, 1], [0, 0]] }, breaks: 'Code that begins with those who know the fewest devices.', catches: ['Gives everybody the first free device', 'Lets one owner move, but no further', 'Begins with those who know the fewest devices'] },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Ways that are right but too slow. “Try every choice, one helper after the other” runs out of time here.', catches: ['try-every-choice', 'Gives everybody the first free device', 'Lets one owner move, but no further', 'Counts who can be used at all and takes the smaller side', 'Begins with those who know the fewest devices'], near: ['move-others-along-a-chain: java'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every choice, one helper after the other” runs out of time here.', catches: ['try-every-choice', 'Gives everybody the first free device', 'Lets one owner move, but no further'] },
   ],
-  large: [500, 10000],
   random(r, n) {
     const helpers = n || r.int(1, 6), devices = n || r.int(1, 6), most = n ? 3 * n : Math.min(12, helpers * devices), used = new Map()
     const add = (h, d) => used.set(h * devices + d, [h, d])
