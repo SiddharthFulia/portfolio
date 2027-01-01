@@ -68,7 +68,9 @@ async function settings(slug) {
   for (let i = 0, n = await rail.count(); i < n; i++) { await rail.nth(i).click(); await fine(`the way ${await rail.nth(i).innerText()}`) }
   if (await list.count()) {
     const n = MODELS.find((m) => m.slug === slug).ways
-    for (let i = 0; i < n; i++) { await list.click(); const o = page.locator('.mlm-way-list .ant-select-item-option').nth(i), what = (await o.innerText()).split('\n')[0]; await o.click(); await fine(`the way ${what}`) }
+    const took = new Set() // with the keys, each time one further than the way on the stage, and from the last to the first
+    for (let i = 0; i < n; i++) { await list.click(); await wait(page, 250); await page.keyboard.press('ArrowDown'); await wait(page, 150); const what = (await page.locator('.mlm-way-list .ant-select-item-option-active').innerText()).split('\n')[0]; await page.keyboard.press('Enter'); took.add(what); await fine(`the way ${what}`) }
+    say(took.size === n, `${name}: all ${n} ways are in the list`, [...took].join(', '))
   }
   await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mls-count b'))
   const fold = page.locator('.mlm-controls .mlm-fold'); if (await fold.count()) await fold.click()
@@ -146,6 +148,9 @@ async function below(slug) {
       return lines > 1 && / over Round\. /.test(box.getAttribute('aria-label')) && inked
     }
     say(await until(page, drawn, null, 120000), `${name}: the ways have their curves, with an axis and at least two lines`, await page.evaluate(() => document.querySelector('.mlm-way-plot')?.innerText.slice(0, 120) || 'empty'))
+    await until(page, () => [...document.querySelectorAll('.mlm-way-here')].every((e) => e.textContent.trim()), null, 120000)
+    const [axis, under] = await page.evaluate(() => [/([^.:]+) over Round\. /.exec(document.querySelector('.mlm-way-plot .mls-box')?.getAttribute('aria-label') ?? '')?.[1].trim().toLowerCase(), [...document.querySelectorAll('.mlm-way-here')].map((e) => e.textContent.trim())])
+    say(axis && under.every((t) => t && (!t.includes(', ') || t.split(', ')[1].toLowerCase().startsWith(axis))), `${name}: the number under a way is the one of its curve`, `${axis}: ${under.join(' | ')}`)
   }
   for (const [width, height] of [[1920, 1080], [1366, 768], [744, 1133], [390, 844], [320, 640]]) {
     await page.setViewportSize({ width, height }); await page.evaluate(() => document.querySelectorAll('details.mlm-part').forEach((d) => { d.open = true })); await wait(page, 250)
@@ -249,14 +254,15 @@ async function credits() {
   const shown = SETS.filter((s) => s.source.url && places.has(s.id)).length; console.log(`      sources: ${shown} sets of other people on model pages, ${places.size} sets in all`)
 }
 
+const LOOK = process.env.LOOK // only look at the pages, in more sizes, and press nothing
 export default async function model(names) {
   if (names[0] === 'sources') return credits()
   const all = names.length ? MODELS.filter((m) => names.includes(m.slug)) : MODELS, families = new Set()
   for (const { slug, family } of all) {
     const t = Date.now()
-    await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug)])
+    if (!LOOK) await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug)])
     const whole = !families.has(family); families.add(family)
-    const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light']]
+    const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light'], ...(LOOK ? [['narrow', 'dark'], ['low', 'light'], ['large', 'dark'], ['tablet', 'light']] : [])]
     const see = async () => { while (sizes.length) {
       const [size, theme] = sizes.shift(), on = await ready(`/ml/${slug}`, { size, theme }); await wait(on.page, 700); await shot(on, `${slug}-${theme}`)
       const over = await clear(on.page); say(!over.length, `${on.name}: nothing lies on top of something else`, over.join(', '))
