@@ -101,10 +101,12 @@ function* train(input) {
   own.start = (of) => `${n < input.n ? `A full table of ${input.n} rows is too large, so ${n} rows are drawn by chance. ` : ''}Without any bump the answer is the mean of ${input.target}, ${say(middle)}, everywhere.`;
   return yield* (way === 'centres' ? centres(own) : way === 'descent' ? descend(own) : solve(own));
 }
+/** For the last sentence: a large table was not used as a whole. */
+const drawnOf = (n, all) => (n < all ? `Learned from ${n} of ${all} rows, drawn by chance. ` : '');
 const first = (X, A, d, m) => ({ X: X.slice(0, m * d), A: A.slice(0, m * d) });
 
 /* solve: the rows enter the triangle one after the other, and for the rows so far the answer is exact at any time */
-function* solve({ X, t, n, d, A, k, params, look, spread, pack, paint, start, columns }) {
+function* solve({ X, t, n, all, d, A, k, params, look, spread, pack, paint, start, columns }) {
   const { lambda } = params, T = tableOf(k, A, n, d), own = Float64Array.from({ length: n }, (_, i) => T[i * n + i]), keep = thin(n, 60), of = n + 1;
   const world = look && paint.few ? directions(T, t, n, lambda) : null, half = new Float64Array(n);
   const upTo = (m) => up(T, n, m, half);
@@ -117,7 +119,7 @@ function* solve({ X, t, n, d, A, k, params, look, spread, pack, paint, start, co
   };
   const places = (alpha, whole) => { if (!world) return {}; world.add(alpha); return { surface: world.surface(whole), flow: world.flow(whole) }; };
   let stop = yield look
-    ? { phase: 'start', step: 0, of, say: start(), eq: 'model', put: { n }, values: { loss: spread, error: 2 * spread }, views: { ...places(new Float64Array(0), true), plane: { points: paint.points(() => false), axes: paint.axes, ...paint.answer(pack(first(X, A, d, 0), new Float64Array(0))) }, matrix: paint.table(k, A), bars: paint.bars(new Float64Array(Math.min(n, 14)), (i) => `row ${i + 1}`), ...(world ? { 'series:share': world.share() } : {}) } }
+    ? { phase: 'start', step: 0, of, say: start(), eq: 'model', put: { n }, values: { loss: spread, error: 2 * spread }, views: { ...places(new Float64Array(0), true), plane: { points: paint.points(() => false), axes: paint.axes, none: 'not seen yet', ...paint.answer(pack(first(X, A, d, 0), new Float64Array(0))) }, matrix: paint.table(k, A), bars: paint.bars(new Float64Array(Math.min(n, 14)), (i) => `row ${i + 1}`), ...(world ? { 'series:share': world.share() } : {}) } }
     : { phase: 'start', step: 0, of, values: { loss: spread } };
   let m = 0;
   for (let work = 0; m < n && !stop;) {
@@ -133,13 +135,13 @@ function* solve({ X, t, n, d, A, k, params, look, spread, pack, paint, start, co
   const alpha = upTo(m), now = judge(alpha);
   if (stop) return pack(first(X, A, d, m), alpha);
   yield look
-    ? { phase: 'done', step: of, of, eq: 'solution', put: { lambda, n }, values: { loss: now.loss, error: now.error }, say: `All ${n} weights are known. The mean squared error fell from ${say(2 * spread)} to ${say(now.error)}, and the squared size of the function is ${say(now.size)}.`, views: { plane: { lit: [] }, matrix: { lit: null } } }
+    ? { phase: 'done', step: of, of, eq: 'solution', put: { lambda, n }, values: { loss: now.loss, error: now.error }, say: `${drawnOf(n, all)}All ${n} weights are known. The mean squared error ${sayPair(2 * spread, now.error)}, and the squared size of the function is ${say(now.size)}.`, views: { plane: { lit: [] }, matrix: { lit: null } } }
     : { phase: 'done', step: of, of, values: { loss: now.loss, error: now.error } };
   return pack({ X, A }, alpha);
 }
 
 /* walk: every round all weights move by what their row still misses */
-function* descend({ X, t, n, d, A, k, params, look, spread, pack, paint, start }) {
+function* descend({ X, t, n, all, d, A, k, params, look, spread, pack, paint, start }) {
   const { lambda, rate, rounds } = params, K = tableOf(k, A, n, d), keep = look ? thin(rounds, 110) : () => true;
   let alpha = new Float64Array(n), v = new Float64Array(n).fill(1 / Math.sqrt(n)), top = 1, stop = false, work = 0;
   for (let r = 0; r < 200 && !stop; r++) {                          // the greatest eigenvalue, by multiplying again and again
@@ -160,7 +162,7 @@ function* descend({ X, t, n, d, A, k, params, look, spread, pack, paint, start }
   let now = measure(), best = now.loss, kept = alpha.slice();
   const opening = look ? views(0, true) : null;
   stop = (yield look
-    ? { phase: 'start', step: 0, of: rounds, say: start(), eq: 'model', put: { n }, values: { loss: now.loss, error: now.error }, views: { ...opening, plane: { points: paint.points(), axes: paint.axes, ...opening.plane }, matrix: paint.table(k, A) } }
+    ? { phase: 'start', step: 0, of: rounds, say: start(), eq: 'model', put: { n }, values: { loss: now.loss, error: now.error }, views: { ...opening, plane: { points: paint.points(), axes: paint.axes, none: 'not seen yet', ...opening.plane }, matrix: paint.table(k, A) } }
     : { phase: 'start', step: 0, of: rounds, values: { loss: now.loss, error: now.error } }) || stop;
   work = 0;
   for (let round = 1; round <= rounds && !stop; round++) {
@@ -176,7 +178,7 @@ function* descend({ X, t, n, d, A, k, params, look, spread, pack, paint, start }
     if (!keep(round) && !over) continue;
     const frame = { phase: over ? 'done' : 'descend', step: round, of: rounds, values: { loss: now.loss, error: now.error }, views: views(round, false) };
     if (lost) Object.assign(frame, { eq: 'step', put: { eta: say(step) }, say: `The steps are too long: the error grows with every round. The best function so far is kept.` });
-    else if (over) Object.assign(frame, { eq: 'objective', put: { 'J / n': say(now.loss) }, say: `After ${round} rounds J / n is ${say(now.loss)}.${world ? ` The exact answer has ${say(world.low / n)}.` : ''}` });
+    else if (over) Object.assign(frame, { eq: 'objective', put: { 'J / n': say(now.loss) }, say: `${drawnOf(n, all)}After ${round} ${round === 1 ? 'round' : 'rounds'} J / n is ${say(now.loss)}.${world ? ` The exact answer has ${say(world.low / n)}.` : ''}` });
     else Object.assign(frame, { eq: 'step', put: { eta: say(step), 'y_i - f(x_i)': say(miss), 'alpha_i': say(alpha[far]) }, say: `Round ${round}: row ${far + 1} missed by ${say(miss)}, the most of all. Its weight ${sayPair(old[far], alpha[far])}. J / n is ${say(now.loss)}.` });
     stop = yield frame;
     if (over) break;
@@ -191,7 +193,7 @@ function* centres({ X, t, n, d, A, k, params, rng, look, spread, pack, paint, st
   const left = Float64Array.from(rows, (r) => k(A, r * d, A, r * d, d)), whole = left.reduce((a, v) => Math.max(a, v), 0), G = new Float64Array(asked * most), picked = [], curve = [];
   const sum = () => left.reduce((a, v) => a + Math.max(0, v), 0) / asked, total = sum();
   let stop = yield look
-    ? { phase: 'start', step: 0, of, say: start(), eq: 'model', put: { n }, values: { loss: spread, error: 2 * spread, unexplained: 1 }, views: { plane: { points: paint.points(() => false), axes: paint.axes, ...paint.answer(pack(first(X, A, d, 0), new Float64Array(0))) }, matrix: paint.table(k, A), bars: paint.bars(new Float64Array(Math.min(n, 14)), (i) => `row ${i + 1}`), 'series:share': { title: 'Not explained yet', x: [0], lines: [{ label: 'mean over the rows', y: [1], tone: 'main' }], axes: { x: 'centres', y: 'share' } } } }
+    ? { phase: 'start', step: 0, of, say: start(), eq: 'model', put: { n }, values: { loss: spread, error: 2 * spread, unexplained: 1 }, views: { plane: { points: paint.points(() => false), axes: paint.axes, none: 'not seen yet', ...paint.answer(pack(first(X, A, d, 0), new Float64Array(0))) }, matrix: paint.table(k, A), bars: paint.bars(new Float64Array(Math.min(n, 14)), (i) => `row ${i + 1}`), 'series:share': { title: 'Not explained yet', x: [0], lines: [{ label: 'mean over the rows', y: [1], tone: 'main' }], axes: { x: 'centres', y: 'share' } } } }
     : { phase: 'start', step: 0, of, values: { loss: spread, unexplained: 1 } };
   curve.push(1);
   const keep = thin(most, 50);
@@ -241,7 +243,7 @@ function* centres({ X, t, n, d, A, k, params, rng, look, spread, pack, paint, st
   }
   if (stop) return pack(C, alpha);
   yield look
-    ? { phase: 'done', step: of, of, eq: 'few', put: { m, n }, values: { loss, error, unexplained: curve[curve.length - 1] }, say: `${m} bumps stand for ${n} rows. They explain ${say(100 * (1 - curve[curve.length - 1]), 5)} % of the table, and the mean squared error is ${say(error)}.`, views: { plane: paint.answer(pack(C, alpha)) } }
+    ? { phase: 'done', step: of, of, eq: 'few', put: { m, n }, values: { loss, error, unexplained: curve[curve.length - 1] }, say: `${m === 1 ? '1 bump stands' : `${m} bumps stand`} for ${n} rows. ${m === 1 ? 'It explains' : 'They explain'} ${say(100 * (1 - curve[curve.length - 1]), curve[curve.length - 1] < 0.01 ? 5 : 3)} % of the table, and the mean squared error is ${say(error)}.`, views: { plane: paint.answer(pack(C, alpha)) } }
     : { phase: 'done', step: of, of, values: { loss, error, unexplained: curve[curve.length - 1] } };
   return pack(C, alpha);
 }

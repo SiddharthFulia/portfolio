@@ -203,7 +203,8 @@ function* train(input) {
   const begin = clean(Float64Array.from([...Array(q).fill(Math.log(params.length * Math.sqrt(d))), Math.log(params.signal), Math.log(params.noise)]));
   const settings = (th) => ({ kernel, lengths: Float64Array.from({ length: d }, (_, j) => Math.exp(th[each ? j : 0])), signal: Math.exp(th[q]), noise: Math.exp(th[q + 1]) });
   const climbs = way === 'fixed' ? 0 : params.rounds, starts = way === 'lbfgs' ? params.starts : 1, of = (look ? few : 1) + climbs * starts + 1;
-  const loss0 = evidence(part, begin), nums = (th, loss) => ({ loss, length: Math.exp(th[0]), signal: Math.exp(th[q]), noise: Math.exp(th[q + 1]) });
+  const root = Math.sqrt(d);                                        // inside, √d is part of each length. What is shown is ℓ, as on the slider and in the formula
+  const loss0 = evidence(part, begin), nums = (th, loss) => ({ loss, length: Math.exp(th[0]) / root, signal: Math.exp(th[q]), noise: Math.exp(th[q + 1]) });
   const finish = function* (th, step, loss, stop) {                 // all rows, in their own order, with the settings that were found
     const now = settings(th), A = inLengths(Z, n, d, now.lengths), T = tableOf(kernelOf(now), A, n, d), half = new Float64Array(n), sf = now.signal ** 2;
     for (let i = 0; i < T.length; i++) T[i] *= sf;
@@ -214,18 +215,19 @@ function* train(input) {
     }
     return { X: Float64Array.from(X), A, T, alpha: up(T, n, n, half), d, mean, scale, middle, size, ...now };
   };
-  const word = (j) => columns[j], ell = (th) => { const s = settings(th); return d === 1 ? say(s.lengths[0] * scale[0]) : each ? null : say(s.lengths[0]); };
+  const word = (j) => columns[j], ell = (th) => { const s = settings(th); return d === 1 ? say(s.lengths[0] * scale[0]) : each ? null : say(s.lengths[0] / root); };
 
   /* the prior: what is likely before any row is known */
   const paint = look ? painter({ ...input, kernel }, S, rows, params.length) : null, wideG = (s) => inLengths(apply(paint.G, paint.m, d, S), paint.m, d, s.lengths), world = look && !each ? landscape(part, [begin[0] / Math.LN10, begin[2] / Math.LN10]) : null, others = [];
+  if (world) world.x = world.x.map((v) => v - Math.log10(root));
   let path = [], flow = null;
-  const spot = (th) => [Math.min(world.x[1], Math.max(world.x[0], th[0] / Math.LN10)), Math.min(world.y[1], Math.max(world.y[0], th[q + 1] / Math.LN10))];
+  const spot = (th) => [Math.min(world.x[1], Math.max(world.x[0], (th[0] - Math.log(root)) / Math.LN10)), Math.min(world.y[1], Math.max(world.y[0], th[q + 1] / Math.LN10))];
   const ground = (whole) => (world ? {
     surface: { ...(whole ? { title: world.title, x: world.x, y: world.y, w: world.w, h: world.h, z: world.z, axes: world.axes } : {}), at: path[path.length - 1], path: path.slice(), ...(flow || others.length ? { others: [...(flow ? [{ label: 'gradient flow', path: flow }] : []), ...others] } : {}) },
     flow: { ...(whole ? { title: 'Flow of settings', x: world.x, y: world.y, arrows: world.arrows, axes: world.axes } : {}), at: path[path.length - 1], paths: [...(flow ? [{ points: flow, tone: 'quiet', label: 'gradient flow', dash: true }] : []), ...others.map((o) => ({ points: o.path, tone: o.tone, label: o.label })), { points: path.slice(), tone: 'main', label: 'the steps' }] },
   } : {});
   const bars = (th, grad) => {
-    if (each) { const l = settings(th).lengths, list = Array.from(l, (_, j) => j).sort((a, b) => l[a] - l[b] || a - b).slice(0, 16); return { title: '1 / length', items: list.map((j) => ({ label: word(j), value: 1 / l[j], tone: 'a' })) }; }
+    if (each) { const l = settings(th).lengths, list = Array.from(l, (_, j) => j).sort((a, b) => l[a] - l[b] || a - b).slice(0, 16); return { title: '1 / length', items: list.map((j) => ({ label: word(j), value: root / l[j], tone: 'a' })) }; }
     return { title: 'Slopes', items: ['log length', 'log signal', 'log noise'].map((label, i) => ({ label, value: -grad[i], tone: grad[i] > 0 ? 'b' : 'a' })) };
   };
   const grad = new Float64Array(q + 2);
@@ -237,9 +239,9 @@ function* train(input) {
     if (world) path.push(spot(begin));
     if (world && way === 'ascent' && few <= 110) flow = trueFlow(part, begin, params.rate * params.rounds, clean).map(spot);
     const drawn = paint.plane(know.mu, know.left, s.noise, know.C), surprises = { x: [], y: [] };
-    drawn.plane = { ...drawn.plane, points: paint.points(() => false, true), axes: paint.axes };
-    if (drawn['plane:unsure']) Object.assign(drawn['plane:unsure'], { points: paint.points(() => true, true), axes: paint.axes });
-    stop = yield { phase: 'prior', step: 0, of, eq: 'prior', put: { 'sigma_f': say(s.signal), ell: ell(begin) ?? say(s.lengths[0]) }, say: `No row is known yet. Every curve has the mean ${say(middle)}, and ${target} lies within ± ${say(SURE * size * Math.hypot(s.signal, s.noise))} of it in 95 % of cases.`, values: nums(begin, loss0), views: { ...drawn, matrix: paint.table(A, s.signal ** 2), bars: bars(begin, grad), ...ground(true), 'flow:process': paint.equation(s.lengths[0], s.signal) } };
+    drawn.plane = { ...drawn.plane, points: paint.points(() => false, true), axes: paint.axes, none: 'not seen yet' };
+    if (drawn['plane:unsure']) Object.assign(drawn['plane:unsure'], { points: paint.points(() => true, true), axes: paint.axes, none: 'not seen yet' });
+    stop = yield { phase: 'prior', step: 0, of, eq: 'prior', put: { 'sigma_f': say(s.signal), ell: ell(begin) ?? say(s.lengths[0] / root) }, say: `No row is known yet. Every curve has the mean ${say(middle)}, and ${target} lies within ± ${say(SURE * size * Math.hypot(s.signal, s.noise))} of it in 95 % of cases.${few < n ? ` The picture shows ${few} of ${n} rows.` : ''}`, values: nums(begin, loss0), views: { ...drawn, matrix: paint.table(A, s.signal ** 2), bars: bars(begin, grad), ...ground(true), 'flow:process': paint.equation(s.lengths[0] / root, s.signal) } };
     /* row after row arrives */
     let sum = 0;
     for (let i = 0; i < few && !stop; i++) {
@@ -261,7 +263,7 @@ function* train(input) {
     const drawn = paint.plane(know.mu, know.left, s.noise, know.C);
     drawn.plane = { ...drawn.plane, lit: [] };
     if (!paint.flat) drawn['plane:unsure'].lit = [];
-    return yield { phase: over ? 'done' : 'climb', step, of, eq, put, say: text, values: nums(th, loss), views: { ...drawn, matrix: paint.table(A, s.signal ** 2), bars: bars(th, g), ...ground(false), 'flow:process': paint.equation(s.lengths[0], s.signal) } };
+    return yield { phase: over ? 'done' : 'climb', step, of, eq, put, say: text, values: nums(th, loss), views: { ...drawn, matrix: paint.table(A, s.signal ** 2), bars: bars(th, g), ...ground(false), 'flow:process': paint.equation(s.lengths[0] / root, s.signal) } };
   };
   const told = (th) => { const s = settings(th); return `${each ? '' : `length ${ell(th)}, `}signal ${say(s.signal * size)}, noise ${say(s.noise * size)}`; };
   if (way === 'ascent' && !stop) {
@@ -320,8 +322,8 @@ function* train(input) {
   evidence(part, best.theta, grad);
   if (world && way !== 'fixed') path.push(spot(best.theta));
   const order = each ? Array.from(state.lengths, (_, j) => j).sort((a, b) => state.lengths[a] - state.lengths[b]) : null;
-  const text = way === 'fixed' ? `${few} rows are known, log p / n is ${say(-best.loss)}. The settings stay as they were: ${told(best.theta)}.`
-    : `${starts > 1 ? `Start ${best.go} of ${starts} ends highest` : 'The best settings are kept'}: ${told(best.theta)}. log p / n rose from ${say(-loss0)} to ${say(-best.loss)}.${each ? ` ${word(order[0])} counts most.` : ''}`;
+  const text = way === 'fixed' ? `${few < n ? `The answers use all ${n} rows, the picture shows ${few}. With these ${few} log p / n` : `${few} rows are known, log p / n`} is ${say(-best.loss)}. The settings stay as they were: ${told(best.theta)}.`
+    : `${starts > 1 ? `Start ${best.go} of ${starts} ends highest` : 'The best settings are kept'}: ${told(best.theta)}. log p / n rose from ${say(-loss0)} to ${say(-best.loss)}.${each ? ` ${word(order[0])} counts most.` : ''}${few < n ? ` Learned from ${few} of ${n} rows${each ? '.' : ', the answers use all.'}` : ''}`;
   step = Math.min(step, of);
   yield* show1(0, 0, best.theta, best.loss, grad, text, 'evidence', { n: few, 'log p / n': say(-best.loss) }, true);
   return state;

@@ -320,7 +320,7 @@ function* watched(input, state, pack) {
     const frame = {
       phase: 'store', step: step++, of, eq: 'error', put: { n: m, E: say(loss) }, values: { loss, distances },
       say: m < n ? `${m} rows are kept, nothing else is learned. With them ${errorSays(loss)}.` : `All ${n} rows are kept. Asked about rows that are left out one by one, ${errorSays(loss)}.`,
-      views: { plane: { ...(s ? {} : { axes: paint.axes }), ...planeOf(pictured), points: paint.points(stored, !s) }, 'series:rows': { title: 'Error by rows kept', x: sizes.slice(), lines: [{ label: classes ? 'share of wrong answers' : 'mean squared error', y: curve.slice(), tone: 'main' }], axes: { x: 'rows kept', y: classes ? 'wrong' : 'error' } } },
+      views: { plane: { ...(s ? {} : { axes: paint.axes, none: 'not seen yet' }), ...planeOf(pictured), points: paint.points(stored, !s) }, 'series:rows': { title: 'Error by rows kept', x: sizes.slice(), lines: [{ label: classes ? 'share of wrong answers' : 'mean squared error', y: curve.slice(), tone: 'main' }], axes: { x: 'rows kept', y: classes ? 'wrong' : 'error' } } },
     };
     if (!s) Object.assign(frame.views, { bars: votes(near, far, 0), 'series:k': overK(0), 'series:parts': inParts(0), ...(byTree ? { tree: { title: 'The k-d tree', nodes: [{ id: 0, label: 'all rows', n }] } } : {}) });
     if (yield frame) { state.tree = byTree ? full : null; return pack(); }
@@ -378,8 +378,8 @@ function* watched(input, state, pack) {
   const winner = classes ? best(one, 0, classes) : one[0], height = flat ? (classes ? winner : one[0]) : null;
   const links = near.length <= 40 ? Array.from(near, (r) => { const [a, b] = paint.at(r); return [spot[0], spot[1] ?? height, a, b, classes ? tone(y[r]) : 'main']; }) : null;
   const words = classes ? Array.from(one, (s, c) => [s, c]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 3).map(([s, c]) => `${paint.word(c)} ${say(100 * s)} %`).join(', ') : '';
-  const share = byTree ? ` ${used} of ${n} distances were needed.` : '';
-  if (yield { phase: 'vote', step: step++, of, eq: classes ? 'vote' : 'mean', put: classes ? { k: have, 'hat p_c': say(one[winner]) } : { k: have, 'hat y': say(one[0]) }, say: classes ? `The ${have} nearest say: ${words}.${share}` : `The ${state.closer ? 'weighted mean' : 'mean'} of ${target} over the ${have} nearest is ${say(one[0])}.${share}`, values: { loss, distances }, views: { plane: { marks: mark(height), lit: paint.shown(near), links, ...withLines(paint.reach(zq, reached({ have, far })), []) }, bars: votes(near, far, have), ...(byTree ? { tree: { lit: null } } : {}) } }) return pack();
+  const share = byTree ? ` ${used} of ${n} distances were needed.` : '', who = have === 1 ? 'nearest' : `${have} nearest`, even = classes && Array.from(one).some((s, c) => c !== winner && s === one[winner]) ? ` A tie: ${paint.word(winner)} wins, it stands first.` : '';
+  if (yield { phase: 'vote', step: step++, of, eq: classes ? 'vote' : 'mean', put: classes ? { k: have, 'hat p_c': say(one[winner]) } : { k: have, 'hat y': say(one[0]) }, say: classes ? `The ${who} ${have === 1 ? 'says' : 'say'}: ${words}.${even}${share}` : `The ${state.closer ? 'weighted mean' : 'mean'} of ${target} over the ${who} is ${say(one[0])}.${share}`, values: { loss, distances }, views: { plane: { marks: mark(height), lit: paint.shown(near), links, ...withLines(paint.reach(zq, reached({ have, far })), []) }, bars: votes(near, far, have), ...(byTree ? { tree: { lit: null } } : {}) } }) return pack();
 
   /* every k is tried on the same rows */
   let chosen = state.k;
