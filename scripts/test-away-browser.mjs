@@ -1,5 +1,5 @@
 // The API is gone for 0.7, 5 and 20 seconds while somebody opens a list of Explore, a library or the
-// page of a job. Chrome, and a server that only pretends. Once it says 502 like the web server in front
+// page of a job, or comes back to a film that is still being made. Chrome, and a server that only pretends. Once it says 502 like the web server in front
 // of the real one (without the headers a page may read, so the browser calls it "Failed to fetch"),
 // once it cuts the line.
 //
@@ -15,12 +15,13 @@ const PAGE = process.env.PAGE || 'http://localhost:3170', API = Number(process.e
 const wait = (ms) => new Promise((go) => setTimeout(go, ms))
 
 /* ── The server ── */
-let away = null, answered = [], finished = false   // away: null | 'front' | 'cut'
+let away = null, answered = [], finished = false, missing = null   // away: null | 'front' | 'cut'
 const PICTURE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#888"/></svg>')
 const ANSWERS = {
   '/api/proxy/memes': () => ({ success: true, data: { memes: ['Old owl', 'Two cats', 'A long road'].map((name, i) => ({ id: `${i}`, name, url: PICTURE, width: 40, height: 40, box_count: 2 })) } }),
   '/api/proxy/rickmorty': () => ({ info: { count: 2, pages: 1 }, results: ['Rick Test', 'Morty Test'].map((name, i) => ({ id: i + 1, name, status: 'Alive', species: 'Human', gender: 'Male', origin: { name: 'Earth' }, location: { name: 'Earth' }, image: PICTURE, episode: ['a/1'] })) }),
   '/api/audio/list': () => ({ status: true, data: { items: [{ jobId: 'a1', kind: 'music', prompt: 'A quiet harbour at night', status: 'completed', outputUrl: PICTURE, createdAt: '2027-01-01T10:00:00Z' }], total: 1 } }),
+  '/api/ai-video/status/v1': () => ({ status: true, data: { videoId: 'v1', status: 'processing', prompt: 'A lighthouse in the fog', progress: 30, createdAt: '2027-01-01T10:00:00Z' } }),
   '/api/audio/status/a1': () => ({ status: true, data: { jobId: 'a1', kind: 'music', prompt: 'A quiet harbour at night', status: finished ? 'completed' : 'processing', outputUrl: finished ? PICTURE : null, createdAt: '2027-01-01T10:00:00Z' } }),
 }
 const server = createServer((req, res) => {
@@ -29,6 +30,7 @@ const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://x').pathname, cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*, Authorization, Content-Type, X-Client-Key, X-Workspace-Key, X-Player', 'Access-Control-Allow-Methods': '*' }
   if (req.method === 'OPTIONS') return res.writeHead(204, cors).end()
   answered.push(path)
+  if (missing && path === missing) return res.writeHead(404, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify({ status: false, message: path.includes('cinema') ? 'Cinema project not found' : 'Not found', data: null }))
   if (path.includes('/events/')) return res.writeHead(404, cors).end()
   return res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify((ANSWERS[path] ?? (() => ({ status: true, data: {} })))()))
 }).listen(API)
@@ -38,10 +40,11 @@ let fine = 0, wrong = 0
 const ok = (what, yes, more = '') => { if (yes) fine += 1; else { wrong += 1; console.log(`FAIL ${what} ${more}`) } }
 const browser = await chromium.launch({ channel: 'chrome' })
 /** A page whose server goes the moment it is first asked for `path`, and is back after `gone` ms. */
-async function visit({ to, path, gone, how, owner = false }) {
+async function visit({ to, path, gone, how, owner = false, kept }) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } }), asked = [], page = await context.newPage(), said = []
   await context.route((u) => !['localhost', '127.0.0.1', '[::1]'].includes(u.hostname), (r) => r.abort())
   if (owner) await context.addInitScript(() => localStorage.setItem('sid-vault-token', 'stand-in'))
+  if (kept) await context.addInitScript(([k, v]) => { if (!sessionStorage.getItem('begun')) { sessionStorage.setItem('begun', '1'); localStorage.setItem(k, v) } }, kept)
   let from = 0
   page.on('request', (r) => {
     const url = new URL(r.url()); if (url.port !== `${API}` || url.pathname !== path || r.method() !== 'GET') return
@@ -81,6 +84,18 @@ try {
     const before = v.asked.length; away = how; await wait(gone); finished = true; away = null
     const over = await v.page.getByText('It is ready').first().waitFor({ timeout: 8000 }).then(() => true, () => false), text = await v.page.locator('body').innerText()
     ok(`${name}: it goes on by itself`, over, text.slice(0, 200)); ok(`${name}: no error was shown`, !/did not answer|reach the server|Failed to fetch|502/i.test(text)); ok(`${name}: and it didn't ask all the time`, v.asked.length - before <= gone / 1500 + 4, `${v.asked.length - before}`); await v.end()
+  }
+  // Whoever comes back to a film that is being made while the server is away must find it again afterwards.
+  for (const film of [
+    { name: 'a film at work', to: '/ai/video', path: '/api/ai-video/status/v1', kept: ['sid-aivideo-inflight-job', 'v1'] },
+  ]) {
+    if (!ONLY.test(film.name)) continue
+    const mark = (v) => v.page.evaluate((k) => localStorage.getItem(k), film.kept[0]), asks = async (v, n) => { for (let i = 0; i < 100 && v.asked.length < n; i += 1) await wait(150) }
+    const v = await visit({ ...film, gone: 5000, how: 'front' }); await asks(v, 3); await wait(800)
+    ok(`${film.name}, gone for 5 s: it was asked for`, v.asked.length === 3, `${v.asked.length}`); ok(`${film.name}, gone for 5 s: it isn't forgotten`, await mark(v) === film.kept[1], `${await mark(v)}`)
+    await wait(Math.max(0, 5300 - v.since())); const before = v.asked.length; await v.page.reload({ waitUntil: 'domcontentloaded' }); await asks(v, before + 1); ok(`${film.name}: after a reload it is there again`, v.asked.length > before)
+    ok(`${film.name}: and on the page`, await v.page.waitForFunction((cinema) => (cinema ? /Your draft is back/.test(document.body.innerText) : !!document.querySelector('[data-job], [aria-busy="true"], [role="progressbar"]') || /processing|rendering|at work|making/i.test(document.body.innerText)), film.name === 'a planned film', { timeout: 10_000 }).then(() => true, () => false)); await v.end()
+    missing = film.path; const w = await visit({ ...film, gone: 0 }); await asks(w, 1); await wait(800); ok(`${film.name}, deleted meanwhile: it is forgotten`, w.asked.length === 1 && await mark(w) === null, `${w.asked.length} ${await mark(w)}`); missing = null; await w.end()
   }
 } finally { await browser.close(); server.closeAllConnections(); server.close() }
 console.log(`${fine} checks are fine, ${wrong} are not.`)

@@ -392,13 +392,14 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
     // Resume an in-flight job after a page refresh. If the BE has it as
     // queued/processing → reattach the spinner + start polling. If it already
     // completed → show the finished video. If failed → surface the error.
-    // If gone (404) → silently clear; the BE may have already evicted it.
+    // If gone (404) → silently clear; the BE may have already evicted it. No
+    // answer says nothing about the job: it stays kept for the next visit.
     let inflight
     try { inflight = localStorage.getItem(INFLIGHT_JOB_KEY) } catch {}
     if (inflight) {
       getJobStatus(inflight).then(({ data, error: err }) => {
         if (err || !data) {
-          try { localStorage.removeItem(INFLIGHT_JOB_KEY) } catch {}
+          if (/not found/i.test(err || '')) { try { localStorage.removeItem(INFLIGHT_JOB_KEY) } catch {} }
           return
         }
         if (data.status === 'completed' && data.videoUrl) {
