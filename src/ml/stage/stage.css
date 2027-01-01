@@ -176,9 +176,9 @@
 @container (max-width: 300px) { .mls-again { display: none; } }
 
 /* ── Bars ── */
-.mls-bars { --line: 30px; position: relative; display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr) auto; column-gap: 12px; align-content: start; }
-.mls-bar { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; height: var(--line); border-radius: 8px; font-size: 0.875rem; }
-.mls-bar-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgb(var(--ink-2-c)); }
+.mls-bars { --line: 30px; position: relative; display: grid; grid-template-columns: fit-content(clamp(42%, 100% - 170px, 55%)) minmax(0, 1fr) auto; column-gap: 12px; align-content: start; }
+.mls-bar { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: var(--line); border-radius: 8px; font-size: 0.875rem; }
+.mls-bar-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin-block: 2px; line-height: 1.15; overflow-wrap: anywhere; color: rgb(var(--ink-2-c)); }
 .mls-bar-track { position: relative; height: clamp(5px, calc(var(--line) * 0.46), 14px); }
 .mls-bar-track::before { content: ''; position: absolute; inset: 0; border-radius: 4px; background: rgb(var(--ink-1-c) / 0.055); }
 .mls-bar-fill { position: absolute; inset: 0; background: var(--tone); transition: clip-path 420ms var(--ease-out), background-color 240ms; }
@@ -193,7 +193,6 @@
 .mls-bars:has(.mls-bar-rule) { margin-top: 20px; }
 .mls-bars[data-small] { grid-template-columns: 1fr; }
 .mls-bars[data-small] :is(.mls-bar-name, .mls-bar-value) { display: none; }
-.mls-bars[data-two] .mls-bar-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.15; overflow-wrap: break-word; }
 .mls-more { margin: 4px 0 0; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
 .mls-box[data-kind='bars'] { overflow: hidden auto; scrollbar-width: thin; }
 /* More lines than room: the lower edge is soft as long as there is more below. Without anything to scroll the timeline rests and nothing fades. */

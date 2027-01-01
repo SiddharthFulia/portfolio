@@ -1,17 +1,22 @@
 // bars: one line for each thing, as long as its value. Plain elements: the browser glides them.
 import { label, num, plural } from '../fmt.js'
 
-const TOP = 60
+const TOP = 60, AIR = 4, RULE = 20
+/** How wide the column of names may become: as in stage.css. */
+const roomOf = (w) => Math.max(w * 0.42, Math.min(w - 170, w * 0.55))
+/** About how high a name stands. Each number counts as four signs, so that the box stays as it is while the numbers change. */
+const about = (q, room) => Math.ceil((label(q.label ?? '').replace(/[\d.,]+/g, '0000').length * 7.3) / room) * 16 + AIR
 const make = (tag, cls, to) => { const e = document.createElement(tag); e.className = cls; to?.append(e); return e }
 
 class Bars {
   constructor(box, env, host) { this.box = box; this.env = env; this.host = host; this.rows = []; this.lo = 0; this.hi = 0; this.hover = null; this.list = make('div', 'mls-bars', box); if (env.small) this.list.dataset.small = '' }
-  size(w, h) { this.w = w; this.h = h; this.#crowd() }
-  look() {}
+  size(w, h) { this.anew ||= w !== this.w; this.w = w; this.h = h; this.#crowd() }
+  look() { this.anew = true; this.#crowd() } // also when the fonts have come
   draw() {}
   to(view) {
     const items = (view?.items ?? []).slice(0, TOP), { list, rows } = this
     this.items = items; this.full = view?.items ?? []
+    if (rows.length !== items.length) this.anew = true
     while (rows.length > items.length) rows.pop().line.remove()
     while (rows.length < items.length) {
       const line = make('div', 'mls-bar', list), name = make('span', 'mls-bar-name', line), track = make('span', 'mls-bar-track', line)
@@ -32,7 +37,7 @@ class Bars {
     list.style.setProperty('--zero', `${zero}%`)
     items.forEach((q, i) => {
       const r = rows[i], v = Number.isFinite(q.value) ? q.value : 0, a = at(v), text = num(Math.abs(q.value) < tiny ? 0 : q.value)
-      if (r.label !== q.label) { r.label = q.label; r.name.textContent = r.name.title = label(q.label) }
+      if (r.label !== q.label) { r.label = q.label; this.anew = true; r.name.textContent = r.name.title = label(q.label) }
       if (r.text !== text) r.value.textContent = r.text = text
       r.fill.style.setProperty('--tone', `var(--ml-${q.tone ?? (lo < 0 ? (v < 0 ? 'cool' : 'warm') : 'main')})`)
       r.fill.style.clipPath = v < 0 ? `inset(0 ${100 - zero}% 0 ${a}% round 4px 0 0 4px)` : `inset(0 ${100 - a}% 0 ${zero}% round 0 4px 4px 0)`
@@ -48,11 +53,15 @@ class Bars {
     this.more.hidden = this.full.length <= TOP; this.more.textContent = `and ${plural(this.full.length - TOP, 'more', 'more')} in the table`
     this.#crowd()
   }
-  // Many bars in a low box stand closer together.
+  // Many bars in a low box stand closer together. A long name goes over several lines and its row is as high as it needs.
   #crowd() {
-    if (!this.h || !this.rows.length) return
-    const line = Math.max(this.env.small ? 6 : 22, Math.min(34, Math.floor(this.h / this.rows.length)))
-    this.list.style.setProperty('--line', `${line}px`); this.list.toggleAttribute('data-two', line >= 32) // room for a long name in two lines
+    const { h, rows, env } = this
+    if (!h || !rows.length) return
+    if (this.anew && !env.small) { for (const r of rows) r.need = r.name.offsetHeight + AIR; this.anew = !this.list.offsetHeight }
+    const least = env.small ? 6 : 22, room = h - (this.rule ? RULE : 0)
+    let line = Math.max(least, Math.min(34, Math.floor(room / rows.length)))
+    if (!env.small) while (line > least && rows.reduce((sum, r) => sum + Math.max(line, r.need), 0) > room) line--
+    if (line !== this.line) this.list.style.setProperty('--line', `${this.line = line}px`)
   }
   at(px, py) {
     const b = this.box.getBoundingClientRect(), y = b.top + py
@@ -70,7 +79,10 @@ export default {
   name: 'Values',
   make: (box, env, host) => new Bars(box, env, host),
   own: true,       // as high as its lines
-  high: (w, room, view) => Math.min(TOP, Math.max(1, view?.items?.length ?? 1)) * (w < 420 ? 33 : 30) + 4,
+  high: (w, room, view, { small } = {}) => {
+    const line = w < 420 ? 33 : 30, items = view?.items?.length ? view.items.slice(0, TOP) : [{}], names = roomOf(w)
+    return items.reduce((sum, q) => sum + Math.max(line, small ? 0 : Math.min(4 * 16 + AIR, about(q, names))), 4) + (Number.isFinite(view?.line?.value) ? RULE : 0)
+  },
   words: (view) => { const q = view?.items ?? []; return q.length ? `${plural(q.length, 'bar')}. ${q.slice(0, 12).map((b) => `${b.label ?? 'No name'}: ${num(b.value)}`).join('. ')}.` : 'No bars yet.' },
   table: (view) => { const q = view?.items ?? [], span = q.some((b) => Number.isFinite(b.low)); return { head: ['Name', 'Value', ...(span ? ['From', 'To'] : [])], count: q.length, row: (i) => [String(q[i].label ?? ''), num(q[i].value, 4), ...(span ? [num(q[i].low), num(q[i].high)] : [])] } },
 }
