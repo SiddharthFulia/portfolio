@@ -444,9 +444,9 @@ if (!names.length) {
   for (const e of hub.errors) say(false, `an error on the overview: ${e}`)
   await hub.context().close()
 
-  // Plays by itself, once, and stands still for those who want that.
+  // Plays by itself, once, as soon as it is in view (it stands below the question), and stands still for those who want that.
   const calm = await open(), lively = await open({ still: false })
-  for (const x of [calm, lively]) { await x.goto(at); await x.waitForSelector('.alg-stage'); await x.waitForTimeout(6500) }
+  for (const x of [calm, lively]) { await x.goto(at); await x.waitForSelector('.alg-question .alg-stage'); await x.evaluate(() => document.querySelector('.alg-question .alg-stage').scrollIntoView({ block: 'center' })); await x.waitForTimeout(6500) }
   const step = (x) => x.locator('.alg-question .alg-count').textContent()
   say((await step(calm)).startsWith('1 /'), `with less motion the question stands still: ${await step(calm)}`)
   say(!(await step(lively)).startsWith('1 /'), `otherwise it plays: ${await step(lively)}`)
