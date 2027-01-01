@@ -14,7 +14,7 @@
 // stuck    the row goes along under the header; pressed there, the new list starts right below it
 // search   the field that looks through all kinds, and a word that several of them have
 export const PAGES = [
-  { path: '/codex', label: 'Kinds of games', cards: '#codex-games [data-stay]', address: '#', stuck: true, search: ['Search games', 'ch'], old: ['/codex#codex-physics', 'Physics'] },
+  { path: '/codex', label: 'Kinds of games', cards: '#codex-games [data-stay]:not([data-stay="play-table"])', address: '#', stuck: true, search: ['Search games', 'ch'], old: ['/codex#codex-physics', 'Physics'] },
   { path: '/tools', label: 'Kinds of tools', cards: '.tl-shelf .tl-card', address: '#', stuck: true, own: 'All' },
   { path: '/algorithms?view=problems', label: 'Level', address: '&level=' },
   { path: '/algorithms?view=lessons', label: 'Filter lessons', cards: '#lessons [data-stay]', address: '&kind=', stuck: true },
