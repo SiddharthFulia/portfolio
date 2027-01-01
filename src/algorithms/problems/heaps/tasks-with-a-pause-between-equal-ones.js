@@ -159,7 +159,7 @@ import java.util.*;
 class Solution {
   static int fewestMinutes(String tasks, int pause) {
     int[] left = new int[26], allowed = new int[26];
-    for (char kind : tasks.toCharArray()) left[kind - 'a']++;    //@ count
+    for (int i = 0; i < tasks.length(); i++) left[tasks.charAt(i) - 'a']++;  //@ count
     int minute = 0;
     for (int still = tasks.length(); still > 0; ) {
       minute++;                                      //@ rest
@@ -317,7 +317,7 @@ import java.util.*;
 class Solution {
   static int fewestMinutes(String tasks, int pause) {
     int[] counts = new int[26];
-    for (char kind : tasks.toCharArray()) counts[kind - 'a']++;        //@ count
+    for (int i = 0; i < tasks.length(); i++) counts[tasks.charAt(i) - 'a']++;  //@ count
     PriorityQueue<Integer> heap = new PriorityQueue<>(Collections.reverseOrder());
     for (int left : counts) if (left > 0) heap.add(left);              //@ count
     Deque<int[]> line = new ArrayDeque<>();
@@ -428,7 +428,7 @@ function fewestMinutes(tasks, pause) {
 class Solution {
   static int fewestMinutes(String tasks, int pause) {
     int[] counts = new int[26];
-    for (char kind : tasks.toCharArray()) counts[kind - 'a']++;   //@ count
+    for (int i = 0; i < tasks.length(); i++) counts[tasks.charAt(i) - 'a']++;  //@ count
     int most = 0, ties = 0;
     for (int count : counts) most = Math.max(most, count);        //@ count
     for (int count : counts) if (count == most) ties++;           //@ ties

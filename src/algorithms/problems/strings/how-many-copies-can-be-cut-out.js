@@ -388,7 +388,8 @@ class Solution {
       border[i] = k;                                 //@ table
     }
     int k = 0, count = 0;
-    for (char letter : strip.toCharArray()) {
+    for (int i = 0; i < strip.length(); i++) {
+      char letter = strip.charAt(i);
       while (k > 0 && letter != word.charAt(k)) {    //@ back
         k = border[k - 1];                           //@ back
       }

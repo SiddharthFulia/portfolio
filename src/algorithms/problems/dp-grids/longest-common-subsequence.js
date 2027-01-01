@@ -331,7 +331,8 @@ class Solution {
   static int longestCommon(String a, String b) {
     int m = b.length();
     int[] above = new int[m + 1];                    //@ begin
-    for (char x : a.toCharArray()) {
+    for (int i = 0; i < a.length(); i++) {
+      char x = a.charAt(i);
       int[] row = new int[m + 1];                    //@ row
       for (int j = 1; j <= m; j++) {
         if (x == b.charAt(j - 1)) {

@@ -130,7 +130,8 @@ class Solution {
   static boolean canLay(String box, String sign) {
     int m = box.length();
     boolean[] used = new boolean[m];                            //@ begin
-    for (char c : sign.toCharArray()) {
+    for (int i = 0; i < sign.length(); i++) {
+      char c = sign.charAt(i);
       int k = 0;
       while (k < m && (used[k] || box.charAt(k) != c)) k++;     //@ search
       if (k == m) {

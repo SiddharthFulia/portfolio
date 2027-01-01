@@ -375,7 +375,8 @@ class Solution {
   static long waysToRead(String sign, String word) {
     long[] ways = new long[word.length() + 1];
     ways[0] = 1;                                 //@ begin
-    for (char x : sign.toCharArray()) {          //@ letter
+    for (int i = 0; i < sign.length(); i++) {  //@ letter
+      char x = sign.charAt(i);
       for (int k = word.length(); k > 0; k--) {
         if (word.charAt(k - 1) == x) ways[k] += ways[k - 1];   //@ add
       }

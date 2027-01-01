@@ -146,7 +146,7 @@ import java.util.*;
 class Solution {
   static String smallestOnce(String letters) {
     Set<Character> missing = new HashSet<>();      //@ begin
-    for (char letter : letters.toCharArray()) missing.add(letter);
+    for (int i = 0; i < letters.length(); i++) missing.add(letters.charAt(i));
     StringBuilder word = new StringBuilder();
     int start = 0;                                 //@ begin
     while (!missing.isEmpty()) {

@@ -535,7 +535,8 @@ class Solution {
   static int fewestOff(String first, String second) {
     int m = second.length();
     int[] best = new int[m + 1];                     //@ begin
-    for (char x : first.toCharArray()) {
+    for (int i = 0; i < first.length(); i++) {
+      char x = first.charAt(i);
       int corner = 0;                                //@ letter
       for (int j = 1; j <= m; j++) {
         int old = best[j];

@@ -485,7 +485,8 @@ class Solution {
   static boolean chainFits(String chain, String plan) {
     Set<Integer> places = new HashSet<>();
     put(places, plan, 0);                        //@ begin
-    for (char bead : chain.toCharArray()) {
+    for (int i = 0; i < chain.length(); i++) {
+      char bead = chain.charAt(i);
       Set<Integer> after = new HashSet<>();
       for (int j : places) {
         if (j == plan.length()) continue;        //@ lift
