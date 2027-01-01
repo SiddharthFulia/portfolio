@@ -1,6 +1,8 @@
 // pictures: small grey pictures in lines: digits, what a network makes of noise, what a code is turned back into.
+// With tone 'one-sided' they are maps and no photographs: from the ground of the page to a strong blue, as in a matrix.
 import { num, plural } from '../fmt.js'
 import { Blend, clamp, halo, Pane } from '../paint.js'
+import { oneSided } from '../theme.js'
 
 const NONE = []
 /** How many stand in a line, how large one is, and what lies between them. */
@@ -21,8 +23,10 @@ class Pictures extends Pane {
   to(view, k) {
     const v = this.view = view ?? {}, n = (v.w ?? 0) * (v.h ?? 0) * (v.count ?? 0), key = `${v.w} ${v.h} ${v.count} ${v.cols}`
     this.v.set(v.values ?? NONE, k, n); this.still = false
+    this.map = v.tone === 'one-sided'
     if (key !== this.key) { this.key = key; if (this.w) this.fit() }
   }
+  look() { this.scale = null; this.still = false; super.look() }
   fit() {
     const { view: v, w, h } = this
     if (!v || !w) return
@@ -57,7 +61,11 @@ class Pictures extends Pane {
     if (this.still && k === 1) return
     if (all.width !== v.w || all.height !== high || !this.image) { all.width = v.w; all.height = high; this.image = all.getContext('2d').createImageData(v.w, high); this.image.data.fill(255) }
     const d = this.image.data, { from, to } = this.v
-    for (let i = 0, o = 0; i < n; i++, o += 4) { const q = from[i] + (to[i] - from[i]) * k; d[o] = d[o + 1] = q; d[o + 2] = q * 0.98 + 5 }
+    if (this.map) {
+      if (!this.scale) { const f = oneSided(this.theme, 'cool'); this.scale = new Uint8ClampedArray(768); for (let i = 0; i < 256; i++) this.scale.set(f(i / 255), i * 3) }
+      const s = this.scale
+      for (let i = 0, o = 0; i < n; i++, o += 4) { const q = clamp(Math.round(from[i] + (to[i] - from[i]) * k), 0, 255) * 3; d[o] = s[q]; d[o + 1] = s[q + 1]; d[o + 2] = s[q + 2] }
+    } else for (let i = 0, o = 0; i < n; i++, o += 4) { const q = from[i] + (to[i] - from[i]) * k; d[o] = d[o + 1] = q; d[o + 2] = q * 0.98 + 5 }
     all.getContext('2d').putImageData(this.image, 0, 0)
     this.still = k === 1
   }
@@ -67,7 +75,7 @@ class Pictures extends Pane {
     const c = Math.floor((px - a.x + a.gap / 2) / (a.size + a.gap)), r = Math.floor((py - a.y + a.gap / 2) / (a.high + a.words + a.gap)), i = r * a.cols + c
     if (c < 0 || r < 0 || c >= a.cols || i >= v.count) return null
     const q = clamp(Math.floor(((px - this.X(i)) / a.size) * v.w), 0, v.w - 1), s = clamp(Math.floor(((py - this.Y(i)) / a.high) * v.h), 0, v.h - 1)
-    return { key: { i }, x: this.X(i) + a.size / 2, y: this.Y(i) + a.high / 2, title: v.captions?.[i] !== undefined ? `Picture ${i + 1}: ${v.captions[i]}` : `Picture ${i + 1}`, rows: [['Place', `${q + 1}, ${s + 1}`], ['Light', `${num(v.values?.[(i * v.h + s) * v.w + q])} of 255`]] }
+    return { key: { i }, x: this.X(i) + a.size / 2, y: this.Y(i) + a.high / 2, title: v.captions?.[i] !== undefined ? `Picture ${i + 1}: ${v.captions[i]}` : `Picture ${i + 1}`, rows: [['Place', `${q + 1}, ${s + 1}`], [this.map ? 'Strength' : 'Light', `${num(v.values?.[(i * v.h + s) * v.w + q])} of 255`]] }
   }
 }
 
@@ -76,5 +84,5 @@ export default {
   make: (box, env) => new Pictures(box, env),
   high(w, room, view) { const n = view?.count ?? 1, cols = view?.cols ?? Math.min(n, Math.max(2, Math.round(w / (n > 40 ? 40 : 72)))), gap = view?.cols && n >= 100 ? 0 : 8, one = Math.min(132, (w - gap * (cols - 1)) / cols) * ((view?.h ?? 1) / (view?.w ?? 1)); return clamp(Math.ceil(n / cols) * (one + gap + (view?.captions ? 18 : 0)) + 4, 90, Math.max(room, 360)) },
   words: (view) => (view?.count ? `${plural(view.count, 'picture')} of ${view.w} by ${view.h} points${view.captions ? `: ${Array.from(view.captions).slice(0, 20).join(', ')}` : ''}.` : 'No pictures yet.'),
-  table(view) { const { w = 1, h = 1, count = 0, values = NONE } = view ?? {}; return { head: ['Picture', ...(view?.captions ? ['Name'] : []), 'Mean light', 'Brightest'], count, row: (i) => { let s = 0, m = 0; for (let q = i * w * h; q < (i + 1) * w * h; q++) { s += values[q]; m = Math.max(m, values[q]) } return [String(i + 1), ...(view.captions ? [String(view.captions[i] ?? '')] : []), num(s / (w * h)), num(m)] } } },
+  table(view) { const { w = 1, h = 1, count = 0, values = NONE } = view ?? {}; return { head: ['Picture', ...(view?.captions ? ['Name'] : []), ...(view?.tone === 'one-sided' ? ['Mean strength', 'Strongest'] : ['Mean light', 'Brightest'])], count, row: (i) => { let s = 0, m = 0; for (let q = i * w * h; q < (i + 1) * w * h; q++) { s += values[q]; m = Math.max(m, values[q]) } return [String(i + 1), ...(view.captions ? [String(view.captions[i] ?? '')] : []), num(s / (w * h)), num(m)] } } },
 }
