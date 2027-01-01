@@ -69,7 +69,7 @@ export default function Tables({ turn, head }) {
           )
         })}
       </ul>
-      <p className="hs-note"><DatabaseOutlined aria-hidden /> Who it was and what they wrote stand in the tables that are only counted. Nobody can open those here, also not with a question of their own.</p>
+      <p className="hs-note"><DatabaseOutlined aria-hidden /> People and their code are only counted here.</p>
     </section>
   )
 }
