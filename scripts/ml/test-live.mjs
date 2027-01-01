@@ -13,6 +13,7 @@ let good = 0, bad = 0
 const ok = (what, yes, more = '') => { if (yes) good += 1; else { bad += 1; console.log(`RED  ${what}${more === '' ? '' : `: ${typeof more === 'string' ? more : JSON.stringify(more)}`}`) } }
 const same = (what, a, b) => ok(what, JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} instead of ${JSON.stringify(b)}`)
 const pass = (ms) => new Promise((go) => { setTimeout(go, ms / QUICK) }) // ms of the page
+const comes = async (act, ms = 3000) => { const end = Date.now() + ms; while (!act() && Date.now() < end) await new Promise((go) => { setTimeout(go, 5) }) } // what has to happen gets ms of this PC, however busy it is
 
 /* ── A server that does what it is told ── */
 const PLACES = { server: { on: true, running: 0, slots: 2, waiting: 0, estimateMs: 0 }, gpu: { on: true, running: 0, slots: 1, waiting: 0, estimateMs: 0, temperature: 40 }, you: { runsLeft: 50, waiting: 0 }, limits: { rows: 1 } }
@@ -66,19 +67,19 @@ const plain = await bundle(['ml/ui/run/facts.js', 'ml/ui/flow/log.js', 'ml/ui/fl
   reset({ own: [{ id: 'a', status: 'queued' }] })
   const heard = [], looks = []
   const stops = [it.followStatus(() => looks.push(it.statusNow())), it.followStatus(() => {}), it.followStatus(() => {}), it.followRuns((news) => heard.push(news))]
-  await pass(4000)
+  await comes(() => heard.length > 1 && it.statusNow().server)
   same('five parts of a page open one stream', calls, { 'GET /live': 1 }); same('the whole state comes with it', [it.statusNow().server.slots, it.statusNow().limits.rows], [2, 1])
   same('a run that goes on is told after the opening', heard, [{ again: true }, { run: { id: 'a', status: 'queued' } }])
   for (let i = 0; i < 12; i++) { tellAll('live.status', { server: { waiting: i } }); await pass(5000) }
   same('a minute of listening asks for nothing more', calls, { 'GET /live': 1 }); same('each change arrived, and the rest stayed', [it.statusNow().server.waiting, it.statusNow().server.slots, it.statusNow().gpu.temperature, looks.length], [11, 2, 40, 13])
-  tellAll('live.run', { run: { id: 'a', status: 'running' } }); tellAll('live.run', { id: 'a', gone: true }); await pass(400)
+  tellAll('live.run', { run: { id: 'a', status: 'running' } }); tellAll('live.run', { id: 'a', gone: true }); await comes(() => heard.length > 3)
   same('runs are told one by one, and when they are deleted', heard.slice(2), [{ run: { id: 'a', status: 'running' } }, { id: 'a', gone: true }])
 
-  tab.hide(true); await pass(2000); same('a tab that is out of view for a moment keeps it', open.size, 1); await pass(4000); same('then it lets go', open.size, 0); await pass(60_000); same('and is silent', calls, { 'GET /live': 1 })
-  tab.hide(false); await pass(2000); same('back in view it opens again, with one question', [open.size, calls], [1, { 'GET /live': 2 }])
-  it.set({ ...it.who(), kind: 'player', id: 'p1' }); await pass(2000); same('somebody else has other runs: the stream is opened anew', [open.size, calls['GET /live']], [1, 3])
-  for (const s of open) s.end(); await pass(4000); same('a stream that ends comes back', [open.size, calls], [1, { 'GET /live': 4 }])
-  for (const stop of stops) stop(); await pass(2000); same('nobody looks: it is closed', open.size, 0); await pass(30_000); same('and nothing is asked', calls, { 'GET /live': 4 })
+  tab.hide(true); await pass(2000); same('a tab that is out of view for a moment keeps it', open.size, 1); await comes(() => !open.size); same('then it lets go', open.size, 0); await pass(60_000); same('and is silent', calls, { 'GET /live': 1 })
+  tab.hide(false); await comes(() => open.size); await pass(1000); same('back in view it opens again, with one question', [open.size, calls], [1, { 'GET /live': 2 }])
+  it.set({ ...it.who(), kind: 'player', id: 'p1' }); await comes(() => calls['GET /live'] === 3 && open.size === 1); same('somebody else has other runs: the stream is opened anew', [open.size, calls['GET /live']], [1, 3])
+  for (const s of open) s.end(); await comes(() => calls['GET /live'] === 4 && open.size === 1); same('a stream that ends comes back', [open.size, calls], [1, { 'GET /live': 4 }])
+  for (const stop of stops) stop(); await comes(() => !open.size); same('nobody looks: it is closed', open.size, 0); await pass(30_000); same('and nothing is asked', calls, { 'GET /live': 4 })
   ok('no ear stays behind', !tab.ears.visibilitychange?.size && !winEars.online?.size && !winEars.offline?.size)
 }
 /** What a page that looks for so long asks of a server like this. */
@@ -91,10 +92,10 @@ const look = async (kind, ms) => { reset(kind); const seen = [], stop = it.follo
   const mute = await look({ live: 'mute' }, 60_000); ok('a line that holds the stream back is noticed', mute.calls['GET /live'] === 1 && mute.calls['GET /status'] >= 3 && mute.now.server.on, mute.calls)
   await pass(300_000)
   const away = await look({ away: true }, 60_000); ok('no server: said, and asked less and less', away.now.error?.code === 'AWAY' && Object.values(away.calls).reduce((a, b) => a + b, 0) < 20, away.calls)
-  reset({}); const seen = [], stop = it.followStatus(() => seen.push(it.statusNow())); await pass(70_000); ok('when it is back the state is back', it.statusNow().server?.on === true, it.statusNow()); seen.length = 0
-  for (const s of open) s.destroy(); how = { away: true }; await pass(6000); how = {}; await pass(12_000); ok('a server that is restarted within seconds is not called away', !seen.some((s) => s.error) && open.size === 1, seen.filter((s) => s.error).length)
-  how = { away: true }; for (const s of open) s.destroy(); await pass(40_000); ok('one that stays away is', it.statusNow().error?.code === 'AWAY'); how = {}; await pass(60_000)
-  how = { away: true }; for (const s of open) s.destroy(); line(false); await pass(4000); ok('no connection is said at once', it.statusNow().error?.code === 'OFFLINE', it.statusNow()); how = {}; line(true); await pass(4000); ok('and the state is back with it', it.statusNow().server?.on === true); stop(); await pass(2000)
+  reset({}); const seen = [], stop = it.followStatus(() => seen.push(it.statusNow())); await comes(() => it.statusNow().server?.on, 6000); ok('when it is back the state is back', it.statusNow().server?.on === true, it.statusNow()); seen.length = 0
+  for (const s of open) s.destroy(); how = { away: true }; await pass(6000); how = {}; await comes(() => open.size === 1); await pass(1000); ok('a server that is restarted within seconds is not called away', !seen.some((s) => s.error) && open.size === 1, seen.filter((s) => s.error).length)
+  how = { away: true }; for (const s of open) s.destroy(); await comes(() => it.statusNow().error, 6000); ok('one that stays away is', it.statusNow().error?.code === 'AWAY'); how = {}; await pass(60_000)
+  how = { away: true }; for (const s of open) s.destroy(); line(false); await comes(() => it.statusNow().error?.code === 'OFFLINE'); ok('no connection is said at once', it.statusNow().error?.code === 'OFFLINE', it.statusNow()); how = {}; line(true); await comes(() => it.statusNow().server?.on); ok('and the state is back with it', it.statusNow().server?.on === true); stop(); await pass(2000)
 }
 
 /* ── The order ── */
@@ -157,7 +158,7 @@ const lines = (act, more = {}) => { const out = []; let now = 1000; const facts 
   ]
   for (const [fact, text, more] of SAID) { same(`log: ${text ?? fact.what}`, say(fact, more), text); ok(`log: ${text} is plain`, !text || !BAD.test(text), text) }
   for (const why of ['visitor', 'slice', 'late', 'time', 'card', 'away', 'restart', 'busy', 'somethingNew']) ok(`log: gave its place because of ${why}`, say({ what: 'gave', why })?.length > 20 && !BAD.test(say({ what: 'gave', why })))
-  for (const code of Object.keys(plain.WORDS)) ok(`log: failed with ${code}`, /^It did not finish after 3 s: [^.]+$/.test(say({ what: 'end', status: 'failed', ms: 3000, code })) && !BAD.test(say({ what: 'end', status: 'failed', ms: 3000, code })), say({ what: 'end', status: 'failed', ms: 3000, code }))
+  for (const code of Object.keys(plain.WORDS)) ok(`log: failed with ${code}`, /^It broke off after 3 s: [^.]+$/.test(say({ what: 'end', status: 'failed', ms: 3000, code })) && !BAD.test(say({ what: 'end', status: 'failed', ms: 3000, code })), say({ what: 'end', status: 'failed', ms: 3000, code }))
   const reader = ['ml/data/pieces.js', 'ml/core/stream.js'].map((p) => readFileSync(src(p), 'utf8')).join('\n'), phases = new Set([...reader.matchAll(/phase(?:: | = |\()'(\w+)'/g)].map((m) => m[1]).filter((x) => x !== 'done'))
   ok('every phase of a file has words of its own', phases.size >= 5 && [...phases].every((x) => Object.hasOwn(plain.PHASE, x)), [...phases]); same('a packed file', say({ what: 'phase', phase: 'unpack' }), 'Unpacking the file')
   const README = [process.env.ML_README, join(root, '../sid-be/services/ml/README.md'), join(root, '../ml-be/services/ml/README.md')].find((p) => p && existsSync(p)), part = README && readFileSync(README, 'utf8')

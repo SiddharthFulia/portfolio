@@ -43,7 +43,7 @@ const SAY = {
   saved: ({ bytes }) => `The trained model is kept${bytes > 0 ? `, ${size(bytes)}` : ''}`,
   end: ({ status, ms, code }) => {
     const after = ms > 0 ? ` after ${time(ms)}` : ''
-    if (status === 'failed') return `It did not finish${after}: ${wordsFor(code ?? 'FAILED').title.replace(/^./, (c) => c.toLowerCase())}`
+    if (status === 'failed') return `It broke off${after}: ${wordsFor(code ?? 'FAILED').title.replace(/^./, (c) => c.toLowerCase())}`
     if (status === 'stopped') return `Stopped${after}`
     return EARLY[code] ? `Ended early${after}, ${EARLY[code]}` : `Done${after}`
   },
