@@ -63,6 +63,7 @@ const redirects = [
   ...Object.entries(ALIASES).filter(([from]) => !SECOND[from]).map(([from, to]) => move(from, to)),
   move('/coffee', '/contact#coffee'),
   move('/arcade/:slug', '/codex/:slug'),
+  move('/explore/foodish', '/explore/food'),
   move('/simple-game/:id', '/simple-game'),
   move('/laserhands.html', '/hand?mode=laser'),
   move('/algorithms/problems', '/algorithms'),

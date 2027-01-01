@@ -11,6 +11,7 @@
     { "source": "/arcade", "destination": "/codex", "permanent": true },
     { "source": "/coffee", "destination": "/contact#coffee", "permanent": true },
     { "source": "/arcade/:slug", "destination": "/codex/:slug", "permanent": true },
+    { "source": "/explore/foodish", "destination": "/explore/food", "permanent": true },
     { "source": "/simple-game/:id", "destination": "/simple-game", "permanent": true },
     { "source": "/algorithms/problems", "destination": "/algorithms", "permanent": true },
     { "source": "/ai/:id(cv_[^/]+)", "destination": "/ai/chat/:id", "permanent": true },
