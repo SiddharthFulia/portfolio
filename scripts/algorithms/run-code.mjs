@@ -29,6 +29,15 @@ setFlagsFromString('--expose-gc')
 const clear = vm.runInNewContext('gc'), rss = process.memoryUsage.rss
 let left = 0
 export const tidy = () => { if (rss() > Math.max(3e8, left * 1.2)) { clear(); left = rss() } }
+// The clock stops a script, but the processor's time counts: if others kept the machine busy meanwhile, it gets more of the clock.
+// One that fills the memory is slow by the clock too, and gets no more.
+function inTime(text, box, ms) {
+  for (let wait = ms; ; wait *= 3) {
+    const began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
+    try { return { value: vm.runInContext(text, box, { timeout: wait }), ms: took() } }
+    catch (e) { const used = took(); if (!/timed out/.test(e?.message) || used >= ms * 0.9 || wait > ms * 20 || rss() > 6e8) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used }) }
+  }
+}
 export function runJs(p, code, inputs, { ms = 3000 } = {}) {
   tidy()
   const box = vm.createContext({ console: { log() {} } })
@@ -37,9 +46,9 @@ export function runJs(p, code, inputs, { ms = 3000 } = {}) {
   return inputs.map((input) => {
     const [first, value, other] = expression('js', p, input)
     try {
-      const out = JSON.parse(vm.runInContext(`${first};JSON.stringify(plain(${value}))`, box, { timeout: ms })), changed = other && vm.runInContext(other, box, { timeout: ms })
-      return changed ? { error: HAS_CHANGED(changed) } : { out }
-    } catch (e) { return { error: String(e?.message ?? e) } }
+      const ran = inTime(`${first};JSON.stringify(plain(${value}))`, box, ms), out = JSON.parse(ran.value), changed = other && vm.runInContext(other, box, { timeout: 10000 })
+      return changed ? { error: HAS_CHANGED(changed), ms: ran.ms } : { out, ms: ran.ms }
+    } catch (e) { return { error: String(e?.message ?? e), ms: e?.took } }
   })
 }
 
@@ -50,7 +59,7 @@ export function runJsAll(p, code, inputs, { ms = 300 } = {}) {
   vm.runInContext(AT_HAND, box)
   try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
   const one = (input) => { const [first, value, other] = expression('js', p, input); return `try { ${first}; const __o = JSON.stringify(plain(${value})); const __c = ${other || 'false'}; __all.push(__c ? { error: __c + ' is not as it was before the call' } : { out: __o }) } catch (e) { __all.push({ error: String(e?.message ?? e) }) }` }
-  const read = (text, time) => JSON.parse(vm.runInContext(`{ const __all = []; ${text}; JSON.stringify(__all) }`, box, { timeout: time })).map((r) => (r.error === undefined ? { out: JSON.parse(r.out) } : r))
+  const read = (text, time) => JSON.parse(inTime(`{ const __all = []; ${text}; JSON.stringify(__all) }`, box, time).value).map((r) => (r.error === undefined ? { out: JSON.parse(r.out) } : r))
   let endless = 0
   return cut(inputs, 50).flatMap((list) => {
     try { return read(list.map(one).join('\n'), ms * 5) } catch { /* one of them does not end */ }
@@ -64,8 +73,8 @@ export function runJsAll(p, code, inputs, { ms = 300 } = {}) {
 // How much work an input makes: rounds of loops, calls, and what the built-in
 // functions have to walk through.
 const COUNTED = `
-var __n = 0
-var __loop = () => ++__n < 4e7 || (() => { throw new Error('too much work') })()
+let __n = 0 // with var each round would take ten times as long
+const __loop = () => ++__n < 4e7 || (() => { throw new Error('too much work') })()
 for (const [of, names] of [[Array.prototype, ['slice','concat','includes','indexOf','lastIndexOf','splice','shift','unshift','fill','join','reverse','map','filter','forEach','reduce','some','every','find','findIndex']], [String.prototype, ['slice','substring','includes','indexOf','split','replace','replaceAll','repeat','startsWith']]])
   for (const name of names) { const own = of[name]; Object.defineProperty(of, name, { value: function (...x) { __n += 1 + this.length / 4; return own.apply(this, x) }, writable: true, configurable: true }) }
 { const own = Array.prototype.sort; Object.defineProperty(Array.prototype, 'sort', { value: function (f) { __n += this.length * Math.log2(this.length + 1); return own.call(this, f) }, writable: true, configurable: true }) }
@@ -80,7 +89,7 @@ export function countWork(p, code, input) {
   // A solution that rolls dice needs more work one time and less the next.
   const runs = /\bMath\.random\b/.test(code) ? CHANCES : 1
   let sum = 0
-  for (let i = 0; i < runs; i++) sum += vm.runInContext('__value()', box, { timeout: 20000 })
+  for (let i = 0; i < runs; i++) sum += inTime('__value()', box, 20000).value
   return sum / runs
 }
 
