@@ -99,7 +99,7 @@ function spoken({ X, d, columns, data }) {
     }
     const items = [];
     for (let j = 0; j < d && items.length < 60; j++) if (row[j] > 0) items.push({ text: row[j] === 1 ? columns[j] : `${columns[j]} × ${say(row[j])}`, j, times: row[j] });
-    return items.length ? items : [{ text: 'no known word', j: -1 }];
+    return items.length ? items : [{ text: 'no known word', j: -1, none: true }];
   };
 }
 const coloured = (state, items, upto = Infinity) => items.map(({ text, j }, i) => {
@@ -175,21 +175,22 @@ function* watched(input) {
   if (yield { phase: 'smooth', step: ++step, of, say: `“${name}” in ${short(names[home])}: ${say(full.words[q])} of ${say(full.size[home])}. With ${say(alpha)} added to every ${unit} its chance is ${say(goal.chance[q])}.`, eq: binary ? 'smoothB' : 'smooth', put: { 'N_{cw}': say(full.words[q]), [binary ? 'n_c' : 'N_c']: say(full.size[home]), '\\alpha': say(alpha), [binary ? 'p_{cw}' : '\\theta_{cw}']: say(goal.chance[q]) }, values: now }) return goal;
   for (const j of list.slice(0, 16)) {
     const { v, c } = pushOf(goal, j), other = k === 2 ? 1 - c : -1, one = say(goal.chance[c * d + j]);
-    const line = k === 2 ? `“${short(columns[j])}” has the chance ${one} in ${short(names[c])} and ${say(goal.chance[other * d + j])} in ${short(names[other])}. It pushes by ${say(Math.abs(v))} towards ${short(names[c])}.` : `“${short(columns[j])}” is most likely in ${short(names[c])}, ${one}. It pushes there by ${say(v)}.`;
+    const line = k === 2 ? `“${short(columns[j])}” has the chance ${one} in ${short(names[c])} and ${say(goal.chance[other * d + j])} in ${short(names[other])}. ${Math.abs(v) < 1e-9 ? 'Both are equal, so it says nothing.' : `It pushes by ${say(Math.abs(v))} towards ${short(names[c])}.`}` : `“${short(columns[j])}” is most likely in ${short(names[c])}, ${one}. It pushes there by ${say(v)}.`;
     if (yield { phase: 'weigh', step: ++step, of, say: line, eq: binary ? 'pushB' : 'push', ...(k === 2 ? { put: { r_w: say(v) } } : {}), values: now, views: { bars: bars(goal), tokens: { title: `The ${unit} that is weighed`, rows: [{ items: coloured(goal, [{ text: columns[j], j }]) }] } } }) return goal;
   }
   for (const { r, items } of asked) {
     const L = goal.base.slice(), sum = () => shares(L.slice(), 1, k), title = `${thing} ${number(r)}: chance of each class`;
     let p = sum();
-    const picture = (i) => ({ tokens: { title: `${thing} ${number(r)}, ${unit} by ${unit}`, rows: [{ label: names[y[r]], items: coloured(goal, items, i) }] }, 'bars:chance': chances(p, title) }), ahead = () => { const c = greatest(p, 0, k); return `${short(names[c])} ${say(p[c])}`; };
-    if (yield { phase: 'ask', step: ++step, of, say: `${thing} ${number(r)} is asked. Before the first ${unit}: ${ahead()}, ${binary ? `as if every ${unit} were ${data?.texts ? 'missing' : '0'}` : 'the share of its class'}.`, eq: binary ? 'ruleB' : 'rule', values: now, views: picture(0) }) return goal;
+    const picture = (i) => ({ tokens: { title: `${thing} ${number(r)}, ${unit} by ${unit}`, rows: [{ label: names[y[r]], items: coloured(goal, items, i) }] }, 'bars:chance': chances(p, title) }), ahead = () => { const c = greatest(p, 0, k); return `${short(names[c])} is ahead with ${say(p[c])}`; };
+    if (yield { phase: 'ask', step: ++step, of, say: `${thing} ${number(r)} is asked. Before the first ${unit} ${ahead()}, ${binary ? `as if every ${unit} were ${data?.texts ? 'missing' : '0'}` : 'the share of its class'}.`, eq: binary ? 'ruleB' : 'rule', values: now, views: picture(0) }) return goal;
     const used = new Set();
     for (let i = 0; i < items.length; i++) {
-      const { j, text, times = 1 } = items[i], twice = binary && used.has(j);
+      const { j, text, none, times = 1 } = items[i], twice = binary && used.has(j);
       if (j >= 0 && !twice) for (let c = 0; c < k; c++) L[c] += (binary ? 1 : times) * goal.weight[c * d + j];
       used.add(j);
       p = sum();
-      const line = j < 0 ? `“${short(text)}” is not in the list of words, so it says nothing. Still ${ahead()}.` : twice ? `“${short(text)}” was there before, and this way does not count twice. Still ${ahead()}.` : `“${short(text)}” ${Math.abs(pushOf(goal, j).v) < 0.15 ? 'hardly pushes' : `pushes towards ${short(names[pushOf(goal, j).c])} by ${say(Math.abs(pushOf(goal, j).v))}`}. Now ${ahead()}.`;
+      const { v, c: to } = j < 0 ? { v: 0, c: 0 } : pushOf(goal, j), by = !binary && times !== 1 ? `${say(times)} times ${say(Math.abs(v))}` : say(Math.abs(v));
+      const line = none ? `It has no ${data?.texts ? 'known word' : 'column above 0'}, so nothing pushes. Still ${ahead()}.` : j < 0 ? `“${short(text)}” is not in the list of words, so it says nothing. Still ${ahead()}.` : twice ? `“${short(text)}” was there before, and this way does not count twice. Still ${ahead()}.` : `“${short(text)}” ${Math.abs(v) < 0.15 ? 'hardly pushes' : `pushes towards ${short(names[to])} by ${by}`}. Now ${ahead()}.`;
       if (yield { phase: 'ask', step: ++step, of, say: line, eq: binary ? 'ruleB' : 'rule', ...(j >= 0 && !binary ? { put: { x_w: say(times) } } : {}), values: now, views: picture(i + 1) }) return goal;
     }
   }

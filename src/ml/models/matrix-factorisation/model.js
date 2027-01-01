@@ -326,7 +326,7 @@ function* train({ X, y, n, d, columns, params, way, rng, look, data }) {
   paint.turnPast(V);
   yield {
     phase: 'turn', step: round + 1, of, eq: 'turn', put: { s_1: say(s[0]), ...(k > 1 ? { s_2: say(s[1]) } : {}) }, values: { loss, error },
-    say: k > 1 ? `Turned so that taste 1 holds the most: strength ${say(s[0])} against ${say(s[1])}. No guess changes. The table is sorted by it.` : `There is only one taste, its strength is ${say(s[0])}. The table is sorted by it.`,
+    say: s[0] < 1e-9 ? 'The pull to the middle has pressed every taste to zero. Only the mean is left, and the levels where they are used.' : k > 1 ? `Turned so that taste 1 holds the most: strength ${say(s[0])} against ${say(s[1] < 1e-9 ? 0 : s[1])}. No guess changes. The table is sorted by it.` : `There is only one taste, its strength is ${say(s[0])}. The table is sorted by it.`,
     views: { 'matrix:known': { ...paint.known(order), lit: null }, matrix: { ...paint.table(state, order), title: 'The guesses, sorted by taste 1' }, plane: paint.plane(t), flow: paint.flow(t), bars: paint.best(state) },
   };
   return state;
@@ -358,7 +358,7 @@ export default {
   where: ['browser', 'server'],
   cost({ n, params, way, look }) {
     const k = params.tastes, s = k + 1, U = n, pictures = look ? 120 * (2400 * (k + 4) * 4 + 3e5 + 400 * s * s * s) + n * 400 : 0;
-    const one = way === 'als' ? 2 * (n * s * s * 2.5 + 2 * U * (s * s * s + 30 * s) * 1.5) + n * (3 * k + 14) : way === 'flow' ? 3 * n * (6 * k + 50) + 8 * U * s : n * (8 * k + 140) + U * s * 2;
+    const one = way === 'als' ? 2 * (n * s * s * 2.5 + 2 * U * (s * s * s + 30 * s) * 1.5) + n * (3 * k + 14) : way === 'flow' ? 3 * n * (6 * k + 50) + 8 * U * s : n * (12 * k + 220) + U * s * 2;
     return { ops: params.rounds * one + n * 600 + pictures + 2e6, bytes: n * 220 + 8 * 2 * U * s * (way === 'flow' ? 5 : 2) + 3e6 + (look ? 1.5e7 : 0) };
   },
   grads({ X, y, n, d, params, rng }) {

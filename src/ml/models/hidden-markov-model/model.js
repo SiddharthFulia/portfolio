@@ -232,7 +232,7 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
   const m = { K, S, A: new Float64Array(K * K), B: new Float64Array(K * S), pi: new Float64Array(K) }, out = room(m), alpha = new Float64Array(n * K), c = new Float64Array(n), gamma = look ? new Float64Array(n * K) : null;
   const starts = way === 'count' || params.begin === 'tilted' ? 1 : params.starts, rounds = way === 'count' ? 1 : params.rounds, of = starts * rounds + 1, heavy = n * K * K > 40000;
   const state = { ...m, ...seen, way, names, counted: way === 'count', share: new Float64Array(K) }, W = Math.min(n, 24), zero = new Float64Array(K).fill(1 / K);
-  const paint = look ? painter({ m, x, signs: seen.signs, names, truth: way === 'count', flowRows: Math.min(n, K > 3 ? 200 : 400) }) : null;
+  const paint = look ? painter({ m, x, signs: seen.signs, names, truth: way === 'count', flowRows: Math.min(n, K > 3 ? 200 : 600) }) : null;
   if (look && known) { const own = called.map(String), one = new Set(own.map((s) => s[0].toUpperCase())).size === own.length; paint.true = { brief: (t) => (one ? own[y[t]][0].toUpperCase() : own[y[t]].slice(0, 3)), tone: (t) => (way === 'count' ? TONES[y[t]] : 'quiet') }; }
   const copy = () => ({ A: m.A.slice(), B: m.B.slice(), pi: m.pi.slice() }), put = (k) => { m.A.set(k.A); m.B.set(k.B); m.pi.set(k.pi); };
   let over = false, loss = 0, step = 0, hush = false;
@@ -244,7 +244,7 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
   if (look) backward(m, x, alpha, c, out, gamma);
   over = yield look ? {
     phase: 'start', step: 0, of, eq: 'model', put: { K, S, n }, values: { loss },
-    say: `${many(n)} rows are seen, with ${S} different signs. Behind them ${K} hidden states take turns. ${way === 'count' ? 'This time the states are known.' : 'Nobody says which one it was.'}`,
+    say: `${many(n)} rows are seen, out of a list of ${S} signs. Behind them ${K} hidden states take turns. ${way === 'count' ? 'This time the states are known.' : 'Nobody says which one it was.'}`,
     views: {
       tokens: paint.story(null), graph: paint.states(zero), ...paint.tables(), matrix: paint.table('Row by row', () => 0), series: paint.lines(new Float64Array(n * K).fill(1 / K)),
       'graph:trellis': paint.trellis(new Float64Array(n * K), new Uint8Array(n * K), -1), flow: paint.flow(),
@@ -266,7 +266,7 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
       const i = top(gamma, t);
       if (yield {
         phase: 'backward', step, of, eq: 'backward', put: { t: t + 1, gamma_t: say(gamma[t * K + i]) }, values: { loss },
-        say: t === n - 1 ? 'Now from the end to the beginning. At the last row there is no future, so nothing changes there.' : `Row ${t + 1}: with what came later ${names[i]} has chance ${say(gamma[t * K + i])}. From the rows before alone it was ${say(past[t * K + i])}.`,
+        say: t === n - 1 ? 'Now from the end to the beginning. At the last row there is no future, so nothing changes there.' : `Row ${t + 1}: with what came later ${names[i]} has chance ${say(gamma[t * K + i])}. From the rows up to there alone it was ${say(past[t * K + i])}.`,
         views: { matrix: paint.table('Forward and backward', (u, k) => (u >= t ? gamma : past)[u * K + k], t < W ? [[i, t]] : null), tokens: paint.story((u) => paint.likely(u >= t ? gamma : past)(u), t), graph: paint.states(gamma.subarray(t * K, t * K + K), [i]) },
       }) return true;
     }
@@ -288,7 +288,7 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
       const a = t > 1 ? y[t - 2] : y[0], b = y[t - 1], from = sum(K, (j) => out.change[a * K + j]);
       step = t === n ? 1 : 0;
       over = yield look ? {
-        phase: 'tally', step, of, eq: 'count', put: { n_ij: say(t > 1 ? out.change[a * K + b] : 0), n_i: say(from) }, values: { loss },
+        phase: 'tally', step, of, eq: 'count', put: { n_ij: many(t > 1 ? out.change[a * K + b] - params.alpha : 0), n_i: say(from) }, values: { loss },
         say: t === 1 ? `Row 1: the state is ${names[b]}, and it shows ${paint.face(0)}. Two strokes in the diary.` : t <= 6 ? `Row ${t}: from ${names[a]} to ${names[b]}, and it shows ${paint.face(t - 1)}.` : `${many(t)} rows are counted. Of the steps out of ${names[a]} the share ${say(m.A[a * K + b])} went to ${names[b]}.`,
         views: { ...calm(), 'matrix:change': { ...paint.tables()['matrix:change'], lit: t > 1 ? [[a, b]] : null }, tokens: paint.story((u) => (u < t ? [y[u], true] : null), t - 1), graph: paint.states(Float64Array.from({ length: K }, (_, i) => (i === b ? 1 : 0)), [b]) },
       } : { phase: 'tally', step, of, values: { loss } };
@@ -304,7 +304,7 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
         begin(m, x, params.begin, rng); forward(m, x, alpha, c); loss = bitsOf(c); step = (start - 1) * rounds;
         if (look) {
           backward(m, x, alpha, c, out, gamma);
-          over = yield { phase: 'again', step, of, eq: 'loss', put: { L: say(best.loss, 4) }, values: { loss }, say: `Start ${start} of ${starts}, with other random tables. The best so far has ${say(best.loss, 4)} bits for each row.`, views: { ...calm(), tokens: paint.story(paint.likely(gamma)), graph: paint.states(zero), flow: paint.flow(false), series: paint.lines(gamma) } };
+          over = yield { phase: 'again', step, of, eq: 'loss', put: { L: say(best.loss, 4) }, values: { loss }, say: `Start ${start} of ${starts}, with other random tables. ${way === 'hard' ? `The best story so far costs ${say(best.goal, 4)} bits for each row, its states included.` : `The best so far has ${say(best.loss, 4)} bits for each row.`}`, views: { ...calm(), tokens: paint.story(paint.likely(gamma)), graph: paint.states(zero), flow: paint.flow(false), series: paint.lines(gamma) } };
           if (over) break;
         }
       }
@@ -344,7 +344,7 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
           if (look && way !== 'em') backward(m, x, alpha, c, out, gamma);
           over = yield look ? {
             phase: 'renew', step, of, eq: { em: 'renew', hard: 'count', descent: 'slope' }[way], put: way === 'descent' ? { eta: say(params.rate), a_ij: say(m.A[0]) } : { a_ij: say(m.A[0]) }, values: { loss },
-            say: still ? `Round ${round}: nothing moves any more. This start ends at ${say(loss, 4)} bits for each row.` : `Round ${round}: the chance to stay in ${names[0]} ${sayPair(was, m.A[0])}. The surprise is ${say(loss, 4)} bits for each row.`,
+            say: still ? `Round ${round}: nothing moves any more. ${way === 'hard' ? `The best story of this start costs ${say(goal, 4)} bits for each row, its states included.` : `This start ends at ${say(loss, 4)} bits for each row.`}` : `Round ${round}: the chance to stay in ${names[0]} ${sayPair(was, m.A[0])}. The surprise is ${say(loss, 4)} bits for each row.`,
             views: { ...calm(), tokens: paint.story(paint.likely(gamma)), graph: paint.states(zero), flow: paint.flow(round <= 6 || round % 3 === 0 || done), series: paint.lines(gamma) },
           } : { phase: 'renew', step, of, values: { loss } };
         }
@@ -381,7 +381,7 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
       const from = back[(o + t) * K + i], row = o + t + 1, shows = `Row ${many(row)} shows ${paint.face(o + t)}.`;
       if (yield {
         phase: 'best', step, of, eq: 'viterbi', put: { t: row, delta_t: say(raw[t * K + i] / BITS) }, values: { loss },
-        say: t ? `${shows} The best way into ${names[i]} ${from === i ? 'stays there' : `comes from ${names[from]}`}.${t < 3 ? ' Each box keeps only its best way and where it came from.' : ''}` : o ? `Here the story changes, so we look closer. ${shows} All rows before it are done in the same way.` : `${shows} Each state gets its first chance times the chance to show this.`,
+        say: t ? `${shows} The best way into ${names[i]} ${from === i ? 'stays there' : `comes from ${names[from]}`}.${t === 1 ? ' Each box keeps only its best way and where it came from.' : ''}` : o ? `Here the story changes, so we look closer. ${shows} All rows before it are done in the same way.` : `${shows} Each state gets its first chance times the chance to show this.`,
         views: { ...(t ? {} : base), matrix: paint.table('Viterbi, the leader has 1', (u, k) => (u <= t ? wide[u * K + k] : 0), [[i, t]], o), 'graph:trellis': paint.trellis(wide, back, t, null, T, o), tokens: paint.story(null, o + t, paint.page(o, T)) },
       }) return true;
     }
@@ -392,7 +392,9 @@ function* train({ X, y, n, classes, names: called, params, way: wish, rng, look,
       if (yield { phase: 'back', step, of, eq: 'back', put: { t: row, z_t: names[here] }, values: { loss }, say: row > 1 ? `Row ${many(row)} belongs to ${names[here]}. Its mark points to ${names[back[(o + t) * K + here]]} in row ${many(row - 1)}.` : `Row 1 belongs to ${names[here]}. The whole story stands.`, views: { 'graph:trellis': paint.trellis(wide, back, T - 1, path, t, o), matrix: { lit }, tokens: paint.story((u) => (u >= o + t ? [path[u], true] : null), o + t, paint.page(o, T)) } }) return true;
     }
     const changes = path.reduce((k, s, t) => k + (t && s !== path[t - 1] ? 1 : 0), 0), right = final && known ? (way === 'count' ? path.reduce((k, s, t) => k + (s === y[t] ? 1 : 0), 0) : meaning.hits) / n : null;
-    return yield { phase: 'back', step, of, eq: 'back', values: { loss }, say: `The best story changes its state ${many(changes)} times in ${many(n)} rows.${right === null ? '' : ` It agrees with the truth in ${say(100 * right, 3)} % of the rows.`}`, views: { tokens: paint.story(paint.sure(path), -1, paint.page(o, T)), graph: paint.states(state.share) } };
+    const often = new Float64Array(classes || 1);              // what somebody gets right who always names the most frequent one
+    if (right !== null) for (let t = 0; t < n; t++) often[y[t]]++;
+    return yield { phase: 'back', step, of, eq: 'back', values: { loss }, say: `The best story ${changes ? `changes its state ${changes === 1 ? 'once' : `${many(changes)} times`}` : 'never changes its state'} in ${many(n)} rows.${right === null ? '' : ` It is right in ${say(100 * right, 3)} % of them. Always saying “${String(called[greatest(often)]).slice(0, 20)}” is right in ${say((100 * Math.max(...often)) / n, 3)} %.`}`, views: { tokens: paint.story(paint.sure(path), -1, paint.page(o, T)), graph: paint.states(state.share) } };
   }
   function top(list, t) { let i = 0; for (let k = 1; k < K; k++) if (list[t * K + k] > list[t * K + i]) i = k; return i; }
 }
@@ -408,7 +410,13 @@ function score(state, { X, y, n, classes }) {
   const x = read(state, X, n), c = new Float64Array(n), { K } = state;
   forward(state, x, new Float64Array(n * K), c);
   const never = c.reduce((k, v) => k + (v > 0 ? 0 : 1), 0), out = { surprise: bitsOf(c), impossible: never / n };
-  if (fitsNames(y, n, classes)) { const { path } = viterbi(state, x); out.accuracy = (state.counted ? path.reduce((k, s, t) => k + (s === y[t] ? 1 : 0), 0) : naming(path, y, n, K, classes).hits) / n; }
+  if (fitsNames(y, n, classes)) {
+    // right rows alone say little when one state is frequent: `found` is the share found of each true state, and their mean. Always naming the same one gives 1 / classes
+    const { path } = viterbi(state, x), means = state.counted ? null : naming(path, y, n, K, classes).list, hits = new Float64Array(classes), rows = new Float64Array(classes);
+    for (let t = 0; t < n; t++) { rows[y[t]]++; if ((means ? means[path[t]] : path[t]) === y[t]) hits[y[t]]++; }
+    out.accuracy = hits.reduce((a, v) => a + v, 0) / n;
+    out.found = hits.reduce((a, v, k) => a + (rows[k] ? v / rows[k] : 0), 0) / rows.reduce((a, v) => a + (v > 0 ? 1 : 0), 0);
+  }
   return out;
 }
 
@@ -419,7 +427,7 @@ export default {
   needs: { y: 'none', rows: [2, 200000], features: [1, 1] },
   whole: true,
   split: 'time',
-  scoreNames: { surprise: { label: 'Surprise in bits', better: 'down', form: 'number' }, impossible: { label: 'Held for impossible', better: 'down', form: 'percent' } },
+  scoreNames: { found: { label: 'Found, mean of the true states', better: 'up', form: 'percent' }, surprise: { label: 'Surprise in bits', better: 'down', form: 'number' }, impossible: { label: 'Held for impossible', better: 'down', form: 'percent' } },
   params: [
     { id: 'states', label: 'Hidden states', sign: 'K', kind: 'whole', min: 2, max: 6, step: 1, def: 2, ways: ['em', 'hard', 'descent'], say: 'How many things can be going on in secret.' },
     { id: 'begin', label: 'First tables', kind: 'choice', choices: [['random', 'Random'], ['tilted', 'Tilted']], def: 'random', ways: ['em', 'hard', 'descent'], say: 'Tilted: the first state likes the first signs, the last one the last signs. Always the same.' },
@@ -437,7 +445,7 @@ export default {
   where: ['browser', 'server'],
   cost({ n, params, way, look, classes }) {
     const K = way === 'count' ? Math.max(2, classes || 2) : params.states, runs = way === 'count' ? 1 : (params.begin === 'tilted' ? 1 : params.starts) * params.rounds;
-    return { ops: n * K * (K * 4 + 12) * (runs + 4) + (look ? 3e8 + n * K * 200 : 1e6), bytes: n * (K * 8 + 8 + 2 + K * 4) + 2e6 + (look ? n * K * 16 + 2e7 : 0) };
+    return { ops: n * K * (K * 6 + 20) * (runs * (way === 'descent' ? 2 : 1) + 4) + (look ? 3e8 + n * K * 200 : 1e6), bytes: n * (K * 8 + 8 + 2 + K * 4) + 2e6 + (look ? n * K * 16 + 2e7 : 0) };
   },
   grads({ X, n, rng, data }) {
     const seen = alphabetOf(X, data), x = read(seen, X, n).subarray(0, 120), K = 3, S = seen.signs.length, m = { K, S, A: new Float64Array(K * K), B: new Float64Array(K * S), pi: new Float64Array(K) };

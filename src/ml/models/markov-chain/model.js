@@ -3,7 +3,7 @@
 import { rk4, say, sayPair, thin } from '../../core/fit.js';
 
 const MOST = 24;                                         // states that a picture shows
-const many = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ',');
+const many = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ','), inBits = (v, digits) => { const t = say(v, digits); return `${t} ${t === '1' ? 'bit' : 'bits'}`; };
 
 /* ── All runs of up to m + 1 signs as one tree: the path from the root spells them, each node knows how often it was seen ── */
 class Runs {
@@ -208,8 +208,8 @@ function pairsOf(T, m) {
 function painter({ state, seq, m, temperature }) {
   const { names, S, unit } = state, many2 = unit === 'word', title = unit === 'sign' && !names.includes(' ') ? 'The sequence' : 'The text';
   const face = (s) => (names[s] === ' ' ? '·' : names[s] === '\n' ? '↵' : names[s]), said = (s) => (names[s] === ' ' ? 'a space' : names[s] === '\n' ? 'a line break' : `“${names[s].slice(0, 18)}”`);
-  const join = (list) => list.map(face).join(many2 || names.some((w) => w.length > 1) ? ' ' : ''), quote = (list) => (list.length === 1 ? said(list[0]) : `“${join(list).slice(0, 40)}”`);
-  const after = (list) => { let some = list; while (some.length > 1 && join(some).length > 20) some = some.slice(1); return `After ${some.length < list.length ? `“… ${join(some).slice(0, 20)}”` : quote(some)}`; };
+  const join = (list) => list.map(face).join(many2 || names.some((w) => w.length > 1) ? ' ' : ''), tail = (list, most) => { let some = list; while (some.length > 1 && join(some).length > most) some = some.slice(1); return some; };   // whole signs only
+  const quote = (list, most = 40) => { const some = tail(list, most); return some.length < list.length ? `“… ${join(some).slice(0, most)}”` : list.length === 1 ? said(list[0]) : `“${join(list).slice(0, most)}”`; }, after = (list) => `After ${quote(list, 20)}`;
   const size = new Float64Array(S);
   for (const s of seq) size[s]++;
   const top = Array.from({ length: S }, (_, s) => s).filter((s) => size[s]).sort((a, b) => size[b] - size[a] || a - b).slice(0, MOST), shown = new Set(top);
@@ -303,8 +303,8 @@ function* train({ X, n, params, way, rng, look, data }) {
   if (look) {
     over = yield {
       phase: 'start', step: 0, of, eq: 'rule', put: { S, m }, values: { loss },
-      say: `${many(N)} ${what}s, ${many(S)} different ones. If all were equally likely, each would be a surprise of ${say(even)} bits.`,
-      views: { tokens: paint.stretch(0), graph: paint.graph(true), matrix: paint.matrix(true), bars: paint.bars(new Float64Array(S).fill(1 / S), 'Before reading: all alike'), series: { title: 'Shares after a time t', x: [0, 1], lines: [{ label: paint.face(top[0]), y: [1], tone: 'a' }], axes: { x: 'signs passed on average', y: 'share' } } },
+      say: `${many(N)} ${what}s, taken from a list of ${many(S)}. If all of the list were equally likely, each would be a surprise of ${inBits(even)}.`,
+      views: { tokens: paint.stretch(0), graph: paint.graph(true), matrix: paint.matrix(true), bars: paint.bars(new Float64Array(S).fill(1 / S), 'Before reading: all alike'), series: { title: 'Shares after a time t', x: [0, 10], span: [0, 10], range: [0, 1], lines: [{ label: paint.face(top[0]), y: [1], tone: 'a' }], axes: { x: 'signs passed, drawn after the counting', y: 'share' } } },
     };
   } else over = yield { phase: 'start', step: 0, of, values: { loss } };
 
@@ -340,10 +340,10 @@ function* train({ X, n, params, way, rng, look, data }) {
   if (look) {
     const p = chances(state, from), best = greatest(p), c = from.act[from.long], k = T.child(c, best), own = bitsPer();
     const tell = {
-      count: () => `Every row is divided by its sum: after ${paint.quote(top)} comes ${paint.said(best)} with chance ${say(p[best])}. The text costs ${say(own)} bits per ${what}.`,
+      count: () => `Every row is divided by its sum: after ${paint.quote(top)} comes ${paint.said(best)} with chance ${say(p[best])}. The text costs ${inBits(own)} per ${what}.`,
       smooth: () => `Every pair gets ${say(alpha)} extra before the division: ${paint.said(best)} after ${paint.quote(top)} has chance ${say(p[best])}. Nothing is impossible now.`,
       mix: () => `The chances after ${m} ${m === 1 ? 'sign' : 'signs'} lean on those after fewer signs. ${paint.said(best)[0].toUpperCase()}${paint.said(best).slice(1)} after ${paint.quote(top)} gets ${say(p[best])}.`,
-      descent: () => `${many(z.length)} numbers z start at 0, one for each pair that occurs. So after ${paint.quote(top)} all ${T.kinds[c]} followers are equally likely.`,
+      descent: () => `${z.length === 1 ? '1 number z starts' : `${many(z.length)} numbers z start`} at 0, one for each pair that occurs. ${T.kinds[c] === 1 ? `After ${paint.quote(top)} only one sign ever came, so its chance is 1 from the start.` : `So after ${paint.quote(top)} ${T.kinds[c] === 2 ? 'both' : `all ${T.kinds[c]}`} followers are equally likely.`}`,
     }[way]();
     over = yield { phase: 'share', step, of, eq: { count: 'share', smooth: 'smooth', mix: 'mix', descent: 'softmax' }[way], put: way === 'descent' ? { P_ab: say(p[best]) } : { n_ab: k < 0 ? 0 : T.count[k], n_a: T.total[c], [way === 'mix' ? 'P_j' : 'P_ab']: say(p[best]), ...(way === 'mix' ? { K_a: T.kinds[c] } : way === 'smooth' ? { alpha: say(alpha) } : {}) }, values: { loss }, say: tell, views: { matrix: { ...paint.matrix(), lit: [[0, 0]] }, graph: paint.graph(), bars: paint.bars(p, `Chances after ${paint.quote(top)}`) } };
   } else over = yield { phase: 'share', step, of, values: { loss } };
@@ -384,7 +384,7 @@ function* train({ X, n, params, way, rng, look, data }) {
     const i = Math.round(FINE * (f / K) ** 1.6), a = path[i], far = apart(a, steady), most = greatest(a);
     over = yield {
       phase: 'time', step: step + f, of, eq: f === K ? 'steady' : 'forward', put: f === K ? { d: say(far) } : { t: say(x[i]), p_b: say(a[most]) }, values: { loss, 'from rest': far },
-      say: f === K ? `At time ${END} the start is forgotten: only ${say(100 * far, 2)} % of the shares are in another place than at rest.` : `Everybody begins at ${paint.said(who)}. At time ${say(x[i])} the most, ${say(a[most])}, are at ${paint.said(most)}. The distance from rest is ${say(far)}.`,
+      say: f === K ? (far < 0.01 ? `At time ${END} the start is forgotten: only ${say(100 * far, 2)} % of the shares are in another place than at rest.` : `At time ${END} the start still shows: ${say(100 * far, 2)} % of the shares are in another place than at rest. This chain forgets slowly.`) : `Everybody begins at ${paint.said(who)}. At time ${say(x[i])} the most, ${say(a[most])}, are at ${paint.said(most)}. The distance from rest is ${say(far)}.`,
       views: { series: { title: `Starting at ${paint.said(who)}`, x, at: x[i], axes: { x: `${what}s passed on average`, y: 'share' }, lines: lines.map((s, j) => ({ label: names(s), y: path.slice(0, i + 1).map((v) => v[s]), tone: TONES[j] })) }, graph: { lit: paint.near(most) }, bars: paint.bars(a, `Shares at time ${say(x[i])}`) },
     };
   }
@@ -405,7 +405,7 @@ function* train({ X, n, params, way, rng, look, data }) {
     const r = paint.row(before), col = r === null ? -1 : paint.column(s);
     over = yield {
       phase: 'walk', step: Math.min(step, of), of, eq: 'warm', put: { T: say(temperature), p: say(p[s]), q: say(q[s]) }, values: { loss },
-      say: i <= singles ? `After ${paint.quote(before)} the chance of ${paint.said(s)} is ${say(p[s])}${temperature === 1 ? '' : `, at temperature ${say(temperature)} it is ${say(q[s])}`}. It is drawn.` : i < length ? `${i} ${what}s are written. The last one, ${paint.said(s)}, had a chance of ${say(q[s])}.` : `${i} ${what}s are written. On average each was a surprise of ${say(values.reduce((b, v) => b - Math.log2(v), 0) / i)} bits.`,
+      say: i <= singles ? `After ${paint.quote(before)} the chance of ${paint.said(s)} is ${say(p[s])}${temperature === 1 ? '' : `, at temperature ${say(temperature)} it is ${say(q[s])}`}. It is drawn.` : i < length ? `${i} ${what}s are written. The last one, ${paint.said(s)}, had a chance of ${say(q[s])}.` : `${i} ${what}s are written. On average each was a surprise of ${inBits(values.reduce((b, v) => b - Math.log2(v), 0) / i)}.`,
       views: { tokens: paint.written(begins, list, values), graph: { lit: paint.near(s) }, bars: paint.bars(q, paint.after(before)), matrix: { lit: r === null || col < 0 ? null : [[r, col]] } },
     };
   }
@@ -498,7 +498,11 @@ export default {
   scoreNames: { surprise: { label: 'Surprise in bits', better: 'down', form: 'number' }, impossible: { label: 'Held for impossible', better: 'down', form: 'percent' } },
   cost({ n, params, way, look }) {
     const m = params.order, nodes = Math.min(n * (m + 1), 1 + 60 ** Math.min(4, m + 1) + n * Math.max(0, m - 2));
-    return { ops: n * (m + 1) * 420 + (way === 'descent' ? params.rounds * Math.min(n, nodes) * 90 : 0) + (look ? 1e9 : 2e7), bytes: nodes * 120 + n * 40 + 4e6 + (way === 'descent' ? Math.min(n, nodes) * 130 : 0) + (look ? 3e7 : 0) };
+    // Words: about five letters each, every pair of words seldom twice, and the mixed orders go over the whole list of words again and again.
+    const word = params.unit === 'word', pairs = Math.min(n, (params.unit === 'kind' ? 4 : 60) ** (m + 1));
+    const read = word ? n * (500 + 80 * (m + 1)) + (way === 'mix' ? 0.1 * n * n : 0) : n * (250 * (m + 1) + (params.unit === 'kind' ? 120 : 0));
+    const down = way === 'descent' ? params.rounds * (word ? 24 * n : 50 * pairs) : 0, seen = look ? 5e7 + (word ? 7500 : 2500) * n : 0;
+    return { ops: 1e7 + read + down + seen, bytes: nodes * 120 + n * 40 + 4e6 + (way === 'descent' ? Math.min(n, nodes) * 130 : 0) + (look ? 3e7 : 0) };
   },
   grads({ X, n, rng }) {
     const ids = codes(Float64Array.from(new Set(X)).sort()), T = new Runs(ids.size), h = fresh(1);
