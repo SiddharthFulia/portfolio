@@ -105,7 +105,7 @@ export default {
           const parts = []
           for (let b = a; b < n; b++) { sum += cards[b]; low = Math.min(low, cards[b]); const score = BigInt(low) * BigInt(sum); rows[a][b] = Number(score); parts.push(score); total += score }
           const all = Number(parts.reduce((x, y) => x + y, 0n))
-          yield { at: 'move', say: n - a === 1 ? `The last card alone scores ${say(cards[a])} · ${say(cards[a])} = ${say(all)}.` : `From place ${a} on there are ${n - a} moves. The longest scores ${say(low)} · ${say(sum)}, all together ${say(all)}.`, vars: { total: rest(total) }, cards: { cells: cards, at: { left: a }, span: { longest: [a, n - 1] } }, scores: table({ now: range(a, n).map((b) => [a, b]) }) }
+          yield { at: 'move', say: n - a === 1 ? `The last card alone scores ${say(cards[a])} · ${say(cards[a])} = ${say(all)}.` : `From index ${a} on there are ${n - a} moves. The longest scores ${say(low)} · ${say(sum)}, all together ${say(all)}.`, vars: { total: rest(total) }, cards: { cells: cards, at: { left: a }, span: { longest: [a, n - 1] } }, scores: table({ now: range(a, n).map((b) => [a, b]) }) }
         }
         yield { at: 'end', say: `All fields together make ${say(Number(total))}${total >= M ? ', and the remainder of that is returned' : ''}.`, vars: { total: rest(total) }, cards: { cells: cards }, scores: table() }
         return rest(total)
@@ -204,7 +204,7 @@ int allScores(const vector<int>& cards) {
           const count = range(0, n).map((j) => (j > l && j < r ? (Math.min(i, j) - l) * (r - Math.max(i, j)) : null))
           const inside = count.reduce((sum, c, j) => sum + BigInt(c ?? 0) * BigInt(cards[j]), 0n), moves = (i - l) * (r - i)
           total += inside * BigInt(cards[i])
-          yield { at: ['rule', 'count', 'add'], say: `The ${say(cards[i])} at ${i} rules ${r - l - 1 === 1 ? 'only its own place' : `places ${l + 1} to ${r - 1}`}, with ${moves === 1 ? 'one move' : `${moves} moves`}. Card times count makes ${say(Number(inside))}, and that times ${say(cards[i])} is ${say(Number(inside) * cards[i])}.`, vars: { i, total: rest(total) }, cards: { cells: cards, at: { i }, span: { territory: [l + 1, r - 1] }, tone: { now: [i], kept: [...done] } }, count: { cells: count, tone: { now: [i] } } }
+          yield { at: ['rule', 'count', 'add'], say: `The ${say(cards[i])} at index ${i} rules ${r - l - 1 === 1 ? 'only its own place' : `from index ${l + 1} to ${r - 1}`}, with ${moves === 1 ? 'one move' : `${moves} moves`}. Card times count makes ${say(Number(inside))}, and that times ${say(cards[i])} is ${say(Number(inside) * cards[i])}.`, vars: { i, total: rest(total) }, cards: { cells: cards, at: { i }, span: { territory: [l + 1, r - 1] }, tone: { now: [i], kept: [...done] } }, count: { cells: count, tone: { now: [i] } } }
           done.push(i)
         }
         yield { at: 'end', say: `Every card has settled its moves. The total is ${say(Number(total))}.`, vars: { total: rest(total) }, cards: { cells: cards, tone: { kept: done } }, count: { cells: Array(n).fill(null) } }
@@ -212,14 +212,16 @@ int allScores(const vector<int>& cards) {
       },
       code: {
         python: `
+from operator import mul
+
 def all_scores(cards):
     n, total, waiting = len(cards), 0, []                 #@ begin
     for r in range(n + 1):
         while waiting and (r == n or cards[waiting[-1]] >= cards[r]):   #@ rule
             i = waiting.pop()                             #@ rule
             l = waiting[-1] if waiting else -1            #@ rule
-            left = sum(cards[j] * (j - l) for j in range(l + 1, i + 1))   #@ count
-            right = sum(cards[j] * (r - j) for j in range(i + 1, r))      #@ count
+            left = sum(map(mul, cards[l + 1:i + 1], range(1, i - l + 1)))    #@ count
+            right = sum(map(mul, cards[i + 1:r], range(r - i - 1, 0, -1)))   #@ count
             total += cards[i] * (left * (r - i) + right * (i - l))        #@ add
         waiting.append(r)
     return total % 1_000_000_007                          #@ end
@@ -326,13 +328,13 @@ int allScores(const vector<int>& cards) {
         yield { at: 'sums', say: 'These prefix sums are added up once more. Then the sum of neighbouring columns or rows is one subtraction.', vars: { total: 0 }, cards: { cells: cards }, moves: table(), deep: { cells: deep } }
         for (const { i, l, r, waiting } of settled(cards)) {
           if (i === undefined) {
-            yield { at: 'wait', say: waiting.length > 1 ? `The ${say(cards[waiting.at(-2)])} on the stack is smaller than the ${say(cards[r])}, so it goes on ruling. The ${say(cards[r])} waits on top of it.` : `Nothing smaller waits. The ${say(cards[r])} at ${r} may rule back to the first card.`, vars: { r, total: rest(total) }, cards: { cells: cards, at: { r }, tone: { pair: waiting.slice(0, -1), now: [r] } }, moves: table(), deep: { cells: deep } }
+            yield { at: 'wait', say: waiting.length > 1 ? `The ${say(cards[waiting.at(-2)])} on the stack is smaller than the ${say(cards[r])}, so it goes on ruling. The ${say(cards[r])} waits on top of it.` : `Nothing smaller waits. The ${say(cards[r])} at index ${r} may rule back to the first card.`, vars: { r, total: rest(total) }, cards: { cells: cards, at: { r }, tone: { pair: waiting.slice(0, -1), now: [r] } }, moves: table(), deep: { cells: deep } }
             continue
           }
           const left = i - l, right = r - i, columns = deep[r + 1] - deep[i + 1], lines = deep[i + 1] - deep[l + 1], inside = left * columns - right * lines, now = cellsOf(l + 1, i + 1, i, r)
           for (const [a, b] of now) rows[a][b] = prefix[b + 1] - prefix[a]
           total += BigInt(inside) * BigInt(cards[i])
-          yield { at: 'rule', say: `The ${say(cards[i])} at ${i} rules ${left} ${left === 1 ? 'row' : 'rows'} and ${right} ${right === 1 ? 'column' : 'columns'}: ${left} · ${say(columns)} − ${right} · ${say(lines)} = ${say(inside)}. Times ${say(cards[i])} that is ${say(inside * cards[i])}.`, vars: { i, l, r, total: rest(total) }, cards: { cells: cards, at: { i, ...(r < n ? { r } : {}) }, tone: { pair: waiting, now: [i] } }, moves: table(now), deep: { cells: deep, tone: { good: [l + 1, i + 1, r + 1] } } }
+          yield { at: 'rule', say: `The ${say(cards[i])} at index ${i} rules ${left} ${left === 1 ? 'row' : 'rows'} and ${right} ${right === 1 ? 'column' : 'columns'}: ${left} · ${say(columns)} − ${right} · ${say(lines)} = ${say(inside)}. Times ${say(cards[i])} that is ${say(inside * cards[i])}.`, vars: { i, l, r, total: rest(total) }, cards: { cells: cards, at: { i, ...(r < n ? { r } : {}) }, tone: { pair: waiting, now: [i] } }, moves: table(now), deep: { cells: deep, tone: { good: [l + 1, i + 1, r + 1] } } }
           done.push(...now)
         }
         yield { at: 'end', say: `The rectangles fill the table without a gap. All scores together make ${say(Number(total))}.`, vars: { total: rest(total) }, cards: { cells: cards }, moves: table(), deep: { cells: deep } }
@@ -467,7 +469,7 @@ int allScores(const vector<int>& cards) {
     { q: 'And the smallest times the largest?', a: 'That does not work with one ruler, because a stretch then has two of them with different territories. Cut the row in the middle and look at all stretches across the cut, or keep both stacks and change a tree of sums for each right end.' },
     { q: 'Where is the remainder allowed?', a: 'After every addition, subtraction and multiplication, because the result has the same remainder either way. Not before a comparison: the stack has to compare the cards themselves. Cards below 1,000,000,007 are their own remainder anyway.' },
   ],
-  related: ['sum-of-all-stretch-minimums', 'largest-rectangle-under-a-skyline', 'sum-of-all-stretches', 'pairs-of-people-who-see-each-other'],
+  related: ['sum-of-all-stretch-minimums', 'largest-rectangle-under-a-skyline', 'sum-of-all-stretches', 'pairs-of-towers-that-see-each-other'],
 }
 
 // Cards s, 2s, 3s …: from place a on the smallest is a, and the sums from a to b are differences of triangle numbers
