@@ -15,7 +15,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { SECTIONS } from '../src/algorithms/sections.js'
+import { SECTIONS, sectionsOf } from '../src/algorithms/sections.js'
 import { withoutMarks } from '../src/algorithms/code/languages.js'
 import { countTests } from '../src/algorithms/code/tests.js'
 import { allProblems } from './algorithms/files.mjs'
@@ -410,7 +410,8 @@ if (!names.length) {
   await hub.goto(`${BASE}/algorithms`); await hub.waitForSelector('.tp-hub-topic')
   const topics = await hub.locator('.tp-hub-topic').count(), counted = (await hub.locator('.tp-hub-topic .tp-hub-count').allTextContents()).reduce((n, t) => n + parseInt(t), 0), height = await hub.evaluate(() => innerHeight)
   const starts = await hub.locator('.tp-hub-shelf h2').evaluateAll((l) => l.map((h) => Math.round(h.getBoundingClientRect().top)))
-  say(topics === new Set(all.map((x) => x.section)).size && counted === all.length, `${topics} topics with ${counted} problems`)
+  const places = all.reduce((n, x) => n + sectionsOf(x).length, 0) // a problem counts in every topic it belongs to, as on the pages of the topics
+  say(topics === new Set(all.map((x) => x.section)).size && counted === places, `${topics} topics, ${all.length} problems in ${counted} places`)
   say(starts.every((y) => y < height), `all ${starts.length} families begin on the first screen (${starts.join(', ')} of ${height} px)`)
   await hub.getByLabel('Search topics, lessons and problems').fill('prefix sums'); await hub.waitForSelector('.tp-hub-hit')
   say(await hub.locator('.tp-hub-hit').first().getAttribute('href') === '/algorithms/problems/arrays?part=prefix-sums', 'the search finds a part of a topic first')
