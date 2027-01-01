@@ -70,6 +70,8 @@ export default {
     { name: 'A second group with three in a ring', in: { n: 6, quarrels: [[0, 1], [2, 3], [3, 4], [4, 2], [4, 5]] } },
     { name: 'A ring of seven', in: { n: 7, quarrels: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]] } },
     { name: 'Child 0 quarrels with nobody', in: { n: 5, quarrels: [[1, 2], [2, 3], [3, 1], [3, 4]] } },
+    { name: 'A pair, and a ring of three apart', in: { n: 5, quarrels: [[0, 1], [2, 3], [3, 4], [4, 2]] } },
+    { name: 'Two quarrels far apart', in: { n: 4, quarrels: [[0, 1], [2, 3]] } },
   ],
   large: [18, 2000, 50000],
   random(r, size) {

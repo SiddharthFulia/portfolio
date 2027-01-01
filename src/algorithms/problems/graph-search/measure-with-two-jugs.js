@@ -72,6 +72,7 @@ export default {
     { name: 'A jug of one litre', in: { first: 1, second: 6, goal: 4 } },
     { name: 'Common divisor 2, even goal', in: { first: 6, second: 8, goal: 4 } },
     { name: 'The largest jug, filled once', in: { first: 999, second: 1000, goal: 1000 } },
+    { name: 'A jug for a single cup', in: { first: 3, second: 1, goal: 2 } },
   ],
   large: [100, 1000],
   random(r, n) {

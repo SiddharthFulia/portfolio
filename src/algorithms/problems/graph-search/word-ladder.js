@@ -81,6 +81,7 @@ export default {
     { name: 'A letter changes twice', in: { first: 'aaa', last: 'bba', words: ['aac', 'abc', 'bbc', 'bba'] } },
     { name: 'The first word is in the list', in: { first: 'tin', last: 'war', words: ['tin', 'tan', 'wan', 'war', 'win'] } },
     { name: 'Longer words', in: { first: 'waiter', last: 'warden', words: ['wairer', 'warrer', 'warder', 'warden', 'waider'] } },
+    { name: 'A single word in the list', in: { first: 'a', last: 'b', words: ['b'] } },
   ],
   large: [500, 5000],
   random(r, n) {
