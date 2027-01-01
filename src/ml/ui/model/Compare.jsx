@@ -37,7 +37,7 @@ export function Curves({ runs, all, labels, high = 'fill' }) {
 }
 
 const isBetter = (a, b, way) => (way === 'up' ? a > b : a < b)
-function Duel({ runs, labels }) {
+function Duel({ runs, labels, model }) {
   const [a, b] = runs.map((r) => r.result)
   if (!a || !b) return null
   const rows = []
@@ -45,7 +45,7 @@ function Duel({ runs, labels }) {
   put('Loss at the end', a.values?.loss, b.values?.loss, 'down')
   put('Rounds', a.steps, b.steps, 'down')
   const on = a.scores.test && b.scores.test ? 'test' : 'train'
-  for (const k of Object.keys(a.scores[on] ?? {}).slice(0, 4)) put(`${SCORES[k]?.label ?? words(k)}${on === 'test' ? ', unseen rows' : ''}`, a.scores[on][k], b.scores[on]?.[k], SCORES[k]?.better ?? 'up', SCORES[k]?.form)
+  for (const k of Object.keys(a.scores[on] ?? {}).slice(0, 4)) { const how = model.scoreNames?.[k] ?? SCORES[k] ?? { label: words(k), better: 'up' }; put(`${readable(how.label)}${on === 'test' ? ', unseen rows' : ''}`, a.scores[on][k], b.scores[on]?.[k], how.better, how.form) }
   const as = (v, form) => (form === 'percent' ? percent(v) : shown(+v.toPrecision(4), 4))
   return (
     <table className="mlm-duel">
@@ -127,7 +127,7 @@ export default function Compare({ loaded, data, ready, setup, setSetup, names, o
         <section className="ml-panel mlm-both" aria-label="Both curves"><Curves runs={runs} all={all} labels={labels} /></section>
       </div>
       <div className="ml-panel mlm-bar"><Transport run={all} /></div>
-      <div className="mlm-after" aria-live="polite">{mine === 'done' && <Duel runs={runs} labels={labels} />}</div>
+      <div className="mlm-after" aria-live="polite">{mine === 'done' && <Duel runs={runs} labels={labels} model={model} />}</div>
     </div>
   )
 }
