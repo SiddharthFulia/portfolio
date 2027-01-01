@@ -35,6 +35,7 @@ export function Use({ run, job, result }) {
   )
 }
 
+const own = (page) => page && { ...page, about: page.about?.replace(/ Here it [^.]*\./g, '') } // “Here it learns to read digits.” is said of the page of the model, not of these rows
 const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })
 /** `beside`: { runs, drop } of this visit.   `onOther`: for somebody who wants to try another model on the same table. */
 export default function Result({ run, job, beside, onOther }) {
@@ -44,7 +45,7 @@ export default function Result({ run, job, beside, onOther }) {
   const names = useMemo(() => ({ classes: data?.classes ?? full?.target?.classes ?? namesOf(job.only) ?? undefined, target: full?.target?.name, columns: job.names }), [data, full, job.names, job.only])
   useEffect(() => { analysis().then((m) => setCan(!!m.Report), () => {}) }, [])
   if (!result || (ending && isBare(result))) return null
-  const of = { model: { slug, model, page }, data, run, result, names }
+  const of = { model: { slug, model, page: own(page) }, data, run, result, names, task: job.task }
   return (
     <>
       <section className="ml-part mlst-analysis" aria-labelledby="mlst-good">
