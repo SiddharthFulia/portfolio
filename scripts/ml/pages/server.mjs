@@ -4,6 +4,8 @@
 //   standIn({ card: true, line: false, ms, slow })   card: is the graphics card on?   line: a run waits until go() is called
 //                                              ms: how long a run may learn   slow: so many ms pass between two frames
 //                                              left: seconds on the card that are left for today
+//                                              cut: after so many frames the time of a run is up
+//                                              rounds: pictures that only the card has are learned from in reports like those of the card
 import { gunzipSync } from 'node:zlib'
 import { mergeViews } from '../../../src/ml/core/fit.js'
 import { runModel } from '../../../src/ml/core/run.js'
@@ -20,7 +22,22 @@ async function pictures() {
   return { X: big, y: y.slice(0, n), n, d, classes: Array.from({ length: 10 }, (_, k) => String(k)), columns: Array.from({ length: d }, (_, j) => ({ name: `p${j}`, kind: 'number' })), target: { name: 'y', kind: 'class' } }
 }
 
-export function standIn({ card = true, line = false, ms = Infinity, slow = 0, left = 900, cut = Infinity } = {}) {
+/** The share that is right after a round, in those reports. */
+export const rightAfter = (round) => 0.8 + 0.1 * (1 - 0.6 ** round)
+/** As the card reports: what was measured on rows kept aside is repeated until the next round, and the steps are first counted without keeping any aside. */
+async function asOnCard({ params: p }, say) {
+  const learns = 56000, aside = Math.round(learns * (p.aside ?? 0)), per = Math.ceil((learns - aside) / p.size), all = p.rounds * per, parts = 8
+  await new Promise((go) => setTimeout(go, 700)) // it loads the pictures first
+  for (let k = 0, points = []; k <= p.rounds * parts; k++) {
+    const step = k ? Math.round(k * per / parts) : 1, over = Math.floor(k / parts), loss = 0.3 + 2 * 0.8 ** k
+    points.push({ step, loss, ...(p.aside ? { right: over ? rightAfter(over) : 0.09, held: over ? 0.35 - 0.005 * over : 2.39 } : p.middle ? {} : { right: k ? rightAfter(Math.ceil(k / parts)) + (k % 2 ? 0.05 : -0.05) : 0.09, slope: 0.1 }) })
+    if (k % 2 && k < p.rounds * parts) continue
+    say('run.progress', { phase: 'step', step, of: k < p.rounds * parts ? p.rounds * Math.ceil(learns / p.size) : all, points, ms: 400 + 30000 * step / all, memory: 120 * MB, temperature: 51 }); points = []
+    await new Promise((go) => setTimeout(go, 90))
+  }
+}
+
+export function standIn({ card = true, line = false, ms = Infinity, slow = 0, left = 900, rounds = false, cut = Infinity } = {}) {
   const runs = new Map(), tables = new Map(), asked = []
   let count = 0, waits = line, free = []
   const newId = (kind) => `${kind}${String(++count).padStart(21, '0')}`
@@ -46,7 +63,8 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
     try {
       const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed, look: !far, budget: { ms } })
       let n = 0, sum = null, list = []
-      const send = () => { const last = list.at(-1); if (last) say('run.progress', { phase: last.phase, step: last.step, of: last.of, frames: far ? undefined : list, points: list.map((f) => ({ step: f.step, ...f.values })), ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined }); list = [] }
+      if (far && rounds) await asOnCard(order, say)
+      const send = () => { const last = list.at(-1); if (last && !(far && rounds)) say('run.progress', { phase: last.phase, step: last.step, of: last.of, frames: far ? undefined : list, points: list.map((f) => ({ step: f.step, ...f.values })), ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined }); list = [] }
       // views hold only what changed: what is left out of one frame goes into the next that is drawn
       for await (const f of work) {
         if (slow) await new Promise((go) => setTimeout(go, slow))
@@ -62,7 +80,7 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
       send()
       const { state, save, predict, proba, ...result } = await work.result // eslint-disable-line no-unused-vars
       run.state = JSON.parse(JSON.stringify(save(), plain))
-      Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, early: result.stopped, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
+      Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, early: result.stopped, ms: far && rounds ? 30400 : n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
       run.result = JSON.parse(JSON.stringify(far ? { ...result, rows: { train: null, test: result.rows.test }, held: { ...result.held, every: 1, y: Array.from(result.rows.test, (i) => data.y[i]) }, n: { train: 56000, test: 14000 } } : result, plain))
       say('run.done', { run: shown(run), result: run.result })
     } catch (e) { Object.assign(run, { status: 'failed', finishedAt: Date.now(), code: 'FAILED', error: e.message }); say('run.failed', { run: shown(run), code: 'FAILED', message: e.message }) }

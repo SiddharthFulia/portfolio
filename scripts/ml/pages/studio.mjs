@@ -11,8 +11,10 @@ import { num } from '../../../src/ml/stage/fmt.js'
 import { modelsOnCard } from '../../../src/ml/ui/studio/advice.js'
 import { secondsOn, settingsOn } from '../../../src/ml/ui/studio/measured.js'
 import { endingOf } from '../../../src/ml/ui/studio/ending.js'
+import { leftWords } from '../../../src/ml/ui/flow/fmt.js'
+import { onlyMeasured } from '../../../src/ml/ui/run/revive.js'
 import { BASE, SIZES, look, open as openPage, pressAll, quiet, say, shot } from './kit.mjs'
-import { standIn } from './server.mjs'
+import { rightAfter, standIn } from './server.mjs'
 
 let last = null // the page a test was on when it stopped
 const open = async (...a) => { last = await openPage(...a); if (process.env.SLOW) await (await last.page.context().newCDPSession(last.page)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW }); return last } // SLOW=6: as on a computer that is so many times slower
@@ -376,6 +378,94 @@ async function large() {
 
 /* ── Links and the keyboard, then all sizes ── */
 /** Every sample of the list opens with a click. One that only the card has shows what is known of it, trains there and is found again. */
+/** The server makes a sample itself, but of a part of it the rows are sent: the choice of the place says which it is, and the order is the same. */
+async function sent() {
+  for (const [model, whole] of [['linear-regression', true], ['gaussian-process', false]]) {
+    const at = `${AT}?set=line-large&model=${model}`, far = standIn(), on = await open(at, { api: far.answer }), { page: p } = on; await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(500)
+    const words = await p.locator('#mlst-open').innerText(), told = /are sent there for this run/.test(words); await ready(p); await train(p); await result(p); const { data } = [...far.runs.values()].at(-1).order
+    say(told === !whole && !!data?.set === whole, `${at}: ${whole ? 'nothing is sent, and nothing is said of it' : 'a part of its rows is sent, and that is said before'}`, `said ${told}, the order ${data?.set ? 'names the set' : 'brings rows'}`); quiet(on, `sent, ${model}`); await on.close()
+  }
+}
+/** The address keeps its sample until somebody leaves it: when the page is loaded again before the sample is there, and when it does not come. */
+async function address() {
+  const file = (u) => /\/penguins[\w.-]*\.js$/.test(u.pathname), at = `${AT}?set=penguins`, on = await open(AT), { page: p } = on, asks = () => new URL(p.url()).searchParams.get('set'), kept = [], waits = []
+  await p.route(file, (r) => { waits.push(r) })
+  for (const go of [() => p.goto(BASE + at, { waitUntil: 'domcontentloaded' }), () => p.reload({ waitUntil: 'domcontentloaded' })]) { const n = waits.length; await go(); await soon(async () => waits.length, (k) => k > n); await p.waitForTimeout(700); kept.push(asks()) }
+  say(kept.join() === 'penguins,penguins', `${at}: while the sample is on its way, the address keeps it, also when the page is loaded again`, kept.join()); await p.unroute(file); await Promise.all(waits.map((r) => r.continue().catch(() => {})))
+  await ready(p); await says(p, /Take Palmer penguins/, `${at}: and it arrives`)
+  await p.route(file, (r) => r.abort()); await p.reload({ waitUntil: 'domcontentloaded' }); await p.locator('.mlf-trouble').waitFor({ timeout: 30000 }); await p.waitForTimeout(400); say(asks() === 'penguins', `${at}: a sample that did not arrive stays in the address, so that loading the page again helps`, `${asks()}`)
+  await p.unroute(file); await p.reload({ waitUntil: 'load' }); await ready(p); await p.getByRole('button', { name: 'Another table' }).click(); await p.locator('.mlst-drop').waitFor(); await p.waitForTimeout(400); say(asks() === null, `${at}: “Another table” takes it out`, `${asks()}`); await on.close()
+}
+/** What the page says while the card learns in rounds: how much is right and on which pictures, how far it is, and how long it still takes. */
+async function rounds() {
+  const size = (t) => (/^A few/.test(t) ? 0 : +/\d+/.exec(t)[0] * (/min/.test(t) ? 60 : 1)), calm = (list) => list.every((t) => /^(About \d+ min|About [1-5]0 s|A few seconds) left\.$/.test(t)) && list.every((t, i) => !i || size(t) < size(list[i - 1])), changes = (list) => list.filter((v, i) => v && v !== list.slice(0, i).findLast(Boolean))
+  const words = leftWords(), told = []; for (let t = 0; t <= 200; t += 0.5) told.push(words((200 - t) * 1000 * (1 + 0.15 * Math.sin(t)), 'one'))
+  say(calm(changes(told)) && changes(told).length >= 8, `${AT}: the time left is said in calm steps that only get smaller`, changes(told).join(' ')); say(words(300000, 'another') === 'About 5 min left.' && words(NaN, 'another') === '', `${AT}: and begins anew with another run`)
+  const sift = onlyMeasured(), frames = sift([1, 50, 100, 150, 200, 250].map((step, i) => ({ step, values: { loss: 1, held: [2.4, 2.4, 0.4, 0.4, 0.3, 0.3][i], right: [0.1, 0.1, 0.8, 0.8, 0.9, 0.9][i] } })))
+  say(frames.map((f) => f.values.held ?? '').join() === ',,0.4,,0.3,' && frames.every((f) => f.values.loss === 1), `${AT}: what was measured once a round is drawn where it was measured`, frames.map((f) => f.values.held ?? '').join())
+
+  const only = sets.find((s) => s.only), server = standIn({ rounds: true })
+  const spy = () => { window.seen = []; window.drawn = new Set(); const write = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { window.drawn.add(String(t)); return write.call(this, t, ...a) }; let last = ''; window.spy = setInterval(() => {
+    const q = (s) => document.querySelector(s), e = q('.mlst-rounds'), b = e?.getBoundingClientRect(), text = (s) => e?.querySelector(s)?.innerText.trim() ?? '', now = e && { share: text('.mlst-rounds-share b'), where: text('.mlst-rounds-share > span > span'), foot: text('.mlst-rounds-foot > span'), left: text('.mlst-rounds-foot > span + span'), high: Math.round(b.height), step: +(q('.mls-count b')?.innerText.replace(/,/g, '') ?? 0), top: Math.round(b.top - q('.mlst-stage').getBoundingClientRect().top), bars: e.querySelectorAll('.mlst-rounds-bars > i').length, full: e.querySelectorAll('.mlst-rounds-bars > i[data-done]').length, said: e.querySelector('[aria-live]').textContent, head: [...document.querySelectorAll('.mlst-running > header .ml-small')].map((x) => x.innerText).join(' '), under: b.top >= (q('.mls-plot')?.getBoundingClientRect().bottom ?? 0) - 1, running: q('[data-stop]') !== null }
+    if (now && JSON.stringify(now) !== last) { last = JSON.stringify(now); window.seen.push(now) }
+  }, 30) }
+  for (const [model, of, width] of [['convolutional-network', 'aside', 'wide'], ['convolutional-network', 'aside', 'phone'], ['neural-network', 'own', 'wide'], ['residual-network', 'own', 'narrow'], ['autoencoder', 'none', 'phone']]) {
+    const at = `${AT}?set=${only.id}&model=${model}, ${width}`, on = await open(`${AT}?set=${only.id}&model=${model}`, { api: server.answer, size: width, calm: width === 'phone' }), { page: p } = on, all = settingsOn(only.id, model).params.rounds
+    await ready(p); if (of === 'aside') { await part(p, 'model'); const list = await p.locator('#mlst-open').innerText(); say(list.includes(MODELS.find((m) => m.slug === model).title) && !/\bdigits?\b/i.test(list), `${at}: no model is said to read digits where clothes are to be told apart`, /.{0,80}\bdigits?\b/i.exec(list)?.[0]) }
+    await p.evaluate(spy); await train(p); await result(p); await soon(() => p.locator('.mlst-rounds-foot').innerText(), (t) => /^All/.test(t), 30000); await p.waitForTimeout(100); const { seen, drawn } = await p.evaluate(() => { clearInterval(window.spy); return { seen: window.seen, drawn: [...window.drawn] } }), shares = changes(seen.map((s) => s.share)), last = seen.at(-1)
+    const want = (r) => (r ? `${(100 * (of === 'own' && r === 1 ? (8 * rightAfter(1) + 0.09) / 9 : rightAfter(r))).toFixed(of === 'aside' ? 1 : 0)}%` : '–'), odd = seen.find((s) => s.share !== want(s.full)) // two rounds can come in one report; the first batch of all counts in round 1
+    say(seen.length > 5 && seen[0].full === 0 && seen[0].bars === all && last.full === last.bars, `${at}: a bar for each of the ${all} rounds is there from the start, and fills`, JSON.stringify([seen[0], last]))
+    const { aside = 0, size: batch } = { ...Object.fromEntries((await import(`../../../src/ml/models/${model}/model.js`)).default.params.map((q) => [q.id, q.def])), ...settingsOn(only.id, model).params }, per = Math.ceil(56000 * (1 - aside) / batch), late = seen.filter((s) => s.step && s.full !== Math.floor(s.step / per)) // the two are not written in the same moment
+    say(late.length < seen.length / 5, `${at}: a round is over when its last step is, though the card counts its steps too high at first`, `${late.length} of ${seen.length}: ${JSON.stringify(late.slice(0, 3).map((s) => [s.step, s.full]))}`)
+    if (of === 'none') say(seen.every((s) => !s.share && !/%/.test(s.said)), `${at}: a model without answers says no share`, shares.join())
+    else {
+      say(!odd && shares.length > 4, `${at}: the share is a dash until the first round is over, and then changes once a round to what was measured`, odd ? `${odd.share} after round ${odd.full}, and not ${want(odd.full)}` : shares.join())
+      say(seen.every((s) => (of === 'aside' ? /on 5,600 pictures kept aside/ : /on the pictures it learns from/).test(s.where)), `${at}: it says on which pictures`, last.where)
+      if (of === 'aside') say(drawn.some((t) => /Held-out loss/.test(t)) && drawn.some((t) => /0\.3[0-4]/.test(t)) && !drawn.some((t) => /2\.39/.test(t)), `${at}: the curve of the pictures kept aside begins with the first round, not before it`, drawn.filter((t) => /Held|2\.39|0\.3/.test(t)).join(' | '))
+    }
+    const left = changes(seen.map((s) => s.left).filter((t) => /left/.test(t))), said = changes(seen.filter((s) => s.running).map((s) => s.said))
+    say(left.length > 1 && calm(left) && !seen.some((s) => /left/.test(s.head)), `${at}: how long it still takes stands beside the rounds and only gets smaller`, `${left.join(' ')} ${seen.find((s) => /left/.test(s.head))?.head ?? ''}`)
+    say(said.length > 1 && said.length <= all, `${at}: a screen reader hears it once a round at most`, `${said.length} of ${all}: ${said[0]}`); say(new Set(seen.map((s) => s.high)).size === 1, `${at}: its height stays the same`, [...new Set(seen.map((s) => s.high))].join())
+    say(new Set(seen.map((s) => s.top)).size === 1, `${at}: and its place: no word and no curve that comes pushes it away`, [...new Set(seen.map((s) => `${s.top}`))].join())
+    say(seen.some((s) => s.under) === (width !== 'wide') && (width === 'wide' || seen.every((s) => s.under)), `${at}: it stands ${width === 'wide' ? 'beside' : 'under'} the curve`); say(new RegExp(`All ${all} rounds are done\\.`).test(last.foot) && /^It took /.test(last.left), `${at}: in the end it says how long it took`, `${last.foot} ${last.left}`)
+    if (width === 'phone') say(await p.locator('.mlst-rounds-bars > i').first().evaluate((e) => getComputedStyle(e, '::after').transitionDuration.replace('s', '')) < 0.01, `${at}: for somebody who asked for less movement the bars don't grow`)
+    await p.locator('.mlst-stage').scrollIntoViewIfNeeded(); await look(on, `rounds of ${model}`); await shot(on, `studio-rounds-${model}-${width}`)
+    if (of === 'aside' && width === 'wide') { // its text was written for digits
+      await through(p); await p.getByRole('button', { name: 'Report', exact: true }).click(); const sheet = p.frameLocator('dialog[open] iframe'); await sheet.locator('h1').waitFor({ timeout: 30000 }); const text = `${await sheet.locator('body').innerText()} ${await p.locator('.ml').innerText()}`
+      say(text.length > 2000 && !/\bdigits?\b/i.test(text), `${at}: nothing on the page or in the report speaks of digits`, /.{0,60}\bdigits?\b.{0,40}/i.exec(text)?.[0].replace(/\s+/g, ' ')); await p.keyboard.press('Escape')
+    }
+    quiet(on, `rounds of ${model}`); await on.close()
+  }
+
+  // a way that sees all pictures in each step has settings of its own, and counts steps
+  const at = `${AT}?set=${only.id}&model=neural-network`, on = await open(at, { api: standIn().answer }), { page: p } = on; await ready(p); await part(p, 'model')
+  const value = (name) => p.locator('.mlst-params .ml-param', { hasText: name }).first().locator('output').innerText(), way = (name) => p.locator('.mlst-ways').getByText(name, { exact: true }).click(), { ways } = (await import('../../../src/ml/models/neural-network/model.js')).default, label = (id) => ways.find((w) => w.id === id).label, usual = await value('Rounds')
+  await way(label('descent')); const own = settingsOn(only.id, 'neural-network', 'descent'), now = await soon(() => value('Rounds'), (t) => t !== usual), line = await p.locator('.mlst-card').innerText()
+  say(now !== usual && now.replace(',', '') === String(own.params.rounds) && /takes about \d+ s/.test(line) && +/about (\d+) s/.exec(line)[1] <= 15 && await p.locator('[data-train]:not([disabled])').count() === 1, `${at}: gradient descent begins with settings of its own, and learns in seconds`, `${now} rounds: ${line}`)
+  await way(label('adam')); say(await soon(() => value('Rounds'), (t) => t === usual) === usual, `${at}: and the other way has its settings again`)
+  await way(label('descent')); await p.waitForTimeout(300); await train(p); await result(p); say(!await p.locator('.mlst-rounds').count(), `${at}: where each step sees every picture, no rounds are shown`); quiet(on, 'gradient descent'); await on.close()
+
+  // two of them beside each other
+  const ids = [...server.runs.keys()].slice(0, 3), both = await open(`${AT}?compare=${ids[0]},${ids[2]}`, { api: server.answer }), { page: q } = both; await q.locator('.mla-side').waitFor({ timeout: 30000 }); await through(q); const text = await q.locator('.mlst').innerText()
+  say(/Convolutional network/.test(text) && /Neural network/.test(text) && !/\b(class|kind) \d\b/i.test(text), `${AT}: runs on ${only.title} stand beside each other, and no class is a number`, text.slice(0, 200)); await look(both, 'runs of the card'); await shot(both, 'studio-rounds-compare'); quiet(both, 'runs of the card'); await both.close()
+}
+/** A table that is small enough to be read whole but has too many rows: all of them can be learned from in pieces. */
+async function cut() {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-')), file = join(dir, 'long.csv'), n = 1_120_000, most = LIMITS.places.browser.rows
+  try {
+    writeFileSync(file, `a,b,c,y\n${Array.from({ length: n }, (_, i) => `${i % 97},${(i * 7) % 31},${(i * 3) % 11},${(i % 97) + 2 * ((i * 7) % 31)}`).join('\n')}\n`)
+    const on = await open(AT), { page: p } = on, all = n.toLocaleString('en-US'), first = most.toLocaleString('en-US'), offer = p.locator('[data-pieces]'), words = () => p.locator('#mlst-open').innerText()
+    await give(p, file); await offer.waitFor({ timeout: 90000 }); await ready(p); await part(p, 'data')
+    const before = await words(); say(before.includes(`Only the first ${first} rows are used`) && /The file has about 1,1[12]0,000 rows/.test(before), `${AT}: a table of ${all} rows says how many of them are used, and how many there are`, before.slice(0, 300)); await look(on, 'a table that was cut'); await shot(on, 'studio-cut')
+    await p.locator('.mlst-th', { hasText: /^c/ }).first().click().catch(() => {}); await p.keyboard.press('Escape'); const asked = await sentence(p)
+    await offer.click(); const after = await soon(words, (t) => /Use the first/.test(t)); say(after.includes(`The first ${first} of about 1,1`) && !/Only the first/.test(after) && await sentence(p) === asked, `${AT}: “Learn from all rows, in pieces” takes them all, and what was chosen stays`, `${await sentence(p)} | ${after.slice(0, 200)}`)
+    await offer.click(); say((await soon(words, (t) => /Only the first/.test(t))).includes(`Only the first ${first} rows`), `${AT}: and there is a way back`); await offer.click(); await soon(words, (t) => /Use the first/.test(t))
+    await ready(p); await train(p); await p.locator('.mlf-flow').waitFor({ timeout: 30000 }); await result(p); const head = await p.locator('.mlst-running > header').innerText(); say(head.includes(` on ${all} rows and `), `${AT}: the model learned from all ${all} rows`, head); await shot(on, 'studio-cut-learned')
+    // a model that needs all rows at once can't
+    const { slug, title } = MODELS.find((m) => m.title && !m.stream && m.task === 'regression'); await p.goto(`${BASE}${AT}?model=${slug}`, { waitUntil: 'load' }); await give(p, file); await p.locator('.mlst-notes').waitFor({ timeout: 90000 }); await says(p, new RegExp(`with ${title}`), `${AT}: ${slug} learns from a part of them`); await ready(p); await part(p, 'data')
+    say(!await offer.count() && (await words()).includes(`Only the first ${first} rows are used`), `${AT}: with ${slug}, which needs all rows at once, pieces are not offered`); quiet(on, 'a table that was cut'); await on.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+}
 async function samples() {
   const server = standIn(), on = await open(AT, { api: server.answer }), { page: p } = on, all = () => p.getByRole('button', { name: /^All \d+ samples/ }).click(), cards = p.locator('.mlst-all .mlst-tasks .mlst-sample')
   await all(); await cards.first().waitFor(); const names = await cards.locator('b').allInnerTexts(), texts = await cards.allInnerTexts(), wrong = []
@@ -461,5 +551,5 @@ async function sizes() {
 }
 
 export default async function studio() {
-  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, groups, places, ended, beside, large, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, groups, places, ended, beside, large, cut, address, sent, rounds, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
 }
