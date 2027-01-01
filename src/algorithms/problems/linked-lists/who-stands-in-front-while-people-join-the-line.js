@@ -20,7 +20,7 @@ export default {
   about: 'People join a line right behind a friend, others go home. Say again and again which of two people stands farther in front.',
 
   task: [
-    'Person 1 is the first in front of a theatre. Whoever comes later knows somebody in the line and joins it directly behind this friend. Everybody farther back moves up by one. The newcomers get the numbers 2, 3, 4 and so on, in the order in which they come.',
+    'Person 1 is the first in front of a theatre. Whoever comes later knows somebody in the line and joins it directly behind this friend. Everybody farther back moves back by one place. The newcomers get the numbers 2, 3, 4 and so on, in the order in which they come.',
     'You get what happens as a list `steps`, each with three numbers `[kind, x, y]`. `[1, x, 0]`: the next newcomer joins directly behind `x`. `[2, x, 0]`: person `x` gives up and leaves the line. `[3, x, y]`: somebody asks which of the two stands farther in front.',
     'Return the answers in order, each time the number of the person farther in front. All people named in a step are in the line at that moment, and `x` and `y` are never the same person in a question.',
   ],
