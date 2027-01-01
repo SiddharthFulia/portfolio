@@ -139,7 +139,12 @@ class Curves extends Pane {
         c.font = this.foot0; c.fillStyle = theme.css('ink2', 0.92); c.textAlign = 'right'; c.textBaseline = 'middle'
         g.ticks.at.forEach((t, i) => { const y = this.Y(g, g.log ? 10 ** t : t, k); if (y >= g.y - 2 && y <= g.y + g.h + 2) c.fillText(g.ticks.text[i], g.x - 8, y) })
         c.textBaseline = 'alphabetic'; c.textAlign = 'center'
-        this.foot.at.forEach((i, j) => { const x = this.X(g, i); if (x <= g.x + g.w + 1) c.fillText(this.foot.text[j], clamp(x, g.x + 2, g.x + g.w - 6), g.y + g.h + 17) })
+        let free = -1e9 // the frames of a long run lie closer together at its end: a number without room is left out
+        this.foot.at.forEach((i, j) => {
+          const text = this.foot.text[j], half = this.wide(text, this.foot0) / 2, x = clamp(this.X(g, i), g.x + 2, g.x + g.w - 6)
+          if (this.X(g, i) > g.x + g.w + 1 || x - half < free + 10) return
+          c.fillText(text, x, g.y + g.h + 17); free = x + half
+        })
       }
       c.save(); c.beginPath(); c.rect(g.x - 5, g.y - 6, g.w + 10, g.h + 12); c.clip()
       c.lineJoin = 'round'; c.lineCap = 'round'

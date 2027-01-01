@@ -1,5 +1,5 @@
 // plane: points in two columns, and what the model thinks of every place between them.
-import { num, plural } from '../fmt.js'
+import { label, num, plural } from '../fmt.js'
 import { markFor, shapeOf, shapeOfTone } from '../marks.jsx'
 import { mix, oneSided, toneOf, twoSided } from '../theme.js'
 import { Axes, clamp, contour, ok, Pane, Poly, rangeOf, roomy, tag, TAU } from '../paint.js'
@@ -34,7 +34,7 @@ class Plane extends Pane {
     // what was there and glides, what comes, and what goes
     const old = this.lines
     this.lines = (lines ?? NONE).map((l, i) => { const was = old[i], p = was && was.label === l.label ? was.poly : new Poly(); return { poly: p.to(l.points, k), tone: l.tone ?? 'main', dash: l.dash, label: l.label ?? '', wide: l.wide } })
-    this.marks = (marks ?? NONE).map((m, i) => { const was = this.marks[i]; return { fx: was ? was.fx + (was.x - was.fx) * k : m.x, fy: was ? was.fy + (was.y - was.fy) * k : m.y, x: m.x, y: m.y, label: m.label === undefined || m.label === null ? '' : String(m.label), tone: m.tone ?? toneOf(i), born: !was } })
+    this.marks = (marks ?? NONE).map((m, i) => { const was = this.marks[i]; return { fx: was ? was.fx + (was.x - was.fx) * k : m.x, fy: was ? was.fy + (was.y - was.fy) * k : m.y, x: m.x, y: m.y, label: label(m.label), tone: m.tone ?? toneOf(i), born: !was } })
     this.rings = (rings ?? NONE).map((r, i) => {
       const was = this.rings[i], at = (f) => (was ? was.from[f] + (was[f] - was.from[f]) * k : f === 'rx' || f === 'ry' ? r[f] * 0.6 : r[f])
       const angle = r.angle ?? 0, from = { x: at('x'), y: at('y'), rx: at('rx'), ry: at('ry'), angle: was ? at('angle') : angle }

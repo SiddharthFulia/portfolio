@@ -1,5 +1,7 @@
 // Puts one view into an element: its colours, its size, when it is drawn, and the small card with the numbers of what is pointed at.
 import { still } from '../../components/redesign/motion'
+import { readable } from '../core/fit.js'
+import { label } from './fmt.js'
 import { readTheme } from './theme.js'
 import { Track } from './ticker.js'
 
@@ -39,7 +41,7 @@ export class Host {
     this.safe(() => this.pane.to(view, this.track.at))
     this.track.run(still() ? 0 : ms, flat)
     clearTimeout(this.later)
-    this.later = setTimeout(() => { if (!this.env.small) this.safe(() => this.box.setAttribute('aria-label', this.def.words(this.view, this.env.names))) }, 500)
+    this.later = setTimeout(() => { if (!this.env.small) this.safe(() => this.box.setAttribute('aria-label', readable(this.def.words(this.view, this.env.names)))) }, 500)
   }
   set(env) { Object.assign(this.env, env); this.safe(() => this.pane.look()); this.track.again() }
   recolour() { this.env.theme = readTheme(this.box); this.safe(() => this.pane.look()); this.track.again() }
@@ -83,7 +85,7 @@ export class Host {
   hide() { this.over = false; this.found = null; if (this.pane?.hover) { this.pane.hover = null; this.pane.point?.(); this.track.again() } if (this.tip) this.tip.hidden = true }
   #card({ x, y, title, rows, tone }) {
     const t = (this.tip ??= this.box.appendChild(Object.assign(document.createElement('div'), { className: 'mls-tip' })))
-    const put = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e }
+    const put = (tag, text, to) => { const e = document.createElement(tag); e.textContent = this.def.raw ? text : label(text); to.append(e); return e }
     t.replaceChildren()
     if (title) { const b = put('b', title, t); if (tone) b.style.setProperty('--tone', `var(--ml-${tone})`), (b.dataset.tone = '') }
     const list = document.createElement('dl')

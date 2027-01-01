@@ -54,20 +54,29 @@ class Matrix extends Pane {
     if (axes.y) l += 20
     let cw = (w - l - 2) / cols
     // Names of columns lie flat where there is room, stand slanting where there is not, and are left out where even that fails.
+    const most = clamp(h * 0.3, 64, 112)
     let long = 0
     if (top) for (const s of top) long = Math.max(long, this.wide(s, font))
     this.slant = top && long > cw - 6
-    if (top) t = this.slant ? Math.min(78, long * 0.72 + 14) : 22
+    if (top) t = this.slant ? Math.min(most, long) * 0.71 + 15 : 22
     if (axes.x) t += 20
+    // Slanting names run up to the right: the last ones need room beside the last column.
+    let over = 0
+    if (this.slant) for (let turn = 0; turn < 3; turn++) {
+      over = 0
+      const jump = Math.max(1, Math.ceil((px + 4) / cw))
+      for (let c = 0; c < cols; c += jump) over = Math.max(over, (c + 0.5 - cols) * cw + Math.min(most, this.wide(top[c], font)) * 0.71 + 8)
+      cw = (w - l - 2 - over) / cols
+    }
     const foot = this.bar = !small && h > 190 && w > 220 && rows * cols > 9 ? 30 : 0
     let ch = (h - t - foot - 2) / rows
     // Cells are about as high as wide.
     if (cw > ch * 1.9) cw = ch * 1.9
     if (ch > cw * 1.25) ch = cw * 1.25
-    this.cw = cw; this.ch = ch; this.l = l + Math.max(0, (w - l - 2 - cw * cols) / 2); this.t = t + Math.max(0, (h - t - foot - 2 - ch * rows) * 0.35)
+    this.cw = cw; this.ch = ch; this.side = l; this.l = l + Math.max(0, (w - l - 2 - over - cw * cols) / 2); this.t = t + Math.max(0, (h - t - foot - 2 - ch * rows) * 0.35)
     this.every = Math.max(1, Math.ceil((px + 3) / ch)); this.everyCol = Math.max(1, Math.ceil((px + 4) / cw))
     const g = this.g; g.font = font
-    this.rowWords = left?.map((s) => short(g, s, l - 10 - (axes.y ? 20 : 0))); this.colWords = top?.map((s) => short(g, s, this.slant ? 84 : cw - 4))
+    this.rowWords = left?.map((s) => short(g, s, l - 10 - (axes.y ? 20 : 0))); this.colWords = top?.map((s) => short(g, s, this.slant ? most : cw - 4)); this.nameX = axes.x ? short(g, axes.x, w - l - 4) : ''; this.nameY = axes.y ? short(g, axes.y, h - t - foot) : ''
     this.#words()
   }
   X(c) { return this.l + c * this.cw }
@@ -110,7 +119,7 @@ class Matrix extends Pane {
     g.imageSmoothingEnabled = false; g.drawImage(small, this.l, this.t, this.cw * cols, this.ch * rows); g.imageSmoothingEnabled = true
   }
   #names(g) {
-    const { theme, rows, cols, rowWords, colWords, hover } = this, axes = this.view.axes ?? NONE, plain = theme.css('ink2'), strong = theme.css('ink1')
+    const { theme, rows, cols, rowWords, colWords, hover, nameX, nameY } = this, plain = theme.css('ink2'), strong = theme.css('ink1')
     g.font = this.nameFont; g.textBaseline = 'middle'; g.textAlign = 'right'
     if (rowWords) for (let r = 0; r < rows; r += this.every) { g.fillStyle = hover?.r === r ? strong : plain; g.fillText(rowWords[r], this.l - 8, this.Y(r + 0.5)) }
     if (colWords) for (let c = 0; c < cols; c += this.slant ? this.everyCol : 1) {
@@ -118,8 +127,8 @@ class Matrix extends Pane {
       if (this.slant) { g.save(); g.translate(this.X(c + 0.5) - 2, this.t - 7); g.rotate(-Math.PI / 4); g.textAlign = 'left'; g.fillText(colWords[c], 0, 0); g.restore() } else { g.textAlign = 'center'; g.fillText(colWords[c], this.X(c + 0.5), this.t - 11) }
     }
     g.fillStyle = plain
-    if (axes.x) { g.textAlign = 'center'; g.fillText(axes.x, this.X(cols / 2), 9) }
-    if (axes.y) { g.save(); g.translate(8, this.Y(rows / 2)); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(axes.y, 0, 0); g.restore() }
+    if (nameX) { g.textAlign = 'center'; const half = this.wide(nameX, this.nameFont) / 2; g.fillText(nameX, clamp(this.X(cols / 2), half + 1, this.w - half - 1), 9) }
+    if (nameY) { g.save(); g.translate(this.l - this.side + 8, this.Y(rows / 2)); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(nameY, 0, 0); g.restore() }
   }
   // What the colours mean, in numbers.
   #legend(g) {

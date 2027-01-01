@@ -54,11 +54,12 @@ class Tokens extends Pane {
     for (const px of this.env.small ? [11, 9, 8] : SIZES) { best = arrange(this.view, this.w - 2, px, this.env.small); if (best.high <= this.h) break }
     const gaps = this.view.links?.length ? (this.view.rows?.length ?? 1) - 1 : 0, left = this.h - best.high, g = this.g
     if (gaps > 0 && left > 30) best = arrange(this.view, this.w - 2, best.px, this.env.small, Math.min(110, (left * 0.6) / gaps)) // longer lines are easier to follow
-    const down = Math.max(0, (this.h - best.high) / 2), over = Math.max(0, (this.w - 2 - Math.max(0, ...best.list.map((c) => (c.i < 0 ? 0 : c.x + c.w)))) / 2)
+    // What is longer than the box keeps its end in sight: the newest words stand there, the oldest leave at the top.
+    const down = best.high > this.h ? this.h - best.high - 1 : (this.h - best.high) / 2, over = Math.max(0, (this.w - 2 - Math.max(0, ...best.list.map((c) => (c.i < 0 ? 0 : c.x + c.w)))) / 2)
     this.px = best.px
     g.font = this.font(best.px, 500)
     const room = this.w - 20
-    this.chips = best.list.map((c) => ({ ...c, x: c.x + 1 + over, y: c.y + down, x0: c.x + 1 + over, y0: c.y + down, text: c.i < 0 ? c.text : short(g, c.text, room) }))
+    this.chips = best.list.map((c) => ({ ...c, x: c.x + 1 + over, y: c.y + down, x0: c.x + 1 + over, y0: c.y + down, text: c.i < 0 ? c.text : short(g, c.text, room, true) }))
   }
   fit() { if (this.view && this.w) { const v = this.view; this.chips = NONE; this.links = NONE; this.to(v, 1); for (const c of this.chips) { c.from = c.to; c.born = false } for (const l of this.links) l.from = l.to } }
   X(c, k) { return c.x0 + (c.x - c.x0) * k }
@@ -79,9 +80,12 @@ class Tokens extends Pane {
     const font = this.font(this.px, 500), strong = this.font(this.px, 650), name = this.font(12.5, 500)
     g.textBaseline = 'middle'
     for (const c of this.chips) {
+      const gone = clamp(-this.Y(c, k) / (c.i < 0 ? 4 : c.h * 0.5), 0, 1)
+      if (gone === 1) continue
+      g.globalAlpha = 1 - gone
       if (c.i < 0) { g.font = name; g.textAlign = 'left'; g.fillStyle = theme.css('ground', 0.85); g.fillRect(c.x - 3, c.y - 9, this.wide(c.text, name) + 6, 18); g.fillStyle = theme.css('ink2'); g.fillText(c.text, c.x, c.y); continue }
       const x = this.X(c, k), y = this.Y(c, k), q = clamp(c.from + (c.to - c.from) * k, 0, 1), tone = c.tone && c.tone !== 'quiet' ? c.tone : null, round = Math.min(9, c.h * 0.32)
-      if (c.born) g.globalAlpha = k
+      if (c.born) g.globalAlpha *= k
       g.beginPath(); g.roundRect(x, y, c.w, c.h, round); g.fillStyle = theme.css('ground'); g.fill(); g.fillStyle = theme.css('ink1', 0.065); g.fill()
       if (c.valued) { g.fillStyle = theme.css('main', 0.5 * q); g.fill() }
       if (tone) {
@@ -94,7 +98,7 @@ class Tokens extends Pane {
     }
   }
   at(px, py) {
-    const c = this.chips.find((q) => q.i >= 0 && px >= q.x - 3 && px <= q.x + q.w + 3 && py >= q.y - 4 && py <= q.y + q.h + 4)
+    const c = this.chips.find((q) => q.i >= 0 && q.y >= 0 && px >= q.x - 3 && px <= q.x + q.w + 3 && py >= q.y - 4 && py <= q.y + q.h + 4)
     if (!c) return null
     const t = this.view.rows[c.row].items[c.i], rows = [], name = (q) => this.view.rows[q.row].items[q.i].text
     if (ok(t.value)) rows.push(['Value', num(t.value)])
@@ -105,6 +109,7 @@ class Tokens extends Pane {
 
 export default {
   name: 'Words',
+  raw: true, // words are shown as they are, 10000 stays 10000
   make: (box, env) => new Tokens(box, env),
   high: (w, room, view) => Math.max(60, Math.ceil(arrange(view, w - 2, w < 420 ? 14 : 15, false).high) + 4),
   words(view) {

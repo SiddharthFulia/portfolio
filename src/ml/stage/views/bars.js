@@ -1,5 +1,5 @@
 // bars: one line for each thing, as long as its value. Plain elements: the browser glides them.
-import { num, plural } from '../fmt.js'
+import { label, num, plural } from '../fmt.js'
 
 const TOP = 60
 const make = (tag, cls, to) => { const e = document.createElement(tag); e.className = cls; to?.append(e); return e }
@@ -31,7 +31,7 @@ class Bars {
     list.style.setProperty('--zero', `${zero}%`)
     items.forEach((q, i) => {
       const r = rows[i], v = Number.isFinite(q.value) ? q.value : 0, a = at(v), text = num(q.value)
-      if (r.label !== q.label) { r.name.textContent = r.label = String(q.label ?? ''); r.name.title = r.label }
+      if (r.label !== q.label) { r.label = q.label; r.name.textContent = r.name.title = label(q.label) }
       if (r.text !== text) r.value.textContent = r.text = text
       r.fill.style.setProperty('--tone', `var(--ml-${q.tone ?? (lo < 0 ? (v < 0 ? 'cool' : 'warm') : 'main')})`)
       r.fill.style.clipPath = v < 0 ? `inset(0 ${100 - zero}% 0 ${a}% round 4px 0 0 4px)` : `inset(0 ${100 - a}% 0 ${zero}% round 0 4px 4px 0)`

@@ -12,7 +12,7 @@ class Series extends Pane {
   to(view, k) {
     this.view = view ?? {}
     const { x = NONE, lines = NONE, band, span, range, at, mark } = this.view, old = this.lines
-    this.lines = lines.map((l, i) => ({ poly: (old[i] && old[i].label === l.label ? old[i].poly : new Poly()).to({ x: l.x ?? x, y: clip(l.y ?? NONE, (l.x ?? x).length) }, k), tone: toneAt(l, i), dash: l.dash, dots: l.dots, label: l.label ?? '', wide: l.wide, mute: !!l.mute }))
+    this.lines = lines.map((l, i) => ({ poly: (old[i] && old[i].label === l.label ? old[i].poly : new Poly()).to({ x: l.x ?? x, y: clip(l.y ?? NONE, (l.x ?? x).length) }, k), tone: toneAt(l, i), dash: l.dash ?? i >= 8, dots: l.dots, label: l.label ?? '', wide: l.wide, mute: !!l.mute }))
     if (band) { this.low = (this.low ?? new Poly()).to({ x, y: clip(band.low ?? NONE, x.length) }, k); this.high = (this.high ?? new Poly()).to({ x, y: clip(band.high ?? NONE, x.length) }, k); this.bandTone = band.tone ?? 'main' } else this.low = this.high = null
     // The ends hold for the whole run and only grow.
     let [x0, x1] = rangeOf(x), y0 = Infinity, y1 = -Infinity
@@ -100,7 +100,7 @@ class Series extends Pane {
     const want = a.backX(px)
     let near = x[0]
     for (let i = 0; i < x.length; i++) if (ok(x[i]) && Math.abs(x[i] - want) < Math.abs(near - want)) near = x[i]
-    const rows = this.lines.filter((l) => !l.mute).slice(0, 8).map((l) => [l.label, num(valueAt(l.poly, near))])
+    const rows = this.lines.filter((l) => !l.mute).slice(0, 12).map((l) => [l.label, num(valueAt(l.poly, near))])
     if (this.low) { const lo = valueAt(this.low, near), hi = valueAt(this.high, near); if (ok(lo + hi)) rows.push(['Band', `${num(lo)} to ${num(hi)}`]) }
     return { key: { x: near }, x: a.X(near), y: py, title: `${a.nameX || 'x'} ${num(near)}`, rows }
   }
@@ -118,11 +118,11 @@ export default {
   name: 'Over time',
   make: (box, env) => new Series(box, env),
   high: (w, room) => clamp(w * 0.52, 200, Math.min(room, 420)),
-  legend(view) { const q = (view?.lines ?? NONE).map((l, i) => ({ l, tone: toneAt(l, i) })).filter((o) => !o.l.mute); return q.length > 1 ? q.slice(0, 8).map(({ l, tone }) => ({ tone, line: !l.dots, dash: !!l.dash, text: l.label ?? '' })) : [] },
+  legend(view) { const q = (view?.lines ?? NONE).map((l, i) => ({ l, tone: toneAt(l, i), dash: l.dash ?? i >= 8 })).filter((o) => !o.l.mute); return q.length > 1 ? q.slice(0, 16).map(({ l, tone, dash }) => ({ tone, line: !l.dots, dash: !!dash, text: l.label ?? '' })) : [] },
   words(view) {
     const q = (view?.lines ?? NONE).filter((l) => !l.mute), n = view?.x?.length ?? 0
     if (!q.length || !n) return 'No lines yet.'
     return `${view.axes?.y ? `${view.axes.y} over ${view.axes.x ?? 'x'}. ` : ''}${q.slice(0, 8).map((l) => { const [lo, hi] = rangeOf(l.y), last = Array.from(l.y ?? NONE).filter(ok).at(-1); return hi >= lo ? `${l.label}: from ${num(lo)} to ${num(hi)}, at the end ${num(last)}` : `${l.label}: no values yet` }).join('. ')}.`
   },
-  table: (view) => { const q = (view?.lines ?? NONE).filter((l) => !l.mute).slice(0, 8), x = q[0]?.x ?? view?.x ?? NONE; return { head: [view?.axes?.x ?? 'x', ...q.map((l) => l.label), ...(view?.band ? ['Low', 'High'] : [])], count: x.length, row: (i) => [num(x[i], 4), ...q.map((l) => num(l.y?.[i])), ...(view?.band ? [num(view.band.low?.[i]), num(view.band.high?.[i])] : [])] } },
+  table: (view) => { const q = (view?.lines ?? NONE).filter((l) => !l.mute).slice(0, 12), x = q[0]?.x ?? view?.x ?? NONE; return { head: [view?.axes?.x ?? 'x', ...q.map((l) => l.label), ...(view?.band ? ['Low', 'High'] : [])], count: x.length, row: (i) => [num(x[i], 4), ...q.map((l) => num(l.y?.[i])), ...(view?.band ? [num(view.band.low?.[i]), num(view.band.high?.[i])] : [])] } },
 }

@@ -1,5 +1,5 @@
 // Numbers as the stage writes them: with the digits that count, a real minus sign, and powers of ten instead of long tails.
-import { readable } from '../core/fit.js' // the one rule for the minus and for the comma in thousands, from 10,000 on
+import { readable } from '../core/fit.js' // the one rule for the minus and for the comma in thousands
 
 const UP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻' }
 const power = (e) => `10${[...String(e)].map((c) => UP[c]).join('')}`
@@ -15,6 +15,14 @@ export function num(v, digits = 3) {
   if (a >= 1000) return readable(Math.round(v))
   if (Number.isInteger(v)) return minus(String(v))
   return minus(String(Number(v.toPrecision(Math.max(digits, a >= 100 ? 4 : digits)))))
+}
+
+const known = new Map()
+/** A name that a model wrote by hand, with its numbers as they are read: f = -1 → f = −1. Remembered, for it is asked for in every frame. */
+export function label(text) {
+  let out = known.get(text)
+  if (out === undefined) { if (known.size > 2000) known.clear(); known.set(text, out = readable(text ?? '')) }
+  return out
 }
 
 /** All numbers of one table with the same digits behind the point, as many as the greatest asks for. */

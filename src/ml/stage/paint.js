@@ -2,7 +2,7 @@
 //
 // A view keeps two pictures, the one that was on the screen (from) and the one that comes (to). draw(k) puts the mixture on the
 // canvas, k from 0 to 1. Everything a draw needs is made in to() and size(): while something moves, nothing is allocated.
-import { ticksOf } from './fmt.js'
+import { label, ticksOf } from './fmt.js'
 
 export const TAU = Math.PI * 2
 export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v)
@@ -44,8 +44,8 @@ export class Pane {
 }
 
 /** A text that fits into `room`, with … at its end where it does not. */
-export function short(g, text, room) {
-  const s = String(text)
+export function short(g, text, room, raw = false) {
+  const s = raw ? String(text) : label(text)
   if (g.measureText(s).width <= room) return s
   let lo = 0, hi = s.length
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (g.measureText(`${s.slice(0, m).trimEnd()}…`).width <= room) lo = m; else hi = m - 1 }
@@ -219,7 +219,8 @@ export function head(g, x, y, angle, s) {
 }
 
 /** A label on a small ground of its own, so that it can be read over points and lines. */
-export function tag(pane, text, x, y, { align = 'left', strong = false, px = 12.5, bound = null } = {}) {
+export function tag(pane, said, x, y, { align = 'left', strong = false, px = 12.5, bound = null } = {}) {
+  const text = label(said)
   const { g, theme } = pane
   const font = pane.font(px, strong ? 600 : 500), w = pane.wide(text, font), hi = px + 8
   let l = align === 'center' ? x - w / 2 - 6 : align === 'right' ? x - w - 12 : x
