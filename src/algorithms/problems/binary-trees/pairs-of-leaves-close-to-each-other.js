@@ -77,7 +77,7 @@ export default {
   hidden: [
     { name: 'A single node', in: { root: [0], d: 1 }, breaks: 'Pairing an owl with itself. There is one owl, at the trunk, and nobody else.' },
     { name: 'A trunk with one side only', in: { root: [7, 3, null, 5, 6], d: 3 }, breaks: 'Calling every node with a single line an end. 7 has one too, but something grows on it.', catches: ['Puts an owl on a trunk with one branch'] },
-    { name: 'Two nests far from the trunk', in: { root: [1, 2, 3, 4, 5, 6, 7], d: 2 }, breaks: 'Counting only ways over the trunk. 4 and 5 turn at 2, and 6 and 7 turn at 3.', catches: ['Counts only the ways over the trunk', 'Measures every way over the trunk'] },
+    { name: 'Two nests far from the trunk', in: { root: [6, 3, 4, 8, 1, 2, null, null, null, null, null, 7, 5], d: 2 }, breaks: 'Counting only ways over the trunk. 8 and 1 turn at 3, and 7 and 5 turn at 2.', catches: ['Counts only the ways over the trunk', 'Measures every way over the trunk'] },
     { name: 'Deep below a long trunk', in: { root: [1, 2, null, 3, null, 4, null, 5, null, 6, 7], d: 2 }, breaks: 'Adding the count of a branch again at each node above it. There is one pair, and five nodes lie above it.', catches: ['Counts a pair again at each node above', 'Measures every way over the trunk'] },
     { name: 'More pieces than the oak has', in: { root: [2, 4, 6, 8, null, 1, 3], d: 50 }, breaks: 'Lists that are as long as the oak is deep, asked for a place 50 pieces below. Here all three owls can talk.', catches: ['Counts only the ways over the trunk'] },
     { name: 'One piece too long', in: { root: [1, 2, 3, 4, null, null, 5, 6, null, null, 7], d: 5 }, breaks: 'Mixing up pieces and levels. Both owls are on level 4, and the way has 6 pieces.' },
@@ -116,7 +116,7 @@ export default {
           const met = o.ends.filter((i) => i !== start && i in far), rest = o.ends.length - 1 - met.length
           found[k] = met.length
           sum += met.length
-          yield { at: ['start', 'step', 'meet'], say: `From ${cells[start]}, up to ${many(d, 'piece')} far: ${met.length ? `the walk meets ${and(met.map((i) => cells[i]))}` : 'the walk meets no other owl'}.${rest ? ` ${rest === 1 ? 'One is' : `${['Two', 'Three', 'Four', 'Five'][rest - 2] ?? rest} are`} too far away.` : ''}`, vars: { sum }, tree: { cells, tone: { now: [start], kept: seen.filter((i) => i !== start && !met.includes(i)), good: met }, notes: far }, found: { rows: [found], top: tops, tone: { now: [[0, k]] } } }
+          yield { at: ['start', 'step', ...(met.length ? ['meet'] : [])], say: `From ${cells[start]}, up to ${many(d, 'piece')} far: ${met.length ? `the walk meets ${and(met.map((i) => cells[i]))}` : 'the walk meets no other owl'}.${rest ? ` ${rest === 1 ? 'One is' : `${['Two', 'Three', 'Four', 'Five'][rest - 2] ?? rest} are`} too far away.` : ''}`, vars: { sum }, tree: { cells, tone: { now: [start], kept: seen.filter((i) => i !== start && !met.includes(i)), good: met }, notes: far }, found: { rows: [found], top: tops, tone: { now: [[0, k]] } } }
         }
         yield { at: 'half', say: `Every pair was found from both sides. Half of ${sum} is ${sum / 2}.`, vars: { sum }, tree: { cells, tone: { good: o.ends } }, found: { rows: [found], top: tops, tone: { good: o.ends.map((_, k) => [0, k]) } } }
         return sum / 2
@@ -516,7 +516,7 @@ function talkingPairs(root, d) {
   for (const x of all.reverse()) {
     if (!x.left && !x.right) { rows.set(x, [1, ...new Array(d).fill(0)]); continue; }
     const [a, b] = [x.left, x.right].map((c) => (c ? [0, ...rows.get(c).slice(0, d)] : new Array(d + 1).fill(0)));
-    for (let p = 1, near = 0; p < d; p++) { near = 0; for (let q = 1; p + q + 1 <= d; q++) near += b[q]; pairs += a[p] * near; }
+    for (let p = d - 2, near = 0; p > 0; p--) { near += b[d - 1 - p]; pairs += a[p] * near; }
     rows.set(x, a.map((c, k) => c + b[k]));
   }
   return pairs;
@@ -545,7 +545,7 @@ function talkingPairs(root, d) {
     },
   ],
   mistakes: [
-    { title: 'Adding the two depths from the trunk', text: 'The way between two owls does not have to go over the trunk. It turns at the lowest node above both. Levels counted from the trunk make it longer than it is.', wrong: 'Measures every way over the trunk', shows: { root: [1, 2, 3, 4, 5, 6, 7], d: 2 } },
+    { title: 'Adding the two depths from the trunk', text: 'The way between two owls does not have to go over the trunk. It turns at the lowest node above both. Levels counted from the trunk make it longer than it is.', wrong: 'Measures every way over the trunk', shows: { root: [6, 3, 4, 8, 1, 2, null, null, null, null, null, 7, 5], d: 2 } },
     { title: 'Counting for a whole branch at each node', text: 'A node counts only the pairs that turn there, one owl on the left and one on the right. Pairs within one side were counted further down already. If you return sums and also collect them, they come up again at every node above.', wrong: 'Counts a pair again at each node above', shows: { root: [1, 2, null, 3, null, 4, null, 5, null, 6, 7], d: 2 } },
     { title: 'Nodes instead of pieces', text: 'The way from 3 over 5 to 8 has three nodes but only two pieces. Put an owl at 0 in its own list, and each step up adds exactly one piece.', wrong: 'Counts the nodes on the way', shows: { root: [5, 3, 8], d: 2 } },
     { title: 'Calling the trunk an end', text: 'If you turn the oak into a list of neighbours, an end is a node with one neighbour. But the trunk can have only one as well. Ask whether something grows on the node instead.', wrong: 'Puts an owl on a trunk with one branch', shows: { root: [4, null, 2], d: 1 } },
