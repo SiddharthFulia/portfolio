@@ -14,7 +14,7 @@ function plan(w, h) {
   const tall = w < 560
   if (tall) {
     const file = { x: 2, y: 28, w: w - 4, h: h * 0.36 }
-    return { tall, file, slot: { x: w * 0.24, y: h - 78 }, model: { x: w - clamp(w * 0.13, 36, 52) - 10, y: h - 78, r: clamp(w * 0.13, 36, 52) }, wait: { dx: 0, dy: -1, gap: 9 } }
+    return { tall, file, slot: { x: w * 0.24, y: h - 78 }, model: { x: w - clamp(w * 0.13, 36, 52) - 18, y: h - 78, r: clamp(w * 0.13, 36, 52) }, wait: { dx: 0, dy: -1, gap: 9 } }
   }
   const file = { x: 2, y: 28, w: w * 0.44, h: h - 34 }
   return { tall, file, slot: { x: w * 0.63, y: h * 0.53 }, model: { x: w - clamp(h * 0.24, 56, 84) - 18, y: h * 0.53, r: clamp(h * 0.24, 56, 84) }, wait: { dx: -1, dy: 0, gap: 10 } }

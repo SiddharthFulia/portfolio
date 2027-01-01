@@ -121,20 +121,20 @@ svg[data-works] .mlf-fan { animation: mlf-turn 2.4s linear infinite; }
 
 /* ── A large file on its way through the model ── */
 .mlf-flow { display: grid; gap: 18px; padding: clamp(18px, 2.4vw, 28px); }
-.mlf-flow > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; min-height: 44px; }
-.mlf-flow > header .ant-btn { flex: none; height: auto; min-height: 44px; }
+.mlf-flow header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; min-height: 44px; }
+.mlf-flow header .ant-btn { flex: none; height: auto; min-height: 44px; }
 .mlf-river { display: block; width: 100%; height: clamp(240px, 24vw, 320px); }
 .mlf-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .mlf-numbers dt { font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
 .mlf-numbers dd { font-size: 1.125rem; line-height: 1.5; }
 .mlf-numbers i { font-size: 0.875rem; font-style: normal; color: rgb(var(--ink-2-c)); }
-.mlf-unkept { padding-top: 14px; border-top: 1px solid var(--line); text-wrap: pretty; color: rgb(var(--ink-1-c)); }
+.mlf-unkept { max-width: 72ch; text-wrap: pretty; color: rgb(var(--ink-1-c)); }
 .mlf-same { display: grid; gap: 8px; }
 .mlf-same-bar { height: 4px; overflow: hidden; border-radius: 2px; background: rgb(var(--ink-1-c) / 0.13); }
 .mlf-same-bar > b { display: block; height: 100%; border-radius: 2px; background: var(--ml-main); transform-origin: 0 50%; transition: transform 320ms var(--ease-out); }
-.mlf-rest { display: grid; gap: 16px; }
-.mlf-flow > header + * ~ .mlf-rest { padding-top: 18px; border-top: 1px solid var(--line); }
-.mlf-rest p { margin-top: 4px; max-width: 62ch; text-wrap: pretty; color: rgb(var(--ink-2-c)); }
+.mlf-rest { display: grid; gap: 10px; }
+.mlf-rest > header { align-items: center; }
+.mlf-rest p { max-width: 62ch; text-wrap: pretty; color: rgb(var(--ink-2-c)); }
 .mlf-again { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 72px; padding: 14px 18px; border: 1.5px dashed rgb(var(--ink-1-c) / 0.3); border-radius: 16px; background: var(--ml-well); cursor: pointer; transition: border-color 160ms; }
 .mlf-again:is(:hover, [data-over], :focus-within) { border-color: var(--ml-main); }
 .mlf-again:focus-within { outline: 2px solid var(--ml-main); outline-offset: 3px; }
