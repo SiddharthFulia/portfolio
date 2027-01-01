@@ -1,5 +1,6 @@
 // What the three recurrent nets share: how rows become input, one step of a cell, a passage with its loss, predicting, saving.
 // A row is one moment. The rows are read in their order, and the state goes from row to row.
+import { say } from '../../core/fit.js';
 import { asFunction, makeNet } from '../../core/nn/index.js';
 import { spread } from '../../core/data.js';
 import { qr } from '../../core/linalg.js';
@@ -12,6 +13,9 @@ export const GATES = {
   lstm: [['input', 0, 3, 'c'], ['forget', 1, 3, 'c'], ['new', 2, 3, 'c'], ['output', 0, 2, 'h']],
 };
 export const PIECES = { rnn: 1, gru: 3, lstm: 4 };
+
+/** A share for a sentence: 37%. What is left after many steps can be far too small to be read as a number. */
+export const percent = (share) => (share > 0 && share < 1e-4 ? 'less than 0.01%' : `${say(100 * share)}%`);
 
 /* ── Rows → input ── */
 /** What a row means: class columns become one number for each class, number columns get mean 0 and deviation 1. Plain data. */

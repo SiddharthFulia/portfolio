@@ -3,7 +3,7 @@ import { counts, spread } from '../../core/data.js';
 import { say, thin } from '../../core/fit.js';
 import { makeOptimiser, schedules } from '../../core/optim.js';
 import { norm } from '../../core/nn/index.js';
-import { PIECES, build, changesOf, countOf, emptyState, feedsItself, isClock, passage, readerOf } from './net.js';
+import { PIECES, build, changesOf, countOf, emptyState, feedsItself, isClock, passage, percent, readerOf } from './net.js';
 import { painter } from './paint.js';
 
 const PLAIN = { sizes: [0], mean: [0], scale: [1], wide: 1, signs: false };
@@ -66,13 +66,13 @@ export function trainer(cell, tell) {
     if (data?.begin) s.net.load({ theta: data.begin });  // first weights from outside: the references begin where PyTorch begins
     const all = [{ cell, s, main: true }, ...others.map((c) => ({ cell: c, s: netOf(c, rng.fork(`beside/${c}`)) }))].map((a) => ({ ...a, learner: learnerOf(a.s, lesson, params, way), loss: null, race: [], lost: false }));
     const [own] = all, paint = look ? painter(all, input, lesson, rng.fork('picture')) : null, keep = look ? thin(steps, 72) : null, middle = Math.max(2, Math.round(steps / 3));
-    const before = new Float64Array(s.net.size), eq = way === 'adam' ? 'adam' : 'step';
-    let slope = 0, right = s.classes ? 1 / s.classes : 0, first = 0, work = 0, cut = 0;
+    const before = new Float64Array(s.net.size), start = Float64Array.from(s.net.theta), eq = way === 'adam' ? 'adam' : 'step';
+    let slope = 0, steep = 0, right = s.classes ? 1 / s.classes : 0, first = 0, work = 0, cut = 0;
     const valuesOf = () => ({ loss: own.loss, slope, ...(s.classes ? { right } : {}) });
     const note = (a, l) => { a.loss = a.loss === null ? l.loss : 0.9 * a.loss + 0.1 * l.loss; if (look) a.race.push(a.loss); };
 
     for (const a of all) { a.now = a.learner.look(); a.loss = a.now.loss; a.race.push(a.loss); }
-    first = own.loss; slope = own.now.length;
+    first = own.loss; slope = steep = own.now.length;
     if (yield look
       ? { phase: 'start', step: 0, of: steps, values: valuesOf(), views: paint.all(0, true), ...paint.begin(own, s.net.size) }
       : { phase: 'start', step: 0, of: steps, values: valuesOf() }) return s;
@@ -88,21 +88,22 @@ export function trainer(cell, tell) {
       before.set(s.net.theta);
       let rate = 0;
       for (const a of all) if (!a.lost) { const r = a.learner.step(); if (a.main) rate = r; else if (!(a.now.loss < 1e4 * (first + 1)) || !Number.isFinite(norm(a.s.net.theta))) a.lost = true; }
-      const broken = !(l.loss < 1e4 * (first + 1)) || !Number.isFinite(norm(s.net.theta));
-      if (broken) {
-        s.net.theta.set(before);
-        if (!(l.loss < 1e4 * (first + 1))) { const spare = build({ ...lesson.shape, cell, units: params.units, remember: params.remember, stretch: params.stretch }, rng.fork('weights')); s.net.theta.set(spare.net.theta); own.loss = first; }
+      const wild = !(l.loss < 1e4 * (first + 1)) || !Number.isFinite(l.length);          // the weights before this update were bad already
+      if (wild || !Number.isFinite(norm(s.net.theta))) {
+        s.net.theta.set(wild ? start : before);
+        if (wild) { own.loss = first; slope = steep; }   // loss and slope belong to the weights that are kept
+        const done = wild ? k - 1 : k;
         yield look
-          ? { phase: 'done', step: k, of: steps, say: `The steps are too long: after ${k} updates the loss explodes. Take a smaller learning rate, or a shorter longest gradient.`, eq, put: { eta: say(rate) }, values: { ...valuesOf(), loss: Math.min(own.loss, 1e6), slope: 0 }, views: paint.all(k, true) }
-          : { phase: 'done', step: k, of: steps, values: { ...valuesOf(), loss: Math.min(own.loss, 1e6), slope: 0 } };
+          ? { phase: 'done', step: k, of: steps, say: `The steps are too long: after ${done} update${done === 1 ? '' : 's'} the loss explodes. The ${wild ? 'first weights' : 'weights before the last update'} are kept. Take a smaller learning rate, or a shorter longest gradient.`, eq, put: { eta: say(rate) }, values: valuesOf(), views: paint.all(k, true) }
+          : { phase: 'done', step: k, of: steps, values: valuesOf() };
         return s;
       }
       work += l.rows * s.net.size;
       if (!look) { if (k === steps || work > 2e7 || k % Math.ceil(steps / 100) === 0) { work = 0; if (yield { phase: k === steps ? 'done' : 'step', step: k, of: steps, values: valuesOf() }) return s; } continue; }
       if (k < steps && !close && !keep(k)) continue;
       const shorter = way !== 'free' && l.length > params.clip;
-      if (yield { phase: 'step', step: k, of: steps, values: valuesOf(), views: paint.all(k, false), eq: shorter ? 'clip' : eq, put: shorter ? { '\\lVert g \\rVert': say(l.length), c: params.clip } : { eta: say(rate) },
-        say: `Update ${k}: the gradient is ${say(l.length)} long${shorter ? ` and is cut to ${say(params.clip)}` : ''}. The loss is ${say(own.loss)}.${s.classes ? ` ${say(100 * right)} % of the ${s.usual === null ? '' : 'asked '}answers are right.` : ''}` }) return s;
+      if (yield { phase: 'step', step: k, of: steps, values: valuesOf(), views: paint.all(k, k === steps), eq: shorter ? 'clip' : eq, put: shorter ? { '\\lVert g \\rVert': say(l.length), c: params.clip } : { eta: say(rate) },
+        say: `Update ${k}: the gradient is ${say(l.length)} long${shorter ? ` and is cut to ${say(params.clip)}` : ''}. The loss is ${say(own.loss)}.${s.classes ? ` ${percent(right)} of the ${s.usual === null ? '' : 'asked '}answers are right.` : ''}` }) return s;
     }
     if (!look) return s;
     for (const frame of paint.closeUp(tell, null)) if (yield { step: steps, of: steps, values: valuesOf(), ...frame }) return s;

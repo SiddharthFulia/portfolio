@@ -1,6 +1,6 @@
 // The frame of model.js for the three recurrent nets. Each of them gives its cell, its own settings and the words for one step of it.
 import { say } from '../../core/fit.js';
-import { answer, emptyState, goOn, gradsOf, load, open, predict, readRow, save } from './net.js';
+import { answer, emptyState, goOn, gradsOf, load, open, percent, predict, readRow, save } from './net.js';
 import { piecesOf } from './pieces.js';
 import { costOf, trainer } from './train.js';
 
@@ -42,7 +42,7 @@ const ASK = [
       }
       const right = last.filter((w, b) => w === marks[b]).length;
       return {
-        text: `${marks.map((w, b) => `After ${w} and ${quiet - 1} quiet steps it says ${last[b]}, and gives ${w} a chance of ${say(100 * lines[b][quiet - 1])} %.`).join(' ')} ${right} of ${B} right.`,
+        text: `${marks.map((w, b) => `After ${w} and ${quiet - 1} quiet steps it says ${last[b]}, and gives ${w} a chance of ${percent(lines[b][quiet - 1])}.`).join(' ')} ${right} of ${B} right.`,
         views: { 'series:memory': { title: 'Chance given to the right mark', x: Float64Array.from({ length: quiet }, (_, i) => i + 1), lines: marks.map((w, b) => ({ label: w, tone: 'ba'[b] ?? 'c', y: lines[b] })), range: [0, 1], axes: { x: 'steps back to the mark', y: 'chance' } } },
       };
     },
@@ -93,7 +93,7 @@ export const recurrent = ({ slug, cell, tell, params }) => ({
     { id: 'clipped', label: 'SGD, shortened', say: 'The gradient times the learning rate, after a gradient that is too long was shortened.' },
     { id: 'free', label: 'SGD, not shortened', say: 'The gradient as it comes. One very long one can throw the weights far away.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   scoreNames: { recall: { label: 'Right where the answer is not the usual one', better: 'up', form: 'percent' } },
   cost: costOf(cell),
   train: trainer(cell, tell),

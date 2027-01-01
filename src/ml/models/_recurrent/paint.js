@@ -3,7 +3,7 @@
 import { eigSym } from '../../core/linalg.js';
 import { fitTo, say, sayPair } from '../../core/fit.js';
 import { norm } from '../../core/nn/index.js';
-import { GATES, best, emptyState, goOn, open, readRow } from './net.js';
+import { GATES, best, emptyState, goOn, open, percent, readRow } from './net.js';
 
 export const NAMES = { rnn: 'plain cell', gru: 'GRU', lstm: 'LSTM' };
 const SHORT = { ...NAMES, rnn: 'Plain cell' }, TONE = { rnn: 'a', gru: 'b', lstm: 'c' };
@@ -207,15 +207,15 @@ export function painter(all, input, lesson, rng) {
       for (const k of [...new Set([0, 1, 2, 4, 7, 11, 16, W - 1 - key, W - 1])].filter((k) => k >= 0 && k < W).sort((a, b) => a - b)) {
         const share = whole > 0 ? now.back[i - k] / whole : 0;
         yield { phase: 'back', eq: 'back', put: { k, g_k: say(share) }, views: { graph: graph(i, i - k), 'matrix:state': { lit: [[strongest(i - k), i - k]] }, 'series:back': { at: k } },
-          say: k === 0 ? `The gradient starts at the last state with length ${say(whole)}.` : `${k} step${k > 1 ? 's' : ''} back it has ${say(100 * share)} % of that length${byFar && i - k === key ? ', and here stood the mark' : ''}.` };
+          say: k === 0 ? `The gradient starts at the last state with length ${say(whole)}.` : `${k} step${k > 1 ? 's' : ''} back it has ${percent(share)} of that length${byFar && i - k === key ? ', and here stood the mark' : ''}.` };
       }
     },
 
     /** After the training: the net without help. */
     *alone() {
       if (byFar) {
-        const full = asked.filter((i) => i >= BACK), part = full.length > 400 ? full.filter((_, i) => i % Math.ceil(full.length / 400) === 0) : full, { hit, all: of } = byDistance(part);
-        for (let k = 0; k < 4; k++) if (of[k]) yield { phase: 'alone', views: { 'series:answer': { at: BINS[k] - 5 } }, say: `Marks ${BINS[k] - 9} to ${BINS[k]} steps back: ${hit[k]} of ${of[k]} answers are right, ${say((100 * hit[k]) / of[k])} %.` };
+        const full = asked.filter((i) => i >= BACK), part = full.length > 400 ? full.filter((_, i) => i % Math.ceil(full.length / 400) === 0) : full, { hit, all: of } = (recall = byDistance(part));   // the picture shows what the sentences say
+        for (let k = 0; k < 4; k++) if (of[k]) yield { phase: 'alone', views: { 'series:answer': { ...answers(false), at: BINS[k] - 5 } }, say: `Marks ${BINS[k] - 9} to ${BINS[k]} steps back: ${hit[k]} of ${of[k]} answers are right, ${percent(hit[k] / of[k])}.` };
         return;
       }
       if (!s.loops) { yield { phase: 'alone', views: { 'series:answer': answers(true) }, say: classes ? 'The chance it gives to the right answer, step by step, with the weights it has now.' : 'What it says one step before, beside what was measured.' }; return; }
