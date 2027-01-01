@@ -1,6 +1,6 @@
 // The wide Workbench (lg and up). Left: every tool by name, on shelves that
 // always fill the row. Right: a large picture of whatever you point at. Below,
-// always in view: six drawers with the tools, games, demos, topics and modules. Typing searches it all.
+// always in view: seven drawers with the tools, games, demos, topics, models and modules. Typing searches it all.
 import { useEffect, useRef, useState } from "react";
 import { SearchOutlined } from "@ant-design/icons";
 import { COLLECTION_ITEMS } from "../../../../data/collections";

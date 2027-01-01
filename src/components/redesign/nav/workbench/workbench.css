@@ -217,7 +217,7 @@
 .wb-fronts {
   grid-area: fronts;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0 10px;
   margin-top: 12px;
   padding-top: 8px;
@@ -229,7 +229,7 @@
 .wb-front .wb-name { font-size: 16px; }
 .wb-pull { min-height: 36px; padding: 0 6px; white-space: nowrap; text-align: left; font-size: 13.5px; font-weight: 600; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--h) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .wb-pull-name, .wb-pull-count { display: none; }
-@media (max-width: 1679px) { .wb-front .wb-what { display: none; } } /* six in a row leave no room for it */
+@media (min-width: 1024px) { .wb-front .wb-what { display: none; } } /* seven in a row leave no room for it */
 .wb-fan { position: relative; flex: 0 0 106px; height: 92px; }
 .wb-fan-card {
   position: absolute;
@@ -251,18 +251,18 @@
 .wb-front[data-open] .wb-fan-card:nth-child(1) { --fan-x: -17px; --fan-y: -9px; --fan-r: -16deg; }
 .wb-front[data-open] .wb-fan-card:nth-child(2) { --fan-y: -19px; }
 .wb-front[data-open] .wb-fan-card:nth-child(3) { --fan-x: 19px; --fan-y: -7px; --fan-r: 15deg; }
-@media (max-width: 1399.98px) and (min-width: 1200px) {
+@media (min-width: 1200px) { /* seven names: each stands under its pictures */
   .wb-front { flex-direction: column; align-items: flex-start; gap: 0; }
   .wb-front { padding: 2px 4px 0; }
   .wb-fan { flex-basis: 66px; width: 112px; height: 66px; }
   .wb-fan-card { top: 11px; height: 46px; }
-  .wb-front .wb-what { display: none; }
+  .wb-front .wb-new { position: absolute; left: 122px; top: 30px; } /* beside the pictures: under them it would take a second line */
 }
 @media (pointer: coarse) { .wb-front .wb-tool, .wb-pull { min-height: 44px; } }
 
 /* ── Low or narrow windows (most laptops) ───────────────────────────────
    A laptop has far less room than its screen says: 1920x1080 at 150 % leaves
-   1280x580. From 1024x540 up the whole menu is in view at once. The six drawers
+   1280x580. From 1024x540 up the whole menu is in view at once. The seven drawers
    are a bar along the foot of the panel, which nothing can push out; the shelves
    share the height between that bar and the search. Where it runs out, first the
    picture gives way, then the second lines, then the distances; and only below
@@ -302,13 +302,18 @@
   .wb-stage-hit { max-height: 330px; }
   .wb-caption { min-height: 100px; }
 }
-@media (min-width: 1024px) and (max-width: 1199.98px), (min-width: 1200px) and (max-width: 1279.98px) and (max-height: 889.98px) {
+@media (min-width: 1024px) and (max-width: 1199.98px), (min-width: 1200px) and (max-width: 1439.98px) and (max-height: 889.98px) {
   .wb-fronts { gap: 5px; }
   .wb-pull { gap: 6px; padding: 0 10px 0 48px; }
   .wb-pull-name { font-size: 14px; }
   .wb-pull-count { font-size: 13px; }
   .wb-fan { left: 6px; width: 36px; height: 26px; margin-top: -13px; }
   .wb-front .wb-fan-card:last-child { border-radius: 7px; }
+}
+/* Seven names and their pictures don't fit side by side here: the names stay. */
+@media (min-width: 1024px) and (max-width: 1199.98px), (min-width: 1200px) and (max-width: 1279.98px) and (max-height: 889.98px) {
+  .wb-fan { display: none; }
+  .wb-pull { padding: 0 11px; }
 }
 @media (min-width: 1200px) and (max-width: 1339.98px) and (max-height: 889.98px) { .wb-bench { grid-template-columns: minmax(0, 1fr) 320px; } }
 @media (min-width: 1200px) and (max-width: 1279.98px) and (max-height: 889.98px) { .wb-bench { grid-template-columns: minmax(0, 1fr) 262px; } }
@@ -456,7 +461,7 @@
   .wb-pocket .wb-rack-shelves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* A phone on its side, or a small window at 150 %: the search and the row of parts
-   share one line, so that the height is for what is in them. All six drawers at once. */
+   share one line, so that the height is for what is in them. From 800 px up all seven drawers at once. */
 @media (min-width: 560px) and (max-width: 1023.98px) and (max-height: 480px) {
   .wb-pocket { display: grid; grid-template: "search thumb" auto "body body" minmax(0, 1fr) / minmax(0, 1fr) auto; }
   .wb-pocket > .wb-search { grid-area: search; align-self: center; margin: 6px 0 0 8px; }
@@ -470,6 +475,15 @@
   .wb-pocket .wb-front .wb-name { font-size: 16px; }
   .wb-pocket .wb-fan { flex-basis: 88px; height: 80px; }
   .wb-pocket .wb-fan-card { left: 12px; top: 17px; width: 64px; height: 44px; }
+}
+@media (min-width: 800px) and (max-width: 1023.98px) and (max-height: 480px) { /* seven in two rows */
+  .wb-pocket-fronts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wb-pocket .wb-front .wb-name { font-size: 15px; }
+  .wb-pocket .wb-front .wb-what { display: none; }
+  .wb-pocket .wb-fan { flex-basis: 66px; }
+  .wb-pocket .wb-fan-card { left: 11px; width: 42px; }
+  .wb-pocket .wb-fan-card:nth-child(1) { --fan-x: -8px; }
+  .wb-pocket .wb-fan-card:nth-child(3) { --fan-x: 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
