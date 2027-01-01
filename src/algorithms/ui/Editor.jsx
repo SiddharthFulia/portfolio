@@ -9,7 +9,7 @@ import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef } fro
 import { languageOf } from '../code/languages.js'
 import { LIMITS } from '../run/limits.js'
 import { Line } from './CodeView'
-import { highlight } from './highlight'
+import { colours } from './highlight'
 
 const PAIRS = { '(': ')', '[': ']', '{': '}' }
 const FULL = `The code may have up to ${LIMITS.code / 1024} KB. Nothing was changed.`
@@ -34,7 +34,7 @@ function eachLine(el, f) {
 }
 
 const Colours = memo(function Colours({ value, lang, errorLine }) {
-  const lines = useMemo(() => highlight(value, lang), [value, lang])
+  const draw = useMemo(() => colours(lang), [lang]), lines = useMemo(() => draw(value), [draw, value])
   return <pre aria-hidden><code>{lines.map((of, i) => <Line key={i} n={i + 1} of={of} err={errorLine === i + 1} />)}</code></pre>
 })
 

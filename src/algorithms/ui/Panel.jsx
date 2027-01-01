@@ -28,6 +28,7 @@ import { draftOf, keepDraft, markSolved } from './progress'
 import { dropPython, judge, languagesNow, loadLanguages } from './standin.js'
 import { Tests, Verdict } from './Tests'
 
+const NONE = []
 const SIGNS = ['(', '[', '{', ')', ']', '}', ':', ';', '=', '<', '>', '"', "'", '+', '-', '*', '/', '%', '!', '&', '|', '_', '#', ',', '.']
 // A press on a key of this row leaves the keyboard of the phone where it is.
 const Keys = memo(function Keys({ editor, onRun }) {
@@ -43,6 +44,38 @@ const Keys = memo(function Keys({ editor, onRun }) {
         {SIGNS.map((s) => key(s, (e) => e.type(s)))}
       </div>
       <Button variant="primary" className="!min-h-[44px] !px-4" icon={<Play size={16} />} onPointerDown={(e) => e.preventDefault()} onClick={onRun}>Run</Button>
+    </div>
+  )
+})
+
+// The rows above and below the editor stay as they are while somebody types.
+const Bar = memo(function Bar({ lead, now, langs, lang, onLang, version, versions, onVersion, untouched, back, onDownload, onReset }) {
+  return (
+    <div className="alg-bar">
+      <div className="alg-tools">{lead}<LangPicker lang={lang} langs={langs} onLang={onLang} version={version} versions={versions} onVersion={onVersion} /></div>
+      <div className="alg-tools alg-small">
+        <CopyButton text={() => now.code} title="Copy the code" />
+        <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={onDownload} title="A file that runs the samples">Download</Button>
+        {back
+          ? <Button variant="tonal" className="!min-h-[44px]" icon={<Undo2 size={17} />} onClick={onReset} title="Bring mine back">Bring mine back</Button>
+          : <Button className="!min-h-[44px]" icon={<RotateCcw size={17} />} disabled={untouched} onClick={onReset} title="Back to the empty solution">Reset</Button>}
+      </div>
+    </div>
+  )
+})
+const Go = memo(function Go({ dock, note, where, busy, onRun, onSubmit, onStop }) {
+  return (
+    <div className="alg-go">
+      {dock}
+      <p className="alg-hint alg-where" data-note={note ? '' : undefined} role={note ? 'alert' : undefined}>{note || where}</p>
+      {busy
+        ? <Button variant="danger" className="!min-h-[48px] !px-6" icon={<Square size={16} />} onClick={onStop}>Stop</Button>
+        : (
+          <>
+            <Button className="!min-h-[48px] !px-5" icon={<Play size={17} />} onClick={onRun} title="Run the samples (Ctrl and Enter)">Run</Button>
+            <Button variant="primary" className="!min-h-[48px] !px-5" icon={<Check size={17} />} onClick={onSubmit} title="Run all tests">Submit</Button>
+          </>
+        )}
     </div>
   )
 })
@@ -73,7 +106,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
 
   const [langs, setLangs] = useState(languagesNow), [picked, setPicked] = useState({}) // language → version
   useEffect(() => { let here = true; loadLanguages().then((l) => here && l && setLangs(l), () => {}); return () => { here = false } }, [])
-  const entry = langs.find((l) => l.id === lang), versions = entry?.versions ?? []
+  const entry = langs.find((l) => l.id === lang), versions = entry?.versions ?? NONE
   const version = versions.find((v) => v.id === picked[lang])?.id ?? (versions.find((v) => v.default) ?? versions[0])?.id
 
   useImperativeHandle(hold, () => ({ focus: () => editor.current.focus() }), [])
@@ -99,7 +132,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
 
   // What a press needs, as it is at that moment. So the buttons and lists below don't change while somebody types.
   const now = useRef({}).current
-  Object.assign(now, { code, lang, version, own, open, run, onRan })
+  Object.assign(now, { code, lang, version, own, open, run, onRan, before, empty, write })
   const start = useCallback(async (kind, only) => {
     stop.current?.abort()
     const mine = new AbortController()
@@ -134,11 +167,16 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
     if (!only) now.onRan?.(out, text)
   }, [problem, slug, base, now])
   const onRun = useCallback(() => { if (!now.run?.busy) { if (window.matchMedia('(pointer: coarse)').matches) document.activeElement?.blur(); start('run') } }, [start, now])
-  const onStop = () => { stop.current?.abort(); stop.current = null; setRun({ kind: run.kind, verdict: 'stopped', tests: [], total: 0, by: {} }) }
+  const onSubmit = useCallback(() => start('submit'), [start])
+  const onStop = useCallback(() => { stop.current?.abort(); stop.current = null; setRun({ kind: now.run.kind, verdict: 'stopped', tests: [], total: 0, by: {} }) }, [now])
   const onOnly = useCallback((name) => start(now.own.some((t) => t.name === name) || /^Sample \d+$/.test(name) ? 'run' : 'submit', name), [start, now])
 
   const onFocus = useCallback((is) => { if (is) setRaised(false); onTyping?.(is) }, [onTyping])
   const onChange = useCallback((v) => { setCodes((c) => ({ ...c, [lang]: v })); setNote('') }, [lang])
+
+  const onVersion = useCallback((v) => setPicked((p) => ({ ...p, [lang]: v })), [lang])
+  const onReset = useCallback(() => { const { before: old, code: mine, empty: bare } = now; if (old !== null) now.write(old); else now.write(bare, mine) }, [now])
+  const onDownload = useCallback(async () => saveFile(`${lang === 'java' ? 'Main' : slug}.${languageOf(lang).ext}`, await savedFile(lang, problem, now.code)), [lang, slug, problem, now])
 
   const add = () => {
     const { input, ...no } = readAll(call, texts, false)
@@ -161,10 +199,6 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
 
   const errorLine = run && !run.busy && run.code === code ? run.fault?.line ?? run.by?.[chosen]?.line : undefined
   const where = entry?.where === 'here' ? 'It runs in your browser, nothing is sent.' : entry?.where === 'service' ? 'Java and C++ are sent to an outside service that compiles and runs them. Leave out anything private.' : 'It runs on our server, in a room of its own that is gone afterwards.'
-  const download = async () => {
-    const { program } = await import('../code/programs.js')
-    saveFile(`${lang === 'java' ? 'Main' : slug}.${languageOf(lang).ext}`, program(lang, problem, code, examples.map((e) => e.in), { wants: examples.map((e) => e.out) }))
-  }
   const form = adding && (
     <div className="alg-own">
       <h4>A test of your own</h4>
@@ -173,16 +207,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
   )
   return (
     <div className="alg-panel" style={{ '--low': low }}>
-      <div className="alg-bar">
-        <CategoryRail label="Language" options={RUNS.map((l) => ({ key: l.id, label: l.name }))} value={lang} onChange={onLang} small />
-        <div className="alg-tools">
-          <CopyButton text={() => code} title="Copy the code" />
-          <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={async () => saveFile(`${lang === 'java' ? 'Main' : slug}.${languageOf(lang).ext}`, await savedFile(lang, problem, code))} title="A file that runs the samples">Download</Button>
-          {before !== null
-            ? <Button variant="tonal" className="!min-h-[44px]" icon={<Undo2 size={17} />} onClick={() => write(before)} title="Bring mine back">Bring mine back</Button>
-            : <Button className="!min-h-[44px]" icon={<RotateCcw size={17} />} disabled={code === empty} onClick={() => write(empty, code)} title="Back to the empty solution">Reset</Button>}
-        </div>
-      </div>
+      <Bar lead={lead} now={now} langs={langs} lang={lang} onLang={onLang} version={version} versions={versions} onVersion={onVersion} untouched={code === empty} back={before !== null} onDownload={onDownload} onReset={onReset} />
 
       {extra && <details className="alg-extra"><summary>Already there for your solution</summary><CodeView code={extra} lang={lang} label="Already there for your solution" /></details>}
       <Editor key={lang} ref={editor} value={code} lang={lang} label={`Your solution in ${languageOf(lang).name}`} errorLine={errorLine} onChange={onChange} onRun={onRun} onRefuse={setNote} onFocus={onFocus} />
@@ -194,18 +219,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
         <Tests id={`${id}test`} problem={problem} lang={lang} run={run} rows={rows} open={open} chosen={chosen} onChoose={onChoose} onOnly={onOnly} onRemove={onRemove} onSolution={onSolution} adding={adding} onAdding={setAdding} form={form} />
       </div>
 
-      <div className="alg-go">
-        {dock}
-        <p className="alg-hint alg-where" data-note={note ? '' : undefined} role={note ? 'alert' : undefined}>{note || where}</p>
-        {run?.busy
-          ? <Button variant="danger" className="!min-h-[48px] !px-6" icon={<Square size={16} />} onClick={onStop}>Stop</Button>
-          : (
-            <>
-              <Button className="!min-h-[48px] !px-5" icon={<Play size={17} />} onClick={onRun} title="Run the samples (Ctrl and Enter)">Run</Button>
-              <Button variant="primary" className="!min-h-[48px] !px-5" icon={<Check size={17} />} onClick={() => start('submit')} title="Run all tests">Submit</Button>
-            </>
-          )}
-      </div>
+      <Go dock={dock} note={note} where={where} busy={!!run?.busy} onRun={onRun} onSubmit={onSubmit} onStop={onStop} />
     </div>
   )
 })

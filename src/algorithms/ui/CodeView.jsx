@@ -3,7 +3,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { still } from '../../components/redesign/motion'
 import { highlight } from './highlight'
 
-const alike = (a, b) => a.length === b.length && a.every(([k, t], i) => k === b[i][0] && t === b[i][1])
+const alike = (a, b) => a === b || a.length === b.length && a.every(([k, t], i) => k === b[i][0] && t === b[i][1])
 const Tokens = ({ of }) => of.map(([kind, text], i) => <span key={i} data-k={kind}>{text}</span>)
 /** One line of code. Drawn again only when its own text or mark changes. */
 export const Line = memo(function Line({ n, of, lit, err }) {

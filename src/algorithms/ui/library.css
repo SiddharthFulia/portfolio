@@ -229,7 +229,7 @@ g[data-frame='size'] > .alg-band { fill-opacity: 0.3; stroke-opacity: 1; stroke-
 [data-k='call'] { color: color-mix(in srgb, #6ea8fe var(--share, 66%), rgb(var(--ink-1-c))); }
 [data-k='type'] { color: color-mix(in srgb, var(--cat-eng) var(--share, 55%), rgb(var(--ink-1-c))); }
 [data-k='note'] { font-style: italic; color: rgb(var(--ink-2-c)); }
-.alg-editor { min-height: 260px; max-height: 560px; }
+.alg-editor { min-height: 260px; max-height: 560px; scroll-padding: 14px 20px; }
 .alg-editor:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .alg-sheet { position: relative; display: grid; width: max-content; min-width: 100%; min-height: 260px; }
 .alg-editor .alg-row > span { padding: 0; text-indent: 0; white-space: pre; }
