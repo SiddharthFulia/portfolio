@@ -28,7 +28,7 @@ export async function restartWork({ job, work, tell, slow, offNet, away, hold, a
   const list = work.items.filter(mine), still = new Set(list.map((i) => i.id)), shown = ({ id, kind, label, where, startedAt, progress, normal, force }) => ({ id, kind, label, where, startedAt, progress, normal, force })
   const say = (i, state) => { tell({ step: 'item', of: of(i), id: i.id, state }); if (['finished', 'done'].includes(state)) { still.delete(i.id); work.items = work.items.filter((x) => x !== i) } }
   const told = () => { for (const name of names.slice(0, 3)) tell({ step: 'affected', of: name, items: list.filter((i) => of(i) === name).map(shown) }) }, open = new Set(), deploy = job.kind === 'deploy'
-  if (job.mode === 'force') { told(); tell({ step: 'force', say: 'Everything that is at work is ended now.' }) }
+  if (job.mode === 'force') { if (list.length) tell({ step: 'affected', items: list.map(shown) }); tell( /* one list for all, as the API writes it */{ step: 'force', say: 'Everything that is at work is ended now.' }) }
   if (job.mode !== 'force') {
     const until = Date.now() + 120_000
     work.ending = { since: iso(), until: iso(until) }
@@ -44,6 +44,7 @@ export async function restartWork({ job, work, tell, slow, offNet, away, hold, a
       if (job.forced) break
       open.delete(i); say(i, 'finished')
     }
+    if (job.forced) tell({ step: 'affected', items: list.filter((i) => still.has(i.id)).map(shown) })
     if (job.forced) tell({ step: 'force', say: 'Everything that is at work is ended now.' })
   }
   for (const i of job.mode === 'force' || job.forced ? (job.forced ? [...open] : list) : []) say(i, WITHOUT[i.force])

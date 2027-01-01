@@ -121,7 +121,8 @@ export function forceNow(job, rows) {
 /** A line of a job in words. Lines that only count, and need none, give null. */
 export function lineSays(line, labels) {
   if (line.say) return line.say
-  if (line.step === 'affected' && !line.of) return null // of the PC: its first line has said it
+  // By force the API writes one list for all of them. A list without a place is one of the PC: its first line has said it.
+  if (line.step === 'affected' && !line.of) return line.items?.some((i) => i.where) ? `At work on the server: ${count(line.items.length, 'thing', 'things')}` : null
   if (line.step === 'affected') return line.items?.length ? `At work in ${line.of ?? 'the server'}: ${count(line.items.length, 'thing', 'things')}` : `Nothing is at work in ${line.of ?? 'the server'}`
   if (line.step === 'item') return `${labels.get(line.id) ?? 'Something'}: ${(STATE[line.state]?.[0] ?? String(line.state)).toLowerCase()}`
   if (line.step === 'settled') return line.left > 0 ? `${count(line.left, 'thing is', 'things are')} still not over in ${line.of ?? 'the server'}. It goes on without being watched.` : `Everything that was at work in ${line.of ?? 'the server'} is over or goes on`

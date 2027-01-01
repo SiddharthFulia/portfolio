@@ -81,6 +81,8 @@ test('everything is back only when every process has said so', () => {
 
 test('the log: every line has a sentence, and what needs none stands nowhere', () => {
   const lines = [{ step: 'start', say: 'The server is restarted.' }, affected(thing('a')), { step: 'affected', of: 'sid-be-editor', items: [] }, item('a', 'finished'), item('q', 'cut'), { step: 'settled', of: 'sid-be', left: 1 }, { step: 'affected', items: [{ id: 'comfyui', label: 'ComfyUI', work: [] }] }, { step: 'something new' }]
+  // A restart by force: one list for all, without a place of its own. A list of the PC has things without a "where".
+  const all = (...items) => ({ step: 'affected', items }); assert.equal(W.lineSays(all(thing('a', { where: 'api' }), thing('b', { where: 'editor' })), new Map()), 'At work on the server: 2 things'); assert.equal(W.lineSays(all({ id: 'flow', label: 'Learning' }), new Map()), null); assert.equal(W.lineSays(all(), new Map()), null)
   assert.deepEqual(W.spoken(lines).map((l) => [l.say, l.ok]), [['The server is restarted.', null], ['At work in sid-be: 1 thing', null], ['Nothing is at work in sid-be-editor', null], ['Thing a: finished', true], ['Something: ended', false], ['1 thing is still not over in sid-be. It goes on without being watched.', null]])
 })
 
