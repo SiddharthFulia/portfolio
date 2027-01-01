@@ -1,6 +1,7 @@
 // What can be done with the model once it is trained. Only what this model brings, and each
 // box comes when somebody gets near it.
 import { lazy, Suspense, useRef, useState } from 'react'
+import Hold from '../Hold'
 import { useNear } from '../useWayRuns'
 import { useTrained } from './useTrained'
 import './live.css'
@@ -10,7 +11,7 @@ const Play = lazy(() => import('./Play')), Make = lazy(() => import('./Make')), 
 /** Which boxes a model has on this data. */
 export function boxesOf(model, data) {
   const sorts = model.task === 'classification' && !!model.proba
-  return [model.play && 'play', model.make && data?.n && 'make', sorts && data?.picture && 'pad', sorts && data?.texts && 'message', ...(model.ask ?? []).map((q) => q.id)].filter(Boolean)
+  return [model.play && 'play', model.make && data?.n && 'make', sorts && data?.picture && 'pad', sorts && data?.texts && 'message', ...(model.ask ?? []).map((q) => `ask ${q.id}`)].filter(Boolean)
 }
 const BOX = { play: Play, make: Make, pad: Pad, message: Message }
 
@@ -21,7 +22,7 @@ export default function Try({ loaded, t, data, names }) {
     <div ref={box} className="mlm-try">
       {boxesOf(model, data).map((id) => {
         const One = BOX[id] ?? Ask, wait = <div key={id} className="ml-panel mlm-box" data-wait aria-busy="true"><p className="ml-quiet">This opens when the run is over.</p></div>
-        return near && got ? <Suspense key={id} fallback={wait}><One model={model} got={got} data={data} names={names} of={model.ask?.find((q) => q.id === id)} /></Suspense> : wait
+        return near && got ? <Hold key={id} of={got}><Suspense fallback={wait}><One model={model} got={got} data={data} names={names} of={model.ask?.find((q) => `ask ${q.id}` === id)} /></Suspense></Hold> : wait
       })}
     </div>
   )

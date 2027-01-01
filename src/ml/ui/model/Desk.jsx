@@ -10,6 +10,7 @@ import useMedia from '../../../hooks/useMedia'
 import { Stage } from '../../stage'
 import { useRead } from '../run/training'
 import Controls from './Controls'
+import Hold from './Hold'
 import Sets, { useData } from './Sets'
 import Sheet from './Sheet'
 import { firstSetup, onSet, otherOf, readSetup, worldOf, writeSetup } from './setup'
@@ -93,7 +94,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
 
   if (other) return <Suspense fallback={<div className="mlm-stage" data-wait />}><Compare loaded={loaded} data={data} ready={ready} setup={setup} setSetup={setSetup} names={next} onLeave={() => { setAsked(null); setSetup({ ...setup, other: null }) }} /></Suspense>
 
-  const scores = <div className="mlm-after" aria-live="polite">{result && state !== 'running' ? <Suspense fallback={null}><Scores result={result} data={on?.n ? on : undefined} task={model.task} compact /></Suspense> : null}</div>
+  const scores = <div className="mlm-after" aria-live="polite">{result && state !== 'running' ? <Hold of={result}><Suspense fallback={null}><Scores result={result} data={on?.n ? on : undefined} task={model.task} compact /></Suspense></Hold> : null}</div>
   const controls = <Controls loaded={loaded} setup={setup} change={change} onSet={take} onDraw={draw} run={t} stale={stale && !quick} onTrain={press} tiles={!sheet} whole={side}>{side && tall && scores}</Controls>
   const openSheet = () => { setOpen(true); box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
   return (
