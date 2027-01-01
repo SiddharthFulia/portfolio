@@ -117,7 +117,7 @@ export default {
     { name: 'Largest size, one after the other', size: 99999, make: (r, n) => ({ recipe: listed(arm((n + 1) >> 1), r) }), breaks: 'Counting the needs again for each mixture. Together that is more than a billion looks at parts.', catches: ['ask-anew', 'Always the left side first', 'All ingredients first'] },
     { name: 'Largest size, by chance', size: 99999, make: 'random', breaks: 'Going by the size or the depth of a side somewhere in the middle of a large recipe.', catches: ['Always the left side first', 'The side with the smaller need first', 'All ingredients first'] },
     { name: 'Largest size, all levels full', size: 99999, make: (r, n) => ({ recipe: listed(even((n + 1) >> 1), r) }), breaks: 'Beginning with the side that needs less. Then one bowl more is lost on every level.', catches: ['All ingredients first'] },
-    { name: 'Largest size, long side and full side', size: 99999, make: (r, n) => ({ recipe: listed([arm(((n + 1) >> 1) - 16384, 0), even(16384)], r) }), breaks: 'Letting the longer and larger side go first. It needs 2 bowls, the other one 15.', catches: ['ask-anew', 'Adds one bowl for every mixture', 'Adds the needs of both sides', 'Always the left side first'] },
+    { name: 'Largest size, long side and full side', size: 99999, make: (r, n) => { const leaves = (n + 1) >> 1, full = 2 ** (31 - Math.clz32(leaves >> 1)); return { recipe: listed([arm(leaves - full, 0), even(full)], r) } }, breaks: 'Letting the longer and larger side go first. It needs 2 bowls, the other one 15.', catches: ['ask-anew', 'Adds one bowl for every mixture', 'Adds the needs of both sides', 'Always the left side first'] },
   ],
   random: (r, n = 2 * r.int(1, 7) - 1) => ({ recipe: byChance(r, n) }),
   worst: (n) => ({ recipe: listed(arm((n + 1) >> 1), { shuffle: (list) => list }) }),
@@ -250,28 +250,28 @@ class Solution {
 `,
         cpp: `
 #include <algorithm>
-#include <unordered_map>
 #include <vector>
 using namespace std;
 
 int need(TreeNode* top) {
   vector<TreeNode*> parts = {top};
+  vector<int> left;  // where the left one of its two parts is listed, or 0
   for (size_t i = 0; i < parts.size(); i++) {
     TreeNode* part = parts[i];
+    left.push_back(part->left ? parts.size() : 0);
     if (part->left) {
       parts.push_back(part->left);
       parts.push_back(part->right);
     }
   }
-  unordered_map<TreeNode*, int> bowls;
+  vector<int> bowls(parts.size());
   for (int i = (int)parts.size() - 1; i >= 0; i--) {
-    TreeNode* part = parts[i];
-    bowls[part] = 1;                                         //@ count
-    if (!part->left) continue;
-    int a = bowls[part->left], b = bowls[part->right];
-    bowls[part] = a == b ? a + 1 : max(a, b);
+    bowls[i] = 1;                                            //@ count
+    if (!left[i]) continue;
+    int a = bowls[left[i]], b = bowls[left[i] + 1];
+    bowls[i] = a == b ? a + 1 : max(a, b);
   }
-  return bowls[top];
+  return bowls[0];
 }
 
 vector<int> cook(TreeNode* recipe) {
