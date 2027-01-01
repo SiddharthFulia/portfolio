@@ -41,7 +41,7 @@ function world() {
   add('image', 'failed', 14 * MIN, { attempt: 3, error: 'The picture that was sent along could not be opened. It may be damaged.' }); add('agents', 'finished', 16 * MIN); add('download', 'finished', 21 * MIN); add('image', 'stopped', 25 * MIN, { error: 'Taken out by the owner.', startedAt: null, tookMs: null })
   for (let i = 0; i < 110; i += 1) add(['image', 'agents', 'download', 'video', 'export'][i % 5], i % 17 === 9 ? 'failed' : 'finished', (30 + i * 11) * MIN, i % 17 === 9 ? { error: 'The model did not answer in time.' } : {})
   messages.sort((a, b) => Date.parse(b.queuedAt) - Date.parse(a.queuedAt))
-  return { lines, messages, pc: { on: true, seenAt: iso(4000), programs: ['main', 'learning'] } }
+  return { lines, messages, pc: { on: true, lastSeenAt: iso(4000), runs: { video: true, picture: true, sound: true, lipsync: true, model3d: true, face: true, room: true, download: true, live: true, training: true } } }
 }
 const content = (m) => {
   const WIDE = { image: '1024 x 1024', video: '832 x 480' }

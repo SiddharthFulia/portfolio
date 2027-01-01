@@ -11,7 +11,7 @@ const msg = (id, more) => ({ id, queue: 'image', label: 'Pictures', job: `41${id
 const ids = (s) => s.items.map((m) => m.id)
 
 test('stuck: something waits, nobody works, and it lasts longer than it may', () => {
-  const on = { on: true }, off = { on: false, seenAt: ago(180 * MIN) }
+  const on = { on: true }, off = { on: false, lastSeenAt: ago(180 * MIN) }
   const tone = (l, pc) => standing(line(l), NOW, pc).tone
   assert.equal(tone({ waiting: 2, oldestAt: ago(11 * MIN) }, on), 'bad'); assert.equal(tone({ waiting: 2, oldestAt: ago(9 * MIN) }, on), 'wait'); assert.equal(tone({ waiting: 2, working: 1, oldestAt: ago(11 * MIN) }, on), 'now')
   assert.equal(tone({ where: 'server', waiting: 1, oldestAt: ago(3 * MIN) }), 'bad'); assert.equal(tone({ where: 'server', waiting: 1, oldestAt: ago(MIN) }), 'wait'); assert.equal(tone({}), 'none')
@@ -28,12 +28,18 @@ test('the whole at one glance', () => {
   const stuck = line({ waiting: 2, oldestAt: ago(60 * MIN) }), other = line({ queue: 'agents', label: 'Chat', where: 'server', waiting: 1, oldestAt: ago(5 * MIN) })
   assert.equal(overall([line()], NOW).head, 'All quiet'); assert.deepEqual([overall([line({ working: 2, waiting: 1, oldestAt: ago(MIN) })], NOW)].map((o) => [o.head, o.text]), [['Everything moves', '2 at work, 1 waiting.']])
   assert.equal(overall([stuck, line()], NOW, { on: true }).head, 'Pictures: stuck'); assert.equal(overall([stuck, other], NOW, { on: true }).head, '2 queues are stuck')
-  const off = overall([stuck, { ...stuck, queue: 'video', waiting: 1, oldestAt: ago(90 * MIN) }], NOW, { on: false, seenAt: ago(200 * MIN) }); assert.equal(off.head, 'The PC is off'); assert.match(off.text, /^3 jobs wait for it, the oldest for 1 h 30 min\./); assert.equal(off.bad.length, 0)
+  const off = overall([stuck, { ...stuck, queue: 'video', waiting: 1, oldestAt: ago(90 * MIN) }], NOW, { on: false, lastSeenAt: ago(200 * MIN) }); assert.equal(off.head, 'The PC is off'); assert.match(off.text, /^3 jobs wait for it, the oldest for 1 h 30 min\./); assert.equal(off.bad.length, 0)
   assert.equal(overall([stuck, other], NOW, { on: false }).head, '2 queues are stuck', 'the chat has nothing to do with the PC'); assert.equal(overall([line({ failedToday: 4 })], NOW).head, 'Pictures: everything fails')
   assert.equal(isIdle(line()), true); for (const k of ['waiting', 'working', 'finishedToday', 'failedToday']) assert.equal(isIdle(line({ [k]: 1 })), false)
 })
+test('the PC is on, but one of its programs isn\'t running', () => {
+  const pc = { on: true, runs: { picture: false, video: true } }, l = line({ waiting: 1, oldestAt: ago(MIN) })
+  assert.equal(standing(l, NOW, pc).word, 'Waits for its program'); assert.equal(standing({ ...l, queue: 'video' }, NOW, pc).word, 'Waiting'); assert.match(standing({ ...l, oldestAt: ago(11 * MIN) }, NOW, pc).why, /the program for this isn't running\.$/)
+  assert.match(whoSays(l, pc, NOW), /it is on, but the program for this isn't running$/); assert.deepEqual([overall([l], NOW, pc)].map((o) => [o.tone, o.head, o.text]), [['slow', 'A program isn\'t running', '1 job waits for it.']])
+  assert.equal(overall([l], NOW, { on: false }).head, 'The PC is off', 'also before it is stuck'); assert.equal(standing({ ...l, where: 'server' }, NOW, pc).word, 'Waiting')
+})
 test('who works there is never "nobody" for the PC', () => {
-  assert.equal(whoSays(line(), { on: true }, NOW), 'The PC fetches from here, it is on'); assert.equal(whoSays(line(), { on: false, seenAt: ago(5 * MIN) }, NOW), 'The PC fetches from here, last seen 5 min ago'); assert.equal(whoSays(line({ where: 'server', places: 1 }), null, NOW), 'This server, one at a time')
+  assert.equal(whoSays(line(), { on: true }, NOW), 'The PC fetches from here, it is on'); assert.equal(whoSays(line(), { on: false, lastSeenAt: ago(5 * MIN) }, NOW), 'The PC fetches from here, last seen 5 min ago'); assert.equal(whoSays(line({ where: 'server', places: 1 }), null, NOW), 'This server, one at a time')
 })
 
 test('the stream: the whole first, then what changes', () => {
