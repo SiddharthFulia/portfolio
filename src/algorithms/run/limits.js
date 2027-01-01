@@ -17,6 +17,8 @@ const TIME = 1000, MEMORY = 256
 export const TIMES = { c: 1, cpp: 1, rust: 1, go: 2, java: 2, kotlin: 2, csharp: 2, js: 2, ts: 2, python: 5 }
 
 export const limitsOf = (problem, lang) => ({ time: (problem?.time ?? TIME) * (TIMES[lang] ?? 1), memory: problem?.memory ?? MEMORY })
+/** In the browser. Python is 2 to 4 times slower there than on a computer, so the large hidden tests may take twice as long. */
+export const limitsHere = (problem, lang, large) => { const { time, memory } = limitsOf(problem, lang); return { time: large && lang === 'python' ? 2 * time : time, memory } }
 export const limitSaid = (problem, lang) => { const { time, memory } = limitsOf(problem, lang); return `${time / 1000} s · ${memory} MB` }
 
 const TIMES_SAID = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times' }

@@ -18,7 +18,7 @@ const raw = { name: 'raw', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: readFileSync(decodeURIComponent(a.path), 'utf8'), loader: 'text' }))
 } }
 const { outputFiles } = await build({
-  stdin: { contents: `import { judge, dropPython } from './src/algorithms/run/judge.js'; import { faultSaid } from './src/algorithms/run/words.js'; import { typed, parse, problemWith } from './src/algorithms/code/values.js'; import problem from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import { FIXTURES } from './scripts/algorithms/fixtures.mjs'; Object.assign(window, { made: { ...Object.fromEntries(FIXTURES.map((p) => [p.slug, p])), quick: { ...problem, time: 400 }, half: { ...problem, time: 200 } }, judge, faultSaid, dropPython, typed, parse, problemWith, problem })`, resolveDir: process.cwd() },
+  stdin: { contents: `import { judge, dropPython } from './src/algorithms/run/judge.js'; import { faultSaid } from './src/algorithms/run/words.js'; import { typed, parse, problemWith } from './src/algorithms/code/values.js'; import problem from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import { FIXTURES } from './scripts/algorithms/fixtures.mjs'; Object.assign(window, { made: { ...Object.fromEntries(FIXTURES.map((p) => [p.slug, p])), quick: { ...problem, time: 400 }, half: { ...problem, time: 200 }, tenth: { ...problem, time: 100 }, large: { ...problem, time: 5000 } }, judge, faultSaid, dropPython, typed, parse, problemWith, problem })`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'iife', plugins: [raw], define: { 'import.meta.env': '{"VITE_BE_URL":"http://panel.test/api"}' },
 })
 const HOME = 'http://panel.test/', PY = process.env.PYODIDE
@@ -41,15 +41,15 @@ await page.evaluate(() => { localStorage.setItem('mine', 'secret'); document.coo
 let bad = 0
 const say = (ok, name, text) => { if (!ok) bad++; console.log(`${ok ? '  ok ' : 'FAIL '} ${name.padEnd(34)} ${text}`) }
 /** Runs code against two samples and gives back what the page would show. */
-const run = (lang, code, { stopAfter, task, one } = {}) => page.evaluate(async ([lang, code, stopAfter, task, one]) => {
+const run = (lang, code, { stopAfter, task, one, all } = {}) => page.evaluate(async ([lang, code, stopAfter, task, one, all]) => {
   gap = 0
   const problem = made[task] ?? window.problem
   const t = performance.now(), stop = new AbortController()
   if (stopAfter) setTimeout(() => stop.abort(), stopAfter)
-  const out = await judge({ lang, problem, code, signal: stop.signal, only: one ? ['Sample 1'] : ['Sample 1', 'Sample 2'] })
+  const out = await judge({ lang, problem, code, signal: stop.signal, ...(all ? { kind: 'submit' } : { only: one ? ['Sample 1'] : ['Sample 1', 'Sample 2'] }) })
   const first = out.fault ?? out.tests.find((t) => t.fault) ?? {}
   return { changed: out.tests.map((t) => t.changed ?? '-').join(' '), status: out.tests.map((t) => t.status).join(' '), passed: out.verdict === 'accepted', verdict: out.verdict, times: out.tests.map((t) => t.ms), stopped: !!out.stopped, said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
-}, [lang, code, stopAfter, task, one])
+}, [lang, code, stopAfter, task, one, all])
 const workers = () => page.workers().length
 
 const right = { js: 'function findPair(nums, target) { const at = new Map(); for (let i = 0; i < nums.length; i++) { if (at.has(target - nums[i])) return [at.get(target - nums[i]), i]; at.set(nums[i], i) } return [] }',
@@ -87,6 +87,7 @@ await expect('js', 'endless loop at the top', 'for (;;) {}\nfunction findPair() 
 await expect('js', 'loop hidden from the check', 'function findPair() { [...{ *[Symbol.iterator]() { yield* this } }]; const f = new Function("for(;;){}"); f() }', (r) => r.said !== '')
 await expect('js', 'loop inside new Function', 'function findPair() { new Function("for(;;){}")() }', has('than the 2 seconds it may take'))
 await expect('js', 'endless recursion', 'function findPair(a, b) {\n  return findPair(a, b + 1)\n}', has('too deep in line 2'))
+for (const [name, add] of [['Set', 'add(i)'], ['Map', 'set(i, i)']]) await expect('js', `a ${name} that grows for ever`, `function findPair() { const a = new ${name}(); for (let i = 0; ; i++) a.${add} }`, (r) => /memory|longer/.test(r.said), { task: 'large' })
 await expect('js', 'an array that grows for ever', 'function findPair() { const a = []; for (;;) a.push(new Array(1000).fill(7)) }', (r) => /longer|memory/.test(r.said))
 await expect('js', 'a list of numbers for ever', 'function findPair() { const a = []; for (;;) a.push(1) }', (r) => /longer|memory/.test(r.said))
 await expect('js', 'a text that doubles', 'function findPair() { let s = "ab"; for (;;) s += s }', has('more memory than it may have'))
@@ -134,6 +135,14 @@ const exact = async (lang, task, limit) => {
   say(Math.abs(waits - 20) < 2, `${lang}: a call of 20 ms`, `${waits.toFixed(2)} ms`)
 }
 await exact('js', 'quick', 800)
+// Without our server the hidden tests run in the browser, where Python is slow: they may take twice as long there. The samples not.
+const twice = async (lang, limit, verdicts) => {
+  for (const [part, options, verdict] of [[1.4, { one: true }, 'time'], [1.4, { all: true }, verdicts[0]], [2.8, { all: true }, 'time']]) {
+    const r = await run(lang, wait[lang](limit * part).replace('[2, 5]', lang === 'js' ? '(() => { const at = new Map(); for (let i = 0; i < nums.length; i++) { if (at.has(target - nums[i])) return [at.get(target - nums[i]), i]; at.set(nums[i], i) } return [] })()' : 'pair(nums, target)') + (lang === 'js' ? '' : `\n${right.python.replace('find_pair', 'pair')}`), { task: 'tenth', ...options })
+    say(r.verdict === verdict, `${lang}: ${part} of the limit, ${options.all ? 'all tests' : 'a sample'}`, `${r.verdict}, ${r.times.length} tests, the first took ${r.times[0]?.toFixed(0)} ms, ${limit} are usual`)
+  }
+}
+await twice('js', 200, ['time'])
 
 /* ── Python ── */
 if (PY) {
@@ -174,6 +183,7 @@ ${right.python}`, never)
   for (let i = 0; i < 10; i++) await run('python', right.python)
   say(workers() <= 1, 'python: ten runs in a row', `${workers()} worker (it stays loaded)`)
   await exact('python', 'half', 1000)
+  await twice('python', 500, ['accepted'])
   await expect('python', 'a class called Solution', `class Solution:\n${py('at = {}\nfor i, x in enumerate(nums):\n    if target - x in at:\n        return [at[target - x], i]\n    at[x] = i').replace('(nums', '(self, nums').split('\n').map((l) => `    ${l}`).join('\n')}`, (r) => r.passed)
   await page.evaluate(() => dropPython())
   await page.waitForTimeout(300)

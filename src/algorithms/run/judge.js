@@ -24,7 +24,7 @@
 import { STANDARD, languageOf, withoutMarks } from '../code/languages.js'
 import { inputOf, isRight, testsOf } from '../code/tests.js'
 import { languagesNow, loadLanguages, notReady, serverLost } from './languages.js'
-import { LIMITS, limitsOf } from './limits.js'
+import { LIMITS, limitsHere, limitsOf } from './limits.js'
 
 let browser = null
 const here = () => (browser ??= import('./here.js').catch((e) => { browser = null; throw e }))
@@ -84,7 +84,7 @@ export async function judge({ lang, version, problem, code, kind = 'run', own = 
   const shown = (t) => (open || t.group !== 'hidden' ? t : closed(t))
   const whole = (out) => {
     const ran = out.tests.map((t) => t.ms).filter((ms) => ms !== null)
-    return { kind: only ? 'run' : kind, lang, version, verdict: verdictOf(out.tests, out), passed: out.tests.filter((t) => t.status === 'right').length, total: out.tests.length || tests.length, ms: ran.length ? Math.max(...ran) : null, memory: null, compileMs: null, stopped: false, limits, ...out, ...(out.fault && { fault: { limit: limits.time, ...out.fault } }), tests: out.tests.map(shown) }
+    return { kind: only ? 'run' : kind, lang, version, verdict: verdictOf(out.tests, out), passed: out.tests.filter((t) => t.status === 'right').length, total: out.tests.length || tests.length, ms: ran.length ? Math.max(...ran) : null, memory: null, compileMs: null, stopped: false, limits, ...out, ...(out.fault && { fault: { limit: (out.limits ?? limits).time, ...out.fault } }), tests: out.tests.map(shown) }
   }
   const no = (fault, more) => whole({ tests: [], fault, where: null, ...more })
   const stopped = () => whole({ tests: [], stopped: true, where: null })
@@ -93,9 +93,10 @@ export async function judge({ lang, version, problem, code, kind = 'run', own = 
   const byHere = async (more) => {
     onLine?.({ stage: 'running', ...(more && { again: true }) })
     const { runHere } = await here(), list = await answers(problem, tests.map((t) => ({ ...t, input: inputOf(t) })), signal)
+    const may = limitsHere(problem, lang, tests.some((t) => t.group === 'hidden'))
     if (signal?.aborted) return stopped()
-    const out = await runHere({ lang, problem, code, inputs: list.map((t) => t.input), signal, onLoad, onTest: (i, r) => onTest?.(i, shown(told(problem, list[i], r, limits.time)), list.length) })
-    return whole({ tests: out.fault ? [] : list.map((t, i) => told(problem, t, out.results[i], limits.time)), fault: out.fault, stopped: !!out.stopped, printed: out.fault?.printed, where: 'here', ...more })
+    const out = await runHere({ lang, problem, code, inputs: list.map((t) => t.input), signal, limit: may.time, onLoad, onTest: (i, r) => onTest?.(i, shown(told(problem, list[i], r, may.time)), list.length) })
+    return whole({ tests: out.fault ? [] : list.map((t, i) => told(problem, t, out.results[i], may.time)), fault: out.fault, stopped: !!out.stopped, printed: out.fault?.printed, where: 'here', limits: may, ...more })
   }
   const byService = async (more) => {
     onLine?.({ stage: 'compiling', ...(more && { again: true }) })
