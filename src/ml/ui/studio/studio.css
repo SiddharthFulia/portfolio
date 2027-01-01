@@ -239,7 +239,7 @@
 .mlst-try-it { grid-template-columns: minmax(0, 1fr); }
   .mlst-path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mlst-plan { grid-template-columns: minmax(0, 1fr); }
-  .mlst-answer { position: static; order: -1; }
+  .mlst-answer { position: relative; top: auto; order: -1; }
 }
 @media (max-width: 639px) {
   .mlst-page { --page-top-base: 6rem; padding-bottom: 120px; }

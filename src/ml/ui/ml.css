@@ -33,7 +33,8 @@
 .ml-lead { max-width: 62ch; margin-top: 14px; font-size: 1.0625rem; line-height: 1.6; text-wrap: pretty; color: rgb(var(--ink-2-c)); }
 
 /* ── A panel: one sheet with light on its upper edge ── */
-.ml-panel, .ml-card { position: relative; min-width: 0; border-radius: var(--ml-round); background: var(--ml-panel); box-shadow: var(--ml-lift); }
+:where(.ml-panel, .ml-card) { position: relative; } /* without weight: a panel that stays in view says so itself */
+.ml-panel, .ml-card { min-width: 0; border-radius: var(--ml-round); background: var(--ml-panel); box-shadow: var(--ml-lift); }
 .ml-panel::before, .ml-card::before {
   content: ''; position: absolute; inset: 0; z-index: 1; border: 1px solid transparent; border-radius: inherit; background: var(--ml-rim) border-box; pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
