@@ -47,8 +47,10 @@ export function makeRows(store) {
     },
     flag(v) { filled++; cell(5); ascii(v ? 'true' : 'false') },
     /** Days since 1970, with a fraction for the time of day, to the second. */
-    day(v) {
-      const all = Math.round(v * 86400), day = Math.floor(all / 86400), s = all - day * 86400
+    day(v) { me.second(Math.round(v * 86400)) },
+    /** Whole seconds since 1970 as a date. */
+    second(all) {
+      const day = Math.floor(all / 86400), s = all - day * 86400
       if (!(day > -719163 && day < 2932897)) { cell(0); return }                    // the years 1 to 9999
       filled++; cell(19)
       if (day !== before) {

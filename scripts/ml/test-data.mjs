@@ -256,7 +256,7 @@ await bad('an old Excel file', Buffer.concat([bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1
 await good('a gzip file', gzipSync(people), (t) => t.n > 2 && t.format === 'csv', { name: 'a.csv.gz' })      // more of them in test-files.mjs
 await bad('a PDF', '%PDF-1.7\n1 0 obj', /PDF/)
 await bad('a picture', bytes(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13), /picture/)
-await bad('a Parquet file', 'PAR1\u0015\u0004', /Parquet.*CSV/)
+await bad('the beginning of a Parquet file', 'PAR1\u0015\u0004', /Parquet file is damaged or not complete/)
 await bad('a SQLite database', 'SQLite format 3\u0000', /SQLite/)
 await bad('any binary file', Buffer.from(Array.from({ length: 5000 }, (_, i) => (i * 7919 + (i >> 3)) % 256)), /no text|no table|very different/)
 await bad('a web page', '<!DOCTYPE html><html><body><table><tr><td>1</td></tr></table></body></html>', /web page/)

@@ -237,4 +237,95 @@ def excel():
     note('numbers at the limits', 'large.xlsx', grid('large.xlsx'))
 
 
-{'xlsx': excel}[KIND]()
+def parquet():
+    import decimal
+    import uuid
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    r = np.random.default_rng(2)
+    n = 5000
+    gap = r.random(n) < 0.1
+    holes = lambda list_: [None if g else v for v, g in zip(list_, gap)]
+    words = [['Pune', 'Oslo', 'São Paulo', '東京', 'a, "b"', 'two\nlines', ''][k] for k in r.integers(0, 7, n)]
+    days = [dt.date(1970, 1, 1) + dt.timedelta(days=int(k)) for k in r.integers(-40000, 40000, n)]
+    stamps = [dt.datetime(1960, 1, 1) + dt.timedelta(microseconds=int(k)) for k in r.integers(0, 3 * 10**15, n)]
+    big = r.integers(-2**63, 2**63, n, dtype='int64')
+    table = pa.table({
+        'double': r.normal(0, 1, n), 'float': r.normal(0, 1, n).astype('float32'), 'half': pa.array(r.normal(0, 1, n).astype('float16')), 'gaps': pa.array(holes(r.normal(0, 1, n))),
+        'i8': r.integers(-128, 128, n).astype('int8'), 'i16': r.integers(-2**15, 2**15, n).astype('int16'), 'i32': r.integers(-2**31, 2**31, n).astype('int32'), 'i64': big, 'small64': pa.array(holes(r.integers(-99, 99, n).tolist()), pa.int64()),
+        'u8': r.integers(0, 256, n).astype('uint8'), 'u16': r.integers(0, 2**16, n).astype('uint16'), 'u32': r.integers(0, 2**32, n).astype('uint32'), 'u64': r.integers(0, 2**64, n, dtype='uint64'),
+        'yes': r.random(n) < 0.5, 'yes with gaps': pa.array(holes((r.random(n) < 0.2).tolist())), 'word': words, 'word with gaps': pa.array(holes(words)), 'text': [f'word {k} ' * (k % 5) for k in range(n)], 'large text': pa.array([f'käse {k}' for k in range(n)], pa.large_string()),
+        'class': pa.array(words).dictionary_encode(), 'bytes': pa.array([w.encode() for w in words], pa.binary()), 'day': days, 'day64': pa.array(days, pa.date64()),
+        's': pa.array([s.replace(microsecond=0) for s in stamps], pa.timestamp('s')), 'ms': pa.array([s.replace(microsecond=s.microsecond // 1000 * 1000) for s in stamps], pa.timestamp('ms')), 'us': pa.array(holes(stamps), pa.timestamp('us')), 'ns': pa.array(stamps, pa.timestamp('ns')),
+        'zone': pa.array([s.replace(tzinfo=dt.timezone(dt.timedelta(hours=5, minutes=30))) for s in stamps], pa.timestamp('us', 'Asia/Kolkata')),
+        'clock': pa.array([dt.time(k % 24, k % 60, k % 59) for k in range(n)], pa.time32('ms')), 'clock64': pa.array([dt.time(k % 24, k % 60, k % 59) for k in range(n)], pa.time64('us')),
+        'money': pa.array([decimal.Decimal(int(k)) / 100 for k in r.integers(-10**6, 10**6, n)], pa.decimal128(9, 2)), 'money18': pa.array([decimal.Decimal(int(k)).scaleb(-5) for k in r.integers(-10**17, 10**17, n)], pa.decimal128(18, 5)),
+        'money38': pa.array(holes([decimal.Decimal(int(k)).scaleb(-3) * 10**9 for k in r.integers(-10**17, 10**17, n)]), pa.decimal128(38, 3)), 'none': pa.nulls(n), 'id': pa.array([uuid.UUID(int=k * 10**30).bytes for k in range(n)], pa.uuid()),
+        'limits': [[np.nan, np.inf, -np.inf, 1e-320, 1.7976931348623157e308, -0.0, 0.1 + 0.2][k % 7] for k in range(n)],
+    })
+
+    def grid(file):
+        t = pq.read_table(path(file))
+        rows = []
+        for name, col in zip(t.column_names, t.columns):
+            kind = col.type
+            if pa.types.is_timestamp(kind):
+                # to the second without a detour over floats
+                whole = col.cast(pa.timestamp('ns')).cast(pa.int64()).to_pylist() if kind.unit != 's' else [v if v is None else v * 10**9 for v in col.cast(pa.int64()).to_pylist()]
+                values = [None if v is None else dt.datetime(1970, 1, 1) + dt.timedelta(seconds=v // 10**9) for v in whole]
+            else:
+                values = col.to_pylist()
+            rows.append([name, *[v.decode() if isinstance(v, bytes) else format(v, 'f') if isinstance(v, decimal.Decimal) else v for v in values]])
+        return [list(row) for row in zip(*rows)]
+
+    def write(what, file, t=table, notes=None, rows=None, **options):
+        pq.write_table(t, path(file), **options)
+        note(what, file, rows or grid(file), notes)
+
+    write('every kind of column, as pandas writes it', 'all.parquet', notes=['hours'])
+    write('without dictionaries, pages of the second form', 'plain2.parquet', notes=['hours'], use_dictionary=False, data_page_version='2.0', compression='zstd', row_group_size=777)
+    write('the oldest form, with small pages and check sums', 'old.parquet', notes=['hours'], version='1.0', compression='gzip', data_page_size=900, write_page_checksum=True, t=table.drop_columns(['half']))
+    write('not packed', 'none.parquet', notes=['hours'], compression='none', row_group_size=1000, dictionary_pagesize_limit=500)
+    write('packed with LZ4', 'lz4.parquet', notes=['hours'], compression='lz4', use_dictionary=['word'])
+    write('packed with Brotli', 'brotli.parquet', compression='brotli', t=table.select(['double', 'word']))
+    for v in ('1.0', '2.0'):
+        ints = table.select(['i32', 'i64', 'small64', 'u32', 'u64', 'day', 'us'])
+        write(f'whole numbers as differences, pages {v}', f'delta{v}.parquet', ints, use_dictionary=False, column_encoding='DELTA_BINARY_PACKED', data_page_version=v)
+        write(f'bytes split into streams, pages {v}', f'split{v}.parquet', table.select(['double', 'float', 'gaps', 'i32', 'i64', 'money38', 'half']), use_dictionary=False, column_encoding='BYTE_STREAM_SPLIT', data_page_version=v, compression='zstd')
+        text = table.select(['word', 'word with gaps', 'text'])
+        write(f'texts as lengths, pages {v}', f'length{v}.parquet', text, use_dictionary=False, column_encoding='DELTA_LENGTH_BYTE_ARRAY', data_page_version=v)
+        write(f'texts as what they share, pages {v}', f'prefix{v}.parquet', text, use_dictionary=False, column_encoding='DELTA_BYTE_ARRAY', data_page_version=v)
+        write(f'true and false in runs, pages {v}', f'runs{v}.parquet', table.select(['yes', 'yes with gaps']), use_dictionary=False, column_encoding='RLE', data_page_version=v)
+    steps = pa.table({'rising': np.arange(10**6, 10**6 + n), 'far': np.cumsum(r.integers(-2**40, 2**40, n)), 'same': np.full(n, 7)})
+    write('steps that are all alike', 'steps.parquet', steps, use_dictionary=False, column_encoding='DELTA_BINARY_PACKED')
+    write('dates as Spark and Impala wrote them', 'int96.parquet', table.select(['ms', 'us', 'double']), use_deprecated_int96_timestamps=True)
+    write('a row of each group after the other', 'groups.parquet', table.select(['double', 'word', 'yes']).slice(0, 300), row_group_size=1)
+    write('long texts in large pages', 'long.parquet', pa.table({'a': ['x' * 90000, 'y' * 5, None] * 30, 'b': list(range(90))}))
+
+    nested = pa.table({'a': range(50), 'place': [{'lat': k / 7, 'lon': None if k % 5 == 0 else k, 'in': {'city': f'c{k % 3}'}} if k % 4 else None for k in range(50)], 'list': [[1, 2]] * 50, 'map': pa.array([[('k', 1)]] * 50, pa.map_(pa.string(), pa.int64())), 'raw': [b'\x00\xff\x01'] * 50, 'fixed': pa.array([b'ab\x00'] * 50, pa.binary(3))})
+    rows = [['a', 'place.lat', 'place.lon', 'place.in.city'], *[[k, *((k / 7, None if k % 5 == 0 else k, f'c{k % 3}') if k % 4 else (None, None, None))] for k in range(50)]]
+    write('columns in columns, lists and raw bytes', 'nested.parquet', nested, ['^3 columns hold lists and are left out', '^2 columns hold raw bytes and are left out'], rows)
+    df = pd.DataFrame({'x': r.normal(0, 1, 40), 'c': pd.Categorical(r.choice(['u', 'v'], 40)), 'when': pd.date_range('2020', periods=40, freq='h', tz='Europe/Berlin')}, index=pd.Index([f'k{i}' for i in range(40)]))
+    df.to_parquet(path('index.parquet'))
+    note('pandas with an index of words', 'index.parquet', grid('index.parquet'))
+    write('one column with gaps', 'column.parquet', pa.table({'size': [1.5, None, 3.0, 4.0]}), ['^1 row without any value is left out'], [['size'], [1.5], [3.0], [4.0]])
+    write('one row', 'row.parquet', table.select(['double', 'word', 'us']).slice(3, 1))
+    pq.write_table(table.slice(0, 0), path('no-rows.parquet'))
+    note('no rows', 'no-rows.parquet', refused='no rows')
+    many = pa.table({f'c{j}': r.integers(0, 99, 30) for j in range(1001)})
+    write('1,000 columns', 'columns.parquet', many.select(range(1000)))
+    pq.write_table(many, path('columns1.parquet'))
+    note('1,001 columns', 'columns1.parquet', refused='more than 1,000 columns')
+    pq.write_table(pa.table({'a': [[1], [2]]}), path('lists.parquet'))
+    note('nothing but lists', 'lists.parquet', refused='only lists or raw bytes')
+    data = open(path('all.parquet'), 'rb').read()
+    for k, part in enumerate([data[:len(data) // 2], data[:-1], data[:4], data[:40] + data[9000:]]):
+        open(path(f'cut{k}.parquet'), 'wb').write(part)
+        note(f'cut, {k}', f'cut{k}.parquet', refused='damaged or not complete')
+    open(path('locked.parquet'), 'wb').write(b'PARE' + data[4:-4] + b'PARE')
+    note('encrypted', 'locked.parquet', refused='encrypted')
+
+
+{'xlsx': excel, 'parquet': parquet}[KIND]()

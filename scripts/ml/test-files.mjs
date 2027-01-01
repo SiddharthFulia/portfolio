@@ -1,6 +1,6 @@
 // Packed files, workbooks and the files of other programs (src/ml/data/files).
 //
-//   node scripts/ml/test-files.mjs                  --only=packed,zip,…     --seed=5 for other damaged files
+//   node scripts/ml/test-files.mjs                  --only=zip,xlsx,parquet,…     --seed=5 --many=200 for other damaged files
 //   ML_PYTHON: a Python with pandas, openpyxl, pyarrow and numpy. It writes the files and says what it reads in them, value by value.
 //   Without one only the files that are made here are read, and the test says so.
 //
@@ -121,7 +121,8 @@ function python(kind, cases) {
         if (refused) { await bad(what, f, new RegExp(refused), { asked }); continue }
         const text = readFileSync(path.join(box, like), 'utf8')
         await good(what, f, { like: text, notes: notes?.map((n) => new RegExp(n)) ?? null, asked })
-        const d = unlike(await cellsOf(f, asked), await cellsOf(new File([text], 'like.csv'), { separator: ',', decimal: '.', header: asked.header }))
+        let d
+        try { d = unlike(await cellsOf(f, asked), await cellsOf(new File([text], 'like.csv'), { separator: ',', decimal: '.', header: asked.header })) } catch (e) { d = said(e) }
         ok(`${what}: every cell`, !d, d)
       }
       await cases?.(box)
@@ -262,13 +263,22 @@ await part('large', async () => {
   await survey(file(packed, 'b.csv.gz'), { control }).then(() => ok('it can be stopped in pieces', false), (e) => ok('it can be stopped in pieces', e.code === 'stopped', said(e)))
 })
 
-await part('damaged', async () => {                                              // thousands of files with wrong bytes: a table or a sentence, never anything else
-  const rng = makeRng(Number(option('seed') ?? 1)), all = [[gzipSync(table), 'a.csv.gz'], [zip([['a.csv', table], ['b.csv', people]]), 'a.zip']]
-  const spoil = (content) => {
-    const b = Buffer.from(content)
-    for (let i = 0; i < 1 + rng.int(4); i++) { const where = rng.next() < 0.5 ? rng.int(b.length) : rng.next() < 0.5 ? rng.int(Math.min(200, b.length)) : b.length - 1 - rng.int(Math.min(200, b.length)); b[where] = rng.next() < 0.5 ? rng.int(256) : b[rng.int(b.length)] }
-    return rng.next() < 0.3 ? b.subarray(0, rng.int(b.length)) : b
+// thousands of files with wrong bytes: a table or a sentence, never anything else
+const rng = makeRng(Number(option('seed') ?? 1))
+function spoil(content) {
+  const b = Buffer.from(content)
+  for (let i = 0; i < 1 + rng.int(4); i++) { const where = rng.next() < 0.5 ? rng.int(b.length) : rng.next() < 0.5 ? rng.int(Math.min(200, b.length)) : b.length - 1 - rng.int(Math.min(200, b.length)); b[where] = rng.next() < 0.5 ? rng.int(256) : b[rng.int(b.length)] }
+  return rng.next() < 0.3 ? b.subarray(0, rng.int(b.length)) : b
+}
+async function survives(b, name, k) {
+  for (const [way, read] of [['whole', () => readTable(file(b, name), { large: true })], ['in pieces', () => survey(file(b, name))]]) {
+    const t0 = performance.now()
+    try { await read(); checks++ } catch (e) { ok(`${name} ${k} ${way}`, e.friendly === true, e.stack) }
+    if (performance.now() - t0 > 5000) ok(`${name} ${k} ${way} takes too long`, false, `${Math.round(performance.now() - t0)} ms`)
   }
+}
+await part('damaged', async () => {
+  const all = [[gzipSync(table), 'a.csv.gz'], [zip([['a.csv', table], ['b.csv', people]]), 'a.zip']]
   // the XML of a workbook: wrong inside, with a check sum that is right
   const xml = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>b&amp;</t></is></c></row><row r="2" hidden="1"><c r="A2" s="1"><v>44000.5</v></c><c r="B2"><f>A1</f><v>2.5</v></c></row><row r="3"><c r="A3" t="b"><v>1</v></c><c r="B3" t="e"><v>#N/A</v></c></row></sheetData><mergeCells><mergeCell ref="A1:B1"/></mergeCells></worksheet>'
   const made = [() => [book(spoil(xml), { strings: '<si><t>a</t></si>' }), 'sheet.xlsx'], () => [book(xml.slice(11, -12), { strings: spoil('<si><t>a</t></si><si><r><t>b</t></r><rPh><t>c</t></rPh></si>').toString('latin1') }), 'texts.xlsx'],
@@ -276,14 +286,15 @@ await part('damaged', async () => {                                             
     () => [book(xml.slice(11, -12), { strings: '<si><t>a</t></si>', names: spoil('<sheet name="One" sheetId="1" r:id="rId1"/>').toString('latin1') }), 'names.xlsx']]
   for (const from of [...all.map(([content, name]) => () => [spoil(content), name]), ...made]) for (let k = 0; k < 400; k++) {
     const [b, name] = from()
-    for (const [way, read] of [['whole', () => readTable(file(b, name), { large: true })], ['in pieces', () => survey(file(b, name))]]) {
-      try { await read(); checks++ } catch (e) { ok(`${name} ${k} ${way}`, e.friendly === true, e.stack) }
-    }
+    await survives(b, name, k)
   }
 })
 
 if (process.env.ML_PYTHON) {
   await python('xlsx')
+  await python('parquet', async (box) => {
+    for (const name of ['none', 'lz4', 'plain2', 'delta2.0', 'length1.0', 'prefix2.0', 'split1.0', 'runs1.0', 'nested', 'int96']) { const whole = readFileSync(path.join(box, `${name}.parquet`)); for (let k = 0; k < (Number(option('many')) || 20); k++) await survives(spoil(whole), `${name}.parquet`, k) }
+  })
 } else console.log('LEFT OUT: the files that Python writes. Set ML_PYTHON to one with pandas, openpyxl, xlsxwriter and pyarrow.')
 
 console.log(red ? `\n${red} RED of ${checks}` : `\nAll green, ${checks} checks`)

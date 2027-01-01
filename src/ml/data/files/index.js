@@ -33,6 +33,7 @@ async function look(blob, options, deep) {
     const guess = (size) => { const about = (size / Math.max(1, used)) * blob.size, exact = said + Math.max(0, Math.round((about - said) / 2 ** 32)) * 2 ** 32; return exact > about / 2 && exact < about * 2 ? exact : about }
     return settle(unpack(blob, 'gzip', { ...options, onRead, size: options.most < 8 * MB ? MB / 4 : MB }), { ...options, name: String(options.name ?? '').replace(/\.gz$/i, ''), packed: blob.size, guess }, deep)
   }
+  if (sort === 'parquet') { const { parquet } = await import('./parquet.js'); return parquet(blob, options) }
   return archive(blob, await entriesOf(blob), options, deep)
 }
 
@@ -72,7 +73,8 @@ async function* fromHead(parts) {
 function joined(list) { if (list.length === 1) return list[0]; const out = new Uint8Array(list.reduce((a, b) => a + b.length, 0)); let at = 0; for (const p of list) { out.set(p, at); at += p.length } return out }
 const isTar = (b) => b.length > 262 && String.fromCharCode(...b.subarray(257, 262)) === 'ustar'
 
-const TABLE = /\.(?:csv|tsv|tab|txt|dat|data|json|jsonl|ndjson|geojson|xlsx|xlsm)(?:\.gz)?$/i, NEVER = /\.(?:png|jpe?g|gif|webp|svg|bmp|tiff?|ico|pdf|docx?|pptx?|html?|css|js|ts|py|r|ipynb|md|rst|xml|ya?ml|toml|exe|dll|so|mp[34]|wav|mov|avi|ttf|woff2?|sqlite|db|pkl|h5|hdf5|names|tar|7z|rar|bz2|xz)$/i
+const TABLE = /\.(?:csv|tsv|tab|txt|dat|data|json|jsonl|ndjson|geojson|xlsx|xlsm|parquet|pq)(?:\.gz)?$/i, NEVER = /\.(?:png|jpe?g|gif|webp|svg|bmp|tiff?|ico|pdf|docx?|pptx?|html?|css|js|ts|py|r|ipynb|md|rst|xml|ya?ml|toml|exe|dll|so|mp[34]|wav|mov|avi|ttf|woff2?|sqlite|db|pkl|h5|hdf5|names|tar|7z|rar|bz2|xz)$/i
+const WORDS = /(?:^|[/_. -])(?:read[_ -]?me|licen[cs]e|notice|citation|changelog)[^/]*\.txt$/i
 const LESS = /(?:^|[/_. -])(?:read[_ -]?me|licen[cs]e|notice|citation|about|index|test|sample|example|submission|description|metadata)/i
 
 const textOf = async (entry, { control }) => { const all = []; for await (const p of entry.parts({ control })) all.push(p); return new Blob(all).text() }
@@ -85,7 +87,8 @@ async function archive(blob, entries, options, deep) {
   if (has('content.xml') && has('mimetype')) throw friendly('This is a LibreOffice file. Choose "Save as" and the type "Text CSV", then import that file.', 'EXCEL')
   if (types) throw friendly('This is a file of Word or PowerPoint. Copy the table out of it and paste it here, or save it as CSV.', 'NOT_A_TABLE')
   const real = entries.filter((e) => e.size > 0 && !/^__MACOSX\/|(?:^|\/)\.[^/]*$|(?:^|\/)(?:thumbs\.db|desktop\.ini)$/i.test(e.name))
-  let list = real.filter((e) => TABLE.test(e.name))
+  let list = real.filter((e) => TABLE.test(e.name) && !WORDS.test(e.name))
+  if (!list.length) list = real.filter((e) => TABLE.test(e.name))
   if (!list.length) list = real.filter((e) => !NEVER.test(e.name))
   if (!list.length) throw friendly(real.length ? 'There is no table in this zip. It can hold one as CSV, TSV, JSON or plain text.' : 'This zip is empty.', 'EMPTY')
   const wanted = options.part, asked = wanted ? list.find((e) => wanted === e.name || wanted.startsWith(e.name + BEHIND)) : null

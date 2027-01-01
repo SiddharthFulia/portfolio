@@ -26,7 +26,6 @@ const SIGNS = [
   [[0xfd, 0x37, 0x7a], 'This file is packed (xz). Unpack it first, then import the file that comes out.'],
   [[0x37, 0x7a, 0xbc, 0xaf], 'This file is packed (7z). Unpack it first, then import the file that comes out.'],
   [[0x52, 0x61, 0x72, 0x21], 'This file is packed (rar). Unpack it first, then import the file that comes out.'],
-  [[0x50, 0x41, 0x52, 0x31], 'This is a Parquet file. Save the table as CSV first, for example with pandas: df.to_csv("table.csv", index=False).'],
   [[0x89, 0x48, 0x44, 0x46], 'This is an HDF5 file. Save the table as CSV first.'],
   [[0x53, 0x51, 0x4c, 0x69, 0x74, 0x65], 'This is a SQLite database. Save one of its tables as CSV first.'],
   [[0x7b, 0x5c, 0x72, 0x74, 0x66], 'This is a text document (RTF). Copy the table out of it and paste it here, or save it as CSV.'],
@@ -36,8 +35,8 @@ const SIGNS = [
   [[0x93, 0x4e, 0x55, 0x4d, 0x50, 0x59], 'This is a NumPy file. Save it as CSV first: numpy.savetxt("table.csv", array, delimiter=",").'],
 ]
 
-/** Is this a file that files/index.js turns into a text? By its first bytes: 'gzip', 'zip' or null. */
-export const packedAs = (b) => (b[0] === 0x1f && b[1] === 0x8b ? 'gzip' : b[0] === 0x50 && b[1] === 0x4b && b[2] < 9 ? 'zip' : null)
+/** Is this a file that files/index.js turns into a text? By its first bytes: 'gzip', 'zip', 'parquet' or null. */
+export const packedAs = (b) => (b[0] === 0x1f && b[1] === 0x8b ? 'gzip' : b[0] === 0x50 && b[1] === 0x4b && b[2] < 9 ? 'zip' : b[0] === 0x50 && b[1] === 0x41 && b[2] === 0x52 && (b[3] === 0x31 || b[3] === 0x45) ? 'parquet' : null)
 
 // The encoding of the text in these first bytes, or an error that says what the file is instead.
 export function encodingOf(bytes, name = '', whole = true) {
