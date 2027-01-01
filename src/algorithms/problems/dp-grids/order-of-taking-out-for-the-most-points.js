@@ -53,8 +53,8 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { cards: [3, 2, 5, 4] }, out: 106, why: 'First the 2 for 3 · 2 · 5 = 30. Now the 5 lies between 3 and 4 and brings 60. Then the 3 brings 1 · 3 · 4 = 12, and the 4 alone brings 4.' },
-    { in: { cards: [2, 9] }, out: 27, why: 'First the 2 for 1 · 2 · 9 = 18, then the 9 for 1 · 9 · 1. The other way round it would be 18 + 2 = 20.' },
+    { in: { cards: [4, 2, 6, 5, 3] }, out: 244, why: 'First the 2 for 4 · 2 · 6 = 48. Now the 6 lies between 4 and 5 and brings 120. Then the 5 brings 4 · 5 · 3 = 60, the 3 brings 12, and the 4 alone brings 4.' },
+    { in: { cards: [2, 2, 2] }, out: 14, why: 'The middle card first, for 2 · 2 · 2 = 8. Then the other two bring 1 · 2 · 2 = 4 and 2. Begun at an end it would be 4 + 4 + 2 = 10.' },
     { in: { cards: [5, 0, 6] }, out: 36, why: 'The 0 brings nothing at any time. Once it is gone, 5 and 6 lie side by side: 30 + 6.' },
   ],
   limits: [
@@ -70,11 +70,11 @@ export default {
     views: { turns: TURNS },
     *steps({ cards }) {
       const draw = (say, order) => { const { rows, left, tone } = turnsOf(cards, order); return { say, turns: { rows, left, tone } } }
-      yield draw('Four cards. Each one can be taken first.', [])
-      yield draw('Take the 5. It lies between 2 and 4, so it brings 2 · 5 · 4 = 40 points. Then the 2 and the 4 lie side by side.', [2])
-      yield draw('Going on with 2, 3 and 4 brings 24, 12 and 4. Together that is 80.', [2, 1, 0, 3])
-      yield draw('Now the 2 first. That is only 30, but it puts the 5 between 3 and 4.', [1])
-      yield draw('So the 5 brings 3 · 5 · 4 = 60. Then 12 and 4 follow. Return 106, no order brings more.', [1, 2, 0, 3])
+      yield draw('Five cards. Each one can be taken first.', [])
+      yield draw('Take the 5. It lies between 6 and 3, so it brings 6 · 5 · 3 = 90 points. Then the 6 and the 3 lie side by side.', [3])
+      yield draw('Going on with 2, 6, 3 and 4 brings 48, 72, 12 and 4. Together that is 226.', [3, 1, 2, 4, 0])
+      yield draw('Now the 2 first. That is only 48, but it puts the 6 between 4 and 5.', [1])
+      yield draw('So the 6 brings 4 · 6 · 5 = 120. Then 60, 12 and 4 follow. Return 244, no order brings more.', [1, 2, 3, 4, 0])
     },
   },
   hidden: [
@@ -197,7 +197,7 @@ int mostPoints(const vector<int>& cards) {
         const row = fenced(cards), n = row.length, { most, goes } = solve(row), known = row.map(() => Array(n).fill(''))
         let count = 0
         const draw = (at, say, l, r, k, tone = {}) => ({ at, say, vars: { 'pairs known': count }, row: { cells: row, tone: { pair: [l, r], good: k ? [k] : [], gone: upTo(n).filter((i) => i < l || i > r) } }, known: { rows: known, top: upTo(n), left: upTo(n), tone } })
-        yield draw('ends', `Put a 1 at both ends and ask for everything between places 0 and ${n - 1}. Each card is tried as the last one.`, 0, n - 1)
+        yield draw('ends', `Put a 1 at both ends and count the places from 0. Ask for everything between places 0 and ${n - 1}. Each card is tried as the last one.`, 0, n - 1)
         function* between(l, r) {
           if (r - l < 2 || known[l][r] !== '') return
           for (let k = l + 1; k < r; k++) { yield* between(l, k); yield* between(k, r) }
@@ -319,7 +319,7 @@ int mostPoints(const vector<int>& cards) {
       *steps({ cards }) {
         const row = fenced(cards), n = row.length, { most, goes } = solve(row), table = row.map((_, l) => row.map((_, r) => (r === l + 1 ? 0 : '')))
         const draw = (at, say, vars, l, r, k, tone = {}) => ({ at, say, vars, row: { cells: row, tone: { pair: [l, r], good: k, gone: upTo(n).filter((i) => i < l || i > r) } }, most: { rows: table, top: upTo(n), left: upTo(n), tone } })
-        yield draw('ends', 'Put a 1 at both ends. Two places side by side have nothing between them, so they bring 0.', {}, 0, n - 1, [], { kept: upTo(n - 1).map((l) => [l, l + 1]) })
+        yield draw('ends', 'Put a 1 at both ends and count the places from 0. Two places side by side have nothing between them, so they bring 0.', {}, 0, n - 1, [], { kept: upTo(n - 1).map((l) => [l, l + 1]) })
         for (let wide = 2; wide < n; wide++) for (let l = 0; l + wide < n; l++) {
           const r = l + wide, k = goes[l][r], tries = upTo(wide - 1).map((d) => l + 1 + d), one = (x) => [most[l][x], row[l] * row[x] * row[r], most[x][r]].filter((v, i) => i === 1 || v).join(' + '), sum = (x) => most[l][x] + row[l] * row[x] * row[r] + most[x][r]
           table[l][r] = most[l][r]
@@ -483,7 +483,7 @@ function mostPoints(cards) {
   mistakes: [
     { title: 'Splitting at the first card', text: 'After the first card is gone, its left and right neighbours lie side by side, and each part now depends on the other. Solving both parts alone forgets this. Split at the card that goes last.', wrong: 'Treats both parts as rows of their own', shows: { cards: [9, 1, 8] } },
     { title: 'Always the smallest one', text: 'Small cards should mostly go early, since large ones are good neighbours. But a small card at the end of the row has only one neighbour and can do more good by waiting, or a middle one is worth more.', wrong: 'Takes the smallest card first', shows: { cards: [3, 2, 5, 4] } },
-    { title: 'Always the largest gain', text: 'A large gain now uses up a large card. Every card that comes later has to do without it as a neighbour.', wrong: 'Takes the card with the largest gain', shows: { cards: [3, 2, 5, 4] } },
+    { title: 'Always the largest gain', text: 'A large gain now uses up a large card. Every card that comes later has to do without it as a neighbour.', wrong: 'Takes the card with the largest gain', shows: { cards: [4, 2, 6, 5, 3] } },
     { title: 'Leaving out the ones at the ends', text: 'Beyond the ends a 1 counts, not a 0. With a 0 there, the last card and every card at an edge would bring nothing.', wrong: 'Counts a missing neighbour as 0', shows: { cards: [2, 9] } },
     { title: 'A 0 for “not known yet”', text: 'Pieces with zeros in them can really bring 0 points. If 0 also means that a piece was not worked out yet, it is worked out again each time, and a row full of zeros never ends. Use −1.' },
   ],
