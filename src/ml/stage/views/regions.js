@@ -3,7 +3,7 @@
 // and between two frames the layers are mixed and the borders glide.
 
 const logit = (p) => Math.log(Math.max(p, 1e-7) / Math.max(1 - p, 1e-7))
-const SIGMA = 1.5
+const SIGMA = 1.5, SURE = 13 // so sure that the digits of a share end
 
 /** For each place the weights of a straight fit within a bell. In the middle that is a mean; at the frame it goes on straight instead of bending. */
 function bell(n) {
@@ -36,25 +36,28 @@ function pairs(c, w, h, fn) {
   }
 }
 /**
- * From the shares: between two classes the logarithm of p / (1 - p) is the difference of their scores, and runs straight where the scores do.
+ * From the shares. At a border two classes have the same share, and the lead of one over the other, log p - log q, runs straight where their scores do, whatever other
+ * classes take, also such as win nowhere in the picture. Here only the share of the winner is known: that of the other one is continued over the border from its own side.
  * Only where the share runs on over the borders. In a tree it jumps there, and a hard rule says 1 everywhere: then null.
  */
 function byShare(c, p, w, h, count) {
-  const n = w * h, v = new Float32Array(n), more = new Float32Array(n), times = new Uint8Array(n)
+  const n = w * h, v = new Float32Array(n), lead = new Float32Array(n), times = new Uint8Array(n)
   for (let i = 0; i < n; i++) { v[i] = logit(p[i]); if (v[i] !== v[i]) return null } // eslint-disable-line no-self-compare
   let jump = 0, near = 0, met = 0
-  const most = Math.log(Math.max(1, count - 1))
+  // The share of the class of cell i one step over its border, on the cell `there`; `back` is the cell behind i. It is never more than what the winner there leaves, and all of that where nothing can be continued.
+  const over = (i, back, there) => {
+    const left = Math.max(1 - p[there], 1e-7)
+    return Math.log(back < 0 ? Math.min(left, p[i]) : v[back] > SURE ? left : Math.min(left, 1 / (1 + Math.exp(v[back] - 2 * v[i]))))
+  }
   pairs(c, w, h, (a, b, a2, b2) => {
-    if (a2 < 0 || b2 < 0) return
-    const step = (Math.abs(v[a2] - v[a]) + Math.abs(v[b2] - v[b])) / 2, sum = v[a] + v[b]
-    jump += Math.max(0, sum); near += step; met++
-    // A third class takes its part of the share on both sides alike. How much shows in the step that is missing between the two.
-    const d = Math.min(most, Math.max(0, (step - sum) / 2))
-    more[a] += d; more[b] += d; times[a]++; times[b]++
+    const both = a2 >= 0 && b2 >= 0, much = both ? 4 : 1
+    if (both) { jump += Math.max(0, v[a] + v[b]); near += (Math.abs(v[a2] - v[a]) + Math.abs(v[b2] - v[b])) / 2; met++ }
+    lead[a] += much * (Math.log(Math.max(p[a], 1e-7)) - over(b, b2, a)); lead[b] += much * (Math.log(Math.max(p[b], 1e-7)) - over(a, a2, b))
+    times[a] += much; times[b] += much
   })
   if (!met || near < 0.5 * jump || !(near > 0)) return null
-  const scale = 1 / (8 * (near / met)), least = 0.02 / scale / 8
-  for (let i = 0; i < n; i++) v[i] = Math.min(1, Math.max(least, v[i] + (times[i] ? more[i] / times[i] : 0)) * scale)
+  const step = near / met // a cell that touches no border leads by a step or more
+  for (let i = 0; i < n; i++) v[i] = Math.min(1, (times[i] ? Math.max(step * 0.02, lead[i] / times[i]) : Math.max(step, v[i])) / (8 * step))
   return Array.from({ length: count }, (_, id) => Float32Array.from(v, (q, i) => (c[i] === id ? q : 0)))
 }
 // Two classes and a share that jumps: the border is where both have a half.

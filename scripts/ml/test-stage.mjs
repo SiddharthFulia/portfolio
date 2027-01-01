@@ -11,21 +11,23 @@ const PORT = Number(process.env.PORT || 4211), only = process.env.VIEWS?.split('
 
 // Borders between classes whose true course is known: straight scores must give straight lines, up to the frame. In cells of the field.
 function borders() {
-  let seed = 11; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }, w = 64, h = 48, out = { share: 0, labels: 0, open: 0 }
+  let seed = 11; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }, w = 64, h = 48, out = { share: 0, labels: 0, unseen: 0, open: 0 }, off = []
   for (let t = 0; t < 60; t++) {
     const S = Array.from({ length: 2 + (t % 4) }, () => { const u = rnd() * 6.283, a = Math.cos(u) * (1 + rnd()), b = Math.sin(u) * (1 + rnd()); return [a, b, -(a * (20 + 24 * rnd()) + b * (16 + 16 * rnd()))] })
     const at = (x, y) => S.map((q) => q[0] * x + q[1] * y + q[2]), c = new Uint8Array(w * h), p = new Float32Array(w * h)
     for (let i = 0; i < w * h; i++) { const z = at(i % w, Math.floor(i / w)), m = Math.max(...z); c[i] = z.indexOf(m); p[i] = 1 / z.reduce((a, v) => a + Math.exp(v - m), 0) }
-    for (const way of ['share', 'labels']) {
+    for (const way of ['share', 'labels', 'unseen']) { // unseen: gentle scores, and a class that takes a large share but wins nowhere
+      const gentle = way === 'unseen' ? 0.06 : 1; if (gentle < 1) for (let i = 0; i < w * h; i++) { const z = at(i % w, Math.floor(i / w)), m = Math.max(...z); p[i] = 1 / z.reduce((a, v) => a + Math.exp((v - m) * gentle), 0.8 * Math.exp((z.reduce((a, v) => a + v, 0) / z.length - m) * gentle)) }
       const points = [], g = { moveTo: (x, y) => points.push([x, y]), lineTo: (x, y) => points.push([x, y]) }
-      trace(g, regions(c, way === 'share' ? p : null, w, h, S.length).map((to) => ({ from: to, to })), 1, w, h, 0, 0, 1, 1, new Uint8Array(w * h))
+      trace(g, regions(c, way === 'labels' ? null : p, w, h, Math.max(...c) + 1).map((to) => ({ from: to, to })), 1, w, h, 0, 0, 1, 1, new Uint8Array(w * h))
       for (const [x, y] of points) {
         const z = at(x, y).map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), a = S[z[0][1]], b = S[z[1][1]], third = z[2] ? (z[0][0] - z[2][0]) / 2 : 99
-        if (third > 6) out[way] = Math.max(out[way], (z[0][0] - z[1][0]) / Math.hypot(a[0] - b[0], a[1] - b[1]))
+        if (third > 6) { const d = (z[0][0] - z[1][0]) / Math.hypot(a[0] - b[0], a[1] - b[1]); if (way === 'unseen') off.push(d); else out[way] = Math.max(out[way], d) }
       }
       if (way === 'share' && new Set(c).size > 1 && !points.some(([x, y]) => x < -0.45 || y < -0.45 || x > w - 0.55 || y > h - 0.55)) out.open++
     }
   }
+  out.unseen = off.sort((a, b) => a - b)[Math.floor(off.length * 0.99)] // not the worst one: beside a corner a few lie further off
   return out
 }
 
@@ -200,10 +202,16 @@ try {
     const rows = await page.evaluate(async () => { window.tell({ key: 'signs', id: 'tokens', high: 260, view: { rows: ['5246625', '2211122', 'FFLLFFF'].map((t) => ({ label: t, items: [...t].map((text) => ({ text })) })) } }); await new Promise((f) => setTimeout(f, 400)); const c = document.querySelector('.mls-box').host.pane.chips.filter((q) => q.i >= 0); return c.every((q) => Math.abs(q.x - c.find((z) => z.i === q.i).x) < 0.5) })
     if (!rows) fail('tokens', 'signs do not stand below each other'); else good++
     const line = borders()
-    if (line.share > 0.25 || line.labels > 0.75 || line.open) fail('plane, borders of classes', JSON.stringify(line)); else good++
+    if (line.share > 0.25 || line.labels > 0.75 || line.unseen > 0.15 || line.open) fail('plane, borders of classes', JSON.stringify(line)); else good++
     // Numbers of units are never cut, however narrow the layers stand
     const units = await page.evaluate(async () => { const out = []; for (const wide of [250, 290, 340]) for (const sizes of [[64, 128, 64, 32, 10], [784, 1200, 1200, 256, 128, 10]]) { document.querySelector('#root').style.width = `${wide}px`; window.tell({ key: `units ${wide} ${sizes}`, id: 'net', high: 260, view: { layers: sizes.map((size, i) => ({ size, label: i ? `layer ${i}` : 'in', act: [1, 0.5, 0] })), weights: [] } }); await new Promise((f) => setTimeout(f, 400)); for (const l of document.querySelector('.mls-box').host.pane.layers) if (/…|^$/.test(l.count)) out.push(`${wide}: "${l.count}" for ${l.size}`) } document.querySelector('#root').style.width = ''; return out })
     if (units.length) fail('net, numbers of units', units.join(', ')); else good++
+    // Names of bars are whole at every width, and the rows stay inside the box that is made for them
+    const named = await page.evaluate(async () => { const out = []; for (const wide of [250, 290, 340, 480, 900]) for (const names of [['Powers, column as it is', 'Powers, column from -1 to 1', 'Chebyshev', 'Legendre'], [1, 2, 3, 4, 5, 6].map((i) => `direction ${i}, spread ${(10 / i).toFixed(2)}`), ['A', 'B', 'A_name_of_a_column_without_any_space_in_it']]) for (const line of [undefined, { value: 2, label: 'Limit' }]) {
+      document.querySelector('#root').style.width = `${wide}px`; window.tell({ key: `bars ${wide} ${names} ${!!line}`, id: 'bars', high: 'auto', view: { items: names.map((label, i) => ({ label, value: i + 1 })), line } }); await new Promise((f) => setTimeout(f, 250))
+      const box = document.querySelector('.mls-box'), at = `${wide}${line ? ' with a limit' : ''}`; for (const e of box.querySelectorAll('.mls-bar-name')) if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) out.push(`${at}: "${e.textContent}" is cut`)
+      if (box.scrollHeight > box.clientHeight + 1) out.push(`${at}: ${names[0]}… needs ${box.scrollHeight} of ${box.clientHeight} px`); const bar = Math.min(...[...box.querySelectorAll('.mls-bar-track')].map((e) => e.clientWidth)); if (bar < box.clientWidth * 0.22) out.push(`${at}: the bars are only ${bar} of ${box.clientWidth} px`) } document.querySelector('#root').style.width = ''; return out })
+    if (named.length) fail('bars, names', named.slice(0, 8).join(', ')); else good++
     // A picture that never rests is described all the same, and its description keeps up with it
     const heard = await page.evaluate(async () => {
       window.tell({ key: 'never at rest', id: 'bars', high: 260, view: { items: [{ label: 'a', value: 0 }] } }); await new Promise((f) => setTimeout(f, 60))
