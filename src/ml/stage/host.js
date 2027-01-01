@@ -37,8 +37,9 @@ export class Host {
   show(view, ms = 0, flat = false) {
     if (this.broken) { this.broken = false; delete this.box.dataset.broken }
     this.view = view
+    const time = this.pane.ms = still() ? 0 : ms // a pane may want to know how long the change lasts
     this.safe(() => this.pane.to(view, this.track.at))
-    this.track.run(still() ? 0 : ms, flat)
+    this.track.run(time, flat)
     clearTimeout(this.later)
     this.later = setTimeout(() => { if (!this.env.small) this.safe(() => this.box.setAttribute('aria-label', told(this.def.words(this.view, this.env.names)))) }, 500)
   }

@@ -3,6 +3,7 @@ import { num } from '../fmt.js'
 import { clamp, ok, Pane, short } from '../paint.js'
 import { TONES } from '../theme.js'
 
+const TURN = 0.4 // of a change: until then the old words leave, from then on the new ones come
 const NONE = [], SIZES = [20, 18, 16, 15, 14, 13, 12, 11, 10]
 
 // The widths are measured with the font of the page, before there is a canvas on it.
@@ -13,15 +14,19 @@ function measure(text, px) {
   if (ruler.font !== font) ruler.font = font
   return ruler.measureText(text).width
 }
+const shown = (t) => String(t.text ?? '').replace(/\n/g, '↵') || '␣'
 /** Puts all words into lines: { high, list: [{ row, i, x, y, w, text }] }. */
 function arrange(view, w, px, small, more = 0) {
   const pad = small ? 5 : 9, high = px + (small ? 9 : 17), gap = small ? 4 : 6, rows = view?.rows ?? NONE, linked = (view?.links?.length ?? 0) > 0, list = []
+  // Single signs all get the same width: rows of them stand exactly below each other, and a sign that changes moves nothing.
+  let even = 0
+  if (rows.every((row) => (row.items ?? NONE).every((t) => String(t.text ?? '').length <= 2))) for (const row of rows) for (const t of row.items ?? NONE) even = Math.max(even, Math.ceil(measure(shown(t), px)))
   let y = 0
   rows.forEach((row, r) => {
     if (row.label && !small) { list.push({ row: r, i: -1, x: 1, y: y + 9, text: row.label }); y += 22 }
     let x = 0
     ;(row.items ?? NONE).forEach((t, i) => {
-      const text = String(t.text ?? '').replace(/\n/g, '↵') || '␣', wide = Math.min(w, Math.ceil(measure(text, px)) + pad * 2)
+      const text = shown(t), wide = Math.min(w, (even || Math.ceil(measure(text, px))) + pad * 2)
       if (x > 0 && x + wide > w) { x = 0; y += high + gap }
       list.push({ row: r, i, x, y, w: wide, h: high, text })
       x += wide + gap
@@ -38,16 +43,21 @@ class Tokens extends Pane {
     this.view = view ?? {}
     const px = this.px, before = this.chips, now = this.k ?? 1
     if (this.w) this.#arrange()
-    // A word glides only together with its line. Another word at its place, or the same one in another line, fades in after the old one has left:
+    // Words glide only when the text moves as a whole (a longer one leaves at the top). Whatever else changes its place fades out first and comes in afterwards:
     // on their way words would lie on each other.
-    const same = (c, was) => was && was.text === c.text && px === this.px, shifts = this.chips.map((c) => [c, old.get(`${c.row} ${c.i}`)]).filter(([c, was]) => same(c, was)).map(([c, was]) => c.y - was.y).sort((a, b) => a - b), shift = shifts[shifts.length >> 1] ?? 0
-    for (const c of this.chips) { const key = `${c.row} ${c.i}`, was = old.get(key); if (was && c.i >= 0 && !(same(c, was) && Math.abs(c.y - was.y - shift) < 1)) old.delete(key) }
-    const stay = new Set(this.chips.map((c) => old.get(`${c.row} ${c.i}`)))
-    this.leaving = before.filter((c) => c.i >= 0 && !stay.has(c)).map((c) => ({ ...c, x: this.X(c, now), y: this.Y(c, now) }))
+    const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1] ?? 0, same = (c) => { const was = old.get(`${c.row} ${c.i}`); return was && was.text === c.text && px === this.px ? was : null }
+    const pairs = this.chips.filter((c) => c.i >= 0).map((c) => [c, same(c)]).filter(([, was]) => was), whole = pairs.length * 2 > Math.max(before.length, this.chips.length)
+    const dx = whole ? middle(pairs.map(([c, was]) => c.x - was.x)) : 0, dy = whole ? middle(pairs.map(([c, was]) => c.y - was.y)) : 0, stay = new Set()
+    for (const c of this.chips) {
+      const key = `${c.row} ${c.i}`, was = old.get(key), still = was && px === this.px && Math.abs(c.x - was.x) < 1 && Math.abs(c.y - was.y) < 1 && Math.abs((c.w ?? 0) - (was.w ?? 0)) < 1 // the same place: only the sign on it changes
+      if (still || (same(c) && Math.abs(c.x - was.x - dx) < 1 && Math.abs(c.y - was.y - dy) < 1)) stay.add(was); else old.delete(key)
+    }
+    const quick = this.ms < 260 // a run that plays fast would never let a word come in fully
+    this.leaving = quick ? NONE : before.filter((c) => !stay.has(c)).map((c) => ({ ...c, x: this.X(c, now), y: this.Y(c, now) }))
     for (const c of this.chips) {
       const t = this.view.rows[c.row].items?.[c.i], was = old.get(`${c.row} ${c.i}`)
-      c.to = ok(t?.value) ? t.value : 0; c.from = was ? was.from + (was.to - was.from) * k : 0; c.tone = t?.tone; c.valued = ok(t?.value); c.born = !was && before.length > 0
-      if (was && (c.i >= 0 || Math.abs(c.y - was.y - shift) < 1)) { c.x0 = was.x0 + (was.x - was.x0) * k; c.y0 = was.y0 + (was.y - was.y0) * k }
+      c.to = ok(t?.value) ? t.value : 0; c.from = was ? was.from + (was.to - was.from) * k : 0; c.tone = t?.tone; c.valued = ok(t?.value); c.born = !was && !quick && before.length > 0
+      if (was) { c.x0 = was.x0 + (was.x - was.x0) * k; c.y0 = was.y0 + (was.y - was.y0) * k }
     }
     let most = 1e-9
     const all = (this.view.links ?? NONE).slice(0, 600)
@@ -86,8 +96,9 @@ class Tokens extends Pane {
     }
     const font = this.font(this.px, 500), strong = this.font(this.px, 650), name = this.font(12.5, 500)
     g.textBaseline = 'middle'
-    if (k < 0.45) for (const c of this.leaving) { // what goes, goes first
-      g.globalAlpha = (1 - k / 0.45) * clamp((c.y + c.h * 0.5) / (c.h * 0.5), 0, 1)
+    if (k < TURN) for (const c of this.leaving) { // what goes, goes first
+      g.globalAlpha = (1 - k / TURN) * (c.i < 0 ? +(c.y > 4) : clamp((c.y + c.h * 0.5) / (c.h * 0.5), 0, 1))
+      if (c.i < 0) { g.font = name; g.textAlign = 'left'; g.fillStyle = theme.css('ink2'); g.fillText(c.text, c.x, c.y); continue }
       g.beginPath(); g.roundRect(c.x, c.y, c.w, c.h, Math.min(9, c.h * 0.32)); g.fillStyle = theme.css('ink1', 0.065); g.fill(); if (c.valued) { g.fillStyle = theme.css('main', 0.5 * clamp(c.to, 0, 1)); g.fill() }
       g.font = font; g.textAlign = 'center'; g.fillStyle = theme.css('ink1'); g.fillText(c.text, c.x + c.w / 2, c.y + c.h / 2 + 0.5)
     }
@@ -96,9 +107,9 @@ class Tokens extends Pane {
       const gone = clamp(-this.Y(c, k) / (c.i < 0 ? 4 : c.h * 0.5), 0, 1)
       if (gone === 1) continue
       g.globalAlpha = 1 - gone
+      if (c.born) { const come = clamp((k - TURN) / (1 - TURN), 0, 1); if (!come) { g.globalAlpha = 1; continue } g.globalAlpha *= come }
       if (c.i < 0) { const y = this.Y(c, k); g.font = name; g.textAlign = 'left'; g.fillStyle = theme.css('ground', 0.85); g.fillRect(c.x - 3, y - 9, this.wide(c.text, name) + 6, 18); g.fillStyle = theme.css('ink2'); g.fillText(c.text, c.x, y); g.globalAlpha = 1; continue }
       const x = this.X(c, k), y = this.Y(c, k), q = clamp(c.from + (c.to - c.from) * k, 0, 1), tone = c.tone && c.tone !== 'quiet' ? c.tone : null, round = Math.min(9, c.h * 0.32)
-      if (c.born) { const come = clamp((k - 0.35) / 0.65, 0, 1); if (!come) { g.globalAlpha = 1; continue } g.globalAlpha *= come }
       g.beginPath(); g.roundRect(x, y, c.w, c.h, round); g.fillStyle = theme.css('ground'); g.fill(); g.fillStyle = theme.css('ink1', 0.065); g.fill()
       if (c.valued) { g.fillStyle = theme.css('main', 0.5 * q); g.fill() }
       if (tone) {
