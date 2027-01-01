@@ -1,11 +1,14 @@
 // Clicks through Settings → Storage and Settings → Server in Chrome, with a server that only
 // pretends (scripts/care/stand-in.mjs): cleaning, the home folder and its trash, deploying,
-// restarting, and everything that can go wrong in between. Nothing real is touched.
+// restarting in both ways, the PC with the graphics card, and everything that can go wrong in
+// between. Nothing real is touched.
 //
 //   VITE_BE_URL=http://localhost:3171 npm run build && node scripts/test-care-browser.mjs [dist]
 //   ONLY='deploy|home' …   only the parts with such a word in their name
 //   SHOTS=some/folder …   also pictures
 //   PORT=3170         the page; the stand-ins take the three ports after it
+//   BUILT=http://localhost:4199   the address of the API in that build, if it is another one than port 3171
+//   SERVED=1          the page is there already, for example from npm run dev
 //
 // About a minute: three lanes side by side, each with a stand-in of its own. One deploy keeps
 // the server off the net for the full 20 seconds.
@@ -14,12 +17,20 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { standIn } from './care/stand-in.mjs'
 
-const PORT = Number(process.env.PORT || 3170), BUILT = 'http://localhost:3171', SHOTS = process.env.SHOTS, ONLY = process.env.ONLY
+const PORT = Number(process.env.PORT || 3170), BUILT = process.env.BUILT || 'http://localhost:3171', SHOTS = process.env.SHOTS, ONLY = process.env.ONLY
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
-const host = spawn(process.execPath, [fileURLToPath(new URL('./host.mjs', import.meta.url)), process.argv[2] || 'dist', String(PORT)], { stdio: 'ignore' })
+const host = !process.env.SERVED && spawn(process.execPath, [fileURLToPath(new URL('./host.mjs', import.meta.url)), process.argv[2] || 'dist', String(PORT)], { stdio: 'ignore' })
 const browser = await chromium.launch({ channel: 'chrome' })
 const wrong = []
 let good = 0
+/** Every button that could be pressed on the two tabs, in the dock and in the questions, and those that were. Sizes and numbers don't count, and the same
+    button of many rows ("Clean: pip cache") is one. The programs and processes are counted one by one. */
+const there = new Set(), pressed = new Set(), plainly = (name) => name.replace(/\s+/g, ' ').replace(/[\d.,]+ (?:GB|MB|KB|bytes?)/g, 'so much').replace(/\d+/g, 'n').replace(/: .*/, ': …').trim()
+const keepBook = () => {
+  const mine = '.hs button, .space-y-4 button, .cr-dock button, [role=dialog] button', nameOf = (b) => b.getAttribute('aria-label') || b.innerText || b.title
+  setInterval(() => window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && b.checkVisibility()).map(nameOf), null), 300)
+  document.addEventListener('click', (e) => { const b = e.target.closest?.(mine); if (b) window.booked([], nameOf(b)) }, true)
+}
 
 /** A page of its own with a fresh server: `set` is what the stand-in is told. */
 const tell = async (api, body) => { for (let i = 0; ; i++) try { return await fetch(`http://localhost:${api}/__set`, { method: 'POST', body: JSON.stringify(body) }) } catch (e) { if (i > 60) throw e; await wait(500) } } // it may still be off the net
@@ -28,8 +39,9 @@ async function open(api, name, { set = {}, tab = 'storage', size = [1366, 768], 
   const [width, height] = size, phone = width < 800
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme, permissions: ['clipboard-read', 'clipboard-write'], ...more })
   await context.addInitScript(([t, k]) => { if (!localStorage.getItem('put')) { localStorage.setItem('put', '1'); localStorage.setItem('sid-theme', t); if (k) localStorage.setItem('sid-vault-token', k) } }, [theme, token])
+  await context.exposeFunction('booked', (names, hit) => { for (const n of names) if (n) there.add(plainly(n)); if (hit) pressed.add(plainly(hit)) }); await context.addInitScript(keepBook)
   await context.route((u) => u.hostname !== 'localhost', (r) => r.abort())
-  if (api !== 3171) await context.route(`${BUILT}/**`, (r) => r.continue({ url: r.request().url().replace(BUILT, `http://localhost:${api}`) }))
+  if (BUILT !== `http://localhost:${api}`) await context.route(`${BUILT}/**`, (r) => r.continue({ url: r.request().url().replace(BUILT, `http://localhost:${api}`) }))
   const page = await context.newPage(), errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|CORS policy/.test(m.text())) errors.push(m.text().slice(0, 240)) })
@@ -38,7 +50,7 @@ async function open(api, name, { set = {}, tab = 'storage', size = [1366, 768], 
     set: (body) => tell(api, body),
     asked: async () => (await (await fetch(`http://localhost:${api}/__asked`)).json()).data,
     ok: (what, yes, extra = '') => { if (yes) good += 1; else { wrong.push(`${name}: ${what} ${extra}`); console.log(`FAIL  ${name}: ${what}  ${extra}`) } },
-    pic: (as) => SHOTS && page.screenshot({ path: `${SHOTS}/${name.replace(/\W+/g, '-')}-${as}-${width}-${theme}.png` }),
+    pic: async (as) => SHOTS && (await page.waitForTimeout(350), page.screenshot({ path: `${SHOTS}/${name.replace(/\W+/g, '-')}-${as}-${width}-${theme}.png` })), // what comes in is in
     button: (label, exact = false) => page.getByRole('button', { name: label, exact }),
     dialog: page.getByRole('dialog'), dock: page.locator('.cr-dock'),
     close: () => page.locator('.cr-dock').getByRole('button', { name: 'Close' }).click(),
@@ -163,7 +175,8 @@ const PARTS = {
     await t.sees('tab', 'changes not deployed yet'); await t.page.evaluate(() => localStorage.setItem('sid-vault-token', 'old')); await t.button('Restart sid-be-editor').click(); await password(t, 'no'); await t.page.keyboard.press('Enter'); await t.sees('a wrong password', 'That isn\'t the vault password.')
     await password(t); await t.page.keyboard.press('Enter'); await t.head('one password opens both', 'Restarting sid-be-editor'); await t.head('to its end', 'sid-be-editor is running again')
     await t.page.evaluate(() => localStorage.setItem('sid-vault-token', 'old')); await t.button('Refresh').click(); await t.sees('closed in the background: said, without a window', 'The vault is closed'); t.ok('no window by itself', await t.dialog.count() === 0); await t.pic('closed')
-    await t.button('Open the vault').click(); await t.page.getByPlaceholder('Vault password').fill('test'); await t.page.keyboard.press('Enter'); await t.page.getByText('The vault is closed').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => t.ok('and open again', false))
+    await t.button('Open the vault').click(); await t.page.getByPlaceholder('Vault password').fill('test'); await t.page.keyboard.press('Enter'); for (const still = Date.now() + 5000; Date.now() < still && await t.page.getByText('The vault is closed').count();) await wait(100)
+    const shut = await t.page.getByText('The vault is closed').evaluateAll((all) => all.map((e) => `${e.closest('section')?.ariaLabel}: ${e.innerText}`)); t.ok('and open again', !shut.length, shut.join(' | '))
   },
   async 'deploy'(t) {
     await t.sees('how many changes', 'changes not deployed yet'); await t.pic('before'); await t.fits('the tab'); await t.button('Deploy the newest version').click(); const text = await t.dialog.innerText()
@@ -185,12 +198,17 @@ const PARTS = {
   },
   async 'away for too long'(t) {
     await t.sees('tab', 'changes not deployed yet'); await t.button('Restart all').click(); t.ok('all four are named', await t.dialog.locator('.cr-ask-list > li').count() === 4); await password(t); await t.page.keyboard.press('Enter'); await t.sees('away', 'It can\'t answer until it is back.'); t.ok('no process is called running meanwhile', await t.page.locator('.sv-status').getByText('Running').count() === 0)
-    await t.page.clock.fastForward(123_000); await t.sees('after two minutes it says so', /The server hasn't answered for 2 min/); await t.fits('the help'); await t.pic('late'); await t.button('Copy: pm2 status').click(); t.ok('with a line to copy', await t.page.evaluate(() => navigator.clipboard.readText()) === 'pm2 status')
-    await t.button('Try now').click(); await t.head('and still goes on when it is back', 'Everything is running again', 25_000)
+    await t.page.clock.fastForward(123_000); await t.sees('after two minutes it says so', /The server hasn't answered for 2 min/); await t.fits('the help'); await t.pic('late'); for (const line of (await t.dock.getByRole('button', { name: /^Copy: / }).all())) { const text = (await line.getAttribute('aria-label')).slice(6); await line.click(); t.ok(`a line to copy: ${text}`, await t.page.evaluate(() => navigator.clipboard.readText()) === text) }
+    await t.button('Try now').click(); await t.head('and still goes on when it is back', 'The restart is done', 25_000)
   },
   async 'restart one'(t) {
     await t.sees('one that fell over is called that', 'Crashed'); await t.button('Restart sid-be-consumer').click(); t.ok('the games are not mentioned', !/playing/.test(await t.dialog.innerText())); await password(t); await t.page.keyboard.press('Enter'); await t.head('it runs', 'Restarting sid-be-consumer')
     await t.page.getByRole('tab', { name: 'Storage' }).click(); await t.head('the other tab shows the same job', /sid-be-consumer/); await t.head('to its end', 'sid-be-consumer is running again')
+  },
+  async 'one stays stopped'(t) {
+    const row = t.page.getByRole('region', { name: 'Processes' }).locator('li').filter({ hasText: 'sid-be-editor' }), seen = new Set(); await t.sees('it is stopped', 'Stopped'); await t.button('Restart', true).click(); await password(t); await t.dialog.getByRole('button', { name: 'Restart', exact: true }).click(); await t.head('it runs', 'Restarting everything')
+    for (const end = Date.now() + 40_000; Date.now() < end && !/^It took/m.test(await t.dock.innerText());) { seen.add(/Restarting|Stopped|Running|Not known now/.exec(await row.innerText())?.[0]); await wait(120) }
+    t.ok('it is never called restarting', !seen.has('Restarting') && !seen.has('Running') && seen.has('Stopped'), [...seen].join(', ')); await t.head('the heading is true all the same', 'The restart is done'); await t.sees('and it is named', /Still stopped, as before: sid-be-editor/)
   },
   async 'not known'(t) { await t.sees('said honestly', 'couldn\'t be found out just now'); await t.sees('nobody', 'Nobody is playing with others right now.'); await t.button('Deploy the newest version').click(); t.ok('only what is known', await t.dialog.locator('.cr-ask-list > li').count() === 1); await t.page.keyboard.press('Escape'); await t.shut(); await t.set({ nameless: true }); await t.button('Refresh').click(); await t.sees('not even its own version', 'Which version runs couldn\'t be found out just now.'); await t.button('Deploy the newest version').click(); t.ok('and still a question', /Deploy the newest version\?/.test(await t.dialog.innerText())) },
   async 'a slow server'(t) {
@@ -201,6 +219,10 @@ const PARTS = {
     await t.sees('sizes', 'can go right now'); await t.button('See what lies there').click(); await t.page.getByLabel('Vault password').fill('test'); await t.button('Show', true).click(); await t.sees('meanwhile it is measuring', 'Measuring what lies there.'); await wait(3500); t.ok('the cut is no news', await t.page.getByText(/doesn't answer/).count() === 0); await t.sees('the second try brings the names', 'old-portfolio')
     await t.button('Hide the names').click(); await t.page.reload(); await t.set({ fails: true }); await t.button('See what lies there').click(); await t.page.getByLabel('Vault password').fill('test'); await t.button('Show', true).click(); await t.sees('a failure with status 200 is one', 'The server could not be asked just now. Try again in a minute.'); await t.button('Try again').click(); await t.sees('and the next try', 'old-portfolio')
   },
+  async 'what is hidden'(t) {
+    await t.sees('in one line', 'What the measurement can\'t see: 3.4 GB or more'); t.ok('in place of the folders without a size', await t.page.getByText('counted as not assigned').count() === 0); await t.page.getByText('What the measurement can\'t see').click(); await t.sees('Docker, once', 'Docker itself says that 1.2 GB of it is no longer used.'); await t.sees('files nobody sees', 'Deleted files that node still has open'); await t.sees('unknown is called unknown', 'not known')
+    t.ok('only told: no button', await t.page.locator('.cr-hidden button, .cr-hidden input').count() === 0); await t.page.locator('.cr-hidden').scrollIntoViewIfNeeded(); await t.fits('that'); await t.pic('open')
+  },
   async 'not on a full disk'(t) {
     await t.sees('sizes', 'can go right now'); const why = /^The disk is full, and PM2 may stop/, row = t.page.locator('.cr-lines li').filter({ hasText: 'PM2 may stop' }); await t.button('Choose all').click(); const all = Number(/^(\d+) chosen/.exec(await t.dock.innerText())[1]); await t.button('Choose none').click()
     for (const name of ['npm cache', 'Logs of the site']) await t.page.getByRole('checkbox', { name }).check(); await t.sees('two are chosen', '2 chosen'); await t.set({ tight: true, left: 300 * 1024 ** 2 }); await t.button('Refresh').click().catch(() => {}); await t.sees('the reason stands in its row', why, 20_000); await t.sees('and it is no longer chosen', /^1 chosen/); t.ok('the button names only what goes', await t.dock.getByRole('button', { name: 'Free 471 MB', exact: true }).isVisible())
@@ -210,6 +232,86 @@ const PARTS = {
   },
   async 'nearly full'(t) {
     await t.sees('said in one line', 'Only 1.8 GB are free. Clean something before it is full: on a full disk a restart may not come back.'); await t.fits('that'); await t.pic('line'); t.ok('and nothing is locked for it', await t.button('Restart all').isEnabled()); await t.button('Go to Storage').click(); await t.sees('it leads to where it can be cleaned', 'can go right now'); await t.sees('and stands there, too', /^Only 1\.8 GB are free/)
+  },
+  async 'at work'(t) {
+    await t.sees('the panel', 'At work right now'); const list = t.page.getByRole('list', { name: 'What is at work' }), rows = list.getByRole('listitem'); t.ok('eight things', await rows.count() === 8, await rows.count()); await t.sees('in one sentence', '8 things are at work, 4 in line and 2 open requests.'); await t.sees('with what waits', 'Videos 3, Agent chat 1')
+    t.ok('each says what both would do to it', /Cutting a video[\s\S]*Restart\s+gets time to finish\s+Force\s+ends for good/.test(await rows.nth(1).innerText()), await rows.nth(1).innerText()); const before = await rows.nth(0).innerText(); await wait(2500); t.ok('the numbers move by themselves', await rows.nth(0).innerText() !== before)
+    t.ok('everything is restarted from here, not twice', await t.button('Restart all', true).count() === 0); await t.fits('the tab'); await t.page.getByRole('region', { name: 'At work right now' }).scrollIntoViewIfNeeded(); await t.pic('list')
+    await t.button('Restart sid-be-editor').click(); t.ok('one process: only its own work', await t.dialog.locator('.cr-ask-list > li').allInnerTexts().then((x) => x.length === 1 && /Making a film in the editor\s+It goes back in line/.test(x[0]))); await t.page.keyboard.press('Escape'); await t.shut()
+    await t.button('Restart', true).first().click(); await t.pic('question'); await t.fits('the question'); const names = () => t.dialog.locator('.cr-ask-list > li').count(); t.ok('seven things, without the one on the PC', await names() === 7, await names()); t.ok('no word for the normal one', await t.dialog.getByLabel(/Type force/).count() === 0)
+    await t.dialog.getByRole('radio', { name: /Force restart/ }).check(); t.ok('the other way says something else', /Force all 4 processes to restart\?/.test(await t.dialog.innerText()) && /It ends for good\. Whoever waits for it has to send it again\./.test(await t.dialog.innerText())); await t.dialog.getByLabel(/Type force/).waitFor(); await wait(400); t.ok('its buttons are in view', await t.dialog.getByRole('button', { name: 'Force restart' }).evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight - 8)); await t.pic('question-force'); await t.fits('the other question'); await t.page.keyboard.press('Escape'); await t.shut(); t.ok('nothing was started', !(await t.asked()).some((a) => a.at === 'POST /api/admin/care/jobs'))
+  },
+  async 'normal restart'(t) {
+    await t.sees('the panel', 'At work right now'); const list = t.page.getByRole('list', { name: 'What is at work' }), row = (name) => list.getByRole('listitem').filter({ hasText: name }), is = async (what, name, state, ms = 20_000) => { const seen = await row(name).getByText(state, { exact: true }).waitFor({ timeout: ms }).then(() => true, () => false); t.ok(what, seen, seen ? '' : await row(name).innerText().catch(() => 'no such row')) }
+    await t.button('Restart', true).first().click(); await password(t); await t.dialog.getByRole('button', { name: 'Restart' }).click(); await t.head('it runs', 'Restarting everything'); await is('a row that may finish', 'Joining videos', 'Finishing'); await is('one that goes back', 'Making a film in the editor', 'Back in line')
+    await t.sees('with a clock', /What is at work has up to 1 min \d+ s more to finish/); t.ok('every process still runs', await t.page.getByRole('region', { name: 'Processes' }).getByText('Running', { exact: true }).count() === 4, await t.page.getByRole('region', { name: 'Processes' }).innerText()); t.ok('and a way not to wait', await t.dock.getByRole('button', { name: 'Force it now' }).isVisible()); await t.shut(); await t.fits('meanwhile'); await t.pic('finishing'); t.ok('what was ordered', (await t.asked()).find((a) => a.at === 'POST /api/admin/care/jobs').body.mode === 'normal')
+    await is('one is through', 'An answer of the agents', 'Finished'); const names = async () => (await list.locator('.wk-name b').allInnerTexts()).slice(0, 7).join(); const order = await names()
+    await t.sees('then the server goes', 'It can\'t answer until it is back.'); t.ok('the sentence claims no more than the rows', /^2 finished, 1 back in line, 3 kept for afterwards, 1 not known\.$/.test(await t.page.getByRole('region', { name: 'At work right now' }).getByRole('status').innerText()), await t.page.getByRole('region', { name: 'At work right now' }).getByRole('status').innerText()); t.ok('nothing to force any more', await t.button('Force it now').count() === 0); t.ok('every row kept its place', await names() === order, `${order} / ${await names()}`); await is('what was said stays', 'A film on the way to its next shot', 'Kept for afterwards'); await t.pic('away')
+    await is('what the server said last comes when it is back', 'Joining videos', 'Finished'); await t.head('it runs again long before the job is over', 'The restart is done'); await t.sees('and says what it still does', 'Still looking after what was at work'); t.ok('and every process runs again', await t.page.getByRole('region', { name: 'Processes' }).getByText('Running', { exact: true }).count() === 4); t.ok('the server takes other orders again', await t.button('Restart sid-be-editor').isEnabled()); await is('picked up again', 'Making a film in the editor', 'At work again'); await t.pic('back'); await is('to its end', 'Making a film in the editor', 'Done')
+    await t.dock.getByText(/^It took/).waitFor({ timeout: 15_000 }).catch(() => t.ok('the job ends', false)); await t.sees('the sum', '4 finished, 3 at work again.'); await t.pic('end'); await t.close(); await t.sees('and it is as always', /^\d things are at work/); t.ok('no row twice', new Set(await list.locator('.wk-name b').allInnerTexts()).size === await list.getByRole('listitem').count())
+    await t.page.locator('.sv-past').first().click(); await t.sees('the old job tells all of it', 'An answer of the agents: finished')
+  },
+  async 'force in the middle'(t) {
+    await t.sees('the panel', 'At work right now'); await t.button('Restart', true).first().click(); await password(t); await t.dialog.getByRole('button', { name: 'Restart' }).click(); const now = t.dock.getByRole('button', { name: 'Force it now' }); await now.click({ timeout: 15_000 }); await t.sees('asked once more', 'Stop waiting and force it now?'); t.ok('only what isn\'t over', /Joining videos/.test(await t.dialog.innerText()) && !/A model that learns/.test(await t.dialog.innerText()), await t.dialog.innerText()); await t.pic('question')
+    await t.page.reload(); await now.click({ timeout: 15_000 }); const word = t.dialog.getByLabel(/Type force/); if (await word.count()) await word.fill('force'); const pass = t.dialog.getByLabel('Vault password'); if (await pass.count()) await pass.fill('test'); await t.dialog.getByRole('button', { name: 'Force it now' }).click()
+    await t.sees('it doesn\'t wait any longer', 'Everything that is at work is ended now.'); await t.sees('what had to begin again is kept', 'Joining videos: kept for afterwards'); await t.sees('to its end', /^It took/, 25_000); await t.pic('end')
+  },
+  async 'another one right after'(t) {
+    await t.sees('the panel', 'At work right now'); await t.button('Restart', true).first().click(); await password(t); await t.dialog.getByRole('button', { name: 'Restart' }).click(); await t.head('it runs', 'Restarting everything'); t.ok('asleep while it is at work', await t.button('Restart sid-be-editor').isDisabled())
+    await t.head('everything is back', 'The restart is done', 30_000); await t.button('Restart sid-be-editor').click({ timeout: 3000 }); await t.dialog.getByRole('button', { name: 'Restart' }).click(); await t.head('the next one is followed', /^Restarting sid-be-editor/); await t.pic('next'); await t.head('to its end', 'sid-be-editor is running again')
+    const past = t.page.getByRole('region', { name: 'The last jobs' }); await past.getByText('Restart everything').waitFor({ timeout: 15_000 }).catch(() => t.ok('the first one stands in the list', false)); t.ok('both are kept', (await t.asked()).filter((a) => a.at === 'POST /api/admin/care/jobs').length === 2)
+  },
+  async 'a deploy waits too'(t) {
+    await t.sees('the panel', 'At work right now'); await t.button('Deploy the newest version').click(); await t.dialog.getByLabel(/Type deploy/).fill('deploy'); await password(t); await t.pic('question'); await t.dialog.getByRole('button', { name: 'Deploy' }).click(); await t.head('it runs', /^Deploying/)
+    const now = t.dock.getByRole('button', { name: 'Force it now' }); await t.sees('the files come first', 'The new files come.'); t.ok('nothing to force yet', await now.count() === 0); await t.sees('then it waits', 'What is at work may end first. That takes two minutes at most.'); await now.click({ timeout: 10_000 }); await t.sees('asked once more', 'Stop waiting and force it now?'); await t.pic('force')
+    const word = t.dialog.getByLabel(/Type force/); if (await word.count()) await word.fill('force') // only as long as something would be lost
+    await t.dialog.getByRole('button', { name: 'Force it now' }).click(); await t.sees('it goes on at once', 'The programs are restarted.'); t.ok('and nothing is left to force', await now.count() === 0); await t.head('it is there', 'The deploy is done', 30_000); await t.sees('to its end', /^It took/, 25_000); await t.pic('end')
+  },
+  async 'too late to force'(t) {
+    await t.sees('the panel', 'At work right now'); await t.button('Restart', true).first().click(); await password(t); await t.dialog.getByRole('button', { name: 'Restart' }).click(); await t.dock.getByRole('button', { name: 'Force it now' }).click({ timeout: 15_000 }); await t.sees('asked', 'Stop waiting and force it now?')
+    await t.head('everything is back meanwhile', 'The restart is done', 30_000); await t.sees('the question knows that nothing is left', 'Nothing that is known here still has to finish.'); await t.dialog.getByRole('button', { name: 'Force it now' }).click(); await t.sees('said kindly', 'This one does not wait any more, so there is nothing to force.'); await t.pic('late'); await t.dialog.getByRole('button', { name: 'Cancel' }).click(); await t.shut()
+  },
+  async 'force restart'(t) {
+    await t.sees('the panel', 'At work right now'); await t.button('Force restart').click(); const ok = t.dialog.getByRole('button', { name: 'Force restart' }); await password(t); t.ok('not without the word', await ok.isDisabled()); await t.dialog.getByLabel(/Type force/).fill('force'); await ok.click(); await t.head('called what it is', 'Forcing a restart of everything'); await t.sees('nothing waits', 'Cutting a video: ended'); t.ok('no clock', await t.page.getByText(/more to finish/).count() === 0); await t.sees('a lost thing is called lost', /1 ended/); await t.pic('rows'); await t.sees('to its end', /^It took/, 25_000); t.ok('what was ordered', (await t.asked()).find((a) => a.at === 'POST /api/admin/care/jobs').body.mode === 'force'); await t.close(); await t.sees('and its name in the list', 'Force restart everything')
+  },
+  async 'nothing at work'(t) { await t.sees('said plainly', 'Nothing is at work.'); await t.sees('and what that means', 'Nothing long is at work. A restart would interrupt nothing.'); await t.button('Restart', true).first().click(); await t.sees('the question says so, too', 'Nothing is at work there right now.'); await t.dialog.getByRole('radio', { name: /Force restart/ }).check(); t.ok('no word for nothing', await t.dialog.getByLabel(/Type force/).count() === 0) },
+  async 'the PC'(t) {
+    const pc = t.page.getByRole('region', { name: 'Graphics PC' }), row = (id) => t.page.locator(`#pc-${id}`), has = async (what, id, text, ms = 15_000) => { const seen = await row(id).getByText(text).first().waitFor({ timeout: ms }).then(() => true, () => false); t.ok(what, seen, seen ? '' : await row(id).innerText()) }
+    await t.sees('it is there', 'The PC is on'); const text = await pc.innerText(); t.ok('its card', /71 °C/.test(text) && /2\.4 GB of 4 GB/.test(text) && /96%/.test(text), text.slice(0, 300)); t.ok('six programs', await pc.locator('.pc-row').count() === 6); await has('with what they do', 'pictures', /A video, 30%/); await has('one that waits says for what', 'learning', 'Waits for the card to be free'); t.ok('one that is switched off has no button', await row('sentinel').getByRole('button').count() === 0)
+    await pc.scrollIntoViewIfNeeded(); await t.fits('the PC'); await t.pic('on'); await t.button('Start Sound').click(); await password(t); await t.pic('start'); await t.dialog.getByRole('button', { name: 'Start' }).click(); await has('an order is followed in its row', 'sound', 'Sound runs.'); t.ok('the focus is in its row', await t.page.evaluate(() => !!document.activeElement?.closest('#pc-sound')), await t.page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))); t.ok('the lower edge stays free for the server', await t.dock.count() === 0)
+    await t.button('Stop Pictures and videos').click(); t.ok('the question names its work', /At work: A video, 30%/.test(await t.dialog.innerText())); await t.pic('stop'); await t.dialog.getByRole('button', { name: 'Stop', exact: true }).click(); await has('it may finish', 'pictures', 'Pictures and videos may finish what it is doing.'); await t.pic('finishing')
+    await t.button('Restart sid-be-editor').click(); await t.dialog.getByRole('button', { name: 'Restart' }).click(); await t.head('the server can be restarted meanwhile', 'Restarting sid-be-editor')
+    await t.button('Stop Pictures and videos at once').click(); await t.dialog.getByRole('button', { name: 'Stop at once' }).click(); await has('at once', 'pictures', /is stopped\.$/); await t.button('Start Pictures and videos').waitFor({ timeout: 8000 }).catch(() => t.ok('and can be started again', false)); await t.button('Start Pictures and videos').click(); await has('without a question, the key is good', 'pictures', 'Pictures and videos runs.'); t.ok('no question', await t.dialog.count() === 0)
+    await t.button('Restart all', true).click(); t.ok('all but the one that is switched off', /Restart all 5 programs\?/.test(await t.dialog.innerText())); await t.dialog.getByRole('radio', { name: /Restart at once/ }).check(); await t.dialog.getByRole('button', { name: 'Restart at once' }).click(); await has('all of them', 'learning', /is stopped|Starting|Running/); await t.button('Restart all', true).waitFor({ timeout: 20_000 }); await t.button('Show what was done there').click(); await t.sees('its log', 'ComfyUI runs.'); await t.pic('log')
+  },
+  async 'the PC is off'(t) { await t.sees('said kindly', 'The PC is off or asleep'); await t.sees('with the time', /It was last heard of on/); const pc = t.page.getByRole('region', { name: 'Graphics PC' }); t.ok('no button that can\'t work', await pc.locator('.pc-row, .wk-do button').count() === 0); await pc.scrollIntoViewIfNeeded(); await t.pic('off'); await t.set({ pc: 'never' }); await t.sees('never heard of: what to do once', /double-click install-starter\.bat/, 9000); await t.pic('never') },
+  async 'the PC starts'(t) { await t.sees('only the starter listens', 'None of its programs is running. They can be started from here.'); t.ok('nothing to stop', await t.button(/^Stop/).count() === 0); await t.button('Start all', true).click(); await password(t); await t.page.keyboard.press('Enter'); await t.page.locator('#pc-comfyui').getByText('Running').waitFor({ timeout: 20_000 }).catch(() => t.ok('and then it runs', false)); await t.button('Stop all', true).waitFor({ timeout: 15_000 }).catch(() => t.ok('now it can be stopped', false)); await t.set({ pc: 'manual' }); await t.sees('nobody has set up the starter', 'Everything works as long as its window stays open.', 9000) },
+  async 'opened meanwhile'(t) {
+    const shut = () => t.page.getByText('The vault is closed').evaluateAll((all) => all.map((e) => `${e.closest('section')?.ariaLabel}: ${e.innerText}`)), pc = async () => (await t.asked()).filter((a) => a.at === 'GET /api/admin/care/pc')
+    await t.sees('the PC', 'The PC is on'); await t.set({ lateNo: 4000 }); await t.page.evaluate(() => localStorage.setItem('sid-vault-token', 'old'))
+    for (const end = Date.now() + 15_000; Date.now() < end && !(await pc()).some((a) => a.refused);) await wait(100)
+    t.ok('a question is under way with the old key', (await pc()).some((a) => a.refused)); const before = (await pc()).length
+    await t.page.evaluate(() => { localStorage.setItem('sid-vault-token', 'stand-in'); window.dispatchEvent(new Event('sid-vault-change')) })
+    const said = new Set(); for (const end = Date.now() + 7000; Date.now() < end;) { for (const x of await shut()) said.add(x); await wait(150) }
+    t.ok('its refusal says nothing about the vault of now', !said.size, [...said].join(' | ')); t.ok('the PC is asked with the new key', (await pc()).slice(before).some((a) => !a.refused))
+  },
+  async 'every program of the PC'(t) {
+    const row = (id) => t.page.locator(`#pc-${id}`), is = async (what, id, text) => { const seen = await row(id).getByText(text, { exact: true }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false); t.ok(`${id} ${what}`, seen, seen ? '' : await row(id).innerText()) }
+    await t.sees('the starter listens', 'None of its programs is running. They can be started from here.'); await t.button('Start all', true).click(); await password(t); await t.dialog.getByRole('button', { name: 'Start', exact: true }).click(); await is('runs', 'learning', 'Running')
+    for (const [id, name] of [['comfyui', 'ComfyUI'], ['pictures', 'Pictures and videos'], ['sound', 'Sound'], ['downloads', 'Downloads'], ['sentinel', 'Live video'], ['learning', 'Machine learning']]) {
+      await t.button(`Stop ${name}`, true).click({ timeout: 15_000 }); await t.dialog.getByRole('button', { name: 'Stop', exact: true }).click(); await is('is stopped', id, 'Stopped')
+      await t.button(`Start ${name}`, true).click({ timeout: 15_000 }); await is('runs again', id, 'Running'); await t.button(`Restart ${name}`, true).click({ timeout: 15_000 }); await t.dialog.getByRole('button', { name: 'Restart', exact: true }).click(); await is('says that it was restarted', id, new RegExp(`^${name} (runs|run)\\.$`))
+    }
+    await t.button('Stop all', true).click({ timeout: 15_000 }); await t.dialog.getByRole('button', { name: 'Stop', exact: true }).click(); await is('is stopped with the rest', 'comfyui', 'Stopped'); await t.button('Show what was done there').click(); await t.button('Hide what was done there').click(); t.ok('the list is closed', await t.page.getByRole('log', { name: 'Log of the PC' }).count() === 0)
+  },
+  async 'each process'(t) {
+    for (const name of ['sid-be-consumer', 'sid-be-editor', 'face-service', 'sid-be']) { await t.button(`Restart ${name}`, true).click({ timeout: 15_000 }); await t.dialog.waitFor(); if (await t.dialog.getByLabel('Vault password').count()) await password(t); await t.dialog.getByRole('button', { name: 'Restart', exact: true }).click(); await t.head(`${name} runs again`, `${name} is running again`); await t.dock.getByText(/^It took/).waitFor({ timeout: 15_000 }); if (name === 'sid-be-consumer') { await t.dock.getByRole('button', { name: 'Hide the steps' }).click(); t.ok('the steps are away', !await t.dock.getByRole('log').isVisible()); await t.dock.getByRole('button', { name: 'Show the steps' }).click(); t.ok('and back', await t.dock.getByRole('log').isVisible()) } await t.close() }
+  },
+  async 'the same version again'(t) {
+    await t.sees('nothing newer', 'Up to date'); await t.button('Install and restart anyway').click(); await t.dialog.getByLabel(/Type deploy/).fill('deploy'); await password(t); await t.dialog.getByRole('button', { name: 'Install and restart' }).click(); await t.head('it runs through', 'The deploy is done', 30_000)
+  },
+  async 'without all sizes'(t) {
+    await t.sees('sizes', 'can go right now'); await t.button('Choose all').click(); const go = t.dock.getByRole('button', { name: /^Free .* or more$/ }); await go.click(); await password(t); const word = t.dialog.getByLabel(/Type ollama/); if (await word.count()) await word.fill('ollama'); await t.dialog.getByRole('button', { name: /^Free .* or more$/ }).click(); await t.head('it runs', /^Cleaning/); await t.head('to its end', /^(Done|Not all)/, 40_000)
   },
   async 'by keys'(t) {
     await t.sees('sizes', 'can go right now'); const on = () => t.page.evaluate(() => { const e = document.activeElement; return e.ariaLabel || e.closest('label')?.innerText || e.innerText || e.type || '' })
@@ -224,17 +326,19 @@ const PARTS = {
 // The way most people go, at every other size.
 const way = async (t) => {
   await t.sees('sizes', 'can go right now'); await t.fits('storage'); await t.button('Free 3.7 GB: pip cache').scrollIntoViewIfNeeded(); await t.pic('rows'); await t.button('Free 3.7 GB: pip cache').click(); await password(t); await t.fits('the question'); await wait(300); await t.pic('question'); await t.dialog.getByRole('button', { name: 'Free 3.7 GB' }).click()
-  await t.head('it runs', 'Cleaning pip cache'); await wait(500); await t.pic('at-work'); await t.head('it ends', /^Done/); await t.fits('the end'); await t.button('See what lies there').click(); await t.sees('names', 'old-portfolio'); await t.fits('the names'); await t.button('To the trash: old-portfolio').scrollIntoViewIfNeeded(); await t.pic('home')
-  await t.page.goto(`http://localhost:${PORT}/settings?tab=server`); await t.sees('server', 'changes not deployed yet'); await t.fits('server'); await t.pic('server'); await t.button('Restart sid-be', true).click(); await password(t); await t.page.keyboard.press('Enter'); await t.sees('away', 'It can\'t answer until it is back.'); await t.fits('away'); await t.pic('away'); await t.head('back', 'sid-be is running again')
+  await t.head('it runs', 'Cleaning pip cache'); await wait(500); await t.pic('at-work'); await t.head('it ends', /^Done/); await t.fits('the end'); await t.button('See what lies there').click(); await t.sees('names', 'old-portfolio'); await t.fits('the names'); await t.button('To the trash: old-portfolio').scrollIntoViewIfNeeded(); await t.pic('home'); await t.close()
+  await t.page.goto(`http://localhost:${PORT}/settings?tab=server`); await t.sees('server', 'changes not deployed yet'); await t.fits('server'); await t.pic('server'); for (const name of ['At work right now', 'Graphics PC']) { await t.page.getByRole('region', { name }).evaluate((e) => e.scrollIntoView({ block: 'start' })); await wait(300); await t.pic(name.toLowerCase().replace(/ /g, '-')) }
+  await t.button('Restart sid-be', true).click(); await t.dialog.getByRole('radio', { name: /Force restart/ }).check(); await t.fits('both kinds'); await t.pic('restart-question'); await t.dialog.getByRole('radio', { name: /^Restart/ }).check(); await password(t); await t.page.keyboard.press('Enter'); await t.sees('it may finish', /more to finish/); await t.fits('waiting'); await t.pic('waiting'); await t.sees('away', 'It can\'t answer until it is back.'); await t.fits('away'); await t.pic('away'); await t.head('back', 'sid-be is running again'); await t.sees('and over', /^It took/)
 }
 const HOW = {
   'clean one': { set: { speed: 1 } }, 'clean several': { set: { speed: 0.6 } }, 'GitHub deploys': { tab: 'server' }, 'too many tabs': { set: { speed: 1 } },
   'home folder': { set: { speed: 8 } }, 'without root': { set: { noRoot: true } }, 'not measured': { set: { measured: false } }, 'nothing to clean': { set: { empty: true } }, 'older server': { set: { old: true } }, 'not Linux': { set: { notLinux: true }, tab: 'server' },
   'no connection': { tab: 'server' }, 'vault closed': { tab: 'server' }, deploy: { tab: 'server', set: { away: 20_000 } }, 'deploy and reload': { tab: 'server', set: { away: 5000 } }, 'deploy that goes back': { tab: 'server', set: { fail: 'deploy' }, theme: 'light' }, 'away for too long': { tab: 'server', set: { away: 9000 } },
-  'not on a full disk': { size: [320, 640] }, 'a cut off answer': { set: { cut: true } }, 'a slow server': { tab: 'server', set: { slowly: 18_000 } }, 'nearly full': { tab: 'server', set: { left: 1.8 * 1024 ** 3 } },
-  'restart one': { tab: 'server', set: { down: 'sid-be-editor' } }, 'not known': { tab: 'server', set: { behind: null, playing: 0 } }, 'by keys': { reducedMotion: 'reduce' },
+  'not on a full disk': { size: [320, 640] }, 'what is hidden': { size: [390, 844], theme: 'light', set: { hidden: true } }, 'a cut off answer': { set: { cut: true } }, 'a slow server': { tab: 'server', set: { slowly: 18_000 } }, 'nearly full': { tab: 'server', set: { left: 1.8 * 1024 ** 3 } }, 'at work': { tab: 'server', set: { live: true, speed: 1 } }, 'normal restart': { tab: 'server', set: { live: true, speed: 1.5, hold: 5000, away: 14_000 } }, 'force in the middle': { tab: 'server', set: { live: true, speed: 2, hold: 90_000, away: 4000 }, theme: 'light' }, 'force restart': { tab: 'server', set: { live: true, speed: 2 } }, 'another one right after': { tab: 'server', set: { live: true, speed: 2, hold: 1000, away: 1500 } }, 'a deploy waits too': { tab: 'server', set: { live: true, speed: 3, hold: 90_000, away: 3000 } }, 'too late to force': { tab: 'server', set: { live: true, speed: 2, hold: 4000, away: 1500 } }, 'nothing at work': { tab: 'server', set: { live: true, calm: true } },
+  'the PC': { tab: 'server', set: { live: true, pc: 'on', speed: 1.5 } }, 'the PC is off': { tab: 'server', set: { pc: 'off' } }, 'the PC starts': { tab: 'server', set: { pc: 'starter' } }, 'opened meanwhile': { tab: 'server', set: { live: true, pc: 'on' } }, 'every program of the PC': { tab: 'server', set: { live: true, pc: 'starter', speed: 6 } }, 'each process': { tab: 'server', set: { live: true, calm: true, speed: 4, away: 1200 } }, 'the same version again': { tab: 'server', set: { behind: 0, away: 1500 } },
+  'restart one': { tab: 'server', set: { down: 'sid-be-editor' } }, 'one stays stopped': { tab: 'server', set: { stopped: 'sid-be-editor', live: true, calm: true, speed: 2, away: 1500 } }, 'not known': { tab: 'server', set: { behind: null, playing: 0 } }, 'by keys': { reducedMotion: 'reduce' },
 }
-for (const [w, h, theme] of [[320, 640, 'light'], [390, 844, 'dark'], [768, 1024, 'light'], [1366, 768, 'light'], [1920, 1080, 'dark']]) { PARTS[`at ${w}`] = way; HOW[`at ${w}`] = { size: [w, h], theme } }
+for (const [w, h, theme] of [[320, 640, 'light'], [360, 740, 'dark'], [390, 844, 'dark'], [768, 1024, 'light'], [1366, 768, 'light'], [1920, 1080, 'dark']]) { PARTS[`at ${w}`] = way; HOW[`at ${w}`] = { size: [w, h], theme, set: { live: true, pc: 'on', hold: 3000, away: 6000 } } }
 
 const todo = Object.keys(PARTS).filter((name) => !ONLY || new RegExp(ONLY).test(name)).sort((a, b) => (b === 'deploy') - (a === 'deploy')), started = Date.now()
 async function lane(api) {
@@ -251,6 +355,8 @@ async function lane(api) {
   }
   server.stop()
 }
-try { await Promise.all([1, 2, 3].map((n) => lane(PORT + n))) } finally { await browser.close(); host.kill() }
+try { await Promise.all([1, 2, 3].map((n) => lane(PORT + n))) } finally { await browser.close(); if (host) host.kill() }
+const left = [...there].filter((n) => !pressed.has(n)).sort(); if (!ONLY) { if (left.length) wrong.push('buttons'); else good += 1 }
+console.log(`${there.size} buttons, ${left.length ? `never pressed: ${left.join(' | ')}` : 'every one was pressed'}`)
 console.log(`${good} checks are fine, ${wrong.length} are not.`)
 process.exit(wrong.length ? 1 : 0)

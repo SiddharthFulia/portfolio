@@ -23,7 +23,7 @@ const PROCESSES = ['sid-be', 'sid-be-consumer', 'sid-be-editor', 'face-service']
 const WITHOUT = { finishes: 'kept', 'goes-on': 'kept', 'begins-again': 'kept', 'goes-back': 'gave-back', ends: 'cut' }
 
 /** Carries out a restart as care.sh and the three processes do together. `tell(line)` writes into its log. */
-export async function restartWork({ job, work, tell, slow, offNet, away, hold, alive }) {
+export async function restartWork({ job, work, tell, slow, offNet, away, hold, alive, stopped }) {
   const names = job.kind === 'deploy' ? PROCESSES.slice(0, 3) : job.ids[0] === 'all' ? PROCESSES : job.ids, mine = (i) => names.includes(HOME[i.where]), of = (i) => HOME[i.where]
   const list = work.items.filter(mine), still = new Set(list.map((i) => i.id)), shown = ({ id, kind, label, where, startedAt, progress, normal, force }) => ({ id, kind, label, where, startedAt, progress, normal, force })
   const say = (i, state) => { tell({ step: 'item', of: of(i), id: i.id, state }); if (['finished', 'done'].includes(state)) { still.delete(i.id); work.items = work.items.filter((x) => x !== i) } }
@@ -51,6 +51,7 @@ export async function restartWork({ job, work, tell, slow, offNet, away, hold, a
   work.ending = null; work.items = work.items.filter((i) => !gone.includes(i))
   if (deploy) tell({ step: 'programs', say: 'The programs are restarted.' })
   for (const name of names) {
+    if (name === stopped && names.length > 1) { tell({ step: name, say: 'It was stopped on purpose, so it stays that way.' }); continue }
     if (!deploy) tell({ step: name, say: 'It is being restarted.' })
     if (name === 'sid-be') { offNet(); await wait(away + 30) } else await wait(slow(700))
     if (!alive()) return

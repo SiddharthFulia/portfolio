@@ -10,21 +10,26 @@
 //   speed 20         jobs run that many times faster       away 20000   ms off the net
 //   old, notLinux, noRoot, measured, behind, playing, fail: 'clean' | 'deploy' | 'restart',
 //   dies (the job ends without an end), lose (the answer to a new job never arrives), deaf 9 (that many orders get no answer
-//   and begin nothing), nameless (its version isn't known), github (a deploy of GitHub is at work), full (too many are listening),
-//   left 1900000000 (so many bytes are free), slowly 20000 (so long it looks before it says how things are or what lies in the home folder),
-//   tight (the logs of the site can't go, because the disk is full),
-//   cut (the next look at the home folder ends as a 504), fails (it ends as a failure with status 200)
+//   and begin nothing), lateNo 4000 (a closed vault is said only after so long), nameless (its version isn't known), hidden (it has looked at what the measurement can't see), github (a deploy of GitHub is at work), full (too many are listening), left 1900000000 (so many bytes are free), cut (the next look at the home folder ends as a 504), fails (it ends as a failure with status 200), slowly 20000 (so long it looks before it says how things are or what lies in the home folder),
+//   stopped 'sid-be-editor' (its owner has stopped it, so a restart of everything leaves it alone),
+//   live (it also knows what is at work and two kinds of restart), calm (nothing is at work), hold 4000 (so long the last thing takes to finish),
+//   pc: 'on' | 'manual' | 'starter' | 'off' | 'never' (stand-in-work.mjs)
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
+import { freshPc, freshWork, pcTitle, pcWork, restartWork } from './stand-in-work.mjs'
 
 const MB = 1024 ** 2, GB = 1024 ** 3, said = (n) => (n < 1000 * MB ? `${Math.round(n / MB)} MB` : `${(n / GB).toFixed(1)} GB`), ago = (min) => new Date(Date.now() - min * 60_000).toISOString(), iso = () => new Date().toISOString()
+/** Is it this job that lets no other one begin? From its line 'after' on it only listens. */
+const holds = (j) => !j.end && j.kind !== 'pc' && !j.lines?.some((l) => l.step === 'after')
 const GITHUB = { id: null, kind: 'deploy', ids: [], startedAt: null, endedAt: null, end: null, freedBytes: null, code: null, say: 'GitHub is bringing a new version to the server right now.' }
+const HIDDEN = { folders: [{ path: '/var/lib/docker', sizeBytes: 3.1 * GB }, { path: '/root', sizeBytes: null }], held: [{ program: 'node', sizeBytes: 320 * MB }], docker: { sizeBytes: 3 * GB, unusedBytes: 1.2 * GB } }
 const TIGHT = 'The disk is full, and PM2 may stop when its logs are emptied on a full disk. Clean something else first, then these can go.'
 const COMMIT = { now: { id: 'f10f20513c9a77b2e6d4411a0c1e5b7d9f3a2c84', title: 'Machine learning: a run says whether its time or its memory ended it early', at: ago(300) }, next: { id: '5a91cd07be24f8813d6f0e92ab47c35d10e8f6b9', title: 'Settings: the server can be cleaned, deployed and restarted from there', at: ago(12) } }
 
 function fresh() {
   return {
-    set: { speed: 1, away: 20_000, old: false, notLinux: false, noRoot: false, measured: true, behind: 3, playing: 2, fail: null, dies: false, lose: false, deaf: 0, github: false, full: false },
+    set: { speed: 1, away: 20_000, old: false, notLinux: false, noRoot: false, measured: true, behind: 3, playing: 2, fail: null, dies: false, lose: false, deaf: 0, github: false, full: false, live: false, hold: 4000, pc: null },
+    work: freshWork(), pc: null,
     disk: {
       pip: 3.7 * GB, npm: 0.46 * GB, apt: 0.21 * GB, journal: 3.8 * GB, oldLogs: 0.31 * GB, site: 0.14 * GB, uploads: 0.62 * GB, ollama: 7.4 * GB, snaps: 2.3 * GB,
     },
@@ -98,7 +103,7 @@ export async function standIn(port = 3171) {
       })]
       case 'restart': {
         const names = job.ids[0] === 'all' ? NAMES : job.ids
-        return [[300, { step: 'start', say: job.ids[0] === 'all' ? 'The server is restarted.' : `${names[0]} is restarted.` }], ...names.flatMap((name) => [[300, { step: name, say: 'It is being restarted.' }], ...(name === 'sid-be'
+        return [[300, { step: 'start', say: job.ids[0] === 'all' ? 'The server is restarted.' : `${names[0]} is restarted.` }], ...names.flatMap((name) => name === s.set.stopped && job.ids[0] === 'all' ? [[300, { step: name, say: 'It was stopped on purpose, so it stays that way.' }]] : [[300, { step: name, say: 'It is being restarted.' }], ...(name === 'sid-be'
           ? [[500, null, away[2]], [back, { step: name, say: `It answers again, after ${Math.round(back / 1000)} seconds.`, ok: true }, null, true]] : [[900, fail ? { step: name, say: 'It does not stay up.', ok: false } : { step: name, say: 'It runs again.', ok: true }]])])]
       }
       case 'deploy': return [
@@ -113,12 +118,17 @@ export async function standIn(port = 3171) {
       default: return [[800, { step: 'empty', say: 'Deleting what lies in the trash' }], [1500, () => { const bytes = s.trash.reduce((n, f) => n + f.sizeBytes, 0); s.trash = []; return { step: 'empty', say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
     }
   }
-  function start(kind, ids) {
-    const job = { id: `${Date.now().toString(36)}-${kind}`, kind, ids, startedAt: iso(), endedAt: null, end: null, freedBytes: null, say: '' }, lines = [], all = steps(job), mine = s
+  const LONG = { restart: restartWork, deploy: restartWork, pc: pcWork }
+  function start(kind, ids, more = {}) {
+    const job = { id: `${Date.now().toString(36)}${(s.n += 1)}-${kind}`, kind, ids, ...more, startedAt: iso(), endedAt: null, end: null, freedBytes: null, say: '' }, lines = [], mine = s, long = kind === 'pc' || (['restart', 'deploy'].includes(kind) && s.set.live && s.set.fail !== kind)
+    // A deploy goes by its list until its programs are restarted.
+    const all = !long ? steps(job) : kind === 'deploy' ? steps(job).slice(0, steps(job).findIndex(([, l]) => l?.step === 'programs')) : []
     Object.defineProperty(job, 'lines', { value: lines }); Object.defineProperty(job, 'ears', { value: new Set() })
     const tell = (l) => { const line = { n: lines.length + 1, at: iso(), ...l }; lines.push(line); job.say = l.say ?? job.say; job.ears.forEach((f) => f(line)) }
+    let goOn = null
     const next = (i) => {
       if (mine !== s) return
+      if (i === all.length && long) return goOn()
       if (i === all.length || (s.set.dies && i === 2)) {
         const died = i < all.length, bad = died || s.set.fail === kind || lines.some((l) => l.ok === false)
         job.end = bad ? 'failed' : 'done'; job.endedAt = iso(); job.freedBytes = ['clean', 'empty-trash'].includes(kind) ? lines.reduce((n, l) => n + (l.bytes ?? 0), 0) : null
@@ -127,7 +137,16 @@ export async function standIn(port = 3171) {
       const [ms, line, act, real] = all[i]
       setTimeout(() => { act?.(); if (line) tell(typeof line === 'function' ? line() : line); next(i + 1) }, real ? ms : slow(ms))
     }
-    s.jobs.unshift(job); s.jobs.length = Math.min(50, s.jobs.length); next(0)
+    s.jobs.unshift(job); s.jobs.length = Math.min(50, s.jobs.length)
+    if (long) {
+      // These don't go by a list: what they write depends on what is at work and on what is pressed meanwhile.
+      const finish = ({ end, code, say }) => { if (job.end || mine !== s) return; Object.assign(job, { end, code, endedAt: iso(), over: true }); for (const p of s.pc?.programs ?? []) if (p.job === job.id) p.job = null; tell({ end, freedBytes: null, code, say }) }
+      for (const key of ['forced', 'over', 'finish', 'sad']) Object.defineProperty(job, key, { value: key === 'finish' ? finish : key === 'sad' ? s.set.sad : false, writable: true })
+      if (kind !== 'deploy') tell({ step: 'start', say: kind === 'pc' ? pcTitle({ ...job, program: ids[0] }) : `${ids[0] === 'all' ? 'The server' : ids[0]} is restarted${job.mode === 'force' ? ' by force' : ''}.` })
+      goOn = () => LONG[kind]({ job, work: s.work, pc: s.pc, tell: (l) => mine === s && !job.end && tell(l), slow, offNet, away: s.set.away, hold: s.set.hold, stopped: s.set.stopped, alive: () => mine === s })
+        .then((said) => { if (job.over) return; if (kind === 'deploy') { s.version = COMMIT.next; s.began = Date.now(); s.set.behind = 0 } finish(said ?? { end: 'done', code: null, say: kind === 'deploy' ? `The newest version runs: ${COMMIT.next.title}` : ids[0] === 'all' ? `Everything runs again.${s.set.stopped ? ` Still stopped, as before: ${s.set.stopped}.` : ''}` : `${ids[0]} runs again.` }) })
+    }
+    next(0)
     return job
   }
 
@@ -140,12 +159,12 @@ export async function standIn(port = 3171) {
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...open, 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '' }); return res.end() }
     let text = ''; for await (const part of req) text += part
     const body = text ? JSON.parse(text) : {}
-    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
+    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.pc) s.pc = freshPc(body.pc); if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
     if (at === 'GET /__asked') return good(s.asked)
     s.asked.push({ at, body: text && !/password/.test(text) ? body : undefined })
     if (at === 'POST /api/auth/vault-login') return body.password === 'test' ? good({ token: 'stand-in' }) : bad(401, 'WRONG', 'Wrong password')
     if (!path.startsWith('/api/admin') && path !== '/api/auth/vault-status') return bad(404, undefined, 'Not found')
-    if (req.headers.authorization !== 'Bearer stand-in') return bad(401, 'VAULT_REQUIRED', 'Vault login required')
+    if (req.headers.authorization !== 'Bearer stand-in') { s.asked.at(-1).refused = true; await new Promise((go) => setTimeout(go, s.set.lateNo ?? 0)); return bad(401, 'VAULT_REQUIRED', 'Vault login required') }
     if (path === '/api/auth/vault-status') return good({ ok: true })
     if (at === 'GET /api/admin/disk-stats') {
       const p = picture(), usage = s.set.notLinux ? { supported: false, startedAt: null, error: null, result: null } : { supported: true, error: null, ...s.measure }
@@ -163,9 +182,9 @@ export async function standIn(port = 3171) {
       if (s.set.notLinux) return good({ supported: false, disk: null, why: 'This server runs on Windows. Cleaning, deploying and restarting work on the Linux server only.', root: false, busy: null, version: null, processes: [], playing: 0, bootsByItself: null, items: [], open: null })
       const up = new Date(s.began).toISOString()
       return good({
-        supported: true, disk: { freeBytes: s.set.left ?? picture().freeBytes, sizeBytes: 96.7 * GB }, root: !s.set.noRoot, busy: s.jobs.find((j) => !j.end) ?? (s.set.github ? GITHUB : null), version: s.set.nameless ? null : { ...s.version, newest: s.set.behind == null ? null : { ...(s.set.behind ? COMMIT.next : s.version), behind: s.set.behind } },
-        processes: NAMES.map((name, i) => ({ name, status: s.set.down === name ? 'errored' : 'online', since: i === 3 ? ago(60 * 24 * 21) : up, restarts: [41, 38, 12, 3][i], memory: s.set.down === name ? 0 : [286, 143, 97, 412][i] * MB, cpu: [3.2, 0.4, 0, 0.1][i] })),
-        playing: s.set.playing, bootsByItself: true, items: items(), open: key ? new Date(key).toISOString() : null,
+        supported: true, disk: s.set.left == null ? { freeBytes: picture().freeBytes, sizeBytes: 96.7 * GB } : { freeBytes: s.set.left, sizeBytes: 96.7 * GB }, root: !s.set.noRoot, busy: s.jobs.find(holds) ?? (s.set.github ? GITHUB : null), version: s.set.nameless ? null : { ...s.version, newest: s.set.behind == null ? null : { ...(s.set.behind ? COMMIT.next : s.version), behind: s.set.behind } },
+        processes: NAMES.map((name, i) => ({ name, status: s.set.stopped === name ? 'stopped' : s.set.down === name ? 'errored' : 'online', since: i === 3 ? ago(60 * 24 * 21) : up, restarts: [41, 38, 12, 3][i], memory: s.set.down === name ? 0 : [286, 143, 97, 412][i] * MB, cpu: [3.2, 0.4, 0, 0.1][i] })),
+        playing: s.set.playing, bootsByItself: true, hidden: s.set.hidden ? HIDDEN : null, items: items(), open: key ? new Date(key).toISOString() : null,
       })
     }
     if (care === '/open') {
@@ -180,11 +199,46 @@ export async function standIn(port = 3171) {
     if (care === '/jobs') {
       if (!key) return bad(403, 'CARE_KEY', 'The password is needed once more')
       if (s.set.deaf > 0) { s.set.deaf -= 1; return req.socket.destroy() }
-      const running = s.jobs.find((j) => !j.end) ?? (s.set.github && GITHUB)
+      const running = s.jobs.find(holds) ?? (s.set.github && GITHUB)
       if (running) return bad(409, 'BUSY', 'Another job is at work', { data: { job: running } })
-      const job = start(body.kind, body.ids ?? [])
+      if (body.mode && !s.set.live) return bad(400, 'REFUSED', 'This server can only restart the normal way so far.')
+      const job = start(body.kind, body.ids ?? [], body.mode && { mode: body.mode })
       if (s.set.lose) { s.set.lose = false; return req.socket.destroy() }
       return good({ job }, 202)
+    }
+    /* What is at work, and the PC */
+    if (care.startsWith('/work') && !s.set.live) return bad(404, undefined, 'Not found')
+    if (care === '/work') return good(s.work)
+    if (care === '/work/live') {
+      res.writeHead(200, { ...open, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
+      const mine = s, send = (d) => res.write(`data: ${JSON.stringify(d)}\n\n`), seen = () => JSON.parse(JSON.stringify(mine.work))
+      let was = seen(); send({ whole: true, ...was })
+      const t = setInterval(() => {
+        for (const i of mine.work.items) if (i.progress != null && i.progress < 0.97) i.progress = Math.round((i.progress + 0.01) * 100) / 100
+        const is = seen(), old = new Map(was.items.map((i) => [i.id, JSON.stringify(i)])), more = {}
+        for (const key of ['waiting', 'requests', 'streams', 'ending']) if (JSON.stringify(was[key]) !== JSON.stringify(is[key])) more[key] = is[key]
+        send({ items: is.items.filter((i) => old.get(i.id) !== JSON.stringify(i)), gone: was.items.filter((i) => !is.items.some((x) => x.id === i.id)).map((i) => i.id), ...more }); was = is
+      }, Math.max(200, slow(1000)))
+      return res.on('close', () => clearInterval(t))
+    }
+    const forced = /^\/jobs\/([^/]+)\/force$/.exec(care)?.[1]
+    if (forced) {
+      const job = s.jobs.find((j) => j.id === decodeURIComponent(forced))
+      if (!key) return bad(403, 'CARE_KEY', 'The password is needed once more')
+      if (!job) return bad(404, 'NO_JOB', 'No such job')
+      if (!s.work.ending || job.end) return bad(409, 'TOO_LATE', 'This one does not wait any more, so there is nothing to force.')
+      job.forced = true; job.mode = 'force'
+      return good({ job }, 202)
+    }
+    if (care === '/pc') {
+      if (!s.set.pc) return bad(404, undefined, 'Not found')
+      if (req.method === 'GET') return good(s.pc)
+      if (!key) return bad(403, 'CARE_KEY', 'The password is needed once more')
+      if (!s.pc.on) return bad(409, 'PC_OFF', 'The PC is off or not connected, so nothing can be done there right now.')
+      const names = body.program === 'all' ? s.pc.programs.map((p) => p.name) : [body.program], others = s.jobs.filter((j) => j.kind === 'pc' && !j.end && (j.ids[0] === 'all' || names.includes(j.ids[0])))
+      if (others.length && (body.mode !== 'force' || others.some((j) => j.mode === 'force'))) return bad(409, 'BUSY', 'The PC is still carrying out another order for this.', { data: { job: others[0] } })
+      others.forEach((j) => j.finish({ end: 'failed', code: 'FORCED', say: 'Replaced by an order to do it at once.' }))
+      return good({ job: start('pc', [body.program], { mode: body.mode, do: body.do }) }, 202)
     }
     const id = /^\/jobs\/([^/]+)\/events$/.exec(care)?.[1], job = id && s.jobs.find((j) => j.id === decodeURIComponent(id))
     if (!job) return bad(404, 'NO_JOB', 'No such job')
