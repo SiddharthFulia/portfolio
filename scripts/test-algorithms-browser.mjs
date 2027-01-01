@@ -246,7 +246,7 @@ if (!names.length) {
   say(await page.evaluate((s) => !!JSON.parse(localStorage.getItem('algo-progress')).solved[s], p.slug), 'solved is kept in the browser')
   await put('function findPair(nums, target) {\n  return [0, 1]\n}'); await press('Submit')
   say(await ends('Wrong answer.*of .* tests passed'), `a wrong answer: ${await status.textContent()}`)
-  say(/Wanted.*Got/s.test(await page.locator('.alg-detail').textContent()), 'it shows input, wanted and got')
+  say(/(Wanted|One right answer).*Got/s.test(await page.locator('.alg-detail').textContent()), 'it shows input, wanted and got')
   const list = await page.locator('.alg-test[data-status]').evaluateAll((els) => els.map((el) => el.dataset.status)), chosen = page.locator('.alg-test[aria-pressed=true]')
   say(list.length === total && await chosen.count() === 1 && await chosen.evaluate((el) => el === document.querySelector('.alg-test[data-status=wrong]')), `of all tests in their order the first that failed is open: ${list.filter((x) => x === 'wrong').length} wrong, ${list.filter((x) => x === 'right').length} right`)
   const inSight = (of) => of.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight })
@@ -270,7 +270,7 @@ if (!names.length) {
   await ends('tests passed|rror')
   say((await page.locator('.alg-detail').textContent()).includes(evil) && !(await page.evaluate(() => window.hit || document.querySelector('.alg-page img[src="x"]'))), 'HTML in code, prints and errors stays text')
   await page.evaluate(() => { const t = document.querySelector('.alg-editor textarea'); t.focus(); t.setSelectionRange(0, t.value.length); const d = new DataTransfer(); d.setData('text', 'x'.repeat(3e6)); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })) })
-  say(/up to 20 KB/.test(await status.textContent()), `3 MB pasted: ${await status.textContent()}`)
+  say(/up to 20 KB/.test(await page.locator('.alg-where').textContent()), `3 MB pasted: ${await page.locator('.alg-where').textContent()}`)
 
   // Reset and back, drafts, languages
   await put('// mine'); await press('Reset'); await press('Bring mine back')
@@ -334,8 +334,9 @@ if (!names.length) {
   say(!page.asked.includes('pyodide'), 'Python was not downloaded until now')
 
   // A link brings the approach and the language, never code.
-  await page.goto(`${at}?way=${way.id}&lang=cpp&code=alert(1)`); await editor.waitFor()
-  say(await page.getByRole('tab', { selected: true }).first().textContent() === way.name && !(await editor.inputValue()).includes('alert'), 'a link opens approach and language, and carries no code')
+  await page.goto(`${at}?way=${way.id}&lang=cpp&code=alert(1)`); await editor.waitFor({ state: 'attached' })
+  const named = page.locator('.alg-choose [role=tab][aria-selected=true], .alg-ways [role=tab][aria-selected=true]')
+  await named.first().waitFor(); say((await named.first().textContent()).startsWith(way.name) && await page.locator('.alg-given .alg-code, #solutions .alg-code').first().isVisible() && !(await editor.inputValue()).includes('alert'), 'a link opens the solution with its approach and language, and carries no code')
 
   // The compiler service
   if (COMPILERS) for (const lang of ['java', 'cpp']) {
@@ -358,9 +359,12 @@ if (!names.length) {
     const primes = all.find((x) => x.slug === 'all-primes-up-to-n')
     await page.goto(`${BASE}/algorithms/${primes.slug}?lang=${lang}`); await editor.waitFor()
     await put(withoutMarks(primes.approaches.at(-1).code[lang]).text.replace(/(primesUpTo\([^)]*\)\s*\{)/, '$1 if (n > 2000) n /= 2;')); await press('Submit')
-    say(await ends('Wrong answer.*of .* tests passed') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
+    const wrong = await ends('Wrong answer.*of .* tests passed')
+    // A hidden test shows what came out of it once a solution was opened and it has run again
+    await page.locator('.alg-detail').getByRole('button', { name: 'Open a solution' }).click(); await press('My code'); await press('Submit')
+    say(wrong && await ends('Wrong answer.*of .* tests passed') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
   }
-  for (const [is, text] of [[500, 'The compiler service does not answer right now.*JavaScript and Python also run in your browser'], [429, 'Not run You have used your runs for now\\. Try again in 38 seconds\\.'], [503, 'having a rest. The next try is possible in 2 minutes.$'], ['dead', 'does not answer right now|Could not reach'], ['silent', 'does not answer right now']]) {
+  for (const [is, text] of [[500, 'Not run The server did not answer properly'], [429, 'Not run You have used your runs for now\\. Try again in 38 seconds\\.'], [503, 'having a rest. The next try is possible in 2 minutes.$'], ['dead', 'does not answer right now|Could not reach'], ['silent', 'does not answer right now']]) {
     service = is
     await page.goto(`${at}?lang=cpp`); await editor.waitFor(); await put(good('cpp')); await press('Run')
     say(await ends(text, 40000), `the service says ${is}: ${await status.textContent()}`)

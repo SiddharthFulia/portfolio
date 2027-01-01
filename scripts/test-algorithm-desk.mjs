@@ -115,7 +115,8 @@ if (due('desk')) {
   say(await page.locator('.alg-hints li[data-open]').count() === 1 && /1 of \d/.test(await page.getByRole('tab', { name: /^Hints/ }).textContent()), 'hints open one by one, the tab says how many')
   await page.getByRole('tab', { name: 'Why it works' }).click()
   say(await page.getByRole('heading', { name: 'Common mistakes' }).isVisible() && await page.getByRole('heading', { name: 'Why it is right' }).first().isVisible(), 'why it works, mistakes and questions have a place of their own')
-  for (const [w, want] of [[1000, 'desk'], [999, 'read'], [1920, 'desk']]) { await page.setViewportSize({ width: w, height: 768 }); await page.waitForTimeout(150); say(await page.view() === want && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: ${want}`) }
+  for (const [w, want] of [[1024, 'desk'], [1000, 'desk'], [999, 'read'], [1920, 'desk']]) { await page.setViewportSize({ width: w, height: 768 }); await page.waitForTimeout(150); say(await page.view() === want && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: ${want}`)
+    if (want === 'desk') { const short = await page.locator('.alg-parts button > span').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)); say(!short.length, `${w} px: no name of a tab is cut ${short.join(', ')}`) } }
   await page.end('desk')
 }
 
@@ -253,12 +254,13 @@ if (due('server')) {
   await pick('Version', 'Edition 2021, Rust 1.101'); await page.reload(); await page.getByRole('combobox', { name: 'Version' }).waitFor()
   say(/^Edition 2021/.test(await page.locator('.alg-version').innerText()), `the version is remembered, and an address with a language of the server opens it: ${await page.locator('.alg-version').innerText()}`)
   await page.code.fill('struct Solution;'); const editor = await page.box('.alg-editor')
-  play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 'go', { type: 'queued', position: 1, estimateMs: 900 }, 'go', { seq: 1, type: 'compiling', total }, 'go', one(10, 0), one(10, 1), one(10, 2), 'go', one(10, 3, { status: 'slow', ms: 1000 }), 'go', 'cut'] }
+  play = { events: () => [{ type: 'queued', position: 2, estimateMs: 12000 }, 'go', { type: 'queued', position: 1, estimateMs: 900 }, 'go', { seq: 1, type: 'compiling', total }, 'go', one(10, 0), one(10, 1), one(10, 2), 'go', one(10, 3, { status: 'slow', ms: 1000 }), 'go', 'cut'] }
   const second = ['go', one(10, 4), 100, ...tests.slice(5).map((_, i) => one(10, i + 5)), 60, end({ verdict: 'time', passed: total - 1, tests: tests.map((_, n) => out(n, n === 3 ? { status: 'slow', ms: 1000, fault: { fault: 'slow' } } : n === 12 ? { memory: 31 * MIB } : {})) }), 20, { type: 'saved', id: 'K1' }], first = play.events()
   play.events = (turn) => (turn === 1 ? first : second)
   await page.press('Submit')
-  say(await until('Waiting in line You are 2nd, about 7 seconds') && await page.locator('.alg-sign[data-now]').count() === 0, 'the place in the line, with the time it may take'); await page.shot('server-line'); go()
-  const nextUp = await until('Waiting in line You are next, about 1 second$'); go()
+  const placed = await until('Waiting Number 2 in line$')
+  say(placed && await until('Waiting Number 2 in line, about 10 seconds$') && await page.locator('.alg-sign[data-now]').count() === 0, 'the place in the line, after two seconds with the time it may take'); await page.shot('server-line'); go()
+  const nextUp = await until('Waiting You are next, about 5 seconds$'); go()
   say(nextUp && await until('^Compiling'), 'then next, then compiling'); go()
   say(await until('^Running Test 4 of'), 'then test by test'); await page.shot('server-running'); go(); await until('^Running Test 5 of'); go()
   say(await until('Connecting again'), 'a connection that breaks is said'); say(await page.locator('.alg-cells > i[data-status=right]').count() === 3 && await page.locator('.alg-cells > i[data-status=slow]').count() === 1, 'what has come so far stays'); go()
@@ -270,7 +272,7 @@ if (due('server')) {
   // It begins anew there
   play = { events: () => [{ seq: 1, type: 'compiling', total }, 60, one(10, 0), one(10, 1), one(10, 2), 'go', { type: 'queued', position: 1, estimateMs: 2000, again: true }, 'go', { seq: 500, type: 'compiling', total, again: true }, 250, one(510, 0), 400, ...tests.slice(1).map((_, i) => one(510, i + 1)), end()] }
   await page.press('Submit'); await until('^Running Test 4'); go()
-  say(await until('Waiting in line You are next') && await page.locator('.alg-cells > i[data-status]:not([data-status=now])').count() === 0, 'when it begins anew, the marks begin anew too'); go()
+  say(await until('Waiting You are next$') && await page.locator('.alg-cells > i[data-status]:not([data-status=now])').count() === 0, 'when it begins anew, the marks begin anew too'); go()
   say(await page.ends(`Accepted All ${total}`), `and it comes to a good end: ${await page.status.textContent()}`); await page.shot('server-accepted')
   // What a compiler says
   const TEXT = "error[E0308]: mismatched types\n --> src/main.rs:4:9\n  |\n4 |         vec![0, \"one\"]\n  |                 ^^^^^ expected `i64`, found `&str`\n\nerror: aborting due to 1 previous error"
@@ -293,9 +295,23 @@ if (due('server')) {
   say(await page.ends('Accepted') && /full right now.*Your browser ran it/.test(await page.locator('.alg-instead').innerText()), `full, and the browser can: ${await page.locator('.alg-instead').innerText()}`); await page.shot('server-instead')
   // Stop tells the server
   asked = []; play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 5000] }
-  await pick('Language', /^Rust$/); await page.press('Submit'); await until('Waiting in line'); await page.press('Stop'); await page.waitForTimeout(300)
+  await pick('Language', /^Rust$/); await page.press('Submit'); await until('^Waiting'); await page.press('Stop'); await page.waitForTimeout(300)
   say(asked.includes('stop') && /^Stopped/.test(await page.status.textContent()), 'Stop in the line gives the place away')
   await page.end('server')
+  // The time grows once at most before somebody's eyes, then a sentence takes its place. Nothing around it moves on a desk
+  for (const w of [1366, 320]) {
+    const many = await open({ played: true, w, h: w === 320 ? 568 : 768, touch: w === 320, path: at.replace('lang=js', 'lang=rust') })
+    if (w === 320) await many.getByRole('button', { name: 'Code', exact: true }).tap()
+    await many.getByRole('combobox', { name: 'Version' }).waitFor()
+    const reads = (look) => many.waitForFunction(([t]) => new RegExp(t).test(document.querySelector('.alg-status').textContent), [look], { timeout: 8000, polling: 30 }).then(() => true, () => false)
+    play = { events: () => [{ type: 'queued', position: 37, estimateMs: 12000 }, 'go', { type: 'queued', position: 36, estimateMs: 40000 }, 'go', { type: 'queued', position: 36, estimateMs: 100000 }, 5000] }
+    await many.press('Submit'); const first = await reads('Number 37 in line, about 10 seconds$'), before = [await many.box('.alg-editor'), await many.box('.alg-tests')]; go()
+    const once = await reads('Number 36 in line, about 40 seconds$'); go()
+    const twice = await reads('Number 36 in line\\. Many people are running programs right now, this takes a little longer\\.$'), after = [await many.box('.alg-editor'), await many.box('.alg-tests')]; await many.shot(`server-many-${w}`)
+    say(first && once && twice && await many.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: grown once, then the sentence: ${await many.status.textContent()}`)
+    say(w === 320 || JSON.stringify(before) === JSON.stringify(after), `${w} px: editor ${before[0].y} to ${before[0].b}, then ${after[0].y} to ${after[0].b}; tests from ${before[1].y}, then ${after[1].y}`)
+    await many.end('many in line')
+  }
   // Language, version and three buttons on phones, with the longest names, and the line there
   for (const w of [320, 360, 390]) for (const lang of ['js', 'python', 'cpp', 'rust', 'csharp']) {
     const phone = await open({ played: true, w, h: 640, touch: true, path: at.replace('lang=js', `lang=${lang}`) })
@@ -313,11 +329,20 @@ if (due('server')) {
     const phone = await open({ played: true, w, h: w === 320 ? 568 : 844, touch: true, path: at.replace('lang=js', 'lang=cpp') })
     await phone.getByRole('button', { name: 'Code', exact: true }).tap(); await phone.getByRole('combobox', { name: 'Version' }).waitFor()
     play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 'go', { seq: 1, type: 'compiling', total }, 100, end({ lang: 'cpp', verdict: 'wrong', passed: 2, tests: tests.map((_, n) => out(n, n === 1 ? { status: 'wrong', got: [0, 1] } : {})) })] }
-    await phone.code.fill('// 1'); await phone.code.blur(); await phone.press('Submit'); await phone.waitForFunction(() => /Waiting in line/.test(document.querySelector('.alg-status').textContent)); await phone.shot(`server-line-${w}`); go()
+    await phone.code.fill('// 1'); await phone.code.blur(); await phone.press('Submit'); await phone.waitForFunction(() => /^Waiting/.test(document.querySelector('.alg-status').textContent)); await phone.shot(`server-line-${w}`); go()
     say(await phone.ends('Wrong answer') && await phone.locator('.alg-meter').count() === 2 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: ${await phone.status.textContent()}`); await phone.shot(`server-result-${w}`)
     await phone.end(`server on a phone of ${w}`)
   }
   be.closeAllConnections(); be.close()
+}
+
+/* ── A phone on its side: code and results beside each other ── */
+if (due('phone')) for (const [w, h] of [[844, 390], [667, 375], [568, 320]]) {
+  const page = await open({ w, h, touch: true })
+  await page.getByRole('button', { name: 'Code', exact: true }).first().tap(); await page.code.fill(WRONG); await page.code.blur(); await page.press('Submit'); await page.ends('Wrong answer')
+  const [code, out, low] = [await page.box('.alg-editor'), await page.box('.alg-outcome'), await page.box('.alg-go')], buttons = await page.locator('.alg-go button').evaluateAll((l) => l.map((b) => b.getBoundingClientRect()).every((r) => r.top >= 0 && r.bottom <= innerHeight && r.height >= 43.5))
+  say(buttons && low.b === h && code.h >= 100 && code.r <= out.x + 1 && out.h >= 100 && near(out.r, w), `${w} by ${h}: code ${code.w} by ${code.h}, results beside it ${out.w} by ${out.h}, Run and Submit whole at the edge (${low.y} to ${low.b})`); await page.shot(`side-${w}`)
+  await page.end(`a phone on its side, ${w}`)
 }
 
 /* ── A phone and a tablet ── */
