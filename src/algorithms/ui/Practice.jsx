@@ -5,9 +5,11 @@ import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { pathOf } from '../entry.js'
-import { levelOf } from '../sections.js'
+import { LEVELS, levelOf } from '../sections.js'
 
-export const Level = ({ id }) => <span className="alg-level" style={{ '--hue': levelOf(id).hue }}>{levelOf(id).name}</span>
+/** One step of a stair for easy, four for very hard: a level is never told by its colour alone. */
+export const Stair = ({ id }) => <i className="alg-stair" aria-hidden style={{ '--hue': levelOf(id).hue, '--n': LEVELS.findIndex((l) => l.id === id) + 1 }} />
+export const Level = ({ id }) => <span className="alg-level"><Stair id={id} />{levelOf(id).name}</span>
 export const Mark = ({ done }) => <span className="alg-mark" data-done={done || undefined}>{done && <Check size={14} strokeWidth={3} aria-hidden />}<span className="sr-only">{done ? 'Solved. ' : ''}</span></span>
 export const Bar = ({ done, of }) => <span className="alg-done" aria-hidden style={{ '--part': of ? done / of : 0 }} />
 

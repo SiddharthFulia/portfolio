@@ -12,6 +12,7 @@ import TopicShell from '../components/algorithms/TopicShell'
 import { TOPICS_BY_SLUG } from '../components/algorithms/topics'
 import { PageBoot } from '../components/loaders'
 import useMedia from '../hooks/useMedia'
+import SearchKey from '../algorithms/find/SearchKey'
 import { homeOf } from '../algorithms/ui/topic/homes.js'
 import TopicDrawer from '../algorithms/ui/topic/TopicDrawer'
 import TopicList from '../algorithms/ui/topic/TopicList'
@@ -43,7 +44,7 @@ export default function AlgorithmsShell() {
       <div className="tp-cols">
         {beside && (
           <aside className="tp-side">
-            <Link to="/algorithms" className="tp-all"><ArrowLeft size={17} aria-hidden /> All topics</Link>
+            <div className="tp-side-top"><Link to="/algorithms" className="tp-all"><ArrowLeft size={17} aria-hidden /> All topics</Link><SearchKey /></div>
             <TopicList topic={topic.id} lesson={lesson?.slug} keep />
           </aside>
         )}
@@ -51,6 +52,7 @@ export default function AlgorithmsShell() {
           {!beside && (
             <div className="tp-over">
               <Link to="/algorithms" className="tp-all"><ArrowLeft size={17} aria-hidden /> All topics</Link>
+              <SearchKey />
               <TopicDrawer topic={topic.id} lesson={lesson?.slug} />
             </div>
           )}

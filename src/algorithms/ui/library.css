@@ -11,7 +11,8 @@
 .alg-facts > .alg-done { width: 160px; }
 .alg-facts a, .alg-lessons a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
 .alg-level { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: rgb(var(--ink-1-c)); }
-.alg-level::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--hue); }
+.alg-stair { display: inline-block; flex: none; width: 18px; height: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--hue) var(--hue-part, 100%), rgb(var(--ink-1-c))) calc(var(--n) * 25%), rgb(var(--ink-1-c) / 0.2) 0); clip-path: path('M0 8.5h3V12H0z M5 6h3v6H5z M10 3h3v9h-3z M15 0h3v12h-3z'); }
+[data-theme='light'] .alg-stair { --hue-part: 80%; }
 .alg-solved { font-weight: 600; color: color-mix(in srgb, var(--cat-game) 55%, rgb(var(--ink-1-c))); }
 .alg-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-left: auto; }
 .alg-facts .alg-jump { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; color: rgb(var(--ink-1-c)); }

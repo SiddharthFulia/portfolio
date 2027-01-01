@@ -7,14 +7,16 @@
 .tp-main { min-width: 0; --page-top: 0px; }
 .tp-all { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1rem; font-weight: 500; color: rgb(var(--ink-2-c)); transition: color 160ms; }
 .tp-all:hover { color: rgb(var(--accent-words-c)); }
-.tp-over { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.tp-over { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.tp-over > .tp-all { margin-right: auto; }
 @media (min-width: 640px) { .tp-cols { padding-inline: 24px; } }
 @media (max-width: 1023px) { .tp-frame { --tp-top: calc(var(--nav-bottom) + 14px); } }
 @media (min-width: 1024px) {
   .tp-cols { grid-template-columns: 232px minmax(0, 1fr); gap: 44px; }
   /* It stands where it starts, so it never moves while the page does. */
   .tp-side { position: sticky; top: var(--tp-top); display: flex; flex-direction: column; align-self: start; height: calc(100vh - var(--tp-top)); }
-  .tp-side > .tp-all { flex: none; margin: -8px 0 4px; padding-left: 12px; font-size: 0.9375rem; }
+  .tp-side-top { display: flex; flex: none; align-items: center; justify-content: space-between; margin: -8px 0 8px; padding: 0 4px 0 12px; }
+  .tp-side-top > .tp-all { font-size: 0.9375rem; }
 }
 
 /* ── The list ── */
