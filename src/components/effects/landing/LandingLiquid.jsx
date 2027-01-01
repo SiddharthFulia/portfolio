@@ -6,6 +6,7 @@
 // Loaded after the first frame has painted. Reduced motion, slow devices and
 // browsers without WebGL2 get StillPools instead.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { whenSmooth } from '../afterPaint';
 import { LIQUID_GONE } from './useFilm';
 
 const StillPools = lazy(() => import('./StillPools'));
@@ -48,7 +49,7 @@ function useCalm() {
 const loaded = (img) => (!img || img.complete ? null : new Promise((r) => {
   img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true });
 }));
-const painted = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+const painted = () => new Promise(whenSmooth);
 const loadFilm = async (url) => createImageBitmap(await (await fetch(url, { priority: 'high' })).blob());
 
 export default function LandingLiquid({ film, rootRef, posterRef, contentRef, progressRef }) {
