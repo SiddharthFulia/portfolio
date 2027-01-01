@@ -13,6 +13,8 @@ export const TASKS = [
   { id: 'anomaly', label: 'Find unusual rows', verb: 'find unusual rows', say: 'No column is the answer. The model looks for rows that are unlike all others.' },
   { id: 'reduction', label: 'Make fewer columns', verb: 'make fewer columns', say: 'Many columns become two or three that keep as much as possible, so that you can see the rows in one picture.' },
 ]
+/** What a model is, without what it learns on its own page: “Here it learns to read digits.” is not said of somebody else's rows. */
+export const aboutHere = (text) => text?.replace(/ Here it [^.]*\./g, '')
 export const taskOf = (id) => TASKS.find((t) => t.id === id) ?? TASKS[0]
 
 // In the order they are worth trying on a table. `from`, `to`: rows between which a model is a good first choice.
@@ -126,7 +128,7 @@ export function advise(models, facts) {
   for (const model of models) {
     const why = whyNot(model, facts), known = order.get(model.slug)
     if (why) not.push({ model, why })
-    else { const part = !!facts.large && !model.stream; fit.push({ model, part, why: known?.why ?? model.about, at: (known?.at ?? 40) + (part ? 100 : 0) }) }
+    else { const part = !!facts.large && !model.stream; fit.push({ model, part, why: known?.why ?? aboutHere(model.about), at: (known?.at ?? 40) + (part ? 100 : 0) }) }
   }
   fit.sort((a, b) => a.at - b.at)
   const first = Math.min(4, fit.filter((a) => !a.part).length || 4)

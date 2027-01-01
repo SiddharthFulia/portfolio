@@ -5,6 +5,7 @@ import { Button } from '../../../components/ui'
 import { still } from '../../../components/redesign/motion'
 import { creditOf, setOf } from '../../data/index.js'
 import { useRead } from '../run/training.js'
+import { aboutHere } from './advice.js'
 import { endingOf, isBare } from './ending.js'
 import { fieldsOf } from './facts.js'
 import { namesOf } from './Kinds.jsx'
@@ -35,7 +36,7 @@ export function Use({ run, job, result }) {
   )
 }
 
-const own = (page) => page && { ...page, about: page.about?.replace(/ Here it [^.]*\./g, '') } // “Here it learns to read digits.” is said of the page of the model, not of these rows
+const own = (page) => page && { ...page, about: aboutHere(page.about) }
 const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })
 /** `beside`: { runs, drop } of this visit.   `onOther`: for somebody who wants to try another model on the same table. */
 export default function Result({ run, job, beside, onOther }) {
