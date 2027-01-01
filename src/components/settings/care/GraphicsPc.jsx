@@ -91,7 +91,7 @@ export default function GraphicsPc({ state: { pc, error, jobs }, onAsk }) {
     <section aria-label="Graphics PC" className="hs-panel sv-box">
       <div className="sv-box-head wk-head">
         <div><h3 id="pc-all" tabIndex={-1}>Graphics PC</h3>{how && <p className="pc-stand" data-on={pc.on || undefined}><i aria-hidden /><b>{how.head}</b></p>}</div>
-        {all.length > 0 && <div className="wk-do">{all.map((v) => <Button key={v} className="!min-h-11" disabled={busy} onClick={() => onAsk(v, 'all', 'normal')}>{VERB[v]} all{pc.script ? ' programs' : ''}</Button>)}</div>}
+        {all.length > 0 && <div className="wk-do pc-every">{all.map((v) => <Button key={v} className="!min-h-11" disabled={busy} aria-label={pc.script ? `${VERB[v]} all programs` : undefined} onClick={() => onAsk(v, 'all', 'normal')}><span>{VERB[v]} all{pc.script && <span className="pc-word"> programs</span>}</span></Button>)}</div>}
       </div>
       {error && <p role="alert" className="cr-why">{trouble(error)}{pc ? ' This is from before.' : ''} {!pc && (error.code === 'VAULT' ? <Button className="!min-h-11" onClick={async () => { if (await openVault()) look() }}>Open the vault</Button> : <Button className="!min-h-11" onClick={look}>Try again</Button>)}</p>}
       {!pc ? !error && <Bone className="h-40" /> : (

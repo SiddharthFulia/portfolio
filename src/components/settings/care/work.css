@@ -79,6 +79,7 @@
 .sv-status[data-tone="open"] i { background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
 .pc-do { display: flex; flex-wrap: wrap; gap: 8px; }
 .pc-do > .ant-btn { flex: 1 1 6rem; }
+@media (max-width: 479px) { .pc-every { width: 100%; } .pc-every > .ant-btn { flex: 1 1 0; } .pc-word { display: none; } }
 /* What becomes of an order stands where the program says what it does, so its row doesn't grow. */
 .pc-row [data-say] { color: rgb(var(--ink-1-c)); }
 .pc-row [data-say="bad"] { color: var(--cr-bad); }
