@@ -21,7 +21,7 @@ export default function Sentence({ plan }) {
       Take <Part id="data" tone="a" plan={plan} title={source.name}>{short(source.name.replace(/\.(csv|tsv|txt|json|data|dat)$/i, ''))}</Part> and {asks && 'predict '}{question}{' '}
       {asks ? 'from' : task === 'reduction' ? 'out of' : 'by'} <Part id="columns" tone="d" plan={plan}>{used.length === 1 ? 'one column' : `${many(used.length)} columns`}</Part>{' '}
       with <Part id="model" tone="c" plan={plan}>{entry ? short(entry.title) : 'no model yet'}</Part>{' '}
-      in <Part id="where" tone="h" plan={plan}>{PLACES[where]}</Part>.
+      {where === 'browser' ? 'in' : 'on'} <Part id="where" tone="h" plan={plan}>{PLACES[where]}</Part>.
     </p>
   )
 }

@@ -100,3 +100,19 @@ function apart(columns, { at, of, mean, dev, rows }) {
 
 /** A number of the table as it is shown in a narrow cell; the whole of it stands in the title. */
 export const short = (t) => (t.length > 9 && /^-?\d+\.\d+$/.test(t) ? String(Number(Number(t).toPrecision(6))) : t)
+
+/** As many places behind the point as the column has, and no more than its range needs. */
+const placesOf = (c, list) => {
+  if (c.whole || !(c.max > c.min)) return 0
+  let most = 0
+  for (let i = 0; i < Math.min(list.length, 400); i++) { const t = String(list[i]), at = t.indexOf('.'); if (at >= 0 && !t.includes('e')) most = Math.max(most, t.length - at - 1) }
+  return Math.min(most || 12, Math.max(0, 3 - Math.floor(Math.log10(c.max - c.min))), 12)
+}
+/** The columns of a recipe as fields of a form: [{ name, at, slot, kind, classes?, min, max, middle, whole, places }]. Small enough to travel with a model. */
+export const fieldsOf = (table, recipe) => recipe.columns.map((r) => {
+  const c = table.columns.find((x) => x.name === r.name) ?? r, out = { name: r.name, at: c.at, slot: c.slot ?? c.at, kind: r.kind }
+  if (r.kind === 'class') return { ...out, classes: r.classes }
+  const list = c.kind === 'class' ? Float64Array.from(c.classes, Number) : valuesOf(table, c), sorted = Float64Array.from(list).sort()
+  Object.assign(out, { min: sorted[0] ?? 0, max: sorted.at(-1) ?? 0, middle: sorted[sorted.length >> 1] ?? 0, whole: list.every(Number.isInteger) })
+  return { ...out, places: placesOf(out, list) }
+})

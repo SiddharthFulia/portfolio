@@ -1,8 +1,9 @@
 // The empty studio: drop a file, paste a table, or take a sample. The drawing shows the rows of the sample under the pointer.
-import { useId, useRef, useState } from 'react'
-import { ArrowRight, ClipboardPaste, FileUp, Layers, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ArrowRight, ClipboardPaste, FileUp, X } from 'lucide-react'
 import { Input } from 'antd'
 import { Button } from '../../../components/ui'
+import { still } from '../../../components/redesign/motion'
 import { sets, setOf } from '../../data/index.js'
 import { many, sizeOf } from './facts.js'
 import Living from './Living'
@@ -10,7 +11,7 @@ import { MakeLarge, SampleFiles, Soon } from './others'
 
 const FIRST = [
   ['penguins', 'Which species is it?'],
-  ['breast-cancer', 'Benign or malignant?'],
+  ['breast-cancer', 'For learning, no medical advice'],
   ['curve', 'Predict a number'],
   ['blobs', 'Find the groups'],
   ['moons', 'A border that bends'],
@@ -31,10 +32,12 @@ const Sample = ({ id, line, onTake, onLook, small }) => {
   )
 }
 
-export default function Start({ plan, dragging, onLarge, children }) {
-  const { read, take, stage, source, progress } = plan, pick = useRef(null), field = useId()
+export default function Start({ plan, dragging, saved, children }) {
+  const { read, take, makeLarge, stage, source, progress } = plan, pick = useRef(null), field = useId()
   const [look, setLook] = useState(FIRST[0][0]), [side, setSide] = useState(null), [text, setText] = useState('')
-  const reading = stage === 'reading', wide = side === 'samples' || side === 'large'
+  const reading = stage === 'reading', wide = side === 'samples' || side === 'large' || side === 'saved'
+  const part = useRef(null)
+  useEffect(() => { if (wide) part.current?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' }) }, [side]) // eslint-disable-line react-hooks/exhaustive-deps
   const share = progress?.bytes ? Math.min(1, progress.read / progress.bytes) : null
 
   return (
@@ -80,31 +83,34 @@ export default function Start({ plan, dragging, onLarge, children }) {
             <ul>{FIRST.map(([id, line]) => <Sample key={id} id={id} line={line} onTake={take} onLook={setLook} />)}</ul>
             <div className="mlst-row">
               <Button variant="subtle" className="!min-h-[44px] !px-2" onClick={() => setSide('samples')}>All {sets.filter((s) => TASKS.some(([t]) => t === kindOf(s))).length} samples</Button>
-              <Button variant="subtle" className="!min-h-[44px] !px-2" icon={<Layers size={16} />} onClick={() => setSide('large')}>Make a large table</Button>
+              <Button variant="subtle" className="!min-h-[44px] !px-2" onClick={() => setSide('large')}>Make a large one</Button>
+              <Button variant="subtle" className="!min-h-[44px] !px-2" onClick={() => setSide('saved')}>Saved work</Button>
             </div>
           </div>
         )}
       </div>
 
       {side === 'samples' && (
-        <section className="mlst-all" aria-labelledby={`${field}-all`}>
+        <section ref={part} className="mlst-all" aria-labelledby={`${field}-all`}>
           <header><h2 id={`${field}-all`} className="text-h3">All samples</h2><Button aria-label="Close the samples" className="!min-h-[44px] !min-w-[44px]" icon={<X size={18} />} onClick={() => setSide(null)} /></header>
-          <div>{TASKS.map(([task, title]) => {
+          <div className="mlst-tasks">{TASKS.map(([task, title]) => {
             const mine = sets.filter((s) => kindOf(s) === task)
             return mine.length > 0 && <div key={task}><h3>{title}</h3><ul>{mine.map((s) => <Sample key={s.id} id={s.id} onTake={take} onLook={setLook} small />)}</ul></div>
           })}</div>
-          <Soon high={0}><SampleFiles /></Soon>
+          <Soon high={0}><div className="mlst-files"><h3>As files, to try the reading</h3><SampleFiles onFile={(f) => read(f)} /></div></Soon>
         </section>
       )}
       {side === 'large' && (
-        <section className="mlst-all" aria-labelledby={`${field}-large`}>
+        <section ref={part} className="mlst-all" aria-labelledby={`${field}-large`}>
           <header><h2 id={`${field}-large`} className="text-h3">Make a large table</h2><Button aria-label="Close" className="!min-h-[44px] !min-w-[44px]" icon={<X size={18} />} onClick={() => setSide(null)} /></header>
-          <p className="ml-small">The rows are made on this device from a seed. Good for seeing how a model copes with many of them.</p>
-          <div>{sets.filter((s) => s.large).map((s) => (
-            <div key={s.id}><h3>{s.title}</h3><p className="ml-small">{s.about}</p>
-              <div className="mlst-row">{s.rowsChoice.map((rows) => <Button key={rows} className="!min-h-[44px] ml-num" onClick={() => take(s.id, { rows })}>{many(rows)} rows</Button>)}</div></div>
-          ))}</div>
-          <Soon high={0}><MakeLarge onStart={onLarge} /></Soon>
+          <p className="ml-small">Good for seeing how a model copes with more rows than fit into memory.</p>
+          <Soon high={320}><MakeLarge onStart={makeLarge} /></Soon>
+        </section>
+      )}
+      {side === 'saved' && (
+        <section ref={part} className="mlst-all" aria-labelledby={`${field}-saved`}>
+          <header><h2 id={`${field}-saved`} className="text-h3">Saved work</h2><Button aria-label="Close" className="!min-h-[44px] !min-w-[44px]" icon={<X size={18} />} onClick={() => setSide(null)} /></header>
+          {saved}
         </section>
       )}
       {children}
@@ -112,7 +118,7 @@ export default function Start({ plan, dragging, onLarge, children }) {
         <ol className="mlst-path" aria-label="What happens then">
           <li><b>Choose what to predict</b><span>We suggest a column, you decide.</span></li>
           <li><b>Take a model</b><span>The ones that suit your table come first.</span></li>
-          <li><b>Watch it learn</b><span>Every step, with the numbers of that moment.</span></li>
+          <li><b>Watch it learn</b><span>Every step, with its numbers.</span></li>
           <li><b>Use it</b><span>Type in values, or give it a second table.</span></li>
         </ol>
       )}

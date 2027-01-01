@@ -1,24 +1,32 @@
 // The training as it happens: the stage, the place in the line, the pieces of a large file.
+import { Square } from 'lucide-react'
+import { Button } from '../../../components/ui'
 import { useRead } from '../run/training.js'
-import { many, plural } from './facts.js'
-import { Flow, Soon, Stage, Trouble, Waiting } from './others'
+import { many, plural, sizeOf } from './facts.js'
+import { Flow, Look, Soon, Stage, Trouble, Waiting } from './others'
 import { PLACES } from './Sentence'
 
 const VIEWS = ['plane', 'values']
-export default function Running({ run, job, onHere }) {
-  const [state, error, trouble] = useRead(run, (t) => [t.state, t.error, t.trouble]), { page, entry, data, task, way, show } = job
-  const text = { running: 'It is learning', done: 'It has learned', stopped: 'Stopped early', failed: 'It did not finish' }[state]
+const TEXT = { running: 'It is learning', done: 'It has learned', stopped: 'Stopped early', failed: 'It did not finish' }
+export default function Running({ run, job, on }) {
+  const [state, error, trouble, remote, count] = useRead(run, (t) => [t.state, t.error, t.trouble, t.remote, t.count]), { page, entry, data, task, way, show, rows, names, large } = job, d = job.fields?.length ?? job.d
+  const waits = state === 'running' && ['queued', 'sending', 'reading', 'paused'].includes(remote?.status), text = waits ? { paused: 'It rests' }[remote.status] ?? 'It begins soon' : TEXT[state]
+  const size = [rows && `${large?.about ? 'about ' : ''}${plural(rows, 'row')}`, d && plural(d, 'column')].filter(Boolean).join(' and ')
+  const card = job.where === 'gpu' && [remote?.memory > 0 && `${sizeOf(remote.memory)} of its memory`, remote?.temperature > 0 && `${Math.round(remote.temperature)} °C`]
   return (
     <section className="ml-part mlst-running" aria-labelledby="mlst-run-name">
       <header>
-        <h2 id="mlst-run-name" className="text-h2">{state === 'failed' ? text : <>Watch it <span className="serif-accent text-grad">learn</span></>}</h2>
-        <p className="ml-lead" role="status">{text}: {entry.title} on {plural(data.n, 'row')} and {plural(data.d, 'column')}, in {PLACES[job.where]}.{data.of ? ` They are a fair sample of your ${many(data.of)} rows.` : ''}</p>
+        <h2 id="mlst-run-name" className="text-h2">{state === 'failed' ? TEXT.failed : <>Watch it <span className="serif-accent text-grad">learn</span></>}</h2>
+        <div className="mlst-now"><p className="ml-lead mlst-line" role="status">{state !== 'failed' && `${text}: `}{entry.title}{size && ` on ${size}`}, {job.where === 'browser' ? 'in' : 'on'} {PLACES[job.where]}.{data?.of ? ` They are a fair sample of your ${many(data.of)} rows.` : ''}</p>
+          {state === 'running' && !waits && <Button icon={<Square size={15} />} className="!min-h-[44px]" data-stop onClick={() => run.stop()}>Stop</Button>}</div>
+        {card && card[0] && <p className="ml-small">{state === 'running' ? 'The card uses' : 'The card used'} {card[0]}{card[1] && `${state === 'running' ? ' and is at' : ' and was at most'} ${card[1]}`}{card[1] && state !== 'running' ? ' warm' : ''}.</p>}
         {job.notes?.length > 0 && <ul className="mlst-notes">{job.notes.slice(0, 4).map((n) => <li key={n}>{n}</li>)}</ul>}
       </header>
-      <Soon high={0}><Waiting run={run} onHere={onHere} /><Flow run={run} /></Soon>
+      <Soon high={0}><Waiting run={run} onHere={on.here} /><Flow run={run} /></Soon>
+      {waits && remote.status === 'queued' && data && <div className="mlst-meanwhile"><h3 className="text-h3">Meanwhile, your data</h3><Soon high={420}><Look data={data} /></Soon></div>}
       {state === 'failed'
-        ? <Soon><Trouble of={trouble ?? { message: error }} on={{ here: job.where === 'browser' ? undefined : onHere }} /></Soon>
-        : <div className="mlst-stage"><Soon high={420}><Stage run={run} views={page?.stage?.views ?? VIEWS} phases={page?.phases?.filter((p) => !p.ways || p.ways.includes(way))} math={page?.math} names={{ ...(task === 'clustering' ? { class: 'Group' } : { classes: data.classes ?? undefined }), x: data.names[show[0]], y: show[1] === show[0] ? data.target?.name : data.names[show[1]] }} /></Soon></div>}
+        ? <Soon><Trouble of={trouble ?? { message: error }} on={{ ...on, here: job.where === 'browser' ? undefined : on.here }} /></Soon>
+        : (count > 0 || !waits) && <div className="mlst-stage"><Soon high={420}><Stage run={run} views={page?.stage?.views ?? VIEWS} phases={page?.phases?.filter((p) => !p.ways || p.ways.includes(way))} math={page?.math} names={{ ...(task === 'clustering' ? { class: 'Group' } : { classes: data?.classes ?? job.full?.target?.classes }), x: names?.[show[0]], y: show[1] === show[0] ? job.full?.target?.name : names?.[show[1]] }} /></Soon></div>}
     </section>
   )
 }

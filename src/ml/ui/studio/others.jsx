@@ -20,6 +20,7 @@ const Numbers = ({ result }) => {
 }
 export const Scores = of('../analysis/', 'Scores', Numbers)
 export const SideBySide = of('../analysis/', 'SideBySide')
+export const NotKept = of('../flow/', 'NotKept')
 export const Report = of('../analysis/', 'Report')
 export const Where = of('../flow/', 'Where')
 export const Flow = of('../flow/', 'Flow')

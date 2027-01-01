@@ -8,14 +8,15 @@ import { loadNumbers } from '../load.js'
 import { startValues } from '../parts/Param'
 import { advise, whyNot } from './advice.js'
 import { widthOf } from './facts.js'
-import { changeKind, guessTarget, prepare, readTable, tableOf } from '../../data/import.js'
+import { changeKind, guessTarget, LIMITS, prepare, readTable, tableOf } from '../../data/import.js'
 
 const MODELS = LIST.filter((m) => m.title)
 const EMPTY = {
   stage: 'empty', source: null, progress: null, trouble: null, table: null, guess: null,
   task: 'classification', target: null, off: new Set(), missing: 'median', encode: 'one-hot', scale: 'none',
-  slug: null, chosen: false, way: null, params: null, where: 'browser', open: null, seed: 1,
+  slug: null, chosen: false, way: null, settings: null, where: 'browser', open: null, seed: 1, most: null, show: [null, null], touched: false,
 }
+const HEAD = 4 * 1024 * 1024, SHOWN = 20000 // of a large file the beginning is shown, of made rows so many
 const step = (s, now) => (typeof now === 'function' ? { ...s, ...now(s) } : { ...s, ...now })
 
 // The question that comes with a table: what the sample is for, else the column that looks like an answer.
@@ -26,28 +27,36 @@ function questionOf(table, set) {
   return { guess: set ? { at: last.at, name: last.name, task, why: 'This is what the sample is made for.' } : guess, task, target, off: new Set(table.columns.filter((c) => !c.use && c.at !== target).map((c) => c.at)) }
 }
 
-export function usePlan({ set: asked, model: wanted }) {
+/** `held`: something else of the address comes first (a run that is opened). */
+export function usePlan({ set: asked, model: wanted, held = false }) {
   const [s, put] = useReducer(step, { ...EMPTY, slug: wanted ?? null, chosen: !!wanted })
   const turn = useRef(0), stop = useRef(null)
 
   const arrive = useCallback((table, source, more = {}) => {
     const { set, ...kept } = more
-    put((old) => ({ stage: 'ready', table, source, trouble: null, open: old.stage === 'ready' ? old.open : 'data', ...questionOf(table, set), ...kept }))
+    put((old) => ({ stage: 'ready', table, source, trouble: null, progress: null, show: [null, null], open: old.stage === 'ready' ? old.open : 'data', ...questionOf(table, set), ...kept }))
   }, [])
-  /** A file or a text. The page goes on with the first piece; the rest follows. */
-  const read = useCallback(async (from, name) => {
+  /** A file or a text. The page goes on with the first piece; the rest follows. `how`: { separator, decimal, header } set by hand. */
+  const read = useCallback(async (from, { name, how } = {}) => {
     const mine = ++turn.current
     stop.current?.abort(); stop.current = new AbortController()
-    const source = { kind: typeof from === 'string' ? 'text' : 'file', name: name ?? from.name ?? 'Pasted table', file: typeof from === 'string' ? null : from }
-    put({ stage: 'reading', source, trouble: null, progress: { read: 0, bytes: from.size ?? from.length, rows: 0 } })
+    const source = { kind: typeof from === 'string' ? 'text' : 'file', name: name ?? from.name ?? 'Pasted table', file: typeof from === 'string' ? null : from, from, how }
+    const same = !!how // the same file, read in another way: the page stays where it is
+    put((old) => ({ ...(same && old.stage === 'ready' ? {} : { stage: 'reading', source }), trouble: null, most: null, touched: false, progress: { read: 0, bytes: from.size ?? from.length, rows: 0 } }))
     const here = (f) => (...a) => { if (mine === turn.current) f(...a) }
     try {
-      const table = await readTable(from, { name: source.name, signal: stop.current.signal, onProgress: here((progress) => put({ progress })), onPiece: here((first) => arrive(first, source)) })
-      if (mine === turn.current) put((old) => (old.stage === 'ready' && old.table?.columns.length === table.columns.length ? { table, progress: null, ...(old.touched ? {} : questionOf(table)) } : { ...questionOf(table), stage: 'ready', table, source, progress: null, open: 'data' }))
+      if (from.size > LIMITS.fileBytes && !/\.(json|jsonl|ndjson|geojson)$/i.test(source.name)) { // too large to be held: its beginning is shown, and the training reads it in pieces
+        const text = await from.slice(0, HEAD).arrayBuffer(), cut = new Uint8Array(text).lastIndexOf(10) + 1
+        const table = await readTable(new Blob([text.slice(0, cut || HEAD)]), { ...how, name: source.name, signal: stop.current.signal })
+        if (mine === turn.current) arrive(Object.assign(table, { whole: false }), { ...source, large: { rows: Number((table.n * from.size / (cut || HEAD)).toPrecision(2)), bytes: from.size, about: true } })
+        return true
+      }
+      const table = await readTable(from, { ...how, name: source.name, signal: stop.current.signal, onProgress: here((progress) => put({ progress })), onPiece: here((first) => arrive(first, source, { progress: { read: 0, bytes: from.size ?? from.length, rows: first.n } })) })
+      if (mine === turn.current) put((old) => (old.stage === 'ready' && old.table?.columns.length === table.columns.length ? { table, progress: null, ...(old.touched ? {} : questionOf(table)), source } : { ...questionOf(table), stage: 'ready', table, source, progress: null, open: 'data' }))
       return true
     } catch (e) {
       if (mine !== turn.current) return false
-      put({ stage: 'empty', progress: null, source: null, trouble: { code: e.code ?? 'FILE', title: source.kind === 'file' ? `“${source.name}” could not be read` : 'This text could not be read', message: e.friendly ? e.message : 'Something in it can’t be read as a table. Save it as CSV with one row in each line, and try again.' } })
+      put((old) => ({ ...(same && old.stage === 'ready' ? {} : { stage: 'empty', source: null }), progress: null, trouble: { code: e.code ?? 'FILE', title: source.kind === 'file' ? `“${source.name}” could not be read` : 'This text could not be read', message: e.friendly ? e.message : 'Something in it can’t be read as a table. Save it as CSV with one row in each line, and try again.' } }))
       return false
     }
   }, [arrive])
@@ -61,6 +70,19 @@ export function usePlan({ set: asked, model: wanted }) {
       if (mine === turn.current) arrive(tableOf(data), { kind: 'sample', id, name: set.title, options, data }, { set })
     } catch { if (mine === turn.current) put({ stage: 'empty', source: null, trouble: { code: 'SAMPLE', title: 'The sample did not arrive', message: 'The connection was lost on the way. Try it again.' } }) }
   }, [arrive])
+  /** Rows that are made while a model learns: { id, bytes, seed, rows, title, task }. Some of them stand in the table. */
+  const makeLarge = useCallback(async (large) => {
+    const mine = ++turn.current, set = setOf(large.id)
+    stop.current?.abort()
+    put({ stage: 'reading', source: { kind: 'made', name: large.title ?? set.title }, trouble: null, progress: null })
+    const data = await loadSet(large.id, { rows: Math.min(SHOWN, large.rows), seed: large.seed })
+    if (mine === turn.current) arrive(Object.assign(tableOf(data), { whole: false }), { kind: 'made', id: large.id, name: set.title.replace(', large', ''), data, large: { rows: large.rows, bytes: large.bytes, made: { id: large.id, bytes: large.bytes, seed: large.seed } } }, { set })
+  }, [arrive])
+  /** A table that was saved, or that belongs to a run found again: { id, name, table, recipe }, recipe being the choices made with it. */
+  const bring = useCallback(({ table, recipe, name, ...source }, more = {}) => {
+    turn.current++; stop.current?.abort()
+    arrive(table, { kind: 'dataset', name, ...source }, { ...(recipe ? choicesOf(table, recipe) : {}), ...more })
+  }, [arrive])
   const leave = useCallback(() => { turn.current++; stop.current?.abort(); put((old) => ({ ...EMPTY, slug: old.chosen ? old.slug : null, chosen: old.chosen })) }, [])
   const kind = useCallback(async (at, to) => {
     const table = await changeKind(s.table, at, to)
@@ -71,15 +93,15 @@ export function usePlan({ set: asked, model: wanted }) {
     })
   }, [s.table])
 
-  useEffect(() => { if (asked && s.stage === 'empty' && !s.trouble) take(asked) }, [asked]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (asked && !held && s.stage === 'empty' && !s.trouble) take(asked) }, [asked, held]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { table, task, target, off, encode } = s
+  const { table, source, task, target, off, encode } = s
   const facts = useMemo(() => {
     if (!table) return null
     const answer = target === null ? null : table.columns.find((c) => c.at === target), asks = task === 'classification' || task === 'regression'
     const used = table.columns.filter((c) => !off.has(c.at) && c.at !== target && (c.slot ?? 0) >= 0)
-    return { task, answer, asks, used, y: !asks ? 'none' : task === 'classification' ? 'class' : 'number', n: table.n, d: widthOf(used, encode), classes: answer?.classes?.length ?? answer?.count ?? 0, target: answer?.name, gaps: used.reduce((a, c) => a + c.missing, 0) }
-  }, [table, task, target, off, encode])
+    return { task, answer, asks, used, large: source?.large ?? null, rows: source?.large?.rows ?? table.n, y: !asks ? 'none' : task === 'classification' ? 'class' : 'number', n: table.n, d: widthOf(used, encode), classes: answer?.classes?.length ?? answer?.count ?? 0, target: answer?.name, gaps: used.reduce((a, c) => a + c.missing, 0) }
+  }, [table, source, task, target, off, encode])
   const advice = useMemo(() => (facts ? advise(MODELS, facts) : null), [facts])
 
   // the model: the chosen one as long as it can take the data, else the first on the list
@@ -109,12 +131,22 @@ export function usePlan({ set: asked, model: wanted }) {
   }, [table, wish])
 
   return {
-    ...s, facts, advice, slug, entry, model: ready, params, way, numbers, wish, put, read, take, leave, kind,
+    ...s, facts, advice, slug, entry, model: ready, params, way, numbers, wish, put, read, take, makeLarge, bring, leave, kind,
+    /** Nothing was changed about a sample: the set itself can be used, and the server can make it on its own. */
+    plain: source?.kind === 'sample' && !s.touched && encode === 'one-hot' && s.scale === 'none',
     ask: useCallback((to) => put((old) => ({ touched: true, ...questionTo(old, to) })), []),
     use: useCallback((at, on) => put((old) => { const next = new Set(old.off); for (const a of [at].flat()) if (on) next.delete(a); else next.add(a); return { off: next, touched: true } }), []),
     choose: useCallback((to) => put({ slug: to, chosen: true, way: null }), []),
     set: useCallback((values) => put((old) => ({ settings: { slug, values: old.settings?.slug === slug ? { ...old.settings.values, ...values } : values } })), [slug]),
   }
+}
+
+// The choices of a recipe or of the small form of it, as they stand in the plan.
+function choicesOf(table, recipe) {
+  const ref = (v) => (v !== null && typeof v === 'object' ? v.name : v), at = (name) => table.columns.find((c) => c.name === name)?.at ?? null
+  const target = recipe.target ? at(ref(recipe.target)) : null, used = recipe.features ?? recipe.columns, seen = used ? new Set(used.map((v) => at(ref(v)))) : null
+  const c = table.columns.find((x) => x.at === target), as = recipe.target?.as ?? recipe.target?.kind ?? c?.kind
+  return { target, touched: true, missing: recipe.missing ?? 'median', encode: recipe.encode ?? 'one-hot', scale: recipe.scale ?? 'none', ...(seen ? { off: new Set(table.columns.filter((x) => !seen.has(x.at) && x.at !== target).map((x) => x.at)) } : {}), ...(c ? { task: as === 'class' ? 'classification' : 'regression' } : { task: 'clustering' }) }
 }
 
 // Another question: { task } or { target }, and the other one follows.

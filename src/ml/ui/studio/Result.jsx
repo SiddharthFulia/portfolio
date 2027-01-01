@@ -1,36 +1,51 @@
 // After the training: how good it is, the model at work, and what one takes along.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FileText } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import { still } from '../../../components/redesign/motion'
 import { useRead } from '../run/training.js'
-import { Analysis, Report, Scores, Soon } from './others'
+import { fieldsOf } from './facts.js'
+import { Analysis, analysis, NotKept, Report, Soon } from './others'
 import Take from './Take'
 import Try from './Try'
 
+/** The model at work. Needs the recipe that turns a row of the table into numbers. */
+export function Use({ run, job, result }) {
+  const { slug, model, table, data, task, entry, source, large } = job, full = result.recipe ?? job.full
+  const fields = useMemo(() => (table && full && full !== job.full ? fieldsOf(table, full) : job.fields), [table, full, job])
+  if (!full || !fields || !model.predict || model.task === 'reduction') return null
+  const classes = full.target?.classes ?? data?.classes ?? null, whole = !!table && !!data && data.n === table.n
+  return (
+    <>
+      <section className="ml-part" aria-labelledby="mlst-try">
+        <h2 id="mlst-try" className="text-h2">Try it with your <span className="serif-accent text-grad">values</span></h2>
+        <p className="ml-lead mlst-line">Move a value and see what the model makes of it. The picture above shows its answer along the whole column.</p>
+        <Try run={run} fields={fields} table={table} recipe={full} classes={classes} whole={whole} result={result} task={task} />
+      </section>
+      <section className="ml-part" aria-labelledby="mlst-keep">
+        <h2 id="mlst-keep" className="text-h2">Take it <span className="serif-accent text-grad">with you</span></h2>
+        <Take run={run} table={large ? null : table} recipe={full} fields={fields} classes={classes} task={task} slug={slug} title={entry.title} name={source.name} />
+      </section>
+    </>
+  )
+}
+
 export default function Result({ run, job }) {
-  const result = useRead(run, (t) => t.result), [report, setReport] = useState(false)
-  const { slug, model, page, data, full, table, task, entry, source } = job, names = useMemo(() => ({ classes: data.classes, target: full.target?.name, columns: data.names }), [data, full])
+  const result = useRead(run, (t) => t.result), [report, setReport] = useState(false), [can, setCan] = useState(false)
+  const { slug, model, page, data, full, entry, source } = job, names = useMemo(() => ({ classes: data?.classes ?? full?.target?.classes, target: full?.target?.name, columns: job.names }), [data, full, job.names])
+  useEffect(() => { analysis().then((m) => setCan(!!m.Report), () => {}) }, [])
   if (!result) return null
   const of = { model: { slug, model, page }, data, run, result, names }
   return (
     <>
-      <section className="ml-part" aria-labelledby="mlst-good">
+      <section className="ml-part mlst-analysis" aria-labelledby="mlst-good">
         <header className="mlst-titled"><h2 id="mlst-good" className="text-h2">How good <span className="serif-accent text-grad">is it?</span></h2>
-          <Button icon={<FileText size={17} />} className="!min-h-[44px]" onClick={() => setReport(true)}>Report</Button></header>
-        <Soon><Scores result={result} data={data} task={task} /></Soon>
+          <div className="mlst-row">{model.predict && model.task !== 'reduction' && full && <Button className="!min-h-[44px]" onClick={() => document.getElementById('mlst-try')?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })}>Try it with your values</Button>}
+            {can && <Button icon={<FileText size={17} />} className="!min-h-[44px]" onClick={() => setReport(true)}>Report</Button>}</div></header>
+        <Soon high={320}><Analysis {...of} /></Soon>
       </section>
-      {model.predict && model.task !== 'reduction' && (
-        <section className="ml-part" aria-labelledby="mlst-try">
-          <h2 id="mlst-try" className="text-h2">Try it with your <span className="serif-accent text-grad">values</span></h2>
-          <p className="ml-lead">Move a value and see what the model makes of it. The picture over a value shows what it would say if only that one moved.</p>
-          <Try run={run} table={table} recipe={full} data={data} result={result} task={task} />
-        </section>
-      )}
-      <section className="ml-part mlst-analysis" aria-label="What the numbers say"><Soon high={400}><Analysis {...of} /></Soon></section>
-      <section className="ml-part" aria-labelledby="mlst-keep">
-        <h2 id="mlst-keep" className="text-h2">Take it <span className="serif-accent text-grad">with you</span></h2>
-        <Take run={run} table={table} recipe={full} data={data} task={task} slug={slug} title={entry.title} name={source.name} />
-      </section>
+      <Soon high={0}><NotKept run={run} /></Soon>
+      <Use run={run} job={job} result={result} />
       {report && <Soon><Report {...of} name={`${source.name}, ${entry.title}`} onClose={() => setReport(false)} /></Soon>}
     </>
   )
