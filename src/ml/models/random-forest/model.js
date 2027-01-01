@@ -5,7 +5,7 @@ import { addAnswers, grower, importanceOf, openTree, packTree, tableSteps } from
 import { columnBars, gainView, planeOf, short, toneOf, top, treeView, trials } from '../_trees/paint.js';
 
 const FEW = 4000, ROOM = 6e6;                                          // up to FEW rows every cut is tried; ROOM: most bytes of the saved forest
-const percent = (v) => `${say(100 * v)}%`;
+const percent = (v) => `${say(100 * v)}%`, rowsOf = (n) => (n === 1 ? '1 row' : `${n} rows`);
 const binsFor = (cuts, n) => (cuts === 'all' ? 0 : cuts === 'bins' ? 256 : n > FEW ? 256 : 0);
 /** How many random columns a cut may look at. */
 const columnsFor = (choice, d, sorts) => Math.max(1, Math.min(d, Math.round({ root: Math.sqrt(d), third: d / 3, half: d / 2, one: 1 }[choice] ?? (sorts ? Math.sqrt(d) : d / 3))));
@@ -54,7 +54,7 @@ function* train({ X, y, n, d, classes, names, columns, target, params, way, rng,
   }
 
   if (yield look
-    ? { phase: 'start', step: 0, of: B, eq: 'forest', put: { B }, values: values(), say: `${n} rows, and ${B === 1 ? 'one tree' : `${B} trees`} to grow. ${sorts ? `Always saying ${nameOf(top(counts(), 0, K))} would be wrong for ${percent(first)} of the rows.` : `Always saying the mean would give a squared error of ${say(first)}.`}`,
+    ? { phase: 'start', step: 0, of: B, eq: 'forest', put: { B }, values: values(), say: `${rowsOf(n)}, and ${B === 1 ? 'one tree' : `${B} trees`} to grow. ${sorts ? `Always saying ${nameOf(top(counts(), 0, K))} would be wrong for ${percent(first)} of the rows.` : `Always saying the mean would give a squared error of ${say(first)}.`}`,
       views: { plane: plane.first, tree: { nodes: [{ id: 0, n, label: 'no tree yet' }] }, 'series:oob': errors(), bars: shares(), 'series:gain': air } }
     : { phase: 'start', step: 0, of: B, values: values() }) return state();
 
@@ -63,7 +63,7 @@ function* train({ X, y, n, d, classes, names, columns, target, params, way, rng,
     const { own, w } = draw(b), near = look && b <= 3;
     if (near) {
       let out = 0, more = 0; for (let i = 0; i < n; i++) { if (!w[i]) out++; if (w[i] > more) more = w[i]; }
-      if (yield { phase: 'draw', step: b - 1, of: B, eq: 'draw', put: { b, n, u_b: percent(out / n) }, values: values(), say: `Tree ${b}: ${n} times a row is drawn and put back. ${out} rows (${percent(out / n)}) never come, one comes ${more === 1 ? 'once' : `${more} times`}.`, views: { plane: { points: { size: drawnOf(w) }, lit: plane.lit(rowsWhere(w, 0)) } } }) return state();
+      if (yield { phase: 'draw', step: b - 1, of: B, eq: 'draw', put: { b, n, u_b: percent(out / n) }, values: values(), say: `Tree ${b}: ${n} times a row is drawn and put back. ${rowsOf(out)} (${percent(out / n)}) never ${out === 1 ? 'comes' : 'come'}, one comes ${more === 1 ? 'once' : `${more} times`}.`, views: { plane: { points: { size: drawnOf(w) }, lit: plane.lit(rowsWhere(w, 0)) } } }) return state();
       if (way !== 'bagging' && b === 1) {
         // the same chance once more, so that the root on show looks at the same columns as the root of this tree
         const g = growerOf(draw(b)), list = trials(g, 0, n), all = list.map((e) => short(columns[e.column], 22));
@@ -86,10 +86,10 @@ function* train({ X, y, n, d, classes, names, columns, target, params, way, rng,
     oobLine.push(loss); treeLine.push(values().tree);
     const V = plane.answer(tree); if (!ground) ground = V.slice(); else for (let k = 0; k < V.length; k++) ground[k] += V[k];
     const blind = []; for (let k = 0; k < kept.rows.length; k++) if (!w[kept.rows[k]]) blind.push(k); kept.out.push(blind);
-    if (near && (yield { phase: 'grow', step: b, of: B, eq: 'tree', put: { b, e_b: words(out ? wrong / out : 0) }, values: values(), say: `Tree ${b} is grown: ${ends === 1 ? '1 leaf' : `${ends} leaves`}. ${out ? `On the ${out} rows it has not seen ${sorts ? `it is wrong ${wrong === 1 ? 'once' : `${wrong} times`}` : `its squared error is ${say(wrong / out)}`}.` : 'It has seen every row.'}`, views: { plane: { ...(plane.wall ? { lines: [plane.stairs(V, `tree ${b}`)] } : { field: plane.field(V) }), lit: null }, tree: treeView(tree, { names: sorts ? names : null, columns }) } })) return state();
+    if (near && (yield { phase: 'grow', step: b, of: B, eq: 'tree', put: { b, e_b: words(out ? wrong / out : 0) }, values: values(), say: `Tree ${b} is grown: ${ends === 1 ? '1 leaf' : `${ends} leaves`}. ${out ? `On the ${out === 1 ? 'only row' : `${out} rows`} it has not seen ${sorts ? `it is wrong ${wrong === 1 ? 'once' : `${wrong} times`}` : `its squared error is ${say(wrong / out)}`}.` : 'It has seen every row.'}`, views: { plane: { ...(plane.wall ? { lines: [plane.stairs(V, `tree ${b}`)] } : { field: plane.field(V) }), lit: null }, tree: treeView(tree, { names: sorts ? names : null, columns }) } })) return state();
     if (!told(b)) continue;
     const heard = count();
-    if (yield { phase: 'vote', step: b, of: B, eq: 'oob', put: { B: b, E: words(loss) }, values: values(), say: b === 1 ? `With one tree the forest is that tree. ${heard} of ${n} rows have been left out at least once.` : `${b} trees together ${sorts ? `are wrong on ${percent(loss)} of the rows they have not seen` : `have a squared error of ${say(loss)} on rows they have not seen`}, one tree alone ${sorts ? 'on' : 'has'} ${words(values().tree)}.`, views: { plane: { ...areas(), ...(b === 4 ? { points: { size: null } } : {}) }, ...(b > 3 ? { tree: treeView(tree, { names: sorts ? names : null, columns, most: 160 }) } : {}), 'series:oob': errors(), bars: shares() } }) return state();
+    if (yield { phase: 'vote', step: b, of: B, eq: 'oob', put: { B: b, E: words(loss) }, values: values(), say: b === 1 ? `With one tree the forest is that tree. ${heard} of ${rowsOf(n)} ${n === 1 ? 'has' : 'have'} been left out at least once.` : `${b} trees together ${sorts ? `are wrong on ${percent(loss)} of the rows they have not seen` : `have a squared error of ${say(loss)} on rows they have not seen`}, one tree alone ${sorts ? 'on' : 'has'} ${words(values().tree)}.`, views: { plane: { ...areas(), ...(b === 4 ? { points: { size: null } } : {}) }, ...(b > 3 ? { tree: treeView(tree, { names: sorts ? names : null, columns, most: 160 }) } : {}), 'series:oob': errors(), bars: shares() } }) return state();
   }
   if (!look) { yield { phase: 'done', step: B, of: B, values: values() }; return state(); }
 
@@ -117,13 +117,13 @@ function* train({ X, y, n, d, classes, names, columns, target, params, way, rng,
     const said = [], x = X.subarray(pick * d, pick * d + d), chosen = draws(pick);
     for (const b of chosen.length ? chosen : trees.keys()) { const o = addAnswers(trees[b], x, 1, new Float64Array(K)); said.push(sorts ? top(o, 0, K) : o[0]); }
     const all = new Float64Array(K); for (const b of chosen.length ? chosen : trees.keys()) addAnswers(trees[b], x, 1, all, 1 / said.length);
-    const who = chosen.length ? `${said.length === 1 ? '1 tree has' : `${said.length} trees have`} not seen row ${pick + 1}` : `All ${said.length} trees look at row ${pick + 1}`;
+    const who = chosen.length ? `${said.length === 1 ? '1 tree has' : `${said.length} trees have`} not seen row ${pick + 1}` : `${said.length === 1 ? 'The only tree looks' : `All ${said.length} trees look`} at row ${pick + 1}`;
     let bars, text, answer;
     if (sorts) {
       const votes = new Float64Array(K); for (const v of said) votes[v]++;
       const list = Array.from(votes, (v, k) => [v, k]).sort((a, b) => b[0] - a[0] || a[1] - b[1]), b = top(all, 0, K); answer = nameOf(b);
       bars = { title: 'Votes', items: list.slice(0, 8).map(([v, k]) => ({ label: nameOf(k), value: v, tone: toneOf(k) })) };
-      text = `${who}: ${list.filter(([v]) => v).slice(0, 2).map(([v, k]) => `${v} say ${short(names[k], 18)}`).join(', ')}. Mean share for ${short(names[b], 18)}: ${percent(all[b])}. It is ${short(names[y[pick]], 18)}.`;
+      text = `${who}: ${list.filter(([v]) => v).slice(0, 2).map(([v, k]) => `${v} ${v === 1 ? 'says' : 'say'} ${short(names[k], 18)}`).join(', ')}. Mean share for ${short(names[b], 18)}: ${percent(all[b])}. It is ${short(names[y[pick]], 18)}.`;
     } else {
       let low = Infinity, high = -Infinity; for (const v of said) { low = Math.min(low, v); high = Math.max(high, v); }
       const parts = high > low ? 7 : 1, box = new Float64Array(parts); for (const v of said) box[Math.min(parts - 1, Math.floor(((v - low) / (high - low || 1)) * parts))]++;
@@ -132,7 +132,7 @@ function* train({ X, y, n, d, classes, names, columns, target, params, way, rng,
     }
     if (yield { phase: 'ask', step: B, of: B, eq: 'forest', put: { B: said.length, [sorts ? 'P_k' : 'F']: sorts ? percent(Math.max(...all)) : answer }, values: values(), say: text, views: { plane: { lit: plane.lit([pick]) }, bars } }) return state();
   }
-  yield { phase: 'done', step: B, of: B, eq: 'oob', put: { B, E: words(loss) }, values: values(), say: `${B === 1 ? 'One tree' : `${B} trees`} with ${say(leaves / B)} leaves${B === 1 ? '' : ' each'}. On rows that were left out the ${err} is ${words(loss)}, for one tree alone ${words(values().tree)}.`, views: { plane: { lit: null }, bars: shares() } };
+  yield { phase: 'done', step: B, of: B, eq: 'oob', put: { B, E: words(loss) }, values: values(), say: `${B === 1 ? 'One tree' : `${B} trees`} with ${leaves === B ? 'one leaf' : `${say(leaves / B)} leaves`}${B === 1 ? '' : ' each'}. On rows that were left out the ${err} is ${words(loss)}${B === 1 ? '' : `, for one tree alone ${words(values().tree)}`}.`, views: { plane: { lit: null }, bars: shares() } };
   return state();
 
   function counts() { const c = new Float64Array(K); for (let i = 0; i < n; i++) c[y[i]]++; return c; }

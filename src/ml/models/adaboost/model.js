@@ -114,10 +114,10 @@ function* train({ X: whole, y: truth, n: rowsAll, d, classes, names, columns, ta
     }
     tree.value = value;
     if (close) {
-      const cuts = tree.feature.filter((f) => f >= 0).length;
+      const cuts = tree.feature.filter((f) => f >= 0).length, one = way !== 'shares' && cuts === 1 && said[1] === said[2];
       over = yield {
         phase: 'tree', step: round - 1, of: steps, values: { ...values, weak: error }, eq: 'error', put: { '\\varepsilon_m': say(error) },
-        say: cuts ? `Tree ${round} asks: is ${columns[tree.feature[0]]} at most ${say(tree.cut[0])}?${cuts > 1 ? ` ${cuts - 1} more ${cuts === 2 ? 'question follows' : 'questions follow'}.` : ''} It is wrong on ${say(error * 100)} % of the weight.` : `No question helps, so tree ${round} always says ${names[said[0]]}. It is wrong on ${say(error * 100)} % of the weight.`,
+        say: cuts ? `Tree ${round} asks: is ${columns[tree.feature[0]]} at most ${say(tree.cut[0])}?${cuts > 1 ? ` ${cuts - 1} more ${cuts === 2 ? 'question follows' : 'questions follow'}.` : ''}${one ? ` Both sides say ${names[said[1]]}.` : ''} It is wrong on ${say(error * 100)} % of the weight.` : `No question helps, so tree ${round} always says ${names[said[0]]}. It is wrong on ${say(error * 100)} % of the weight.`,
         views: { 'plane:weights': draw.vote(w, draw.alone(tree)), tree: draw.tree(tree, `Tree ${round}`) },
       };
       if (over) break;
