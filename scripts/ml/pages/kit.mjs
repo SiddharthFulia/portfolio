@@ -32,7 +32,9 @@ export async function look(on, when = '') {
   const found = await on.page.evaluate((touch) => {
     const root = document.querySelector('.ml'), out = [], seen = (e) => { if (!e.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('[aria-hidden="true"], [hidden], .katex-mathml, .ant-slider, [inert]') }
     const named = (e) => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).split(' ').slice(0, 2).join('.')} “${(e.innerText ?? e.getAttribute('aria-label') ?? '').trim().slice(0, 32).replaceAll('\n', ' ')}”`
-    if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`the page is ${document.documentElement.scrollWidth} wide, the window ${innerWidth}`)
+    // the site clips what is too wide, so the edges of the elements are measured; what scrolls or is cut off on purpose by a box around it may be wider
+    const held = (e) => { for (let p = e.parentElement; p && p !== root.parentElement; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) return true; return false }
+    for (const e of root.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('svg, .katex, .sr-only, [aria-hidden="true"]') && seen(e) && !held(e)) { out.push(`over the edge, ${Math.round(r.left)} to ${Math.round(r.right)} of ${innerWidth}: ${named(e)}`); break } }
     const ids = [...document.querySelectorAll('[id]')].map((e) => e.id), twice = ids.filter((id, i) => id && ids.indexOf(id) !== i)
     if (twice.length) out.push(`ids there twice: ${[...new Set(twice)].slice(0, 4)}`)
     for (const e of root.querySelectorAll('button, a[href], input, select, textarea, [role="tab"], [role="radio"], [role="switch"], summary')) {
