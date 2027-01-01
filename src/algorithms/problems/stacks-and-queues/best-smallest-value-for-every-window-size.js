@@ -31,7 +31,7 @@ export default {
   examples: [
     { in: { nights: [6, 9, 4, 8, 7, 8, 3, 5] }, out: [9, 7, 7, 4, 4, 4, 3, 3], why: 'One night: the 9. Three nights: 8, 7, 8 with a coldest of 7, and two of these three are the best for two nights as well. With four nights the 4 cannot be avoided any more, or the 3 if you go later.' },
     { in: { nights: [-3, 4, 4, -1, 4] }, out: [4, 4, -1, -1, -3], why: 'Two nights with 4 lie side by side. Any three nights contain one below zero, and -1 is better than -3.' },
-    { in: { nights: [2, 5, 6] }, out: [6, 5, 2], why: 'It gets warmer from night to night. So the best stay always ends with the last night, and each night more adds a colder one in front.' },
+    { in: { nights: [7, 5, 5, 3] }, out: [7, 5, 5, 3], why: 'It never gets warmer. So the best stay always begins with the first night, and the last night of the stay is its coldest.' },
   ],
   limits: [
     { is: '1 to 200,000 nights', so: 'There are 20 billion stays of all lengths. And even one walk for each length is 200,000 walks over the whole row.' },
