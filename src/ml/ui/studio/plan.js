@@ -21,6 +21,12 @@ const EMPTY = {
 const HEAD = 4 * 1024 * 1024 // of a large file the beginning is shown
 const step = (s, now) => (typeof now === 'function' ? { ...s, ...now(s) } : { ...s, ...now })
 
+/** Its answer is still the answer or stays aside, every other column takes part, and none was made something else. */
+function asSample({ table, data, target, off, task, asks }) {
+  const own = data?.target && [...data.columns, data.target]
+  return !!own && off.size === 0 && target === table.columns.at(-1).at && table.columns.every((c, i) => c.kind === own[i].kind) && (!asks || task === (data.target.kind === 'class' ? 'classification' : 'regression'))
+}
+
 /** About so many lines has a file, told from its beginning. */
 async function linesIn(file) { const part = new Uint8Array(await file.slice(0, HEAD).arrayBuffer()); let n = 0; for (const b of part) if (b === 10) n++; return n * file.size / part.length }
 
@@ -142,8 +148,8 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     moved: Object.keys(first).some((k) => params[k] !== first[k]),
     /** The model somebody chose, also while it can't take these data: `unfit` says why then. */
     liked: liked?.slug ?? null, unfit: why && { title: liked.title, why },
-    /** Nothing was changed about a sample: the set itself can be used, and the server can make it on its own. */
-    plain: source?.kind === 'sample' && !s.touched && !s.tuned && encode === 'one-hot' && s.scale === 'none',
+    /** The numbers of a sample are as they were, whatever is asked of them: the set itself can be used, and the server can make it on its own. */
+    plain: source?.kind === 'sample' && encode === 'one-hot' && s.scale === 'none' && (source.only ? !s.touched && !s.tuned : asSample({ table, data: source.data, target, off, task, asks: facts?.asks })),
     ask: useCallback((to) => put((old) => ({ touched: true, ...questionTo(old, to) })), []),
     use: useCallback((at, on) => put((old) => { const next = new Set(old.off); for (const a of [at].flat()) if (on) next.delete(a); else next.add(a); return { off: next, touched: true } }), []),
     choose: useCallback((to) => put({ slug: to, chosen: true, way: null }), []),
