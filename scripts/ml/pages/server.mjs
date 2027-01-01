@@ -40,7 +40,7 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0 } =
       // views hold only what changed: what is left out of one frame goes into the next that is drawn
       for await (const f of work) {
         if (slow) await new Promise((go) => setTimeout(go, slow))
-        if (run.finishedAt) return // it was stopped
+        if (run.finishedAt || run.stopping) return // it was stopped
         const { views, ...words } = f, drawn = n++ < 60 || f.step === f.of
         if (views) sum = sum ? mergeViews(sum, views) : views
         list.push(drawn && sum ? { ...words, views: sum } : words)
@@ -95,7 +95,12 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0 } =
         return route.fulfill({ status: 200, headers: head, contentType: 'text/event-stream', body: run.events.filter((e) => e.seq > after).map((e) => `id: ${e.seq}\nevent: ${e.type}\ndata: ${JSON.stringify(e, plain)}\n\n`).join('') || ': hb\n\n' }).catch(() => {})
       }
       if (part === 'model') return run.state ? json({ ...shown(run), state: run.state }) : no('NO_RESULT', 404)
-      if (part === 'stop') { if (!run.finishedAt) { Object.assign(run, { status: 'stopped', finishedAt: Date.now() }); run.events.push({ seq: run.events.length + 1, type: 'run.stopped', run: shown(run), result: null }) } return json({ run: shown(run) }) }
+      if (part === 'stop') { // one that learns says at once that it ends, and a moment later that it is over
+        const note = (type, more) => run.events.push({ seq: run.events.length + 1, type, at: Date.now(), ...more })
+        const over = () => { Object.assign(run, { status: 'stopped', stopping: false, finishedAt: Date.now() }); note('run.stopped', { run: shown(run), result: null }) }
+        if (!run.finishedAt && !run.stopping) { if (run.status === 'running') { run.stopping = true; note('run.stopping', { within: 5000 }); setTimeout(over, 1200) } else over() }
+        return json({ run: shown(run) })
+      }
       if (method === 'DELETE') { runs.delete(id); return json({ deleted: true }) }
       return json({ run: { ...shown(run), result: run.result ?? null, curves: null } })
     }
