@@ -5,4 +5,6 @@ export default [
   { id: 'rectangles', title: 'Squares and rectangles', about: 'Find them among points, see whether they overlap, measure what they cover together.', problems: ['do-two-rectangles-overlap', 'area-under-two-rectangles', 'do-four-points-form-a-square', 'smallest-upright-rectangle-from-points', 'area-under-many-rectangles'] },
   { id: 'point-in-polygon', title: 'Point in polygon', about: 'Is a point inside a shape, on its edge or outside?', problems: ['does-a-triangle-contain-a-point', 'is-a-point-inside-a-polygon', 'points-in-a-shape-without-dents'] },
   { id: 'convex-hull-and-distances', title: 'Convex hull and distances', about: 'The outline of many points, and the two that are closest or farthest apart.', problems: ['smallest-fence-around-points', 'largest-distance-walking-along-streets', 'closest-two-points', 'two-points-that-are-farthest-apart'] },
+  { id: 'circles', title: 'Circles', about: 'Points, lines and other circles around a circle.', problems: [] },
+  { id: 'turning-and-sweeping', title: 'Turning and sweeping', about: 'Sort by angle or from left to right, and let a line walk over the plane.', problems: [] },
 ]

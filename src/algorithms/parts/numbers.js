@@ -5,4 +5,5 @@ export default [
   { id: 'prime-factors', title: 'Prime factors', about: 'Look at a number as a product of primes.', problems: ['split-a-number-into-primes', 'zeros-at-the-end-of-a-factorial', 'smallest-prime-factor-of-every-number', 'numbers-made-of-two-three-and-five'] },
   { id: 'powers-and-sequences', title: 'Powers and sequences', about: 'Powers, Pascal’s triangle, Fibonacci: each number follows from those before it.', problems: ['does-the-digit-square-sum-reach-one', 'row-of-the-number-triangle', 'power-by-halving', 'fibonacci-number-with-a-huge-index'] },
   { id: 'digits', title: 'Digits and number bases', about: 'Take a number apart digit by digit, in base ten or in any other.', problems: ['is-a-number-a-palindrome', 'sum-of-digits-until-one-is-left', 'write-a-number-in-another-base', 'column-names-of-a-table', 'decimal-digits-of-a-fraction', 'divide-without-dividing', 'how-often-does-the-digit-one-occur'] },
+  { id: 'long-numbers', title: 'Long numbers', about: 'Thousands of digits, and every one of them exact.', problems: [] },
 ]

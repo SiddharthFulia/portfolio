@@ -5,4 +5,6 @@ export default [
   { id: 'inclusion-exclusion', title: 'Inclusion and exclusion', about: 'Count everything that fits, then take away what was counted twice.', problems: ['numbers-divisible-by-one-of-a-list', 'pairs-for-each-common-divisor', 'pairs-without-a-common-factor'] },
   { id: 'combinatorics', title: 'Combinatorics', about: 'How many ways are there to share, to walk, to sit or to count votes?', problems: ['share-things-among-people', 'ways-around-a-few-blocked-cells', 'nobody-gets-their-own', 'always-ahead-while-counting-votes'] },
   { id: 'fibonacci', title: 'Fibonacci numbers', about: 'Each number is the sum of the two before it, and more follows from that than one thinks.', problems: ['number-from-fibonacci-numbers', 'when-do-fibonacci-remainders-repeat'] },
+  { id: 'polynomials', title: 'Polynomials and products', about: 'Coefficients as numbers that count something, and how to multiply them fast.', problems: [] },
+  { id: 'counting-what-looks-alike', title: 'Counting what looks alike', about: 'Turned or mirrored things count once.', problems: [] },
 ]

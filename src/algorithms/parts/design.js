@@ -5,4 +5,6 @@ export default [
   { id: 'ordered-sets', title: 'Ordered sets and intervals', about: 'Entries stay in order while they change: free seats, bookings, points, ranges.', problems: ['smallest-free-seat-number', 'room-for-one-more-booking', 'leaderboard-with-changing-points', 'set-of-number-ranges'] },
   { id: 'undo-and-versions', title: 'Undo, history and versions', about: 'Keep the earlier states, to go back to them or to ask about them.', problems: ['pages-back-and-forward', 'undo-and-redo', 'value-at-a-point-in-time', 'list-with-numbered-states'] },
   { id: 'apps-and-games', title: 'Apps and games', about: 'A game, a feed, an editor, a file system: each put together from structures you know.', problems: ['snake-that-eats-and-grows', 'feed-of-the-people-you-follow', 'text-with-a-cursor', 'folders-and-files'] },
+  { id: 'small-machines', title: 'Small machines', about: 'A few lines that hide a list and keep their promise at every call.', problems: [] },
+  { id: 'large-and-lasting', title: 'Large and lasting', about: 'Stores that grow without end, remember everything or fit into little room.', problems: [] },
 ]

@@ -5,4 +5,6 @@ export default [
   { id: 'square-root', title: 'Square root decomposition', about: 'Cut the work into about √n pieces, so that neither side of it becomes too large.', problems: ['most-frequent-value-in-a-range', 'sum-of-every-k-th-place', 'how-close-do-two-kinds-come', 'jump-through-a-row-of-springs', 'add-to-a-range-count-the-large-ones'] },
   { id: 'cycles-and-meet-in-the-middle', title: 'Cycles, meet in the middle', about: 'Billions of pairs, steps or choices, and a way that avoids nearly all of them.', problems: ['sum-of-differences-over-all-pairs', 'state-after-a-billion-steps', 'reach-a-sum-with-forty-numbers'] },
   { id: 'grid-compression-cdq', title: 'Grid compression, CDQ', about: 'Shrink a huge board to the lines that matter, or let one half answer for the other.', problems: ['areas-between-lines-on-a-huge-board', 'smaller-in-three-ways'] },
+  { id: 'small-steps-first', title: 'Small steps first', about: 'Sort the questions, turn time round, write down life spans.', problems: [] },
+  { id: 'many-questions-at-once', title: 'Many questions at once', about: 'All questions go through the same work together, halved over time or answer.', problems: [] },
 ]

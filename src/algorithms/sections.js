@@ -67,5 +67,5 @@ export const TECHNIQUES = [
   'flow', 'game theory', 'geometry', 'graph', 'greedy', 'hash map', 'hash set', 'heap', 'heavy paths', 'hull trick', 'intervals', 'linked list', 'lowest common ancestor',
   'matching', 'maths', 'matrix', 'meet in the middle', 'memoization', 'monotonic stack', 'offline queries', 'prefix sums', 'primes', 'probability', 'queue', 'randomness',
   'recursion', 'remainders', 'rerooting', 'rolling hash', 'segment tree', 'shortest path', 'simulation', 'sliding window', 'sorting', 'spanning tree', 'sparse table',
-  'square root blocks', 'stack', 'string matching', 'strong components', 'suffix array', 'sweep line', 'topological order', 'tree', 'trie', 'two heaps', 'two pointers', 'union-find',
+  'square root blocks', 'stack', 'string matching', 'strong components', 'suffix array', 'sweep line', 'ternary search', 'topological order', 'tree', 'trie', 'two heaps', 'two pointers', 'union-find',
 ]
