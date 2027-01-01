@@ -18,6 +18,10 @@ import { useNavigate } from "react-router-dom";
 import { isDark } from "./effects/flashlight/lights";
 import { loadShatter, shatter } from "./effects/shatter";
 
+// The crossfade that runs now. Pressing another link before it is over skips it: then
+// its `ready` is refused, which is no error, and what belongs to the next one stays.
+let running = null;
+
 const reducedMotion = () => {
   try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
 };
@@ -60,10 +64,11 @@ export default function ViewTransitionNav() {
       if (poster) poster.style.viewTransitionName = "vt-card";
       document.documentElement.classList.add("vt-nav");
 
-      const vt = document.startViewTransition(go);
+      const vt = running = document.startViewTransition(go);
+      vt.ready.catch(() => {}); // an error of the page itself still comes through `finished`
       vt.finished.finally(() => {
         if (poster) poster.style.viewTransitionName = "";
-        document.documentElement.classList.remove("vt-nav");
+        if (running === vt) document.documentElement.classList.remove("vt-nav");
       });
     };
 

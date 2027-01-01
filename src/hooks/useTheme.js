@@ -48,6 +48,8 @@ window.addEventListener('storage', (e) => {
   show();
 });
 
+let running = null; // the wipe that runs now: pressed again before its end, html.theme-vt belongs to the next one
+
 const reducedMotion = () => {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 };
@@ -81,7 +83,7 @@ export function useTheme() {
 
     const { x, y } = origin;
     document.documentElement.classList.add('theme-vt');
-    const vt = document.startViewTransition(() => flushSync(() => choose(t)));
+    const vt = running = document.startViewTransition(() => flushSync(() => choose(t)));
     vt.ready
       .then(() => {
         const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
@@ -91,7 +93,7 @@ export function useTheme() {
         );
       })
       .catch(() => {});
-    vt.finished.finally(() => document.documentElement.classList.remove('theme-vt'));
+    vt.finished.finally(() => { if (running === vt) document.documentElement.classList.remove('theme-vt'); });
   };
 
   return {
