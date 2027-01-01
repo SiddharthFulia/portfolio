@@ -2,12 +2,13 @@
 // the address. Without anything about a browser; scripts/test-algo-set.mjs checks it.
 //
 //   ?level=easy,very-hard&section=arrays,heaps&technique=two pointers&state=new&lang=python&order=steps&page=2
+import { LANGUAGES } from '../../code/languages.js'
 import { FAMILIES, LEVELS, SECTION_BY_ID, sectionsOf, TECHNIQUES } from '../../sections.js'
 
 export const TOPICS = FAMILIES.flatMap((f) => f.topics)
 export const STATES = [{ id: 'all', name: 'Solved or not' }, { id: 'new', name: 'Not solved yet' }, { id: 'tried', name: 'Tried, not solved' }, { id: 'solved', name: 'Solved' }, { id: 'starred', name: 'Starred' }]
 export const ORDERS = [{ id: 'topic', name: 'Topic by topic' }, { id: 'steps', name: 'From easy to very hard' }, { id: 'turns', name: 'Topics take turns' }, { id: 'stars', name: 'Most stars first' }, { id: 'last', name: 'What I did last' }]
-export const LANGS = ['python', 'js', 'java', 'cpp']
+export const LANGS = LANGUAGES.map((l) => l.id)
 export const PAGE = 25
 const KEYS = ['level', 'section', 'technique', 'state', 'lang', 'order', 'page']
 export const isFiltered = (f) => f.levels.length > 0 || f.topics.length > 0 || f.technique !== '' || f.state !== 'all' || f.lang !== ''
