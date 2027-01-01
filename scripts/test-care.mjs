@@ -240,13 +240,15 @@ test('the bar is the whole disk, and its parts are what is chosen', () => {
 test('every row has one of five marks, and the most careful one counts', () => {
   const row = (id, kind, ...items) => U.rowMark({ id, kind }, items).text
   assert.equal(row('ollama', 'files', thing('ollama', GB, 'remove')), 'Not used'); assert.equal(row('ollama', 'files', thing('ollama', GB, 'keep', { advice: { verdict: 'keep', usedBy: ['open-webui'] } })), 'In use by open-webui')
-  assert.equal(row('caches', 'go', thing('a', GB, 'fine'), thing('b', GB, 'fine')), 'Comes back by itself'); assert.equal(row('caches', 'go', thing('a', GB, 'remove'), thing('b', GB, 'look'), thing('c', GB, 'fine')), 'Look first')
-  assert.equal(row('snap', 'system', thing('old-snaps', GB, 'remove')), 'Needed', 'a part that can go doesn\'t make the row one that can'); assert.equal(row('home', 'files'), 'Look first'); assert.equal(row('temp', 'files'), 'Needed'); assert.equal(row('unassigned', 'rest'), 'Needed'); assert.equal(row('pm2-logs', 'go'), 'Comes back by itself'); assert.equal(row('new', 'files'), 'Look first')
+  assert.equal(row('caches', 'go', thing('a', GB, 'fine'), thing('b', GB, 'fine')), 'Fills up again'); assert.equal(row('caches', 'go', thing('a', GB, 'remove'), thing('b', GB, 'look'), thing('c', GB, 'fine')), 'Look first')
+  const data = (sizeBytes, ...items) => U.rowMark({ id: 'x', kind: 'data', sizeBytes }, items).text
+  assert.equal(data(4 * GB, thing('old-snaps', GB, 'remove')), 'Partly needed', 'never needed and recommended at once'); assert.equal(data(4 * GB, thing('old-snaps', null, 'fine')), 'Partly needed'); assert.equal(data(GB, thing('join-uploads', GB, 'fine')), 'Fills up again', 'nothing else is in it'); assert.equal(data(4 * GB, thing('a', GB, 'fine', { can: false })), 'Needed'); assert.equal(data(4 * GB, thing('a', GB, 'keep')), 'Needed')
+  assert.equal(row('home', 'files'), 'Look first'); assert.equal(row('temp', 'files'), 'Needed'); assert.equal(row('unassigned', 'rest'), 'Needed'); assert.equal(row('pm2-logs', 'go'), 'Fills up again'); assert.equal(row('new', 'files'), 'Look first')
   assert.equal(U.markOf(null), null); assert.equal(U.markOf({ verdict: 'toString' }), null)
 })
 test('who uses it is said short, whatever a program calls itself', () => {
   assert.equal(U.usedSays(['PM2', 'sid-be']), 'In use by PM2 and sid-be'); assert.equal(U.usedSays(['PM2', 'a', 'b', 'c']), 'In use by PM2 and 3 more'); assert.equal(U.usedSays([]), 'Needed'); assert.equal(U.usedSays(null), 'Needed'); assert.equal(U.usedSays(['a\n  b', 'a b', '', null]), 'In use by a b')
-  assert.ok(U.usedSays(['x'.repeat(300)]).length < 42)
+  assert.ok(U.usedSays(['x'.repeat(300)]).length < 42); assert.match(U.usedSays(Array.from({ length: 12 }, (_, n) => `a-program-with-a-very-long-name-${n}`)), / and 11 more$/, 'counted before they are cut')
 })
 test('last used: round, honest, and nothing for a time that makes no sense', () => {
   const now = Date.parse('2027-01-02T00:00:00Z'), says = (lastUsedAt, why = 'So it is.') => U.lastUsed({ lastUsedAt, why }, now)
@@ -269,11 +271,15 @@ test('without rights for the system: one sentence in one place, and a thing of i
   assert.match(U.rightsSays(care), /^4 GB more could go, but it belongs to the system\. This page can only remove/); assert.match(U.rightsSays({ ...care, advice: { ...care.advice, locked: undefined } }), /^This page can only/); assert.equal(U.rightsSays({ ...care, rights: 'all' }), null); assert.equal(U.rightsSays({ advice: care.advice }), null)
   assert.ok(U.beyond(care, care.items[0])); assert.ok(!U.beyond({ items: [] }, care.items[0]), 'an older server: as before'); assert.ok(!U.beyond(care, thing('x', GB, 'keep', { can: false })), 'in use is something else than not allowed')
   const own = R.withNames({ rights: 'own', items: [{ id: 'ollama', label: 'x', sizeBytes: GB }] }).items[0]; assert.equal(own.label, 'Models of Ollama'); const order = R.cleanOrder([own]); assert.match(order.list[0].note, /The program itself stays/); assert.equal(order.word, 'ollama')
+  const held = R.withNames({ items: [thing('ollama', GB, 'keep', { advice: { verdict: 'keep', why: 'open-webui uses it.', usedBy: ['open-webui'] } })] }).items[0]; assert.equal(held.can, false, 'in use and a button to remove it: never'); assert.equal(held.why, 'open-webui uses it.')
   assert.equal(R.withNames({ rights: 'all', items: [{ id: 'ollama', label: 'x' }] }).items[0].label, 'Ollama and its models')
 })
 test('the sentences of the card, without a wrong number, a hole or a long dash', () => {
   const a = thing('a', 7 * GB, 'remove'), b = thing('b', 3 * GB, 'fine'), look = (...sizes) => U.looksSays(answer(sizes.map((n, i) => thing(`l${i}`, n, 'look'))))
-  assert.equal(U.goSays([a]), 'Nothing on the server uses it.'); assert.match(U.goSays([b]), /^It comes back/); assert.match(U.goSays([a, b]), /uses 7 GB of it\. The other 3 GB comes back/)
+  assert.equal(U.goSays([a]), 'Nothing on the server uses it.'); const log = thing('journal', GB, 'fine'), film = thing('join-uploads', GB, 'fine'), pip = thing('pip-cache', 3 * GB, 'fine')
+  assert.equal(U.goSays([pip]), 'These are copies that programs load again when they need them.'); assert.equal(U.goSays([film, log]), 'These are old logs and uploads. They are gone for good, and new ones come.')
+  assert.equal(U.goSays([a, pip, log, film]), 'Nothing on the server uses 7 GB of it. 3 GB are copies that programs load again. 2 GB are old logs and uploads, gone for good.'); for (const t of [U.goSays([log]), U.fillsSays([log]), U.goSays([film]), U.fillsSays([film, b])]) { assert.doesNotMatch(t, /\bload/, 'only copies are loaded again'); assert.match(t, /gone for good/) }
+  assert.equal(U.fillsSays([pip]), 'Programs load their copies again when they need them.'); assert.match(U.fillsSays([pip, log]), /need them\. Old logs are gone for good, and new ones come\.$/)
   assert.match(look(GB), /^One more thing, 1 GB, needs a look from you first\. It stands/); assert.match(look(GB, GB), /^2 more things, 2 GB, need a look/); assert.match(look(null), /^One more thing needs/); assert.equal(look(), null); assert.equal(look(0), null)
   const done = (endedAt, more) => U.lastCleaned([{ kind: 'restart', end: 'done', endedAt: DAYS(0) }, { kind: 'clean', end: 'done', endedAt, freedBytes: GB, ...more }])
   assert.equal(done(DAYS(1 / 480)), 'Last cleaned 3 minutes ago, 1 GB got free.'); assert.equal(done(DAYS(30)), null); assert.equal(done(DAYS(0), { end: null }), null); assert.equal(done(DAYS(0), { freedBytes: 0 }), null); assert.equal(U.lastCleaned(null), null)

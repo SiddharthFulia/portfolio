@@ -62,8 +62,8 @@
 .ad-size { flex: none; font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: rgb(var(--ink-1-c)); }
 .ad-why { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
 .ad-used { display: block; }
-.ad-sign { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; }
-.ad-sign i { width: 16px; height: 16px; border: 2px solid var(--line-strong); border-radius: 50%; }
+.ad-sign { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; }
+.ad-sign i { width: 15px; height: 15px; border: 2px solid var(--line-strong); border-radius: 50%; }
 [data-step="now"] .ad-sign i { border-color: color-mix(in srgb, var(--ad-go) 30%, transparent); border-top-color: var(--ad-go); }
 [data-step="gone"] .ad-sign { background: var(--ad-go); color: rgb(var(--surface-1-c)); }
 [data-step="stays"] .ad-sign { color: rgb(var(--accent-words-c)); }
@@ -84,14 +84,17 @@
 .ad-small .ad-foot { margin-top: 8px; padding-top: 0; }
 .ad-small .ad-foot p { margin: 0; font-size: inherit; }
 
+/* While the card says how far each thing is, the steps at the lower edge take little room on a phone. */
+@media (max-width: 767px), (max-height: 520px) { body:has(.ad-row[data-step]) .cr-log { max-height: min(20vh, 92px); } }
+
 /* ── The same button at the lower edge ── */
 .cr-pick.ad-edge { flex-wrap: nowrap; padding-left: 18px; }
 .cr-pick.ad-edge > p { flex: 1 1 auto; }
 .cr-pick.ad-edge > .ant-btn { flex: none; min-height: 46px; font-weight: 600; }
 
+@media (min-width: 560px) { .ad-do .ant-btn:first-child { flex: 0 1 auto; min-width: 12rem; } }
 @media (min-width: 900px) {
   .ad-lead { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: end; }
-  .ad-do .ant-btn:first-child { flex: 0 1 auto; min-width: 12rem; }
   .ad-group > ul, .ad-wait { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ad-group > ul > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

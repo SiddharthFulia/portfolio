@@ -6,13 +6,17 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Checkbox } from 'antd'
 import { Check, CircleCheck, X } from 'lucide-react'
 import { Bone, Button } from '../../ui'
-import { ago, goSays, lastUsed } from './unused'
+import { ago, fillsSays, goSays, lastUsed } from './unused'
 import { count, size } from './rules'
 import '../house/house.css'
 import './care.css'
 import './advice.css'
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const MB = 1024 ** 2
+/** The number and its unit. On its way to nothing it says 0, not 'under 1'. */
+const parts = (bytes) => size(bytes < MB ? 0 : Math.round(bytes)).split(' ')
 
 /** A number that runs to its new value. */
 function useRun(to) {
@@ -53,7 +57,7 @@ function useSteady(stand) {
 }
 
 function Figure({ name, bytes, strong }) {
-  const [n, unit] = size(Math.round(useRun(bytes))).split(' ')
+  const [n, unit] = parts(useRun(bytes))
   return <div data-strong={strong || undefined}><dt>{name}</dt><dd>{n} <span>{unit}</span></dd></div>
 }
 
@@ -69,7 +73,7 @@ function DiskBar({ bar, idle }) {
       </div>
       <ul className="ad-legend" aria-hidden>
         <li data-part="stays">{idle ? 'Used' : 'Stays'}</li>
-        {bar.unused > 0 && <li data-part="unused">Not used</li>}{bar.back > 0 && <li data-part="back">Comes back</li>}{bar.own > 0 && <li data-part="own">Chosen by you</li>}
+        {bar.unused > 0 && <li data-part="unused">Not used</li>}{bar.back > 0 && <li data-part="back">Fills up again</li>}{bar.own > 0 && <li data-part="own">Chosen by you</li>}
         <li data-part="free">Free</li>
       </ul>
     </div>
@@ -106,7 +110,7 @@ function Group({ name, part, text, rows, ...rest }) {
 }
 
 function Hero({ bytes, children }) {
-  const [n, unit] = size(Math.round(useRun(bytes))).split(' ')
+  const [n, unit] = parts(useRun(bytes))
   return <p className="hs-hero ad-hero">{n}<span><b>{unit}</b> {children}</span></p>
 }
 
@@ -121,10 +125,10 @@ function useLong(on) {
 //   rows      [{ item, step, say }]   step: how far a cleaning is with it, null: none is at work on it
 //   bar       barOf() in unused.js    picks   what can go    chosen   the ids that are ticked
 //   free      the words on the button, null: nothing is chosen
-//   done      bytes, when a cleaning that ended just now left nothing to recommend
+//   done      bytes, when a cleaning that ended just now left nothing to recommend    kept   something stayed
 //   notes     sentences for the foot of the card
 //   onSight   hears whether the button can be seen
-export default function Advice({ stand, rows, names, bar, picks, chosen, free, busy, done, lookedAt, looking, notes, onChoose, onAll, onGo, onAgain, onSight }) {
+export default function Advice({ stand, rows, names, bar, picks, chosen, free, busy, done, kept, lookedAt, looking, notes, onChoose, onAll, onGo, onAgain, onSight }) {
   const box = useSteady(stand === 'asking' ? 'looking' : stand), go = useRef(null), long = useLong(stand === 'looking')
   const some = stand === 'some' || rows.length > 0, first = stand === 'looking' || stand === 'asking'
   const sight = useRef(onSight); sight.current = onSight
@@ -136,7 +140,7 @@ export default function Advice({ stand, rows, names, bar, picks, chosen, free, b
   }, [some])
   const bytes = picks.reduce((n, i) => n + i.sizeBytes, 0)
   const unused = rows.filter((r) => r.item.advice.verdict === 'remove'), back = rows.filter((r) => r.item.advice.verdict === 'fine')
-  const foot = [lookedAt && `Looked at ${ago(lookedAt)}${looking ? ', and being looked at again' : ''}.`, some && !done && 'Right before anything goes, it is looked at once more.'].filter(Boolean).join(' ')
+  const foot = [lookedAt && `Looked at ${ago(lookedAt)}${looking ? ', and being looked at again' : ''}.`, some && bytes > 0 && 'Right before anything goes, it is looked at once more.'].filter(Boolean).join(' ')
 
   const foots = (notes.length > 0 || foot) && <div className="ad-foot">{notes.map((n) => <p key={n}>{n}</p>)}{foot && <p>{foot}</p>}</div>
 
@@ -159,18 +163,18 @@ export default function Advice({ stand, rows, names, bar, picks, chosen, free, b
             <div className="ad-lead">
               <div>
                 <h2 className="text-h3 text-ink-1">{done ? 'Room made' : 'Make room'}</h2>
-                <Hero bytes={done || bytes}>{done ? 'got free' : 'can go'}</Hero>
-                <p className="ad-says">{done ? 'Nothing else is left that nobody uses.' : goSays(picks)}</p>
+                {(done || bytes > 0) && <Hero bytes={done || bytes}>{done ? 'got free' : 'can go'}</Hero>}
+                <p className="ad-says">{bytes > 0 ? goSays(picks) : kept ? 'Nothing more can go right now. What stayed says why.' : busy ? 'The last of it is on its way out.' : 'Nothing else is left that nobody uses.'}</p>
                 <div ref={go} className="ad-do">
-                  {!done && <><Button size="large" variant="primary" disabled={busy || !free} onClick={onGo}>{free ?? 'Nothing chosen'}</Button>
+                  {bytes > 0 && <><Button size="large" variant="primary" disabled={busy || !free} onClick={onGo}>{free ?? 'Nothing chosen'}</Button>
                     <Button size="large" variant="subtle" disabled={busy} onClick={onAll}>{chosen.size ? 'Choose none' : 'Choose all'}</Button></>}
                 </div>
               </div>
-              {bar && <DiskBar bar={bar} idle={!!done} />}
+              {bar && <DiskBar bar={bar} idle={!bytes} />}
             </div>
             <div className="ad-groups">
               <Group name="Not used" part="unused" text="Nothing on the server uses these. Once gone, they are gone for good." rows={unused} chosen={chosen} busy={busy} onChoose={onChoose} />
-              <Group name="Comes back by itself" part="back" text="Copies and logs. Programs write them again when they need them." rows={back} chosen={chosen} busy={busy} onChoose={onChoose} />
+              <Group name="Fills up again" part="back" text={fillsSays(back.map((r) => r.item))} rows={back} chosen={chosen} busy={busy} onChoose={onChoose} />
             </div>
           </>
         ) : (

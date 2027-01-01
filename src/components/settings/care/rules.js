@@ -16,7 +16,7 @@ const NAME = {
 }
 /** Where the site may only remove what is its own, less of a thing goes. */
 const OWN = { ollama: { label: 'Models of Ollama', what: 'Every model it has loaded. The program itself stays.' } }
-export const withNames = (care) => ({ ...care, items: (care.items ?? []).map((i) => ({ ...i, label: NAME[i.id] ?? i.label, ...(care.rights === 'own' && OWN[i.id]) })) })
+export const withNames = (care) => ({ ...care, items: (care.items ?? []).map((i) => ({ ...i, label: NAME[i.id] ?? i.label, ...(care.rights === 'own' && OWN[i.id]), ...(i.advice?.verdict === 'keep' && { can: false, why: i.advice.why ?? i.why }) })) }) // what is in use never gets a button
 
 /** What goes, and what stays, for the question before it. */
 export const WHAT = {

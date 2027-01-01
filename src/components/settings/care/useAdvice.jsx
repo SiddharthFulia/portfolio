@@ -32,7 +32,7 @@ export default function useAdvice({ state, all, gone: measured, busy, ask }) {
 
   const went = new Set(job ? (job.ids ?? []).filter((id) => stepOf(id, job, lines) === 'gone') : []), gone = new Set([...measured, ...went])
   const inUse = stillIn(stayed, care?.advice?.lookedAt), picks = picksOf(care, new Set([...gone, ...inUse]))
-  const here = all.filter((i) => !gone.has(i.id)), chosen = chosenOf(here, picks, touched), picked = here.filter((i) => chosen.has(i.id))
+  const here = all.filter((i) => !gone.has(i.id)), chosen = chosenOf(here, picks, touched), picked = here.filter((i) => chosen.has(i.id)).sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0))
 
   // Things as they were last seen with their reason: the server forgets a thing that is gone, the row stays until the job is put away.
   const seen = useRef(new Map()), base = useRef({ care: null, gone })
@@ -46,12 +46,13 @@ export default function useAdvice({ state, all, gone: measured, busy, ask }) {
     if (job?.kind === 'clean') for (const id of job.ids ?? []) if (!ids.has(id) && seen.current.has(id)) { const step = stepOf(id, job, lines); at.set(id, { item: seen.current.get(id), step, say: step === 'stays' ? lines.findLast((l) => l.step === id)?.say : null }) }
     return [...at.values()].sort((a, b) => b.item.sizeBytes - a.item.sizeBytes)
   }, [care, job, lines, picks.map((i) => i.id).join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const stand = asking ? 'asking' : standOf(care, picks), done = on && job?.end === 'done' && job.kind === 'clean' && !picks.length && job.freedBytes > 0 && rows.length > 0 ? job.freedBytes : null
+  const stand = asking ? 'asking' : standOf(care, picks), over = on && !!job?.end && job.kind === 'clean' && !picks.length && rows.length > 0
+  const done = over && job.freedBytes > 0 ? job.freedBytes : null, kept = over && rows.some((r) => r.step === 'stays')
 
   const touch = (ids, yes) => setTouched((was) => { const next = new Map(was); ids.forEach((id) => next.set(id, yes)); return next })
   const card = (on || (asking && late)) && (
     <Advice stand={stand} rows={on ? rows : []} names={on ? canGo(care.items).sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0)) : []} picks={picks} chosen={chosen} bar={barOf(care?.disk, done ? [] : picked, since)}
-      free={picked.length ? free(picked) : null} busy={busy} done={done} lookedAt={on ? care.advice.lookedAt : null} looking={looking} notes={notes}
+      free={picked.length ? free(picked) : null} busy={busy} done={done} kept={kept} lookedAt={on ? care.advice.lookedAt : null} looking={looking} notes={notes}
       onChoose={(id, yes) => touch([id], yes)} onAll={() => touch((chosen.size ? here : picks).map((i) => i.id), !chosen.size)} onGo={() => ask(picked)} onAgain={look} onSight={setSight} />
   )
   return { card, wait: asking && !late, on, chosen, picked, sight, gone, choose: (id, yes) => touch([id], yes), clear: () => setTouched(afterJob) }

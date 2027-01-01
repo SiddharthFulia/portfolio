@@ -10,22 +10,26 @@ const MB = 1024 ** 2, HOUR = 3_600_000, DAY = 24 * HOUR
 const GOES = new Set(['remove', 'fine'])
 
 /* ── The mark of a row ── */
-const WORDS = { remove: 'Not used', fine: 'Comes back by itself', look: 'Look first', keep: 'Needed' }
+const WORDS = { remove: 'Not used', fine: 'Fills up again', look: 'Look first', keep: 'Needed' }
 const CARE = ['keep', 'look', 'fine', 'remove'] // the most careful one first
-const clean = (name) => { const s = String(name ?? '').replace(/\s+/g, ' ').trim(); return s.length > 28 ? `${s.slice(0, 27)}…` : s }
+const clean = (name) => String(name ?? '').replace(/\s+/g, ' ').trim(), short = (s) => (s.length > 28 ? `${s.slice(0, 27)}…` : s)
 /** 'In use by PM2 and sid-be', and not a dozen names. */
 export function usedSays(names = []) {
   const all = [...new Set((names ?? []).map(clean).filter(Boolean))]
-  return all.length ? `In use by ${inARow(all.length > 2 ? [all[0], `${all.length - 1} more`] : all)}` : WORDS.keep
+  return all.length ? `In use by ${inARow(all.length > 2 ? [short(all[0]), `${all.length - 1} more`] : all.map(short))}` : WORDS.keep
 }
 const mark = (verdict, usedBy) => ({ verdict, text: verdict === 'keep' ? usedSays(usedBy) : WORDS[verdict] })
 export const markOf = (advice) => (advice && Object.hasOwn(WORDS, advice.verdict) ? mark(advice.verdict, advice.usedBy) : null)
-/** Every row of the measured disk has one. What people saved, what the site runs on and the system itself are needed, whatever
-    small part of them may go. The others are what the things in them are; if those differ, the most careful one counts. */
+/** Every row of the measured disk has one. What people saved, what the site runs on and the system itself are needed, or partly
+    needed where something in them may go. The others are what the things in them are; if those differ, the most careful one counts. */
 export function rowMark(group, items = []) {
   if (group.id === 'home') return mark('look')
-  if (['data', 'app', 'system', 'rest'].includes(group.kind) || group.id === 'temp') return mark('keep')
   const inside = items.map((i) => i.advice).filter((a) => markOf(a)).sort((a, b) => CARE.indexOf(a.verdict) - CARE.indexOf(b.verdict))
+  if (['data', 'app', 'system', 'rest'].includes(group.kind) || group.id === 'temp') {
+    const goes = items.filter((i) => i.can && worth(i) && markOf(i.advice) && i.advice.verdict !== 'keep')
+    if (!goes.length) return mark('keep')
+    return sum(goes) < 0.95 * group.sizeBytes ? { verdict: 'keep', text: 'Partly needed' } : markOf(inside[0])
+  }
   return inside.length ? markOf(inside[0]) : mark(group.kind === 'go' ? 'fine' : 'look')
 }
 
@@ -91,11 +95,22 @@ export const refusals = (lines = []) => new Map(lines.filter((l) => l.step && l.
 export const stillIn = (stayed, lookedAt) => new Set([...stayed].filter(([, { at }]) => !(Date.parse(lookedAt) > Date.parse(at))).map(([id]) => id))
 
 /* ── Sentences ── */
+// Of what fills up again only the copies are loaded again. An old log or an uploaded video is gone for good, and that is said.
+const COPIES = new Set(['pip-cache', 'npm-cache', 'apt-cache']), KINDS = { journal: 'old logs', 'old-logs': 'old logs', 'site-logs': 'old logs', 'join-uploads': 'uploads' }
+const isCopy = (i) => COPIES.has(i.id), kindsOf = (items) => inARow([...new Set(items.map((i) => (Object.hasOwn(KINDS, i.id) ? KINDS[i.id] : 'old versions')))].sort())
 export function goSays(picks) {
-  const unused = sum(picks.filter((i) => i.advice.verdict === 'remove')), back = sum(picks.filter((i) => i.advice.verdict === 'fine'))
-  if (!back) return 'Nothing on the server uses it.'
-  if (!unused) return 'It comes back by itself when a program needs it.'
-  return `Nothing on the server uses ${size(unused)} of it. The other ${size(back)} comes back by itself when a program needs it.`
+  const unused = picks.filter((i) => i.advice.verdict === 'remove'), back = picks.filter((i) => i.advice.verdict === 'fine'), copies = back.filter(isCopy), olds = back.filter((i) => !isCopy(i))
+  const only = [unused, copies, olds].filter((l) => l.length).length === 1
+  return [
+    unused.length && (only ? 'Nothing on the server uses it.' : `Nothing on the server uses ${size(sum(unused))} of it.`),
+    copies.length && (only ? 'These are copies that programs load again when they need them.' : `${size(sum(copies))} are copies that programs load again.`),
+    olds.length && (only ? `These are ${kindsOf(olds)}. They are gone for good, and new ones come.` : `${size(sum(olds))} are ${kindsOf(olds)}, gone for good.`),
+  ].filter(Boolean).join(' ')
+}
+/** The same over the group of what fills up again. */
+export function fillsSays(items) {
+  const olds = items.filter((i) => !isCopy(i)), words = olds.length ? kindsOf(olds) : ''
+  return [olds.length < items.length && 'Programs load their copies again when they need them.', words && `${words[0].toUpperCase()}${words.slice(1)} are gone for good, and new ones come.`].filter(Boolean).join(' ')
 }
 /** What the server isn't sure about. It stands in the list below and is never chosen by the page. */
 export function looksSays(care, gone = new Set()) {
