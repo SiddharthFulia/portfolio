@@ -16,18 +16,33 @@ function few({ steps, values }) {
 
 export function runOf(source, { id = null, name = null, at = null, data = null, model = null, task = null, title = null } = {}) {
   const result = source.result ?? source, job = source.job ?? source, slug = job.slug ?? result.slug ?? source.model, table = data ?? (job.data?.X ? job.data : null), f = factsOf({ model: model?.model ?? model, task, data: table, result })
+  const numbers = result.data?.numbers, rows = numbers && f.at?.rows ? Int32Array.from(f.at.rows, (i) => numbers[i]) : f.at?.rows // of a large file: the numbers of the rows in the file, as the server sends them
   return {
     id: id ?? source.id ?? `${slug}-${result.seed}-${Math.round(result.ms ?? 0)}`, name: name ?? source.name ?? title ?? S.nameOfId(slug), model: slug, title, way: result.way ?? job.way ?? null, params: { ...(result.params ?? job.params) }, seed: result.seed ?? job.seed ?? null,
     where: source.where ?? job.where ?? 'browser', task, kind: f.kind, scores: result.scores ?? { train: {}, test: null }, curves: few(curvesOf(source.curves ?? result.curves ?? source.frames)), ms: result.ms ?? null, at: at ?? source.createdAt ?? null,
     data: { title: table?.title ?? source.data?.title ?? null, n: table?.n ?? source.data?.n ?? null, d: table?.d ?? source.data?.d ?? null, target: table?.target?.name ?? null }, n: result.n ?? null,
-    held: f.held && f.at?.y ? { rows: f.at.rows, truth: f.at.y, predictions: f.at.p, n: f.tested } : null, // n: rows that were scored, more than are kept when the file was large
+    held: f.held && f.at?.y ? { rows, truth: f.at.y, predictions: f.at.p, n: f.tested } : null, // n: rows that were scored, more than are kept when the file was large
   }
 }
 
 /** The same training twice: model, way, settings, seed and answers. */
 const told = ({ model, way, params, seed, n }) => JSON.stringify([model, way, Object.entries(params ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)), seed, n])
-const twins = (a, b) => a.seed != null && told(a) === told(b) && equal(a.held?.rows ?? null, b.held?.rows ?? null) && equal(a.held?.predictions ?? null, b.held?.predictions ?? null)
+const twins = (a, b) => {
+  if (a.seed == null || told(a) !== told(b)) return false
+  const x = a.held, y = b.held, both = x && y && (x.rows && y.rows ? shared(x, y) : equal(x.rows ?? null, y.rows ?? null) ? [x, y] : null)
+  return !x && !y ? true : !!both && both[0].predictions.length === both[1].predictions.length && Array.prototype.every.call(both[0].predictions, (v, i) => close(v, both[1].predictions[i]))
+}
+const close = (a, b) => a === b || Math.abs(a - b) <= 2e-5 * Math.max(Math.abs(a), Math.abs(b)) // the server sends 6 digits
 const MAIN = { class: ['accuracy'], number: ['mae', 'rmse', 'r2'], groups: ['silhouette'], other: [] }
+/** The rows both were measured on, when one run sent only every k-th of its answers: then these stand for all. null when they are others. */
+function shared(x, y) {
+  if (equal(x.rows, y.rows)) return [x, y]
+  if (countedOf(x) !== countedOf(y)) return null
+  const [few, many] = x.rows.length < y.rows.length ? [x, y] : [y, x], at = new Map(Array.from(many.rows, (row, i) => [row, i])), on = Array.from(few.rows, (row) => at.get(row))
+  if (on.includes(undefined)) return null
+  const part = { rows: few.rows, truth: few.truth, predictions: on.map((i) => many.predictions[i]), n: countedOf(many) }
+  return few === x ? [x, part] : [part, y]
+}
 const countedOf = (held) => held.n ?? held.truth.length
 const equal = (a, b) => a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]))
 const scoreOf = (run, id) => { const s = run.scores?.test ?? (run.kind === 'class' || run.kind === 'number' ? null : run.scores?.train); return s && Number.isFinite(s[id]) ? s[id] : NaN }
@@ -48,11 +63,12 @@ export function compareRuns(runs, chosen = null, { target = '', scoreNames = SCO
   const against = (a, b) => {
     const x = a.run.held, y = b.run.held
     if (!x || !y || (kind !== 'class' && kind !== 'number')) return { same: false, d: null }
-    if (x.rows && equal(x.rows, y.rows)) return { same: true, part: countedOf(x) > x.truth.length, d: A.duel(x.truth, x.predictions, y.predictions, { classes: kind === 'class', power: 1 }) }
+    const both = x.rows && y.rows && shared(x, y)
+    if (both) { const [u, v] = both; return { same: true, part: countedOf(x) > u.truth.length, d: A.duel(u.truth, u.predictions, v.predictions, { classes: kind === 'class', power: 1 }) } }
     return { same: false, d: kind === 'class' ? A.twoShares(Math.round(a.value * countedOf(x)), countedOf(x), Math.round(b.value * countedOf(y)), countedOf(y)) : null }
   }
   if (best) for (const e of ranked) if (e !== best) e.beside = against(best, e)
-  return { kind, score, list, alike, best, next, twice: !!next && best.value === next.value && twins(best.run, next.run), duel: next?.beside?.d ?? null, same: next?.beside?.same ?? true }
+  return { kind, score, list, alike, best, next, twice: !!next && close(best.value, next.value) && twins(best.run, next.run), duel: next?.beside?.d ?? null, same: next?.beside?.same ?? true }
 }
 
 /** How a setting reads. p: its entry in model.params, or nothing when the model is not at hand. */

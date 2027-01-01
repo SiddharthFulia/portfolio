@@ -91,7 +91,10 @@ export function headStrays(marked, n) {
 /** A large file: the scores count all rows, the pictures a part. */
 export const partly = ({ shown, of }, kind) => (kind ? `The pictures${kind === 'number' ? ' and the comparison with the mean' : ''} use ${big(shown)} of these ${big(of)} rows, picked by chance.` : `Looked at on ${big(shown)} of the ${big(of)} rows it learned from, picked by chance.`)
 export const taken = ({ used, rows }) => `The model worked with ${big(used)} of the ${big(rows)} rows, picked by chance.`
-export const range = ([low, high], what = 'right') => `On other rows like these, expect between ${percent(low, 0)} and ${percent(high, 0)} ${what}.`
+export function range([low, high], what = 'right') {
+  const places = [0, 1].find((n) => percent(low, n) !== percent(high, n)) // of very many rows both ends are the same
+  return `On other rows like these, expect ${places === undefined ? `about ${percent((low + high) / 2, 1)}` : `between ${percent(low, places)} and ${percent(high, places)}`} ${what}.`
+}
 export const explained = (r2, target) => (!ok(r2) ? '' : r2 <= 0 ? `It explains nothing of why ${column(target)} differs from row to row.` : `It explains ${percent(r2, 0)} of the differences in ${column(target)}.`)
 
 /* ── Classes ── */

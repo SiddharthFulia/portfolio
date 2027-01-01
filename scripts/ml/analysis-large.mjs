@@ -53,6 +53,26 @@ export default ({ A, is, yes, same, loadSet }) => {
       yes(`it took a part (${r.stream.used} of ${r.stream.rows})`, r.stream.sampled && r.stream.used < ROWS); is('the head counts its own rows', f.head, ref.head); is('no part: every scored row is there', f.part, null); yes(`it says so: ${f.small}`, f.small.includes(big(r.stream.used)) && f.small.includes(big(ROWS)))
       const text = partOf({ facts: f, model, page: await load('kernel-svm', 'page'), data: r.data, result: r, name: 'Large' }).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); yes('and the report', text.includes(`Rows ${big(ROWS)}, of which ${big(r.stream.used)} were picked by chance: `))
     },
+    'large: as the server sends it': async () => {
+      // like thin() of the server: no rows, their numbers in the file, the truth as y, 6 digits, every k-th answer when there are very many
+      const six = (v) => Number(v.toPrecision(6)), sent = (r, k) => { const some = (l, w = 1) => l && Array.from({ length: Math.ceil(l.length / w / k) * w }, (_, i) => six(l[Math.floor(i / w) * k * w + (i % w)])), test = r.rows.test; return JSON.parse(JSON.stringify({ slug: r.slug, params: r.params, way: r.way, seed: r.seed, n: r.n, steps: r.steps, ms: r.ms, scores: r.scores, scored: r.scored, stream: r.stream && { ...r.stream, confusion: r.stream.confusion && Array.from(r.stream.confusion) }, seen: { rows: r.seen.rows, confusion: null },
+        rows: { train: null, test: some(Array.from(test, (i) => r.data.numbers[i])) }, held: { rows: r.held.rows, every: k, confusion: r.held.confusion && Array.from(r.held.confusion), predictions: some(r.held.predictions), proba: some(r.held.proba, r.classes || 1), y: some(Array.from(test, (i) => r.data.y[i])) } })) }
+      for (const [slug, id, options] of MODELS.filter((m) => m[0] !== 'k-means')) for (const k of [1, 3]) {
+        const model = await load(slug, 'model'), data = await loadSet(id, { rows: ROWS }), r = await stream(model, data, options), got = sent(r, k), names = { classes: data.classes, target: data.target?.name ?? data.target }, here = factsOf({ model, data: r.data, result: r, names })
+        for (const [how, table] of [['without a table', null], ['with the first rows of it', { ...data, X: data.X.slice(0, 500 * data.d), y: data.y.slice(0, 500), n: 500 }]]) {
+          const f = factsOf({ model, data: table, result: got, names }), where = `${slug}, every ${k}, ${how}`
+          is(`${where}: the same head`, f.head, here.head); is(`${where}: the same scores`, f.scores.map((s) => s.text).join(), here.scores.map((s) => s.text).join()); is(`${where}: all rows count`, f.part?.of, here.part.of); is(`${where}: what is shown`, f.part.shown, f.at.n); is(`${where}: of each k-th`, f.at.n, Math.ceil(here.at.n / k))
+          yes(`${where}: answers, truth and numbers belong together`, [0, 5, f.at.n - 1].every((i) => Math.abs(data.y[f.at.rows[i]] - f.at.y[i]) < 1e-4 && f.rowName(i) === here.rowName(i * k))); yes(`${where}: the yardstick`, !!f.scores[0].than)
+          const run = (r, id) => runOf({ job: { slug, params: r.params, seed: 1 }, result: r }, { id, name: id, task: model.task, model, data }), C = compareRuns([run(r, 'here'), run(got, 'there')]); yes(`${where}: beside the run in the browser it is the same training, on the same rows`, C.alike && C.same && C.twice)
+        }
+      }
+      // an ordinary run whose table is gone, and one whose answers were too many to send
+      for (const [slug, id] of [['linear-regression', 'concrete'], ['logistic-regression', 'penguins']]) {
+        const model = await load(slug, 'model'), data = await loadSet(id), r = await runModel(model, { data, seed: 1, look: false }).result, y = Array.from(r.rows.test, (i) => data.y[i]), names = { classes: data.classes, target: data.target?.name }, here = factsOf({ model, data, result: r, names })
+        const all = { ...r, held: { ...r.held, every: 1, y } }, f = factsOf({ model, result: all, names }); is(`${slug}: the table is gone, the head stays`, f.head, here.head); yes(`${slug}: with its answers`, f.at.y && f.scores[0].than)
+        const bare = factsOf({ model, result: { ...r, rows: null, held: { rows: r.held.rows, every: 1, predictions: null, proba: null, y: null } }, names }); yes(`${slug}: only scores are left: ${bare.head}`, bare.head.startsWith(`On ${r.held.rows} rows the model has not seen, it `) && bare.head.endsWith('.') && !odd(bare.head)); yes(`${slug}: and the first is the one of the head`, bare.head.includes(bare.scores[0].text) || slug === 'linear-regression' && bare.scores[0].id === 'mae')
+      }
+    },
     'large: a table of which a part was drawn': async () => {
       const model = await load('logistic-regression', 'model'), all = await loadSet('moons-large', { rows: 20000 }), data = sampleOf(all, 3000), result = await runModel(model, { data, seed: 1, look: false }).result, f = factsOf({ model, data, result })
       yes(`it says so: ${f.small}`, f.small.includes('3,000 of the 20,000 rows')); yes('rows keep their number in the table', f.rowName(5) === `row ${big(data.rows[f.at.rows[5]] + 1)}`); is('no part', f.part, null)

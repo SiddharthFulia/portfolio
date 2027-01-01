@@ -22,8 +22,10 @@ const nameOf = (c, i) => String(c?.name ?? c ?? `x${i + 1}`)
 function part(answers, rows, data, k) {
   const p = list(answers?.predictions)
   if (!p?.length) return null
-  const n = p.length, ids = rows?.length >= n ? Int32Array.from(rows.slice?.(0, n) ?? rows) : null
-  let y = list(answers.truth)
+  // the server sends the truth along as y, and of very many answers only every k-th
+  const n = p.length, k1 = answers.every > 1 && rows?.length > n ? answers.every : 1, ids = rows?.length >= n ? Int32Array.from({ length: n }, (_, i) => rows[i * k1]) : null
+  let y = list(answers.truth ?? answers.y)
+  if (y && y.length !== n) y = null
   if (!y && ids && data?.y && ids.every((i) => i < data.n)) y = Float64Array.from(ids, (i) => data.y[i])
   const P = k > 1 && answers.proba?.length === n * k ? list(answers.proba) : null
   return { rows: ids, y, p, P, n }
@@ -67,13 +69,13 @@ const WHAT = {
  */
 export function factsOf({ model = null, task = null, data = null, result, names = null }) {
   const { stream } = result
-  if (stream) data = result.data ?? (data && { ...data, X: null, y: null }) // other rows than these would be taken for the truth
+  if (stream) data = result.data ?? (data && { ...data, X: null, y: null, rows: null, numbers: null }) // other rows than these would be taken for the truth
   const classes = (names?.classes ?? (Array.isArray(data?.classes) ? data.classes : null))?.map(S.shown) ?? null, sc = result.scores?.test ?? result.scores?.train ?? {}, has = (...ids) => ids.some((id) => sc[id] !== undefined)
   const aim = model?.needs ? aimOf(model, { classes: classes ?? result.classes }) : null
   task = model?.task ?? task
   // what the model learns; without the model what its scores say, since some can learn both; at last its task
   const supposed = aim === 'class' || aim === 'number' ? aim : task === 'clustering' || has('silhouette') ? 'groups' : aim ? 'other' : has('accuracy') ? 'class' : has('r2', 'mae', 'rmse') ? 'number' : { classification: 'class', regression: 'number' }[task] ?? 'other'
-  const partsOf = (k) => { const held = part(result.held, result.rows?.test, data, k), seen = part(result.seen, result.rows?.train, data, k); return { held, seen, at: held ?? seen } }, many = classes?.length || result.classes || 0
+  const partsOf = (k) => { const held = part(result.held, result.rows?.test, data, k), seen = part(result.seen, result.rows?.train, data, k); return { held, seen, at: held ?? (result.scores?.test ? null : seen) } }, many = classes?.length || result.classes || 0
   // Some models learn without an answer and are still measured against one. Whether theirs are answers to the column of the table shows in the scores: only then do both agree.
   const kind = aim === 'class' || aim === 'number' || supposed === 'groups' ? supposed : ['class', 'number'].find((e) => agrees(e, partsOf(0).at, sc, data, result)) ?? (aim || partsOf(0).at?.y ? 'other' : supposed)
   const k = kind === 'class' ? many : 0, { held, seen, at } = partsOf(k)
@@ -83,7 +85,8 @@ export function factsOf({ model = null, task = null, data = null, result, names 
     options: (data?.columns ?? []).map((c) => (c?.kind === 'class' ? c.classes?.map(S.shown) ?? null : null)), model, data, result,
     rowName: (i) => `row ${(((data?.numbers ?? data?.rows)?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, near: null, part: null, from: null, tested: at?.n ?? 0, guess: null, duel: null, r: null, all: null, g: null, head: '', note: '', scores: [],
   }
-  const counted = held && stream ? result.scored?.test ?? 0 : 0, M = stream?.confusion
+  const thinned = held && result.held.every > 1 ? result.held.rows : 0, counted = held ? Math.max(stream ? result.scored?.test ?? 0 : 0, thinned) : 0, M = stream?.confusion ?? (thinned ? result.held.confusion : null)
+  if (!at && result.scores?.test) f.tested = result.scored?.test || result.held?.rows || 0
   if (at && counted > at.n) Object.assign(f, { part: { shown: at.n, of: counted }, tested: counted })
   else if (at && !held && stream && !stream.sampled && result.n?.train > at.n) f.part = { shown: at.n, of: result.n.train }
   const known = scoresOf(model), score = (id, extra = {}) => { const v = extra.value ?? sc[id], how = known[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
@@ -119,7 +122,9 @@ export function factsOf({ model = null, task = null, data = null, result, names 
   } else {
     for (const id of Object.keys(sc).slice(0, 4)) score(id)
     const main = f.scores[0], end = result.steps ? `The training ended after ${S.count(result.steps, 'step')}.` : ''
-    f.head = main ? `${main.label}: ${main.text}.` : end || 'The training has ended.'; if (main && end) f.note = end
+    const off = kind === 'number' && sc.mae !== undefined, share = kind === 'class' && sc.accuracy !== undefined, on = result.scores?.test ? (f.tested ? `${S.count(f.tested)} the model has not seen` : 'rows the model has not seen') : 'the rows it learned from'
+    if (off) f.scores.sort((a, b) => (b.id === 'mae') - (a.id === 'mae'))
+    f.head = off ? `On ${on}, it is off by ${S.value(sc.mae, target)} on average.` : share ? `On ${on}, it names ${S.percent(sc.accuracy)} right.` : main ? `${main.label}: ${main.text}` : end || 'The training has ended.'; if (main && end) f.note = end
     if (kind !== 'other' && !at) f.note = 'The single answers of this run were not kept, so only its scores can be shown.'
   }
   if (aim === 'none' && kind !== 'other' && kind !== 'groups') for (const id of Object.keys(sc)) if (f.scores.length < 4 && !f.scores.some((s) => s.id === id)) score(id)
