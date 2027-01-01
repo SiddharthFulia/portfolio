@@ -5,14 +5,13 @@ import { Button } from '../../../components/ui'
 import { finished } from '../../../lib/finished'
 import { saveBlob } from '../../../lib/saveFile'
 import { num } from '../../stage/fmt.js'
-import { csvOf } from './csv.js'
 import { many, plural } from './facts.js'
 import { Trouble } from './others'
-import { cells, prepare, readTable } from '../../data/import.js'
+import { cells, prepare, readTable, withColumns } from '../../data/import.js'
 
 const PART = 20000, clean = (name) => String(name).replace(/\.[a-z]{2,5}$/i, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'table'
 
-/** The answers for every row of a table that the recipe can use: { columns: [{ name, get(row) → text }], n }. */
+/** The answers for every row of a table that the recipe can use: { columns: [{ name, get(row) → text or number }], n }. */
 export async function answersFor({ run, table, recipe, task, classes, onShare }) {
   const keep = { ...recipe, target: null, columns: recipe.columns.map((c) => (c.fill === null ? { ...c, fill: NaN } : c)) } // a row with a gap stays in its place, without an answer
   const { data: d } = prepare(table, keep), { X, n } = d, values = new Float64Array(n), proba = classes && task === 'classification' ? new Float32Array(n * classes.length) : null
@@ -25,12 +24,13 @@ export async function answersFor({ run, table, recipe, task, classes, onShare })
     if (got.proba && sure) proba.set(got.proba, from * classes.length); else sure = false
     onShare?.((from + rows) / n)
   }
-  const say = (i) => (!good[i] ? '' : classes && task === 'classification' ? classes[values[i]] : task === 'regression' ? String(+values[i].toPrecision(8)) : task === 'anomaly' ? (values[i] ? 'unusual' : 'usual') : values[i] < 0 ? '' : `group ${values[i] + 1}`)
+  const say = (i) => (!good[i] ? '' : classes && task === 'classification' ? classes[values[i]] : task === 'regression' ? +values[i].toPrecision(8) : task === 'anomaly' ? (values[i] ? 'unusual' : 'usual') : values[i] < 0 ? '' : `group ${values[i] + 1}`)
   const columns = [{ name: `${recipe.target?.name && (task === 'classification' || task === 'regression') ? `${recipe.target.name} ` : ''}(model)`, get: say }]
-  if (sure) classes.forEach((c, k) => columns.push({ name: `chance of ${c}`, get: (i) => (good[i] ? proba[i * classes.length + k].toFixed(4) : '') }))
+  if (sure) classes.forEach((c, k) => columns.push({ name: `chance of ${c}`, get: (i) => (good[i] ? Number(proba[i * classes.length + k].toFixed(4)) : '') }))
   return { columns, n }
 }
 
+const fileOf = (table, { columns, n }) => withColumns(table, columns.map(({ name, get }) => ({ name, values: Array.from({ length: n }, (_, i) => get(i)) })))
 /** Without `table` (a run of another day, a large file, a model out of a file) there are no answers to take along. */
 export default function Take({ run, table, recipe, fields, classes, task, slug, title, name }) {
   const pick = useRef(null), [busy, setBusy] = useState(null), [second, setSecond] = useState(null), [trouble, setTrouble] = useState(null)
@@ -44,7 +44,8 @@ export default function Take({ run, table, recipe, fields, classes, task, slug, 
     const saved = { made: 'siddharthfulia.com/ml', v: 1, model: slug, title, way: run.result.way, params: run.result.params, seed: run.result.seed, scores: run.result.scores, name, task, fields, recipe, state: await run.save() }
     saveBlob(new Blob([JSON.stringify(saved)], { type: 'application/json' }), `${file}.json`)
   })
-  const answers = guard('answers', async () => saveBlob(csvOf(table, (await answersFor({ run, table, recipe, task, classes })).columns), `${file}.csv`))
+  const answers = guard('answers', async () => saveBlob(await fileOf(table, await answersFor({ run, table, recipe, task, classes })), `${file}.csv`))
+  const again = guard('again', async () => saveBlob(await fileOf(second.table, second), `${clean(second.name)}-${clean(title)}.csv`))
   const open = (f) => guard('second', async () => {
     const other = await readTable(f, { name: f.name }), got = await answersFor({ run, table: other, recipe, task, classes })
     setSecond({ name: f.name, table: other, ...got })
@@ -72,10 +73,10 @@ export default function Take({ run, table, recipe, fields, classes, task, slug, 
       {second && (
         <div className="mlst-wide mlst-second">
           <header><h3 className="text-h3">{second.name}</h3><p className="ml-small">{plural(second.n, 'row')} answered</p>
-            <Button variant="tonal" icon={<Download size={17} />} className="!min-h-[44px]" onClick={() => saveBlob(csvOf(second.table, second.columns), `${clean(second.name)}-${clean(title)}.csv`)}>Download this table</Button></header>
+            <Button variant="tonal" icon={<Download size={17} />} className="!min-h-[44px]" loading={busy === 'again'} onClick={again}>Download this table</Button></header>
           <div className="ml-well mlst-few" tabIndex={0} role="region" aria-label="The first rows with their answers">
             <table><thead><tr>{[...second.columns.slice(0, 4), ...second.table.columns.slice(0, 8)].map((c, j) => <th key={j} data-new={j < Math.min(4, second.columns.length) || undefined}>{c.name}</th>)}</tr></thead>
-              <tbody>{cells(second.table, 0, 6).map((r, i) => <tr key={i}>{second.columns.slice(0, 4).map((c, j) => <td key={j} data-new><b>{c.get(i) || '–'}</b></td>)}{r.slice(0, 8).map((v, j) => <td key={`c${j}`}>{Number.isFinite(Number(v)) && v !== '' ? num(Number(v), 5) : v}</td>)}</tr>)}</tbody></table>
+              <tbody>{cells(second.table, 0, 6).map((r, i) => <tr key={i}>{second.columns.slice(0, 4).map((c, j) => <td key={j} data-new><b>{typeof c.get(i) === 'number' ? num(c.get(i), 5) : c.get(i) || '–'}</b></td>)}{r.slice(0, 8).map((v, j) => <td key={`c${j}`}>{Number.isFinite(Number(v)) && v !== '' ? num(Number(v), 5) : v}</td>)}</tr>)}</tbody></table>
           </div>
         </div>
       )}
