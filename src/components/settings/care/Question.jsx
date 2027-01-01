@@ -10,7 +10,7 @@ import './care.css'
 
 const SHOWN = 12 // things with a line of their own; a trash can hold hundreds
 
-function Inside({ order, begin, onMode, onClose }) {
+function Inside({ order, begin, onMode, onInstead, onClose }) {
   const [locked, setLocked] = useState(() => !hasKey()), [password, setPassword] = useState(''), [word, setWord] = useState('')
   const [busy, setBusy] = useState(false), [wrong, setWrong] = useState(order.wrong ?? null)
   const id = useId(), first = useRef(null), secret = useRef(null), on = useRef(true)
@@ -65,18 +65,20 @@ function Inside({ order, begin, onMode, onClose }) {
         </div>
       )}
       <p role="alert" className="cr-wrong">{wrong && trouble(wrong)}</p>
-      <div className="cr-ask-end">
+      <div className="cr-ask-end" data-safer={order.instead ? '' : undefined}>
         <Button size="large" ref={(el) => { if (!locked && !order.word) first.current = el }} onClick={() => onClose(false)}>Cancel</Button>
         <Button size="large" htmlType="submit" variant={look} loading={busy} disabled={!ready}>{ok}</Button>
+        {order.instead && <Button size="large" variant="primary" disabled={busy} onClick={onInstead}>{order.instead}</Button>}
       </div>
     </form>
   )
 }
 
 /** `order` from rules.js, work.js or pc.js, null: no question. `begin(order, password)` carries it out. When it has
-    `modes`, one is chosen here with onMode(mode), and the next order comes with what that means. onDone() comes when the job has begun and the question is gone: before
+    `modes`, one is chosen here with onMode(mode), and the next order comes with what that means. `instead` names something
+    safer, and onInstead() asks about that. onDone() comes when the job has begun and the question is gone: before
     that, its window would take the focus back. */
-export default function Question({ order, begin = beginJob, onMode, onClose, onDone }) {
+export default function Question({ order, begin = beginJob, onMode, onInstead, onClose, onDone }) {
   const last = useRef(null), begun = useRef(false)
   if (order) last.current = order
   const close = (did, gone) => { // gone: it was closed while the server was still thinking, and another question may be open by now
@@ -86,7 +88,7 @@ export default function Question({ order, begin = beginJob, onMode, onClose, onD
   const closed = () => { if (begun.current) { begun.current = false; onDone?.() } }
   return (
     <Modal open={!!order} title={last.current?.title} footer={null} centered width={last.current?.modes ? 620 : 520} destroyOnHidden onCancel={() => close(false)} afterClose={closed} className="cr-modal">
-      {last.current && <Inside order={last.current} begin={begin} onMode={onMode} onClose={close} />}
+      {last.current && <Inside order={last.current} begin={begin} onMode={onMode} onInstead={onInstead} onClose={close} />}
     </Modal>
   )
 }

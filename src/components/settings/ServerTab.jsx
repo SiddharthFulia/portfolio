@@ -170,7 +170,7 @@ export default function ServerTab({ onStorage }) {
                   <Before jobs={jobs} items={care.items} />
                 </>}
       <Dock care={state} mine={mine} ending={work?.ending} low={!!work && isRestart(job)} onForce={() => open({ now: true })} />
-      <Question order={order} begin={order?.pc ? press : order?.force ? force : begin} onMode={(mode) => setAsk((was) => ({ ...was, mode, wrong: null }))} onDone={() => { if (last.current.pc) toPc(last.current.pc[1]); else toWork() }} onClose={() => setAsk(null)} />
+      <Question order={order} begin={order?.pc ? press : order?.force ? force : begin} onMode={(mode) => setAsk((was) => ({ ...was, mode, wrong: null }))} onInstead={() => open({ pc: ['restart', 'script'], mode: 'normal' })} onDone={() => { if (last.current.pc) toPc(last.current.pc[1]); else toWork() }} onClose={() => setAsk(null)} />
     </div>
   )
 }
