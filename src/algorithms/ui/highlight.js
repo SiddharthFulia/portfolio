@@ -28,7 +28,7 @@ export function highlight(code, lang) {
   return lines
 }
 
-const ACROSS = { python: /\"{3}|'{3}/, others: /\/\*|`/ } // what may go on over the end of a line
+const ACROSS = { python: /"{3}|'{3}/, others: /\/\*|`/ } // what may go on over the end of a line
 /** The same for somebody who types: every line keeps its pieces until its own text changes. */
 export function colours(lang) {
   let kept = new Map()
