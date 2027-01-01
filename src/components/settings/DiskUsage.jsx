@@ -2,12 +2,16 @@
 // group, largest first, and a list that says for each whether it can go. The server
 // measures only when asked, because that takes minutes (services/admin/diskUsage.js
 // there). `usage` is missing from an older server; then the bar shows used and free.
+// `care` (care/useCleaning.jsx) puts what can be cleaned into the rows, null: nothing can.
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, RotateCw, ScanSearch } from 'lucide-react'
 import { notice } from '../../lib/notice'
 import { adminDiskMeasure } from '../../api/ai'
 import { Button } from '../ui'
+import CleanLines from './care/Clean'
+import HomeFolder from './care/HomeFolder'
+import { itemsOf, leftOver } from './care/rules'
 
 const ASK_MS = 3000
 const FEW = 8                  // groups that always have a row
@@ -39,9 +43,10 @@ function ago(iso) {
 const Swatch = ({ color }) => <span aria-hidden className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: color }} />
 const Path = ({ children }) => <span className="font-mono text-[11px] [overflow-wrap:anywhere]">{children}</span>
 
-function Group({ g, used, size, on }) {
+function Group({ g, used, size, on, care }) {
+  const items = care ? itemsOf(g.id, care.items) : [], names = !!care && g.id === 'home' // a list of names needs the whole width
   return (
-    <li className="border-t border-line py-1">
+    <li className={`border-t border-line py-1 ${names ? 'lg:col-span-2' : ''}`}>
       <div className={`-mx-2 flex h-full gap-2.5 rounded-lg px-2 py-2 transition-colors ${on ? 'bg-ink-1/[0.06]' : ''}`}>
         <Swatch color={kindOf(g).color} />
         <div className="min-w-0 flex-1">
@@ -57,18 +62,20 @@ function Group({ g, used, size, on }) {
             <ul className="mt-1.5 space-y-0.5 text-ink-3">
               {g.parts.map((p) => (
                 <li key={p.path || 'others'} className="flex items-baseline justify-between gap-3">
-                  {p.path ? <Path>{p.path}</Path> : <span className="text-[11px]">{p.count === 1 ? 'One large item, its name is not shown' : `${p.count} large items, their names are not shown`}</span>}<span className="shrink-0 whitespace-nowrap text-[11px]">{size(p.sizeBytes)}</span>
+                  {p.path ? <Path>{p.path}</Path> : <span className="text-[11px]">{p.count === 1 ? 'One large item' : `${p.count} large items`}{!care && (p.count === 1 ? ', its name is not shown' : ', their names are not shown')}</span>}<span className="shrink-0 whitespace-nowrap text-[11px]">{size(p.sizeBytes)}</span>
                 </li>
               ))}
             </ul>
           ) : g.paths.length > 0 && <p className="mt-1 text-ink-3"><Path>{g.paths.join(', ')}</Path></p>}
+          {items.length > 0 && <CleanLines items={items} care={care} alone />}
+          {names && <HomeFolder ask={care.order} busy={care.busy} turn={care.turn} />}
         </div>
       </div>
     </li>
   )
 }
 
-export default function DiskUsage({ disk, usage, size, onAsk }) {
+export default function DiskUsage({ disk, usage, size, onAsk, care = null }) {
   const [on, setOn] = useState(null)
   const [all, setAll] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -100,6 +107,7 @@ export default function DiskUsage({ disk, usage, size, onAsk }) {
   const kinds = KINDS.map((k) => ({ ...k, bytes: groups.reduce((sum, g) => sum + (kindOf(g).id === k.id ? g.sizeBytes : 0), 0) })).filter((k) => k.bytes)
   const news = result ? disk.usedBytes - result.usedBytes : 0
   const missing = result ? result.groups.filter((g) => !g.measured) : []
+  const others = care ? leftOver(groups.map((g) => g.id), care.items) : []
 
   return (
     <div className={`space-y-4 ${COLORS}`}>
@@ -149,12 +157,12 @@ export default function DiskUsage({ disk, usage, size, onAsk }) {
         <div>
           {Math.abs(news) >= NEWS && <p className="mb-1 text-[13px] text-ink-2">Since then {size(Math.abs(news))} {news > 0 ? 'more is used' : 'became free'}.</p>}
           {missing.length > 0 && <p className="mb-1 text-[13px] text-ink-2">The time was up before everything was measured. Not finished: {missing.map((g) => g.label).join(', ')}. Their room counts as not assigned.</p>}
-          <ul id={listId} className="grid gap-x-10 lg:grid-cols-2">
-            {(all ? groups : rows).map((g) => <Group key={g.id} g={g} used={result.usedBytes} size={size} on={g.id === on} />)}
+          <ul id={listId} className="grid gap-x-10 [grid-auto-flow:dense] lg:grid-cols-2">
+            {(all ? groups : rows).map((g) => <Group key={g.id} g={g} used={result.usedBytes} size={size} on={g.id === on} care={care} />)}
           </ul>
           {rest.length > 0 && (
             <Button variant="subtle" onClick={() => setAll(!all)} aria-expanded={all} aria-controls={listId} icon={<ChevronDown size={16} className={all ? 'rotate-180' : ''} />} className="!min-h-11 !px-0">
-              {all ? 'Hide the small ones' : `${rest.length} small ones, together ${size(rest.reduce((sum, g) => sum + g.sizeBytes, 0))}`}
+              {all ? rest.length === 1 ? 'Hide the small one' : 'Hide the small ones' : `${rest.length === 1 ? 'One small one,' : `${rest.length} small ones, together`} ${size(rest.reduce((sum, g) => sum + g.sizeBytes, 0))}`}
             </Button>
           )}
           {result.unreadableCount > 0 && (
@@ -163,6 +171,14 @@ export default function DiskUsage({ disk, usage, size, onAsk }) {
               <ul className="space-y-0.5 pb-1 pl-6 text-ink-3">{result.unreadable.map((p) => <li key={p.path}>{p.inside > 0 && <span className="text-[11px]">{p.inside} inside </span>}<Path>{p.path}</Path></li>)}</ul>
             </details>
           )}
+        </div>
+      )}
+
+      {others.length > 0 && (
+        <div className="border-t border-line pt-3">
+          <h3 className="text-sm font-medium text-ink-1">{result ? 'Also to clean' : 'What can be cleaned'}</h3>
+          {!result && <p className="mt-0.5 text-[13px] text-ink-2">Once the disk is measured, each of them shows what it frees.</p>}
+          <CleanLines items={others} care={care} />
         </div>
       )}
     </div>
