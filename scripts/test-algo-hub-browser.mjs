@@ -296,12 +296,12 @@ const PARTS = {
     clean(); const q = await open('/player', { key: null }); await q.waitForSelector('.pl-progress'); await q.waitForTimeout(2500); say(!await q.locator('.am-player').count(), 'nothing of it for somebody who never solved one'); await close(q, '/player of somebody new')
   },
 
-  // Every view in five widths and both themes: nothing wider than the page, all in one line with the
+  // Every view in five widths and on a phone on its side, in both themes: nothing wider than the page, all in one line with the
   // heading, and for a finger nothing lower than 44 px.
   async looks() {
     clean(); past(); for (let i = 0; i < 400; i++) state.others.stars[all[(i * 7) % all.length].slug] = 1 + (i * i) % 1300
     const views = { hub: '/algorithms', set: '/algorithms?view=problems', starred: '/algorithms?view=starred', history: '/algorithms?view=history', found: '/algorithms?q=tree', topic: '/algorithms/problems/graph-search', player: '/player' }
-    for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1366, 768], [1920, 1080]]) for (const theme of ['dark', 'light']) {
+    for (const [w, h] of [[320, 640], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]]) for (const theme of ['dark', 'light']) {
       const wrong = []
       for (const [name, path] of Object.entries(views)) {
         const p = await open(path, { w, h, theme, still: w === 768 }); await ready(p); await p.waitForSelector({ hub: '.tp-hub-topic', set: '.tp-line', starred: '.tp-line', history: '.am-run', found: '.tp-hub-hit', topic: '.tp-line', player: '.am-player .am-run' }[name]); await p.waitForTimeout(name === 'hub' ? 900 : 700)
@@ -316,6 +316,7 @@ const PARTS = {
           return out
         }, [w < 900])
         const none = await bare(p); if (none.length) wrong.push(`${name}: no style for ${none.join(', ')}`)
+        if (h < 480 && name !== 'topic' && name !== 'player') { const low = await p.locator('.tp-hub-bar').evaluate((e) => e.getBoundingClientRect().bottom); if (low > h * 0.72) wrong.push(`${name}: search and views end at ${Math.round(low)} of ${h} px`) }
         if (is.over > 0) wrong.push(`${name} is ${is.over} px wider than the window`)
         if (is.low.length) wrong.push(`${name}: low ${[...new Set(is.low)].slice(0, 4).join(' | ')}`)
         if (is.cut.length) wrong.push(`${name}: cut ${[...new Set(is.cut)].slice(0, 4).join(' | ')}`)
