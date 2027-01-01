@@ -537,7 +537,7 @@ export default function GameShell({
     >
       {/* ── Top bar ───────────────────────────────── */}
       <header data-chrome className="game-bar sticky top-0 z-40 backdrop-blur-md bg-bg/70 border-b border-line">
-        <div className="px-2 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2 sm:gap-3">
+        <div className="px-2 md:px-4 py-1.5 sm:py-2 flex items-center gap-2 md:gap-3">
           <Link
             to="/codex"
             aria-label="Back to all games"
