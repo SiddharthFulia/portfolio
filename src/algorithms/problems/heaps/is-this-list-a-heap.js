@@ -28,7 +28,7 @@ export default {
   ],
   limits: [
     { is: '0 to 100,000 values', so: 'The tree has at most 17 levels. Comparing each value with everything above it stays below 2 million steps.' },
-    { is: 'Each value between -1,000,000,000 and 1,000,000,000', so: 'Compare two values directly. Their difference can reach 2,000,000,000, which only just fits into 32 bits.' },
+    { is: 'Each value between -1,000,000,000 and 1,000,000,000', so: 'Ask which of two is larger, do not subtract them. They can lie 2 billion apart, close to the limit of 32 bits.' },
   ],
   hints: [
     'Write the list down as a tree. Which values does the rule compare, and which does it say nothing about?',
