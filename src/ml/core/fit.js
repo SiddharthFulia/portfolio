@@ -14,10 +14,16 @@ export function fitTo(points, { air = 0.08, square = false } = {}) {
   return { x0: x0 - w * air, x1: x1 + w * air, y0: y0 - h * air, y1: y1 + h * air };
 }
 
-/** At most `most` row numbers at even distances: what a picture shows of many rows. */
+/**
+ * At most `most` row numbers, one out of each of as many equal stretches: what a picture shows of many rows. Never the same place in every stretch:
+ * where the classes of a table take turns, even distances would give rows of one class only.
+ */
 export function someRows(n, most = 1200) {
   const k = Math.min(n, most);
-  return Int32Array.from({ length: k }, (_, i) => Math.floor((i * n) / k));
+  return Int32Array.from({ length: k }, (_, i) => {
+    const from = Math.floor((i * n) / k), to = Math.floor(((i + 1) * n) / k);
+    return from + Math.floor(((i * 0.6180339887498949) % 1) * (to - from));
+  });
 }
 
 /** Columns i and j of X as the points of a plane: { x, y }. */

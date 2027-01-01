@@ -519,6 +519,11 @@ async function core() {
   const r = makeRng(7), rnd = (n) => Float64Array.from({ length: n }, () => r.normal()), far = (a, b) => a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0);
   const a = makeRng('x'), b = makeRng('x'); a.next(); ok(a.fork('y').next() === b.fork('y').next(), 'rng: a fork depends on what was drawn before'); ok(makeRng(1).next() !== makeRng(2).next(), 'rng: two seeds give the same');
   ok(new Set(r.some(50, 20)).size === 20 && new Set(r.order(50)).size === 50, 'rng: some or order repeats numbers');
+  for (const most of [60, 300, 400, 1200]) for (const times of [0.5, 1, 1.05, 1.5, 2, 3, 4, 10, 40, 1000]) {      // the classes of a table may take turns, and a picture has to show them all
+    const n = Math.round(most * times), rows = F.someRows(n, most), k = Math.min(n, most);
+    ok(rows.length === k && new Set(rows).size === k && rows[0] === 0 && rows.every((v, i) => v < n && (!i || v > rows[i - 1]) && (n > most || v === i)), `someRows ${most} of ${n}: a row twice, outside or out of order`);
+    for (const c of [2, 3, 4, 5, 10]) { const share = Array(c).fill(0); rows.forEach((v) => share[v % c]++); ok(share.every((s) => Math.abs(s / k - 1 / c) < 0.2 && s > 0), `someRows ${most} of ${n}, ${c} classes in turns: ${share}`); }
+  }
   for (const [m, n] of [[8, 5], [5, 8], [60, 40], [1, 1], [3, 1], [1, 4], [40, 40]]) {
     const A = rnd(m * n), { U, s, Vt, k } = L.svd(A, m, n), q = L.qr(A, m, n);
     ok(far(L.matMul(U, Float64Array.from(Vt, (v, i) => v * s[Math.floor(i / n)]), m, k, n), A) < 1e-12 && far(L.gram(U, m, k), L.eye(k)) < 1e-12, `svd ${m} × ${n}`);
