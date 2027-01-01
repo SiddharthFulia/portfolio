@@ -51,6 +51,7 @@ const Choice = ({ label, say, value, onChange, options }) => <label className="m
 export function Columns({ plan }) {
   const { table, target, off, facts } = plan, [seek, setSeek] = useState('')
   const all = useMemo(() => table.columns.filter((c) => usable(c) && c.at !== target), [table, target]), found = all.filter((c) => c.name.toLowerCase().includes(seek.trim().toLowerCase())), some = found.slice(0, 60)
+  const drawn = all.filter((c) => c.kind !== 'class' && !off.has(c.at)), put = (i) => (name) => plan.put((old) => ({ show: old.show.map((v, k) => (k === i ? name || null : v === name ? null : v)) }))
   const words = all.some((c) => c.kind === 'class' && !off.has(c.at)), unused = table.columns.filter((c) => !usable(c))
   return (
     <>
@@ -67,6 +68,7 @@ export function Columns({ plan }) {
         {facts.gaps > 0 && <Choice label="Missing values" say={`${plural(facts.gaps, 'value')} ${facts.gaps === 1 ? 'is' : 'are'} missing in these columns.`} value={plan.missing} onChange={(missing) => plan.put({ missing })} options={GAPS} />}
         {words && <Choice label="Categories" say="A model only takes numbers, so words become columns of 0 and 1." value={plan.encode} onChange={(encode) => plan.put({ encode })} options={NAMES} />}
         <Choice label="Size of the numbers" say="Models that need it do this by themselves." value={plan.scale} onChange={(scale) => plan.put({ scale })} options={SCALES} />
+        {drawn.length > 2 && ['To the right in the picture', 'Upwards in the picture'].map((label, i) => <Choice key={label} label={label} say="The picture of the training has room for two columns. The model sees all." value={plan.show[i] ?? ''} onChange={put(i)} options={[['', 'Chosen for you'], ...drawn.slice(0, 300).map((c) => [c.name, c.name])]} />)}
       </div>
     </>
   )

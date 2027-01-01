@@ -31,10 +31,13 @@ const FIRST = {
   ],
   regression: [
     ['linear-regression', 'A weighted sum of the columns. Quick, easy to read, and the one to beat.'],
+    ['random-forest', 'Many small trees, and the average of what they say. Right most of the time, without any setting.', { from: 80 }],
     ['regression-tree', 'A few questions with two answers each lead to a number. You can follow every step.'],
     ['ridge-regression', 'A weighted sum that stays calm when columns say the same thing twice.'],
     ['gradient-boosting', 'Small trees in a row, each one fitted to what is still wrong.', { from: 100 }],
     ['second-order-boosting', 'Each new tree mends the mistakes of the trees before it.', { from: 200 }],
+    ['neural-network', 'Bends to any shape. It wants some hundred rows or more.', { from: 300 }],
+    ['k-nearest-neighbours', 'The average of the known rows that are most like the new one.', { to: 20000 }],
     ['polynomial-regression', 'A curve instead of a straight line, for one or a few columns.'],
     ['lasso', 'A weighted sum that leaves out the columns it does not need.'],
     ['gaussian-process', 'A smooth curve that also says how sure it is at every place.', { to: 1000 }],
@@ -72,14 +75,16 @@ const OTHERS = {
   recommend: 'It needs a table of people, things and stars.',
   lesson: 'Its page explains one idea. There is nothing to use afterwards.',
 }
+const WORDS = new Set(['text-naive-bayes', 'word-embeddings'])
 const ASKED = { classification: 'category', regression: 'number' }
 
 export function whyNot(model, { task, y, n, d, classes, target }) {
   const { needs } = model
   if (OTHERS[model.task] && !FIRST[task]?.some(([slug]) => slug === model.slug)) return OTHERS[model.task]
   if (!needs) return OTHERS.lesson
-  const suits = model.task === task || FIRST[task]?.some(([slug]) => slug === model.slug)
-  if (!suits || (needs.y !== 'none' && needs.y !== y)) {
+  if (WORDS.has(model.slug)) return 'It learns from words in a text, not from a table.'
+  const either = needs.y === 'either' && ASKED[task] && ASKED[model.task], suits = model.task === task || either || FIRST[task]?.some(([slug]) => slug === model.slug)
+  if (!suits || (needs.y !== 'none' && !either && needs.y !== y)) {
     if (ASKED[task] && model.task === 'regression') return `It predicts a number, and ${target ? `“${target}”` : 'the answer'} is a category.`
     if (ASKED[task] && model.task === 'classification') return `It predicts a category, and ${target ? `“${target}”` : 'the answer'} is a number.`
     if (model.task === 'clustering') return 'It finds groups. Change the question to use it.'
