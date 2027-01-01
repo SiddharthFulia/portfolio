@@ -428,6 +428,6 @@ function sameScript(plain, secret) {
     { q: 'What does isomorphic mean for two words?', a: 'That they are built the same way: wherever one repeats a letter, the other does too. The word comes from Greek and means “of the same form”. The table between the letters is called a bijection.' },
     { q: 'Can one map be enough?', a: 'Yes, together with a set of the signs in use. When a letter is new, its sign must not be in the set. That is the second map without the knowledge of whose sign it is.' },
     { q: 'Does it matter which word comes first?', a: 'No. If a table leads from the first word to the second, reading it backwards leads from the second to the first. Both ways give the same answer.' },
-    { q: 'How do I find all words with the same pattern in a long list?', a: 'Turn every word into its row of first places and use this row as the key of a map. Words with the same pattern then land in the same entry, without comparing any two words.' },
+    { q: 'How do I find all words with the same pattern in a long list?', a: 'Turn every word into its row of first places, write the row as a text such as 0,1,0,0,1,5 and use this text as the key of a map. Words with the same pattern then land in the same entry, without comparing any two words.' },
   ],
 }

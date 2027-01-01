@@ -300,7 +300,7 @@ int longestRun(const vector<int>& rolls) {
             const old = best
             best = end - start; spot = [start, end - 1]
             yield {
-              at: ['found', 'follow'], say: `${old ? `All the way back only ${x}s, so this run is longer than ${old}` : `A run of the ${x} begins here`}. Follow it to its end: ${times(best)}.`,
+              at: ['found', 'follow', ...(end > goal + 1 ? ['longer'] : [])], say: `${old ? `All the way back only ${x}s, so this run is longer than ${old}` : `A run of the ${x} begins here`}. Follow it to its end: ${times(best)}.`,
               vars: { best }, rolls: { cells: rolls, at: { start }, tone: { good: range(start, end) }, span: { best: [...spot, 'pair'] } },
             }
             start = end
@@ -323,8 +323,8 @@ def longest_run(rolls):
             start = i                            #@ back
         else:
             end = start + best + 1               #@ found
-            while end < n and rolls[end] == rolls[start]:
-                end += 1
+            while end < n and rolls[end] == rolls[start]: #@ follow
+                end += 1 #@ longer
             best = end - start                   #@ follow
             start = end
     return best                                  #@ end
@@ -342,8 +342,8 @@ function longestRun(rolls) {
       start = i;                                 //@ back
     } else {
       let end = start + best + 1;                //@ found
-      while (end < n && rolls[end] === rolls[start]) {
-        end++;
+      while (end < n && rolls[end] === rolls[start]) { //@ follow
+        end++; //@ longer
       }
       best = end - start;                        //@ follow
       start = end;
@@ -366,8 +366,8 @@ class Solution {
         start = i;                               //@ back
       } else {
         int end = start + best + 1;              //@ found
-        while (end < n && rolls[end] == rolls[start]) {
-          end++;
+        while (end < n && rolls[end] == rolls[start]) { //@ follow
+          end++; //@ longer
         }
         best = end - start;                      //@ follow
         start = end;
@@ -393,8 +393,8 @@ int longestRun(const vector<int>& rolls) {
       start = i;                                 //@ back
     } else {
       int end = start + best + 1;                //@ found
-      while (end < n && rolls[end] == rolls[start]) {
-        end++;
+      while (end < n && rolls[end] == rolls[start]) { //@ follow
+        end++; //@ longer
       }
       best = end - start;                        //@ follow
       start = end;

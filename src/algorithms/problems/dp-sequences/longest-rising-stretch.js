@@ -366,7 +366,7 @@ function longestRisingStretch(levels) {
     },
   ],
   mistakes: [
-    { title: 'Forgetting the stretch at the end', text: 'If the best is only updated when the level falls, a stretch that goes on until the last day is never compared. Update it after every day, or once more behind the loop.', wrong: 'Compares with the best only when a stretch breaks off', shows: { levels: [2, 3, 5] } },
+    { title: 'Forgetting the stretch at the end', text: 'If the best is only updated when the level does not rise, a stretch that goes on until the last day is never compared. Update it after every day, or once more behind the loop.', wrong: 'Compares with the best only when a stretch breaks off', shows: { levels: [2, 3, 5] } },
     { title: 'Counting equal levels', text: 'Two mornings with the same level are no rise. The comparison is `>`, not `>=`.', wrong: 'Lets an equal level count as higher', shows: { levels: [4, 4] } },
     { title: 'Leaving out days', text: 'If days may be skipped, it is a different and harder question, the longest increasing subsequence. Here the days have to follow one another.', wrong: 'Leaves days out in between', shows: { levels: [2, 5, 1, 8] } },
     { title: 'Counting the rises instead of the days', text: 'Four days in a row have only three rises between them. That is why the counter begins with 1 and goes back to 1, not to 0.' },

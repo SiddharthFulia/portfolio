@@ -427,7 +427,7 @@ function countWays(rows, cols) {
   mistakes: [
     { title: 'Doubling for every step', text: 'At the right edge and in the last row there is only one possibility left. Two for every step would also count ways that leave the bar.', wrong: 'Counts two possibilities for every step', shows: { rows: 2, cols: 2 } },
     { title: 'Adding the piece across the corner', text: 'Only the pieces on the left and above can come right before this one. The diagonal neighbour is counted in both of them already.', wrong: 'Also allows a step across the corner', shows: { rows: 2, cols: 2 } },
-    { title: 'Guessing the rule from small bars', text: 'With one or two rows the number grows by the same amount for each column, and that looks like one product. From three rows and three columns on it is wrong.', wrong: 'Counts one way for each inner piece and one more', shows: { rows: 3, cols: 3 } },
+    { title: 'Guessing the rule from small bars', text: 'With one or two rows `(rows - 1) * (cols - 1) + 1` is always right, so it looks like the rule. From three rows and three columns on it is wrong. For 3 by 3 it gives 5, but there are 6 ways.', wrong: 'Counts one way for each inner piece and one more', shows: { rows: 3, cols: 3 } },
     { title: 'Mixing up pieces and steps', text: 'A row of 4 pieces is crossed with 3 steps. The formula needs `rows - 1` and `cols - 1`, otherwise even a bar with one piece has two ways.' },
     { title: 'Dividing too early', text: 'The number of orders so far need not be a multiple of `k`. Only the product with the number of gaps is one for sure. So multiply first and then divide.', wrong: 'Divides before it multiplies', shows: { rows: 3, cols: 3 } },
   ],
@@ -436,7 +436,7 @@ function countWays(rows, cols) {
     { q: 'Is it the same to count from the goal?', a: 'Yes. The number of ways from a piece to the goal is the sum of its right and its lower neighbour. That is what the recursion does. The table can be filled from either end and gives the same number.' },
     { q: 'What does this have to do with Pascal’s triangle?', a: 'Turn the table by 45 degrees so that the corner is on top. Every number is then the sum of the two above it, with ones along the edges. That is Pascal’s triangle.' },
     { q: 'Why multiply first and divide afterwards?', a: 'After multiplying, the number can always be divided by k. If you divide first, there may be a remainder, and whole numbers lose it. For very large grids the product may become too large, then the table is safer because it only adds.' },
-    { q: 'Do I need the memory of the table if I want to see one of the ways?', a: 'For one way, no: go right until the edge and then down. If you want way number 7, say, the table tells at each piece how many ways lie to the right, and so where to turn.' },
+    { q: 'Do I need the memory of the table if I want to see one of the ways?', a: 'For one way, no: go right until the edge and then down. If you want way number 7, say, fill the table from the goal. Then it tells at each piece how many ways lie to the right, and so where to turn.' },
   ],
   related: ['ways-to-climb-the-stairs', 'longest-common-subsequence'],
 }

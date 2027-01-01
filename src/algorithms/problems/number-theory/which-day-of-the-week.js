@@ -342,7 +342,7 @@ function dayOfEntry(today, days) {
     { title: 'A remainder below 0', text: 'In Java, C++ and JavaScript a number below 0 leaves a remainder below 0, or none. `-2 % 7` is -2 there, and no day has this number. Add 7 and take the remainder once more.', wrong: 'Gives back a remainder below 0', shows: { today: 2, days: -4 } },
     { title: 'Only the minus sign is taken off', text: 'A remainder of -1 means one day before a Monday, a Sunday. Without its sign it would be a Tuesday, one day after it. The way to the right number is a full week further, not the mirror image.', wrong: 'Turns a remainder below 0 into the same number above 0', shows: { today: 0, days: -1 } },
     { title: 'Today counted as day one', text: 'In one day it is tomorrow. Whoever begins to count with today ends one day too early, or too late when looking back.', wrong: 'Counts today as the first of the days', shows: { today: 2, days: 2 } },
-    { title: 'A distance in 32 bits', text: 'A distance of a quadrillion days does not fit into an `int` of Java or C++. Take `long`, and make the number small with the remainder before you turn it into an `int`.' },
+    { title: 'A distance in 32 bits', text: 'A distance of a quadrillion days does not fit into an `int` of Java or C++. Take `long` in Java and `long long` in C++, and make the number small with the remainder before you turn it into an `int`.' },
   ],
   questions: [
     { q: 'What day of the week is it in 100 days?', a: '100 is 14 weeks and 2 days. So it is two days further than today: on a Friday the answer is Sunday. For 1,000 days it is 6 days further, which is the same as one day back.' },

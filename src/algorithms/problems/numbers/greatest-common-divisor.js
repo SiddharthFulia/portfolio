@@ -153,7 +153,7 @@ long long longestPiece(long long a, long long b) {
       id: 'cut-off-the-shorter',
       name: 'Cut the shorter off the longer',
       time: 'O(a)', space: 'O(1)',
-      cost: 'Bad when one rope is very short: with 1 against a, only one centimetre goes each time. With ropes of similar kind it is quick.',
+      cost: 'Bad when one rope is very short: with 1 against a, only one centimetre goes each time. Two ropes of nearly the same length can be just as bad: 1,000 and 999 leave a 1 after the first cut. For most pairs it is quick.',
       idea: [
         'Lay both ropes side by side and cut the length of the shorter one off the longer one. Go on with what is left and the shorter rope.',
         'When both have the same length, that length is the answer.',
@@ -222,11 +222,11 @@ long long longestPiece(long long a, long long b) {
       time: 'O(log a)', space: 'O(1)',
       cost: 'Every round halves at least one of the two numbers. A number up to a quadrillion can be halved 50 times, so 100 rounds are enough.',
       idea: [
-        'Subtracting is slow only when one rope is much longer. Halving helps. If both lengths are even, halve both and remember that the answer has a factor of 2 more.',
+        'Subtracting is slow when one rope is much longer, at the start or after some cuts. Halving helps. If both lengths are even, halve both and remember that the answer has a factor of 2 more.',
         'If only one is even, halve that one: the 2 is not common to both, so it cannot be part of the answer. If both are odd, subtract the smaller from the larger. The difference is even and can be halved at once.',
       ],
       right: 'Each of the three moves keeps the greatest common divisor, except for the twos that were taken out of both, and those are counted in `twos`. Two odd numbers have an even difference, so in every round something is halved and the end must come.',
-      use: 'On small chips without a division, and for numbers with thousands of digits, where halving is far cheaper than dividing.',
+      use: 'On small chips without a division, because halving only shifts the bits. In Python and JavaScript the remainders of the next solution are faster, also for numbers with thousands of digits.',
       views: { ropes: { type: 'intervals', label: 'the two numbers' } },
       *steps({ a, b }) {
         let twos = 1
@@ -422,7 +422,7 @@ function longestPiece(a, b) {
   ],
   questions: [
     { q: 'What is the greatest common divisor of a number and 0?', a: 'The number itself, since everything divides 0. Euclid’s loop gives that without an extra case. For 0 and 0 there is no greatest one, and most libraries return 0.' },
-    { q: 'How do I get the least common multiple from it?', a: 'Divide one number by the greatest common divisor and multiply by the other. For 96 and 42 that is 96 / 6 · 42 = 672. Dividing first keeps the numbers small, which avoids an overflow.' },
+    { q: 'How do I get the least common multiple from it?', a: 'Divide one number by the greatest common divisor and multiply by the other. For 96 and 42 that is 96 / 6 · 42 = 672. Dividing first keeps the numbers small, but for very long ropes the result itself can be too large for 64 bits.' },
     { q: 'Why are the remainders so fast?', a: 'If `b` is at most half of `a`, the rest is smaller than half of `a`. If `b` is larger, it fits once, and what is left is again less than half. So every two rounds halve the numbers.' },
     { q: 'Which numbers need the most rounds?', a: 'Neighbours in the Fibonacci row, such as 28,657 and 46,368. There every division fits only once, so the rest stays as large as it can be.' },
     { q: 'How do I do it for more than two numbers?', a: 'One after the other: take the answer for the first two, then that answer with the third number, and so on. The order does not matter.' },

@@ -105,7 +105,7 @@ export default {
         'For that take each place as the start. Write 0 there, and go through all paths again and again: is it shorter to go to `a` first and then from `a` to `b`? When a round changes nothing, the row for this start is done. In the end compare your table with the given one.',
       ],
       right: 'If the table is right, no chain of its numbers can be shorter than the direct one, so your table comes out the same. If your table is the same, then the zoo in which every pair has its own path of that length has exactly these shortest walks. So the given one can be right.',
-      use: 'When you want to know what the right numbers would be. For a plain yes or no it does far too much.',
+      use: 'When you want to see for which pairs the table itself allows a shorter walk, and how long that walk is. For a plain yes or no it does far too much.',
       views: { map: { type: 'graph', label: 'the shortest walks from the start' }, mine: { type: 'grid', label: 'worked out anew' }, table: { type: 'grid', label: 'the given table' } },
       *steps({ table }) {
         const n = table.length, mine = places(n).map(() => Array(n).fill(Infinity)), first = String(table) === '0,4,7,7,5,4,0,3,9,9,7,3,0,6,12,7,9,6,0,2,5,9,12,2,0'
@@ -130,7 +130,7 @@ export default {
             }
           }
           const shorter = better.filter(([a, b]) => from[b] === a).at(-1)
-          yield draw(shorter ? ['start', 'better'] : 'start', `Start at ${start}. ${shorter ? `To ${shorter[1]} the direct path has ${link(start, shorter[1])}, but over ${shorter[0]} it is ${far[shorter[0]]} + ${link(shorter[0], shorter[1])} = ${far[shorter[1]]}. The smaller number counts.` : n === 1 ? 'There is no other place, so the row is done.' : 'No walk over other places is shorter than the direct path, so the row is done.'}`, { start }, from, { tone: { now: [start], ...(shorter ? { good: [shorter[1]] } : {}) }, ...(first ? { notes: [...far] } : {}), paths: shorter ? { good: [[start, shorter[0]], [shorter[0], shorter[1]]].filter(([a, b]) => from[b] === a) } : {} }, { now: places(n).map((j) => [start, j]).filter(([, j]) => !shorter || j !== shorter[1]), ...(shorter ? { good: [[start, shorter[1]]] } : {}) }, {}, shorter ? [[start, shorter[1], link(start, shorter[1])]] : [])
+          yield draw(n > 1 ? ['start', 'better'] : 'start', `Start at ${start}. ${shorter ? `To ${shorter[1]} the direct path has ${link(start, shorter[1])}, but over ${shorter[0]} it is ${far[shorter[0]]} + ${link(shorter[0], shorter[1])} = ${far[shorter[1]]}. The smaller number counts.` : n === 1 ? 'There is no other place, so the row is done.' : 'No walk over other places is shorter than the direct path, so the row is done.'}`, { start }, from, { tone: { now: [start], ...(shorter ? { good: [shorter[1]] } : {}) }, ...(first ? { notes: [...far] } : {}), paths: shorter ? { good: [[start, shorter[0]], [shorter[0], shorter[1]]].filter(([a, b]) => from[b] === a) } : {} }, { now: places(n).map((j) => [start, j]).filter(([, j]) => !shorter || j !== shorter[1]), ...(shorter ? { good: [[start, shorter[1]]] } : {}) }, {}, shorter ? [[start, shorter[1], link(start, shorter[1])]] : [])
         }
         const wrong = places(n).flatMap((i) => places(n).map((j) => [i, j])).filter(([i, j]) => mine[i][j] !== table[i][j])
         yield draw('compare', wrong.length ? `Compare both tables. From ${wrong[0][0]} to ${wrong[0][1]} it should be ${mine[wrong[0][0]][wrong[0][1]]}, but the given table says ${table[wrong[0][0]][wrong[0][1]]}. It cannot be right: false.` : 'Compare both tables. They hold the same numbers everywhere, so the given table can be right. The answer is true.', {}, none, {}, wrong.length ? { good: wrong } : { good: places(n).map((i) => [i, i]) }, wrong.length ? { bad: wrong } : { good: places(n).map((i) => [i, i]) })
@@ -254,7 +254,7 @@ bool couldBeRight(const vector<vector<int>>& table) {
         'As soon as one rule is broken, the answer is false. If you get through to the end, it is true.',
       ],
       right: [
-        'If a rule is broken, the table is wrong for certain: two of its numbers give a walk that is shorter than the one it calls the shortest.',
+        'If a rule is broken, the table is wrong for certain: a place is 0 minutes from itself, the way back is as long as the way there, and with a shorter detour the direct number is not the shortest walk.',
         'If all rules hold, imagine a zoo with a path of its own for each pair, exactly as long as the table says. A walk over several places can be shortened step by step: replace two paths in a row by the direct one, which is not longer. In the end only the direct path is left, so nothing is shorter than that, and the table is right for this zoo. This is why one place in between is enough.',
       ],
       use: 'Before you work with distances that others have typed in, measured or sent to you.',
@@ -278,7 +278,7 @@ bool couldBeRight(const vector<vector<int>>& table) {
             return false
           }
           const best = rest.length ? rest.reduce((p, q) => (sum(q) < sum(p) ? q : p)) : null
-          if (done.length || !rest.length) yield draw('pair', best === null ? `From ${i} to ${j} the table says ${table[i][j]}. There is no other place, so no detour is possible.` : `From ${i} to ${j} the table says ${table[i][j]}. ${rest.length > 1 ? `The shortest of the ${rest.length} detours goes over ${best}` : `The only detour goes over ${best}`}: ${table[i][best]} + ${table[best][j]} = ${sum(best)}. ${sum(best) === table[i][j] ? 'Just as long, that is fine.' : rest.length > 1 ? 'Even that is not shorter.' : 'It is not shorter.'}`, { i, j }, corner(table, i, j, best, 'good'), { kept: both(done), now: both([[i, j]]), ...(best === null ? {} : { pair: [[i, best], [best, j]] }) })
+          if (done.length || !rest.length) yield draw(best === null ? 'pair' : ['pair', 'detour'], best === null ? `From ${i} to ${j} the table says ${table[i][j]}. There is no other place, so no detour is possible.` : `From ${i} to ${j} the table says ${table[i][j]}. ${rest.length > 1 ? `The shortest of the ${rest.length} detours goes over ${best}` : `The only detour goes over ${best}`}: ${table[i][best]} + ${table[best][j]} = ${sum(best)}. ${sum(best) === table[i][j] ? 'Just as long, that is fine.' : rest.length > 1 ? 'Even that is not shorter.' : 'It is not shorter.'}`, { i, j }, corner(table, i, j, best, 'good'), { kept: both(done), now: both([[i, j]]), ...(best === null ? {} : { pair: [[i, best], [best, j]] }) })
           done.push([i, j])
         }
         yield draw('end', 'All rules hold for every pair, there is no contradiction. The table can be right, the answer is true.', {}, blank, { good: all.flatMap((i) => all.map((j) => [i, j])) })

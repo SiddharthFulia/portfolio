@@ -78,7 +78,7 @@ export default {
       id: 'sort',
       name: 'Collect all values and sort them',
       time: 'O((n + m) log(n + m))', space: 'O(n + m)',
-      cost: 'n and m are the lengths of the lists. Collecting is one walk along each, the sorting takes the most time.',
+      cost: 'n and m are the lengths of the lists. Collecting and building are one walk each, only the sorting can take more than that.',
       idea: [
         'Walk along both lists and write every value into one array. Sort the array.',
         'Then build a new linked list from it, value by value. The old nodes stay as they were.',
@@ -92,9 +92,9 @@ export default {
         yield { at: 'collect', say: count(a, 'a'), lists: { ...look, tone: { now: upTo(a.length) } }, values: { cells: a, tone: { now: upTo(a.length) } } }
         yield { at: 'collect', say: count(b, 'b'), lists: { ...look, tone: { now: upTo(b.length).map((i) => a.length + i) } }, values: { cells, tone: { now: upTo(b.length).map((i) => a.length + i) } } }
         const values = [...cells].sort((x, y) => x - y)
-        yield { at: 'sort', say: 'Sort the array. That the lists were in order already is of no use here.', lists: { ...look, tone: {} }, values: { cells: values, tone: { good: upTo(values.length) } } }
+        yield { at: 'sort', say: 'Sort the array. This would also work if the lists were not in order.', lists: { ...look, tone: {} }, values: { cells: values, tone: { good: upTo(values.length) } } }
         const joined = snake(values)
-        yield { at: 'build', say: values.length ? `Make a new node for each value, from ${values[0]} on, and hang them behind each other.` : 'There is no value, so there is no node to make.', joined: { ...joined, tone: { good: upTo(values.length) } } }
+        yield { at: 'build', say: values.length ? `Take the values from the back, beginning with ${values.at(-1)}. Make a new node for each and put it in front of the nodes made before.` : 'There is no value, so there is no node to make.', joined: { ...joined, tone: { good: upTo(values.length) } } }
         yield { at: 'end', say: 'Return the first of the new nodes. The old lists are as they were.', joined: { ...joined, tone: { good: values.length ? [0] : [] } } }
         return values
       },

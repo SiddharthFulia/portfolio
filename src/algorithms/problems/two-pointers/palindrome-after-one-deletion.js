@@ -468,7 +468,7 @@ function canBeMirrored(beads) {
     { title: 'Trying one side only', text: 'The bead that is too many can lie on the left or on the right. With one side alone you find about half of the cases.', wrong: 'Tries it without the left bead only', shows: { beads: 'rbbrg' } },
     { title: 'Counting pairs that differ', text: 'One pair that differs could be mended by painting a bead. Taking one out is something else: all beads behind it move up and meet other partners.', wrong: 'Allows one pair that differs', shows: { beads: 'rbgyr' } },
     { title: 'Forgetting the places', text: 'The number of beads of each colour tells you whether they could be laid in such a row. Here they lie fixed, and only one can go.', wrong: 'Only counts the beads of each colour', shows: { beads: 'bbrr' } },
-    { title: 'Counting the free bead down only once for both ways', text: 'Each of the two ways begins with the same allowance. If the first way uses it up in a variable that both share, the second way has nothing left.' },
+    { title: 'Letting both ways take from one shared counter', text: 'Each of the two ways begins with the same allowance. If the first way uses it up in a variable that both share, the second way has nothing left.' },
   ],
   questions: [
     { q: 'Must a bead be taken out if the row fits already?', a: 'No, but it would do no harm. Without its middle bead such a row still reads the same from both ends, so “at most one” and “exactly one” have the same answer here.' },

@@ -342,10 +342,10 @@ function postersOverlap(a, b) {
     { title: 'Mixing up the four places', text: 'Here the numbers are left, bottom, right, top. Other programs give left, top, width, height, and on screens the height counts downwards. Write down once what the four stand for, and turn them into this form first.' },
   ],
   questions: [
-    { q: 'How do I get the shared area?', a: 'Multiply the width of the shared part by its height, and take 0 for each of them that is below 0. In Java and C++ use a 64-bit number: with a billion on each side the area has 19 digits.' },
+    { q: 'How do I get the shared area?', a: 'Multiply the width of the shared part by its height, and take 0 for each of them that is below 0. With a billion on each side the area has 19 digits, so use a 64-bit number in Java and C++ and `BigInt` in JavaScript.' },
     { q: 'What if the rectangles are turned?', a: 'The idea stays: they miss each other exactly when some line runs between them. For turned rectangles it is enough to try the directions of their sides. Look at both along such a direction and compare the two stretches.' },
     { q: 'How does it work for boxes in space?', a: 'Add the third direction: front and back get a comparison just like left and right. All three stretches need a shared part. Two boxes in a game are compared in this way hundreds of times per picture.' },
-    { q: 'How do I find all overlapping pairs among many rectangles?', a: 'Not by testing each pair. Move an upright line from left to right over all of them and keep those it cuts at the moment. Only these can overlap, and among them only the heights have to be compared.' },
+    { q: 'How do I find all overlapping pairs among many rectangles?', a: 'Not by testing each pair. Move an upright line from left to right over all of them and keep those it cuts at the moment. Only these can overlap, and among them only the heights have to be compared. Where one ends and another begins at the same place, drop the old one first, because a touch does not count.' },
     { q: 'How large is the area that both cover together?', a: 'Add the two areas and take away the shared one, because it was counted twice. For the first example that is 20 + 20 - 4 = 36.' },
   ],
   related: ['merge-overlapping-intervals', 'do-two-segments-cross'],

@@ -226,7 +226,7 @@ def put_in_order(tickets, k):
         for i in range(1, len(room)):               #@ ask
             if room[i] < room[least]:               #@ ask
                 least = i
-        out.append(room[least])
+        out.append(room[least]) #@ enter leave
         if upcoming < len(tickets):
             room[least] = tickets[upcoming]         #@ enter
             upcoming += 1                           #@ enter
@@ -244,7 +244,7 @@ function putInOrder(tickets, k) {
     for (let i = 1; i < room.length; i++) {         //@ ask
       if (room[i] < room[least]) least = i;         //@ ask
     }
-    out.push(room[least]);
+    out.push(room[least]); //@ enter leave
     if (next < tickets.length) {
       room[least] = tickets[next++];                //@ enter
     } else {
@@ -268,7 +268,7 @@ class Solution {
       for (int i = 1; i < inside; i++) {            //@ ask
         if (room[i] < room[least]) least = i;       //@ ask
       }
-      out[place] = room[least];
+      out[place] = room[least]; //@ enter leave
       if (next < n) {
         room[least] = tickets[next++];              //@ enter
       } else {
@@ -293,7 +293,7 @@ vector<int> putInOrder(const vector<int>& tickets, int k) {
     for (int i = 1; i < (int)room.size(); i++) {    //@ ask
       if (room[i] < room[least]) least = i;         //@ ask
     }
-    out.push_back(room[least]);
+    out.push_back(room[least]); //@ enter leave
     if (next < n) {
       room[least] = tickets[next++];                //@ enter
     } else {
@@ -492,8 +492,8 @@ function putInOrder(tickets, k) {
     { q: 'Why not call the sort function and be done?', a: 'For a row that lies in memory this is fine and often the quickest to write. The heap is worth it when the row is very long, k is small, or the numbers come in one after another and you cannot wait for the last one.' },
     { q: 'Where do nearly sorted lists come from?', a: 'From things that were in order once and then travelled: messages that take different ways through a network, or notes of several machines whose clocks are a little apart. Each is late by a moment, but not by hours.' },
     { q: 'What if I do not know k?', a: 'Then take the walk back. It needs no k and is quick by itself when everybody is near the right place. A k that is too large does no harm to the heap either, it only gets a few levels higher.' },
-    { q: 'Do sort functions notice that a list is nearly sorted?', a: 'Some do. The one of Python, and the one of Java for objects, looks for stretches that are in order already and merges them. With many small swaps these stretches are short, and then it gains little.' },
-    { q: 'Why is the smallest of k + 1 people never too early?', a: 'Because whoever stands further back belongs at the next free place at the earliest one step later. If somebody smaller stood outside, this person would be more than k places away, and the promise rules that out.' },
+    { q: 'Do sort functions notice that a list is nearly sorted?', a: 'Some do. The one of Python, and the one of Java for objects, looks for stretches that are in order already and merges them. With many small swaps these stretches are short. Even so it gains a lot: with a small k it needs only about a third of the comparisons of a mixed row.' },
+    { q: 'Why is the smallest of k + 1 people never too early?', a: 'Because everybody outside stands more than k places behind the next free place, so they belong further back. If somebody smaller stood outside, this person would be more than k places away, and the promise rules that out.' },
   ],
   related: ['three-simple-ways-to-sort', 'k-th-largest-in-a-stream'],
 }

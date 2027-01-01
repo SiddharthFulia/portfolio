@@ -75,7 +75,7 @@ export default {
       yield draw('The 8 far on the left meets the 8 far on the right.', { kept: [1, 2], pair: [3, 6] })
       yield draw('The two inner ones, 1 and 1, meet as well. Every node has a partner, so the answer is true.', { good: [0, 1, 2, 3, 4, 5, 6] })
       yield draw('This tree has the same values on both sides, but both in the same order. Now 8 would lie on 1: false.', { bad: [3, 6] }, { cells: [5, 3, 3, 8, 1, 8, 1] })
-      yield draw('Here one 1 is missing. The gap has no node to lie on it, so this is false too.', { bad: [4] }, { cells: [5, 3, 3, 8, 1, null, 8] })
+      yield draw('Here one 1 is missing. The other 1 would lie on a gap, so this is false too.', { bad: [4] }, { cells: [5, 3, 3, 8, 1, null, 8] })
     },
   },
   cases: [
@@ -310,7 +310,7 @@ bool isOwnMirror(TreeNode* root) {
       id: 'queue',
       name: 'Keep the pairs to compare in a queue',
       time: 'O(n)', space: 'O(n)',
-      cost: 'Every pair goes into the queue once and comes out once. The queue can hold as many pairs as there are on one floor.',
+      cost: 'Every pair goes into the queue once and has its turn once. In Java and C++ the queue can hold as many pairs as there are on one floor. The list in Python and JavaScript keeps all pairs, up to n.',
       idea: [
         'The recursion only has to remember which pairs are still to be compared. A queue can do that too, a line in which whoever came first has his turn first.',
         'Put in the two children of the root. As long as the queue is not empty, take out a pair and compare it. If it fits, put in the outer pair and the inner pair of its children.',
@@ -468,7 +468,7 @@ function isOwnMirror(root) {
     { q: 'Why does the function need two nodes?', a: 'Because symmetry is a matter between two places. A single node cannot say whether it is symmetric, it has to know its partner on the other side. That is why there is a second function that takes `a` and `b`.' },
     { q: 'What is the difference to asking whether two trees are the same?', a: 'Only the crossing. For equal trees left goes with left and right with right. Here left goes with right. All the rest, the two gaps, the one gap, the values, is alike.' },
     { q: 'Do all branches of a symmetric tree have to be symmetric themselves?', a: 'No. In the first sample the left 3 has the children 8 and 1, so its branch is crooked. It only has to be the mirror image of the branch on the other side.' },
-    { q: 'Recursion or queue?', a: 'Both compare the same pairs. The recursion is shorter and needs memory for the height, the queue for the widest floor. For a tree with thousands of levels the queue is safer, because deep calls can break off.' },
+    { q: 'Recursion or queue?', a: 'Both compare the same pairs. The recursion is shorter and needs memory for the height, the queue for the widest floor. The list in Python and JavaScript keeps all pairs, also those that had their turn. For a tree with thousands of levels the queue is safer, because deep calls can break off.' },
   ],
   related: ['mirror-a-binary-tree', 'depth-of-a-binary-tree'],
 }

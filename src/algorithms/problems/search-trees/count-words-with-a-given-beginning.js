@@ -474,7 +474,7 @@ function countBeginnings(words, beginnings) {
     { q: 'Would a hash map do instead of the tree?', a: 'Yes. Count every beginning of every word in one map: s, se and sea for sea. Then a question is a single look. The map stores the letters of each beginning anew, though, which the tree avoids.' },
     { q: 'What if words can be removed again?', a: 'Walk the same way as for adding and lower each counter by one. The answers are right at once. Nodes with the counter 0 can stay or be taken out.' },
     { q: 'Why ~ as the sign for the end of the block?', a: 'In the usual order of signs it comes after all letters from a to z. So sea~ is larger than every word that begins with sea. With other alphabets take the largest sign there is, or count up the last letter.' },
-    { q: 'Which of the two fast ways should I take?', a: 'For a fixed list the sorted one: it needs little memory, and both searches are in every library. The tree is the better choice if words come and go, or if a question grows letter by letter.' },
+    { q: 'Which of the two fast ways should I take?', a: 'For a fixed list the sorted one: it needs little memory, and in Python and C++ both searches are in the library. The tree is the better choice if words come and go, or if a question grows letter by letter.' },
   ],
   related: ['word-store-as-a-tree-of-letters'],
 }
