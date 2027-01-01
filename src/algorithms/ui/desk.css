@@ -238,6 +238,9 @@ article > .alg-slow { margin-top: 12px; }
 .alg-detail-head > p:is([data-status='wrong'], [data-status='error'], [data-status='slow'], [data-status='loud'], [data-status='memory']) { font-weight: 600; color: color-mix(in srgb, var(--rose) 62%, rgb(var(--ink-1-c))); }
 .alg-detail-head > .ant-btn { flex: none; }
 .alg-detail-head > h4 + .ant-btn, .alg-detail-head > p + .ant-btn { margin-left: auto; }
+[data-view='code'] .alg-detail-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; } /* on a phone the name has a line of its own */
+[data-view='code'] .alg-detail-head > p { white-space: normal; line-height: 1.35; }
+[data-view='code'] .alg-detail-head > .ant-btn { grid-column: 2; grid-row: 1 / span 2; }
 .alg-breaks { max-width: 72ch; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .alg-happened { overflow-wrap: anywhere; font-weight: 500; line-height: 1.5; }
 .alg-detail dl { display: grid; gap: 12px; }
