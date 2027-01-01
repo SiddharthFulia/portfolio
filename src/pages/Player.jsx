@@ -1,7 +1,7 @@
-// /player: one person's own page. Their card, what they have done in the games, and
-// everything about the account. A guest sees the same with the card of a guest.
+// /player: one person's own page. Their card, what they have done in the games, what of
+// machine learning is theirs, and everything about the account. A guest sees the same with the card of a guest.
 // Nobody else can open it, so it isn't for search engines (data/heads.js).
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Dices } from 'lucide-react'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -15,13 +15,24 @@ import { anotherName, useWho, wear } from '../lib/player/account'
 import { widthOf } from '../lib/player/card'
 import './player.css'
 
-const Window = lazy(() => import('../components/player/Window'))
+const Window = lazy(() => import('../components/player/Window')), Training = lazy(() => import('../components/player/Training'))
 const greeting = (hour) => (hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon')
 
 // After deleting, the page loads afresh and says so this once. The note goes when the page
 // is there: a first drawing that something interrupts is thrown away and begins again.
 const GONE = 'sid-player-gone'
 const justGone = () => { try { return Boolean(sessionStorage.getItem(GONE)) } catch { return false } }
+
+/** Comes when it is nearly on the screen: it asks the server and brings the lists of the studio. */
+function Later() {
+  const at = useRef(null), [near, setNear] = useState(false)
+  useEffect(() => {
+    const io = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: '300px' })
+    io.observe(at.current)
+    return () => io.disconnect()
+  }, [])
+  return <section ref={at} className="pl-ml" aria-labelledby="pl-ml"><h2 id="pl-ml">Your machine learning</h2>{near && <Suspense fallback={null}><Training /></Suspense>}</section>
+}
 
 export default function Player() {
   const me = useWho(), guest = me.kind === 'guest'
@@ -49,7 +60,10 @@ export default function Player() {
               </div>
             ) : <Account me={me} onLeave={() => setView('leave')} />}
           </div>
-          <Progress />
+          <div className="pl-right">
+            <Progress />
+            <Later />
+          </div>
         </div>
       </div>
       {view && <Suspense fallback={null}><Window view={view} onClose={() => setView(null)} /></Suspense>}

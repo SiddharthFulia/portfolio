@@ -1,9 +1,10 @@
 // Saved work as a list: runs, tables or trained models. Loads, renames, deletes and downloads by itself.
 //
-//   <Saved kind="runs | datasets | models" model={slug} onOpen={(item) => …} onCompare={(ids) => …} empty={<p>…</p>} />
+//   <Saved kind="runs | datasets | models" model={slug} onOpen={(item) => …} onCompare={(ids) => …} onGone={() => …} empty={<p>…</p>} />
 //     model      only those of one model
 //     onOpen     an item of the list: for a run t.open(item.id), for a table openDataset(item.id), for a model t.open(item.runId)
 //     onCompare  runs only: adds the choice of 2 to 6 runs, and gets their ids
+//     onGone     after one was deleted
 //     empty      what stands there instead while there is nothing
 //   For guests one quiet line says that an account brings the work to every device.
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -132,7 +133,7 @@ function Row({ x, kind, pick, on, full, onPick, onOpen, onGone, onNamed, tell })
   )
 }
 
-export default function Saved({ kind: which, model, onOpen, onCompare, empty }) {
+export default function Saved({ kind: which, model, onOpen, onCompare, onGone, empty }) {
   const kind = KIND[which], me = useWho(), box = useRef(null), seen = useSeen(box)
   const [list, setList] = useState(null), [next, setNext] = useState(null), [trouble, setTrouble] = useState(null), [busy, setBusy] = useState(false)
   const [picked, setPicked] = useState(null), [said, setSaid] = useState(''), [login, setLogin] = useState(false)
@@ -171,7 +172,7 @@ export default function Saved({ kind: which, model, onOpen, onCompare, empty }) 
   const more = async () => { setBusy(true); try { const got = await kind.list({ model, after: next }); setList((old) => [...old, ...got.items.filter((x) => !old.some((o) => o.id === x.id))]); setNext(got.next) } catch (e) { setTrouble(e) } setBusy(false) }
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   useEffect(() => { lists.add(load); return () => lists.delete(load) }, [load])
-  const gone = (id) => { if (which !== 'models') for (const other of lists) if (other !== load) other(); setList((old) => old.filter((x) => x.id !== id)); setTimeout(() => box.current?.focus({ preventScroll: true }), 0) }
+  const gone = (id) => { if (which !== 'models') for (const other of lists) if (other !== load) other(); setList((old) => old.filter((x) => x.id !== id)); setTimeout(() => box.current?.focus({ preventScroll: true }), 0); onGone?.() }
   const named = (id, name) => setList((old) => old.map((x) => (x.id === id ? { ...x, name } : x)))
   const able = onCompare && which === 'runs' && (list?.filter((x) => x.status === 'done').length ?? 0) > 1
 

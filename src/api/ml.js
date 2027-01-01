@@ -117,6 +117,11 @@ export const getRows = (id, signal) => call('GET', `/datasets/${at(id)}/rows`, {
 export const changeDataset = (id, change) => call('PATCH', `/datasets/${at(id)}`, { json: change }).then((d) => d.dataset)
 export const deleteDataset = (id) => drop(`/datasets/${at(id)}`)
 
+/** How much there is of this visitor: { runs, datasets, models, bytes, maxBytes, atWork, most } */
+export const getMine = (signal) => call('GET', '/mine', { signal })
+/** All of it at once, what is at work is ended first -> { runs, datasets, models, bytes } that were there. */
+export const deleteMine = () => call('DELETE', '/mine', { json: { sure: true }, timeout: LONG }).then((d) => d.deleted)
+
 /* ── Streams ── */
 const SILENCE = 45_000 // a heartbeat comes well inside this
 /** Reads one stream of events until it ends, breaks or falls silent. A refusal is thrown as an MlError. */

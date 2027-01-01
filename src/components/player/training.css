@@ -1,0 +1,16 @@
+/* "Your machine learning" on /player. The lists in it are those of the studio and take their sheets from .ml, which is a whole page there. */
+.plm { --ml-panel: rgb(var(--surface-1-c)); --ml-well: color-mix(in srgb, rgb(var(--surface-1-c)) 55%, rgb(var(--bg-c))); --ml-round: 24px; display: grid; gap: 1.1rem; min-width: 0; margin-top: 1rem; }
+.plm > * { min-width: 0; }
+.plm > .pl-sums { margin: 0; }
+.plm > .pl-none { margin-top: 0; }
+.plm-said { font-size: 1.0625rem; font-weight: 600; outline: none; }
+.plm-room { font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.plm-room i { display: block; height: 4px; margin-top: 8px; border-radius: 9px; background: linear-gradient(90deg, rgb(var(--accent-c)) calc(var(--part) * 100%), rgb(var(--ink-1-c) / 0.1) 0); }
+.plm-room[data-full] { color: rgb(var(--ink-1-c)); }
+.plm-room[data-full] i { background: linear-gradient(90deg, var(--rose) calc(var(--part) * 100%), rgb(var(--ink-1-c) / 0.1) 0); }
+.plm-all { justify-self: start; min-height: 48px !important; margin-left: -14px; font-weight: 600; }
+.plm-sure { display: grid; gap: 14px; padding: 20px; border: 1px solid color-mix(in srgb, var(--rose) 45%, transparent); border-radius: 18px; }
+.plm-sure p { max-width: 60ch; font-size: 1rem; line-height: 1.55; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.plm-sure b { color: rgb(var(--ink-1-c)); }
+.plm-sure > div:not(.mlf-trouble) { display: flex; flex-wrap: wrap; gap: 10px; }
+.plm-sure .ant-btn { min-height: 48px; font-weight: 600; }
