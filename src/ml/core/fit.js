@@ -122,7 +122,8 @@ export const readable = (text, { years = false } = {}) => String(text)
     if (!/^\d{4,}(\.\d+)?$/.test(n) || (years && /^(1[7-9]|20)\d\d$/.test(n))) return n;
     if (/[a-zA-Z_#]/.test(all[at - 1] ?? '') || /^-\d/.test(all.slice(at + n.length, at + n.length + 2))) return n; // row1164, 2027-01-01
     return n.replace(/^\d+/, (w) => w.replace(/\B(?=(\d{3})+$)/g, ','));
-  });
+  })
+  .replace(/(\d)[ \u00a0\u202f]%(?! ?[\d(])/g, '$1%');        // 56 % → 56%, but 7 % 3 is a remainder
 /** A number for a sentence: 3 digits that count, no long tails. −0.0776 · 216,000 · 4.21·10⁻⁹. Only to be read, never to calculate with. */
 export function say(v, digits = 3) {
   if (!Number.isFinite(v)) return v > 0 ? 'infinite' : v < 0 ? 'minus infinite' : 'not a number';
