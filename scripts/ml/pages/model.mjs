@@ -15,7 +15,8 @@ async function ready(path, more) {
   on.there = await until(page, () => document.querySelector('.mlm-parts') && document.querySelector('.mls-count b'), null, 60000)
   return on
 }
-const trained = (page) => until(page, () => !document.querySelector('.mls-track[data-live]') && document.querySelector('.mls-count b'), null, 60000)
+const LONG = 240000 // the transformer may train for a minute, and takes two beside other tests
+const trained = (page) => until(page, () => !document.querySelector('.mls-track[data-live]') && document.querySelector('.mls-count b'), null, LONG)
 
 /** Nothing lies on top of its neighbour: the tiles of the data, the buttons beside each other. */
 const clear = (page) => page.evaluate(() => {
@@ -56,7 +57,7 @@ async function settings(slug) {
   if (!on.there) return on.close()
   const fine = async (what) => {
     if (await train.count() && /settings/.test(await train.innerText())) await train.click()
-    await wait(page, 450); const ok = await until(page, () => document.querySelector('.mlm-problem') || (!document.querySelector('.mls-track[data-live]') && document.querySelector('.mls-count b')), null, 90000)
+    await wait(page, 450); const ok = await until(page, () => document.querySelector('.mlm-problem') || (!document.querySelector('.mls-track[data-live]') && document.querySelector('.mls-count b')), null, LONG)
     say(ok && !(await page.locator('.mlm-problem').count()), `${name}: trains with ${what}`, await page.locator('.mlm-problem').innerText({ timeout: 300 }).catch(() => 'no end'))
     if (await page.locator('.mlm-problem').count()) { await page.getByRole('button', { name: 'Back to the start settings' }).click(); await wait(page, 500) }
     quiet(on, `with ${what}`)
@@ -92,7 +93,7 @@ async function compare(slug) {
   if (!on.there || !(await go.count())) return on.close()
   await go.click()
   say(await until(page, () => document.querySelectorAll('.mlm-half canvas, .mlm-half .mls-box').length > 1, null, 30000), `${name}: two runs stand beside each other`)
-  say(await until(page, () => document.querySelector('.mlm-duel'), null, 90000), `${name}: and are compared in numbers`); await shot(on, `${slug}-two`)
+  say(await until(page, () => document.querySelector('.mlm-duel'), null, LONG), `${name}: and are compared in numbers`); await shot(on, `${slug}-two`)
   say(await until(page, () => /vs=/.test(location.search), null, 3000), `${name}: the second run stands in the address`)
   await page.getByRole('button', { name: 'Back to one run' }).click(); say(await until(page, () => !/vs=/.test(location.search) && document.querySelector('.mlm-stage'), null, 4000), `${name}: and back to one run`)
   quiet(on, 'after the comparison'); await on.close()
@@ -138,7 +139,7 @@ async function below(slug) {
   say(links.every((h) => h === '/ml' || /^\/ml\?family=\w+#models$/.test(h) || MODELS.some((m) => h === `/ml/${m.slug}`)), `${name}: its links lead to pages that exist`, links.join(' '))
   if (await page.locator('.mlm-field').count()) {
     await page.locator('.mlm-field').scrollIntoViewIfNeeded()
-    say(await until(page, () => { const c = document.querySelector('.mlm-field canvas'); return document.querySelector('.mlm-field figcaption') && c?.width && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 30 }, null, 120000), `${name}: the differential equation has its picture`)
+    say(await until(page, () => { const c = document.querySelector('.mlm-field canvas'); return document.querySelector('.mlm-field figcaption') && c?.width && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 30 }, null, LONG), `${name}: the differential equation has its picture`)
   }
   if (MODELS.find((m) => m.slug === slug).ways > 1) {
     await page.locator('.mlm-way-plot').scrollIntoViewIfNeeded()
@@ -147,8 +148,8 @@ async function below(slug) {
       const inked = can.some((c) => c.width && c.height && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 3)
       return lines > 1 && / over Round\. /.test(box.getAttribute('aria-label')) && inked
     }
-    say(await until(page, drawn, null, 120000), `${name}: the ways have their curves, with an axis and at least two lines`, await page.evaluate(() => document.querySelector('.mlm-way-plot')?.innerText.slice(0, 120) || 'empty'))
-    await until(page, () => [...document.querySelectorAll('.mlm-way-here')].every((e) => e.textContent.trim()), null, 120000)
+    say(await until(page, drawn, null, LONG), `${name}: the ways have their curves, with an axis and at least two lines`, await page.evaluate(() => document.querySelector('.mlm-way-plot')?.innerText.slice(0, 120) || 'empty'))
+    await until(page, () => [...document.querySelectorAll('.mlm-way-here')].every((e) => e.textContent.trim()), null, LONG)
     const [axis, under] = await page.evaluate(() => [/([^.:]+) over Round\. /.exec(document.querySelector('.mlm-way-plot .mls-box')?.getAttribute('aria-label') ?? '')?.[1].trim().toLowerCase(), [...document.querySelectorAll('.mlm-way-here')].map((e) => e.textContent.trim())])
     say(axis && under.every((t) => t && (!t.includes(', ') || t.split(', ')[1].toLowerCase().startsWith(axis))), `${name}: the number under a way is the one of its curve`, `${axis}: ${under.join(' | ')}`)
   }
@@ -189,7 +190,7 @@ async function live(slug) {
   }
   if (!(await page.locator('#try').count())) return on.close()
   await trained(page); await page.evaluate(() => document.getElementById('try').scrollIntoView())
-  say(await until(page, () => document.querySelector('.mlm-try > .mlm-box') && !document.querySelector('.mlm-try > [data-wait]'), null, 60000), `${name}: the trained model can be tried`); await wait(page, 900); await shot(on, `${slug}-try`)
+  say(await until(page, () => document.querySelector('.mlm-try > .mlm-box') && !document.querySelector('.mlm-try > [data-wait]'), null, LONG), `${name}: the trained model can be tried`); await wait(page, 900); await shot(on, `${slug}-try`)
   for (const ask of await page.locator('.mlm-ask').all()) {
     const title = await ask.getAttribute('aria-label'), answers = () => until(page, (t) => { const a = [...document.querySelectorAll('.mlm-ask')].find((e) => e.getAttribute('aria-label') === t)?.querySelector('.mlm-answer'); return a?.getAttribute('aria-busy') === 'false' && a.children.length && !a.querySelector('[role="alert"]') }, title, 30000)
     say(await answers(), `${name}: “${title}” answers by itself`, await ask.locator('.mlm-answer').innerText().catch(() => ''))
