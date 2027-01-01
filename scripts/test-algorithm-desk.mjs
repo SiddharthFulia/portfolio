@@ -1,11 +1,12 @@
 // The page of a problem as a place to work: both halves, the bars between them, the whole
 // window, the solution beside its picture, the results, and the two sides on a phone.
 //
-//   BASE_URL=http://localhost:4173 node scripts/test-algorithm-desk.mjs [desk] [solution] [results] [phone] [typing] [keys]
+//   BASE_URL=http://localhost:4173 node scripts/test-algorithm-desk.mjs [desk] [solution] [results] [server] [phone] [typing] [keys]
 //   SHOTS=<folder>   saves a picture of each stage
 //
 // Needs the site served, never the live one. Nothing leaves this machine but the fonts.
 import { mkdirSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { withoutMarks } from '../src/algorithms/code/languages.js'
 import { countTests, testsOf } from '../src/algorithms/code/tests.js'
@@ -23,15 +24,18 @@ const good = withoutMarks(p.approaches.at(-1).code.js).text, at = `/algorithms/$
 const WRONG = 'function findPair(nums, target) {\n  return [0, 1]\n}'
 const SLOW = (ms) => `function findPair(nums, target) {\n  const end = Date.now() + ${ms}\n  while (Date.now() < end) {}\n  return [0, 1]\n}`
 
+const PORT = +process.env.PORT || 3272
+
 const browser = await chromium.launch({ channel: 'chrome' })
-async function open({ w = 1366, h = 768, theme = 'dark', still = true, touch = false, path = at } = {}) {
+async function open({ w = 1366, h = 768, theme = 'dark', still = true, touch = false, path = at, played = false } = {}) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch, permissions: ['clipboard-read', 'clipboard-write'] })
   await context.route('**/*', (r) => { const url = r.request().url(); return url.startsWith(BASE) || /^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(url) || /^(data|blob):/.test(url) ? r.continue() : r.abort() })
+  if (played) await context.route('**/api/judge/**', (r) => r.continue({ url: r.request().url().replace(/^https?:\/\/[^/]+/, `http://localhost:${PORT}`) }))
   await context.addInitScript((t) => { try { localStorage.setItem('sid-theme', t) } catch { /* the frame of the runner has none */ } }, theme)
   const page = await context.newPage()
   page.errors = []
   page.on('pageerror', (e) => page.errors.push(String(e)))
-  page.on('console', (m) => { if (m.type() === 'error' && !/net::|ERR_|CORS policy/.test(m.text())) page.errors.push(m.text().slice(0, 300)) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/net::|ERR_|CORS policy|status of 503/.test(m.text())) page.errors.push(m.text().slice(0, 300)) })
   page.go = async (to) => { await page.goto(BASE + to, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('.alg-page .alg-stage', { timeout: 60000, state: 'attached' }); await page.waitForTimeout(250) }
   page.press = (name) => page.getByRole('button', { name, exact: true }).first().click()
   page.view = () => page.locator('.alg-page').getAttribute('data-view')
@@ -169,7 +173,7 @@ if (due('results')) {
   const detail = page.locator('.alg-detail')
   say(await page.locator('.alg-test[aria-pressed=true]').getAttribute('data-status') === 'wrong' && await page.locator('.alg-pair > div').count() === 2 && /One right answer/.test(await detail.innerText()), 'the first failed test is open; where several answers are right it says so')
   const [want, got] = [await page.box('.alg-pair > div:nth-child(1)'), await page.box('.alg-pair > div:nth-child(2)')]
-  say(near(want.y, got.y) && want.r < got.x, 'wanted and got stand side by side')
+  say(near(want.y, got.y) && want.r < got.x && got.b <= (await page.box('.alg-one')).b, `wanted and got stand side by side and are in sight without scrolling (${got.b} of ${(await page.box('.alg-one')).b})`)
   const failed = page.locator('[data-group=hidden] .alg-test[data-status=wrong]').first()
   await failed.click(); say(await page.locator('.alg-locked').count() === 1 && await detail.locator('dl').count() === 0, 'a hidden test that failed still keeps its input to itself')
   await page.shot('results-locked')
@@ -205,6 +209,84 @@ if (due('results')) {
   await primes.locator('[data-group=sample] .alg-test[data-status=wrong]').first().click()
   say((await primes.locator('.alg-pair mark').allTextContents()).join().length > 0, `wanted and got, the difference marked: ${(await primes.locator('.alg-pair dd').allInnerTexts()).join('   ')} marks ${(await primes.locator('.alg-pair mark').allTextContents()).join(' ')}`)
   await primes.shot('marks'); await primes.end('long answer')
+}
+
+/* ── Our own judge, played ── a line, tests one by one, a connection that breaks, refusals ── */
+if (due('server')) {
+  const MIB = 1048576, sleep = (ms) => new Promise((go) => { setTimeout(go, ms) }), V = (id, name, ready = true) => ({ id, name, ready, versions: ready ? [{ id: `${id}-2`, name: `${name} 2`, default: true }, { id: `${id}-1`, name: `${name} 1`, default: false }] : [] })
+  let play = {}, asked = []
+  const be = createServer(async (q, r) => {
+    let body = ''
+    for await (const x of q) body += x
+    const cors = { 'Access-Control-Allow-Origin': q.headers.origin ?? '*', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'X-Client-Key, X-Player, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, DELETE' }
+    if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end() }
+    const json = (status, data) => { r.writeHead(status, { ...cors, 'Content-Type': 'application/json' }); r.end(JSON.stringify(data)) }
+    if (/languages$/.test(q.url)) return json(200, { status: true, data: { ready: true, languages: [V('python', 'Python'), V('js', 'Node'), V('java', 'Java'), V('cpp', 'C++'), V('rust', 'Rust'), V('kotlin', 'Kotlin', false)], queue: { waiting: 1, running: 1, slots: 2 } } })
+    if (q.method === 'DELETE') { asked.push('stop'); return json(200, { status: true, data: {} }) }
+    if (/runs$/.test(q.url)) { asked.push(JSON.parse(body)); return play.refuse ? json(503, { status: false, ...play.refuse }) : json(202, { status: true, data: { id: 'R'.repeat(22), position: 2, estimateMs: 7000 } }) }
+    const after = +new URL(q.url, 'http://x').searchParams.get('after') || 0
+    r.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream' })
+    for (const e of play.events((play.turn = (play.turn ?? 0) + 1))) {
+      if (e === 'cut') { await sleep(40); return r.destroy() }
+      if (typeof e === 'number') { await sleep(e); continue }
+      const { seq, ...data } = e
+      if (!seq || seq > after) r.write(`${seq ? `id: ${seq}\n` : ''}data: ${JSON.stringify(data)}\n\n`)
+    }
+    return r.end()
+  }).listen(PORT)
+  const tests = testsOf(p, 'submit'), out = (n, more) => ({ n, name: tests[n].name, group: tests[n].group, status: 'right', ms: 3 + n, memory: (4 + n) * MIB, limit: 1000, ...more })
+  const one = (from, n, more) => ({ seq: from + n, type: 'test', ...out(n, more) })
+  const end = (more) => ({ seq: 9000, type: 'done', kind: 'submit', lang: 'rust', version: 'rust-2', verdict: 'accepted', passed: total, total, ms: 740, memory: 31 * MIB, compileMs: 1500, stopped: false, tests: tests.map((_, n) => out(n, n === 12 ? { ms: 740, memory: 31 * MIB } : {})), ...more })
+  const page = await open({ played: true }), pick = async (label, name) => { await page.getByRole('combobox', { name: label, exact: true }).click(); await page.waitForTimeout(150); const item = page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: name }).first(), off = await item.evaluate((el) => el.classList.contains('ant-select-item-option-disabled')); if (off) await page.keyboard.press('Escape'); else await item.click(); return !off }
+  const where = () => page.locator('.alg-where').textContent(), until = (look) => page.waitForFunction(([t]) => new RegExp(t).test(document.querySelector('.alg-status').textContent), [look], { timeout: 8000, polling: 30 }).then(() => true, () => false)
+  await page.getByRole('combobox', { name: 'Version' }).waitFor()
+  say(/Run works in your browser, Submit on our server/.test(await where()), `JavaScript: ${await where()}`)
+  say(!await pick('Language', /^Kotlin/) && await pick('Language', /^Rust$/) && /our server, in a room of its own/.test(await where()) && page.url().includes('lang=rust'), `a language the server has can be chosen, one it lacks can not: ${await where()}`)
+  await pick('Version', 'Rust 1'); await page.reload(); await page.getByRole('combobox', { name: 'Version' }).waitFor()
+  say(/Rust 1/.test(await page.locator('.alg-version').innerText()), 'the version is remembered, and an address with a language of the server opens it')
+  await page.code.fill('struct Solution;'); const editor = await page.box('.alg-editor')
+  play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 500, { type: 'queued', position: 1, estimateMs: 900 }, 400, { seq: 1, type: 'compiling', total }, 400, one(10, 0), 150, one(10, 1), 150, one(10, 2), 150, one(10, 3, { status: 'slow', ms: 1000 }), 500, 'cut'] }
+  const second = [one(10, 4), 400, ...tests.slice(5).map((_, i) => one(10, i + 5)), 60, end({ verdict: 'time', passed: total - 1, tests: tests.map((_, n) => out(n, n === 3 ? { status: 'slow', ms: 1000, fault: { fault: 'slow' } } : n === 12 ? { memory: 31 * MIB } : {})) }), 20, { type: 'saved', id: 'K1' }], first = play.events()
+  play.events = (turn) => (turn === 1 ? first : second)
+  await page.press('Submit')
+  say(await until('Waiting in line You are 2nd, about 7 seconds') && await page.locator('.alg-sign[data-now]').count() === 0, 'the place in the line, with the time it may take'); await page.shot('server-line')
+  say(await until('Waiting in line You are next, about 1 second$') && await until('^Compiling'), 'then next, then compiling')
+  say(await until('^Running Test 4 of'), 'then test by test'); await page.shot('server-running')
+  say(await until('Connecting again'), 'a connection that breaks is said'); say(await page.locator('.alg-cells > i[data-status=right]').count() === 3 && await page.locator('.alg-cells > i[data-status=slow]').count() === 1, 'what has come so far stays')
+  say(await page.ends('Time limit exceeded 18 of 19') && JSON.stringify(await page.box('.alg-editor')) === JSON.stringify(editor), `and it goes on to its end, nothing has moved: ${await page.status.textContent()}`)
+  const meters = (await page.locator('.alg-meter').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '))
+  say(/^Time over 1 s$/.test(meters[0]) && /^Memory 31 of 256 MB$/.test(meters[1]) && await page.locator('.alg-meter[data-full]').count() === 1, `time and memory against their limits: ${meters.join(', ')}`); await page.shot('server-time')
+  const sent = asked.find((x) => x.slug)
+  say(sent.lang === 'rust' && sent.version === 'rust-1' && sent.kind === 'submit' && sent.code === 'struct Solution;' && !sent.open, `the order: ${JSON.stringify(sent)}`)
+  // It begins anew there
+  play = { events: () => [{ seq: 1, type: 'compiling', total }, 60, one(10, 0), one(10, 1), one(10, 2), 300, { type: 'queued', position: 1, estimateMs: 2000, again: true }, 300, { seq: 500, type: 'compiling', total, again: true }, 250, one(510, 0), 400, ...tests.slice(1).map((_, i) => one(510, i + 1)), end()] }
+  await page.press('Submit'); await until('^Running Test 4')
+  say(await until('Waiting in line You are next') && await page.locator('.alg-cells > i[data-status]:not([data-status=now])').count() === 0, 'when it begins anew, the marks begin anew too')
+  say(await page.ends(`Accepted All ${total}`), `and it comes to a good end: ${await page.status.textContent()}`); await page.shot('server-accepted')
+  // What a compiler says
+  const TEXT = "error[E0308]: mismatched types\n --> src/main.rs:4:9\n  |\n4 |         vec![0, \"one\"]\n  |                 ^^^^^ expected `i64`, found `&str`\n\nerror: aborting due to 1 previous error"
+  await page.code.fill('struct Solution;\nimpl Solution {\n    fn find_pair(nums: Vec<i64>, target: i64) -> Vec<i64> {\n        vec![0, "one"]\n    }\n}')
+  play = { events: () => [{ seq: 1, type: 'compiling', total: 3 }, end({ kind: 'run', verdict: 'compile', passed: 0, total: 3, tests: [], error: TEXT, line: 4, ms: null, memory: null })] }
+  await page.press('Run')
+  say(await page.ends('Compile error It does not compile in line 4') && (await page.locator('.alg-out').innerText()).includes('expected `i64`') && await page.locator('.alg-editor [data-err][data-n="4"]').count() === 1, 'what the compiler says stands below the verdict, its line is marked'); await page.shot('server-compile')
+  // Too much memory, and an answer that is far too long
+  const big = JSON.stringify(Array.from({ length: 900 }, (_, i) => i)).slice(0, 2000)
+  play = { events: () => [end({ kind: 'run', verdict: 'memory', passed: 1, total: 3, memory: 256 * MIB, tests: [out(0), out(1, { status: 'memory', memory: 256 * MIB, fault: { fault: 'memory' } }), out(2, { status: 'skipped', ms: null, memory: null })] })] }
+  await page.press('Run')
+  say(await page.ends('Memory limit exceeded') && /over 256 MB/.test(await page.locator('.alg-meter').nth(1).innerText()) && /more memory than it may have/.test(await page.locator('.alg-detail').innerText()), `too much memory: ${await page.status.textContent()}`)
+  play = { events: () => [end({ kind: 'run', verdict: 'wrong', passed: 2, total: 3, tests: [out(0), out(1), out(2, { status: 'wrong', gotCut: { text: big, long: 52000 } })] })] }
+  await page.press('Run'); await page.ends('Wrong answer')
+  say(/The beginning of 52,000 letters/.test(await page.locator('.alg-detail').innerText()) && await page.locator('.alg-pair mark').count() === 0 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'of a very long answer the beginning is shown'); await page.shot('server-long')
+  // Full
+  play = { refuse: { code: 'FULL', message: 'The line is full right now.', retryAfterMs: 20000 } }
+  await page.press('Submit'); say(await page.ends('Not run.*The line is full right now.*Try again in 20 seconds'), `full, and only the server can do it: ${await page.status.textContent()}`)
+  await pick('Language', /^JavaScript$/); await page.code.fill(good); await page.press('Submit')
+  say(await page.ends('Accepted') && /full right now.*Your browser ran it/.test(await page.locator('.alg-instead').innerText()), `full, and the browser can: ${await page.locator('.alg-instead').innerText()}`); await page.shot('server-instead')
+  // Stop tells the server
+  asked = []; play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 5000] }
+  await pick('Language', /^Rust$/); await page.press('Submit'); await until('Waiting in line'); await page.press('Stop'); await page.waitForTimeout(300)
+  say(asked.includes('stop') && /^Stopped/.test(await page.status.textContent()), 'Stop in the line gives the place away')
+  await page.end('server'); be.closeAllConnections(); be.close()
 }
 
 /* ── A phone and a tablet ── */
