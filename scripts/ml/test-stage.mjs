@@ -2,6 +2,8 @@
 // also has to turn into the next. Nothing may fail, say NaN or undefined, or be wider than the window.
 //   node scripts/ml/test-stage.mjs            CACHE=<folder> PORT=4211 VIEWS=plane,tree
 import { chromium } from 'playwright'
+import { told } from '../../src/ml/stage/fmt.js'
+import { partsOf, rowsOf } from '../../src/ml/stage/tex.js'
 import { serve } from './stage/serve.mjs'
 
 const PORT = Number(process.env.PORT || 4211), only = process.env.VIEWS?.split(',')
@@ -26,7 +28,7 @@ const cases = () => {
     tree: { empty: {}, 'no nodes': { nodes: [] }, root: { nodes: [{ id: 0, label: 'All', n: 10 }], lit: [0], path: [0] }, deep: { nodes: many(18, (i) => ({ id: i, parent: i ? i - 1 : null, label: LONG, split: i < 17 ? LONG : undefined, n: 18 - i, share: [i, 18 - i] })), path: [0, 1, 2] }, wide: { nodes: many(300, (i) => ({ id: `n${i}`, parent: i ? `n${Math.floor((i - 1) / 3)}` : null, label: `L${i}`, n: 300 - i, value: wave(E9)(i) })) }, strange: { nodes: [{ id: 'a', parent: 'nobody' }, { id: 'b', parent: 'a', n: N, value: N, share: [N, N] }, { id: 'c', parent: 'a', share: [] }, { id: 'd', parent: 'c', share: [0, 0] }], lit: ['gone'], path: ['gone'] } },
     net: { empty: {}, 'no layers': { layers: [] }, one: { layers: [{ label: 'Only', size: 1, act: [0] }] }, big: { layers: [{ label: LONG, size: 500, act: many(32, wave(2)) }, { label: 'H', size: 128, act: many(32, wave(1e-6)) }, { label: 'Out', size: 10, act: many(10, () => 0.1) }], weights: [{ from: 0, to: 1, rows: 32, cols: 32, values: list(1024, wave(1)) }, { from: 1, to: 2, rows: 32, cols: 10, values: list(320, wave(E9)) }], pass: 'forward', lit: 1 }, back: { layers: [{ size: 2, act: [1e-9, -1e-9] }, { size: 3, act: [0, 0, 0] }], weights: [{ from: 0, to: 1, rows: 2, cols: 3, values: [0, 0, 0, 0, 0, 0] }], pass: 'backward', lit: 0 }, strange: { layers: [{ label: 'A', size: 3, act: [N, Infinity, 1] }, { label: 'B', size: 0 }, { label: 'C', size: 4 }], weights: [{ from: 0, to: 9, rows: 3, cols: 1, values: [1, N, 2] }, { from: 0, to: 2, rows: 3, cols: 4, values: [] }], pass: 'forward' }, seven: { layers: many(7, (i) => ({ label: `Layer ${i}`, size: 64, act: many(32, wave(1)) })) } },
     matrix: { empty: {}, one: { rows: 1, cols: 1, values: [5], tone: 'one-sided', numbers: true }, equal: { rows: 4, cols: 4, values: new Float32Array(16).fill(3), tone: 'two-sided', numbers: true, lit: [[0, 0], [9, 9]] }, zero: { rows: 3, cols: 2, values: new Float32Array(6), tone: 'one-sided', numbers: true }, names: { rows: 12, cols: 12, values: list(144, wave(1)), rowNames: many(12, () => LONG), colNames: many(12, () => LONG), tone: 'two-sided', axes, numbers: true }, large: { rows: 400, cols: 300, values: list(120000, wave(1)), tone: 'two-sided' }, row: { rows: 1, cols: 200, values: list(200, wave(E9)), tone: 'two-sided' }, column: { rows: 60, cols: 1, values: list(60, wave(1e-9)), tone: 'one-sided', numbers: true }, 'no numbers': { rows: 3, cols: 3, values: [N, 1, Infinity, N, N, -Infinity, 1, 2], tone: 'two-sided', numbers: true } },
-    pictures: { empty: {}, one: { w: 1, h: 1, count: 1, values: new Uint8Array([200]) }, digits: { w: 28, h: 28, count: 40, values: new Uint8Array(40 * 784).map((_, i) => i % 255), captions: many(40, (i) => LONG + i), lit: [0, 39, 99] }, map: { w: 8, h: 8, count: 225, cols: 15, values: new Uint8Array(225 * 64).map((_, i) => i % 200) }, pair: { w: 8, h: 8, count: 20, cols: 10, values: new Uint8Array(1280) }, most: { w: 28, h: 28, count: 400, values: new Uint8Array(400 * 784) }, short: { w: 8, h: 8, count: 4, values: new Uint8Array(10) }, flat: { w: 64, h: 2, count: 3, values: new Uint8Array(384) } },
+    pictures: { empty: {}, tone: { w: 8, h: 8, count: 12, values: new Uint8Array(768).map((_, i) => i % 256), tone: 'one-sided' }, one: { w: 1, h: 1, count: 1, values: new Uint8Array([200]) }, digits: { w: 28, h: 28, count: 40, values: new Uint8Array(40 * 784).map((_, i) => i % 255), captions: many(40, (i) => LONG + i), lit: [0, 39, 99] }, map: { w: 8, h: 8, count: 225, cols: 15, values: new Uint8Array(225 * 64).map((_, i) => i % 200) }, pair: { w: 8, h: 8, count: 20, cols: 10, values: new Uint8Array(1280) }, most: { w: 28, h: 28, count: 400, values: new Uint8Array(400 * 784) }, short: { w: 8, h: 8, count: 4, values: new Uint8Array(10) }, flat: { w: 64, h: 2, count: 3, values: new Uint8Array(384) } },
     cells: { empty: {}, one: { w: 1, h: 1, kinds: ['free'], agent: [0, 0], trail: [[0, 0]] }, maze: { w: 20, h: 14, kinds: many(280, (i) => ['free', 'wall', 'start', 'goal', 'cliff', 'hole', 'ice', 'wind', 'gale', 'moon'][i % 10]), values: list(280, wave(-5)), arrows: many(280, (i) => ['n', 'e', 's', 'w', null][i % 5]), agent: [3, 3], trail: many(200, (i) => [i % 20, i % 14]) }, equal: { w: 4, h: 4, kinds: many(16, () => 'free'), values: new Float32Array(16), arrows: many(16, () => 'n') }, strange: { w: 12, h: 4, kinds: [], values: list(48, (i) => (i % 2 ? N : E9)), agent: [99, -3], trail: [[0, 0], [99, 99]] }, 'no numbers': { w: 3, h: 3, kinds: many(9, () => 'free'), values: list(9, () => N) } },
     tokens: { empty: {}, 'no words': { rows: [{ label: 'Nothing', items: [] }] }, one: { rows: [{ items: [{ text: 'a', value: 1 }] }] }, text: { rows: [{ label: LONG, items: many(80, (i) => ({ text: ['the', 'river', '', '\n', 'Donaudampfschifffahrtsgesellschaft'][i % 5], value: wave(1)(i), tone: [undefined, 'main', 'c', 'quiet'][i % 4] })) }, { label: 'To', items: many(80, (i) => ({ text: `w${i}` })) }], links: many(900, (i) => [0, i % 80, 1, (i * 7) % 80, i % 50]) }, strange: { rows: [{ items: [{ text: LONG.repeat(3), value: N }, { value: E9 }, {}] }], links: [[0, 0, 0, 1, N], [5, 5, 5, 5, 1], [0, 0, 0, 2]] } },
     series: { empty: {}, one: { x: [5], lines: [{ label: 'One', y: [5] }], at: 5 }, equal: { x: many(50, (i) => i), lines: [{ label: 'Same', y: many(50, () => 4) }], at: 10, band: { low: many(50, () => 4), high: many(50, () => 4) } }, usual: { x: many(300, (i) => i), lines: [{ label: LONG, y: list(300, wave(4)), tone: 'quiet' }, { label: 'B', y: list(300, (i) => (i > 100 ? N : i)), tone: 'main', dash: true }, { label: 'Mute', y: list(300, wave(1)), mute: true }], band: { low: list(300, () => -1), high: list(300, (i) => (i % 7 ? 1 : N)) }, at: 40, rug: [1, 5, 900], whole: true, axes }, 'no numbers': { x: [N, N], lines: [{ label: 'x', y: [N, Infinity] }], at: N }, huge: { x: [0, E9], lines: [{ label: 'h', y: [-E9, E9] }, { label: 'short', y: [1] }, { label: 'dots', dots: true, x: [1, 2, 3], y: [1, 2, 3] }], mark: [5, 5], diagonal: true }, tiny: { x: [0, 1e-12], lines: [{ label: 't', y: [1, 1 + 1e-13] }] } },
@@ -55,6 +57,11 @@ const server = await serve({ port: PORT, fixed: false }), home = server.resolved
    browser = await chromium.launch({ channel: 'chrome', headless: true })
 let bad = 0, good = 0
 const fail = (...what) => { bad++; console.log('FAIL', ...what) }
+const same = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fail(name, JSON.stringify(got), 'and not', JSON.stringify(want)); else good++ }
+const t = String.raw
+same('a year', told('months since January 1975, 2000 rows, f = -1'), 'months since January 1975, 2,000 rows, f = −1')
+same('a formula at its gaps', partsOf(t`a = \frac{1 \quad 2}{3}, \quad b \qquad \left( c \quad d \right)`), [t`a = \frac{1 \quad 2}{3},`, 'b', t`\left( c \quad d \right)`])
+same('the lines of a formula', rowsOf(t`\begin{aligned} a &= 1, & b &= 2 \\[2mm] c &= \begin{cases} 1 & x \\ 0 & y \end{cases} \end{aligned}`).map((r) => partsOf(r).map((p) => p.replace(/\s+/g, ' '))), [['a = 1,', 'b = 2'], [t`c = \begin{cases} 1 & x \\ 0 & y \end{cases}`]])
 try {
   const page = await browser.newPage({ viewport: { width: 744, height: 800 } }), errors = []
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errors.push(m.text().slice(0, 500)) }); page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 500)))
@@ -121,6 +128,32 @@ try {
     }, [id, name, high])
     if (over > 1) fail(`${id}, ${name} at ${width}`, `${Math.round(over)} px outside`); else good++
   }
+  // Rows without a class: with the page's own word in the legend, or not in it at all. Maps: no black on light paper. The line of the slider: one.
+  if (!only) {
+    const look = (what) => page.evaluate(async (what) => { window.tell(what); await new Promise((f) => setTimeout(f, 700)); return document.querySelector('.mls-view, .mls')?.innerText ?? '' }, what)
+    const some = { points: { x: [1, 2, 3], y: [3, 1, 2], c: [0, 1, -1] } }
+    for (const [name, view, names, want] of [['no word', some, {}, null], ['a word of the view', { ...some, none: 'not seen yet' }, {}, 'not seen yet'], ['a word of the page', some, { none: 'Noise' }, 'Noise']]) { const text = await look({ key: `class ${name}`, id: 'plane', view, names }); if (/\bNone\b/.test(text) || (want && !text.includes(want))) fail(`plane, rows without a class, ${name}`, text.slice(0, 120)); else good++ }
+    // A field that grows keeps lines all over it, and the names of two lines that end at one place stand apart
+    const grown = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((f) => setTimeout(f, ms)), at = (k) => ({ field: { w: 20, h: 20, x0: 0, x1: 1, y0: 0, y1: 1, v: new Float32Array(400).map((_, i) => k * Math.sin(i / 60)) }, lines: ['true', 'net', 'mean'].map((label, i) => ({ label, points: [[0, 0.2], [0.5, 0.4], [0.9, 0.5 + i * 0.01 * k]] })) })
+      let least = 99, over = 0
+      for (const k of [0.1, 0.13, 0.2, 0.6, 1, 4, 4.5, 2, 0.3]) {
+        window.tell({ key: 'grow', id: 'plane', high: 300, view: at(k) }); await wait(450)
+        const p = document.querySelector('.mls-box').host.pane, lo = Math.min(...p.view.field.v), hi = Math.max(...p.view.field.v), q = p.ends
+        least = Math.min(least, p.field.levels.filter((l) => l > lo && l < hi).length); if (q.length !== 3) over = 99
+        for (const a of q) for (const b of q) if (a !== b && a.x < b.x + b.w && b.x < a.x + a.w && Math.abs(a.y - b.y) < 20) over++
+      }
+      return [least, over]
+    })
+    if (grown[0] < 5 || grown[1]) fail('plane, a field that grows and lines with names', `${grown[0]} lines in the field, ${grown[1]} names on each other`); else good++
+    const dark = await page.evaluate(async () => {
+      document.documentElement.setAttribute('data-theme', 'light'); window.tell({ key: 'map', id: 'pictures', view: { w: 4, h: 4, count: 4, values: new Uint8Array(64), tone: 'one-sided' } }); await new Promise((f) => setTimeout(f, 700))
+      const c = document.querySelector('.mls-box canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] < 120) n++
+      document.documentElement.setAttribute('data-theme', 'dark'); return n
+    })
+    if (dark) fail('pictures with a tone, light', `${dark} black points`); else good++
+  }
   // 2. Every width: nothing reaches over the window
   for (const width of [288, 320, 390, 744, 1024, 1366, 1600, 1920]) for (const height of width === 744 ? [320, 900] : [800]) {
     await page.setViewportSize({ width, height })
@@ -140,6 +173,7 @@ try {
       await page.waitForTimeout(60)
       const o = await over(); if (o.length) fail(`run ${name} at ${width}x${height}`, o.join(', '))
       const text = await page.evaluate(() => document.querySelector('.mls')?.innerText ?? ''); if (/NaN|undefined|\[object/.test(text)) fail(`run ${name} at ${width}`, text.match(/.{0,30}(NaN|undefined|\[object).{0,20}/)?.[0])
+      const lines = await page.evaluate(() => [...document.querySelectorAll('.mls-track .ant-slider > *')].filter((e) => e.offsetWidth && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' && !e.matches('.ant-slider-handle')).map((e) => e.offsetTop)); if (new Set(lines).size > 1) fail(`run ${name} at ${width}`, 'the slider has two lines', lines.join(', '))
       if (name === 'nine phases') {
         if (!text.includes('−216,000')) fail(`run ${name} at ${width}`, 'the number in the sentence', text.slice(0, 200))
         const highs = new Set()
@@ -147,6 +181,7 @@ try {
           const [cut, high, lit] = await page.evaluate(async (i) => { document.querySelectorAll('.mls-rail button')[i].click(); await new Promise((f) => setTimeout(f, 30)); const e = document.querySelector('.mls-phase'), b = document.querySelector('.mls-phases'); return [e ? e.scrollWidth > e.clientWidth : b.querySelector('ol').scrollWidth > b.clientWidth, b.clientHeight, e?.textContent ?? ''] }, i)
           highs.add(high); if (cut) fail(`run ${name} at ${width}`, `the name of phase ${i + 1} is cut: ${lit}`)
         }
+        const thin = await page.evaluate(() => innerWidth < 700 && innerHeight >= 560 ? [...document.querySelectorAll('.mls-rail button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length : 0); if (thin) fail(`run ${name} at ${width}`, `${thin} stations are smaller than a finger`)
         if (highs.size > 1) fail(`run ${name} at ${width}`, 'the row of phases changes its height', [...highs].join(', '))
       }
       check(`run ${name} at ${width}x${height}`)
