@@ -226,11 +226,12 @@ export function learning(list, { form = 'percent', up = true, noise = 0, score =
 }
 /** The main curve over the training, and the same on held-out rows when the model measured it. */
 const nil = (v, from) => v !== 0 && Math.abs(v) <= 1e-12 * Math.abs(from) // what is left is rounding
-export function curves({ steps, loss, held = null, settled, best, name = 'loss' }) {
+/** more: the number of rounds is a setting, so more of them can be had. */
+export function curves({ steps, loss, held = null, settled, best, name = 'loss', more = true }) {
   const v = Array.from(loss).filter(ok)
   if (v.length < 2) return 'This training has one step, so there is no curve.'
   const fell = v.at(-1) < v[0], end = steps[settled] < steps.at(-1) * 0.8 && settled > 0, first = `The ${name} ${v.at(-1) === v[0] ? `is ${num(v[0])} at both ends` : `${fell ? 'fell' : 'rose'} from ${num(v[0])} to ${nil(v.at(-1), v[0]) ? 'zero, as near as these numbers can show' : num(v.at(-1))}`}${end ? `, and hardly changes after step ${big(steps[settled])} of ${big(steps.at(-1))}` : ''}.`
-  if (!held || best < 0) return join(first, !end && fell && v.length > 4 && v.at(-1) < v.at(-2) ? 'It was still falling when the training ended: more steps may help.' : '')
+  if (!held || best < 0) return join(first, more && !end && fell && v.length > 4 && v.at(-1) < v.at(-2) && v.at(-1) > 0.01 * v[0] ? 'It was still falling when the training ended: more steps may help.' : '')
   return join(first, steps[best] < steps.at(-1) * 0.9 ? `On held-out rows step ${big(steps[best])} was best. After it the model only got better on rows it already knew.` : 'On held-out rows it was best at the end, so it did not learn too long.')
 }
 

@@ -9,17 +9,18 @@ import * as S from './say.js'
 import { Chapter, Working } from './parts.jsx'
 import { useWork } from './use.js'
 
-/** The curve that is worth showing, or null: { steps, loss, held, id }. None for a way that learns nothing step by step. */
-export function mainCurve(run, result, kind = 'other') {
+const ROUNDS = ['rounds', 'steps', 'epochs', 'turns', 'trees', 'episodes']
+/** The curve that is worth showing, or null: { steps, loss, held, id, more }. None for a way that learns nothing step by step. */
+export function mainCurve(run, result, kind = 'other', model = null) {
   if (atOnce(run?.job?.slug ?? result.slug, result.way)) return null
   const { steps, values } = curvesOf(result.curves ?? run?.frames), id = values.loss ? 'loss' : ['error', 'inertia', 'likelihood', 'reward', 'value'].find((i) => values[i]), held = id === 'loss' ? heldOf(values) : null
   const real = id ? values[id].filter(Number.isFinite) : [], moves = real.filter((v, i) => i && v !== real[i - 1]).length, falls = real.some((v) => v < real[0])
-  return moves > 2 && (falls || kind === 'class' || kind === 'number') ? { steps, id, loss: values[id], held: held ? values[held] : null } : null
+  return moves > 2 && (falls || kind === 'class' || kind === 'number') ? { steps, id, loss: values[id], held: held ? values[held] : null, more: !model?.params || model.params.some((p) => ROUNDS.includes(p.id) && (!p.ways || p.ways.includes(result.way))) } : null
 }
 export function Curve({ curve, settled = null }) {
-  const { steps, loss, held, id } = curve, best = held ? A.bestStep(held) : -1, end = settled ?? A.settledAt(loss), name = id === 'loss' ? 'loss' : id
+  const { steps, loss, held, id, more } = curve, best = held ? A.bestStep(held) : -1, end = settled ?? A.settledAt(loss), name = id === 'loss' ? 'loss' : id
   const view = useMemo(() => ({ title: `${name.charAt(0).toUpperCase() + name.slice(1)} over the steps`, x: steps, whole: true, lines: [{ label: held ? 'Rows it learns from' : 'Loss', y: loss, tone: 'main' }, ...(held ? [{ label: 'Held-out rows', y: held, tone: 'a' }] : [])], ...(best >= 0 && best < steps.length - 1 ? { mark: [steps[best], held[best]] } : {}), axes: { x: 'Step' } }), [steps, loss, held, best, name])
-  return <Chapter title="How the training went" say={S.curves({ steps, loss, held, settled: end, best, name })}><View id="series" view={view} head high="auto" /></Chapter>
+  return <Chapter title="How the training went" say={S.curves({ steps, loss, held, settled: end, best, name, more })}><View id="series" view={view} head high="auto" /></Chapter>
 }
 
 /** Can the same model be trained again here, on fewer rows? */

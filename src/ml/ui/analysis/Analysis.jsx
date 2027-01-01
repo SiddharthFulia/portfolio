@@ -58,7 +58,7 @@ function partsOf({ f, run, data, curve }) {
 
 export default function Analysis({ model, data, run, result, names = null, opening = true }) {
   const box = useRef(null), f = useMemo(() => (result ? factsOf({ model: model?.model, data, result, names }) : null), [model, data, result, names])
-  const curve = useMemo(() => (result ? mainCurve(run, result, f.kind) : null), [run, result, f])
+  const curve = useMemo(() => (result ? mainCurve(run, result, f.kind, model?.model) : null), [run, result, f, model])
   if (!f) return null
   const parts = partsOf({ f, run, data, curve })
   return (
