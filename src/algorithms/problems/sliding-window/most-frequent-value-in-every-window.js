@@ -48,7 +48,7 @@ export default {
       const draw = (say, tone = {}, window, answer = [], fresh = []) => ({ say, sales: { cells: sales, tone, span: window ? { window } : {} }, answer: { cells: range(0, 4).map((i) => answer[i] ?? null), tone: { good: fresh } } })
       yield draw('Seven sales, each with the number of its drink. The window is four sales wide.')
       yield draw('In the first four the drink 2 was bought three times, more than any other.', { good: [0, 2, 3] }, [0, 3], [3], [0])
-      yield draw('One sale further, 2 and 5 were bought twice each. That is no problem: only the number 2 counts.', { good: [2, 3], pair: [1, 4], gone: [0] }, [1, 4], [3, 2], [1])
+      yield draw('One sale further, 2 and 5 were bought twice each. A draw is no problem, the answer is 2.', { good: [2, 3], pair: [1, 4], gone: [0] }, [1, 4], [3, 2], [1])
       yield draw('The first 2 does not count here any more. It lies outside the window.', { bad: [0], good: [2, 3], pair: [4, 5] }, [2, 5], [3, 2, 2], [2])
       yield draw('The last window holds 2, 5, 5, 1. Here the 5 leads, with two sales.', { good: [4, 5], gone: [0, 1, 2] }, [3, 6], [3, 2, 2, 2], [3])
       yield draw('Return the four numbers in this order.', {}, undefined, [3, 2, 2, 2], [0, 1, 2, 3])
@@ -174,7 +174,7 @@ vector<int> topCounts(const vector<int>& sales, int k) {
       ],
       right: 'When the last drink with the highest count loses a sale, it does not disappear. It now stands exactly one lower, and no other drink stands higher than that. So the new highest count is `top − 1`, always. And when another drink still has the old one, place `top` is not 0 and nothing falls.',
       use: 'For long lists and wide windows. Any question about the largest count in a moving window can be answered like this.',
-      views: { sales: { type: 'row', label: 'drink of each sale' }, count: { type: 'map', label: 'sales of each drink in the window' }, having: { type: 'row', label: 'having: how many drinks have 1, 2, 3 … sales' }, answer: { type: 'row', label: 'answer', index: false } },
+      views: { sales: { type: 'row', label: 'drink of each sale' }, count: { type: 'map', label: 'sales of each drink in the window' }, having: { type: 'row', label: 'having: drinks with 1, 2, 3 … sales' }, answer: { type: 'row', label: 'answer', index: false } },
       *steps({ sales, k }) {
         const n = sales.length, count = new Map(), having = Array(k + 1).fill(0), answer = []
         let top = 0
@@ -187,7 +187,7 @@ vector<int> topCounts(const vector<int>& sales, int k) {
             count.set(out, c - 1); having[c]--; having[c - 1]++
             const falls = having[top] === 0
             if (falls) top--
-            yield draw(['leave', ...(falls ? ['fall'] : [])], `The oldest sale leaves, and drink ${out} ${c - 1 ? `is down to ${c - 1}` : 'is gone'}. ${falls ? `No drink has ${was} any more, so the top falls by one${top ? `, to where drink ${out} stands now` : ''}.` : c === was ? `Another drink still has ${was}, so the top stays.` : `The top of ${was} is not touched.`}`, { gone: range(0, i - k), bad: [i - k] }, { bad: c > 1 ? [out] : [] }, falls && top ? { good: [top] } : {}, k > 1 ? [i - k + 1, i - 1] : undefined)
+            yield draw(['leave', ...(falls ? ['fall'] : [])], `The oldest sale leaves, and drink ${out} ${c - 1 ? `is down to ${c - 1}` : 'is gone'}. ${falls ? `No drink has ${was} any more, so the top falls by one${top ? `, to where drink ${out} stands now` : ''}.` : c === was ? `Another drink still has ${was}, so the top stays.` : `The top of ${was} is not touched.`}`, { gone: range(0, i - k), bad: [i - k] }, { bad: c > 1 ? [out] : [] }, top ? { good: [top] } : {}, k > 1 ? [i - k + 1, i - 1] : undefined)
           }
           const drink = sales[i], c = (count.get(drink) ?? 0) + 1, first = Math.max(0, i - k + 1), rises = c > top, full = i >= k - 1
           count.set(drink, c); having[c - 1]--; having[c]++
