@@ -60,6 +60,7 @@ export default {
     { name: 'Two colours in turn', in: { head: [1, 2, 1, 2] } },
     { name: 'Smallest and largest colour', in: { head: [1000, 0, 0, 1000] } },
     { name: '801 beads, one wrong', in: { head: mirrored(from(0, 400), [400]).map((x, i) => (i === 700 ? x + 1 : x)) } },
+    { name: 'Three beads, the same both ways', in: { head: [5, 9, 5] } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 7)) {

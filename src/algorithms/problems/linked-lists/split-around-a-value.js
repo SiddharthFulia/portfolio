@@ -62,6 +62,7 @@ export default {
     { name: 'The first one is small, the last one too', in: { head: [1, 6, 5, 2], x: 5 } },
     { name: 'Empty and very full baskets', in: { head: [1000, 0, 1000, 0], x: 1000 } },
     { name: '900 customers', in: { head: from(0, 900).map((i) => (i * 37) % 101), x: 50 } },
+    { name: 'Nothing is smaller than 0', in: { head: [0, 3, 0], x: 0 } },
   ],
   large: [1000, 100000],
   random: (r, n = r.int(0, 7)) => (n > 7 ? { head: r.ints(n, 0, 1000), x: r.int(300, 700) } : { head: r.ints(n, 0, 9), x: r.int(0, 10) }),
