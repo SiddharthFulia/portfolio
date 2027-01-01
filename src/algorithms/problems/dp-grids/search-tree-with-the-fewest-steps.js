@@ -90,7 +90,7 @@ export default {
       id: 'every-tree',
       name: 'Try each card on top, again below',
       time: 'O(3ⁿ)', space: 'O(n)', growth: false,
-      cost: 'The same stretches are worked out again and again. Each further card makes the work three times as much: 20 cards need more than three thousand million calls.',
+      cost: 'The same stretches are worked out again and again. Each further card makes the work three times as much: 20 cards need more than three billion calls.',
       idea: [
         'Hang any card on top. The smaller numbers have to go to the left and the larger ones to the right, and both parts are search trees themselves.',
         'So work out the best tree for both parts in the same way. Below the top each card needs one step more for each search. Together with the top itself this adds exactly the sum of all counts.',
