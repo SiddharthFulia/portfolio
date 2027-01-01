@@ -30,6 +30,7 @@ const soon = async (read, ok, ms = 20000) => { const end = Date.now() + ms; for 
 const says = async (p, want, text) => { const now = await soon(() => sentence(p), (t) => want.test(t)); return say(want.test(now), text, now) }
 const ready = (p) => p.locator('[data-train]:not([disabled])').waitFor({ timeout: 40000 })
 const part = async (p, name) => { const b = p.locator(`[data-part="${name}"]`); if (await b.getAttribute('aria-expanded') !== 'true') await b.click(); await p.locator(`[data-part="${name}"][aria-expanded="true"]`).waitFor(); await p.locator('#mlst-open').waitFor(); await p.waitForTimeout(350) }
+const place = (p, name) => p.locator('#mlst-open').getByRole('radio', { name: new RegExp(`^${name}`) }).click({ timeout: 10000 })
 const give = async (p, file) => { await p.locator('.mlst-drop input[type=file]').setInputFiles(file) }
 const train = async (p) => { await p.locator('[data-train]').click(); await p.locator('#mlst-open').waitFor({ state: 'detached' }); await p.locator('.mlst-running').waitFor() } // the open part folds when the run begins
 const result = (p) => p.locator('#mlst-good').waitFor({ timeout: 90000 })
@@ -227,8 +228,8 @@ async function groups() {
 /* ── The other places ── */
 async function places() {
   const far = standIn({ line: true }), on = await open(AT, { api: far.answer }), { page: p } = on
-  const choose = async (n) => { await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(n).click({ timeout: 10000 }); await p.waitForTimeout(250) }
-  await p.locator('.mlst-sample', { hasText: 'Palmer penguins' }).click(); await ready(p); await choose(1); await says(p, /on the server/, `${AT}: the server is chosen`)
+  const choose = async (n) => { await part(p, 'where'); await place(p, n); await p.waitForTimeout(250) }
+  await p.locator('.mlst-sample', { hasText: 'Palmer penguins' }).click(); await ready(p); await choose('The server'); await says(p, /on the server/, `${AT}: the server is chosen`)
   await train(p); await p.locator('.mlf-wait, .mlst-meanwhile').first().waitFor({ timeout: 20000 }); await p.waitForTimeout(500)
   say(await p.locator('.mlst-meanwhile').isVisible(), `${AT}: in the line there is the look at the data`); say(/run=/.test(p.url()), `${AT}: the run stands in the address`); await shot(on, 'studio-line')
   const link = p.url(); await p.goto(new URL(AT, link).href, { waitUntil: 'load' }); await p.locator('.mlst-going').waitFor({ timeout: 20000 })
@@ -237,8 +238,8 @@ async function places() {
   await says(p, /Palmer penguins and predict species/, `${AT}: a run found again has its table and its plan`); await p.locator('.mlst-try-it').waitFor(); say((await answer(p)).length > 2, `${AT}: and its model answers`, await answer(p)); quiet(on, 'the server')
 
   // own rows on the card: they are not there on another day, the model is
-  await p.evaluate(() => scrollTo(0, 0)); await part(p, 'data'); await p.getByRole('button', { name: 'Another table' }).click(); await give(p, as(flats(60))); await ready(p); await choose(2); await train(p); await result(p)
-  say(/graphics card/.test(await p.locator('.mlst-running header').innerText()) && /warm|°C/.test(await p.locator('.mlst-running header').innerText()), `${AT}: the card, with its memory and temperature`, await p.locator('.mlst-running header').innerText())
+  await p.evaluate(() => scrollTo(0, 0)); await part(p, 'data'); await p.getByRole('button', { name: 'Another table' }).click(); await give(p, as(flats(60))); await ready(p); await choose('RTX 5090'); await train(p); await result(p)
+  say(/graphics card/.test(await p.locator('.mlst-running > header').innerText()) && /warm|°C/.test(await p.locator('.mlst-running > header').innerText()), `${AT}: the card, with its memory and temperature`, await p.locator('.mlst-running > header').innerText())
   // what the stage shows at the end is what was learned, also when pictures were left out on the way
   const size = p.locator('.mlst-stage').getByText('size', { exact: true }).locator('xpath=..'), { w } = [...far.runs.values()].at(-1).state
   await p.waitForFunction(() => /(\d+)\s*of \1\b/.test(document.querySelector('.mlst-stage')?.innerText), null, { timeout: 40000 }).catch(() => {})
@@ -254,8 +255,54 @@ async function places() {
   await p.goto(new URL(`${AT}?run=r000000000000000000999`, link).href, { waitUntil: 'load' }); await p.locator('.mlf-trouble').waitFor({ timeout: 20000 }); say(await p.locator('.mlst-drop').isVisible() && !p.url().includes('run='), `${AT}: a run that is gone says so, and the page goes on`); on.errors.length = 0
   await on.close()
 
+  // a run that ends while the empty page is open: its line says how it stands, and goes, without a question in between
+  const line = standIn({ line: true }), start = await open(`${AT}?set=penguins`, { api: line.answer }), { page: q } = start, told = q.locator('.mlst-going')
+  await ready(q); await part(q, 'where'); await place(q, 'The server'); await train(q); await q.waitForURL(/run=/)
+  await q.context().addInitScript(() => {
+    const real = window.fetch, text = new TextEncoder(); window.opened = 0
+    window.fetch = (at, how) => { if (!String(at?.url ?? at).endsWith('/api/ml/live')) return real(at, how); window.opened++; return Promise.resolve(new Response(new ReadableStream({ start(c) { window.tell = (type, more) => c.enqueue(text.encode(`event: ${type}\ndata: ${JSON.stringify({ type, ...more })}\n\n`)); window.tell('live.status', { server: { on: true }, gpu: { on: true }, you: {}, limits: {} }) } }), { headers: { 'content-type': 'text/event-stream' } })) }
+  })
+  await q.goto(BASE + AT, { waitUntil: 'load' }); await told.waitFor({ timeout: 20000 }); await q.waitForFunction(() => window.opened === 1, null, { timeout: 20000 }); await q.waitForTimeout(600)
+  const first = await told.innerText(), quietly = line.asked.length, [run] = [...line.runs.values()].map(({ events, state, result: r, order, ...x }) => x), tell = (more) => q.evaluate((x) => window.tell('live.run', x), { run: { ...run, ...more } }) // eslint-disable-line no-unused-vars
+  await tell({ status: 'running', where: 'gpu' }); const now = await soon(() => told.innerText(), (t) => /still training/.test(t), 3000); await tell({ status: 'done', finishedAt: Date.now() }); await told.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+  say(/waits for its turn on the server/.test(first) && /still training on the graphics card/.test(now) && !await told.count(), `${AT}: the line about a run follows it, and goes with it`, `${first} | ${now} | ${await told.count()}`)
+  await q.waitForTimeout(2500); say(line.asked.length === quietly && await q.evaluate(() => window.opened) === 1, `${AT}: and the server is asked nothing for that`, line.asked.slice(quietly).join(', ')); quiet(start, 'the line about a run'); await start.close()
+
   const off = await open(AT); await off.page.locator('.mlst-sample').first().click(); await ready(off.page); await part(off.page, 'where'); await off.page.waitForTimeout(1500)
   say(/does not answer/.test(await off.page.locator('#mlst-open').innerText()), `${AT}: without a server the other places say so`); await train(off.page); await result(off.page); say(true, `${AT}: and this browser works`); await off.close()
+}
+
+/* ── The place that picks itself, and the log of what happened ── */
+async function itself() {
+  // as in a browser that counts so slowly that a journey is worth it
+  const slowly = async (path, how) => { const on = await open(AT, how); await on.page.evaluate(() => localStorage.setItem('sid-ml-speed', '{"browser":50000}')); await on.page.goto(BASE + path, { waitUntil: 'load' }); return on }
+  const goes = (p) => p.locator('.mlst-goes'), head = (p) => p.locator('.mlst-running > header').innerText(), log = (p) => p.locator('.mlf-log'), sheet = (p) => p.locator('#mlst-open'), picked = (p) => sheet(p).locator('[role=radio][aria-checked=true]').evaluate((e) => document.getElementById(e.getAttribute('aria-labelledby').split(' ')[0]).textContent)
+
+  const small = standIn(), near = await open(`${AT}?set=penguins`, { api: small.answer }), { page: q } = near; await ready(q); await q.waitForTimeout(1500)
+  say(!await goes(q).count() && !small.asked.length && /in this browser/.test(await sentence(q)), `${AT}: a small table stays in this browser, without a word about it and without a question to the server`, small.asked.join(', '))
+  await train(q); await result(q); await log(q).waitFor(); const lines = (await log(q).locator('li').evaluateAll((l) => l.map((e) => `${e.querySelector('time').textContent} ${e.querySelector('span').textContent}`))), box = async (s) => q.locator(s).boundingBox(), [pictures, told] = [await box('.mlst-stage'), await box('.mlf-log')]
+  say(!small.runs.size && lines.length > 2 && /in this browser/i.test(lines[0]), `${AT}: the log begins with the place`, lines.slice(0, 3).join(' | ')); say(/^\d\d:\d\d:\d\d Done/i.test(lines.at(-1)), `${AT}: and its last line says how it ended`, lines.at(-1))
+  say(told.y >= pictures.y + pictures.height && Math.abs(told.x - pictures.x) < 2 && Math.abs(told.width - pictures.width) < 2, `${AT}: it lies below the pictures, as wide as they are`, JSON.stringify([pictures, told]))
+  await part(q, 'where'); say(await picked(q) === 'Automatic', `${AT}: Automatic is what is picked at first`, await picked(q)); await place(q, 'The server'); await train(q); await result(q); const own = [...small.runs.values()].at(-1)
+  say(own.order.where === 'server' && /on the server/.test(await head(q)) && await part(q, 'where').then(() => picked(q)) === 'The server', `${AT}: what is picked by hand is ordered and stays picked`, `${own.order.where}, ${await head(q)}`); quiet(near, 'a small table'); await near.close()
+
+  for (const size of ['narrow', 'wide']) { // the server takes the other place than the page thought
+    const far = standIn({ takes: 'gpu', line: true }), on = await slowly(`${AT}?model=neural-network`, { api: far.answer, size, theme: size === 'wide' ? 'dark' : 'light' }), { page: p } = on, at = `${AT} ${size}`
+    await give(p, as(wide(10000, 10), 'visits.csv')); await ready(p); const words = await soon(() => goes(p).innerText(), (t) => /^On the/.test(t))
+    say(/^On the server, about \d+ s\. This browser would need about .+\. The table is sent there for this run\.$/.test(words.trim()), `${at}: where it goes, why, and what is sent stands at Train`, words); await says(p, /on the server\.$/, `${at}: and the sentence has the same place`); await look(on, 'a run that is sent')
+    say(/On the server\. The table is sent there for this run\./.test(await sheet(p).locator('> footer').innerText()), `${at}: so it does at the Train of the open sheet`, await sheet(p).locator('> footer').innerText())
+    if (size === 'narrow') { await sheet(p).evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'instant' })); await p.locator('.mlst-bottom').waitFor(); say(/10,000 rows, sent to the server/.test(await p.locator('.mlst-bottom').innerText()) && !(await p.evaluate(onTrain)).length, `${at}: and at the lower edge`, await p.locator('.mlst-bottom').innerText()); await look(on, 'the strip of a run that is sent'); await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })) }
+    await shot(on, `studio-itself-${size}`); await part(p, 'where'); say(await picked(p) === 'Automatic' && !await goes(p).count() && /On the server, about/.test(await sheet(p).innerText()), `${at}: in the open sheet it is said once`); await look(on, 'the places'); await shot(on, `studio-itself-places-${size}`)
+    await train(p); const on1 = await soon(() => head(p), (t) => /graphics card/.test(t)), [run] = [...far.runs.values()]; await says(p, /on the graphics card\.$/, `${at}: while it trains the sentence has the place of the run`); say(!await goes(p).count(), `${at}: and nothing advises another one`); say(run.order.where === 'auto' && /on the graphics card/.test(on1), `${at}: the order leaves the place open, and the page says which one it became`, `${run.order.where}: ${on1}`)
+    far.move(run.id, 'server'); const moved = await soon(() => head(p), (t) => /on the server/.test(t)); say(/on the server/.test(moved), `${at}: a run that is moved while it waits is where it was moved to`, moved); far.go(); await result(p); await log(p).waitFor()
+    say((await log(p).getAttribute('data-open') !== null) === (size === 'wide'), `${at}: the log is ${size === 'wide' ? 'open' : 'closed and shows its newest line'}`); await look(on, 'the log'); await log(p).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await p.waitForTimeout(700); await shot(on, `studio-itself-log-${size}`)
+    if (size === 'narrow') { await log(p).getByRole('button', { name: /^Log/ }).click(); await log(p).locator('li').first().waitFor(); await look(on, 'the open log') } quiet(on, 'a run that is sent'); await on.close()
+  }
+
+  // a sample is made there from its name; the run comes back with its place left open; a server of before gets the place that the page has picked
+  const old = standIn({ old: true }), by = await slowly(`${AT}?set=moons-large&model=neural-network`, { api: old.answer, size: 'phone' }), { page: p } = by; await ready(p); const words = await soon(() => goes(p).innerText(), (t) => /^On the/.test(t))
+  say(/^On the server, about/.test(words) && !/sent/.test(words), `${AT}: of a sample nothing is said to be sent`, words); await train(p); await result(p); const [run] = [...old.runs.values()]; say(run.order.where === 'server' && run.order.data.set === 'moons-large', `${AT}: an older server gets the place by its name`, run.order.where)
+  run.auto = true; await p.goto(p.url(), { waitUntil: 'load' }); await result(p); await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await part(p, 'where'); say(await picked(p) === 'Automatic', `${AT}: a run that is opened again still leaves the place open`, await picked(p)); quiet(by, 'an older server'); await by.close()
 }
 
 /* ── A run that is cut says why, in the picture and above its scores ── */
@@ -275,22 +322,22 @@ async function ended() {
 
   for (const [model, cut, kept] of [['k-means', 7, /(Try \d is|The centres are) kept/], ['gradient-boosting', 30, /rounds? (is|are) kept|was lowest/]]) {
     const at = `${AT}?set=penguins&model=${model}`, server = standIn({ cut }), on = await open(at, { api: server.answer, size: 'narrow' }), { page: p } = on
-    await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(250); await train(p); await result(p)
+    await ready(p); await part(p, 'where'); await place(p, 'The server'); await p.waitForTimeout(250); await train(p); await result(p)
     const words = await why(p); say(same(words) && /^Its time was up after [^.]+ before it was done\. Fewer rows/.test(words[0]) && kept.test(words[0]), `${at}: cut by its time it says so first, and then what it kept`, words.join(' | '))
     await p.goto(BASE + AT, { waitUntil: 'load' }); await p.getByRole('button', { name: 'Saved work' }).click(); const row = p.locator('.mlst-work .mlf-saved-row').first(); const good = (t) => /ended early: time was up/.test(t) && /%|\d\.\d|under/.test(t), line = await soon(async () => (await row.innerText()).replace(/\s+/g, ' '), good)
     say(good(line), `${at}: and so does the list of saved runs, beside its score`, line); await look(on, `a run of ${model} that was cut, in the list`); await shot(on, `studio-cut-${model}`); quiet(on, `${model}, time is up`); await on.close()
   }
 
   const far = standIn({ ms: 1 }), on = await open(`${AT}?set=penguins`, { api: far.answer }), { page: p } = on
-  await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(250); await train(p); await result(p)
+  await ready(p); await part(p, 'where'); await place(p, 'The server'); await p.waitForTimeout(250); await train(p); await result(p)
   const late = await why(p); say(same(late) && /^Its time was up after a second, before it was done\. Fewer rows/.test(late[0]), `${AT}: a run on the server whose time is up says so`, late.join(' | ')); await look(on, 'a run that was cut'); quiet(on, 'time is up'); await on.close()
 
   // stopped on a server that has to end it at once: nothing of it is left, and no scores are promised
   const hard = standIn({ slow: 250 }), cut = await open(`${AT}?set=penguins`, { api: hard.answer }), c = cut.page
-  await ready(c); await part(c, 'where'); await c.locator('#mlst-open [role=radio]').nth(1).click(); await c.waitForTimeout(250); await train(c); await c.waitForFunction(() => /\d\s*of \d/.test(document.querySelector('.mlst-stage')?.innerText), null, { timeout: 30000 }); await c.locator('[data-stop]').click()
-  await c.waitForFunction(() => /are being worked out/.test(document.querySelector('.mlst-running .mlst-ending')?.innerText), null, { timeout: 5000, polling: 20 }).catch(() => {}); say(/^Watch it learn\s+It has stopped: [^]*are being worked out/.test(await c.locator('.mlst-running header').innerText()) && !await c.locator('[data-stop]').count(), `${AT}: after a stop it says that the scores are being worked out, and can't be stopped twice`, await c.locator('.mlst-running header').innerText())
+  await ready(c); await part(c, 'where'); await place(c, 'The server'); await c.waitForTimeout(250); await train(c); await c.waitForFunction(() => /\d\s*of \d/.test(document.querySelector('.mlst-stage')?.innerText), null, { timeout: 30000 }); await c.locator('[data-stop]').click()
+  await c.waitForFunction(() => /are being worked out/.test(document.querySelector('.mlst-running .mlst-ending')?.innerText), null, { timeout: 5000, polling: 20 }).catch(() => {}); say(/^Watch it learn\s+It has stopped: [^]*are being worked out/.test(await c.locator('.mlst-running > header').innerText()) && !await c.locator('[data-stop]').count(), `${AT}: after a stop it says that the scores are being worked out, and can't be stopped twice`, await c.locator('.mlst-running > header').innerText())
   await c.waitForFunction(() => /before there was a result/.test(document.querySelector('.mlst-running .mlst-ending')?.innerText), null, { timeout: 20000 }).catch(() => {}); await c.waitForTimeout(600)
-  say(/before there was a result/.test(await c.locator('.mlst-running header').innerText()) && !await c.locator('#mlst-good').count(), `${AT}: a run that left nothing behind shows no empty scores`, await c.locator('.mlst-running header').innerText()); quiet(cut, 'nothing left'); await cut.close()
+  say(/before there was a result/.test(await c.locator('.mlst-running > header').innerText()) && !await c.locator('#mlst-good').count(), `${AT}: a run that left nothing behind shows no empty scores`, await c.locator('.mlst-running > header').innerText()); quiet(cut, 'nothing left'); await cut.close()
 
   // stopped by hand, with a model that says itself how far it came
   let s = 1; const r = () => (s = (s * 48271) % 2147483647) / 2147483647
@@ -315,7 +362,7 @@ async function beside() {
   await p.getByRole('button', { name: 'Beside your other runs' }).click(); await p.locator('.mla-side').waitFor({ timeout: 20000 }); say(await p.locator('.mla-side thead th').count() === 2, `${AT}: two models of one visit stand beside each other`); await look(on, 'two runs')
 
   await p.evaluate(() => scrollTo(0, 0))
-  for (const model of ['Logistic regression', 'Softmax regression', 'Random forest']) { await part(p, 'model'); await p.locator('.mlst-model', { hasText: new RegExp(`^${model}`) }).click(); await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(250); await train(p); await p.waitForFunction(() => /It has learned/.test(document.querySelector('.mlst-now')?.innerText), null, { timeout: 90000 }); await p.evaluate(() => scrollTo(0, 0)) }
+  for (const model of ['Logistic regression', 'Softmax regression', 'Random forest']) { await part(p, 'model'); await p.locator('.mlst-model', { hasText: new RegExp(`^${model}`) }).click(); await ready(p); await part(p, 'where'); await place(p, 'The server'); await p.waitForTimeout(250); await train(p); await p.waitForFunction(() => /It has learned/.test(document.querySelector('.mlst-now')?.innerText), null, { timeout: 90000 }); await p.evaluate(() => scrollTo(0, 0)) }
   await part(p, 'data'); await p.getByRole('button', { name: 'Another table' }).click(); await p.getByRole('button', { name: 'Saved work' }).click(); await p.getByRole('button', { name: 'Compare runs' }).click()
   const boxes = p.locator('.mlst-work').getByRole('checkbox'); await boxes.first().waitFor(); for (let i = 0; i < 3; i++) await boxes.nth(i).click()
   await p.getByRole('button', { name: 'Compare 3 runs' }).click(); await p.locator('.mla-side').waitFor({ timeout: 20000 }); say(await p.locator('.mla-side thead th').count() === 3 && /compare=/.test(p.url()), `${AT}: chosen runs stand beside each other, with an address`, p.url()); await look(on, 'chosen runs'); await shot(on, 'studio-compare')
@@ -387,12 +434,12 @@ async function large() {
 /** The server makes a sample itself, but of a part of it the rows are sent: the choice of the place says which it is, and the order is the same. */
 async function sent() {
   for (const [model, whole] of [['linear-regression', true], ['gaussian-process', false]]) {
-    const at = `${AT}?set=line-large&model=${model}`, far = standIn(), on = await open(at, { api: far.answer }), { page: p } = on; await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(500)
+    const at = `${AT}?set=line-large&model=${model}`, far = standIn(), on = await open(at, { api: far.answer }), { page: p } = on; await ready(p); await part(p, 'where'); await place(p, 'The server'); await p.waitForTimeout(500)
     const words = await p.locator('#mlst-open').innerText(), told = /are sent there for this run/.test(words); await ready(p); await train(p); await result(p); const { data } = [...far.runs.values()].at(-1).order
     say(told === !whole && !!data?.set === whole, `${at}: ${whole ? 'nothing is sent, and nothing is said of it' : 'a part of its rows is sent, and that is said before'}`, `said ${told}, the order ${data?.set ? 'names the set' : 'brings rows'}`); quiet(on, `sent, ${model}`); await on.close()
   }
   // another question to a sample: its numbers are still those of the sample, until a column is left out
-  const at = `${AT}?set=penguins`, far = standIn(), on = await open(at, { api: far.answer, size: 'phone' }), { page: p } = on, ask = async (words) => { await part(p, 'question'); await p.locator('#mlst-open').getByText(words, { exact: true }).first().click(); await ready(p) }, orderOf = async () => { await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(400); const told = /are sent there for this run/.test(await p.locator('#mlst-open').innerText()); await ready(p); await train(p); await result(p); return { told, ...[...far.runs.values()].at(-1).order } }
+  const at = `${AT}?set=penguins`, far = standIn(), on = await open(at, { api: far.answer, size: 'phone' }), { page: p } = on, ask = async (words) => { await part(p, 'question'); await p.locator('#mlst-open').getByText(words, { exact: true }).first().click(); await ready(p) }, orderOf = async () => { await part(p, 'where'); await place(p, 'The server'); await p.waitForTimeout(400); const told = /are sent there for this run/.test(await p.locator('#mlst-open').innerText()); await ready(p); await train(p); await result(p); return { told, ...[...far.runs.values()].at(-1).order } }
   await ready(p); await ask('Make fewer columns'); const few = await orderOf(); say(few.data?.set === 'penguins' && !few.told, `${at}: asked for fewer columns, the server makes the sample itself`, `${few.model} ${Object.keys(few.data ?? {})} ${few.told}`)
   const again = p.url(); await p.evaluate(() => { localStorage.clear(); sessionStorage.clear() }); await p.goto(again, { waitUntil: 'load' }); await result(p); await p.waitForTimeout(4000); const chapters = await p.locator('.mlst-analysis .mla-go').evaluateAll((l) => l.map((e) => e.dataset.go)); say(chapters.includes('map') && !/no longer at hand/.test(await p.locator('.mlst-analysis').innerText()), `${at}: and opened again the run has its rows, so the map of them is there`, chapters.join(' | ')); await shot(on, 'studio-fewer-again')
   await p.goto(BASE + at, { waitUntil: 'load' }); await ready(p); await ask('Find groups'); const groups = await orderOf(); say(groups.data?.set === 'penguins', `${at}: for groups as well`, `${groups.model} ${Object.keys(groups.data ?? {})}`)
@@ -521,6 +568,37 @@ async function packed() {
     quiet(on, 'a large packed file'); await on.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
+
+/* ── Tables that are no text ── */
+const LITTLE = 'UEFSMRUEFYADFYADTBVgFQASAAAAACJCAAA+QgAAWkIAAHZCAACJQgAAl0IAAKVCAACzQgAAwUIAAC5CAABKQgAAZkIAAIFCAACPQgAAnUIAAKtCAAC5QgAAx0IAADpCAABWQgAAckIAAIdCAACVQgAAo0IAALFCAAC/QgAAKkIAAEZCAABiQgAAfkIAAI1CAACbQgAAqUIAALdCAADFQgAANkIAAFJCAABuQgAAhUIAAJNCAAChQgAAr0IAAL1CAAAmQgAAQkIAAF5CAAB6QgAAi0IVBhVQFVBcFWAVABVgFRAVBBUAEhwAAABgAQYNQCAMRGEcSKIsTOM8UCRNVGVdWKZtXOd9YCiOZGmeaKqubOu+FQQVKBUoTBUKFQASAAABAAAAAgAAAAMAAAAEAAAABQAAABUGFSwVLFwVYBUAFWAVEBUEFQASHAAAAGABAw2IRkQjohHRiGhENCIaEY2IRkQVBBU0FTRMFQYVABIAAAUAAABOb3J0aAUAAABTb3V0aAQAAABFYXN0FQYVIBUgXBVgFQAVYBUQFQQVABIcAAAAYAECDSRJkiRJkiRJkiRJkhUEGUw1ABgGc2NoZW1hFQYAFQglAhgEc2l6ZQAVAiUCGAVyb29tcwAVDCUCGAR0b3duJQBMHAAAABZgGRwZPCYAHBUIGTUABhAZGARzaXplFQAWYBagBBagBCaoAyYIKSwVBBUAFQIAFQAVEBUCADwpBhkmAGAAAAAmABwVAhk1AAYQGRgFcm9vbXMVABZgFqABFqABJuwEJqgEKSwVBBUAFQIAFQAVEBUCADwpBhkmAGAAAAAmABwVDBk1AAYQGRgEdG93bhUAFmAWoAEWoAEmmAYmyAUpLBUEFQAVAgAVABUQFQIAPBbAAxkGGSYAYAAAABbgBhZgJggW4AYAKCBwYXJxdWV0LWNwcC1hcnJvdyB2ZXJzaW9uIDI3LjAuMBk8HAAAHAAAHAAAACwBAABQQVIx' // 48 rows of size, rooms and town as Parquet
+const cellsOf = (rows) => rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => (typeof v === 'number' ? `<c r="${'ABCD'[j]}${i + 1}"><v>${v}</v></c>` : `<c r="${'ABCD'[j]}${i + 1}" t="inlineStr"><is><t>${v}</t></is></c>`)).join('')}</row>`).join('')
+const bookOf = (sheets) => zipOf([['[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>'],
+  ['xl/workbook.xml', `<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([n], i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels', `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`],
+  ...sheets.map(([, rows], i) => [`xl/worksheets/sheet${i + 1}.xml`, `<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${cellsOf(rows)}</sheetData></worksheet>`])])
+const arrayOf = (n, d) => { const head = `{'descr': '<f8', 'fortran_order': False, 'shape': (${n}, ${d}), }`, pad = 64 - (11 + head.length) % 64, b = Buffer.alloc(10 + head.length + pad + 1 + n * d * 8, ' '); b.write('\x93NUMPY\x01\x00', 'latin1'); b.writeUInt16LE(head.length + pad + 1, 8); b.write(head, 10); b.write('\n', 10 + head.length + pad); for (let i = 0; i < n * d; i++) b.writeDoubleLE(((i * 31) % 97) / 10, 11 + head.length + pad + i * 8); return b }
+async function kinds() {
+  const homes = (n) => [['size', 'rooms', 'price'], ...Array.from({ length: n }, (_, i) => [40.5 + (i * 7) % 60, 1 + i % 5, 120000 + ((i * 7) % 60) * 3000 + (i % 5) * 900])]
+  for (const [name, buffer, want, rows, other, signs] of [
+    ['homes.xlsx', bookOf([['Homes', homes(70)], ['Older', homes(50)]]), /^Take homes and predict price from 2 columns/, 70, ['Older', 50], /^The first row holds\s*Names of the columns$/],
+    ['flats.parquet', Buffer.from(LITTLE, 'base64'), /^Take flats and /, 48, null, null], ['grid.npy', arrayOf(60, 3), /^Take grid and predict column 3 from 2 columns/, 60, null, null],
+    ['stock.json', Buffer.from(JSON.stringify({ now: homes(40).slice(1).map(([size, , price]) => ({ size: String(size).replace('.', ','), town: TOWNS[size % 3 | 0], price })) })), /^Take stock and predict price from one column/, 40, null, /^Decimal sign\s*Point, 1\.5$/],
+  ]) {
+    const on = await open(AT, { size: name.endsWith('npy') ? 'narrow' : 'wide' }), { page: p } = on, words = () => p.locator('#mlst-open').innerText(), which = p.locator('.mlst-which'), again = p.getByRole('button', { name: 'Read it differently' }); await give(p, { name, mimeType: 'application/octet-stream', buffer }); await ready(p); await part(p, 'data')
+    say(want.test((await sentence(p)).replace(/\s+/g, ' ')) && (await words()).includes(`${rows} rows`), `${AT}: ${name} is read as it is`, `${await sentence(p)} ${(await words()).slice(0, 120)}`); await look(on, name)
+    if (signs) { await again.click(); const c = p.locator('.mlst-choices'); await c.waitFor(); say(signs.test((await c.innerText()).trim()), `${AT}: for ${name} only what makes sense can be read differently`, await c.innerText()) } else say(!await again.count(), `${AT}: nothing about ${name} can be read differently`)
+    if (name.endsWith('json')) { await p.locator('.mlst-choices .ant-select').click(); await p.locator('.ant-select-item-option').filter({ hasText: 'Comma' }).last().click(); await says(p, /predict price from 2 columns/, `${AT}: ${name} with the other sign`); say(await soon(() => p.locator('.mlst-th').allInnerTexts().then((t) => t.join(' ')), (t) => /size\s*Number/.test(t)).then((t) => /size\s*Number/.test(t)), `${AT}: and its numbers are numbers`, (await p.locator('.mlst-th').allInnerTexts()).join(' ')) }
+    if (other) { await which.locator('.ant-select').click(); await p.locator('.ant-select-item-option').filter({ hasText: other[0] }).last().click(); say((await soon(words, (t) => t.includes(`${other[1]} rows`))).includes(`${other[1]} rows`), `${AT}: the other sheet of ${name}`, (await words()).slice(0, 160)) }
+    await ready(p); await train(p); await result(p); quiet(on, name); await on.close()
+  }
+  // JSON above the limit for a file that is held as a whole: all its rows are learned from
+  const n = 1_400_000, dir = mkdtempSync(join(tmpdir(), 'studio-')), file = join(dir, 'large.json'), all = n.toLocaleString('en-US')
+  try {
+    const out = []; for (let i = 0; i < n; i++) out.push(`{"size":${40 + i % 97}.5,"rooms":${1 + i % 5},"price":${3000 * (i % 97) + 900 * (i % 5)}}`); writeFileSync(file, `[${out.join(',')}]`)
+    const on = await open(AT), { page: p } = on; await give(p, file); await ready(p); const seen = await p.locator('#mlst-open').innerText(); say(/The first [\d,]+ of about 1,[34]\d\d,\d+ rows/.test(seen), `${AT}: of large JSON the beginning is shown`, seen.slice(0, 160))
+    await train(p); await result(p); const head = await p.locator('.mlst-running > header').innerText(); say(head.includes(` on ${all} rows and `), `${AT}: and all ${all} rows are learned from`, head); quiet(on, 'large JSON'); await on.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+}
 async function samples() {
   const server = standIn(), on = await open(AT, { api: server.answer }), { page: p } = on, all = () => p.getByRole('button', { name: /^All \d+ samples/ }).click(), cards = p.locator('.mlst-all .mlst-tasks .mlst-sample')
   await all(); await cards.first().waitFor(); const names = await cards.locator('b').allInnerTexts(), texts = await cards.allInnerTexts(), wrong = []
@@ -606,5 +684,5 @@ async function sizes() {
 }
 
 export default async function studio() {
-  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, groups, places, ended, beside, large, cut, packed, address, sent, rounds, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, groups, places, itself, ended, beside, large, cut, packed, kinds, address, sent, rounds, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
 }

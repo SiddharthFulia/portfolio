@@ -5,6 +5,8 @@
 //                                              ms: how long a run may learn   slow: so many ms pass between two frames
 //                                              left: seconds on the card that are left for today
 //                                              cut: after so many frames the time of a run is up
+//                                              takes: the place for a run that was ordered with where: 'auto'; move(id, where) puts one that waits into the other line
+//                                              old: a server from before 'auto', that refuses it
 //                                              rounds: pictures that only the card has are learned from in reports like those of the card
 import { gunzipSync } from 'node:zlib'
 import { mergeViews } from '../../../src/ml/core/fit.js'
@@ -37,7 +39,7 @@ async function asOnCard({ params: p }, say) {
   }
 }
 
-export function standIn({ card = true, line = false, ms = Infinity, slow = 0, left = 900, rounds = false, cut = Infinity } = {}) {
+export function standIn({ card = true, line = false, ms = Infinity, slow = 0, left = 900, rounds = false, cut = Infinity, takes = 'server', old = false } = {}) {
   const runs = new Map(), tables = new Map(), asked = []
   let count = 0, waits = line, free = []
   const newId = (kind) => `${kind}${String(++count).padStart(21, '0')}`
@@ -57,8 +59,8 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
     run.data = { kind: order.data?.set ? 'set' : 'own', id: order.data?.set ?? null, rows: data?.n ?? 0, features: data?.d ?? 0, classes: data?.classes?.length ?? 0, from: order.data?.set ? { seed: order.data.seed, noise: order.data.noise } : data?.from ?? null }
     if (far) run.data = { ...run.data, rows: order.data.rows, from: null }
     if (waits) await new Promise((go) => free.push(go))
-    const say = (type, more) => run.events.push({ seq: run.events.length + 1, type, at: Date.now(), ...more })
-    run.status = 'running'
+    const say = (type, more) => run.events.push({ seq: run.events.length + 1, type, at: Date.now(), ...more }), log = (what, more) => say('run.log', { lines: [{ at: Date.now(), what, ...more }] })
+    run.status = 'running'; log('slot', { attempt: 1 })
     say('run.started', { attempt: 1, goesOn: false, rows: run.data.rows, features: data?.d })
     try {
       const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed, look: !far, budget: { ms } })
@@ -82,7 +84,7 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
       run.state = JSON.parse(JSON.stringify(save(), plain))
       Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, early: result.stopped, ms: far && rounds ? 30400 : n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
       run.result = JSON.parse(JSON.stringify(far ? { ...result, rows: { train: null, test: result.rows.test }, held: { ...result.held, every: 1, y: Array.from(result.rows.test, (i) => data.y[i]) }, n: { train: 56000, test: 14000 } } : result, plain))
-      say('run.done', { run: shown(run), result: run.result })
+      log('end', { status: 'done', ms: run.ms }); say('run.done', { run: shown(run), result: run.result })
     } catch (e) { Object.assign(run, { status: 'failed', finishedAt: Date.now(), code: 'FAILED', error: e.message }); say('run.failed', { run: shown(run), code: 'FAILED', message: e.message }) }
   }
   const shown = ({ events, state, result, order, ...run }) => run // eslint-disable-line no-unused-vars
@@ -103,9 +105,11 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
       let order, rows = null
       if (ask.headers()['content-type'] === 'application/json') order = JSON.parse(body().toString())
       else { const { head: h, X, y } = packed(); order = h.run; rows = { ...h, X: Float64Array.from(X), y: y && Float64Array.from(y) } }
-      const run = { id: newId('r'), name: order.name ?? null, model: order.model, way: order.way, params: order.params, seed: order.seed, where: order.where, look: true, status: 'queued', position: 1, inLine: 1, estimateMs: 4000, data: null, createdAt: Date.now(), finishedAt: null, events: [], order }
+      if (old && order.where === 'auto') return route.fulfill({ status: 400, headers: head, contentType: 'application/json', body: JSON.stringify({ status: false, code: 'VALIDATION', message: 'where', field: 'where' }) })
+      const run = { id: newId('r'), auto: order.where === 'auto', name: order.name ?? null, model: order.model, way: order.way, params: order.params, seed: order.seed, where: order.where === 'auto' ? takes : order.where, look: true, status: 'queued', position: 1, inLine: 1, estimateMs: 4000, data: null, createdAt: Date.now(), finishedAt: null, events: [], order }
       runs.set(run.id, run)
       run.events.push({ seq: 1, type: 'run.queued', position: 1, inLine: 1, estimateMs: 4000, where: run.where, why: 'new' })
+      run.events.push({ seq: 2, type: 'run.log', lines: [{ at: Date.now(), what: 'ordered', where: run.where, auto: run.auto }] })
       const first = { ...shown(run) }
       train(run, order, rows)
       return json({ run: first }, 202)
@@ -143,5 +147,5 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
     }
     return no('NOT_FOUND', 404)
   }
-  return { answer: (route) => answer(route).catch((e) => { console.log(`the stand-in: ${e.message.slice(0, 200)}`); return route.abort().catch(() => {}) }), asked, runs, go() { waits = false; for (const f of free.splice(0)) f() } }
+  return { answer: (route) => answer(route).catch((e) => { console.log(`the stand-in: ${e.message.slice(0, 200)}`); return route.abort().catch(() => {}) }), asked, runs, move(id, where) { const run = runs.get(id); run.where = where; run.events.push({ seq: run.events.length + 1, type: 'run.queued', at: Date.now(), position: 1, inLine: 1, estimateMs: 4000, where, why: 'moved' }) }, go() { waits = false; for (const f of free.splice(0)) f() } }
 }
