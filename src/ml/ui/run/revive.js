@@ -10,11 +10,15 @@ export const revive = (result) => result && {
   held: judged(result.held), seen: judged(result.seen),
 }
 
-/** One run.progress as frames: one for each point of the curves, the newest with its words and pictures. */
-export function framesOf({ phase, step, of, say, eq, put, points = [], views }) {
-  const list = points.map(({ step: at, ...values }) => ({ phase, step: at, of, values }))
-  if (!list.length || list.at(-1).step !== step) list.push({ phase, step, of })
-  Object.assign(list.at(-1), { say, eq, put, views })
+/**
+ * One run.progress as frames. A small event brings them whole. Otherwise there is one for each point of the curves,
+ * and only the newest has words, pictures and a phase: in which phase the earlier ones were, nobody has said.
+ */
+export function framesOf({ frames, phase, step, of, say, eq, put, points = [], views }) {
+  if (frames?.length) return frames
+  const list = points.map(({ step: at, ...values }) => ({ step: at, of, values }))
+  if (!list.length || list.at(-1).step !== step) list.push({ step, of })
+  Object.assign(list.at(-1), { phase, say, eq, put, views })
   return list
 }
 

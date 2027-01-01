@@ -98,6 +98,8 @@ same('a saved table as well', it.wordsOf({ ...base, dataset: 'abc', recipe: { ta
 /* ── What comes back ── */
 const frames = it.framesOf({ phase: 'train', step: 4, of: 9, say: 'four', views: { v: 1 }, points: [{ step: 2, loss: 3 }, { step: 4, loss: 1 }] })
 ok('points become frames', frames.length === 2 && frames[0].values.loss === 3 && !frames[0].say && frames[1].say === 'four' && frames[1].views.v === 1)
+ok('an earlier point has no phase of its own', frames[0].phase === undefined && frames[1].phase === 'train')
+const whole4 = [{ phase: 'a', step: 1, of: 2, views: { v: 1 } }, { phase: 'b', step: 2, of: 2, say: 'x' }]; same('whole frames stay as they are', it.framesOf({ frames: whole4, step: 2, of: 2, points: [{ step: 1 }, { step: 2 }] }), whole4)
 ok('a word without points is a frame', it.framesOf({ phase: 'p', step: 1, of: 2, say: 'x' }).length === 1)
 same('curves become frames', it.framesOfCurves({ step: [0, 5], loss: [2, null] }).map((f) => f.values), [{ loss: 2 }, {}])
 const result = it.revive({ rows: { train: null, test: [1, 2] }, held: { predictions: [1, null], proba: null }, seen: null })
