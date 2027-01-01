@@ -14,13 +14,13 @@ export default {
   about: 'For each day find out how close its number comes to that of any day before it, without comparing all pairs.',
 
   task: [
-    'A kiosk writes down every evening what the day has brought. A good day gives a positive number, a bad one a negative number. The list `days` holds these numbers, the oldest first.',
-    'The owner likes to say: “This was nearly the same as back then.” For every day return the smallest difference between its number and the number of **any earlier** day. Two equal numbers have the difference 0.',
+    'A gauge in a lake notes every day at noon how high the water stands: a positive number above the usual mark, a negative one below it. The list `days` holds these numbers, the oldest first.',
+    'The warden wants to say how unusual each level was. For every day return the smallest difference between its number and the number of **any earlier** day. Two equal numbers have the difference 0.',
     'The first day has no day before it. Its answer is -1.',
   ],
   call: {
     name: 'closestBefore',
-    takes: { days: { type: 'int[]', label: 'What each day brought', min: -2000000000, max: 2000000000, least: 1, upTo: 150000, most: 8 } },
+    takes: { days: { type: 'int[]', label: 'Water level of each day', min: -2000000000, max: 2000000000, least: 1, upTo: 150000, most: 8 } },
     gives: 'long[]',
   },
   examples: [
@@ -38,7 +38,7 @@ export default {
     'Begin with the last day: all others are earlier. Once it has its answer, nobody needs it any more, so it can leave the row.',
   ],
   asks: {
-    views: { days: { type: 'row', label: 'what the days brought' }, closest: { type: 'row', label: 'smallest difference to an earlier day', index: false } },
+    views: { days: { type: 'row', label: 'water levels' }, closest: { type: 'row', label: 'smallest difference to an earlier day', index: false } },
     *steps({ days }) {
       const draw = (say, tone, done, mark = {}) => ({ say, days: { cells: days, tone }, closest: { cells: [-1, 19, 6, 9, 2].map((x, i) => (i < done ? x : '')), tone: mark } })
       yield draw('Five days, the oldest on the left. For each one we look for the closest number among the days before it.', {}, 0)
@@ -50,10 +50,10 @@ export default {
     },
   },
   hidden: [
-    { name: 'Opening day', in: { days: [-4] }, breaks: 'Code that compares with something that is not there. One day has no earlier one, so the list holds only a -1, not a 0.' },
+    { name: 'The first noon', in: { days: [-4] }, breaks: 'Code that compares with something that is not there. One day has no earlier one, so the list holds only a -1, not a 0.' },
     { name: 'The closest one is still to come', in: { days: [10, 50, 49] }, breaks: 'Sorting all days and comparing with both neighbours. Beside the 50 stands the 49 of the day after, and it does not count yet.', catches: ['Lets later days count as well'] },
     { name: 'An old number comes back', in: { days: [5, 9, 5] }, breaks: 'A store that keeps every number only once and then looks at its neighbours. The second 5 has an equal one before it: 0, not 4.', catches: ['Keeps equal numbers only once'] },
-    { name: 'Worse every day', in: { days: [9, 7, 4, 0] }, breaks: 'Looking only for the closest smaller number. Here all earlier days brought more, so the closest one is always the next larger.', catches: ['Looks only at the smaller neighbour'] },
+    { name: 'The lake falls every day', in: { days: [9, 7, 4, 0] }, breaks: 'Looking only for the closest smaller number. Here the water stood higher on all earlier days, so the closest one is always the next larger.', catches: ['Looks only at the smaller neighbour'] },
     { name: 'From one end to the other', in: { days: [-2000000000, 2000000000] }, breaks: 'A difference kept in 32 bits, or a search that begins with 2,147,483,647 as its largest value. Here the difference is 4,000,000,000.', catches: ['Begins with the largest 32-bit number'] },
     { name: 'A long way back', in: { days: [20, 90, 60, 75, 21, 89] }, breaks: 'Comparing with the last day or the last few. The 21 belongs to the very first day and the 89 to the second.', catches: ['Compares only with the day before'] },
     { name: 'Below and above zero', in: { days: [-3, 4, -1, 2] }, breaks: 'Code that drops the signs. Then the 2 would be only 1 away from the -3. In truth the 4 is the closest to it, 2 away.', catches: ['Looks only at the smaller neighbour', 'Lets later days count as well'] },
@@ -348,8 +348,8 @@ vector<long long> closestBefore(vector<int>& days) {
           const lower = a >= 0 ? x - days[order[a]] : FAR, upper = b !== null ? days[order[b]] - x : FAR
           closest[day] = Math.min(lower, upper)
           const pair = [...(a >= 0 ? [a] : []), ...(b !== null ? [b] : [])]
-          const say = a < 0 ? `Day ${day}, the ${x}: no smaller one is left. ${days[order[b]]} is ${upper} away.` : b === null ? `Day ${day}, the ${x}: no larger one is left. ${days[order[a]]} is ${lower} away.` : `Day ${day}, the ${x}: ${days[order[a]]} is ${lower} away, ${days[order[b]]} is ${upper} away. Write down ${closest[day]}.`
-          yield { at: ['look', 'write'], say: day === n - 1 && n > 2 ? `${say} All others are earlier days.` : say, vars: { day, lower: shown(lower), upper: shown(upper) }, chain: chain({ now: [i], pair }, { day: i }), table: table({ now: [[0, day]], good: [[1, day]] }) }
+          const say = a < 0 ? `Day ${day}, counted from 0, has ${x}: no smaller one is left. ${days[order[b]]} is ${upper} away.` : b === null ? `Day ${day}, counted from 0, has ${x}: no larger one is left. ${days[order[a]]} is ${lower} away.` : `Day ${day}, counted from 0, has ${x}: ${days[order[a]]} is ${lower} away, ${days[order[b]]} is ${upper} away. Write down ${closest[day]}.`
+          yield { at: ['look', 'write'], say: day === n - 1 && n > 2 ? `${say} All others are earlier days.` : say, vars: { day, lower: shown(lower), upper: shown(upper) }, chain: chain({ now: [i], pair }, { here: i }), table: table({ now: [[0, day]], good: [[1, day]] }) }
           if (a >= 0) next[a] = b
           if (b !== null) prev[b] = a
           left.push(i)
