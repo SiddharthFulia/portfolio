@@ -7,7 +7,7 @@ import { openVault, readJob } from '../../api/care'
 import { Bone, Button } from '../ui'
 import Dock from './care/Dock'
 import Question from './care/Question'
-import { count, day, deployOrder, DOES, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor } from './care/rules'
+import { count, day, deployOrder, DOES, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor, wellOf } from './care/rules'
 import Steps from './care/Steps'
 import useCare, { look } from './care/store'
 import { NoAnswer, Nothing, Stale } from './house/States'
@@ -61,13 +61,13 @@ function Processes({ care, job, away, busy, onAsk }) {
       {processes.length ? (
         <ul className="sv-list">
           {processes.map((p) => {
-            const well = p.status === 'online', open = unsure(p.name, job, away)
+            const well = wellOf(p.status), up = well === true, open = unsure(p.name, job, away)
             return (
               <li key={p.name} className="sv-process">
                 <div className="sv-name"><b>{p.name}</b><span>{DOES[p.name]}</span></div>
                 <p className="sv-status" data-well={open ? 'open' : well}><i aria-hidden />{open ?? statusOf(p.status)}</p>
                 <dl>
-                  <div><dt>{well ? 'Up for' : 'Since'}</dt><dd>{well ? upFor(p.since) : moment(p.since) || 'not known'}</dd></div>
+                  <div><dt>{up ? 'Up for' : 'Since'}</dt><dd>{up ? upFor(p.since) : moment(p.since) || 'not known'}</dd></div>
                   <div><dt>Memory</dt><dd>{p.memory ? size(p.memory) : 'none'}</dd></div>
                   <div><dt>Processor</dt><dd>{p.cpu == null ? 'not known' : `${Math.round(p.cpu)}%`}</dd></div>
                   <div><dt>Restarts</dt><dd>{(p.restarts ?? 0).toLocaleString('en-GB')}</dd></div>

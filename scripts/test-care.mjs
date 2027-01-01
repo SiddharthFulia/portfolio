@@ -124,6 +124,7 @@ test('back after a restart, but too many listen: back is said first', async () =
 })
 test('a deploy can be asked for when the version isn\'t known', () => { assert.deepEqual(R.deployOrder(null, null).list, []); assert.ok(!/null|undefined/.test(R.deployOrder(null, null).after)) })
 test('a job that has not said yet what it is about has a true name all the same', () => { assert.equal(R.jobTitle({ kind: 'clean', ids: [] }), 'Cleaning the disk'); assert.equal(R.jobTitle({ kind: 'clean' }), 'Cleaning the disk') })
+test('a process between two starts is on its way, not stopped and no error, until PM2 has given up', () => { assert.equal(R.statusOf('waiting restart'), 'Starting again'); for (const s of ['waiting restart', 'launching']) assert.equal(R.wellOf(s), 'now'); assert.equal(R.wellOf('online'), true); for (const s of ['errored', 'stopped', undefined]) assert.equal(R.wellOf(s), false) })
 test('a line says what it is about, if its step is a thing or a process', () => { assert.equal(R.aboutOf('pip-cache'), 'pip cache'); assert.equal(R.aboutOf('sid-be'), 'sid-be'); for (const no of ['start', 'packages', 'constructor', undefined]) assert.equal(R.aboutOf(no), null) })
 test('the same order is known again, another one and a deploy of GitHub are not', () => {
   const mine = { kind: 'clean', ids: ['journal', 'pip-cache'] }
