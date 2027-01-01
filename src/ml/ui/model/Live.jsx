@@ -17,7 +17,10 @@ import { Signs } from './Texts'
 import { useNear, usePlaysIn } from './useWayRuns'
 
 const nothing = { subscribe: () => () => {}, frames: [], count: 0, at: 0, state: 'idle', places: [] }
-const hasView = (run, id) => !!run.frames[0]?.views?.[id]
+const hasView = (run, id) => run.frames.some((f) => f.views?.[id]) // some models draw it only in a later phase
+const whole = (v) => v && Object.values(v).every((x) => x !== null) && (!v.arrows || v.arrows.dx.some(Boolean) || v.arrows.dy.some(Boolean))
+/** The first frame in which the picture has all its parts: who scrolls on before that would stand before an empty one. */
+const begins = (run, id) => { const i = run.frames.findIndex((f) => whole(f.views?.[id])); return i < 0 ? Math.max(0, run.frames.findIndex((f) => f.views?.[id])) : i }
 
 function Field({ page, t, ways, names, ours }) {
   const id = page.flow.view, box = useRef(null), { runs, all, want } = ways
@@ -30,7 +33,7 @@ function Field({ page, t, ways, names, ours }) {
   const way = own ? null : ours[i]?.label
   return (
     <figure ref={box} className="mlm-field">
-      <div>{run && run.count > 0 && <View id={id} frames={run.frames} at={Math.min(at, run.count - 1)} names={names} />}</div>
+      <div>{run && run.count > 0 && <View id={id} frames={run.frames} at={Math.min(Math.max(at, begins(run, id)), run.count - 1)} names={names} />}</div>
       {run && run.count > 0 && <figcaption className="ml-small">{way ? `Drawn from a run with ${way.charAt(0).toLowerCase()}${way.slice(1)} on the same data.` : 'Drawn from the run above, and it moves with it.'}</figcaption>}
     </figure>
   )
