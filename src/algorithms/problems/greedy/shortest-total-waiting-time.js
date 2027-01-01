@@ -36,7 +36,7 @@ export default {
   ],
   limits: [
     { is: '0 to 10,000 people', so: 'Twenty people already have more orders than anyone could try in a lifetime. Comparing each two is 50 million looks, sorting far less.' },
-    { is: 'Each needs from 1 to 100,000,000 minutes', so: 'No tap runs that long, but it tests your types: with eight people the total can already exceed 32 bits. Take a `long`.' },
+    { is: 'Each needs from 1 to 100,000,000 minutes', so: 'No tap runs that long, but it tests your types: with eight people the total can already exceed 32 bits. Take a `long`, in C++ a `long long`.' },
   ],
   hints: [
     'Take two people who stand one behind the other and let them swap. For whom does the waiting time change, and by how much?',
@@ -49,7 +49,7 @@ export default {
       const draw = (say, order = [], tone = {}, mark = {}) => ({ say, people: people(minutes, mark), tap: line(minutes, order, tone) })
       yield draw('Four people, A to D. A needs the tap for 5 minutes, B for 2, C for 8 and D for 3.')
       yield draw('In this order A begins at once, B waits 5 minutes, C waits 7 and D waits 15. Together 27.', [0, 1, 2, 3], { bad: [1, 2, 3] })
-      yield draw('C first, to get the long one out of the way? Then three people wait for C: 0 + 8 + 13 + 15 = 36.', [2, 0, 3, 1], { bad: [1, 2, 3], now: [0] }, { now: [2] })
+      yield draw('C first, to get the long one out of the way? Then three people wait for C: 0 + 8 + 13 + 16 = 37.', [2, 0, 3, 1], { bad: [1, 2, 3], now: [0] }, { now: [2] })
       yield draw('In the order B, D, A, C the waiting times are 0, 2, 5 and 10. That is 17, and no order has less.', [1, 3, 0, 2], { good: range(0, 4) })
       yield draw('The tap is busy for 18 minutes in any order. Only the time that people spend waiting changes.', [1, 3, 0, 2], { pair: range(0, 4) })
     },
@@ -423,7 +423,7 @@ function leastWaiting(minutes) {
   questions: [
     { q: 'Is the average waiting time smallest in the same order?', a: 'Yes. The average is the total divided by the number of people, and that number does not depend on the order.' },
     { q: 'Is this order fair?', a: 'Not for those who need long. If quick ones keep coming, somebody with a long time may never have their turn. Real systems therefore let the waiting time count as well.' },
-    { q: 'What if some people are more important than others?', a: 'Then each waiting time counts with a weight. Sort by time divided by weight, the smallest first. The swap of two neighbours shows it in the same way.' },
+    { q: 'What if some people are more important than others?', a: 'Then each waiting time counts with a weight. Sort by time divided by weight, the smallest first. The swap of two neighbours shows it in the same way. In Java and C++ divide as decimals, because `3 / 2` and `2 / 2` are both 1 there.' },
     { q: 'What if there are two taps?', a: 'Sort in the same way and always send the next person to the tap that gets free first. A heap with the times at which the taps get free finds it.' },
     { q: 'What if people arrive one after the other?', a: 'Without interruptions it gets hard, because it can pay to leave the tap empty for a moment. If somebody at the tap may be interrupted, let the one with the least time left go first.' },
   ],

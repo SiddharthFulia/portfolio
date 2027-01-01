@@ -519,7 +519,7 @@ function readsSameBothWays(head) {
     { q: 'Do I have to treat odd and even lengths apart?', a: 'With the array and with the turned half no. In the array the two places meet or cross. In the turned half the middle bead is compared with itself. Only the stack needs a line for it, because the middle value must not lie on it.' },
     { q: 'Why not turn the whole list and compare it with the old one?', a: 'After the turn the old order is gone, there is only one list. You would need a copy, and then the array is less work. Turning only the back half leaves both orders side by side.' },
     { q: 'Can recursion do it?', a: 'Yes. Go down to the last bead, and on the way back compare with a second name that starts at the front and moves on by one each time. The open calls take as much memory as an array, and a list of 100,000 beads is too deep for most languages.' },
-    { q: 'What if the values are long texts?', a: 'Nothing changes in the method, but a comparison is no longer one step. All comparisons together cost at most as many steps as there are letters in the list.' },
+    { q: 'What if the values are long texts?', a: 'Nothing changes in the method, but a comparison is no longer one step. All comparisons together cost at most as many steps as there are letters in the list. In Java compare the texts with `equals`, because `==` and `!=` only ask whether both are the same object.' },
   ],
   related: ['reverse-a-linked-list', 'middle-of-a-linked-list'],
 }

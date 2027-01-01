@@ -41,12 +41,12 @@ export default {
   asks: {
     views: { extras: { type: 'row', label: 'prices of the extras', index: false }, list: { type: 'row', label: 'the list for the till', index: false } },
     *steps({ extras }) {
-      const draw = (say, taken, cells, tone = {}) => ({ say, extras: { cells: extras, tone: { now: taken } }, list: { cells: [...cells, ...range(cells.length, 8).map(() => '')], tone } })
+      const draw = (say, taken, cells, tone = {}, mark = 'now') => ({ say, extras: { cells: extras, tone: { [mark]: taken } }, list: { cells: [...cells, ...range(cells.length, 8).map(() => '')], tone } })
       yield draw('Three extras cost 4, 1 and 3 coins. A guest may take any of them.', [], [])
       yield draw('Taking nothing is a choice as well. It costs 0.', [], [0], { now: [0] })
       yield draw('The extras for 1 and 3 together cost 4.', [1, 2], [0, 4], { now: [1] })
       yield draw('The first extra alone costs 4, too. It is another choice, so 4 stands there a second time.', [0], [0, 4, 4], { now: [2] })
-      yield draw('The same extra twice, 4 + 4, is not allowed. Each is there once.', [0], [0, 4, 4], { bad: [1, 2] })
+      yield draw('The same extra twice, 4 + 4, is not allowed. Each is there once.', [0], [0, 4, 4], {}, 'bad')
       yield draw('Eight choices, eight amounts, sorted: 0, 1, 3, 4, 4, 5, 7, 8.', [], [0, 1, 3, 4, 4, 5, 7, 8], { good: range(0, 8) })
     },
   },
@@ -69,7 +69,7 @@ export default {
       time: 'O(n · 2ⁿ)', space: 'O(2ⁿ)',
       cost: 'n extras have 2ⁿ selections, and each one is added up from 0, with up to n additions. For 3 extras that are 12 additions, for 14 extras 114,688. Sorting the 2ⁿ sums costs about as much again.',
       idea: [
-        'Count from 0 to 2ⁿ − 1 and write each number with n binary digits. Digit i says whether extra i is taken: 1 is yes, 0 is no. So each number stands for one selection, and none is missed.',
+        'Count from 0 to 2ⁿ − 1 and write each number with n binary digits. Digit i, counted from the right, says whether extra i is taken: 1 is yes, 0 is no. So each number stands for one selection, and none is missed.',
         'For each number add up the prices that belong to its ones. At the end sort all sums.',
       ],
       right: 'Two different numbers differ in some digit, so they stand for different selections. There are 2ⁿ numbers and 2ⁿ selections, so each selection comes up exactly once, and with it its sum.',
@@ -282,7 +282,7 @@ vector<int> surcharges(const vector<int>& extras) {
         'Merge them: compare the two front numbers and take the smaller one, until both lists are used up. The result is the sorted list for one extra more.',
       ],
       right: 'Every selection of the first i extras either leaves extra i out, and its sum stands in the old list, or takes it, and its sum stands in the copy. So nothing is missing and nothing is there too often. The merged list is sorted, because the smallest number left is always at the front of one of the two.',
-      use: 'When the sums are needed in order. For 40 numbers one splits them into two halves of 20, builds two such lists and walks through them from both ends.',
+      use: 'When the sums are needed in order. To see whether some of 40 numbers add up to a wanted sum, build such a list for each half of 20, then walk up in one and down in the other.',
       views: { old: { type: 'row', label: 'without the new extra', index: false }, copy: { type: 'row', label: 'with it', index: false }, merged: { type: 'row', label: 'both, merged', index: false } },
       *steps({ extras }) {
         let sums = [0], additions = 0

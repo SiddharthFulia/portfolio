@@ -213,7 +213,7 @@ int wholeRoot(long long n) {
         'So take the mean of both sides as the new side, and work out the other one by dividing. The rectangle comes closer to a square each time. Stop when the side is not longer than the other one.',
       ],
       right: 'The mean of two numbers whose product is n is never smaller than the root of n. Rounded down, it is therefore never smaller than the answer. As long as the side is too long, the mean is smaller than the side, so the loop moves on and comes to an end. At that moment side times side is at most n, and since the side never fell below the answer, it is the answer.',
-      use: 'When few rounds matter, or for decimal roots: without the rounding, the same three lines give a root as exact as you like. It is some two thousand years old.',
+      use: 'When few rounds matter, or for decimal roots. For those leave out the rounding, begin with n + 1, and stop as soon as the side no longer gets smaller. The method is some two thousand years old.',
       views: { sides: { type: 'line', label: 'the two sides of the rectangle' }, shapes: { type: 'grid', look: 'table', label: 'the rectangles so far' } },
       *steps({ n }) {
         let side = n
@@ -327,7 +327,7 @@ function wholeRoot(n) {
   ],
   questions: [
     { q: 'Why not take the root function of the language?', a: 'In practice you may. It works with decimals, though, which hold about 16 digits. For larger numbers the result can be one too large or too small, so test it once with whole numbers. Python has `math.isqrt`, which is exact.' },
-    { q: 'How do I find out whether n is a square number?', a: 'Work out the whole root and multiply it by itself. If the result is n, it is one.' },
+    { q: 'How do I find out whether n is a square number?', a: 'Work out the whole root and multiply it by itself. If the result is n, it is one. In Java and C++ put the root into a 64-bit number first, because an `int` is too small for its square.' },
     { q: 'Can `hi` start lower than n + 1?', a: 'Yes, 10,000,001 is enough here, because the answer is at most 10 million. Then 24 rounds are left instead of 47, and the squares fit into 64 bits as well.' },
     { q: 'Does this work for cube roots?', a: 'Halving works the same way. Only the test changes to middle times middle times middle, and the numbers get too large even sooner.' },
   ],

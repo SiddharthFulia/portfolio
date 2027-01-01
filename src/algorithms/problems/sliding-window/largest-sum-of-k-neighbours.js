@@ -231,7 +231,7 @@ int bestDays(const vector<int>& profit, int k) {
         'So add the new one, subtract the old one, and you have the next total. Compare it with the best one each time.',
       ],
       right: 'The sum starts with exactly the days in the frame, and every push changes it by exactly the two days that change. So it is right at every place, and since the frame stands at every possible place once, the best total is among those compared.',
-      use: 'The usual choice for a frame of fixed length. The same trick keeps an average, a count or a set of letters up to date.',
+      use: 'The usual choice for a frame of fixed length. The same trick keeps an average or a count up to date. For a set of letters, count how often each one is in the frame, because the one that goes out may be there twice.',
       views: { profit: { type: 'row', label: 'profit' } },
       *steps({ profit, k }) {
         let sum = total(profit.slice(0, k)), best = sum

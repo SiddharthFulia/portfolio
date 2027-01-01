@@ -418,7 +418,7 @@ function bySensor(values, sensors) {
     { title: 'Turning the table by mistake', text: 'Reading a column from below gives a table that was turned, not swapped. The first hour has to stay the first in every block.', wrong: 'Reads each column from the last hour to the first', shows: { values: [1, 2, 3, 4], sensors: 2 } },
   ],
   questions: [
-    { q: 'Why would anybody store a table as one list?', a: 'Because memory is one long row of places. Many languages and all picture files put a table there row after row, which is called row-major order. Some mathematical software goes column after column. When the two talk to each other, exactly this swap is needed.' },
+    { q: 'Why would anybody store a table as one list?', a: 'Because memory is one long row of places. Many languages and many picture files put a table there row after row, which is called row-major order. Some mathematical software goes column after column. When the two talk to each other, exactly this swap is needed.' },
     { q: 'How do I do it with a list of rows?', a: 'Make a new list with one row for each old column, and write the value of row `r`, column `c` into row `c`, column `r`. In Python `list(zip(*table))` does that in one go.' },
     { q: 'What is easier in a square table?', a: 'All circles have a length of 1 or 2 there. The values on the diagonal stay, and the others trade places in pairs. So two loops with a swap are enough, and no marks are needed.' },
     { q: 'Do I get the old list back when I swap twice?', a: 'Yes, if you give the right number the second time: the rows of the new table are as long as the number of hours, so call it with the hours in place of the sensors.' },

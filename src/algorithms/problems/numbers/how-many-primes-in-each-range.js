@@ -552,9 +552,9 @@ function countLamps(ranges) {
   ],
   questions: [
     { q: 'What if the houses change in between?', a: 'Then one change moves all counts behind it, and the row has to be filled again. For that there are trees which hold sums over parts of the row. They answer and change in about 20 steps each.' },
-    { q: 'What if the numbers go up to a trillion?', a: 'A table that long does not fit into memory. If each range is short, sieve only the range itself: the primes up to a million are enough to cross out everything in it.' },
+    { q: 'What if the numbers go up to a trillion?', a: 'A table that long does not fit into memory. If each range is short, sieve only the range itself, with the primes up to a million. Cross out the multiples of each prime only from its square on, or you cross out the prime itself as well.' },
     { q: 'Does it matter that some lists are far longer than others?', a: 'Not for the last two ways. A list over a million houses takes the same two looks as one over three houses. Only the largest house number counts, because it decides how long the table is.' },
-    { q: 'When would I search in the list of primes instead?', a: 'When memory matters or the primes are wanted themselves. The running count takes 4 MB for a million houses, the list of primes takes a third of a megabyte.' },
+    { q: 'When would I search in the list of primes instead?', a: 'When memory matters or the primes are wanted themselves. The running count takes 4 MB for a million houses, in Python about 40. The list of primes takes less than a quarter of that in each language.' },
     { q: 'Where else does the trick with the subtraction help?', a: 'Wherever sums over ranges are asked for: the rain from March to May, the kilometres between two stops, the brightness of a part of a picture. Add up once, then subtract.' },
   ],
   related: ['all-primes-up-to-n', 'is-it-a-prime-number'],

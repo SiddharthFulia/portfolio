@@ -384,7 +384,7 @@ function isRightCopy(original, copy) {
   questions: [
     { q: 'Why are the signs for empty places enough to make the list unique?', a: 'Because you can read the list and draw the tree without ever having to guess. After a value you draw its left side until that is complete, and each `-` completes a side. Then you go on with the right side.' },
     { q: 'What if left and right may be swapped?', a: 'Then you compare in two ways at each node: left with left and right with right, or crosswise. The trees are the same in this looser sense if one of the two ways fits.' },
-    { q: 'How do I find out whether a small tree is part of a large one?', a: 'Start the double walk at every node of the large tree. That takes up to n · m steps for n and m nodes. With the lists that hold signs, it becomes a search for one text inside another.' },
+    { q: 'How do I find out whether a small tree is part of a large one?', a: 'Start the double walk at every node of the large tree. That takes up to n · m steps for n and m nodes. With the lists that hold signs, it becomes a search for one list inside another. If you join them to texts, put a space before and after every entry, or a 2 is found inside a 12.' },
     { q: 'Does it work without recursion?', a: 'Yes. Keep pairs of nodes that still have to be compared in a list. Take one pair out, compare it, and put its two left children and its two right children in as new pairs.' },
   ],
   related: ['mirror-a-binary-tree', 'depth-of-a-binary-tree', 'inorder-walk-of-a-tree'],

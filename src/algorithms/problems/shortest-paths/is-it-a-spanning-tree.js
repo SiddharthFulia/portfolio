@@ -416,8 +416,8 @@ function cableForPlan(n, cables) {
   questions: [
     { q: 'What is a spanning tree?', a: 'A choice of links that joins all points and has no ring. "Spanning" means that no point is left out, "tree" that there is exactly one way between any two points. It always has n - 1 links.' },
     { q: 'Which two of the three conditions are enough?', a: 'Any two of them: the right number of links, everything joined, no ring. The third then follows. That is why each method here checks two things and not three.' },
-    { q: 'How do I find a ring by walking?', a: 'Remember for each point from where you came. If a link leads to a point that you have visited already, and it is not the one you came from, there is a ring. Take care with two links between the same points.' },
-    { q: 'How do I find the shortest plan?', a: 'That is the minimum spanning tree. Go through all possible links from the shortest on, and lay each one that joins two groups. It is the second method here with the links sorted first.' },
+    { q: 'How do I find a ring by walking?', a: 'Remember for each point from where you came. If a link leads to a point that you have visited already, and it is not the one you came from, there is a ring. Begin a new walk at every point not visited yet, because a ring can lie in another piece. Take care with two links between the same points.' },
+    { q: 'How do I find the shortest plan?', a: 'That is the minimum spanning tree. Go through all possible links from the shortest on, and lay each one that joins two groups. It is the second method here with the links sorted first, but it skips a link inside a group and goes on instead of returning -1.' },
   ],
   related: ['cheapest-network-that-connects-all', 'count-connected-groups', 'connect-points-on-a-map'],
 }

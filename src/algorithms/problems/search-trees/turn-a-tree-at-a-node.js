@@ -502,10 +502,10 @@ function turnRight(root, value) {
     { title: 'Moving the arrows in the wrong order', text: 'If the node is hung below its child first, the middle part can no longer be reached, and the node becomes its own left child. A walk through this tree never ends.' },
   ],
   questions: [
-    { q: 'What is a turn good for?', a: 'It lifts the left side by one level and lowers the right side by one, without breaking the order. If the left side is too deep, the tree gets lower. Balanced trees need one or two such turns after an insertion.' },
-    { q: 'And how do I turn to the left?', a: 'Swap the words left and right everywhere in the code. A turn to the left at the new top undoes a turn to the right.' },
+    { q: 'What is a turn good for?', a: 'It lifts the left child and its left part by one level and lowers the node and its right side by one, without breaking the order. The middle part stays on its level. So if the left side is too deep, the tree gets lower only if that left part reaches deeper than the middle part. If the middle part reaches deeper, turn the left child to the left first. Balanced trees need at most two such turns after an insertion.' },
+    { q: 'And how do I turn to the left?', a: 'Swap the words left and right everywhere in the code, and also `<` and `>` in every comparison, because smaller values still hang on the left. A turn to the left at the new top undoes a turn to the right.' },
     { q: 'Can the old tree be kept?', a: 'Yes. Make new nodes for the two that turn and for all on the way up to the root, and use everything else in both trees. This is how lists of versions and undo steps are often stored.' },
-    { q: 'Does it also work for trees that are not search trees?', a: 'The arrows can be moved in any binary tree, and reading it from left to right gives the same order as before. Only the search for the node needs another way there.' },
+    { q: 'Does it also work for trees that are not search trees?', a: 'The arrows can be moved in any binary tree, and reading it from left to right gives the same order as before. Only the search for the node needs another way there, and the third solution must not compare values to find the side of the parent. Ask whether `parent.left` is the node instead.' },
   ],
   related: ['insert-into-a-balanced-tree', 'balanced-search-tree-from-a-sorted-list', 'is-it-a-search-tree'],
 }
