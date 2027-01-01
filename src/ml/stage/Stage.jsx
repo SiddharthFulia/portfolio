@@ -138,7 +138,8 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
   // place goes to the large picture, which has tabs then.
   const side = wide === 'wide', needs = (p) => LEAST[kindOf(p.id)] ?? 240
   const deckOf = others.filter((p) => !side || needs(p) <= room), mainOf = [first, ...others.filter((p) => !deckOf.includes(p))].filter(Boolean)
-  const stacked = !side || deckOf.reduce((n, p) => n + needs(p) + 12, -12) <= room
+  // On a telephone up to two stand below the words; more would be a long way to scroll, so they get tabs too.
+  const stacked = side ? deckOf.reduce((n, p) => n + needs(p) + 12, -12) <= room : deckOf.length <= 2
   const nameOf = (p) => p.title ?? names?.views?.[p.id] ?? (kindOf(p.id) === 'values' ? null : view(p.id)?.title) ?? NAMES[kindOf(p.id)] ?? p.id
   // Each panel carries the tabs, so the focus goes along to the panel that comes.
   const choose = (area) => (id) => { setTab((t) => ({ ...t, [area]: id })); requestAnimationFrame(() => root.current?.querySelector(`.mls-panel[data-area=${area}]:not([hidden]) [role=tab][aria-selected=true]`)?.focus({ preventScroll: true })) }
