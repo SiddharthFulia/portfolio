@@ -5,6 +5,7 @@ import { Button } from '../../../components/ui'
 import { still } from '../../../components/redesign/motion'
 import { creditOf, setOf } from '../../data/index.js'
 import { useRead } from '../run/training.js'
+import { endingOf } from './ending.js'
 import { fieldsOf } from './facts.js'
 import { Beside } from './Compare'
 import { Analysis, analysis, NotKept, Report, Soon } from './others'
@@ -36,7 +37,7 @@ export function Use({ run, job, result }) {
 const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })
 /** `beside`: { runs, drop } of this visit.   `onOther`: for somebody who wants to try another model on the same table. */
 export default function Result({ run, job, beside, onOther }) {
-  const result = useRead(run, (t) => t.result), [report, setReport] = useState(false), [can, setCan] = useState(false)
+  const [result, ending] = useRead(run, (t) => [t.result, endingOf(t)]), [report, setReport] = useState(false), [can, setCan] = useState(false)
   const { slug, model, page, data, full, entry, source } = job, names = useMemo(() => ({ classes: data?.classes ?? full?.target?.classes, target: full?.target?.name, columns: job.names }), [data, full, job.names])
   useEffect(() => { analysis().then((m) => setCan(!!m.Report), () => {}) }, [])
   if (!result) return null
@@ -49,6 +50,7 @@ export default function Result({ run, job, beside, onOther }) {
             {beside.runs.length > 1 && <Button className="!min-h-[44px]" onClick={() => jump('mlst-beside')}>Beside your other runs</Button>}
             {onOther && <Button className="!min-h-[44px]" onClick={onOther}>Try another model</Button>}
             {can && <Button icon={<FileText size={17} />} className="!min-h-[44px]" onClick={() => setReport(true)}>Report</Button>}</div></header>
+        {ending && <p className="mlst-ending">{ending} These are the scores of what it had learned by then.</p>}
         <Soon high={320}><Analysis {...of} /></Soon>
       </section>
       {beside.runs.length > 1 && <Beside runs={beside.runs} onDrop={beside.drop} />}

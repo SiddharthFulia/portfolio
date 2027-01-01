@@ -256,3 +256,5 @@
 .mlst-unfit { margin-top: 16px; max-width: 76ch; color: rgb(var(--ink-2-c)); }
 .mlst-unfit b { color: rgb(var(--ink-1-c)); font-weight: 600; }
 .mlst-nothing { margin-top: 20px; }
+.mlst-ending { max-width: 76ch; margin-top: 8px; font-size: 1rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.mlst-analysis > .mlst-ending { margin: 0 0 20px; }

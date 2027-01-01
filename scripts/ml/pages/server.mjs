@@ -1,7 +1,8 @@
 // A small server of the section for the browser tests: it trains with the real models, in this process, and keeps everything
 // in memory. Contract: sid-be/services/ml/README.md. For open(path, { api: standIn().answer }).
 //
-//   standIn({ card: true, line: false })   card: is the graphics card on?   line: a run waits until go() is called
+//   standIn({ card: true, line: false, ms })   card: is the graphics card on?   line: a run waits until go() is called
+//                                              ms: how long a run may learn
 import { gunzipSync } from 'node:zlib'
 import { mergeViews } from '../../../src/ml/core/fit.js'
 import { runModel } from '../../../src/ml/core/run.js'
@@ -12,7 +13,7 @@ import { BASE } from './kit.mjs'
 const plain = (k, v) => (ArrayBuffer.isView(v) ? Array.from(v, (x) => (Number.isFinite(x) ? x : null)) : v)
 const MB = 1048576
 
-export function standIn({ card = true, line = false } = {}) {
+export function standIn({ card = true, line = false, ms = Infinity } = {}) {
   const runs = new Map(), tables = new Map(), asked = []
   let count = 0, waits = line, free = []
   const newId = (kind) => `${kind}${String(++count).padStart(21, '0')}`
@@ -33,7 +34,7 @@ export function standIn({ card = true, line = false } = {}) {
     run.status = 'running'
     say('run.started', { attempt: 1, goesOn: false, rows: data?.n, features: data?.d })
     try {
-      const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed, look: true })
+      const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed, look: true, budget: { ms } })
       let n = 0, sum = null, list = []
       const send = () => { const last = list.at(-1); if (last) say('run.progress', { phase: last.phase, step: last.step, of: last.of, frames: list, points: list.map((f) => ({ step: f.step, ...f.values })), ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined }); list = [] }
       // views hold only what changed: what is left out of one frame goes into the next that is drawn

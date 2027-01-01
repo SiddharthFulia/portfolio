@@ -1,0 +1,12 @@
+// Why a run ended before it was done, in the same words for the browser, the server and the graphics card.
+//   endingOf(t)   a sentence or two, or null for a run that came to its end. t: a Training (ui/run/training.js)
+const lasted = (ms) => (ms >= 90_000 ? `${Math.round(ms / 60_000)} minutes` : ms >= 1500 ? `${Math.round(ms / 1000)} seconds` : 'a second')
+const LESS = 'Fewer rows or smaller settings help.'
+const WHY = {
+  user: () => 'You stopped it before it was done. Train again to let it finish.',
+  time: (ms) => `${ms > 0 ? `Its time was up after ${lasted(ms)}, before it was done.` : 'Its time was up before it was done.'} ${LESS}`,
+  memory: () => `It came to the limit of its memory before it was done. ${LESS}`,
+  other: () => `It ended before it was done. ${LESS}`,
+}
+
+export const endingOf = ({ state, result }) => (state !== 'stopped' ? null : result?.words ?? (WHY[result?.stopped ?? 'user'] ?? WHY.other)(result?.ms)) // words: what the model itself says about it

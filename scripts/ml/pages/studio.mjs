@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { read as readRows } from '../../../src/ml/data/reading.js'
 import { LIMITS } from '../../../src/ml/data/limits.js'
 import { num } from '../../../src/ml/stage/fmt.js'
+import { endingOf } from '../../../src/ml/ui/studio/ending.js'
 import { SIZES, look, open as openPage, pressAll, quiet, say, shot } from './kit.mjs'
 import { standIn } from './server.mjs'
 
@@ -200,6 +201,23 @@ async function places() {
   say(/does not answer/.test(await off.page.locator('#mlst-open').innerText()), `${AT}: without a server the other places say so`); await train(off.page); await result(off.page); say(true, `${AT}: and this browser works`); await off.close()
 }
 
+/* ── A run that is cut says why, in the picture and above its scores ── */
+async function ended() {
+  for (const [what, t, words] of [['to its end', { state: 'done', result: { stopped: null } }, /^null$/], ['by the visitor', { state: 'stopped', result: null }, /^You stopped it/], ['by the time', { state: 'stopped', result: { stopped: 'time', ms: 600000 } }, /time was up after 10 minutes/], ['by the memory', { state: 'stopped', result: { stopped: 'memory' } }, /limit of its memory/], ['with words of its own', { state: 'stopped', result: { stopped: 'time', words: 'Its own.' } }, /^Its own\.$/]]) say(words.test(String(endingOf(t))), `${AT}: why a run ended, ${what}`, String(endingOf(t)))
+  const why = async (p) => [await p.locator('.mlst-running .mlst-ending').innerText({ timeout: 20000 }), await p.locator('.mlst-analysis .mlst-ending').innerText({ timeout: 40000 })]
+  const same = ([a, b]) => b.startsWith(a) && /scores of what it had learned by then/.test(b)
+
+  const far = standIn({ ms: 1 }), on = await open(`${AT}?set=penguins`, { api: far.answer }), { page: p } = on
+  await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(250); await train(p); await result(p)
+  const late = await why(p); say(same(late) && /^Its time was up after a second, before it was done\. Fewer rows/.test(late[0]), `${AT}: a run on the server whose time is up says so`, late.join(' | ')); await look(on, 'a run that was cut'); quiet(on, 'time is up'); await on.close()
+
+  // stopped by hand, with a model that says itself how far it came
+  let s = 1; const r = () => (s = (s * 48271) % 2147483647) / 2147483647
+  const near = await open(`${AT}?model=kernel-svm`), q = near.page; await give(q, as(`a,b,c,answer\n${Array.from({ length: 12000 }, () => `${r().toFixed(3)},${r().toFixed(3)},${r().toFixed(3)},${r() < 0.5 ? 'yes' : 'no'}`).join('\n')}`)); await ready(q)
+  await train(q); await q.locator('.mlst-stage canvas, .mlst-stage svg').first().waitFor({ timeout: 30000 }); await q.locator('[data-stop]').click(); await result(q)
+  const own = await why(q); say(same(own) && /^It ended early, after .+ off by/.test(own[0]), `${AT}: a run that was stopped says it in the words of its model`, own.join(' | ')); await look(near, 'a run that was stopped'); quiet(near, 'stopped by hand'); await shot(near, 'studio-ended'); await near.close()
+}
+
 /* ── Runs beside each other ── */
 async function beside() {
   const far = standIn(), on = await open(`${AT}?set=penguins`, { api: far.answer }), { page: p } = on
@@ -282,5 +300,5 @@ async function sizes() {
 }
 
 export default async function studio() {
-  for (const [name, test] of Object.entries({ waysIn, parts, after, places, beside, large, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+  for (const [name, test] of Object.entries({ waysIn, parts, after, places, ended, beside, large, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
 }
