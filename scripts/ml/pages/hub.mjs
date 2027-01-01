@@ -66,5 +66,8 @@ export default async function hub() {
   const calm = await open('/ml', { calm: true }); await calm.page.waitForTimeout(3000)
   const at = await step(calm.page); await calm.page.waitForTimeout(600)
   say(at > 50 && await step(calm.page) === at, '/ml: with less movement the finished picture stands still'); await shot(calm, 'hub-calm'); await calm.close()
-  for (const size of Object.keys(SIZES)) for (const theme of ['dark', 'light']) { const o = await open('/ml', { size, theme }); await o.page.waitForTimeout(800); await look(o); await o.close() }
+  for (const size of Object.keys(SIZES)) for (const theme of ['dark', 'light']) { const o = await open('/ml', { size, theme }); await o.page.waitForTimeout(800); await look(o)
+    const cut = await o.page.evaluate(() => [...document.querySelectorAll('#models .rail')].flatMap((r) => { const b = r.getBoundingClientRect(); return [...r.querySelectorAll('.rail-option')].filter((e) => { const q = e.getBoundingClientRect(); return q.left < b.left - 1 || q.right > b.right + 1 || q.bottom > b.bottom + 1 }).map((e) => e.textContent) }))
+    say(!cut.length, `/ml ${size} ${theme}: every level and family is in sight`, cut.join(', ')); await o.close()
+  }
 }
