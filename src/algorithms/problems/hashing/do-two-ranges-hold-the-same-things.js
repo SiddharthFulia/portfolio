@@ -82,6 +82,7 @@ export default {
   hidden: [
     { name: 'One tin', in: { shelf: [6], orders: [[0, 0, 0, 0]] }, breaks: 'A range of one place, where the first place is the last one as well. Code that stops before the end sees no tin at all.' },
     { name: 'Equal sums', in: { shelf: [1, 4, 2, 3], orders: [[0, 1, 2, 3], [0, 0, 1, 1]] }, breaks: 'Adding the kinds themselves: 1 + 4 is as much as 2 + 3.', catches: ['Adds the kinds themselves'] },
+    { name: 'Equal squares too', in: { shelf: [1, 6, 8, 2, 4, 9], orders: [[0, 2, 3, 5], [0, 9], [1, 4], [2, 2], [0, 2, 3, 5]] }, breaks: 'Adding up the squares of the kinds as well. 1, 6, 8 and 2, 4, 9 both make 15, and their squares both make 101.', catches: ['Adds the kinds and their squares', 'Adds the kinds themselves', 'Forgets the exchanges'] },
     { name: 'Two pairs', in: { shelf: [7, 7, 9, 9], orders: [[0, 1, 2, 3], [0, 0, 2, 2]] }, breaks: 'Joining random numbers with XOR. Two equal ones cancel out, so a pair of 7 looks like a pair of 9.', catches: ['Joins the random numbers with XOR'] },
     { name: 'The same kinds, not equally often', in: { shelf: [3, 3, 8, 8, 8, 3], orders: [[0, 2, 3, 5], [0, 1, 2, 3]] }, breaks: 'Comparing only which kinds there are. 3, 3, 8 and 8, 8, 3 have the same two kinds in other numbers.', catches: ['Compares which kinds there are, not how many', 'Joins the random numbers with XOR'] },
     { name: 'Exchanged and asked again', in: { shelf: [5, 6, 5, 6], orders: [[0, 1, 2, 3], [2, 4], [3, 7], [0, 1, 2, 3], [0, 7], [1, 4], [0, 1, 2, 3]] }, breaks: 'Forgetting an exchange. The same question comes three times, and its answer changes twice. In between 5 and 6 meet 4 and 7, which even have the same sum.', catches: ['Forgets the exchanges', 'Adds the kinds themselves'] },
@@ -594,6 +595,29 @@ function sameTins(shelf, orders) {
   for (const order of orders) {
     if (order.length === 2) now[order[0]] = order[1];
     else answers.push(order[1] - order[0] === order[3] - order[2] && sum(order[0], order[1]) === sum(order[2], order[3]));
+  }
+  return answers;
+}
+`,
+    },
+    {
+      name: 'Adds the kinds and their squares',
+      why: 'Equal sums of both sorts are rare by chance, so only a test made for it finds this.',
+      js: `
+function sameTins(shelf, orders) {
+  const now = [...shelf], answers = [];
+  const sums = (a, b) => {
+    let plain = 0n, squares = 0n;
+    for (let i = a; i <= b; i++) {
+      const kind = BigInt(now[i]);
+      plain += kind;
+      squares += kind * kind;
+    }
+    return plain + ' ' + squares;
+  };
+  for (const order of orders) {
+    if (order.length === 2) now[order[0]] = order[1];
+    else answers.push(order[1] - order[0] === order[3] - order[2] && sums(order[0], order[1]) === sums(order[2], order[3]));
   }
   return answers;
 }
