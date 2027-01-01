@@ -13,7 +13,7 @@
     "test:times": "node scripts/test-times.mjs",
     "test:tools": "node scripts/test-tools.mjs",
     "test:panels": "node scripts/test-panels.mjs",
-    "test:care": "node --test scripts/test-care.mjs scripts/test-care-work.mjs",
+    "test:care": "node --test scripts/test-care.mjs scripts/test-care-work.mjs scripts/test-pc-logs.mjs",
     "test:away": "node --test scripts/test-ask-again.mjs scripts/test-plain-error.mjs",
     "smoke": "node scripts/smoke-clickthrough.mjs",
     "smoke:effects": "node scripts/smoke-effects.mjs",
