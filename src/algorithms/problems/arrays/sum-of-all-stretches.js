@@ -390,7 +390,7 @@ function costOfAllTrips(prices) {
     { q: 'How many trips are there in all?', a: 'n · (n + 1) / 2. There are n of length 1, n − 1 of length 2 and so on down to one that takes the whole line. For 4 sections that is 4 + 3 + 2 + 1 = 10.' },
     { q: 'Is there another way with one walk?', a: 'Yes. Carry the cost of all trips that end at the current section. With the next section each of them gets longer, and one new trip begins. So the carried sum grows by i + 1 times the new price, and after each section it is added to the total.' },
     { q: 'What if the train also goes back?', a: 'Then every trip exists in both directions, and with the same prices the total doubles.' },
-    { q: 'Does the trick also work for the smallest value of each stretch?', a: 'The question stays the same: for how many stretches is this number the smallest? But the borders are no longer the ends of the list. They are the next smaller numbers on both sides, and a stack finds those.' },
+    { q: 'Does the trick also work for the smallest value of each stretch?', a: 'The question stays the same: for how many stretches is this number the smallest? But the borders are no longer the ends of the list. On the left it is the next smaller number, on the right the next smaller or equal one, so that no stretch is counted twice. A stack finds both.' },
   ],
   related: ['sum-of-all-stretch-minimums', 'sum-of-a-range-many-questions', 'largest-sum-of-a-stretch'],
 }

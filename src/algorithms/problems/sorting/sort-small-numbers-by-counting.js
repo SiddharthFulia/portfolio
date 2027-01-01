@@ -387,7 +387,7 @@ function sortPoints(nums, k) {
   ],
   questions: [
     { q: 'How can this be faster than O(n log n)?', a: 'The bound of n log n holds for sorts that only compare entries with each other. Here the value is used as a place in a list, which tells more than a comparison can.' },
-    { q: 'Does counting sort work with negative numbers?', a: 'Yes, if the range is small. Find the smallest value first and subtract it from every number when counting, then add it again when writing.' },
+    { q: 'Does counting sort work with negative numbers?', a: 'Yes, if the range is small. Find the smallest and the largest value first. The list needs largest − smallest + 1 counters. Subtract the smallest value from every number when counting, then add it again when writing.' },
     { q: 'What if I do not know k?', a: 'Walk through the list once and take the largest value. That adds n steps and changes nothing else.' },
     { q: 'What is the difference between counting sort and radix sort?', a: 'Radix sort handles long numbers by sorting them digit by digit, and uses a stable counting sort with ten counters for each digit. That is where the third solution is needed.' },
     { q: 'When does the order of equal entries matter?', a: 'As soon as an entry is more than its number. If names are listed from A to Z and then sorted by points, a stable sort keeps the names from A to Z within each score.' },

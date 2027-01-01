@@ -115,7 +115,7 @@ export default {
       name: 'Try every stroke',
       time: 'O(n · m!)', space: 'O(n + m)',
       growth: false,
-      cost: 'Each of the n points can be the start, and in the worst case the m lines are tried in all orders. Twelve lines may already mean millions of attempts.',
+      cost: 'Each of the n points can be the start, and in the worst case the m lines are tried in all orders. Fifteen lines may already mean millions of attempts.',
       idea: [
         'Put the pen down at some point and draw on over any line that is not there yet. If you are stuck too early, wipe out the last line and try another one.',
         'If no stroke works from this point, begin at the next. If no point works, the answer is `false`.',
@@ -298,11 +298,11 @@ bool oneStroke(int n, const vector<vector<int>>& lines) {
           return false
         }
         const first = lines[0][0], seen = new Set([first]), stack = [first]
-        yield { at: 'walk', say: `${odd.length ? 'Two are allowed, one as the start and one as the end' : 'That is allowed, the stroke ends where it began'}. Now see if all lines hang together. Begin at ${first}.`, vars: { odd: odd.length }, figure: paint({ kept: [first] }, [], 'pair', count), stack: { cells: [...stack] } }
+        yield { at: 'begin', say: `${odd.length ? 'Two are allowed, one as the start and one as the end' : 'That is allowed, the stroke ends where it began'}. Now see if all lines hang together. Begin at ${first}.`, vars: { odd: odd.length }, figure: paint({ kept: [first] }, [], 'pair', count), stack: { cells: [...stack] } }
         while (stack.length) {
           const at = stack.pop(), found = near[at].filter((x) => !seen.has(x))
           for (const x of found) { seen.add(x); stack.push(x) }
-          yield { at: 'walk', say: `Look around from ${at}. ${found.length ? `New ${found.length === 1 ? 'is' : 'are'} ${list(found)}, put ${found.length === 1 ? 'it' : 'them'} on the stack.` : `${list(near[at])} ${near[at].length === 1 ? 'was' : 'were'} seen before. Each point comes on the stack only once, so nothing is added.`}`, vars: { odd: odd.length }, figure: paint({ now: [at], kept: [...stack], good: [...seen].filter((x) => x !== at && !stack.includes(x)) }, [], 'pair', count), stack: { cells: [...stack], tone: { now: upTo(stack.length).slice(stack.length - found.length) } } }
+          yield { at: found.length ? ['walk', 'new'] : 'walk', say: `Look around from ${at}. ${found.length ? `New ${found.length === 1 ? 'is' : 'are'} ${list(found)}, put ${found.length === 1 ? 'it' : 'them'} on the stack.` : `${list(near[at])} ${near[at].length === 1 ? 'was' : 'were'} seen before. Each point comes on the stack only once, so nothing is added.`}`, vars: { odd: odd.length }, figure: paint({ now: [at], kept: [...stack], good: [...seen].filter((x) => x !== at && !stack.includes(x)) }, [], 'pair', count), stack: { cells: [...stack], tone: { now: upTo(stack.length).slice(stack.length - found.length) } } }
         }
         const lost = upTo(n).filter((x) => count[x] && !seen.has(x))
         yield { at: 'end', say: lost.length ? `The stack is empty, but ${list(lost)} ${lost.length === 1 ? 'was' : 'were'} never reached, although lines meet there. The bag has to be lifted: false.` : `Every point with a line was reached, and ${odd.length ? 'only two points are odd' : 'no point is odd'}. So the answer is true.`, vars: { odd: odd.length }, figure: paint({ good: [...seen], bad: lost }, [], 'pair', count), stack: { cells: [] } }
@@ -320,13 +320,13 @@ def one_stroke(n, lines):
         return False                           #@ stop
 
     seen = [False] * n
-    seen[lines[0][0]] = True                   #@ walk
-    stack = [lines[0][0]]                      #@ walk
+    seen[lines[0][0]] = True #@ begin
+    stack = [lines[0][0]] #@ begin
     while stack:
         for other in near[stack.pop()]:        #@ walk
-            if not seen[other]:
-                seen[other] = True
-                stack.append(other)
+            if not seen[other]: #@ walk
+                seen[other] = True #@ new
+                stack.append(other) #@ new
     return all(seen[a] for a, b in lines)      #@ end
 `,
         js: `
@@ -340,13 +340,13 @@ function oneStroke(n, lines) {
   if (odd > 2) return false;                   //@ stop
 
   const seen = Array(n).fill(false);
-  seen[lines[0][0]] = true;                    //@ walk
-  const stack = [lines[0][0]];                 //@ walk
+  seen[lines[0][0]] = true; //@ begin
+  const stack = [lines[0][0]]; //@ begin
   while (stack.length > 0) {
     for (const other of near[stack.pop()]) {   //@ walk
-      if (seen[other]) continue;
-      seen[other] = true;
-      stack.push(other);
+      if (seen[other]) continue; //@ walk
+      seen[other] = true; //@ new
+      stack.push(other); //@ new
     }
   }
   return lines.every(([a]) => seen[a]);        //@ end
@@ -368,13 +368,13 @@ class Solution {
     if (odd > 2) return false;                 //@ stop
 
     boolean[] seen = new boolean[n];
-    seen[lines[0][0]] = true;                  //@ walk
-    Deque<Integer> stack = new ArrayDeque<>(List.of(lines[0][0]));   //@ walk
+    seen[lines[0][0]] = true; //@ begin
+    Deque<Integer> stack = new ArrayDeque<>(List.of(lines[0][0])); //@ begin
     while (!stack.isEmpty()) {
       for (int other : near.get(stack.pop())) {   //@ walk
-        if (seen[other]) continue;
-        seen[other] = true;
-        stack.push(other);
+        if (seen[other]) continue; //@ walk
+        seen[other] = true; //@ new
+        stack.push(other); //@ new
       }
     }
     for (int[] line : lines) {
@@ -399,15 +399,15 @@ bool oneStroke(int n, const vector<vector<int>>& lines) {
   if (odd > 2) return false;                   //@ stop
 
   vector<bool> seen(n, false);
-  seen[lines[0][0]] = true;                    //@ walk
-  vector<int> stack{lines[0][0]};              //@ walk
+  seen[lines[0][0]] = true; //@ begin
+  vector<int> stack{lines[0][0]}; //@ begin
   while (!stack.empty()) {
     int point = stack.back();
     stack.pop_back();
     for (int other : near[point]) {            //@ walk
-      if (seen[other]) continue;
-      seen[other] = true;
-      stack.push_back(other);
+      if (seen[other]) continue; //@ walk
+      seen[other] = true; //@ new
+      stack.push_back(other); //@ new
     }
   }
   for (const auto& line : lines) {

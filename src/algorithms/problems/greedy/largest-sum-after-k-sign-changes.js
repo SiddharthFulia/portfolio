@@ -164,8 +164,8 @@ int largestSum(vector<int> cards, int k) {
     {
       id: 'smallest-on-top',
       name: 'Keep the smallest number on top of a heap',
-      time: 'O(n + k log n)', space: 'O(n)', growth: false,
-      cost: 'Building the heap takes about n steps. After each turn the card on top sinks to its place, along one path down the tree.',
+      time: 'O((n + k) log n)', space: 'O(n)', growth: false,
+      cost: 'Building the heap takes about n steps. After each turn the card on top sinks to its place, along one path down the tree. Two programs take longer: Java puts the cards in one by one, and C++ empties the heap for the sum. Each of these can take n log n steps.',
       idea: 'The rule stays the same, only the search gets faster. A **heap** is a tree in which no number is larger than the two below it, so the smallest is always on top. Turn over the one on top. If it is too large for its place now, swap it with the smaller of the two below, until it fits.',
       right: 'After each swap down the tree is in order again above the card, and in the end below it too. So the card on top is always one with the smallest number, as in the first solution. The same numbers are turned over, and the sum is the same.',
       use: 'When turns come in one at a time and you need to know the best sum after each of them.',

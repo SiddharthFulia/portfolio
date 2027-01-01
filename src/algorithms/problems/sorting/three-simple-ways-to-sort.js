@@ -40,7 +40,7 @@ export default {
       const draw = (say, tone = {}, cells = nums) => ({ say, nums: { cells, tone } })
       yield draw('Six numbers, drawn as bars. Wanted is the same list from the smallest bar to the largest.')
       yield draw('5 stands before 2. That is the wrong order, so something has to move.', { bad: [0, 1] })
-      yield draw('This is not finished either. 1, 2 and 5 are fine, but 3 still comes after 8.', { good: [0, 1], bad: [3, 5] }, [1, 2, 5, 8, 6, 3])
+      yield draw('This is not finished either. 1 and 2 are fine, but 3 still comes after 8.', { good: [0, 1], bad: [3, 5] }, [1, 2, 5, 8, 6, 3])
       yield draw('Now every bar is at least as high as the one before it. This list is returned.', { good: range(0, 6) }, [1, 2, 3, 5, 6, 8])
     },
   },
@@ -396,7 +396,7 @@ function sortNumbers(nums) {
   ],
   mistakes: [
     { title: 'Stopping after one round', text: 'One round of swapping neighbours only brings the largest number to the end. A small number at the far right moves one single place per round.', wrong: 'Walks through the list only once', shows: { nums: [3, 2, 1] } },
-    { title: 'Swapping equal neighbours', text: 'With `>=` two equal numbers are swapped in every round, so “nothing was swapped” never becomes true and the loop runs for ever. Swap only when the left one is larger.', wrong: 'Swaps equal neighbours too and never ends', shows: { nums: [4, 4] } },
+    { title: 'Swapping equal neighbours', text: 'With `>=` two equal numbers are swapped again and again. A loop that goes through the whole list until nothing was swapped then never ends. The first solution still ends, because its rounds get shorter, but it can make some of them for nothing. Swap only when the left one is larger.', wrong: 'Swaps equal neighbours too and never ends', shows: { nums: [4, 4] } },
     { title: 'Overwriting a number', text: 'Writing the smallest number to the front without saving the one that stood there loses it. A swap needs a third place to keep one of the two.', wrong: 'Overwrites the front instead of swapping', shows: { nums: [2, 1] } },
     { title: 'Not going all the way to the front', text: 'When inserting, the condition `place > 1` looks harmless, but then nothing can ever get to place 0. The check has to be `place > 0`, and it must come before `nums[place - 1]` is read.', wrong: 'Stops the search before it reaches place 0', shows: { nums: [2, 1] } },
   ],

@@ -124,7 +124,7 @@ export default {
           }
           const take = kids[id].length, to = kids[id].map((x) => cells[x])
           yield draw(won[id] ? 'won' : 'lost', won[id]
-            ? `${left} left: take ${take} and leave ${left - take}. That is lost for the other, so ${left} is won.`
+            ? `${left} left: take ${take} and leave ${left - take}. That is lost for the other, so ${left} is won.${take > 1 ? ' A green line only joins two won piles, it is not the move to make.' : ''}`
             : `${left} left: the moves lead to ${spoken(to)}. ${to.length > 1 ? 'All are won' : 'That is won'} for the other, so ${left} is lost.`, id)
         }
         yield* visit(0, true)
