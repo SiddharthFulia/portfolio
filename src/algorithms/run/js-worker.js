@@ -47,6 +47,39 @@ self.onmessage = (first) => {
   class Late extends Error { constructor(at) { super('late'); this.at = at } }
   self.console = Object.freeze({ log: line, info: line, warn: line, error: line, debug: line, table: line })
 
+  // ── How much memory it may take ── objects, lists and texts have a limit in every browser, the
+  // bytes of typed arrays have none. So those of one call are added up. What the code has let go
+  // of counts too, since only the browser knows about that: four times the limit of a task is room enough.
+  const MOST = 4 * 256 * 1024 * 1024
+  let bytes = 0
+  class Full extends Error {}
+  const take = (n) => { if (n > 0 && (bytes += n) > MOST) throw new Full() }
+  const Bytes = ArrayBuffer
+  const counted = (Real, make) => {
+    const Own = function (a, b, c) {
+      if (!new.target) throw new TypeError(`Constructor ${Real.name} requires 'new'`)
+      const x = make(a, b, c)
+      return new.target === Own ? x : Object.setPrototypeOf(x, new.target.prototype)
+    }
+    Object.defineProperties(Own, { name: { value: Real.name }, prototype: { value: Real.prototype, writable: false } })
+    Real.prototype.constructor = self[Real.name] = Object.setPrototypeOf(Own, Real) // slice, map and filter ask it too
+  }
+  counted(Bytes, (n, more) => { take(Math.max(+n, +more?.maxByteLength || 0)); return new Bytes(n, more) })
+  for (const Real of [Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array, BigInt64Array, BigUint64Array]) {
+    const size = Real.BYTES_PER_ELEMENT
+    counted(Real, (a, b, c) => {
+      if (typeof a === 'number') { take(a * size); return new Real(a) }
+      const x = new Real(a, b, c)
+      if (!(a instanceof Bytes)) take(x.byteLength)
+      return x
+    })
+  }
+  const views = Object.getPrototypeOf(Int8Array.prototype)
+  for (const k of ['toSorted', 'toReversed', 'with']) {
+    const was = views[k]
+    if (was) Object.defineProperty(views, k, { value: { [k](a, b) { const x = apply(was, this, [a, b]); take(x.byteLength); return x } }[k] })
+  }
+
   // ── The check inside every loop ──
   let end = Infinity, rounds = 0
   Object.defineProperty(self, '__loop', { value: (at) => { if ((++rounds & 1023) === 0 && now() > end) throw new Late(at); return true } })
@@ -55,6 +88,7 @@ self.onmessage = (first) => {
   const told = (e) => {
     if (e instanceof Loud) return { fault: 'loud' }
     if (e instanceof Late) return { fault: 'slow', line: e.at }
+    if (e instanceof Full) return { fault: 'memory', line: lineOf(e) }
     // The top entry may be the head of the function, the one below it is the call.
     if (e instanceof RangeError && /call stack|recursion/i.test(e.message)) return { fault: 'deep', line: lineOf(e, 1) }
     if (e instanceof RangeError && /array length|buffer|allocation|string length|(map|set) maximum/i.test(e.message)) return { fault: 'memory', line: lineOf(e) }
@@ -100,7 +134,7 @@ self.onmessage = (first) => {
       return { args, run: () => { const made = new it(...args), got = []; for (const [verb, rest] of steps) got.push(made[verb](...rest)); return got } }
     }
     let spent = 0
-    const timed = (run) => { const start = now(); end = start + limit; try { return run() } finally { spent = now() - start; end = Infinity } }
+    const timed = (run) => { const start = now(); end = start + limit; bytes = 0; try { return run() } finally { spent = now() - start; end = Infinity } }
 
     for (let i = 0, copy; i < inputs.length; i++) {
       if (i) printed = '' // what was printed while the code was read belongs to the first test
@@ -131,7 +165,7 @@ self.onmessage = (first) => {
         while (all.length < 200 && now() < until) {
           const some = Array.from({ length: many }, again)
           room = output
-          timed(() => { for (const { run } of some) run() })
+          timed(() => { for (const { run } of some) { bytes = 0; run() } })
           all.push(spent / many)
         }
       } catch { /* the first time is the one that counts */ }

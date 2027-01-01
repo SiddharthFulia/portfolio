@@ -87,8 +87,24 @@ await expect('js', 'endless loop at the top', 'for (;;) {}\nfunction findPair() 
 await expect('js', 'loop hidden from the check', 'function findPair() { [...{ *[Symbol.iterator]() { yield* this } }]; const f = new Function("for(;;){}"); f() }', (r) => r.said !== '')
 await expect('js', 'loop inside new Function', 'function findPair() { new Function("for(;;){}")() }', has('than the 2 seconds it may take'))
 await expect('js', 'endless recursion', 'function findPair(a, b) {\n  return findPair(a, b + 1)\n}', has('too deep in line 2'))
-for (const [name, add] of [['Set', 'add(i)'], ['Map', 'set(i, i)']]) await expect('js', `a ${name} that grows for ever`, `function findPair() { const a = new ${name}(); for (let i = 0; ; i++) a.${add} }`, (r) => /memory|longer/.test(r.said), { task: 'large' })
-await expect('js', 'an array that grows for ever', 'function findPair() { const a = []; for (;;) a.push(new Array(1000).fill(7)) }', (r) => /longer|memory/.test(r.said))
+for (const [name, add] of [['Set', 'add(i)'], ['Map', 'set(i, i)']]) await expect('js', `a ${name} that grows for ever`, `function findPair() { const a = new ${name}(); for (let i = 0; i < 2e7; i++) a.${add} }`, has('needed more memory'), { task: 'large' })
+// Nothing here grows without end: each of these stops by itself below 1.5 GB, also when the limit is gone.
+await expect('js', 'lists of 1.2 GB', 'function findPair() { const a = []; for (let i = 0; i < 300000; i++) a.push(new Array(1000).fill(7)); return [2, 5] }', (r) => r.passed || /longer|memory/.test(r.said), { one: true })
+await expect('js', 'typed arrays of 1.4 GB', 'function findPair() { const a = []; for (let i = 0; i < 14; i++) a.push(new Float64Array(12500000)); return [2, 5] }', has('needed more memory than it may have in line 1'))
+await expect('js', 'one typed array of 1.2 GB', 'function findPair() {\n  const a = new Int32Array(300000000)\n  return [2, 5]\n}', has('needed more memory than it may have in line 2'))
+await expect('js', 'buffers of 1.4 GB', 'function findPair() { const a = []; for (let i = 0; i < 14; i++) a.push(new ArrayBuffer(1e8)); return [2, 5] }', has('needed more memory'))
+await expect('js', 'copies of 1.4 GB', 'function findPair() { const a = [new Uint8Array(1e8)]; for (let i = 0; i < 13; i++) a.push(a[0].slice()); return [2, 5] }', has('needed more memory'))
+await expect('js', 'typed arrays of 0.9 GB', `function findPair() { const a = []; for (let i = 0; i < 9; i++) a.push(new Uint8Array(1e8)); return [2, 5] }`, (r) => r.passed, { one: true })
+await expect('js', 'typed arrays as ever', `function findPair(nums, target) {
+  class Row extends Int32Array { sum() { let s = 0; for (const x of this) s += x; return s } }
+  const a = new Int32Array([1, 2, 3]), b = Int32Array.from({ length: 4 }, (_, i) => i * 2), c = new Uint8Array(new ArrayBuffer(8), 2, 3), d = new Float64Array(), r = new Row(3).fill(2), e = Int32Array.of(4, 5)
+  let called = ''
+  try { Int32Array(3) } catch (x) { called = x.name }
+  const ok = [a.length === 3 && a[2] === 3, b.join() === '0,2,4,6', c.length === 3 && c.byteOffset === 2, d.length === 0, r.sum() === 6 && r instanceof Row && r instanceof Int32Array, a instanceof Int32Array, a.slice(1).join() === '2,3' && a.slice(1) instanceof Int32Array,
+    a.map((x) => x * 2)[2] === 6, a.filter((x) => x > 1).length === 2, a.subarray(1).length === 2, Int32Array.BYTES_PER_ELEMENT === 4, Int32Array.name === 'Int32Array', called === 'TypeError', e[1] === 5, new Int32Array(a).join() === '1,2,3', new Int32Array(new Set([7, 8]))[1] === 8,
+    ArrayBuffer.isView(a), a.buffer instanceof ArrayBuffer, new ArrayBuffer(8).slice(2).byteLength === 6, new DataView(new ArrayBuffer(4)).byteLength === 4, Object.prototype.toString.call(a) === '[object Int32Array]', new a.constructor(2).length === 2, a.constructor === Int32Array]
+  return ok.every(Boolean) ? [2, 5] : [-1, ok.indexOf(false)]
+}`, (r) => r.passed, { one: true })
 await expect('js', 'a list of numbers for ever', 'function findPair() { const a = []; for (;;) a.push(1) }', (r) => /longer|memory/.test(r.said))
 await expect('js', 'a text that doubles', 'function findPair() { let s = "ab"; for (;;) s += s }', has('more memory than it may have'))
 await expect('js', 'endless printing', 'function findPair() { for (;;) console.log("hello") }', has('printed or returned too much'))
@@ -157,7 +173,7 @@ if (PY) {
   await expect('python', 'endless recursion', py('return find_pair(nums, target)'), has('too deep in line 2'))
   await expect('python', 'recursion without a limit', `import sys\nsys.setrecursionlimit(10**9)\n${py('return find_pair(nums, target)')}`, (r) => r.said !== '')
   await expect('python', 'a recursion of 20,000', `import sys\nsys.setrecursionlimit(10**6)\ndef deep(n):\n    return 0 if n == 0 else 1 + deep(n - 1)\n${py('return [deep(20000)]')}`, (r) => r.status === 'wrong wrong' || /too deep/.test(r.said))
-  await expect('python', 'a list that grows for ever', py('a = []\nwhile True:\n    a.append([7] * 1000)'), (r) => /memory|longer/.test(r.said))
+  await expect('python', 'a list that grows for ever', py('a = []\nwhile True:\n    a.append([7] * 1000)'), has('memory')) // Python itself has 384 MB there
   await expect('python', 'after that', right.python, (r) => r.passed)
   await expect('python', 'endless printing', py('while True:\n    print("hello")'), has('printed or returned too much'))
   await expect('python', 'a mistake in the spelling', 'def find_pair(nums, target)\n    return []', has('cannot be read in line 1'))
