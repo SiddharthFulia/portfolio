@@ -34,8 +34,8 @@ export default {
     },
   },
   examples: [
-    { in: { temps: [[9, 7, 4, 2, 0], [6, 3, 1, 0, -2], [5, 0, -1, -3, -4], [1, -2, -2, -5, -8]] }, out: 8, why: 'The rows have 0, 1, 3 and 4 readings below 0. The three zeros do not count.' },
-    { in: { temps: [[4, 2], [3, 0]] }, out: 0, why: 'The coldest reading is the last one, and 0 is not below 0.' },
+    { in: { temps: [[7, 4, 4, 1, 0, 0], [4, 3, 0, 0, -1, -1], [2, -1, -1, -2, -3, -6]] }, out: 7, why: 'The rows have 0, 2 and 5 readings below 0. The four zeros do not count.' },
+    { in: { temps: [[5], [2], [0], [0]] }, out: 0, why: 'Four thermometers and only one week. The two highest show exactly 0, and that is not below 0.' },
     { in: { temps: [[-1, -1, -6]] }, out: 3, why: 'A single thermometer, and it shows frost in all three weeks.' },
   ],
   limits: [
@@ -51,11 +51,11 @@ export default {
     views: { temps: { type: 'grid', label: 'a row per thermometer, a column per week' } },
     *steps({ temps }) {
       const draw = (say, tone = {}) => ({ say, temps: { ...named(temps), tone } })
-      yield draw('Four thermometers, read in five weeks. The top row is the one in the valley.')
-      yield draw('From left to right it only gets colder or stays the same. From top to bottom too.', { pair: [...inRow(1, 0, 5), [0, 2], [2, 2], [3, 2]] })
-      yield draw('These three readings are exactly 0. They are not below 0 and do not count.', { bad: [[0, 4], [1, 3], [2, 1]] })
-      yield draw('These are below 0: one in row 1, three in row 2, four in row 3.', { good: [...inRow(1, 4, 5), ...inRow(2, 2, 5), ...inRow(3, 1, 5)] })
-      yield draw('Together that is 8. Only the number is asked for.', { good: [...inRow(1, 4, 5), ...inRow(2, 2, 5), ...inRow(3, 1, 5)] })
+      yield draw('Three thermometers, read in six weeks. The top row is the one in the valley.')
+      yield draw('From left to right it only gets colder or stays the same. From top to bottom too.', { pair: [...inRow(1, 0, 6), [0, 2], [2, 2]] })
+      yield draw('These four readings are exactly 0. They are not below 0 and do not count.', { bad: [[0, 4], [0, 5], [1, 2], [1, 3]] })
+      yield draw('These are below 0: two in row 1 and five in row 2. Row 0 has none.', { good: [...inRow(1, 4, 6), ...inRow(2, 1, 6)] })
+      yield draw('Together that is 7. Only the number is asked for.', { good: [...inRow(1, 4, 6), ...inRow(2, 1, 6)] })
     },
   },
   hidden: [
@@ -418,7 +418,7 @@ function countFrost(temps) {
     },
   ],
   mistakes: [
-    { title: 'Counting the zeros', text: 'Below 0 means `< 0`. With `<= 0` every reading of exactly 0 slips in, and zeros stand just at the border, where there are often several.', wrong: 'Counts 0 as frost', shows: { temps: [[4, 2], [3, 0]] } },
+    { title: 'Counting the zeros', text: 'Below 0 means `< 0`. With `<= 0` every reading of exactly 0 slips in, and zeros stand just at the border, where there are often several.', wrong: 'Counts 0 as frost', shows: { temps: [[6, 1, 0, 0]] } },
     { title: 'Treating the grid as one long list', text: 'The rows are sorted, but the next row begins warmer than the one before ends. Written one behind the other they go down and jump up again, and halving over all cells lands anywhere.', wrong: 'Takes the grid for one sorted list', shows: { temps: [[3, 2, 1, -1], [2, 1, -1, -1], [1, -1, -2, -3]] } },
     { title: 'Starting the walk in the wrong corner', text: 'From the warm corner you go right to the first frost. In the next row the frost may begin further left, and you would have to go back. Begin where the row is coldest and the column warmest.', wrong: 'Moves the border the wrong way', shows: { temps: [[2, -1], [-1, -2]] } },
     { title: 'A row without frost', text: 'The search in a row needs a result for “nowhere”. That is the place behind the last week, so begin with `hi = row.length`, not with the last place.', wrong: 'Finds frost in every row', shows: { temps: [[5, 3, 1]] } },
