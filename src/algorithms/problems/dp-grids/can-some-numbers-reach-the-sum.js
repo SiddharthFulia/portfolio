@@ -67,6 +67,7 @@ export default {
     { name: 'First and last', in: { episodes: [2, 6, 6, 3], ride: 5 } },
     { name: 'Enough in total, but nothing fits', in: { episodes: [5, 5, 5], ride: 8 } },
     { name: 'The shortest would be needed twice', in: { episodes: [2, 5, 7], ride: 4 } },
+    { name: 'A ride of one minute', in: { episodes: [1000, 1], ride: 1 } },
   ],
   large: [22, 200],
   random: (r, n) => {

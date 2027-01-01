@@ -91,6 +91,7 @@ export default {
     { name: 'Stars at both ends', in: { name: 'lettuce', label: '*tt*' } },
     { name: 'One letter cannot count twice', in: { name: 'aba', label: 'ab*ba' } },
     { name: 'Five letters and only four ?', in: { name: 'dates', label: '????' } },
+    { name: 'Only a question mark', in: { name: 'ab', label: '?' } },
   ],
   large: [200, 1000],
   random: (r, n) => {

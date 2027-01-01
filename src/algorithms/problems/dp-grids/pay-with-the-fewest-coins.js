@@ -76,6 +76,7 @@ export default {
     { name: 'Three middle ones beat the largest', in: { coins: [2, 5, 6], amount: 15 } },
     { name: 'All three values are needed', in: { coins: [4, 6, 9], amount: 19 } },
     { name: 'The largest is useless', in: { coins: [2, 6, 9], amount: 10 } },
+    { name: 'A coin as large as the amount', in: { coins: [10000, 3], amount: 10000 } },
   ],
   large: [500, 10000],
   random: (r, n) => (n

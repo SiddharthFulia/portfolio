@@ -95,6 +95,7 @@ export default {
     { name: 'Two stars with the same colour', in: { chain: 'yy', plan: 'y*y*' } },
     { name: 'The end is wrong', in: { chain: 'wgw', plan: '.*g' } },
     { name: 'Every part may be left out', in: { chain: 'b', plan: 'r*g*b*y*' } },
+    { name: 'Only a point', in: { chain: 'r', plan: '.' } },
   ],
   large: [200, 1000],
   random: (r, n) => {

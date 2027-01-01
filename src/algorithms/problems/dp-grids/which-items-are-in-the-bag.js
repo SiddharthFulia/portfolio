@@ -84,6 +84,7 @@ export default {
     { name: 'Two equal things, room for one', in: plan([[2, 5], [2, 5]], 4, 3) },
     { name: 'A small case from a large table', in: plan([[6, 30], [1, 2], [2, 3], [3, 8]], 7, 3) },
     { name: 'A kilo stays free', in: plan([[3, 10], [3, 8], [5, 12]], 7, 7) },
+    { name: 'A hundred things, all in the bag', in: { gear: Array(100).fill([1, 1000]), table: tableOf(Array(100).fill([1, 1000]), 100), limit: 100 } },
   ],
   large: [12, 100],
   random: (r, n) => {
