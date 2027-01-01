@@ -1,9 +1,12 @@
 // Responsive smoke over every arcade game at 3 viewports.
 //
-//   node scripts/smoke-codex-responsive.mjs
+//   node scripts/smoke-codex-responsive.mjs                  all of them
+//   node scripts/smoke-codex-responsive.mjs tetris reaction  only these
 //
-// For each of the 50 games:
-//   - Load /arcade/<slug> at 320x568, 768x1024, 1920x1080
+// For each game:
+//   - Load /codex/<slug> at 320x568, 768x1024, 1920x1080
+//   - Wait for the game itself (.game-stage): the grey shapes that stand there
+//     while it loads have a <main> too, and nothing to press
 //   - Capture pageerror + console.error (filtered)
 //   - Assert: <main> viewport visible, not horizontally overflowing document
 //   - Assert: at least one interactive control has a tap target >= 44px on
@@ -33,6 +36,10 @@ const ALL_GAME_SLUGS = [
   'whack', 'simon', 'reaction', 'rhythm-tap', 'bullet-hell',
   'game-of-life', 'powder', 'idle-miner', 'farming-sim', 'fishing-sim',
 ]
+
+const unknown = process.argv.slice(2).filter((slug) => !ALL_GAME_SLUGS.includes(slug))
+if (unknown.length) { console.log(`No game called ${unknown.join(', ')}`); process.exit(1) }
+const SLUGS = process.argv.length > 2 ? process.argv.slice(2) : ALL_GAME_SLUGS
 
 const VIEWPORTS = [
   { name: 'mobile',  w: 320,  h: 568  },
@@ -97,11 +104,11 @@ async function runOne(slug, vp) {
     await context.close()
     return { slug, vp: vp.name, errors, fails }
   }
-  // Wait for lazy chunk to resolve and GameShell's <main> to mount.
+  // The chunk of the game has come and its board stands. On a busy computer that takes a while.
   try {
-    await page.waitForSelector('main', { state: 'attached', timeout: 15_000 })
+    await page.waitForSelector('.game-stage', { timeout: 20_000 })
   } catch {
-    // Fall through — will be caught by the assertion below.
+    fails.push({ code: 'NO_GAME', detail: 'no board after 20 s' })
   }
   // Extra beat for hydration + first frame.
   await page.waitForTimeout(800)
@@ -183,7 +190,7 @@ let totalRuns = 0
 let totalFails = 0
 const perGame = new Map()
 
-for (const slug of ALL_GAME_SLUGS) {
+for (const slug of SLUGS) {
   for (const vp of VIEWPORTS) {
     totalRuns++
     // Give each game a single retry to smooth over browser-context flakes
